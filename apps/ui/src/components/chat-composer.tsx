@@ -32,6 +32,7 @@ import {
   CHAT_ATTACHMENT_ACCEPT,
   MAX_FILES_PER_MESSAGE,
   MAX_PROCESS_FILE_BYTES,
+  MAX_UPLOAD_REQUEST_BYTES,
   MB,
   formatMB,
   formatSize,
@@ -366,7 +367,10 @@ export function ChatComposer({
     allowInInput: true,
     description: "Stop answer",
   });
-  const blocked = attachments.some((attachment) => attachment.issue);
+  const fileBlocked = attachments.some((attachment) => attachment.issue);
+  const totalBytes = attachments.reduce((sum, attachment) => sum + (attachment.file?.size ?? 0), 0);
+  const overTotal = totalBytes > MAX_UPLOAD_REQUEST_BYTES;
+  const blocked = fileBlocked || overTotal;
   const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
   const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
@@ -898,10 +902,16 @@ export function ChatComposer({
                       />
                     ))}
                   </div>
-                  {blocked && (
+                  {fileBlocked && (
                     <p role="alert" className="mt-2 text-footnote text-destructive-text">
                       <span className="font-semibold">File is too large to process.</span>{" "}
                       {`Max ${blockedMaxMB} MB per file. Compress it first or pick another file.`}
+                    </p>
+                  )}
+                  {overTotal && (
+                    <p role="alert" className="mt-2 text-footnote text-destructive-text">
+                      <span className="font-semibold">Attachments are too large in total.</span>{" "}
+                      {`${formatMB(totalBytes)} MB of ${MAX_UPLOAD_REQUEST_BYTES / MB} MB per message. Remove some files.`}
                     </p>
                   )}
                 </div>

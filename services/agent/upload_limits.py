@@ -26,7 +26,7 @@ ke pesan yang tepat:
 Kode: file_too_large, too_many_files, file_empty, request_too_large.
 
 Nilai bisa diubah lewat environment (tanpa deploy ulang kode):
-    MAX_UPLOAD_FILE_MB (default 10), MAX_FILES_PER_MESSAGE (default 5),
+    MAX_UPLOAD_FILE_MB (default 10), MAX_FILES_PER_MESSAGE (default 20),
     MAX_UPLOAD_REQUEST_MB (default 60), MAX_JSON_BODY_MB (default 10).
 """
 
@@ -53,7 +53,7 @@ MB = 1024 * 1024
 
 # Batas file yang BOLEH diproses AI (hasil kompres di frontend harus di bawah ini).
 MAX_UPLOAD_FILE_BYTES = int(_env_number("MAX_UPLOAD_FILE_MB", 10) * MB)
-MAX_FILES_PER_MESSAGE = int(_env_number("MAX_FILES_PER_MESSAGE", 5))
+MAX_FILES_PER_MESSAGE = int(_env_number("MAX_FILES_PER_MESSAGE", 20))
 # Audio dan video (15.2-d, PLAN 3.4): batas per berkas 25 MB; tidak dikompres di browser, diproses Gemini Files API.
 MAX_MEDIA_FILE_BYTES = int(_env_number("MAX_MEDIA_FILE_MB", 25) * MB)
 _MEDIA_EXTENSIONS = (".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".flac", ".opus", ".mp4", ".m4v", ".mov", ".webm", ".mkv")
