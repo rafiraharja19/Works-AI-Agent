@@ -1083,7 +1083,9 @@ _SHELL_ARTIFACT_EXTENSIONS = frozenset({
     "png", "jpg", "jpeg", "gif", "webp", "bmp", "mp3", "wav", "m4a", "ogg", "mp4", "webm", "mov", "zip",
 })
 _SENSITIVE_NAME = re.compile(r"credential|secret|passw|token|private|\.env", re.IGNORECASE)
-MAX_SHELL_ARTIFACTS = upload_limits.MAX_FILES_PER_MESSAGE  # kartu per panggilan run_shell: batas jumlah berkas per pesan yang sudah ada
+# Batas run_shell sengaja mandiri (keputusan pemilik, item 94): tidak ikut MAX_FILES_PER_MESSAGE; tiap kartu menyalin berkas ke penyimpanan.
+MAX_SHELL_ARTIFACTS = 5
+MAX_SHELL_ARTIFACT_TOTAL_BYTES = 50 * 1024 * 1024  # total semua kartu per panggilan run_shell (5 x 10 MB)
 
 
 def _nofollow_opener(target: str, flags: int) -> int:
@@ -1152,8 +1154,9 @@ def _file_artifact(path: Path, root: Optional[Path] = None) -> Optional[dict]:
 
 
 def _shell_artifacts(created: list[Path], cwd: Path) -> list[dict]:
-    """Kartu berkas untuk berkas baru buatan run_shell (maks ``MAX_SHELL_ARTIFACTS``). Berkas yang tidak boleh dibaca (izin ``read``) dilewati, tidak pernah melempar."""
+    """Kartu berkas untuk berkas baru buatan run_shell (maks ``MAX_SHELL_ARTIFACTS`` kartu dan ``MAX_SHELL_ARTIFACT_TOTAL_BYTES`` byte). Berkas yang tidak boleh dibaca (izin ``read``) dilewati, tidak pernah melempar."""
     cards: list[dict] = []
+    total = 0
     for path in sorted(created):
         if len(cards) >= MAX_SHELL_ARTIFACTS:
             logger.info("kartu berkas dibatasi %d per panggilan run_shell", MAX_SHELL_ARTIFACTS)
@@ -1162,8 +1165,16 @@ def _shell_artifacts(created: list[Path], cwd: Path) -> list[dict]:
             resolve_path(str(path), "read")
         except Exception:  # noqa: BLE001 - dilarang/terlindungi/di luar folder izin: tanpa kartu, run_shell tetap sukses
             continue
+        try:
+            size = os.lstat(path).st_size  # cek stat sebelum membaca; berkas yang melewati batas total tidak dimuat
+        except OSError:
+            continue
+        if total + size > MAX_SHELL_ARTIFACT_TOTAL_BYTES:
+            logger.info("kartu berkas dilewati: total melebihi %d byte per panggilan run_shell", MAX_SHELL_ARTIFACT_TOTAL_BYTES)
+            continue
         if (card := _file_artifact(path, cwd)) is not None:
             cards.append(card)
+            total += card["size"]
     return cards
 
 
