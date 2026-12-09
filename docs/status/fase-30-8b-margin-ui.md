@@ -1,6 +1,6 @@
 # Fase 30.8b — UI Margin Explain
 
-Branch `fase-30-8b-margin-ui`. Mengikuti mockup `docs/design/mockup-margin-explain.html` (PR #917). Tidak boleh merge sebelum PR backend 30.8a (field `pinned` dan `PATCH /api/messages/{message_id}/explain-notes/{note_id}`).
+Branch `fase-30-8b-margin-ui`. Mengikuti mockup `docs/design/mockup-margin-explain.html` (PR #917). Backend 30.8a (PR #918, field `pinned` dan `PATCH /api/messages/{message_id}/explain-notes/{note_id}`) sudah merge; kontrak cocok dengan klien Pin.
 
 ## Selesai
 - `lib/margin-explain.ts`: aturan tampil, pilihan per perangkat (`works.marginExplain`, default On), aturan tumpuk.
