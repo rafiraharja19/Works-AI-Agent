@@ -389,7 +389,7 @@ export function QuestionCard({
     <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(
         "flex flex-col rounded-xl",
         // bg-card (25b.0, mockup 25c T10): kartu aksi beda dari latar halaman di tiga tema.
-        planButtons ? "my-2.5 border-hairline-strong bg-card px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-hairline bg-card px-4 py-3.5" : "gap-2.5 border-hairline bg-surface p-3 sm:p-4",
+        planButtons ? "my-2.5 border-hairline-strong bg-card px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-hairline bg-card px-3.5 py-2.5" : "gap-2.5 border-hairline bg-surface p-3 sm:p-4",
       )}
     >
       <p className="sr-only" aria-live="polite">
@@ -787,7 +787,7 @@ function SelectOptions({
 
   return (
     <div className={fresh ? undefined : "space-y-1.5"}>
-      <div role={question.multiSelect || ruled ? undefined : "radiogroup"} className="flex flex-col gap-1.5" onKeyDown={moveFocus}>
+      <div role={question.multiSelect || ruled ? undefined : "radiogroup"} className="flex flex-col gap-1" onKeyDown={moveFocus}>
         {question.options.map((option, index) => {
           const isSelected = question.multiSelect ? selected.includes(option.label) : selected[0] === option.label && !otherActive;
           const toggle = ruled && option.id === ALWAYS_ID;
@@ -813,8 +813,8 @@ function SelectOptions({
               className={cn(
                 "h-auto w-full items-start justify-start gap-2.5 whitespace-normal text-left font-normal",
                 fresh
-                  ? cn("min-h-0 rounded-control border-[0.5px] px-2.5 py-2", isSelected ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface")
-                  : cn("min-h-9 rounded-lg border px-3 py-2", isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
+                  ? cn("min-h-0 rounded-control border-[0.5px] px-2.5 py-1.5", isSelected ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface")
+                  : cn("min-h-8 rounded-lg border px-3 py-1.5", isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
               )}
             >
               {badge(index + 1, isSelected, option.tone)}

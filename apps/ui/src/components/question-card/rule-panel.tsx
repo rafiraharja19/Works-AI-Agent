@@ -125,7 +125,7 @@ export function RulePanel({
 
   const noun = NOUN[initial.tool] ?? "files";
   return (
-    <div role="group" aria-label="Edit rule" data-rule-panel="" onKeyDown={onKeyDown} className="flex flex-col gap-2.5 rounded-control border-hairline bg-surface p-3">
+    <div role="group" aria-label="Edit rule" data-rule-panel="" onKeyDown={onKeyDown} className="flex flex-col gap-2 rounded-control border-hairline bg-surface p-2.5">
       <div>
         <label htmlFor={id} className="mb-1 block text-callout text-foreground">
           Allow {noun} that match
