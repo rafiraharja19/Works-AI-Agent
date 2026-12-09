@@ -12,6 +12,8 @@ type SwitchProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onChange
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   size?: "default" | "sm";
+  /** Menunggu hasil simpan: `aria-busy`, klik diabaikan, knob berkedip pelan. Tetap fokus (tidak `disabled`). */
+  pending?: boolean;
 };
 
 const SWITCH_SIZE = {
@@ -19,18 +21,20 @@ const SWITCH_SIZE = {
   sm: { track: "h-4 w-7", knob: "h-3 w-3", off: "translate-x-0.5", on: "translate-x-3" },
 } as const;
 
-export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checked, onCheckedChange, className, disabled, size = "default", type = "button", ...props }, ref) => (
+export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checked, onCheckedChange, className, disabled, size = "default", type = "button", pending = false, ...props }, ref) => (
   <button
     ref={ref}
     type={type}
     role="switch"
     aria-checked={checked}
+    aria-busy={pending || undefined}
+    data-pending={pending || undefined}
     disabled={disabled}
     data-state={checked ? "checked" : "unchecked"}
     data-size={size}
-    onClick={() => onCheckedChange(!checked)}
+    onClick={() => !pending && onCheckedChange(!checked)}
     className={cn(
-      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40",
+      "relative inline-flex shrink-0 cursor-pointer items-center rounded-full before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] transition-colors duration-(--duration-fast) ease-(--ease-standard) disabled:cursor-not-allowed disabled:opacity-40 aria-busy:cursor-progress",
       SWITCH_SIZE[size].track,
       checked ? "bg-switch-on" : "bg-border-strong",
       className,
@@ -43,6 +47,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(({ checke
         "pointer-events-none block rounded-full bg-switch-knob transition-transform duration-(--duration-fast) ease-(--ease-standard)",
         SWITCH_SIZE[size].knob,
         checked ? SWITCH_SIZE[size].on : SWITCH_SIZE[size].off,
+        pending && "animate-pulse",
       )}
     />
   </button>
@@ -54,7 +59,7 @@ Switch.displayName = "Switch";
  * ikut mengubah sakelar; nama aksesibel diambil dari label (`aria-labelledby`) dan deskripsi dari `aria-describedby`.
  * Pakai ini untuk semua toggle fitur/saluran/aturan; kotak centang hanya untuk memilih butir dalam daftar dan pernyataan persetujuan.
  */
-export function SwitchRow({ label, description, checked, onCheckedChange, disabled, className }: { label: ReactNode; description?: ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean; className?: string }) {
+export function SwitchRow({ label, description, checked, onCheckedChange, disabled, pending, className }: { label: ReactNode; description?: ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean; pending?: boolean; className?: string }) {
   const uid = React.useId();
   return (
     <div className={cn("flex min-h-8 items-start justify-between gap-4 py-1", disabled && "opacity-60", className)}>
@@ -73,6 +78,7 @@ export function SwitchRow({ label, description, checked, onCheckedChange, disabl
         className="mt-0.5"
         checked={checked}
         disabled={disabled}
+        pending={pending}
         onCheckedChange={onCheckedChange}
         aria-labelledby={`${uid}-label`}
         aria-describedby={description ? `${uid}-desc` : undefined}

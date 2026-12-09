@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
@@ -185,13 +186,14 @@ export function ActivityTab() {
     <div>
       <PaneHeading note="Everything the agent is working on or finished, in one list. Anything waiting for you comes first.">Activity</PaneHeading>
       <PaneCard>
-        <PaneBlock className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter activity">
-          {FILTERS.map((entry) => (
-            <Button key={entry.id} size={28} variant="secondary" aria-pressed={filter === entry.id} className={filter === entry.id ? "border-accent bg-accent/15" : undefined} onClick={() => setFilter(entry.id)}>
-              {entry.label}
-              {entry.id === "waiting" && query.data?.waiting_count ? ` (${query.data.waiting_count})` : ""}
-            </Button>
-          ))}
+        <PaneBlock className="flex flex-wrap items-center gap-2">
+          <SegmentedControl
+            label="Filter activity"
+            variant="inbox"
+            value={filter}
+            onChange={setFilter}
+            options={FILTERS.map((entry) => ({ value: entry.id, label: entry.id === "waiting" && query.data?.waiting_count ? `${entry.label} (${query.data.waiting_count})` : entry.label }))}
+          />
           <Button
             size={28}
             variant="secondary"

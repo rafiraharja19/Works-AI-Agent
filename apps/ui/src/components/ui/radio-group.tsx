@@ -1,9 +1,12 @@
 import * as React from "react";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Grup radio (tanda bulat 16 px, titik `primary-foreground` di atas isi `primary` saat terpilih; token yang sama dengan `Checkbox`). Radix: Tab masuk ke butir terpilih,
+ * panah memindah dan memilih, Spasi memilih; tanpa cincin fokus (KC-1). Beri `aria-label` pada grup dan pada tiap butir bila tanpa label.
+ */
 const RadioGroup = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
@@ -20,14 +23,12 @@ const RadioGroupItem = React.forwardRef<
     <RadioGroupPrimitive.Item
       ref={ref}
       className={cn(
-        "aspect-square h-4 w-4 rounded-full border border-primary text-primary shadow cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+        "flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-strong bg-background transition-colors duration-(--duration-fast) ease-(--ease-standard) data-[state=checked]:border-primary data-[state=checked]:bg-primary disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-        <Circle className="h-3.5 w-3.5 fill-primary" />
-      </RadioGroupPrimitive.Indicator>
+      <RadioGroupPrimitive.Indicator className="block size-1.5 rounded-full bg-primary-foreground" />
     </RadioGroupPrimitive.Item>
   );
 });
