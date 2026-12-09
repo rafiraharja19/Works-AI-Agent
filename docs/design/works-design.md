@@ -302,7 +302,7 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Icon button ⋯ | tombol secondary berisi ⋯, `aria-haspopup="menu"` | tertutup, menu terbuka |
 | Badge | pil 11 px: netral, good, warn, bad, info | — |
 | Status dot | titik 8 px + teks 13 px | ok, peringatan, gagal, nonaktif |
-| Switch | 38×22, aksen saat nyala | nyala, mati, nonaktif |
+| Switch | 32×18, aksen saat nyala | nyala, mati, nonaktif |
 | Segmented control | trek `surface-2`, tombol aktif latar kartu + bayangan tipis + 600; varian `fill` lebar penuh | tiap nilai terpilih |
 | Input / Textarea / Select | garis `border-emphasis`, radius 8 | kosong + placeholder, terisi, galat inline, nonaktif |
 | Card | kepala (judul 15 + catatan 12 + aksi kanan) lalu baris dipisah garis rambut; `pnote` 12 px di kaki | isi, kosong (`empty` 28 px tengah) |
