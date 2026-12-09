@@ -11,6 +11,7 @@ import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { confirmAction } from "@/lib/confirm";
 import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
+import { BrandLogo, ProviderLogo } from "@/components/provider-logo";
 
 const KEYS_PAGE_SIZE = 8;
 
@@ -45,6 +46,9 @@ const KEY_TEXT: Record<string, { label: string; hint: string }> = {
   brave_api_key: { label: "Brave Search", hint: "Used when Tavily is out of quota or not answering" },
   claude_code_oauth_token: { label: "Claude Code token", hint: "For the reviewer and coding agents (claude setup-token)" },
 };
+
+/** Kunci bawaan yang milik penyedia model → `provider_id` untuk logo (30.5b); layanan pencarian/token agen tanpa logo. */
+const KEY_PROVIDER: Record<string, string> = { gemini_api_key: "gemini", groq_api_key: "groq", anthropic_api_key: "anthropic" };
 
 function isLocalWithoutKeys(provider: Provider): boolean {
   if (provider.keys.length > 0 || provider.api_key_ref) return false;
@@ -260,7 +264,10 @@ function ProviderKeysRow({
             <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
           )}
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-foreground">{provider.name}</span>
+            <span className="inline-flex items-center gap-1.5 text-foreground">
+              <ProviderLogo providerId={provider.id} />
+              {provider.name}
+            </span>
             <span className="text-footnote text-muted-foreground">{subtitleParts.join(" · ")}</span>
           </span>
         </UnstyledButton>
@@ -412,7 +419,10 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
     <li className="flex flex-col gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-          <span className="text-foreground">{text.label}</span>
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            {KEY_PROVIDER[secret.name] ? <ProviderLogo providerId={KEY_PROVIDER[secret.name]!} /> : <BrandLogo name={secret.name} />}
+            {text.label}
+          </span>
           {text.hint ? <span className="text-footnote text-muted-foreground">{text.hint}</span> : null}
         </div>
         {secret.source === "gui" && secret.last4 ? <span className="font-mono text-footnote text-muted-foreground">{`…${secret.last4}`}</span> : null}

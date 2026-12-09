@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CodeView } from "@/components/code-view";
+import { BrandLogo } from "@/components/provider-logo";
 import { useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,12 @@ export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting
   return (
     <>
       <Row
-        label={<span className="font-semibold">{item.name}</span>}
+        label={
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <BrandLogo name={item.name} />
+            {item.name}
+          </span>
+        }
         description={
           <>
             {waiting ? (

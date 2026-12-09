@@ -290,3 +290,7 @@ SOFTWARE.
 | Weather Icons | https://github.com/erikflowers/weather-icons | 2.0.10 (1.100) | OFL 1.1 |
 
 Atribusi CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): glyph Codicons © Microsoft Corporation dan glyph Font Awesome © Fonticons, Inc. (Font Awesome Free 6.5.1) dipakai dalam font ini; glyph digabung dan dikompres ke woff2 (diubah format) tanpa pengubahan desain oleh Works. Glyph Material Design Icons berlisensi Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Pomicons dan Weather Icons berlisensi SIL OFL 1.1 (https://openfontlicense.org); Pomicons memakai Reserved Font Name, sehingga nama font turunan tidak boleh memakai nama tersebut. Copyright tiap set dimiliki pemegangnya masing-masing sebagaimana tertera di repositori upstream di atas.
+
+## Logo pihak ketiga (Fase 30.5b)
+
+Berkas di `apps/ui/src/assets/logos/` dipakai referensial untuk pemakaian pribadi; merek tetap milik pemiliknya. Rincian per berkas: `apps/ui/src/assets/logos/PROVENANCE.md`. Sumber berlisensi: repo Orca `stablyai/orca` (MIT, Copyright (c) 2026 Lovecast Inc.), `lobehub/lobe-icons` (MIT, Copyright (c) 2023 LobeHub), `simple-icons/simple-icons` (CC0 1.0). Tinjau ulang sebelum rilis publik.

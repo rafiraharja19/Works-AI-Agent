@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import anthropicSvg from "@/assets/logos/anthropic.svg?raw";
@@ -7,6 +8,23 @@ import ollamaSvg from "@/assets/logos/ollama.svg?raw";
 import openaiSvg from "@/assets/logos/openai.svg?raw";
 import openrouterSvg from "@/assets/logos/openrouter.svg?raw";
 import xaiSvg from "@/assets/logos/xai.svg?raw";
+import braveSvg from "@/assets/logos/brave.svg?raw";
+import chromeSvg from "@/assets/logos/chrome.svg?raw";
+import edgeSvg from "@/assets/logos/edge.svg?raw";
+import githubSvg from "@/assets/logos/github.svg?raw";
+import gitlabSvg from "@/assets/logos/gitlab.svg?raw";
+import gmailSvg from "@/assets/logos/gmail.svg?raw";
+import googleSvg from "@/assets/logos/google.svg?raw";
+import linearSvg from "@/assets/logos/linear.svg?raw";
+import notionSvg from "@/assets/logos/notion.svg?raw";
+import playwrightSvg from "@/assets/logos/playwright.svg?raw";
+import slackSvg from "@/assets/logos/slack.svg?raw";
+import supabaseSvg from "@/assets/logos/supabase.svg?raw";
+import tavilySvg from "@/assets/logos/tavily.svg?raw";
+import telegramSvg from "@/assets/logos/telegram.svg?raw";
+import whatsappSvg from "@/assets/logos/whatsapp.svg?raw";
+import hermesPng from "@/assets/logos/hermes.png";
+import openclawPng from "@/assets/logos/openclaw.png";
 
 /** Nama tampilan grup provider untuk judul kelompok di menu model (25d.3, mockup D4). */
 const PROVIDER_LABELS: Record<string, string> = {
@@ -93,28 +111,83 @@ export const OFFICIAL_LOGOS: Partial<Record<(typeof KNOWN_PROVIDER_LOGOS)[number
  * Logo 16×16 px per `provider_id` (25d.3, 30.5). Urutan: logo resmi lokal, ikon generik untuk provider dikenal tanpa
  * logo resmi, huruf awal di kotak netral untuk provider lain. Tanpa permintaan jaringan dan tanpa hex.
  */
-export function ProviderLogo({ providerId, className }: { providerId: string; className?: string }) {
-  const normalized = normalizeProviderId(providerId);
-  const base = "inline-grid icon-md shrink-0 place-items-center";
-  const official = KNOWN_SET.has(normalized) ? OFFICIAL_LOGOS[normalized as keyof typeof OFFICIAL_LOGOS] : undefined;
-  if (official?.src) {
+function OfficialMark({ id, official, className, size = "md" }: { id: string; official: OfficialLogo; className?: string; size?: "sm" | "md" }) {
+  const base = cn("inline-grid shrink-0 place-items-center", size === "sm" ? "icon-sm" : "icon-md");
+  if (official.src) {
     return (
-      <span data-provider-logo={normalized} data-provider-logo-kind="img" aria-hidden="true" className={cn(base, className)}>
+      <span data-provider-logo={id} data-provider-logo-kind="img" aria-hidden="true" className={cn(base, className)}>
         <img src={official.src} alt="" draggable={false} className="size-full object-contain" />
       </span>
     );
   }
-  if (official) {
-    return (
-      <span
-        data-provider-logo={normalized}
-        data-provider-logo-kind="svg"
-        aria-hidden="true"
-        className={cn(base, "text-foreground [&>svg]:size-full", className)}
-        dangerouslySetInnerHTML={{ __html: (official.svg ?? "").replace(/>\s+</g, "><").trim() }}
-      />
-    );
-  }
+  return (
+    <span
+      data-provider-logo={id}
+      data-provider-logo-kind="svg"
+      aria-hidden="true"
+      className={cn(base, "text-foreground [&>svg]:size-full", className)}
+      dangerouslySetInnerHTML={{ __html: (official.svg ?? "").replace(/>\s+</g, "><").trim() }}
+    />
+  );
+}
+
+/** Logo produk/layanan pihak ketiga (MCP, plugin, konektor, kartu Connect, token layanan; Fase 30.5b). Kunci = id merek huruf kecil. */
+export const BRAND_LOGOS: Record<string, OfficialLogo> = {
+  github: { colored: false, svg: githubSvg },
+  gitlab: { colored: true, svg: gitlabSvg },
+  notion: { colored: true, svg: notionSvg },
+  slack: { colored: true, svg: slackSvg },
+  linear: { colored: false, svg: linearSvg },
+  supabase: { colored: true, svg: supabaseSvg },
+  telegram: { colored: false, svg: telegramSvg },
+  whatsapp: { colored: false, svg: whatsappSvg },
+  google: { colored: true, svg: googleSvg },
+  gmail: { colored: true, svg: gmailSvg },
+  tavily: { colored: true, svg: tavilySvg },
+  brave: { colored: true, svg: braveSvg },
+  playwright: { colored: true, svg: playwrightSvg },
+  chrome: { colored: true, svg: chromeSvg },
+  edge: { colored: true, svg: edgeSvg },
+  hermes: { colored: true, src: hermesPng },
+  openclaw: { colored: true, src: openclawPng },
+  claude: { colored: true, svg: anthropicSvg },
+  codex: { colored: false, svg: openaiSvg },
+};
+
+/** Alias id/nama -> kunci `BRAND_LOGOS` (cocok persis, huruf kecil). */
+const BRAND_ALIASES: Record<string, string> = {
+  "claude-code": "claude",
+  claude_code_oauth_token: "claude",
+  tavily_api_key: "tavily",
+  brave_api_key: "brave",
+  "brave-search": "brave",
+  "google-drive": "google",
+  "microsoft-edge": "edge",
+  "google-chrome": "chrome",
+};
+
+function brandKey(name: string): string {
+  const key = normalizeProviderId(name);
+  return Object.hasOwn(BRAND_ALIASES, key) ? BRAND_ALIASES[key]! : key;
+}
+
+export function hasBrandLogo(name: string): boolean {
+  return Object.hasOwn(BRAND_LOGOS, brandKey(name));
+}
+
+/** Logo produk bila `name` dikenal; selain itu `fallback` (mis. ikon generik yang sudah ada). Dekoratif (`aria-hidden`). */
+export function BrandLogo({ name, className, size, fallback = null }: { name: string; className?: string; size?: "sm" | "md"; fallback?: ReactNode }) {
+  const id = brandKey(name);
+  const official = Object.hasOwn(BRAND_LOGOS, id) ? BRAND_LOGOS[id] : undefined;
+  if (!official) return <>{fallback}</>;
+  return <OfficialMark id={id} official={official} className={className} size={size} />;
+}
+
+export function ProviderLogo({ providerId, className }: { providerId: string; className?: string }) {
+  const normalized = normalizeProviderId(providerId);
+  const base = "inline-grid icon-md shrink-0 place-items-center";
+  const official = KNOWN_SET.has(normalized) ? OFFICIAL_LOGOS[normalized as keyof typeof OFFICIAL_LOGOS] : undefined;
+  if (official) return <OfficialMark id={normalized} official={official} className={className} />;
   if (KNOWN_SET.has(normalized)) {
     return (
       <span data-provider-logo={normalized} data-provider-logo-kind="generic" aria-hidden="true" className={cn(base, "text-muted-foreground", className)}>

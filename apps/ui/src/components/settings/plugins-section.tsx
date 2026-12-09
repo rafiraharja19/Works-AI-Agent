@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/provider-logo";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 import { Puzzle } from "lucide-react";
@@ -50,7 +51,7 @@ function Components({ components }: { components: Components }) {
           <ul className="mt-1 space-y-1.5">
             {servers.map((server) => (
               <li key={server.id} className="border-t-[0.5px] border-border pt-1.5">
-                <span className="font-mono text-footnote font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
+                <BrandLogo name={server.id} className="mr-1.5 align-middle" /><span className="font-mono text-footnote font-semibold">{server.id}</span> <Badge>{server.transport}</Badge>
                 <InlineCode className="mt-1 block break-all text-footnote">{commandLine(server)}</InlineCode>
                 {server.env_refs && Object.keys(server.env_refs).length ? <p className="mt-1 text-footnote text-muted-foreground">Reads from your environment: {Object.values(server.env_refs).join(", ")}</p> : null}
               </li>
@@ -160,6 +161,7 @@ export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
     <PaneBlock>
       <div className="flex flex-wrap items-center gap-2">
         <Badge>Plugin</Badge>
+        <BrandLogo name={plugin.name} />
         <span className="text-callout font-semibold">{plugin.name}</span>
         <span className="text-footnote text-muted-foreground">
           {plugin.kind === "update" ? "Update" : "New"} · {plugin.version}
@@ -199,6 +201,7 @@ export function PluginsInstalled({ query: search = "" }: { query?: string } = {}
                 query.data.installed.filter(matches).map((plugin) => (
                   <PaneBlock key={plugin.name}>
                     <div className="flex flex-wrap items-center gap-2">
+                      <BrandLogo name={plugin.name} />
                       <span className="text-callout font-medium">{plugin.name}</span>
                       <Badge>{plugin.version}</Badge>
                       {plugin.license ? <Badge>{plugin.license}</Badge> : null}

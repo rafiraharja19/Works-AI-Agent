@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 import { Smartphone, Users } from "lucide-react";
-import { TelegramIcon } from "@/components/icons/channel-icons";
+import { BrandLogo } from "@/components/provider-logo";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
@@ -157,7 +157,7 @@ function Telegram() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="Telegram" badge={<TelegramIcon />}>
+      <PaneCard title="Telegram" badge={<BrandLogo name="telegram" />}>
         <PaneNote>Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.</PaneNote>
         <PaneQuery query={query}>
           {data ? (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PaneCard, QueryState, Row, useAction } from "@/components/kit";
@@ -90,7 +91,14 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
                 Send a test notification
               </Button>
             </Row>
-            <Row label="Telegram notifications" description="Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.">
+            <Row
+              label={
+                <span className="inline-flex items-center gap-2">
+                  <BrandLogo name="telegram" />
+                  Telegram notifications
+                </span>
+              }
+              description="Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.">
               <Switch aria-label="Telegram notifications" checked={ui.data?.notify_telegram ?? true} disabled={busy || !ui.data} onCheckedChange={saveTelegram} />
             </Row>
           </PaneGroup>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Users } from "lucide-react";
-import { WhatsAppIcon } from "@/components/icons/channel-icons";
+import { BrandLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/progress-updates";
@@ -65,7 +65,7 @@ export function WhatsAppCard() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="WhatsApp" badge={<WhatsAppIcon />}>
+      <PaneCard title="WhatsApp" badge={<BrandLogo name="whatsapp" />}>
         <PaneNote>Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.</PaneNote>
         <PaneQuery query={query}>
           {data ? (

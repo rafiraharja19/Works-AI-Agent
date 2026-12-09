@@ -12,4 +12,12 @@ describe("PROVENANCE logo (30.5)", () => {
   it("tiap berkas logo di assets/logos punya baris", () => {
     for (const file of readdirSync(dir).filter((name) => /\.(svg|png)$/.test(name))) expect(provenance, file).toContain(file);
   });
+  it("SVG aset bebas pola berbahaya dan punya viewBox", () => {
+    const bad = /<script|\son[a-z]+\s*=|foreignObject|href\s*=|<image|<!ENTITY|<!DOCTYPE|<!--|<style|<metadata|sodipodi|inkscape/i;
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".svg"))) {
+      const text = readFileSync(new URL(file, dir), "utf8");
+      expect(text, file).not.toMatch(bad);
+      expect(text, file).toMatch(/viewBox="/);
+    }
+  });
 });

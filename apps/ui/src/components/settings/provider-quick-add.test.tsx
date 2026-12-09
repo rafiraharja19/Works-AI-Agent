@@ -63,6 +63,9 @@ describe("step 1: choose a provider", () => {
     expect(within(dialog).getByText("Local")).toBeTruthy();
     expect(within(dialog).getByText("Free tier")).toBeTruthy();
     expect(within(dialog).getByText("3 of 3")).toBeTruthy();
+    // 30.5b: logo di kiri nama tiap preset, tersembunyi dari pembaca layar
+    const ollamaRow = within(dialog).getByRole("radio", { name: /Ollama/ });
+    expect(ollamaRow.querySelector('[data-provider-logo="ollama"][aria-hidden="true"]')).not.toBeNull();
     fireEvent.change(within(dialog).getByRole("searchbox", { name: "Search providers" }), { target: { value: "gro" } });
     expect(within(dialog).getByText("1 of 3")).toBeTruthy();
     expect(within(dialog).queryByRole("radio", { name: /Ollama/ })).toBeNull();

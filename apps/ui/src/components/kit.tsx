@@ -72,11 +72,12 @@ export const PaneHeading = ({ children, note }: { children: ReactNode; note?: st
  * Kartu baris (P24, Apple grouped): latar `grouped-card`, radius 12, 0,5 px. Tanpa `title` isinya hanya baris (`Row`/`PaneRow`/`FormRow`).
  * Tanpa `title` kartu memberi jarak bawah 12 (urutan `PaneHeading` + kartu); dengan `title` jarak diatur induk. Dengan `title` ada header `.ch` 13/500 dengan `note`, `badge`, `actions` di kanan.
  */
-export function PaneCard({ title, note, badge, actions, id, children }: { title?: string; note?: string; badge?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
+export function PaneCard({ title, icon, note, badge, actions, id, children }: { title?: string; icon?: ReactNode; note?: string; badge?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
   return (
     <section id={id} className={cn("overflow-hidden rounded-xl border-hairline bg-grouped-card", !title && "mb-3")}>
       {title ? (
         <header className="flex items-center gap-2 px-3.5 py-2.5 text-callout font-medium text-foreground">
+          {icon}
           <h2 className="font-medium">{title}</h2>
           {note ? <small className="text-footnote font-normal text-muted-foreground">· {note}</small> : null}
           {badge}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
@@ -199,7 +200,10 @@ function ImportCard() {
             <PaneBlock key={item.id}>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
-                <span className="text-footnote text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
+                <span className="inline-flex items-center gap-1.5 text-footnote text-muted-foreground">
+                  <BrandLogo name={item.agent === "claude_code" ? "claude-code" : item.agent} size="sm" />
+                  {`${AGENT_LABEL[item.agent]} · ${item.source_file}`}
+                </span>
                 <span className="flex-1" />
                 <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
                   Approve

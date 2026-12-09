@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
@@ -41,7 +42,10 @@ export function EmailCard() {
           <>
             {!data.google.client_configured ? (
               <Row
-                label="Google sign-in client"
+                label={<span className="inline-flex items-center gap-2">
+                  <BrandLogo name="google" />
+                  Google sign-in client
+                </span>}
                 description="Save one OAuth client (Desktop app) in Models & keys › Google to connect Gmail and Google Drive."
               >
                 <Badge tone="neutral">Not set</Badge>
@@ -52,7 +56,12 @@ export function EmailCard() {
                 </Button>
               </Row>
             ) : (
-              <Row label={data.google.connected ? "Gmail connected" : "Gmail not connected"} description={data.address || undefined}>
+              <Row label={
+                <span className="inline-flex items-center gap-2">
+                  <BrandLogo name="gmail" />
+                  {data.google.connected ? "Gmail connected" : "Gmail not connected"}
+                </span>
+              } description={data.address || undefined}>
                 {data.google.connected ? <Badge tone="good">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
                 {!data.google.connected ? (
                   <Button

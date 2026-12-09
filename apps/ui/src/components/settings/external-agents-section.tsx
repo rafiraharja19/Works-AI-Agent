@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot } from "lucide-react";
@@ -48,7 +49,14 @@ function AgentsCard() {
           disabled={busy}
           onCheckedChange={async (enabled) => (await run(() => externalAgentsApi.setEnabled(enabled), enabled ? "Coding agents on" : "Coding agents off")) && (await queryClient.invalidateQueries({ queryKey: ["external-agents"] }))}
         />
-        <Row label="Claude Code" description={claude?.installed ? `Version ${claude.version}` : "Install Claude Code and make sure the claude command works in a terminal."}>
+        <Row
+          label={
+            <span className="inline-flex items-center gap-2">
+              <BrandLogo name="claude-code" />
+              Claude Code
+            </span>
+          }
+          description={claude?.installed ? `Version ${claude.version}` : "Install Claude Code and make sure the claude command works in a terminal."}>
           {claude?.installed ? <Badge tone="good">Installed</Badge> : <Badge tone="bad">Not found</Badge>}
         </Row>
         <Row
@@ -157,7 +165,8 @@ function RunRow({ run: row }: { run: AgentRun }) {
           </Button>
         ) : null}
       </div>
-      <p className="mt-1 text-footnote text-muted-foreground">
+      <p className="mt-1 flex items-center gap-1.5 text-footnote text-muted-foreground">
+        <BrandLogo name={row.agent === "claude" ? "claude-code" : row.agent} size="sm" />
         {`${row.agent === "claude" ? "Claude Code" : row.agent} · ${row.branch} · ${formatWhen(row.created_at, { time: true })}${money(row.cost_usd)}`}
         {row.worktree_exists ? "" : " · worktree removed"}
       </p>
