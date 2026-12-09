@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { FileTypeIcon } from "@/components/file-type-icon";
 import { Button } from "@/components/ui/button";
 import { useChatStore } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
@@ -36,7 +36,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
       onClick={canPreview ? open : undefined}
       className={`flex w-full max-w-[340px] items-center gap-2.5 rounded-xl border-hairline bg-card px-3 py-2.5 ${canPreview ? "cursor-pointer" : ""}`}
     >
-      <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <FileTypeIcon name={name} mimeType={mimeType} className="h-8 w-auto shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-callout" title={name}>
           {name}

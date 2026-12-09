@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ComposerAttachmentTile } from "@/components/chat-attachment-tile";
+import { ChatAttachmentTile, ComposerAttachmentTile } from "@/components/chat-attachment-tile";
 
 beforeAll(() => {
   URL.createObjectURL = vi.fn(() => "blob:preview");
@@ -24,10 +24,10 @@ describe("ComposerAttachmentTile persegi seragam (14b.10e-4)", () => {
     expect(onRemove).toHaveBeenCalledOnce();
   });
 
-  it("teks = baris awal isi file", async () => {
+  it("teks = ditandai text, tampil sebagai ikon", async () => {
     const { container } = tile(new File([["baris satu", "baris dua"].join(String.fromCharCode(10))], "catatan.txt", { type: "text/plain" }));
     await waitFor(() => expect(kindOf(container).getAttribute("data-attachment-kind")).toBe("text"));
-    expect(container.querySelector("pre")?.textContent).toContain("baris satu");
+    expect(container.querySelector("svg")).toBeTruthy();
   });
 
   it("jenis lain (PDF) = ikon ekstensi, tanpa gambar atau teks", () => {
@@ -36,14 +36,28 @@ describe("ComposerAttachmentTile persegi seragam (14b.10e-4)", () => {
     expect(kindOf(container).getAttribute("data-attachment-kind")).toBe("icon");
   });
 
-  it("semua jenis memakai ukuran persegi yang sama", async () => {
+  it("semua jenis memakai ukuran persegi panjang yang sama, dengan nama berkas", async () => {
     const sizes = new Set<string>();
     for (const file of [new File(["x"], "a.png", { type: "image/png" }), new File(["a"], "b.txt", { type: "text/plain" }), new File(["x"], "c.pdf", { type: "application/pdf" })]) {
       const { container } = tile(file);
-      sizes.add(kindOf(container).className.match(/size-\d+/)?.[0] ?? "?");
+      sizes.add(kindOf(container).className.match(/h-8 w-fit/)?.[0] ?? "?");
+      expect(screen.getByText(file.name).tagName).toBe("SPAN");
       cleanup();
     }
-    expect([...sizes]).toEqual(["size-20"]);
+    expect([...sizes]).toEqual(["h-8 w-fit"]);
+  });
+
+  it("klik tile membuka pratinjau bila onOpen ada", () => {
+    const onOpen = vi.fn();
+    render(<ChatAttachmentTile name="a.pdf" onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole("button", { name: /a\.pdf/ }));
+    expect(onOpen).toHaveBeenCalled();
+  });
+
+  it("latar tile = surface-2, beda dari latar composer (surface)", () => {
+    const { container } = tile(new File(["x"], "c.pdf", { type: "application/pdf" }));
+    expect(kindOf(container).className).toContain("bg-surface-2");
+    expect(kindOf(container).className).not.toMatch(/bg-surface(?!-2)/);
   });
 
   it("galat dan kompresi tetap terlihat", () => {

@@ -6,8 +6,8 @@ import { readTextPreview } from "@/lib/files/preview";
 import type { ChatAttachment, MessageAttachment } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
-/** Bentuk tunggal tile lampiran (14b.10e-4): persegi 80 px untuk semua jenis file. Isi: foto (gambar),
- * baris awal (teks/kode), atau ikon ekstensi. Nama hanya di tooltip dan aria-label; X per item saat hover/fokus. */
+/** Tile lampiran ramping (Fase 30.4 B9, revisi): h-8 selebar isi (ikon/foto 24 px + nama terpotong, maks w-52);
+ * klik membuka pratinjau bila `onOpen` ada. Jenis "text" tetap ditandai di data-attachment-kind tapi tampil sebagai ikon. X muncul saat hover/fokus. */
 function AttachmentSquare({
   name,
   mimeType,
@@ -53,23 +53,22 @@ function AttachmentSquare({
             },
           }
         : {})}
-      className={`group relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-left text-foreground ${onOpen ? "cursor-pointer " : ""}${
-        error ? "border-destructive bg-destructive/10" : "border-emphasis bg-surface"
+      className={`group relative flex h-8 w-fit max-w-52 shrink-0 items-center gap-1.5 overflow-hidden rounded-lg border px-1.5 text-left text-foreground ${onOpen ? "cursor-pointer " : ""}${
+        error ? "border-destructive bg-destructive/10" : "border-emphasis bg-surface-2"
       }`}
     >
-      {showImage ? (
-        <img src={previewUrl} alt={name} className="absolute inset-0 size-full object-cover" onError={() => setImageFailed(true)} />
-      ) : kind === "text" ? (
-        <pre aria-label={name} className="absolute inset-0 overflow-hidden whitespace-pre-wrap break-all p-1.5 font-mono text-caption leading-tight text-muted-foreground">
-          {previewText}
-        </pre>
-      ) : (
-        <FileTypeIcon name={name} mimeType={mimeType} className="h-10 w-auto shrink-0" />
-      )}
+      <div className="relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md">
+        {showImage ? (
+          <img src={previewUrl} alt={name} className="absolute inset-0 size-full object-cover" onError={() => setImageFailed(true)} />
+        ) : (
+          <FileTypeIcon name={name} mimeType={mimeType} className="h-5 w-auto shrink-0" />
+        )}
+      </div>
+      <span className="min-w-0 truncate text-footnote">{name}</span>
       {error ? (
-        <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-destructive px-1 py-0.5 text-center text-caption font-semibold leading-tight text-destructive-foreground">{error}</span>
+        <span className="shrink-0 truncate rounded-sm bg-destructive px-1 text-caption font-semibold text-destructive-foreground">{error}</span>
       ) : busy ? (
-        <span role="status" className="absolute inset-x-0 bottom-0 animate-pulse bg-surface/90 px-1 py-0.5 text-center text-caption font-semibold leading-tight">
+        <span role="status" className="shrink-0 animate-pulse truncate text-caption font-semibold text-muted-foreground">
           {busy}
         </span>
       ) : null}
@@ -81,7 +80,7 @@ function AttachmentSquare({
             onRemove();
           }}
           aria-label={removeLabel ? `${removeLabel}: ${name}` : name}
-          className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-opacity hover:bg-destructive hover:text-destructive-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+          className="absolute right-1 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full border border-emphasis bg-surface text-foreground shadow transition-opacity hover:bg-destructive hover:text-destructive-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
         >
           <X className="icon-sm" aria-hidden />
         </UnstyledButton>

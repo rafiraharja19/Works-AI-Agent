@@ -871,7 +871,7 @@ export function ChatComposer({
             <div className="composer-body-inner">
               {attachments.length > 0 && (
                 <div className="px-1 pb-2 pt-1">
-                  <div className="flex max-h-[120px] flex-nowrap items-start gap-2 overflow-x-auto">
+                  <div className="flex max-h-[120px] flex-wrap items-start gap-2 overflow-y-auto">
                     {attachments.map((attachment, index) => (
                       <ComposerAttachmentTile
                         key={`${attachment.name ?? "file"}-${index}`}

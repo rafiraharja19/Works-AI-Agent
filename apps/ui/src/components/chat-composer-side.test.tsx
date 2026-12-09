@@ -67,7 +67,7 @@ describe("ChatComposer variant=side (R6, N14b-47/55)", () => {
     const file = new File(["x"], "a.pdf", { type: "application/pdf" });
     const { container } = setup({ attachments: [{ file, url: null, name: "a.pdf" }], onRemoveAttachment });
     await screen.findByRole("textbox");
-    expect(container.querySelector("[data-attachment-kind]")?.className).toContain("size-20");
+    expect(container.querySelector("[data-attachment-kind]")?.className).toContain("h-8");
     fireEvent.click(screen.getByRole("button", { name: "Remove attachment: a.pdf" }));
     expect(onRemoveAttachment).toHaveBeenCalledWith(0);
     expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(false);
@@ -91,5 +91,20 @@ describe("ChatComposer variant=side (R6, N14b-47/55)", () => {
     for (const cls of shared) expect(attach.className).toContain(cls);
     const send = screen.getByRole("button", { name: "Send" });
     for (const cls of shared) expect(send.className).toContain(cls);
+  });
+
+  it("20 lampiran: tile membungkus, strip dibatasi tinggi + gulir internal, tiap tile bernama dan punya X", async () => {
+    const names = Array.from({ length: 20 }, (_, i) => (i % 5 === 0 ? `nama-berkas-yang-sangat-panjang-sekali-nomor-${i}.pdf` : `berkas-${i}.${["png", "pdf", "txt", "md"][i % 4]}`));
+    const attachments = names.map((name) => ({ file: new File(["x"], name, { type: "application/pdf" }), url: null, name }));
+    const { container } = setup({ attachments });
+    await screen.findByRole("textbox");
+    const tiles = container.querySelectorAll("[data-attachment-kind]");
+    expect(tiles.length).toBe(20);
+    const strip = tiles[0].parentElement as HTMLElement;
+    expect(strip.className).toMatch(/flex-wrap/);
+    expect(strip.className).toMatch(/max-h-\[120px\]/);
+    expect(strip.className).toMatch(/overflow-y-auto/);
+    expect(strip.className).not.toMatch(/overflow-x-auto|flex-nowrap/);
+    for (const name of names) expect(screen.getByRole("button", { name: `Remove attachment: ${name}` })).toBeTruthy();
   });
 });
