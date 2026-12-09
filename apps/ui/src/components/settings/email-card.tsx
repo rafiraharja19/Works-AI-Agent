@@ -45,7 +45,7 @@ export function EmailCard() {
                 description="Save one OAuth client (Desktop app) in Models & keys › Google to connect Gmail and Google Drive."
               >
                 <Badge tone="neutral">Not set</Badge>
-                <Button size="sm" variant="secondary" asChild>
+                <Button size={24} variant="secondary" asChild>
                   <Link to="/settings" search={{ section: "models", seg: "google" }} replace>
                     Set up in Models &amp; keys › Google
                   </Link>
@@ -56,7 +56,7 @@ export function EmailCard() {
                 {data.google.connected ? <Badge tone="good">Connected</Badge> : <Badge tone="neutral">Not connected</Badge>}
                 {!data.google.connected ? (
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -71,7 +71,7 @@ export function EmailCard() {
                   </Button>
                 ) : (
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -83,7 +83,7 @@ export function EmailCard() {
                     Disconnect
                   </Button>
                 )}
-                <Button size="sm" variant="plain" asChild>
+                <Button size={24} variant="plain" asChild>
                   <Link to="/settings" search={{ section: "models", seg: "google" }} replace>
                     Manage client
                   </Link>
@@ -107,7 +107,7 @@ export function EmailCard() {
             </PaneNote>
             <PaneBlock className="flex flex-col gap-2">
               <div>
-                <Button size="sm"
+                <Button size={24}
                   variant="secondary"
                   disabled={busy || !data.running}
                   onClick={async () => {
@@ -140,7 +140,7 @@ export function EmailCard() {
             <Row key={address} label={<span className="break-all">{address}</span>}>
               <Button
                 variant="secondary"
-                size="sm"
+                size={24}
                 disabled={busy}
                 onClick={async () =>
                   (await run(() => apiJson("/api/email", { method: "PUT", json: { email_allowed_senders: data.allowed_senders.filter((item) => item !== address) } }), "Sender removed")) && (await refresh())

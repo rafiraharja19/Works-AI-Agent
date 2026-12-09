@@ -134,7 +134,7 @@ export function ChatActionBar({
         {/* Urutan mockup: Copy, Retry, Pin as chapter, Read aloud, More. */}
         <IconButton
           data-hit
-          size="sm"
+          size={28}
           label="Copy answer"
           showTooltip
           onClick={() => void copy()}
@@ -151,7 +151,7 @@ export function ChatActionBar({
         {canRetry && (
           <IconButton
             data-hit
-            size="sm"
+            size={28}
             label="Regenerate answer"
             showTooltip
             disabled={retrying}
@@ -164,7 +164,7 @@ export function ChatActionBar({
         {/* Kelas `.pinned` (--text-accent) saat pesan sudah jadi chapter; klik lagi melepas. */}
         <IconButton
           data-hit
-          size="sm"
+          size={28}
           label={pinned ? "Unpin chapter" : "Pin as chapter"}
           showTooltip
           disabled={!chapters}
@@ -176,7 +176,7 @@ export function ChatActionBar({
         </IconButton>
         <IconButton
           data-hit
-          size="sm"
+          size={28}
           label={loadingAudio ? "Generating audio…" : speaking ? "Pause audio" : "Read answer aloud"}
           showTooltip
           onClick={() => void speak()}
@@ -188,7 +188,7 @@ export function ChatActionBar({
         </IconButton>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton data-hit size="sm" label="Answer actions" showTooltip className={btn}>
+            <IconButton data-hit size={28} label="Answer actions" showTooltip className={btn}>
               <MoreHorizontal aria-hidden />
             </IconButton>
           </DropdownMenuTrigger>

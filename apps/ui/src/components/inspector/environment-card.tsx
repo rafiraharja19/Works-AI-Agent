@@ -55,7 +55,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
       icon={Laptop}
       summary={model.data.model ?? "Auto"}
       action={
-        <IconButton label="Open settings" size="sm" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
+        <IconButton label="Open settings" size={28} onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
           <Settings aria-hidden="true" />
         </IconButton>
       }
@@ -74,7 +74,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
             {pickFolder ? (
               <Button
                 variant="plain"
-                size="sm"
+                size={24}
                 className="ml-auto h-6 shrink-0 px-1.5 text-accent-link opacity-0 hover:bg-transparent group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
                 disabled={change.isPending}
                 onClick={() => change.mutate()}

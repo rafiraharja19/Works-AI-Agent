@@ -82,7 +82,7 @@ export function ChatArtifactRecipe({ artifact }: { artifact: Record<string, unkn
       </ol>
       {foldable && (
         <div className={`${SECTION} py-(--card-pad-y)`}>
-          <Button variant="plain" size="sm" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+          <Button variant="plain" size={24} aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
             {expanded ? "Show less" : "Show more"}
           </Button>
         </div>

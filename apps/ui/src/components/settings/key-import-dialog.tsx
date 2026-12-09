@@ -210,10 +210,10 @@ export function KeyImportDialog({
             ) : null}
           </div>
           <div className="flex items-center justify-end gap-2 border-t-[0.5px] border-border px-4 py-2.5">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={closeAndClear}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={closeAndClear}>
               Cancel
             </Button>
-            <Button size="sm" variant="primary" disabled={!canSubmit} onClick={() => void handleSubmit()}>
+            <Button size={24} variant="primary" disabled={!canSubmit} onClick={() => void handleSubmit()}>
               {busy ? "Importing…" : preview.found > 0 ? `Import ${preview.found} ${preview.found === 1 ? "key" : "keys"}` : "Import keys"}
             </Button>
           </div>

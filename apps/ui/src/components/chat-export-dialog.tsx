@@ -169,7 +169,7 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
           <div>
             <div className="flex items-center justify-between gap-2 text-callout">
               <span className="text-muted-foreground">{scope === "all" ? `Whole chat (${total} ${total === 1 ? "message" : "messages"})` : "Part of the chat"}</span>
-              <Button variant="plain" size="sm" aria-expanded={scope === "range"} onClick={() => setScope(scope === "all" ? "range" : "all")}>
+              <Button variant="plain" size={24} aria-expanded={scope === "range"} onClick={() => setScope(scope === "all" ? "range" : "all")}>
                 {scope === "all" ? "Choose a range…" : "Use the whole chat"}
               </Button>
             </div>
@@ -185,11 +185,11 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
           </div>
         </div>
         <DialogFooter className="border-t-[0.5px] border-border px-4 py-3">
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" size={24} disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           {format === "pdf" ? (
-            <Button variant="primary" size="sm" disabled={busy || total === 0 || !rangeValid} onClick={() => void handlePdfDownload()}>
+            <Button variant="primary" size={24} disabled={busy || total === 0 || !rangeValid} onClick={() => void handlePdfDownload()}>
               {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
               {busy ? "Exporting…" : "Download"}
             </Button>
@@ -201,7 +201,7 @@ export function ChatExportDialog({ open, onOpenChange, conversationId, title, on
               onSaved={() => onOpenChange(false)}
             >
               {({ busy: saving }) => (
-                <Button variant="primary" size="sm" disabled={busy || saving || total === 0 || !rangeValid}>
+                <Button variant="primary" size={24} disabled={busy || saving || total === 0 || !rangeValid}>
                   {busy || saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Download className="size-4" aria-hidden="true" />}
                   {busy || saving ? "Exporting…" : "Download"}
                 </Button>

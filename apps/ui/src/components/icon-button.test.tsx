@@ -14,11 +14,11 @@ describe("IconButton", () => {
     expect(button.getAttribute("type")).toBe("button");
   });
 
-  it("defaults to the plain variant at md size", () => {
+  it("defaults to the plain variant at 32 px", () => {
     render(<IconButton label="Copy">i</IconButton>);
     const button = screen.getByRole("button", { name: "Copy" });
     expect(button.getAttribute("data-variant")).toBe("plain");
-    expect(button.className).toContain("size-[30px]");
+    expect(button.className).toContain("h-8");
   });
 
   it.each([
@@ -36,19 +36,26 @@ describe("IconButton", () => {
     if (variant !== "plain") expect(button.className).toMatch(/active:/); // plain: umpan balik tekan = scale global (4.1)
   });
 
-  it("supports sm/row (28px) and md/toolbar (30px) sizes", () => {
+  it("supports the 24/28/32/36 px scale", () => {
     render(
       <>
-        <IconButton label="small" size="sm">
+        <IconButton label="small" size={28}>
           i
         </IconButton>
-        <IconButton label="medium" size="md">
+        <IconButton label="medium" size={32}>
+          i
+        </IconButton>
+        <IconButton label="tiny" size={24}>
+          i
+        </IconButton>
+        <IconButton label="large" size={36}>
           i
         </IconButton>
       </>,
     );
-    expect(screen.getByRole("button", { name: "small" }).className).toContain("size-7");
-    expect(screen.getByRole("button", { name: "medium" }).className).toContain("size-[30px]");
+    for (const [name, h] of [["tiny", "h-6"], ["small", "h-7"], ["medium", "h-8"], ["large", "h-9"]]) {
+      expect(screen.getByRole("button", { name }).className).toContain(h);
+    }
   });
 
   it("sizes its icon with the 16px icon token and dims to 40% when disabled", () => {
@@ -72,7 +79,7 @@ describe("IconButton", () => {
         <IconButton label="on" pressed>
           i
         </IconButton>
-        <IconButton label="small" size="sm">
+        <IconButton label="small" size={28}>
           i
         </IconButton>
       </>,
@@ -80,7 +87,7 @@ describe("IconButton", () => {
     const on = screen.getByRole("button", { name: "on" });
     expect(on.className).toContain("bg-surface text-foreground");
     expect(on.className).not.toMatch(/shadow|scale|translate/);
-    expect(screen.getByRole("button", { name: "small" }).className).toContain("[&_svg]:size-[15px]");
+    expect(screen.getByRole("button", { name: "small" }).className).toContain("[&_svg]:icon-md");
   });
 
   it("exposes the pressed state to assistive technology", () => {

@@ -69,7 +69,7 @@ export function ChatArtifactOptionsCard({ artifact }: { artifact: Record<string,
       </div>
       {foldable && (
         <div data-options="more" className="border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y)">
-          <Button variant="plain" size="sm" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
+          <Button variant="plain" size={24} aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>
             {expanded ? "Show less" : "Show more"}
           </Button>
         </div>

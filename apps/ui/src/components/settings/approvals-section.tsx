@@ -67,7 +67,7 @@ function RulesCard() {
     <PaneCard
       title="Rules"
       actions={
-        <Button variant="primary" size="sm" aria-expanded={adding} aria-controls="rule-form" onClick={() => setAdding((open) => !open)}>
+        <Button variant="primary" size={24} aria-expanded={adding} aria-controls="rule-form" onClick={() => setAdding((open) => !open)}>
           Add rule
         </Button>
       }
@@ -107,7 +107,7 @@ function RulesCard() {
                 </div>
                 <Switch aria-label="Enabled" checked={rule.enabled} disabled={busy} onCheckedChange={async (enabled) => (await run(() => approvalsApi.setEnabled(rule.id, enabled))) && (await refresh())} />
                 <Button
-                  size="sm"
+                  size={24}
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
@@ -160,10 +160,10 @@ function RulesCard() {
             <input id="rule-note" className={inputClass} value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} />
           </FormRow>
           <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-            <Button size="sm" type="button" variant="secondary" onClick={() => setAdding(false)}>
+            <Button size={24} type="button" variant="secondary" onClick={() => setAdding(false)}>
               Cancel
             </Button>
-            <Button size="sm" type="submit" variant="secondary" className="ml-2" disabled={busy || finalPattern === "" || tooLong}>
+            <Button size={24} type="submit" variant="secondary" className="ml-2" disabled={busy || finalPattern === "" || tooLong}>
               Save rule
             </Button>
           </div>
@@ -199,7 +199,7 @@ function BehaviourCard() {
         >
           <Row label="Time limit (minutes)" description={invalid ? "Enter a whole number from 1 to 1440." : "Default is 10."} htmlFor="approval-timeout">
             <input id="approval-timeout" className={`${inputClass} w-24`} value={shown} inputMode="numeric" onChange={(event) => setValue(event.target.value)} />
-            <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid || value === null}>
+            <Button size={24} type="submit" variant="secondary" disabled={busy || invalid || value === null}>
               Save
             </Button>
           </Row>
@@ -216,7 +216,7 @@ function BehaviourCard() {
           />
         </Row>
         <Row label="Session approvals" description={`${count === 1 ? "1 session approval" : `${count} session approvals`} active. They last until Works closes.`}>
-          <Button size="sm"
+          <Button size={24}
             variant="secondary"
             disabled={busy || count === 0}
             onClick={async () => (await run(() => approvalsApi.clearSession(), "Session approvals cleared")) && (await queryClient.invalidateQueries({ queryKey: ["approval-policy"] }))}

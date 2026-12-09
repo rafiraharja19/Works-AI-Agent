@@ -94,7 +94,7 @@ export function BackgroundTasksCard({ conversationId, pending = false }: { conve
             <span className="shrink-0 tabular-nums text-muted-foreground">{formatProcessDuration(proc, now)}</span>
             <Button
               variant="secondary"
-              size="sm"
+              size={24}
               aria-label={`Stop ${proc.command}`}
               onClick={() => stopProcess.mutate(proc.id)}
               disabled={stopProcess.isPending}

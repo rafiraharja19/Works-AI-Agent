@@ -184,10 +184,10 @@ export function RulePanel({
         {scope === "folder" ? `Only in ${initial.folder}.` : initial.tool === "mcp_call" ? "In every chat." : "In every folder Works may use."} You can change or remove rules in Approvals &amp; safety.
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" size="sm" data-hit onClick={onCancel}>
+        <Button variant="secondary" size={24} data-hit onClick={onCancel}>
           Cancel
         </Button>
-        <Button variant="primary" size="sm" data-hit disabled={!ready} onClick={save} aria-keyshortcuts="Control+Enter">
+        <Button variant="primary" size={24} data-hit disabled={!ready} onClick={save} aria-keyshortcuts="Control+Enter">
           Save rule and allow
         </Button>
       </div>
@@ -213,7 +213,7 @@ export function RuleSavedRow({ rule, onManage }: { rule: CardRule; onManage: () 
           " everywhere"
         )}
         .{" "}
-        <Button variant="plain" size="sm" data-hit onClick={onManage}>
+        <Button variant="plain" size={24} data-hit onClick={onManage}>
           Manage in Approvals &amp; safety
         </Button>
       </span>

@@ -381,7 +381,7 @@ export function ChatArtifactParametricChart({
       })}
       {chartKind === "line" && (
         <div data-param-foot="" className="border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y)">
-          <Button variant="plain" size="sm" aria-pressed={showAnalysis} onClick={() => setShowAnalysis((prev) => !prev)}>
+          <Button variant="plain" size={24} aria-pressed={showAnalysis} onClick={() => setShowAnalysis((prev) => !prev)}>
             Show analysis
           </Button>
         </div>

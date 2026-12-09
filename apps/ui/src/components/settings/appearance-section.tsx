@@ -326,7 +326,7 @@ export function AppearanceSection() {
                 <IconButton
                   label="Decrease transcript text size"
                   variant="secondary"
-                  size="sm"
+                  size={28}
                   disabled={textSize <= TEXT_SIZE_MIN}
                   onClick={() => applyCustomSize(textSize - 1)}
                 >
@@ -364,7 +364,7 @@ export function AppearanceSection() {
                 <IconButton
                   label="Increase transcript text size"
                   variant="secondary"
-                  size="sm"
+                  size={28}
                   disabled={textSize >= TEXT_SIZE_MAX}
                   onClick={() => applyCustomSize(textSize + 1)}
                 >

@@ -44,7 +44,7 @@ describe("CodeBlock expanded dialog (25c.3, T4)", () => {
     const closeButtons = screen.getAllByRole("button", { name: "Close" });
     expect(closeButtons).toHaveLength(1);
     const closeButton = closeButtons[0];
-    expect(closeButton.className).toContain("min-h-7");
+    expect(closeButton.className).toContain("h-7");
     expect(closeButton.className).toContain("hover:bg-[var(--code-fg)]/10");
     expect(closeButton.className).not.toContain("absolute");
     expect(closeButton.className).not.toContain("opacity-70");

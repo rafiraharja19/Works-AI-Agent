@@ -102,10 +102,10 @@ export function SubagentIconPicker({ open, name, icon, tint, onCancel, onDone }:
           </div>
         </div>
         <DialogFooter>
-          <Button size="sm" variant="secondary" onClick={onCancel}>
+          <Button size={24} variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" onClick={() => onDone(draftIcon, draftTint)}>
+          <Button variant="primary" size={24} onClick={() => onDone(draftIcon, draftTint)}>
             Done
           </Button>
         </DialogFooter>

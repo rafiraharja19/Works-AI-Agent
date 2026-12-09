@@ -91,7 +91,7 @@ export function SideChatPanel({
         </SideChatTabStrip>
         <IconButton
           label={canAddTab(state) ? "New side chat" : `Up to ${MAX_SIDE_CHAT_TABS} side chats per conversation`}
-          size="sm"
+          size={28}
           showTooltip
           tooltipSide="bottom"
           disabled={!canAddTab(state)}
@@ -101,7 +101,7 @@ export function SideChatPanel({
         </IconButton>
         <SideChatExpandButton />
         {actions}
-        <IconButton label="Close Side Chat panel" size="sm" showTooltip tooltipSide="bottom" onClick={() => setSideChatPanelOpen(false)}>
+        <IconButton label="Close Side Chat panel" size={28} showTooltip tooltipSide="bottom" onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -370,13 +370,13 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
             <>
               <IconButton
                 label="Copy answer"
-                size="sm"
+                size={28}
                 showTooltip
                 onClick={() => void navigator.clipboard?.writeText(message.text)}
               >
                 <Copy aria-hidden="true" />
               </IconButton>
-              <IconButton label="Send to main chat" size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
+              <IconButton label="Send to main chat" size={28} showTooltip onClick={() => onSendToMain(message.text)}>
                 <CornerUpLeft aria-hidden="true" />
               </IconButton>
             </>
@@ -397,7 +397,7 @@ function SideChatExpandButton() {
   return (
     <IconButton
       label={expanded ? "Collapse" : "Expand"}
-      size="sm"
+      size={28}
       showTooltip
       tooltipSide="bottom"
       aria-pressed={expanded}

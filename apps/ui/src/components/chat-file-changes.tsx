@@ -46,10 +46,10 @@ function FileRow({ file, onRestore, busy }: { file: CheckpointFile; onRestore: (
         {file.status === "unavailable" ? <Badge tone="warn">{CHECKPOINT_REASON_LABEL[file.reason ?? ""] ?? "Unavailable"}</Badge> : null}
         {file.status === "changed" ? (
           <>
-            <Button size="sm" variant="secondary" aria-expanded={showDiff} aria-label={`${showDiff ? "Hide" : "Show"} diff for ${name}`} onClick={() => setShowDiff((value) => !value)}>
+            <Button size={24} variant="secondary" aria-expanded={showDiff} aria-label={`${showDiff ? "Hide" : "Show"} diff for ${name}`} onClick={() => setShowDiff((value) => !value)}>
               {showDiff ? "Hide diff" : "Diff"}
             </Button>
-            <Button size="sm" variant="secondary" aria-label={`Restore ${name}`} disabled={busy} onClick={() => onRestore(file)}>
+            <Button size={24} variant="secondary" aria-label={`Restore ${name}`} disabled={busy} onClick={() => onRestore(file)}>
               Restore
             </Button>
           </>
@@ -71,7 +71,7 @@ function TurnSection({ turn, onRestore, busy }: { turn: CheckpointTurn; onRestor
           {isRollback ? "Rollback" : "Turn"} · {when}
         </h3>
         <span className="text-footnote text-muted-foreground">{turn.tools.join(", ")}</span>
-        <Button size="sm" variant="secondary" disabled={busy || restorable.length === 0} onClick={() => onRestore(restorable.map((file) => file.id), "turn", restorable)}>
+        <Button size={24} variant="secondary" disabled={busy || restorable.length === 0} onClick={() => onRestore(restorable.map((file) => file.id), "turn", restorable)}>
           Roll back turn
         </Button>
       </div>
@@ -248,7 +248,7 @@ export function ChatFileChanges({
           <div className="mt-1.5 flex justify-end">
             <Button
               variant="secondary"
-              size="sm"
+              size={24}
               disabled={restore.isPending || restorableFiles.length === 0}
               onClick={() => void onRestore(restorableFiles.map((file) => file.id), "turn", restorableFiles)}
             >
@@ -257,7 +257,7 @@ export function ChatFileChanges({
           </div>
         </InspectorCard>
       ) : (
-        <IconButton label="File changes" size="sm" showTooltip onClick={() => setOpen(true)}>
+        <IconButton label="File changes" size={28} showTooltip onClick={() => setOpen(true)}>
           <FileClock aria-hidden="true" />
         </IconButton>
       )}

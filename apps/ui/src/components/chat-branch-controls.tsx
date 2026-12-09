@@ -26,7 +26,7 @@ export function ChatForkButton({
   return (
     <IconButton
       label="Continue in a new conversation"
-      size="md"
+      size={32}
       showTooltip
       disabled={disabled}
       onClick={() => void onFork(messageId)}
@@ -230,7 +230,7 @@ export function ChatBranchComparison({
                 <UnstyledButton
                   type="button"
                   disabled={disabled}
-                  className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 w-full" })}
+                  className={buttonVariants({ variant: "secondary", size: 28, className: "min-h-10 w-full" })}
                   onClick={async () => {
                     if (await onSelect(node.id)) onOpenChange(false);
                   }}

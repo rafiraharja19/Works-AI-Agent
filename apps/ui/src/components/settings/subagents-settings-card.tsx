@@ -72,7 +72,7 @@ export function SubagentsSettingsCard({ settings, profiles }: { settings: Subage
         </Row>
         {num("Run in parallel", "max_parallel", "How many helpers work at the same time (1–5).")}
         <PaneBlock className="py-2">
-          <Button size="sm" type="button" variant="secondary" aria-expanded={advanced && !off} disabled={off} onClick={() => setAdvanced((open) => !open)}>
+          <Button size={24} type="button" variant="secondary" aria-expanded={advanced && !off} disabled={off} onClick={() => setAdvanced((open) => !open)}>
             Advanced
           </Button>
         </PaneBlock>
@@ -86,7 +86,7 @@ export function SubagentsSettingsCard({ settings, profiles }: { settings: Subage
           </>
         ) : null}
         <PaneBlock className="flex justify-end">
-          <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
+          <Button size={24} type="submit" variant="secondary" disabled={busy || invalid}>
             Save settings
           </Button>
         </PaneBlock>

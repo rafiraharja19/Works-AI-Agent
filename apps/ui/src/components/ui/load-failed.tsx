@@ -9,7 +9,7 @@ export function ImageLoadFailed({ message, retryLabel, onRetry, className }: { m
     <div role="img" aria-label={message} className={cn("flex min-h-[120px] flex-col items-center justify-center gap-1.5 rounded-xl border border-hairline bg-surface px-3 py-4 text-center text-footnote text-muted-foreground", className)}>
       <ImageOff className="size-[22px]" aria-hidden="true" />
       <span>{message}</span>
-      <Button variant="secondary" size="sm" onClick={onRetry}>
+      <Button variant="secondary" size={24} onClick={onRetry}>
         {retryLabel}
       </Button>
     </div>
@@ -28,7 +28,7 @@ export function ArtifactLoadFailed({ title, icon, message, retryLabel, onRetry, 
         <div role="alert" className="flex items-center gap-2 rounded-lg border border-status-danger bg-status-danger-bg px-3 py-2 text-footnote text-foreground">
           <CircleX className="size-4 shrink-0 text-status-danger-text" aria-hidden="true" />
           <span className="min-w-0 flex-1">{message}</span>
-          <Button variant="secondary" size="sm" onClick={onRetry}>
+          <Button variant="secondary" size={24} onClick={onRetry}>
             {retryLabel}
           </Button>
         </div>

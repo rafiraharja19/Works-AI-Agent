@@ -128,14 +128,14 @@ function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone:
       </FormRow>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
         {onBack ? (
-          <Button size="sm" type="button" variant="secondary" onClick={onBack} className="mr-auto">
+          <Button size={24} type="button" variant="secondary" onClick={onBack} className="mr-auto">
             Back
           </Button>
         ) : null}
-        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
+        <Button size={24} type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" type="submit" variant={SHEET_SUBMIT} disabled={busy || Number.isNaN(limit)}>
+        <Button size={24} type="submit" variant={SHEET_SUBMIT} disabled={busy || Number.isNaN(limit)}>
           {editing ? "Save changes" : "Add provider"}
         </Button>
       </div>
@@ -206,7 +206,7 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
   }
 
   return (
-    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size="sm" variant="primary" onClick={() => setEditing("new")}>Add provider</Button>}>
+    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size={24} variant="primary" onClick={() => setEditing("new")}>Add provider</Button>}>
       <QueryState query={query}>
         <ul>
           {query.data?.map((provider) => {
@@ -262,13 +262,13 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
                 <span className="ml-auto flex items-center gap-1.5">
                   {isLocal ? <Badge tone="info">Local</Badge> : null}
                   {ollamaHasCloud ? <Badge tone="neutral">Cloud</Badge> : null}
-                  <Button size="sm" variant="secondary" onClick={() => setEditing(provider)}>
+                  <Button size={24} variant="secondary" onClick={() => setEditing(provider)}>
                     {rejected ? "Replace key" : "Edit"}
                   </Button>
                   {canReset || !provider.builtin ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <IconButton size="sm" label={`More actions for ${provider.name}`}>
+                        <IconButton size={28} label={`More actions for ${provider.name}`}>
                           <MoreHorizontal />
                         </IconButton>
                       </DropdownMenuTrigger>
@@ -503,7 +503,7 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
         {editing ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <IconButton size="sm" label={`More actions for ${initial?.model_id}`}>
+              <IconButton size={28} label={`More actions for ${initial?.model_id}`}>
                 <MoreHorizontal />
               </IconButton>
             </DropdownMenuTrigger>
@@ -525,11 +525,11 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <Button size="sm" type="button" variant="plain" onClick={onDone}>
+          <Button size={24} type="button" variant="plain" onClick={onDone}>
             Cancel
           </Button>
         )}
-        <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
+        <Button size={24} type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save changes" : "Add model"}
         </Button>
       </div>
@@ -593,7 +593,7 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
       title="Models"
       note="USD per M tokens, in / out"
       actions={
-        <Button size="sm" variant="secondary" disabled={!providerList.length} onClick={() => ui.setOpen("new")}>
+        <Button size={24} variant="secondary" disabled={!providerList.length} onClick={() => ui.setOpen("new")}>
           Add model
         </Button>
       }
@@ -611,7 +611,7 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
         ) : hits.length === 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground">
             <span>{`No model matches “${q.trim()}”.`}</span>
-            <Button size="sm" variant="plain" onClick={() => ui.setQ("")}>
+            <Button size={24} variant="plain" onClick={() => ui.setQ("")}>
               Clear search
             </Button>
           </div>
@@ -735,7 +735,7 @@ function CatalogCard() {
           {refreshing ? (
             <Spinner label="Updating" />
           ) : (
-            <Button size="sm" variant="secondary" disabled={busy || query.isLoading} onClick={() => void handleRefresh()}>
+            <Button size={24} variant="secondary" disabled={busy || query.isLoading} onClick={() => void handleRefresh()}>
               Refresh
             </Button>
           )}
@@ -807,7 +807,7 @@ function RoleEditor({ role, models, registered, entries, onSetPrice }: { role: s
             <>
               <span className="min-w-0 flex-1 break-all">{model}</span>
               {entries ? <CostBadge model={model} entries={entries} onSetPrice={onSetPrice} /> : null}
-              <IconButton size="sm" label={`Remove ${model}`} disabled={busy} onClick={() => void save(order.filter((item) => item !== model))}>
+              <IconButton size={28} label={`Remove ${model}`} disabled={busy} onClick={() => void save(order.filter((item) => item !== model))}>
                 <X />
               </IconButton>
             </>
@@ -829,7 +829,7 @@ function RoleEditor({ role, models, registered, entries, onSetPrice }: { role: s
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton size="sm" label={`More actions for ${role}`}>
+            <IconButton size={28} label={`More actions for ${role}`}>
               <MoreHorizontal />
             </IconButton>
           </DropdownMenuTrigger>
@@ -869,7 +869,7 @@ function RoleRow({ role, label, hint, models, registered, entries, onSetPrice }:
             options={options}
           />
         </div>
-        <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <Button size={24} variant="secondary" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
           Fallbacks
         </Button>
       </span>

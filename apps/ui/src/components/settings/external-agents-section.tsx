@@ -34,7 +34,7 @@ function AgentsCard() {
     <PaneCard
       title="Coding agents"
       actions={
-        <Button size="sm" variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
+        <Button size={24} variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
           Check again
         </Button>
       }
@@ -131,18 +131,18 @@ function RunRow({ run: row }: { run: AgentRun }) {
         {row.merged_into ? <Badge tone="good">{`Merged into ${row.merged_into}`}</Badge> : null}
         <span className="min-w-0 flex-1 basis-56 break-words font-medium">{row.title || "Coding task"}</span>
         {row.status === "running" ? (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentRunsApi.stop(row.id), "Agent stopped")) && (await refresh())}>
+          <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => agentRunsApi.stop(row.id), "Agent stopped")) && (await refresh())}>
             Stop
           </Button>
         ) : null}
         {row.worktree_exists ? (
-          <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Button size={24} variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? "Hide changes" : "Review changes"}
           </Button>
         ) : null}
         {row.worktree_exists && row.status !== "running" ? (
           <Button
-            size="sm"
+            size={24}
             variant="secondary"
             disabled={busy}
             onClick={async () => {

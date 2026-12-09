@@ -8,7 +8,7 @@ export function StartLocalButton({ presetId, onStarted }: { presetId: string; on
   return (
     <div className="mt-2">
       <Button
-        size="sm"
+        size={24}
         variant="secondary"
         disabled={busy}
         onClick={() => {

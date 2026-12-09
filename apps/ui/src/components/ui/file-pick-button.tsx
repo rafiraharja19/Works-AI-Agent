@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * `<input type="file">` disembunyikan di dalam komponen. Nama berkas terpilih tampil di sebelah tombol (terpotong dengan tooltip).
  * `onPick` menerima berkas terpilih, atau `null` bila dialog dibatalkan setelah sebelumnya ada pilihan. Memilih berkas yang sama dua kali tetap memanggil `onPick`.
  */
-export function FilePickButton({ onPick, accept, label = "Choose file", variant = "secondary", size = "md", disabled, className, "aria-label": ariaLabel }: { onPick: (file: File | null) => void; accept?: string; label?: string; disabled?: boolean; className?: string; "aria-label"?: string } & Pick<ButtonProps, "variant" | "size">) {
+export function FilePickButton({ onPick, accept, label = "Choose file", variant = "secondary", size = 32, disabled, className, "aria-label": ariaLabel }: { onPick: (file: File | null) => void; accept?: string; label?: string; disabled?: boolean; className?: string; "aria-label"?: string } & Pick<ButtonProps, "variant" | "size">) {
   const input = React.useRef<HTMLInputElement>(null);
   const [name, setName] = React.useState<string | null>(null);
   return (

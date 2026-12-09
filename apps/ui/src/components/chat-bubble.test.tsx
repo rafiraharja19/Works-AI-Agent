@@ -51,7 +51,7 @@ describe("ChatComposer kontrol (14b.10a-1)", () => {
   it("tombol kirim 32 px bulat (mockup .send)", async () => {
     renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
     const send = await screen.findByRole("button", { name: "Send" });
-    expect(send.className).toContain("size-8");
+    expect(send.className).toContain("h-8");
     expect(send.className).toContain("rounded-full");
   });
 });

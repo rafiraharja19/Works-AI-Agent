@@ -92,7 +92,7 @@ function MenuButton({ label, icon, active, children }: { label: string; icon: Re
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="page" aria-label={active ? `${label} (filter active)` : label} data-active={active ? "true" : undefined}>
+        <Button variant="secondary" size={28} aria-label={active ? `${label} (filter active)` : label} data-active={active ? "true" : undefined}>
           {icon}
           {label}
           {active ? <Check aria-hidden="true" className="icon-sm text-primary" /> : null}

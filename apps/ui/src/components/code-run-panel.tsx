@@ -138,13 +138,14 @@ export function CodeRunPanel({
           {running ? (
             <ToolbarButton
               type="button"
+              label="Stop"
               onClick={() => handleRef.current?.stop()}
             >
               <Square aria-hidden />
               <span>Stop</span>
             </ToolbarButton>
           ) : started ? (
-            <ToolbarButton type="button" onClick={() => setAttempt((n) => n + 1)}>
+            <ToolbarButton type="button" label="Run again" onClick={() => setAttempt((n) => n + 1)}>
               <RotateCcw aria-hidden />
               <span>Run again</span>
             </ToolbarButton>
@@ -172,6 +173,7 @@ export function CodeRunPanel({
           />
           <ToolbarButton
             type="button"
+            label="Run with this input"
             className="border border-[var(--code-fg)]/25"
             onClick={() => setStarted(true)}
           >

@@ -184,7 +184,7 @@ export function GoogleSection() {
                 <Row label="OAuth client" description={`Desktop app · ${data.oauth_client.hint ?? "Saved"}`}>
                   <Badge tone="good">Saved</Badge>
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={disabled}
                     onClick={async () => {
@@ -264,11 +264,11 @@ export function GoogleSection() {
                     </PaneBlock>
                   ) : null}
                   <PaneBlock className="flex items-center justify-end gap-2">
-                    <Button size="sm" variant="plain" aria-expanded={showGuide} onClick={() => setShowGuide((open) => !open)}>
+                    <Button size={24} variant="plain" aria-expanded={showGuide} onClick={() => setShowGuide((open) => !open)}>
                       How to create it
                     </Button>
                     <Button
-                      size="sm"
+                      size={24}
                       type="submit"
                       variant="secondary"
                       disabled={disabled || clientId.trim().length < 10 || clientSecret.trim().length < 6}
@@ -345,7 +345,7 @@ export function GoogleSection() {
                 ) : null}
                 <PaneBlock className="flex justify-end">
                   <Button
-                    size="sm"
+                    size={24}
                     type="submit"
                     variant="secondary"
                     disabled={disabled || !clientSet || !pickerKey.trim() || !appId.trim()}
@@ -369,7 +369,7 @@ export function GoogleSection() {
                   <Badge tone={driveConnected ? "good" : "neutral"}>{driveConnected ? "Connected" : "Ready"}</Badge>
                   {driveConnected ? (
                     <Button
-                      size="sm"
+                      size={24}
                       variant="secondary"
                       disabled={disabled}
                       onClick={async () => {
@@ -389,7 +389,7 @@ export function GoogleSection() {
                     </Button>
                   ) : (
                     <Button
-                      size="sm"
+                      size={24}
                       variant="secondary"
                       disabled={disabled}
                       onClick={async () => {
@@ -418,7 +418,7 @@ export function GoogleSection() {
                 ) : null}
                 <Row label="Picker API key" description={`${data.drive.picker_key_hint ?? "Saved"} · stored encrypted`}>
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={disabled}
                     onClick={() => {
@@ -455,7 +455,7 @@ export function GoogleSection() {
                       ) : null}
                     </FormRow>
                     <PaneBlock className="flex justify-end">
-                      <Button size="sm" type="submit" variant="secondary" disabled={disabled || !replaceKey.trim()}>
+                      <Button size={24} type="submit" variant="secondary" disabled={disabled || !replaceKey.trim()}>
                         Save key
                       </Button>
                     </PaneBlock>
@@ -463,7 +463,7 @@ export function GoogleSection() {
                 ) : null}
                 <Row label="App ID" description={data.drive.app_id ?? ""}>
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={disabled}
                     onClick={() => {
@@ -499,7 +499,7 @@ export function GoogleSection() {
                       ) : null}
                     </FormRow>
                     <PaneBlock className="flex justify-end">
-                      <Button size="sm" type="submit" variant="secondary" disabled={disabled || !editAppId.trim()}>
+                      <Button size={24} type="submit" variant="secondary" disabled={disabled || !editAppId.trim()}>
                         Save App ID
                       </Button>
                     </PaneBlock>
@@ -507,7 +507,7 @@ export function GoogleSection() {
                 ) : null}
                 <Row label="Save destination" description={data.drive.save_folder?.name || "My Drive"}>
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={disabled}
                     onClick={() => {
@@ -560,7 +560,7 @@ export function GoogleSection() {
                     <PaneBlock className="flex items-center justify-end gap-2">
                       {data.drive.save_folder ? (
                         <Button
-                          size="sm"
+                          size={24}
                           variant="plain"
                           disabled={disabled}
                           onClick={async () => {
@@ -578,7 +578,7 @@ export function GoogleSection() {
                           Reset to My Drive
                         </Button>
                       ) : null}
-                      <Button size="sm" type="submit" variant="secondary" disabled={disabled}>
+                      <Button size={24} type="submit" variant="secondary" disabled={disabled}>
                         Save destination
                       </Button>
                     </PaneBlock>
@@ -586,7 +586,7 @@ export function GoogleSection() {
                 ) : null}
                 <PaneBlock className="flex justify-end">
                   <Button
-                    size="sm"
+                    size={24}
                     variant="plain"
                     className="text-destructive-text"
                     disabled={disabled}

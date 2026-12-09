@@ -33,7 +33,7 @@ function Version({ version, current, busy, onRevert }: { version: PersonalVersio
         {current ? (
           <span className="ml-auto text-footnote text-muted-foreground">Current</span>
         ) : (
-          <Button size="sm" variant="secondary" className="ml-auto" disabled={busy} onClick={onRevert}>
+          <Button size={24} variant="secondary" className="ml-auto" disabled={busy} onClick={onRevert}>
             Restore this version
           </Button>
         )}
@@ -75,10 +75,10 @@ function DocumentCard({ docKey, document }: { docKey: PersonalKey; document: Per
           <textarea id={`personal-${docKey}`} className={textareaClass} rows={6} value={draft} placeholder={copy.placeholder} onChange={(event) => setDraft(event.target.value)} />
         </FormRow>
         <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
-          <Button size="sm" variant="secondary" disabled={busy || !dirty || tooLong} onClick={async () => (await run(() => personalApi.save(docKey, draft), `${copy.title} saved`)) && (await refresh())}>
+          <Button size={24} variant="secondary" disabled={busy || !dirty || tooLong} onClick={async () => (await run(() => personalApi.save(docKey, draft), `${copy.title} saved`)) && (await refresh())}>
             Save
           </Button>
-          <Button size="sm" variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
+          <Button size={24} variant="secondary" disabled={busy || !dirty} onClick={() => setDraft(document.content)}>
             Discard changes
           </Button>
           <span className={tooLong ? "ml-auto text-footnote text-destructive-text" : "ml-auto text-footnote text-muted-foreground"}>

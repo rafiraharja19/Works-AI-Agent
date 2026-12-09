@@ -180,12 +180,12 @@ export function ProviderSheet({
   ) : null;
   const hint = "text-footnote text-muted-foreground";
   const cancel = (
-    <Button size="sm" variant="secondary" onClick={onClose}>
+    <Button size={24} variant="secondary" onClick={onClose}>
       Cancel
     </Button>
   );
   const back = (to: Step) => (
-    <Button size="sm" variant="secondary" disabled={busy} onClick={() => go(to)}>
+    <Button size={24} variant="secondary" disabled={busy} onClick={() => go(to)}>
       Back
     </Button>
   );
@@ -223,7 +223,7 @@ export function ProviderSheet({
       </>
     );
     left = (
-      <Button size="sm" variant="plain" onClick={() => go("adv")}>
+      <Button size={24} variant="plain" onClick={() => go("adv")}>
         Advanced…
       </Button>
     );
@@ -326,10 +326,10 @@ export function ProviderSheet({
         {pick.id === "lmstudio" && canDesktopLmStudio ? (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span className={`${hint} min-w-0 flex-1`}>Download models in LM Studio, then refresh this list.</span>
-            <Button size="sm" variant="secondary" onClick={() => void handleOpenLmStudio()}>
+            <Button size={24} variant="secondary" onClick={() => void handleOpenLmStudio()}>
               Open LM Studio
             </Button>
-            <Button size="sm" variant="secondary" disabled={refreshingLms} onClick={() => void handleRefreshLmStudio(pick)}>
+            <Button size={24} variant="secondary" disabled={refreshingLms} onClick={() => void handleRefreshLmStudio(pick)}>
               {refreshingLms ? "Refreshing…" : "Refresh models"}
             </Button>
           </div>
@@ -385,7 +385,7 @@ export function ProviderSheet({
             {left}
             <span className="ml-auto flex gap-2">
               {cancel}
-              <Button size="sm" variant="primary" type={main.form ? "submit" : "button"} form={main.form} disabled={main.disabled} onClick={main.onClick}>
+              <Button size={24} variant="primary" type={main.form ? "submit" : "button"} form={main.form} disabled={main.disabled} onClick={main.onClick}>
                 {main.label}
               </Button>
             </span>

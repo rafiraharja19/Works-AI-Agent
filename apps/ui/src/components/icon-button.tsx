@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { controlSizeClasses, type ControlSize } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,17 +9,16 @@ import { cn } from "@/lib/utils";
  */
 type IconButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & {
   label: string;
-  size?: "sm" | "md";
+  size?: ControlSize;
   variant?: "plain" | "secondary" | "primary";
   pressed?: boolean;
+  loading?: boolean;
   destructive?: boolean;
   showTooltip?: boolean;
   tooltip?: string;
   tooltipSide?: React.ComponentPropsWithoutRef<typeof TooltipContent>["side"];
 };
 
-// Mockup `.ib` (14b.4.2): md = toolbar 30 px (bawaan, ikon 16), sm = row 28 px (ikon 15); target klik tidak pernah di bawah 24 px
-const sizes = { sm: "size-7 [&_svg]:size-[15px]", md: "size-[30px] [&_svg]:icon-md" } as const;
 
 const variants = {
   plain: "text-muted-foreground hover:bg-surface hover:text-foreground",
@@ -30,9 +30,11 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   (
     {
       label,
-      size = "md",
+      size = 32,
       variant = "plain",
       pressed,
+      loading,
+      disabled,
       destructive = false,
       showTooltip = false,
       tooltip,
@@ -50,10 +52,13 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         type={type}
         aria-label={label}
         aria-pressed={pressed}
+        aria-busy={loading || undefined}
+        disabled={disabled || loading}
         data-variant={variant}
         className={cn(
           "inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color] duration-(--duration-fast) ease-(--ease-standard) aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none",
-          sizes[size],
+          controlSizeClasses[size].box,
+          controlSizeClasses[size].icon,
           variants[variant],
           pressed && "bg-surface text-foreground",
           destructive && "border-destructive/40 bg-status-danger-bg text-destructive-text hover:bg-destructive/20 hover:text-destructive-text",

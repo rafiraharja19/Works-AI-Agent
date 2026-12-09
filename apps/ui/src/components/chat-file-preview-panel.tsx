@@ -245,7 +245,7 @@ function ModalFrame({
           <div className="flex shrink-0 items-center gap-1">
             {actions}
             <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-            <IconButton label="Close" size="sm" variant="plain" onClick={onClose}>
+            <IconButton label="Close" size={28} variant="plain" onClick={onClose}>
               <X aria-hidden="true" />
             </IconButton>
           </div>
@@ -293,13 +293,13 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
       onClose={onClose}
       actions={
         <>
-          <Button variant="secondary" size="sm" onClick={handleCopy}>
+          <Button variant="secondary" size={24} onClick={handleCopy}>
             {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
             {copied ? "Copied" : "Copy"}
           </Button>
           <SaveMenu getBlob={exportBlob} name={safeFilename(title, "md")}>
             {() => (
-              <Button variant="secondary" size="sm">
+              <Button variant="secondary" size={24}>
                 <Download className="icon-sm" aria-hidden="true" />
                 Export
               </Button>
@@ -348,13 +348,13 @@ const DiffPreviewModal = memo(function DiffPreviewModal({
   const actions = (
     <>
       {target.diff && (
-        <Button variant="secondary" size="sm" onClick={handleCopy}>
+        <Button variant="secondary" size={24} onClick={handleCopy}>
           {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
           {copied ? "Copied" : "Copy"}
         </Button>
       )}
       {canOpen && (
-        <Button variant="secondary" size="sm" onClick={handleOpenExternal}>
+        <Button variant="secondary" size={24} onClick={handleOpenExternal}>
           <ExternalLink className="icon-sm" aria-hidden="true" />
           Open
         </Button>
@@ -496,7 +496,7 @@ function FilePreviewModal({
   const downloadButton = (
     <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
       {() => (
-        <Button variant="secondary" size="sm" disabled={!ready}>
+        <Button variant="secondary" size={24} disabled={!ready}>
           <Download className="icon-sm" aria-hidden="true" />
           Download
         </Button>
@@ -514,7 +514,7 @@ function FilePreviewModal({
         </span>
         <IconButton
           label="Previous page"
-          size="sm"
+          size={28}
           variant="plain"
           disabled={!ready || pdfPage <= 1}
           onClick={() => setPdfPage((p) => Math.max(1, p - 1))}
@@ -523,7 +523,7 @@ function FilePreviewModal({
         </IconButton>
         <IconButton
           label="Next page"
-          size="sm"
+          size={28}
           variant="plain"
           disabled={!ready || (total !== null && pdfPage >= total)}
           onClick={() => setPdfPage((p) => (total ? Math.min(total, p + 1) : p + 1))}
@@ -532,7 +532,7 @@ function FilePreviewModal({
         </IconButton>
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         {downloadButton}
-        <Button variant="secondary" size="sm" disabled={!ready} onClick={handleOpenExternal}>
+        <Button variant="secondary" size={24} disabled={!ready} onClick={handleOpenExternal}>
           <ExternalLink className="icon-sm" aria-hidden="true" />
           Open
         </Button>
@@ -544,7 +544,7 @@ function FilePreviewModal({
       <>
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           disabled={!ready || !officeText}
           onClick={() => void copyText(officeText).then(trigger)}
         >
@@ -552,7 +552,7 @@ function FilePreviewModal({
           {copied ? "Copied" : "Copy text"}
         </Button>
         {downloadButton}
-        <Button variant="secondary" size="sm" disabled={!ready} onClick={handleOpenExternal}>
+        <Button variant="secondary" size={24} disabled={!ready} onClick={handleOpenExternal}>
           <ExternalLink className="icon-sm" aria-hidden="true" />
           {appLabel}
         </Button>
@@ -570,7 +570,7 @@ function FilePreviewModal({
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           disabled={!ready}
           onClick={() => void copyText(ready?.text ?? "").then(trigger)}
         >
@@ -585,7 +585,7 @@ function FilePreviewModal({
       <>
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           disabled={!ready}
           onClick={() => void copyText(ready?.text ?? "").then(trigger)}
         >
@@ -600,7 +600,7 @@ function FilePreviewModal({
       <>
         <IconButton
           label="Zoom out"
-          size="sm"
+          size={28}
           variant="secondary"
           className="border-emphasis bg-surface text-foreground hover:bg-surface-2"
           disabled={!ready || zoomIndex <= 0}
@@ -611,7 +611,7 @@ function FilePreviewModal({
         <span className="min-w-10 px-1 text-center text-footnote tabular-nums text-foreground">{zoom}%</span>
         <IconButton
           label="Zoom in"
-          size="sm"
+          size={28}
           variant="secondary"
           className="border-emphasis bg-surface text-foreground hover:bg-surface-2"
           disabled={!ready || zoomIndex >= ZOOM_STEPS.length - 1}
@@ -622,7 +622,7 @@ function FilePreviewModal({
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           disabled={!ready}
           onClick={() => ready && void copyImage(ready.blob, file.name).then(trigger)}
         >
@@ -675,12 +675,12 @@ function FilePreviewModal({
         >
           <p className="text-body text-muted-foreground">{errorMessage}</p>
           {(state.error === "network" || state.error === "unknown") && (
-            <Button variant="secondary" size="sm" onClick={() => setAttempt((count) => count + 1)}>
+            <Button variant="secondary" size={24} onClick={() => setAttempt((count) => count + 1)}>
               Try again
             </Button>
           )}
           {state.error === "expired" && file.checkpointId == null && onReupload && (
-            <Button variant="secondary" size="sm" onClick={onReupload}>
+            <Button variant="secondary" size={24} onClick={onReupload}>
               Upload again
             </Button>
           )}
@@ -688,7 +688,7 @@ function FilePreviewModal({
             state.error === "too_large" ||
             state.error === "unsupported" ||
             (state.error === "expired" && file.checkpointId != null)) && (
-            <Button variant="secondary" size="sm" onClick={onClose}>
+            <Button variant="secondary" size={24} onClick={onClose}>
               Close
             </Button>
           )}

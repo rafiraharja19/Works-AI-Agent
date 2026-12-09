@@ -22,7 +22,7 @@ function AddMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="primary" size="page">
+          <Button variant="primary" size={28}>
             Add…
             <ChevronDown aria-hidden="true" className="icon-sm" />
           </Button>

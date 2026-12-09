@@ -46,7 +46,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
       {bridge?.openFile && (
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           className="min-h-8"
           onClick={(event) => {
             event.stopPropagation();
@@ -59,7 +59,7 @@ export function ChatFileResult({ name, mimeType, sizeBytes, storagePath }: { nam
       {canPreview && (
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           className="min-h-8"
           onClick={(event) => {
             event.stopPropagation();

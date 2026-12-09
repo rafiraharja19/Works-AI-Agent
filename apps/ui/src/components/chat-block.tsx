@@ -87,7 +87,7 @@ export function ChatBlock({
           <div className="ml-auto flex shrink-0 items-center gap-1 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:opacity-0">
             {actions}
             {onExpand && (
-              <IconButton label="Expand to panel" onClick={onExpand} size="sm" variant="secondary" showTooltip>
+              <IconButton label="Expand to panel" onClick={onExpand} size={28} variant="secondary" showTooltip>
                 <Maximize2 aria-hidden="true" />
               </IconButton>
             )}

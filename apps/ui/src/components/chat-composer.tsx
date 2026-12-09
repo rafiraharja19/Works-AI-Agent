@@ -793,7 +793,7 @@ export function ChatComposer({
     }
   };
   // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
-  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: "icon" }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
+  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: 32, square: true }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
   const sendButton = "rounded-full bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
   const iconButton = controlButton();
   return (

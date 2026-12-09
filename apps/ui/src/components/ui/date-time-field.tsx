@@ -84,13 +84,13 @@ function Calendar({ selected, min, max, onPick }: { selected: DateTimeParts | nu
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <Button variant="plain" size="icon" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+        <Button variant="plain" size={32} square aria-label="Previous month" onClick={() => shiftMonth(-1)}>
           <ChevronLeft aria-hidden="true" />
         </Button>
         <span aria-live="polite" className="text-callout font-semibold text-foreground">
           {MONTHS[view.month - 1]} {view.year}
         </span>
-        <Button variant="plain" size="icon" aria-label="Next month" onClick={() => shiftMonth(1)}>
+        <Button variant="plain" size={32} square aria-label="Next month" onClick={() => shiftMonth(1)}>
           <ChevronRight aria-hidden="true" />
         </Button>
       </div>
@@ -199,7 +199,7 @@ export function DateTimeField({ value, onChange, min, max, id, name, disabled, r
           <Calendar selected={parts} min={min} max={max} onPick={(year, month, day) => set({ year, month, day })} />
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
             <TimeSelects hour={parts?.hour ?? DEFAULT_TIME.hour} minute={parts?.minute ?? DEFAULT_TIME.minute} label="Time" onChange={(hour, minute) => set({ hour, minute })} />
-            <Button variant="primary" size="sm" onClick={() => setOpen(false)}>
+            <Button variant="primary" size={24} onClick={() => setOpen(false)}>
               Done
             </Button>
           </div>

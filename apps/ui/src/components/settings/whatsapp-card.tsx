@@ -86,7 +86,7 @@ export function WhatsAppCard() {
                 {data.component_installed ? <Badge tone="good">Component installed</Badge> : <Badge tone="neutral">Component not installed</Badge>}
                 {!data.component_installed ? (
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy || !data.supported}
                     onClick={async () => {
@@ -99,7 +99,7 @@ export function WhatsAppCard() {
                   </Button>
                 ) : (
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -138,7 +138,7 @@ export function WhatsAppCard() {
               {data.state === "connected" ? (
                 <Row label="Linked phone">
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -174,7 +174,7 @@ export function WhatsAppCard() {
               <input id="wa-number" className={paneInput} value={number} onChange={(event) => setNumber(event.target.value)} inputMode="tel" autoComplete="off" />
             </FormRow>
             <PaneBlock className="pt-0">
-              <Button type="submit" size="sm" variant="secondary" disabled={busy || number.replace(/\D/g, "").length < 8}>
+              <Button type="submit" size={24} variant="secondary" disabled={busy || number.replace(/\D/g, "").length < 8}>
                 Add number
               </Button>
             </PaneBlock>
@@ -188,7 +188,7 @@ export function WhatsAppCard() {
               <Row key={item} label={`+${item}`}>
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size={24}
                   disabled={busy}
                   onClick={async () => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_allowed_numbers: data.allowed_numbers.filter((value) => value !== item) } }), "Number removed")) && (await refresh())}
                 >

@@ -196,7 +196,7 @@ function BudgetValue({ label, hint, unit, current, parse, save, saved }: BudgetV
       >
         <input aria-label={label} className={`${inputClass} h-8 w-24 text-right text-footnote tabular-nums`} value={shown} onChange={(e) => setDraft(e.target.value)} inputMode="decimal" />
         <span className="whitespace-nowrap text-footnote text-muted-foreground">{unit}</span>
-        <Button type="submit" variant="secondary" size="sm" disabled={busy || parsed === undefined || draft === null}>
+        <Button type="submit" variant="secondary" size={24} disabled={busy || parsed === undefined || draft === null}>
           Save
         </Button>
       </form>

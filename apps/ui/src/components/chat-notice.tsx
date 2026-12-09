@@ -38,17 +38,17 @@ export function ChatNotice({ kind, contextPercent, onCompact, onRaiseLimit }: { 
         <Icon className="icon-md shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">{text}</span>
         {kind === "budget" && onRaiseLimit ? (
-          <Button variant="secondary" size="sm" data-hit onClick={onRaiseLimit}>
+          <Button variant="secondary" size={24} data-hit onClick={onRaiseLimit}>
             Raise limit…
           </Button>
         ) : null}
         {kind === "context" && onCompact ? (
-          <Button variant="secondary" size="sm" data-hit onClick={onCompact}>
+          <Button variant="secondary" size={24} data-hit onClick={onCompact}>
             Compact
           </Button>
         ) : null}
         {!danger ? (
-          <IconButton size="sm" label="Dismiss" onClick={() => setDismissed(kind)}>
+          <IconButton size={28} label="Dismiss" onClick={() => setDismissed(kind)}>
             <X aria-hidden />
           </IconButton>
         ) : null}

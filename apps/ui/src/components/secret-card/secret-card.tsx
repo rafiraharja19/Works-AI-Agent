@@ -143,7 +143,7 @@ export function SecretCard({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-body text-destructive-text">
           <span>{answerErrorText(failedCode)}</span>
           {stale ? null : (
-            <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={() => void resolve(unsent)}>
+            <Button variant="secondary" size={24} data-hit disabled={locked} onClick={() => void resolve(unsent)}>
               Retry
             </Button>
           )}
@@ -162,7 +162,7 @@ export function SecretCard({
               onChange={(event) => setFilled(Boolean(event.target.value.trim()))}
               className={cn(inputClass, "font-mono")}
             />
-            <Button variant="secondary" size="sm" data-hit aria-pressed={shown} aria-label={shown ? "Hide key" : "Show key"} disabled={locked || stale} onClick={() => setShown((v) => !v)}>
+            <Button variant="secondary" size={24} data-hit aria-pressed={shown} aria-label={shown ? "Hide key" : "Show key"} disabled={locked || stale} onClick={() => setShown((v) => !v)}>
               {shown ? "Hide" : "Show"}
             </Button>
           </div>
@@ -176,16 +176,16 @@ export function SecretCard({
       {busy ? <p role="status" className="sr-only">Saving…</p> : null}
       <div className="flex flex-wrap justify-end gap-2">
         {stale ? (
-          onClose ? <Button variant="secondary" size="sm" data-hit onClick={onClose}>Dismiss</Button> : null
+          onClose ? <Button variant="secondary" size={24} data-hit onClick={onClose}>Dismiss</Button> : null
         ) : unsent === null ? (
           <>
-            <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={cancel}>
+            <Button variant="secondary" size={24} data-hit disabled={locked} onClick={cancel}>
               Cancel
             </Button>
             <Button
               type="submit"
               variant="primary"
-              size="sm"
+              size={24}
               data-hit
               disabled={locked || !filled}
               className={replace ? "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive/90" : "border-foreground bg-foreground text-background hover:bg-foreground/90 active:bg-foreground/80"}

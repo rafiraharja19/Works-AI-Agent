@@ -159,7 +159,7 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
         </UnstyledButton>
         {running ? (
           <span className="absolute right-3 top-1/2 -translate-y-1/2">
-            <IconButton label={`Stop ${name}`} size="sm" className="size-[22px] rounded-md border-hairline-strong" onClick={() => onStop(run.id)}>
+            <IconButton label={`Stop ${name}`} size={28} className="size-[22px] rounded-md border-hairline-strong" onClick={() => onStop(run.id)}>
               <span aria-hidden="true" className="size-[7px] rounded-xs bg-muted-foreground" />
             </IconButton>
           </span>

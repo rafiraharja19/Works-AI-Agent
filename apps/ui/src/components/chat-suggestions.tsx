@@ -68,7 +68,7 @@ export function ChatSuggestionChips({
       <div className="flex items-center gap-2 py-2 pl-3.5 pr-2">
         <Sparkles className="icon-md text-muted-foreground" aria-hidden />
         <p className="min-w-0 flex-1 truncate text-callout font-semibold">What would you like to do next?</p>
-        <IconButton label="Close suggestions" size="sm" onClick={() => setDismissed(true)}>
+        <IconButton label="Close suggestions" size={28} onClick={() => setDismissed(true)}>
           <X aria-hidden />
         </IconButton>
       </div>
@@ -133,7 +133,7 @@ export function ChatSuggestionChips({
                 aria-label="Something else"
                 className="h-8.5 min-w-0 flex-1 rounded-control border border-border-control bg-background px-2.5 text-body placeholder:text-muted-foreground focus-visible:border-muted-foreground"
               />
-              <Button type="submit" variant="primary" size="sm" disabled={disabled || !custom.trim()}>
+              <Button type="submit" variant="primary" size={24} disabled={disabled || !custom.trim()}>
                 Send
               </Button>
             </form>
@@ -145,7 +145,7 @@ export function ChatSuggestionChips({
 
       <div className="flex items-center gap-2 border-t border-border px-3.5 py-2">
         <small className="flex-1 text-footnote text-muted-foreground">↑↓ to move · Enter to pick</small>
-        <Button variant="plain" size="sm" onClick={() => setDismissed(true)}>
+        <Button variant="plain" size={24} onClick={() => setDismissed(true)}>
           Skip
         </Button>
       </div>

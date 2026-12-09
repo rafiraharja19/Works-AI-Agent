@@ -134,14 +134,14 @@ function BrowserCard() {
                 <input id="browser-token" className={paneInput} type="password" value={token} onChange={(event) => setToken(event.target.value)} autoComplete="off" />
               </FormRow>
               <PaneBlock className="flex flex-wrap items-center gap-2 pt-0">
-                <Button type="submit" size="sm" variant="secondary" disabled={busy || !token.trim()}>
+                <Button type="submit" size={24} variant="secondary" disabled={busy || !token.trim()}>
                   Save token
                 </Button>
                 {data?.extension_token_set ? (
                   <>
                     <Badge tone="good">Token saved</Badge>
                     <Button
-                      size="sm"
+                      size={24}
                       variant="secondary"
                       disabled={busy}
                       onClick={async () => {
@@ -166,7 +166,7 @@ function BrowserCard() {
                 <input id="browser-profile" className={paneInput} value={profile ?? data?.profile_dir_name ?? ""} onChange={(event) => setProfile(event.target.value)} placeholder="Default" spellCheck={false} autoComplete="off" />
               </FormRow>
               <PaneBlock className="pt-0">
-                <Button type="submit" size="sm" variant="secondary" disabled={busy || profile === null}>
+                <Button type="submit" size={24} variant="secondary" disabled={busy || profile === null}>
                   Save folder
                 </Button>
               </PaneBlock>
@@ -207,7 +207,7 @@ function SitesCard() {
           list.shown.map((item) => (
             <Row key={item} label={<span className="break-all font-mono">{item}</span>}>
               <Button
-                size="sm"
+                size={24}
                 variant="secondary"
                 disabled={busy}
                 aria-label={`Remove ${item}`}
@@ -232,7 +232,7 @@ function SitesCard() {
             <input id="browser-site" className={paneInput} value={site} onChange={(event) => setSite(event.target.value)} placeholder="example.com" spellCheck={false} autoComplete="off" />
           </FormRow>
           <PaneBlock className="pt-0">
-            <Button type="submit" size="sm" variant="secondary" disabled={busy || !site.trim()}>
+            <Button type="submit" size={24} variant="secondary" disabled={busy || !site.trim()}>
               Add site
             </Button>
           </PaneBlock>
@@ -272,7 +272,7 @@ function VaultCard() {
           list.shown.map((entry) => (
             <Row key={entry.name} label={entry.name} description={entry.domain}>
               <Button
-                size="sm"
+                size={24}
                 variant="secondary"
                 disabled={busy}
                 aria-label={`Delete ${entry.name}`}
@@ -307,7 +307,7 @@ function VaultCard() {
             <input id="vault-password" className={paneInput} type="password" value={value} onChange={(event) => setValue(event.target.value)} autoComplete="new-password" />
           </FormRow>
           <PaneBlock>
-            <Button variant="primary" size="sm" type="submit" disabled={busy || !name.trim() || !domain.trim() || !value}>
+            <Button variant="primary" size={24} type="submit" disabled={busy || !name.trim() || !domain.trim() || !value}>
               Save to vault
             </Button>
           </PaneBlock>

@@ -159,12 +159,12 @@ export function ChatUserMessage({
           </p>
         ) : null}
         <div className="flex flex-wrap justify-end gap-2">
-          <UnstyledButton type="button" className={buttonVariants({ variant: "secondary", size: "md" })} onClick={cancel}>
+          <UnstyledButton type="button" className={buttonVariants({ variant: "secondary", size: 32 })} onClick={cancel}>
             Cancel
           </UnstyledButton>
           <UnstyledButton
             type="button"
-            className={buttonVariants({ variant: "primary", size: "md" })}
+            className={buttonVariants({ variant: "primary", size: 32 })}
             disabled={!draft.trim() || submitting}
             onClick={() => void submit()}
           >
@@ -185,7 +185,7 @@ export function ChatUserMessage({
           {leadingAction}
           <IconButton
             label="Copy message"
-            size="sm"
+            size={28}
             pressed={copied}
             onClick={() => void copy()}
           >
@@ -195,7 +195,7 @@ export function ChatUserMessage({
             <IconButton
               ref={editButtonRef}
               label="Edit message"
-              size="sm"
+              size={28}
               aria-disabled={attachmentEditBlocked || undefined}
               aria-describedby={attachmentEditBlocked ? editAttachmentDescriptionId : undefined}
               tooltip={attachmentEditBlocked ? editDisabledLabel : undefined}
