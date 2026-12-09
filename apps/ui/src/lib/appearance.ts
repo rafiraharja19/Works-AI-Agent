@@ -87,7 +87,7 @@ export function parseTextSize(raw: unknown): number {
   }
   if (typeof raw === "string") {
     const trimmed = raw.trim().toLowerCase();
-    if (trimmed in LEGACY_TEXT_SIZE_MAP) return LEGACY_TEXT_SIZE_MAP[trimmed]!;
+    if (Object.hasOwn(LEGACY_TEXT_SIZE_MAP, trimmed)) return LEGACY_TEXT_SIZE_MAP[trimmed]!;
     const match = /^(\d+(?:\.\d+)?)\s*(?:px)?$/.exec(trimmed);
     if (match) {
       const parsed = Number(match[1]);

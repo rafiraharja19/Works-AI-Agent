@@ -78,6 +78,10 @@ describe("normalizeAppearance", () => {
 });
 
 describe("parseTextSize & clampTextSize (28.4)", () => {
+  it("kunci prototipe bukan ukuran legacy (R3)", () => {
+    for (const k of ["constructor", "__proto__", "toString"]) expect(parseTextSize(k)).toBe(DEFAULT_TEXT_SIZE);
+  });
+
   it("parsing angka px, string angka/px, dan preset lama; batas min/maks terjepit", () => {
     expect(parseTextSize(15)).toBe(15);
     expect(parseTextSize(15.6)).toBe(16);

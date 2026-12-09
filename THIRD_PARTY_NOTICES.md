@@ -266,3 +266,26 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Set ikon di dalam Symbols Nerd Font Mono (v3.5.1)
+
+`Symbols Nerd Font Mono` menggabungkan glyph dari set ikon berikut. Daftar dan lisensi disalin dari `README.md` arsip `NerdFontsSymbolsOnly.zip` v3.5.1 (sha256 arsip `fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc`, diverifikasi 2026-12-09). Arsip hanya berisi satu berkas lisensi (`LICENSE`, MIT milik `ryanoasis/nerd-fonts`, disalin di atas); lisensi tiap set mengikuti tabel README ini.
+
+| Set ikon | Upstream | Versi | Lisensi |
+|---|---|---|---|
+| Codicons | https://github.com/microsoft/vscode-codicons | 0.0.45 | CC BY 4.0 |
+| Devicons | https://github.com/devicons/devicon | 2.17.0 | MIT |
+| extraglyphs | https://github.com/source-foundry/Hack | - | MIT |
+| Font Awesome | https://github.com/FortAwesome/Font-Awesome | 6.5.1 | CC BY 4.0 |
+| Font Awesome Extension | https://github.com/AndreLZGava/font-awesome-extension | 0.0.3 | MIT |
+| Font Logos | https://github.com/lukas-w/font-logos | 1.3.0 | unlicensed (menurut README arsip) |
+| MaterialDesign | https://github.com/Templarian/MaterialDesign-Font | Oct 6, 2022 | Apache 2.0 |
+| Octicons | https://github.com/primer/octicons | 18.3.0 | MIT |
+| Seti and original | https://github.com/jesseweed/seti-ui | 0.8.1 | MIT |
+| Pomicons | https://github.com/gabrielelana/pomicons | 1.001 | OFL 1.1 RFN |
+| Powerline Extra | https://github.com/ryanoasis/powerline-extra-symbols | 1.200 | MIT |
+| Powerline Symbols | https://github.com/powerline/powerline | 1.000 (ca 2013) | MIT |
+| Power Symbols IEC | https://github.com/jloughry/Unicode | Feb 2015 | MIT |
+| Weather Icons | https://github.com/erikflowers/weather-icons | 2.0.10 (1.100) | OFL 1.1 |
+
+Atribusi CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): glyph Codicons © Microsoft Corporation dan glyph Font Awesome © Fonticons, Inc. (Font Awesome Free 6.5.1) dipakai dalam font ini; glyph digabung dan dikompres ke woff2 (diubah format) tanpa pengubahan desain oleh Works. Glyph Material Design Icons berlisensi Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Pomicons dan Weather Icons berlisensi SIL OFL 1.1 (https://openfontlicense.org); Pomicons memakai Reserved Font Name, sehingga nama font turunan tidak boleh memakai nama tersebut. Copyright tiap set dimiliki pemegangnya masing-masing sebagaimana tertera di repositori upstream di atas.

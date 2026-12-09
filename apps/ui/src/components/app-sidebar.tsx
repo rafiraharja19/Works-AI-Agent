@@ -31,7 +31,7 @@ const navRowBase = "flex min-h-[34px] w-full items-center gap-2.5 rounded-contro
 const rowClass = cn(
   navRowBase,
   "text-foreground hover:bg-surface-2",
-  "[&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground [&_svg]:shrink-0",
+  "[&.active]:bg-selected [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground [&_svg]:shrink-0",
 );
 
 /** Logo "W" (mockup 14b `#sidebar-kanal`): kotak aksen 24 px; kata "Works" menyertainya hanya saat sidebar lebar. */

@@ -437,8 +437,19 @@ describe("Tasku light", () => {
 
 /** Fase 28.1: palet tema gelap Orca Dark & matriks kontras WCAG 2.x (docs/design/works-design.md §2.1). */
 describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
-  const darkWithSelected = { ...dark, "--selected": "#353535" };
   const DARK_SURFACES = ["--bg", "--bg-elev", "--bg-elev-2", "--pop-hl", "--selected"] as const;
+
+  it("--selected: gelap #353535; terang & tasku-light = var(--bg-elev-2) (identik sebelum 28.9b)", () => {
+    expect(light["--selected"]).toBe("var(--bg-elev-2)");
+    expect(taskuLight["--selected"]).toBe("var(--bg-elev-2)");
+    expect(css).toContain("--color-selected: var(--selected);");
+  });
+
+  it("--border-emphasis di atas --selected hanya 2.59:1 (indikator non-teks): klaim >= 3:1 terbatas pada --bg/--bg-elev/--bg-elev-2", () => {
+    const ratio = contrast(dark, "--border-emphasis", "--selected");
+    expect(ratio).toBeGreaterThan(2.5);
+    expect(ratio).toBeLessThan(3);
+  });
 
   it("nilai seluruh token gelap sesuai tabel pemetaan §2.1.2", () => {
     const expected: Record<string, string> = {
@@ -455,6 +466,7 @@ describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
       "--tertiary": "rgba(240, 240, 240, 0.67)",
       "--border": "rgba(255, 255, 255, 0.08)",
       "--border-strong": "rgba(255, 255, 255, 0.16)",
+      "--selected": "#353535",
       "--border-emphasis": "#737373",
       "--switch-on": "var(--accent)",
       "--switch-off": "#737373",
@@ -481,18 +493,18 @@ describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
   it("matriks §2.1.3 A: teks (--fg, --muted, --tertiary, --disabled-fg) >= 4.5:1 di semua 5 permukaan gelap", () => {
     for (const fg of ["--fg", "--muted", "--tertiary", "--disabled-fg"]) {
       for (const bg of DARK_SURFACES) {
-        expect(contrast(darkWithSelected, fg, bg), `${fg} di ${bg}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(dark, fg, bg), `${fg} di ${bg}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
 
   it("matriks §2.1.3 B: tombol primer, sekunder, destruktif (normal & hover/active /90) lulus AA", () => {
-    expect(contrast(darkWithSelected, "--primary-foreground", "--primary")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(darkWithSelected, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
-    expect(contrast(darkWithSelected, "--primary", "--bg-elev")).toBeGreaterThanOrEqual(3);
-    expect(contrast(darkWithSelected, "--fg", "--bg-elev-2")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(darkWithSelected, "--fg", "--card")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(darkWithSelected, "--destructive-foreground", "--destructive")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--primary-foreground", "--primary")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
+    expect(contrast(dark, "--primary", "--bg-elev")).toBeGreaterThanOrEqual(3);
+    expect(contrast(dark, "--fg", "--bg-elev-2")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--fg", "--card")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--destructive-foreground", "--destructive")).toBeGreaterThanOrEqual(4.5);
 
     const [dr, dg, db] = parseColor(dark["--destructive"]!);
     for (const base of ["--bg", "--bg-elev", "--bg-elev-2"]) {
@@ -500,13 +512,13 @@ describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
       expect(contrastOnTint(withAlpha90, "--destructive-foreground", "--tmp-d90", base), `destructive/90 di ${base}`).toBeGreaterThanOrEqual(4.5);
     }
     for (const bg of DARK_SURFACES) {
-      expect(contrast(darkWithSelected, "--destructive", bg), `--destructive non-teks di ${bg}`).toBeGreaterThanOrEqual(3);
-      expect(contrast(darkWithSelected, "--destructive-text", bg), `--destructive-text di ${bg}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(dark, "--destructive", bg), `--destructive non-teks di ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(dark, "--destructive-text", bg), `--destructive-text di ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it("matriks §2.1.3 C: ikon, batas kontrol, border galat, dan Switch >= 3:1 (WCAG 1.4.11)", () => {
-    for (const bg of DARK_SURFACES) expect(contrast(darkWithSelected, "--muted", bg), `ikon --muted di ${bg}`).toBeGreaterThanOrEqual(3);
+    for (const bg of DARK_SURFACES) expect(contrast(dark, "--muted", bg), `ikon --muted di ${bg}`).toBeGreaterThanOrEqual(3);
     for (const bg of ["--bg", "--bg-elev", "--bg-elev-2"]) expect(contrast(dark, "--border-emphasis", bg), `--border-emphasis di ${bg}`).toBeGreaterThanOrEqual(3);
     expect(contrast(dark, "--switch-knob", "--switch-on")).toBeGreaterThanOrEqual(3);
     expect(contrast(dark, "--switch-knob", "--switch-off")).toBeGreaterThanOrEqual(3);
@@ -522,7 +534,7 @@ describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
         expect(contrastOnTint(withTint, "--destructive-text", "--tmp-tint", base), `destructive/${alpha} di ${base}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-    expect(css).toMatch(/:root:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*:is\(\.chat-prose a,\s*a\.text-accent-link\)\s*\{[^}]*text-decoration:\s*underline/);
+    expect(css).toMatch(/:root:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*:is\(\.chat-prose a,\s*a\.text-accent-link,\s*button\.text-accent-link\.hover\\:underline\)\s*\{[^}]*text-decoration:\s*underline/);
   });
 
   it("perbaikan §2.1.3 E #5 & #6: button.tsx tidak memakai active:bg-destructive/80 dan tidak ada text-destructive mentah", () => {

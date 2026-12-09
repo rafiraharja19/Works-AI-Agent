@@ -304,7 +304,7 @@ export function ChatHistorySearchModal({
                 onMouseMove={() => setActiveIndex(index)}
                 onClick={() => void handleSelect(result)}
                 className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
-                  index === activeIndex ? "bg-surface-2" : "hover:bg-surface-2"
+                  index === activeIndex ? "bg-selected" : "hover:bg-surface-2"
                 }`}
               >
                 <span className="flex items-baseline justify-between gap-3">
