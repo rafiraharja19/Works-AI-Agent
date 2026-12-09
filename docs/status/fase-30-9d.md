@@ -6,6 +6,6 @@ Branch `fase-30-9d-ui-audit`. Keputusan pemilik (item 94): Side Chat ikut upload
 - [x] R2 tile: `alt=""` (nama dari span)
 - [ ] S4 tes gerbang total composer/chat-store
 - [x] R4 toggle ChatCalc "Variables", R6 aria-valuetext+controls, R5 tes kontras
-- [ ] R9 penjaga SVG + hash PROVENANCE
+- [x] R9 penjaga SVG diperluas, id unik, hash di PROVENANCE + tes
 - [x] Logo inline: style-dashboard (Claude Code/Codex) + browser-section (Edge/Chrome); aset sudah ada, cakupan C13/C16 diperbarui
 - [ ] Electron + screenshot, PR
