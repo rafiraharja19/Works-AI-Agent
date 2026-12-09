@@ -23,9 +23,33 @@ function renderCalc() {
   );
 }
 
+const openChips = () => fireEvent.click(screen.getByRole("button", { name: "Show variables" }));
+
 describe("ChatCalc (25b.10)", () => {
+  it("C6: chip variabel tersembunyi; tombol aria-expanded membuka/menutup tanpa mengubah hasil", () => {
+    renderCalc();
+    const toggle = screen.getByRole("button", { name: "Show variables" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "Formula variables" })).toBeNull();
+    const before = document.querySelector(".calc-substitution")?.textContent;
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("list", { name: "Formula variables" })).toBeTruthy();
+    expect(document.querySelector(".calc-substitution")?.textContent).toBe(before);
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("list", { name: "Formula variables" })).toBeNull();
+  });
+
+  it("C6: klik simbol rumus membuka chip dan memilih variabel", () => {
+    const { container } = renderCalc();
+    fireEvent.click(container.querySelector<HTMLElement>("[data-var='p']")!);
+    expect(screen.getByRole("list", { name: "Formula variables" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^P/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("variabel = pil bulat bergaris, hasil = pil lembut token tanpa border", () => {
     renderCalc();
+    openChips();
     const input = screen.getByRole("button", { name: /^P/ });
     expect(input.className).toContain("rounded-full");
     expect(input.className).not.toContain("accent/");
@@ -37,6 +61,7 @@ describe("ChatCalc (25b.10)", () => {
 
   it("memilih variabel membuka penyunting: Apply primary menutup, Reset muncul setelah ubah nilai", () => {
     renderCalc();
+    openChips();
     const chip = screen.getByRole("button", { name: /^P/ });
     fireEvent.click(chip);
     expect(chip.className).toContain("ring-2");
@@ -54,6 +79,7 @@ describe("ChatCalc (25b.10)", () => {
 
   it("urutan mockup: hasil terakhir tanpa \"=\", bilah alat lalu tab skenario lalu tabel", () => {
     renderCalc();
+    openChips();
     const list = screen.getByRole("list", { name: "Formula variables" });
     const items = within(list).getAllByRole("listitem");
     expect(items.map((item) => item.firstElementChild!.firstElementChild!.textContent)).toEqual(["P", "r", "A"]);
@@ -71,6 +97,7 @@ describe("ChatCalc (25b.10)", () => {
   it("solver dan penyunting variabel saling menutup: tidak pernah dua primary", () => {
     const { container } = renderCalc();
     const primaries = () => container.querySelectorAll('[data-variant="primary"]').length;
+    openChips();
     const chip = screen.getByRole("button", { name: /^P/ });
     fireEvent.click(chip);
     fireEvent.click(screen.getByRole("button", { name: "Find a value" }));
