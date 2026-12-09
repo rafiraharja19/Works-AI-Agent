@@ -59,7 +59,7 @@ function AttachmentSquare({
     >
       <div className="relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md">
         {showImage ? (
-          <img src={previewUrl} alt={name} className="absolute inset-0 size-full object-cover" onError={() => setImageFailed(true)} />
+          <img src={previewUrl} alt="" className="absolute inset-0 size-full object-cover" onError={() => setImageFailed(true)} />
         ) : (
           <FileTypeIcon name={name} mimeType={mimeType} className="h-5 w-auto shrink-0" />
         )}

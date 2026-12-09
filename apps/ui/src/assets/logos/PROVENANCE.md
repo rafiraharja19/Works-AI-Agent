@@ -54,3 +54,34 @@ Logo untuk MCP, plugin, konektor, kartu Connect, dan layanan. Sanitasi seragam: 
 | whatsapp | `whatsapp.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/whatsapp.svg | simple-icons (CC0 1.0); merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam; tambah fill="currentColor" pada root |
 | linear | `linear.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/linear.svg | simple-icons (CC0 1.0); merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam; tambah fill="currentColor" pada root |
 | tavily | `tavily.svg` (berwarna) | https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/tavily-color.svg | lobe-icons (MIT, Copyright (c) 2023 LobeHub); merek milik Tavily; RISIKO: tinjau ulang | 2026-12-09 | sanitasi seragam |
+
+## Hash berkas (SHA-256)
+
+Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperbarui hash ini membuat tes gagal. Id internal `notion.svg` dan `supabase.svg` diberi awalan (`notion-`, `supabase-`) agar unik saat banyak logo di-inline (Fase 30.9d, R9).
+
+| Berkas | SHA-256 |
+|---|---|
+| `anthropic.svg` | 2312d4cf7a1f1ee4f71c495eb96200aa1fe19712405346cd0a61325f53299acc |
+| `brave.svg` | bf2b34b8272cdddbc0fa193ac603a62c8a2c18333602f6c1935414fa7d772e2a |
+| `chrome.svg` | 2ec8efc9d79d4408eb462846de63abc2eaed93766cb6c3db6c002ce5eadf4a80 |
+| `edge.svg` | 257a926f020ab34007c81ef49ed905233246297d718bf3ede9953075f7951e0a |
+| `gemini.png` | 69ddb188bf3705889bd16c26f945efc878556cb5ae926a645fd33b3ec8e053ab |
+| `github.svg` | d91e4793fea55165b9b125cf3ee7cc11e708e5accbc44409d5eb01a2403069bb |
+| `gitlab.svg` | 2d64938fe60b5bbbf0558133cdd24bec3d015cbf6f5f780e48208e467c8075ff |
+| `gmail.svg` | 83f1a541b90a8bddf271713ec76e976b45cce56ee0e1a65bd9ed16d16f4deabd |
+| `google.svg` | fc6f20c2f91e7da3ebf423a4ed710cc6ca05c0f5cc0f1b6382774b5409b5f541 |
+| `hermes.png` | e98359f8ebfc411aa0162fcacf8cd02bd20cd349ece9840c503995bc2f0ee793 |
+| `linear.svg` | 9a58c7a722b588072b0b73481724b3549433b1af55f91d09600c7659e6d7b098 |
+| `mistral.png` | 629301790349c8423505f8ddc0ae28c2c3bd395a6d6e6da5b13ed4d71bde5a3d |
+| `notion.svg` | f164719bbe30c58594afe922dbbf8948f89808d512c3bec897ae0e593da85860 |
+| `ollama.svg` | af708d8510fa281bc290069738e03e242342e536a7350aeb133550038f1d9251 |
+| `openai.svg` | 8a3af17290014c4b3a5f31ec29ade444fa64980748c14a44222e00795539cd7f |
+| `openclaw.png` | cedce9c78ad63f8a0b69bd3441cf7ae9d6934c0faa7a1052ab921374727bddce |
+| `openrouter.svg` | 078468cbd62d2c2a0f2dd71cd64c00e4fb5ab83d4266856abfe3c64904c32d3b |
+| `playwright.svg` | 015ccccfd224bfe99f05bb0f6bdb861c453b13fa801af333b90ce70c75e224a2 |
+| `slack.svg` | 435cd04a0887da397ad37797bd559fb45bb165347788849cf3186820180e3cd3 |
+| `supabase.svg` | 8f70a4192b84a61519a955b227fd3e2099194fb7872ece7c6fb8ce803d79fa75 |
+| `tavily.svg` | a33cbf157f0fac026a02ec8b2a383310eba7b1754b3fcccfda277f4b6f7fe26c |
+| `telegram.svg` | 85cfc7e6900fe9266a9b3031d6e8e9d6536850e0c2ba62cbd2dadc275c747d16 |
+| `whatsapp.svg` | 3710522190dfaf104f7c83742df2031d92f313c111fd34ea33e1cc88dc12b5f1 |
+| `xai.svg` | 7950e5dc5ecfc0a3271d4de34fe847ac30ef512a9a3721adafc36d78fdd06fb0 |

@@ -20,8 +20,7 @@ import {
   useSideChat,
 } from "@/lib/side-chat/store";
 import { cn } from "@/lib/utils";
-
-const MAX_FILES = 3;
+import { gateAttachFiles } from "@/lib/upload-limits";
 
 /** Muat tab percakapan yang dibuka (panel tetap tertutup); percakapan baru/tanpa id/incognito membuang tampilan lokal. */
 export function useSideChatLifecycle(conversationId: string | null) {
@@ -286,6 +285,12 @@ export function SideChatTabBody({
     if (!tab.saved) notify.error("Could not save this side chat. It will retry after your next question.");
   }, [tab.saved]);
 
+  const attach = (picked: File[]) => {
+    const { accepted, errors } = gateAttachFiles(files, picked);
+    new Set(errors).forEach((message) => notify.error(message));
+    if (accepted.length > 0) setFiles((current) => [...current, ...accepted]);
+  };
+
   const send = async (text: string) => {
     if (tab.pending) return false;
     const attached = files;
@@ -309,7 +314,7 @@ export function SideChatTabBody({
         attachments={files.map((file) => ({ file, url: null, name: file.name }))}
         prefill={null}
         onSend={send}
-        onAttachFiles={(picked) => setFiles((current) => [...current, ...picked].slice(0, MAX_FILES))}
+        onAttachFiles={attach}
         onRemoveAttachment={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
         initialDraft={draft}
         onDraftChange={onDraft}

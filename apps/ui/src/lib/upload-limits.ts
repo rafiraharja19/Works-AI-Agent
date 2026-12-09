@@ -71,3 +71,26 @@ export function formatSize(bytes: number): string {
   if (bytes < MB) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${formatMB(bytes)} MB`;
 }
+
+/** Gerbang UI untuk tempat lampiran tanpa kompresi (Side Chat): jumlah, ukuran per berkas, dan total per pesan.
+ * Mengembalikan berkas yang lolos dan satu pesan galat per penolakan (untuk toast). */
+export function gateAttachFiles(current: File[], picked: File[]): { accepted: File[]; errors: string[] } {
+  const accepted: File[] = [];
+  const errors: string[] = [];
+  let bytes = current.reduce((sum, file) => sum + file.size, 0);
+  for (const file of picked) {
+    if (current.length + accepted.length >= MAX_FILES_PER_MESSAGE) {
+      errors.push(`At most ${MAX_FILES_PER_MESSAGE} files per message.`);
+      break;
+    }
+    if (issueForFile(file)) {
+      errors.push(`${file.name} is larger than ${maxProcessBytes(file) / MB} MB.`);
+    } else if (bytes + file.size > MAX_UPLOAD_REQUEST_BYTES) {
+      errors.push(`Attachments are limited to ${MAX_UPLOAD_REQUEST_BYTES / MB} MB in total per message.`);
+    } else {
+      accepted.push(file);
+      bytes += file.size;
+    }
+  }
+  return { accepted, errors };
+}

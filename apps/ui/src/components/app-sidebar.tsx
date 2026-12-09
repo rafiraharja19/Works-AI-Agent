@@ -299,6 +299,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
   return (
     <>
       <aside
+        id="app-sidebar"
         style={rail ? undefined : { width }}
         data-sidebar-mode={collapsed ? "hidden" : mode}
         className={cn(
@@ -330,6 +331,8 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
             aria-valuemin={SIDEBAR_WIDTH_MIN}
             aria-valuemax={SIDEBAR_WIDTH_MAX}
             aria-valuenow={width}
+            aria-valuetext={`${width} pixels`}
+            aria-controls="app-sidebar"
             tabIndex={0}
             data-sidebar-resize=""
             data-no-drag=""

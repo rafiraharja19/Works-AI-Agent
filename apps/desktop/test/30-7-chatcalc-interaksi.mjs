@@ -93,7 +93,7 @@ async function clickEl(expr) {
 const setTheme = (theme) => ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
 const view = (width) => page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
 const key = async (k, code, vk) => { for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: vk, ...(type === "keyDown" && k === "Enter" ? { text: "\r" } : type === "keyDown" && k === " " ? { text: " " } : {}) }); };
-const state = () => ev(`(() => { const t = [...document.querySelectorAll("section[data-calc-equation] button")].find((b) => /variables$/.test(b.innerText.trim())); return { exp: t?.getAttribute("aria-expanded") ?? null, chips: !!document.querySelector('ul[aria-label="Formula variables"]'), sub: document.querySelector(".calc-substitution")?.innerText ?? "" }; })()`);
+const state = () => ev(`(() => { const t = [...document.querySelectorAll("section[data-calc-equation] button")].find((b) => /^Variables$/.test(b.innerText.trim())); return { exp: t?.getAttribute("aria-expanded") ?? null, chips: !!document.querySelector('ul[aria-label="Formula variables"]'), sub: document.querySelector(".calc-substitution")?.innerText ?? "" }; })()`);
 
 async function suite(theme, width) {
   const tag = `${theme}-${width}`;

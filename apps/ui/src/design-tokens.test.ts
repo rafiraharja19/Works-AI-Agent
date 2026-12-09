@@ -249,6 +249,13 @@ describe("radius dan skala z", () => {
     }
   });
 
+  it("ChatCalc (R5): simbol hijau dark, simbol biru terang, dan label chip --muted terang lolos kontras 4.5:1 di atas --bg", () => {
+    expect(contrast(dark, "--status-success-text", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light, "--accent-link", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light, "--muted", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(taskuLight, "--muted", "--bg")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("tautan markdown chat memakai token accent-link (N14b-35), bukan primary", () => {
     const markdown = readFileSync(new URL("./components/chat-markdown.tsx", import.meta.url), "utf8");
     expect(markdown).toContain("[&_a]:text-accent-link");

@@ -267,7 +267,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
   const calc = useCalc();
   const regionId = useId();
   const [selected, setSelected] = useState<string | null>(null);
-  // C6: chip variabel tersembunyi sampai tombol "Show variables" atau simbol rumus diklik; hanya tampilan, hasil hitung tidak berubah.
+  // C6: chip variabel tersembunyi sampai tombol "Variables" atau simbol rumus diklik; hanya tampilan, hasil hitung tidak berubah.
   const [chipsOpen, setChipsOpen] = useState(false);
   const chipsId = useId();
   // Solver dan penyunting variabel saling menutup: kartu tidak pernah punya dua tombol primary.
@@ -367,7 +367,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
       ))}
       <div className="mt-2.5">
         <Button variant="secondary" size={24} aria-expanded={chipsOpen} aria-controls={chipsOpen ? chipsId : undefined} onClick={() => setChipsOpen(!chipsOpen)}>
-          {chipsOpen ? "Hide variables" : "Show variables"}
+          Variables
         </Button>
       </div>
       {chipsOpen && <ul id={chipsId} className="mt-2.5 flex flex-wrap items-center gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
