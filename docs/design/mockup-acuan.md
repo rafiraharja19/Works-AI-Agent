@@ -20,13 +20,13 @@ Penunjuk ke mockup TERBARU milik pemilik. Berkas HTML **tidak disalin** ke repo 
 
 ## Selisih terbuka mockup vault lawan keputusan merge
 
-Status: **MENUNGGU KEPUTUSAN PEMILIK** (kode tidak diubah oleh dokumen ini). Angka vault diverifikasi langsung di berkas pada 2026-12-09.
+Status: **DIPUTUSKAN pemilik 2026-12-09 (item 94)**; dicatat di `works-design.md` Lampiran A §11. Angka vault diverifikasi langsung di berkas pada 2026-12-09.
 
 | Hal | Mockup vault | Keputusan/kondisi merge | Status |
 |---|---|---|---|
 | Lebar sidebar | 245 px, rentang 190-360 (`mockup-works-unified.html`: `sidebarWidth: 245`, `Math.max(190, Math.min(360, next))`) | belum ikut mockup | Sudah diputuskan pemilik: ikut mockup, diterapkan di Fase 30.6 |
-| Radius dialog | 10 px (`mockup-design-system-orca-works.html`: `rounded-[10px]`) | 16 px (`works-design.md` bagian Radius: dialog, keputusan pemilik 2026-12-10) | Menunggu keputusan pemilik |
-| Switch | 34×18 (`mockup-design-system-orca-works.html`) | 32×18 (`works-design.md` tabel kontrol) | Menunggu keputusan pemilik |
+| Radius dialog | 10 px (`mockup-design-system-orca-works.html`: `rounded-[10px]`) | 16 px (`works-design.md` bagian Radius: dialog) | KEPUTUSAN (tetap 16 px; mockup vault kalah) |
+| Switch | 34×18 (`mockup-design-system-orca-works.html`) | 32×18 (`works-design.md` tabel kontrol) | KEPUTUSAN (tetap 32×18; mockup vault kalah) |
 | Tinggi tombol footer dialog | 32 px (`mockup-design-system-orca-works.html`, `dialogCancelBtn`/`dialogConfirmBtn`) | belum ikut mockup | Sudah diputuskan pemilik untuk Fase 29.9c |
 
-Bila pemilik memutuskan, perbarui baris ini dan catat di `works-design.md` Lampiran A §11.
+Tombol footer dialog dan tombol arsip Restore/Delete 32 px dikecualikan dari aturan sentuh 40 px ≤ 720 px. Semua keputusan dicatat di `works-design.md` Lampiran A §11.

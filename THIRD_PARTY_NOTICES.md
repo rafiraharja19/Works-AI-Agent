@@ -294,3 +294,96 @@ Atribusi CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): glyph Codicon
 ## Logo pihak ketiga (Fase 30.5b)
 
 Berkas di `apps/ui/src/assets/logos/` dipakai referensial untuk pemakaian pribadi; merek tetap milik pemiliknya. Rincian per berkas: `apps/ui/src/assets/logos/PROVENANCE.md`. Sumber berlisensi: repo Orca `stablyai/orca` (MIT, Copyright (c) 2026 Lovecast Inc.), `lobehub/lobe-icons` (MIT, Copyright (c) 2023 LobeHub), `simple-icons/simple-icons` (CC0 1.0). Tinjau ulang sebelum rilis publik.
+
+**Prasyarat rilis publik:** blok lisensi di bawah wajib ikut terdistribusi bersama logo (MIT mensyaratkan pemberitahuan hak cipta dan teks lisensi), dan semua logo wajib ditinjau ulang sesuai catatan "WAJIB TINJAU ULANG" di `apps/ui/src/assets/logos/PROVENANCE.md`. Untuk pemakaian pribadi sekarang belum wajib. Teks diambil dari `gh api repos/<repo>/license` pada 2026-12-09.
+
+### MIT: Orca (stablyai/orca): ikon agen, browser, konektor
+
+https://github.com/stablyai/orca
+
+```text
+MIT License
+
+Copyright (c) 2026 Lovecast Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+### MIT: lobe-icons (lobehub/lobe-icons): logo Tavily
+
+https://github.com/lobehub/lobe-icons
+
+```text
+MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+### MIT: Ollama (ollama/ollama): logo Ollama (`docs/favicon.svg`)
+
+https://github.com/ollama/ollama
+
+```text
+MIT License
+
+Copyright (c) Ollama
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+### CC0 1.0: simple-icons (simple-icons/simple-icons)
+
+https://github.com/simple-icons/simple-icons. Logo GitHub, Telegram, WhatsApp, Linear. CC0 1.0 Universal (pelepasan ke domain publik) tidak mewajibkan atribusi atau teks lisensi; teks lengkap: https://creativecommons.org/publicdomain/zero/1.0/legalcode. Merek tetap milik pemiliknya masing-masing.
