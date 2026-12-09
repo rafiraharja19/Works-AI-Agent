@@ -200,11 +200,10 @@ describe("design rules", () => {
   });
 
   // subagents-card: Stop 22 px sengaja (pemilik, 29.9b): baris padat sejajar avatar 22 px.
-  // chat-archive-dialog: 40 px sengaja (sejajar baris min-h-10, target sentuh); di luar skala, menunggu keputusan pemilik.
   it("no UI file overrides IconButton size with a local size-*/h-*/w-* class (use the size prop)", () => {
     const files = import.meta.glob("/src/**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const offenders = Object.entries(files)
-      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/chat-archive-dialog.tsx") && !path.endsWith("/inspector/subagents-card.tsx") && /<IconButton\b[^>]*className="[^"]*\b(size|h|w)-(\d|\[)/s.test(text))
+      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/inspector/subagents-card.tsx") && /<IconButton\b[^>]*className="[^"]*\b(size|h|w)-(\d|\[)/s.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
   });
