@@ -105,6 +105,49 @@ async function suite(theme, width, convId, files) {
   await waitFor(() => ev(`!document.querySelector("[data-attachment-kind] [role=status], [data-attachment-kind] > span[role=status]")`), 15_000);
   await sleep(500);
   await shot(`${tag}-lampiran`);
+  // 20 lampiran: batas 5 dihormati lewat drop 20 berkas, lalu 15 klon tile untuk simulasi tata letak.
+  await ev(`(() => {
+    const dt = new DataTransfer();
+    for (let i = 0; i < 20; i++) dt.items.add(new File(["baris " + i], (i % 5 === 0 ? "nama-berkas-yang-sangat-panjang-sekali-nomor-" + i : "berkas-" + i) + [".txt", ".md", ".txt", ".md"][i % 4], { type: "text/plain" }));
+    document.querySelector(".composer-shell").dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(1500);
+  const real = await ev(`document.querySelectorAll("[data-attachment-kind]").length`);
+  check(`${tag}: drop 20 berkas hanya menerima batas 5`, real === 5, String(real));
+  const sim = await ev(`(() => {
+    const first = document.querySelector("[data-attachment-kind]");
+    if (!first) return null;
+    const strip = first.parentElement;
+    const names = ["laporan-keuangan-kuartal-ketiga-final-revisi-akhir.pdf", "foto-liburan.png", "catatan-rapat.md", "data.csv", "x.txt"];
+    let i = 0;
+    while (strip.querySelectorAll("[data-attachment-kind]").length < 20) {
+      const c = first.cloneNode(true);
+      const n = names[i++ % names.length];
+      c.title = n;
+      c.querySelector("span.truncate").textContent = n;
+      c.querySelector("button")?.setAttribute("aria-label", "Remove attachment: " + n);
+      strip.appendChild(c);
+    }
+    return true;
+  })()`);
+  check(`${tag}: simulasi 20 tile`, Boolean(sim));
+  await sleep(300);
+  const m = await ev(`(() => {
+    const strip = document.querySelector("[data-attachment-kind]").parentElement;
+    const dock = document.querySelector("[data-chat-dock]");
+    const ta = document.querySelector("[contenteditable], textarea");
+    const tiles = [...strip.querySelectorAll("[data-attachment-kind]")];
+    const rows = new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().top - strip.getBoundingClientRect().top + strip.scrollTop)));
+    return { count: tiles.length, stripH: strip.clientHeight, scrollH: strip.scrollHeight, scrollW: strip.scrollWidth, clientW: strip.clientWidth, rows: rows.size, dockH: dock.offsetHeight, vh: innerHeight, taVisible: ta ? ta.getBoundingClientRect().bottom <= innerHeight && ta.getBoundingClientRect().top >= 0 : null, xs: tiles.filter((t) => t.querySelector("button")).length, overflowY: getComputedStyle(strip).overflowY };
+  })()`);
+  console.log("  INFO 20:", JSON.stringify(m));
+  check(`${tag}: 20 tile membungkus ke beberapa baris`, m.rows > 1, String(m.rows));
+  check(`${tag}: strip <= 120 px dan gulir internal`, m.stripH <= 120 && m.overflowY === "auto" && m.scrollW <= m.clientW, JSON.stringify(m));
+  check(`${tag}: composer tidak menutupi (dock < 60% tinggi, area ketik terlihat)`, m.dockH < m.vh * 0.6 && m.taVisible !== false, `${m.dockH}/${m.vh}`);
+  check(`${tag}: tanpa scroll horizontal (20 tile)`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
+  await ev(`document.querySelector("[data-attachment-kind] button")?.focus()`);
+  check(`${tag}: X bisa difokus`, await ev(`document.activeElement?.tagName === "BUTTON" && !!document.activeElement.closest("[data-attachment-kind]")`));
+  await shot(`${tag}-20-lampiran`);
 }
 
 try {
