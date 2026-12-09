@@ -193,11 +193,11 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-footnote text-muted-foreground">
             {note.versions.length > 1 ? (
               <span className="flex items-center whitespace-nowrap" data-explain-versions>
-                <IconButton label="Previous version" size={28} variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
+                <IconButton label="Previous version" size={24} variant="plain" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
                   <ChevronLeft aria-hidden="true" />
                 </IconButton>
                 <span>{`${shown + 1} of ${note.versions.length}`}</span>
-                <IconButton label="Next version" size={28} variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
+                <IconButton label="Next version" size={24} variant="plain" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
                   <ChevronRight aria-hidden="true" />
                 </IconButton>
               </span>
