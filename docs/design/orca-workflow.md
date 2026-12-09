@@ -4,6 +4,7 @@ Adapter runtime Orca di atas kontrak ICM repo. Semua aturan lintas-agen (Git, DB
 - Katalog root: [AGENTS.md](../../AGENTS.md)
 - Kontrak modular: [docs/contracts/CONTEXT.md](../contracts/CONTEXT.md) ([git-ci-release.md](../contracts/git-ci-release.md), [backend-db.md](../contracts/backend-db.md), [ui-design.md](../contracts/ui-design.md), [orchestration.md](../contracts/orchestration.md))
 - Profil 8 bot spesialis: [orca-bot-profiles.md](orca-bot-profiles.md) · Hook worktree: [orca.yaml](../../orca.yaml)
+- Mockup terbaru (vault Obsidian) dan hierarki sumber desain (mockup vault + PLAN, lalu repo `stablyai/orca`): [mockup-acuan.md](mockup-acuan.md)
 
 ---
 
@@ -39,7 +40,7 @@ Tanpa berkas `HANDOFF.md`; konteks lintas bot selalu lewat repo (`docs/status/<s
 
 ### Aturan `--spec-file` Worker
 Worker yang di-spawn `worker-start` tidak otomatis memuat `SOUL.md`/`MEMORY.md` bot. Setiap `--spec-file` wajib memuat:
-1. Pointer ke `AGENTS.md` + **satu** kontrak domain di `docs/contracts/` yang relevan (plus [git-ci-release.md](../contracts/git-ci-release.md)) dan baris peran di [orca-bot-profiles.md](orca-bot-profiles.md).
+1. Pointer ke `AGENTS.md` + **satu** kontrak domain di `docs/contracts/` yang relevan (plus [git-ci-release.md](../contracts/git-ci-release.md)) dan baris peran di [orca-bot-profiles.md](orca-bot-profiles.md). Spec worker UI wajib menyebut mockup vault di [mockup-acuan.md](mockup-acuan.md) (baca dari path vault, bukan salinan lama).
 2. Bahasa Indonesia untuk laporan/chat (kode/perintah/path/error persis), target berkas, kriteria selesai, dan titik berhenti di PR.
 3. Hanya memakai `orchestration` untuk `ask` dan `worker_done` (tanpa `task-update`/`send` berkala).
 
