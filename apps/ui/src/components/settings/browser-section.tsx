@@ -86,7 +86,7 @@ function BrowserCard() {
           disabled={busy || (!data?.installed && !data?.enabled)}
           onCheckedChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
         />
-        <Row label="Browser to use" description={personal ? "Your daily Edge or Chrome profile. Only from this app or Telegram." : "A separate window with its own profile. Also used by scheduled tasks."}>
+        <Row label="Browser to use" description={personal ? <>Your daily <Named name="edge" label="Edge" /> or <Named name="chrome" label="Chrome" /> profile. Only from this app or Telegram.</> : "A separate window with its own profile. Also used by scheduled tasks."}>
           <SegmentedControl
             label="Browser to use"
             value={data?.mode ?? "works"}
@@ -97,7 +97,7 @@ function BrowserCard() {
             ]}
           />
         </Row>
-        <Row label="Browser" description={!data?.installed ? "Install Microsoft Edge or Google Chrome." : undefined}>
+        <Row label="Browser" description={!data?.installed ? <>Install <Named name="edge" label="Microsoft Edge" /> or <Named name="chrome" label="Google Chrome" />.</> : undefined}>
           {data?.installed ? <Badge tone="good">Found</Badge> : <Badge tone="bad">Not found</Badge>}
           {personal ? <Badge tone="neutral">Uses your browser</Badge> : data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Closed</Badge>}
         </Row>
@@ -323,6 +323,16 @@ function VaultCard() {
         <PaneNote>Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in incognito chats or to subagents.</PaneNote>
       </PaneQuery>
     </PaneCard>
+  );
+}
+
+/** Nama peramban di dalam kalimat, berlogo di kirinya (ui-design butir 6). */
+function Named({ name, label }: { name: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 align-middle">
+      <BrandLogo name={name} size="sm" />
+      {label}
+    </span>
   );
 }
 

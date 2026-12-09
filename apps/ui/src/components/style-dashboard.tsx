@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { apiJson } from "@/lib/api";
 import { describeError } from "@/lib/describe-error";
 import { usageApi, type AnswerLength, type CodingRulesLevel, type StyleLevelStat, type StyleUsageStats } from "@/lib/settings-api";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/provider-logo";
 
 export const STYLE_DASHBOARD_STORAGE_KEY = "works.styleDashboard";
 const STYLE_DASHBOARD_EVENT = "works:style-dashboard-change";
@@ -87,7 +88,16 @@ function EstimatedBadge() {
   );
 }
 
-function StatRow({ label, value, muted = false, strong = false, estimated = false }: { label: string; value: string; muted?: boolean; strong?: boolean; estimated?: boolean }) {
+function NamedWithLogo({ prefix, name }: { prefix: string; name: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {prefix} <BrandLogo name={name} size="sm" />
+      {name}
+    </span>
+  );
+}
+
+function StatRow({ label, value, muted = false, strong = false, estimated = false }: { label: string; value: ReactNode; muted?: boolean; strong?: boolean; estimated?: boolean }) {
   return (
     <div className="flex items-baseline gap-2 py-1 text-callout">
       <span className="flex-1 text-muted-foreground">{label}</span>
@@ -140,7 +150,7 @@ function AnswerStats({ level, stats, engine }: { level: AnswerLength; stats: Sty
         <>
           <StatRow label="Saving" value={`${pct}% fewer output tokens`} strong estimated />
           {isCli ? (
-            <StatRow label="Cost saved" value={`Not shown for ${cliName}`} muted />
+            <StatRow label="Cost saved" value={<NamedWithLogo prefix="Not shown for" name={cliName} />} muted />
           ) : savedUsd !== null ? (
             <StatRow label="Cost saved" value={`${formatUsd(savedUsd)} in 7 days`} estimated />
           ) : (
@@ -197,7 +207,7 @@ function CodingStats({ level, stats, engine }: { level: CodingRulesLevel; stats:
         <>
           <StatRow label="Saving" value={`${pct}% fewer output tokens`} strong estimated />
           {isCli ? (
-            <StatRow label="Cost saved" value={`Not shown for ${cliName}`} muted />
+            <StatRow label="Cost saved" value={<NamedWithLogo prefix="Not shown for" name={cliName} />} muted />
           ) : savedUsd !== null ? (
             <StatRow label="Cost saved" value={`${formatUsd(savedUsd)} in 7 days`} estimated />
           ) : (

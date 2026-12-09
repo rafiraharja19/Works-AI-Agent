@@ -55,7 +55,7 @@ Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/lay
 | C13 | `settings/external-agents-section.tsx:42-77,161`, `style-dashboard.tsx:126,181`, `keys-section.tsx` (`claude_code_oauth_token`) | "Claude Code", "Codex" | MASUK | Logo Claude Code dan Codex (OpenAI) di baris/judul; B9 sebagian. |
 | C14 | `settings/keys-section.tsx` (`tavily_api_key`, `brave_api_key`) | Tavily, Brave Search (B9) | MASUK | Logo Tavily dan Brave. |
 | C15 | `settings/developer-section.tsx:30,136` | Label agen `openclaw`, `hermes`, `claude` | MASUK bila logo ada | Tanpa logo resmi: ikon generik, dilaporkan. |
-| C16 | `settings/browser-section.tsx:88-121` | "Playwright Extension", Edge, Chrome | MASUK | Logo Playwright, Microsoft Edge, Google Chrome. |
+| C16 | `settings/browser-section.tsx:88-125` | "Playwright Extension", Edge, Chrome | MASUK | Logo Playwright, Microsoft Edge, Google Chrome. |
 | C17 | `provider-quick-add.tsx:232` | Judul "Connect {provider}" (B7) | MASUK | Logo di judul sheet; perlu prop ikon pada judul (lihat C18). |
 | C18 | `settings/local-model-catalog.tsx:826` | `PaneCard title="Get Ollama models"` (B8) | MASUK | Tambah prop `icon` opsional pada `PaneCard` (`kit.tsx`); default tidak berubah, jadi pane lain tidak terpengaruh. |
 | C19 | `settings/providers-section.tsx:363-370` | Label sumber harga models.dev, OpenRouter | TIDAK PERLU | Teks berjalan di catatan harga. |
@@ -65,6 +65,6 @@ Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/lay
 
 ## Ringkasan
 
-- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9, B12 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (terpasang lewat `BrandLogo`; id MCP/plugin/katalog tak dikenal tanpa logo, bukan ikon `Plug`). Tidak dipasang karena nama hanya ada di kalimat: Edge/Chrome (C16), `style-dashboard` Claude Code/Codex (C13). Developer-section (C15): hanya baris impor, `openclaw`/`hermes` berlogo dari Orca.
+- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9, B12 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (terpasang lewat `BrandLogo`; id MCP/plugin/katalog tak dikenal tanpa logo, bukan ikon `Plug`). Nama yang hanya ada di kalimat juga dipasang berlogo inline (Fase 30.9d, keputusan pemilik item 94): Edge/Chrome (C16, `browser-section.tsx`), `style-dashboard.tsx` Claude Code/Codex (C13, baris "Not shown for"). Developer-section (C15): hanya baris impor, `openclaw`/`hermes` berlogo dari Orca.
 - TIDAK PERLU: B10–B11, C12, C19–C21 dan semua tempat non-Settings.
 - DI LUAR PLAN (hanya dicatat): C22.
