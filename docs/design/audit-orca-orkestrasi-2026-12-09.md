@@ -68,6 +68,11 @@ Sumber: kode `stablyai/orca` di GitHub (HEAD 2026-12-09), dibaca lewat `gh api` 
 | KO-5 | Store orkestrasi model Orca: run, task + deps (DAG), dispatch, pesan bertipe, decision gate; wake push; circuit breaker gagal 3 kali; preamble worker + `worker_done`; tutup otomatis worker sementara |
 | KO-6 | **Batas worker serentak dan kedalaman bisa diatur** pemilik (bawaan 4 dan 1, seperti Orca dan `nestedWorkerMaxDepth=1`) |
 | KO-7 | **Bot bisa berkomunikasi dengan Bot lain** dengan batasan Orca: alamat `bot:<name>` (opsional chat), `new` hanya untuk handoff/question, status tidak membangunkan, balasan ke pengirim asli, jawab sekali tanpa ucapan terima kasih, kedalaman dibatasi KO-6, semua tool tetap lewat `bot_policy` dan kartu izin Works |
+| KO-8 | **Coordinator tidak boleh menyetujui izin worker** (pola Orca `orchestrationCoordinatorApprovalsEnabled` ditolak). Izin hanya dijawab pemilik (K2) |
+| KO-9 | Agent dibuka sebagai **Chat** secara bawaan untuk Claude Code, Codex, dan Antigravity; agent berbasis CLI (Hermes, OpenCode, dan sejenisnya) bawaan **Terminal**. Pemilik bisa mengubah per agent |
+| KO-10 | Setelan orkestrasi berada di **pane Settings sendiri** "Orchestration", bukan di Bots |
+| KO-11 | **Trust folder otomatis ditolak**: agent yang dijalankan Works tidak melewati prompt "trust this folder" milik agent |
+| KO-12 | **Aturan adopsi Orca** (dicatat di `PLAN.md` Aturan kerja): desain yang sudah ada di mockup Works tidak menyalin tampilan Orca; cara kerja/backend yang setara di Orca disalin dari repo lalu disesuaikan dengan Works, tidak ditulis dari nol; daftar ditolak (§7) wajib dibuang dari kode yang disalin |
 
 ## 6. Peta adopsi ke irisan Works
 
@@ -88,7 +93,19 @@ Sumber: kode `stablyai/orca` di GitHub (HEAD 2026-12-09), dibaca lewat `gh api` 
 
 ## 7. Tidak diadopsi dan batas
 
-- `--dangerously-skip-permissions` / full access tanpa izin: tidak (invarian K-24).
+**Daftar ditolak (aturan ketat).** Butir di bawah tidak boleh masuk Works walau ikut terbawa dalam kode Orca yang disalin. Worker wajib (1) membuang jalurnya, bukan hanya mematikan dengan setelan; (2) menambah test negatif yang membuktikan jalur itu tidak ada (flag tidak pernah dirakit, setelan tidak ada di skema, rute atau tool tidak terdaftar); (3) menyebut butir yang dibuang di deskripsi PR; (4) irisan yang menyalin kode dekat butir ini memakai audit `securitymaxxing:diff`. Mengubah daftar ini butuh keputusan pemilik baru.
+
+| ID | Ditolak | Sumber Orca | Alasan |
+|---|---|---|---|
+| T-1 | Full access / `--dangerously-skip-permissions` / mode YOLO / "Approve for me" yang menyetujui tanpa pemilik | `permissions/agent-permission-args.ts`, `YOLO_TUI_AGENT_ARGS`, `antigravity-acp-launch-spec.ts` | K-24 |
+| T-2 | Coordinator menyetujui izin worker | `orchestrationCoordinatorApprovalsEnabled`, `coordinator-approvals-copy.ts` | K2, KO-8 |
+| T-3 | Trust folder otomatis saat agent dijalankan | `AgentWorkspaceTrustSetting`, `agent-workspace-trust` | KO-11 |
+| T-4 | Link publik (artefak, skill, bot) tanpa permintaan eksplisit pemilik | `settings/artifacts`, `share-skills`, `shared-links` | Privasi |
+| T-5 | Telemetri anonim dan pelaporan crash ke layanan luar | `src/main/telemetry`, `crash-reporting` | Privasi, lokal-dulu |
+| T-6 | Hook yang memutuskan izin atau mengubah argumen tool | `agent-hooks` (bagian keputusan) | A7 (26.1), KO-2 |
+
+Batas lain:
+- `--dangerously-skip-permissions` / full access tanpa izin: tidak (invarian K-24, T-1).
 - Federasi antarmesin (`--on <server>`, peer mail), cloud relay, PTY hibernation, integrasi GitHub/Linear/Slack bawaan: tidak untuk sekarang.
 - Mesin aturan status yang dipublikasikan lewat workflow GitHub Orca: tidak; aturan status Works dikunci di kode.
 - **Batas mode Terminal (risiko KO-2):** di tab terminal, agent memakai aturan izinnya sendiri (seperti terminal biasa); kartu izin Works hanya tampil bila agent memanggil tool Works lewat MCP. Works tidak memasang hook yang memutuskan izin tanpa pemilik.
@@ -96,3 +113,82 @@ Sumber: kode `stablyai/orca` di GitHub (HEAD 2026-12-09), dibaca lewat `gh api` 
 ## 8. Belum terverifikasi
 
 Titik spawn PTY persis dan argv penuh per agent TUI; argv peluncuran Codex app-server; isi dialek gemini/opencode/grok; cara Orca memicu compaction ACP; penyapu heartbeat dan nilai timeout; handler Slack masuk; nama berkas DB item bot. Dipastikan di ADR 34.0/37.0/39.0 masing-masing.
+
+## 9. Peta fitur PLAN Works vs Orca
+
+Sumber Orca: HEAD `1960fc9` (2026-12-09), lisensi MIT. Label: **Salin** = salin cara kerja/backend dari repo Orca lalu sesuaikan (KO-12); bagian UI yang sudah punya mockup Works tetap mengikuti mockup; **Opsional** = pemilik memutuskan saat fase dibuka; **Sendiri** = Orca tidak punya atau arsitekturnya beda. Butir ditolak ada di §7.
+
+| Fase Works | Fitur | Padanan Orca | Label | Catatan |
+|---|---|---|---|---|
+| 26c | Kartu Connect (sign in/approve/install) | `src/shared/connector-*`, `bot-tool-sign-in.ts`, `HostAccountSignInPrompt` | Salin (sebagian) | Tambah "Copy sign-in link" + keadaan "menunggu sign-in" |
+| 30 | Settings polish | `settings/navigation/*` (search entry per setelan, deep link, grup) | Opsional | Search per setelan + deep link `open-agent-settings.ts` |
+| 31.1 | Rincian konteks / ContextCard | `acp-dialects/*-context-usage.ts`, mobile `use-mobile-structured-context-usage.ts` | Opsional | Orca hanya angka pemakaian; stacked bar milik Works |
+| 31.3 | Cek versi + updater dependency | `src/main/agent-cli-update/` (latest release, `agent-cli-model-requirements.json`), `components/agent-cli-update/` (card, toast, failed dialog) | **Salin** | Pola kartu update per CLI + dialog gagal |
+| 31.5 | Menu tray | `src/main/tray/system-tray.ts`, `tray-attention-icon.ts` | Opsional | Ikon "perlu perhatian" saat agent minta izin |
+| 32 | Remote, Web Push, PWA | Orca Mobile (app native) + relay | Sendiri | Arsitektur beda; jangan disalin |
+| 32 | Health checks | `src/main/environment-doctor`, `diagnostics`, `PrivacyDiagnosticBundleControls` | Opsional | Pola "doctor" + bundel diagnostik |
+| 32 | Web search Brave, riset mendalam | — | Sendiri | |
+| 33 | Tab workspace, split 1–4, MRU, restore | `components/tab-group/` (`TabGroupSplitLayout`, `TabGroupSplitNodeTree`, drag/drop zone), `layout-owner`, `remote-layout-snapshot` | **Salin** | Split berbasis pohon node + drop zone tepi |
+| 33 | Menu `+` 3 lapis | `tab-bar/create-entry/` (`TabBarCreateEntry`, `TabBarAgentPickerEntry`, open-tab search) | **Salin** | Menu `+` dengan pencarian + pemilih agent |
+| 34.4–34.5 | Terminal node-pty + xterm | `src/main/pty`, `daemon`, Settings Terminal | **Salin** | Batas "Maximum running terminals" + batas PTY sistem, Manage sessions (kill) |
+| 34.5b–c | Hook status + agent di tab terminal | `agent-hooks`, `agent-status`, OSC 7501 | **Salin** | Sudah di PR #910 |
+| 34.6–34.7 | Tab browser + halaman tab baru | `browser-pane/new-tab/` (workspace card, linked items, server row) | **Salin** | |
+| 34.7 | Menu ⋯ browser, DevTools | `browser-pane/devtools-dock`, `history` | Salin (sebagian) | DevTools dock opsional |
+| 34.9 | Grab element + Draw | `browser-pane/annotate/` (grab banner, `MarkupOverlay`, drawing, `BrowserAnnotationSendMenu`, batas lampiran, kartu pending) | **Salin** | Sangat dekat; tetap tandai `untrusted` |
+| 34.12–34.13 | Impor bookmark, cookie | `browser-pane/import/` (dialog kategori + kartu hasil), `src/main/browser/cookies/sources/*` (Chrome decrypt, Firefox, Safari), `windows-dpapi` | Salin UI, cookie 🔒 | Dekripsi cookie berisiko tinggi; ADR 33.0 |
+| 34 (tidak di PLAN) | Password browser, page prompts, agent cursor | `browser-passwords`, `browser-pane/page-prompts`, `agent-cursor` | Opsional | |
+| 35 | Bot inti, SOUL/MEMORY, Settings > Bots | `src/main/bots`, `settings/bots/` (`BotSoulEditor` + preview, `BotMemoryList`/`History`, `BotToolsSection`, `BotConnectorsSection`, `BotGeneralSettings`) | **Salin** | Izin awal per Bot: "Own settings" / "selalu mulai di mode X" |
+| 35 | Impor Orca | `bot-import-sources.ts`, `src/cli/bots/bot-import.ts`, `BotImportNudge` | **Salin** | Baca sumber, tolak berkas kredensial |
+| 35 | Memory upkeep Bot | `BotTidyUpSection` (tiap malam/minggu, berhenti setelah 10 gagal) | **Salin** | Works sudah punya `memory-upkeep-card`; samakan aturan gagal beruntun |
+| 35 | Look around (saran) | `BotLookAroundSection` | Opsional | Read-only, pakai kuota |
+| 35 | Popover Usage · all agents | `components/stats/` (`UsageOverviewPane`, per agent), `rate-limits` | **Salin** | |
+| 36 | Terminal + Quick Commands | `settings/terminal/`, `terminal-quick-commands` (global/per proyek) | **Salin** | |
+| 36 | Shortcuts remap + konflik | `settings/shortcuts/` (recorder, diagnostik, terminal policy, reset) | **Salin** | |
+| 36 | Galeri Artifacts | `settings/artifacts` (link publik) | Opsional | Works lokal; link publik ditolak tanpa pemilik |
+| 36 | Stats | `stats/` (daily chart, breakdown, recent sessions) | **Salin** | |
+| 36 | Setup checklist | `settings/setup-guide/` | **Salin** | |
+| 36 | Privacy guard | `settings/privacy` (telemetri + bundel diagnostik) | Sendiri | Maksud beda; bundel diagnostik opsional |
+| 37 | Mesin CLI (Claude SDK, Codex, Antigravity ACP) | `native-chat`, `claude/structured`, `codex/structured`, `acp/` | **Salin** | PR #910 |
+| 37 (baru 37.11c) | Settings > **Agents** | `settings/agents/` (default agent, Open agents as, katalog + path/args/env, chip izin, status hooks, cek update) | **Salin** | Tanpa Full access; trust folder ditolak |
+| 37.11 | Chat behaviour | `settings/chat/` (queue follow-ups, stop idle agents after, resume setelah restart, env shell allowlist, turn diffs/PR/CI lines) | **Salin** | |
+| 37.11 | Lanjut otomatis saat limit reset, compact Claude diam, suggested prompts | `chat-behavior-search.ts` | Opsional | Mati bawaan (K-23) |
+| 40.4 | Models & keys per mode | `settings/accounts/` (Antigravity: baris CLI `agy`, akun Google read-only) | Salin (read-only) | Works tidak menyimpan token |
+| 38 | Menu `/` | `acp/options/acp-session-slash-command.ts` | **Salin** | Perintah slash dari agent ACP masuk menu `/` |
+| 38 | Popular MCPs | `McpServersCatalog`, `McpServerAgentsGroup` (toggle per agent), "Move to Orca" + backup | **Salin** | Konfirmasi sebelum ubah berkas MCP milik agent |
+| 39 | Sesi worktree, orkestrasi | `runtime/orchestration`, `worktree-creation/` (antrean pesan saat worktree dibuat) | **Salin** | PR #910; antrean pesan = tambahan |
+| 39.5b | Worktree Cleanup | `settings/workspace-cleanup/` (otomatis, manual, proteksi, preview, chip alasan) | **Salin** | Cek ulang perubahan sebelum hapus |
+| 39.7b | Pane Orchestration | `settings/orchestration/` (depth, auto-close) | **Salin** + Sendiri | Batas serentak tidak ada di Orca (hardcode 4) |
+| 39.3b | Bot↔Bot | `PairedServerAgentAccessSwitch` (per komputer) | Sendiri | Allowlist per Bot + batas laju milik Works |
+| 40 | Agen ACP (Hermes, OpenClaw) | `acp/acp-dialects/` (hermes, goose, opencode, ...), `src/main/hermes`, `openclaude` | **Salin** | Bawaan Terminal untuk agent berbasis CLI |
+| 41–42 | Kanal WA/Telegram, grup | Orca: Slack/Discord/GitHub/Linear lewat connector | Sendiri | |
+| R.4 | Computer Use | `src/main/computer`, `src/cli/computer` | Opsional | Bahan ADR |
+
+### Fitur Orca yang belum ada di PLAN (kandidat Cadangan)
+
+| Fitur Orca | Path | Label |
+|---|---|---|
+| Agent Session Search (cari isi semua sesi) | `components/session-search`, `src/main/ai-vault` | Opsional (kuat) |
+| Anotasi diff AI (komentar di diff → agent) | `components/diff-comments`, readme `annotate-ai-diffs` | Opsional (kuat) |
+| Drag berkas ke agent | readme `drag-files-to-agents` | Opsional |
+| Design mode browser | readme `design-mode` | Opsional |
+| Panel ports | `components/ports` | Opsional |
+| Notifikasi "Agent needs input / task complete" | `settings/notifications` | **Salin** (ke 34.5c/39.3) |
+| Perf notices (disk penuh, history besar) | `perf-notices` | Opsional |
+| Floating workspace, mobile emulator, SSH host, pet | berbagai | Tidak perlu |
+
+
+## 10. Settings Orca yang menopang fitur ini
+
+Path relatif ke `src/renderer/src/components/settings/`. Tampilan mengikuti mockup Works (37.0b, 39.0); yang diambil dari Orca adalah isi setelan, perilaku, dan teks penjelas.
+
+| Pane Orca | Isi yang diambil | Irisan Works |
+|---|---|---|
+| Agents (`agents/`) | Default agent; Open agents as (Chat/Terminal, per agent, KO-9); katalog per agent (terdeteksi, versi, Install, path binary, argumen, env, chip izin); status hooks (off = hook terkelola dicopot); cek update CLI. Tanpa Full access (T-1) dan tanpa trust folder (T-3) | 37.11c *(baru)* |
+| Orchestration (`orchestration/`) | Nested worker depth (bawaan 1), Auto-close finished workers (2 menit); Works menambah batas worker serentak (bawaan 4, Orca hardcode `MAX_CONCURRENT_DEFAULT`) dan ambang circuit breaker hanya-baca (3). Tanpa coordinator approvals (T-2) | 39.7b |
+| Chat UI (`chat/`) | Queue follow-ups, Stop idle agents after, resume setelah restart, env shell allowlist, turn diffs/PR/CI lines; lanjut saat limit reset dan compact idle = opsional, mati bawaan (K-23) | 37.11 |
+| AI Provider Accounts (`accounts/providers/Antigravity*`) | Baris CLI `agy` (terpasang, versi, update), akun Google hanya-baca, notice `AGY_ADC_AUTH`; Works tidak menyimpan token | 40.4 |
+| MCP servers (`mcp-servers/`) | Toggle server per agent, konfirmasi sebelum mengubah berkas MCP milik agent, pindah ke Works dengan backup | 37.5 |
+| Bots (`bots/`) | Izin awal per Bot ("Own settings" / selalu mulai di mode X), tools turunan hanya-baca; Works menambah allowlist Bot↔Bot per Bot + batas laju (Orca hanya switch per komputer) | 35.x, 39.7b |
+| Notifications (`notifications/`) | Agent needs input, Agent task complete, suppress while focused | 34.5c, 39.3 |
+| Terminal (`terminal/session-management/`) | Maximum running terminals + batas PTY sistem, Manage sessions | 36 |
+| Workspace Cleanup (`workspace-cleanup/`) | Aturan otomatis, manual, proteksi, preview, cek ulang sebelum hapus | 39.5b |
