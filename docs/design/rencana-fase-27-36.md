@@ -157,6 +157,8 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.3 | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
 | 34.4 🔒 | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
 | 34.5 | Tab terminal xterm | lama 28.6 | S-m |
+| 34.5b 🔒 | Server hook + status agent di terminal (KO-2) | baru 2026-12-09 | S-h |
+| 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) | baru 2026-12-09 | S-m |
 | 34.6 🔒 | Tab browser `WebContentsView` | lama 28.7 | S-h |
 | 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) | lama 28.7b | S-m |
 | 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`sources-card.tsx:126-127`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | baru | S-h |
