@@ -1,0 +1,96 @@
+{
+  "checks": {
+    "dark-720-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(53, 53, 53)",
+        "color": "rgb(240, 240, 240)"
+      }
+    },
+    "dark-720-hscroll": {
+      "ok": true
+    },
+    "dark-1280-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(53, 53, 53)",
+        "color": "rgb(240, 240, 240)"
+      }
+    },
+    "dark-1280-hscroll": {
+      "ok": true
+    },
+    "dark-1920-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(53, 53, 53)",
+        "color": "rgb(240, 240, 240)"
+      }
+    },
+    "dark-1920-hscroll": {
+      "ok": true
+    },
+    "light-720-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(229, 229, 234)",
+        "color": "rgb(0, 0, 0)"
+      }
+    },
+    "light-720-hscroll": {
+      "ok": true
+    },
+    "light-1280-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(229, 229, 234)",
+        "color": "rgb(0, 0, 0)"
+      }
+    },
+    "light-1280-hscroll": {
+      "ok": true
+    },
+    "light-1920-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(229, 229, 234)",
+        "color": "rgb(0, 0, 0)"
+      }
+    },
+    "light-1920-hscroll": {
+      "ok": true
+    },
+    "tasku-light-720-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(255, 250, 238)",
+        "color": "rgb(26, 22, 16)"
+      }
+    },
+    "tasku-light-720-hscroll": {
+      "ok": true
+    },
+    "tasku-light-1280-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(255, 250, 238)",
+        "color": "rgb(26, 22, 16)"
+      }
+    },
+    "tasku-light-1280-hscroll": {
+      "ok": true
+    },
+    "tasku-light-1920-bg": {
+      "ok": true,
+      "detail": {
+        "bg": "rgb(255, 250, 238)",
+        "color": "rgb(26, 22, 16)"
+      }
+    },
+    "tasku-light-1920-hscroll": {
+      "ok": true
+    }
+  },
+  "themes": {},
+  "widths": {}
+}

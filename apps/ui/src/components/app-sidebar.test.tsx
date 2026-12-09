@@ -33,7 +33,7 @@ describe("AppSidebar (docked)", () => {
   it("keeps the active row at normal weight, styled by surface and text color only", async () => {
     renderWithApp(<AppSidebar {...base} />, "/inbox");
     const inbox = await screen.findByRole("link", { name: "Inbox" });
-    expect(inbox.className).toContain("[&.active]:bg-surface-2");
+    expect(inbox.className).toContain("[&.active]:bg-selected");
     expect(inbox.className).toContain("[&.active]:text-foreground");
     expect(inbox.className).not.toContain("font-semibold");
     expect(inbox.className).toContain("rounded-control");
