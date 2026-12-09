@@ -15,6 +15,9 @@ import {
   TEXT_SIZE_MAX,
   TEXT_SIZE_MIN,
   TEXT_SIZE_VAR,
+  UI_FONT_DISPLAY_VAR,
+  UI_FONT_SANS_VAR,
+  UI_FONT_USER_ATTR,
   applyAppearance,
   clampTextSize,
   codeFontCss,
@@ -22,6 +25,7 @@ import {
   getAppearance,
   normalizeAppearance,
   parseTextSize,
+  resolveAvailableFont,
   setAppearance,
   stepTextSize,
   subscribeAppearanceStorage,
@@ -40,6 +44,9 @@ const snapshot = () => ({
   ...Object.fromEntries(SETTINGS_VARS.map((v) => [v, root().style.getPropertyValue(v) || null])),
   [CODE_FONT_ATTR]: root().getAttribute(CODE_FONT_ATTR),
   [CODE_FONT_VAR]: root().style.getPropertyValue(CODE_FONT_VAR) || null,
+  [UI_FONT_USER_ATTR]: root().getAttribute(UI_FONT_USER_ATTR),
+  [UI_FONT_SANS_VAR]: root().style.getPropertyValue(UI_FONT_SANS_VAR) || null,
+  [UI_FONT_DISPLAY_VAR]: root().style.getPropertyValue(UI_FONT_DISPLAY_VAR) || null,
 });
 const clearAttrs = () => {
   attrs().forEach((a) => root().removeAttribute(a));
@@ -48,6 +55,9 @@ const clearAttrs = () => {
   SETTINGS_VARS.forEach((v) => root().style.removeProperty(v));
   root().removeAttribute(CODE_FONT_ATTR);
   root().style.removeProperty(CODE_FONT_VAR);
+  root().removeAttribute(UI_FONT_USER_ATTR);
+  root().style.removeProperty(UI_FONT_SANS_VAR);
+  root().style.removeProperty(UI_FONT_DISPLAY_VAR);
 };
 
 beforeEach(() => {
@@ -124,6 +134,32 @@ describe("code font", () => {
     expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe("");
     expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);
     expect(root().hasAttribute("data-code-size")).toBe(false);
+  });
+});
+
+describe("ui font OS & fallback (Fase 28.3)", () => {
+  it("uiFontFamily valid disimpan & diterapkan ke --font-sans/--font-display; tak valid jatuh ke kosong", () => {
+    expect(normalizeAppearance({ uiFontFamily: "Segoe UI" }).uiFontFamily).toBe("Segoe UI");
+    expect(normalizeAppearance({ uiFontFamily: "bad;}body{color:red" }).uiFontFamily).toBe("");
+    expect(normalizeAppearance({ uiFontFamily: 123 }).uiFontFamily).toBe("");
+
+    setAppearance({ uiFontFamily: "Segoe UI" });
+    expect(root().hasAttribute(UI_FONT_USER_ATTR)).toBe(true);
+    expect(root().style.getPropertyValue(UI_FONT_SANS_VAR)).toContain('"Segoe UI"');
+    expect(root().style.getPropertyValue(UI_FONT_DISPLAY_VAR)).toBe("var(--font-sans)");
+
+    setAppearance({ uiFontFamily: "" });
+    expect(root().hasAttribute(UI_FONT_USER_ATTR)).toBe(false);
+    expect(root().style.getPropertyValue(UI_FONT_SANS_VAR)).toBe("");
+    expect(root().style.getPropertyValue(UI_FONT_DISPLAY_VAR)).toBe("");
+  });
+
+  it("resolveAvailableFont jatuh kembali ke bawaan bila font tidak ada lagi di OS", () => {
+    expect(resolveAvailableFont("", ["Arial"])).toBe("");
+    expect(resolveAvailableFont("Missing Font", [])).toBe("Missing Font"); // daftar OS belum tersedia -> pertahankan
+    expect(resolveAvailableFont("Segoe UI", ["Arial", "segoe ui"])).toBe("Segoe UI");
+    expect(resolveAvailableFont("Geist", ["Arial"], ["Geist"])).toBe("Geist");
+    expect(resolveAvailableFont("Removed Font", ["Arial", "Segoe UI"], ["Inter"])).toBe("");
   });
 });
 
@@ -208,6 +244,8 @@ describe("theme-init.js ↔ applyAppearance", () => {
     "textSize bawaan 16": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 16 })),
     "code font + ukuran": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code, Menlo", codeFontSize: "16" })),
     "code font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "x;}", codeFontSize: "99" })),
+    "ui font OS": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "Segoe UI" })),
+    "ui font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "bad;}" })),
     "nilai tak dikenal": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "huge", motion: 1, uiFont: "system" })),
     "JSON rusak": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "{oops"),
     "bukan objek": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, "null"),
@@ -402,6 +440,27 @@ describe("subscribeAppearanceStorage", () => {
       window.dispatchEvent(after);
       expect(after.defaultPrevented).toBe(false);
       expect(getAppearance().textSize).toBe(TEXT_SIZE_MIN);
+    } finally {
+      stop();
+    }
+  });
+
+  it("event storage menyinkronkan uiFontFamily dan codeFont lintas jendela (27.3 + 28.3)", () => {
+    const stop = subscribeAppearanceStorage();
+    try {
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "Segoe UI", codeFont: "Cascadia Code" }));
+      fireStorage(APPEARANCE_STORAGE_KEY);
+      expect(root().hasAttribute(UI_FONT_USER_ATTR)).toBe(true);
+      expect(root().style.getPropertyValue(UI_FONT_SANS_VAR)).toContain('"Segoe UI"');
+      expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(true);
+      expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe('"Cascadia Code"');
+
+      window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "", codeFont: "" }));
+      fireStorage(APPEARANCE_STORAGE_KEY);
+      expect(root().hasAttribute(UI_FONT_USER_ATTR)).toBe(false);
+      expect(root().style.getPropertyValue(UI_FONT_SANS_VAR)).toBe("");
+      expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);
+      expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe("");
     } finally {
       stop();
     }

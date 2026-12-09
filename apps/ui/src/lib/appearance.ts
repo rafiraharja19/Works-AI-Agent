@@ -55,6 +55,8 @@ type Fields = typeof APPEARANCE_FIELDS;
 export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & {
   /** Ukuran teks baca transkrip dalam px (10–28, bawaan 16). */
   textSize: number;
+  /** Nama font antarmuka OS/bundel pilihan pengguna ("" = ikuti preset uiFont). Hanya nilai lolos CODE_FONT_PATTERN yang disimpan. */
+  uiFontFamily: string;
   /** Nama font kode pilihan pengguna ("" = bawaan JetBrains Mono). Hanya nilai lolos CODE_FONT_PATTERN yang disimpan. */
   codeFont: string;
   /** Nomor baris di CodeView (Settings > Appearance > Show line numbers); bawaan menyala. Tanpa atribut <html>. */
@@ -68,6 +70,10 @@ export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & 
 export const CODE_FONT_PATTERN = /^[A-Za-z0-9 ,"'-]*$/;
 export const CODE_FONT_ATTR = "data-code-font";
 export const CODE_FONT_VAR = "--font-code-user";
+export const UI_FONT_USER_ATTR = "data-ui-font-custom";
+export const UI_FONT_SANS_VAR = "--font-sans";
+export const UI_FONT_DISPLAY_VAR = "--font-display";
+export const DEFAULT_SANS_FALLBACK = '"Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 export function clampTextSize(px: number): number {
   return Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(px)));
@@ -111,12 +117,29 @@ export function codeFontCss(value: string): string {
 
 export const DEFAULT_APPEARANCE = Object.fromEntries(
   Object.entries(APPEARANCE_FIELDS).map(([key, f]) => [key, f.values[0]]),
-) as Omit<Appearance, "textSize" | "codeFont" | "showLineNumbers" | "codeThemeLight" | "codeThemeDark"> as Appearance;
+) as Omit<Appearance, "textSize" | "uiFontFamily" | "codeFont" | "showLineNumbers" | "codeThemeLight" | "codeThemeDark"> as Appearance;
 DEFAULT_APPEARANCE.textSize = DEFAULT_TEXT_SIZE;
+DEFAULT_APPEARANCE.uiFontFamily = "";
 DEFAULT_APPEARANCE.codeFont = "";
 DEFAULT_APPEARANCE.showLineNumbers = true;
 DEFAULT_APPEARANCE.codeThemeLight = DEFAULT_CODE_THEME.light;
 DEFAULT_APPEARANCE.codeThemeDark = DEFAULT_CODE_THEME.dark;
+
+/**
+ * Validasi font tersimpan terhadap daftar font OS & bundel yang tersedia.
+ * Bila daftar font OS belum tersedia (kosong), nilai tersimpan dipertahankan dan fallback CSS tetap bekerja.
+ * Bila daftar font OS tersedia dan font tersimpan tidak lagi ada di OS maupun bundel, jatuh kembali ke bawaan ("").
+ */
+export function resolveAvailableFont(saved: string, installedFonts: readonly string[], bundledFonts: readonly string[] = []): string {
+  const trimmed = saved.trim();
+  if (!trimmed) return "";
+  if (installedFonts.length === 0) return trimmed;
+  const primary = trimmed.split(",")[0]?.trim().replace(/^["']|["']$/g, "").toLowerCase() ?? "";
+  if (!primary) return "";
+  for (const name of bundledFonts) if (name.toLowerCase() === primary) return trimmed;
+  for (const name of installedFonts) if (name.toLowerCase() === primary) return trimmed;
+  return "";
+}
 
 const keys = Object.keys(APPEARANCE_FIELDS) as (keyof typeof APPEARANCE_FIELDS)[];
 
@@ -129,6 +152,7 @@ export function normalizeAppearance(raw: unknown): Appearance {
     if (values.includes(src[key])) out[key] = src[key];
   }
   out.textSize = parseTextSize(src.textSize);
+  if (typeof src.uiFontFamily === "string" && CODE_FONT_PATTERN.test(src.uiFontFamily) && src.uiFontFamily.length <= 120) out.uiFontFamily = src.uiFontFamily.trim();
   if (typeof src.codeFont === "string" && CODE_FONT_PATTERN.test(src.codeFont) && src.codeFont.length <= 120) out.codeFont = src.codeFont.trim();
   if (typeof src.showLineNumbers === "boolean") out.showLineNumbers = src.showLineNumbers;
   out.codeThemeLight = resolveCodeThemeMeta(src.codeThemeLight, "light").id;
@@ -167,6 +191,16 @@ export function applyAppearance(appearance: Appearance = getAppearance()): void 
     for (const [prop, val] of FULLSCREEN_SETTINGS_VARS) root.style.setProperty(prop, val);
   } else {
     for (const [prop] of FULLSCREEN_SETTINGS_VARS) root.style.removeProperty(prop);
+  }
+  const uiCss = codeFontCss(appearance.uiFontFamily);
+  if (uiCss) {
+    root.setAttribute(UI_FONT_USER_ATTR, "");
+    root.style.setProperty(UI_FONT_SANS_VAR, `${uiCss}, ${DEFAULT_SANS_FALLBACK}`);
+    root.style.setProperty(UI_FONT_DISPLAY_VAR, "var(--font-sans)");
+  } else {
+    root.removeAttribute(UI_FONT_USER_ATTR);
+    root.style.removeProperty(UI_FONT_SANS_VAR);
+    root.style.removeProperty(UI_FONT_DISPLAY_VAR);
   }
   const css = codeFontCss(appearance.codeFont);
   if (css) {

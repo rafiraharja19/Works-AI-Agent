@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld("works", {
     getTheme: () => ipcRenderer.invoke("desktop:get-theme"),
     setTheme: (choice) => ipcRenderer.invoke("desktop:set-theme", choice),
     setTitleBarDim: (dim) => ipcRenderer.invoke("desktop:set-title-bar-dim", dim),
+    // Daftar nama keluarga font OS (Fase 28.3): tanpa argumen, proses utama hanya mengembalikan nama keluarga aman.
+    listSystemFonts: () => ipcRenderer.invoke("desktop:list-system-fonts"),
     quit: () => ipcRenderer.invoke("desktop:quit"),
     notify: (request) => ipcRenderer.invoke("desktop:notify", request),
     testNotification: () => ipcRenderer.invoke("desktop:test-notification"),

@@ -20,6 +20,7 @@ import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldS
 import { createSideChatWindows, validateTabId } from "../src/side-chat-window.mjs";
 import { permissionAllowed } from "../src/permissions.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
+import { createSystemFontsProvider, resolveFontCommand, sanitizeFontFamilies, validateListSystemFontsArgs } from "../src/system-fonts.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
 const tokens = (csp, name) => (csp.split("; ").find((directive) => directive.startsWith(`${name} `)) ?? "").split(" ").slice(1);
@@ -1038,4 +1039,84 @@ test("menu tray: butir 'Pause Automations' bercentang mengikuti keadaan dan hany
   assert.equal(off.at(-1).label, "Quit");
   pick(on).click();
   assert.deepEqual(calls, ["toggle"]);
+});
+
+test("system fonts IPC: argumen dari renderer ditolak eksplisit (28.3)", () => {
+  assert.doesNotThrow(() => validateListSystemFontsArgs([]));
+  for (const bad of [["C:\\Windows\\Fonts"], [null], [{}], ["Arial"], "raw", null]) {
+    assert.throws(() => validateListSystemFontsArgs(bad), /argumen tidak diizinkan/);
+  }
+});
+
+test("system fonts IPC: sanitizeFontFamilies hanya mengembalikan nama keluarga aman tanpa path atau berkas", () => {
+  const cleaned = sanitizeFontFamilies([
+    "  Segoe UI  ",
+    "arial",
+    "Arial", // duplikat case-insensitive
+    "C:\\Windows\\Fonts\\arial.ttf",
+    "/usr/share/fonts/DejaVu.otf",
+    "Consolas.ttf",
+    "Fira Code; body { color: red }",
+    "Cascadia Code",
+    "JetBrains Mono",
+    "",
+    null,
+    42,
+    "Bad/Name",
+    "Bad\\Name",
+    "A".repeat(81),
+  ]);
+  assert.deepEqual(cleaned, ["arial", "Cascadia Code", "JetBrains Mono", "Segoe UI"]);
+});
+
+test("system fonts IPC: createSystemFontsProvider daftar, cache TTL, dan jatuh balik aman ke [] saat gagal", async () => {
+  let calls = 0;
+  let clock = 1000;
+  const list = createSystemFontsProvider({
+    platform: "win32",
+    env: { SystemRoot: "C:\\Windows" },
+    now: () => clock,
+    ttlMs: 10_000,
+    execFile: async (cmd, args) => {
+      calls += 1;
+      assert.match(cmd, /powershell\.exe$/i);
+      assert.ok(args.includes("-NoProfile"));
+      return "Segoe UI\r\nC:\\bad\\font.ttf\r\nConsolas\r\nsegoe ui\r\n";
+    },
+  });
+  const first = await list();
+  assert.deepEqual(first, ["Consolas", "Segoe UI"]);
+  first.push("Mutated");
+  assert.deepEqual(await list(), ["Consolas", "Segoe UI"]); // cache + salinan defensif
+  assert.equal(calls, 1);
+
+  clock += 15_000;
+  await list();
+  assert.equal(calls, 2);
+
+  // Kegagalan eksekusi -> jatuh kembali ke [] tanpa melempar galat dan tidak di-cache
+  let failCalls = 0;
+  const failing = createSystemFontsProvider({
+    platform: "win32",
+    execFile: async () => {
+      failCalls += 1;
+      if (failCalls === 1) throw new Error("boom");
+      return "Arial\n";
+    },
+  });
+  assert.deepEqual(await failing(), []);
+  assert.deepEqual(await failing(), ["Arial"]);
+
+  // Platform tak didukung -> []
+  const unsupported = createSystemFontsProvider({ platform: "freebsd" });
+  assert.deepEqual(await unsupported(), []);
+  assert.equal(resolveFontCommand("freebsd"), null);
+});
+
+test("system fonts IPC: preload dan main.mjs sinkron tanpa meneruskan argumen", () => {
+  const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
+  const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
+  assert.match(preload, /listSystemFonts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("desktop:list-system-fonts"\)/);
+  assert.match(main, /ipcMain\.handle\("desktop:list-system-fonts",\s*async\s*\(event,\s*\.\.\.args\)/);
+  assert.match(main, /validateListSystemFontsArgs\(args\)/);
 });

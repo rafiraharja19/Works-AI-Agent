@@ -2,26 +2,29 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
+import { FontAutocomplete, type FontOption } from "@/components/settings/font-autocomplete";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Combobox, Select } from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   APPEARANCE_EVENT,
   APPEARANCE_FIELDS,
   CODE_FONT_PATTERN,
+  DEFAULT_SANS_FALLBACK,
   TEXT_SIZE_MAX,
   TEXT_SIZE_MIN,
   TEXT_SIZE_PRESETS,
   clampTextSize,
   codeFontCss,
   getAppearance,
+  resolveAvailableFont,
   setAppearance,
   textSizePresetFor,
   type Appearance,
   type TextSizePreset,
 } from "@/lib/appearance";
-import { loadMonospaceFonts } from "@/lib/local-fonts";
+import { getBundledFonts, loadMonospaceFonts, loadSystemFonts } from "@/lib/local-fonts";
 import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
 
@@ -107,11 +110,14 @@ export function AppearanceSection() {
   const [settingsSize, setSettingsSize] = useState<Appearance["settingsSize"]>(() => getAppearance().settingsSize);
   const [cardSize, setCardSize] = useState<Appearance["cardSize"]>(() => getAppearance().cardSize);
   const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
+  const [uiFontFamily, setUiFontFamily] = useState(() => getAppearance().uiFontFamily);
   const [responseFont, setResponseFont] = useState<Appearance["responseFont"]>(() => getAppearance().responseFont);
   const [codeFontSize, setCodeFontSize] = useState<Appearance["codeFontSize"]>(() => getAppearance().codeFontSize);
   const [codeFont, setCodeFont] = useState(() => getAppearance().codeFont);
   const [showLineNumbers, setShowLineNumbers] = useState(() => getAppearance().showLineNumbers);
-  const [installedFonts, setInstalledFonts] = useState<string[]>([]);
+  const [systemFonts, setSystemFonts] = useState<string[]>([]);
+  const [installedMonoFonts, setInstalledMonoFonts] = useState<string[]>([]);
+  const [fontsLoading, setFontsLoading] = useState(true);
   useEffect(() => {
     const sync = () => {
       const next = getAppearance();
@@ -122,6 +128,7 @@ export function AppearanceSection() {
       setSettingsSize(next.settingsSize);
       setCardSize(next.cardSize);
       setUiFont(next.uiFont);
+      setUiFontFamily(next.uiFontFamily);
       setResponseFont(next.responseFont);
       setCodeFontSize(next.codeFontSize);
       setCodeFont(next.codeFont);
@@ -145,18 +152,87 @@ export function AppearanceSection() {
   const textSizeSegment: TextSizeSegment = customOpen || textSizePresetFor(textSize) === null ? "custom" : textSizePresetFor(textSize)!;
   useEffect(() => {
     let live = true;
-    void loadMonospaceFonts().then((fonts) => live && setInstalledFonts(fonts));
+    void Promise.all([loadSystemFonts(), loadMonospaceFonts()]).then(([allFonts, monoFonts]) => {
+      if (!live) return;
+      setSystemFonts(allFonts);
+      setInstalledMonoFonts(monoFonts);
+      setFontsLoading(false);
+      // Bila daftar font OS berhasil dimuat dan font tersimpan tidak lagi ada di OS/bundel, jatuh kembali ke bawaan tanpa galat.
+      const current = getAppearance();
+      const bundledUi = getBundledFonts("ui").map((f) => f.family);
+      const bundledCode = getBundledFonts("code").map((f) => f.family);
+      const nextUiFamily = resolveAvailableFont(current.uiFontFamily, allFonts, bundledUi);
+      const nextCodeFont = resolveAvailableFont(current.codeFont, monoFonts.length > 0 ? monoFonts : allFonts, bundledCode);
+      if (nextUiFamily !== current.uiFontFamily || nextCodeFont !== current.codeFont) {
+        setAppearance({ uiFontFamily: nextUiFamily, codeFont: nextCodeFont });
+        setUiFontFamily(nextUiFamily);
+        setCodeFont(nextCodeFont);
+      }
+    });
     return () => {
       live = false;
     };
   }, []);
-  const codeFontOptions = useMemo(() => {
-    const options = [{ value: "", label: "Default (JetBrains Mono)", fontFamily: "var(--font-mono)" }];
-    for (const name of installedFonts) options.push({ value: name, label: name, fontFamily: codeFontCss(name) });
-    // Nilai tersimpan yang tidak ada di daftar (font dicabut; tanpa API daftar kosong dan tanda dihilangkan) tetap tampil sebagai pilihan terpilih.
-    if (codeFont && !installedFonts.includes(codeFont)) options.push({ value: codeFont, label: installedFonts.length ? `${codeFont} (not installed)` : codeFont, fontFamily: codeFontCss(codeFont) });
+  const uiFontOptions = useMemo<FontOption[]>(() => {
+    const options: FontOption[] = UI_FONT_OPTIONS.map((opt) => ({
+      value: `preset:${opt.value}`,
+      label: opt.label,
+      fontFamily: opt.fontFamily,
+      group: "Presets",
+    }));
+    const seen = new Set<string>(["inter", "source serif 4"]);
+    for (const bundled of getBundledFonts("ui")) {
+      const key = bundled.family.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({
+        value: `family:${bundled.family}`,
+        label: bundled.label,
+        fontFamily: `${codeFontCss(bundled.family)}, ${DEFAULT_SANS_FALLBACK}`,
+        group: "Bundled",
+      });
+    }
+    for (const name of systemFonts) {
+      if (seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      options.push({
+        value: `family:${name}`,
+        label: name,
+        fontFamily: `${codeFontCss(name)}, ${DEFAULT_SANS_FALLBACK}`,
+        group: "System",
+      });
+    }
+    if (uiFontFamily && !seen.has(uiFontFamily.toLowerCase())) {
+      options.push({
+        value: `family:${uiFontFamily}`,
+        label: uiFontFamily,
+        fontFamily: `${codeFontCss(uiFontFamily)}, ${DEFAULT_SANS_FALLBACK}`,
+        group: "System",
+      });
+    }
     return options;
-  }, [installedFonts, codeFont]);
+  }, [systemFonts, uiFontFamily]);
+  const uiFontSelectValue = uiFontFamily ? `family:${uiFontFamily}` : `preset:${uiFont}`;
+  const codeFontOptions = useMemo<FontOption[]>(() => {
+    const options: FontOption[] = [{ value: "", label: "Default (JetBrains Mono)", fontFamily: "var(--font-mono)", group: "Presets" }];
+    const seen = new Set<string>(["jetbrains mono"]);
+    for (const bundled of getBundledFonts("code")) {
+      const key = bundled.family.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      options.push({ value: bundled.family, label: bundled.label, fontFamily: `${codeFontCss(bundled.family)}, var(--font-mono)`, group: "Bundled" });
+    }
+    for (const name of installedMonoFonts) {
+      if (seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      options.push({ value: name, label: name, fontFamily: `${codeFontCss(name)}, var(--font-mono)`, group: "System" });
+    }
+    // Tanpa API/IPC (daftar kosong), nilai tersimpan tetap tampil sebagai pilihan terpilih.
+    if (codeFont && !seen.has(codeFont.toLowerCase())) {
+      options.push({ value: codeFont, label: codeFont, fontFamily: `${codeFontCss(codeFont)}, var(--font-mono)`, group: "System" });
+    }
+    return options;
+  }, [installedMonoFonts, codeFont]);
   const [motion, setMotion] = useState<Appearance["motion"]>(() => getAppearance().motion);
 
   return (
@@ -176,16 +252,26 @@ export function AppearanceSection() {
           />
         </Row>
         <Row label="Interface font" description="Sidebar, menus, Settings and the composer.">
-          <Select
+          <FontAutocomplete
             aria-label="Interface font"
-            className={SELECT_CLASS}
-            selectorIcon
-            value={uiFont}
-            options={[...UI_FONT_OPTIONS]}
+            className={`${SELECT_CLASS} w-72`}
+            searchPlaceholder="Search fonts…"
+            value={uiFontSelectValue}
+            options={uiFontOptions}
+            loading={fontsLoading}
             onValueChange={(next) => {
-              const value = next as Appearance["uiFont"];
-              setAppearance({ uiFont: value });
-              setUiFont(value);
+              if (next.startsWith("family:")) {
+                const family = next.slice("family:".length);
+                const valid = CODE_FONT_PATTERN.test(family) ? family : "";
+                setAppearance({ uiFont: "default", uiFontFamily: valid });
+                setUiFont("default");
+                setUiFontFamily(valid);
+                return;
+              }
+              const preset = next.slice("preset:".length) as Appearance["uiFont"];
+              setAppearance({ uiFont: preset, uiFontFamily: "" });
+              setUiFont(preset);
+              setUiFontFamily("");
             }}
           />
         </Row>
@@ -352,18 +438,19 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Code font" description="Installed monospace fonts only.">
-          <Combobox
+        <Row label="Code font" description="Bundled and installed monospace fonts.">
+          <FontAutocomplete
             aria-label="Code font"
             className={`${SELECT_CLASS} w-72`}
-            selectorIcon
-            searchIcon
-            searchPlaceholder="Search fonts…"
+            searchPlaceholder="Search monospace fonts…"
+            previewSample="const fn = (x: number) => x !== 0;"
             value={codeFont}
             options={codeFontOptions}
+            loading={fontsLoading}
             onValueChange={(value) => {
-              setCodeFont(value);
-              setAppearance({ codeFont: CODE_FONT_PATTERN.test(value) ? value : "" });
+              const valid = CODE_FONT_PATTERN.test(value) ? value : "";
+              setCodeFont(valid);
+              setAppearance({ codeFont: valid });
             }}
           />
         </Row>

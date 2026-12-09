@@ -21,6 +21,7 @@ import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
+import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
@@ -744,6 +745,13 @@ function registerIpc() {
   ipcMain.handle("desktop:get-theme", (event) => (assertTrusted(event), state.persisted.theme));
   ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
   ipcMain.handle("desktop:set-title-bar-dim", (event, dim) => (assertTrusted(event), setTitleBarDim(dim)));
+  const listSystemFonts = createSystemFontsProvider();
+  // Fase 28.3: hanya nama keluarga font OS, tanpa path/berkas dan tanpa argumen dari renderer.
+  ipcMain.handle("desktop:list-system-fonts", async (event, ...args) => {
+    assertTrusted(event);
+    validateListSystemFontsArgs(args);
+    return listSystemFonts();
+  });
   // Side chat (L1.6): argumen hanya id tab (open-window) atau boolean (set-on-top); jendela sasaran = jendela pengirim.
   ipcMain.handle("export:pdf", (event, request) => (assertTrusted(event), exportPdf(request, {
     chooseTarget: async (name) => {
