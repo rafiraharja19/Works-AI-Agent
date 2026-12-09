@@ -1357,7 +1357,8 @@ button:not(:disabled):active {
   .ask-surface button,
   [data-chat-page] button:not([data-composer-controls] button),
   [data-chat-code-dialog] button,
-  [data-chat-archive] button {
+  /* Restore/Delete arsip tetap 32 px (mockup Obsidian; WCAG 2.5.8 min 24 px). */
+  [data-chat-archive] button:not([data-archive-action]) {
     min-height: 40px;
     min-width: 40px;
   }
