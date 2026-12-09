@@ -348,6 +348,16 @@ function BotPage() {
   const [railAutoClosed, setRailAutoClosed] = useState(false);
   const [areaWidth, setAreaWidth] = useState(0);
   const chatAreaRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  // Dock mengambang: transkrip menyisakan ruang setinggi dock lewat --dock-h pada halaman chat.
+  useEffect(() => {
+    const dock = dockRef.current;
+    const page = dock?.closest<HTMLElement>("[data-chat-page]");
+    if (!dock || !page) return;
+    const observer = new ResizeObserver(() => page.style.setProperty("--dock-h", `${dock.offsetHeight}px`));
+    observer.observe(dock);
+    return () => observer.disconnect();
+  });
   const railShown = railOpen && !railAutoClosed;
   const toggleRail = () => {
     // Rail tertutup otomatis: toggle membukanya lagi (pilihan tersimpan sudah "buka").
@@ -775,7 +785,7 @@ function BotPage() {
               ref={contentRef}
               data-chat-column
               style={{ minHeight: turnMinHeight }}
-              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-16"
+              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-[calc(var(--dock-h,0px)+1rem)]"
             >
               {messages.map((m, index) => {
                 // Divider di atas giliran yang di-pin: sebelum pertanyaan pengguna yang mendahului jawaban itu.
@@ -870,7 +880,7 @@ function BotPage() {
           <FeatureBoundary label="explain">
             <ChatExplainMarkers messages={messages} contentRef={contentRef} />
           </FeatureBoundary>
-          <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
+          <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined} styleBar={<StyleDashboard conversationId={incognito ? null : conversationId} onOpenSettings={() => void navigate({ to: "/settings", search: { section: "chat" } })} />}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
@@ -909,7 +919,7 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <AppToolbar
+      {(!isLanding || openingConversation || incognito) && <AppToolbar
         bare
         titleFade={waitingForAnswer}
         title={incognito || !activeConversation ? "Chat" : activeConversation.title || "New conversation"}
@@ -952,7 +962,7 @@ function BotPage() {
             }
           />
         }
-      />
+      />}
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
