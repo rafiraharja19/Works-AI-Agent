@@ -26,7 +26,7 @@ Dokumen ini mendaftar semua tempat UI yang menampilkan nama penyedia/model dan a
 | B9 | `components/settings/keys-section.tsx:415` (`tavily_api_key`, `brave_api_key`, `claude_code_oauth_token`) | Layanan pencarian web dan token agen | MASUK (diperluas pemilik 2026-12-09) | Bukan penyedia model; tidak ada di `KNOWN_PROVIDER_LOGOS`, logo layanan tidak tercakup 30.5 ("Semua penyedia"). |
 | B10 | `components/settings/providers-section.tsx:457` | Combobox "Provider" di form tambah/ubah penyedia | TIDAK PERLU | Kontrol form dengan teks pilihan; opsi bukan kartu/heading/mention. |
 | B11 | `components/settings/chat-section.tsx:124`, `local-model-catalog.tsx` (kalimat status/catatan), `keys-section.tsx:199,279,295` (konfirmasi, label aksesibilitas), `providers-section.tsx:225,247,272,309` | Nama penyedia di dalam kalimat, tooltip, `aria-label`, konfirmasi | TIDAK PERLU | Teks berjalan atau label aksesibilitas; logo di dalam kalimat tidak berguna. |
-| B12 | `components/model-picker.tsx` (tombol pemicu) | Tombol menampilkan nama model saja | TIDAK PERLU | Tidak menampilkan nama penyedia. |
+| B12 | `components/model-picker.tsx` (tombol pemicu) | Tombol menampilkan nama model saja | MASUK | Perluasan pemilik 2026-12-09: `ProviderLogo` (aria-hidden, `icon-md`) di kiri nama model terpilih; Auto tanpa logo. |
 
 ### Tempat yang disebut pemilik tetapi tidak menampilkan nama penyedia
 
@@ -63,6 +63,6 @@ Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/lay
 
 ## Ringkasan
 
-- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (terpasang lewat `BrandLogo`; id MCP/plugin/katalog tak dikenal tanpa logo, bukan ikon `Plug`). Tidak dipasang karena nama hanya ada di kalimat: Edge/Chrome (C16), `style-dashboard` Claude Code/Codex (C13). Developer-section (C15): hanya baris impor, `openclaw`/`hermes` berlogo dari Orca.
-- TIDAK PERLU: B10–B12, C12, C19–C21 dan semua tempat non-Settings.
+- MASUK (diimplementasikan di PR ini): B1–B6; B7–B9, B12 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (terpasang lewat `BrandLogo`; id MCP/plugin/katalog tak dikenal tanpa logo, bukan ikon `Plug`). Tidak dipasang karena nama hanya ada di kalimat: Edge/Chrome (C16), `style-dashboard` Claude Code/Codex (C13). Developer-section (C15): hanya baris impor, `openclaw`/`hermes` berlogo dari Orca.
+- TIDAK PERLU: B10–B11, C12, C19–C21 dan semua tempat non-Settings.
 - DI LUAR PLAN (hanya dicatat): C22.
