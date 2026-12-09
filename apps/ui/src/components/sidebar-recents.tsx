@@ -385,11 +385,6 @@ export function SidebarRecents() {
                 </div>
               </div>
             )}
-            {conversations.some((conversation) => !conversation.pinned) && (
-              <p className="px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">
-                Recents
-              </p>
-            )}
             {showFilter && (
               // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
               <div className="sticky top-0 z-(--z-raised) bg-surface">
