@@ -86,3 +86,12 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
   * **Catatan rendah `R1`–`R4`:** `/pause`/`/new` tertahan saat kartu izin WhatsApp `pending` (`R1`), probe durasi wadah biner bersifat *best-effort* pada berkas manipulatif yang sudah tertahan token lokal + 5 MB + 20/mnt (`R2`), tombol Mic tampil di `web-remote` dan margin auto-stop 120 dtk (`R3`), serta klik ganda saat `getUserMedia` pending (`R4`).
 
 
+
+## 7. IPC font sistem dan rantai pasok font (Fase 28, audit 28.9)
+
+* **IPC `desktop:list-system-fonts` (`apps/desktop/src/system-fonts.mjs`, `main.mjs`, `preload.cjs`, Fase 28.3):**
+  * `assertTrusted(event)` lalu `validateListSystemFontsArgs`: renderer tidak boleh mengirim argumen apa pun; preload hanya mengekspos `listSystemFonts()` tanpa parameter (`contextBridge`).
+  * Proses utama menjalankan perintah OS terpin (`powershell.exe` di `%SystemRoot%\System32\WindowsPowerShell\v1.0`, `/usr/sbin/system_profiler`, `/usr/bin/fc-list`) lewat `execFile` tanpa shell, timeout 5 dtk, `maxBuffer` 2 MiB; kegagalan mengembalikan `[]`.
+  * Hasil hanya nama keluarga: `FONT_FAMILY_PATTERN` `^[A-Za-z0-9][A-Za-z0-9 '-]{0,79}$`, ekstensi berkas dibuang, maksimum 1500. Renderer memfilter ulang dengan `CODE_FONT_PATTERN` dan memasang nama lewat `style.setProperty` dengan tiap nama dikutip (`codeFontCss`); karakter `; { } ( ) \ :` ditolak sehingga tidak ada injeksi CSS.
+* **Rantai pasok font (Fase 28.2):** empat paket `@fontsource*` dipin `5.3.1`, lisensi OFL-1.1, tanpa skrip instalasi dan tanpa dependensi, `integrity` sha512 di `package-lock.json`. Font dibundel lokal; CSP `font-src 'self' data:` memblokir font jarak jauh. `symbols-nerd-font-mono.woff2` disalin dari rilis `ryanoasis/nerd-fonts` v3.5.1 dengan hash di `THIRD_PARTY_NOTICES.md`.
+* **Risiko sisa (audit 28.9, [docs/design/audit-fase-28.md](design/audit-fase-28.md)):** atribusi lisensi komponen Nerd Font belum diverifikasi lengkap (`S3`); `parseTextSize("constructor")` menerima kunci prototipe (`R3`, bukan injeksi); `CODE_FONT_PATTERN` mengizinkan tanda kutip sehingga nilai dapat merusak `font-family` tanpa keluar dari properti (`R4`); jalur `powershell.exe` bergantung `env.SystemRoot` proses utama (`R7`).
