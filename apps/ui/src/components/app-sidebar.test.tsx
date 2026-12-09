@@ -176,6 +176,8 @@ describe("AppSidebar resize and accordions (30.6, KP-5)", () => {
     expect(sep.getAttribute("aria-valuemin")).toBe("190");
     expect(sep.getAttribute("aria-valuemax")).toBe("360");
     expect(sep.getAttribute("aria-valuenow")).toBe("245");
+    expect(sep.getAttribute("aria-valuetext")).toBe("245 pixels");
+    expect(sep.getAttribute("aria-controls")).toBe(aside().id);
   });
 
   it("resizes with arrow keys, clamps to the range, saves, and resets on double click", async () => {

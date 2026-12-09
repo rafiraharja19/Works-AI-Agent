@@ -23,12 +23,12 @@ function renderCalc() {
   );
 }
 
-const openChips = () => fireEvent.click(screen.getByRole("button", { name: "Show variables" }));
+const openChips = () => fireEvent.click(screen.getByRole("button", { name: "Variables" }));
 
 describe("ChatCalc (25b.10)", () => {
   it("C6: chip variabel tersembunyi; tombol aria-expanded membuka/menutup tanpa mengubah hasil", () => {
     renderCalc();
-    const toggle = screen.getByRole("button", { name: "Show variables" });
+    const toggle = screen.getByRole("button", { name: "Variables" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("list", { name: "Formula variables" })).toBeNull();
     const before = document.querySelector(".calc-substitution")?.textContent;

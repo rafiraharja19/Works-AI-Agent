@@ -5,7 +5,7 @@ Branch `fase-30-9d-ui-audit`. Keputusan pemilik (item 94): Side Chat ikut upload
 - [x] S4 Side Chat: `gateAttachFiles` di `upload-limits.ts` (+ tes), MAX_FILES lokal dihapus
 - [x] R2 tile: `alt=""` (nama dari span)
 - [ ] S4 tes gerbang total composer/chat-store
-- [ ] R4 toggle ChatCalc, R6 sidebar, R5 tes kontras
+- [x] R4 toggle ChatCalc "Variables", R6 aria-valuetext+controls, R5 tes kontras
 - [ ] R9 penjaga SVG + hash PROVENANCE
 - [ ] Logo style-dashboard (C16)
 - [ ] Electron + screenshot, PR
