@@ -307,6 +307,17 @@ def append_explain_version(message_id: str, note_id: str, version: dict[str, Any
     return None
 
 
+def set_explain_pinned(message_id: str, note_id: str, pinned: bool) -> Optional[dict[str, Any]]:
+    """Atur bendera `pinned` satu catatan (tersimpan di JSON catatan, tanpa kolom baru). None bila catatan tidak ada."""
+    notes = explain_note_list(message_id)
+    for index, note in enumerate(notes):
+        if note.get("id") == note_id:
+            notes[index] = {**note, "pinned": pinned}
+            _write_explain_notes(message_id, notes)
+            return notes[index]
+    return None
+
+
 def delete_explain_note(message_id: str, note_id: str) -> bool:
     """Hapus satu catatan dari baris pesan; baris ikut dihapus bila kosong. False bila catatan tidak ada."""
     row = db.row("SELECT notes FROM message_explain_notes WHERE message_id = ?", (message_id,))
