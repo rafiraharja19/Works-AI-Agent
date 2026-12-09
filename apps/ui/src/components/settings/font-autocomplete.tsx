@@ -199,7 +199,7 @@ export function FontAutocomplete({
           <ChevronsUpDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
         </UnstyledButton>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 rounded-lg border-hairline-strong bg-pop p-[3px] text-foreground shadow-popover">
+      <PopoverContent align="end" tone="menu" className="w-72">
         <FontAutocompleteList
           options={options}
           value={value}

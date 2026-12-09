@@ -312,7 +312,8 @@ export function StyleDashboard({
           side="top"
           align="start"
           sideOffset={8}
-          className="w-[min(380px,calc(100vw-2rem))] max-h-[460px] overflow-auto rounded-xl border-hairline-strong bg-background p-0 text-foreground shadow-popover"
+          tone="panel"
+          className="w-[min(380px,calc(100vw-2rem))] max-h-[460px] overflow-auto bg-background"
         >
           <header className="flex items-center gap-2 px-3.5 pb-1.5 pt-2.5">
             <h3 className="text-headline font-semibold text-foreground">Style</h3>
