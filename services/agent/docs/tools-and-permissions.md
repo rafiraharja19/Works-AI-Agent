@@ -124,7 +124,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 
 ### Kartu berkas setelah `run_shell` (25c.7)
 * Berkas baru yang dibuat perintah foreground di folder kerja (hasil pindai yang sama dengan pencatat Roll back: kedalaman <= 2, tanpa folder dependensi dan tautan) disalin ke `ai-generated/` dan dikirim sebagai artifact `file`, satu per berkas, seperti `write_file`. Hasil tool membawa kunci internal `__artifact__` (satu dict atau daftar dict) yang dibuang loop agent sebelum ke model.
-* Syarat per berkas: perintah selesai bersih (`exit_code` 0, tanpa timeout), tanpa `secrets`, jalur nyata (setelah symlink/junction diselesaikan) tetap di dalam folder kerja, bukan tautan, lolos izin `read`, <= `MAX_UPLOAD_FILE_MB` (10), ekstensi bukan berkas yang langsung dieksekusi OS (`exe`, `dll`, `bat`, `cmd`, `com`, `msi`, `scr`, `ps1`, `vbs`, `lnk`). Maks `MAX_FILES_PER_MESSAGE` (5) kartu per panggilan. Berkas yang dilewati tidak menggagalkan `run_shell`.
+* Syarat per berkas: perintah selesai bersih (`exit_code` 0, tanpa timeout), tanpa `secrets`, jalur nyata (setelah symlink/junction diselesaikan) tetap di dalam folder kerja, bukan tautan, lolos izin `read`, <= `MAX_UPLOAD_FILE_MB` (10), ekstensi bukan berkas yang langsung dieksekusi OS (`exe`, `dll`, `bat`, `cmd`, `com`, `msi`, `scr`, `ps1`, `vbs`, `lnk`). Maks `MAX_FILES_PER_MESSAGE` (20) kartu per panggilan. Berkas yang dilewati tidak menggagalkan `run_shell`.
 * Kegagalan pembuatan kartu (`write_file` dan `run_shell`) dicatat di log tingkat warning hanya dengan jenis galat; tanpa nama atau isi berkas.
 
 ### Proses latar (15.1-h, `process_manager.py`)

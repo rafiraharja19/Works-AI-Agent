@@ -55,7 +55,7 @@ import {
   type SseFrame,
   type UploadErrorCode,
 } from "@/lib/chat-sse";
-import { issueForFile, maxProcessBytes } from "@/lib/upload-limits";
+import { MAX_UPLOAD_REQUEST_BYTES, issueForFile, maxProcessBytes } from "@/lib/upload-limits";
 import { detectKind } from "@/lib/compress";
 import type { compressForChat } from "@/lib/chat-compress";
 import { notifyAwaitingInput, notifyDesktop } from "@/lib/desktop-notify";
@@ -1331,6 +1331,11 @@ export function chatAttachmentCount(): number {
   return state.attachments.length;
 }
 
+/** Total ukuran lampiran sekarang (setelah kompres selesai, ukuran hasil kompres). */
+export function chatAttachmentBytes(): number {
+  return state.attachments.reduce((sum, attachment) => sum + (attachment.file?.size ?? 0), 0);
+}
+
 const DEFAULT_UPLOAD_ERRORS: Record<UploadErrorCode, string> = {
   file_too_large: "This file is too large to process",
   too_many_files: "Too many files in one message",
@@ -1946,7 +1951,7 @@ export async function sendChatMessage(options: {
   )
     return false;
   // File yang bermasalah (mis. terlalu besar) memblokir pengiriman; composer tetap utuh.
-  if (state.attachments.some((attachment) => attachment.issue || attachment.compressing))
+  if (state.attachments.some((attachment) => attachment.issue || attachment.compressing) || chatAttachmentBytes() > MAX_UPLOAD_REQUEST_BYTES)
     return false;
   abortFinalizedRuns();
   ++sessionEpoch; // Kirim membatalkan load yang masih menunggu, termasuk resume init.

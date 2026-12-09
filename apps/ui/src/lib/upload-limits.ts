@@ -7,12 +7,14 @@
  *   di backend (`upload_limits.py`, default 10). File 10-50 MB boleh dilampirkan tetapi disorot
  *   "terlalu besar" dan memblokir pengiriman sampai dikompres/dihapus (kompres otomatis di composer
  *   menyusul di fase berikutnya).
- * - MAX_FILES_PER_MESSAGE: HARUS sama dengan `MAX_FILES_PER_MESSAGE` backend (default 5).
+ * - MAX_FILES_PER_MESSAGE: HARUS sama dengan `MAX_FILES_PER_MESSAGE` backend (default 20).
  */
 export const MB = 1024 * 1024;
 export const MAX_RAW_FILE_BYTES = 50 * MB;
 export const MAX_PROCESS_FILE_BYTES = 10 * MB;
-export const MAX_FILES_PER_MESSAGE = 5;
+export const MAX_FILES_PER_MESSAGE = 20;
+/** Total ukuran semua lampiran satu pesan: HARUS sama dengan `MAX_UPLOAD_REQUEST_MB` backend (default 60). */
+export const MAX_UPLOAD_REQUEST_BYTES = 60 * MB;
 /** Audio dan video: HARUS sama dengan `MAX_MEDIA_FILE_MB` backend (default 25). Tidak dikompres di browser. */
 export const MAX_MEDIA_FILE_BYTES = 25 * MB;
 
