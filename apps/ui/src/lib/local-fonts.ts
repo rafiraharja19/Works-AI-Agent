@@ -15,14 +15,14 @@ export type BundledFontConfig = {
   alwaysAvailable?: boolean;
 };
 
-/** Konfigurasi font bundel yang bisa diperluas tanpa menyentuh styles.css. */
+/** Konfigurasi font bundel (termasuk paket lokal Fase 28.2) yang bisa diperluas tanpa menyentuh styles.css. */
 export const BUNDLED_FONTS: readonly BundledFontConfig[] = [
   { family: "Inter", label: "Inter", kind: "ui", alwaysAvailable: true },
-  { family: "Geist", label: "Geist", kind: "ui" },
+  { family: "Geist", label: "Geist", kind: "ui", alwaysAvailable: true },
   { family: "Source Serif 4", label: "Source Serif 4", kind: "ui", alwaysAvailable: true },
   { family: "JetBrains Mono", label: "JetBrains Mono", kind: "code", alwaysAvailable: true },
-  { family: "Geist Mono", label: "Geist Mono", kind: "code" },
-  { family: "Fira Code", label: "Fira Code", kind: "code" },
+  { family: "Geist Mono", label: "Geist Mono", kind: "code", alwaysAvailable: true },
+  { family: "Fira Code", label: "Fira Code", kind: "code", alwaysAvailable: true },
 ];
 
 type FontData = { family: string };

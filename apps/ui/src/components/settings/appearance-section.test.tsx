@@ -188,22 +188,22 @@ describe("fonts and motion", () => {
     (window as unknown as { queryLocalFonts: () => Promise<{ family: string }[]> }).queryLocalFonts = async () => [{ family: "Mono One" }, { family: "Arial" }, { family: "Mono One" }, { family: "Mono Two" }];
     render(<AppearanceSection />);
     const box = screen.getByRole("combobox", { name: "Code font" });
-    await waitFor(() => fireEvent.click(box) ?? expect(screen.getAllByRole("option").length).toBe(3));
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Mono One", "Mono Two"]);
+    await waitFor(() => fireEvent.click(box) ?? expect(screen.getAllByRole("option").length).toBe(5));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Geist Mono", "Fira Code", "Mono One", "Mono Two"]);
     fireEvent.click(screen.getByRole("option", { name: "Mono Two" }));
     expect(html.style.getPropertyValue("--font-code-user")).toBe('"Mono Two"');
     delete (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts;
     html.removeAttribute("data-code-font");
   });
 
-  it("Code font: without queryLocalFonts only Default and a stored value are shown (no 'not installed' mark)", () => {
+  it("Code font: without queryLocalFonts Default, bundled fonts, and a stored value are shown (no 'not installed' mark)", () => {
     resetLocalFontsCache();
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code" }));
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Cascadia Code" }));
     render(<AppearanceSection />);
     const box = screen.getByRole("combobox", { name: "Code font" });
-    expect(box.textContent).toBe("Fira Code");
+    expect(box.textContent).toBe("Cascadia Code");
     fireEvent.click(box);
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Fira Code"]);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Geist Mono", "Fira Code", "Cascadia Code"]);
   });
 
   it("Interface font: OS font from IPC applies live to --font-sans, persists, and missing OS font falls back to default", async () => {
