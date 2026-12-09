@@ -236,6 +236,10 @@ Diuji pemilik setelah Fase 14 dan diulang di Fase 16. Aturan acuan: [design/work
 | C14-06 | Navigasi seluruh aplikasi hanya dengan keyboard (Tab, Shift+Tab, Enter, Esc) | Fokus selalu terlihat; dialog menjebak fokus dan `Esc` menutupnya; setiap tombol berikon punya nama aksesibel | [P] | 14.5-a | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
 | C14-07 | Hapus API key dan cabut akses folder | Dialog berjudul pertanyaan spesifik, tombol kata kerja ("Remove"), fokus awal pada Cancel | [P] | 14.5-b | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
 | C14-08 | Nyalakan "Reduce motion" di Windows | Animasi panel/sheet menjadi perubahan opasitas atau hilang; tidak ada gerakan besar | [P] | 14.5-e | ✅ 2026-10-27 (pemilik: "Semuanya aman") |
+| C14-09 | Fase 28 (28.9): tema Terang dan Gelap, tombol primer/destructive (tahan klik), tautan di jawaban, Tab melintasi Settings | Palet gelap Orca Dark; tema terang tidak berubah; tautan bergaris bawah; catat fokus keyboard (`S2`) dan tombol bergaya tautan (`R1`) | [P] | 28.9 | ☐ |
+| C14-10 | Settings > Appearance: pilih font UI/kode dari font OS, pilih Geist/Geist Mono/Fira Code, hapus font dari OS lalu buka lagi | Font berubah langsung; font hilang kembali ke bawaan tanpa galat; tanpa permintaan jaringan saat offline | [P] | 28.9 | ☐ |
+| C14-11 | `Ctrl+Scroll` di chat, Custom size 9 dan 29, Full Screen Settings pada 720x600 | Ukuran 1 px per langkah, terjepit 10–28; scroll biasa tetap menggulir; Full Screen tepat di bawah strip kontrol, 0 scroll horizontal | [P] | 28.9 | ☐ |
+| C14-12 | Buka side chat di jendela terpisah, ubah tema, ukuran teks, dan font di jendela utama | Side chat ikut berubah live tanpa reload | [P] | 28.9 | ☐ |
 
 ## C15 Mode pengerjaan (Fase 18)
 
