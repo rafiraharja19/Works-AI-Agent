@@ -177,6 +177,7 @@ const STATES={
  rail:{label:'SessionRail terbuka',rail:1,notes:['n1','n2'],pop:'n1',desc:'SessionRail terbuka: tidak ada kartu margin; kembali ke garis bawah titik-titik + popover 300 px yang sudah ada.'},
  side:{label:'Side Chat terbuka',side:1,notes:['n1','n2'],pop:'n1',desc:'Side Chat terbuka: sama dengan SessionRail, fallback marker/popover. Kartu margin kembali sendiri saat panel ditutup.'},
  off:{label:'Toggle Off',off:1,notes:['n1','n2'],pop:'n1',desc:'Margin Explain Off: hanya marker (garis bawah titik-titik, ikon penanda untuk frasa yang tidak ketemu) dan popover. Perilaku sama dengan sekarang.'},
+ multi:{label:'Window lain terbuka',multi:1,notes:['n1','n2'],pop:'n1',desc:'Ada window/pane chat lain terbuka berdampingan di layar yang sama (split, Fase 33): kartu margin tertutup, kembali ke garis bawah titik-titik + popover 300 px demi ruang. Kartu kembali sendiri saat hanya satu chat tampil.'},
  'menu-on':{label:'Menu ⋯ (On)',menu:1,notes:['n1','n2'],desc:'Menu ⋯ terbuka, baris baru “Margin Explain” dengan Switch 32×18 On. Baris adalah menuitemcheckbox (pola “Keep computer awake”), menu tetap terbuka saat diklik.'},
  'menu-off':{label:'Menu ⋯ (Off)',menu:1,off:1,notes:['n1','n2'],desc:'Menu ⋯ terbuka, Switch Off. Di belakang menu hanya marker.'}};
 const WS=[720,1280,1920];
@@ -219,6 +220,7 @@ function render(){
  const room=S.w-(railOpen?296:sideOpen?356:0);
  let mode,why='';
  if(!enabled){mode='markers';why='toggle Margin Explain Off'}
+ else if(st.multi){mode='markers';why='ada window/pane chat lain di layar yang sama'}
  else if(railOpen){mode='markers';why='SessionRail terbuka'}
  else if(sideOpen){mode='markers';why='Side Chat terbuka'}
  else if(S.w<MIN){mode='markers';why=`lebar ${S.w} px < ${MIN} px (kartu tidak muat)`}
@@ -233,7 +235,8 @@ function render(){
   <p>That simple division fails, though. Gravity from matter slows the expansion while <span class="ph" data-a="b">dark energy</span> speeds it up, so the <span class="ph" data-a="c">expansion rate</span> was never constant. Models fit the cosmic microwave background to find how much of each there is.</p>
   <p>With those ingredients the best current estimate is about 13.8 billion years, and independent methods agree within a few percent.</p></div>`;
  const pad=railOpen?296:sideOpen?356:0;
- document.getElementById('stage').innerHTML=`<div class="win" style="width:${S.w}px" id="win">
+ const ww=st.multi?Math.floor(S.w/2):S.w;
+ document.getElementById('stage').innerHTML=`${st.multi?'<div style="display:flex;gap:0">':''}<div class="win" style="width:${ww}px" id="win">
   <div class="tb"><h1>How old is the universe?</h1>
    <button class="ib" aria-label="Session rail" aria-pressed="${railOpen}">${ic('PanelRight')}</button>
    <button class="ib" aria-label="Side chat" aria-pressed="${sideOpen}">${ic('Chat')}</button>
@@ -241,7 +244,7 @@ function render(){
   <div class="body"><div class="sc" style="padding-right:${16+pad}px"><div class="col" id="col">${text}</div></div>
    ${railOpen?'<aside class="float" style="width:280px"><header>Session rail</header><div class="sk" style="width:70%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:55%"></div></aside>':''}
    ${sideOpen?'<aside class="float" style="width:340px"><header>Side chat</header><div class="sk" style="width:80%"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:85%"></div></aside>':''}
-   ${st.menu?menuHtml(enabled):''}</div></div>`;
+   ${st.menu?menuHtml(enabled):''}</div></div>${st.multi?`<div class="win" style="width:${S.w-ww}px"><div class="tb"><h1>Other chat</h1></div><div class="body"><div class="sc"><div class="sk" style="width:60%;height:9px;border-radius:999px;background:var(--surface-2);margin:10px 14px"></div><div class="sk" style="width:85%;height:9px;border-radius:999px;background:var(--surface-2);margin:10px 14px"></div><div class="sk" style="width:70%;height:9px;border-radius:999px;background:var(--surface-2);margin:10px 14px"></div></div></div></div></div>`:''}`;
  document.getElementById('win').style.setProperty('--r',room);
  layout(st,marginOn,ids,popId);
  document.getElementById('doc').innerHTML=docHtml(st);
@@ -279,7 +282,7 @@ function docHtml(st){
  return `<section><h2>Keadaan ini</h2><p>${st.desc}</p></section>
  <section><h2>Kapan kartu margin tampil</h2><table><tr><th>Syarat (semua)</th><th>Nilai</th></tr>
   <tr><td>Margin Explain</td><td>On (menu ⋯)</td></tr><tr><td>SessionRail</td><td>tertutup</td></tr><tr><td>Side Chat / SidePanel</td><td>tertutup</td></tr>
-  <tr><td>Lebar area chat</td><td>≥ ${MIN} px (kolom 680 + 2 × (16 + 32 + 248))</td></tr></table>
+  <tr><td>Lebar area chat</td><td>≥ ${MIN} px (kolom 680 + 2 × (16 + 32 + 248))</td></tr><tr><td>Chat tampil di layar</td><td>hanya satu (window/pane lain terbuka = fallback)</td></tr></table>
   <p>Kolom chat tetap di tengah dan tidak bergeser (K3); kartu melayang di luar alur. Lebar 720: tidak muat, fallback. 1280: muat (margin kanan 300 px). 1920: muat dengan ruang lega.</p></section>
  <section><h2>Aturan penumpukan</h2><ol><li>Catatan diurutkan menurut posisi frasa di kolom (atas ke bawah, lalu kiri ke kanan).</li><li><code>top = max(yFrasa − 20, bawahKartuSebelumnya + 8)</code>; hanya bergeser ke bawah, tidak pernah ke atas.</li><li>Garis penunjuk <code>•───</code> lurus bila tidak bergeser; bila bergeser menjadi siku <code>•─┐ ┌─</code> ke header kartu.</li><li>Tinggi maks kartu 268 px; isi bergulir di dalam kartu.</li><li>Posisi dihitung sekali per frame dari posisi frasa saja, tanpa state yang bergantung pada geometri kartu (syarat K3; gutter lama dihapus di 14b karena umpan balik layout, crash #185).</li></ol></section>
  <section><h2>Pin menyimpan di mana? (pertanyaan terbuka)</h2><p>Di kode sekarang <b>tidak ada</b> Pin untuk catatan Explain: <code>ExplainNote</code> tidak punya field <code>pinned</code>, backend tidak menyimpannya. Usulan (belum ada):</p>
