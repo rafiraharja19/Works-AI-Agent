@@ -212,7 +212,7 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
       title="This number updates when you change values in the formula."
       className={cn(
         "rounded-sm bg-accent-soft px-1 font-semibold tabular-nums",
-        result.status !== "ok" && "text-muted-foreground",
+        result.status === "ok" ? "text-foreground" : "text-muted-foreground",
       )}
     >
       {valueText(calc.model, resolvedId, inputs, result)}
@@ -377,7 +377,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           const content = (
             <>
               <span className={isDerived ? undefined : "text-muted-foreground"}>{variable.label || variable.id}</span>
-              <span className={cn("font-medium tabular-nums", result?.status !== "ok" && "text-muted-foreground")}>
+              <span className={cn("font-medium tabular-nums", result?.status === "ok" ? "text-foreground" : "text-muted-foreground")}>
                 {valueText(currentModel, variable.id, calc.inputs, result)}
               </span>
             </>

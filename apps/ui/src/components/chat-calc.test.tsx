@@ -57,6 +57,9 @@ describe("ChatCalc (25b.10)", () => {
     const result = within(list).getByText("A").closest("span.rounded-full") as HTMLElement;
     expect(result.className).toContain("bg-accent-soft");
     expect(result.className).toContain("border-transparent");
+    // revisi pemilik: angka dinamis (hasil dan nilai variabel) berkontras penuh, bukan muted.
+    expect(result.lastElementChild!.className).toContain("text-foreground");
+    expect(input.lastElementChild!.className).toContain("text-foreground");
   });
 
   it("memilih variabel membuka penyunting: Apply primary menutup, Reset muncul setelah ubah nilai", () => {

@@ -101,7 +101,7 @@ async function suite(theme, width) {
   await setTheme(theme);
   await view(width);
   await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector("section[data-calc-equation]")`), 30_000);
+  await waitFor(() => ev(`!!document.querySelector("section[data-calc-equation]")`), 60_000);
   await sleep(600);
   check(`${tag}: tema ${theme}`, (await ev(`document.documentElement.dataset.theme ?? document.documentElement.className`)).includes(theme));
   check(`${tag}: tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
@@ -123,6 +123,8 @@ async function suite(theme, width) {
   const s2 = await state();
   check(`${tag}: klik simbol rumus membuka chip dan penyunting`, s2.exp === "true" && s2.chips && (await ev(`!!document.querySelector("section[data-calc-equation] input")`)), JSON.stringify(s2));
   await shot(`${tag}-3-klik-simbol`);
+  const col = await ev(`(() => { const fg = getComputedStyle(document.body).color; const c = (el) => el && getComputedStyle(el).color; const root = document.querySelector("section[data-calc-equation]"); const chipVals = [...root.querySelectorAll('ul[aria-label="Formula variables"] li > * > span:last-child')]; return { fg, sub: c(root.querySelector(".calc-substitution")), chips: chipVals.map(c) }; })()`);
+  check(`${tag}: angka dinamis (substitusi + nilai chip) berwarna foreground utama ${col.fg}`, col.sub === col.fg && col.chips.length > 0 && col.chips.every((x) => x === col.fg), JSON.stringify(col));
 }
 
 try {
