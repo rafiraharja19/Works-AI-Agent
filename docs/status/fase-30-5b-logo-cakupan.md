@@ -15,3 +15,6 @@ Sisa pekerjaan, urut:
 1. Langkah 2: cari logo yang belum ada (GitHub, Google/Drive/Gmail, Telegram, WhatsApp, Tavily, Brave, Claude Code, Codex, Playwright, Edge/Chrome, MCP umum). Unduh ke folder kosong di `$env:TEMP`, hanya SVG, sanitasi, hapus folder sesudahnya; catat di `apps/ui/src/assets/logos/PROVENANCE.md`; tambah uji penjaga SVG aman.
 2. Langkah 3: perluas pemetaan `ProviderLogo` (id produk + resolver nama MCP/plugin), tambah prop `icon` pada `PaneCard` (perubahan kit; tanyakan pemilik lewat `orca orchestration ask`), pasang di C1–C18 dan B7–B9, uji, skrip Electron + screenshot terang/gelap 720/1280/1920.
 3. Catatan di `docs/design/rencana-fase-27-36.md` butir C1, deskripsi PR #909, CI hijau, worker_done.
+
+## Langkah 2 selesai (sesi lanjutan)
+Logo baru di `assets/logos/` (sanitasi + PROVENANCE + penjaga di `provider-logo-provenance.test.ts` + THIRD_PARTY_NOTICES): Orca 12 (chrome, edge, brave, gitlab, notion, playwright, slack, supabase, google, gmail, hermes.png, openclaw.png), simple-icons 4 (github, telegram, whatsapp, linear; mono), lobe-icons 1 (tavily). Claude Code=anthropic.svg, Codex=openai.svg, Drive=`google-drive-icon.tsx` (tanpa berkas baru). Tetap generik: id agen lain di developer-section, MCP/plugin tak dikenal. Berikutnya: Langkah 3 (pasang).
