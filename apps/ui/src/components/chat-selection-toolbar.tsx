@@ -82,7 +82,7 @@ export function ChatSelectionToolbar({
         <Button
           type="button"
           variant="plain"
-          size="sm"
+          size={24}
           className={`h-[26px] gap-1 rounded-md px-2 font-normal ${full ? "opacity-40" : ""}`}
           aria-disabled={full || undefined}
           aria-describedby={full ? "explain-limit-tip" : undefined}
@@ -100,7 +100,7 @@ export function ChatSelectionToolbar({
       <Button
         type="button"
         variant="plain"
-        size="sm"
+        size={24}
         className="h-[26px] gap-1 rounded-md px-2 font-normal"
         onClick={async () => {
           try {

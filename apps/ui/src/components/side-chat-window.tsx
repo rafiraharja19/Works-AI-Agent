@@ -70,7 +70,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
             <span className="min-w-0 flex-1 truncate text-footnote font-semibold" role="tab" aria-selected="true">
               {tabTitle(tab)}
             </span>
-            <IconButton label="Keep on top" size="sm" showTooltip aria-pressed={onTop} onClick={toggleOnTop} className={onTop ? "bg-accent text-accent-foreground" : undefined}>
+            <IconButton label="Keep on top" size={28} showTooltip aria-pressed={onTop} onClick={toggleOnTop} className={onTop ? "bg-accent text-accent-foreground" : undefined}>
               <Pin aria-hidden="true" />
             </IconButton>
           </div>

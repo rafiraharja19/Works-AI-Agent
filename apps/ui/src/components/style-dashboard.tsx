@@ -320,7 +320,7 @@ export function StyleDashboard({
             {onOpenSettings ? (
               <Button
                 variant="plain"
-                size="sm"
+                size={24}
                 className="text-accent-link"
                 onClick={() => {
                   setOpen(false);
@@ -354,7 +354,7 @@ export function StyleDashboard({
               ) : stats.isError ? (
                 <div role="alert" className="flex items-center justify-between gap-2 py-1 text-footnote text-destructive-text">
                   <span>{describeError(stats.error).title}</span>
-                  <Button variant="secondary" size="sm" onClick={() => void stats.refetch()}>
+                  <Button variant="secondary" size={24} onClick={() => void stats.refetch()}>
                     Retry
                   </Button>
                 </div>

@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 describe("ToolbarButton", () => {
   it("is a native button that never submits a form by default", () => {
-    render(<ToolbarButton>Copy</ToolbarButton>);
+    render(<ToolbarButton label="Copy">Copy</ToolbarButton>);
     expect(screen.getByRole("button", { name: "Copy" }).getAttribute("type")).toBe("button");
   });
 

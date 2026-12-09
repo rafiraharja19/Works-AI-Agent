@@ -119,7 +119,7 @@ function RetryFooter({ item }: { item: ToolActivityItem }) {
   return (
     <div data-retry-footer="" className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-surface px-3 pb-2 pt-1 activity-detail-text text-muted-foreground">
       {canRetry ? (
-        <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void retry()}>
+        <Button type="button" variant="secondary" size={24} disabled={busy} onClick={() => void retry()}>
           {busy ? "Retrying…" : "Retry"}
         </Button>
       ) : null}

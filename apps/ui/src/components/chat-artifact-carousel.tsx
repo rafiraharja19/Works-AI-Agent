@@ -36,13 +36,13 @@ export function CarouselFooter({ api, count, current, children }: { api: Carouse
     <div data-carousel-foot="" className={`flex items-center gap-2 border-t-[0.5px] border-border ${CAROUSEL_SECTION}`}>
       {nav && (
         <>
-          <IconButton label="Back" size="sm" variant="secondary" onClick={() => api.scrollPrev()} disabled={current === 0}>
+          <IconButton label="Back" size={28} variant="secondary" onClick={() => api.scrollPrev()} disabled={current === 0}>
             <ArrowLeft aria-hidden="true" />
           </IconButton>
           <span data-carousel-count="" className="text-footnote tabular-nums text-muted-foreground">
             {`${String(current + 1)} of ${String(count)}`}
           </span>
-          <IconButton label="Next" size="sm" variant="secondary" onClick={() => api.scrollNext()} disabled={current === count - 1}>
+          <IconButton label="Next" size={28} variant="secondary" onClick={() => api.scrollNext()} disabled={current === count - 1}>
             <ArrowRight aria-hidden="true" />
           </IconButton>
         </>
@@ -162,7 +162,7 @@ export function ChatArtifactCarousel({ artifact }: { artifact: Record<string, un
           ))}
         </CarouselContent>
         <CarouselFooter api={api} count={count} current={current}>
-          <Button variant="secondary" size="sm" disabled={savingTask} onClick={() => void handleSaveAsTask()}>
+          <Button variant="secondary" size={24} disabled={savingTask} onClick={() => void handleSaveAsTask()}>
             Save as task
           </Button>
         </CarouselFooter>

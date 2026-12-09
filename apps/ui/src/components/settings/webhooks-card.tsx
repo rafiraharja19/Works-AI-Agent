@@ -57,7 +57,7 @@ export function WebhooksCard() {
     <PaneCard
       title="Webhooks"
       actions={
-        <Button size="sm" variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+        <Button size={24} variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
           Add webhook
         </Button>
       }
@@ -73,10 +73,10 @@ export function WebhooksCard() {
               Send <span className="font-mono">POST {base}{fresh.path}</span> with the header <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>. Limit: {query.data?.rate_limit_per_minute ?? 30} requests per minute.
             </p>
             <div className="mt-2 flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => void copy(fresh.token)}>
+              <Button size={24} variant="secondary" onClick={() => void copy(fresh.token)}>
                 Copy token
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => setFresh(null)}>
+              <Button size={24} variant="secondary" onClick={() => setFresh(null)}>
                 I saved it
               </Button>
             </div>
@@ -107,7 +107,7 @@ export function WebhooksCard() {
                   {hook.last_status ? <Badge tone={hook.last_status === "failed" ? "bad" : hook.last_status === "needs_approval" ? "warn" : "neutral"}>{STATUS_TEXT[hook.last_status] ?? hook.last_status}</Badge> : null}
                   <span className="text-footnote text-muted-foreground">{hook.trigger_count} calls</span>
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -123,7 +123,7 @@ export function WebhooksCard() {
                     Replace token
                   </Button>
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -168,7 +168,7 @@ export function WebhooksCard() {
             <textarea id="webhook-instruction" className={paneTextarea} rows={3} maxLength={4000} value={instruction} onChange={(event) => setInstruction(event.target.value)} />
           </FormRow>
           <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
-            <Button size="sm" type="submit" variant="secondary" disabled={busy || !name.trim() || !instruction.trim()}>
+            <Button size={24} type="submit" variant="secondary" disabled={busy || !name.trim() || !instruction.trim()}>
               Create webhook
             </Button>
           </div>

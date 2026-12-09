@@ -42,7 +42,7 @@ export function writeRailOpen(open: boolean): void {
 /** Ikon pertama di bilah ikon kanan atas toolbar: Hide/Show session rail. */
 export function SessionRailToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <IconButton label={open ? "Hide session rail" : "Show session rail"} size="sm" showTooltip pressed={open} onClick={onToggle} data-rail-toggle="">
+    <IconButton label={open ? "Hide session rail" : "Show session rail"} size={28} showTooltip pressed={open} onClick={onToggle} data-rail-toggle="">
       <PanelRight aria-hidden="true" />
     </IconButton>
   );

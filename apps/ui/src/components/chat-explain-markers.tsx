@@ -57,7 +57,7 @@ function Marker({ note, visible, onOpen }: { note: ExplainNote; visible: boolean
   return (
     <IconButton
       label={`${kind}: ${stripInlineMarkdown(note.title)}`}
-      size="sm"
+      size={28}
       variant="plain"
       className={visible ? "ml-1 inline-flex size-6 align-text-bottom text-accent-link" : "sr-only focus-visible:not-sr-only focus-visible:ml-1 focus-visible:inline-flex focus-visible:size-6 focus-visible:align-text-bottom focus-visible:text-accent-link"}
       data-explain-marker={note.id}
@@ -127,7 +127,7 @@ function Working({ onCancel }: { onCancel: () => void }) {
       <Skeleton />
       <div className="mt-2 flex items-center justify-between gap-2 text-footnote text-muted-foreground">
         <span role="status">Explaining…</span>
-        <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onCancel}>
+        <Button type="button" variant="plain" size={24} className="border-hairline-strong font-normal" onClick={onCancel}>
           Cancel
         </Button>
       </div>
@@ -144,7 +144,7 @@ function Failure({ code, onRetry }: { code: string; onRetry: () => void }) {
       </div>
       {RETRYABLE.has(code) || !(code in ERROR_KEY) ? (
         <div className="mt-2.5 flex gap-1.5">
-          <Button type="button" variant="plain" size="sm" className="border-hairline-strong font-normal" onClick={onRetry}>
+          <Button type="button" variant="plain" size={24} className="border-hairline-strong font-normal" onClick={onRetry}>
             Retry
           </Button>
         </div>
@@ -193,11 +193,11 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-footnote text-muted-foreground">
             {note.versions.length > 1 ? (
               <span className="flex items-center whitespace-nowrap" data-explain-versions>
-                <IconButton label="Previous version" size="sm" variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
+                <IconButton label="Previous version" size={28} variant="plain" className="size-6" disabled={shown <= 0} onClick={() => setShown(shown - 1)}>
                   <ChevronLeft aria-hidden="true" />
                 </IconButton>
                 <span>{`${shown + 1} of ${note.versions.length}`}</span>
-                <IconButton label="Next version" size="sm" variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
+                <IconButton label="Next version" size={28} variant="plain" className="size-6" disabled={shown >= note.versions.length - 1} onClick={() => setShown(shown + 1)}>
                   <ChevronRight aria-hidden="true" />
                 </IconButton>
               </span>
@@ -209,14 +209,14 @@ function NoteCard({ target, at, onClose, onDelete, onAgain }: { target: Target; 
       {phase.kind !== "loading" ? (
         <div className="mt-2.5 flex gap-1.5">
           {idle ? (
-            <Button type="button" variant="plain" size="sm" disabled={busy} className="border-hairline-strong font-normal" onClick={again}>
+            <Button type="button" variant="plain" size={24} disabled={busy} className="border-hairline-strong font-normal" onClick={again}>
               Explain again
             </Button>
           ) : null}
           <Button
             type="button"
             variant="plain"
-            size="sm"
+            size={24}
             disabled={busy}
             className="border-hairline-strong font-normal"
             onClick={async () => {

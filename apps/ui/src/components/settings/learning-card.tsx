@@ -40,7 +40,7 @@ function Learned({ proposal, busy, onUndo }: { proposal: LearningProposal; busy:
         </p>
       </div>
       {!isSkill && memoryId ? (
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => onUndo(memoryId)}>
+        <Button size={24} variant="secondary" disabled={busy} onClick={() => onUndo(memoryId)}>
           Undo
         </Button>
       ) : null}
@@ -71,10 +71,10 @@ function Proposal({ proposal, busy, onDecide }: { proposal: LearningProposal; bu
               : "Saved to memory when you approve."}
         </p>
       </div>
-      <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "approve")}>
+      <Button size={24} variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "approve")}>
         Approve
       </Button>
-      <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "reject")}>
+      <Button size={24} variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "reject")}>
         Reject
       </Button>
     </li>
@@ -150,7 +150,7 @@ export function LearningCard() {
             >
               <Row label="Calls per day" description="0 turns background learning off." htmlFor="learning-limit">
                 <input id="learning-limit" className={`${inputClass} w-24`} value={limit} onChange={(event) => setLimit(event.target.value)} inputMode="numeric" />
-                <Button type="submit" size="sm" variant="secondary" disabled={busy || !Number.isInteger(parsedLimit) || parsedLimit < 0}>
+                <Button type="submit" size={24} variant="secondary" disabled={busy || !Number.isInteger(parsedLimit) || parsedLimit < 0}>
                   Save limit
                 </Button>
               </Row>

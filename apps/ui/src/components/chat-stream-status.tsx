@@ -159,7 +159,7 @@ export function ChatVersionNavigator({
       <div className="flex items-center gap-1">
         <IconButton
           label="Previous version"
-          size="sm"
+          size={28}
           disabled={safePosition === 0}
           onClick={() => onChange(safePosition - 1)}
         >
@@ -170,7 +170,7 @@ export function ChatVersionNavigator({
         </span>
         <IconButton
           label="Next version"
-          size="sm"
+          size={28}
           disabled={safePosition === versions.length - 1}
           onClick={() => onChange(safePosition + 1)}
         >

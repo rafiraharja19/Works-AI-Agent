@@ -289,7 +289,7 @@ export function SidebarRecents() {
                     exportMenuRefs.current[conversation.id] = node;
                   }}
                   label="Conversation menu"
-                  size="sm"
+                  size={28}
                 >
                   <MoreVertical className="size-4" />
                 </IconButton>

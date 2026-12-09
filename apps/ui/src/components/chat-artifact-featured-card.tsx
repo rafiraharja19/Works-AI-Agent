@@ -29,7 +29,7 @@ export function ChatArtifactFeaturedCard({ artifact }: { artifact: Record<string
       </div>
       {artifact.url && (
         <div className="flex border-t-[0.5px] border-border px-(--card-pad-x) py-(--card-pad-y)">
-          <Button asChild variant="secondary" size="sm">
+          <Button asChild variant="secondary" size={24}>
             <a href={artifact.url} target="_blank" rel="noopener noreferrer">
               Visit
               <ExternalLink aria-hidden="true" />

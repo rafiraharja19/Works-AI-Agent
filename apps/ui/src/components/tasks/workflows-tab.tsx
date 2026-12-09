@@ -47,22 +47,22 @@ function RunCard({ run }: { run: WorkflowRun }) {
         ) : null}
         {run.status === "waiting" ? (
           <>
-            <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await act(() => workflowsApi.approve(run.id), "Approved")) && (await refresh())}>
+            <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await act(() => workflowsApi.approve(run.id), "Approved")) && (await refresh())}>
               Approve
             </Button>
-            <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await act(() => workflowsApi.reject(run.id), "Rejected")) && (await refresh())}>
+            <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await act(() => workflowsApi.reject(run.id), "Rejected")) && (await refresh())}>
               Reject
             </Button>
           </>
         ) : null}
         {run.status === "paused" ? (
-          <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await act(() => workflowsApi.resume(run.id), "Resumed")) && (await refresh())}>
+          <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await act(() => workflowsApi.resume(run.id), "Resumed")) && (await refresh())}>
             Resume
           </Button>
         ) : null}
         {["running", "waiting", "paused"].includes(run.status) ? (
           <Button
-            size="page"
+            size={28}
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -129,10 +129,10 @@ function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () =>
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button type="button" size="page" variant="secondary" onClick={onDone}>
+        <Button type="button" size={28} variant="secondary" onClick={onDone}>
           Close
         </Button>
-        <Button variant="secondary" type="submit" size="page" disabled={busy || !name.trim()}>
+        <Button variant="secondary" type="submit" size={28} disabled={busy || !name.trim()}>
           {workflow ? "Save workflow" : "Create workflow"}
         </Button>
       </PaneBlock>
@@ -197,14 +197,14 @@ export function WorkflowsTab() {
                       maxLength={2000}
                       onChange={(event) => setInputs({ ...inputs, [workflow.id]: event.target.value })}
                     />
-                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => workflowsApi.start(workflow.id, inputs[workflow.id] ?? ""), "Workflow started")) && (await refresh())}>
+                    <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => workflowsApi.start(workflow.id, inputs[workflow.id] ?? ""), "Workflow started")) && (await refresh())}>
                       Run
                     </Button>
-                    <Button size="page" variant="secondary" disabled={busy} onClick={() => setEditing(workflow)}>
+                    <Button size={28} variant="secondary" disabled={busy} onClick={() => setEditing(workflow)}>
                       Edit
                     </Button>
                     <Button
-                      size="page"
+                      size={28}
                       variant="secondary"
                       disabled={busy}
                       onClick={async () => {
@@ -221,7 +221,7 @@ export function WorkflowsTab() {
                 </PaneBlock>
               )}
               <PaneBlock className="flex justify-end">
-                <Button size="page" variant="primary" onClick={() => setEditing("new")}>
+                <Button size={28} variant="primary" onClick={() => setEditing("new")}>
                   New workflow
                 </Button>
               </PaneBlock>

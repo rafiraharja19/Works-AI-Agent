@@ -127,7 +127,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
                   <UnstyledButton
                     type="button"
                     onClick={() => handleReview(index)}
-                    className={buttonVariants({ variant: "plain", size: "sm", className: "shrink-0 bg-background" })}
+                    className={buttonVariants({ variant: "plain", size: 24, className: "shrink-0 bg-background" })}
                   >
                     Review
                   </UnstyledButton>
@@ -140,7 +140,7 @@ export function ChatArtifactQuiz({ artifact }: { artifact: Record<string, unknow
           <UnstyledButton
             type="button"
             onClick={handleRetry}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            className={buttonVariants({ variant: "secondary", size: 24 })}
           >
             <RotateCcw aria-hidden="true" />
             Try again
@@ -280,7 +280,7 @@ function QuizQuestionStep({
       </div>
       {!isAnswered && question.hint && (
         <div data-quiz="hintsec" className={`${SECTION_PAD} ${SECTION_LINE}`}>
-          <Button data-quiz="hint" variant="plain" size="sm" className="bg-background" aria-expanded={showHint} onClick={() => setShowHint((prev) => !prev)}>
+          <Button data-quiz="hint" variant="plain" size={24} className="bg-background" aria-expanded={showHint} onClick={() => setShowHint((prev) => !prev)}>
             <Lightbulb aria-hidden="true" />
             Show hint
           </Button>
@@ -323,7 +323,7 @@ function QuizQuestionStep({
           data-quiz="next"
           disabled={!isAnswered}
           onClick={onNext}
-          className={buttonVariants({ variant: "primary", size: "sm" })}
+          className={buttonVariants({ variant: "primary", size: 24 })}
         >
           {isLast ? "See score" : "Next"}
         </UnstyledButton>

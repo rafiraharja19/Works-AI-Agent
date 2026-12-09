@@ -103,7 +103,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             <Button
               key={choice.label}
               variant="secondary"
-              size="page"
+              size={28}
               className="bg-transparent font-normal hover:bg-surface-2"
               disabled={busy}
               onClick={async () => {
@@ -117,13 +117,13 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             </Button>
           ))}
           {item.kind === "background" && item.actionable && item.background_id ? (
-            <Button variant="secondary" size="page" className="bg-transparent font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" size={28} className="bg-transparent font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Mark as read
             </Button>
           ) : null}
           {done ? null : <ReviewLink item={item} />}
           {item.kind === "skill" && item.actionable && !done ? (
-            <Button variant="secondary" size="page" className="bg-transparent font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" size={28} className="bg-transparent font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Not now
             </Button>
           ) : null}

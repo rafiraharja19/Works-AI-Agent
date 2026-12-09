@@ -67,7 +67,7 @@ export function ChatDock({
           {queued.map((text, index) => (
             <li key={`${index}-${text}`} className="flex w-fit max-w-full items-center gap-1 rounded-md border-hairline bg-surface-2 py-0.5 pl-3 pr-1 text-footnote text-muted-foreground">
               <span className="min-w-0 truncate">{`Queued: ${text}`}</span>
-              <IconButton label="Remove queued message" size="sm" onClick={() => onDequeue(index)} data-hit>
+              <IconButton label="Remove queued message" size={28} onClick={() => onDequeue(index)} data-hit>
                 <X aria-hidden="true" />
               </IconButton>
             </li>

@@ -51,7 +51,7 @@ function PairPage() {
           icon={Smartphone}
           title="Pair this device"
           action={
-            <Button size="sm" variant="secondary" onClick={() => void navigate({ to: "/chat" })}>
+            <Button size={24} variant="secondary" onClick={() => void navigate({ to: "/chat" })}>
               <ArrowLeft aria-hidden="true" /> Back
             </Button>
           }

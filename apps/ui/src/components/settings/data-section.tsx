@@ -58,16 +58,16 @@ function RetentionCard() {
         >
           {values.filter((item) => !item.field.advanced).map(renderRow)}
           <PaneBlock>
-            <Button size="sm" type="button" variant="secondary" aria-expanded={advanced} aria-controls="retention-advanced" onClick={() => setAdvanced((open) => !open)}>
+            <Button size={24} type="button" variant="secondary" aria-expanded={advanced} aria-controls="retention-advanced" onClick={() => setAdvanced((open) => !open)}>
               Advanced
             </Button>
           </PaneBlock>
           {advanced ? <div id="retention-advanced">{values.filter((item) => item.field.advanced).map(renderRow)}</div> : null}
           <PaneBlock className="flex flex-wrap items-center gap-2">
-            <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid || !changed}>
+            <Button size={24} type="submit" variant="secondary" disabled={busy || invalid || !changed}>
               Save
             </Button>
-            <Button size="sm"
+            <Button size={24}
               type="button"
               variant="secondary"
               disabled={busy}
@@ -116,7 +116,7 @@ function BackupCard() {
     <PaneCard
       title="Backups"
       actions={
-        <Button variant="primary" size="sm" disabled={busy} onClick={async () => (await run(() => backupsApi.create(), "Backup created")) && (await refresh())}>
+        <Button variant="primary" size={24} disabled={busy} onClick={async () => (await run(() => backupsApi.create(), "Backup created")) && (await refresh())}>
           {busy ? "Working…" : "Back up now"}
         </Button>
       }
@@ -127,11 +127,11 @@ function BackupCard() {
           <>
             {query.data.backups.map((backup) => (
               <Row key={backup.name} label={<span className="break-all font-mono">{backup.name}</span>} description={`${formatWhen(backup.created_at, { time: true })} · ${formatSize(backup.size)}`}>
-                <Button size="sm" variant="secondary" disabled={busy} onClick={() => void restore(backup.name)}>
+                <Button size={24} variant="secondary" disabled={busy} onClick={() => void restore(backup.name)}>
                   Restore
                 </Button>
                 <Button
-                  size="sm"
+                  size={24}
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
@@ -163,7 +163,7 @@ function ArchivedChatsCard() {
   return (
     <PaneCard title="Archived chats">
       <Row label="Archived chats" description="Restore or permanently delete conversations you archived.">
-        <Button size="sm" type="button" variant="secondary" onClick={() => setOpen(true)}>
+        <Button size={24} type="button" variant="secondary" onClick={() => setOpen(true)}>
           <Archive className="icon-md" aria-hidden="true" />
           Open archived chats
         </Button>

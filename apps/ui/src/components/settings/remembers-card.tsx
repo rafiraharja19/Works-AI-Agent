@@ -62,7 +62,7 @@ export function RemembersCard() {
                 {memory.source === "user" ? "added by you" : "from chat"} · {day.format(new Date(memory.created_at))}
               </span>
               <span className="ml-auto flex items-center gap-1.5">
-                <Button size="sm" variant="secondary" aria-label={`Forget: ${memory.content}`} onClick={() => forget(memory)}>
+                <Button size={24} variant="secondary" aria-label={`Forget: ${memory.content}`} onClick={() => forget(memory)}>
                   Forget
                 </Button>
               </span>

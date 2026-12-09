@@ -739,7 +739,7 @@ function BotPage() {
           <span>Reload the branch before continuing the conversation.</span>
           <UnstyledButton
             type="button"
-            className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 px-3" })}
+            className={buttonVariants({ variant: "secondary", size: 24, className: "min-h-10 px-3" })}
             disabled={treeBusy}
             onClick={() => void loadConversation(conversationId)}
           >

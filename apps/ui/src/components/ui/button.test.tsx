@@ -4,6 +4,7 @@ import { URL as NodeURL } from "node:url";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 
 afterEach(cleanup);
 
@@ -47,13 +48,13 @@ describe("Button", () => {
   });
 
   it("gives direct buttonVariants() callers no conflicting classes (25b.16)", () => {
-    const plain = buttonVariants({ variant: "plain", size: "sm" }).split(" ");
+    const plain = buttonVariants({ variant: "plain", size: 24 }).split(" ");
     expect(plain).toEqual(expect.arrayContaining(["text-accent-link", "text-control", "font-normal"]));
     for (const lost of ["text-foreground", "text-body", "font-semibold"]) expect(plain).not.toContain(lost);
-    const secondary = buttonVariants({ variant: "secondary", size: "sm" }).split(" ");
+    const secondary = buttonVariants({ variant: "secondary", size: 24 }).split(" ");
     expect(secondary).toContain("bg-background");
     expect(secondary).not.toContain("bg-surface-2");
-    expect(buttonVariants({ variant: "secondary", size: "sm", className: "px-3" }).split(" ")).not.toContain("px-2.5");
+    expect(buttonVariants({ variant: "secondary", size: 24, className: "px-3" }).split(" ")).not.toContain("px-2.5");
   });
 
   it("dims a disabled button to 40% and ignores clicks", () => {
@@ -73,14 +74,14 @@ describe("Button", () => {
   it("supports sm and icon sizes", () => {
     render(
       <>
-        <Button size="sm">Small</Button>
-        <Button size="icon" aria-label="Icon">
+        <Button size={24}>Small</Button>
+        <Button size={32} square aria-label="Icon">
           i
         </Button>
       </>,
     );
     expect(screen.getByRole("button", { name: "Small" }).className).toContain("text-control");
-    expect(screen.getByRole("button", { name: "Icon" }).className).toContain("size-8");
+    expect(screen.getByRole("button", { name: "Icon" }).className).toContain("h-8");
   });
 
   it("renders the child element with asChild and does not force a button type on it", () => {
@@ -115,5 +116,47 @@ describe("variant names", () => {
       .filter(([path, text]) => text.includes("components/ui/button") && /<Button[^>]*variant="(outline|ghost|default|accent|outline_accent|link)"/s.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("scale 24/28/32/36 (29.1)", () => {
+  it.each([
+    [24, "h-6"],
+    [28, "h-7"],
+    [32, "h-8"],
+    [36, "h-9"],
+  ] as const)("size %i is exactly %s tall", (size, height) => {
+    expect(buttonVariants({ size }).split(" ")).toContain(height);
+  });
+
+  it("defaults to 32 px and rejects legacy names at the type level only (no alias classes remain)", () => {
+    expect(buttonVariants().split(" ")).toContain("h-8");
+    const source = readFileSync(new NodeURL("./button.tsx", import.meta.url), "utf8");
+    for (const legacy of ['md:', 'page:', 'icon:']) expect(source).not.toContain(`        ${legacy}`);
+  });
+
+  it("square drops horizontal padding; loading disables, sets aria-busy; pressed sets aria-pressed", () => {
+    render(
+      <>
+        <Button square aria-label="sq">i</Button>
+        <Button loading>Busy</Button>
+        <Button pressed>On</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "sq" }).className).toContain("px-0");
+    const busy = screen.getByRole("button", { name: "Busy" }) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("button", { name: "On" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("ButtonGroup is a labelled group", () => {
+    render(
+      <ButtonGroup aria-label="View">
+        <Button size={28}>A</Button>
+        <Button size={28}>B</Button>
+      </ButtonGroup>,
+    );
+    expect(screen.getByRole("group", { name: "View" }).querySelectorAll("button")).toHaveLength(2);
   });
 });

@@ -36,7 +36,7 @@ export function ConnectorsCard() {
               <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", state.dot)} />
               <span className="min-w-0 flex-1 truncate text-foreground">{server.id}</span>
               {state.signIn ? (
-                <Button variant="secondary" size="sm" aria-label={`Sign in to ${server.id}`} onClick={() => signIn.mutate(server.id)} disabled={signIn.isPending}>
+                <Button variant="secondary" size={24} aria-label={`Sign in to ${server.id}`} onClick={() => signIn.mutate(server.id)} disabled={signIn.isPending}>
                   Sign in
                 </Button>
               ) : (

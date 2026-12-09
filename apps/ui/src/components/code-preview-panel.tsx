@@ -97,14 +97,14 @@ export function CodePreviewPanel({
         </span>
         <span className="flex items-center gap-2">
           {kind === "html" && (
-            <Button variant="plain" size="sm" className={PLAIN_ON_CODE} onClick={() => setReloadKey((n) => n + 1)}>
+            <Button variant="plain" size={24} className={PLAIN_ON_CODE} onClick={() => setReloadKey((n) => n + 1)}>
               <RotateCcw aria-hidden />
               <span className="hidden sm:inline">Reload</span>
             </Button>
           )}
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-              <Button variant="plain" size="sm" className={PLAIN_ON_CODE} aria-label="Open" title="Open large preview">
+              <Button variant="plain" size={24} className={PLAIN_ON_CODE} aria-label="Open" title="Open large preview">
                 <ArrowUpRight aria-hidden />
                 <span className="hidden sm:inline">Open</span>
               </Button>
@@ -126,7 +126,7 @@ export function CodePreviewPanel({
               </div>
             </DialogContent>
           </Dialog>
-          <Button variant="plain" size="sm" className={PLAIN_ON_CODE} onClick={onClose} aria-label="Close preview" title="Close preview">
+          <Button variant="plain" size={24} className={PLAIN_ON_CODE} onClick={onClose} aria-label="Close preview" title="Close preview">
             <X aria-hidden />
           </Button>
         </span>

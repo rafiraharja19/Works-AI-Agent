@@ -276,7 +276,7 @@ function ProviderKeysRow({
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton size="sm" label={`More actions for ${provider.name}`}>
+            <IconButton size={28} label={`More actions for ${provider.name}`}>
               <MoreHorizontal />
             </IconButton>
           </DropdownMenuTrigger>
@@ -305,10 +305,10 @@ function ProviderKeysRow({
           ) : null}
 
           <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border bg-surface py-2 pl-8 pr-3.5">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => onOpenImport(provider)}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={() => onOpenImport(provider)}>
               Import keys
             </Button>
-            <Button size="sm" variant="secondary" disabled={busy || coolingCount === 0} onClick={() => void handleResetCooldowns()}>
+            <Button size={24} variant="secondary" disabled={busy || coolingCount === 0} onClick={() => void handleResetCooldowns()}>
               Reset cooldowns
             </Button>
             <span className="ml-auto text-footnote text-muted-foreground">Calls and tokens since Works started</span>
@@ -354,7 +354,7 @@ function ProviderKeysRow({
                     <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompactTokens(tokens)} tokens</span>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <IconButton size="sm" label={`More actions for key ${hintLabel}`}>
+                        <IconButton size={28} label={`More actions for key ${hintLabel}`}>
                           <MoreHorizontal />
                         </IconButton>
                       </DropdownMenuTrigger>
@@ -420,14 +420,14 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
         {secret.stored && !secret.decryptable ? <Badge tone="bad">Cannot decrypt on this computer</Badge> : null}
         {dev ? <span className="font-mono text-footnote text-muted-foreground">{secret.name}</span> : null}
         {!secret.stored ? (
-          <Button size="sm" variant="secondary" aria-expanded={formOpen} aria-label={`Add key for ${text.label}`} onClick={() => setFormOpen((current) => !current)}>
+          <Button size={24} variant="secondary" aria-expanded={formOpen} aria-label={`Add key for ${text.label}`} onClick={() => setFormOpen((current) => !current)}>
             Add key
           </Button>
         ) : null}
         {hasMenu ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <IconButton size="sm" label={`More actions for ${text.label}`}>
+              <IconButton size={28} label={`More actions for ${text.label}`}>
                 <MoreHorizontal />
               </IconButton>
             </DropdownMenuTrigger>
@@ -477,10 +477,10 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
             value={value}
             onChange={(event) => setValue(event.target.value)}
           />
-          <Button size="sm" type="submit" variant="secondary" disabled={busy || !value.trim()}>
+          <Button size={24} type="submit" variant="secondary" disabled={busy || !value.trim()}>
             Save
           </Button>
-          <Button size="sm" type="button" variant="secondary" onClick={() => { setFormOpen(false); setValue(""); }}>
+          <Button size={24} type="button" variant="secondary" onClick={() => { setFormOpen(false); setValue(""); }}>
             Cancel
           </Button>
         </form>
@@ -539,7 +539,7 @@ function AddSecretForm({ storage }: { storage?: string }) {
       </FormRow>
       <div className="flex items-center justify-between gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
         <p className="text-footnote text-muted-foreground">{storage ? `Storage: ${storage}. Backups never include keys.` : "Backups never include keys."}</p>
-        <Button size="sm" type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
+        <Button size={24} type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
           Add key
         </Button>
       </div>
@@ -605,7 +605,7 @@ export function KeysSection() {
             </div>
           )}
           <div className="border-t-[0.5px] border-border px-3.5 py-2">
-            <Button size="sm" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
+            <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
               Advanced
               {advanced ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
             </Button>

@@ -86,7 +86,7 @@ describe("ChatComposer variant=side (R6, N14b-47/55)", () => {
     const { container } = setup();
     await screen.findByRole("textbox");
     const shared = ["rounded-control"];
-    expect(buttonVariants({ variant: "plain", size: "icon" })).not.toMatch(/hover:(-translate-y-px|scale-\[1\.03\]|shadow-popover)/);
+    expect(buttonVariants({ variant: "plain", size: 32, square: true })).not.toMatch(/hover:(-translate-y-px|scale-\[1\.03\]|shadow-popover)/);
     const attach = container.querySelector("[data-composer-controls] button") as HTMLElement;
     for (const cls of shared) expect(attach.className).toContain(cls);
     const send = screen.getByRole("button", { name: "Send" });

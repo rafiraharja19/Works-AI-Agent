@@ -70,10 +70,10 @@ function CreateToolForm({ onDone }: { onDone: () => void }) {
         <input id="tool-env" className={paneInput} value={form.env} onChange={(event) => set("env", event.target.value)} placeholder="EXAMPLE_TOKEN" spellCheck={false} />
       </FormRow>
       <PaneBlock className="flex items-end justify-end gap-2">
-        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
+        <Button size={24} type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" type="submit" variant="secondary" disabled={busy}>
+        <Button size={24} type="submit" variant="secondary" disabled={busy}>
           Submit for review
         </Button>
       </PaneBlock>
@@ -109,7 +109,7 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
           <Link to="/settings" search={{ section: "access" }} className="text-footnote text-accent-link hover:underline">
             Manage MCP servers
           </Link>
-          <Button size="sm" variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
+          <Button size={24} variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
             Create tool
           </Button>
         </div>

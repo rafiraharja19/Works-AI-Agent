@@ -170,7 +170,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       </fieldset>
       </PaneBlock>
       <PaneBlock className="py-2">
-        <Button size="sm" type="button" variant="secondary" aria-expanded={showAdvanced} onClick={() => setAdvanced((open) => !open)}>
+        <Button size={24} type="button" variant="secondary" aria-expanded={showAdvanced} onClick={() => setAdvanced((open) => !open)}>
           Advanced
         </Button>
       </PaneBlock>
@@ -218,10 +218,10 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         </>
       ) : null}
       <PaneBlock className="flex justify-end gap-2">
-        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
+        <Button size={24} type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" type="submit" variant="secondary" disabled={busy || invalid}>
+        <Button size={24} type="submit" variant="secondary" disabled={busy || invalid}>
           {editing ? "Save profile" : suggestion ? "Create turned-off profile" : "Create profile"}
         </Button>
       </PaneBlock>
@@ -293,12 +293,12 @@ function SuggestionsStrip({ profiles }: { profiles: SubagentProfile[] }) {
                 </div>
                 <p className="truncate text-footnote text-muted-foreground">{proposal.reason}</p>
               </div>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { if (await run(() => subagentsApi.createFromProposal(proposal.id, {}), "Profile created and turned off")) await refresh(); }}>
+              <Button size={24} variant="secondary" disabled={busy} onClick={async () => { if (await run(() => subagentsApi.createFromProposal(proposal.id, {}), "Profile created and turned off")) await refresh(); }}>
                 Create
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <IconButton size="sm" label={`More actions for ${proposal.fields.name}`} disabled={busy}>
+                  <IconButton size={28} label={`More actions for ${proposal.fields.name}`} disabled={busy}>
                     <MoreHorizontal aria-hidden />
                   </IconButton>
                 </DropdownMenuTrigger>
@@ -392,12 +392,12 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
   return (
     <div className="flex flex-col gap-3">
       <SegmentBar segment={segment} onSegment={onSegment}>
-        <Button variant="primary" size="sm" onClick={() => setOpen(NEW_KEY)}>
+        <Button variant="primary" size={24} onClick={() => setOpen(NEW_KEY)}>
           New profile
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton size="sm" variant="secondary" label="More actions" disabled={busy}>
+            <IconButton size={28} variant="secondary" label="More actions" disabled={busy}>
               <MoreHorizontal aria-hidden />
             </IconButton>
           </DropdownMenuTrigger>
@@ -408,14 +408,14 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
           </DropdownMenuContent>
         </DropdownMenu>
         <span hidden ref={importPicker}>
-          <FilePickButton size="sm" label="Import profiles…" accept="application/json,.json" aria-label="Import profiles…" onPick={(file) => void onFile(file ?? undefined)} />
+          <FilePickButton size={28} label="Import profiles…" accept="application/json,.json" aria-label="Import profiles…" onPick={(file) => void onFile(file ?? undefined)} />
         </span>
       </SegmentBar>
       {settings.enabled ? null : (
         <div role="status" className="flex items-center gap-2 rounded-lg bg-accent-soft px-2.5 py-2 text-footnote text-foreground">
           <span className="min-w-0 flex-1">Subagents are turned off, so Works will not hand tasks to these profiles.</span>
           <Button
-            size="sm"
+            size={24}
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -464,7 +464,7 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
           <EmptyState
             icon={Bot}
             action={
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => void restoreDefaults()}>
+              <Button size={24} variant="secondary" disabled={busy} onClick={() => void restoreDefaults()}>
                 Restore built-in profiles
               </Button>
             }
@@ -477,7 +477,7 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
             icon={needle ? Search : Bot}
             action={
               needle ? (
-                <Button size="sm" variant="plain" onClick={() => setQuery("")}>
+                <Button size={24} variant="plain" onClick={() => setQuery("")}>
                   Clear search
                 </Button>
               ) : undefined
@@ -513,7 +513,7 @@ function ProfilesPanel({ profiles, settings, segment, onSegment }: { profiles: S
                 {isOpen ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <IconButton size="sm" label={`More actions for ${profile.name}`} disabled={busy}>
+                      <IconButton size={28} label={`More actions for ${profile.name}`} disabled={busy}>
                         <MoreHorizontal aria-hidden />
                       </IconButton>
                     </DropdownMenuTrigger>
@@ -630,10 +630,10 @@ function ImportPreview({ plan, errors, onCancel, onDone }: { plan: ImportPlanIte
         ))}
       </ul>
       <div className="mt-3 flex justify-end gap-2">
-        <Button size="sm" type="button" variant="secondary" onClick={onCancel}>
+        <Button size={24} type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
-        <Button size="sm"
+        <Button size={24}
           type="button"
           variant="secondary"
           disabled={busy || plan.length === 0}

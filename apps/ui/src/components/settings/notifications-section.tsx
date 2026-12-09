@@ -86,7 +86,7 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
           <PaneGroup title="Channels">
             {toggle("Desktop notifications", "notifications", query.data.settings, "Windows notifications from Works.")}
             <Row label="Test notification" description="Sends one notification to check that Windows shows it.">
-              <Button size="sm" variant="secondary" disabled={busy || off} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
+              <Button size={24} variant="secondary" disabled={busy || off} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
                 Send a test notification
               </Button>
             </Row>
@@ -95,7 +95,7 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
             </Row>
           </PaneGroup>
           <div className="mb-3">
-            <Button size="sm" variant="secondary" aria-expanded={customize} onClick={() => setCustomize((open) => !open)}>
+            <Button size={24} variant="secondary" aria-expanded={customize} onClick={() => setCustomize((open) => !open)}>
               Customize
             </Button>
           </div>

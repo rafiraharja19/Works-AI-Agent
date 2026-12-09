@@ -99,7 +99,7 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
     <div data-detail="" className="flex max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] flex-1 flex-col overflow-hidden rounded-lg border-hairline bg-surface-2">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-muted-foreground">
         <span>{diff ? "Proposed changes" : "Details"}</span>
-        <IconButton size="sm" label="Copy" onClick={() => void navigator.clipboard?.writeText(text)}>
+        <IconButton size={28} label="Copy" onClick={() => void navigator.clipboard?.writeText(text)}>
           <Copy aria-hidden />
         </IconButton>
       </div>
@@ -478,7 +478,7 @@ export function QuestionCard({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-body text-destructive-text">
           <span>{answerErrorText(failedCode)}</span>
           {answerErrorStale(failedCode) || lastPayload.current === null ? null : (
-            <Button variant="secondary" size="sm" data-hit onClick={() => lastPayload.current && void send(lastPayload.current)}>
+            <Button variant="secondary" size={24} data-hit onClick={() => lastPayload.current && void send(lastPayload.current)}>
               Retry
             </Button>
           )}
@@ -497,7 +497,7 @@ export function QuestionCard({
             </span>
           ) : null}
           {stepIndex > 0 ? (
-            <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={back} className={cn(kind === "question" && "h-8 text-callout font-normal")}>
+            <Button variant="secondary" size={24} data-hit disabled={locked} onClick={back} className={cn(kind === "question" && "h-8 text-callout font-normal")}>
               Back
             </Button>
           ) : kind === "question" ? null : (
@@ -505,12 +505,12 @@ export function QuestionCard({
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {kind === "plan" ? (
-              <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={skip}>
+              <Button variant="secondary" size={24} data-hit disabled={locked} onClick={skip}>
                 Skip
               </Button>
             ) : null}
             <Button variant="primary"
-              size="sm"
+              size={24}
               data-hit
               className={cn(SOLID_BUTTON, kind === "question" && "h-8 text-callout font-normal")}
               aria-keyshortcuts="Control+Enter"
@@ -658,7 +658,7 @@ function RankOptions({
             <div className="flex shrink-0 flex-col items-end gap-0.5">
               <Button
                 variant="secondary"
-                size="sm"
+                size={24}
                 disabled={disabled || index === 0}
                 onClick={() => move(index, -1)}
                 aria-label={`Move up: ${option?.label ?? label}`}
@@ -669,7 +669,7 @@ function RankOptions({
               </Button>
               <Button
                 variant="secondary"
-                size="sm"
+                size={24}
                 disabled={disabled || index === order.length - 1}
                 onClick={() => move(index, 1)}
                 aria-label={`Move down: ${option?.label ?? label}`}

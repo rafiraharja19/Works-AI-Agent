@@ -145,7 +145,7 @@ export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
         )}
       </FormRow>
       <PaneBlock className="flex justify-end">
-        <Button variant="primary" size="sm" type="submit" disabled={busy || !location.trim()}>
+        <Button variant="primary" size={24} type="submit" disabled={busy || !location.trim()}>
           Review plugin
         </Button>
       </PaneBlock>
@@ -171,10 +171,10 @@ export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
       <Components components={plugin.components} />
       <p className="mt-2 text-footnote text-muted-foreground">Read what this plugin will install. MCP servers start programs on your computer.</p>
       <div className="mt-3 flex justify-end gap-2">
-        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
+        <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
           Reject
         </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
+        <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
           Approve and install
         </Button>
       </div>
@@ -206,7 +206,7 @@ export function PluginsInstalled({ query: search = "" }: { query?: string } = {}
                     <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
                     <Components components={plugin.components} />
                     <div className="mt-3">
-                      <Button size="sm"
+                      <Button size={24}
                         variant="secondary"
                         disabled={busy}
                         onClick={async () => {

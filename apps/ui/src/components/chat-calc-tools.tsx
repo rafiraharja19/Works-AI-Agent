@@ -38,12 +38,12 @@ export function CalcScenarioTabs() {
         onChange={(next) => calc.selectScenario(Number(next))}
       />
       {calc.scenarios.length < 6 && (
-        <IconButton label="Add scenario" size="sm" variant="secondary" showTooltip onClick={() => calc.addScenario()}>
+        <IconButton label="Add scenario" size={28} variant="secondary" showTooltip onClick={() => calc.addScenario()}>
           <Plus aria-hidden="true" />
         </IconButton>
       )}
       {calc.scenarios[calc.activeScenario]?.custom && (
-        <IconButton label="Remove this scenario" size="md" showTooltip onClick={() => calc.removeScenario(calc.activeScenario)}>
+        <IconButton label="Remove this scenario" size={32} showTooltip onClick={() => calc.removeScenario(calc.activeScenario)}>
           <X aria-hidden="true" />
         </IconButton>
       )}
@@ -122,13 +122,13 @@ export function CalcToolbar({ targetIds, solving, onToggleSolver }: { targetIds:
     <div className="mt-2.5 flex flex-col">
       <div className="flex flex-wrap gap-2">
         {solvable.length > 0 && (
-          <Button variant="secondary" size="sm" aria-expanded={solving} aria-controls={panelId} onClick={onToggleSolver}>
+          <Button variant="secondary" size={24} aria-expanded={solving} aria-controls={panelId} onClick={onToggleSolver}>
             <Target aria-hidden="true" />
             Find a value
           </Button>
         )}
         {canAdd && (
-          <Button variant="secondary" size="sm" onClick={() => calc.addScenario()}>
+          <Button variant="secondary" size={24} onClick={() => calc.addScenario()}>
             <Plus aria-hidden="true" />
             Compare scenarios
           </Button>
@@ -228,7 +228,7 @@ function SolverPanel({ targetIds }: { targetIds: string[] }) {
           className="min-w-24"
         />
       </label>
-      <Button type="submit" variant="primary" size="sm">
+      <Button type="submit" variant="primary" size={24}>
         Solve
       </Button>
       <p

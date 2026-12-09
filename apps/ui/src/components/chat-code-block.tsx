@@ -1108,8 +1108,9 @@ export function CodeBlock({
         </div>
         {hints.tall && (
           <ToolbarButton
+            label={`Show all ${String(hints.lineCount)} lines`}
             onClick={(event) => openFrom(event.currentTarget)}
-            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
+            className="h-auto w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
             style={{ background: HEADER_BG }}
           >
             {`Show all ${String(hints.lineCount)} lines`}
@@ -1176,12 +1177,13 @@ export function CodeBlock({
                 toolbar={
                 editing ? (
                   <>
-                    <ToolbarButton type="button" onClick={stopEditing}>
+                    <ToolbarButton type="button" label="Cancel" onClick={stopEditing}>
                       <X aria-hidden />
                       <span>Cancel</span>
                     </ToolbarButton>
                     <ToolbarButton
                       type="button"
+                      label="Send to message box"
                       onClick={() => {
                         const fence = "`".repeat(
                           Math.max(
@@ -1232,6 +1234,7 @@ export function CodeBlock({
                 {files.map((file, index) => (
                   <ToolbarButton
                     key={file.title}
+                    label={file.title}
                     pressed={index === viewIndex}
                     onClick={() => {
                       setViewIndex(index);

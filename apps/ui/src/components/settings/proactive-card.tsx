@@ -46,7 +46,7 @@ export function ProactiveCard() {
     <PaneCard
       title="Proactive checks"
       actions={
-        <Button size="sm" variant="secondary" aria-expanded={customizing} onClick={() => setCustomizing((open) => !open)}>
+        <Button size={24} variant="secondary" aria-expanded={customizing} onClick={() => setCustomizing((open) => !open)}>
           Customize
         </Button>
       }
@@ -78,7 +78,7 @@ export function ProactiveCard() {
             <input id="proactive-end" className={paneInput} inputMode="numeric" value={end} onChange={(event) => setEnd(event.target.value)} />
           </FormRow>
           <PaneBlock className="flex flex-wrap items-center gap-2">
-            <Button size="sm"
+            <Button size={24}
               variant="secondary"
               disabled={busy || !changed || !valid}
               onClick={async () => (await run(() => proactiveApi.save({ interval_minutes: Number(interval), start_hour: Number(start), end_hour: Number(end) }), "Proactive check saved")) && (await refresh())}
@@ -89,7 +89,7 @@ export function ProactiveCard() {
           </>
         ) : null}
         <PaneBlock className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => proactiveApi.run(), "Check finished")) && (await refresh())}>
+          <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => proactiveApi.run(), "Check finished")) && (await refresh())}>
             Check now
           </Button>
         </PaneBlock>

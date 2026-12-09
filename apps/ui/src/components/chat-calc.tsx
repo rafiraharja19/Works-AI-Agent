@@ -509,10 +509,10 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
       <div className="flex items-center gap-2">
         {!variable.shape && (
         <>
-        <Button variant="secondary" size="sm" disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
+        <Button variant="secondary" size={24} disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
           Add data
         </Button>
-        <Button variant="secondary" size="sm" disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
+        <Button variant="secondary" size={24} disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
           Remove last data
         </Button>
         </>
@@ -526,7 +526,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
         {calc.dirty && (
           <Button
             variant="secondary"
-            size="sm"
+            size={24}
             onClick={() => {
               calc.reset();
               setTexts((variable.values ?? []).map((cell) => formatEditable(cell)));
@@ -616,7 +616,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
       {calc.dirty && (
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           onClick={() => {
             // Reset kembali ke nilai & satuan awal model; sinkronkan kolom isian dengan nilai awal variabel ini.
             calc.reset();
@@ -645,7 +645,7 @@ function formatEditable(value: number): string {
 /** Satu-satunya tombol primary di berkas ini: dipakai kedua penyunting (variabel tunggal dan deret). */
 function ApplyButton({ onDone }: { onDone: () => void }) {
   return (
-    <Button variant="primary" size="sm" onClick={onDone}>
+    <Button variant="primary" size={24} onClick={onDone}>
       Apply
     </Button>
   );

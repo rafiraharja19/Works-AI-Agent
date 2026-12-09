@@ -143,7 +143,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
       >
         <div className="flex items-center justify-between px-2.5">
           <SidebarLogo />
-          <IconButton ref={closeRef} label="Close navigation" size="sm" onClick={onClose}>
+          <IconButton ref={closeRef} label="Close navigation" size={28} onClick={onClose}>
             <X aria-hidden="true" />
           </IconButton>
         </div>
@@ -169,7 +169,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
         <div className={cn("app-toolbar-drag flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
           <SidebarLogo wordmark={!rail} />
           {rail ? null : (
-            <IconButton label="Collapse sidebar" size="sm" showTooltip data-no-drag="" onClick={toggleRail}>
+            <IconButton label="Collapse sidebar" size={28} showTooltip data-no-drag="" onClick={toggleRail}>
               <PanelLeftClose aria-hidden="true" />
             </IconButton>
           )}
