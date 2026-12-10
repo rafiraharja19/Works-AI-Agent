@@ -18,6 +18,7 @@ Penunjuk ke mockup TERBARU milik pemilik. Berkas HTML **tidak disalin** ke repo 
 | Detail UI Bot v5.3: CreateBotModal, Settings > Bots, avatar/identitas Bot, chip Lampu Status dan Logo Provider, popover Usage · all agents (tata letak SidePanel sudah disatukan ke `mockup-works-unified.html`) | `D:\Obsidian-Vaults\mockup-bot-works-v5.html` | F1-F6 |
 | Mockup SISIPAN Fase 30.8 Margin Explain (C3): kartu catatan di margin kanan, ambang lebar, penumpukan, Pin, menu ⋯; **menunggu persetujuan pemilik**, belum acuan resmi | `D:\Works-AI-Agent\<worktree>\docs\design\mockup-margin-explain.html` (di repo, bukan vault) | C3 |
 | Mockup SISIPAN Fase 31.2a ContextCard stacked bar (C5): bar multi-warna, rincian, sisa sebelum auto-compact, Compact session; **menunggu persetujuan pemilik**, belum acuan resmi | `D:\Works-AI-Agent\<worktree>\docs\design\mockup-context-card.html` (di repo, bukan vault) | C5 |
+| Mockup SISIPAN Fase 31.4a Settings > Desktop, kartu Dependencies (C4): External programs (Claude Code, Codex, Ollama, LM Studio) + Prompt rules (Ponytail, Caveman) dengan pratinjau diff, dialog konfirmasi, keadaan galat; **menunggu persetujuan pemilik**, belum acuan resmi | `D:\Works-AI-Agent\<worktree>\docs\design\mockup-settings-desktop-deps.html` (di repo, bukan vault) | C4 |
 | Lampiran audit 4 kategori (39 seksi Settings + 7 halaman AppRail Orca lawan Works) | `D:\Obsidian-Vaults\Works\08 - Audit Halaman & Pengaturan Orca vs Works.md` | I1-I5 |
 
 ## Selisih terbuka mockup vault lawan keputusan merge
