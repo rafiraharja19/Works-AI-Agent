@@ -44,6 +44,7 @@ class Base(unittest.TestCase):
         db.reset(str(Path(self.tmp.name) / "works.db"))
         self.addCleanup(db.close)
         ea._latest_cache.clear()
+        ea._last_fetch.clear()
         self.binary = str(Path(self.tmp.name) / "claude.exe")
         Path(self.binary).write_bytes(b"x")
 
@@ -414,6 +415,47 @@ class MultiApiTests(MultiBase):
         for method, path in (("GET", "/api/external-agents/versions"), ("POST", "/api/external-agents/update-all"), ("POST", "/api/external-agents/codex/update"),
                              ("GET", "/api/external-agents/ollama/version"), ("POST", "/api/external-agents/lmstudio/update")):
             self.assertFalse(remote_access.is_allowed(method, path), path)
+
+
+class HardeningTests(MultiBase):
+    def test_ascii_digits_only(self):
+        self.assertIsNone(ea.SEMVER.match("\u0661.\u0662.\u0663"))
+        self.assertIsNotNone(ea.SEMVER.match("1.2.3"))
+        self.assertIsNone(ea._read_version(self.binary, lambda argv, t: mock.Mock(returncode=0, stdout="\u0661.\u0662.\u0663 (Claude Code)".encode(), stderr=b"")))
+
+    def test_clean_output_drops_c1_and_bidi(self):
+        out = ea._clean_output("ok\x85\u202e\u2066\u200bdone\x1b[0m\nline\ttab".encode())
+        self.assertEqual(out, "okdone[0m\nline\ttab")
+
+    def test_update_refused_while_agent_runs(self):
+        runner = mock.Mock()
+        with mock.patch("process_manager._running", side_effect=lambda kind: kind == "agent"):
+            with self.assertRaises(ea.ExternalAgentError) as cm:
+                ea.run_update(confirmed=True, binary=self.binary, runner=runner)
+            self.assertEqual(cm.exception.code, "busy")
+            with self.assertRaises(ea.ExternalAgentError) as cm:
+                ea.update_all(confirmed=True, runner=runner, fetcher=self.feeds)
+            self.assertEqual(cm.exception.code, "busy")
+        runner.assert_not_called()
+
+    def test_refresh_is_rate_limited(self):
+        ea._last_fetch.clear()
+        calls = []
+        with mock.patch("external_agents._latest_fetcher", side_effect=lambda u: calls.append(u) or feed("2.2.0")(u)):
+            ea.fetch_latest("claude", now=1000.0)
+            ea.fetch_latest("claude", now=1001.0, refresh=True)  # < 60 dtk: cache
+            self.assertEqual(len(calls), 1)
+            ea.fetch_latest("claude", now=1000.0 + ea.REFRESH_MIN_SECONDS, refresh=True)
+            self.assertEqual(len(calls), 2)
+            ea.fetch_latest("claude", now=1000.0 + ea.REFRESH_MIN_SECONDS + 1, refresh=True)
+            self.assertEqual(len(calls), 2)
+
+    def test_refresh_query_param(self):
+        client = TestClient(main.app)
+        with mock.patch("external_agents.fetch_latest", return_value=("2.2.0", None)) as fl, mock.patch("external_agents.shutil.which", return_value=self.binary), mock.patch("external_agents._version_runner", runner_for({"version": "2.1.0"})):
+            client.get("/api/external-agents/claude/version?refresh=1")
+            client.get("/api/external-agents/claude/version")
+        self.assertEqual([c.kwargs.get("refresh") for c in fl.call_args_list], [True, False])
 
 
 if __name__ == "__main__":

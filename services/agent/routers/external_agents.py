@@ -67,9 +67,9 @@ def _update_error(exc: external_agents.ExternalAgentError) -> Exception:
 
 
 @router.get("/api/external-agents/versions")
-async def get_external_agent_versions() -> dict:
-    """Ringkasan versi semua agen (installed, latest, needs_update, can_update, update_command, status). Tidak mengubah apa pun."""
-    return {"agents": await asyncio.to_thread(external_agents.check_versions)}
+async def get_external_agent_versions(refresh: int = 0) -> dict:
+    """Ringkasan versi semua agen (installed, latest, needs_update, can_update, update_command, status). Tidak mengubah apa pun. ``?refresh=1`` melewati cache (maks sekali per 60 dtk per sumber)."""
+    return {"agents": await asyncio.to_thread(external_agents.check_versions, refresh=refresh == 1)}
 
 
 @router.post("/api/external-agents/update-all")
@@ -84,9 +84,9 @@ async def post_external_agents_update_all(body: UpdateBody) -> dict:
 
 
 @router.get("/api/external-agents/{agent}/version")
-async def get_external_agent_version(agent: str) -> dict:
-    """Versi terpasang vs terbaru (cache 1 jam; tanpa jalur biner). Tidak mengubah apa pun."""
-    return await asyncio.to_thread(external_agents.check_version, _known(agent))
+async def get_external_agent_version(agent: str, refresh: int = 0) -> dict:
+    """Versi terpasang vs terbaru (cache 1 jam; ``?refresh=1`` melewati cache maks sekali per 60 dtk; tanpa jalur biner). Tidak mengubah apa pun."""
+    return await asyncio.to_thread(external_agents.check_version, _known(agent), refresh=refresh == 1)
 
 
 @router.post("/api/external-agents/{agent}/update")
