@@ -3,8 +3,8 @@ import type { ApprovalRule } from "@/lib/settings-api";
 export type RuleMatch = "starts" | "contains" | "exact";
 export const MATCH_LABEL: Record<RuleMatch, string> = { starts: "starts with", contains: "contains", exact: "is exactly" };
 
-/** Ekor aturan Allow shell: setelah awalan hanya argumen biasa, tanpa penyambung atau pengalihan (; & | < > backtick $ dan baris baru). */
-const SHELL_TAIL = "(?:[ \\t][^;&|<>`$\\n\\r]*)?$";
+/** Ekor aturan Allow shell: setelah awalan hanya argumen biasa, tanpa penyambung atau pengalihan (; & | < > backtick $ ( ) { } dan baris baru). */
+const SHELL_TAIL = "(?:[ \\t][^;&|<>`$(){}\\n\\r]*)?$";
 const FILE_GUARD = "(?!.*\\.\\.)"; // tolak `..` agar awalan folder tidak bisa keluar dari folder itu
 const FILE_TAIL = "(?:[\\\\/].*)?$";
 
