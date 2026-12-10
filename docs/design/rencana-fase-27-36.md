@@ -127,12 +127,24 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
-| 31.1 🔒 | **Rincian konteks (C5) backend.** `context_usage.py` memberi rincian per sumber (sistem, tool, riwayat, lampiran, memori) | `context_usage.py`, skema respons | Rincian berjumlah sama dengan `used` | Test rincian | S-m |
-| 31.2 | **ContextCard stacked bar.** | `components/context-card.tsx` | Sesuai mockup | Vitest | S-m |
-| 31.3 🔒 | **Cek versi + updater (C4) backend.** *(2026-12-10, KO-15: updater data-driven: sumber rilis dan perintah update per entri katalog 37.6c; Orca `agent-cli-update-agents.ts` mencakup 19 agent, sisanya (Gemini, Kiro, Droid, Cline, OpenClaw) dari ADR 40.0 atau "cek manual"; agent Registry memakai versi Registry 40.7)* *(2026-12-09, KO-12: salin pola Orca `src/main/agent-cli-update/` (rilis terbaru, syarat versi, kartu/toast/dialog gagal); dipakai ulang oleh 37.11c dan 36.1.)* Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
-| 31.4 | **UI Settings > Desktop.** | `components/settings/desktop-section.tsx` | Sesuai mockup | Vitest | S-m |
-| 31.5 ⏸ | **Tray (C7).** Daftar menu disetujui pemilik dulu, lalu `tray-menu.mjs` | `apps/desktop/src/tray-menu.mjs` | Menu baru berfungsi | Test unit menu | S-m |
+| 31.1 🔒 (selesai) | **Rincian konteks (C5) backend.** `context_usage.py` memberi rincian per sumber (sistem, tool, riwayat, lampiran, memori) | `context_usage.py`, skema respons | Rincian berjumlah sama dengan `used` | Test rincian | S-m |
+| 31.2a (selesai) | **Mockup ContextCard stacked bar.** Disetujui pemilik (9 keputusan, semua rekomendasi); PR #924 | `docs/design/mockup-context-card.html` | Mockup disetujui | — | S-s |
+| 31.2b (selesai) | **ContextCard stacked bar (UI).** Sesuai mockup; PR #926 | `components/inspector/context-card.tsx` | Sesuai mockup | Vitest | S-m |
+| 31.3 🔒 (selesai) | **Cek versi + updater (C4) backend.** *(2026-12-10, KO-15: updater data-driven: sumber rilis dan perintah update per entri katalog 37.6c; Orca `agent-cli-update-agents.ts` mencakup 19 agent, sisanya (Gemini, Kiro, Droid, Cline, OpenClaw) dari ADR 40.0 atau "cek manual"; agent Registry memakai versi Registry 40.7)* *(2026-12-09, KO-12: salin pola Orca `src/main/agent-cli-update/` (rilis terbaru, syarat versi, kartu/toast/dialog gagal); dipakai ulang oleh 37.11c dan 36.1.)* Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
+| 31.3b (selesai) | **Updater agen lain.** Updater untuk codex, ollama, lmstudio; PR #922 | `external_agents.py` | Versi + update tiap program | Test tanpa jaringan | S-m |
+| 31.3c (selesai) | **Pembaruan aman katalog aturan Ponytail/Caveman (backend).** UI di 31.4; PR #925 | `prompt_rules.py`, `routers/prompt_rules.py` | Pratinjau, update, reset aman | Test tanpa jaringan | S-m |
+| 31.3d (selesai) | **Pratinjau diff penuh.** Pratinjau mengembalikan `diff`/`truncated`; apply ditolak `diff_too_large` bila terpotong; PR #928 | `prompt_rules.py` | Diff penuh tampil, terpotong ditolak | Test | S-s |
+| 31.4a (selesai) | **Mockup Settings > Desktop, kartu Dependencies (C4).** Disetujui pemilik; PR #927 | `docs/design/mockup-settings-desktop-deps.html` | Mockup disetujui | — | S-s |
+| 31.4b (selesai) | **UI Settings > Desktop, kartu Dependencies.** Sesuai mockup; PR #929 | `components/settings/desktop-section.tsx`, `components/settings/dependencies-card.tsx` | Sesuai mockup | Vitest | S-m |
+| 31.5 (selesai) | **Tray (C7).** Daftar menu disetujui pemilik (Usulan A), lalu `tray-menu.mjs` | `apps/desktop/src/tray-menu.mjs` | Menu baru berfungsi; PR #930 | Test unit menu | S-m |
 | 31.9 | **Audit fase.** Lalu rilis 1.13.0 di 32.8 | dokumen | — | — | S-l |
+| 31.9b | **UI: reset `read` pada pratinjau baru + tes stale→reload (S1).** Lihat [audit-fase-31.md](audit-fase-31.md) | `dependencies-card.tsx` | Gerbang gulir tidak bocor setelah Preview again | Vitest | S-s |
+| 31.9c | **Sinkron dokumen (S4).** PLAN, mockup-acuan, rencana, cakupan-logo, works-design A11, api-endpoints | dokumen | Tidak ada status usang | — | S-s |
+| 31.9d | **Keputusan pemilik + kode kecil:** ambang konteks, docstring invarian, copy "auto-compact" (S2, R10, R12) | `context_usage.py`, UI | Sesuai keputusan | Test | S-m |
+| 31.9e | **Lisensi logo (S3):** teks MIT/Apache-2.0 + NOTICE di `THIRD_PARTY_NOTICES.md`, checklist rilis | `THIRD_PARTY_NOTICES.md` | Pemberitahuan lengkap | — | S-s |
+| 31.9f | **Backend:** `detail` penjaga injeksi, `re.ASCII` SEMVER, `_clean_output`, tolak update saat agen Claude berjalan (S5, R1-R3) | `prompt_rules.py`, `external_agents.py` | Sesuai audit | Test | S-m |
+| 31.9g | **Infrastruktur tes:** cek versi dependensi, pagar jaringan, venv per worktree (§6) | `run_offline_tests.py` | Sesuai audit | — | S-m |
+| 31.9h | **Catatan rendah** (R5, R8, R12, R13, audit 30 R1) | beragam | Sesuai audit | Test | S-m |
 
 ### Fase 33 Workspace shell (rilis 1.13.1)
 
