@@ -40,7 +40,7 @@ body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-ele
 button{font:inherit;color:inherit;cursor:pointer}
 button:disabled{cursor:not-allowed}
 button:active:not(:disabled){transform:scale(.98)}
-@media (prefers-reduced-motion:reduce){button:active{transform:none}.spin,.sk{animation:none!important}}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.spin,.sk{animation:none!important}.bar i{animation:none!important;left:0!important;width:100%!important;opacity:.45}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 code{font-family:var(--mono);font-size:12px}
 svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -159,6 +159,18 @@ body.shot .app{border:0;border-radius:0}
 .under,.msg{}
 @container (max-width:600px){.under{padding-left:44px}}
 
+/* Progress (indeterminate: backend does not report a percentage) */
+.prog{margin:0 14px 8px 44px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.prog .pl{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--fg)}
+.prog .pl .ver{color:var(--muted)}
+.prog small{color:var(--muted);font-size:12px;line-height:1.45}
+.bar{height:4px;border-radius:2px;background:var(--bg-elev-2);overflow:hidden;position:relative}
+.bar i{position:absolute;top:0;bottom:0;left:-35%;width:35%;border-radius:2px;background:var(--accent);animation:ind 1.5s ease-in-out infinite}
+@keyframes ind{to{left:100%}}
+body.shot .bar i{animation:none;left:32%}
+.pv .prog{margin:0 10px 8px}
+.under.skp{padding-top:0}
+
 /* Preview panel */
 .pv{margin:2px 14px 10px 44px;border:.5px solid var(--border-strong);border-radius:var(--r-control);background:color-mix(in oklab,var(--fg) 4%,var(--grouped-card));overflow:hidden;font-size:12px}
 .pv>header{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
@@ -234,6 +246,7 @@ monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><pa
 };
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const SP=ic('load','sm spin');
+let BUSY=false;
 const WS=[720,1280,1920];
 
 /* ---------- data ---------- */
@@ -307,21 +320,20 @@ const STATES={
  failed:{label:'check_failed (jaringan)',ag:()=>({...upd(),codex:{i:'0.45.0',l:null,s:'check_failed',e:'Network error: could not reach registry.npmjs.org (timeout after 8 s)'},ollama:{i:'0.12.5',l:null,s:'check_failed',e:'Network error: could not reach github.com'}}),rl:()=>({ponytail:{...R0().ponytail,l:null,s:'check_failed',e:'Network error: could not reach api.github.com'},caveman:{...R0().caveman,l:null,s:'check_failed',e:'Network error: could not reach api.github.com'}})},
  notinst:{label:'Tidak terpasang',ag:()=>({...base(),codex:{i:null,l:'0.46.0',s:'not_installed'},ollama:{i:null,l:'0.12.6',s:'not_installed'},lmstudio:{i:null,l:null,s:'not_installed'}}),rl:R0},
  copied:{label:'Copy perintah (Codex)',ag:upd,rl:R0,ui:{codex:{copied:1}}},
- cfmupd:{label:'Dialog: Update Claude Code',ag:upd,rl:R0,dlg:'upd'},
- updating:{label:'Update berjalan',ag:upd,rl:R0,ui:{claude:{mode:'run'}}},
+ updating:{label:'Update berjalan (bar indeterminate)',ag:upd,rl:R0,ui:{claude:{mode:'run',t:'0:12'}}},
+ updlong:{label:'Update berjalan lama (2:47)',ag:upd,rl:R0,ui:{claude:{mode:'run',t:'2:47'}}},
+ allrun:{label:'Update all berjalan (bar per agen)',ag:upd,rl:R0,ui:{claude:{mode:'run',t:'0:31'},codex:{skip:1},ollama:{skip:1},lmstudio:{skip:1}},allrun:1},
  updok:{label:'Update sukses',ag:()=>({...upd(),claude:{i:'2.1.337',l:'2.1.337',s:'up_to_date'}}),rl:R0,ui:{claude:{mode:'ok',from:'2.1.336',to:'2.1.337'}}},
  updfail:{label:'Update gagal',ag:upd,rl:R0,ui:{claude:{mode:'fail',err:'claude update exited with code 1',out:'Error: EACCES: permission denied, rename C:\\Users\\user\\.claude\\local\\versions\\2.1.337\nUpdate failed. Close other Claude Code windows and try again.'}}},
  updbusy:{label:'Update ditolak: busy (409)',ag:upd,rl:R0,ui:{claude:{mode:'busy'}}},
- cfmall:{label:'Dialog: Update all',ag:upd,rl:R0,dlg:'all'},
  updall:{label:'Update all: hasil',ag:()=>({...upd(),claude:{i:'2.1.337',l:'2.1.337',s:'up_to_date'}}),rl:R0,allres:1},
  rbundled:{label:'Rules: bawaan',ag:base,rl:R0},
  roverride:{label:'Rules: override aktif',ag:base,rl:()=>({ponytail:{n:'Ponytail',i:'8b21e7a4c9d0',l:'8b21e7a4c9d0',s:'up_to_date',src:'override'},caveman:{n:'Caveman',i:'e2b8f0417a5c',l:'f13a90c6d2e8',s:'update_available',src:'override'}})},
  pvshort:{label:'Pratinjau pendek (8 baris)',ag:base,rl:R0,pv:{rule:'ponytail',kind:'ok',lines:8,old:1842,nw:1967}},
  pvlong:{label:'Pratinjau panjang (47 baris)',ag:base,rl:R0,pv:{rule:'ponytail',kind:'ok',lines:47,old:1842,nw:2514}},
  pvlongread:{label:'Pratinjau panjang, sudah dibaca',ag:base,rl:R0,pv:{rule:'ponytail',kind:'ok',lines:47,old:1842,nw:2514,read:1,end:1}},
- cfmapply:{label:'Dialog: Apply update',ag:base,rl:R0,pv:{rule:'ponytail',kind:'ok',lines:8,old:1842,nw:1967},dlg:'apply'},
  cfmreset:{label:'Dialog: Reset to built-in',ag:base,rl:()=>({...R0(),ponytail:{n:'Ponytail',i:'8b21e7a4c9d0',l:'8b21e7a4c9d0',s:'up_to_date',src:'override'}}),dlg:'reset'},
- applying:{label:'Apply berjalan',ag:base,rl:R0,pv:{rule:'ponytail',kind:'ok',lines:8,old:1842,nw:1967,applying:1}},
+ applying:{label:'Apply berjalan (bar indeterminate)',ag:base,rl:R0,pv:{rule:'ponytail',kind:'ok',lines:8,old:1842,nw:1967,applying:1,t:'0:03'}},
  applyok:{label:'Apply sukses',ag:base,rl:()=>({...R0(),ponytail:{n:'Ponytail',i:'8b21e7a4c9d0',l:'8b21e7a4c9d0',s:'up_to_date',src:'override'}}),rres:{ponytail:{ok:1,from:'3f9a1c0d2e4b',to:'8b21e7a4c9d0'}}},
  e409:{label:'Galat 409 preview_changed',ag:base,rl:R0,pv:{rule:'ponytail',kind:'preview_changed',lines:8,old:1842,nw:1967}},
  eformat:{label:'Galat format_berubah',ag:base,rl:R0,pv:{rule:'ponytail',kind:'format_berubah'}},
@@ -363,6 +375,7 @@ function agentVer(a,checking){
 }
 function agentBtns(k,a,u,checking,any){
  const A=AG[k];
+ if(BUSY&&u.mode!=='run')return agentBtns0(k,a,u,checking).replace(/<button class="btn/g,'<button disabled class="btn');
  if(checking)return`<button class="btn" disabled>${A.can?'Update':A.cmd?ic('copy','sm')+'Copy command':ic('ext','sm')+'Open download page'}</button>`;
  if(u.mode==='run')return`<button class="btn" disabled>${SP}Updating…</button>`;
  if(a.s==='update_available'||(u.mode==='fail'||u.mode==='busy')){
@@ -374,6 +387,12 @@ function agentBtns(k,a,u,checking,any){
  if(a.s==='check_unavailable'||a.s==='check_failed'){return A.url?`<button class="btn">${ic('ext','sm')}Open download page</button>`:A.cmd?`<button class="btn">${ic('copy','sm')}Copy command</button>`:''}
  return'';
 }
+function agentBtns0(k,a,u,checking){
+ const A=AG[k];
+ if(a.s==='update_available'||u.mode==='fail')return A.can?'<button class="btn">Update</button>':A.cmd?`<button class="btn">${ic('copy','sm')}Copy command</button>`:`<button class="btn">${ic('ext','sm')}Open download page</button>`;
+ if(a.s==='not_installed'||a.s==='check_unavailable'||a.s==='check_failed')return A.url?`<button class="btn">${ic('ext','sm')}Open download page</button>`:A.cmd?`<button class="btn">${ic('copy','sm')}Copy command</button>`:'';
+ return'';
+}
 function agentUnder(k,a,u,checking){
  const A=AG[k];if(checking)return'';
  let h='';
@@ -382,10 +401,14 @@ function agentUnder(k,a,u,checking){
  if(a.s==='check_unavailable')h+=`<div class="under">${ic('info','sm')}Works can’t look up the latest ${A.n} version. Check the download page yourself.</div>`;
  if(a.s==='check_failed')h+=`<div class="msg bad" role="status">${ic('warn','sm')}<div><b>Couldn’t check.</b> ${a.e} Nothing was changed. Use Check again to retry.</div></div>`;
  if(u.mode==='ok')h+=`<div class="msg ok" role="status">${ic('okc','sm')}<div><b>Updated ${A.n} ${u.from} → ${u.to}.</b> Restart open ${A.n} sessions to use the new version.</div></div>`;
- if(u.mode==='run')h+=`<div class="msg info" role="status">${SP}<div>Running <code>claude update</code>. This can take up to 5 minutes. Other updates are paused until it ends.</div></div>`;
+ if(u.mode==='run')h+=prog(`Updating ${A.n}…`,u.t,`Running <code>claude update</code>. Works can’t show a percentage: the program doesn’t report progress. This can take up to 5 minutes; other buttons wait until it ends.`);
+ if(u.skip)h+=`<div class="under skp">Skipped by Update all: Works can’t update ${A.n}. ${A.cmd?'Run the copied command yourself.':'Update from the download page.'}</div>`;
  if(u.mode==='fail')h+=`<div class="msg bad" role="alert">${ic('xc','sm')}<div><b>Update failed.</b> ${u.err}. ${A.n} was not changed by Works.<pre>${u.out}</pre></div></div>`;
  if(u.mode==='busy')h+=`<div class="msg warn" role="status">${ic('warn','sm')}<div><b>Another update is running.</b> Works runs one update at a time. Try again when it finishes.</div></div>`;
  return h;
+}
+function prog(label,time,note){
+ return`<div class="prog" role="progressbar" aria-label="${label}" aria-valuetext="${label} ${time} elapsed" aria-busy="true"><div class="pl"><span>${label}</span><span class="ver" aria-hidden="true">${time}</span></div><div class="bar"><i></i></div>${note?`<small>${note}</small>`:''}</div>`;
 }
 function agentRow(k,d,u,checking){
  const A=AG[k],a=d[k];
@@ -408,7 +431,7 @@ function ruleRow(k,r,st,checking){
  const ver=checking?`<span class="ver">${sk(120)}</span>`:r.s==='check_failed'?`<span class="ver"><b>${r.i}</b> <span aria-hidden="true">→</span> ?</span>`:r.s==='update_available'?`<span class="ver" aria-label="Installed ${r.i}, latest ${r.l}"><span>${r.i}</span> <span aria-hidden="true">→</span> <b>${r.l}</b></span>`:`<span class="ver"><b>${r.i}</b></span>`;
  const canPv=!checking&&r.s==='update_available';
  const btns=checking?`<button class="btn" disabled>${ic('eye','sm')}Preview</button>`:
-  `${r.s!=='check_failed'&&(canPv||open)?`<button class="btn" aria-expanded="${open}">${ic('eye','sm')}${open?'Hide preview':'Preview'}</button>`:''}${r.src==='override'?`<button class="btn ghost">${ic('reset','sm')}Reset to built-in</button>`:''}`;
+  `${r.s!=='check_failed'&&(canPv||open)?`<button class="btn"${BUSY?' disabled':''} aria-expanded="${open}">${ic('eye','sm')}${open?'Hide preview':'Preview'}</button>`:''}${r.src==='override'?`<button class="btn ghost"${BUSY?' disabled':''}>${ic('reset','sm')}Reset to built-in</button>`:''}`;
  let under='';
  if(!checking&&r.s==='check_failed')under+=`<div class="msg bad" role="status">${ic('warn','sm')}<div><b>Couldn’t check.</b> ${r.e} Your current rules are unchanged.</div></div>`;
  if(!checking&&res&&res.ok)under+=`<div class="msg ok" role="status">${ic('okc','sm')}<div><b>${r.n} rules updated ${res.from} → ${res.to}.</b> New chats use the new text. Chats already open keep the old text until they restart.</div></div>`;
@@ -437,7 +460,7 @@ function preview(k,r,pv){
  const hint=mustRead?`<div class="endhint">${ic('info','sm')}Scroll to the end of the diff to enable Apply update.</div>`:'';
  const applyOn=!stale&&!mustRead&&!pv.applying&&!pv.busy?true:pv.busy&&!mustRead;
  return`<div class="pv" role="group" aria-label="${nm} preview">${head}${sMsg}${bMsg}${stats}${warn}
- <div class="diff${stale?' stale':''}" role="region" aria-label="Full diff, ${pv.lines} changed lines" tabindex="0" data-end="${pv.end?1:0}">${dlines(d)}</div>${hint}
+ <div class="diff${stale?' stale':''}" role="region" aria-label="Full diff, ${pv.lines} changed lines" tabindex="0" data-end="${pv.end?1:0}">${dlines(d)}</div>${hint}${pv.applying?prog('Applying '+nm+' update…',pv.t,'Writing the new text. No percentage: Works applies it in one step.'):''}
  ${foot(stale?false:applyOn,stale?'outdated':'')}</div>`;
 }
 
@@ -455,7 +478,7 @@ function desktopCard(){
 function depsCard(st){
  const d=st.ag(),r=st.rl(),ch=!!st.checking,ui=st.ui||{};
  const anyUp=ORDER.some(k=>AG[k].can&&d[k].s==='update_available'&&!(ui[k]&&ui[k].mode==='ok'));
- const busy=Object.values(ui).some(u=>u.mode==='run')||(st.pv&&st.pv.applying);
+ const busy=Object.values(ui).some(u=>u.mode==='run')||!!(st.pv&&st.pv.applying);BUSY=busy;
  let allres='';
  if(st.allres)allres=`<div class="msg ok" role="status">${ic('okc','sm')}<div><b>Update all finished: 1 updated, 3 skipped.</b><ul>
   <li><b>Claude Code</b>: updated 2.1.336 → 2.1.337.</li>
@@ -464,9 +487,9 @@ function depsCard(st){
   <li><b>LM Studio</b>: skipped. The latest version can’t be checked.</li></ul></div></div>`;
  return`<section class="pc" aria-label="Dependencies"><header><h2>Dependencies</h2><small>· programs and prompt rules Works relies on</small>
   <span class="act"><button class="btn"${ch||busy?' disabled':''}>${ch?SP:ic('refresh','sm')}${ch?'Checking…':'Check again'}</button>
-  <button class="btn"${anyUp&&!ch&&!busy?'':' disabled'}>Update all</button></span></header>
+  <button class="btn"${anyUp&&!ch&&!busy?'':' disabled'}>${st.allrun?SP+'Updating…':'Update all'}</button></span></header>
  <div class="grp" role="group" aria-label="External programs"><div class="grp-h"><h3>External programs</h3><small>Installed on this computer. Works only updates Claude Code; it never runs an installer.</small></div>
- ${ORDER.map(k=>agentRow(k,d,ui[k]||{},ch)).join('')}${allres}</div>
+ ${st.allrun?`<div class="msg info" role="status" style="margin:2px 14px 6px">${SP}<div><b>Update all: 0 of 1 done.</b> Updating Claude Code now. 3 programs are skipped because Works can’t update them.</div></div>`:''}${ORDER.map(k=>agentRow(k,d,ui[k]||{},ch)).join('')}${allres}</div>
  <div class="grp" role="group" aria-label="Prompt rules"><div class="grp-h"><h3>Prompt rules</h3><small>Text sent as instructions in chats. Upstream: <span class="lg" style="width:14px;height:14px;display:inline-grid">${LOGO.github}</span> GitHub</small></div>
  ${RORDER.map(k=>ruleRow(k,r[k],st,ch)).join('')}</div>
  </section>`;
@@ -474,9 +497,6 @@ function depsCard(st){
 function dialog(id,st){
  const d=st.ag(),ups=ORDER.filter(k=>AG[k].can&&d[k].s==='update_available');
  const P={
- upd:{lg:'anthropic',t:'Update Claude Code?',b:`<p>Works will run <code>claude update</code> on this computer. This installs a new version of a program outside Works and can take up to 5 minutes.</p><ul><li>${LOGO.anthropic}<b>Claude Code</b><span class="ver">2.1.336 <span aria-hidden="true">→</span> <b>2.1.337</b></span></li></ul><p>The attempt is written to the audit log. Nothing runs until you press Update.</p>`,ok:'Update',cls:'pri'},
- all:{t:'Update 1 program?',b:`<p>Works will run the update command for each program it is able to update, one at a time. Programs that need a manual update are skipped.</p><ul><li>${LOGO.anthropic}<b>Claude Code</b><span class="ver">2.1.336 <span aria-hidden="true">→</span> <b>2.1.337</b></span></li></ul><p>Skipped: Codex, Ollama, LM Studio (update them yourself). Each attempt is written to the audit log.</p>`,ok:'Update all',cls:'pri'},
- apply:{lg:'ponytail',t:'Apply Ponytail update?',b:`<p>This replaces the built-in Ponytail rules with the upstream text you previewed (8 lines changed, <code>3f9a1c0d2e4b</code> → <code>8b21e7a4c9d0</code>). New chats that use Ponytail will follow this text as part of their system prompt.</p><p>You can undo it later with Reset to built-in. The change is written to the audit log.</p>`,ok:'Apply update',cls:'pri'},
  reset:{lg:'ponytail',t:'Reset Ponytail to built-in?',b:`<p>The downloaded copy is deleted and Works goes back to the Ponytail text shipped with this version (<code>3f9a1c0d2e4b</code>). New chats use it right away.</p>`,ok:'Reset',cls:'des'},
  }[id];
  return`<div class="scrim"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${P.lg?`<span class="lg" aria-hidden="true">${LOGO[P.lg]}</span>`:''}${P.t}</h2>${P.b}<footer><button class="btn l fx">Cancel</button><button class="btn l ${P.cls}">${P.ok}</button></footer></div></div>`;
@@ -505,11 +525,11 @@ function sync(){document.querySelectorAll('.mk-chip').forEach(b=>{const k=b.pare
 btnGroup('g-state',STATE_IDS,'state',k=>STATES[k].label);btnGroup('g-theme',['light','dark'],'theme');btnGroup('g-w',WS,'w',v=>v+' px');
 if(shot){document.getElementById('top').remove();document.getElementById('flag').remove();document.getElementById('doc').remove();document.querySelector('.mk-wrap').style.padding='0'}
 else document.getElementById('doc').innerHTML=`<section><h2>Letak di halaman (usulan)</h2><ol><li>Settings &gt; Desktop tetap satu kolom <code>PaneCard</code>: <b>Desktop app</b> (opsi lama, tidak berubah) &rarr; slot opsi tray 31.5 (garis putus, hanya penanda) &rarr; <b>Dependencies</b> (baru) &rarr; Maintenance &rarr; Quit.</li><li>Satu kartu <b>Dependencies</b> berisi dua kelompok yang dipisah garis tipis dan judul kecil kapital ("External programs", "Prompt rules"); bukan dua kartu, supaya tidak menumpuk.</li><li>Baris "Updates" di kartu Desktop app = pembaruan aplikasi Works sendiri; tetap, tidak digabung.</li><li>Kartu hanya muncul di aplikasi desktop (sama seperti seluruh bagian Desktop).</li></ol></section>
-<section><h2>Baris External programs</h2><p>Logo 16 px (aria-hidden) &middot; nama &middot; <code>terpasang &rarr; terbaru</code> (mono, tabular) &middot; lencana status &middot; satu tombol sesuai kemampuan. Sempit (&le; 560 px kartu): versi + status turun ke baris kedua.</p><table><tr><th>Agen</th><th>Logo</th><th>Tombol</th></tr><tr><td>Claude Code</td><td><code>anthropic.svg</code></td><td><b>Update</b> (<code>can_update</code>), dialog konfirmasi</td></tr><tr><td>Codex</td><td><code>openai.svg</code></td><td><b>Copy command</b> + baris "Run in a terminal: <code>npm install -g @openai/codex@latest</code>" (<code>update_command</code>); umpan balik "Copied"</td></tr><tr><td>Ollama</td><td><code>ollama.svg</code></td><td><b>Open download page</b> (<code>download_url</code>)</td></tr><tr><td>LM Studio</td><td>logo <code>lmstudio.svg</code> (baru, lobe-icons MIT)</td><td><b>Open download page</b></td></tr></table><p>Header kartu: <b>Check again</b> dan <b>Update all</b> (aktif hanya bila ada agen <code>can_update</code> dan <code>needs_update</code>; sekarang hanya Claude Code). Semua tombol secondary 24; tidak ada primary di halaman (primary hanya di dialog).</p></section>
-<section><h2>Status &rarr; tampilan</h2><table><tr><th>status backend</th><th>Lencana / teks</th></tr><tr><td>up_to_date</td><td>Up to date (success)</td></tr><tr><td>update_available</td><td>Update available (info) + tombol</td></tr><tr><td>not_installed</td><td>Not installed (netral); versi "&mdash;"; Codex: tetap Copy install command; Ollama/LM Studio: Open download page</td></tr><tr><td>check_unavailable (LM Studio)</td><td>Can't check (warning) + "Works can't look up the latest version. Check the download page yourself."; versi terbaru "?"</td></tr><tr><td>check_failed</td><td>Check failed (danger) + galat jaringan; tombol baris tetap tersedia; Check again mencoba ulang (cache galat backend 5 menit)</td></tr><tr><td>(klien) sedang cek</td><td>Skeleton pada versi + status; tombol nonaktif; <code>aria-busy</code></td></tr><tr><td>(klien) update berjalan</td><td>Spinner + "Updating&hellip; this can take a few minutes"; semua tombol Dependencies nonaktif (satu pembaruan sekaligus)</td></tr><tr><td>hasil update</td><td>Kotak <code>role="status"</code> di bawah baris: sukses (hijau), gagal (merah + keluaran dibatasi/disamarkan + Try again), 409 busy (kuning)</td></tr></table></section>
+<section><h2>Baris External programs</h2><p>Logo 16 px (aria-hidden) &middot; nama &middot; <code>terpasang &rarr; terbaru</code> (mono, tabular) &middot; lencana status &middot; satu tombol sesuai kemampuan. Sempit (&le; 560 px kartu): versi + status turun ke baris kedua.</p><table><tr><th>Agen</th><th>Logo</th><th>Tombol</th></tr><tr><td>Claude Code</td><td><code>anthropic.svg</code></td><td><b>Update</b> (<code>can_update</code>), langsung berjalan tanpa dialog</td></tr><tr><td>Codex</td><td><code>openai.svg</code></td><td><b>Copy command</b> + baris "Run in a terminal: <code>npm install -g @openai/codex@latest</code>" (<code>update_command</code>); umpan balik "Copied"</td></tr><tr><td>Ollama</td><td><code>ollama.svg</code></td><td><b>Open download page</b> (<code>download_url</code>)</td></tr><tr><td>LM Studio</td><td>logo <code>lmstudio.svg</code> (baru, lobe-icons MIT)</td><td><b>Open download page</b></td></tr></table><p>Header kartu: <b>Check again</b> dan <b>Update all</b> (aktif hanya bila ada agen <code>can_update</code> dan <code>needs_update</code>; sekarang hanya Claude Code). Semua tombol secondary 24; tidak ada primary di halaman (primary hanya di dialog).</p></section>
+<section><h2>Status &rarr; tampilan</h2><table><tr><th>status backend</th><th>Lencana / teks</th></tr><tr><td>up_to_date</td><td>Up to date (success)</td></tr><tr><td>update_available</td><td>Update available (info) + tombol</td></tr><tr><td>not_installed</td><td>Not installed (netral); versi "&mdash;"; Codex: tetap Copy install command; Ollama/LM Studio: Open download page</td></tr><tr><td>check_unavailable (LM Studio)</td><td>Can't check (warning) + "Works can't look up the latest version. Check the download page yourself."; versi terbaru "?"</td></tr><tr><td>check_failed</td><td>Check failed (danger) + galat jaringan; tombol baris tetap tersedia; Check again mencoba ulang (cache galat backend 5 menit)</td></tr><tr><td>(klien) sedang cek</td><td>Skeleton pada versi + status; tombol nonaktif; <code>aria-busy</code></td></tr><tr><td>(klien) update berjalan</td><td>Spinner di tombol + bar indeterminate dengan label dan waktu berjalan; semua tombol Dependencies nonaktif (satu pembaruan sekaligus)</td></tr><tr><td>hasil update</td><td>Kotak <code>role="status"</code> di bawah baris: sukses (hijau), gagal (merah + keluaran dibatasi/disamarkan + Try again), 409 busy (kuning)</td></tr></table></section>
 <section><h2>Prompt rules (Ponytail, Caveman)</h2><ul><li>Ikon generik netral (belum ada logo resmi); sumber upstream ditulis di judul kelompok dengan logo GitHub.</li><li>Versi: <code>sha12 terpasang &rarr; sha12 terbaru</code>; lencana <b>Built-in</b> atau <b>Override active</b>; status Up to date / Update available / Check failed.</li><li>Alur: <b>Preview</b> &rarr; panel pratinjau &rarr; <b>Apply update</b> (butuh pratinjau; memakai <code>preview_hash</code>). <b>Reset to built-in</b> hanya tampil saat override aktif.</li><li>Panel pratinjau: jumlah baris berubah, ukuran lama &rarr; baru (byte), diff penuh bisa digulir (tambah/hapus pakai tanda +/&minus; dan nomor baris, bukan hanya warna), id pratinjau (12 hex) untuk bukti 409.</li><li><b>&gt; 20 baris</b>: kotak peringatan tegas ("Read the whole diff ... before you apply it"). Usulan: Apply update baru aktif setelah diff digulir sampai akhir (keadaan "Pratinjau panjang" vs "sudah dibaca").</li></ul></section>
 <section><h2>Galat pratinjau/apply</h2><table><tr><th>Sumber</th><th>Tampilan</th></tr><tr><td>409 <code>preview_changed</code></td><td>Diff lama diredupkan + label Outdated; "Nothing was applied"; tombol Preview again</td></tr><tr><td><code>format_berubah</code></td><td>Diblokir; tanpa diff; "Your current rules stay as they are"</td></tr><tr><td><code>license_changed</code></td><td>Diblokir; harus ditinjau manual</td></tr><tr><td><code>unsafe_content</code></td><td>"Blocked by the injection guard" + alasan dan kutipan baris yang ditolak</td></tr><tr><td>409 <code>busy</code></td><td>Kuning, coba lagi sebentar</td></tr><tr><td><code>too_large</code>, <code>invalid_schema</code>, <code>download_failed</code></td><td>Tidak digambar terpisah: memakai kotak galat yang sama dengan teks "Upstream text is too large to apply" / "Upstream file did not match the expected schema" / "Could not download the update. Check your connection and preview again."</td></tr></table></section>
-<section><h2>Dialog konfirmasi (digambar)</h2><ul><li><b>Update Claude Code?</b> "Works runs <code>claude update</code> on this computer. This changes the installed program from 2.1.336 to 2.1.337 and can take a few minutes." [Cancel (default)] [Update]</li><li><b>Update 1 program?</b> daftar agen yang akan dijalankan; yang lain dilewati; [Cancel] [Update all]</li><li><b>Apply Ponytail update?</b> "This changes the instructions Works sends with every chat that uses Ponytail. You previewed N changed lines." [Cancel] [Apply update]</li><li><b>Reset Ponytail to built-in?</b> destruktif: [Cancel] [Reset] (merah)</li><li>Radius 16, tombol footer 32 px, Cancel fokus awal. Copy command dan Open download page tidak butuh konfirmasi (tidak menjalankan apa pun).</li></ul></section>
+<section><h2>Tanpa dialog konfirmasi; progres saat berjalan</h2><ul><li><b>Update</b>, <b>Update all</b>, dan <b>Apply update</b> langsung berjalan saat diklik: klik itu tindakan eksplisit pemilik. UI tetap mengirim <code>confirm:true</code> (backend mensyaratkannya) dan <code>audit_log</code> tetap mencatat. Pratinjau diff sudah menjadi langkah tinjauan Aturan Prompt.</li><li>Saat berjalan, tombol baris menjadi <b>Updating&hellip;</b> (nonaktif, spinner), lencana jadi Updating, dan di bawah baris muncul <b>bar INDETERMINATE</b> (<code>role="progressbar"</code> tanpa nilai) + label "Updating Claude Code&hellip;" + waktu berjalan (0:12, 2:47). Tidak ada persen: <code>claude update</code> dan <code>POST /update</code> sinkron dan tidak melaporkan kemajuan.</li><li>Semua tombol lain di kartu Dependencies nonaktif selama satu pembaruan berjalan (Check again, Update all, tombol baris lain, Preview/Reset). Selesai: kotak hasil inline (sukses/galat) seperti sebelumnya.</li><li><b>Update all</b>: tombol header jadi Updating&hellip;, ringkasan "0 dari 1 selesai", bar per agen yang dijalankan; agen yang tidak bisa diperbarui Works diberi catatan "Skipped by Update all". Sekarang hanya Claude Code yang dijalankan, jadi M = 1.</li><li><b>Apply update</b> (aturan): tombol jadi Applying&hellip; dan bar indeterminate di panel pratinjau.</li><li><code>prefers-reduced-motion</code>: bar berhenti bergerak (terisi redup statis), waktu berjalan tetap dihitung.</li><li>Satu-satunya dialog tersisa: <b>Reset Ponytail to built-in?</b> (destruktif, Cancel default). Pemilik belum menyebutnya; dibiarkan dan jadi pertanyaan terbuka.</li></ul></section>
 <section><h2>Token dan komponen</h2><ul><li>Semua warna dari token <code>styles.css</code> (<code>--grouped-card</code>, <code>--status-*</code>, <code>--primary</code>, <code>--destructive</code>, <code>--overlay</code>); tanpa hex baru di komponen. Diff: <code>--status-success-bg/-text</code> dan <code>--status-danger-bg/-text</code>.</li><li>Button 24 (kartu) / 32 (dialog); Badge, Row, PaneCard dari <code>kit</code>; <code>confirmAction</code> untuk dialog.</li><li>Ikon dari set lucide yang sudah dipakai app (refresh-cw, copy, external-link, eye, rotate-ccw, shield-alert, scroll-text, loader-circle).</li><li>Reduced motion: spinner dan skeleton tidak beranimasi.</li></ul></section>
 <section><h2>Catatan kontrak backend</h2><ul><li><b>Celah:</b> <code>GET /api/prompt-rules/{rule}/preview</code> hanya mengembalikan 20 baris pertama di <code>changes</code>. Diff penuh yang digambar di sini butuh endpoint mengembalikan semua baris berubah (dibatasi, mis. 500 baris / 64 KB) atau pemilik menerima potongan 20 baris. Lihat Keputusan untuk pemilik.</li><li>Pratinjau sudah memberi <code>lines_changed</code>, <code>size_old</code>, <code>size_new</code>, <code>preview_hash</code>.</li><li>Logo (aturan wajib ui-design butir 6): Claude Code, Codex, Ollama memakai berkas yang sudah ada; LM Studio, Ponytail, Caveman berkas baru di <code>assets/logos</code> (<code>lmstudio.svg</code>, <code>ponytail.svg</code>, <code>caveman.svg</code>) dengan baris <code>PROVENANCE.md</code> dan catatan lisensi di <code>THIRD_PARTY_NOTICES.md</code>. Logo juga tampil di judul dialog dan header pratinjau yang menyebut produk. Langkah 2: daftarkan id <code>lmstudio</code>, <code>ponytail</code>, <code>caveman</code> di <code>BrandLogo</code>/<code>ProviderLogo</code> (tidak diubah di PR mockup ini).</li></ul></section>
 <section><h2>Keputusan untuk pemilik</h2><p>Lihat <code>docs/status/fase-31-4a-settings-desktop.md</code> dan deskripsi PR (pilihan dengan "(Recommended)" di depan).</p></section>
