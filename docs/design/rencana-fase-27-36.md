@@ -129,7 +129,7 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 |---|---|---|---|---|---|
 | 31.1 🔒 | **Rincian konteks (C5) backend.** `context_usage.py` memberi rincian per sumber (sistem, tool, riwayat, lampiran, memori) | `context_usage.py`, skema respons | Rincian berjumlah sama dengan `used` | Test rincian | S-m |
 | 31.2 | **ContextCard stacked bar.** | `components/context-card.tsx` | Sesuai mockup | Vitest | S-m |
-| 31.3 🔒 | **Cek versi + updater (C4) backend.** *(2026-12-09, KO-12: salin pola Orca `src/main/agent-cli-update/` (rilis terbaru, syarat versi, kartu/toast/dialog gagal); dipakai ulang oleh 37.11c dan 36.1.)* Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
+| 31.3 🔒 | **Cek versi + updater (C4) backend.** *(2026-12-10, KO-15: updater data-driven: sumber rilis dan perintah update per entri katalog 37.6c; Orca `agent-cli-update-agents.ts` mencakup 19 agent, sisanya (Gemini, Kiro, Droid, Cline, OpenClaw) dari ADR 40.0 atau "cek manual"; agent Registry memakai versi Registry 40.7)* *(2026-12-09, KO-12: salin pola Orca `src/main/agent-cli-update/` (rilis terbaru, syarat versi, kartu/toast/dialog gagal); dipakai ulang oleh 37.11c dan 36.1.)* Versi terbaru CLI/runtime dari sumber resmi; perintah pembaruan hanya atas klik pemilik, path dipin, tercatat di `audit_log` | `external_agents.py`, router terkait | Versi dan status pembaruan tampil benar | Test tanpa jaringan, versi lama/baru | S-m |
 | 31.4 | **UI Settings > Desktop.** | `components/settings/desktop-section.tsx` | Sesuai mockup | Vitest | S-m |
 | 31.5 ⏸ | **Tray (C7).** Daftar menu disetujui pemilik dulu, lalu `tray-menu.mjs` | `apps/desktop/src/tray-menu.mjs` | Menu baru berfungsi | Test unit menu | S-m |
 | 31.9 | **Audit fase.** Lalu rilis 1.13.0 di 32.8 | dokumen | — | — | S-l |
@@ -180,10 +180,10 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 35.2 🔒 | **`bot_policy` ditegakkan** (`inherit_global=0`, whitelist tool/skill/MCP, preset izin) di pipeline chat | `bot_policy.py` *(baru)*, `chat_pipeline/` | Bot tidak bisa memakai tool di luar whitelist | Test kebijakan, injeksi | S-h |
 | 35.3 🔒 | **API CRUD**, SOUL/MEMORY hibrida (DB + `.md`), ekspor/impor `.md`, impor `~/.orca/bots` | `routers/bots.py` *(baru)* | CRUD dan impor berfungsi | Test API, path traversal impor | S-h |
 | 35.4 🔒 | **`bot_id` di jobs, webhooks, workflows** + filter Inbox | store terkait, `routers/inbox.py` | Pekerjaan tercatat per Bot | Test | S-m |
-| 35.5 | **Accordion Bots** + avatar + chip status `[Status][Logo Provider]` | `components/app-sidebar.tsx` | Sesuai mockup | Vitest | S-m |
+| 35.5 | **Accordion Bots** *(2026-12-10, Logo provider lewat `BrandLogo` (37.11d) untuk semua agent)* *(2026-12-10, Logo provider lewat `BrandLogo` (37.11d) untuk semua agent)* + avatar + chip status `[Status][Logo Provider]` | `components/app-sidebar.tsx` | Sesuai mockup | Vitest | S-m |
 | 35.6 | **`CreateBotModal` + `BotFirstScreen`** (H4) | `components/bots/*` *(baru)* | Sesuai mockup | Vitest | S-m |
 | 35.7 | **Settings > Bots + tab ⚙ Bot** vertikal; Duplicate Bot (Cadangan A8) | `components/settings/bots-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
-| 35.8 | **Popover Usage · all agents** (F6) | `components/usage-popover.tsx`, `routers/usage.py` (pakai) | Sesuai mockup | Vitest | S-m |
+| 35.8 | **Popover Usage · all agents** *(2026-12-10, Pemakaian per agent hanya bila ada sumbernya (Claude, Codex, Gemini); agent lain "tidak tersedia")* *(2026-12-10, Pemakaian per agent hanya bila ada sumbernya (Claude, Codex, Gemini); agent lain "tidak tersedia")* (F6) | `components/usage-popover.tsx`, `routers/usage.py` (pakai) | Sesuai mockup | Vitest | S-m |
 | 35.9 | **Audit fase.** Audit `securitymaxxing:llm` untuk kebijakan Bot | dokumen | — | — | S-m |
 
 ### Fase 36 Settings pendukung (rilis ditentukan pemilik)
