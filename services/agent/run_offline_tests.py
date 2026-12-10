@@ -60,13 +60,12 @@ _PROXY_SINK: tuple[str, int] = ("127.0.0.1", 9)
 
 def _caller_label() -> str:
     """Bingkai terdalam milik aplikasi/test (bukan pustaka, bukan runner ini) yang memicu koneksi."""
-    for frame in reversed(traceback.extract_stack()):
-        path: Path = Path(frame.filename)
-        if path == Path(__file__).resolve() or ".venv" in path.parts or "site-packages" in path.parts:
-            continue
-        if _APP_DIR in path.parents:
-            return f"{path.name}:{frame.lineno} {frame.name}"
-    return "(pemanggil tidak dikenali)"
+    stack = [f for f in traceback.extract_stack() if _APP_DIR in Path(f.filename).parents and Path(f.filename) != Path(__file__).resolve() and ".venv" not in Path(f.filename).parts]
+    test = next((f for f in reversed(stack) if f.name.startswith("test")), None)
+    suffix = f" <- {Path(test.filename).name}:{test.name}" if test else ""
+    if not stack:
+        return "(pemanggil tidak dikenali)"
+    return f"{Path(stack[-1].filename).name}:{stack[-1].lineno} {stack[-1].name}{suffix}"
 
 
 class NetworkGuard:

@@ -105,3 +105,9 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * Penjaga di `prompt_rules.py` (pola `role_markup`, `url`, `code_block`, kata perintah "ignore/disregard/forget/override/bypass ...") hanya regex berbahasa Inggris. Ini bukan filter semantik: parafrase, bahasa lain, atau instruksi terselubung dalam kalimat biasa tidak tertangkap.
 * Pertahanan sebenarnya berlapis: commit sumber aturan di-pin (SHA), diff ditinjau manusia sebelum Apply, dan gerbang gulir (pratinjau harus digulir tuntas sebelum Apply aktif). Regex hanya lapisan tambahan untuk pola kasar, jangan dianggap batas keamanan.
 * Risiko sisa yang diterima: aturan berbahaya yang lolos regex tetap bergantung pada tinjauan diff pemilik.
+
+### 9.1 Batas yang diketahui (audit Fase 31: R7, R9, R4)
+
+* **R7 (ditutup di 31.10a):** `preview_hash` kini mengikat kandidat DAN basis (hash isi versi efektif saat pratinjau). Apply/reset yang terjadi di antara pratinjau dan apply menghasilkan `409 preview_changed`; pemilik meninjau ulang.
+* **R9 (batas diketahui, tanpa perubahan kode):** satu baris diff > 2000 karakter membuat `truncated=True` selamanya, sehingga pembaruan sah dengan satu paragraf sangat panjang tidak bisa diterapkan dari Works. Perilaku fail-safe yang disengaja.
+* **R4 (di luar model ancaman, dicatat saja):** TOCTOU antara `_pinned_binary` dan `subprocess.run` pada pembaruan agen eksternal: penyerang harus bisa menulis ke direktori biner sebagai pengguna yang sama, yang sudah setara kompromi akun.
