@@ -199,12 +199,21 @@ class DeniedTests(SecretBase):
             self.assertIn("Works", result["message"])
         self.assertEqual(db.rows("SELECT id FROM pending_tool_calls"), [])
 
-    def test_remote_page_is_allowed(self):
+    def test_remote_cannot_fill_or_overwrite(self):
+        # 31.10 K7a (audit 26 S3): kartu boleh muncul di remote, tetapi mengisinya hanya dari desktop.
         self.context("web-remote")
         self.assertIn("__approval__", tools_secret.dispatch("request_secret", dict(ARGS))[0])
-        self.assertTrue(remote_access.is_allowed("POST", "/api/secrets/requests/abc"))
-        for method, path in (("GET", "/api/secrets"), ("PUT", "/api/secrets/requests"), ("POST", "/api/secrets/requests/a/b"), ("POST", "/api/secrets/x/test")):
+        for method, path in (("POST", "/api/secrets/requests/abc"), ("GET", "/api/secrets"), ("PUT", "/api/secrets/requests"), ("POST", "/api/secrets/requests/a/b"), ("POST", "/api/secrets/x/test")):
             self.assertFalse(remote_access.is_allowed(method, path), path)
+        self.assertFalse([1 for _, pattern in remote_access.ALLOWED if "secrets" in pattern.pattern])
+
+    def test_overwrite_from_web_remote_principal_is_refused(self):
+        secret_store.put("tavily_api_key", "fake-old-value")
+        pending_id, _ = self.pause()
+        with mock.patch("routers.secrets.principal_for", return_value=SimpleNamespace(channel="web-remote")):
+            response = self.post(pending_id, {"value": FAKE, "overwrite": True})
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (403, "not_available_remotely"))
+        self.assertEqual(secret_store.get("tavily_api_key"), "fake-old-value")
 
     def test_subagents_do_not_get_the_tool(self):
         self.assertIn(tools_secret.SECRET_TOOL, capabilities.gather("", True).tools())

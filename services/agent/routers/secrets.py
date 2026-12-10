@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from api_errors import api_error
+from channels import CHANNEL_WEB_REMOTE, principal_for
 from pydantic import BaseModel, ConfigDict, Field
 
 import provider_admin
@@ -47,6 +48,8 @@ async def fill_secret_request(pending_id: str, request: Request) -> dict:
         body = None
     if not isinstance(body, dict):
         raise api_error(400, "invalid_secret_value", "Send a JSON object with a value.")
+    if body.get("overwrite") is not None and principal_for(request).channel == CHANNEL_WEB_REMOTE:  # lapis kedua: rute sudah tidak di ALLOWED
+        raise api_error(403, "not_available_remotely", "Replacing a secret is not available from a remote device.")
     try:
         name = await asyncio.to_thread(tools_secret.fill, pending_id, body.get("value"), body.get("overwrite"))
     except tools_secret.RequestError as exc:
