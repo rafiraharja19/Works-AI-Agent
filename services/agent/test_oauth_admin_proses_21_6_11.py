@@ -6,6 +6,8 @@ import sys
 import tempfile
 import time
 import unittest
+
+import offline_stubs
 from pathlib import Path
 from unittest import mock
 
@@ -23,6 +25,7 @@ from test_process_manager import BackgroundCase
 
 class OAuthCase(unittest.TestCase):
     def setUp(self):
+        offline_stubs.block(self, "revoke")
         db.reset(":memory:")
         self.addCleanup(db.close)
         secret_store.set_backend(secret_store.MemoryBackend())
