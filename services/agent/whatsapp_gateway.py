@@ -298,7 +298,7 @@ class WhatsAppGateway:
         if command == "/stop" and number in self.active:
             await self._command(number, text)
             return
-        if number in self.pending:
+        if number in self.pending and command not in ("/pause", "/resume", "/new"):  # 27 R1: perintah kontrol tidak terhalang kartu izin
             await self._answer_pending(number, text)
             return
         reply = await asyncio.to_thread(automation_pause.command, command, CHANNEL_WHATSAPP)  # hanya setelah lolos daftar izin (22.6-b)

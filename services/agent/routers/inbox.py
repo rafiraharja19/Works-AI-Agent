@@ -162,7 +162,7 @@ def _screening_items() -> list[dict[str, Any]]:
         status = entry.get("status")
         channel = str(entry.get("channel") or "")
         channel_title = channel_names.get(channel, channel.capitalize() or "Channel")
-        label = str(entry.get("label") or status or "flagged")
+        label = str(entry.get("label") or ("injection pattern (regex)" if status == "clean" else status) or "flagged")  # 26b R1: status bersih + tainted dari regex tak berlabel
         urgency = entry.get("urgency")
         detail = f"Label: {label}" + (f" · Urgency: {urgency}" if urgency else "")
         conversation_id = entry.get("conversation_id")
