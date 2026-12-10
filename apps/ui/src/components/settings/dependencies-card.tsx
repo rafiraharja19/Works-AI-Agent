@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /** Kartu Dependencies (31.4b): program luar (Claude Code, Codex, Ollama, LM Studio) dan aturan prompt (Ponytail, Caveman). Mockup: docs/design/mockup-settings-desktop-deps.html. */
 
-const LONG_DIFF = 20; // di atas ini pemilik wajib menggulir diff sampai akhir sebelum Apply update aktif
+const LONG_DIFF = 20; // di atas ini kartu memberi peringatan "baca seluruh diff"; gerbang gulir berlaku untuk diff apa pun yang meluap kotaknya
 const RULE_NAME: Record<PromptRuleName, string> = { ponytail: "Ponytail", caveman: "Caveman" };
 
 type Tone = "ok" | "bad" | "warn" | "info";
@@ -266,15 +266,15 @@ export function parseDiff(rows: string[]): DiffRow[] {
 }
 
 /** Diff penuh sebagai TEKS biasa (isi datang dari internet): React meng-escape, tanpa HTML/markdown. Gutter + tanda +/- selain warna. */
-function DiffView({ rows, label, onEnd }: { rows: string[]; label: string; onEnd: () => void }) {
+function DiffView({ rows, label, onEnd, stale }: { rows: string[]; label: string; onEnd: () => void; stale?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const check = () => {
     const el = box.current;
     if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 2) onEnd();
   };
-  useEffect(check); // diff pendek yang tidak perlu digulir langsung dianggap terbaca
+  useEffect(check); // hanya diff yang muat tanpa gulir langsung dianggap terbaca; yang meluap harus digulir (mouse atau keyboard: fokus lalu End)
   return (
-    <div ref={box} role="region" tabIndex={0} aria-label={label} onScroll={check} className="mx-2.5 max-h-60 overflow-auto rounded-control border-hairline bg-grouped-card font-mono text-footnote leading-normal">
+    <div ref={box} role="region" tabIndex={0} aria-label={label} onScroll={check} className={cn("mx-2.5 max-h-60 overflow-auto rounded-control border-hairline bg-grouped-card font-mono text-footnote leading-normal", stale && "opacity-50")}>
       <div className="min-w-max">
         {parseDiff(rows).map((row, index) => (
           <div key={index} data-diff-kind={row.kind} className={cn("flex", row.kind === "+" && "bg-status-success-bg", row.kind === "-" && "bg-status-danger-bg", row.kind === "@" && "bg-surface-2 text-muted-foreground")}>
@@ -289,11 +289,15 @@ function DiffView({ rows, label, onEnd }: { rows: string[]; label: string; onEnd
   );
 }
 
-type Preview = { phase: "loading" } | { phase: "error"; error: unknown } | { phase: "ready"; data: PromptRulePreview; read: boolean; flag?: "stale" | "busy" | "too_large" };
+type Preview = { phase: "loading" } | { phase: "error"; error: unknown } | { phase: "ready"; data: PromptRulePreview; flag?: "stale" | "busy" | "too_large" };
 
 function PreviewPanel({ rule, preview, ctl, reload, close, apply }: { rule: PromptRuleName; preview: Preview; ctl: Ctl; reload: () => void; close: () => void; apply: () => void }) {
   const name = RULE_NAME[rule];
-  const [read, setRead] = useState(false);
+  // Hash pratinjau yang sudah digulir habis: pratinjau baru (hash lain) otomatis kembali "belum dibaca".
+  const [readHash, setReadHash] = useState<string | null>(null);
+  useEffect(() => {
+    if (preview.phase === "loading") setReadHash(null);
+  }, [preview.phase]);
   const frame = (children: ReactNode) => (
     <div role="group" aria-label={`${name} preview`} className="mx-3.5 mb-2.5 ml-11 overflow-hidden rounded-control border-hairline bg-surface text-footnote">
       {children}
@@ -323,7 +327,15 @@ function PreviewPanel({ rule, preview, ctl, reload, close, apply }: { rule: Prom
     const [title, body] = (data.error && RULE_ERROR[data.error]) || ["Couldn’t check the latest version.", data.error ?? "Try Check again later."];
     return frame(
       <>
-        <Notice outcome={{ tone: "bad", title, body }} className="mx-2.5 mt-2 ml-2.5" />
+        <Notice outcome={{ tone: "bad", title, body }} className="mx-2.5 mt-2 ml-2.5">
+          {data.error === "unsafe_content" && data.detail?.length ? (
+            <ul className="mt-1 list-disc pl-4">
+              {data.detail.map((item, index) => (
+                <li key={index}>Line {item.line}: {item.label}</li>
+              ))}
+            </ul>
+          ) : null}
+        </Notice>
         {footer(<Button size={24} variant="secondary" disabled>Apply update</Button>)}
       </>,
     );
@@ -331,7 +343,7 @@ function PreviewPanel({ rule, preview, ctl, reload, close, apply }: { rule: Prom
   const lines = data.lines_changed ?? 0;
   const long = lines > LONG_DIFF;
   const tooLarge = data.truncated || flag === "too_large";
-  const mustRead = long && !read && !tooLarge;
+  const mustRead = data.diff.length > 0 && readHash !== data.preview_hash && !tooLarge;
   const canApply = Boolean(data.preview_hash) && !tooLarge && !mustRead && ctl.busy === null && flag !== "stale";
   const delta = (data.size_new ?? 0) - (data.size_old ?? 0);
   const applying = ctl.busy === `rule:${rule}:apply`;
@@ -358,13 +370,16 @@ function PreviewPanel({ rule, preview, ctl, reload, close, apply }: { rule: Prom
       ) : long ? (
         <Notice outcome={{ tone: "warn", title: `${lines} lines changed. Read the whole diff before you apply it.`, body: `This text becomes part of the instructions in every chat that uses ${name}. A bad line changes how Works behaves, and Works can’t judge it for you. You are the reviewer.` }} className="mx-2.5 ml-2.5" />
       ) : null}
-      {data.diff.length ? <DiffView rows={data.diff} label={`Full diff for ${name}`} onEnd={() => setRead(true)} /> : <p className="px-2.5 pb-2 text-muted-foreground">No line changes.</p>}
+      {data.diff.length ? <>
+          {flag === "stale" ? <div className="px-2.5 pb-1"><Badge tone="warn">Outdated</Badge></div> : null}
+          <DiffView key={data.preview_hash ?? "none"} rows={data.diff} label={`Full diff for ${name}`} onEnd={() => setReadHash(data.preview_hash)} stale={flag === "stale"} />
+        </> : <p className="px-2.5 pb-2 text-muted-foreground">No line changes.</p>}
       {footer(
         <Button size={24} variant="primary" disabled={!canApply} onClick={apply}>
           {applying ? <Loader2 aria-hidden="true" className="icon-sm animate-spin motion-reduce:animate-none" /> : null}
           {applying ? "Applying…" : "Apply update"}
         </Button>,
-        mustRead ? "Scroll the diff to the end to enable Apply update." : undefined,
+        mustRead ? "Scroll the diff to the end (click it, then press End) to enable Apply update." : undefined,
       )}
     </>,
   );
@@ -381,7 +396,7 @@ function RuleRow({ rule, ctl, outcome, setOutcome, refresh }: { rule: PromptRule
     setOutcome(undefined);
     setPreview({ phase: "loading" });
     try {
-      setPreview({ phase: "ready", data: await dependenciesApi.preview(rule.rule), read: false });
+      setPreview({ phase: "ready", data: await dependenciesApi.preview(rule.rule), });
     } catch (error) {
       setPreview({ phase: "error", error });
     }
@@ -404,7 +419,7 @@ function RuleRow({ rule, ctl, outcome, setOutcome, refresh }: { rule: PromptRule
       } catch (error) {
         const code = errorCode(error);
         const flag = code === "preview_changed" ? "stale" : code === "diff_too_large" ? "too_large" : code === "busy" ? "busy" : undefined;
-        if (flag) setPreview({ phase: "ready", data, read: true, flag });
+        if (flag) setPreview({ phase: "ready", data, flag });
         else setPreview({ phase: "error", error });
       }
     });
@@ -482,8 +497,15 @@ function allSummary(all: AgentUpdateAll, retry: () => void): Outcome {
 export function DependenciesCard() {
   const queryClient = useQueryClient();
   // Satu pemeriksaan otomatis tiap halaman dibuka (mount); Check again memanggil refetch.
-  const agents = useQuery({ queryKey: ["dependencies", "agents"], queryFn: dependenciesApi.agents, refetchOnWindowFocus: false });
-  const rules = useQuery({ queryKey: ["dependencies", "rules"], queryFn: dependenciesApi.rules, refetchOnWindowFocus: false });
+  const forceRefresh = useRef(false); // true hanya selama Check again: backend melewati cache (dengan batas laju)
+  const agents = useQuery({ queryKey: ["dependencies", "agents"], queryFn: () => dependenciesApi.agents(forceRefresh.current), refetchOnWindowFocus: false });
+  const rules = useQuery({ queryKey: ["dependencies", "rules"], queryFn: () => dependenciesApi.rules(forceRefresh.current), refetchOnWindowFocus: false });
+  const checkAgain = () => {
+    forceRefresh.current = true;
+    void Promise.all([agents.refetch(), rules.refetch()]).finally(() => {
+      forceRefresh.current = false;
+    });
+  };
   const [busy, setBusy] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome | undefined>>({});
   const setOutcome = (key: string) => (outcome?: Outcome) => setOutcomes((current) => ({ ...current, [key]: outcome }));
@@ -542,7 +564,7 @@ export function DependenciesCard() {
       note="Programs and prompt rules Works uses"
       actions={
         <>
-          <Button size={24} variant="secondary" disabled={ctl.busy !== null} onClick={() => void Promise.all([agents.refetch(), rules.refetch()])}>
+          <Button size={24} variant="secondary" disabled={ctl.busy !== null} onClick={checkAgain}>
             <RefreshCw aria-hidden="true" className={cn("icon-sm", checking && "animate-spin motion-reduce:animate-none")} />
             {checking ? "Checking…" : "Check again"}
           </Button>

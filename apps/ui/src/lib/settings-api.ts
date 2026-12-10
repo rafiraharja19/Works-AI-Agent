@@ -926,15 +926,17 @@ export type PromptRulePreview = PromptRuleVersion & {
   diff: string[];
   truncated: boolean;
   preview_hash: string | null;
+  /** Alasan penolakan penjaga injeksi (error `unsafe_content`): label pola + nomor baris; TANPA teks upstream. */
+  detail?: { label: string; line: number }[];
 };
 export type PromptRuleResult = { rule: PromptRuleName; ok: boolean; from_sha: string | null; to_sha: string | null; error: string | null };
 
 const CONFIRM = { confirm: true };
 export const dependenciesApi = {
-  agents: async () => (await apiJson<{ agents: AgentVersion[] }>("/api/external-agents/versions")).agents,
+  agents: async (refresh = false) => (await apiJson<{ agents: AgentVersion[] }>(`/api/external-agents/versions${refresh ? "?refresh=1" : ""}`)).agents,
   updateAgent: (agent: AgentName) => apiJson<AgentUpdateResult>(`/api/external-agents/${enc(agent)}/update`, { method: "POST", json: CONFIRM }),
   updateAll: () => apiJson<AgentUpdateAll>("/api/external-agents/update-all", { method: "POST", json: CONFIRM }),
-  rules: async () => (await apiJson<{ rules: PromptRuleVersion[] }>("/api/prompt-rules/versions")).rules,
+  rules: async (refresh = false) => (await apiJson<{ rules: PromptRuleVersion[] }>(`/api/prompt-rules/versions${refresh ? "?refresh=1" : ""}`)).rules,
   preview: (rule: PromptRuleName) => apiJson<PromptRulePreview>(`/api/prompt-rules/${enc(rule)}/preview`),
   applyRule: (rule: PromptRuleName, previewHash: string) => apiJson<PromptRuleResult>(`/api/prompt-rules/${enc(rule)}/update`, { method: "POST", json: { ...CONFIRM, preview_hash: previewHash } }),
   resetRule: (rule: PromptRuleName) => apiJson<PromptRuleResult>(`/api/prompt-rules/${enc(rule)}/reset`, { method: "POST", json: CONFIRM }),
