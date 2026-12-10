@@ -105,7 +105,7 @@ async function suite(theme, width, states) {
     if (state === "zero") check(`${tag}: kategori 0 tersembunyi`, !/Skills|Memory files|Attachments/.test(info.text));
     if (state === "attach") check(`${tag}: Attachments tampil`, info.text.includes("Attachments"));
     if (state === "low") check(`${tag}: peringatan sisa kecil`, await ev(`!!${SECTION}.querySelector('[role="status"]')`));
-    if (state === "over") check(`${tag}: Past auto-compact point`, info.text.includes("Past auto-compact point"));
+    if (state === "over") check(`${tag}: passed the model limit`, info.text.includes("passed the model limit"));
     await shotCard(tag);
     if (state === "normal" && width === 1280) {
       const seg = await ev(`(() => { const e = ${SECTION}.querySelectorAll('[role="img"] i')[2]; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);

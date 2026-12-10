@@ -18,8 +18,8 @@ const TONE: Record<string, string> = {
   skills: "bg-chart-4",
   memory: "bg-chart-5",
   system_tools: "bg-muted-foreground",
-  attachments: "bg-[repeating-linear-gradient(135deg,var(--muted)_0_2px,var(--bg-elev-2)_2px_4px)]",
-  buffer: "bg-[repeating-linear-gradient(135deg,var(--border-emphasis)_0_2px,transparent_2px_5px)]",
+  attachments: "stripe-attachments",
+  buffer: "stripe-buffer",
   free: "bg-surface-2",
 };
 const FILL = { ok: "bg-success", warn: "bg-warning", high: "bg-destructive" } as const;
@@ -73,6 +73,7 @@ function Legacy({ usage, compact }: { usage: ContextUsage; compact: ReactNode })
 
 type Seg = { key: string; name: string; tokens: number; count: number };
 
+/** Jalur keyboard (R14): baris daftar yang bisa difokus memunculkan tooltip yang sama dengan segmen bar. Cincin fokus global tetap mati (KC-1/14); penanda fokus = latar baris + segmen menyala. */
 function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: ContextView | null; compact: ReactNode }) {
   const limit = usage.limit_tokens;
   const used = usage.used_tokens;
@@ -112,7 +113,9 @@ function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: Contex
       )}
       <ul className="m-0 flex list-none flex-col p-0">
         {[...rows, ...tail].map((seg, index) => (
-          <li key={seg.key} onMouseEnter={() => setHot(seg.key)} onMouseLeave={() => setHot(null)} title={tip(seg)} className={cn("-mx-1 flex min-h-[26px] items-center gap-2 rounded-md px-1 text-footnote tabular-nums", hot === seg.key && "bg-surface-2", seg.key === "buffer" && index > 0 && "mt-2.5")}>
+          <Tooltip key={seg.key}>
+            <TooltipTrigger asChild>
+              <li tabIndex={0} onMouseEnter={() => setHot(seg.key)} onMouseLeave={() => setHot(null)} onFocus={() => setHot(seg.key)} onBlur={() => setHot(null)} className={cn("-mx-1 flex min-h-6.5 items-center gap-2 rounded-md px-1 text-footnote tabular-nums outline-none", hot === seg.key && "bg-surface-2", seg.key === "buffer" && index > 0 && "mt-2.5")}>
             <span aria-hidden="true" className={cn("icon-sm flex-none rounded-xs", TONE[seg.key], RING)} />
             <span className="flex min-w-0 flex-1 gap-1.5">
               <span className="whitespace-nowrap">{seg.name}</span>
@@ -120,7 +123,10 @@ function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: Contex
             </span>
             <span className="min-w-9 text-right text-muted-foreground">{formatK(seg.tokens)}</span>
             <span className="min-w-10 text-right font-semibold">{limit ? percentOf(seg.tokens, limit) : "—"}</span>
-          </li>
+              </li>
+            </TooltipTrigger>
+            <TooltipContent>{tip(seg)}</TooltipContent>
+          </Tooltip>
         ))}
       </ul>
       {view?.low || view?.over ? (

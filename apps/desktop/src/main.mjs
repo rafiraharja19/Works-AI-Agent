@@ -486,18 +486,22 @@ async function refreshKeepAwake() {
   }
   if (wanted && state.awakeId === null) {
     state.awakeId = powerSaveBlocker.start("prevent-app-suspension");
-    state.tray?.setToolTip(trayTooltip({ remoteOn: true, waitingCount: state.waitingCount }));
   } else if (!wanted && state.awakeId !== null) {
     powerSaveBlocker.stop(state.awakeId);
     state.awakeId = null;
-    state.tray?.setToolTip(trayTooltip({ waitingCount: state.waitingCount }));
   }
+}
+
+/** Tooltip tray: "remote access on" dari state.remoteOn (sumber yang sama dengan baris menu Remote), bukan keep-awake (R17). */
+function updateTrayTooltip() {
+  state.tray?.setToolTip(trayTooltip({ remoteOn: state.remoteOn === true, waitingCount: state.waitingCount }));
 }
 
 /** Status akses jarak jauh untuk menu tray (31.5): menu dibangun ulang hanya saat berubah. */
 function setRemoteOn(on) {
   if (on === state.remoteOn) return;
   state.remoteOn = on;
+  updateTrayTooltip();
   refreshTray();
 }
 
@@ -547,7 +551,7 @@ async function refreshWaiting() {
   const waitingChanged = count !== state.waitingCount;
   state.waitingCount = count;
   state.runningCount = running;
-  if (waitingChanged) state.tray?.setToolTip(trayTooltip({ remoteOn: state.awakeId !== null, waitingCount: count }));
+  if (waitingChanged) updateTrayTooltip();
   refreshTray();
 }
 
