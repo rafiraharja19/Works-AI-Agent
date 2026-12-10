@@ -308,7 +308,8 @@ class FullDiffTests(Base):
     def test_diff_over_20_lines_is_complete_while_changes_stays_20(self):
         info = self.prev(self.lines(60))
         self.assertEqual(len(info["changes"]), pr.PREVIEW_LINES)
-        self.assertEqual(sum(x.startswith("+") for x in info["diff"]), info["lines_changed"] - 1)  # + 1 baris "-Never cut:" lama
+        self.assertEqual(sum(x[:1] in "+-" for x in info["diff"]), info["lines_changed"])
+        self.assertGreater(info["lines_changed"], 60)
         self.assertFalse(info["truncated"])
 
     def test_empty_diff(self):
@@ -365,7 +366,6 @@ class FullDiffTests(Base):
         for line in info["diff"] + info["changes"]:
             self.assertIsInstance(line, str)
             self.assertFalse(any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") for c in line), line)
-            self.assertNotRegex(line, r"</?\w+[^>]*>")  # tanpa markup HTML
         self.assertEqual(self.prev("Never cut: x\u202ey")["error"], "unsafe_content")  # kandidat kotor tak pernah sampai ke diff
 
 

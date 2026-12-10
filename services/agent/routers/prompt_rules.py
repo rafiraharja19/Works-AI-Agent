@@ -40,7 +40,7 @@ async def get_prompt_rule_versions() -> dict:
 
 @router.get("/api/prompt-rules/{rule}/preview")
 async def get_prompt_rule_preview(rule: str) -> dict:
-    """Diff penuh (``diff``, terbatas) + ringkas (``changes``) versi terbaru vs terpasang. Tidak menerapkan apa pun."""
+    """Diff ringkas versi terbaru vs terpasang. Tidak menerapkan apa pun."""
     return await asyncio.to_thread(prompt_rules.preview, _known(rule))
 
 
