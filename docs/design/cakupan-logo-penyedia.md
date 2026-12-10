@@ -85,4 +85,4 @@ Elemen baru (belum dikode; mockup `docs/design/mockup-settings-desktop-deps.html
 | E6 | Baris Caveman, header pratinjau | caveman | `caveman.svg` (BARU, Apache-2.0) |
 | E7 | Keterangan "Upstream: GitHub" kelompok Prompt rules | github | `github.svg` (ada) |
 
-Langkah 2 (implementasi): daftarkan `lmstudio`, `ponytail`, `caveman` di `BrandLogo`/`ProviderLogo`; id `lmstudio` sudah ada di `KNOWN_PROVIDER_LOGOS` tetapi belum di `OFFICIAL_LOGOS`.
+Langkah 2 (implementasi) SELESAI: `lmstudio`, `ponytail`, `caveman` sudah terdaftar di `BrandLogo` (`apps/ui/src/components/provider-logo.tsx`), `colored:false` untuk `lmstudio` dan `ponytail`, `colored:true` untuk `caveman`. Catatan: keputusan 31.4 menghapus dialog Update/Apply/Reset (tanpa dialog), jadi "judul dialog" pada E1 dan E5 tidak lagi berlaku; logo tetap tampil di baris dan header pratinjau.
