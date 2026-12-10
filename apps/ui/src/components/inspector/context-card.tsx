@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { contextApi, contextLevel, contextView, formatK, formatTokens, percentOf, visibleRows, type ContextUsage, type ContextView } from "@/lib/context-usage";
+import { contextApi, contextLevel, contextView, formatK, limitSourceLabel, percentOf, visibleRows, type ContextUsage, type ContextView } from "@/lib/context-usage";
 import { cn } from "@/lib/utils";
 
 /** Selama giliran berjalan kartu ikut hidup (14b.9d), bukan hanya segar saat selesai. */
@@ -35,12 +35,12 @@ export function ContextCard({ conversationId, pending, onCompact }: { conversati
   const usage = query.data;
   if (!conversationId || !usage) return null;
   const ratio = usage.limit_tokens ? usage.used_tokens / usage.limit_tokens : null;
-  const percent = ratio === null ? null : Math.min(100, Math.round(ratio * 100));
+  const percent = ratio === null ? null : Math.min(100, Math.round(ratio * 100)); // lebar meter dibatasi 100; teks persen lewat percentOf
   // bar 56×4 di header (mockup `.bar`), warna menurut ambang; teks persen di sebelah kirinya
   const summary =
     ratio === null || percent === null ? undefined : (
       <span className="inline-flex items-center gap-2">
-        {`${percent}%`}
+        {percentOf(usage.used_tokens, usage.limit_tokens as number, 0)}
         <span role="meter" aria-label="Context used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} data-level={contextLevel(ratio)} className="block h-1 w-14 overflow-hidden rounded-xs bg-surface-2">
           <span className={cn("block h-full", FILL[contextLevel(ratio)])} style={{ width: `${percent}%` }} />
         </span>
@@ -63,7 +63,7 @@ function Legacy({ usage, compact }: { usage: ContextUsage; compact: ReactNode })
   return (
     <>
       <p className="text-footnote text-muted-foreground">
-        {usage.limit_tokens ? `${formatTokens(usage.used_tokens)} / ${formatTokens(usage.limit_tokens)} tokens` : `About ${formatTokens(usage.used_tokens)} tokens`}
+        {usage.limit_tokens ? `${formatK(usage.used_tokens)} / ${formatK(usage.limit_tokens)} tokens` : `About ${formatK(usage.used_tokens)} tokens`}
       </p>
       <p className="mt-1 text-footnote text-muted-foreground">Works can only read so much at once. Compact the session to free up room.</p>
       <div className="mt-2">{compact}</div>
@@ -77,19 +77,24 @@ function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: Contex
   const limit = usage.limit_tokens;
   const used = usage.used_tokens;
   const rows: Seg[] = (view?.rows ?? visibleRows(usage.breakdown ?? [])).map((row) => ({ key: row.source, name: row.name, tokens: row.tokens, count: row.count }));
-  const tail: Seg[] = view ? [{ key: "buffer", name: "Autocompact buffer", tokens: view.buffer, count: 0 }, { key: "free", name: "Free space", tokens: view.free, count: 0 }] : [];
+  const tail: Seg[] = view ? [{ key: "buffer", name: "Reserved buffer", tokens: view.buffer, count: 0 }, { key: "free", name: "Free space", tokens: view.free, count: 0 }] : [];
   const top3 = [...rows].sort((a, b) => b.tokens - a.tokens).slice(0, 3).map((row) => `${row.name} ${formatK(row.tokens)}`).join(", ");
   const label = limit
-    ? `Context usage: ${formatK(used)} of ${formatK(limit)} tokens used (${Math.round((used / limit) * 100)}%). Largest: ${top3}. Estimated.`
+    ? `Context usage: ${formatK(used)} of ${formatK(limit)} tokens used (${percentOf(used, limit, 0)}). Largest: ${top3}. Estimated.`
     : `Context usage: about ${formatK(used)} tokens. Largest: ${top3}. Model limit unknown. Estimated.`;
   const tip = (seg: Seg) => `${seg.name} · ${seg.tokens.toLocaleString("en-US")} tokens${limit ? ` · ${percentOf(seg.tokens, limit)} of limit` : ""}${seg.count > 0 ? ` · ${seg.count} items` : ""}`;
   const [hot, setHot] = useState<string | null>(null);
+  const sourceLabel = limit ? limitSourceLabel(usage.limit_source) : null;
   const warnText = view?.over ? "text-status-danger-text" : view?.low ? "text-status-warning-text" : "text-muted-foreground";
   return (
     <TooltipProvider delayDuration={150}>
       <div className="flex items-baseline justify-between gap-2">
-        {limit ? <b className="text-body font-semibold">{`${Math.min(999, Math.round((used / limit) * 100))}% used`}</b> : <b className="text-body font-semibold">{`About ${formatK(used)} tokens`}</b>}
+        {limit ? <b className="text-body font-semibold">{`${percentOf(used, limit, 0)} used`}</b> : <b className="text-body font-semibold">{`About ${formatK(used)} tokens`}</b>}
         <span className="text-footnote tabular-nums text-muted-foreground">{limit ? `${formatK(used)} / ${formatK(limit)}` : "Limit unknown"}</span>
+      </div>
+      <div className="flex items-baseline justify-between gap-2 text-footnote text-muted-foreground">
+        <span className="truncate" title={usage.model ?? undefined}>{usage.model ?? "No model yet"}</span>
+        {sourceLabel ? <span className="whitespace-nowrap">{sourceLabel}</span> : null}
       </div>
       {view && limit ? (
         <div role="img" aria-label={label} className="my-2 flex h-2 gap-px overflow-hidden rounded-xs bg-surface-2">
@@ -121,12 +126,12 @@ function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: Contex
       {view?.low || view?.over ? (
         <div role="status" className={cn("mt-2 flex items-start gap-1.5 rounded-control px-2 py-1.5 text-footnote", view.over ? "bg-status-danger-bg text-status-danger-text" : "bg-status-warning-bg text-status-warning-text")}>
           <TriangleAlert className="icon-sm shrink-0" aria-hidden="true" />
-          <span>{view.over ? `Used tokens passed the auto-compact buffer by ${formatK(-view.room)}. Compact the session to keep replies reliable.` : "Context is nearly full. Compact the session before the next long reply."}</span>
+          <span>{view.over ? `Used tokens passed the model limit by ${formatK(-view.room)}. Compact the session before the next reply.` : "Context is nearly full. Compact the session before the next long reply."}</span>
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className={cn("inline-flex items-center gap-1.5 text-footnote", warnText, (view?.over || view?.low) && "font-semibold")}>
-          {view ? (view.over ? "Past auto-compact point" : `${formatK(view.room)} until auto-compact`) : "Model limit not known"}
+          {view ? (view.over ? "Over the model limit" : `${formatK(view.room)} left before the model limit`) : "Model limit not known"}
         </span>
         {compact}
       </div>

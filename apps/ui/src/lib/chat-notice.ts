@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CONTEXT_HIGH_RATIO } from "@/lib/context-usage";
 
 export type ChatNoticeKind = "offline" | "reconnecting" | "budget" | "context";
 
@@ -10,7 +11,7 @@ export function pickNotice({ offline, reconnecting, turnActive = false, budgetOv
   if (reconnecting) return "reconnecting";
   if (offline && !turnActive) return "offline";
   if (budgetOver) return "budget"; // 22.6-d: batas belanja bulanan tercapai; tetap satu strip (K1)
-  if (contextRatio !== null && contextRatio >= 0.85) return "context";
+  if (contextRatio !== null && contextRatio >= CONTEXT_HIGH_RATIO) return "context";
   return null;
 }
 
