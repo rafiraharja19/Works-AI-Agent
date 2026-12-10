@@ -5,7 +5,6 @@ level lain tidak menambah satu byte pun ke prompt.
 
 from __future__ import annotations
 
-import json
 import logging
 from functools import lru_cache
 from pathlib import Path
@@ -25,7 +24,9 @@ _SCOPE = (
 
 @lru_cache(maxsize=1)
 def _data() -> dict[str, Any]:
-    return json.loads(STYLE_FILE.read_text(encoding="utf-8"))
+    import prompt_rules  # override valid di data pengguna (31.3c), kalau tidak katalog bawaan
+
+    return prompt_rules.load("caveman", STYLE_FILE)
 
 
 def selected(values: dict[str, str]) -> bool:

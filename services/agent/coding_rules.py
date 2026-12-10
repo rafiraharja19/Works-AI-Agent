@@ -7,7 +7,6 @@ di bagian stabil, sebelum CACHE_BOUNDARY). Chat biasa tanpa tool lokal tidak men
 
 from __future__ import annotations
 
-import json
 import logging
 from functools import lru_cache
 from pathlib import Path
@@ -22,7 +21,9 @@ DEFAULT_LEVEL = "off"
 
 @lru_cache(maxsize=1)
 def _data() -> dict[str, Any]:
-    return json.loads(RULES_FILE.read_text(encoding="utf-8"))
+    import prompt_rules  # override valid di data pengguna (31.3c), kalau tidak katalog bawaan
+
+    return prompt_rules.load("ponytail", RULES_FILE)
 
 
 def level() -> str:
