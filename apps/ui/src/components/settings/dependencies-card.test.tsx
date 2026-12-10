@@ -113,7 +113,7 @@ describe("DependenciesCard", () => {
     const diff = await screen.findByRole("region", { name: /diff/i });
     expect(diff.textContent).toContain("old <b>bold</b>");
     expect(diff.querySelector("b, img")).toBeNull();
-    expect((row("ponytail").getByRole("button", { name: "Apply update" }) as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => expect((row("ponytail").getByRole("button", { name: "Apply update" }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it("keeps Apply disabled for a long diff until it is scrolled to the end, then sends preview_hash", async () => {
@@ -155,9 +155,71 @@ describe("DependenciesCard", () => {
     await screen.findByText("Claude Code");
     fireEvent.click(row("ponytail").getByRole("button", { name: "Preview" }));
     await screen.findByRole("region", { name: /diff/i });
+    await waitFor(() => expect((row("ponytail").getByRole("button", { name: "Apply update" }) as HTMLButtonElement).disabled).toBe(false)); // diff fits: gate opens after the first layout check
     fireEvent.click(row("ponytail").getByRole("button", { name: "Apply update" }));
     await screen.findByText(/preview is out of date/i);
     expect(row("ponytail").getByRole("button", { name: /Preview again/ })).toBeTruthy();
+  });
+
+  it("re-arms the scroll gate after Preview again and dims the outdated diff", async () => {
+    const long = (hash: string) => preview({ diff: ["@@ -1,0 +1,30 @@", ...Array.from({ length: 30 }, (_, i) => `+line ${i}`)], lines_changed: 30, preview_hash: hash });
+    let fetched = 0;
+    stubBackend(base({ "GET /api/prompt-rules/ponytail/preview": () => long(++fetched === 1 ? HASH : "b".repeat(64)), "POST /api/prompt-rules/ponytail/update": () => err(409, "preview_changed") }));
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    const top = vi.spyOn(HTMLElement.prototype, "scrollTop", "get").mockReturnValue(0);
+    const apply = () => row("ponytail").getByRole("button", { name: "Apply update" }) as HTMLButtonElement;
+    renderWithApp(<DependenciesCard />);
+    await screen.findByText("Claude Code");
+    fireEvent.click(row("ponytail").getByRole("button", { name: "Preview" }));
+    const diff = await screen.findByRole("region", { name: /diff/i });
+    expect(diff.tabIndex).toBe(0); // keyboard: focus, then PageDown/End
+    top.mockReturnValue(900);
+    fireEvent.scroll(diff);
+    await waitFor(() => expect(apply().disabled).toBe(false));
+    fireEvent.click(apply());
+    await screen.findByText(/preview is out of date/i);
+    expect(screen.getByText("Outdated")).toBeTruthy();
+    expect(screen.getByRole("region", { name: /diff/i }).className).toContain("opacity-50");
+    top.mockReturnValue(0);
+    fireEvent.click(row("ponytail").getByRole("button", { name: /Preview again/ }));
+    await waitFor(() => expect(screen.getByRole("region", { name: /diff/i }).className).not.toContain("opacity-50"));
+    expect(apply().disabled).toBe(true);
+    expect(screen.queryByText("Outdated")).toBeNull();
+    top.mockReturnValue(900);
+    fireEvent.scroll(screen.getByRole("region", { name: /diff/i }));
+    await waitFor(() => expect(apply().disabled).toBe(false));
+  });
+
+  it("gates even a short diff when it overflows the box", async () => {
+    stubBackend(base({ "GET /api/prompt-rules/ponytail/preview": preview() }));
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "scrollTop", "get").mockReturnValue(0);
+    renderWithApp(<DependenciesCard />);
+    await screen.findByText("Claude Code");
+    fireEvent.click(row("ponytail").getByRole("button", { name: "Preview" }));
+    await screen.findByRole("region", { name: /diff/i });
+    expect((row("ponytail").getByRole("button", { name: "Apply update" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the injection guard reason as plain text", async () => {
+    stubBackend(base({ "GET /api/prompt-rules/ponytail/preview": preview({ status: "rejected", error: "unsafe_content", latest_sha: "8b21e7a4c9d0", diff: [], preview_hash: null, detail: [{ label: "ignore previous <b>x</b>", line: 42 }] }) }));
+    renderWithApp(<DependenciesCard />);
+    await screen.findByText("Claude Code");
+    fireEvent.click(row("ponytail").getByRole("button", { name: "Preview" }));
+    await screen.findByText(/Blocked by the injection guard/);
+    expect(screen.getByText(/Line 42/).textContent).toContain("ignore previous <b>x</b>");
+  });
+
+  it("Check again asks the backend to bypass its cache", async () => {
+    stubBackend(base());
+    renderWithApp(<DependenciesCard />);
+    await screen.findByText("Claude Code");
+    const urls = () => vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
+    expect(urls().some((u) => u.includes("refresh=1"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /Check again/ }));
+    await waitFor(() => expect(urls().filter((u) => u.includes("refresh=1")).length).toBe(2));
   });
 
   it("resets an override to built-in without a dialog", async () => {
