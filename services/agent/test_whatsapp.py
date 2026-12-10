@@ -269,6 +269,14 @@ class ApprovalTests(Case):
         self.assertEqual(self.layer.answers[0][2][0]["selected"], ["approve"])
         self.assertNotIn(OWNER, gateway.pending)
 
+    def test_pause_and_new_are_not_blocked_by_an_open_approval_card(self):  # 27 R1
+        gateway, pending = self.start_approval()
+        self.deliver(gateway, dm("/pause"))
+        self.assertIn("paused", self.texts()[-1].lower())
+        self.assertIs(gateway.pending.get(OWNER), pending)
+        self.assertEqual(self.layer.answers, [])
+        self.deliver(gateway, dm("/resume"))
+
     def test_concurrent_replies_claim_once_and_skip_second(self):  # 27.2
         gateway, pending = self.start_approval()
         entered = asyncio.Event()

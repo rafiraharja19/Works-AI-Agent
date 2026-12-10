@@ -3,6 +3,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
+import { ARBITRARY_SIZES, ARBITRARY_SIZE_PATTERN } from "./eslint-arbitrary-sizes.js";
 
 /**
  * Aturan desain (docs/design/works-design.md §2–§5 dan §13): kelas Tailwind di string/template hanya boleh memakai token.
@@ -16,6 +17,24 @@ const classTokens = {
     const checks = context.options[0].map(({ pattern, message }) => ({ re: new RegExp(pattern), message }));
     const check = (node, text) => {
       for (const { re, message } of checks) if (re.test(text)) context.report({ node, message });
+    };
+    return {
+      Literal: (node) => typeof node.value === "string" && check(node, node.value),
+      TemplateElement: (node) => check(node, node.value.raw),
+    };
+  },
+};
+/** 29 R1 / 30 R7: ukuran arbitrer literal (`h-[30px]`, `py-[9px]`, ...) hanya yang terdaftar di eslint-arbitrary-sizes.js (alasan per entri). */
+const arbitrarySize = {
+  meta: { schema: [] },
+  create(context) {
+    const re = new RegExp(ARBITRARY_SIZE_PATTERN, "g");
+    const check = (node, text) => {
+      for (const [token] of text.matchAll(re)) {
+        if (!Object.hasOwn(ARBITRARY_SIZES, token)) {
+          context.report({ node, message: `Ukuran arbitrer ${token} tidak terdaftar: pakai token skala (h-8, py-2, ...) atau daftarkan dengan alasan di eslint-arbitrary-sizes.js. Lihat works-design.md §4.` });
+        }
+      }
     };
     return {
       Literal: (node) => typeof node.value === "string" && check(node, node.value),
@@ -122,7 +141,7 @@ export default tseslint.config(
       globals: globals.browser,
     },
     plugins: {
-      works: { rules: { "class-tokens-error": classTokens, "class-tokens-warn": classTokens, "no-i18n-layer": noI18nLayer } },
+      works: { rules: { "class-tokens-error": classTokens, "class-tokens-warn": classTokens, "no-i18n-layer": noI18nLayer, "arbitrary-size": arbitrarySize } },
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
@@ -142,6 +161,7 @@ export default tseslint.config(
       ],
       "works/class-tokens-error": ["error", ERROR_CLASSES],
       "works/no-i18n-layer": "error",
+      "works/arbitrary-size": "error",
       "works/class-tokens-warn": ["warn", WARN_CLASSES],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
@@ -198,6 +218,6 @@ export default tseslint.config(
   {
     // Tes boleh menyebut kelas terlarang sebagai string (untuk memastikan kode tidak memakainya).
     files: ["**/*.test.{ts,tsx}"],
-    rules: { "works/class-tokens-error": "off", "works/class-tokens-warn": "off" },
+    rules: { "works/class-tokens-error": "off", "works/class-tokens-warn": "off", "works/arbitrary-size": "off" },
   },
 );

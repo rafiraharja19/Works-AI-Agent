@@ -172,6 +172,7 @@ def start(
     """Hasil `{status, preset_id, name, spawned}`; status: `already_running`, `not_installed`, `started`, `timeout`, `failed`. `spawned` = proses dijalankan.
 
     `on_spawn(ok)` dipanggil tepat setelah percobaan menjalankan (juga yang gagal), sebelum menunggu port: dipakai rute untuk mencatat audit."""
+    custom_alive = alive is not None
     locator, alive, spawn, sleep, now = locator or locate, alive or port_alive, spawn or spawn_detached, sleep or time.sleep, now or time.monotonic
     runtime = _runtime(preset_id)
     result = {"preset_id": runtime.preset_id, "name": runtime.name, "spawned": False}
@@ -196,8 +197,9 @@ def start(
             if on_spawn:
                 on_spawn(True)
         deadline = now() + timeout
+        probe = alive if custom_alive else (lambda port: port_alive(port, timeout=max(0.2, min(2.0, deadline - now()))))  # L-25-1: probe tak melewati sisa deadline
         while True:
-            if alive(runtime.port):
+            if probe(runtime.port):
                 return {**result, "status": "started"}
             if now() >= deadline:
                 return {**result, "status": "timeout"}

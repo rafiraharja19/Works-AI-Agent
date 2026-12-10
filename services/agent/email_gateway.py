@@ -334,6 +334,9 @@ class EmailGateway:
             await asyncio.to_thread(remote.set_email_conversation, sender, None)
             await self._reply(message, sender, "New conversation started.")
             return
+        if sender in self.active or sender in self._starting:  # 26b efisiensi: sibuk dicek sebelum penyaring supaya tidak membuang panggilan Decision
+            await self._reply(message, sender, "Still working on your previous email. I will answer it first.")
+            return
         screening: Optional[channel_screening.ScreeningResult] = None
         if await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_EMAIL):
             body, _ = body_and_attachments(message)  # lampiran dan nama lampiran tidak pernah dikirim ke penyaring (ADR §14.2)
