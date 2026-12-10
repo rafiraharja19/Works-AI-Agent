@@ -41,6 +41,7 @@ import importlib
 import inspect
 import ipaddress
 import socket
+import re
 import traceback
 import unittest
 from collections import Counter
@@ -121,21 +122,43 @@ class NetworkGuard:
             yield
 
 
+def _version_key(version: str) -> tuple[int, ...]:
+    """Bagian numerik di awal versi ("3.10.3rc1" -> (3, 10, 3)); tanpa paket `packaging` (tidak ada di venv CI)."""
+    match = re.match(r"\d+(?:\.\d+)*", version)
+    parts: tuple[int, ...] = tuple(int(part) for part in match.group().split(".")) if match else (0,)
+    return parts + (0,) * (6 - len(parts))
+
+
+_SPECIFIER = re.compile(r"(==|>=|<=|!=|~=|>|<)\s*([0-9][^\s,;]*)")
+_COMPARATORS: dict[str, Callable[[tuple[int, ...], tuple[int, ...]], bool]] = {
+    "==": lambda have, want: have == want,
+    "!=": lambda have, want: have != want,
+    ">=": lambda have, want: have >= want,
+    "<=": lambda have, want: have <= want,
+    ">": lambda have, want: have > want,
+    "<": lambda have, want: have < want,
+    "~=": lambda have, want: have >= want and have[:2] == want[:2],  # shortcut: ~=X.Y dianggap X.Y.*, cukup untuk requirements ini
+}
+
+
 def check_requirements(lines: list[str], installed: Callable[[str], str | None]) -> list[str]:
     """Bandingkan spesifier requirements dengan versi terpasang; kembalikan pesan untuk tiap paket yang tidak memenuhi."""
-    from packaging.requirements import Requirement
-
     problems: list[str] = []
     for raw in lines:
         line: str = raw.split("#", 1)[0].strip()
         if not line or line.startswith("-"):
             continue
-        requirement: Requirement = Requirement(line)
-        version: str | None = installed(requirement.name)
+        name_match = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", line)
+        if name_match is None:
+            continue
+        name: str = name_match.group()
+        specifiers: list[tuple[str, str]] = _SPECIFIER.findall(line[name_match.end() :])
+        need: str = ",".join(op + ver for op, ver in specifiers) or "apa saja"
+        version: str | None = installed(name)
         if version is None:
-            problems.append(f"paket {requirement.name} tidak terpasang, butuh {requirement.specifier or 'apa saja'}")
-        elif not requirement.specifier.contains(version, prereleases=True):
-            problems.append(f"paket {requirement.name} terpasang {version}, butuh {requirement.specifier}")
+            problems.append(f"paket {name} tidak terpasang, butuh {need}")
+        elif not all(_COMPARATORS[op](_version_key(version), _version_key(ver)) for op, ver in specifiers):
+            problems.append(f"paket {name} terpasang {version}, butuh {need}")
     return problems
 
 

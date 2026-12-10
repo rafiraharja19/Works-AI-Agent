@@ -3,7 +3,7 @@
 Cabang `fase-31-9g-infra-tes`. Status: siap tinjau (PR terbuka, menunggu CI).
 
 ## Dikerjakan
-- `run_offline_tests.py`: cek versi dependensi di awal (`importlib.metadata` vs `requirements*.txt`, hanya paket yang tercantum). Gagal cepat (exit 2) dengan "venv basi: jalankan pip install -r requirements.txt" dan baris "paket X terpasang A, butuh B". `requirements.lock` tidak dicek (pin ber-hash, turunan requirements.txt).
+- `run_offline_tests.py`: cek versi dependensi di awal (`importlib.metadata` vs `requirements*.txt`, pembanding sendiri tanpa paket `packaging` yang tidak ada di venv CI; hanya paket yang tercantum). Gagal cepat (exit 2) dengan "venv basi: jalankan pip install -r requirements.txt" dan baris "paket X terpasang A, butuh B". `requirements.lock` tidak dicek (pin ber-hash, turunan requirements.txt).
 - Pagar jaringan: `NetworkGuard` kini mencatat pemanggil (`berkas:baris fungsi`) untuk (a) koneksi non-loopback (tetap diblokir dengan pesan menyebut pemanggil) dan (b) koneksi ke proksi mati `127.0.0.1:9` (upaya keluar yang tadinya lolos karena proksi loopback). Bawaan: dihitung dan dilaporkan di ringkasan, exit code tidak berubah. `--strict-network`: ada upaya apa pun, suite gagal. CI memakai bawaan (tidak merah).
 - Tes: `test_run_offline_tests_guard.py` (pembanding versi dengan fixture; pagar mencatat pemanggil).
 - `apps/desktop/test/30-7-chatcalc-interaksi.mjs`: `sleep(2500)` buta diganti penanda `window.__sebelumMuatUlang` yang menunggu dokumen baru (polling `waitFor`, batas 30 detik).
