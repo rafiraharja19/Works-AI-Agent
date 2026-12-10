@@ -361,19 +361,44 @@ SOFTWARE.
 
 https://github.com/DietrichGebert/ponytail
 
+Logo `ponytail.svg` berasal dari `assets/logo-dark.svg` repo ini, dengan perubahan (sanitasi, koordinat dibulatkan, isi hitam menjadi `currentColor`, isi putih menjadi `none`; lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Teks lisensi MIT lengkap dari berkas `LICENSE` upstream (diambil 2026-12-10 lewat `gh api repos/DietrichGebert/ponytail/license`, blob `715d483338cea4365f0d91a27799cf61226d6bcf`). Merek dan ilustrasi Ponytail tetap milik pemiliknya; lisensi MIT berlaku untuk repo, bukan lisensi merek.
+
 ```text
 MIT License
 
 Copyright (c) 2026 DietrichGebert
 
-Permission notice: identical to the MIT License text above (full text in the upstream LICENSE file).
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### Apache-2.0: Caveman (JuliusBrussee/caveman): maskot Caveman Rock
 
 https://github.com/JuliusBrussee/caveman
 
-Aset `dancing-rock.svg` dipakai sebagai logo Caveman, dengan perubahan (lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Lisensi: Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0 ; teks lengkap di berkas LICENSE upstream.
+Copyright 2026 Julius Brussee. Aset `docs/assets/dancing-rock.svg` dipakai sebagai logo Caveman (`apps/ui/src/assets/logos/caveman.svg`). Lisensi: Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0 . Pemenuhan Apache-2.0 §4:
+
+- **§4(a) salinan lisensi:** teks lengkap, identik byte-demi-byte dengan berkas `LICENSE` upstream (diverifikasi 2026-12-10), ada di [docs/licenses/Apache-2.0-caveman.txt](docs/licenses/Apache-2.0-caveman.txt) dan ikut terdistribusi bersama repo.
+- **§4(b) penanda perubahan:** berkas SVG diubah dari aslinya: deklarasi XML, elemen `<title>`, serta atribut `width` dan `height` dihapus (sanitasi untuk penjaga SVG; lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Gambar tidak diubah selain itu.
+- **§4(c) pemberitahuan:** hak cipta dipertahankan (di atas dan di [NOTICE](NOTICE)); aset tidak membawa header hak cipta sendiri.
+- **§4(d) NOTICE upstream:** berkas `NOTICE` upstream (diperiksa 2026-12-10) memuat baris "Caveman, Copyright 2026 Julius Brussee" (disalin di [NOTICE](NOTICE)) serta atribusi komponen pihak ketiga di `engine/`, `browse/`, `packages/cli/`, dan `extension/fonts/` yang tidak disalin ke Works dan tidak terdistribusi di sini; atribusi itu karenanya tidak diteruskan.
+
+Catatan: sebelum Caveman 3.0.0 bagian skill/aset upstream berlisensi MIT (`LICENSE-MIT` upstream, Copyright (c) 2026 Julius Brussee); sejak 3.0.0 seluruh repo Apache-2.0. Works memakai syarat Apache-2.0 saat ini. Merek dan ilustrasi Caveman Rock tetap milik pemiliknya; lisensi kode/repo tidak memberi hak merek.
 
 ### MIT: Ollama (ollama/ollama): logo Ollama (`docs/favicon.svg`)
 
