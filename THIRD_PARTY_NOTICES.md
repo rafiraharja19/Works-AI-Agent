@@ -328,7 +328,7 @@ SOFTWARE.
 
 ```
 
-### MIT: lobe-icons (lobehub/lobe-icons): logo Tavily
+### MIT: lobe-icons (lobehub/lobe-icons): logo Tavily dan LM Studio
 
 https://github.com/lobehub/lobe-icons
 
@@ -356,6 +356,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ```
+
+### MIT: Ponytail (DietrichGebert/ponytail): logo Ponytail
+
+https://github.com/DietrichGebert/ponytail
+
+```text
+MIT License
+
+Copyright (c) 2026 DietrichGebert
+
+Permission notice: identical to the MIT License text above (full text in the upstream LICENSE file).
+```
+
+### Apache-2.0: Caveman (JuliusBrussee/caveman): maskot Caveman Rock
+
+https://github.com/JuliusBrussee/caveman
+
+Aset `dancing-rock.svg` dipakai sebagai logo Caveman, dengan perubahan (lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Lisensi: Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0 ; teks lengkap di berkas LICENSE upstream.
 
 ### MIT: Ollama (ollama/ollama): logo Ollama (`docs/favicon.svg`)
 

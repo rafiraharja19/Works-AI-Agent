@@ -71,3 +71,18 @@ Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/lay
 
 ## Logo agent (2026-12-10, KO-19)
 Sumber: SVG `icon` ACP Registry; cadangan PNG Orca `src/shared/agent-icons/` ≤ 64 px; tanpa keduanya ikon generik. Cakupan: pemilih composer (grup "More agents"), Settings > Agents 37.11c, menu `+` Terminal 34.5c, chip Bot 35.5. Dikerjakan di 37.11d.
+
+## Fase 31.4a: kartu Dependencies di Settings > Desktop (mockup, 2026-12-10)
+Elemen baru (belum dikode; mockup `docs/design/mockup-settings-desktop-deps.html`) yang menyebut produk pihak ketiga, semua MASUK dan berlogo di kiri nama (ui-design butir 6):
+
+| # | Elemen | Logo | Berkas |
+|---|---|---|---|
+| E1 | Baris Claude Code (External programs); judul dialog "Update Claude Code?" | anthropic | `anthropic.svg` (ada) |
+| E2 | Baris Codex | openai | `openai.svg` (ada) |
+| E3 | Baris Ollama | ollama | `ollama.svg` (ada) |
+| E4 | Baris LM Studio | lmstudio | `lmstudio.svg` (BARU, lobe-icons MIT) |
+| E5 | Baris Ponytail, header pratinjau, judul dialog Apply/Reset | ponytail | `ponytail.svg` (BARU, MIT) |
+| E6 | Baris Caveman, header pratinjau | caveman | `caveman.svg` (BARU, Apache-2.0) |
+| E7 | Keterangan "Upstream: GitHub" kelompok Prompt rules | github | `github.svg` (ada) |
+
+Langkah 2 (implementasi): daftarkan `lmstudio`, `ponytail`, `caveman` di `BrandLogo`/`ProviderLogo`; id `lmstudio` sudah ada di `KNOWN_PROVIDER_LOGOS` tetapi belum di `OFFICIAL_LOGOS`.
