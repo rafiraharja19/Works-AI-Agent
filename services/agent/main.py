@@ -125,6 +125,7 @@ from routers.agent_import import router as agent_import_router
 from routers.plugin_commands import router as plugin_commands_router
 from routers.tools_catalog import router as tools_catalog_router
 from routers.external_agents import router as external_agents_router
+from routers.prompt_rules import router as prompt_rules_router
 from routers.tasks import router as tasks_router
 from routers.stt import router as stt_router
 from routers.tts import router as tts_router
@@ -469,6 +470,7 @@ app.include_router(agent_import_router)
 app.include_router(plugin_commands_router)
 app.include_router(tools_catalog_router)
 app.include_router(external_agents_router)
+app.include_router(prompt_rules_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
 app.include_router(subagents_router)

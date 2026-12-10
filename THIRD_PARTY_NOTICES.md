@@ -202,6 +202,8 @@ SOFTWARE.
 
 Teks level Terse di `services/agent/catalog/terse_style.json` disalin dari Caveman (`skills/caveman/SKILL.md`, commit `9b243662ff98`, https://github.com/JuliusBrussee/caveman), Copyright 2026 Julius Brussee, lisensi Apache-2.0 (teks lengkap: [docs/licenses/Apache-2.0-caveman.txt](docs/licenses/Apache-2.0-caveman.txt); pemberitahuan: [NOTICE](NOTICE)). Perubahan: dibuang bagian khusus host (frontmatter, bagian Persistence, aturan 7 "Tool runs", butir 6 di "When to break the rules", frasa `/caveman-compress` exempt) dan ditambah satu paragraf cakupan Works. Teks SKILL.md identik (89 baris, sha1 `1b862c65fff4dfb762c7de969c7cceb07a296486`) di commit `2e068f735253` dan `9b243662ff98`; salinan plugin 4.0.1 (`2e068f7`) diperiksa 2026-11-20.
 
+Pembaruan katalog aturan prompt (Fase 31.3c) atas klik pemilik menyimpan salinan teks Ponytail (MIT) dan Caveman (Apache-2.0) di `<WORKS_DATA_DIR>/prompt-rules/` dengan lisensi dan hak cipta utuh seperti di atas; berkas override ditolak bila lisensi atau hak cipta berbeda dari katalog bawaan.
+
 ## Snapshot katalog model models.dev (25.4, disalin dan dipangkas)
 
 Snapshot `services/agent/catalog/models_dev.json.gz` (diunduh dari `https://models.dev/api.json`, repo https://github.com/sst/models.dev, commit `c2b10ec21b6a`, 2026-11-25) dipangkas ke bidang harga dan kapabilitas yang dipakai Works lalu dikompres gzip. Lisensi MIT:
