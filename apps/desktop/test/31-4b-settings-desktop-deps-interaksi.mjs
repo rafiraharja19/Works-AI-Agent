@@ -77,6 +77,10 @@ const MOCK = `(() => {
     const wait = async () => { if (M.hold) await new Promise((resolve) => (M.release = resolve)); };
     if (path === "/api/external-agents/versions") return M.versionsFail ? err(502, "upstream_unavailable", "The release feed did not answer.") : json({ agents: M.agents });
     if (path === "/api/prompt-rules/versions") return json({ rules: M.rules });
+    if (method === "POST" && path === "/api/external-agents/update-all") {
+      await wait();
+      return json({ updated: 1, failed: 0, results: [{ agent: "claude", ok: true, from_version: "2.1.336", to_version: "2.1.337", error: null, skipped: null }, { agent: "codex", ok: false, skipped: "cannot_update" }, { agent: "ollama", ok: false, skipped: "cannot_update" }] });
+    }
     if (method === "POST" && /\\/external-agents\\/claude\\/update$/.test(path)) {
       await wait();
       if (M.updateMode === "fail") return json({ agent: "claude", ok: false, from_version: "2.1.336", to_version: null, error: "update_failed", output: "npm ERR! code EACCES\\nnpm ERR! permission denied, rename 'C:/Program Files/claude'" });
@@ -150,8 +154,12 @@ async function suite(theme, width) {
   await setTheme(theme);
   await view(width);
   await ev(`location.hash = "#/settings?section=desktop"`);
+  await ev(`window.__old = true`);
   await page.send("Page.reload");
-  const ready = await waitFor(() => ev(`!!document.querySelector('[data-dependency="claude"]') && !!document.querySelector('[data-dependency="ponytail"]')`), 60_000);
+  await waitFor(() => ev(`!window.__old && document.readyState === "complete"`), 30_000);
+  await page.send("Page.bringToFront").catch(() => {});
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+  const ready = await waitFor(() => ev(`document.querySelectorAll('[data-dependency]').length === 6 && document.querySelectorAll('[data-dependency] [data-provider-logo]').length >= 6`), 60_000);
   check(`${tag}: kartu Dependencies tampil`, !!ready);
   await sleep(400);
   check(`${tag}: tema ${theme}`, (await ev(`document.documentElement.dataset.theme ?? document.documentElement.className`)).includes(theme));
@@ -170,15 +178,16 @@ async function suite(theme, width) {
   await clickEl(inRow("claude", "Update"));
   const bar = await waitFor(() => ev(`(() => { const b = document.querySelector('[data-dependency="claude"] [role="progressbar"]'); return b ? { now: b.hasAttribute("aria-valuenow"), label: b.getAttribute("aria-label") } : null; })()`), 8000);
   check(`${tag}: bar progres indeterminate (tanpa aria-valuenow) + label`, !!bar && bar.now === false && /Claude Code/.test(bar.label ?? ""), JSON.stringify(bar));
-  await sleep(1300);
+  await waitFor(async () => /0:0[1-9]|0:1\d/.test(await rowText("claude")), 5000);
   check(`${tag}: waktu berjalan tampil`, /0:0[1-9]|0:1\d/.test(await rowText("claude")), (await rowText("claude")).replace(/\s+/g, " ").slice(0, 160));
   check(`${tag}: tombol lain nonaktif saat update`, (await isDisabled(button("Check again"))) && (await isDisabled(button("Update all"))) && (await isDisabled(inRow("codex", "Copy command"))) && (await isDisabled(inRow("ponytail", "Preview"))));
-  check(`${tag}: tanpa dialog konfirmasi`, await ev(`!document.querySelector('[role="alertdialog"], [role="dialog"]')`));
+  check(`${tag}: tanpa dialog konfirmasi`, await ev(`![...document.querySelectorAll('[role="alertdialog"], [role="dialog"]')].some((d) => !d.querySelector("[data-dependency]"))`), await ev(`[...document.querySelectorAll('[role="alertdialog"], [role="dialog"]')].filter((d) => !d.querySelector("[data-dependency]")).map((d) => d.outerHTML.slice(0, 200)).join("|")`));
   await focusCard();
   await shot(`${tag}-02-updating`);
   await ev(`__mock.hold = false; __mock.release?.()`);
   await waitFor(async () => /Updated Claude Code 2\.1\.336 → 2\.1\.337/.test(await rowText("claude")), 8000);
   check(`${tag}: update sukses inline`, /Updated Claude Code 2\.1\.336 → 2\.1\.337/.test(await rowText("claude")));
+  await shot(`${tag}-02b-update-success`);
   check(`${tag}: body kirim confirm:true`, await ev(`__mock.calls.some((c) => c.startsWith("POST /api/external-agents/claude/update") && c.includes('"confirm":true'))`));
 
   // Update gagal -> Retry
@@ -191,6 +200,18 @@ async function suite(theme, width) {
   await clickEl(inRow("claude", "Retry"));
   await waitFor(async () => /Another update is running/.test(await rowText("claude")), 8000);
   check(`${tag}: 409 busy ditangani`, /Another update is running/.test(await rowText("claude")));
+
+  // Update all: progres + ringkasan inline, tanpa dialog
+  await ev(`__mock.updateMode = "ok"; __mock.hold = true`);
+  await clickEl(button("Update all"));
+  await waitFor(() => ev(`/Update all in progress/.test(document.body.innerText)`), 5000);
+  await focusCard();
+  await shot(`${tag}-04a-update-all-running`);
+  await ev(`__mock.hold = false; __mock.release?.()`);
+  await waitFor(() => ev(`/Update all finished: 1 updated/.test(document.body.innerText)`), 8000);
+  check(`${tag}: Update all ringkasan inline`, await ev(`/Update all finished: 1 updated/.test(document.body.innerText)`));
+  await focusCard();
+  await shot(`${tag}-04b-update-all-done`);
 
   // Copy + buka halaman unduhan lewat window.open https saja
   await clickEl(inRow("codex", "Copy command"));
@@ -244,7 +265,7 @@ async function suite(theme, width) {
   await shot(`${tag}-10-truncated`);
   await ev(`__mock.hold = true`);
   await clickEl(inRow("caveman", "Reset to built-in"));
-  check(`${tag}: Reset tanpa dialog`, await waitFor(() => ev(`!document.querySelector('[role="alertdialog"], [role="dialog"]') && !!document.querySelector('[data-dependency="caveman"] [role="progressbar"]')`), 5000));
+  check(`${tag}: Reset tanpa dialog`, await waitFor(() => ev(`![...document.querySelectorAll('[role="alertdialog"], [role="dialog"]')].some((d) => !d.querySelector("[data-dependency]")) && !!document.querySelector('[data-dependency="caveman"] [role="progressbar"]')`), 5000));
   await ev(`__mock.hold = false; __mock.release?.()`);
   await waitFor(async () => /reset to built-in/i.test(await rowText("caveman")), 8000);
   check(`${tag}: reset sukses inline`, /Caveman reset to built-in/i.test(await rowText("caveman")));
@@ -283,8 +304,10 @@ try {
   await view(1280);
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await ev(`location.hash = "#/settings?section=desktop"`);
+  await ev(`window.__old = true`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`!!document.querySelector('[data-dependency="claude"]')`), 60_000);
+  await waitFor(() => ev(`!window.__old && document.readyState === "complete"`), 30_000);
+  await waitFor(() => ev(`document.querySelectorAll('[data-dependency]').length === 6`), 60_000);
   await ev(`__mock.hold = true`);
   await clickEl(inRow("claude", "Update"));
   await waitFor(() => ev(`!!document.querySelector('[data-dependency="claude"] [role="progressbar"]')`), 8000);

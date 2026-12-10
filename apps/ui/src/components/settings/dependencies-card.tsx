@@ -453,6 +453,7 @@ function RuleRow({ rule, ctl, outcome, setOutcome, refresh }: { rule: PromptRule
       {rule.status === "check_failed" ? <Notice outcome={{ tone: "bad", title: "Couldn’t check.", body: `${rule.error ? `${rule.error}. ` : ""}Your current rules are unchanged.` }} /> : null}
       {preview ? <PreviewPanel rule={rule.rule} preview={preview} ctl={ctl} reload={() => void load()} close={() => setPreview(null)} apply={apply} /> : null}
       {ctl.busy === `rule:${rule.rule}:apply` ? <Progress label={`Applying ${name} update…`} /> : null}
+      {resetting ? <Progress label={`Resetting ${name} to built-in…`} /> : null}
       {outcome ? <Notice outcome={outcome} /> : null}
     </div>
   );
