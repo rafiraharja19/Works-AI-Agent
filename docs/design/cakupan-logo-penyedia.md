@@ -68,3 +68,6 @@ Pemilik memperluas cakupan (item 90): B7, B8, B9 kini MASUK, ditambah produk/lay
 - MASUK (diimplementasikan di PR ini): B1–B6; B7–B9, B12 dan C1–C11, C13–C18 setelah perluasan pemilik 2026-12-09 (terpasang lewat `BrandLogo`; id MCP/plugin/katalog tak dikenal tanpa logo, bukan ikon `Plug`). Nama yang hanya ada di kalimat juga dipasang berlogo inline (Fase 30.9d, keputusan pemilik item 94): Edge/Chrome (C16, `browser-section.tsx`), `style-dashboard.tsx` Claude Code/Codex (C13, baris "Not shown for"). Developer-section (C15): hanya baris impor, `openclaw`/`hermes` berlogo dari Orca.
 - TIDAK PERLU: B10–B11, C12, C19–C21 dan semua tempat non-Settings.
 - DI LUAR PLAN (hanya dicatat): C22.
+
+## Logo agent (2026-12-10, KO-19)
+Sumber: SVG `icon` ACP Registry; cadangan PNG Orca `src/shared/agent-icons/` ≤ 64 px; tanpa keduanya ikon generik. Cakupan: pemilih composer (grup "More agents"), Settings > Agents 37.11c, menu `+` Terminal 34.5c, chip Bot 35.5. Dikerjakan di 37.11d.

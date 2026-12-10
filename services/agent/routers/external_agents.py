@@ -57,9 +57,30 @@ class UpdateBody(BaseModel):
 
 
 def _known(agent: str) -> str:
-    if agent not in external_agents.AGENTS:
+    if agent not in external_agents.SPECS:
         raise api_error(404, "unknown_agent", "Unknown agent.")
     return agent
+
+
+def _update_error(exc: external_agents.ExternalAgentError) -> Exception:
+    return api_error(409 if exc.code == "busy" else 400, exc.code, exc.message)
+
+
+@router.get("/api/external-agents/versions")
+async def get_external_agent_versions() -> dict:
+    """Ringkasan versi semua agen (installed, latest, needs_update, can_update, update_command, status). Tidak mengubah apa pun."""
+    return {"agents": await asyncio.to_thread(external_agents.check_versions)}
+
+
+@router.post("/api/external-agents/update-all")
+async def post_external_agents_update_all(body: UpdateBody) -> dict:
+    """Perbarui berurutan semua agen yang bisa dan perlu diperbarui. Hanya lewat akses lokal."""
+    if not body.confirm:
+        raise api_error(400, "confirmation_required", "The update needs explicit confirmation.")
+    try:
+        return await asyncio.to_thread(external_agents.update_all, confirmed=True)
+    except external_agents.ExternalAgentError as exc:
+        raise _update_error(exc) from None
 
 
 @router.get("/api/external-agents/{agent}/version")
@@ -76,4 +97,4 @@ async def post_external_agent_update(agent: str, body: UpdateBody) -> dict:
     try:
         return await asyncio.to_thread(external_agents.run_update, _known(agent), confirmed=True)
     except external_agents.ExternalAgentError as exc:
-        raise api_error(409 if exc.code == "busy" else 400, exc.code, exc.message) from None
+        raise _update_error(exc) from None
