@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup sisipan 31.2a ContextCard stacked bar (menunggu persetujuan pemilik)</title>
+<!--
+  MOCKUP SISIPAN FASE 31.2a (butir C5), MENUNGGU PERSETUJUAN PEMILIK.
+  Hanya gambar; tidak ada kode fitur. Implementasi (31.2b) baru boleh jalan setelah pemilik menyetujui berkas ini.
+  Rujukan: foto pemilik "Pasted image 20261207172503.png" (kartu Context: bar multi-warna, daftar rincian, "35K until auto-compact" + tombol Compact session) dan butir C5 di Daftar Prompt PLAN (Audited).
+  Token = salinan apps/ui/src/styles.css (tema terang dan gelap; --chart-1..5, --muted, --border-emphasis, --status-warning*). Hex hanya di blok :root di bawah; komponen kartu hanya memakai var(--...) dan color-mix.
+  Kontrak data: PR #921 (services/agent/context_usage.py): breakdown [{source,tokens,count}], used_tokens = jumlah breakdown, autocompact_buffer_tokens = 20% limit (angka tampilan), free_tokens, tokens_until_autocompact; limit/model null bila tidak dikenal.
+  Perilaku nyata sebelum 31.2: apps/ui/src/components/inspector/context-card.tsx (bar 56x4 di header + "N / M tokens" + tombol "Shorten history").
+  Pakai ?state=<id>&theme=light|dark&w=720|1280|1920&shot=1 untuk membuka satu keadaan tanpa bingkai (dipakai untuk screenshot). &hover=<sumber> memaksa tooltip.
+-->
+<style>
+:root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--card:#f2f2f7;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--accent:#007aff;--accent-link:#0062cc;--bg-accent:rgba(0,122,255,.12);
+--status-success-text:#187034;--status-warning:#ff9500;--status-warning-text:#a84b00;--status-warning-bg:rgba(255,149,0,.12);--status-danger-text:#bc1b11;--status-danger-bg:rgba(255,59,48,.12);
+--chart-1:#007aff;--chart-2:#ff9500;--chart-3:#34c759;--chart-4:#af52de;--chart-5:#ff2d55;
+--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+--r-control:8px;--r-card:12px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--card:#171717;--fg:#f0f0f0;--muted:#acacac;--tertiary:rgba(240,240,240,.67);
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--border-emphasis:#737373;--accent:#0a84ff;--accent-link:#4da3ff;--bg-accent:rgba(10,132,255,.18);
+--status-success-text:#30d158;--status-warning:#ff9f0a;--status-warning-text:#ff9f0a;--status-warning-bg:rgba(255,159,10,.18);--status-danger-text:#ff7a72;--status-danger-bg:rgba(255,69,58,.18);
+--chart-1:#0a84ff;--chart-2:#ff9f0a;--chart-3:#30d158;--chart-4:#bf5af2;--chart-5:#ff375f;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:12px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.sm{width:14px;height:14px}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0}
+.mk-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-grp>span{font-size:12px;color:var(--muted);margin-right:2px}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:4px 12px;font-size:13px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.mk-flag{border-left:3px solid var(--status-warning);background:var(--status-warning-bg);padding:8px 12px;border-radius:var(--r-control);font-size:13px;max-width:1120px}
+.mk-doc{max-width:1120px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;width:100%}
+.mk-doc section{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:12px 14px;font-size:13px}
+.mk-doc h2{font-size:14px;font-weight:600;margin:0 0 6px}
+.mk-doc p,.mk-doc li{margin:0 0 4px;color:var(--muted)}
+.mk-doc ul,.mk-doc ol{margin:0;padding-left:18px}
+.mk-doc b{color:var(--fg);font-weight:600}
+.mk-doc table{border-collapse:collapse;width:100%;font-size:12px}
+.mk-doc td,.mk-doc th{border-top:.5px solid var(--border);padding:4px 6px;text-align:left;color:var(--muted)}
+.mk-doc th{font-weight:600;color:var(--fg)}
+.page{background:var(--bg);border:.5px solid var(--border-strong);border-radius:var(--r-card);padding:20px;display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.page>div>small{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+body.shot{background:var(--bg)}
+body.shot .page{border:0;border-radius:0}
+
+/* Kartu Context (InspectorCard: --card, radius 12, garis .5px) */
+.ctx{background:var(--card);border:.5px solid var(--border-strong);border-radius:var(--r-card);padding:10px 14px 12px;color:var(--fg);font-size:13px;position:relative}
+.ctx>header{display:flex;align-items:center;gap:6px;height:28px;font-weight:600;font-size:13px}
+.ctx>header .est{margin-left:auto;font-weight:400;font-size:11px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
+.ctx .sum{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:4px}
+.ctx .sum b{font-size:16px;font-weight:600}
+.ctx .sum span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:8px 0 10px;background:var(--bg-elev-2);gap:1px}
+.bar>i{display:block;height:100%;min-width:2px;flex:none}
+.bar>i:hover,.bar>i.hl{filter:brightness(1.12);box-shadow:inset 0 0 0 1px var(--fg)}
+/* Swatch dan segmen: cincin 1px dari --fg 50% agar tepi >= 3:1 terhadap kartu walau warna chart terang (lihat tabel kontras) */
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--fg) 50%,transparent)}
+.bar>i{box-shadow:inset 0 0 0 .5px color-mix(in oklab,var(--fg) 50%,transparent)}
+.c-messages{background:var(--chart-1)}
+.c-system_prompt{background:var(--chart-3)}
+.c-mcp_tools{background:var(--chart-2)}
+.c-skills{background:var(--chart-4)}
+.c-memory{background:var(--chart-5)}
+.c-system_tools{background:var(--muted)}
+.c-attachments{background:repeating-linear-gradient(135deg,var(--muted) 0 2px,var(--bg-elev-2) 2px 4px)}
+.c-buffer{background:repeating-linear-gradient(135deg,var(--border-emphasis) 0 2px,transparent 2px 5px)}
+.c-free{background:var(--bg-elev-2)}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rows li{display:flex;align-items:center;gap:8px;min-height:26px;padding:0 4px;margin:0 -4px;border-radius:6px;font-variant-numeric:tabular-nums}
+.rows li:hover,.rows li.hl{background:var(--bg-elev-2)}
+.rows .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows .n em{font-style:normal;color:var(--muted);font-size:12px;margin-left:6px}
+.rows .t{color:var(--muted);text-align:right;min-width:44px}
+.rows .p{font-weight:600;text-align:right;min-width:44px}
+.rows li.dim{opacity:.55}
+.rows li.sep{margin-top:10px}
+.ctx .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ctx .foot .left{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.ctx .foot .left.warn{color:var(--status-warning-text);font-weight:600}
+.ctx .foot .left.over{color:var(--status-danger-text);font-weight:600}
+.ctx .note{margin:8px 0 0;font-size:11px;line-height:1.45;color:var(--muted)}
+.ctx .alert{display:flex;gap:6px;align-items:flex-start;margin-top:8px;padding:6px 8px;border-radius:var(--r-control);font-size:12px;line-height:1.4}
+.ctx .alert.warn{background:var(--status-warning-bg);color:var(--status-warning-text)}
+.ctx .alert.over{background:var(--status-danger-bg);color:var(--status-danger-text)}
+.ctx.wide{--cols:1}
+.ctx.wide .rows{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px}
+.ctx.wide .rows li.sep{margin-top:0}
+.btn24{height:24px;border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:0 10px;font-size:12px;white-space:nowrap}
+.btn24:hover{background:var(--bg-elev)}
+.btn24.pri{background:var(--accent);border-color:transparent;color:#fff}
+.tip{position:absolute;z-index:8;background:var(--fg);color:var(--bg);font-size:11px;line-height:1.35;padding:6px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;display:none}
+.tip b{font-weight:600}
+</style>
+</head>
+<body>
+<div class="mk-top" id="top">
+  <h1>Mockup sisipan 31.2a · ContextCard stacked bar (C5)</h1>
+  <div class="mk-grp" id="g-state"><span>Keadaan</span></div>
+  <div class="mk-grp" id="g-theme"><span>Tema</span></div>
+  <div class="mk-grp" id="g-w"><span>Lebar halaman</span></div>
+</div>
+<div class="mk-wrap">
+  <div class="mk-flag" id="flag">MENUNGGU PERSETUJUAN PEMILIK. Mockup sisipan; belum ada kode fitur. Angka contoh; semuanya perkiraan.</div>
+  <div class="page" id="page"></div>
+  <div class="mk-doc" id="doc"></div>
+</div>
+<script>
+const I={
+gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+warn:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'};
+const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+// Urutan tetap (rekomendasi): sama dengan urutan breakdown PR #921.
+const CATS=[['messages','Messages'],['system_prompt','System prompt'],['mcp_tools','MCP tools'],['skills','Skills'],['memory','Memory files'],['system_tools','System tools'],['attachments','Attachments']];
+const LIMIT=200000,BUF=LIMIT*.2;
+const base={messages:[79600,42],system_prompt:[10100,0],mcp_tools:[21600,40],skills:[10000,20],memory:[3900,4],system_tools:[2800,12],attachments:[0,0]};
+const mk=o=>({...base,...o});
+const STATES={
+ normal:{label:'Normal (64%)',limit:LIMIT,d:base},
+ nolimit:{label:'Limit null',limit:null,d:base},
+ low:{label:'Sisa kecil',limit:LIMIT,d:mk({messages:[101600,60]})},
+ over:{label:'Melebihi buffer',limit:LIMIT,d:mk({messages:[133600,90]})},
+ zero:{label:'Kategori kosong',limit:LIMIT,d:mk({memory:[0,0],skills:[0,0],attachments:[0,0]}),zero:1},
+ attach:{label:'Dengan attachments',limit:LIMIT,d:mk({attachments:[6400,3]})},
+ tip:{label:'Tooltip segmen',limit:LIMIT,d:base,hover:'mcp_tools'},
+};
+const STATE_IDS=Object.keys(STATES),WS=[720,1280,1920];
+const q=new URLSearchParams(location.search);
+let S={state:STATES[q.get('state')]?q.get('state'):'normal',theme:q.get('theme')==='dark'?'dark':'light',w:WS.includes(+q.get('w'))?+q.get('w'):1280};
+const shot=q.get('shot')==='1';
+if(shot)document.body.classList.add('shot');
+const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':n.toLocaleString('en-US');
+const pct=(n,l)=>(n/l*100).toFixed(1)+'%';
+
+function card(st,wide,id){
+ const {limit,d}=st,rows=CATS.map(([k,name])=>({k,name,t:d[k][0],c:d[k][1]}));
+ const used=rows.reduce((a,r)=>a+r.t,0);
+ const shown=rows.filter(r=>r.t>0||(r.k!=='attachments'&&!st.zero&&false)||(!st.zero&&r.k!=='attachments'&&r.t>0));
+ // Aturan kosong (rekomendasi): kategori dengan tokens = 0 disembunyikan; Messages tetap tampil walau 0.
+ const vis=rows.filter(r=>r.t>0||r.k==='messages');
+ let bar='',extra='',foot='',alert='',sum;
+ const seg=(k,t,l,cls)=>`<i class="c-${k}" data-k="${k}" data-t="${t}" style="width:${t/l*100}%"></i>`;
+ if(limit){
+  const over=used+BUF>limit,room=limit-BUF-used,free=Math.max(0,room),buf=Math.min(BUF,Math.max(0,limit-used)),total=Math.max(limit,used);
+  bar=vis.map(r=>seg(r.k,r.t,total)).join('')+(buf?seg('buffer',buf,total):'')+(free?seg('free',free,total):'');
+  extra=`<li class="sep" data-k="buffer" data-t="${buf}"><span class="sw c-buffer"></span><span class="n">Autocompact buffer</span><span class="t">${fmt(buf)}</span><span class="p">${pct(buf,limit)}</span></li>
+  <li data-k="free" data-t="${free}"><span class="sw c-free"></span><span class="n">Free space</span><span class="t">${fmt(free)}</span><span class="p">${pct(free,limit)}</span></li>`;
+  const low=!over&&room<=limit*.1;
+  foot=`<span class="left ${over?'over':low?'warn':''}">${over?ic('warn','sm')+'Past auto-compact point':low?ic('warn','sm')+fmt(room)+' until auto-compact':fmt(room)+' until auto-compact'}</span>`;
+  if(low)alert=`<div class="alert warn" role="status">${ic('warn','sm')}<span>Context is nearly full. Compact the session before the next long reply.</span></div>`;
+  if(over)alert=`<div class="alert over" role="status">${ic('warn','sm')}<span>Used tokens passed the auto-compact buffer by ${fmt(-room)}. Compact the session to keep replies reliable.</span></div>`;
+  sum=`<b>${Math.min(999,Math.round(used/limit*100))}% used</b><span>${fmt(used)} / ${fmt(limit)}</span>`;
+  var over_=over;
+ }else{
+  sum=`<b>About ${fmt(used)} tokens</b><span>Limit unknown</span>`;
+  foot=`<span class="left">Model limit not known</span>`;
+ }
+ const li=r=>`<li data-k="${r.k}" data-t="${r.t}"><span class="sw c-${r.k}"></span><span class="n">${r.name}${r.c>0?`<em>${r.c} ${r.c===1?'item':'items'}</em>`:''}</span><span class="t">${fmt(r.t)}</span><span class="p">${limit?pct(r.t,limit):'—'}</span></li>`;
+ const dimmed=st.zero?rows.filter(r=>r.t===0&&r.k!=='messages').map(r=>`<li class="dim" data-k="${r.k}" data-t="0"><span class="sw c-${r.k}"></span><span class="n">${r.name}</span><span class="t">0</span><span class="p">0.0%</span></li>`).join(''):'';
+ const summary=`${Math.round(used/(limit||used)*100)}% used`;
+ const aria=limit?`Context usage: ${fmt(used)} of ${fmt(limit)} tokens used (${Math.round(used/limit*100)}%). ${vis.map(r=>`${r.name} ${fmt(r.t)}`).join(', ')}. ${over_?'Past the auto-compact point.':fmt(limit-BUF-used)+' tokens until auto-compact.'} Estimated.`:`Context usage: about ${fmt(used)} tokens. ${vis.map(r=>`${r.name} ${fmt(r.t)}`).join(', ')}. Model limit unknown. Estimated.`;
+ return `<div class="ctx${wide?' wide':''}" id="${id}" style="width:${wide?600:288}px">
+ <header>${ic('gauge','sm')}Context<span class="est" title="Token counts are estimates">${ic('info','sm')}Estimated</span></header>
+ <div class="sum">${sum}</div>
+ ${limit?`<div class="bar" role="img" aria-label="${aria}">${bar}</div>`:`<div style="height:8px"></div>`}
+ <ul class="rows">${vis.map(li).join('')}${dimmed}${extra}</ul>
+ ${alert}
+ <div class="foot">${foot}<button class="btn24${(over_)?' pri':''}" type="button">Compact session</button></div>
+ <p class="note">Counts are estimates. Sources other than messages are measured without a new message.</p>
+ </div>`;
+}
+const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);
+function wire(root,st){
+ const L=st.limit,names=Object.fromEntries(CATS.concat([['buffer','Autocompact buffer'],['free','Free space']]));
+ const show=(el,k)=>{const t=+el.dataset.t,c=st.d[k]?st.d[k][1]:0;
+  tip.innerHTML=`<b>${names[k]}</b> · ${t.toLocaleString('en-US')} tokens${L?` · ${pct(t,L)} of limit`:''}${c?` · ${c} items`:''}`;
+  tip.style.display='block';const r=el.getBoundingClientRect(),tr=tip.getBoundingClientRect();
+  tip.style.left=Math.max(8,Math.min(innerWidth-tr.width-8,r.left+r.width/2-tr.width/2+scrollX))+'px';tip.style.top=(r.top+scrollY-tr.height-8)+'px';
+  root.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.classList.add('hl'));};
+ const hide=()=>{tip.style.display='none';root.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));};
+ root.querySelectorAll('[data-k]').forEach(el=>{el.addEventListener('mouseenter',()=>show(el,el.dataset.k));el.addEventListener('mouseleave',hide);});
+}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ const st=STATES[S.state];
+ const pg=document.getElementById('page');pg.style.width=S.w+'px';pg.style.maxWidth='none';
+ pg.innerHTML=`<div><small>Inspector sempit (288 px)</small>${card(st,false,'c-narrow')}</div><div><small>Panel lebar (600 px, rincian 2 kolom)</small>${card(st,true,'c-wide')}</div>`;
+ pg.querySelectorAll('.ctx').forEach(r=>wire(r,st));
+ if(st.hover){const el=document.querySelector('#c-narrow .bar [data-k="'+st.hover+'"]');if(el)requestAnimationFrame(()=>show2(el,st));}
+ document.title=`Works: mockup 31.2a ContextCard (${S.state}, ${S.theme}, ${S.w})`;
+}
+function show2(el,st){el.dispatchEvent(new Event('mouseenter'));}
+function btnGroup(id,items,key,label){const g=document.getElementById(id);
+ items.forEach(v=>{const b=document.createElement('button');b.className='mk-chip';b.type='button';b.textContent=label?label(v):v;b.dataset.v=v;
+  b.onclick=()=>{S[key]=typeof S[key]==='number'?+v:v;sync();render();};g.appendChild(b);});}
+function sync(){document.querySelectorAll('.mk-chip').forEach(b=>{const k=b.parentElement.id==='g-state'?'state':b.parentElement.id==='g-theme'?'theme':'w';b.setAttribute('aria-pressed',String(S[k])===b.dataset.v);});}
+btnGroup('g-state',STATE_IDS,'state',k=>STATES[k].label);btnGroup('g-theme',['light','dark'],'theme');btnGroup('g-w',WS,'w',v=>v+' px');
+if(shot){document.getElementById('top').remove();document.getElementById('flag').remove();document.getElementById('doc').remove();}
+else document.getElementById('doc').innerHTML=`
+<section><h2>Anatomi kartu</h2><ol><li><b>Header</b>: ikon Gauge + "Context" + penanda "Estimated" (ikon Info). Kartu tetap <code>InspectorCard</code> (judul + ringkasan yang bisa dilipat, seperti sekarang; ringkasan lipat = "NN% used" + bar mini 56x4 lama diganti angka saja).</li><li><b>Ringkasan</b>: "NN% used" kiri, "used / limit" kanan (foto rujukan).</li><li><b>Stacked bar</b> 8 px, satu baris, segmen dipisah celah 1 px; urutan = urutan daftar, lalu Autocompact buffer (garis miring) lalu Free space (kosong).</li><li><b>Daftar</b>: swatch, nama (Inggris), token, persen dari limit; "N items" redup bila count &gt; 0. Buffer dan Free dipisah jarak 10 px seperti foto.</li><li><b>Footer</b>: "NNK until auto-compact" kiri, tombol <b>Compact session</b> (Button secondary 24, token Fase 29) kanan.</li></ol></section>
+<section><h2>Aturan kategori kosong (usulan)</h2><p>Kategori dengan <code>tokens = 0</code> <b>disembunyikan</b> dari bar dan daftar (Messages tetap tampil bila 0). Alternatif: tampil redup 55% (lihat keadaan "Kategori kosong" yang menggambar keduanya: baris redup di dasar daftar menunjukkan bentuk alternatif).</p><p>Attachments memakai aturan yang sama, jadi baru muncul bila ada lampiran.</p></section>
+<section><h2>Warna segmen</h2><table><tr><th>Sumber</th><th>Warna</th></tr><tr><td>Messages</td><td><code>--chart-1</code></td></tr><tr><td>System prompt</td><td><code>--chart-3</code></td></tr><tr><td>MCP tools</td><td><code>--chart-2</code></td></tr><tr><td>Skills</td><td><code>--chart-4</code></td></tr><tr><td>Memory files</td><td><code>--chart-5</code></td></tr><tr><td>System tools</td><td><code>--muted</code> polos</td></tr><tr><td>Attachments</td><td><code>--muted</code> garis miring rapat</td></tr><tr><td>Autocompact buffer</td><td><code>--border-emphasis</code> garis miring renggang</td></tr><tr><td>Free space</td><td><code>--bg-elev-2</code> (trek kosong)</td></tr></table><p>Hanya 5 token chart tersedia untuk 7 kategori; dua terkecil (System tools, Attachments) memakai varian muted seperti foto (abu-abu untuk yang kecil). Tanpa hex baru.</p></section>
+<section><h2>Kontras swatch (WCAG 1.4.11, ≥ 3:1)</h2><table><tr><th>Token</th><th>Terang vs #fff / #f2f2f7</th><th>Gelap vs #0a0a0a / #171717</th></tr><tr><td>--chart-1</td><td>4.02 / 3.60</td><td>5.43 / 4.92</td></tr><tr><td>--chart-2</td><td>2.2 / 2.0 ✗</td><td>9.63 / 8.72</td></tr><tr><td>--chart-3</td><td>2.2 / 2.0 ✗</td><td>9.79 / 8.87</td></tr><tr><td>--chart-4</td><td>4.1 / 3.7</td><td>5.62 / 5.09</td></tr><tr><td>--chart-5</td><td>3.65 / 3.27</td><td>5.62 / 5.09</td></tr><tr><td>--border-emphasis</td><td>3.26 / 2.92 ✗</td><td>4.18 / 3.78</td></tr></table><p>Di tema terang chart-2 dan chart-3 (dan border-emphasis di atas kartu) di bawah 3:1. Solusi di mockup: cincin 1 px <code>color-mix(in oklab, var(--fg) 50%, transparent)</code> pada swatch dan segmen, tepi tetap ≥ 3:1; arti tidak bergantung warna karena baris daftar memuat nama. Angka dihitung dari token <code>styles.css</code>; verifikasi ulang di 31.2b.</p></section>
+<section><h2>Keadaan</h2><ul><li><b>Limit null</b>: tanpa bar, tanpa buffer/free, tanpa persen ("—"); judul "About NNK tokens". Compact session tetap ada (usulan).</li><li><b>Sisa kecil</b>: sisa ≤ 10% limit → teks footer + ikon peringatan memakai <code>--status-warning-text</code>, kotak <code>role="status"</code> dengan <code>--status-warning-bg</code> (bukan hanya warna).</li><li><b>Melebihi buffer</b>: used + buffer &gt; limit → Free = 0, buffer menyusut, token danger; teks "Past auto-compact point"; Compact session jadi primary (satu primary per tampilan).</li><li><b>Hover/fokus</b>: segmen dan baris saling menyorot; tooltip "Nama · token · % limit · N items". Segmen tidak fokus keyboard; daftar sudah memuat semua angka.</li><li><b>Aksesibilitas</b>: bar <code>role="img"</code> dengan <code>aria-label</code> ringkasan; swatch dan segmen <code>aria-hidden</code> bila baris dibaca layar.</li></ul></section>
+<section><h2>Keputusan untuk pemilik</h2><p>Lihat <code>docs/status/fase-31-2a-context-card.md</code> dan deskripsi PR (pilihan dengan "(Recommended)" di depan).</p></section>`;
+sync();render();
+</script>
+</body>
+</html>
