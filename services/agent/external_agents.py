@@ -17,7 +17,11 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import ssl
 import subprocess
+import threading
+import time
+import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
@@ -82,6 +86,149 @@ def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: O
         except (OSError, subprocess.SubprocessError):
             version = None
     return {"agent": agent, "installed": bool(path) and version is not None, "path": path, "version": version, "token": bool((token_provider or resolve_token)())}
+
+
+# --- cek versi terbaru + pembaruan (31.3, pola Orca ``agent-cli-update``) --------------------------------------------
+# Sumber rilis dan perintah pembaruan di-hardcode per agen: tanpa URL/argumen dari input pengguna.
+
+LATEST_URLS = {AGENT_CLAUDE: "https://registry.npmjs.org/@anthropic-ai/claude-code/latest"}
+UPDATE_ARGS = {AGENT_CLAUDE: ("update",)}  # argv = [biner terpin, *UPDATE_ARGS]; tanpa shell
+SEMVER = re.compile(r"\d+\.\d+\.\d+\Z")  # ketat: tanpa prarilis/sufiks, sehingga respons ganjil ditolak
+LATEST_TIMEOUT_SECONDS = 10
+LATEST_MAX_BYTES = 64 * 1024
+LATEST_CACHE_OK_SECONDS = 3600
+LATEST_CACHE_FAIL_SECONDS = 300
+UPDATE_TIMEOUT_SECONDS = 300
+UPDATE_MAX_OUTPUT_CHARS = 2000
+
+LatestFetcher = Callable[[str], bytes]
+_latest_cache: dict[str, tuple[float, Optional[str], Optional[str]]] = {}
+_update_lock = threading.Lock()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:  # redirect = SSRF/pengalihan host; tolak
+        return None
+
+
+def _latest_fetcher(url: str) -> bytes:
+    if not url.startswith("https://"):
+        raise ExternalAgentError("bad_source", "Release source must use https.")
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))  # verifikasi TLS penuh
+    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "works-agent"})
+    with opener.open(request, timeout=LATEST_TIMEOUT_SECONDS) as response:
+        return response.read(LATEST_MAX_BYTES + 1)
+
+
+def parse_latest(raw: bytes) -> str:
+    """Versi dari respons registry; galat bila bukan JSON objek ber-``version`` semver ketat atau terlalu besar."""
+    if len(raw) > LATEST_MAX_BYTES:
+        raise ValueError("response too large")
+    data = json.loads(raw.decode("utf-8"))
+    version = data.get("version") if isinstance(data, dict) else None
+    if not isinstance(version, str) or not SEMVER.match(version):
+        raise ValueError("unexpected version")
+    return version
+
+
+def fetch_latest(agent: str, *, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None) -> tuple[Optional[str], Optional[str]]:
+    """(versi terbaru, galat). Fetcher asli di-cache (1 jam; galat 5 menit); fetcher injeksi tidak."""
+    url = LATEST_URLS[agent]
+    clock = time.monotonic() if now is None else now
+    if fetcher is None:
+        hit = _latest_cache.get(agent)
+        if hit and clock < hit[0]:
+            return hit[1], hit[2]
+    try:
+        version, error = parse_latest((fetcher or _latest_fetcher)(url)), None
+    except ExternalAgentError:
+        version, error = None, "bad_source"
+    except Exception:  # noqa: BLE001 - jaringan/TLS/JSON/ukuran: semuanya "tak bisa dicek", tanpa detail mentah
+        version, error = None, "check_failed"
+    if fetcher is None:
+        _latest_cache[agent] = (clock + (LATEST_CACHE_OK_SECONDS if version else LATEST_CACHE_FAIL_SECONDS), version, error)
+    return version, error
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def check_version(
+    agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None
+) -> dict[str, Any]:
+    """{agent, installed, latest, needs_update, status, error}. status: up_to_date | update_available | not_installed | check_failed."""
+    info = detect(agent, binary=binary, runner=runner, token_provider=lambda: None)
+    installed = info["version"]
+    latest, error = fetch_latest(agent, fetcher=fetcher, now=now)
+    needs = bool(installed and latest and _version_key(latest) > _version_key(installed))
+    if not info["installed"]:
+        status = "not_installed"
+    elif latest is None:
+        status = "check_failed"
+    else:
+        status = "update_available" if needs else "up_to_date"
+    return {"agent": agent, "installed": installed, "latest": latest, "needs_update": needs, "status": status, "error": error}
+
+
+def _pinned_binary(agent: str, binary: Optional[str]) -> str:
+    """Biner yang boleh dijalankan updater: path absolut, berkas biasa (bukan link), nama dasar = nama agen."""
+    path = binary or shutil.which(agent)
+    if not path:
+        raise ExternalAgentError("not_installed", "Claude Code was not found.")
+    target = Path(path)
+    if not target.is_absolute() or not target.is_file() or permissions.is_link_like(target) or target.stem.lower() != agent:
+        raise ExternalAgentError("bad_binary", "The Claude Code binary path was not accepted.")
+    return str(target)
+
+
+def _clean_output(data: bytes) -> str:
+    text = redact_secrets((data or b"").decode("utf-8", errors="replace"))
+    return "".join(ch for ch in text if ch in "\n\t" or ch >= " ")[:UPDATE_MAX_OUTPUT_CHARS].strip()
+
+
+def run_update(
+    agent: str = AGENT_CLAUDE, *, confirmed: bool = False, binary: Optional[str] = None, runner: Optional[VersionRunner] = None
+) -> dict[str, Any]:
+    """Jalankan pembaruan atas klik pemilik. Setiap percobaan (kecuali ditolak sebelum mulai) masuk ``audit_log``; satu pembaruan sekaligus."""
+    from store import audit
+
+    if agent not in AGENTS:
+        raise ExternalAgentError("unknown_agent", f"Unknown agent: {agent}")
+    if confirmed is not True:
+        raise ExternalAgentError("confirmation_required", "The update needs explicit confirmation.")
+    if not _update_lock.acquire(blocking=False):
+        raise ExternalAgentError("busy", "An update is already running.")
+    try:
+        result: dict[str, Any] = {"agent": agent, "ok": False, "from_version": None, "to_version": None, "error": None, "output": ""}
+        before = None
+        try:
+            path = _pinned_binary(agent, binary)
+            before = result["from_version"] = detect(agent, binary=path, runner=runner, token_provider=lambda: None)["version"]
+            done = (runner or _version_runner)([path, *UPDATE_ARGS[agent]], UPDATE_TIMEOUT_SECONDS)
+            result["output"] = _clean_output((done.stdout or b"") + b"\n" + (done.stderr or b""))
+            after = detect(agent, binary=path, runner=runner, token_provider=lambda: None)["version"]
+            result["to_version"] = after
+            if done.returncode != 0:
+                result["error"] = "update_failed"
+            elif after is None:
+                result["error"] = "version_unreadable"
+            else:
+                result["ok"] = True
+        except ExternalAgentError as exc:
+            result["error"] = exc.code
+        except subprocess.TimeoutExpired:
+            result["error"] = "timeout"
+        except (OSError, subprocess.SubprocessError):
+            result["error"] = "start_failed"
+        _latest_cache.pop(agent, None)
+        audit.record_quietly(
+            "external_agents:update", "admin", "approved" if result["ok"] else "failed", summary=f"update {agent}: {before} -> {result['to_version']}",
+            detail={"agent": agent, "from": before, "to": result["to_version"], "ok": result["ok"], "error": result["error"]}, actor="user",
+        )
+        return result
+    finally:
+        _update_lock.release()
 
 
 def build_argv(binary: str, max_budget_usd: float = DEFAULT_BUDGET_USD) -> list[str]:
