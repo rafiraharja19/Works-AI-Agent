@@ -9,8 +9,14 @@ import {
 } from "@/components/chat-composer";
 import { renderWithApp } from "@/test/render";
 
-const { notifyError } = vi.hoisted(() => ({
+const { notifyError, remote } = vi.hoisted(() => ({
   notifyError: vi.fn(),
+  remote: { value: false },
+}));
+
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  isRemoteBrowser: () => remote.value,
 }));
 
 vi.mock("@/lib/notify", () => ({
@@ -83,6 +89,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   notifyError.mockReset();
+  remote.value = false;
   FakeMediaRecorder.instances = [];
   FakeMediaRecorder.isTypeSupported = vi.fn((mime: string): boolean => mime === "audio/webm;codecs=opus");
   window.localStorage.removeItem(VOICE_SETTINGS_STORAGE_KEY);
@@ -229,7 +236,7 @@ describe("ChatComposer mikrofon MediaRecorder + /api/stt (27.5)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("menghentikan rekaman otomatis pada batas 120 detik dan mengirim transkripsi", async () => {
+  it("menghentikan rekaman otomatis sedikit sebelum batas 120 detik (119 dtk) dan mengirim transkripsi", async () => {
     let capturedDuration: FormDataEntryValue | null = null;
     vi.stubGlobal(
       "fetch",
@@ -251,7 +258,27 @@ describe("ChatComposer mikrofon MediaRecorder + /api/stt (27.5)", () => {
     FakeMediaRecorder.instances[0]!.emitChunk(512);
 
     await vi.advanceTimersByTimeAsync(120_500);
-    expect(capturedDuration).toBe("120.00");
+    expect(capturedDuration).toBe("119.00");
     expect(screen.getByRole("textbox").textContent).toBe("Selesai dua menit");
+  });
+
+  it("menyembunyikan tombol mikrofon di web-remote (27 R3a)", async () => {
+    remote.value = true;
+    renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
+    await screen.findByRole("button", { name: "Send" });
+    expect(screen.queryByRole("button", { name: "Voice input" })).toBeNull();
+  });
+
+  it("klik ganda Mic saat menunggu izin hanya membuka satu MediaStream (27 R4)", async () => {
+    let resolve!: (s: MediaStream) => void;
+    const getUserMedia = navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>;
+    getUserMedia.mockImplementation(() => new Promise<MediaStream>((r) => (resolve = r)));
+    renderWithApp(<ChatComposer attachments={[]} prefill={null} onSend={async () => true} />);
+    const mic = await screen.findByRole("button", { name: "Voice input" });
+    fireEvent.click(mic);
+    fireEvent.click(mic);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    resolve(makeFakeStream().stream);
+    await waitFor(() => expect(FakeMediaRecorder.instances.length).toBe(1));
   });
 });
