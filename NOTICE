@@ -8,3 +8,11 @@ Copyright 2026 Julius Brussee, licensed under the Apache License, Version 2.0
   services/agent/catalog/terse_style.json.
   Changed: removed host-specific parts (frontmatter, Persistence section, "Tool runs" rule,
   harness status line item, slash-command mention) and added a Works scope paragraph.
+
+This product also includes an image from Caveman (https://github.com/JuliusBrussee/caveman),
+Copyright 2026 Julius Brussee, licensed under the Apache License, Version 2.0
+(docs/licenses/Apache-2.0-caveman.txt).
+
+  Copied: docs/assets/dancing-rock.svg, as the Caveman logo in apps/ui/src/assets/logos/caveman.svg.
+  Changed: removed the XML declaration, the <title> element, and the width/height attributes.
+  The Caveman name and illustration remain the property of their owner.
