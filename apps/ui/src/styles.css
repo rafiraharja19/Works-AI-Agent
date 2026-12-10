@@ -1632,3 +1632,13 @@ button:not(:disabled):active {
 ::highlight(explain-note) {
   text-decoration: underline dotted 1.5px var(--accent-link);
 }
+
+/* Bar progres indeterminate (31.4b): backend tidak melaporkan persen; reduced motion memakai bar penuh statis di komponen. */
+@keyframes indeterminate {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}

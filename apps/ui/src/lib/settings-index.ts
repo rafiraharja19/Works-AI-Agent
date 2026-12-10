@@ -41,6 +41,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "data-section": "data",
   "memory-upkeep-card": "data",
   "desktop-section": "desktop",
+  "dependencies-card": "desktop",
   "diagnostics-section": "diagnostics",
   "developer-section": "developer",
 };
