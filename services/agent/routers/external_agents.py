@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 import external_agents
 import worktrees
+from api_errors import api_error
 from store import audit
 
 router = APIRouter()
@@ -47,3 +48,32 @@ async def put_external_agents_settings(body: SettingsBody) -> dict:
     await asyncio.to_thread(external_agents.set_enabled, body.enabled)
     await asyncio.to_thread(audit.record, "external_agents:settings", "admin", "approved", summary="nyalakan agent coding eksternal" if body.enabled else "matikan agent coding eksternal", detail={"enabled": body.enabled}, actor="user")
     return await get_external_agents()
+
+
+class UpdateBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: bool  # harus true: pembaruan menjalankan program pihak ketiga atas klik pemilik
+
+
+def _known(agent: str) -> str:
+    if agent not in external_agents.AGENTS:
+        raise api_error(404, "unknown_agent", "Unknown agent.")
+    return agent
+
+
+@router.get("/api/external-agents/{agent}/version")
+async def get_external_agent_version(agent: str) -> dict:
+    """Versi terpasang vs terbaru (cache 1 jam; tanpa jalur biner). Tidak mengubah apa pun."""
+    return await asyncio.to_thread(external_agents.check_version, _known(agent))
+
+
+@router.post("/api/external-agents/{agent}/update")
+async def post_external_agent_update(agent: str, body: UpdateBody) -> dict:
+    """Jalankan pembaruan terpin. Hanya lewat akses lokal (tidak ada di daftar putih ``remote_access``)."""
+    if not body.confirm:
+        raise api_error(400, "confirmation_required", "The update needs explicit confirmation.")
+    try:
+        return await asyncio.to_thread(external_agents.run_update, _known(agent), confirmed=True)
+    except external_agents.ExternalAgentError as exc:
+        raise api_error(409 if exc.code == "busy" else 400, exc.code, exc.message) from None
