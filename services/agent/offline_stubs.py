@@ -9,7 +9,7 @@ import httpx
 
 
 def block(case: unittest.TestCase, *seams: str) -> None:
-    """Pasang stub offline untuk ``osv`` (cek advisori), ``embed`` (embedding Gemini), ``revoke`` (pencabutan token Google)."""
+    """Pasang stub offline untuk ``osv`` (cek advisori), ``embed`` (embedding Gemini), ``revoke`` (pencabutan token Google), ``generate`` (panggilan model pasca-stream)."""
     patches: list[mock._patch] = []  # type: ignore[name-defined]
     for seam in seams:
         if seam == "osv":
@@ -20,6 +20,11 @@ def block(case: unittest.TestCase, *seams: str) -> None:
             import gemini_client
 
             patches.append(mock.patch.object(gemini_client, "embed_texts", side_effect=RuntimeError("offline test")))
+        elif seam == "generate":  # perbaikan kapabilitas pasca-stream memanggil model; galat -> hasil kosong
+            import gemini_client
+
+            for name in ("generate", "generate_forced_tool_calls"):
+                patches.append(mock.patch.object(gemini_client, name, side_effect=RuntimeError("offline test")))
         elif seam == "revoke":
             import google_oauth
 
