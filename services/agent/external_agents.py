@@ -22,9 +22,11 @@ import subprocess
 import threading
 import time
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 
+import local_runtime
 import permissions
 import process_manager
 import secret_store
@@ -72,30 +74,54 @@ def _version_runner(argv: Sequence[str], timeout: float) -> subprocess.Completed
     return subprocess.run(list(argv), capture_output=True, timeout=timeout, env=executor.minimal_env(), stdin=subprocess.DEVNULL)
 
 
+def _read_version(path: Optional[str], runner: Optional[VersionRunner]) -> Optional[str]:
+    if not path:
+        return None
+    try:
+        result = (runner or _version_runner)([path, "--version"], VERSION_TIMEOUT_SECONDS)
+        match = re.search(r"\d+\.\d+\.\d+", (result.stdout or b"").decode("utf-8", errors="replace")) if result.returncode == 0 else None
+        return match.group(0) if match else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def detect(agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: Optional[VersionRunner] = None, token_provider: Optional[Callable[[], Optional[str]]] = None) -> dict[str, Any]:
     """Status agent: terpasang atau tidak (+ versi) dan apakah token tersimpan. Tidak pernah mengembalikan token."""
     if agent not in AGENTS:
         raise ExternalAgentError("unknown_agent", f"Unknown agent: {agent}")
     path = binary or shutil.which("claude")
-    version: Optional[str] = None
-    if path:
-        try:
-            result = (runner or _version_runner)([path, "--version"], VERSION_TIMEOUT_SECONDS)
-            match = re.search(r"\d+\.\d+\.\d+", (result.stdout or b"").decode("utf-8", errors="replace")) if result.returncode == 0 else None
-            version = match.group(0) if match else None
-        except (OSError, subprocess.SubprocessError):
-            version = None
+    version = _read_version(path, runner)
     return {"agent": agent, "installed": bool(path) and version is not None, "path": path, "version": version, "token": bool((token_provider or resolve_token)())}
 
 
 # --- cek versi terbaru + pembaruan (31.3, pola Orca ``agent-cli-update``) --------------------------------------------
 # Sumber rilis dan perintah pembaruan di-hardcode per agen: tanpa URL/argumen dari input pengguna.
 
-LATEST_URLS = {AGENT_CLAUDE: "https://registry.npmjs.org/@anthropic-ai/claude-code/latest"}
-UPDATE_ARGS = {AGENT_CLAUDE: ("update",)}  # argv = [biner terpin, *UPDATE_ARGS]; tanpa shell
+@dataclass(frozen=True)
+class UpdateSpec:
+    name: str
+    stem: str  # nama dasar berkas biner yang diterima (tanpa ekstensi)
+    latest_url: Optional[str]  # None = tidak ada sumber rilis resmi yang aman dicek: status check_unavailable
+    parser: str  # "npm" | "github"
+    update_args: Optional[tuple[str, ...]]  # None = tidak ada perintah pembaruan non-interaktif yang aman: can_update false
+    update_command: Optional[str]  # teks untuk disalin pemilik; TIDAK PERNAH dijalankan Works
+    download_url: Optional[str]
+
+
+# Hardcode per agen (31.3b): tanpa URL/argumen dari input pengguna. Hanya claude punya perintah pembaruan mandiri non-interaktif;
+# codex lewat npm global (package manager bebas) dan Ollama/LM Studio lewat installer GUI TIDAK dijalankan Works.
+SPECS: dict[str, UpdateSpec] = {
+    AGENT_CLAUDE: UpdateSpec("Claude Code", "claude", "https://registry.npmjs.org/@anthropic-ai/claude-code/latest", "npm", ("update",), "claude update", None),
+    "codex": UpdateSpec("Codex", "codex", "https://registry.npmjs.org/@openai/codex/latest", "npm", None, "npm install -g @openai/codex@latest", None),
+    "ollama": UpdateSpec("Ollama", "ollama", "https://api.github.com/repos/ollama/ollama/releases/latest", "github", None, None, "https://ollama.com/download"),
+    "lmstudio": UpdateSpec("LM Studio", "lms", None, "npm", None, None, "https://lmstudio.ai/download"),  # tidak ada API rilis resmi tanpa autentikasi
+}
+UPDATABLE_AGENTS = tuple(SPECS)  # urutan = urutan "Update all"; AGENTS (agent yang boleh menjalankan tugas) tidak berubah
+LATEST_URLS = {agent: spec.latest_url for agent, spec in SPECS.items() if spec.latest_url}
+UPDATE_ARGS = {agent: spec.update_args for agent, spec in SPECS.items() if spec.update_args}  # argv = [biner terpin, *UPDATE_ARGS]; tanpa shell
 SEMVER = re.compile(r"\d+\.\d+\.\d+\Z")  # ketat: tanpa prarilis/sufiks, sehingga respons ganjil ditolak
 LATEST_TIMEOUT_SECONDS = 10
-LATEST_MAX_BYTES = 64 * 1024
+LATEST_MAX_BYTES = 256 * 1024  # JSON rilis GitHub memuat daftar aset; tetap dibatasi
 LATEST_CACHE_OK_SECONDS = 3600
 LATEST_CACHE_FAIL_SECONDS = 300
 UPDATE_TIMEOUT_SECONDS = 300
@@ -131,16 +157,34 @@ def parse_latest(raw: bytes) -> str:
     return version
 
 
+def parse_github_release(raw: bytes) -> str:
+    """Versi dari ``releases/latest`` GitHub: ``tag_name`` semver ketat (awalan ``v`` boleh), bukan draft/prarilis."""
+    if len(raw) > LATEST_MAX_BYTES:
+        raise ValueError("response too large")
+    data = json.loads(raw.decode("utf-8"))
+    tag = data.get("tag_name") if isinstance(data, dict) else None
+    if not isinstance(tag, str) or data.get("draft") is not False or data.get("prerelease") is not False:
+        raise ValueError("unexpected release")
+    version = tag[1:] if tag.startswith("v") else tag
+    if not SEMVER.match(version):
+        raise ValueError("unexpected version")
+    return version
+
+
+_PARSERS = {"npm": parse_latest, "github": parse_github_release}
+
+
 def fetch_latest(agent: str, *, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None) -> tuple[Optional[str], Optional[str]]:
     """(versi terbaru, galat). Fetcher asli di-cache (1 jam; galat 5 menit); fetcher injeksi tidak."""
     url = LATEST_URLS[agent]
+    parse = _PARSERS[SPECS[agent].parser]
     clock = time.monotonic() if now is None else now
     if fetcher is None:
         hit = _latest_cache.get(agent)
         if hit and clock < hit[0]:
             return hit[1], hit[2]
     try:
-        version, error = parse_latest((fetcher or _latest_fetcher)(url)), None
+        version, error = parse((fetcher or _latest_fetcher)(url)), None
     except ExternalAgentError:
         version, error = None, "bad_source"
     except Exception:  # noqa: BLE001 - jaringan/TLS/JSON/ukuran: semuanya "tak bisa dicek", tanpa detail mentah
@@ -154,32 +198,69 @@ def _version_key(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
+def _find_binary(agent: str, binary: Optional[str]) -> Optional[str]:
+    """Lokasi biner: claude/codex dari PATH (seperti 15.12); Ollama/LM Studio hanya dari lokasi pasang terpin ``local_runtime`` (PATH tidak dibaca)."""
+    if binary:
+        return binary
+    if agent in local_runtime.RUNTIMES:
+        return local_runtime.locate(agent)
+    return shutil.which(agent)
+
+
+def _pinned_binary(agent: str, binary: Optional[str]) -> str:
+    """Biner yang boleh dijalankan: path absolut, berkas biasa (bukan link), nama dasar = nama biner agen."""
+    spec = SPECS[agent]
+    path = _find_binary(agent, binary)
+    if not path:
+        raise ExternalAgentError("not_installed", f"{spec.name} was not found.")
+    target = Path(path)
+    if not target.is_absolute() or not target.is_file() or permissions.is_link_like(target) or target.stem.lower() != spec.stem:
+        raise ExternalAgentError("bad_binary", f"The {spec.name} binary path was not accepted.")
+    return str(target)
+
+
 def check_version(
     agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None
 ) -> dict[str, Any]:
-    """{agent, installed, latest, needs_update, status, error}. status: up_to_date | update_available | not_installed | check_failed."""
-    info = detect(agent, binary=binary, runner=runner, token_provider=lambda: None)
-    installed = info["version"]
-    latest, error = fetch_latest(agent, fetcher=fetcher, now=now)
+    """{agent, name, installed, latest, needs_update, can_update, update_command, download_url, status, error}.
+
+    status: up_to_date | update_available | not_installed | check_failed | check_unavailable (tidak ada sumber rilis resmi).
+    ``update_command`` hanya untuk disalin pemilik; Works tidak pernah menjalankannya.
+    """
+    if agent not in SPECS:
+        raise ExternalAgentError("unknown_agent", f"Unknown agent: {agent}")
+    spec = SPECS[agent]
+    error: Optional[str] = None
+    latest: Optional[str] = None
+    try:
+        path: Optional[str] = _pinned_binary(agent, binary)
+    except ExternalAgentError as exc:
+        path = None
+        error = None if exc.code == "not_installed" else exc.code
+    installed = _read_version(path, runner)
+    if spec.latest_url and path:
+        latest, error = fetch_latest(agent, fetcher=fetcher, now=now)
     needs = bool(installed and latest and _version_key(latest) > _version_key(installed))
-    if not info["installed"]:
+    if not path:
+        status = "not_installed"
+    elif not spec.latest_url:
+        status = "check_unavailable"
+    elif installed is None:
         status = "not_installed"
     elif latest is None:
         status = "check_failed"
     else:
         status = "update_available" if needs else "up_to_date"
-    return {"agent": agent, "installed": installed, "latest": latest, "needs_update": needs, "status": status, "error": error}
+    return {
+        "agent": agent, "name": spec.name, "installed": installed, "latest": latest, "needs_update": needs,
+        "can_update": bool(spec.update_args) and installed is not None, "update_command": spec.update_command, "download_url": spec.download_url,
+        "status": status, "error": error,
+    }
 
 
-def _pinned_binary(agent: str, binary: Optional[str]) -> str:
-    """Biner yang boleh dijalankan updater: path absolut, berkas biasa (bukan link), nama dasar = nama agen."""
-    path = binary or shutil.which(agent)
-    if not path:
-        raise ExternalAgentError("not_installed", "Claude Code was not found.")
-    target = Path(path)
-    if not target.is_absolute() or not target.is_file() or permissions.is_link_like(target) or target.stem.lower() != agent:
-        raise ExternalAgentError("bad_binary", "The Claude Code binary path was not accepted.")
-    return str(target)
+def check_versions(*, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None) -> list[dict[str, Any]]:
+    """Ringkasan semua agen (urutan ``UPDATABLE_AGENTS``) untuk UI."""
+    return [check_version(agent, runner=runner, fetcher=fetcher, now=now) for agent in UPDATABLE_AGENTS]
 
 
 def _clean_output(data: bytes) -> str:
@@ -187,46 +268,74 @@ def _clean_output(data: bytes) -> str:
     return "".join(ch for ch in text if ch in "\n\t" or ch >= " ")[:UPDATE_MAX_OUTPUT_CHARS].strip()
 
 
+def _update_one(agent: str, binary: Optional[str], runner: Optional[VersionRunner]) -> dict[str, Any]:
+    """Jalankan satu pembaruan (pemanggil memegang ``_update_lock`` dan sudah memeriksa konfirmasi + ``UPDATE_ARGS``). Setiap percobaan masuk ``audit_log``."""
+    from store import audit
+
+    result: dict[str, Any] = {"agent": agent, "ok": False, "from_version": None, "to_version": None, "error": None, "output": ""}
+    before = None
+    try:
+        path = _pinned_binary(agent, binary)
+        before = result["from_version"] = _read_version(path, runner)
+        done = (runner or _version_runner)([path, *UPDATE_ARGS[agent]], UPDATE_TIMEOUT_SECONDS)
+        result["output"] = _clean_output((done.stdout or b"") + b"\n" + (done.stderr or b""))
+        after = _read_version(path, runner)
+        result["to_version"] = after
+        if done.returncode != 0:
+            result["error"] = "update_failed"
+        elif after is None:
+            result["error"] = "version_unreadable"
+        else:
+            result["ok"] = True
+    except ExternalAgentError as exc:
+        result["error"] = exc.code
+    except subprocess.TimeoutExpired:
+        result["error"] = "timeout"
+    except (OSError, subprocess.SubprocessError):
+        result["error"] = "start_failed"
+    _latest_cache.pop(agent, None)
+    audit.record_quietly(
+        "external_agents:update", "admin", "approved" if result["ok"] else "failed", summary=f"update {agent}: {before} -> {result['to_version']}",
+        detail={"agent": agent, "from": before, "to": result["to_version"], "ok": result["ok"], "error": result["error"]}, actor="user",
+    )
+    return result
+
+
 def run_update(
     agent: str = AGENT_CLAUDE, *, confirmed: bool = False, binary: Optional[str] = None, runner: Optional[VersionRunner] = None
 ) -> dict[str, Any]:
-    """Jalankan pembaruan atas klik pemilik. Setiap percobaan (kecuali ditolak sebelum mulai) masuk ``audit_log``; satu pembaruan sekaligus."""
-    from store import audit
-
-    if agent not in AGENTS:
+    """Jalankan pembaruan atas klik pemilik; satu pembaruan sekaligus. Ditolak sebelum mulai (tak tercatat): agen asing, tanpa konfirmasi, tanpa perintah resmi, sibuk."""
+    if agent not in SPECS:
         raise ExternalAgentError("unknown_agent", f"Unknown agent: {agent}")
+    if confirmed is not True:
+        raise ExternalAgentError("confirmation_required", "The update needs explicit confirmation.")
+    if agent not in UPDATE_ARGS:
+        raise ExternalAgentError("update_unsupported", f"{SPECS[agent].name} cannot be updated from Works; use the update command or download link instead.")
+    if not _update_lock.acquire(blocking=False):
+        raise ExternalAgentError("busy", "An update is already running.")
+    try:
+        return _update_one(agent, binary, runner)
+    finally:
+        _update_lock.release()
+
+
+def update_all(*, confirmed: bool = False, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None) -> dict[str, Any]:
+    """Perbarui berurutan hanya agen ``can_update`` dan ``needs_update``; sisanya ``skipped`` dengan alasan. Satu kunci dipegang sepanjang proses."""
     if confirmed is not True:
         raise ExternalAgentError("confirmation_required", "The update needs explicit confirmation.")
     if not _update_lock.acquire(blocking=False):
         raise ExternalAgentError("busy", "An update is already running.")
     try:
-        result: dict[str, Any] = {"agent": agent, "ok": False, "from_version": None, "to_version": None, "error": None, "output": ""}
-        before = None
-        try:
-            path = _pinned_binary(agent, binary)
-            before = result["from_version"] = detect(agent, binary=path, runner=runner, token_provider=lambda: None)["version"]
-            done = (runner or _version_runner)([path, *UPDATE_ARGS[agent]], UPDATE_TIMEOUT_SECONDS)
-            result["output"] = _clean_output((done.stdout or b"") + b"\n" + (done.stderr or b""))
-            after = detect(agent, binary=path, runner=runner, token_provider=lambda: None)["version"]
-            result["to_version"] = after
-            if done.returncode != 0:
-                result["error"] = "update_failed"
-            elif after is None:
-                result["error"] = "version_unreadable"
-            else:
-                result["ok"] = True
-        except ExternalAgentError as exc:
-            result["error"] = exc.code
-        except subprocess.TimeoutExpired:
-            result["error"] = "timeout"
-        except (OSError, subprocess.SubprocessError):
-            result["error"] = "start_failed"
-        _latest_cache.pop(agent, None)
-        audit.record_quietly(
-            "external_agents:update", "admin", "approved" if result["ok"] else "failed", summary=f"update {agent}: {before} -> {result['to_version']}",
-            detail={"agent": agent, "from": before, "to": result["to_version"], "ok": result["ok"], "error": result["error"]}, actor="user",
-        )
-        return result
+        results: list[dict[str, Any]] = []
+        for info in check_versions(runner=runner, fetcher=fetcher):
+            agent = info["agent"]
+            if info["can_update"] and info["needs_update"]:
+                results.append({**_update_one(agent, None, runner), "skipped": None})
+                continue
+            reason = "up_to_date" if info["status"] == "up_to_date" else "cannot_update" if info["needs_update"] else info["status"]
+            results.append({"agent": agent, "ok": False, "skipped": reason, "from_version": info["installed"], "to_version": None, "error": None, "output": ""})
+        failed = sum(1 for r in results if not r["ok"] and not r["skipped"])
+        return {"ok": failed == 0, "updated": sum(1 for r in results if r["ok"]), "failed": failed, "results": results}
     finally:
         _update_lock.release()
 
