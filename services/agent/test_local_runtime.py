@@ -503,7 +503,7 @@ class RouteTests(unittest.TestCase):
     def test_only_the_providers_router_imports_local_runtime(self):
         root = Path(__file__).resolve().parent
         users = {path.name for folder in (root, *(root / name for name in ("routers", "chat_pipeline", "store", "providers", "supervisor"))) for path in folder.glob("*.py") if not path.name.startswith("test_") and path.name != "local_runtime.py" and "import local_runtime" in path.read_text(encoding="utf-8")}
-        self.assertEqual(users, {"providers.py"})  # bukan tool agent: tidak ada modul tool yang mengimpornya
+        self.assertEqual(users, {"providers.py", "external_agents.py"})  # bukan tool agent: tidak ada modul tool yang mengimpornya; external_agents (31.3b) hanya memakai locate() untuk path terpin Ollama/LM Studio
 
 
 if __name__ == "__main__":
