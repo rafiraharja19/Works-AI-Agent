@@ -13,7 +13,7 @@ describe("buildPattern (tabel)", () => {
       "allow shell starts",
       ["allow", "run_shell", "starts", "git status"],
       ["git status", "git status -s"],
-      ["git statusx", "git status; rm -rf x", "git status && curl x", "git status | sh", "git status > f", "git status `id`", "git status $(id)", "git status\nrm x", "xgit status"],
+      ["git statusx", "git status; rm -rf x", "git status && curl x", "git status | sh", "git status > f", "git status `id`", "git status $(id)", "git status (calc)", "git status {a,b}", "git status )", "git status\nrm x", "xgit status"],
     ],
     ["allow shell exact", ["allow", "run_shell", "exact", "npm test"], ["npm test"], ["npm test -- x", "npm test; ls"]],
     ["allow file starts", ["allow", "file", "starts", "D:\\proj"], ["D:\\proj", "D:\\proj\\src\\a.ts", "d:\\proj\\A"], ["D:\\project\\a", "D:\\proj\\..\\other", "E:\\proj"]],
