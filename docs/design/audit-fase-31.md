@@ -80,7 +80,13 @@ Usulan A terpenuhi: label dibangun dari integer terverifikasi (`count()` menolak
 - **Ditutup sejak audit 30** (diverifikasi di kode): S1 (`MAX_SHELL_ARTIFACTS = 5`, `tools_local.py:1087`), R6 (`aria-valuetext` ada di `app-sidebar.tsx`), R4/R2 (label "Variables" tetap, `alt=""` pada tile), R9 (penjaga SVG + hash).
 - **Masih terbuka:** `R1` audit 30 (`30-7-chatcalc-interaksi.mjs:104` `sleep(2500)` buta); `S2` audit 30 sebagian (teks MIT/Apache penuh: lihat S3 di atas; blok MIT lobe-icons sudah lengkap); R8/R9 audit 29 (`lib/confirm.tsx` `window.confirm` fallback, `size-buttons.test.ts` lemah) tidak diperiksa ulang; S2 audit 29 (primitif `context-menu` tanpa pemakai produk) tidak diperiksa ulang.
 - Hal terbuka audit 30 yang menunggu pemilik: radius dialog 10 vs 16 px, lebar Switch 34 vs 32 (kini Switch sm 28×16 diputuskan), tile lampiran 32 px, logo Edge/Chrome.
-- **Prasyarat rilis 1.13.0 (32.8) yang belum terpenuhi:** `apps/desktop/package.json` masih `1.12.4`; Fase 32 belum dimulai; audit 31.9 ini belum disetujui; S3 (lisensi logo) dan tinjauan ulang lisensi logo seluruhnya ("WAJIB TINJAU ULANG" sebelum rilis publik, `ui-design.md` butir 6) belum dikerjakan; uji manual Electron pemilik (checklist §9) belum dilakukan; `PLAN.md` perlu disinkronkan (S4).
+- **Prasyarat rilis 1.13.0 (32.8) yang belum terpenuhi:** `apps/desktop/package.json` masih `1.12.4`; Fase 32 belum dimulai; audit 31.9 ini belum disetujui; tinjauan ulang lisensi logo seluruhnya (S3, teks lisensi Ponytail/Caveman, ditutup di 31.9e) ("WAJIB TINJAU ULANG" sebelum rilis publik, `ui-design.md` butir 6) belum dikerjakan; uji manual Electron pemilik (checklist §9) belum dilakukan; `PLAN.md` disinkronkan di 31.9c (S4).
+- **Checklist prasyarat rilis publik (lisensi logo; dipakai di 32.8 dan rilis publik mana pun):** (diperbarui 31.9e)
+  - [ ] SEMUA lisensi logo ditinjau ulang sebelum rilis atau distribusi apa pun (`ui-design.md` butir 6 "WAJIB TINJAU ULANG"; tiap baris `apps/ui/src/assets/logos/PROVENANCE.md`, terutama yang bertanda RISIKO).
+  - [ ] `THIRD_PARTY_NOTICES.md` (blok MIT Orca, lobe-icons, Ponytail, Ollama; Apache-2.0 Caveman; CC0 simple-icons) dan `NOTICE` serta `docs/licenses/` ikut terdistribusi di installer dan terbaca dari aplikasi.
+  - [ ] Pemilik memutuskan untuk merek/ilustrasi yang lisensinya tidak jelas (Ponytail wajah/karikatur, Caveman Rock, logo penyedia): tetap dipakai, minta izin, atau ganti ikon generik.
+  - [ ] Daftar logo di `cakupan-logo-penyedia.md` dan `PROVENANCE.md` sama dengan `provider-logo.tsx`; hash SVG lulus `provider-logo-provenance.test.ts`.
+  - Status 31.9e: S3 (teks lisensi Ponytail dan Caveman) selesai di `THIRD_PARTY_NOTICES.md`; tinjauan ulang menyeluruh di atas tetap terbuka.
 
 ## Temuan ringkas
 
