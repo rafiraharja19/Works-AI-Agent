@@ -105,11 +105,11 @@ export function textSizePresetFor(px: number): TextSizePreset | null {
   return null;
 }
 
-/** "Fira Code, Menlo" -> `"Fira Code", "Menlo"`: tiap nama dikutip agar nama berawalan angka tetap sah di font-family. */
+/** "Fira Code, Menlo" -> `"Fira Code", "Menlo"`: tiap nama dikutip agar nama berawalan angka tetap sah di font-family. Tanda kutip di dalam nama dibuang (tak ada escape yang bisa merusak nilai). */
 export function codeFontCss(value: string): string {
   return value
     .split(",")
-    .map((part) => part.trim().replace(/^["']|["']$/g, ""))
+    .map((part) => part.replace(/["']/g, "").trim())
     .filter(Boolean)
     .map((name) => `"${name}"`)
     .join(", ");
@@ -236,10 +236,17 @@ export function stepTextSize(delta: number): number {
   return next;
 }
 
-/** Ctrl+Scroll mengubah ukuran teks per 1 px tanpa mengganggu scroll biasa. */
+/** Jeda minimum antar langkah Ctrl+Scroll (ms); pinch trackpad menembakkan puluhan event per detik. */
+export const TEXT_SIZE_WHEEL_INTERVAL_MS = 50;
+let lastWheelStep = Number.NEGATIVE_INFINITY;
+
+/** Ctrl+Scroll mengubah ukuran teks per 1 px (maks satu langkah per TEXT_SIZE_WHEEL_INTERVAL_MS) tanpa mengganggu scroll biasa. */
 export function handleTextSizeWheel(event: WheelEvent): void {
   if (!event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented || event.deltaY === 0) return;
   event.preventDefault();
+  const now = performance.now();
+  if (now - lastWheelStep < TEXT_SIZE_WHEEL_INTERVAL_MS) return;
+  lastWheelStep = now;
   stepTextSize(event.deltaY < 0 ? 1 : -1);
 }
 
