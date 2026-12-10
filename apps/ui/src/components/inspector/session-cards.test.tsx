@@ -123,6 +123,15 @@ describe("ContextCard stacked bar (31.2b)", () => {
     expect(onCompact).toHaveBeenCalledTimes(1);
   });
 
+  it("fokus keyboard pada baris rincian menampilkan tooltip yang sama dengan segmen (R14)", async () => {
+    stubBackend({ "GET /api/conversations/c1/context": data({}) });
+    renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={() => undefined} />, "/chat");
+    const row = (await screen.findByText("Messages")).closest("li") as HTMLElement;
+    expect(row.tabIndex).toBe(0);
+    row.focus();
+    expect((await screen.findAllByText(/Messages · [\d,]+ tokens · \S+ of limit/)).length).toBeGreaterThan(0);
+  });
+
   it("Attachments tampil bila tokens > 0; Compact nonaktif saat giliran berjalan", async () => {
     stubBackend({ "GET /api/conversations/c1/context": data({ breakdown: [...BREAKDOWN.slice(0, 6), { source: "attachments", tokens: 6_400, count: 3 }] }) });
     renderWithApp(<ContextCard conversationId="c1" pending onCompact={() => undefined} />, "/chat");

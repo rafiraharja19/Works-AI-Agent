@@ -582,6 +582,13 @@
   width: 1rem;
   height: 1rem;
 }
+/* Segmen ContextCard bergaris diagonal (R13): satu tempat, hanya token yang sudah ada. */
+@utility stripe-attachments {
+  background-image: repeating-linear-gradient(135deg, var(--muted) 0 2px, var(--bg-elev-2) 2px 4px);
+}
+@utility stripe-buffer {
+  background-image: repeating-linear-gradient(135deg, var(--border-emphasis) 0 2px, transparent 2px 5px);
+}
 @utility icon-lg {
   width: 1.25rem;
   height: 1.25rem;
