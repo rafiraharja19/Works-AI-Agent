@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
  * Toaster aplikasi (29.4): kartu melayang di kanan bawah (mockup-14b `.toast.ta`: 330 px, radius 12, garis + bayangan popover,
  * lencana × di sudut kiri atas, aksi berupa tombol primary kecil). Sonner menyediakan `aria-live="polite"` dan menjeda timer saat hover.
  * Offset 16 px dari tepi (mockup `.toast.ta`); bila composer chat ada di halaman, offset bawah 120 px agar toast di atas composer
- * (mockup tidak menggambar composer; nilai ini keputusan irisan untuk syarat "tidak menutupi composer").
+ * (mockup tidak menggambar composer; nilai resmi, keputusan pemilik 2026-12-10, dicatat di works-design.md A11).
  * Durasi: galat 4 dtk, Undo/aksi 5 dtk (`TOAST_DURATION`).
  */
 export function AppToaster() {

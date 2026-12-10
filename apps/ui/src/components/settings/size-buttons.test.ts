@@ -28,8 +28,8 @@ describe("Settings: semua tombol berukuran 24", () => {
     expect(files.length).toBeGreaterThanOrEqual(20);
   });
   for (const file of files) {
-    it(`${file}: tiap <Button> memakai size={24} atau square`, () => {
-      const bad = openingTags(readFileSync(join(DIR, file), "utf8")).filter((tag) => !/\bsize=\{24\}|\bsquare\b/.test(tag));
+    it(`${file}: tiap <Button> memakai size={24} (square hanya bersama size)`, () => {
+      const bad = openingTags(readFileSync(join(DIR, file), "utf8")).filter((tag) => !/\bsize=\{24\}/.test(tag) && !(/\bsquare\b/.test(tag) && /\bsize=\{/.test(tag)));
       expect(bad.map((tag) => tag.replace(/\s+/g, " ").slice(0, 70))).toEqual([]);
     });
   }

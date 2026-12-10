@@ -230,7 +230,7 @@ function ModalFrame({
         aria-labelledby={headingId}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="flex h-full max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none flex-col overflow-hidden rounded-xl border-hairline-strong bg-background shadow-popover"
+        className="flex h-full max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none flex-col overflow-hidden rounded-2xl border-hairline-strong bg-background shadow-popover"
       >
         <header className="flex min-h-9 shrink-0 flex-wrap items-center gap-1.5 border-b border-border bg-background py-1 pl-3 pr-1.5 text-footnote">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">

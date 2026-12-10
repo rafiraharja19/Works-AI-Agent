@@ -1165,7 +1165,7 @@ export function CodeBlock({
                 event.preventDefault();
                 openerRef.current?.focus();
               }}
-              className="fixed left-1/2 top-[calc(50%+var(--window-controls-h)/2)] z-(--z-modal) flex max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-lg border-hairline-strong bg-[var(--code-bg)] p-0 shadow-popover duration-(--duration-base) ease-(--ease-standard) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+              className="fixed left-1/2 top-[calc(50%+var(--window-controls-h)/2)] z-(--z-modal) flex max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl border-hairline-strong bg-[var(--code-bg)] p-0 shadow-popover duration-(--duration-base) ease-(--ease-standard) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
             >
               <DialogTitle className="sr-only">{viewLabel}</DialogTitle>
               <CodeBlockHeader
