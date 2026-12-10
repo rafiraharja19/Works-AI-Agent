@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Brain, LoaderCircle, Search } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { loadConversation } from "@/lib/chat-store";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import {
@@ -241,6 +241,7 @@ export function ChatHistorySearchModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-modal="true" className="max-h-[80vh] overflow-y-auto">
         <DialogTitle>Search chats and memories</DialogTitle>
+        <DialogDescription className="sr-only">Search past conversations and saved memories.</DialogDescription>
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"

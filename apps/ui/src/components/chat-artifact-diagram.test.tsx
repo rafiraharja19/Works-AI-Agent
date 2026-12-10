@@ -137,7 +137,7 @@ describe("inline diagram card", () => {
 });
 
 describe("panel diagram", () => {
-  it("opens a radius-12 fullscreen dialog with one exit button and keeps the node highlight", async () => {
+  it("opens a radius-16 fullscreen dialog with one exit button and keeps the node highlight", async () => {
     const onEvent = vi.fn();
     render(<ChatArtifactDiagram artifact={artifact("flowchart LR; full-->b", "Flow")} onEvent={onEvent} />);
     await drawn();
@@ -146,8 +146,7 @@ describe("panel diagram", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expand to fullscreen" }));
     const dialog = screen.getByRole("dialog", { name: "Flow" });
     expect(onEvent).toHaveBeenCalledWith("expand", "fullscreen");
-    expect(dialog.firstElementChild!.className).toContain("rounded-xl");
-    expect(dialog.firstElementChild!.className).not.toContain("rounded-2xl");
+    expect(dialog.firstElementChild!.className).toContain("rounded-2xl");
     expect(screen.getAllByRole("button", { name: "Exit fullscreen" })).toHaveLength(1);
     expect(dialog.querySelector("g.node")!.classList.contains("works-node-selected")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit fullscreen" }));

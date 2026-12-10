@@ -161,7 +161,7 @@ export function KeyImportDialog({
       }}
     >
       {provider && preview ? (
-        <DialogContent className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-xl border-hairline-strong p-0">
+        <DialogContent className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-hairline-strong p-0">
           <div className="px-4 pb-2 pt-3.5 pr-10">
             <DialogTitle className="inline-flex items-center gap-2 text-headline font-semibold">
               <ProviderLogo providerId={provider.id} />

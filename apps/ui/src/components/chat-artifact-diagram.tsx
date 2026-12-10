@@ -627,7 +627,7 @@ export function ChatArtifactDiagram({
         onClick={() => setFullscreen(false)}
       >
         <div
-          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-xl border-hairline bg-background p-4 shadow-popover"
+          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border-hairline bg-background p-4 shadow-popover"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex shrink-0 items-start justify-between gap-3">
