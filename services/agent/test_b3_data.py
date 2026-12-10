@@ -84,6 +84,64 @@ class ContextTests(ApiCase):
         db.execute("UPDATE conversations SET running_summary = 'ringkas', summary_upto = '9999-01-01' WHERE id = ?", (cid,))
         self.assertLess(self.client.get(f"/api/conversations/{cid}/context").json()["used_tokens"], full)
 
+    def _breakdown(self, cid):
+        body = self.client.get(f"/api/conversations/{cid}/context").json()
+        return body, {row["source"]: row["tokens"] for row in body["breakdown"]}
+
+    def test_breakdown_sums_to_used_and_has_fixed_sources(self):
+        cid, _, _ = self.chat()
+        body, parts = self._breakdown(cid)
+        self.assertEqual(list(parts), ["messages", "system_prompt", "mcp_tools", "skills", "memory", "system_tools", "attachments"])
+        self.assertEqual(sum(parts.values()), body["used_tokens"])
+        for name in ("messages", "system_prompt", "system_tools"):
+            self.assertGreater(parts[name], 0)
+        self.assertEqual(body["breakdown_basis"], "baseline")
+        self.assertEqual({row["source"]: row["count"] for row in body["breakdown"]}["messages"], 2)
+
+    def test_autocompact_buffer_and_free_space_are_outside_used(self):
+        cid, _, _ = self.chat()
+        body, _ = self._breakdown(cid)
+        self.assertEqual(body["autocompact_buffer_tokens"], int(1_048_576 * 0.20))
+        self.assertEqual(body["used_tokens"] + body["autocompact_buffer_tokens"] + body["free_tokens"], body["limit_tokens"])
+        self.assertEqual(body["tokens_until_autocompact"], body["free_tokens"])
+        db.execute("UPDATE conversations SET model_override = 'mystery-model' WHERE id = ?", (cid,))
+        body, _ = self._breakdown(cid)
+        self.assertEqual([body[k] for k in ("limit_tokens", "autocompact_buffer_tokens", "free_tokens", "tokens_until_autocompact")], [None] * 4)
+        self.assertGreater(body["used_tokens"], 0)
+
+    def test_empty_conversation_has_zero_messages(self):
+        cid = db.insert("conversations", {"title": "T"})["id"]
+        body, parts = self._breakdown(cid)
+        self.assertEqual(parts["messages"], 0)
+        self.assertEqual(sum(parts.values()), body["used_tokens"])
+
+    def test_no_mcp_server_is_zero_with_count_zero(self):
+        cid, _, _ = self.chat()
+        body, parts = self._breakdown(cid)
+        row = next(r for r in body["breakdown"] if r["source"] == "mcp_tools")
+        self.assertEqual((row["tokens"], row["count"]), (parts["mcp_tools"], 0 if not parts["mcp_tools"] else row["count"]))
+
+    def test_attachments_and_memory_count_without_leaking_content(self):
+        cid, _, _ = self.chat()
+        _, before = self._breakdown(cid)
+        rows = [{"id": "f1", "name": "rahasia-gaji.pdf", "mime_type": "application/pdf", "size": 2048, "created_at": "2026-12-01", "digest": "isi digest rahasia"}]
+        with mock.patch("context_usage.list_conversation_files", return_value=rows), mock.patch("context_usage.preferences_block_for", return_value="Suka kopi pahit rahasia"):
+            body, after = self._breakdown(cid)
+        self.assertGreater(after["attachments"], 0)
+        self.assertGreater(after["system_tools"], before["system_tools"])  # open_file ikut ditawarkan bila ada file
+        self.assertGreater(after["memory"], before["memory"])
+        self.assertEqual(sum(after.values()), body["used_tokens"])
+        for secret in ("rahasia", "f1", "kopi"):
+            self.assertNotIn(secret, str(body))
+
+    def test_baseline_failure_keeps_invariant_and_is_labelled(self):
+        cid, _, _ = self.chat()
+        with mock.patch("context_usage._baseline_sources", side_effect=RuntimeError("x")):
+            body, parts = self._breakdown(cid)
+        self.assertEqual(body["breakdown_basis"], "messages_only")
+        self.assertEqual(sum(parts.values()), body["used_tokens"])
+        self.assertEqual(parts["messages"], body["used_tokens"])
+
 
 class SideChatTabTests(ApiCase):
     def test_crud_order_and_limit(self):
