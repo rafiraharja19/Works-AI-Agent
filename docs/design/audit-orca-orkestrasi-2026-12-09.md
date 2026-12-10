@@ -73,6 +73,13 @@ Sumber: kode `stablyai/orca` di GitHub (HEAD 2026-12-09), dibaca lewat `gh api` 
 | KO-10 | Setelan orkestrasi berada di **pane Settings sendiri** "Orchestration", bukan di Bots |
 | KO-11 | **Trust folder otomatis ditolak**: agent yang dijalankan Works tidak melewati prompt "trust this folder" milik agent |
 | KO-12 | **Aturan adopsi Orca** (dicatat di `PLAN.md` Aturan kerja): desain yang sudah ada di mockup Works tidak menyalin tampilan Orca; cara kerja/backend yang setara di Orca disalin dari repo lalu disesuaikan dengan Works, tidak ditulis dari nol; daftar ditolak (§7) wajib dibuang dari kode yang disalin |
+| KO-13 | *(2026-12-10)* **Codex lewat SDK resmi `openai-codex` (Python, repo `openai/codex` `sdk/python`)**, bukan klien JSON-RPC sendiri. `approval_handler` Works wajib dan gagal-tertutup (tanpa handler = batal), karena handler bawaan SDK **menerima** semua `*/requestApproval` (melanggar T-1, K2); `codex_bin` menunjuk CLI milik pemilik, runtime bawaan SDK tidak dipakai; versi dipin di ADR 37.0 dan `requirements.lock` |
+| KO-14 | *(2026-12-10)* **ACP lewat SDK resmi `agent-client-protocol` (Python, org `agentclientprotocol`)** sebagai transport 37.6a; dialek per agent tetap disalin dari Orca `src/main/acp/acp-dialects/` (KO-12) |
+| KO-15 | *(2026-12-10)* **Katalog agent data-driven** dengan pola Orca `ACP_LAUNCH_SPECS` (`src/main/acp/launch/acp-launch-registry.ts`): satu entri per agent (perintah, argumen, env, dialek, akun, versi minimum, penemuan model, penyampaian instruksi, sumber rilis). Menambah agent = satu entri + dialek opsional, bukan irisan baru |
+| KO-16 | *(2026-12-10)* **ACP Registry resmi** (`cdn.agentclientprotocol.com/registry/v1/latest/registry.json`, 47 agent per 2026-12-10) menjadi sumber penemuan dan pemasangan. Unduhan `binary` wajib cocok sha256 dan dikonfirmasi pemilik; distribusi `npx` dipin versinya dan dikonfirmasi pemilik; agent tanpa dialek memakai ACP generik. KO-9 berlaku: agent berbasis CLI bawaan dibuka di Terminal |
+| KO-17 | *(2026-12-10)* **Mode Terminal mencakup seluruh katalog Orca (±47 agent)**: cukup perintah deteksi dan perintah jalan, tanpa flag lewati-izin (T-1); status hook hanya untuk agent yang punya provider hook di Orca, sisanya cadangan OSC/judul |
+| KO-18 | *(2026-12-10)* **Agent tanpa jalur izin tidak boleh di mode Chat**: agent ACP yang tidak mengirim `session/request_permission` (atau setara) hanya tersedia di Terminal; dicek per agent di ADR 40.0 dan dibuktikan test negatif |
+| KO-19 | *(2026-12-10)* **Logo agent**: sumber pertama SVG `icon` dari ACP Registry (disanitasi); bila tidak ada, PNG `src/shared/agent-icons/` Orca (repo MIT, merek milik vendor) ≤ 64 px; tiap logo dicatat di `PROVENANCE.md`; tanpa keduanya = ikon generik. Kontrak `ui-design.md` §6 diubah untuk PNG ini |
 
 ## 6. Peta adopsi ke irisan Works
 
@@ -192,3 +199,41 @@ Path relatif ke `src/renderer/src/components/settings/`. Tampilan mengikuti mock
 | Notifications (`notifications/`) | Agent needs input, Agent task complete, suppress while focused | 34.5c, 39.3 |
 | Terminal (`terminal/session-management/`) | Maximum running terminals + batas PTY sistem, Manage sessions | 36 |
 | Workspace Cleanup (`workspace-cleanup/`) | Aturan otomatis, manual, proteksi, preview, cek ulang sebelum hapus | 39.5b |
+
+## 11. Multi-agent: arsitektur Orca dan agent tambahan (2026-12-10)
+
+Sumber: Orca `stablyai/orca` HEAD `d2a80c2` (2026-12-10), dibaca lewat `gh api` tanpa clone; ACP Registry dan PyPI dicek pada tanggal yang sama.
+
+**Lapisan Orca.**
+
+| Lapisan | Path Orca | Isi | Irisan Works |
+|---|---|---|---|
+| Katalog | `src/renderer/src/lib/agent-catalog/`, `src/shared/agent-launch/catalog/tui-agent-config.ts`, `tui-agent-detection-commands.ts` | 47 agent: perintah deteksi, perintah jalan, nama, logo | 34.5c (KO-17), 37.6c (KO-15) |
+| Chat Claude | `src/main/claude/structured/` | `@anthropic-ai/claude-agent-sdk` | 37.2 |
+| Chat Codex | `src/main/codex/structured/` | Klien app-server JSON-RPC sendiri | 37.6 memakai `openai-codex` (KO-13) |
+| Chat ACP | `src/main/acp/` (`launch/acp-launch-registry.ts`, `acp-dialects/`) | ±22 spec ACP + dialek | 37.6a (KO-14), 37.6c, 40.1–40.1c |
+| ACP Registry | `src/main/acp/registry/` | Penemuan + pemasangan build resmi (sha256) | 40.7 (KO-16) |
+| Hook status | `src/shared/agent-hook-listener/providers/` | Provider untuk 21 agent | 34.5b |
+| Updater CLI | `src/main/agent-cli-update/agent-cli-update-agents.ts` | 19 agent; tidak mencakup Gemini, Kiro, Droid, Cline, OpenClaw | 31.3 data-driven |
+| Akun | `src/shared/agent-accounts/` | Hanya Claude, Codex, Antigravity | 40.4 |
+| Ikon | `src/shared/agent-icons/` | 40 PNG | Logo 37.11d (KO-19) |
+
+Pengecualian: Pi memakai RPC sendiri; OpenClaw di Orca hanya Terminal (tanpa spec ACP); Hermes dan OpenClaw tidak ada di ACP Registry.
+
+**SDK resmi.**
+
+| Paket | Versi 2026-12-10 | Catatan |
+|---|---|---|
+| `claude-agent-sdk` (PyPI) | dipin ADR 37.0 | 37.2 |
+| `openai-codex` (PyPI, `openai/codex` `sdk/python`) | 0.175.0 | Klien app-server stdio bertipe; `approval_handler` bawaan menerima semua izin, wajib diganti (KO-13). `@openai/codex-sdk` (npm) TypeScript, tidak dipakai |
+| `agent-client-protocol` (PyPI, org `agentclientprotocol`) | 1.1.0 | 37.6a (KO-14) |
+
+**Agent tambahan untuk Chat (keputusan pemilik 2026-12-10).** Semua lewat ACP 37.6a; bisa Chat hanya bila lolos KO-18.
+
+| Tier | Agent | Irisan |
+|---|---|---|
+| 1 | Gemini CLI, GitHub Copilot CLI, OpenCode, Cursor CLI, Qwen Code | 40.1b |
+| 2 | Goose, Kiro, Factory Droid, Cline, Kilo, Auggie, Grok, Kimi, Devin | 40.1c |
+| Registry | Agent lain di ACP Registry (ACP generik, tanpa dialek) | 40.7 |
+| Terminal saja | Seluruh katalog Orca (aider, amp, crush, continue, rovo, mistral-vibe, dan lainnya) | 34.5c |
+| Tidak dijadwalkan sebagai Chat | Agent regional/niche (qoder-cn, codebuddy, mimo, zcode, trae, dsh, omp, ante, muse, jcode, reasonix, codebuff, freebuff, autohand, command-code, prime-agent); tetap bisa di Terminal atau lewat Registry | — |
