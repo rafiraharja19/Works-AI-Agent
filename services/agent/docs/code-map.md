@@ -12,6 +12,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 |---|---|---|
 | `main.py` | Perakit aplikasi FastAPI: membuat `app`, memasang router (`routers/*`), middleware (batas unggahan, CORS), lifespan penyapu, titik masuk `python main.py`. Tanpa logika endpoint | [architecture.md](architecture.md), [api-endpoints.md](api-endpoints.md) |
 | `app_logging.py` | `_log_exception_frames`: traceback tanpa pesan exception | [error-handling.md](error-handling.md) |
+| `offline_stubs.py` | Stub jaringan untuk tes offline (`block(case, "osv"/"embed"/"revoke")`); bukan kode produksi, dipakai `setUp` tes agar `--strict-network` (bawaan `run_offline_tests.py`) bersih | [tools-and-permissions.md](tools-and-permissions.md) |
 | `routers/health.py` | Endpoint `GET /` dan `GET /health` (status, commit build, mode tanda tangan URI; `blocked` bila DB lebih baru dari aplikasi) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tts.py` | Endpoint `POST /api/tts` | [api-endpoints.md](api-endpoints.md) |
 | `routers/stt.py` | Endpoint `POST /api/stt` (27.4 🔒): transkripsi `audio/webm` & `audio/ogg` murni di memori (batas 5 MB / 120 dtk, validasi wadah EBML/Ogg, batas laju) lewat Gemini Flash + `provider_router`/`key_pool`; audio tidak pernah disimpan ke disk/DB/log | [api-endpoints.md](api-endpoints.md), [error-handling.md](error-handling.md) |
