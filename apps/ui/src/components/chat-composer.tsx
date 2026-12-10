@@ -38,7 +38,7 @@ import {
   formatSize,
   maxProcessBytes,
 } from "@/lib/upload-limits";
-import { ApiError, apiJson } from "@/lib/api";
+import { ApiError, apiJson, isRemoteBrowser } from "@/lib/api";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -48,6 +48,8 @@ export const VOICE_SETTINGS_STORAGE_KEY = "works.voiceSettings";
 const VOICE_SETTINGS_EVENT = "works:voice-settings-change";
 export const MAX_STT_AUDIO_BYTES = 5 * 1024 * 1024;
 export const MAX_STT_DURATION_SECONDS = 120;
+// 27 R3b: flush WebM akhir bisa menambah <1 dtk; berhenti 1 dtk lebih awal agar tak melewati batas backend.
+const STT_AUTO_STOP_SECONDS = MAX_STT_DURATION_SECONDS - 1;
 
 export const VOICE_LANGUAGE_OPTIONS = [
   { value: "auto", label: "Auto-detect" },
@@ -267,6 +269,7 @@ export function ChatComposer({
   const editorRef = useRef<ComposerEditorHandle>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const startingRef = useRef(false);
   const recordingTimerRef = useRef<number | null>(null);
   const sttAbortRef = useRef<AbortController | null>(null);
   const unmountedRef = useRef(false);
@@ -562,7 +565,8 @@ export function ChatComposer({
     typeof navigator.mediaDevices?.getUserMedia === "function" &&
     recorderMime !== null;
   // 14b.10a-R & 27.5: mikrofon memakai MediaRecorder + POST /api/stt; disembunyikan bila tidak tersedia.
-  const showMic = voiceSupported;
+  // 27 R3a: /api/stt tidak ada di ALLOWED remote (403), jadi Mic disembunyikan di web-remote.
+  const showMic = voiceSupported && !isRemoteBrowser();
   const cleanupRecording = () => {
     if (recordingTimerRef.current !== null) {
       window.clearInterval(recordingTimerRef.current);
@@ -583,12 +587,16 @@ export function ChatComposer({
       notify.error("This browser does not support voice recording.");
       return;
     }
+    if (startingRef.current) return; // 27 R4: klik ganda saat menunggu izin mikrofon
+    startingRef.current = true;
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
       notify.error(describeMicError(error));
       return;
+    } finally {
+      startingRef.current = false;
     }
     if (unmountedRef.current) {
       stream.getTracks().forEach((track) => track.stop());
@@ -618,7 +626,7 @@ export function ChatComposer({
     recordingTimerRef.current = window.setInterval(() => {
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       setRecordingSeconds(Math.min(elapsed, MAX_STT_DURATION_SECONDS));
-      if (elapsed >= MAX_STT_DURATION_SECONDS && recorder.state !== "inactive") {
+      if (elapsed >= STT_AUTO_STOP_SECONDS && recorder.state !== "inactive") {
         reachedMaxDuration = true;
         recorder.stop();
       }
@@ -649,7 +657,7 @@ export function ChatComposer({
     recorder.onstop = async () => {
       cleanupRecording();
       const elapsedSeconds = reachedMaxDuration
-        ? MAX_STT_DURATION_SECONDS
+        ? STT_AUTO_STOP_SECONDS
         : Math.max(0, (Date.now() - startedAt) / 1000);
       if (unmountedRef.current) {
         chunks.length = 0;
