@@ -17,7 +17,7 @@ const TONE: Record<string, string> = {
   mcp_tools: "bg-chart-2",
   skills: "bg-chart-4",
   memory: "bg-chart-5",
-  system_tools: "bg-muted",
+  system_tools: "bg-muted-foreground",
   attachments: "bg-[repeating-linear-gradient(135deg,var(--muted)_0_2px,var(--bg-elev-2)_2px_4px)]",
   buffer: "bg-[repeating-linear-gradient(135deg,var(--border-emphasis)_0_2px,transparent_2px_5px)]",
   free: "bg-surface-2",
@@ -109,12 +109,12 @@ function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: Contex
         {[...rows, ...tail].map((seg, index) => (
           <li key={seg.key} onMouseEnter={() => setHot(seg.key)} onMouseLeave={() => setHot(null)} title={tip(seg)} className={cn("-mx-1 flex min-h-[26px] items-center gap-2 rounded-md px-1 text-footnote tabular-nums", hot === seg.key && "bg-surface-2", seg.key === "buffer" && index > 0 && "mt-2.5")}>
             <span aria-hidden="true" className={cn("icon-sm flex-none rounded-xs", TONE[seg.key], RING)} />
-            <span className="min-w-0 flex-1 truncate">
-              {seg.name}
-              {seg.count > 0 ? <em className="ml-1.5 not-italic text-muted-foreground">{`${seg.count} ${seg.count === 1 ? "item" : "items"}`}</em> : null}
+            <span className="flex min-w-0 flex-1 gap-1.5">
+              <span className="whitespace-nowrap">{seg.name}</span>
+              {seg.count > 0 ? <em className="truncate not-italic text-muted-foreground">{`${seg.count} ${seg.count === 1 ? "item" : "items"}`}</em> : null}
             </span>
-            <span className="min-w-11 text-right text-muted-foreground">{formatK(seg.tokens)}</span>
-            <span className="min-w-11 text-right font-semibold">{limit ? percentOf(seg.tokens, limit) : "—"}</span>
+            <span className="min-w-9 text-right text-muted-foreground">{formatK(seg.tokens)}</span>
+            <span className="min-w-10 text-right font-semibold">{limit ? percentOf(seg.tokens, limit) : "—"}</span>
           </li>
         ))}
       </ul>
