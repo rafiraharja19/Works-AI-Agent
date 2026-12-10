@@ -352,6 +352,17 @@ class FullDiffTests(Base):
             self.assertEqual(audit.recent(5, "prompt_rules:update"), [])
         self.assertTrue(pr.run_update("ponytail", confirmed=True, preview_hash=info["preview_hash"], fetcher=fetcher)["ok"])  # tanpa batas rendah: lolos
 
+    def test_preview_hash_binds_base_so_apply_or_reset_in_between_is_409(self):
+        fetcher = fake("ponytail", edited("ponytail", "Never cut:", "Never cut (always):"))
+        h = pr.preview("ponytail", fetcher=fetcher)["preview_hash"]
+        self.assertEqual(h, pr.preview("ponytail", fetcher=fetcher)["preview_hash"])  # stabil
+        self.assertTrue(pr.run_update("ponytail", confirmed=True, preview_hash=h, fetcher=fetcher)["ok"])  # apply lain di antaranya
+        with self.assertRaises(pr.PromptRuleError) as cm:
+            pr.run_update("ponytail", confirmed=True, preview_hash=h, fetcher=fetcher)
+        self.assertEqual(cm.exception.code, "preview_changed")
+        pr.run_reset("ponytail", confirmed=True)  # reset di antaranya
+        self.assertEqual(pr.preview("ponytail", fetcher=fetcher)["preview_hash"], h)  # basis kembali = hash awal
+
     def test_hash_is_stable_and_independent_of_diff_shape(self):
         new = edited("ponytail", "Never cut:", "Never cut (always):")
         a = pr.preview("ponytail", fetcher=fake("ponytail", new))
