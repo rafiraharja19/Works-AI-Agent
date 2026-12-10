@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
+import { DependenciesCard } from "@/components/settings/dependencies-card";
 import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, UpdateStatus } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -184,6 +185,7 @@ export function DesktopSection() {
   return (
     <div className="flex flex-col gap-4">
       <Behaviour bridge={bridge} />
+      <DependenciesCard />
       <Tools bridge={bridge} />
       <Quit bridge={bridge} />
     </div>

@@ -890,6 +890,56 @@ export const externalAgentsApi = {
   setEnabled: (enabled: boolean) => apiJson<ExternalAgents>("/api/external-agents/settings", { method: "PUT", json: { enabled } }),
 };
 
+export type AgentName = "claude" | "codex" | "ollama" | "lmstudio";
+export type AgentVersionStatus = "up_to_date" | "update_available" | "not_installed" | "check_failed" | "check_unavailable";
+export type AgentVersion = {
+  agent: AgentName;
+  name: string;
+  installed: string | null;
+  latest: string | null;
+  needs_update: boolean;
+  can_update: boolean;
+  update_command: string | null;
+  download_url: string | null;
+  status: AgentVersionStatus;
+  error: string | null;
+};
+export type AgentUpdateResult = { agent: AgentName; ok: boolean; skipped?: string | null; from_version: string | null; to_version: string | null; error: string | null; output: string };
+export type AgentUpdateAll = { ok: boolean; updated: number; failed: number; results: AgentUpdateResult[] };
+
+export type PromptRuleName = "ponytail" | "caveman";
+export type PromptRuleVersion = {
+  rule: PromptRuleName;
+  installed_sha: string | null;
+  latest_sha: string | null;
+  needs_update: boolean;
+  status: "up_to_date" | "update_available" | "check_failed";
+  error: string | null;
+  source: "bundled" | "override";
+};
+export type PromptRulePreview = PromptRuleVersion & {
+  size_old: number | null;
+  size_new: number | null;
+  lines_changed: number | null;
+  changes: string[];
+  /** Setiap string: awalan 1 karakter `+`, `-`, spasi (konteks) atau `@` (penanda blok), lalu teks. Data tak dipercaya: render sebagai teks. */
+  diff: string[];
+  truncated: boolean;
+  preview_hash: string | null;
+};
+export type PromptRuleResult = { rule: PromptRuleName; ok: boolean; from_sha: string | null; to_sha: string | null; error: string | null };
+
+const CONFIRM = { confirm: true };
+export const dependenciesApi = {
+  agents: async () => (await apiJson<{ agents: AgentVersion[] }>("/api/external-agents/versions")).agents,
+  updateAgent: (agent: AgentName) => apiJson<AgentUpdateResult>(`/api/external-agents/${enc(agent)}/update`, { method: "POST", json: CONFIRM }),
+  updateAll: () => apiJson<AgentUpdateAll>("/api/external-agents/update-all", { method: "POST", json: CONFIRM }),
+  rules: async () => (await apiJson<{ rules: PromptRuleVersion[] }>("/api/prompt-rules/versions")).rules,
+  preview: (rule: PromptRuleName) => apiJson<PromptRulePreview>(`/api/prompt-rules/${enc(rule)}/preview`),
+  applyRule: (rule: PromptRuleName, previewHash: string) => apiJson<PromptRuleResult>(`/api/prompt-rules/${enc(rule)}/update`, { method: "POST", json: { ...CONFIRM, preview_hash: previewHash } }),
+  resetRule: (rule: PromptRuleName) => apiJson<PromptRuleResult>(`/api/prompt-rules/${enc(rule)}/reset`, { method: "POST", json: CONFIRM }),
+};
+
 export const agentRunsApi = {
   list: async (limit = 50) => (await apiJson<{ runs: AgentRun[] }>(`/api/agent-runs?limit=${limit}`)).runs,
   diff: (id: string) => apiJson<AgentRunDiff>(`/api/agent-runs/${enc(id)}/diff`),

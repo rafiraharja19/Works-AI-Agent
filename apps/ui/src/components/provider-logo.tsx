@@ -16,6 +16,9 @@ import gitlabSvg from "@/assets/logos/gitlab.svg?raw";
 import gmailSvg from "@/assets/logos/gmail.svg?raw";
 import googleSvg from "@/assets/logos/google.svg?raw";
 import linearSvg from "@/assets/logos/linear.svg?raw";
+import lmstudioSvg from "@/assets/logos/lmstudio.svg?raw";
+import ponytailSvg from "@/assets/logos/ponytail.svg?raw";
+import cavemanSvg from "@/assets/logos/caveman.svg?raw";
 import notionSvg from "@/assets/logos/notion.svg?raw";
 import playwrightSvg from "@/assets/logos/playwright.svg?raw";
 import slackSvg from "@/assets/logos/slack.svg?raw";
@@ -104,6 +107,7 @@ export const OFFICIAL_LOGOS: Partial<Record<(typeof KNOWN_PROVIDER_LOGOS)[number
   openai: { colored: false, svg: openaiSvg },
   xai: { colored: false, svg: xaiSvg },
   ollama: { colored: false, svg: ollamaSvg },
+  lmstudio: { colored: false, svg: lmstudioSvg },
   openrouter: { colored: false, svg: openrouterSvg },
 };
 
@@ -152,6 +156,10 @@ export const BRAND_LOGOS: Record<string, OfficialLogo> = {
   openclaw: { colored: true, src: openclawPng },
   claude: { colored: true, svg: anthropicSvg },
   codex: { colored: false, svg: openaiSvg },
+  ollama: { colored: false, svg: ollamaSvg },
+  lmstudio: { colored: false, svg: lmstudioSvg },
+  ponytail: { colored: false, svg: ponytailSvg },
+  caveman: { colored: true, svg: cavemanSvg },
 };
 
 /** Alias id/nama -> kunci `BRAND_LOGOS` (cocok persis, huruf kecil). */
