@@ -2,6 +2,8 @@
 
 import os
 import unittest
+
+import offline_stubs
 import urllib.parse
 from unittest import mock
 
@@ -40,6 +42,7 @@ FAKE_DRIVE_ACCESS = "ya29.drive-access-secret-token"
 
 class GoogleSettingsTests(unittest.TestCase):
     def setUp(self) -> None:
+        offline_stubs.block(self, "revoke")
         db.reset(":memory:")
         self.addCleanup(db.close)
         self._prev_backend = secret_store._backend

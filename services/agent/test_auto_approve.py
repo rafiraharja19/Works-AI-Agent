@@ -5,6 +5,8 @@ import json
 import os
 import tempfile
 import unittest
+
+import offline_stubs
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -46,6 +48,7 @@ def run(coro):
 
 class Case(unittest.TestCase):
     def setUp(self):
+        offline_stubs.block(self, "osv")
         db.reset(":memory:")
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()

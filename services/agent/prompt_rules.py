@@ -408,6 +408,11 @@ def _render(rule: str, data: dict[str, Any]) -> str:
     return data["text"]
 
 
+def _preview_hash(rule: str, candidate: dict[str, Any], current: dict[str, Any]) -> str:
+    """Ikat kandidat DAN basis (versi efektif): apply/reset di antara pratinjau dan apply mengubah hash (R7)."""
+    return hashlib.sha256(f"{candidate['content_hash']}\n{hashlib.sha256(_render(rule, current).encode('utf-8')).hexdigest()}".encode("ascii")).hexdigest()
+
+
 def _candidate(rule: str, commit: str, bundled: dict[str, Any], fetcher: Optional[Fetcher]) -> dict[str, Any]:
     """Unduh berkas pada commit PINNED, transform, validasi. Galat apa pun = ``PromptRuleError`` dengan kode ringkas."""
     try:
@@ -487,7 +492,7 @@ def preview(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float
         return out
     old, new = _render(rule, current), _render(rule, candidate)
     short = _line_diff(old, new)
-    out.update(size_old=len(old), size_new=len(new), changes=[line[:200] for line in short[:PREVIEW_LINES]], preview_hash=candidate["content_hash"], **full_diff(old, new))
+    out.update(size_old=len(old), size_new=len(new), changes=[line[:200] for line in short[:PREVIEW_LINES]], preview_hash=_preview_hash(rule, candidate, current), **full_diff(old, new))
     return out
 
 
@@ -530,8 +535,8 @@ def run_update(rule: str, *, confirmed: bool = False, preview_hash: str = "", fe
             if latest is None:
                 raise PromptRuleError(error or "check_failed", "Could not check the latest version.")
             candidate = _candidate(rule, latest, bundled, fetcher)
-            if candidate["content_hash"] != preview_hash:
-                raise PromptRuleError("preview_changed", "The upstream text changed since the preview; review it again.")
+            if _preview_hash(rule, candidate, current) != preview_hash:
+                raise PromptRuleError("preview_changed", "The upstream or installed text changed since the preview; review it again.")
             if full_diff(_render(rule, current), _render(rule, candidate))["truncated"]:
                 raise PromptRuleError("diff_too_large", "The change is too large to review in full; it cannot be applied.")
             _write_atomic(override_path(rule), candidate)

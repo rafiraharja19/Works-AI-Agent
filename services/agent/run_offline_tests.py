@@ -58,15 +58,16 @@ _APP_DIR: Path = Path(__file__).resolve().parent
 _PROXY_SINK: tuple[str, int] = ("127.0.0.1", 9)
 
 
+_CURRENT_TEST: str = ""
+
+
 def _caller_label() -> str:
     """Bingkai terdalam milik aplikasi/test (bukan pustaka, bukan runner ini) yang memicu koneksi."""
-    for frame in reversed(traceback.extract_stack()):
-        path: Path = Path(frame.filename)
-        if path == Path(__file__).resolve() or ".venv" in path.parts or "site-packages" in path.parts:
-            continue
-        if _APP_DIR in path.parents:
-            return f"{path.name}:{frame.lineno} {frame.name}"
-    return "(pemanggil tidak dikenali)"
+    stack = [f for f in traceback.extract_stack() if _APP_DIR in Path(f.filename).parents and Path(f.filename) != Path(__file__).resolve() and ".venv" not in Path(f.filename).parts]
+    suffix = f" <- {_CURRENT_TEST}" if _CURRENT_TEST else ""  # id tes aktif: thread latar tidak punya bingkai test_*
+    if not stack:
+        return "(pemanggil tidak dikenali)"
+    return f"{Path(stack[-1].filename).name}:{stack[-1].lineno} {stack[-1].name}{suffix}"
 
 
 class NetworkGuard:
@@ -220,7 +221,16 @@ def _abort_hung_test(test_id: str) -> None:
     os._exit(1)
 
 
-class GuardedResult(unittest.TextTestResult):
+class NamedResult(unittest.TextTestResult):
+    """Catat id tes aktif untuk laporan jaringan."""
+
+    def startTest(self, test: unittest.TestCase) -> None:
+        global _CURRENT_TEST
+        _CURRENT_TEST = test.id()
+        super().startTest(test)
+
+
+class GuardedResult(NamedResult):
     """Hasil test yang memasang penjaga waktu per tes (dipakai di CI)."""
 
     _watchdog: threading.Timer | None = None
@@ -268,8 +278,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--strict-network",
-        action="store_true",
-        help="Gagalkan suite bila ada upaya koneksi keluar (non-loopback atau lewat proksi mati). Bawaan: hanya dilaporkan.",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Gagalkan suite bila ada upaya koneksi keluar (non-loopback atau lewat proksi mati). Bawaan: aktif; --no-strict-network hanya melaporkan.",
     )
     arguments: argparse.Namespace = parser.parse_args(argv)
     problems: list[str] = stale_venv_problems()
@@ -291,9 +302,9 @@ def main(argv: list[str] | None = None) -> int:
     # dicetak namanya beserta jejak semua thread, lalu proses keluar. Batas total suite tidak dipakai: suite
     # penuh makan ±11 menit di mesin diam dan ±18-21 menit di runner yang dipakai bersama (T4), jadi batas 20 menit
     # menembak suite yang sehat. Tes terlama ±10 detik, batas 300 detik pasti macet. Nonaktif di luar CI.
-    runner_class: type[unittest.TextTestRunner] = unittest.TextTestRunner
-    if os.environ.get("CI"):
-        runner_class = type("GuardedRunner", (unittest.TextTestRunner,), {"resultclass": GuardedResult})
+    runner_class: type[unittest.TextTestRunner] = type(
+        "GuardedRunner", (unittest.TextTestRunner,), {"resultclass": GuardedResult if os.environ.get("CI") else NamedResult}
+    )
 
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()

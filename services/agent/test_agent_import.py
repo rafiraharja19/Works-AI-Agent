@@ -6,6 +6,8 @@ import os
 import shutil
 import tempfile
 import unittest
+
+import offline_stubs
 from pathlib import Path
 from unittest import mock
 
@@ -29,6 +31,7 @@ def run(coro):
 
 class ImportCase(unittest.TestCase):
     def setUp(self):
+        offline_stubs.block(self, "embed")
         db.reset(":memory:")
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()

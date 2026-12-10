@@ -13,6 +13,7 @@ from test_support_patching import patch_main
 from unittest import mock
 
 import main
+import offline_stubs
 from chat_pipeline import stream_response
 from response_segments import segments_from_events
 
@@ -77,6 +78,9 @@ def run_stream(raw, protocol, saved, chunk=11, canary="all", prelude=()):
 
 
 class RetryWaitStreamTests(unittest.TestCase):
+    def setUp(self):
+        offline_stubs.block(self, "generate")
+
     def test_retry_wait_emits_retrying_status_then_resumes_generating_without_error(self):
         frames = run_stream("Halo dunia.", 1, {}, prelude=[("__retry_wait__", 0.01, 1), ("__retry_wait__", 0.01, 2)])
         statuses = [f["stage"] for f in frames if f["type"] == "status"]
@@ -89,6 +93,9 @@ class RetryWaitStreamTests(unittest.TestCase):
 
 
 class ProtocolV2StreamTests(unittest.TestCase):
+    def setUp(self):
+        offline_stubs.block(self, "generate")
+
     def test_v2_streams_segments_in_semantic_order_and_persists_the_same(self):
         saved = {}
         frames = run_stream(RAW, 2, saved)
