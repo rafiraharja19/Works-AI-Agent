@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 import coding_rules
 import main
 import prompt_rules as pr
+import prompt_rules as prompt_rules_mod
 import remote_access
 import terse_style
 from store import audit, db
@@ -289,6 +290,85 @@ class PreviewApplyTests(Base):
         self.assertTrue(pr.run_reset("ponytail", confirmed=True)["ok"])  # kunci dilepas
 
 
+class FullDiffTests(Base):
+    def lines(self, n):
+        return "\n".join(f"Line {i} of new text." for i in range(n)) + "\n\nNever cut:"
+
+    def prev(self, new):
+        return pr.preview("ponytail", fetcher=fake("ponytail", edited("ponytail", "Never cut:", new)))
+
+    def test_small_diff_has_prefixed_lines_and_old_fields(self):
+        info = self.prev("Never cut (always):")
+        self.assertEqual((info["lines_changed"], info["truncated"], len(info["changes"])), (2, False, 2))
+        self.assertTrue(all(isinstance(x, str) and x[:1] in "+- @" for x in info["diff"]))
+        self.assertEqual([x for x in info["diff"] if x[:1] in "+-"], [x for x in info["changes"]])
+        self.assertTrue(any(x.startswith(" ") for x in info["diff"]))  # konteks
+        self.assertTrue({"changes", "preview_hash", "size_old", "size_new", "status", "lines_changed", "diff", "truncated"} <= set(info))
+
+    def test_diff_over_20_lines_is_complete_while_changes_stays_20(self):
+        info = self.prev(self.lines(60))
+        self.assertEqual(len(info["changes"]), pr.PREVIEW_LINES)
+        self.assertEqual(sum(x.startswith("+") for x in info["diff"]), info["lines_changed"] - 1)  # + 1 baris "-Never cut:" lama
+        self.assertFalse(info["truncated"])
+
+    def test_empty_diff(self):
+        info = pr.preview("ponytail", fetcher=fake("ponytail", sha=OLD40))
+        self.assertEqual((info["diff"], info["lines_changed"], info["truncated"]), ([], 0, False))
+
+    def test_exact_limit_ok_and_one_over_truncates(self):
+        old = "a\nb"
+        base = pr.full_diff(old, "a\nX\nb")
+        n = len(base["diff"])
+        with mock.patch.object(pr, "MAX_DIFF_LINES", n):
+            self.assertFalse(pr.full_diff(old, "a\nX\nb")["truncated"])
+        with mock.patch.object(pr, "MAX_DIFF_LINES", n - 1):
+            r = pr.full_diff(old, "a\nX\nb")
+            self.assertEqual((r["truncated"], len(r["diff"]), r["lines_changed"]), (True, n - 1, base["lines_changed"]))
+        size = sum(len(x.encode()) + 1 for x in base["diff"])
+        with mock.patch.object(pr, "MAX_DIFF_BYTES", size):
+            self.assertFalse(pr.full_diff(old, "a\nX\nb")["truncated"])
+        with mock.patch.object(pr, "MAX_DIFF_BYTES", size - 1):
+            self.assertTrue(pr.full_diff(old, "a\nX\nb")["truncated"])
+
+    def test_long_line_is_cut_with_marker(self):
+        r = pr.full_diff("a", "a " * 2000)
+        self.assertTrue(r["truncated"])
+        self.assertTrue(all(len(x) <= pr.MAX_DIFF_LINE_CHARS for x in r["diff"]))
+        self.assertTrue(any(x.endswith(pr.LINE_CUT_MARK) for x in r["diff"]))
+
+    def test_over_limit_flags_preview_and_rejects_apply(self):
+        fetcher = fake("ponytail", edited("ponytail", "Never cut:", self.lines(60)))
+        with mock.patch.object(pr, "MAX_DIFF_LINES", 30):
+            info = pr.preview("ponytail", fetcher=fetcher)
+            self.assertTrue(info["truncated"])
+            self.assertEqual(len(info["diff"]), 30)
+            self.assertGreater(info["lines_changed"], 30)
+            with self.assertRaises(pr.PromptRuleError) as cm:
+                pr.run_update("ponytail", confirmed=True, preview_hash=info["preview_hash"], fetcher=fetcher)
+            self.assertEqual(cm.exception.code, "diff_too_large")
+            self.assertFalse(pr.override_path("ponytail").exists())
+            self.assertEqual(audit.recent(5, "prompt_rules:update"), [])
+        self.assertTrue(pr.run_update("ponytail", confirmed=True, preview_hash=info["preview_hash"], fetcher=fetcher)["ok"])  # tanpa batas rendah: lolos
+
+    def test_hash_is_stable_and_independent_of_diff_shape(self):
+        new = edited("ponytail", "Never cut:", "Never cut (always):")
+        a = pr.preview("ponytail", fetcher=fake("ponytail", new))
+        with mock.patch.object(pr, "MAX_DIFF_LINES", 1):
+            b = pr.preview("ponytail", fetcher=fake("ponytail", new))
+        self.assertEqual(a["preview_hash"], b["preview_hash"])
+        self.assertEqual(a["preview_hash"], pr.preview("ponytail", fetcher=fake("ponytail", new))["preview_hash"])
+
+    def test_diff_text_is_clean_plain_strings(self):
+        import unicodedata
+
+        info = self.prev(self.lines(40))
+        for line in info["diff"] + info["changes"]:
+            self.assertIsInstance(line, str)
+            self.assertFalse(any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") for c in line), line)
+            self.assertNotRegex(line, r"</?\w+[^>]*>")  # tanpa markup HTML
+        self.assertEqual(self.prev("Never cut: x\u202ey")["error"], "unsafe_content")  # kandidat kotor tak pernah sampai ke diff
+
+
 class ApiTests(Base):
     def setUp(self):
         super().setUp()
@@ -302,6 +382,10 @@ class ApiTests(Base):
             self.assertEqual(set(versions[0]), {"rule", "installed_sha", "latest_sha", "needs_update", "status", "error", "source"})
             preview = self.client.get("/api/prompt-rules/ponytail/preview").json()
             self.assertEqual(preview["lines_changed"], 2)
+            self.assertEqual((preview["truncated"], len(preview["diff"]) >= 2), (False, True))
+            with mock.patch.object(prompt_rules_mod, "MAX_DIFF_LINES", 1):
+                big = self.client.post("/api/prompt-rules/ponytail/update", json={"confirm": True, "preview_hash": preview["preview_hash"]})
+                self.assertEqual((big.status_code, big.json()["detail"]["code"]), (413, "diff_too_large"))
             bad = self.client.post("/api/prompt-rules/ponytail/update", json={"confirm": True, "preview_hash": "0" * 64})
             self.assertEqual((bad.status_code, bad.json()["detail"]["code"]), (409, "preview_changed"))
             ok = self.client.post("/api/prompt-rules/ponytail/update", json={"confirm": True, "preview_hash": preview["preview_hash"]})

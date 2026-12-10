@@ -10,7 +10,7 @@ from api_errors import api_error
 
 router = APIRouter()
 
-_STATUS = {"busy": 409, "preview_changed": 409, "preview_required": 400, "confirmation_required": 400}
+_STATUS = {"busy": 409, "preview_changed": 409, "diff_too_large": 413, "preview_required": 400, "confirmation_required": 400}
 
 
 class UpdateBody(BaseModel):
@@ -40,7 +40,7 @@ async def get_prompt_rule_versions() -> dict:
 
 @router.get("/api/prompt-rules/{rule}/preview")
 async def get_prompt_rule_preview(rule: str) -> dict:
-    """Diff ringkas versi terbaru vs terpasang. Tidak menerapkan apa pun."""
+    """Diff penuh (``diff``, terbatas) + ringkas (``changes``) versi terbaru vs terpasang. Tidak menerapkan apa pun."""
     return await asyncio.to_thread(prompt_rules.preview, _known(rule))
 
 

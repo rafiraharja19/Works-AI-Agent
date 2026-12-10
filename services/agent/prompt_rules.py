@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import itertools
 import json
 import logging
 import os
@@ -42,6 +43,10 @@ MAX_TEXT_CHARS = 16_000  # ~4x katalog bawaan; teks ini ikut di setiap giliran y
 CACHE_OK_SECONDS = 3600
 CACHE_FAIL_SECONDS = 300
 PREVIEW_LINES = 20
+MAX_DIFF_LINES = 4000  # diff penuh (31.3d): lewat batas = truncated, apply ditolak (diff_too_large)
+MAX_DIFF_BYTES = 128 * 1024  # total UTF-8 semua baris diff
+MAX_DIFF_LINE_CHARS = 2000
+LINE_CUT_MARK = " […dipotong]"
 
 # Field katalog. ``content`` = field yang ikut di-hash dan ditampilkan di pratinjau; ``meta`` = sisanya.
 _CONTENT_KEYS = {"ponytail": ("common", "levels"), "caveman": ("text",)}
@@ -412,10 +417,32 @@ def _line_diff(old: str, new: str) -> list[str]:
     return [line for line in difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0) if line[:1] in "+-" and not line.startswith(("+++", "---"))]
 
 
+def full_diff(old: str, new: str) -> dict[str, Any]:
+    """Diff penuh (31.3d): ``diff`` = daftar string biasa; awalan 1 karakter ``+`` tambah, ``-`` hapus, spasi konteks (3 baris), ``@`` penanda blok (``@@ -a,b +c,d @@``).
+
+    ``truncated`` true bila melewati ``MAX_DIFF_LINES``/``MAX_DIFF_BYTES`` atau ada baris yang dipotong ke ``MAX_DIFF_LINE_CHARS``: pemilik tak bisa meninjau semuanya, jadi apply ditolak.
+    Teks sudah lolos ``_check_text`` (tanpa karakter kontrol/Cf); tetap data tak dipercaya: UI wajib merendernya sebagai teks."""
+    rows, size, truncated, changed = [], 0, False, 0
+    for line in itertools.islice(difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=3), 2, None):  # lewati header ---/+++
+        if line[:1] in "+-":
+            changed += 1
+        if truncated:
+            continue
+        if len(line) > MAX_DIFF_LINE_CHARS:
+            line, truncated = line[: MAX_DIFF_LINE_CHARS - len(LINE_CUT_MARK)] + LINE_CUT_MARK, True
+        size += len(line.encode("utf-8")) + 1
+        if len(rows) >= MAX_DIFF_LINES or size > MAX_DIFF_BYTES:
+            truncated = True
+            continue
+        rows.append(line)
+    return {"diff": rows, "lines_changed": changed, "truncated": truncated}
+
+
 def preview(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None) -> dict[str, Any]:
-    """Diff ringkas versi terbaru vs efektif. Tidak menulis apa pun. ``preview_hash`` dipakai ``update`` sebagai bukti pemilik melihat teks yang sama."""
+    """Diff versi terbaru vs efektif. Tidak menulis apa pun. ``preview_hash`` (hash isi kandidat, bukan bentuk diff) dipakai ``update`` sebagai bukti pemilik melihat teks yang sama.
+    Field lama tetap: ``changes`` = 20 baris +/- pertama (<=200 karakter). Baru: ``diff`` (lihat ``full_diff``), ``truncated``."""
     info = check_version(rule, fetcher=fetcher, now=now)
-    out: dict[str, Any] = {**info, "size_old": None, "size_new": None, "lines_changed": None, "changes": [], "preview_hash": None}
+    out: dict[str, Any] = {**info, "size_old": None, "size_new": None, "lines_changed": None, "changes": [], "diff": [], "truncated": False, "preview_hash": None}
     if info["latest_sha"] is None:
         return out
     bundled, current, _ = _effective(rule)
@@ -425,8 +452,8 @@ def preview(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float
         out.update(status="rejected", error=exc.code)
         return out
     old, new = _render(rule, current), _render(rule, candidate)
-    diff = _line_diff(old, new)
-    out.update(size_old=len(old), size_new=len(new), lines_changed=len(diff), changes=[line[:200] for line in diff[:PREVIEW_LINES]], preview_hash=candidate["content_hash"])
+    short = _line_diff(old, new)
+    out.update(size_old=len(old), size_new=len(new), changes=[line[:200] for line in short[:PREVIEW_LINES]], preview_hash=candidate["content_hash"], **full_diff(old, new))
     return out
 
 
@@ -471,10 +498,12 @@ def run_update(rule: str, *, confirmed: bool = False, preview_hash: str = "", fe
             candidate = _candidate(rule, latest, bundled, fetcher)
             if candidate["content_hash"] != preview_hash:
                 raise PromptRuleError("preview_changed", "The upstream text changed since the preview; review it again.")
+            if full_diff(_render(rule, current), _render(rule, candidate))["truncated"]:
+                raise PromptRuleError("diff_too_large", "The change is too large to review in full; it cannot be applied.")
             _write_atomic(override_path(rule), candidate)
             result.update(ok=True, to_sha=candidate["sha"], content_hash=candidate["content_hash"])
         except PromptRuleError as exc:
-            if exc.code == "preview_changed":
+            if exc.code in ("preview_changed", "diff_too_large"):
                 raise
             result["error"] = exc.code
         except OSError:
