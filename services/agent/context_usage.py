@@ -2,17 +2,21 @@
 
 Perkiraan, bukan hitungan provider, dengan ``estimate_tokens`` yang sama dengan pemicu ringkasan. 31.1: ``used_tokens`` = jumlah rincian per sumber
 (messages = ringkasan berjalan + pesan jalur aktif yang belum terangkum, system_prompt, mcp_tools, skills, memory, system_tools, attachments); sumber selain riwayat adalah baseline
-tanpa pesan baru. Batas konteks dari kapabilitas model terdaftar (``input_token_limit`` atau ``context_tokens``), lalu tabel
-``model_registry``; model yang tidak dikenal = ``null`` (UI tidak menampilkan batang).
+tanpa pesan baru. Batas konteks (31.9i) per model percakapan: kapabilitas model terdaftar (``input_token_limit`` atau ``context_tokens``, termasuk
+hasil katalog), lalu tabel ``model_registry``, lalu Ollama lokal (``/api/show``); model yang tidak dikenal = ``null`` (UI tidak menampilkan batang).
+``limit_source`` menyebut asal angka.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import time
+from urllib.parse import urlparse
 from typing import Any, Optional
 
 import capabilities
+import local_models
 import skills_store
 import model_registry
 import provider_router
@@ -51,16 +55,50 @@ def conversation_model(conversation: dict[str, Any], path: list[dict[str, Any]])
     return None
 
 
-def limit_for(model: Optional[str]) -> Optional[int]:
-    if not model:
+_OLLAMA_PORT = 11434
+_PROVIDER_TTL = 60.0  # /api/show per model: GET /context disegarkan tiap 5 dtk selama giliran, jangan membuka soket tiap kali
+_provider_cache: dict[str, tuple[float, Optional[tuple[int, str]]]] = {}
+
+
+def _ollama_name(model: str) -> Optional[str]:
+    """Nama model di Ollama lokal bila ``model`` terdaftar pada provider yang menunjuk ke Ollama di loopback (port bawaan), selain itu ``None``."""
+    row = db.row("SELECT m.remote_name AS remote_name, p.base_url AS base_url FROM provider_models m JOIN providers p ON p.id = m.provider_id WHERE m.model_id = ?", (model,))
+    if row is None or not row["base_url"]:
         return None
+    parsed = urlparse(str(row["base_url"]))
+    try:
+        port = parsed.port
+    except ValueError:
+        return None
+    return (row["remote_name"] or model) if parsed.hostname in ("localhost", "127.0.0.1") and port == _OLLAMA_PORT else None
+
+
+def _provider_limit(model: str) -> Optional[tuple[int, str]]:
+    now = time.monotonic()
+    hit = _provider_cache.get(model)
+    if hit is not None and now - hit[0] < _PROVIDER_TTL:
+        return hit[1]
+    name = _ollama_name(model)
+    found = local_models.context_window(name) if name else None
+    _provider_cache[model] = (now, found)
+    return found
+
+
+def limit_for(model: Optional[str]) -> tuple[Optional[int], str]:
+    """``(batas, sumber)``; sumber: ``capability`` (kapabilitas model terdaftar), ``registry`` (tabel ``model_registry``), ``provider`` (Ollama lokal:
+    ``num_ctx`` efektif), ``estimate`` (maksimum arsitektur Ollama, bukan batas efektif), ``unknown`` (batas ``None``; tidak pernah dikarang)."""
+    if not model:
+        return None, "unknown"
     capabilities = provider_router.model_capabilities(model)
     for key in ("input_token_limit", "context_tokens"):
         value = capabilities.get(key)
         if isinstance(value, int) and not isinstance(value, bool) and value > 0:
-            return value
+            return value, "capability"
     spec = model_registry.MODELS.get(model)
-    return spec.input_token_limit if spec else None
+    if spec:
+        return spec.input_token_limit, "registry"
+    found = _provider_limit(model)
+    return found if found else (None, "unknown")
 
 
 def _tool_stats(tools: list[Any]) -> tuple[int, int]:
@@ -102,7 +140,10 @@ def _baseline_sources(conversation_id: str) -> dict[str, tuple[int, Optional[int
 
 def usage(conversation: dict[str, Any], path: list[dict[str, Any]]) -> dict[str, Any]:
     """``used_tokens`` = jumlah ``breakdown`` (invarian). ``breakdown`` hanya angka token, jumlah item, dan label sumber: tanpa isi pesan, nama berkas, atau teks memori.
-    ``autocompact_buffer`` dan ``free_tokens`` BUKAN bagian ``used_tokens``; ``used + buffer + free == limit`` selama ``used <= limit``."""
+    ``autocompact_buffer_tokens`` (cadangan tampilan 20% batas) dan ``free_tokens`` BUKAN bagian
+    ``used_tokens``. ``used + buffer + free == limit`` hanya bila ``used <= limit - buffer``; bila ``limit - buffer < used`` (termasuk ``used > limit``)
+    ``free`` dijepit ke 0 dan jumlahnya ``used + buffer > limit``. ``tokens_until_autocompact`` (nama lama, tetap demi kontrak) = sisa sebelum cadangan, sama dengan
+    ``free_tokens``; BUKAN penanda auto-compact (belum ada). ``limit_source``: lihat ``limit_for``."""
     summary = conversation.get("running_summary") or ""
     summarized_upto = conversation.get("summary_upto")
     history = estimate_tokens(summary) if summary else 0
@@ -123,10 +164,10 @@ def usage(conversation: dict[str, Any], path: list[dict[str, Any]]) -> dict[str,
     breakdown += [{"source": name, "tokens": sources.get(name, zero)[0], "count": sources.get(name, zero)[1]} for name in order]
     used = sum(row["tokens"] for row in breakdown)
     model = conversation_model(conversation, path)
-    limit = limit_for(model)
+    limit, limit_source = limit_for(model)
     buffer = int(limit * AUTOCOMPACT_BUFFER_RATIO) if limit else None
     return {
-        "used_tokens": used, "limit_tokens": limit, "model": model, "breakdown": breakdown,
+        "used_tokens": used, "limit_tokens": limit, "limit_source": limit_source, "model": model, "breakdown": breakdown,
         "breakdown_basis": "baseline" if sources else "messages_only",
         "autocompact_buffer_tokens": buffer,
         "free_tokens": None if limit is None else max(0, limit - used - buffer),

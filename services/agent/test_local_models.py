@@ -740,7 +740,7 @@ class RouteTests(Base):
         root = Path(__file__).resolve().parent
         folders = (root, *(root / name for name in ("routers", "chat_pipeline", "store", "providers", "supervisor", "tools")))
         users = {path.name for folder in folders if folder.is_dir() for path in folder.glob("*.py") if not path.name.startswith("test_") and path.name != "local_models.py" and ("import local_models" in (text := path.read_text(encoding="utf-8")) or "from local_models" in text)}
-        self.assertEqual(users, {"providers.py"})  # bukan tool agent: tidak ada modul tool atau MCP yang mengimpornya
+        self.assertEqual(users, {"providers.py", "context_usage.py"})  # bukan tool agent: tidak ada modul tool atau MCP yang mengimpornya; context_usage hanya membaca batas konteks (31.9i, POST /api/show)
 
 
 if __name__ == "__main__":
