@@ -397,7 +397,7 @@ class RouteTests(unittest.TestCase):
 
         for patcher in (
             mock.patch.object(lr, "locate", lambda preset_id, **_k: OLLAMA if preset_id == "ollama" else None),
-            mock.patch.object(lr, "port_alive", lambda _port: bool(self.up)),
+            mock.patch.object(lr, "port_alive", lambda _port, timeout=2.0: bool(self.up)),
             mock.patch.object(lr, "spawn_detached", spawn),
             mock.patch.object(lr.time, "sleep", lambda _s: None),
         ):
@@ -434,7 +434,7 @@ class RouteTests(unittest.TestCase):
             seen.append(len(self.audit_rows()))  # baris sudah ada saat tunggu port dimulai
             raise RuntimeError("tunggu terputus")  # mewakili permintaan yang batal di tengah tunggu
 
-        with mock.patch.object(lr, "port_alive", lambda _port: False), mock.patch.object(lr.time, "sleep", sleep):
+        with mock.patch.object(lr, "port_alive", lambda _port, timeout=2.0: False), mock.patch.object(lr.time, "sleep", sleep):
             response = TestClient(main.app, raise_server_exceptions=False).post("/api/providers/local/start", json={"preset_id": "ollama"})
         self.assertEqual(response.status_code, 500)
         self.assertEqual(seen, [1])
@@ -504,6 +504,23 @@ class RouteTests(unittest.TestCase):
         root = Path(__file__).resolve().parent
         users = {path.name for folder in (root, *(root / name for name in ("routers", "chat_pipeline", "store", "providers", "supervisor"))) for path in folder.glob("*.py") if not path.name.startswith("test_") and path.name != "local_runtime.py" and "import local_runtime" in path.read_text(encoding="utf-8")}
         self.assertEqual(users, {"providers.py", "external_agents.py"})  # bukan tool agent: tidak ada modul tool yang mengimpornya; external_agents (31.3b) hanya memakai locate() untuk path terpin Ollama/LM Studio
+
+
+class ProbeBudgetTests(unittest.TestCase):
+    def test_wait_loop_probe_is_capped_by_remaining_deadline(self):
+        clock, seen = Clock(), []
+
+        def fake_port_alive(port, timeout=2.0):
+            seen.append(timeout)
+            clock.t += timeout  # probe yang menggantung memakan seluruh batasnya
+            return False
+
+        with mock.patch.object(lr, "port_alive", fake_port_alive):
+            result = lr.start("ollama", locator=lambda _id: OLLAMA, spawn=lambda _a: None, sleep=clock.sleep, now=clock.now, timeout=3)
+        self.assertEqual(result["status"], "timeout")
+        self.assertTrue(all(t <= 2.0 for t in seen))
+        self.assertLessEqual(clock.t, 3 + 0.2 + lr.POLL_SECONDS + 2.0)  # tanpa pemotongan bisa jauh lewat
+
 
 
 if __name__ == "__main__":

@@ -254,6 +254,21 @@ class EmailScreeningTests(unittest.TestCase):
         labels = cs.recent_labels()
         self.assertEqual((labels[0]["status"], labels[0]["label"], labels[0]["tainted"]), ("suspicious", "dicurigai", True))
 
+    def test_email_busy_sender_is_not_screened(self):  # 26b efisiensi
+        remote.update_settings({"email_screening": True})
+        self.gateway._starting.add(EMAIL_OWNER)
+        with mock.patch.object(cs, "screen_message", side_effect=AssertionError("pengirim sibuk tidak boleh disaring")):
+            asyncio.run(self.gateway.handle_message(make_message(body="Tolong cek jadwal.")))
+        self.assertEqual(self.layer.calls, [])
+
+    def test_inbox_title_for_clean_status_with_regex_taint_is_not_flagged_clean(self):  # 26b R1
+        from routers import inbox
+
+        cs.record_label(cs.ScreeningResult(channel="email", status=cs.STATUS_CLEAN, label=None, urgency=None, injection_score=0.1, injection_confidence=None, regex_hits=1, tainted=True, taint_source="channel_screen:email:regex"))
+        title = inbox._screening_items()[0]["title"]
+        self.assertNotIn("clean", title)
+        self.assertIn("regex", title)
+
     def test_email_unknown_sender_never_calls_screening(self):
         remote.update_settings({"email_screening": True})
         with mock.patch.object(cs, "screen_message", side_effect=AssertionError("pengirim asing tidak boleh disaring")):
