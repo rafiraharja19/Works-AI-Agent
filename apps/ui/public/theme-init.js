@@ -71,7 +71,7 @@
     if (typeof uf === "string" && uf.length <= 120 && /^[A-Za-z0-9 ,"'-]*$/.test(uf)) {
       var uiCss = uf
         .split(",")
-        .map(function (p) { return p.trim().replace(/^["']|["']$/g, ""); })
+        .map(function (p) { return p.replace(/["']/g, "").trim(); })
         .filter(Boolean)
         .map(function (n) { return '"' + n + '"'; })
         .join(", ");
@@ -86,7 +86,7 @@
     if (typeof cf === "string" && cf.length <= 120 && /^[A-Za-z0-9 ,"'-]*$/.test(cf)) {
       var css = cf
         .split(",")
-        .map(function (p) { return p.trim().replace(/^["']|["']$/g, ""); })
+        .map(function (p) { return p.replace(/["']/g, "").trim(); })
         .filter(Boolean)
         .map(function (n) { return '"' + n + '"'; })
         .join(", ");

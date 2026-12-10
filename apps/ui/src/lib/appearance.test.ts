@@ -21,6 +21,7 @@ import {
   applyAppearance,
   clampTextSize,
   codeFontCss,
+  TEXT_SIZE_WHEEL_INTERVAL_MS,
   motionConfigValue,
   getAppearance,
   normalizeAppearance,
@@ -124,6 +125,10 @@ describe("code font", () => {
     expect(normalizeAppearance({ codeFont: "Fira Code!!" }).codeFont).toBe("");
     expect(normalizeAppearance({ codeFont: "a;}body{x:y" }).codeFont).toBe("");
     expect(normalizeAppearance({ codeFont: 5 }).codeFont).toBe("");
+  });
+  it("codeFontCss membuang kutip di dalam nama (R4)", () => {
+    expect(codeFontCss('a"b, \'c\'d')).toBe('"ab", "cd"');
+    expect(codeFontCss('""')).toBe("");
   });
   it("codeFontCss mengutip tiap nama", () => {
     expect(codeFontCss("Fira Code, 'Menlo'")).toBe('"Fira Code", "Menlo"');
@@ -247,6 +252,7 @@ describe("theme-init.js ↔ applyAppearance", () => {
     "textSize string px": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "21px" })),
     "textSize bawaan 16": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 16 })),
     "code font + ukuran": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code, Menlo", codeFontSize: "16" })),
+    "code font kutip di tengah nama": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: 'a"b, \'c\'d' })),
     "code font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "x;}", codeFontSize: "99" })),
     "ui font OS": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "Segoe UI" })),
     "ui font tak valid": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "bad;}" })),
@@ -402,7 +408,32 @@ describe("subscribeAppearanceStorage", () => {
     }
   });
 
+  it("Ctrl+Scroll dibatasi satu langkah per TEXT_SIZE_WHEEL_INTERVAL_MS tetapi tetap mencegah zoom bawaan (R6)", () => {
+    const stop = subscribeAppearanceStorage();
+    let t = 1_000_000;
+    const spy = vi.spyOn(performance, "now").mockImplementation(() => t);
+    try {
+      const fire = () => {
+        const e = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, cancelable: true });
+        window.dispatchEvent(e);
+        return e;
+      };
+      fire();
+      const burst = fire();
+      expect(burst.defaultPrevented).toBe(true);
+      expect(getAppearance().textSize).toBe(17);
+      t += TEXT_SIZE_WHEEL_INTERVAL_MS;
+      fire();
+      expect(getAppearance().textSize).toBe(18);
+    } finally {
+      spy.mockRestore();
+      stop();
+    }
+  });
+
   it("Ctrl+Scroll mengubah ukuran teks per 1 px sampai batas min/maks tanpa mengganggu scroll biasa", () => {
+    let t = 10_000_000;
+    const spy = vi.spyOn(performance, "now").mockImplementation(() => (t += 1000));
     const stop = subscribeAppearanceStorage();
     try {
       // Scroll biasa tanpa Ctrl tidak dicegah dan tidak mengubah ukuran
@@ -439,6 +470,7 @@ describe("subscribeAppearanceStorage", () => {
       expect(stepTextSize(-50)).toBe(TEXT_SIZE_MIN);
 
       // Setelah dilepas, Ctrl+Scroll tidak lagi mengubah ukuran
+      spy.mockRestore();
       stop();
       const after = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, cancelable: true });
       window.dispatchEvent(after);
