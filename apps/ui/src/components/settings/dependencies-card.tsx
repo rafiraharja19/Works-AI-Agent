@@ -274,7 +274,7 @@ function DiffView({ rows, label, onEnd }: { rows: string[]; label: string; onEnd
   };
   useEffect(check); // diff pendek yang tidak perlu digulir langsung dianggap terbaca
   return (
-    <div ref={box} role="region" tabIndex={0} aria-label={label} onScroll={check} className="mx-2.5 max-h-60 overflow-auto rounded-control border-hairline bg-grouped-card font-mono text-footnote leading-normal focus-visible:outline-offset-0">
+    <div ref={box} role="region" tabIndex={0} aria-label={label} onScroll={check} className="mx-2.5 max-h-60 overflow-auto rounded-control border-hairline bg-grouped-card font-mono text-footnote leading-normal">
       <div className="min-w-max">
         {parseDiff(rows).map((row, index) => (
           <div key={index} data-diff-kind={row.kind} className={cn("flex", row.kind === "+" && "bg-status-success-bg", row.kind === "-" && "bg-status-danger-bg", row.kind === "@" && "bg-surface-2 text-muted-foreground")}>
