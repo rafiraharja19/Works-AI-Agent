@@ -67,12 +67,14 @@ _FORBIDDEN = (
     (re.compile(r"\S{120,}"), "blob"),
 )
 
+_BAD_CATEGORIES = ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp")
 Fetcher = Callable[[str], bytes]
 
 
 class PromptRuleError(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, detail: Optional[list[dict[str, Any]]] = None) -> None:
         super().__init__(message)
+        self.detail = detail or []  # hanya untuk unsafe_content: [{"label", "line"}], TANPA teks upstream
         self.code = code
         self.message = message
 
@@ -118,15 +120,21 @@ def parse_latest_commit(raw: bytes) -> str:
 
 
 _latest_cache: dict[str, tuple[float, Optional[str], Optional[str]]] = {}
+_last_fetch: dict[str, float] = {}  # waktu unduhan asli terakhir per aturan (batas laju refresh)
+REFRESH_MIN_SECONDS = 60  # ?refresh=1: maks sekali per 60 dtk per sumber; batas 60 req/jam GitHub tanpa token tetap aman
 
 
-def fetch_latest(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None) -> tuple[Optional[str], Optional[str]]:
-    """(sha40 commit terakhir yang mengubah berkas aturan, kode galat). Fetcher asli di-cache (1 jam; galat 5 menit); fetcher injeksi tidak."""
+def fetch_latest(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None, refresh: bool = False) -> tuple[Optional[str], Optional[str]]:
+    """(sha40 commit terakhir yang mengubah berkas aturan, kode galat). Fetcher asli di-cache (1 jam; galat 5 menit); fetcher injeksi tidak.
+
+    ``refresh`` melewati cache hanya bila unduhan asli terakhir aturan ini sudah >= ``REFRESH_MIN_SECONDS`` lalu; kalau tidak, cache dipakai."""
     clock = time.monotonic() if now is None else now
     if fetcher is None:
         hit = _latest_cache.get(rule)
-        if hit and clock < hit[0]:
+        bypass = refresh and clock - _last_fetch.get(rule, float("-inf")) >= REFRESH_MIN_SECONDS
+        if hit and clock < hit[0] and not bypass:
             return hit[1], hit[2]
+        _last_fetch[rule] = clock
     try:
         sha, error = parse_latest_commit((fetcher or _fetcher)(_commits_url(rule))), None
     except PromptRuleError as exc:
@@ -141,6 +149,22 @@ def fetch_latest(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[
 # --- skema + penjaga ---------------------------------------------------------------------------------------------------
 
 
+MAX_GUARD_FINDINGS = 20
+
+
+def guard_findings(markdown: str) -> list[dict[str, Any]]:
+    """Alasan penolakan penjaga injeksi per baris teks upstream: ``[{"label", "line"}]`` (nomor baris dari 1). Hanya label pola dan nomor; TIDAK pernah mengembalikan teks upstream."""
+    found: list[dict[str, Any]] = []
+    for number, text in enumerate(markdown.replace("\r\n", "\n").split("\n"), start=1):
+        labels = [label for pattern, label in _FORBIDDEN if pattern.search(text)]
+        if any(unicodedata.category(ch) in _BAD_CATEGORIES for ch in text if ch not in "\t"):
+            labels.append("control_character")
+        found.extend({"label": label, "line": number} for label in labels)
+        if len(found) >= MAX_GUARD_FINDINGS:
+            break
+    return found[:MAX_GUARD_FINDINGS]
+
+
 def _check_text(value: Any, what: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise PromptRuleError("invalid_schema", f"{what} must be a non-empty string.")
@@ -149,7 +173,7 @@ def _check_text(value: Any, what: str) -> str:
     for ch in value:
         if ch in "\n\t":
             continue
-        if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"):
+        if unicodedata.category(ch) in _BAD_CATEGORIES:
             raise PromptRuleError("unsafe_content", f"{what} has a control character.")
     for pattern, label in _FORBIDDEN:
         if pattern.search(value):
@@ -367,11 +391,11 @@ def _effective(rule: str) -> tuple[dict[str, Any], dict[str, Any], bool]:
     return bundled, (over or bundled), over is not None
 
 
-def check_version(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None) -> dict[str, Any]:
+def check_version(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None, refresh: bool = False) -> dict[str, Any]:
     """{rule, installed_sha, latest_sha, needs_update, status, error, source}. status: up_to_date | update_available | check_failed."""
     _known(rule)
     _, current, overridden = _effective(rule)
-    latest, error = fetch_latest(rule, fetcher=fetcher, now=now)
+    latest, error = fetch_latest(rule, fetcher=fetcher, now=now, refresh=refresh)
     installed = current["sha"]
     needs = bool(latest and not latest.startswith(installed))
     status = "check_failed" if latest is None else ("update_available" if needs else "up_to_date")
@@ -399,6 +423,15 @@ def _candidate(rule: str, commit: str, bundled: dict[str, Any], fetcher: Optiona
     except UnicodeDecodeError:
         raise PromptRuleError("invalid_schema", "Upstream file is not UTF-8.") from None
     fields = transform(rule, markdown, bundled)
+    try:
+        return _build_candidate(rule, commit, bundled, fields)
+    except PromptRuleError as exc:
+        if exc.code == "unsafe_content":
+            exc.detail = guard_findings(markdown)
+        raise
+
+
+def _build_candidate(rule: str, commit: str, bundled: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
     candidate: dict[str, Any] = {key: bundled[key] for key in _BASE_KEYS}
     candidate.update(fields)
     candidate["sha"] = commit[:12]
@@ -414,7 +447,8 @@ def _candidate(rule: str, commit: str, bundled: dict[str, Any], fetcher: Optiona
 
 
 def _line_diff(old: str, new: str) -> list[str]:
-    return [line for line in difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0) if line[:1] in "+-" and not line.startswith(("+++", "---"))]
+    # lewati dua baris header ---/+++ berdasarkan posisi, bukan awalan: baris isi yang diawali "++" atau "--" harus tetap muncul
+    return [line for line in itertools.islice(difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0), 2, None) if line[:1] in "+-"]
 
 
 def full_diff(old: str, new: str) -> dict[str, Any]:
@@ -438,18 +472,18 @@ def full_diff(old: str, new: str) -> dict[str, Any]:
     return {"diff": rows, "lines_changed": changed, "truncated": truncated}
 
 
-def preview(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None) -> dict[str, Any]:
+def preview(rule: str, *, fetcher: Optional[Fetcher] = None, now: Optional[float] = None, refresh: bool = False) -> dict[str, Any]:
     """Diff versi terbaru vs efektif. Tidak menulis apa pun. ``preview_hash`` (hash isi kandidat, bukan bentuk diff) dipakai ``update`` sebagai bukti pemilik melihat teks yang sama.
     Field lama tetap: ``changes`` = 20 baris +/- pertama (<=200 karakter). Baru: ``diff`` (lihat ``full_diff``), ``truncated``."""
-    info = check_version(rule, fetcher=fetcher, now=now)
-    out: dict[str, Any] = {**info, "size_old": None, "size_new": None, "lines_changed": None, "changes": [], "diff": [], "truncated": False, "preview_hash": None}
+    info = check_version(rule, fetcher=fetcher, now=now, refresh=refresh)
+    out: dict[str, Any] = {**info, "size_old": None, "size_new": None, "lines_changed": None, "changes": [], "diff": [], "truncated": False, "preview_hash": None, "detail": []}
     if info["latest_sha"] is None:
         return out
     bundled, current, _ = _effective(rule)
     try:
         candidate = _candidate(rule, info["latest_sha"], bundled, fetcher)
     except PromptRuleError as exc:
-        out.update(status="rejected", error=exc.code)
+        out.update(status="rejected", error=exc.code, detail=exc.detail)
         return out
     old, new = _render(rule, current), _render(rule, candidate)
     short = _line_diff(old, new)
@@ -488,7 +522,7 @@ def run_update(rule: str, *, confirmed: bool = False, preview_hash: str = "", fe
     if not _apply_lock.acquire(blocking=False):
         raise PromptRuleError("busy", "An update is already running.")
     try:
-        result: dict[str, Any] = {"rule": rule, "ok": False, "from_sha": None, "to_sha": None, "content_hash": None, "error": None}
+        result: dict[str, Any] = {"rule": rule, "ok": False, "from_sha": None, "to_sha": None, "content_hash": None, "error": None, "detail": []}
         try:
             bundled, current, _ = _effective(rule)
             result["from_sha"] = current["sha"]
@@ -506,6 +540,7 @@ def run_update(rule: str, *, confirmed: bool = False, preview_hash: str = "", fe
             if exc.code in ("preview_changed", "diff_too_large"):
                 raise
             result["error"] = exc.code
+            result["detail"] = exc.detail
         except OSError:
             result["error"] = "write_failed"
         _clear_loader_caches()

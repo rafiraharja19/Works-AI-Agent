@@ -100,3 +100,8 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * Toast, dialog, dan menu merender pesan sebagai teks React/Sonner; tidak ada `dangerouslySetInnerHTML`/`innerHTML` pada primitif Fase 29. `window.open` selalu lewat `setWindowOpenHandler` + `shouldOpenExternally` di proses utama (`action: "deny"`).
 * Dependensi baru `@radix-ui/react-context-menu` 2.4.4 (MIT, registri npm, integritas cocok, tanpa skrip pasang). Versi terbit 2026-12-07; lockfile menahan versi, jangan perbarui otomatis. Laporan lengkap: [design/audit-fase-29.md](design/audit-fase-29.md).
 * Risiko sisa: tanpa cincin fokus (KC-1), `dangerouslySetInnerHTML` KaTeX/Mermaid/QR di luar Fase 29, `npm audit` `dompurify`/`ws` tinggi.
+
+## 9. Penjaga injeksi Aturan Prompt (Fase 31, audit 31.9, R6)
+* Penjaga di `prompt_rules.py` (pola `role_markup`, `url`, `code_block`, kata perintah "ignore/disregard/forget/override/bypass ...") hanya regex berbahasa Inggris. Ini bukan filter semantik: parafrase, bahasa lain, atau instruksi terselubung dalam kalimat biasa tidak tertangkap.
+* Pertahanan sebenarnya berlapis: commit sumber aturan di-pin (SHA), diff ditinjau manusia sebelum Apply, dan gerbang gulir (pratinjau harus digulir tuntas sebelum Apply aktif). Regex hanya lapisan tambahan untuk pola kasar, jangan dianggap batas keamanan.
+* Risiko sisa yang diterima: aturan berbahaya yang lolos regex tetap bergantung pada tinjauan diff pemilik.

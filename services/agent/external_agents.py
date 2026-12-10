@@ -21,6 +21,7 @@ import ssl
 import subprocess
 import threading
 import time
+import unicodedata
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -79,7 +80,7 @@ def _read_version(path: Optional[str], runner: Optional[VersionRunner]) -> Optio
         return None
     try:
         result = (runner or _version_runner)([path, "--version"], VERSION_TIMEOUT_SECONDS)
-        match = re.search(r"\d+\.\d+\.\d+", (result.stdout or b"").decode("utf-8", errors="replace")) if result.returncode == 0 else None
+        match = re.search(r"[0-9]+\.[0-9]+\.[0-9]+", (result.stdout or b"").decode("utf-8", errors="replace")) if result.returncode == 0 else None
         return match.group(0) if match else None
     except (OSError, subprocess.SubprocessError):
         return None
@@ -119,16 +120,18 @@ SPECS: dict[str, UpdateSpec] = {
 UPDATABLE_AGENTS = tuple(SPECS)  # urutan = urutan "Update all"; AGENTS (agent yang boleh menjalankan tugas) tidak berubah
 LATEST_URLS = {agent: spec.latest_url for agent, spec in SPECS.items() if spec.latest_url}
 UPDATE_ARGS = {agent: spec.update_args for agent, spec in SPECS.items() if spec.update_args}  # argv = [biner terpin, *UPDATE_ARGS]; tanpa shell
-SEMVER = re.compile(r"\d+\.\d+\.\d+\Z")  # ketat: tanpa prarilis/sufiks, sehingga respons ganjil ditolak
+SEMVER = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+\Z")  # ketat: hanya digit ASCII (bukan Unicode), tanpa prarilis/sufiks, sehingga respons ganjil ditolak
 LATEST_TIMEOUT_SECONDS = 10
 LATEST_MAX_BYTES = 256 * 1024  # JSON rilis GitHub memuat daftar aset; tetap dibatasi
 LATEST_CACHE_OK_SECONDS = 3600
 LATEST_CACHE_FAIL_SECONDS = 300
+REFRESH_MIN_SECONDS = 60  # ?refresh=1 melewati cache paling cepat sekali per 60 dtk per sumber: batas 60 req/jam GitHub tanpa token tetap aman
 UPDATE_TIMEOUT_SECONDS = 300
 UPDATE_MAX_OUTPUT_CHARS = 2000
 
 LatestFetcher = Callable[[str], bytes]
 _latest_cache: dict[str, tuple[float, Optional[str], Optional[str]]] = {}
+_last_fetch: dict[str, float] = {}  # waktu unduhan asli terakhir per agen (untuk batas laju refresh)
 _update_lock = threading.Lock()
 
 
@@ -174,15 +177,19 @@ def parse_github_release(raw: bytes) -> str:
 _PARSERS = {"npm": parse_latest, "github": parse_github_release}
 
 
-def fetch_latest(agent: str, *, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None) -> tuple[Optional[str], Optional[str]]:
-    """(versi terbaru, galat). Fetcher asli di-cache (1 jam; galat 5 menit); fetcher injeksi tidak."""
+def fetch_latest(agent: str, *, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None, refresh: bool = False) -> tuple[Optional[str], Optional[str]]:
+    """(versi terbaru, galat). Fetcher asli di-cache (1 jam; galat 5 menit); fetcher injeksi tidak.
+
+    ``refresh`` melewati cache hanya bila unduhan asli terakhir sumber ini sudah >= ``REFRESH_MIN_SECONDS`` lalu; kalau tidak, cache dipakai."""
     url = LATEST_URLS[agent]
     parse = _PARSERS[SPECS[agent].parser]
     clock = time.monotonic() if now is None else now
     if fetcher is None:
         hit = _latest_cache.get(agent)
-        if hit and clock < hit[0]:
+        bypass = refresh and clock - _last_fetch.get(agent, float("-inf")) >= REFRESH_MIN_SECONDS
+        if hit and clock < hit[0] and not bypass:
             return hit[1], hit[2]
+        _last_fetch[agent] = clock
     try:
         version, error = parse((fetcher or _latest_fetcher)(url)), None
     except ExternalAgentError:
@@ -220,7 +227,7 @@ def _pinned_binary(agent: str, binary: Optional[str]) -> str:
 
 
 def check_version(
-    agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None
+    agent: str = AGENT_CLAUDE, *, binary: Optional[str] = None, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None, refresh: bool = False
 ) -> dict[str, Any]:
     """{agent, name, installed, latest, needs_update, can_update, update_command, download_url, status, error}.
 
@@ -239,7 +246,7 @@ def check_version(
         error = None if exc.code == "not_installed" else exc.code
     installed = _read_version(path, runner)
     if spec.latest_url and path:
-        latest, error = fetch_latest(agent, fetcher=fetcher, now=now)
+        latest, error = fetch_latest(agent, fetcher=fetcher, now=now, refresh=refresh)
     needs = bool(installed and latest and _version_key(latest) > _version_key(installed))
     if not path:
         status = "not_installed"
@@ -258,14 +265,15 @@ def check_version(
     }
 
 
-def check_versions(*, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None) -> list[dict[str, Any]]:
+def check_versions(*, runner: Optional[VersionRunner] = None, fetcher: Optional[LatestFetcher] = None, now: Optional[float] = None, refresh: bool = False) -> list[dict[str, Any]]:
     """Ringkasan semua agen (urutan ``UPDATABLE_AGENTS``) untuk UI."""
-    return [check_version(agent, runner=runner, fetcher=fetcher, now=now) for agent in UPDATABLE_AGENTS]
+    return [check_version(agent, runner=runner, fetcher=fetcher, now=now, refresh=refresh) for agent in UPDATABLE_AGENTS]
 
 
 def _clean_output(data: bytes) -> str:
     text = redact_secrets((data or b"").decode("utf-8", errors="replace"))
-    return "".join(ch for ch in text if ch in "\n\t" or ch >= " ")[:UPDATE_MAX_OUTPUT_CHARS].strip()
+    # buang kategori Cc (termasuk ESC, C1) dan Cf (bidi U+202E/U+2066.., zero-width) kecuali \n dan \t: keluaran program luar = data tak dipercaya
+    return "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf"))[:UPDATE_MAX_OUTPUT_CHARS].strip()
 
 
 def _update_one(agent: str, binary: Optional[str], runner: Optional[VersionRunner]) -> dict[str, Any]:
@@ -301,6 +309,12 @@ def _update_one(agent: str, binary: Optional[str], runner: Optional[VersionRunne
     return result
 
 
+def _check_no_agent_running() -> None:
+    """``claude update`` mengganti biner di tengah tugas (di Windows bisa gagal karena berkas terkunci atau memutus sesi): tolak selama ada proses agent Claude Code aktif."""
+    if process_manager._running("agent"):
+        raise ExternalAgentError("busy", "A Claude Code agent run is active. Wait for it to finish or stop it, then update.")
+
+
 def run_update(
     agent: str = AGENT_CLAUDE, *, confirmed: bool = False, binary: Optional[str] = None, runner: Optional[VersionRunner] = None
 ) -> dict[str, Any]:
@@ -314,6 +328,7 @@ def run_update(
     if not _update_lock.acquire(blocking=False):
         raise ExternalAgentError("busy", "An update is already running.")
     try:
+        _check_no_agent_running()
         return _update_one(agent, binary, runner)
     finally:
         _update_lock.release()
@@ -326,6 +341,7 @@ def update_all(*, confirmed: bool = False, runner: Optional[VersionRunner] = Non
     if not _update_lock.acquire(blocking=False):
         raise ExternalAgentError("busy", "An update is already running.")
     try:
+        _check_no_agent_running()
         results: list[dict[str, Any]] = []
         for info in check_versions(runner=runner, fetcher=fetcher):
             agent = info["agent"]

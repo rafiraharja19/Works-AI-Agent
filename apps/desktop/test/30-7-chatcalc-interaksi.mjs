@@ -100,8 +100,10 @@ async function suite(theme, width) {
   console.log(`\n== ${tag} ==`);
   await setTheme(theme);
   await view(width);
+  await ev(`window.__sebelumMuatUlang = true`);
   await page.send("Page.reload");
-  await sleep(2500); // tanpa jeda, waitFor bisa lulus di DOM lama sebelum muat ulang berlaku
+  // Penanda hilang = dokumen baru sudah menggantikan DOM lama (sebelumnya sleep buta 2500 ms); batas waktu di waitFor.
+  await waitFor(() => ev(`window.__sebelumMuatUlang !== true`), 30_000);
   await waitFor(() => ev(`!!document.querySelector("section[data-calc-equation]")`), 60_000);
   await sleep(600);
   check(`${tag}: tema ${theme}`, (await ev(`document.documentElement.dataset.theme ?? document.documentElement.className`)).includes(theme));

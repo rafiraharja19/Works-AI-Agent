@@ -33,9 +33,9 @@ def _known(rule: str) -> str:
 
 
 @router.get("/api/prompt-rules/versions")
-async def get_prompt_rule_versions() -> dict:
-    """Versi terpasang vs upstream untuk semua aturan (cache 1 jam). Tidak mengubah apa pun."""
-    return {"rules": [await asyncio.to_thread(prompt_rules.check_version, rule) for rule in prompt_rules.RULES]}
+async def get_prompt_rule_versions(refresh: int = 0) -> dict:
+    """Versi terpasang vs upstream untuk semua aturan (cache 1 jam; ``?refresh=1`` melewati cache maks sekali per 60 dtk per aturan). Tidak mengubah apa pun."""
+    return {"rules": [await asyncio.to_thread(prompt_rules.check_version, rule, refresh=refresh == 1) for rule in prompt_rules.RULES]}
 
 
 @router.get("/api/prompt-rules/{rule}/preview")
