@@ -27,14 +27,14 @@ describe("context-usage", () => {
 });
 
 describe("ContextCard", () => {
-  it("menampilkan meter dengan nilai persen dan tombol Shorten history", async () => {
+  it("menampilkan meter dengan nilai persen dan tombol Compact session", async () => {
     const onCompact = vi.fn();
     stubBackend({ "GET /api/conversations/c1/context": { used_tokens: 90_000, limit_tokens: 100_000, model: "m" } });
     renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={onCompact} />, "/chat");
     const meter = await screen.findByRole("meter", { name: /Context used/ });
     expect(meter.getAttribute("aria-valuenow")).toBe("90");
     expect(meter.getAttribute("data-level")).toBe("high");
-    fireEvent.click(screen.getByRole("button", { name: "Shorten history" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compact session" }));
     expect(onCompact).toHaveBeenCalledTimes(1);
   });
 
@@ -66,6 +66,65 @@ describe("ContextCard", () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(screen.queryByRole("region", { name: /Context/ })).toBeNull();
     expect(calls).toHaveLength(0);
+  });
+});
+
+const BREAKDOWN = [
+  { source: "messages", tokens: 79_600, count: 42 },
+  { source: "system_prompt", tokens: 10_100, count: 0 },
+  { source: "mcp_tools", tokens: 21_600, count: 40 },
+  { source: "skills", tokens: 0, count: 0 },
+  { source: "memory", tokens: 0, count: 0 },
+  { source: "system_tools", tokens: 2_800, count: 12 },
+  { source: "attachments", tokens: 0, count: 0 },
+];
+
+describe("ContextCard stacked bar (31.2b)", () => {
+  const data = (extra: object) => ({ used_tokens: 114_100, limit_tokens: 200_000, model: "m", breakdown: BREAKDOWN, autocompact_buffer_tokens: 40_000, free_tokens: 45_900, tokens_until_autocompact: 45_900, ...extra });
+
+  it("menggambar bar role=img, daftar tanpa kategori 0, sisa sebelum autocompact", async () => {
+    const onCompact = vi.fn();
+    stubBackend({ "GET /api/conversations/c1/context": data({}) });
+    renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={onCompact} />, "/chat");
+    const bar = await screen.findByRole("img", { name: /114\.1K of 200K tokens used \(57%\)\. Largest: Messages 79\.6K, MCP tools 21\.6K, System prompt 10\.1K/ });
+    expect(bar.querySelectorAll("i[aria-hidden]").length).toBe(6);
+    expect(screen.queryByText("Skills")).toBeNull();
+    expect(screen.queryByText("Attachments")).toBeNull();
+    expect(screen.getByText("Autocompact buffer")).toBeTruthy();
+    expect(screen.getByText("Free space")).toBeTruthy();
+    expect(screen.getByText("40 items")).toBeTruthy();
+    expect(screen.getByText("45.9K until auto-compact")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Compact session" }));
+    expect(onCompact).toHaveBeenCalledTimes(1);
+  });
+
+  it("Attachments tampil bila tokens > 0; Compact nonaktif saat giliran berjalan", async () => {
+    stubBackend({ "GET /api/conversations/c1/context": data({ breakdown: [...BREAKDOWN.slice(0, 6), { source: "attachments", tokens: 6_400, count: 3 }] }) });
+    renderWithApp(<ContextCard conversationId="c1" pending onCompact={() => undefined} />, "/chat");
+    expect(await screen.findByText("Attachments")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Compact session" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("melebihi buffer: peringatan, Compact primary", async () => {
+    stubBackend({ "GET /api/conversations/c1/context": data({ used_tokens: 170_000, tokens_until_autocompact: 0, free_tokens: 0 }) });
+    renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={() => undefined} />, "/chat");
+    expect(await screen.findByText("Past auto-compact point")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/passed the auto-compact buffer by 10,?000|10K/);
+  });
+
+  it("limit null: daftar + About NNK tokens, tombol tetap, tanpa bar segmen", async () => {
+    stubBackend({ "GET /api/conversations/c1/context": data({ limit_tokens: null, model: null, autocompact_buffer_tokens: null, free_tokens: null, tokens_until_autocompact: null }) });
+    renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={() => undefined} />, "/chat");
+    expect(await screen.findByText("About 114.1K tokens")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Compact session" })).toBeTruthy();
+    expect(screen.queryByText("Free space")).toBeNull();
+  });
+
+  it("respons lama tanpa breakdown tetap aman", async () => {
+    stubBackend({ "GET /api/conversations/c1/context": { used_tokens: 5000, limit_tokens: 100_000, model: "m", breakdown: null } });
+    renderWithApp(<ContextCard conversationId="c1" pending={false} onCompact={() => undefined} />, "/chat");
+    expect(await screen.findByText(/5k \/ 100k tokens/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Compact session" })).toBeTruthy();
   });
 });
 
