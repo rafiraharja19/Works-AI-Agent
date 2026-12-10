@@ -26,7 +26,7 @@ import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, s
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
-import { inboxCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
+import { inboxCountFrom, runningCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 import { shouldOpenExternally } from "./drive-picker.mjs";
@@ -68,6 +68,8 @@ const state = {
   quitting: false,
   backendStopped: false,
   waitingCount: 0,
+  runningCount: 0,
+  remoteOn: null, // null = belum diketahui (baris Remote di menu tray disembunyikan)
   inboxCount: 0,
   /** @type {number | null} */ awakeId: null,
   /** @type {NodeJS.Timeout | null} */ awakeTimer: null,
@@ -475,6 +477,7 @@ async function refreshKeepAwake() {
     try {
       const [remote, telegram] = await Promise.all([backendFetch("/api/remote").then((r) => r.json()), backendFetch("/api/telegram").then((r) => r.json())]);
       wanted = needsKeepAwake(remote, telegram, state.settings.keepAwake);
+      setRemoteOn(Boolean(remote?.enabled && remote?.listener?.running));
     } catch {
       wanted = state.settings.keepAwake; // backend tidak terjangkau: hanya pilihan manual yang tersisa
     }
@@ -489,6 +492,13 @@ async function refreshKeepAwake() {
     state.awakeId = null;
     state.tray?.setToolTip(trayTooltip({ waitingCount: state.waitingCount }));
   }
+}
+
+/** Status akses jarak jauh untuk menu tray (31.5): menu dibangun ulang hanya saat berubah. */
+function setRemoteOn(on) {
+  if (on === state.remoteOn) return;
+  state.remoteOn = on;
+  refreshTray();
 }
 
 /** Badge taskbar/dok = jumlah item Inbox terbuka: setBadgeCount (macOS/Linux) + titik merah overlay di Windows. */
@@ -520,19 +530,24 @@ async function refreshInboxBadge() {
   applyInboxBadge(count);
 }
 
-/** Hitungan "Waiting for you" untuk menu dan tooltip tray (15.11-f); backend tak terjangkau = 0. Menu hanya dibangun ulang saat hitungan berubah. */
+/** Hitungan "Waiting for you" dan tugas berjalan untuk menu/tooltip tray (15.11-f, 31.5); backend tak terjangkau = 0. Menu hanya dibangun ulang saat hitungan berubah. */
 async function refreshWaiting() {
   let count = 0;
+  let running = 0;
   if (state.backend && !state.quitting) {
     try {
       count = waitingCountFrom(await backendFetch("/api/activity?status=waiting&limit=1").then((r) => r.json()));
+      running = runningCountFrom(await backendFetch("/api/activity?status=running&limit=1").then((r) => r.json()));
     } catch {
       count = 0;
+      running = 0;
     }
   }
-  if (count === state.waitingCount) return;
+  if (count === state.waitingCount && running === state.runningCount) return;
+  const waitingChanged = count !== state.waitingCount;
   state.waitingCount = count;
-  state.tray?.setToolTip(trayTooltip({ remoteOn: state.awakeId !== null, waitingCount: count }));
+  state.runningCount = running;
+  if (waitingChanged) state.tray?.setToolTip(trayTooltip({ remoteOn: state.awakeId !== null, waitingCount: count }));
   refreshTray();
 }
 
@@ -589,7 +604,10 @@ function refreshTray() {
       trayMenuTemplate({
         windowVisible: Boolean(state.window?.isVisible()),
         waitingCount: state.waitingCount,
+        runningCount: state.runningCount,
         paused: state.automationPaused,
+        remoteOn: state.remoteOn ?? undefined,
+        onOpenRemote: () => showWindow("#/settings?section=remote"),
         onTogglePause: () => void toggleAutomationPause(),
         onOpenActivity: () => showWindow("#/tasks?tab=activity"),
         onOpen: () => showWindow(),

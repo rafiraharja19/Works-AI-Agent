@@ -12,7 +12,7 @@ import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.m
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
-import { inboxCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
+import { inboxCountFrom, runningCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { SPLASH_CSP, buildCsp } from "../src/csp.mjs";
@@ -165,10 +165,11 @@ test("tray: Open Works / Close Window / Quit; Close Window hanya aktif saat jend
   const visible = trayMenuTemplate({ windowVisible: true, ...handlers });
   const hidden = trayMenuTemplate({ windowVisible: false, ...handlers });
   const items = (template) => template.filter((item) => item.type !== "separator");
-  assert.deepEqual(items(visible).map((item) => item.label), ["Open Works", "Close Window", "Quit"]);
-  assert.equal(items(visible)[1].enabled, true);
-  assert.equal(items(hidden)[1].enabled, false);
-  for (const item of items(visible)) item.click();
+  assert.deepEqual(items(visible).map((item) => item.label), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  const close = (template) => template.find((item) => item.label === "Close Window");
+  assert.equal(close(visible).enabled, true);
+  assert.equal(close(hidden).enabled, false);
+  for (const item of items(visible).filter((entry) => entry.enabled !== false)) item.click();
   assert.deepEqual(calls, ["open", "close", "quit"]);
 });
 
@@ -509,8 +510,8 @@ test("pembaruan: galat jaringan diam saat otomatis, dilaporkan saat manual, dan 
 
 test("menu tray memuat 'Check for Updates…' hanya bila disediakan", () => {
   const labels = (options) => trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, ...options }).map((item) => item.label).filter(Boolean);
-  assert.deepEqual(labels({}), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Open Works", "Close Window", "Check for Updates…", "Quit"]);
+  assert.deepEqual(labels({}), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Works: idle", "Open Works", "Close Window", "Check for Updates…", "Quit"]);
 });
 
 test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk System", () => {
@@ -752,13 +753,45 @@ test("menu tray: 'Waiting for You (N)' muncul hanya bila ada yang menunggu dan m
   const calls = [];
   const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, onOpenActivity: () => calls.push("activity") };
   const labels = (options) => trayMenuTemplate({ ...base, ...options }).map((item) => item.label).filter(Boolean);
-  assert.deepEqual(labels({}), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 0 }), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 3 }), ["Open Works", "Waiting for You (3)", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: -1 }), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({}), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 0 }), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 3 }), ["Works: 3 waiting", "Open Works", "Waiting for You (3)", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: -1 }), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Works: 2 waiting", "Open Works", "Close Window", "Quit"]);
   trayMenuTemplate({ ...base, waitingCount: 1 }).find((item) => item.label === "Waiting for You (1)").click();
   assert.deepEqual(calls, ["activity"]);
+});
+
+test("menu tray 31.5: baris status, info automations, dan Remote access untuk semua kombinasi", () => {
+  const calls = [];
+  const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, onOpenActivity() {}, onTogglePause() {}, onOpenRemote: () => calls.push("remote") };
+  const labels = (options) => trayMenuTemplate({ ...base, ...options }).map((item) => item.label).filter(Boolean);
+  const tail = ["Close Window", "Quit"];
+  assert.deepEqual(labels({ remoteOn: false }), ["Works: idle", "Open Works", "Pause Automations", "Automations: active", "Remote access: off", ...tail]);
+  assert.deepEqual(labels({ runningCount: 2 })[0], "Works: 2 running");
+  assert.deepEqual(labels({ waitingCount: 1 })[0], "Works: 1 waiting");
+  assert.deepEqual(labels({ runningCount: 2, waitingCount: 1 }).slice(0, 3), ["Works: 2 running · 1 waiting", "Open Works", "Waiting for You (1)"]);
+  assert.ok(labels({ paused: true }).includes("Automations: paused"));
+  assert.deepEqual(labels({ remoteOn: true }).filter((l) => l.startsWith("Remote")), ["Remote access: on"]);
+  for (const unknown of [undefined, null, "yes"]) assert.equal(labels({ remoteOn: unknown }).some((l) => l.startsWith("Remote")), false);
+  assert.equal(labels({ onTogglePause: undefined }).some((l) => l.startsWith("Automations") || l === "Pause Automations"), false);
+  for (const bad of [-1, 1.5, "3", NaN, null]) assert.equal(labels({ runningCount: bad, waitingCount: bad })[0], "Works: idle");
+  const template = (options) => trayMenuTemplate({ ...base, ...options });
+  const row = (options, label) => template(options).find((item) => item.label === label);
+  // info tidak bisa diklik; Remote hanya bisa diklik bila rute ada
+  for (const label of ["Works: idle", "Automations: active"]) assert.deepEqual([row({}, label).enabled, row({}, label).click], [false, undefined]);
+  row({ remoteOn: true }, "Remote access: on").click();
+  assert.deepEqual(calls, ["remote"]);
+  assert.equal(row({ remoteOn: true, onOpenRemote: undefined }, "Remote access: on").enabled, false);
+  // tanpa handler opsional: hanya Works status, Open, Close, Quit
+  assert.deepEqual(trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {} }).map((item) => item.label).filter(Boolean), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  // hanya angka dan teks tetap: label tidak pernah memuat data pengguna
+  assert.ok(labels({ runningCount: 2, waitingCount: 1, remoteOn: true, paused: true }).every((l) => /^[A-Za-z0-9 :·()…]+$/.test(l)));
+});
+
+test("runningCountFrom membaca total dari ?status=running", () => {
+  assert.equal(runningCountFrom({ items: [], total: 3 }), 3);
+  for (const bad of [undefined, null, {}, { total: "2" }, { total: -1 }, { total: 1.5 }]) assert.equal(runningCountFrom(bad), 0);
 });
 
 test("hitungan waiting dari respons backend dan tooltip tray", () => {
