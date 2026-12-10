@@ -10,7 +10,7 @@ from api_errors import api_error
 
 router = APIRouter()
 
-_STATUS = {"busy": 409, "preview_changed": 409, "preview_required": 400, "confirmation_required": 400}
+_STATUS = {"busy": 409, "preview_changed": 409, "diff_too_large": 413, "preview_required": 400, "confirmation_required": 400}
 
 
 class UpdateBody(BaseModel):
