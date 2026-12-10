@@ -371,7 +371,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/subagents/proposals-reset-dismissed` | Bearer | Lupakan penolakan (id yang pernah ditolak boleh diusulkan lagi) | 401 |
 | `GET /api/subagents/runs` | Bearer | Riwayat subagent (`?parent_task_id=`, `limit`) | 401, 422 |
 | `GET /api/secrets` | Bearer | Status semua rahasia/API key (sumber `gui`/`env`/`none`, 4 karakter terakhir); nilai tidak pernah dikembalikan | 401 |
-| `POST /api/secrets/requests/{pending_id}` | Bearer atau token perangkat (remote) | Isi kartu `request_secret` yang masih menunggu: body `{value, overwrite?}`; nama diambil dari state server; menimpa perlu `overwrite: true`; jawaban hanya `{saved: "secret:<name>"}` | 400, 401, 404, 409, 503 |
+| `POST /api/secrets/requests/{pending_id}` | Bearer (desktop saja; 403 dari remote) | Isi kartu `request_secret` yang masih menunggu: body `{value, overwrite?}`; nama diambil dari state server; menimpa perlu `overwrite: true`; jawaban hanya `{saved: "secret:<name>"}` | 400, 401, 404, 409, 503 |
 | `PUT /api/secrets/{name}` | Bearer | Isi/ganti rahasia dari GUI (terenkripsi; menang atas `.env`; klien provider dibangun ulang tanpa restart) | 400, 401, 422 |
 | `DELETE /api/secrets/{name}` | Bearer | Hapus rahasia GUI (kembali ke `.env` bila ada) | 400, 401, 404 |
 | `POST /api/secrets/{name}/test` | Bearer | Uji kunci ke penyedia (Gemini/Groq/Anthropic/Tavily); tidak mengembalikan kunci | 400, 401 |

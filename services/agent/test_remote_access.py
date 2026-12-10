@@ -176,6 +176,7 @@ class AuthChecks(GatewayCase):
     def test_only_allow_listed_routes_are_forwarded_and_denials_are_audited(self):
         for method, path in [
             ("GET", "/api/secrets"),
+            ("POST", "/api/secrets/requests/abc"),  # 31.10 K7a: S3 dicabut
             ("PUT", "/api/secrets/groq_api_key"),
             ("PUT", "/api/settings/budget"),
             ("POST", "/api/remote/pairing"),
@@ -207,7 +208,6 @@ class AuthChecks(GatewayCase):
         for method, path in [
             ("POST", "/api/chat/stream"),
             ("POST", "/api/chat/ask-user-response"),
-            ("POST", "/api/secrets/requests/abc"),
             ("GET", "/api/conversations"),
             ("GET", "/api/conversations/abc/messages"),
             ("PATCH", "/api/conversations/abc"),
