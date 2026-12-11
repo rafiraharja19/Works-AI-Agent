@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { domainInitial, faviconUrl, faviconsAvailable } from "@/lib/favicon-cache";
 import type { ImageResult } from "@/lib/chat-sse";
+import { useWebImage } from "@/lib/web-images";
 import { useDimLayer } from "@/lib/title-bar-dim";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
@@ -23,6 +24,7 @@ export function ChatImageLightbox({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const image = images[index];
+  const imageSrc = useWebImage(image?.image_url ?? "");
   useDimLayer();
 
   useModalPanelFocus({
@@ -91,11 +93,9 @@ export function ChatImageLightbox({
         className="flex max-h-full max-w-full flex-col items-center gap-3 px-12"
         onClick={(event) => event.stopPropagation()}
       >
-        <img
-          src={image.image_url}
-          alt={image.title}
-          className="max-h-[75vh] max-w-full rounded-lg object-contain"
-        />
+        {imageSrc && (
+          <img src={imageSrc} alt={image.title} className="max-h-[75vh] max-w-full rounded-lg object-contain" />
+        )}
         <div className="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border-hairline bg-surface px-3 py-2 text-footnote text-foreground">
           <span>
             {index + 1} / {images.length}

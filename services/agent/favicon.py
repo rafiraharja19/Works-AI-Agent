@@ -118,7 +118,7 @@ def _get(ip: str, host: str, path: str, limit: int, timeout: float) -> tuple[int
         pool.close()
 
 
-def _request(url: str, limit: int, deadline: float) -> Optional[tuple[str, dict, bytes]]:
+def _request(url: str, limit: int, deadline: float, timeout: float = REQUEST_TIMEOUT) -> Optional[tuple[str, dict, bytes]]:
     """GET dengan redirect manual (<= 3, tiap lompatan divalidasi). Hasil: (url akhir, header, badan) atau None."""
     for _ in range(MAX_REDIRECTS + 1):
         remaining = deadline - time.monotonic()
@@ -134,7 +134,7 @@ def _request(url: str, limit: int, deadline: float) -> Optional[tuple[str, dict,
             return None
         path = (parsed.path or "/") + (f"?{parsed.query}" if parsed.query else "")
         try:
-            status, headers, body = _get(ip, host, path, limit, min(REQUEST_TIMEOUT, remaining))
+            status, headers, body = _get(ip, host, path, limit, min(timeout, remaining))
         except Exception as exc:
             logger.info(f"favicon: permintaan gagal ({type(exc).__name__})")
             return None

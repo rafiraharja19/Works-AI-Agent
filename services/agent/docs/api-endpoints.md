@@ -382,6 +382,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |
 | `GET /api/notifications/stream` | Bearer | SSE notifikasi kanal `desktop` (`id:` = id notifikasi; `Last-Event-ID` / `?after=`) | 401 |
 | `GET /api/favicon` | Bearer | Favicon (query `domain`) sumber web (11.2w): backend mengambil langsung dari situs sumber (SSRF dijaga: host publik, IP publik yang dipin, https, redirect ≤3, ≤100 KB, hanya PNG/ICO/GIF/JPEG/WebP), cache disk; header `nosniff` + CSP sandbox | 400 (domain tidak sah), 401, 404 (tidak ada ikon) |
+| `GET /api/web-images` | Bearer | Foto hasil `web_search` (31.11 B; query `u`): hanya URL yang pernah muncul di `images` hasil tool percakapan (registri memori + pesan tersimpan); SSRF dijaga seperti favicon (https, IP publik yang dipin, redirect ≤3, tanpa cookie/Referer), ≤5 MB, 8 dtk, ≤3 paralel, hanya JPEG/PNG/WebP/GIF (bukan SVG/ICO), cache disk kecil (inkognito tanpa cache, `no-store`); TIDAK ada di allowlist remote_access | 401, 404 (`web_image_unknown`, `web_image_unavailable`), 422 |
 | `GET /api/files/{path}` | Bearer | Sajikan blob lokal; hanya `ai-generated/` dan `chat-uploads/`, header `nosniff` + CSP sandbox | 401, 404 (tidak ada, di luar folder, atau path traversal) |
 | `GET /api/memory/preferences` | Bearer | Daftar preferensi akun | 401, 403, 503 |
 | `PUT /api/memory/preferences/{key}` | Bearer | Ubah preferensi | 400, 401, 403, 409, 503 |
