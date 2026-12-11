@@ -47,7 +47,7 @@ from chat_pipeline.helpers import (
 )
 from chat_pipeline.finalize import ResponseFinalizer, persist_response, terminal_frame
 from chat_pipeline.sse import _sse
-from web_search import tavily_configured
+from web_search import web_search_configured
 from context_manager import FETCH_TURNS, build_context
 from conversation_status import STATUS_AWAITING_INPUT, STATUS_GENERATING, STATUS_IDLE, set_ai_status
 from conversation_summary import generate_summary_text, schedule_summary_refresh
@@ -356,7 +356,7 @@ async def _stream_chat_response(
             file_context=file_context,
             stored_files_text=format_stored_files_block(stored_files),
             account_preferences_text=account_preferences_text,
-            web_search_available=tavily_configured(),
+            web_search_available=web_search_configured(),
             coding_rules_text=coding_rules.block() if rules_applied else "",
             terse_text=terse_text,
         )
@@ -594,7 +594,7 @@ async def _stream_chat_response(
                 calculation=route.needs_calculation,
                 plan=getattr(prompt, "response_plan", None),
                 currentness=route.currentness,
-                web_expected=tavily_configured(),
+                web_expected=web_search_configured(),
                 file_info=file_info,
             ))) as agentic_items:
                 async for item in agentic_items:
@@ -640,7 +640,7 @@ async def _stream_chat_response(
                             "risk": route.task_risk,
                             "calculation": route.needs_calculation,
                             "currentness": route.currentness,
-                            "web_expected": tavily_configured(),
+                            "web_expected": web_search_configured(),
                             "file_info": file_info,
                         }
                         response_plan = getattr(prompt, "response_plan", None)

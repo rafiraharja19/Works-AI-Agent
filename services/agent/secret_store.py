@@ -33,6 +33,7 @@ KNOWN_SECRETS: dict[str, str] = {
     "groq_api_key": "Groq",
     "anthropic_api_key": "Anthropic",
     "tavily_api_key": "Tavily (web search)",
+    "brave_api_key": "Brave Search (web search backup)",
     "telegram_bot_token": "Telegram bot",
     "claude_code_oauth_token": "Claude Code token for the reviewer and coding agents (claude setup-token)",
 }

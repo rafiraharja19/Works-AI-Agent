@@ -31,7 +31,7 @@ from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
-from web_search import tavily_configured
+from web_search import web_search_configured
 
 logger = logging.getLogger(__name__)
 
@@ -120,7 +120,7 @@ def _baseline_sources(conversation_id: str) -> dict[str, tuple[int, Optional[int
     files_text = format_stored_files_block(files)
     preferences = preferences_block_for()
     prompt = build_prompt(message="", route=classify_message(""), context=ContextResult(recent_history=[]), stored_files_text="",
-                          account_preferences_text="", web_search_available=tavily_configured())
+                          account_preferences_text="", web_search_available=web_search_configured())
     system_text = "\n\n".join(filter(None, (prompt.system_instruction, caps.personal_block, caps.project_block, caps.environment_block)))
     own = [PERSONAL_REMINDERS_TOOL, WEB_SEARCH_TOOL, CALCULATOR_TOOL, ASK_USER_QUESTION_TOOL, *(t for t in caps.tools() if t is not caps.mcp_tool)]
     if files_text:

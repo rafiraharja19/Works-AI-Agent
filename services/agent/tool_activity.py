@@ -193,6 +193,9 @@ class ActivityTracker:
         if duration_ms is not None:
             item["duration_ms"] = max(0, int(duration_ms))
         if isinstance(response, dict):
+            if item.get("name") == "web_search" and response.get("provider") == "brave" and not code:  # 32.5: cadangan dipakai, sebut penyedia
+                item["provider"] = "Brave Search"
+                item["summary"] = _clip(f"{item['summary']} (via Brave Search)", SUMMARY_CHARS)
             exit_code = response.get("exit_code")
             if isinstance(exit_code, int) and not isinstance(exit_code, bool):
                 item["exit_code"] = exit_code

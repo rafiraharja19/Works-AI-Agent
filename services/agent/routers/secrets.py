@@ -101,6 +101,14 @@ def check_key(name: str) -> dict[str, Any]:
         if response.status_code in (401, 403):
             return {"ok": False, "detail": "The provider rejected the key."}
         return {"ok": response.status_code < 400, "detail": "The key was accepted." if response.status_code < 400 else f"The provider answered {response.status_code}."}
+    if name == "brave_api_key":
+        try:
+            response = httpx.get("https://api.search.brave.com/res/v1/web/search", params={"q": "test", "count": 1}, headers={"X-Subscription-Token": key, "Accept": "application/json"}, timeout=15.0)
+        except httpx.HTTPError as exc:
+            return {"ok": False, "detail": f"Could not reach the provider ({type(exc).__name__})."}
+        if response.status_code in (401, 403, 422):
+            return {"ok": False, "detail": "The provider rejected the key."}
+        return {"ok": response.status_code < 400, "detail": "The key was accepted." if response.status_code < 400 else f"The provider answered {response.status_code}."}
     if name not in CHECKS:
         return {"ok": False, "detail": "There is no automatic test for this secret."}
     kind, base_url = CHECKS[name]

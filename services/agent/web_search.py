@@ -20,6 +20,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 _TAVILY_ENDPOINT = "https://api.tavily.com/search"
+_BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
 _TAVILY_EXTRACT_ENDPOINT = "https://api.tavily.com/extract"
 _TIMEOUT_SECONDS = 8
 
@@ -89,10 +90,20 @@ def tavily_configured() -> bool:
     return bool(tavily_key())
 
 
-def _tavily_request(query: str, num: int, extra_params: dict) -> dict:
+def brave_key() -> str | None:
+    """Kunci Brave Search (cadangan Tavily); GUI menang atas .env."""
+    return secret_store.resolve_env("BRAVE_API_KEY")
+
+
+def web_search_configured() -> bool:
+    return tavily_configured() or bool(brave_key())
+
+
+def _tavily_request(query: str, num: int, extra_params: dict) -> dict | None:
+    """Respons Tavily, atau None bila gagal (kunci kosong, kuota/429, kunci ditolak, batas waktu, galat jaringan)."""
     api_key = tavily_key()
     if not api_key:
-        return {}
+        return None
 
     payload = {
         "api_key": api_key,
@@ -108,7 +119,54 @@ def _tavily_request(query: str, num: int, extra_params: dict) -> dict:
         return response.json()
     except Exception as exc:
         logger.warning(f"TAVILY SEARCH ERROR: {type(exc).__name__}")
-        return {}
+        return None
+
+
+def _brave_request(query: str, num: int, domains: list) -> dict | None:
+    """Respons Brave Search (cadangan), atau None bila gagal. Domain diteruskan lewat operator `site:` pada `q`."""
+    api_key = brave_key()
+    if not api_key:
+        return None
+    q = query
+    if domains:
+        q = f"{query} ({' OR '.join('site:' + d for d in domains)})"
+    try:
+        response = requests.get(
+            _BRAVE_ENDPOINT,
+            params={"q": q[:400], "count": max(1, min(num, 20))},
+            headers={"X-Subscription-Token": api_key, "Accept": "application/json"},
+            timeout=_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+        return response.json()
+    except Exception as exc:
+        logger.warning(f"BRAVE SEARCH ERROR: {type(exc).__name__}")
+        return None
+
+
+def _normalize_results(items: list, key: str) -> list:
+    """Bentuk hasil untuk model, sama untuk semua penyedia; `key` = nama kolom isi (Tavily `content`, Brave `description`)."""
+    snippet_limit = web_snippet_max_chars()
+    results = []
+    for item in items or []:
+        url = item.get("url", "")
+        domain = _domain_from_url(url)
+        if not url or not domain:
+            continue
+        results.append({
+            "title": (item.get("title") or "")[:200],
+            "url": url,
+            "domain": domain,
+            "snippet": (item.get(key) or "")[:snippet_limit],
+            "favicon": f"/api/favicon?domain={quote(domain, safe='')}",  # 11.2w: backend lokal, bukan layanan pihak ketiga
+        })
+    return results
+
+
+SEARCH_FAILED_MESSAGE = (
+    "Web search is unavailable right now (Tavily and Brave Search both failed or are not set up). "
+    "Tell the user the search could not run; do not guess."
+)
 
 
 def tavily_search(query: str, include_images: bool = False, num: int = 5, include_domains=None, search_depth: str = "basic") -> dict:
@@ -134,21 +192,14 @@ def tavily_search(query: str, include_images: bool = False, num: int = 5, includ
         extra_params["include_image_descriptions"] = True
 
     data = _tavily_request(query, num, extra_params)
+    if data is None:  # Tavily gagal (kuota/kunci/batas waktu): coba Brave; gambar tidak tersedia dari cadangan
+        brave = _brave_request(query, num, domains)
+        if brave is None:
+            return {"results": [], "images": [], "error": SEARCH_FAILED_MESSAGE}
+        found = _normalize_results((brave.get("web") or {}).get("results"), "description")
+        return {"results": found, "images": [], "provider": "brave"}
 
-    snippet_limit = web_snippet_max_chars()
-    results = []
-    for item in data.get("results") or []:
-        url = item.get("url", "")
-        domain = _domain_from_url(url)
-        if not url or not domain:
-            continue
-        results.append({
-            "title": (item.get("title") or "")[:200],
-            "url": url,
-            "domain": domain,
-            "snippet": (item.get("content") or "")[:snippet_limit],
-            "favicon": f"/api/favicon?domain={quote(domain, safe='')}",  # 11.2w: backend lokal, bukan layanan pihak ketiga
-        })
+    results = _normalize_results(data.get("results"), "content")
 
     images = []
     if include_images:
