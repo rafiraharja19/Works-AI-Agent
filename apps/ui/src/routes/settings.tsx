@@ -22,6 +22,7 @@ import { SubagentsSection } from "@/components/settings/subagents-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { isRemoteBrowser } from "@/lib/api";
+import { PushCard } from "@/components/settings/push-card";
 import { Button } from "@/components/ui/button";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
@@ -99,9 +100,12 @@ function SettingsRoute() {
     else void router.navigate({ to: "/" });
   };
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+    <div className="flex h-full flex-col items-center justify-center gap-3 overflow-y-auto p-6 text-center">
       <div role="heading" aria-level={1} className="text-headline font-semibold">Settings are only on the computer</div>
       <p className="max-w-sm text-callout text-muted-foreground">Open Works on the computer where it is installed to change its settings.</p>
+      <div className="w-full max-w-md text-left">
+        <PushCard />
+      </div>
       <Button variant="secondary" onClick={back}>Back</Button>
     </div>
   );

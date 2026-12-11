@@ -7,7 +7,6 @@ import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { NotFoundPage } from "@/components/route-pages";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { isRemoteBrowser } from "@/lib/api";
 import { AppShellProvider, useAppShell } from "@/lib/app-shell";
 import { ConfirmHost } from "@/lib/confirm";
 import { useSideChatWindowReturn } from "@/lib/side-chat/window-bridge";
@@ -96,7 +95,7 @@ function Shell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-(--z-modal) focus:rounded-md focus:bg-background focus:px-3 focus:py-2 ">
         Skip to content
       </a>
-      <AppSidebar pending={pending} showSettings={!isRemoteBrowser()} collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
+      <AppSidebar pending={pending} showSettings collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
       {/* Toolbar (toggle sidebar, judul, aksi) dirender oleh setiap halaman: lihat AppToolbar. */}
       <main id="main" className="relative flex min-w-0 min-h-0 flex-1 flex-col">
         {pathname === "/settings" && <SettingsBackdrop href={lastPage.current} />}

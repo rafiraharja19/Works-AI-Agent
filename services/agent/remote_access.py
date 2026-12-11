@@ -123,6 +123,7 @@ def csp(*, sandbox_frame: bool, webapp_frame: bool = False) -> str:
         "font-src": "'self' data:",
         "connect-src": "'self' https://cdn.jsdelivr.net/pyodide/",
         "worker-src": "'self' blob: data:",
+        "manifest-src": "'self'",
         "frame-src": "'self' blob: data: about:",
         "object-src": "'none'",
         "base-uri": "'self'",
@@ -327,6 +328,11 @@ class RemoteGateway:
         if target.suffix.lower() in (".html", ".htm"):
             headers["Content-Security-Policy"] = csp(sandbox_frame=target.name == "python-frame.html", webapp_frame=target.name == "webapp-frame.html")
             headers["Referrer-Policy"] = "no-referrer"
+        if target.name == "manifest.webmanifest":  # mimetypes tidak mengenalnya di semua OS
+            headers["Content-Type"] = "application/manifest+json"
+        elif target.name == "sw.js":  # 32.3: service worker push; tidak butuh sumber daya apa pun
+            headers["Content-Type"] = "text/javascript; charset=utf-8"
+            headers["Content-Security-Policy"] = "default-src 'none'"
         if relative.startswith("pyodide/"):
             headers["Access-Control-Allow-Origin"] = "*"  # iframe sandbox beroigin opak memuat inti Pyodide
         await FileResponse(target, headers=headers)(scope, receive, send)

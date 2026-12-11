@@ -122,6 +122,8 @@ class GatewayCase(RemoteCase):
         (ui / "index.html").write_text("<!doctype html><title>ui</title>")
         (ui / "python-frame.html").write_text("<!doctype html><title>frame</title>")
         (ui / "webapp-frame.html").write_text("<!doctype html><title>webapp</title>")
+        (ui / "manifest.webmanifest").write_text('{"name":"Works"}')
+        (ui / "sw.js").write_text("self.addEventListener('push',()=>{})")
         (ui / "assets").mkdir()
         (ui / "assets" / "app.js").write_text("console.log(1)")
         (ui / "pyodide").mkdir()
@@ -351,6 +353,20 @@ class StaticChecks(GatewayCase):
         self.assertEqual(self.client.get("/pyodide/core.js").headers["access-control-allow-origin"], "*")
         self.assertEqual(self.client.get("/assets/app.js").status_code, 200)
         self.assertIn("ui", self.client.get("/chat/unknown").text)  # rute tanpa ekstensi -> index.html
+
+    def test_pwa_files_are_served_through_the_gateway(self):
+        policy = self.client.get("/").headers["content-security-policy"]
+        self.assertIn("manifest-src 'self'", policy)
+        self.assertNotIn("'unsafe-inline'", policy.split("script-src")[1].split(";")[0])
+        manifest = self.client.get("/manifest.webmanifest")
+        self.assertEqual((manifest.status_code, manifest.headers["content-type"]), (200, "application/manifest+json"))
+        worker = self.client.get("/sw.js")
+        self.assertEqual(worker.status_code, 200)
+        self.assertTrue(worker.headers["content-type"].startswith("text/javascript"))
+        self.assertEqual(worker.headers["content-security-policy"], "default-src 'none'")
+        self.assertEqual(self.client.get("/api/remote/push-subscription").status_code, 401)  # tanpa token tetap ditolak
+        self.assertEqual(self.client.get("/api/remote/push-subscription", headers=self.auth).status_code, 403)  # GET tidak ada di allowlist
+        self.assertEqual(self.client.post("/sw.js").status_code, 405)
 
     def test_path_traversal_and_missing_assets(self):
         for path in ("/../secret-outside.txt", "/..%2fsecret-outside.txt", "/%2e%2e/secret-outside.txt", "/assets/%5c..%5c..%5csecret-outside.txt", "/missing.js"):

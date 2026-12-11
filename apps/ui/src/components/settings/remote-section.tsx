@@ -20,7 +20,7 @@ import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/p
 import { InlineCode } from "@/components/inline-code";
 import { formatClock, formatWhen } from "@/lib/format-when";
 
-type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null; can_approve: boolean };
+type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null; can_approve: boolean; notifications: boolean };
 type RemoteStatus = {
   enabled: boolean;
   hostname: string;
@@ -183,6 +183,7 @@ function RemoteAccess() {
               .filter((device) => !device.revoked_at)
               .map((device) => (
                 <Row key={device.id} label={device.name} description={`Last seen ${when(device.last_seen_at)} · expires ${when(device.expires_at)}`}>
+                  {device.notifications ? <Badge tone="good">Notifications</Badge> : null}
                   {device.can_approve ? null : <Badge>View only</Badge>}
                   <span aria-hidden="true" className="text-footnote text-muted-foreground">
                     Can approve
