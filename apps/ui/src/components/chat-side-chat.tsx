@@ -67,7 +67,7 @@ export function SideChatPanel({
 
   return (
     <section
-      aria-label="Side Chat"
+      aria-label="Side chat"
       data-side-chat=""
       onKeyDown={(event) => {
         if (event.key === "Escape") {

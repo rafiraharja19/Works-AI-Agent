@@ -75,7 +75,7 @@ describe("SideChatPanel (14b.10c)", () => {
     seed([answered("a", "q1", "a1"), answered("b", "q2", "a2")]);
     const p = props();
     renderWithApp(<SideChatPanel {...p} />);
-    const panel = await screen.findByLabelText("Side Chat");
+    const panel = await screen.findByLabelText("Side chat");
     fireEvent.keyDown(panel, { key: "w", ctrlKey: true });
     expect(getSideChat()!.tabs.map((tab) => tab.id)).toEqual(["a"]);
     fireEvent.keyDown(panel, { key: "Escape" });

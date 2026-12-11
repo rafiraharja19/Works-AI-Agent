@@ -42,11 +42,11 @@ describe("N14b-33: strip pemberitahuan dock", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("konteks penuh: persen dan tombol Compact", () => {
+  it("konteks penuh: persen dan tombol Shorten history", () => {
     const onCompact = vi.fn();
     render(<ChatNotice kind="context" contextPercent={91} onCompact={onCompact} />);
     expect(screen.getByRole("status").textContent).toContain("91%");
-    fireEvent.click(screen.getByRole("button", { name: "Compact" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shorten history" }));
     expect(onCompact).toHaveBeenCalled();
   });
 

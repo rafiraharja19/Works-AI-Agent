@@ -44,7 +44,7 @@ export function ChatNotice({ kind, contextPercent, onCompact, onRaiseLimit }: { 
         ) : null}
         {kind === "context" && onCompact ? (
           <Button variant="secondary" size={24} data-hit onClick={onCompact}>
-            Compact
+            Shorten history
           </Button>
         ) : null}
         {!danger ? (

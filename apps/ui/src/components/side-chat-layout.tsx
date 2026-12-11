@@ -161,7 +161,7 @@ export function SideChatLayout({ open, main, panel }: { open: boolean; main: Rea
         <div
           role="separator"
           aria-orientation={horizontal ? "vertical" : "horizontal"}
-          aria-label="Resize Side Chat"
+          aria-label="Resize side chat"
           aria-valuenow={size}
           aria-valuemin={horizontal ? 280 : 200}
           tabIndex={0}
