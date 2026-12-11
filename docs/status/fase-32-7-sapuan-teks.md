@@ -22,3 +22,21 @@ Catatan:
 - Bahasa Indonesia: pemindai 14.5-d sudah 0 temuan.
 - Kamus: MCP server → connector; Compact → Shorten history; Webhook → "app trigger" (Start from another app); Tool hooks → Scripts around tools; Manifest folder → Your own catalog folder. Pengecualian: `developer-section.tsx` (Developer mode).
 - Vault (mockup-works-unified.html dan lain) tidak memuat istilah-istilah ini; tidak ada bentrok.
+
+## Font Settings sama seperti Orca (permintaan pemilik 2026-12-11)
+Sumber tunggal: repo stablyai/orca (`src/renderer/src/components/settings/*`, `assets/main.css`). `works-design.md` dan mockup vault tidak dipakai untuk ukuran font Settings; Orca selalu menang. Ukuran dalam px (Interface text size = Default).
+
+| Peran | Works sekarang | Orca | Token Works |
+|---|---|---|---|
+| Judul halaman pane (bar atas) | 14 semibold (`font-semibold`, mewarisi) | 24 semibold, line-height 1.25 | `--text-settings-title` (baru) |
+| Deskripsi halaman (blurb) | 12 (`text-footnote`) | 14, line-height 24 | `--text-settings-page-desc` (baru) |
+| Judul kelompok (`PaneHeading`) | 14 semibold (`--pane-heading` = body) | 15 semibold | `--pane-heading` = `--text-headline` (di `.settings-scale`) |
+| Judul kartu (`PaneCard`) | 13 medium | 15 semibold (judul kelompok) | `--pane-card-title` = `--text-headline` |
+| Label baris | 13 (`text-callout`) | 14, line-height 1.4 | `--text-callout` = `--text-body` (di `.settings-scale`) |
+| Deskripsi baris / catatan | 12 (`text-footnote`) | 12.5, line-height 1.35 | `--text-footnote` = `--text-settings-detail` (baru, 12.5) |
+| Nav sidebar | 13 | 13 | tetap |
+| Label grup sidebar | 11 | 11 | tetap |
+| Kolom Search | 13 | 13 | tetap |
+| Badge | 11 / 12 | 12 | tetap (`text-caption`/footnote lokal) |
+
+Cara: `.settings-scale` di wadah isi Settings (`routes/settings.tsx`) memetakan ulang token di dalam Settings saja (pola `.page-scale`), dan token baru ikut Interface text size Small/Large. Tidak ada nilai mentah di komponen. Halaman lain tidak disentuh.
