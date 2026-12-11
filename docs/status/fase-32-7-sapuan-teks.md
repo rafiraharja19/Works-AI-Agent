@@ -40,3 +40,9 @@ Sumber tunggal: repo stablyai/orca (`src/renderer/src/components/settings/*`, `a
 | Badge | 11 / 12 | 12 | tetap (`text-caption`/footnote lokal) |
 
 Cara: `.settings-scale` di wadah isi Settings (`routes/settings.tsx`) memetakan ulang token di dalam Settings saja (pola `.page-scale`), dan token baru ikut Interface text size Small/Large. Tidak ada nilai mentah di komponen. Halaman lain tidak disentuh.
+
+## Hasil
+- Pemindai `text-sweep.test.ts`: 0 pelanggaran (kecuali pengecualian tertulis di berkasnya). Vitest `components routes lib`: 262 berkas / 2054 tes hijau; typecheck dan lint (0 error) bersih.
+- Keputusan: "Webhook" -> "app trigger" (kamus hanya memberi "Start from another app" untuk konsepnya); mode Developer tetap menyebut MCP; "Agent stopped" di Coding agents merujuk agen kode eksternal. Label menu desktop "Side Chat" ada di `apps/desktop/src/app-commands.json` (di luar irisan; tes `desktop-commands.test.ts` menguncinya), tidak diubah.
+- Font Settings: commit terpisah; tangkapan layar before/after (terang+gelap, 720/1280/1920, 10 pane) dan `layar-*` (Chat, Inbox, Tasks, Knowledge, Skills & tools, Settings Remote) di `docs/design/screenshots/fase-32-7-sapuan-teks/`. Skrip `apps/desktop/test/32-7-sapuan-teks-interaksi.mjs`: 60/60 tanpa teks terpotong dan tanpa scroll horizontal.
+- Menunggu: persetujuan pemilik atas tangkapan layar Settings. Jangan merge sebelum itu.
