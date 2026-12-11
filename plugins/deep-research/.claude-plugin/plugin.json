@@ -1,0 +1,6 @@
+{
+  "name": "deep-research",
+  "version": "1.0.0",
+  "description": "Skill for research questions that need several sources: split the question, search and read the web within a fixed budget, cite every finding, and list what is still unanswered.",
+  "license": "Apache-2.0"
+}

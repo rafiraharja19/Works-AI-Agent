@@ -32,7 +32,7 @@ CARD = {
 class DoubleExecutionTests(guard.PendingStoreTestCase):
     def setUp(self) -> None:
         super().setUp()
-        env = mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"})  # seperti test_double_answer: cek cabang aktif, sama dengan aplikasi
+        env = mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on", "AGENT_LEARNING_REVIEW": "off"})  # seperti test_double_answer: cek cabang aktif, sama dengan aplikasi  # tinjauan belajar bawaan menyala dan memanggil model nyata di thread latar (urutan modul menentukan apakah bocor)
         env.start()
         self.addCleanup(env.stop)
         token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="t", conversation_id=self.cid))  # seperti RunManager.start di start_resume

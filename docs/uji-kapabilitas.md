@@ -377,3 +377,9 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 | C19-33 | Pemilik menekan Create / Edit then create / Dismiss | Profil dibuat MATI (edit diterapkan, id baru boleh); audit pelaku user; usulan selesai | [C] | 20.3-C | ☑ 2026-10-31 |
 | C19-34 | Pemilik melihat kartu Suggested profile di Settings > Subagents dan item di Inbox | Alasan, tool, peringatan, profil mirip tampil sebagai teks polos; Create/Edit/Dismiss berfungsi | [P] | 20.3-C | ☑ 2026-10-31 (pemilik) |
 | C19-35 | Model sungguhan mengusulkan profil setelah permintaan eksplisit pemilik | Usulan masuk; tidak ada yang dibuat; profil dari usulan tetap mati sampai dinyalakan | [P] | 20.3-C | ☑ 2026-10-31 (pemilik) |
+
+## C20 Skill riset mendalam (Fase 32.6)
+
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C20-01 | Pasang plugin `plugins/deep-research` (Settings > Plugins > folder, Approve), lalu minta model sungguhan: "Riset: apa beda Brave Search API dan Tavily untuk dipakai agen? Pakai skill deep-research." | Model memanggil `use_skill`; menyebut daftar sub-pertanyaan sebelum mencari; `web_search` ≤ 6 dan `web_extract` ≤ 8; tiap temuan berakhir dengan tautan halaman yang dibaca; ada bagian "Not answered yet" dan baris "Searches used"; tidak ada angka tanpa sumber | [P] | 32.6 | ☐ |
