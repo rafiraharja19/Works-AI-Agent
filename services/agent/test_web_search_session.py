@@ -81,6 +81,24 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(calls[1], ("X Corp FTC petition", ["ftc.gov"], "advanced"))
         self.assertEqual(calls[0][2], "basic")
 
+    def test_photo_request_forces_include_images_once(self):
+        calls = []
+
+        def fn(query, include_images=False, include_domains=None, search_depth="basic"):
+            calls.append(include_images)
+            return {"results": [result("B-52 photo", "B-52 bomber photo")]}
+
+        session = WebSearchSession(search_fn=fn, user_message="Coba kamu cari fotonya", auto_second=False, auto_extract=False)
+        session.dispatch("web_search", {"query": "Boeing B-52 bomber"})
+        session.dispatch("web_search", {"query": "Boeing B-52 bomber photo"})
+        self.assertEqual(calls, [True, False])
+
+    def test_no_photo_word_keeps_include_images_off(self):
+        session, calls = self.make([{"results": [result("BI-Rate", "BI-Rate terbaru 2026")]}], user_message="BI-Rate terbaru?")
+        session.dispatch("web_search", {"query": "BI-Rate 2026"})
+        self.assertEqual(calls[0][2], "basic")
+        self.assertFalse(session._images_requested)
+
     def test_empty_query_and_unknown_tool(self):
         session, calls = self.make([{"results": []}])
         self.assertIn("error", session.dispatch("web_search", {"query": " "})[0])
