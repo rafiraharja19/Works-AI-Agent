@@ -259,7 +259,7 @@ export function ChatHistorySearchModal({
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
             }
-            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-body text-foreground placeholder:text-muted-foreground transition-colors focus:border-accent"
+            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-body text-foreground placeholder:text-muted-foreground transition-colors"
           />
         </div>
         {loading ? (
@@ -279,7 +279,7 @@ export function ChatHistorySearchModal({
             <UnstyledButton
               type="button"
               onClick={() => setRetryToken((token) => token + 1)}
-              className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent-soft"
             >
               Try again
             </UnstyledButton>

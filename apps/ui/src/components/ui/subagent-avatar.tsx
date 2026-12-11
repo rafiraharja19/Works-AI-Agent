@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 // Mockup `.av.res/.cod/.rev/.wri`; violet memakai token `--status-pro-*` (keputusan pemilik, PR 366).
 const TINTS: Record<string, string> = {
-  blue: "bg-accent/10 text-accent",
+  blue: "bg-accent-soft text-accent",
   green: "bg-status-success-bg text-status-success-text",
   amber: "bg-status-warning-bg text-status-warning-text",
   violet: "bg-status-pro-bg text-status-pro-text",

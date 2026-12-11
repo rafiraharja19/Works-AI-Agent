@@ -93,7 +93,7 @@ function FileRow({
       }}
       className={cn(
         "group -mx-1 flex h-6 items-center gap-2 rounded-md px-1 transition-colors hover:bg-surface focus-within:bg-surface",
-        active && "bg-accent/10",
+        active && "bg-accent-soft",
       )}
     >
       {onPrimary ? (

@@ -342,7 +342,7 @@ export function SidebarRecents() {
                     menuOpensDialogRef.current = true;
                     setDeleteTarget(conversation);
                   }}
-                  className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
+                  className="text-destructive-text focus:bg-status-danger-bg focus:text-destructive-text"
                 >
                   <Trash2 aria-hidden="true" />
                   Delete conversation

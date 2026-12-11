@@ -104,7 +104,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
               key={choice.label}
               variant="secondary"
               size={28}
-              className="bg-transparent font-normal hover:bg-surface-2"
+              className="h-auto min-h-7 max-w-full whitespace-normal [overflow-wrap:anywhere] bg-transparent py-1 text-left font-normal hover:bg-surface-2"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {

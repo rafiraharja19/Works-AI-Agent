@@ -144,7 +144,7 @@ function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean
         "inline-flex items-center justify-center rounded-full text-caption",
         rail
           ? "absolute right-0 top-0.5 h-4 min-w-4 bg-primary px-1 font-semibold text-primary-foreground"
-          : "ml-auto min-w-[18px] bg-accent/8 [.active_&]:bg-surface px-1.5 py-px text-accent",
+          : "ml-auto min-w-[18px] bg-accent-soft [.active_&]:bg-surface px-1.5 py-px text-accent",
       )}
     >
       {pending > 99 ? "99+" : pending}

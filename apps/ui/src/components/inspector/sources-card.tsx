@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 /** Pasangan latar/teks fallback favicon (mockup `.fav`), dipilih dari hash domain. */
 const TINTS = [
-  "bg-accent/10 text-accent",
+  "bg-accent-soft text-accent",
   "bg-status-warning-bg text-status-warning-text",
   "bg-status-success-bg text-status-success-text",
   "bg-status-danger-bg text-status-danger-text",
@@ -132,7 +132,7 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
                 onMouseLeave={() => setHighlightedSource(null)}
                 onFocus={() => setHighlightedSource(item.url)}
                 onBlur={() => setHighlightedSource(null)}
-                className={cn("flex gap-2 border-t-[0.5px] border-border px-2.5 py-1.5 text-footnote text-inherit no-underline transition-colors duration-(--duration-fast) hover:bg-surface", highlighted === item.url && "bg-accent/10")}
+                className={cn("flex gap-2 border-t-[0.5px] border-border px-2.5 py-1.5 text-footnote text-inherit no-underline transition-colors duration-(--duration-fast) hover:bg-surface", highlighted === item.url && "bg-accent-soft")}
               >
                 <Favicon item={item} />
                 <span className="min-w-0 flex-1">

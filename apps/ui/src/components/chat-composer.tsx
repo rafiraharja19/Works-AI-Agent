@@ -862,7 +862,7 @@ export function ChatComposer({
                 aria-selected={index === activeSlash}
                 onMouseEnter={() => setActiveSlash(index)}
                 onClick={() => selectCommand(command)}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent-soft" : "hover:bg-accent-soft"}`}
               >
                 <span className="font-mono text-accent-link" aria-hidden>
                   /
@@ -928,7 +928,7 @@ export function ChatComposer({
                 <span
                   role="status"
                   data-voice-status="recording"
-                  className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-destructive/15 px-2.5 py-1 text-footnote text-destructive-text"
+                  className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-status-danger-bg px-2.5 py-1 text-footnote text-destructive-text"
                 >
                   <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
                   {`Recording · ${formatRecordingTime(recordingSeconds)} / 2:00`}
@@ -1007,7 +1007,7 @@ export function ChatComposer({
                 title={voiceState === "recording" ? "Stop recording" : "Voice input"}
                 className={controlButton(
                   voiceState === "recording"
-                    ? "bg-destructive/15 text-destructive-text hover:bg-destructive/20 active:bg-destructive/25"
+                    ? "bg-status-danger-bg text-destructive-text hover:bg-destructive/20 active:bg-destructive/25"
                     : "",
                 )}
               >

@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe("SubagentAvatar", () => {
   it.each([
-    ["blue", "bg-accent/10"],
+    ["blue", "bg-accent-soft"],
     ["green", "bg-status-success-bg"],
     ["amber", "bg-status-warning-bg"],
     ["violet", "bg-status-pro-bg"],

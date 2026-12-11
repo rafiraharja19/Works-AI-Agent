@@ -195,11 +195,11 @@ export function KeyImportDialog({
               <p className="mt-2 text-footnote text-muted-foreground">{summaryLine(preview)}</p>
             ) : null}
             {preview.tooLarge ? (
-              <p role="alert" className="mt-1.5 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-1.5 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
                 The pasted text is too large (maximum 128 KB). Split it into smaller batches.
               </p>
             ) : overLimit ? (
-              <p role="alert" className="mt-1.5 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-1.5 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
                 {limitMessage(preview)}
               </p>
             ) : preview.nonEmptyLines > 0 || savedCount > 0 ? (
@@ -208,7 +208,7 @@ export function KeyImportDialog({
               </p>
             ) : null}
             {serverError ? (
-              <p role="alert" className="mt-2 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-2 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
                 {serverError}
               </p>
             ) : null}

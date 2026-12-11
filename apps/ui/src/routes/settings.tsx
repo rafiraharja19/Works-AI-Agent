@@ -263,7 +263,7 @@ function SettingsPage() {
                     >
                       <Icon aria-hidden="true" />
                       {label}
-                      {isNewIn("newIn" in rest ? rest.newIn : undefined, appVersion) ? <span className="ml-auto rounded-full bg-accent/8 px-1.5 text-caption text-accent-link">New</span> : null}
+                      {isNewIn("newIn" in rest ? rest.newIn : undefined, appVersion) ? <span className="ml-auto rounded-full bg-accent-soft px-1.5 text-caption text-accent-link">New</span> : null}
                     </Link>
                   </li>
                 </Fragment>

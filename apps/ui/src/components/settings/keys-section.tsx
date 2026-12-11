@@ -306,7 +306,7 @@ function ProviderKeysRow({
               {shortestCooldown > 0 ? `, in about ${shortestCooldown} ${shortestCooldown === 1 ? "second" : "seconds"}` : ""}.
             </p>
           ) : allDisabled ? (
-            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
               All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} disabled. Chat uses the fallback model from Roles until you import new keys or re-enable them.
             </p>
           ) : null}
