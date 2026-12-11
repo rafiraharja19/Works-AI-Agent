@@ -314,7 +314,7 @@ function BotPage() {
         else if (result.reason === "summary_disabled") notify.error("Conversation summaries are turned off.");
       }
     } catch (error) {
-      notify.error("Could not compact this conversation.", { cause: error });
+      notify.error("Could not shorten this conversation's history.", { cause: error });
     }
   };
   const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;

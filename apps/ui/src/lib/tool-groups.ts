@@ -4,7 +4,7 @@ import { describeTool } from "@/lib/tool-descriptions";
 type Source = "builtin" | "mcp" | "authored" | "locked";
 export type GroupableTool = { name: string; source: string; tier?: string | null; description?: string; detail?: string };
 
-const SOURCE_LABEL: Record<Source, string> = { builtin: "Built-in", mcp: "MCP servers", authored: "Created", locked: "Not available to subagents" };
+const SOURCE_LABEL: Record<Source, string> = { builtin: "Built-in", mcp: "Connectors", authored: "Created", locked: "Not available to subagents" };
 
 /**
  * Kelompokkan tool untuk ToolList (L3.5): satu grup "Built-in", satu grup per server MCP (nama `server__tool`, awalan server dibuang dari label),

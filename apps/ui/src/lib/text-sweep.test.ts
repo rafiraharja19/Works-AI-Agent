@@ -10,9 +10,9 @@ import { stringLiterals } from "./no-indonesian-strings.test";
 const SRC = join(import.meta.dirname, "..");
 
 export const RULES: Record<string, RegExp> = {
-  "X-04": /\b(the|an?|your|this|its|local|another) (agent|assistant)\b|\bassistant\b/i,
+  "X-04": /\b(the|an?|your|this|its|local|another) (agent|assistant)\b|\bassistant\b|^Agent\b/i,
   "X-02-dots": /[A-Za-z)]\.\.\.(?![\w.])|\.\.\.$/,
-  "X-01": /\bMCP servers?\b|\bCompact\b|\bFork(ed|s)?\b|\bTool hooks\b|\b[Ww]ebhooks?\b|\bManifest folder\b/,
+  "X-01": /\bMCP servers?\b|\bCompact\b|\bFork(ed|s)?\b|\bTool hooks\b|\b[Ww]ebhooks?\b|\bManifest folder\b|\b[Cc]ompact(ed|ing)? (the|this|your|it) /,
   "X-02-case": /^[A-Z][a-z]+( [A-Z][a-z]+)+$/,
 };
 
@@ -20,7 +20,8 @@ export const RULES: Record<string, RegExp> = {
 export const EXCEPTIONS: { file: RegExp; text: RegExp; why: string }[] = [
   { file: /^components\/settings\/developer-section\.tsx$/, text: /MCP server/, why: "Developer mode: pane teknis, istilah MCP boleh tetap (kamus §3)" },
   { file: /^components\/settings\/diagnostics-section\.tsx$/, text: /MCP server token/, why: "Kartu Developer mode: nama alat bawaan Works" },
-  { file: /./, text: /^(Google (Gemini|Drive)|My Drive|Microsoft Edge|Google Chrome|Playwright Extension|Claude Code|Brave Search|Connect Gmail|Start Ollama|Quit Works|Reload Works|Open (Settings|Knowledge))$/, why: "Nama produk atau nama area aplikasi (huruf kapital benar)" },
+  { file: /./, text: /^(Google (Gemini|Drive)|My Drive|Microsoft Edge|Google Chrome|Playwright Extension|Claude Code|Brave Search|Connect Gmail|Start Ollama|Quit Works|Reload Works|Restart Works|Open (Settings|Knowledge))$/, why: "Nama produk atau nama area aplikasi (huruf kapital benar)" },
+  { file: /^components\/settings\/external-agents-section\.tsx$/, text: /^Agent stopped$/, why: "Menyebut agen pemrograman eksternal (Claude Code), bukan Works" },
   { file: /^lib\/(code-themes|local-fonts)\.ts$/, text: /./, why: "Nama tema kode dan font resmi" },
 ];
 

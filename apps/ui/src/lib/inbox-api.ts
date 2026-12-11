@@ -67,11 +67,11 @@ export const inboxApi = {
 export const KIND_LABEL: Record<InboxItem["kind"], string> = {
   skill: "Skill",
   tool: "Tool",
-  mcp: "MCP server",
+  mcp: "Connector",
   plugin: "Plugin",
   profile: "Suggested profile",
   question: "Question",
-  request: "Agent request",
+  request: "Works request",
   background: "Background task",
 };
 

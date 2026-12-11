@@ -110,7 +110,7 @@ describe("tab counts and Tools card link", () => {
 
   it("Tools card links to Settings › Access", async () => {
     await renderAt("/knowledge?tab=skills");
-    const link = await screen.findByRole("link", { name: "Manage MCP servers" });
+    const link = await screen.findByRole("link", { name: "Manage connectors" });
     expect(link.getAttribute("href")).toContain("section=access");
   });
 });
