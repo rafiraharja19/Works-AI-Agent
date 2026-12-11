@@ -16,6 +16,8 @@ import gitlabSvg from "@/assets/logos/gitlab.svg?raw";
 import gmailSvg from "@/assets/logos/gmail.svg?raw";
 import googleSvg from "@/assets/logos/google.svg?raw";
 import linearSvg from "@/assets/logos/linear.svg?raw";
+import dockerSvg from "@/assets/logos/docker.svg?raw";
+import tailscaleSvg from "@/assets/logos/tailscale.svg?raw";
 import lmstudioSvg from "@/assets/logos/lmstudio.svg?raw";
 import ponytailSvg from "@/assets/logos/ponytail.svg?raw";
 import cavemanSvg from "@/assets/logos/caveman.svg?raw";
@@ -160,6 +162,8 @@ export const BRAND_LOGOS: Record<string, OfficialLogo> = {
   lmstudio: { colored: false, svg: lmstudioSvg },
   ponytail: { colored: false, svg: ponytailSvg },
   caveman: { colored: true, svg: cavemanSvg },
+  docker: { colored: false, svg: dockerSvg },
+  tailscale: { colored: false, svg: tailscaleSvg },
 };
 
 /** Alias id/nama -> kunci `BRAND_LOGOS` (cocok persis, huruf kecil). */

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup sisipan 32.4 Diagnostics, kartu Health checks (menunggu persetujuan pemilik)</title>
+<!--
+  MOCKUP SISIPAN FASE 32.4 (M-82), MENUNGGU PERSETUJUAN PEMILIK. Hanya gambar; tidak ada kode UI sebelum disetujui.
+  Kontrak backend: GET /api/diagnostics -> {checks:[{id,status:ok|warn|fail,code,data}]}; teks dibuat klien; tanpa rahasia; tanpa perbaikan otomatis.
+  Sembilan pemeriksaan: provider_keys, role_routes, docker, tailscale_serve, channels, mcp_pins, db_quick_check, backup_age, disk_space.
+  Hasil terurut gagal dulu (fail, warn, ok). Tiap baris punya tautan ke pane terkait. Pemeriksaan macet = baris "Timed out" (warn), tidak menahan yang lain.
+  Kartu Connection ("Session token", "Backend address") hanya muncul bila Developer mode aktif (S-18); keadaan "Developer mode off" menunjukkan kartu itu hilang.
+  Token = salinan apps/ui/src/styles.css. Logo: docker.svg dan tailscale.svg baru (simple-icons CC0, lihat PROVENANCE.md).
+  Buka dengan ?state=idle|running|results|allok|dev&theme=light|dark&w=720|1280|1920&shot=1
+-->
+<style>
+:root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--card:#f2f2f7;--grouped-bg:#f2f2f7;--grouped-card:#ffffff;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--switch-off:#86868b;--switch-knob:#ffffff;
+--accent:#007aff;--accent-link:#0062cc;--accent-foreground:#ffffff;--primary:#0066d6;--primary-foreground:#ffffff;
+--destructive:#d70015;--destructive-foreground:#ffffff;--destructive-text:#ab170e;
+--status-success:#34c759;--status-success-text:#187034;--status-success-bg:rgba(52,199,89,.12);
+--status-warning:#ff9500;--status-warning-text:#a84b00;--status-warning-bg:rgba(255,149,0,.12);
+--status-danger:#ff3b30;--status-danger-text:#bc1b11;--status-danger-bg:rgba(255,59,48,.12);
+--status-info-text:#005ab8;--status-info-bg:rgba(0,122,255,.12);--overlay:rgba(0,0,0,.4);--disabled-fg:#636366;--disabled-bg:#e5e5ea;
+--pop:#f2f2f7;--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-dialog:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--card:#171717;--grouped-bg:#0a0a0a;--grouped-card:#171717;--fg:#f0f0f0;--muted:#acacac;--tertiary:rgba(240,240,240,.67);
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--border-emphasis:#737373;--switch-off:#737373;--switch-knob:#171717;
+--accent:#e5e5e5;--accent-link:#e5e5e5;--accent-foreground:#171717;--primary:#e5e5e5;--primary-foreground:#171717;
+--destructive:#ff6568;--destructive-foreground:#450a0a;--destructive-text:#ff7a72;
+--status-success:#30d158;--status-success-text:#30d158;--status-success-bg:rgba(48,209,88,.18);
+--status-warning:#ff9f0a;--status-warning-text:#ff9f0a;--status-warning-bg:rgba(255,159,10,.18);
+--status-danger:#ff453a;--status-danger-text:#ff7a72;--status-danger-bg:rgba(255,69,58,.18);
+--status-info-text:#5aaaff;--status-info-bg:rgba(10,132,255,.18);--overlay:rgba(0,0,0,.72);--disabled-fg:#9e9e9e;--disabled-bg:#171717;
+--pop:#171717;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:active:not(:disabled){transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.spin,.sk{animation:none!important}.bar i{animation:none!important;left:0!important;width:100%!important;opacity:.45}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:12px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.sm{width:14px;height:14px}
+svg.logo{width:16px;height:16px;flex:none;display:block}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Buttons (Button 24/32) */
+.btn{height:24px;border:.5px solid var(--border-strong);background:var(--grouped-card);border-radius:var(--r-control);padding:0 10px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;color:var(--fg)}
+.btn:hover:not(:disabled){background:var(--bg-elev-2)}
+.btn:disabled{color:var(--disabled-fg);background:var(--disabled-bg);border-color:var(--border)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.dng{color:var(--destructive-text)}
+.btn.l{height:32px;padding:0 14px;font-size:13px}
+.btn.pri{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.btn.pri:hover:not(:disabled){background:var(--primary);filter:brightness(1.08)}
+.btn.des{background:var(--destructive);color:var(--destructive-foreground);border-color:transparent}
+.btn.fx{outline:2px solid var(--accent);outline-offset:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;background:var(--bg-elev-2);color:var(--muted)}
+.badge.ok{background:var(--status-success-bg);color:var(--status-success-text)}
+.badge.up{background:var(--status-info-bg);color:var(--status-info-text)}
+.badge.warn{background:var(--status-warning-bg);color:var(--status-warning-text)}
+.badge.bad{background:var(--status-danger-bg);color:var(--status-danger-text)}
+.badge.ov{border:.5px solid var(--border-emphasis);background:transparent;color:var(--fg)}
+.app{background:var(--grouped-bg);color:var(--fg);padding:20px 24px 40px;min-height:100vh}
+.in{max-width:576px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:17px;font-weight:600;margin:0}
+.pc{background:var(--grouped-card);border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden;font-size:13px}
+.pc>header{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:14px;font-weight:500;flex-wrap:wrap}
+.pc>header h2{font-size:14px;font-weight:500;margin:0}.pc>header small{font-size:12px;font-weight:400;color:var(--muted)}
+.pc>header .act{margin-left:auto;display:flex;gap:6px}
+.note{padding:0 14px 10px;font-size:12px;color:var(--muted)}
+.hr{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;align-items:center;column-gap:10px;padding:8px 14px;border-top:.5px solid var(--border);min-height:44px}
+.hr .nm{display:flex;flex-direction:column;min-width:0}.hr .nm b{font-weight:500;font-size:14px}.hr .nm small{font-size:12px;color:var(--muted)}
+.lg{width:20px;height:20px;display:grid;place-items:center;color:var(--fg)}
+.lg svg{width:16px;height:16px;fill:currentColor}
+.lk{color:var(--accent-link);font-size:12px;text-decoration:underline;background:none;border:0;padding:2px;border-radius:4px}
+.btn.fx,.lk.fx{outline:2px solid var(--accent);outline-offset:2px}
+.skl{height:10px;width:70px;border-radius:5px;background:var(--bg-elev-2);animation:sk 1.2s ease-in-out infinite alternate}
+@keyframes sk{to{opacity:.4}}
+.spin{animation:spin 1s linear infinite;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.skl,.spin{animation:none}}
+.mk{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;background:var(--bg);border-bottom:.5px solid var(--border);font-size:12px}
+.mk button{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px}
+.mk button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+body.shot .mk{display:none}
+@media (max-width:640px){.hr{grid-template-columns:20px minmax(0,1fr) auto}.hr .lkc{grid-column:2/4}}
+</style>
+</head>
+<body>
+<div class="mk" id="mk"></div>
+<div class="app"><div class="in" id="root"></div></div>
+<script>
+const P=new URLSearchParams(location.search);
+const ST=[["idle","Not run yet"],["running","Running"],["results","Results (fail, warn, ok)"],["allok","All ok"],["dev","Developer mode on"]];
+const LOGO={docker:'<svg viewBox="0 0 24 24"><path d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z"/></svg>',tailscale:'<svg viewBox="0 0 24 24"><path d="M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-9 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm0-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm6-6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm18 .5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm9-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-3 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 5.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>',gen:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>'};
+const R=[ // [logo,name,status,text,link]
+["gen","Provider keys","fail","Anthropic key was rejected (401). 2 other providers ok.","Keys"],
+["docker","Docker","fail","Docker is not running. Sandboxed tools are unavailable.","Sandbox"],
+["tailscale","Tailscale serve","warn","Timed out after 5 s. Other checks were not held up.","Remote"],
+["gen","Backups","warn","Last backup is 9 days old (limit 7).","Data"],
+["gen","Channels","ok","Telegram and WhatsApp are connected.","Remote"],
+["gen","MCP pins","ok","All 4 servers match their pins.","MCP"],
+["gen","Role routes","ok","All roles point to an enabled model.","Models"],
+["gen","Database","ok","Quick check passed (read-only connection).","Data"],
+["gen","Disk space","ok","42 GB free.","Data"]];
+const ORD={fail:0,warn:1,ok:2};
+const BADGE={ok:'<span class="badge ok">OK</span>',warn:'<span class="badge warn">Warning</span>',fail:'<span class="badge bad">Failed</span>'};
+function row(r,mode){let st=mode==="idle"?'<span class="badge">Not run</span>':mode==="running"?'<span class="skl"></span>':BADGE[r[2]];
+ let tx=mode==="idle"?"Not run yet.":mode==="running"?"Checking…":r[3];
+ return `<div class="hr"><span class="lg">${LOGO[r[0]]}</span><div class="nm"><b>${r[1]}</b><small>${tx}</small></div>${st}<span class="lkc">${mode==="results"||mode==="allok"?`<button class="lk">Open ${r[4]}</button>`:""}</span></div>`}
+function card(mode){let rows=R.map(r=>mode==="allok"?[r[0],r[1],"ok",r[3].replace(/.*/,r[2]==="ok"?r[3]:"Looks good."),r[4]]:r);
+ if(mode==="results"||mode==="allok")rows=rows.slice().sort((a,b)=>ORD[a[2]]-ORD[b[2]]);
+ const sum=mode==="results"?"2 failed, 2 warnings, 5 ok · just now":mode==="allok"?"All 9 ok · just now":mode==="running"?"Running 9 checks…":"Read-only. Nothing is changed or fixed for you.";
+ const b=mode==="running"?'<button class="btn" disabled><svg class="spin" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Running…</button>':`<button class="btn ${mode==="idle"?"pri":""}">${mode==="idle"?"Run checks":"Run again"}</button>`;
+ return `<section class="pc" aria-label="Health checks"><header><h2>Health checks</h2><small>${sum}</small><span class="act">${b}</span></header><div class="note">Checks run one by one with their own time limit. No secrets are shown.</div>${rows.map(r=>row(r,mode)).join("")}</section>`}
+function conn(){return `<section class="pc"><header><h2>Connection</h2><small>Developer mode</small></header><div class="hr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><b>Backend address</b><small>http://127.0.0.1:8421</small></div></div><div class="hr" style="grid-template-columns:minmax(0,1fr) auto"><div class="nm"><b>Session token</b><small>accepted</small></div></div></section>`}
+function render(){const s=P.get("state")||"results";document.documentElement.dataset.theme=P.get("theme")||"light";
+ if(P.get("w"))document.querySelector(".in").style.maxWidth=Math.min(576,+P.get("w")-48)+"px";
+ document.body.classList.toggle("shot",P.get("shot")==="1");
+ const mode=s==="dev"?"results":s;
+ document.getElementById("root").innerHTML=`<h1>Diagnostics</h1>`+card(mode)+(s==="dev"?conn():`<div class="note" style="padding:0 4px">Connection details are shown when Developer mode is on.</div>`);
+ document.getElementById("mk").innerHTML=ST.map(([k,l])=>`<button aria-pressed="${k===s}" onclick="P.set('state','${k}');history.replaceState(0,'','?'+P);render()">${l}</button>`).join("")+`<button onclick="P.set('theme',document.documentElement.dataset.theme==='dark'?'light':'dark');history.replaceState(0,'','?'+P);render()">Toggle theme</button>`}
+render();
+</script>
+</body>
+</html>

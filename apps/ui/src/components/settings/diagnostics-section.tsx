@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Activity } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { BrandLogo } from "@/components/provider-logo";
 import { PaneBlock, PaneNote, paneInput } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
@@ -107,6 +109,135 @@ export function useHealth() {
   });
 }
 
+/** Health checks (32.4, M-82): hasil `GET /api/diagnostics` ({id, status, code, data}); teks dibuat di sini. Hanya baca, tanpa perbaikan otomatis. */
+type CheckStatus = "ok" | "warn" | "fail";
+type HealthCheck = { id: string; status: CheckStatus; code: string; data: Record<string, unknown> };
+type Phase = "idle" | "running" | "done" | "error";
+
+const CHECK_LABEL: Record<string, string> = {
+  provider_keys: "Provider keys",
+  role_routes: "Role routes",
+  docker: "Docker",
+  tailscale_serve: "Tailscale serve",
+  channels: "Channels",
+  mcp_pins: "MCP pins",
+  db_quick_check: "Database",
+  backup_age: "Backups",
+  disk_space: "Disk space",
+};
+const CHECK_ORDER = Object.keys(CHECK_LABEL);
+const CHECK_LINK: Record<string, { section: "models" | "remote" | "access" | "data" | "developer"; label: string; devOnly?: boolean }> = {
+  provider_keys: { section: "models", label: "Models & keys" },
+  role_routes: { section: "models", label: "Models & keys" },
+  docker: { section: "developer", label: "Developer", devOnly: true },
+  tailscale_serve: { section: "remote", label: "Remote" },
+  channels: { section: "remote", label: "Remote" },
+  mcp_pins: { section: "access", label: "Access" },
+  db_quick_check: { section: "data", label: "Data & backups" },
+  backup_age: { section: "data", label: "Data & backups" },
+  disk_space: { section: "data", label: "Data & backups" },
+};
+const STATUS_RANK: Record<CheckStatus, number> = { fail: 0, warn: 1, ok: 2 };
+const STATUS_BADGE: Record<CheckStatus, { tone: "good" | "warn" | "bad"; label: string }> = { ok: { tone: "good", label: "OK" }, warn: { tone: "warn", label: "Warning" }, fail: { tone: "bad", label: "Failed" } };
+
+const num = (value: unknown) => (typeof value === "number" ? value : 0);
+const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function healthCheckText(check: HealthCheck): string {
+  const d = check.data;
+  switch (`${check.id}:${check.code}`) {
+    case "provider_keys:none": return "No provider is enabled.";
+    case "provider_keys:all_ok": return "Every enabled provider accepted its key.";
+    case "provider_keys:key_problem": {
+      const bad = (Array.isArray(d.providers) ? d.providers : []).filter((p): p is { provider_id: string; result: string } => Boolean(p) && ["key_rejected", "no_key"].includes((p as { result?: string }).result ?? ""));
+      return `Key problem: ${bad.map((p) => `${p.provider_id} (${p.result === "no_key" ? "no key" : "rejected"})`).join(", ") || "see Models & keys"}.`;
+    }
+    case "provider_keys:unreachable": return "Some providers could not be reached.";
+    case "role_routes:none": return "No roles are set up.";
+    case "role_routes:all_ok": return "All roles point to an enabled model.";
+    case "role_routes:role_degraded": return `Some models of ${list(d.degraded).join(", ")} sit on a disabled provider.`;
+    case "role_routes:role_unroutable": return `No usable model for ${list(d.broken).join(", ")}.`;
+    case "docker:available": return "Docker is running.";
+    case "docker:not_installed": return "Docker is not installed. Sandboxed tools are unavailable.";
+    case "docker:not_running": return "Docker is not running. Sandboxed tools are unavailable.";
+    case "tailscale_serve:remote_off": return "Remote access is off.";
+    case "tailscale_serve:serving": return "Tailscale is serving the remote listener.";
+    case "tailscale_serve:not_serving": return "Tailscale is not serving the remote listener yet.";
+    case "tailscale_serve:not_installed": return "Tailscale is not installed, but Remote is on.";
+    case "tailscale_serve:not_ready": return "Tailscale did not answer. Is it signed in?";
+    case "channels:none": return "No chat channel is on.";
+    case "channels:all_ok": return "Every channel that is on is connected.";
+    case "channels:channel_down": return `Not connected: ${["telegram", "whatsapp"].filter((k) => ["error", "stopped"].includes(String(d[k]))).join(", ")}.`;
+    case "mcp_pins:none": return "No approved MCP servers.";
+    case "mcp_pins:all_ok": return `${plural(num(d.servers), "server matches its pin", "servers match their pins")}.`;
+    case "mcp_pins:reapproval_needed": return `Changed since approval: ${list(d.reapproval).join(", ")}.`;
+    case "db_quick_check:ok": return "Quick check passed (read-only connection).";
+    case "db_quick_check:corrupt": return `Quick check found ${plural(num(d.problems), "problem", "problems")}. Back up, then restore.`;
+    case "backup_age:none": return "There is no backup yet.";
+    case "backup_age:recent": return `Last backup is ${plural(num(d.age_days), "day", "days")} old.`;
+    case "backup_age:stale": return `Last backup is ${plural(num(d.age_days), "day", "days")} old (limit ${num(d.limit_days)}).`;
+    case "disk_space:low":
+    case "disk_space:enough": return `${(num(d.free_bytes) / 1024 ** 3).toFixed(1)} GB free.`;
+  }
+  if (check.code === "timeout") return `Timed out after ${num(d.seconds)} s. Other checks were not held up.`;
+  return "This check could not finish.";
+}
+
+function CheckIcon({ id }: { id: string }) {
+  const brand = id === "tailscale_serve" ? "tailscale" : id;
+  return <BrandLogo name={brand} fallback={<Activity aria-hidden="true" className="icon-md shrink-0 text-muted-foreground" />} />;
+}
+
+function HealthChecksCard({ devMode }: { devMode: boolean }) {
+  const navigate = useNavigate();
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [checks, setChecks] = useState<HealthCheck[]>([]);
+  async function run() {
+    setPhase("running");
+    try {
+      setChecks((await apiJson<{ checks: HealthCheck[] }>("/api/diagnostics")).checks);
+      setPhase("done");
+    } catch {
+      setPhase("error");
+    }
+  }
+  const rows = phase === "done" ? [...checks].sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || CHECK_ORDER.indexOf(a.id) - CHECK_ORDER.indexOf(b.id)) : CHECK_ORDER.map((id) => ({ id, status: "ok" as CheckStatus, code: "", data: {} }));
+  const failed = checks.filter((c) => c.status === "fail").length;
+  const warned = checks.filter((c) => c.status === "warn").length;
+  const summary =
+    phase === "running" ? `Running ${CHECK_ORDER.length} checks…` : phase === "error" ? "Could not run the checks." : phase === "done" ? (failed || warned ? `${failed} failed, ${warned} ${warned === 1 ? "warning" : "warnings"}, ${checks.length - failed - warned} ok` : `All ${checks.length} ok`) : "Read-only. Nothing is changed or fixed for you.";
+  return (
+    <PaneCard
+      title="Health checks"
+      note={summary}
+      actions={
+        <Button size={24} type="button" variant={phase === "idle" ? "primary" : "secondary"} disabled={phase === "running"} onClick={() => void run()}>
+          {phase === "running" ? "Running…" : phase === "idle" ? "Run checks" : "Run again"}
+        </Button>
+      }
+    >
+      <PaneNote>Checks run side by side, each with its own time limit. No secrets are shown.</PaneNote>
+      <div data-testid="health-checks" aria-busy={phase === "running"}>
+        {rows.map((check) => {
+          const link = CHECK_LINK[check.id];
+          const badge = STATUS_BADGE[check.status];
+          return (
+            <Row key={check.id} icon={<CheckIcon id={check.id} />} label={CHECK_LABEL[check.id] ?? check.id} description={phase === "done" ? healthCheckText(check) : phase === "running" ? "Checking…" : "Not run yet."}>
+              {phase === "done" ? <Badge tone={badge.tone}>{badge.label}</Badge> : <Badge>{phase === "running" ? "Running" : "Not run"}</Badge>}
+              {phase === "done" && link && (!link.devOnly || devMode) ? (
+                <Button size={24} type="button" variant="plain" className="text-accent-link" onClick={() => void navigate({ to: "/settings", search: { section: link.section } })}>
+                  {`Open ${link.label}`}
+                </Button>
+              ) : null}
+            </Row>
+          );
+        })}
+      </div>
+    </PaneCard>
+  );
+}
+
 export function DiagnosticsSection() {
   const queryClient = useQueryClient();
   const connection = useConnection();
@@ -122,7 +253,7 @@ export function DiagnosticsSection() {
 
   const access = useQuery({
     queryKey: ["access", connection.apiBase, connection.token],
-    enabled: health.isSuccess,
+    enabled: health.isSuccess && devMode,
     queryFn: async () => {
       await apiFetch("/");
       return apiJson<{ providers: unknown[] }>("/api/providers");
@@ -174,12 +305,16 @@ export function DiagnosticsSection() {
         <Row label="Backend">
           <span data-testid="backend-state" className="text-muted-foreground">{backend}</span>
         </Row>
-        <Row label="Address">
-          <span className="break-all text-muted-foreground">{connection.apiBase}</span>
-        </Row>
-        <Row label="Session token">
-          <span data-testid="token-state" className="text-muted-foreground">{tokenState}</span>
-        </Row>
+        {devMode ? (
+          <>
+            <Row label="Address">
+              <span className="break-all text-muted-foreground">{connection.apiBase}</span>
+            </Row>
+            <Row label="Session token">
+              <span data-testid="token-state" className="text-muted-foreground">{tokenState}</span>
+            </Row>
+          </>
+        ) : null}
         {health.data?.build?.commit ? (
           <Row label="Build">
             <span className="text-muted-foreground">{health.data.build.commit.slice(0, 7)}</span>
@@ -187,9 +322,13 @@ export function DiagnosticsSection() {
         ) : null}
       </PaneCard>
 
+      <HealthChecksCard devMode={devMode} />
+
       <CapabilitiesCard />
 
-      {injected ? (
+      {!devMode ? (
+        <p className="px-1 text-callout text-muted-foreground">Connection details are shown when Developer mode is on.</p>
+      ) : injected ? (
         <p className="px-1 text-callout text-muted-foreground">Connection is provided by the desktop app.</p>
       ) : (
         <PaneCard title="Connection">

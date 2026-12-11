@@ -55,6 +55,8 @@ Logo untuk MCP, plugin, konektor, kartu Connect, dan layanan. Sanitasi seragam: 
 | linear | `linear.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/linear.svg | simple-icons (CC0 1.0); merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam; tambah fill="currentColor" pada root |
 | tavily | `tavily.svg` (berwarna) | https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/tavily-color.svg | lobe-icons (MIT, Copyright (c) 2023 LobeHub); merek milik Tavily; RISIKO: tinjau ulang | 2026-12-09 | sanitasi seragam |
 | ponytail (bukan penyedia model) | `ponytail.svg` (monokrom currentColor, bagian putih `fill=none`) | https://raw.githubusercontent.com/DietrichGebert/ponytail/HEAD/assets/logo-dark.svg (logo resmi repo `DietrichGebert/ponytail`) | Repo MIT, Copyright (c) 2026 DietrichGebert; merek/ilustrasi tetap milik pemiliknya; RISIKO: tinjau ulang | 2026-12-10 | hapus XML/DOCTYPE/namespace serif, bulatkan koordinat ke bilangan bulat (86 KB menjadi 47 KB), isi hitam `currentColor`, isi putih `none` (terbaca di tema terang dan gelap) |
+| docker (bukan penyedia model; pemeriksaan Docker di Diagnostics, Fase 32.4) | `docker.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/master/icons/docker.svg (simple-icons `docker`; situs resmi Docker tidak menyediakan SVG tunggal yang dapat diunduh) | simple-icons (CC0-1.0); merek tetap milik Docker, Inc.; RISIKO: tinjau ulang | 2026-12-11 | hapus `<title>` dan `role`, tambah `fill="currentColor"` |
+| tailscale (bukan penyedia model; pemeriksaan Tailscale serve di Diagnostics, Fase 32.4) | `tailscale.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/master/icons/tailscale.svg (simple-icons `tailscale`; situs resmi Tailscale tidak menyediakan SVG tunggal yang dapat diunduh) | simple-icons (CC0-1.0); merek tetap milik Tailscale Inc.; RISIKO: tinjau ulang | 2026-12-11 | hapus `<title>` dan `role`, tambah `fill="currentColor"` |
 | caveman (bukan penyedia model) | `caveman.svg` (berwarna, seni piksel) | https://raw.githubusercontent.com/JuliusBrussee/caveman/HEAD/docs/assets/dancing-rock.svg (maskot Caveman Rock di repo resmi `JuliusBrussee/caveman`; repo tidak punya berkas logo SVG lain) | Repo Apache-2.0; merek/ilustrasi tetap milik pemiliknya; RISIKO: tinjau ulang | 2026-12-10 | hapus deklarasi XML, `<title>`, `width`/`height` |
 
 ## Hash berkas (SHA-256)
@@ -66,6 +68,7 @@ Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperb
 | `anthropic.svg` | 2312d4cf7a1f1ee4f71c495eb96200aa1fe19712405346cd0a61325f53299acc |
 | `brave.svg` | bf2b34b8272cdddbc0fa193ac603a62c8a2c18333602f6c1935414fa7d772e2a |
 | `caveman.svg` | 01ebd0a45c408ea1a3a81630ed1efe321b302f160c5c474b78afe75997240625 |
+| `docker.svg` | 6f9f4f8e3f9d3a8849bc6fd80df34bd1422eab183ade1ae09d0365793d114652 |
 | `chrome.svg` | 2ec8efc9d79d4408eb462846de63abc2eaed93766cb6c3db6c002ce5eadf4a80 |
 | `edge.svg` | 257a926f020ab34007c81ef49ed905233246297d718bf3ede9953075f7951e0a |
 | `gemini.png` | 69ddb188bf3705889bd16c26f945efc878556cb5ae926a645fd33b3ec8e053ab |
@@ -84,6 +87,7 @@ Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperb
 | `openrouter.svg` | 078468cbd62d2c2a0f2dd71cd64c00e4fb5ab83d4266856abfe3c64904c32d3b |
 | `playwright.svg` | 015ccccfd224bfe99f05bb0f6bdb861c453b13fa801af333b90ce70c75e224a2 |
 | `ponytail.svg` | bea2e20665dfec1f4712d4fa8705bc0dee6b6cc735968cd1f4a4f84daa7cc178 |
+| `tailscale.svg` | 52468def40ccdea247da4f1699cd2aca401675017c6c9722a9b6072d0702c643 |
 | `slack.svg` | 435cd04a0887da397ad37797bd559fb45bb165347788849cf3186820180e3cd3 |
 | `supabase.svg` | 8f70a4192b84a61519a955b227fd3e2099194fb7872ece7c6fb8ce803d79fa75 |
 | `tavily.svg` | a33cbf157f0fac026a02ec8b2a383310eba7b1754b3fcccfda277f4b6f7fe26c |

@@ -2,6 +2,7 @@
 
 import os
 from fastapi import APIRouter, Request
+import diagnostics
 from file_uri_tokens import mode as file_uri_signing_mode
 
 router = APIRouter()
@@ -27,3 +28,9 @@ async def health(request: Request):
         # Phase 284 M4: mode saja (off/compat/enforced), tidak pernah secret.
         "file_uri_signing": file_uri_signing_mode(),
     }
+
+
+@router.get("/api/diagnostics")
+async def get_diagnostics(request: Request) -> dict:
+    """Health checks hanya-baca (32.4, M-82). Tiap pemeriksaan punya batas waktu sendiri; tanpa rahasia; TIDAK ada di daftar putih remote."""
+    return {"checks": await diagnostics.run_all(request.app.state)}

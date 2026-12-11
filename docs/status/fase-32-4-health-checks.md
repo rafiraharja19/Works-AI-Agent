@@ -1,0 +1,9 @@
+# Fase 32.4: Health checks (M-82)
+
+- Status: kode selesai, menunggu CI hijau dan persetujuan pemilik atas screenshot. Cabang `fase-32-4-health-checks`, PR #947. Tidak di-merge oleh pekerja.
+- Backend: `GET /api/diagnostics` ([diagnostics.py](../../services/agent/diagnostics.py)) menjalankan 9 pemeriksaan hanya-baca (kunci penyedia lewat `probe`, rute peran, Docker, Tailscale serve, kanal, pin MCP, `PRAGMA quick_check` koneksi baca, umur cadangan, ruang disk). Tiap pemeriksaan punya batas waktu sendiri dan berjalan di pool sendiri; yang macet menjadi `warn/timeout` tanpa menahan yang lain. Respons `{id, status, code, data}`: `data` hanya id dan angka, tanpa rahasia. Rute TIDAK ada di daftar putih remote.
+- Ambang (disetujui pemilik): cadangan >7 hari = warn; disk <2 GB warn, <512 MB fail.
+- UI: kartu "Health checks" di panel Diagnostics (belum dijalankan, berjalan, hasil gagal-dulu, tautan ke panel terkait, tanpa perbaikan otomatis). Kartu Connection dan baris Address/Session token hanya di Developer mode. Logo Docker dan Tailscale (simple-icons, CC0) tercatat di `PROVENANCE.md`, `THIRD_PARTY_NOTICES.md`, `cakupan-logo-penyedia.md`.
+- Tes: `test_diagnostics.py` (ok/warn/fail/timeout per pemeriksaan, tanpa rahasia, rute), `test_route_inventory.py` (hash kontrak baru), `diagnostics-section.test.tsx`, skrip Electron `apps/desktop/test/32-4-health-checks-interaksi.mjs` (42/42, terang+gelap, 720/1280/1920, 0 gulir horizontal).
+- Bukti: mockup `docs/design/mockup-health-checks.html` (disetujui); screenshot Electron di `docs/design/screenshots/fase-32-4/`.
+- Batas: di desktop formulir Connection (Backend address) tidak tampil karena koneksi disuntik aplikasi; hanya baris Address dan Session token yang tampil di Developer mode. Lisensi logo wajib ditinjau ulang sebelum rilis publik (opsi B pemilik).
