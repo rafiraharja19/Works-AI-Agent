@@ -32,6 +32,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AI_GEMINI_PATIENT_WINDOW_SECONDS` | `60` | Jendela retry sabar untuk error transien Gemini sebelum ada keluaran; `0` = mati (`gemini_client.py`, `Docs/gemini-client.md` §2b) |
 | `AI_GEMINI_PATIENT_INTERVAL_SECONDS` | `5` | Jeda antar percobaan retry sabar |
 | `TAVILY_API_KEY` | kosong | Mengaktifkan web/image search; kosong = fitur mati (kunci dari GUI menang atas nilai ini) |
+| `BRAVE_API_KEY` | kosong | Cadangan web search bila Tavily gagal (kuota, kunci, batas waktu); kosong = tanpa cadangan (kunci dari GUI menang atas nilai ini) |
 | `CORS_ALLOWED_ORIGINS` | bila kosong: produksi = 4 origin https bawaan, dev = + localhost | Origin diizinkan, dipisah koma. Set eksplisit di produksi (Phase 265) |
 | `RENDER` | diset Render | Penanda lingkungan produksi (memengaruhi default CORS) |
 | `APP_ENV` | kosong | `production` memaksa perilaku produksi di luar Render |
