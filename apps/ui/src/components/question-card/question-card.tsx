@@ -814,7 +814,7 @@ function SelectOptions({
                 "h-auto w-full items-start justify-start gap-2.5 whitespace-normal text-left font-normal",
                 fresh
                   ? cn("min-h-0 rounded-control border-[0.5px] px-2.5 py-1.5", isSelected ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface dark:bg-card dark:hover:bg-surface-2")
-                  : cn("min-h-8 rounded-lg border px-3 py-1.5", isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
+                  : cn("min-h-8 rounded-lg border px-3 py-1.5", isSelected ? "border-accent bg-accent-soft" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
               )}
             >
               {badge(index + 1, isSelected, option.tone)}

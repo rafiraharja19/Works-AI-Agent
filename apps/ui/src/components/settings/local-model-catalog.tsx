@@ -687,7 +687,7 @@ export function LocalModelCatalog({
                           ) : null}
 
                           {isFailed && pull ? (
-                            <p role="alert" className="mx-3.5 mb-2.5 rounded-control border-hairline bg-destructive/15 px-3 py-2 text-footnote text-destructive-text">
+                            <p role="alert" className="mx-3.5 mb-2.5 rounded-control border-hairline bg-status-danger-bg px-3 py-2 text-footnote text-destructive-text">
                               {pullErrorMessage(pull)}
                             </p>
                           ) : null}
@@ -794,7 +794,7 @@ export function LocalModelCatalog({
               </span>
             </div>
             {confirmShort ? (
-              <p role="alert" className="mt-2 rounded-control border-hairline bg-destructive/15 px-3 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-2 rounded-control border-hairline bg-status-danger-bg px-3 py-2 text-footnote text-destructive-text">
                 {`Needs ${formatBytes(confirmRequired)}, but only ${formatBytes(diskFree)} is free. Free up space, then try again.`}
               </p>
             ) : null}

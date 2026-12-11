@@ -117,7 +117,7 @@ function OutsideCard() {
   return (
     <PaneCard
       title="Outside allowed folders"
-      badge={<span className="rounded-full bg-accent/10 px-1.5 text-caption font-medium text-accent-link">New</span>}
+      badge={<span className="rounded-full bg-accent-soft px-1.5 text-caption font-medium text-accent-link">New</span>}
       actions={
         <>
           <Switch

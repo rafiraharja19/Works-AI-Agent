@@ -34,7 +34,7 @@ export function ChatNotice({ kind, contextPercent, onCompact, onRaiseLimit }: { 
         : `Context is ${contextPercent ?? 85}% full. Older messages may be left out.`;
   return (
     <div className="mx-auto w-full max-w-(--chat-column-width) px-4 pb-2">
-      <div role="status" data-notice={kind} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-body", danger ? "bg-destructive/10 text-destructive-text" : "bg-surface-2 text-muted-foreground")}>
+      <div role="status" data-notice={kind} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-body", danger ? "bg-status-danger-bg text-destructive-text" : "bg-surface-2 text-muted-foreground")}>
         <Icon className="icon-md shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">{text}</span>
         {kind === "budget" && onRaiseLimit ? (

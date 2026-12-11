@@ -508,7 +508,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
               onChange={(event) => commit(texts.map((current, i) => (i === index ? sanitizeCalcInput(event.target.value) : current)))}
               className={cn(
                 "h-8 w-full rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground",
-                " outline-none transition-colors focus:border-accent",
+                "transition-colors",
                 invalidIndex === index && "border-destructive focus:border-destructive",
               )}
             />
@@ -597,8 +597,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
           }}
           className={cn(
             "h-8 rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground",
-            // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
-            " outline-none transition-colors focus:border-accent",
+            "transition-colors",
             invalid && "border-destructive focus:border-destructive",
           )}
         />

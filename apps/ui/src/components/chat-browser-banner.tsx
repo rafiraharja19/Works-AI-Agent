@@ -23,7 +23,7 @@ export function ChatBrowserBanner({ conversationId, pending, onStopped }: { conv
     }
   };
   return (
-    <div role="status" data-browser-banner="" className="mx-auto mb-1.5 flex min-h-11 w-full max-w-(--chat-column-width) items-center gap-2.5 rounded-xl border border-accent bg-accent/10 py-1.5 pl-3 pr-2 text-footnote">
+    <div role="status" data-browser-banner="" className="mx-auto mb-1.5 flex min-h-11 w-full max-w-(--chat-column-width) items-center gap-2.5 rounded-xl border border-accent bg-accent-soft py-1.5 pl-3 pr-2 text-footnote">
       <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-accent" />
       <span className="flex min-w-0 flex-1 flex-col leading-snug">
         <span className="text-foreground" style={{ fontWeight: 500 }}>Browser is being controlled by Works</span>

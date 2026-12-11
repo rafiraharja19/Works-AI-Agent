@@ -14,7 +14,7 @@ const NAME_STYLE = { fontWeight: 500 } as const;
 const ICONS: Record<string, LucideIcon> = { bot: Bot, search: Search, "file-text": FileText, code: Code, "pen-line": PenLine, eye: Eye, "list-checks": ListChecks, globe: Globe, calculator: Calculator, sparkles: Sparkles };
 // Mockup `.av.res/.cod/.rev/.wri`; violet (cod) memakai token `--status-pro-*` (keputusan pemilik, PR 366).
 const TINTS: Record<string, string> = {
-  blue: "bg-accent/10 text-accent",
+  blue: "bg-accent-soft text-accent",
   green: "bg-status-success-bg text-status-success-text",
   amber: "bg-status-warning-bg text-status-warning-text",
   violet: "bg-status-pro-bg text-status-pro-text",

@@ -54,7 +54,7 @@ function AttachmentSquare({
           }
         : {})}
       className={`group relative flex h-8 w-fit max-w-52 shrink-0 items-center gap-1.5 overflow-hidden rounded-lg border px-1.5 text-left text-foreground ${onOpen ? "cursor-pointer " : ""}${
-        error ? "border-destructive bg-destructive/10" : "border-emphasis bg-surface-2"
+        error ? "border-destructive bg-status-danger-bg" : "border-emphasis bg-surface-2"
       }`}
     >
       <div className="relative flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md">
