@@ -32,6 +32,8 @@ Subset format plugin Claude Code (dari dokumentasi publik; belum diverifikasi ul
 ## Plugin bawaan repo
 `plugins/playwright` (Fase 12, D10): alat browser lewat server MCP resmi Playwright (`@playwright/mcp`, versi dikunci, Edge headless, profil terisolasi) plus skill `browser-use` berisi aturan pakai. Dipasang dari Settings > Plugins > folder; perintah `npx.cmd` terlihat apa adanya di kartu persetujuan dan setiap panggilan tool tetap `trust=ask`. Uji nyata: `scripts/manual/live_plugin_playwright.py` (lulus 7/7 pada 2026-10-22).
 
+`plugins/deep-research` (Fase 32.6, M-45): hanya satu skill `deep-research`, tulisan sendiri (Apache-2.0), tanpa hook dan tanpa server MCP. Memecah pertanyaan, memakai `web_search`/`web_extract` dengan batas 6 + 8 panggilan, memakai `delegate` bila ada, dan menjawab dengan sumber per temuan serta bagian "Not answered yet". Dipasang dari Settings > Plugins > folder. Uji: `test_deep_research_plugin.py` (gerbang `catalog_verify`); kasus pemilik C20-01 di `docs/uji-kapabilitas.md`.
+
 ## Dari katalog terkurasi (19.2)
 Item `plugin` di `catalog/curated.json` dipasang lewat `POST /api/catalog/recommended/{id}/install`: SHA yang dipin diambil, `plugin_store.inspect_plugin` harus menghasilkan hash yang sama dengan manifes, lalu paket masuk antrean usulan (`plugin_store.stage`). Persetujuannya satu-satunya di Plugins & skills (`POST /api/plugins/{name}/approve`); `POST /api/catalog/{id}/approve` untuk baris plugin ditolak (409). Baris Catalog mengikuti keputusan itu (`approved` atau `rejected`).
 
