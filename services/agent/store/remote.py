@@ -281,11 +281,48 @@ def set_can_approve(device_id: str, can_approve: bool) -> bool:
 
 
 def revoke_device(device_id: str) -> bool:
-    return db.execute("UPDATE remote_devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (_at(), device_id)).rowcount == 1
+    revoked = db.execute("UPDATE remote_devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (_at(), device_id)).rowcount == 1
+    if revoked:
+        delete_push_subscription(device_id)  # ON DELETE CASCADE tidak terpicu karena baris perangkat hanya diberi revoked_at
+    return revoked
 
 
 def revoke_all() -> int:
-    return db.execute("UPDATE remote_devices SET revoked_at = ? WHERE revoked_at IS NULL", (_at(),)).rowcount
+    count = db.execute("UPDATE remote_devices SET revoked_at = ? WHERE revoked_at IS NULL", (_at(),)).rowcount
+    db.execute("DELETE FROM push_subscriptions")
+    return count
+
+
+# --- langganan Web Push (32.2) -------------------------------------------------------------------------------------
+
+
+def save_push_subscription(device_id: str, endpoint: str, p256dh: str, auth: str) -> None:
+    """Satu langganan per perangkat; endpoint yang sama dari perangkat lain (HP yang sama dipasangkan ulang) menggantikan yang lama."""
+    with db.transaction():
+        db.execute("DELETE FROM push_subscriptions WHERE device_id = ? OR endpoint = ?", (device_id, endpoint))
+        db.execute("INSERT INTO push_subscriptions (id, device_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?)", (secrets.token_hex(16), device_id, endpoint, p256dh, auth, _at()))
+
+
+def delete_push_subscription(device_id: str) -> bool:
+    return db.execute("DELETE FROM push_subscriptions WHERE device_id = ?", (device_id,)).rowcount > 0
+
+
+def delete_all_push_subscriptions() -> int:
+    return db.execute("DELETE FROM push_subscriptions").rowcount
+
+
+def drop_push_subscription(subscription_id: str) -> None:
+    db.execute("DELETE FROM push_subscriptions WHERE id = ?", (subscription_id,))
+
+
+def mark_push_success(subscription_id: str) -> None:
+    db.execute("UPDATE push_subscriptions SET last_success_at = ? WHERE id = ?", (_at(), subscription_id))
+
+
+def push_targets() -> list[dict[str, Any]]:
+    """Langganan milik perangkat yang belum dicabut dan belum kedaluwarsa; sisanya dibersihkan sekalian."""
+    db.execute("DELETE FROM push_subscriptions WHERE device_id NOT IN (SELECT id FROM remote_devices WHERE revoked_at IS NULL AND expires_at > ?)", (_at(),))
+    return db.rows("SELECT id, device_id, endpoint, p256dh, auth FROM push_subscriptions ORDER BY created_at")
 
 
 # --- percakapan per chat Telegram ----------------------------------------------------------------------------------

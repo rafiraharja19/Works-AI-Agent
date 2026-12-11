@@ -7,7 +7,7 @@ Runtime bawaan installer: Python (PSF License), Electron (MIT, berikut Chromium 
 
 Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini); selain itu belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
 
-## Python (98 paket)
+## Python (101 paket)
 
 | Paket | Versi | Lisensi |
 |---|---|---|
@@ -42,6 +42,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | html5lib | 1.1 | MIT License |
 | htmldate | 1.11.0 | Apache-2.0 |
 | htmldocx | 0.0.6 | MIT License |
+| http-ece | 1.2.2 | MIT |
 | httpcore | 1.0.9 | BSD-3-Clause |
 | httpcore2 | 2.15.1 | BSD-3-Clause |
 | httpx | 0.28.1 | BSD License |
@@ -63,6 +64,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | propcache | 0.5.4 | Apache-2.0 |
 | proto-plus | 1.29.0 | Apache Software License |
 | protobuf | 7.36.2 | 3-Clause BSD License |
+| py-vapid | 1.9.6 | MPL-2.0 (dipakai tanpa modifikasi) |
 | pyasn1 | 0.6.4 | BSD-2-Clause |
 | pyasn1-modules | 0.4.2 | BSD License |
 | pycparser | 3.0 | BSD-3-Clause |
@@ -79,6 +81,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | python-multipart | 0.0.32 | Apache-2.0 |
 | pytz | 2026.5 | MIT |
 | pywin32 | 312 | Python Software Foundation License |
+| pywebpush | 2.5.0 | MPL-2.0 (dipakai tanpa modifikasi) |
 | pyyaml | 6.0.3 | MIT License |
 | referencing | 0.37.0 | MIT |
 | regex | 2026.9.29 | Apache-2.0 AND CNRI-Python |

@@ -246,7 +246,11 @@ def add_notification(channel: str, event: str, title: str, body: str, job_id: Op
         "ON CONFLICT (dedupe_key, channel) WHERE dedupe_key IS NOT NULL DO NOTHING",  # hanya bentrok kunci yang diabaikan; pelanggaran lain tetap galat
         (job_id, run_id, event, channel, title[:200], body[:1000], dedupe_key),
     )
-    return int(cursor.lastrowid) if cursor.rowcount else 0
+    if not cursor.rowcount:
+        return 0
+    import push_web  # impor lambat: push_web memakai store.remote dan secret_store
+    push_web.notify_event(channel, event, dedupe_key)
+    return int(cursor.lastrowid)
 
 
 def list_notifications(channel: Optional[str] = None, unread_only: bool = False, limit: int = 100) -> list[dict[str, Any]]:

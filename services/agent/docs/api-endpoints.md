@@ -255,6 +255,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `DELETE /api/remote/devices/{device_id}` | Bearer (desktop) | Cabut satu perangkat; token langsung ditolak | 401, 404 |
 | `PATCH /api/remote/devices/{device_id}` | Bearer (desktop) | Ubah izin menyetujui satu perangkat (`can_approve`); tidak ada di allowlist remote | 401, 404 |
 | `POST /api/remote/revoke-all` | Bearer (desktop) | Cabut semua perangkat | 401 |
+| `GET /api/remote/push-public-key` | Token perangkat (remote) | Kunci publik VAPID (`applicationServerKey`); kunci privat tidak pernah keluar. Dibuat saat dipanggil pertama kali | 401, 403 `paired_device_required` |
+| `POST /api/remote/push-subscription` | Token perangkat (remote) | Simpan langganan Web Push perangkat pemanggil (`endpoint`, `keys.p256dh`, `keys.auth`); satu per perangkat. `endpoint` harus https ke FCM/Apple/Mozilla/Windows, tanpa port lain. Respons tidak memuat endpoint. Boleh untuk perangkat view-only | 401, 403 `paired_device_required`, 422 |
+| `DELETE /api/remote/push-subscription` | Token perangkat (remote) | Hapus langganan perangkat pemanggil | 401, 403 `paired_device_required` |
 | `GET /api/telegram` | Bearer (desktop) | Status kanal Telegram: aktif, token terpasang (tanpa nilai), ID yang diizinkan, `voice_replies`, `progress`, `screening` (mati bawaan, 26b.3), `screening_last_error`, berjalan/galat | 401 |
 | `PUT /api/telegram` | Bearer (desktop) | Aktif/nonaktifkan kanal (`telegram_enabled`), atur `telegram_voice_replies`, `telegram_progress`, dan sakelar penyaring `telegram_screening` (token bot diisi lewat `/api/secrets/telegram_bot_token`) | 400, 401, 422 |
 | `POST /api/telegram/pairing` | Bearer (desktop) | Kode 8 karakter sekali pakai (5 menit); pemilik mengirim `/pair KODE` ke bot untuk mendaftarkan ID-nya | 401 |
