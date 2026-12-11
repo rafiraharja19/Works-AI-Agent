@@ -28,7 +28,7 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # tanpa karakter yang mudah 
 
 VOICE_REPLY_MODES = ("off", "voice_notes", "always")
 PROGRESS_LEVELS = ("off", "summary", "detail")  # 14c-7a: tingkat detail gelembung progres Telegram
-SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "telegram_progress": "detail", "telegram_screening": False, "email_enabled": False, "email_allowed_senders": [], "email_screening": False}
+SETTING_DEFAULTS: dict[str, Any] = {"remote_enabled": False, "remote_hostname": "", "new_devices_can_approve": True, "telegram_enabled": False, "telegram_allowed_ids": [], "telegram_voice_replies": "off", "telegram_progress": "detail", "telegram_screening": False, "email_enabled": False, "email_allowed_senders": [], "email_screening": False}
 EMAIL_ADDRESS_RE = re.compile(r"^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$")
 MAX_EMAIL_SENDERS = 5
 
@@ -139,7 +139,7 @@ def get_settings() -> dict[str, Any]:
 
 
 def _validate(key: str, value: Any) -> Any:
-    if key in ("remote_enabled", "telegram_enabled", "email_enabled", "telegram_screening", "email_screening"):
+    if key in ("remote_enabled", "new_devices_can_approve", "telegram_enabled", "email_enabled", "telegram_screening", "email_screening"):
         if not isinstance(value, bool):
             raise ValueError(f"{key} must be true or false")
         return value
@@ -251,8 +251,8 @@ def redeem_device(code: str, name: str, source: str = "local") -> Optional[dict[
     device_id = db.new_id()
     expires = _at(DEVICE_TTL_DAYS * 86400)
     db.execute(
-        "INSERT INTO remote_devices (id, name, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-        (device_id, clean_name, _hash(token), _at(), expires),
+        "INSERT INTO remote_devices (id, name, token_hash, created_at, expires_at, can_approve) VALUES (?, ?, ?, ?, ?, ?)",
+        (device_id, clean_name, _hash(token), _at(), expires, int(get_settings()["new_devices_can_approve"])),
     )
     return {"id": device_id, "name": clean_name, "token": token, "expires_at": expires}
 
@@ -261,17 +261,23 @@ def verify_token(token: str) -> Optional[dict[str, Any]]:
     """Perangkat bila token cocok, belum dicabut, belum kedaluwarsa; selain itu None."""
     if not isinstance(token, str) or not 20 <= len(token) <= 256:
         return None
-    row = db.row("SELECT id, name, last_seen_at FROM remote_devices WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?", (_hash(token), _at()))
+    row = db.row("SELECT id, name, last_seen_at, can_approve FROM remote_devices WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?", (_hash(token), _at()))
     if row is None:
         return None
     last = row["last_seen_at"]
     if not last or (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() > LAST_SEEN_INTERVAL_SECONDS:
         db.execute("UPDATE remote_devices SET last_seen_at = ? WHERE id = ?", (_at(), row["id"]))
-    return {"id": row["id"], "name": row["name"]}
+    return {"id": row["id"], "name": row["name"], "can_approve": bool(row["can_approve"])}
 
 
 def list_devices() -> list[dict[str, Any]]:
-    return db.rows("SELECT id, name, created_at, expires_at, last_seen_at, revoked_at FROM remote_devices ORDER BY created_at DESC")
+    rows = db.rows("SELECT id, name, created_at, expires_at, last_seen_at, revoked_at, can_approve FROM remote_devices ORDER BY created_at DESC")
+    return [{**row, "can_approve": bool(row["can_approve"])} for row in rows]
+
+
+def set_can_approve(device_id: str, can_approve: bool) -> bool:
+    """Hanya dipanggil dari rute desktop; perangkat tidak punya jalan ke sini (rute tidak ada di daftar putih)."""
+    return db.execute("UPDATE remote_devices SET can_approve = ? WHERE id = ? AND revoked_at IS NULL", (int(bool(can_approve)), device_id)).rowcount == 1
 
 
 def revoke_device(device_id: str) -> bool:

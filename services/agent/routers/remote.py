@@ -18,6 +18,13 @@ class RemoteSettings(BaseModel):
 
     remote_enabled: Optional[bool] = None
     remote_hostname: Optional[str] = Field(default=None, max_length=253)
+    new_devices_can_approve: Optional[bool] = None
+
+
+class DevicePermission(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    can_approve: bool
 
 
 def _audit(summary: str, detail: Optional[dict] = None) -> None:
@@ -35,6 +42,7 @@ async def _status(request: Request) -> dict:
     return {
         "enabled": settings["remote_enabled"],
         "hostname": hostname,
+        "new_devices_can_approve": settings["new_devices_can_approve"],
         "listener": listener.status(),
         "serve_command": f"tailscale serve --bg --https=443 http://127.0.0.1:{listener.port}",
         "url": f"https://{hostname}/" if hostname else None,
@@ -69,6 +77,15 @@ async def create_pairing(request: Request) -> dict:
     hostname = settings["remote_hostname"]
     await asyncio.to_thread(_audit, "buat kode pairing perangkat")
     return {"expires_at": pairing["expires_at"], "url": f"https://{hostname}/#/pair?code={pairing['code']}"}
+
+
+@router.patch("/api/remote/devices/{device_id}")
+async def set_device_permission(device_id: str, body: DevicePermission) -> dict:
+    """Izin menyetujui per perangkat. Hanya desktop: rute ini tidak ada di daftar putih listener remote."""
+    if not await asyncio.to_thread(remote.set_can_approve, device_id, body.can_approve):
+        raise api_error(404, "device_not_found", "Device not found or already revoked.")
+    await asyncio.to_thread(_audit, "ubah izin perangkat", {"device_id": device_id, "can_approve": body.can_approve})
+    return {"device_id": device_id, "can_approve": body.can_approve}
 
 
 @router.delete("/api/remote/devices/{device_id}")

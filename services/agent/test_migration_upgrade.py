@@ -297,6 +297,34 @@ class Migration0080ApprovalRuleFolderTests(unittest.TestCase):
             self.assertTrue(approval_policy.rule_covers(rule, "run_shell", {"command": "npm test", "cwd": str(root)}))
 
 
+class Migration0081DeviceCanApproveTests(unittest.TestCase):
+    """32.1: perangkat berpasangan lama tetap boleh menyetujui (can_approve = 1)."""
+
+    def test_upgrade_from_0080_keeps_old_devices_approving(self):
+        import shutil
+
+        from store import remote
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0080"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 80:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            self.assertEqual(migrate.migrate(conn, subset), 80)
+            conn.execute("INSERT INTO remote_devices (id, name, token_hash, created_at, expires_at) VALUES ('d1', 'HP lama', 'h1', '2026-01-01T00:00:00Z', '2099-01-01T00:00:00Z')")
+            conn.close()
+            self.addCleanup(db.close)
+
+            db.reset(str(path))
+            self.assertEqual([(d["id"], d["can_approve"]) for d in remote.list_devices()], [("d1", True)])
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE remote_devices SET can_approve = 2 WHERE id = 'd1'")
+
+
 class DatabaseNewerThanAppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
