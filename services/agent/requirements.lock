@@ -7,6 +7,7 @@
 # pemasangan memakai `--require-hashes` (bundel desktop) atau mode hash pip (otomatis bila ada --hash). Perbarui hanya setelah suite offline lulus lagi.
 # 2026-11-30 (fix-dependency-rentan): certifi, opentelemetry-api, pillow, pyasn1, pypdf, soupsieve, svglib dinaikkan menutup temuan pip-audit; lihat docs/status/dependency-rentan.md.
 # 2026-12-04 (Fase 26b.1): google-genai 2.28.0 -> 3.7.0 (API Decision); dependensi barunya (httpx2) sudah terkunci lewat mcp.
+# 2026-12-11 (Fase 32.2): + pywebpush 2.5.0, py-vapid 1.9.6, http-ece 1.2.2 (Web Push; ADR docs/ARCHITECTURE.md 11.4).
 aiohappyeyeballs==2.7.1 \
     --hash=sha256:065665c041c42a5938ed220bdcd7230f22527fbec085e1853d2402c8a3615d9d \
     --hash=sha256:9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472
@@ -2364,3 +2365,11 @@ yarl==1.25.1 \
     --hash=sha256:f61964f235a43738bfac50da46fc4254943a7eea3051aeb0b6fc7c992c29fadc \
     --hash=sha256:fe01645169a2112aa1d4ebc3e4c5f029c5c8f97adfc32e5d37c993b39a994d75
     # via -r requirements.lock
+http-ece==1.2.2 \
+    --hash=sha256:cdf966b8ab4b1dd15b97f8cc90fa771334a6d63abf58813c66537eeab6b7c6e9 \
+    --hash=sha256:d7e95e89dead17651b06cc1db2fef088f0516cee61abf80672ff924f2e266ec6
+py-vapid==1.9.6 \
+    --hash=sha256:06d775951016f63f0d0d6dd8babd333fc2f831f0769fd5db2e1ec8cfbbccc70f
+pywebpush==2.5.0 \
+    --hash=sha256:b5f5d45024223a04e73fe17f7a8e62540f35bbcc62b49e64d0a1080ff2dc26f2 \
+    --hash=sha256:8260f8e42d70ed95a3bd00527ffcb43b5b3df8983a4a48b059fe29b06dc3d92c

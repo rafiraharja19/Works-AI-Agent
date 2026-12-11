@@ -325,6 +325,37 @@ class Migration0081DeviceCanApproveTests(unittest.TestCase):
                 db.execute("UPDATE remote_devices SET can_approve = 2 WHERE id = 'd1'")
 
 
+class Migration0082PushSubscriptionsTests(unittest.TestCase):
+    """32.2: tabel langganan Web Push; perangkat lama tetap utuh dan satu langganan per perangkat."""
+
+    def test_upgrade_from_0081_adds_table_and_keeps_devices(self):
+        import shutil
+
+        from store import remote
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0081"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 81:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            self.assertEqual(migrate.migrate(conn, subset), 81)
+            conn.execute("INSERT INTO remote_devices (id, name, token_hash, created_at, expires_at) VALUES ('d1', 'HP lama', 'h1', '2026-01-01T00:00:00Z', '2099-01-01T00:00:00Z')")
+            conn.close()
+            self.addCleanup(db.close)
+
+            db.reset(str(path))
+            self.assertEqual([d["id"] for d in remote.list_devices()], ["d1"])
+            remote.save_push_subscription("d1", "https://fcm.googleapis.com/x", "p", "a")
+            remote.save_push_subscription("d1", "https://fcm.googleapis.com/y", "p", "a")  # menggantikan
+            self.assertEqual([r["endpoint"] for r in db.rows("SELECT endpoint FROM push_subscriptions")], ["https://fcm.googleapis.com/y"])
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("INSERT INTO push_subscriptions (id, device_id, endpoint, p256dh, auth, created_at) VALUES ('s2', 'tidak-ada', 'https://e', 'p', 'a', 't')")
+
+
 class DatabaseNewerThanAppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

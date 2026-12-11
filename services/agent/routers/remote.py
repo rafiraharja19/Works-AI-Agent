@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
 
+import push_web
 from store import audit, remote
 
 router = APIRouter()
@@ -101,3 +102,49 @@ async def revoke_all() -> dict:
     count = await asyncio.to_thread(remote.revoke_all)
     await asyncio.to_thread(_audit, "cabut semua perangkat", {"count": count})
     return {"revoked": count}
+
+
+# --- Web Push (32.2): hanya perangkat berpasangan; kunci privat VAPID tidak pernah keluar, endpoint tidak pernah dikembalikan ---
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(max_length=200)
+    auth: str = Field(max_length=100)
+
+
+class PushSubscription(BaseModel):
+    endpoint: str = Field(max_length=push_web.MAX_ENDPOINT_LENGTH)
+    keys: PushKeys
+
+
+def _paired_device(request: Request) -> str:
+    """ID perangkat dari identitas yang ditulis gerbang remote, tidak pernah dari body. Listener desktop tidak punya identitas ini."""
+    device_id = request.scope.get("works_device")
+    if not device_id:
+        raise api_error(403, "paired_device_required", "Only a paired device can manage its push subscription.")
+    return str(device_id)
+
+
+@router.get("/api/remote/push-public-key")
+async def get_push_public_key(request: Request) -> dict:
+    _paired_device(request)
+    return {"public_key": await asyncio.to_thread(push_web.public_key)}
+
+
+@router.post("/api/remote/push-subscription")
+async def post_push_subscription(body: PushSubscription, request: Request) -> dict:
+    device_id = _paired_device(request)
+    try:
+        endpoint = push_web.validate_endpoint(body.endpoint)
+        p256dh, auth = push_web.validate_keys(body.keys.p256dh, body.keys.auth)
+    except push_web.PushError as exc:
+        raise api_error(422, "invalid_push_subscription", str(exc)) from None
+    await asyncio.to_thread(remote.save_push_subscription, device_id, endpoint, p256dh, auth)
+    return {"subscribed": True}
+
+
+@router.delete("/api/remote/push-subscription")
+async def delete_push_subscription(request: Request) -> dict:
+    device_id = _paired_device(request)
+    return {"subscribed": False, "removed": await asyncio.to_thread(remote.delete_push_subscription, device_id)}
+

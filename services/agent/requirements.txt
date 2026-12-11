@@ -15,3 +15,6 @@ httpx
 mcp
 sqlite-vec
 pyyaml
+pywebpush==2.5.0
+py-vapid==1.9.6
+http-ece==1.2.2

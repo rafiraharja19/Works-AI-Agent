@@ -23,6 +23,7 @@ from store import db
 
 logger = logging.getLogger(__name__)
 
+INTERNAL_SECRETS = frozenset({"webpush_vapid_private"})  # 32.2: dikelola push_web; tidak ditampilkan di daftar rahasia (last4 tidak boleh bocor)
 NAME_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
 MAX_VALUE_CHARS = 4096
 CREDENTIAL_TARGET = "Works/master-key"
@@ -286,5 +287,5 @@ def _status_for(name: str) -> dict[str, Any]:
 
 def status() -> list[dict[str, Any]]:
     """Semua rahasia yang dikenal plus yang tersimpan; tanpa nilai."""
-    names = list(KNOWN_SECRETS) + [row["name"] for row in db.rows("SELECT name FROM secrets ORDER BY name") if row["name"] not in KNOWN_SECRETS]
+    names = list(KNOWN_SECRETS) + [row["name"] for row in db.rows("SELECT name FROM secrets ORDER BY name") if row["name"] not in KNOWN_SECRETS and row["name"] not in INTERNAL_SECRETS]
     return [_status_for(name) for name in names]

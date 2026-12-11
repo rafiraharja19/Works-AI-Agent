@@ -55,6 +55,9 @@ ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (_GET, r"/api/(memories|memories/search|search|skills|skills/[^/]+)"),
         (_GET, r"/api/(models|roles|providers)"),
         (frozenset({"POST"}), r"/api/tts"),
+        # 32.2: tiap perangkat hanya mengurus langganan push miliknya (ID dari identitas gerbang). Tanpa /api/secrets; perangkat view-only boleh.
+        (frozenset({"POST", "DELETE"}), r"/api/remote/push-subscription"),
+        (_GET, r"/api/remote/push-public-key"),
     )
 )
 
