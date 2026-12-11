@@ -18,7 +18,14 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
   if (images.length === 0) return null;
 
   const availableImages = images.filter((image) => !failedImageUrls.has(image.image_url));
-  if (availableImages.length === 0) return null;
+  if (availableImages.length === 0) {
+    // Semua gagal dimuat: paling sering CSP memblokir gambar web (Settings > Desktop, default mati).
+    return (
+      <p data-image-blocked className="text-footnote text-muted-foreground">
+        Images blocked: enable “Show images from the web in answers” in Settings &gt; Desktop.
+      </p>
+    );
+  }
 
   const visible = availableImages.slice(0, MAX_VISIBLE);
   const remaining = availableImages.length - visible.length;

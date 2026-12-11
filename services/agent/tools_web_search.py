@@ -107,6 +107,8 @@ _QUERY_STOPWORDS = frozenset(
 )
 _RECENCY_RE = re.compile(r"\b(terbaru|terkini|latest|current|currently|saat ini|sekarang|hari ini|now|newest)\b", re.I)
 _YEAR_RE = re.compile(r"\b(20\d\d)\b")
+# Permintaan foto: server memaksa include_images (model sering lupa pada tindak lanjut seperti "coba cari fotonya").
+_PHOTO_RE = re.compile(r"\b(foto\w*|gambar(nya)?|pict(ure)?s?|photos?|images?|pics?)\b", re.I)
 
 _HINT_IRRELEVANT = (
     "Hasil pencarian pertama tampak tidak relevan dengan pertanyaan. Lakukan SATU pencarian kedua "
@@ -218,6 +220,7 @@ class WebSearchSession:
         self._seen_results: Dict[str, Dict[str, Any]] = {}
         self._requested_domains: List[str] = []
         self._extract: Dict[str, Any] = {}
+        self._images_requested = False
 
     def _number(self, response: Dict[str, Any]) -> Dict[str, Any]:
         """Beri tiap hasil nomor sitasi `n` yang berlanjut antar-panggilan (nomor pertama kali terlihat = urutan sumber di UI)."""
@@ -249,6 +252,9 @@ class WebSearchSession:
         self.calls += 1
         domains = sanitize_domains((args or {}).get("domains"))
         include_images = bool((args or {}).get("include_images", False))
+        if not include_images and not self._images_requested and _PHOTO_RE.search(f"{self.user_message} {query}"):
+            include_images = True  # satu panggilan saja yang membawa gambar
+        self._images_requested = self._images_requested or include_images
         try:
             response = self._search(query, domains, include_images)
             hint = assess_results(query, response)
