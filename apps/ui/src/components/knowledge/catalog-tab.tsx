@@ -341,7 +341,7 @@ function AutoApproveCard() {
                   }}
                 />
               </Row>
-              <FormRow label="Manifest folder" description="Absolute path. Leave empty to use the default." htmlFor={`${uid}-folder`}>
+              <FormRow label="Your own catalog folder" description="Absolute path. Leave empty to use the default." htmlFor={`${uid}-folder`}>
                 <PathPicker
                   id={`${uid}-folder`}
                   value={folder}
@@ -466,7 +466,7 @@ function RecommendedView() {
                 filter={{
                   label: "Filter",
                   groups: [
-                    { label: "Kind", value: kind, all: "all", onChange: setKind, options: [{ value: "all", label: "All" }, { value: "skill", label: "Skills" }, { value: "mcp", label: "MCP servers" }, { value: "plugin", label: "Plugins" }] },
+                    { label: "Kind", value: kind, all: "all", onChange: setKind, options: [{ value: "all", label: "All" }, { value: "skill", label: "Skills" }, { value: "mcp", label: "Connectors" }, { value: "plugin", label: "Plugins" }] },
                     { label: "Status", value: state, all: "all", onChange: setState, options: [{ value: "all", label: "All" }, ...Object.entries(STATE_LABEL).map(([value, label]) => ({ value, label }))] },
                     { label: "Windows", value: windows, all: "all", onChange: setWindows, options: [{ value: "all", label: "All" }, ...Object.entries(WINDOWS_LABEL).map(([value, label]) => ({ value, label }))] },
                     { label: "Source", value: source, all: "all", onChange: setSource, options: [{ value: "all", label: "All" }, { value: "bundled", label: "Bundled" }, { value: "folder", label: "From your folder" }] },

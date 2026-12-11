@@ -140,7 +140,7 @@ export function WaitingCard({ card }: { card: ToolCard }) {
           size={28}
           disabled={busy || blocked}
           onClick={async () => {
-            if ((await confirmAction(`The agent will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
+            if ((await confirmAction(`Works will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
           }}
         >
           Approve
@@ -171,7 +171,7 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
         variant="secondary"
         disabled={busy}
         onClick={async () => {
-          const message = `The agent can no longer run "${tool.name}"${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
+          const message = `Works can no longer run "${tool.name}"${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
           if ((await confirmAction(message, { title: "Withdraw tool?", confirmLabel: "Withdraw", destructive: true })) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
         }}
       >

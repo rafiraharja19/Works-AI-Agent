@@ -107,7 +107,7 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
       actions={
         <div className="flex items-center gap-3">
           <Link to="/settings" search={{ section: "access" }} className="text-footnote text-accent-link hover:underline">
-            Manage MCP servers
+            Manage connectors
           </Link>
           <Button size={24} variant="secondary" onClick={() => setAdding(adding === "tool" ? "none" : "tool")} aria-expanded={adding === "tool"}>
             Create tool
@@ -115,7 +115,7 @@ export function ToolsCard({ query: search = "" }: { query?: string } = {}) {
         </div>
       }
     >
-      <PaneNote>Everything the assistant can use: built-in tools, tools from MCP servers, and tools created by you or by the assistant. Tools that write, run, or send always ask first.</PaneNote>
+      <PaneNote>Everything Works can use: built-in tools, tools from connectors, and tools created by you or by Works. Tools that write, run, or send always ask first.</PaneNote>
       {adding === "tool" ? <CreateToolForm onDone={() => { setAdding("none"); void refresh(); }} /> : null}
       <PaneQuery query={query}>
         {items.length > 0 ? (
