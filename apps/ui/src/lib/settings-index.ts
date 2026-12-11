@@ -35,6 +35,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "plugins-section": "plugins",
   "browser-section": "browser",
   "remote-section": "remote",
+  "push-card": "remote",
   "email-card": "remote",
   "whatsapp-card": "remote",
   "progress-updates": "remote",
