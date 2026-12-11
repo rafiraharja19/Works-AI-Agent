@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const TELEGRAM = { enabled: true, token_set: true, allowed_ids: [111], running: true, error: null, voice_replies: "off", progress: "detail" };
-const REMOTE = { enabled: false, hostname: "", devices: [], tailscale: { installed: false }, url: null };
+const REMOTE = { enabled: false, hostname: "", new_devices_can_approve: true, listener: { running: false, port: 0, error: null, ui_available: true }, devices: [], tailscale: { installed: false }, url: null };
 
 describe("Telegram voice replies setting", () => {
   it("shows the current mode and saves a new one", async () => {

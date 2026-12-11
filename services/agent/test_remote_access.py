@@ -182,6 +182,7 @@ class AuthChecks(GatewayCase):
             ("POST", "/api/remote/pairing"),
             ("GET", "/api/remote"),
             ("DELETE", "/api/remote/devices/x"),
+            ("PATCH", "/api/remote/devices/x"),  # 32.1: perangkat tidak bisa mengubah izin (miliknya atau lain)
             ("POST", "/api/permissions/folders"),
             ("POST", "/api/mcp/servers"),
             ("POST", "/api/backups/x/restore"),
@@ -221,6 +222,68 @@ class AuthChecks(GatewayCase):
             self.assertTrue(is_allowed(method, path), f"{method} {path}")
         for method, path in [("DELETE", "/api/conversations/abc"), ("GET", "/api/secrets"), ("POST", "/api/tasks/abc/events"), ("GET", "/api/conversations/abc/../../secrets"), ("DELETE", "/api/messages/abc/explain-notes"), ("POST", "/api/messages/abc/explain-notes/n1/x")]:
             self.assertFalse(is_allowed(method, path), f"{method} {path}")
+
+
+class DevicePermissionChecks(GatewayCase):
+    """32.1: matriks rute x izin. Perangkat view-only membaca dan mengirim pesan, tidak menyetujui."""
+
+    APPROVAL = [("POST", "/api/chat/ask-user-response"), ("POST", "/api/chat/action-response"), ("POST", "/api/tasks/t1/stop")]
+    OPEN = [("GET", "/api/tasks"), ("GET", "/api/conversations"), ("POST", "/api/chat/stream"), ("PATCH", "/api/conversations/c1"), ("GET", "/api/notifications/stream")]
+
+    def test_approval_routes_are_all_allow_listed_so_the_gate_is_what_stops_them(self):
+        for method, path in self.APPROVAL:
+            self.assertTrue(is_allowed(method, path) and remote_access.needs_approval(method, path), f"{method} {path}")
+        for method, path in self.OPEN:
+            self.assertFalse(remote_access.needs_approval(method, path), f"{method} {path}")
+        self.assertFalse(remote_access.needs_approval("GET", "/api/tasks/t1/stop"))
+
+    def test_new_device_defaults_to_can_approve_and_setting_can_flip_it(self):
+        self.assertTrue(store.verify_token(self.device["token"])["can_approve"])
+        store.update_settings({"new_devices_can_approve": False})
+        viewer = store.redeem_device(store.create_pairing("device")["code"], "Tablet")
+        self.assertFalse(store.verify_token(viewer["token"])["can_approve"])
+        self.assertTrue(store.verify_token(self.device["token"])["can_approve"])  # perangkat lama tidak berubah
+        with self.assertRaises(ValueError):
+            store.update_settings({"new_devices_can_approve": "no"})
+
+    def test_matrix_route_by_permission(self):
+        for allowed in (True, False):
+            store.set_can_approve(self.device["id"], allowed)
+            for method, path in self.APPROVAL:
+                response = self.client.request(method, path, headers=self.auth)
+                if allowed:
+                    self.assertEqual(response.status_code, 200, f"{method} {path}")
+                else:
+                    self.assertEqual((response.status_code, response.json()["detail"]["code"]), (403, "device_read_only"), f"{method} {path}")
+            for method, path in self.OPEN:
+                self.assertEqual(self.client.request(method, path, headers=self.auth).status_code, 200, f"{method} {path} allowed={allowed}")
+
+    def test_read_only_denial_is_audited_and_never_reaches_the_app(self):
+        store.set_can_approve(self.device["id"], False)
+        response = self.client.post("/api/chat/action-response", headers=self.auth)
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("headers", response.json())
+        entry = db.row("SELECT * FROM audit_log WHERE tool = 'remote_request' ORDER BY id DESC LIMIT 1")
+        self.assertEqual((entry["decision"], entry["summary"]), ("blocked", "POST /api/chat/action-response"))
+
+    def test_permission_change_takes_effect_on_the_next_request(self):
+        self.assertEqual(self.client.post("/api/tasks/t1/stop", headers=self.auth).status_code, 200)
+        store.set_can_approve(self.device["id"], False)
+        self.assertEqual(self.client.post("/api/tasks/t1/stop", headers=self.auth).status_code, 403)
+
+    def test_device_cannot_change_any_permission(self):
+        other = store.redeem_device(store.create_pairing("device")["code"], "Lain")
+        store.set_can_approve(self.device["id"], False)
+        for target in (self.device["id"], other["id"]):
+            response = self.client.patch(f"/api/remote/devices/{target}", headers=self.auth, json={"can_approve": True})
+            self.assertEqual((response.status_code, response.json()["detail"]["code"]), (403, "not_available_remotely"))
+        self.assertFalse(store.verify_token(self.device["token"])["can_approve"])
+        self.assertFalse(remote_access.is_allowed("PATCH", f"/api/remote/devices/{other['id']}"))
+
+    def test_set_can_approve_ignores_revoked_and_unknown(self):
+        store.revoke_device(self.device["id"])
+        self.assertFalse(store.set_can_approve(self.device["id"], False))
+        self.assertFalse(store.set_can_approve("nope", False))
 
 
 class PairingChecks(GatewayCase):

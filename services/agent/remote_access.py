@@ -58,6 +58,16 @@ ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     )
 )
 
+# 32.1: rute yang menyetujui sesuatu atas nama pemilik. Perangkat dengan ``can_approve = 0`` (view-only) ditolak 403 ``device_read_only``;
+# membaca dan mengirim pesan (``/api/chat/stream``) tetap boleh. Rute pengubah izin sengaja TIDAK ada di ``ALLOWED``.
+APPROVAL_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
+    (methods, re.compile(rf"^{pattern}\Z"))
+    for methods, pattern in (
+        (frozenset({"POST"}), r"/api/chat/(ask-user-response|action-response)"),
+        (frozenset({"POST"}), rf"/api/tasks/{_ID}/stop"),
+    )
+)
+
 # Satu-satunya rute tanpa token perangkat selain berkas statis.
 PUBLIC_API = {("GET", "/health"), ("HEAD", "/health"), ("POST", "/api/remote/pair")}
 
@@ -65,6 +75,11 @@ PUBLIC_API = {("GET", "/health"), ("HEAD", "/health"), ("POST", "/api/remote/pai
 def is_allowed(method: str, path: str) -> bool:
     method = method.upper()
     return any(method in methods and pattern.match(path) for methods, pattern in ALLOWED)
+
+
+def needs_approval(method: str, path: str) -> bool:
+    method = method.upper()
+    return any(method in methods and pattern.match(path) for methods, pattern in APPROVAL_ROUTES)
 
 
 def _hostname(value: str) -> str:
@@ -215,6 +230,10 @@ class RemoteGateway:
         if not is_allowed(method, path):
             await asyncio.to_thread(self._audit_denied, method, path, device)
             await self._json(403, "not_available_remotely", scope, receive, send)
+            return
+        if not device["can_approve"] and needs_approval(method, path):
+            await asyncio.to_thread(self._audit_denied, method, path, device)
+            await self._json(403, "device_read_only", scope, receive, send)
             return
         await self._forward(scope, receive, send, device=device)
 
