@@ -84,6 +84,13 @@ class RouteTests(PushCase):
         self.assertEqual(direct.get("/api/remote/push-public-key").status_code, 403)
         self.assertEqual(db.rows("SELECT * FROM push_subscriptions"), [])
 
+    def test_device_list_flags_notifications_without_the_endpoint(self):
+        self.assertFalse(store.list_devices()[0]["notifications"])
+        self.assertEqual(self.subscribe().status_code, 200)
+        listed = store.list_devices()[0]
+        self.assertTrue(listed["notifications"])
+        self.assertNotIn(ENDPOINT, str(listed))
+
     def test_view_only_device_may_subscribe_and_unsubscribe(self):
         store.set_can_approve(self.device["id"], False)
         self.assertEqual(self.subscribe().status_code, 200)

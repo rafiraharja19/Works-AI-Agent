@@ -1,0 +1,14 @@
+OK    lencana Notifications hanya di Pixel 8 (light 720)
+OK    0 gulir horizontal (light 720)
+OK    lencana Notifications hanya di Pixel 8 (light 1280)
+OK    0 gulir horizontal (light 1280)
+OK    lencana Notifications hanya di Pixel 8 (light 1920)
+OK    0 gulir horizontal (light 1920)
+OK    lencana Notifications hanya di Pixel 8 (dark 720)
+OK    0 gulir horizontal (dark 720)
+OK    lencana Notifications hanya di Pixel 8 (dark 1280)
+OK    0 gulir horizontal (dark 1280)
+OK    lencana Notifications hanya di Pixel 8 (dark 1920)
+OK    0 gulir horizontal (dark 1920)
+
+12/12 lulus

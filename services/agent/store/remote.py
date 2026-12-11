@@ -271,8 +271,8 @@ def verify_token(token: str) -> Optional[dict[str, Any]]:
 
 
 def list_devices() -> list[dict[str, Any]]:
-    rows = db.rows("SELECT id, name, created_at, expires_at, last_seen_at, revoked_at, can_approve FROM remote_devices ORDER BY created_at DESC")
-    return [{**row, "can_approve": bool(row["can_approve"])} for row in rows]
+    rows = db.rows("SELECT id, name, created_at, expires_at, last_seen_at, revoked_at, can_approve, EXISTS(SELECT 1 FROM push_subscriptions WHERE device_id = remote_devices.id) AS notifications FROM remote_devices ORDER BY created_at DESC")
+    return [{**row, "can_approve": bool(row["can_approve"]), "notifications": bool(row["notifications"])} for row in rows]
 
 
 def set_can_approve(device_id: str, can_approve: bool) -> bool:
