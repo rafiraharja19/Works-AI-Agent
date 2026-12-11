@@ -86,3 +86,15 @@ Elemen baru (belum dikode; mockup `docs/design/mockup-settings-desktop-deps.html
 | E7 | Keterangan "Upstream: GitHub" kelompok Prompt rules | github | `github.svg` (ada) |
 
 Langkah 2 (implementasi) SELESAI: `lmstudio`, `ponytail`, `caveman` sudah terdaftar di `BrandLogo` (`apps/ui/src/components/provider-logo.tsx`), `colored:false` untuk `lmstudio` dan `ponytail`, `colored:true` untuk `caveman`. Catatan: keputusan 31.4 menghapus dialog Update/Apply/Reset (tanpa dialog), jadi "judul dialog" pada E1 dan E5 tidak lagi berlaku; logo tetap tampil di baris dan header pratinjau.
+
+## Fase 32.4 Health checks (kartu di Settings > Diagnostics)
+
+Mockup `docs/design/mockup-health-checks.html`. Elemen yang menyebut produk pihak ketiga, semua berlogo di kiri nama (ui-design butir 6):
+
+| # | Elemen | Logo | Berkas |
+|---|---|---|---|
+| H1 | Baris "Docker" | docker | `docker.svg` (BARU, simple-icons CC0) |
+| H2 | Baris "Tailscale serve" | tailscale | `tailscale.svg` (BARU, simple-icons CC0) |
+| H3 | Baris "Provider keys": nama provider di rincian | per `provider_id` lewat `ProviderLogo` | ada |
+| H4 | Baris "Channels": Telegram, WhatsApp di rincian | telegram, whatsapp | ada |
+| H5 | Baris "MCP pins", "Database", "Backups", "Disk space", "Role routes" | tanpa produk pihak ketiga | ikon generik lucide |

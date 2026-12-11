@@ -357,6 +357,12 @@ SOFTWARE.
 
 ```
 
+### CC0-1.0: simple-icons (simple-icons/simple-icons): logo Docker dan Tailscale
+
+https://github.com/simple-icons/simple-icons
+
+Logo `docker.svg` dan `tailscale.svg` berasal dari `icons/docker.svg` dan `icons/tailscale.svg` (CC0-1.0, tanpa kewajiban atribusi; dicantumkan demi pelacakan). Perubahan: hapus `<title>`/`role`, tambah `fill="currentColor"`. Merek tetap milik Docker, Inc. dan Tailscale Inc.
+
 ### MIT: Ponytail (DietrichGebert/ponytail): logo Ponytail
 
 https://github.com/DietrichGebert/ponytail
