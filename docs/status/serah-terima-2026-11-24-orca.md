@@ -1,5 +1,5 @@
 # Serah-terima ke Orca Orchestrator (2026-11-24)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-24 (main chat Claude Desktop, Opus)
 - Branch / worktree: fase-22-serah-terima-orca (hanya dokumen)
 - Langkah terakhir selesai: Fase 22 G1, G2, G3, G3b dan 22.2-d merge (PR 700–727); rencana Fase 24 merge (PR 734, 735)

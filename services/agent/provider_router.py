@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Optional
 
-from providers.base import Delta, GenerateResult, ProviderAdapter, TurnRequest
+from providers.base import DecisionResult, Delta, GenerateResult, ProviderAdapter, TurnRequest
 from providers.errors import ProviderError
 from store import db
 
@@ -117,6 +117,23 @@ def models_for_role(role: str) -> list[str]:
             (role,),
         )
     ]
+
+
+DECIDE_ROLE = "decide"
+DECIDE_DEFAULT_MODEL = "gemini-decision-1"
+
+
+def decide_models() -> list[str]:
+    """Model peran ``decide`` (26b.1): rute pemilik, atau ``gemini-decision-1`` bila provider Gemini bawaan punya kunci; kosong = Decision tidak dipakai."""
+    models = models_for_role(DECIDE_ROLE)
+    if models:
+        return models
+    row = db.row("SELECT * FROM providers WHERE id = ? AND enabled = 1", (DEFAULT_PROVIDER_ID,))
+    if row is None:
+        return []
+    import key_pool
+
+    return [DECIDE_DEFAULT_MODEL] if any(resolve_secret(ref) for ref in key_pool.refs_for(row)) else []
 
 
 def is_registered_model(model_id: Any) -> bool:
@@ -473,6 +490,25 @@ class QuotaGuardedAdapter(ProviderAdapter):
             key_pool.record_tokens(self.provider_id, self._single_key_ref, _raw_tokens(result.raw))
         return result
 
+    def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
+        prepared = self._prepare(TurnRequest(model=model, messages=[]))
+        if self._single_key_ref:
+            import key_pool
+
+            key_pool.record_call(self.provider_id, self._single_key_ref)
+        try:
+            result = self.inner.decide(prepared.model, input, questions)
+        except Exception as exc:  # noqa: BLE001
+            self._record_single_error(exc)
+            raise
+        self._count(model)
+        _record_tokens(self.provider_id, result.raw, model)
+        if self._single_key_ref:
+            import key_pool
+
+            key_pool.record_tokens(self.provider_id, self._single_key_ref, _raw_tokens(result.raw))
+        return result
+
     def _count(self, model: str) -> None:
         _reserve_request(self.provider_id, None)  # batas sudah diperiksa di _prepare; di sini hanya mencatat
         _count_model_request(self.provider_id, model)
@@ -489,7 +525,7 @@ def _failure_status(exc: BaseException) -> Optional[int]:
     return None
 
 
-# Klien Gemini pool HARUS disimpan: google-genai 2.28.0 memanggil ``Client.close()`` di ``__del__``, jadi ``Client`` yang
+# Klien Gemini pool HARUS disimpan: google-genai (2.28.0 dan 3.x) memanggil ``Client.close()`` di ``__del__``, jadi ``Client`` yang
 # dibuang (adapter hanya memegang ``.models``) menutup httpx sebelum stream jalan ("client has been closed").
 # Isi: ref -> (sidik jari kunci, klien). Kunci plaintext tidak disimpan; sidik jari = SHA-256.
 _gemini_clients: dict[str, tuple[str, Any]] = {}
@@ -519,7 +555,7 @@ def _gemini_client_for(ref: str, base_url: Optional[str] = None) -> Any:
         cached = _gemini_clients.get(ref)
         if cached is not None and cached[0] == fingerprint:
             return cached[1]
-        http_options: dict[str, Any] = {"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS}
+        http_options: dict[str, Any] = {"timeout": gemini_client.AI_GEMINI_HTTP_TIMEOUT_MS, "api_version": "v1beta", "retry_options": {"attempts": 1}}
         if effective_base_url:
             http_options["base_url"] = effective_base_url
         client = genai.Client(api_key=key, http_options=http_options)
@@ -660,6 +696,20 @@ class KeyPoolAdapter(ProviderAdapter):
             finally:
                 if last_usage is not None:
                     key_pool.record_tokens(self.provider_id, ref, _raw_tokens(last_usage))
+        raise self._exhausted_now()
+
+    def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
+        import key_pool
+
+        for ref in self._plan():
+            key_pool.record_call(self.provider_id, ref)
+            try:
+                result = self._adapter(ref).decide(model, input, questions)
+                key_pool.record_tokens(self.provider_id, ref, _raw_tokens(result.raw))
+                return result
+            except Exception as exc:  # noqa: BLE001
+                if not self._failover(ref, exc):
+                    raise
         raise self._exhausted_now()
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:

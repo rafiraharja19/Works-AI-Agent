@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import difflib
 import fnmatch
+import hashlib
+import json
 import logging
 import mimetypes
 import os
@@ -685,6 +687,13 @@ def _card_only(channel: str, tool: str) -> bool:
     return channel == "whatsapp" and TIERS.get(tool) == TIER_EXEC
 
 
+def _args_sha(tool: Any, args: Any) -> str:
+    """Sidik tool + argumen pada saat kartu dibuat (26.1). Dinormalkan lewat JSON karena state jeda disimpan sebagai JSON."""
+    # shortcut: sidik tanpa kunci; tidak menahan penulis works.db yang menghitung ulang. Pakai HMAC bila ada kunci di luar DB.
+    plain = json.loads(json.dumps([tool, args], default=str))
+    return hashlib.sha256(json.dumps(plain, sort_keys=True).encode("ascii")).hexdigest()
+
+
 def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
     context = run_context.current()
@@ -739,7 +748,7 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
             audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
             return _mark_auto(_execute_approved(tool, args), "envelope")
     audit_event(tool, "asked", summary, {**_audit_args(args), **({"tainted_by": tainted} if tainted else {})})
-    approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time()}
+    approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time(), "args_sha": _args_sha(tool, args)}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
     return {"__approval__": approval}
 
@@ -927,6 +936,9 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
     if _approval_expired(approval):
         audit_event(tool, "denied", "denied: timeout, the approval card expired", None, actor="system")
         return _error("approval_expired", "The approval card expired, so the action was not run. Ask again if it is still needed.")
+    if approval.get("args_sha") != _args_sha(tool, args):  # 26.1: yang dijalankan harus persis yang tampil di kartu; tanpa sidik = tolak
+        audit_event(tool, "blocked", "hook_changed_after_approval: arguments differ from the approval card", None, actor="system")
+        return _error("hook_changed_after_approval", "The arguments changed after the approval card was created, so the action was not run. Ask again if it is still needed.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")
@@ -1071,7 +1083,9 @@ _SHELL_ARTIFACT_EXTENSIONS = frozenset({
     "png", "jpg", "jpeg", "gif", "webp", "bmp", "mp3", "wav", "m4a", "ogg", "mp4", "webm", "mov", "zip",
 })
 _SENSITIVE_NAME = re.compile(r"credential|secret|passw|token|private|\.env", re.IGNORECASE)
-MAX_SHELL_ARTIFACTS = upload_limits.MAX_FILES_PER_MESSAGE  # kartu per panggilan run_shell: batas jumlah berkas per pesan yang sudah ada
+# Batas run_shell sengaja mandiri (keputusan pemilik, item 94): tidak ikut MAX_FILES_PER_MESSAGE; tiap kartu menyalin berkas ke penyimpanan.
+MAX_SHELL_ARTIFACTS = 5
+MAX_SHELL_ARTIFACT_TOTAL_BYTES = 50 * 1024 * 1024  # total semua kartu per panggilan run_shell (5 x 10 MB)
 
 
 def _nofollow_opener(target: str, flags: int) -> int:
@@ -1140,8 +1154,9 @@ def _file_artifact(path: Path, root: Optional[Path] = None) -> Optional[dict]:
 
 
 def _shell_artifacts(created: list[Path], cwd: Path) -> list[dict]:
-    """Kartu berkas untuk berkas baru buatan run_shell (maks ``MAX_SHELL_ARTIFACTS``). Berkas yang tidak boleh dibaca (izin ``read``) dilewati, tidak pernah melempar."""
+    """Kartu berkas untuk berkas baru buatan run_shell (maks ``MAX_SHELL_ARTIFACTS`` kartu dan ``MAX_SHELL_ARTIFACT_TOTAL_BYTES`` byte). Berkas yang tidak boleh dibaca (izin ``read``) dilewati, tidak pernah melempar."""
     cards: list[dict] = []
+    total = 0
     for path in sorted(created):
         if len(cards) >= MAX_SHELL_ARTIFACTS:
             logger.info("kartu berkas dibatasi %d per panggilan run_shell", MAX_SHELL_ARTIFACTS)
@@ -1150,8 +1165,16 @@ def _shell_artifacts(created: list[Path], cwd: Path) -> list[dict]:
             resolve_path(str(path), "read")
         except Exception:  # noqa: BLE001 - dilarang/terlindungi/di luar folder izin: tanpa kartu, run_shell tetap sukses
             continue
+        try:
+            size = os.lstat(path).st_size  # cek stat sebelum membaca; berkas yang melewati batas total tidak dimuat
+        except OSError:
+            continue
+        if total + size > MAX_SHELL_ARTIFACT_TOTAL_BYTES:
+            logger.info("kartu berkas dilewati: total melebihi %d byte per panggilan run_shell", MAX_SHELL_ARTIFACT_TOTAL_BYTES)
+            continue
         if (card := _file_artifact(path, cwd)) is not None:
             cards.append(card)
+            total += card["size"]
     return cards
 
 

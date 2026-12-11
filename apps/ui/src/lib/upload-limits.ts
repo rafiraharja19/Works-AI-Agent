@@ -7,12 +7,14 @@
  *   di backend (`upload_limits.py`, default 10). File 10-50 MB boleh dilampirkan tetapi disorot
  *   "terlalu besar" dan memblokir pengiriman sampai dikompres/dihapus (kompres otomatis di composer
  *   menyusul di fase berikutnya).
- * - MAX_FILES_PER_MESSAGE: HARUS sama dengan `MAX_FILES_PER_MESSAGE` backend (default 5).
+ * - MAX_FILES_PER_MESSAGE: HARUS sama dengan `MAX_FILES_PER_MESSAGE` backend (default 20).
  */
 export const MB = 1024 * 1024;
 export const MAX_RAW_FILE_BYTES = 50 * MB;
 export const MAX_PROCESS_FILE_BYTES = 10 * MB;
-export const MAX_FILES_PER_MESSAGE = 5;
+export const MAX_FILES_PER_MESSAGE = 20;
+/** Total ukuran semua lampiran satu pesan: HARUS sama dengan `MAX_UPLOAD_REQUEST_MB` backend (default 60). */
+export const MAX_UPLOAD_REQUEST_BYTES = 60 * MB;
 /** Audio dan video: HARUS sama dengan `MAX_MEDIA_FILE_MB` backend (default 25). Tidak dikompres di browser. */
 export const MAX_MEDIA_FILE_BYTES = 25 * MB;
 
@@ -68,4 +70,27 @@ export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < MB) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${formatMB(bytes)} MB`;
+}
+
+/** Gerbang UI untuk tempat lampiran tanpa kompresi (Side Chat): jumlah, ukuran per berkas, dan total per pesan.
+ * Mengembalikan berkas yang lolos dan satu pesan galat per penolakan (untuk toast). */
+export function gateAttachFiles(current: File[], picked: File[]): { accepted: File[]; errors: string[] } {
+  const accepted: File[] = [];
+  const errors: string[] = [];
+  let bytes = current.reduce((sum, file) => sum + file.size, 0);
+  for (const file of picked) {
+    if (current.length + accepted.length >= MAX_FILES_PER_MESSAGE) {
+      errors.push(`At most ${MAX_FILES_PER_MESSAGE} files per message.`);
+      break;
+    }
+    if (issueForFile(file)) {
+      errors.push(`${file.name} is larger than ${maxProcessBytes(file) / MB} MB.`);
+    } else if (bytes + file.size > MAX_UPLOAD_REQUEST_BYTES) {
+      errors.push(`Attachments are limited to ${MAX_UPLOAD_REQUEST_BYTES / MB} MB in total per message.`);
+    } else {
+      accepted.push(file);
+      bytes += file.size;
+    }
+  }
+  return { accepted, errors };
 }

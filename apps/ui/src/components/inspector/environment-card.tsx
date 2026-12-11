@@ -1,6 +1,7 @@
 import { Cpu, Folder, Laptop, Radio, Settings } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { ProviderLogo } from "@/components/provider-logo";
 import { IconButton } from "@/components/icon-button";
 import { GitRow } from "@/components/inspector/git-row";
 import { InspectorCard, RailRow } from "@/components/inspector/session-rail";
@@ -55,7 +56,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
       icon={Laptop}
       summary={model.data.model ?? "Auto"}
       action={
-        <IconButton label="Open settings" size="sm" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
+        <IconButton label="Open settings" size={28} onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
           <Settings aria-hidden="true" />
         </IconButton>
       }
@@ -63,7 +64,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
       <div className="space-y-px">
         <RailRow icon={Cpu}>
           <span className="min-w-0 truncate text-foreground">{model.data.model ?? "Auto"}</span>
-          {provider && provider.toLowerCase() !== (model.data.model ?? "Auto").toLowerCase() ? <span className="shrink-0">· {provider}</span> : null}
+          {provider && provider.toLowerCase() !== (model.data.model ?? "Auto").toLowerCase() ? <span className="inline-flex shrink-0 items-center gap-1">· <ProviderLogo providerId={provider} />{provider}</span> : null}
         </RailRow>
         {folder ? (
           <RailRow icon={Folder} className="group -mx-1.5 rounded-control px-1.5 hover:bg-surface focus-within:bg-surface">
@@ -74,7 +75,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
             {pickFolder ? (
               <Button
                 variant="plain"
-                size="sm"
+                size={24}
                 className="ml-auto h-6 shrink-0 px-1.5 text-accent-link opacity-0 hover:bg-transparent group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
                 disabled={change.isPending}
                 onClick={() => change.mutate()}

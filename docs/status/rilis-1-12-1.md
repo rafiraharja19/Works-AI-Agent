@@ -1,5 +1,5 @@
 # Rilis 1.12.1 tahap 2 (bangun paket dan uji, tanpa publish)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 20:23 WIB (worker Antigravity, Gemini 4 Neon High — Works Ops)
 - Branch / worktree: `fase-25c-rilis-1-12-1` di `D:\Works-AI-Agent\fase-25c-rilis-1-12-1`
 - Langkah terakhir selesai: verifikasi versi `1.12.1`, `build` UI, `bundle:python`, `dist` NSIS x64, `test:packaged` (4/4 ok), dan `test:update-feed` (1/1 ok) semua lulus (exit code 0)

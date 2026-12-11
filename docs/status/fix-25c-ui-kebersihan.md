@@ -1,5 +1,5 @@
 # Perbaikan kebersihan UI pasca-audit Fase 25c (L-25c-1 & L-25c-3)
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 21:33 WIB (worker Antigravity, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fix-25c-ui-kebersihan` di `D:\Works-AI-Agent\fix-25c-ui-kebersihan`
 - Langkah terakhir selesai: hapus kode mati L-25c-1 (`panel-resize-handle.tsx`, `use-panel-width.ts`), perbarui placeholder & petunjuk Gemini di `key-import-dialog.tsx` (L-25c-3), tambah tes di `keys-section.test.tsx`, seluruh gerbang lokal hijau (`typecheck` 0 galat, `lint` 0 galat, Vitest `settings` 40/40 file / 391/391 tes lulus termasuk `keys-section.test.tsx` 17/17)

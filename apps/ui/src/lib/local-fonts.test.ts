@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { filterMonospaceFamilies, isMonospace, loadMonospaceFonts, resetLocalFontsCache } from "@/lib/local-fonts";
+import { BUNDLED_FONTS, filterMonospaceFamilies, getBundledFonts, isMonospace, loadMonospaceFonts, loadSystemFonts, normalizeFontList, resetLocalFontsCache } from "@/lib/local-fonts";
 
 const measure = (font: string, text: string) => (/"Fixed/.test(font) ? text.length * 8 : text === "iiii" ? 20 : 40);
 
@@ -16,8 +16,37 @@ describe("local-fonts", () => {
   it("filterMonospaceFamilies: unik, terurut, hanya nama lolos CODE_FONT_PATTERN", () => {
     expect(filterMonospaceFamilies(["Fixed B", "Fixed A", "Fixed B", "Arial", "Fixed.X", ""], measure)).toEqual(["Fixed A", "Fixed B"]);
   });
+  it("normalizeFontList dan getBundledFonts membaca konfigurasi font bundel yang bisa diperluas", () => {
+    expect(normalizeFontList(["Segoe UI", "arial", "Arial", "bad;font", ""])).toEqual(["arial", "Segoe UI"]);
+    expect(getBundledFonts("ui").map((f) => f.family)).toEqual(expect.arrayContaining(["Inter", "Geist", "Source Serif 4"]));
+    expect(getBundledFonts("code").map((f) => f.family)).toEqual(expect.arrayContaining(["JetBrains Mono", "Geist Mono", "Fira Code"]));
+    const extended = [...BUNDLED_FONTS, { family: "Custom Bundled", label: "Custom Bundled", kind: "ui" as const, alwaysAvailable: true }];
+    expect(getBundledFonts("ui", extended).map((f) => f.family)).toContain("Custom Bundled");
+  });
+  it("loadSystemFonts memakai IPC Electron bila tersedia dan jatuh kembali aman saat gagal", async () => {
+    resetLocalFontsCache();
+    window.works = {
+      desktop: {
+        listSystemFonts: async () => ["Segoe UI", "Consolas", "bad;css"],
+      } as never,
+    };
+    expect(await loadSystemFonts()).toEqual(["Consolas", "Segoe UI"]);
+
+    // Kegagalan IPC tidak di-cache dan mengembalikan []
+    resetLocalFontsCache();
+    window.works = {
+      desktop: {
+        listSystemFonts: async () => {
+          throw new Error("ipc failed");
+        },
+      } as never,
+    };
+    expect(await loadSystemFonts()).toEqual([]);
+    delete window.works;
+  });
   it("loadMonospaceFonts: tanpa API atau ditolak -> daftar kosong", async () => {
     resetLocalFontsCache();
+    delete window.works;
     expect(await loadMonospaceFonts()).toEqual([]);
     (window as unknown as { queryLocalFonts: () => Promise<never> }).queryLocalFonts = () => Promise.reject(new Error("denied"));
     HTMLCanvasElement.prototype.getContext = (() => ({ measureText: () => ({ width: 1 }) })) as never;

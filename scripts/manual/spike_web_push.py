@@ -1,29 +1,38 @@
-"""Spike 27.0: Web Push ke HP pemilik lewat Tailscale Serve. Tidak ikut dikirim di rilis.
+"""Spike 32.0: Web Push ke HP pemilik lewat Tailscale Serve. Tidak ikut dikirim di rilis.
 
 Berdiri sendiri: tidak mengimpor backend Works, tidak membuka works.db, tidak menulis berkas apa pun.
 Kunci VAPID dibuat di memori setiap kali jalan dan hilang saat skrip berhenti.
-ADR: docs/ARCHITECTURE.md §11.
+ADR: docs/ARCHITECTURE.md §11 (§11.10 memuat kriteria lulus).
 
-Cara jalan (PowerShell, di akar repo; Tailscale aktif di laptop dan HP, HTTPS tailnet sudah menyala
-seperti untuk akses jarak jauh Works). Port 8443 sengaja beda dari Works (443).
+Syarat: Tailscale aktif di laptop dan HP; HTTPS tailnet sudah menyala (seperti untuk akses jarak jauh Works);
+`uv` terpasang; iPhone minimal iOS 16.4 (Declarative Web Push butuh 18.4, tetapi spike ini memakai service worker
+biasa, jadi 16.4 cukup); Android memakai Chrome. Port 8443 sengaja beda dari Works (443), jadi akses jarak jauh
+Works boleh tetap menyala.
 
-    tailscale serve --bg --https=8443 http://127.0.0.1:8787
-    uv run --no-project --with pywebpush==2.5.0 python scripts/manual/spike_web_push.py
+Langkah (PowerShell, di akar repo):
+  1. tailscale serve --bg --https=8443 http://127.0.0.1:8787
+  2. uv run --no-project --with pywebpush==2.5.0 --with http-ece==1.2.2 python scripts/manual/spike_web_push.py
+     (mengunduh tiga paket dari PyPI ke cache uv, tidak menyentuh venv Works.)
+  3. Di HP buka https://<nama-laptop>.<tailnet>.ts.net:8443
+     - iPhone: Safari > Bagikan > Tambahkan ke Layar Utama, buka dari IKON (bukan dari Safari), ketuk tombol, Izinkan.
+     - Android: Chrome, ketuk tombol, Izinkan. Tidak perlu dipasang.
+  4. Di terminal ketik jumlah (atau langsung Enter) untuk mengirim.
 
-(Perintah kedua mengunduh pywebpush dan dependensinya dari PyPI ke cache uv.)
+Ekspektasi: iPhone WAJIB lewat ikon Layar Utama, jika tidak tombol izin tidak muncul atau ditolak. Android muncul
+tanpa pemasangan. Notifikasi hanya berisi judul dan jumlah. Kegagalan di salah satu butir di bawah bukan kesalahan
+Anda: itu hasil spike dan justru yang dicari.
 
-Di HP buka https://<nama-laptop>.<tailnet>.ts.net:8443
-  - iPhone (iOS 16.4+): Safari > Bagikan > Tambahkan ke Layar Utama, buka dari ikon, ketuk tombol, Izinkan.
-  - Android: Chrome, ketuk tombol, Izinkan. Tidak perlu dipasang.
-
-Lalu di terminal ketik jumlah (atau langsung Enter) untuk mengirim. Yang perlu dicatat:
+Laporkan balik (salin ke pesan; satu baris per butir, jawab "ya/tidak" + angka bila ada):
+  Perangkat: model dan versi OS (iPhone/Android), browser.
   1. HP terkunci, aplikasi ditutup: notifikasi tiba? Berapa detik?
   2. Ketuk notifikasi: halaman terbuka?
   3. Matikan Tailscale di HP lalu kirim lagi: notifikasi tetap tiba, tetapi halaman tidak bisa dibuka?
   4. iPhone: di aplikasi terpasang, baris "penanda dari kunjungan sebelumnya" berbunyi "tidak ada"
      pada pembukaan pertama walau Safari sudah pernah membuka halaman ini?
-  5. Hapus ikon (iPhone) atau blokir notifikasi (Android), kirim lagi: terminal melaporkan 404/410?
-  6. Kode status yang dicetak terminal (201 = diterima layanan push).
+  5. Hapus ikon (iPhone) atau blokir notifikasi (Android), kirim lagi: terminal melaporkan 404/410? (iOS bisa tertunda.)
+  6. Kode status yang dicetak terminal (201 = diterima layanan push) dan tulisan galat lengkap bila bukan 201.
+  7. Apple menerima `sub` generik (`mailto:` pada domain contoh)? (iPhone saja; menentukan D-5.)
+Lulus: butir 1, 2, 6 (201), dan 5 sesuai §11.10. Selain itu catat apa adanya; D-1 putus berdasarkan laporan ini.
 
 Selesai: ketik q, lalu
     tailscale serve --https=8443 off

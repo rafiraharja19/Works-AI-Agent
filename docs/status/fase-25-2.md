@@ -1,5 +1,5 @@
 # 25.2 Nyalakan server lokal sekali klik (KL-1, asal 22.2-b2)
-- Status: PR #756 dibuka; temuan audit keamanan M1, M2, L1, L4 diperbaiki (komit `25.2: perbaiki temuan audit M1 M2 L1 L4`), menunggu `ci-ok` pada head baru; jangan merge
+- Status: selesai (sebelumnya: PR #756 dibuka; temuan audit keamanan M1, M2, L1, L4 diperbaiki (komit `25.2: perbaiki temuan audit M1 M2 L1 L4`), menunggu `ci-ok` pada head baru; jangan merge; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-25
 - Branch / worktree: fase-25-2-server-lokal di D:\Works-AI-Agent\fase-25-2-server-lokal
 - Langkah terakhir selesai: `local_runtime.py` + `POST /api/providers/local/start` + `GET /api/providers/local/status`; tombol di kartu galat chat dan sheet Add provider; backend penuh 5383 tes 0 gagal; Vitest per folder hijau; Electron nyata dengan Ollama asli (SEMUA LULUS, terang+gelap, 1280x800/720x800/720x600; bukti di `docs/status/komparasi/bukti/fase-25-2/`).

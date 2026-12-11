@@ -1,4 +1,5 @@
 # Tinjauan keamanan iframe WebAppFrame (14b.10b-4)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Tanggal: 2026-11-03. Lingkup: `apps/ui/src/components/chat-artifact-webapp.tsx` (varian inline dan panel), CSP `apps/desktop/src/csp.mjs`. Isi artifact web-app adalah HTML dari model (semi-tepercaya, bisa terkena prompt injection).
 

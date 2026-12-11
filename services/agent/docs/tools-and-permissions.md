@@ -72,8 +72,8 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 2. **Blocklist keras** (🔒 di kode, tidak bisa dimatikan, menang atas aturan izinkan dan izin sesi): hasilnya `blocked_by_policy`, audit `blocked`, tidak ada kartu. Diperiksa lagi saat eksekusi kartu yang sudah disetujui.
 3. **Aturan tolak** (tabel `approval_rules`): `denied_by_rule` (dengan `rule_id`), audit `blocked`. Menang atas aturan izinkan dan izin sesi.
 4. **Aturan izinkan** atau **izin sesi**: jalan tanpa kartu; audit `approved` (aktor `system`, `detail.source` = `rule` atau `session`) lalu `executed`.
-5. **Smart approval** (15.1-g, `smart_approval.py`, mati bawaan; `smart_approval` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`. Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu; selain itu model peran `light` menerima tindakan sebagai data tak tepercaya dan harus menjawab persis `{"risk":"low"}`. Jawaban lain, galat, atau tidak ada model `light` = kartu. Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist atau aturan tolak, dan `mcp_call` tidak pernah otomatis.
-6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04).
+5. **Smart approval** (15.1-g, 26b.2, `smart_approval.py`, mati bawaan; `smart_approval`, `smart_approval_judge`, `smart_approval_strictness` di `PUT /api/approval-policy/settings`): hanya untuk `run_shell`, `write_file`, `edit`, `apply_patch`, `move_files` (dalam folder izin). Perintah dengan kata kerja berisiko (`rm`, `del`, `curl`, `git push`, `sudo`, `npm install`, dst.) langsung ke kartu. Teks tindakan selalu diredaksi lewat `secret_redaction` sebelum dipotong (4.000 karakter) dan dikirim. Penilai dipilih lewat `smart_approval_judge`: `fast` (bawaan, peran `light` harus menjawab persis `{"risk":"low"}`) atau `decision` (Gemini Decision `choice` `low`/`medium`/`high` lewat peran `decide`, teks untrusted hanya di `input` bukan `instructions`/`criteria`, pola `injection_scan` ditolak fail-closed, `low` diterima hanya bila `confidence >= ambang` preset `strict` 0,95 / `normal` 0,85 / `relaxed` 0,75 — angka bebas ditolak 422; bila peran `decide` kosong, jatuh ke jalur `light` lama; namun galat Decision apa pun langsung menjadi `high` tanpa jatuh ke `light`). Jawaban lain atau galat apa pun = `high` (kartu). Lolos = audit `approved` (aktor `system`, `detail.source` = `smart`). Tidak pernah melonggarkan blocklist, aturan tolak, atau `tainted`, dan `mcp_call` tidak pernah otomatis.
+6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04). Di UI (26.4), kartu yang bisa dibuatkan aturan menampilkan Allow / Always allow… / Deny, tanpa "Allow for this chat".
 
 * **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
   `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
@@ -81,19 +81,26 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
   `shutdown`, `Restart-Computer`, `Stop-Computer`, `reboot`, `poweroff`, `halt`. Pencocokan hanya pada posisi perintah, jadi teks seperti `echo format C:` atau `git format-patch` tidak ikut terblokir.
 * **Aturan regex** (`approval_rules`; pane Settings > Approvals & safety): `tool` = `run_shell` (dicocokkan ke perintah), `file` (path tiap berkas; aturan izinkan butuh SEMUA path cocok, aturan tolak cukup SATU),
   atau `mcp_call` (`server:tool`). Pola dicari (`re.search`) tanpa membedakan huruf besar/kecil, maks 300 karakter, divalidasi saat dibuat. Hanya pengguna yang bisa mengubah aturan (agent tidak punya tool untuk itu).
+  Aturan izinkan boleh punya `folder` (migrasi 0080; kosong = di mana saja): `run_shell` cocok hanya bila folder kerja berada di dalamnya, tool berkas hanya bila semua path di dalamnya. Aturan izinkan tidak berlaku untuk perintah shell lebih dari 2000 karakter (bagian yang terpotong tidak ikut diperiksa).
+* **Aturan dari kartu izin** (26.2, `approval_rule_card.py`, `POST /api/approvals/{pending_id}/rule`): pemilik mengirim pola glob dan cakupan, server yang menyusun regex. Wildcard shell hanya satu `*` di akhir dan tidak pernah melewati `; & | < > ` $ ( ) { }` atau baris baru. Ditolak: `*` saja, peluncur (`sudo`, `cmd`, `powershell`, `bash`, `iex`, `ssh`, `mshta`, `rundll32`, `runas`, dll.), dot-source `.`, interpreter tanpa skrip/modul tepat sesudahnya, `uv run *`/`npm exec *` tanpa sasaran, `*` pada akar drive, panggilan browser, tulis Google, `move_files` ke luar folder, argumen ber-`secrets`, hard block, perintah merusak, kartu kedaluwarsa atau argumennya berubah.
+  `GET /api/approvals/{pending_id}/rule` memberi pratinjau panel "Edit rule" (saran pola, cakupan tersedia, contoh cocok/tidak cocok) tanpa menyimpan apa pun. Cakupan `folder` ("This folder") diturunkan server: `run_shell` = folder kerja perintah; tool berkas = folder kerja percakapan bila semua target di dalamnya, selain itu induk bersama; `mcp_call` hanya `everywhere`.
+  `POST` menyimpan aturan lalu menyetujui kartu lewat jalur lanjut giliran yang sama dengan jawaban kartu (SSE). Bila persetujuan gagal, aturan dihapus lagi; kartu yang sudah dijawab = 409 `approval_already_answered`. Audit `approvals:rule`. Rute ini tidak ada di allowlist remote.
 * **Izin sesi** ("Allow for this chat", disimpan di memori proses, hilang saat aplikasi ditutup atau lewat `DELETE /api/approval-session`): per percakapan. Tool berkas (`write_file`/`edit`/`apply_patch`) satu keluarga;
   `run_shell` = folder kerja dan perintah yang sama persis; `mcp_call` = `server:tool`. Tidak pernah melewati blocklist atau aturan tolak.
 * **Batas waktu kartu**: `timeout_minutes` (bawaan 10, 1-1440, `PUT /api/approval-policy/settings`). Kartu mencatat `asked_at`; jawaban setuju yang datang lebih lambat dari batas ditolak (`approval_expired`, audit `denied` dengan
   alasan timeout) dan tidak ada yang dijalankan. Kartu lama tanpa `asked_at` tidak kedaluwarsa.
+* **Argumen dikunci (26.1)**: saat kartu dibuat, sidik SHA-256 nama tool dan argumen (`args_sha`) disimpan bersama kartu. Persetujuan yang argumennya tidak lagi cocok, atau kartu tanpa sidik (termasuk kartu yang masih menunggu saat
+  aplikasi diperbarui), ditolak (`hook_changed_after_approval`, audit `blocked`), tidak ada yang dijalankan dan tidak ada izin sesi yang diberikan. Sidik tidak berkunci: tidak melindungi dari proses yang menulis langsung ke `works.db`.
 
 ### Melihat gambar (15.2-b)
 * Tool `view_image` (tingkat baca) menerima TEPAT satu dari `path` (folder yang diizinkan, `resolve_path` mode baca) atau `attachment` (`file_id` lampiran gambar di percakapan ini yang belum kedaluwarsa). Jenis ditentukan dari isi berkas (png, jpeg, gif, webp); svg dan lainnya `not_an_image`; maks 3 MB (`too_large`). Gambar menyusul sebagai part inline lewat jalur yang sama dengan gambar hasil MCP (15.2-a); byte gambar tidak ada di hasil tool tersimpan atau audit.
 * Peran `vision` (`provider_router.apply_turn_role_async`): giliran dengan lampiran `image/*` memakai model peran `vision` bila rutenya ada; selain itu peran `agent_step` seperti sebelumnya.
 
-### Text to speech (15.2-e)
+### Text to speech (15.2-e) & Speech to text (27.4–27.5)
 * Tool `text_to_speech {text, voice?}` (tingkat baca, tanpa kartu; memakai kuota Gemini seperti `generate_image`): maks 5.000 karakter, `voice` nama suara bawaan Gemini (default `Kore`). Memanggil `generate_speech` (WAV 24 kHz mono), menyimpan ke `files/ai-generated/<percakapan>/<uuid>.wav` (incognito: `ai-generated/incognito/`, dibersihkan `purge_incognito_images`), dan mengembalikan hasil ringkas; kunci internal `__artifact__` dipindahkan loop agent menjadi event `__artifact__` bertipe `audio` (`schemas.AudioArtifact`: `storage_path` wajib `ai-generated/<id>/<uuid>.wav`, `text` transkrip, `duration_seconds`, `voice`).
 * UI: `ChatArtifactAudio` mengunduh berkas lewat API dengan token sesi (seperti gambar AI) dan memutar dari object URL; transkrip bisa dibuka. Artifact ikut disimpan di pesan sehingga pemutar tetap ada setelah muat ulang.
 * Maks 5 klip per tugas (`tts_limit`, audit `blocked`). Audit `text_to_speech`: `allowed`/`failed` dengan jumlah karakter, durasi, dan suara (isi teks tidak dicatat). Layanan gagal -> `tts_unavailable` tanpa artifact.
+* **Input suara STT (`POST /api/stt`, 27.4–27.5, bukan tool agent):** endpoint lokal (`LocalAccessMiddleware`, ditolak `403` dari `web-remote`, batas laju 20 permintaan/menit) yang menerima rekaman `audio/webm` atau `audio/ogg` (maks 5 MB, maks 120 detik) dari `MediaRecorder` UI (`chat-composer.tsx`) dan mentranskripsikannya lewat Gemini Flash (`gemini-3.5-flash-lite`) melalui `provider_router` + `key_pool` tanpa tools. Audio hanya diproses di memori (tidak ditulis ke disk, DB, log, maupun `audit_log`; klien langsung mengosongkan potongan dan mematikan track mikrofon setelah kirim). Izin `"media"` di Electron dibatasi ke origin tepercaya (`apps/desktop/src/permissions.mjs`). Rincian audit: [docs/design/audit-fase-27.md](../../../docs/design/audit-fase-27.md).
 
 ### Web extract (15.2-c, `web_extract.py`)
 * Tool `web_extract {url}` (tingkat baca, tanpa kartu, seperti `web_search`): halaman web publik -> teks. HTML lewat `trafilatura` (cadangan: teks tampak lxml), PDF lewat `pypdf` (maks 200 halaman), `text/*` apa adanya; tipe lain `unsupported_type`. Hasil: `title`, `final_url`, `text`, `total_chars`, `truncated`; ditandai tidak tepercaya.
@@ -117,7 +124,7 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 
 ### Kartu berkas setelah `run_shell` (25c.7)
 * Berkas baru yang dibuat perintah foreground di folder kerja (hasil pindai yang sama dengan pencatat Roll back: kedalaman <= 2, tanpa folder dependensi dan tautan) disalin ke `ai-generated/` dan dikirim sebagai artifact `file`, satu per berkas, seperti `write_file`. Hasil tool membawa kunci internal `__artifact__` (satu dict atau daftar dict) yang dibuang loop agent sebelum ke model.
-* Syarat per berkas: perintah selesai bersih (`exit_code` 0, tanpa timeout), tanpa `secrets`, jalur nyata (setelah symlink/junction diselesaikan) tetap di dalam folder kerja, bukan tautan, lolos izin `read`, <= `MAX_UPLOAD_FILE_MB` (10), ekstensi bukan berkas yang langsung dieksekusi OS (`exe`, `dll`, `bat`, `cmd`, `com`, `msi`, `scr`, `ps1`, `vbs`, `lnk`). Maks `MAX_FILES_PER_MESSAGE` (5) kartu per panggilan. Berkas yang dilewati tidak menggagalkan `run_shell`.
+* Syarat per berkas: perintah selesai bersih (`exit_code` 0, tanpa timeout), tanpa `secrets`, jalur nyata (setelah symlink/junction diselesaikan) tetap di dalam folder kerja, bukan tautan, lolos izin `read`, <= `MAX_UPLOAD_FILE_MB` (10), ekstensi bukan berkas yang langsung dieksekusi OS (`exe`, `dll`, `bat`, `cmd`, `com`, `msi`, `scr`, `ps1`, `vbs`, `lnk`). Maks `MAX_FILES_PER_MESSAGE` (20) kartu per panggilan. Berkas yang dilewati tidak menggagalkan `run_shell`.
 * Kegagalan pembuatan kartu (`write_file` dan `run_shell`) dicatat di log tingkat warning hanya dengan jenis galat; tanpa nama atau isi berkas.
 
 ### Proses latar (15.1-h, `process_manager.py`)
@@ -184,14 +191,17 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
 ### Alur persetujuan (memakai ulang jeda `ask_user_question`)
 1. Model memanggil `write_file`/`run_shell` -> dispatcher memeriksa jalur dan kebijakan, mencatat `asked`, lalu loop agent berhenti dengan kartu
    `ask_user_question` (`kind: approval`, header "Approval"; jenis kartu dikenali dari `kind`, bukan header: opsi `approve` / `approve_session` / `deny`). Panggilan lain di giliran yang sama dijawab `deferred`.
-2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, slot kosong).
+2. State jeda membawa `approval` (`tool`, `args`, `slot`, `results`); `resume_guard` memvalidasinya (tool hanya `write_file`/`edit`/`apply_patch`/`run_shell`/`mcp_call`, serta `request_secret` untuk kartu rahasia 26.3 dan `request_connection` untuk kartu Connect 26c.1; slot kosong).
 3. Jawaban `approve` atau label `Allow once`/`Setujui` (tepat itu; teks bebas atau jawaban lain = tolak) -> `run_approval` memeriksa ulang jalur lalu mengeksekusi, mencatat
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
-4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval` (Telegram memakai tombol inline di Fase 10).
+4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval`: Telegram memakai tombol inline (Fase 10), sedangkan WhatsApp memakai balasan angka `1`/`2` tanpa opsi izin sesi dengan pola `claim → finalize` (validasi TTL 2 menit dan angka sebelum klaim `_starting`, lewati item `active`, finalisasi sesudah `answer_approval` berhasil, tanpa deny diam-diam; Fase 27.2).
 
-## Data tidak tepercaya (`untrusted.py`)
+## Data tidak tepercaya (`untrusted.py`, `channel_screening.py`)
 Hasil `read_file`, `list_dir`, `search_files`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
 minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web tidak dapat memicu tindakan tanpa persetujuan.
+
+* **Taint giliran dan penyaring kanal (10.1, 26b.3):** hasil web/browser (`web_search`, `web:*`, `mcp:playwright-browser`) maupun pesan kanal yang ditandai penyaring (`channel_screen:<kanal>:<status>` pada Gmail/Telegram/WhatsApp ketika sakelar `*_screening` dinyalakan) menandai giliran aktif tercemar (`run_context.mark_tainted`, diteruskan lewat `Run.tainted_by` di `RunManager._drive`). Selama giliran tercemar, aturan izinkan, izin sesi, smart approval, mode Auto, dan amplop jadwal dilewati sehingga aksi tulis/exec tetap meminta kartu persetujuan (`tools_local.py`). Hasil penyaring bersih tidak pernah menghapus taint yang sudah ada, dan pesan tidak pernah dibuang otomatis.
+* **Persistensi taint lewat jeda dan resume (26b.9b, penutupan S1 [docs/design/audit-fase-26b.md](../../../docs/design/audit-fase-26b.md)):** `save_pending_tool_call` menyimpan `run_context.tainted_by()` ke `pending_tool_calls.state["tainted_by"]` dan `ChannelLayer.start_resume` memulihkannya ke `RunManager.start(..., tainted_by=...)`, sehingga taint penyaring kanal maupun taint web tetap bertahan sesudah kartu dijawab, termasuk pada perpindahan kanal Email → Desktop dan jeda ulang berantai.
 
 ## MCP (`mcp_manager.py`, `store/mcp.py`)
 * SDK resmi `mcp` 2.3.0 (Python 3.14/Windows teruji); mendukung stdio dan Streamable HTTP, dengan negosiasi versi protokol lama dan baru oleh SDK.
@@ -300,7 +310,7 @@ disetujui) mengembalikan berkas; di atas itu kartu menyebut "tidak ada salinan u
 
 Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan menyusun rencana, TANPA efek samping. Tiga lapis (`plan_mode.py`):
 
-1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`,
+1. **Penawaran:** deklarasi tool berikut tidak dikirim ke model: `write_file`, `edit`, `apply_patch`, `move_files`, `run_shell`, `execute_code`, `coding_agent`, `send_message`, `vault_fill`, `request_secret`, `request_connection`,
    `memory_save`, `propose_skill`/`create_skill`/`update_skill`/`delete_skill`, `create_tool`/`update_tool`/`delete_tool`/`run_tool`, `text_to_speech`, `generate_image`, pengingat tulis,
    dan tool MCP yang bukan hanya-baca di server tepercaya (termasuk browser Works) serta `dispatch_action`. Instruksi sistem menambahkan catatan MODE PLAN.
 2. **Dispatcher pusat** (`chat_pipeline/helpers._dispatch_any_tool_call`) menolak bila ada yang lolos: `{"error": "plan_mode_blocked"}`, audit `blocked` (`summary: plan_mode`). Subagen mewarisi mode induk
@@ -309,6 +319,24 @@ Mode percakapan `plan` (`PUT /api/conversations/{id}/mode`) = hanya meneliti dan
 
 Tetap boleh: `list_dir`, `read_file`, `search_files`, `view_image`, `web_search`, `web_extract`, memori dan sesi (baca), `use_skill`, perhitungan, `schedule_manage` list/get, `delegate`, tool MCP hanya-baca.
 Mengganti mode kembali ke `manual` memulihkan semuanya. Kartu Rencana dan persetujuan rencana menyusul di 18.3.
+
+### Kartu rahasia (`request_secret`, Fase 26.3)
+
+`request_secret(name, service, reason)` (`tools_secret.py`) menjeda giliran dengan kartu. Nilai tidak lewat chat: UI mengirimnya langsung ke `POST /api/secrets/requests/{pending_id}` lalu `secret_store`. Model hanya menerima `secret:<name>` atau `cancelled`.
+
+* Hasil ditentukan penanda server (`pending_action_results`); jawaban kartu, termasuk teks bebas, tidak dibaca. Menjawab kartu tanpa mengisi nilai = `cancelled`.
+* Nama diambil dari state server. Menimpa nilai yang ada (tersimpan di aplikasi atau di lingkungan) perlu `overwrite: true`.
+* Hanya kanal `desktop` dan `web-remote`; kanal lain mendapat galat `secret_needs_desktop` berisi arahan untuk pengguna. Tidak tersedia untuk subagen dan mode Plan.
+* Rute isi kartu adalah satu-satunya rute rahasia yang boleh dari halaman remote.
+* Hanya ditawarkan ke model utama, dan butuh percakapan. `name` mengikuti `secret_store.NAME_RE` (huruf kecil, angka, garis bawah; maks 64; diawali huruf). `service` (maks 100) dan `reason` (maks 300) diredaksi dan dijadikan satu baris.
+* `url` opsional (tautan membuat kunci): hanya `https`, maks 300 karakter, ASCII, host biasa, tanpa kredensial; selain itu dibuang.
+* Opsi kartu: Save, atau Replace (merah) bila `secret:<name>` sudah ada, dan Cancel. Kartu tidak kedaluwarsa.
+* Galat rute isi: 404 `secret_request_not_found`, 409 `secret_request_closed`, 409 `secret_exists`, 400 `invalid_secret_value`, 503 `secret_not_saved`.
+* Penanda server dibersihkan setelah 2 hari: kartu yang diisi tetapi baru dijawab sesudahnya melapor `cancelled`. Audit hanya mencatat nama.
+
+### Kartu Connect (`request_connection`, Fase 26c.1–26c.2, 26c.5)
+
+`request_connection(server, reason)` (`tools_connect.py`) menjeda giliran dengan kartu untuk keempat keadaan: `sign_in`, `missing_env`, `approve`, dan `install`. Hanya menerima argumen `server` (id server terpasang atau id item `kind == "mcp"` di katalog terkurasi) dan `reason`; argumen tambahan ditolak (`invalid_arguments`, audit `blocked`), dan seluruh perintah/URL/host diambil dari data server atau katalog. Tanpa klik pemilik tidak ada perubahan; aksi kartu memakai ulang rute admin (`/advisory`, `/approve`, `/oauth/start`, `PUT /env`) dan katalog (`/recommended/{id}/install`, `/{item_id}/approve`) dengan cek OSV tetap berjalan (`409 package_malware` menolak pemasangan dan resume melapor `failed:package_malware`). Hasil saat resume (`{connected, tools}`, `cancelled`, `failed:<kode>`) dibaca dari status server dan cache OSV, bukan dari jawaban kartu. Hanya agen utama, tidak di mode Plan. Di kanal pesan (`telegram`, `whatsapp`, `email`, Fase 26c.5), hanya keadaan `sign_in` yang diteruskan oleh gateway sebagai tautan OAuth sekali pakai ber-TTL 10 menit (`open_browser=False`, teks ADR §13.3); tautan, `state`, dan token tidak pernah masuk log, audit, DB, atau konteks model. Keadaan lain (`approve`, `install`, `missing_env`) pada kanal pesan serta seluruh keadaan pada `web-remote`/`scheduler`/`webhook` ditolak dengan `connect_needs_desktop`. Audit hanya mencatat server dan keadaan, tidak pernah nilai env atau tautan.
 
 ### Kartu Rencana (Fase 18.3)
 
@@ -334,7 +362,7 @@ aturan izinkan, dan izin sesi, jadi tidak pernah melonggarkan keputusan mereka).
 4. Semua jalur (juga `cwd` shell) ada di folder izin biasa dengan akses `readwrite` dan tidak terlindungi. Izin luar folder 16b (sekali maupun "Setujui sesi ini") tidak dihitung: tetap kartu (`permissions.inside_allowed`).
 5. Shell tanpa kata kerja berisiko atau jaringan (`smart_approval._RISKY`: hapus, pindah, `curl`, `git push`, instal paket, interpreter, dst.).
 6. Penyimpanan salinan (checkpoint) siap untuk perubahan berkas (`checkpoints.ready()`); tidak siap = kartu.
-7. Penilai risiko (peran `light`, `smart_approval`) menjawab `{"risk": "low"}` persis; galat, jawaban lain, atau tanpa model `light` = kartu.
+7. Penilai risiko (`smart_approval`: bawaan peran `light` menjawab `{"risk": "low"}` persis, atau Gemini Decision `choice` `low` dengan `confidence >= ambang` preset bila `smart_approval_judge = decision`); galat, jawaban lain, atau tanpa model = kartu.
 
 Tidak ada batas jumlah aksi otomatis berturut-turut (keputusan pemilik); anggaran langkah/token tugas dan tombol Stop tetap berlaku. Tiap aksi otomatis dicatat `approved` aktor `system`
 dengan `source: mode_auto`. Perubahan pendamping: `move_files` kini ikut aturan izinkan/tolak jenis `file` (sebelumnya tidak ikut) dan ikut dinilai `smart_approval`.

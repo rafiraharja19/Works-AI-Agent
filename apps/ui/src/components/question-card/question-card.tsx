@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ALWAYS_ID, RulePanel, ruleOptions, useCardRule } from "@/components/question-card/rule-panel";
+import type { CardRule } from "@/lib/settings-api";
 import { ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FolderOpen, ListOrdered, Terminal } from "lucide-react";
 import { CodeView } from "@/components/code-view";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
@@ -97,7 +99,7 @@ function DetailBlock({ question }: { question: AskUserQuestionItem }) {
     <div data-detail="" className="flex max-h-[max(4.5rem,calc(40vh-12rem))] min-h-[4.5rem] flex-1 flex-col overflow-hidden rounded-lg border-hairline bg-surface-2">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1 text-footnote text-muted-foreground">
         <span>{diff ? "Proposed changes" : "Details"}</span>
-        <IconButton size="sm" label="Copy" onClick={() => void navigator.clipboard?.writeText(text)}>
+        <IconButton size={28} label="Copy" onClick={() => void navigator.clipboard?.writeText(text)}>
           <Copy aria-hidden />
         </IconButton>
       </div>
@@ -186,8 +188,13 @@ export function QuestionCard({
   failedCode,
   retryAnswers,
   onExpired,
+  pendingId,
+  failedRule,
 }: {
   questions: AskUserQuestionItem[];
+  /** Kartu tersimpan di server; tanpa ini "Always allow…" tidak ditawarkan. */
+  pendingId?: string;
+  failedRule?: CardRule;
   disabled?: boolean;
   /** Teks yang diketik di composer menjawab kartu ini; "Other" memindahkan fokus ke composer, bukan membuka kotak input kedua. */
   composerAnswers?: boolean;
@@ -197,7 +204,7 @@ export function QuestionCard({
   /** Sebab gagal (kode galat jawaban) untuk teks di bawah kartu. */
   failedCode?: string;
   retryAnswers?: AskUserQuestionAnswerInput[];
-  onSubmit: (answers: AskUserQuestionAnswerInput[]) => void | boolean | Promise<void | boolean>;
+  onSubmit: (answers: AskUserQuestionAnswerInput[], rule?: CardRule) => void | boolean | Promise<void | boolean>;
   /** Tidak dipakai lagi sejak 7.2 (× di header dihapus; melewati pertanyaan lewat composer). Dipertahankan agar pemanggil tidak berubah. */
   onClose?: () => void;
   /** Kartu izin habis waktu: pemanggil menyembunyikan pil "waiting". */
@@ -208,7 +215,8 @@ export function QuestionCard({
   const [submitting, setSubmitting] = useState(false);
   const [sendFailed, setSendFailed] = useState(failed);
   const [needChoice, setNeedChoice] = useState(false);
-  const lastPayload = useRef<AskUserQuestionAnswerInput[] | null>(retryAnswers ?? null);
+  // null = jawaban terakhir menyimpan aturan: Retry tidak ditawarkan.
+  const lastPayload = useRef<AskUserQuestionAnswerInput[] | null | undefined>(failedRule ? null : retryAnswers);
   const questionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   // Muncul: gulir ke tampilan dan fokus ke opsi pertama, kecuali pengguna sedang mengetik di composer (16c/16d).
@@ -220,7 +228,12 @@ export function QuestionCard({
     const typing = document.activeElement === composerInput && Boolean(composerInput?.textContent?.trim());
     if (!typing) root.querySelector<HTMLElement>("[data-option]")?.focus({ preventScroll: true });
   }, []);
-  const question = questions[stepIndex];
+  const asked = questions[stepIndex];
+  const ruleCard = questions.length === 1 && asked?.kind === "approval" && Boolean(asked.tool);
+  const cardRule = useCardRule(ruleCard ? pendingId : undefined);
+  const checkingRule = ruleCard && Boolean(pendingId) && cardRule === undefined;
+  const [ruleOpen, setRuleOpen] = useState(Boolean(failedRule));
+  const question = asked && ruleOptions(asked, cardRule);
   const kind = question ? cardKind(question) : "question";
   const secondsLeft = useSecondsLeft(question?.expires_at, kind === "approval");
 
@@ -232,13 +245,13 @@ export function QuestionCard({
   const isLast = stepIndex === questions.length - 1;
   const locked = Boolean(disabled) || submitting || expired;
 
-  const send = async (payload: AskUserQuestionAnswerInput[]) => {
+  const send = async (payload: AskUserQuestionAnswerInput[], rule?: CardRule) => {
     if (disabled || submitting) return;
-    lastPayload.current = payload;
+    lastPayload.current = rule ? null : payload; // Retry tidak boleh mengirim Allow tanpa aturan yang diminta
     setSubmitting(true);
     setSendFailed(false);
     try {
-      const result = await onSubmit(payload);
+      const result = await (rule ? onSubmit(payload, rule) : onSubmit(payload));
       if (result === false) throw new Error("Submit rejected");
     } catch {
       setSendFailed(true);
@@ -275,7 +288,13 @@ export function QuestionCard({
     setNeedChoice(false);
     if (stepIndex > 0) setStepIndex(stepIndex - 1);
   };
-  const decide = (option: AskUserQuestionOption) => commitAndAdvance({ selected: [optionValue(kind, option)], otherText: "" });
+  /** Opsi 2 pada kartu izin: ditahan selama aturan diperiksa. */
+  const held = (option: AskUserQuestionOption) => checkingRule && option.id === "approve_session";
+  const decide = (option: AskUserQuestionOption) => {
+    if (held(option)) return;
+    if (option.id === ALWAYS_ID && cardRule) return setRuleOpen((open) => !open);
+    commitAndAdvance({ selected: [optionValue(kind, option)], otherText: "" });
+  };
   const primaryOption = question.options.find((option) => option.tone === "primary") ?? question.options[0];
   // Konfirmasi sederhana: tepat dua opsi pada pertanyaan satu pilihan (AS-57). Kartu izin dan selebihnya tetap baris bernomor.
   const confirmPair = kind === "question" && questions.length === 1 && question.options.length === 2 && !question.multiSelect && !question.rank && !question.input_type;
@@ -370,7 +389,7 @@ export function QuestionCard({
     <div ref={rootRef} role="group" aria-labelledby={questionId} data-question-card data-kind={kind} onKeyDown={onKeyDown} className={cn(
         "flex flex-col rounded-xl",
         // bg-card (25b.0, mockup 25c T10): kartu aksi beda dari latar halaman di tiga tema.
-        planButtons ? "my-2.5 border-hairline-strong bg-card px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-hairline bg-card px-4 py-3.5" : "gap-2.5 border-hairline bg-surface p-3 sm:p-4",
+        planButtons ? "my-2.5 border-hairline-strong bg-card px-3.5 py-3" : kind === "question" || toolApproval ? "mb-2 mt-1 border-hairline bg-card px-3.5 py-2.5" : "gap-2.5 border-hairline bg-surface p-3 sm:p-4",
       )}
     >
       <p className="sr-only" aria-live="polite">
@@ -435,14 +454,31 @@ export function QuestionCard({
               setNeedChoice(false);
               setAnswersByStep((prev) => ({ ...prev, [stepIndex]: answer }));
             }}
+            held={held}
+            expanded={cardRule ? ruleOpen : undefined}
+            panel={
+              cardRule && ruleOpen && pendingId ? (
+                <RulePanel
+                  pendingId={pendingId}
+                  initial={cardRule}
+                  start={failedRule}
+                  disabled={locked}
+                  onSave={(rule) => void send([{ question: question.question, selected: ["approve"], other_text: null }], rule)}
+                  onCancel={() => {
+                    setRuleOpen(false);
+                    rootRef.current?.querySelector<HTMLElement>("[data-rule-toggle]")?.focus();
+                  }}
+                />
+              ) : null
+            }
           />
         )}
       </div>
       {sendFailed && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-body text-destructive-text">
           <span>{answerErrorText(failedCode)}</span>
-          {answerErrorStale(failedCode) ? null : (
-            <Button variant="secondary" size="sm" data-hit onClick={() => lastPayload.current && void send(lastPayload.current)}>
+          {answerErrorStale(failedCode) || lastPayload.current === null ? null : (
+            <Button variant="secondary" size={24} data-hit onClick={() => lastPayload.current && void send(lastPayload.current)}>
               Retry
             </Button>
           )}
@@ -461,7 +497,7 @@ export function QuestionCard({
             </span>
           ) : null}
           {stepIndex > 0 ? (
-            <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={back} className={cn(kind === "question" && "h-8 text-callout font-normal")}>
+            <Button variant="secondary" size={24} data-hit disabled={locked} onClick={back} className={cn(kind === "question" && "h-8 text-callout font-normal")}>
               Back
             </Button>
           ) : kind === "question" ? null : (
@@ -469,12 +505,12 @@ export function QuestionCard({
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {kind === "plan" ? (
-              <Button variant="secondary" size="sm" data-hit disabled={locked} onClick={skip}>
+              <Button variant="secondary" size={24} data-hit disabled={locked} onClick={skip}>
                 Skip
               </Button>
             ) : null}
             <Button variant="primary"
-              size="sm"
+              size={24}
               data-hit
               className={cn(SOLID_BUTTON, kind === "question" && "h-8 text-callout font-normal")}
               aria-keyshortcuts="Control+Enter"
@@ -501,6 +537,7 @@ function QuestionOptions({
   onOther,
   initial,
   onChange,
+  ...rule
 }: {
   question: AskUserQuestionItem;
   kind: CardKind;
@@ -511,15 +548,18 @@ function QuestionOptions({
   onOther?: () => void;
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
-}) {
+} & RuleSlot) {
   if (question.input_type) {
     return <InputOptions question={question} disabled={disabled} initial={initial} onChange={onChange} />;
   }
   if (question.rank) {
     return <RankOptions question={question} disabled={disabled} initial={initial} onChange={onChange} />;
   }
-  return <SelectOptions question={question} kind={kind} disabled={disabled} immediate={immediate} onDecide={onDecide} composerAnswers={composerAnswers} onOther={onOther} initial={initial} onChange={onChange} />;
+  return <SelectOptions question={question} kind={kind} disabled={disabled} immediate={immediate} onDecide={onDecide} composerAnswers={composerAnswers} onOther={onOther} initial={initial} onChange={onChange} {...rule} />;
 }
+
+/** Sisipan "Always allow…": opsi yang ditahan, status panel (`undefined` = kartu tanpa aturan), dan panel di bawah opsinya. */
+type RuleSlot = { held?: (option: AskUserQuestionOption) => boolean; expanded?: boolean; panel?: ReactNode };
 
 function InputOptions({
   question,
@@ -618,7 +658,7 @@ function RankOptions({
             <div className="flex shrink-0 flex-col items-end gap-0.5">
               <Button
                 variant="secondary"
-                size="sm"
+                size={24}
                 disabled={disabled || index === 0}
                 onClick={() => move(index, -1)}
                 aria-label={`Move up: ${option?.label ?? label}`}
@@ -629,7 +669,7 @@ function RankOptions({
               </Button>
               <Button
                 variant="secondary"
-                size="sm"
+                size={24}
                 disabled={disabled || index === order.length - 1}
                 onClick={() => move(index, 1)}
                 aria-label={`Move down: ${option?.label ?? label}`}
@@ -656,6 +696,9 @@ function SelectOptions({
   onOther,
   initial,
   onChange,
+  held,
+  expanded,
+  panel,
 }: {
   question: AskUserQuestionItem;
   kind: CardKind;
@@ -666,7 +709,8 @@ function SelectOptions({
   onOther?: () => void;
   initial?: StepAnswer;
   onChange: (answer: StepAnswer) => void;
-}) {
+} & RuleSlot) {
+  const ruled = expanded !== undefined; // panel tidak boleh berada di dalam radiogroup; opsi kartu ini tombol aksi biasa
   // Roving tabindex (16c): hanya satu baris di urutan tab; panah atas/bawah memindahkan fokus.
   const [rovingIndex, setRovingIndex] = useState(0);
   const rows = useRef<Array<HTMLElement | null>>([]);
@@ -743,12 +787,13 @@ function SelectOptions({
 
   return (
     <div className={fresh ? undefined : "space-y-1.5"}>
-      <div role={question.multiSelect ? undefined : "radiogroup"} className="flex flex-col gap-1.5" onKeyDown={moveFocus}>
+      <div role={question.multiSelect || ruled ? undefined : "radiogroup"} className="flex flex-col gap-1" onKeyDown={moveFocus}>
         {question.options.map((option, index) => {
           const isSelected = question.multiSelect ? selected.includes(option.label) : selected[0] === option.label && !otherActive;
+          const toggle = ruled && option.id === ALWAYS_ID;
           return (
+            <Fragment key={option.id ?? option.label}>
             <Button
-              key={option.id ?? option.label}
               ref={(node) => {
                 rows.current[index] = node;
               }}
@@ -757,17 +802,19 @@ function SelectOptions({
               variant="plain"
               data-hit
               data-option=""
-              disabled={disabled}
-              role={question.multiSelect ? "checkbox" : "radio"}
-              aria-checked={isSelected}
+              disabled={disabled || held?.(option)}
+              role={ruled ? undefined : question.multiSelect ? "checkbox" : "radio"}
+              aria-checked={ruled ? undefined : isSelected}
+              aria-expanded={toggle ? expanded : undefined}
+              data-rule-toggle={toggle ? "" : undefined}
               aria-keyshortcuts={String(index + 1)}
               onClick={() => (immediate ? onDecide(option) : question.multiSelect ? toggleMulti(option.label) : pickSingle(option.label))}
               onMouseEnter={() => setFocusedPreview(option.label)}
               className={cn(
                 "h-auto w-full items-start justify-start gap-2.5 whitespace-normal text-left font-normal",
                 fresh
-                  ? cn("min-h-0 rounded-control border-[0.5px] px-2.5 py-2", isSelected ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface")
-                  : cn("min-h-9 rounded-lg border px-3 py-2", isSelected ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
+                  ? cn("min-h-0 rounded-control border-[0.5px] px-2.5 py-1.5", isSelected ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface dark:bg-card dark:hover:bg-surface-2")
+                  : cn("min-h-8 rounded-lg border px-3 py-1.5", isSelected ? "border-accent bg-accent-soft" : "border-transparent hover:bg-surface-2", option.tone === "danger" && !isSelected && "hover:border-destructive/60"),
               )}
             >
               {badge(index + 1, isSelected, option.tone)}
@@ -775,7 +822,10 @@ function SelectOptions({
                 <span className={cn("block text-body", fresh ? "text-foreground" : isSelected ? "font-semibold text-accent-link" : option.tone === "danger" ? "text-destructive-text" : "text-foreground")}>{option.label}</span>
                 {option.description && <span className={cn("block leading-snug text-muted-foreground", fresh ? "text-callout" : "mt-0.5 text-footnote")}>{option.description}</span>}
               </span>
+              {toggle ? (expanded ? <ChevronUp className="icon-md shrink-0 self-center text-muted-foreground" aria-hidden="true" /> : <ChevronDown className="icon-md shrink-0 self-center text-muted-foreground" aria-hidden="true" />) : null}
             </Button>
+            {toggle ? panel : null}
+            </Fragment>
           );
         })}
         {kind !== "approval" && (
@@ -795,7 +845,7 @@ function SelectOptions({
             onMouseEnter={() => setFocusedPreview(null)}
             className={cn(
               "h-auto w-full items-start justify-start gap-2.5 whitespace-normal text-left font-normal min-h-0 rounded-control border-[0.5px] px-2.5 py-2",
-              otherActive ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface",
+              otherActive ? "border-ring bg-status-info-bg hover:bg-status-info-bg" : "border-border bg-background hover:border-border-strong hover:bg-surface dark:bg-card dark:hover:bg-surface-2",
             )}
           >
             {badge(question.options.length + 1, otherActive)}

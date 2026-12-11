@@ -21,11 +21,12 @@ import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
+import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
 import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
-import { inboxCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
+import { inboxCountFrom, runningCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
 import { CHECK_INTERVAL_MS, createUpdateController, resolveFeedUrl } from "./updates.mjs";
 import { shouldOpenExternally } from "./drive-picker.mjs";
@@ -67,6 +68,8 @@ const state = {
   quitting: false,
   backendStopped: false,
   waitingCount: 0,
+  runningCount: 0,
+  remoteOn: null, // null = belum diketahui (baris Remote di menu tray disembunyikan)
   inboxCount: 0,
   /** @type {number | null} */ awakeId: null,
   /** @type {NodeJS.Timeout | null} */ awakeTimer: null,
@@ -474,6 +477,7 @@ async function refreshKeepAwake() {
     try {
       const [remote, telegram] = await Promise.all([backendFetch("/api/remote").then((r) => r.json()), backendFetch("/api/telegram").then((r) => r.json())]);
       wanted = needsKeepAwake(remote, telegram, state.settings.keepAwake);
+      setRemoteOn(Boolean(remote?.enabled && remote?.listener?.running));
     } catch {
       wanted = state.settings.keepAwake; // backend tidak terjangkau: hanya pilihan manual yang tersisa
     }
@@ -482,12 +486,23 @@ async function refreshKeepAwake() {
   }
   if (wanted && state.awakeId === null) {
     state.awakeId = powerSaveBlocker.start("prevent-app-suspension");
-    state.tray?.setToolTip(trayTooltip({ remoteOn: true, waitingCount: state.waitingCount }));
   } else if (!wanted && state.awakeId !== null) {
     powerSaveBlocker.stop(state.awakeId);
     state.awakeId = null;
-    state.tray?.setToolTip(trayTooltip({ waitingCount: state.waitingCount }));
   }
+}
+
+/** Tooltip tray: "remote access on" dari state.remoteOn (sumber yang sama dengan baris menu Remote), bukan keep-awake (R17). */
+function updateTrayTooltip() {
+  state.tray?.setToolTip(trayTooltip({ remoteOn: state.remoteOn === true, waitingCount: state.waitingCount }));
+}
+
+/** Status akses jarak jauh untuk menu tray (31.5): menu dibangun ulang hanya saat berubah. */
+function setRemoteOn(on) {
+  if (on === state.remoteOn) return;
+  state.remoteOn = on;
+  updateTrayTooltip();
+  refreshTray();
 }
 
 /** Badge taskbar/dok = jumlah item Inbox terbuka: setBadgeCount (macOS/Linux) + titik merah overlay di Windows. */
@@ -519,19 +534,24 @@ async function refreshInboxBadge() {
   applyInboxBadge(count);
 }
 
-/** Hitungan "Waiting for you" untuk menu dan tooltip tray (15.11-f); backend tak terjangkau = 0. Menu hanya dibangun ulang saat hitungan berubah. */
+/** Hitungan "Waiting for you" dan tugas berjalan untuk menu/tooltip tray (15.11-f, 31.5); backend tak terjangkau = 0. Menu hanya dibangun ulang saat hitungan berubah. */
 async function refreshWaiting() {
   let count = 0;
+  let running = 0;
   if (state.backend && !state.quitting) {
     try {
       count = waitingCountFrom(await backendFetch("/api/activity?status=waiting&limit=1").then((r) => r.json()));
+      running = runningCountFrom(await backendFetch("/api/activity?status=running&limit=1").then((r) => r.json()));
     } catch {
       count = 0;
+      running = 0;
     }
   }
-  if (count === state.waitingCount) return;
+  if (count === state.waitingCount && running === state.runningCount) return;
+  const waitingChanged = count !== state.waitingCount;
   state.waitingCount = count;
-  state.tray?.setToolTip(trayTooltip({ remoteOn: state.awakeId !== null, waitingCount: count }));
+  state.runningCount = running;
+  if (waitingChanged) updateTrayTooltip();
   refreshTray();
 }
 
@@ -588,7 +608,10 @@ function refreshTray() {
       trayMenuTemplate({
         windowVisible: Boolean(state.window?.isVisible()),
         waitingCount: state.waitingCount,
+        runningCount: state.runningCount,
         paused: state.automationPaused,
+        remoteOn: state.remoteOn ?? undefined,
+        onOpenRemote: () => showWindow("#/settings?section=remote"),
         onTogglePause: () => void toggleAutomationPause(),
         onOpenActivity: () => showWindow("#/tasks?tab=activity"),
         onOpen: () => showWindow(),
@@ -744,6 +767,13 @@ function registerIpc() {
   ipcMain.handle("desktop:get-theme", (event) => (assertTrusted(event), state.persisted.theme));
   ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
   ipcMain.handle("desktop:set-title-bar-dim", (event, dim) => (assertTrusted(event), setTitleBarDim(dim)));
+  const listSystemFonts = createSystemFontsProvider();
+  // Fase 28.3: hanya nama keluarga font OS, tanpa path/berkas dan tanpa argumen dari renderer.
+  ipcMain.handle("desktop:list-system-fonts", async (event, ...args) => {
+    assertTrusted(event);
+    validateListSystemFontsArgs(args);
+    return listSystemFonts();
+  });
   // Side chat (L1.6): argumen hanya id tab (open-window) atau boolean (set-on-top); jendela sasaran = jendela pengirim.
   ipcMain.handle("export:pdf", (event, request) => (assertTrusted(event), exportPdf(request, {
     chooseTarget: async (name) => {

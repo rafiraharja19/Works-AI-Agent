@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CodeView } from "@/components/code-view";
+import { BrandLogo } from "@/components/provider-logo";
 import { useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,12 @@ export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting
   return (
     <>
       <Row
-        label={<span className="font-semibold">{item.name}</span>}
+        label={
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <BrandLogo name={item.name} />
+            {item.name}
+          </span>
+        }
         description={
           <>
             {waiting ? (
@@ -71,14 +77,14 @@ export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting
       ))}
       {reviewing ? (
         <PaneBlock className="flex flex-wrap justify-end gap-2">
-          <Button size="page" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Button size={28} variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide contents" : "Review contents"}
           </Button>
-          <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.reject(item.id), "Item rejected")) && (await refresh())}>
+          <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.reject(item.id), "Item rejected")) && (await refresh())}>
             Reject
           </Button>
           <Button variant="secondary"
-            size="page"
+            size={28}
             disabled={busy || !open || !detail.data || Boolean(detail.data.install_problem)}
             title={open ? undefined : "Review the contents first"}
             onClick={async () => {
@@ -93,7 +99,7 @@ export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting
       ) : (
         <PaneBlock className="flex flex-wrap items-center justify-end gap-2">
           <Badge tone={item.review_status === "approved" ? "good" : "neutral"}>{item.review_status === "approved" ? "Approved" : "Rejected"}</Badge>
-          <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.remove(item.id), "Item removed")) && (await refresh())}>
+          <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.remove(item.id), "Item removed")) && (await refresh())}>
             Remove from catalog
           </Button>
         </PaneBlock>
@@ -167,7 +173,7 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
         <input id={`${uid}-subdir`} className={pageInput} value={subdir} onChange={(e) => setSubdir(e.target.value)} spellCheck={false} />
       </FormRow>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" type="submit" size="page" disabled={busy || !url.trim()}>
+        <Button variant="secondary" type="submit" size={28} disabled={busy || !url.trim()}>
           Scan repository
         </Button>
       </PaneBlock>
@@ -214,7 +220,7 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
         {item.state !== "available" ? <Badge tone={item.state === "approved" ? "good" : "neutral"}>{STATE_LABEL[item.state]}</Badge> : null}
         {canReset ? (
           <Button
-            size="page"
+            size={28}
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -226,7 +232,7 @@ function RecommendedRow({ item, update, highlight }: { item: RecommendedItem; up
         ) : null}
         {canInstall ? (
           <Button
-            size="page"
+            size={28}
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -306,7 +312,7 @@ function AutoApproveCard() {
             <>
               <Row label="Folder sync" description="Check the folder for new or changed manifests.">
                 <Button
-                  size="page"
+                  size={28}
                   variant="secondary"
                   disabled={busy || running}
                   onClick={async () => {
@@ -374,7 +380,7 @@ function AutoApproveCard() {
               ) : null}
               <Row label="Auto-approved items" description="Revoke removes everything approved automatically and not changed by you.">
                 <Button
-                  size="page"
+                  size={28}
                   variant="secondary"
                   disabled={busy || running}
                   onClick={async () => {
@@ -428,7 +434,7 @@ function RecommendedView() {
         <PaneNote>Install only queues an item; you still review and approve it before anything runs.</PaneNote>
         <PaneBlock className="flex flex-wrap justify-end gap-2">
           <Button
-            size="page"
+            size={28}
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -477,7 +483,7 @@ function RecommendedView() {
               ))}
               {shown.length < items.length ? (
                 <PaneBlock className="flex justify-end">
-                  <Button size="page" variant="secondary" onClick={() => setLimit(limit + 30)}>
+                  <Button size={28} variant="secondary" onClick={() => setLimit(limit + 30)}>
                     Show more ({shown.length} of {items.length})
                   </Button>
                 </PaneBlock>

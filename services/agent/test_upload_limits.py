@@ -163,3 +163,14 @@ if __name__ == "__main__":
     test_path_lain_tidak_dibatasi()
     test_get_tidak_dibatasi()
     print("OK")
+
+
+def test_batas_default_20_file_diterima_21_ditolak() -> None:
+    assert MAX_FILES_PER_MESSAGE == 20
+    validate_uploads([_upload(f"f{i}.txt", 10) for i in range(20)])
+    try:
+        validate_uploads([_upload(f"f{i}.txt", 10) for i in range(21)])
+    except UploadLimitError as exc:
+        assert _code(exc) == "too_many_files"
+    else:
+        raise AssertionError("21 file seharusnya ditolak")

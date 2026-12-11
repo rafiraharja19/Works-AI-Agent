@@ -1,6 +1,6 @@
 # Rilis 1.12.3 tahap build (bangun paket dan uji; tanpa publish)
 
-- Status: menunggu merge PR build ulang (`fase-25d-rilis-1-12-3-build2`), lalu tahap publish
+- Status: selesai (sebelumnya: menunggu merge PR build ulang (`fase-25d-rilis-1-12-3-build2`), lalu tahap publish; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-01 (build ulang 2026-12-01; build awal 2026-11-28 usang)
 - Branch / worktree: `fase-25d-rilis-1-12-3-build2` di `D:\Works-AI-Agent\fase-25d-rilis-1-12-3-build2`
 - Dasar: `main` @ `cfff2bb0` (#805 sampai #817: Picker browser sistem, perbaikan galat Gemini, audit pasca-25d bersih, REC-1 sampai REC-4)

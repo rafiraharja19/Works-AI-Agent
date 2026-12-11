@@ -1,5 +1,5 @@
 # 11.2m Audit masukan demo ulang (gelombang B)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-14 (sesi p11-2m, Sonnet)
 - Branch / worktree: fase-14b-p11-2m-audit-masukan-b di .claude/worktrees/fase-14b-p11-2m-audit-masukan-b-1fd9b1
 - Langkah terakhir selesai: audit 7 butir + laporan + PNG Electron terang/gelap (PR laporan terbuka)

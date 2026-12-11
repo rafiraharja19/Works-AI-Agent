@@ -95,7 +95,7 @@ export function ChatLandingState() {
       />
       <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2">
         {LANDING_CHIPS.map((chip) => (
-          <Button key={chip.label} variant="secondary" size="sm" className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt)}>
+          <Button key={chip.label} variant="secondary" size={24} className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt)}>
             {chip.label}
           </Button>
         ))}

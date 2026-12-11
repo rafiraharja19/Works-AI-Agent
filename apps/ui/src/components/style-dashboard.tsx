@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { apiJson } from "@/lib/api";
 import { describeError } from "@/lib/describe-error";
 import { usageApi, type AnswerLength, type CodingRulesLevel, type StyleLevelStat, type StyleUsageStats } from "@/lib/settings-api";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/provider-logo";
 
 export const STYLE_DASHBOARD_STORAGE_KEY = "works.styleDashboard";
 const STYLE_DASHBOARD_EVENT = "works:style-dashboard-change";
@@ -87,7 +88,16 @@ function EstimatedBadge() {
   );
 }
 
-function StatRow({ label, value, muted = false, strong = false, estimated = false }: { label: string; value: string; muted?: boolean; strong?: boolean; estimated?: boolean }) {
+function NamedWithLogo({ prefix, name }: { prefix: string; name: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {prefix} <BrandLogo name={name} size="sm" />
+      {name}
+    </span>
+  );
+}
+
+function StatRow({ label, value, muted = false, strong = false, estimated = false }: { label: string; value: ReactNode; muted?: boolean; strong?: boolean; estimated?: boolean }) {
   return (
     <div className="flex items-baseline gap-2 py-1 text-callout">
       <span className="flex-1 text-muted-foreground">{label}</span>
@@ -140,7 +150,7 @@ function AnswerStats({ level, stats, engine }: { level: AnswerLength; stats: Sty
         <>
           <StatRow label="Saving" value={`${pct}% fewer output tokens`} strong estimated />
           {isCli ? (
-            <StatRow label="Cost saved" value={`Not shown for ${cliName}`} muted />
+            <StatRow label="Cost saved" value={<NamedWithLogo prefix="Not shown for" name={cliName} />} muted />
           ) : savedUsd !== null ? (
             <StatRow label="Cost saved" value={`${formatUsd(savedUsd)} in 7 days`} estimated />
           ) : (
@@ -197,7 +207,7 @@ function CodingStats({ level, stats, engine }: { level: CodingRulesLevel; stats:
         <>
           <StatRow label="Saving" value={`${pct}% fewer output tokens`} strong estimated />
           {isCli ? (
-            <StatRow label="Cost saved" value={`Not shown for ${cliName}`} muted />
+            <StatRow label="Cost saved" value={<NamedWithLogo prefix="Not shown for" name={cliName} />} muted />
           ) : savedUsd !== null ? (
             <StatRow label="Cost saved" value={`${formatUsd(savedUsd)} in 7 days`} estimated />
           ) : (
@@ -312,7 +322,8 @@ export function StyleDashboard({
           side="top"
           align="start"
           sideOffset={8}
-          className="w-[min(380px,calc(100vw-2rem))] max-h-[460px] overflow-auto rounded-xl border-hairline-strong bg-background p-0 text-foreground shadow-popover"
+          tone="panel"
+          className="w-[min(380px,calc(100vw-2rem))] max-h-[460px] overflow-auto bg-background"
         >
           <header className="flex items-center gap-2 px-3.5 pb-1.5 pt-2.5">
             <h3 className="text-headline font-semibold text-foreground">Style</h3>
@@ -320,7 +331,7 @@ export function StyleDashboard({
             {onOpenSettings ? (
               <Button
                 variant="plain"
-                size="sm"
+                size={24}
                 className="text-accent-link"
                 onClick={() => {
                   setOpen(false);
@@ -354,7 +365,7 @@ export function StyleDashboard({
               ) : stats.isError ? (
                 <div role="alert" className="flex items-center justify-between gap-2 py-1 text-footnote text-destructive-text">
                   <span>{describeError(stats.error).title}</span>
-                  <Button variant="secondary" size="sm" onClick={() => void stats.refetch()}>
+                  <Button variant="secondary" size={24} onClick={() => void stats.refetch()}>
                     Retry
                   </Button>
                 </div>

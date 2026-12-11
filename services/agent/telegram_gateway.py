@@ -34,6 +34,8 @@ from fastapi import HTTPException
 from starlette.datastructures import Headers, UploadFile
 
 import automation_pause
+import channel_screening
+import mcp_oauth
 import secret_store
 import upload_limits
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -356,7 +358,7 @@ class TelegramGateway:
             return
         upload = UploadFile(file=io.BytesIO(data), size=len(data), filename=attachment["name"], headers=Headers({"content-type": attachment["mime"]}))
         await asyncio.to_thread(self._audit, "attachment", "allowed", f"lampiran {attachment['kind']} diterima ({len(data)} byte)")
-        await self._chat_claimed(chat_id, compose_text(attachment["kind"], caption), [upload], from_voice=attachment["kind"] == "voice")
+        await self._chat_claimed(chat_id, compose_text(attachment["kind"], caption), [upload], from_voice=attachment["kind"] == "voice", screen_text=caption)
 
     async def _unknown_sender(self, sender: int, text: str) -> None:
         """ID di luar daftar putih: tidak dibalas, kecuali ``/pair KODE`` yang valid. Kejadian dicatat paling sering sekali per 10 menit per ID."""
@@ -456,20 +458,29 @@ class TelegramGateway:
         finally:
             self._starting.discard(chat_id)
 
-    async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False) -> None:
+    async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False, screen_text: Optional[str] = None) -> None:
         principal = Principal(CHANNEL_TELEGRAM, str(chat_id))
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        to_screen = text if screen_text is None else screen_text
+        screening: Optional[channel_screening.ScreeningResult] = None
+        if to_screen and await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_TELEGRAM):
+            screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_TELEGRAM, sender=str(chat_id), text=to_screen)
+            decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
+            await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening), conversation_id)
+        extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
         await self.client.call("sendChatAction", chat_id=chat_id, action="typing")
         try:
             if files:
-                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", files=files)
+                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", files=files, **extra)
             else:
-                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+                run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", **extra)
         except HTTPException:
             await self._send(chat_id, "That file can't be used here. Try a smaller file or a different type.")
             return
         if run.conversation_id:
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, run.conversation_id)
+        if screening is not None:
+            await asyncio.to_thread(channel_screening.record_label, screening, conversation_id=run.conversation_id)
         await self._follow(chat_id, run, from_voice=from_voice)
 
     def _progress_bubble(self, chat_id: int) -> ProgressBubble:
@@ -712,6 +723,9 @@ class TelegramGateway:
         questions = event.get("questions") or []
         pending_id = str(event.get("pending_id", ""))
         first = questions[0] if questions else {}
+        if first.get("kind") == "connect":
+            await self._send_connect_question(chat_id, pending_id, first, preface=preface)
+            return
         options = [str(option.get("label", "")) for option in first.get("options") or [] if isinstance(option, dict)]
         simple = len(questions) == 1 and options and not first.get("multiSelect") and not first.get("rank") and not first.get("input_type")
         body = (preface.strip() + "\n\n" if preface.strip() else "") + str(first.get("question", "The agent needs your decision."))
@@ -720,6 +734,29 @@ class TelegramGateway:
             return
         markup = {"inline_keyboard": [[{"text": label[:60], "callback_data": f"a:{pending_id}:{index}"}] for index, label in enumerate(options[:4])]}
         await self._send(chat_id, split_text(body)[0], markup=markup)
+
+    async def _send_connect_question(self, chat_id: int, pending_id: str, first: dict[str, Any], *, preface: str = "") -> None:
+        """Kartu Connect di Telegram (26c.5): hanya ``sign_in`` yang mengirim tautan OAuth sekali pakai; keadaan lain diarahkan ke PC."""
+        state, server_id, name = mcp_oauth.connect_question_target(first)
+        conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        head = preface.strip()
+        if state != "sign_in" or not server_id:
+            await asyncio.to_thread(self._audit, "connect", "blocked", f"connect butuh desktop: {server_id or 'unknown'}", conversation_id)
+            line = mcp_oauth.format_desktop_connect(name)
+            await self._send(chat_id, split_text((head + "\n\n" if head else "") + line)[0])
+            return
+        try:
+            url = await asyncio.to_thread(mcp_oauth.start_channel_sign_in, server_id)
+        except mcp_oauth.OAuthError as exc:
+            await asyncio.to_thread(self._audit, "connect", "failed", f"tautan sign-in gagal: {server_id}", conversation_id)
+            await self._send(chat_id, split_text((head + "\n\n" if head else "") + str(exc))[0])
+            return
+        line = mcp_oauth.format_channel_sign_in(name, url)
+        room = MAX_MESSAGE_CHARS - len(line) - 2
+        body = f"{head[:room].rstrip()}\n\n{line}" if head and room > 0 else line
+        markup = {"inline_keyboard": [[{"text": "Done", "callback_data": f"a:{pending_id}:0"}, {"text": "Cancel", "callback_data": f"a:{pending_id}:1"}]]} if pending_id else None
+        await asyncio.to_thread(self._audit, "connect", "asked", f"tautan sign-in dikirim: {server_id}", conversation_id)
+        await self._send(chat_id, body, markup=markup)
 
     async def _handle_callback(self, callback: dict[str, Any]) -> None:
         sender = (callback.get("from") or {}).get("id")

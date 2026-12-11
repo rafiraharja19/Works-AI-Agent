@@ -289,7 +289,7 @@ export function SidebarRecents() {
                     exportMenuRefs.current[conversation.id] = node;
                   }}
                   label="Conversation menu"
-                  size="sm"
+                  size={28}
                 >
                   <MoreVertical className="size-4" />
                 </IconButton>
@@ -342,7 +342,7 @@ export function SidebarRecents() {
                     menuOpensDialogRef.current = true;
                     setDeleteTarget(conversation);
                   }}
-                  className="text-destructive-text focus:bg-destructive/10 focus:text-destructive-text"
+                  className="text-destructive-text focus:bg-status-danger-bg focus:text-destructive-text"
                 >
                   <Trash2 aria-hidden="true" />
                   Delete conversation
@@ -384,11 +384,6 @@ export function SidebarRecents() {
                   )}
                 </div>
               </div>
-            )}
-            {conversations.some((conversation) => !conversation.pinned) && (
-              <p className="px-2.5 pb-1 pt-2.5 text-footnote text-muted-foreground">
-                Recents
-              </p>
             )}
             {showFilter && (
               // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.

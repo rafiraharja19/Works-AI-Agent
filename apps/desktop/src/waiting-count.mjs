@@ -4,6 +4,12 @@ export function waitingCountFrom(feed) {
   return Number.isInteger(count) && count > 0 ? count : 0;
 }
 
+/** Jumlah tugas berjalan dari `GET /api/activity?status=running&limit=1` (`total` = jumlah yang tersaring; bentuk tak dikenal = 0). */
+export function runningCountFrom(feed) {
+  const count = feed?.total;
+  return Number.isInteger(count) && count > 0 ? count : 0;
+}
+
 /** Petunjuk tray: jumlah yang menunggu ikut tampil di tooltip, tanpa menimpa petunjuk akses jarak jauh. */
 export function trayTooltip({ remoteOn = false, waitingCount = 0 } = {}) {
   const base = remoteOn ? "Works (remote access on)" : "Works";

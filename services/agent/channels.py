@@ -61,7 +61,7 @@ class ChannelLayer:
 
     # --- memulai tugas ---------------------------------------------------------------------------------------------
 
-    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None, work_mode: Optional[str] = None, envelope: object = None) -> Run:
+    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None, work_mode: Optional[str] = None, envelope: object = None, tainted_by: Optional[str] = None) -> Run:
         """Mulai giliran chat dari hasil ``_prepare_chat_stream``. Incognito/side chat tidak pernah disimpan."""
         from chat_pipeline.stream_response import _stream_chat_response
 
@@ -76,6 +76,7 @@ class ChannelLayer:
             route=principal.id,
             work_mode=work_mode,
             envelope=envelope,
+            tainted_by=tainted_by,
         )
 
     async def receive_message(
@@ -92,6 +93,7 @@ class ChannelLayer:
         max_steps: Optional[int] = None,
         work_mode: Optional[str] = None,
         envelope: object = None,
+        tainted_by: Optional[str] = None,
     ) -> Run:
         """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
         from chat_pipeline.stream_response import _prepare_chat_stream
@@ -116,12 +118,15 @@ class ChannelLayer:
             import work_mode as work_mode_module
 
             await asyncio.to_thread(work_mode_module.apply_channel_policy, new_id, principal.channel, work_mode)
-        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode, envelope=envelope)
+        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode, envelope=envelope, tainted_by=tainted_by)
 
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response
 
-        inherited = (pending.get("state") or {}).get("task_id")  # penghitung per tugas (memory_save, skill) berlanjut sesudah kartu (21.7-7, AB-07-14)
+        state = pending.get("state") if isinstance(pending.get("state"), dict) else {}
+        inherited = state.get("task_id")  # penghitung per tugas (memory_save, skill) berlanjut sesudah kartu (21.7-7, AB-07-14)
+        raw_tainted = state.get("tainted_by")
+        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None  # taint bertahan lewat jeda & lintas kanal (26b.9b S1)
         return await self.runs.start(
             "resume",
             _stream_ask_user_response(pending=pending, answers=answers, protocol_version=protocol_version),
@@ -129,6 +134,7 @@ class ChannelLayer:
             channel=principal.channel,
             route=principal.id,
             task_id=inherited if isinstance(inherited, str) and 0 < len(inherited) <= 64 else None,
+            tainted_by=tainted_by,
         )
 
     # --- mengikuti dan menghentikan --------------------------------------------------------------------------------

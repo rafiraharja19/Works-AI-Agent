@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 import { Smartphone, Users } from "lucide-react";
-import { TelegramIcon } from "@/components/icons/channel-icons";
+import { BrandLogo } from "@/components/provider-logo";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
 import { EmailCard } from "@/components/settings/email-card";
@@ -65,7 +65,7 @@ function RemoteAccess() {
               </FormRow>
               {shownHost.trim() !== data.hostname && !data.enabled ? (
                 <PaneBlock className="pt-0">
-                  <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim() } }), "Host name saved")) && (setHostname(null), await refresh())}>
+                  <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim() } }), "Host name saved")) && (setHostname(null), await refresh())}>
                     Save host name
                   </Button>
                 </PaneBlock>
@@ -88,12 +88,12 @@ function RemoteAccess() {
                   </Row>
                   <Row label="Publish it to your tailnet once (never use Funnel)" description={!data.listener.ui_available ? "The interface build was not found, so phones will see an API only. Build apps/ui first." : undefined}>
                     <InlineCode className="break-all px-2 py-1 text-footnote">{data.serve_command}</InlineCode>
-                    <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
+                    <Button variant="secondary" size={24} onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
                       Copy
                     </Button>
                   </Row>
                   <Row label="Pair a device">
-                    <Button variant="primary" size="sm"
+                    <Button variant="primary" size={24}
                       disabled={busy}
                       onClick={async () => {
                         let created: { url: string; expires_at: string } | null = null;
@@ -110,10 +110,10 @@ function RemoteAccess() {
                   <p className="text-callout">Scan with your phone camera. The code works once and expires at {formatClock(pairing.expires_at)}.</p>
                   <Qr text={pairing.url} />
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="secondary" size="sm" onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
+                    <Button variant="secondary" size={24} onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
                       Copy link
                     </Button>
-                    <Button variant="plain" size="sm" onClick={() => setPairing(null)}>
+                    <Button variant="plain" size={24} onClick={() => setPairing(null)}>
                       Hide
                     </Button>
                   </div>
@@ -134,7 +134,7 @@ function RemoteAccess() {
               .filter((device) => !device.revoked_at)
               .map((device) => (
                 <Row key={device.id} label={device.name} description={`Last seen ${when(device.last_seen_at)} · expires ${when(device.expires_at)}`}>
-                  <Button variant="secondary" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "DELETE" }), "Device revoked")) && (await refresh())}>
+                  <Button variant="secondary" size={24} disabled={busy} onClick={async () => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "DELETE" }), "Device revoked")) && (await refresh())}>
                     Revoke
                   </Button>
                 </Row>
@@ -157,7 +157,7 @@ function Telegram() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="Telegram" badge={<TelegramIcon />}>
+      <PaneCard title="Telegram" badge={<BrandLogo name="telegram" />}>
         <PaneNote>Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.</PaneNote>
         <PaneQuery query={query}>
           {data ? (
@@ -165,7 +165,7 @@ function Telegram() {
               <FormRow label="Bot token" description={data.token_set ? "A token is stored (encrypted). Paste a new one to replace it." : "Create a bot with @BotFather and paste its token."} htmlFor="telegram-token">
                 <div className="flex gap-2">
                   <input id="telegram-token" className={paneInput} type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} placeholder={data.token_set ? "••••••••" : "123456:ABC…"} />
-                  <Button size="sm"
+                  <Button size={24}
                     variant="secondary"
                     disabled={busy || !token.trim()}
                     onClick={async () => {
@@ -213,7 +213,7 @@ function Telegram() {
                 onChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_progress: value } }), "Progress updates saved")) && (await refresh())}
               />
               <Row label="Pair my Telegram account">
-                <Button size="sm"
+                <Button size={24}
                   variant="secondary"
                   disabled={busy || !data.enabled}
                   onClick={async () => {
@@ -242,7 +242,7 @@ function Telegram() {
           ) : (
             data.allowed_ids.map((id) => (
               <Row key={id} label={`Telegram ID ${id}`}>
-                <Button variant="secondary" size="sm" disabled={busy} onClick={async () => (await run(() => apiJson(`/api/telegram/ids/${id}`, { method: "DELETE" }), "Account removed")) && (await refresh())}>
+                <Button variant="secondary" size={24} disabled={busy} onClick={async () => (await run(() => apiJson(`/api/telegram/ids/${id}`, { method: "DELETE" }), "Account removed")) && (await refresh())}>
                   Remove
                 </Button>
               </Row>

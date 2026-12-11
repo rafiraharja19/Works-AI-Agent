@@ -655,8 +655,17 @@ export type ApprovalPolicy = {
   session_allowances: number;
 };
 
+export type RuleScope = "folder" | "everywhere";
+export type RulePreview = { tool: string; scopes: RuleScope[]; scope: RuleScope; folder: string | null; suggestion: string; pattern: string; matches: string[]; excludes: string[] };
+/** Aturan yang disimpan dari kartu izin (26.4); `tool` dan `folder` hanya untuk baris "Rule saved". */
+export type CardRule = { pattern: string; scope: RuleScope; tool: string; folder: string | null };
+
 export const approvalsApi = {
   get: () => apiJson<ApprovalPolicy>("/api/approval-policy"),
+  previewCardRule: (pendingId: string, params: { pattern?: string; scope?: RuleScope } = {}) => {
+    const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
+    return apiJson<RulePreview>(`/api/approvals/${enc(pendingId)}/rule${query ? `?${query}` : ""}`);
+  },
   saveTimeout: (timeout_minutes: number) => apiJson("/api/approval-policy/settings", { method: "PUT", json: { timeout_minutes } }),
   setSmart: (smart_approval: boolean) => apiJson("/api/approval-policy/settings", { method: "PUT", json: { smart_approval } }),
   addRule: (rule: Pick<ApprovalRule, "action" | "tool" | "pattern" | "note">) => apiJson<{ rule: ApprovalRule }>("/api/approval-rules", { method: "POST", json: rule }),
@@ -879,6 +888,58 @@ export type AgentRunDiff = {
 export const externalAgentsApi = {
   get: () => apiJson<ExternalAgents>("/api/external-agents"),
   setEnabled: (enabled: boolean) => apiJson<ExternalAgents>("/api/external-agents/settings", { method: "PUT", json: { enabled } }),
+};
+
+export type AgentName = "claude" | "codex" | "ollama" | "lmstudio";
+export type AgentVersionStatus = "up_to_date" | "update_available" | "not_installed" | "check_failed" | "check_unavailable";
+export type AgentVersion = {
+  agent: AgentName;
+  name: string;
+  installed: string | null;
+  latest: string | null;
+  needs_update: boolean;
+  can_update: boolean;
+  update_command: string | null;
+  download_url: string | null;
+  status: AgentVersionStatus;
+  error: string | null;
+};
+export type AgentUpdateResult = { agent: AgentName; ok: boolean; skipped?: string | null; from_version: string | null; to_version: string | null; error: string | null; output: string };
+export type AgentUpdateAll = { ok: boolean; updated: number; failed: number; results: AgentUpdateResult[] };
+
+export type PromptRuleName = "ponytail" | "caveman";
+export type PromptRuleVersion = {
+  rule: PromptRuleName;
+  installed_sha: string | null;
+  latest_sha: string | null;
+  needs_update: boolean;
+  status: "up_to_date" | "update_available" | "check_failed";
+  error: string | null;
+  source: "bundled" | "override";
+};
+export type PromptRulePreview = PromptRuleVersion & {
+  size_old: number | null;
+  size_new: number | null;
+  lines_changed: number | null;
+  changes: string[];
+  /** Setiap string: awalan 1 karakter `+`, `-`, spasi (konteks) atau `@` (penanda blok), lalu teks. Data tak dipercaya: render sebagai teks. */
+  diff: string[];
+  truncated: boolean;
+  preview_hash: string | null;
+  /** Alasan penolakan penjaga injeksi (error `unsafe_content`): label pola + nomor baris; TANPA teks upstream. */
+  detail?: { label: string; line: number }[];
+};
+export type PromptRuleResult = { rule: PromptRuleName; ok: boolean; from_sha: string | null; to_sha: string | null; error: string | null };
+
+const CONFIRM = { confirm: true };
+export const dependenciesApi = {
+  agents: async (refresh = false) => (await apiJson<{ agents: AgentVersion[] }>(`/api/external-agents/versions${refresh ? "?refresh=1" : ""}`)).agents,
+  updateAgent: (agent: AgentName) => apiJson<AgentUpdateResult>(`/api/external-agents/${enc(agent)}/update`, { method: "POST", json: CONFIRM }),
+  updateAll: () => apiJson<AgentUpdateAll>("/api/external-agents/update-all", { method: "POST", json: CONFIRM }),
+  rules: async (refresh = false) => (await apiJson<{ rules: PromptRuleVersion[] }>(`/api/prompt-rules/versions${refresh ? "?refresh=1" : ""}`)).rules,
+  preview: (rule: PromptRuleName) => apiJson<PromptRulePreview>(`/api/prompt-rules/${enc(rule)}/preview`),
+  applyRule: (rule: PromptRuleName, previewHash: string) => apiJson<PromptRuleResult>(`/api/prompt-rules/${enc(rule)}/update`, { method: "POST", json: { ...CONFIRM, preview_hash: previewHash } }),
+  resetRule: (rule: PromptRuleName) => apiJson<PromptRuleResult>(`/api/prompt-rules/${enc(rule)}/reset`, { method: "POST", json: CONFIRM }),
 };
 
 export const agentRunsApi = {

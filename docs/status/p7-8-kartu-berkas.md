@@ -1,5 +1,5 @@
 # 14b 7.8 Kartu berkas inline
-- Status: menunggu pemilik (PR dibuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR dibuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-10 (sesi p7-8-kartu-berkas, Sonnet 5.5)
 - Branch / worktree: fase-14b-p7-8-kartu-berkas di .claude/worktrees/fase-14b-p7-8-kartu-berkas-51ca34
 - Langkah terakhir selesai: backend artefak `file` + kartu UI + uji Electron 36/36 (terang/gelap, 1280/1712)

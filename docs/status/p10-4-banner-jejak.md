@@ -1,5 +1,5 @@
 # 14b 10.4 Banner "controlled" dan jejak aksi browser (15.7g)
-- Status: menunggu pemilik (PR dibuka, belum merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR dibuka, belum merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-11 (sesi p10-4-banner-jejak, Sonnet 5.5)
 - Branch / worktree: fase-14b-p10-4-banner-jejak di .claude/worktrees/fase-14b-p10-4-banner-jejak-2287c4
 - Langkah terakhir selesai: backend `browser_control` (`session_view`, `trail`, `stop_control`, `action_detail`), `GET /api/browser/activity`, `POST /api/browser/stop`; UI `ChatBrowserBanner` + `BrowserActivityCard`; uji backend, vitest, Electron 28/28

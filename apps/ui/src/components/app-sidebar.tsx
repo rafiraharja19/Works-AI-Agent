@@ -1,6 +1,6 @@
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { SidebarRecents } from "@/components/sidebar-recents";
@@ -26,12 +26,100 @@ type AppSidebarProps = {
   onOverlayClose: () => void;
 };
 
+/** Lebar sidebar (KP-5): bawaan 245 px, rentang tarik 190-360 px (nilai pemilik dari mockup Obsidian `mockup-works-unified.html`, menggantikan KP-5 280/200-440), tersimpan dan sinkron lintas jendela lewat event `storage`. */
+const SIDEBAR_WIDTH_KEY = "works.sidebarWidth";
+const SIDEBAR_SECTIONS_KEY = "works.sidebarSections";
+const SIDEBAR_WIDTH_DEFAULT = 245;
+const SIDEBAR_WIDTH_MIN = 190;
+const SIDEBAR_WIDTH_MAX = 360;
+const WIDTH_KEY_STEP = 16;
+
+function clampSidebarWidth(value: number): number {
+  return Number.isFinite(value) ? Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(value))) : SIDEBAR_WIDTH_DEFAULT;
+}
+
+function readWidth(): number {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_WIDTH_KEY);
+    return raw === null ? SIDEBAR_WIDTH_DEFAULT : clampSidebarWidth(Number(raw));
+  } catch {
+    return SIDEBAR_WIDTH_DEFAULT;
+  }
+}
+
+function writeStorage(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // penyimpanan diblokir: pilihan tetap berlaku untuk sesi ini
+  }
+}
+
+type SectionId = "bots" | "recents";
+const SECTION_DEFAULTS: Record<SectionId, boolean> = { bots: true, recents: true };
+
+function readSections(): Record<SectionId, boolean> {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(SIDEBAR_SECTIONS_KEY) ?? "{}");
+    const obj = (typeof parsed === "object" && parsed !== null ? parsed : {}) as Partial<Record<SectionId, unknown>>;
+    return {
+      bots: typeof obj.bots === "boolean" ? obj.bots : SECTION_DEFAULTS.bots,
+      recents: typeof obj.recents === "boolean" ? obj.recents : SECTION_DEFAULTS.recents,
+    };
+  } catch {
+    return { ...SECTION_DEFAULTS };
+  }
+}
+
+function useSidebarSections() {
+  const [open, setOpen] = useState(readSections);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SIDEBAR_SECTIONS_KEY) setOpen(readSections());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  const toggle = useCallback((id: SectionId) => {
+    setOpen((current) => {
+      const next = { ...current, [id]: !current[id] };
+      writeStorage(SIDEBAR_SECTIONS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  return [open, toggle] as const;
+}
+
+/** Judul accordion (mockup 14b `.grp`: chevron + judul, `aria-expanded`); isi hanya dirender saat terbuka. */
+function SidebarSection({ id, title, open, onToggle, grow = false, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; children: React.ReactNode }) {
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <section data-sidebar-section={id} className={cn("flex min-h-0 flex-col", grow && open && "flex-1")}>
+      <UnstyledButton
+        type="button"
+        aria-expanded={open}
+        aria-controls={`sidebar-section-${id}`}
+        className="flex w-full items-center gap-1.5 rounded-control px-2.5 pb-1 pt-2.5 text-left text-footnote text-muted-foreground hover:text-foreground"
+        onClick={() => onToggle(id)}
+      >
+        <Chevron className="icon-sm shrink-0" aria-hidden="true" />
+        {title}
+      </UnstyledButton>
+      {open ? (
+        <div id={`sidebar-section-${id}`} className={cn("flex min-h-0 flex-col", grow && "flex-1")}>
+          {children}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 /** Baris nav (mockup `.row`): 34 px, radius kontrol 8, jarak 10, ikon 18. Aktif tidak tebal. */
 const navRowBase = "flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors";
 const rowClass = cn(
   navRowBase,
   "text-foreground hover:bg-surface-2",
-  "[&.active]:bg-surface-2 [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground [&_svg]:shrink-0",
+  "[&.active]:bg-selected [&.active]:text-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground [&_svg]:shrink-0",
 );
 
 /** Logo "W" (mockup 14b `#sidebar-kanal`): kotak aksen 24 px; kata "Works" menyertainya hanya saat sidebar lebar. */
@@ -56,7 +144,7 @@ function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean
         "inline-flex items-center justify-center rounded-full text-caption",
         rail
           ? "absolute right-0 top-0.5 h-4 min-w-4 bg-primary px-1 font-semibold text-primary-foreground"
-          : "ml-auto min-w-[18px] bg-accent/8 [.active_&]:bg-surface px-1.5 py-px text-accent",
+          : "ml-auto min-w-[18px] bg-accent-soft [.active_&]:bg-surface px-1.5 py-px text-accent",
       )}
     >
       {pending > 99 ? "99+" : pending}
@@ -67,6 +155,7 @@ function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean
 function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
+  const [sections, toggleSection] = useSidebarSections();
   const railClass = rail ? "items-center [&_a]:relative [&_a]:size-9 [&_a]:min-h-9 [&_button]:size-9 [&_button]:min-h-9 [&_a]:justify-center [&_button]:justify-center [&_a]:p-0 [&_button]:p-0 [&_.nav-label]:sr-only" : "";
   return (
     <>
@@ -113,7 +202,19 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           <span className="nav-label">Tasks</span>
         </Link>
       </nav>
-      {rail ? <div className="flex-1" /> : <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>}
+      {rail ? (
+        <div className="flex-1" />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <SidebarSection id="bots" title="Bots" open={sections.bots} onToggle={toggleSection}>
+            <p className="px-2.5 pb-2 text-footnote text-muted-foreground">No bots yet</p>
+          </SidebarSection>
+          <SidebarSection id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow>
+            <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>
+          </SidebarSection>
+          {sections.recents ? null : <div className="flex-1" />}
+        </div>
+      )}
       {showSettings ? (
         <div className={cn("border-t-[0.5px] border-border pt-2", rail && "flex justify-center [&_.nav-label]:sr-only")}>
           <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "size-9 min-h-9 justify-center p-0")} onClick={onNavigate}>
@@ -143,7 +244,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
       >
         <div className="flex items-center justify-between px-2.5">
           <SidebarLogo />
-          <IconButton ref={closeRef} label="Close navigation" size="sm" onClick={onClose}>
+          <IconButton ref={closeRef} label="Close navigation" size={28} onClick={onClose}>
             <X aria-hidden="true" />
           </IconButton>
         </div>
@@ -156,30 +257,99 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
 export function AppSidebar({ pending, showSettings, collapsed = false, mode = "expanded", overlayOpen, onOverlayClose }: AppSidebarProps) {
   const rail = mode === "rail";
   const { toggleRail } = useAppShell();
+  const [width, setWidth] = useState(readWidth);
+  const [dragging, setDragging] = useState(false);
+  // Ref (bukan state) agar gerakan pointer yang datang sebelum render ulang tidak hilang.
+  const dragStart = useRef<{ x: number; width: number } | null>(null);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SIDEBAR_WIDTH_KEY) setWidth(readWidth());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  const commit = (next: number) => {
+    const clamped = clampSidebarWidth(next);
+    setWidth(clamped);
+    writeStorage(SIDEBAR_WIDTH_KEY, String(clamped));
+  };
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStart.current = { x: event.clientX, width };
+    setDragging(true);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (start) setWidth(clampSidebarWidth(start.width + event.clientX - start.x));
+  };
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start) return;
+    dragStart.current = null;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+    setDragging(false);
+    commit(start.width + event.clientX - start.x);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next = { ArrowLeft: width - WIDTH_KEY_STEP, ArrowRight: width + WIDTH_KEY_STEP, Home: SIDEBAR_WIDTH_MIN, End: SIDEBAR_WIDTH_MAX }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    commit(next);
+  };
   return (
     <>
       <aside
+        id="app-sidebar"
+        style={rail ? undefined : { width }}
         data-sidebar-mode={collapsed ? "hidden" : mode}
         className={cn(
-          "hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-surface px-2 py-2.5 transition-[width] duration-(--duration-base) ease-(--ease-standard)",
-          rail ? "w-14" : "w-70",
+          "relative hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-surface px-2 py-2.5",
+          !dragging && "transition-[width] duration-(--duration-base) ease-(--ease-standard)",
+          rail && "w-14",
           !collapsed && "min-[900px]:flex",
         )}
       >
         <div className={cn("app-toolbar-drag flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
           <SidebarLogo wordmark={!rail} />
           {rail ? null : (
-            <IconButton label="Collapse sidebar" size="sm" showTooltip data-no-drag="" onClick={toggleRail}>
+            <IconButton label="Collapse sidebar" size={28} showTooltip data-no-drag="" onClick={toggleRail}>
               <PanelLeftClose aria-hidden="true" />
             </IconButton>
           )}
         </div>
         {rail ? (
-          <IconButton label="Expand sidebar" showTooltip data-no-drag="" className="size-9 self-center" onClick={toggleRail}>
+          <IconButton label="Expand sidebar" size={36} showTooltip data-no-drag="" className="self-center" onClick={toggleRail}>
             <PanelLeftOpen aria-hidden="true" />
           </IconButton>
         ) : null}
         <NavContent pending={pending} showSettings={showSettings} rail={rail} />
+        {rail ? null : (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar"
+            aria-valuemin={SIDEBAR_WIDTH_MIN}
+            aria-valuemax={SIDEBAR_WIDTH_MAX}
+            aria-valuenow={width}
+            aria-valuetext={`${width} pixels`}
+            aria-controls="app-sidebar"
+            tabIndex={0}
+            data-sidebar-resize=""
+            data-no-drag=""
+            // Pegangan: zona 8 px di tepi (Orca useSidebarResize, `cursor-col-resize`); garis 2x28 px jadi 2x52 px `primary` saat hover/aktif (mockup `.resizer-v`).
+            className={cn(
+              "group absolute inset-y-0 right-0 z-(--z-raised) flex w-2 cursor-col-resize touch-none items-center justify-center",
+              "after:h-7 after:w-0.5 after:rounded-full after:bg-border after:opacity-65 after:transition-[height,background-color,opacity] after:duration-(--duration-fast) hover:after:h-[52px] hover:after:bg-primary hover:after:opacity-100 focus-visible:after:h-[52px] focus-visible:after:bg-primary focus-visible:after:opacity-100",
+              dragging && "after:h-[52px] after:bg-primary after:opacity-100",
+            )}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onDoubleClick={() => commit(SIDEBAR_WIDTH_DEFAULT)}
+            onKeyDown={onKeyDown}
+          />
+        )}
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}
     </>

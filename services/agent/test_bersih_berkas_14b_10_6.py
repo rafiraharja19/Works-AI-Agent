@@ -100,6 +100,8 @@ class CleanupFlowTests(CleanupBase):
         lama.write_text("milik pengguna")
         approval = self.cleanup_card()["__approval__"]
         approval["args"]["paths"].append(str(lama))
+        self.assertEqual(tl.run_approval(approval, True)["error"], "hook_changed_after_approval")  # 26.1: sidik kartu
+        approval["args_sha"] = tl._args_sha(approval["tool"], approval["args"])  # lapisan kedua: sidik dipalsukan, daftar tetap diperiksa
         tl.run_approval(approval, True)
         self.assertTrue(lama.exists())
 

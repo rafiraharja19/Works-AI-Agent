@@ -1,5 +1,5 @@
 # 14b 6.2 Baris Git
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-09 (sesi p6-2-baris-git, Sonnet 5.5)
 - Branch / worktree: fase-14b-p6-2-baris-git di .claude/worktrees/fase-14b-p6-2-baris-git-614861
 - Langkah terakhir selesai: kode, vitest (git-row.test.tsx), uji Electron 52/52, PR dibuka

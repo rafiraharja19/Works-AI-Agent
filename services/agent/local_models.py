@@ -209,6 +209,29 @@ def installed_models() -> Optional[list[dict[str, Any]]]:
     return found
 
 
+def context_window(model: str) -> Optional[tuple[int, str]]:
+    """Batas konteks satu model terpasang dari ``POST /api/show`` (loopback yang sama): ``(num_ctx, "provider")`` bila Modelfile menetapkan ``num_ctx``
+    (batas efektif), ``(<arsitektur>.context_length, "estimate")`` bila hanya maksimum arsitektur yang diketahui (default efektif Ollama bergantung
+    versi/server), ``None`` bila Ollama mati, model tidak terpasang, atau respons rusak."""
+    try:
+        status, data = _request("POST", "/api/show", body={"model": model})
+        document = json.loads(data)
+    except (OSError, http.client.HTTPException, ValueError):
+        return None
+    if status != 200 or not isinstance(document, dict):
+        return None
+    parameters = document.get("parameters")
+    for line in parameters.splitlines() if isinstance(parameters, str) else ():
+        parts = line.split()
+        if len(parts) == 2 and parts[0] == "num_ctx" and parts[1].isdigit() and int(parts[1]) > 0:
+            return int(parts[1]), "provider"
+    info = document.get("model_info")
+    for key, value in (info.items() if isinstance(info, dict) else ()):
+        if key.endswith(".context_length") and isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            return value, "estimate"
+    return None
+
+
 def account_signed_in() -> bool:
     """Server lokal sudah masuk akun Ollama? ``POST /api/me`` (tanpa isi): 200 = ya, 401 = belum. Selain itu ``PullError`` (gagal tertutup)."""
     try:

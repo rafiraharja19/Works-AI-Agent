@@ -8,6 +8,7 @@ import { ChatMessageViewport, VIRTUALIZE_AFTER } from "@/components/chat-message
 import { ChatMessageItem } from "@/components/chat-message-item";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatExplainMarkers } from "@/components/chat-explain-markers";
+import { marginCardsAllowed, useMarginExplain, visibleChatCount } from "@/lib/margin-explain";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { BrowserActivityCard } from "@/components/inspector/browser-activity-card";
@@ -21,7 +22,8 @@ import { settleTurnMinHeight, shouldDropTurnSpacer } from "@/lib/turn-spacer";
 import { ChatDock } from "@/components/chat-dock";
 import { StyleDashboard } from "@/components/style-dashboard";
 import { ChatNotice } from "@/components/chat-notice";
-import { budgetApi } from "@/lib/settings-api";
+import { budgetApi, type CardRule } from "@/lib/settings-api";
+import { RuleSavedRow } from "@/components/question-card/rule-panel";
 import { pickNotice, useOffline } from "@/lib/chat-notice";
 import { useHealth } from "@/components/settings/diagnostics-section";
 import { OpeningChatSkeleton } from "@/components/chat-skeletons";
@@ -64,6 +66,7 @@ import { closeFilePreview, openFilePreview, useFilePreview, type ArtifactEntry }
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { QuestionAnswered, QuestionCancelled, QuestionCard } from "@/components/question-card/question-card";
 import { cardKind } from "@/components/question-card/card-utils";
+import { SecretCard } from "@/components/secret-card/secret-card";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem } from "@/lib/chat-sse";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import { highlightMessage } from "@/lib/highlight-message";
@@ -138,6 +141,8 @@ function BotPage() {
   } | null>(null);
   // Giliran dihentikan saat kartu terbuka: kartu menciut menjadi baris "Cancelled · <pertanyaan>".
   const [cancelledQuestion, setCancelledQuestion] = useState<{ scope: string; botMessageId: string; question: string } | null>(null);
+  // Baris "Rule saved" (26.4): server tidak menyimpan keterangan aturan di riwayat, jadi hanya bertahan selama layar ini hidup.
+  const [savedRules, setSavedRules] = useState<{ scope: string; botMessageId: string; pendingId: string; rule: CardRule }[]>([]);
   const search = useSearch({ from: "/chat" });
   const navigate = useNavigate({ from: "/chat" });
   const {
@@ -344,7 +349,17 @@ function BotPage() {
   const [railAutoClosed, setRailAutoClosed] = useState(false);
   const [areaWidth, setAreaWidth] = useState(0);
   const chatAreaRef = useRef<HTMLDivElement>(null);
-  const railShown = railOpen && !railAutoClosed;
+  const dockRef = useRef<HTMLDivElement>(null);
+  // Dock mengambang: transkrip menyisakan ruang setinggi dock lewat --dock-h pada halaman chat.
+  useEffect(() => {
+    const dock = dockRef.current;
+    const page = dock?.closest<HTMLElement>("[data-chat-page]");
+    if (!dock || !page) return;
+    const observer = new ResizeObserver(() => page.style.setProperty("--dock-h", `${dock.offsetHeight}px`));
+    observer.observe(dock);
+    return () => observer.disconnect();
+  });
+  const railWanted = railOpen && !railAutoClosed;
   const toggleRail = () => {
     // Rail tertutup otomatis: toggle membukanya lagi (pilihan tersimpan sudah "buka").
     if (railAutoClosed) {
@@ -365,6 +380,7 @@ function BotPage() {
     writeRailOpen(true);
   }, [citeSeq]);
   const previewFile = useFilePreview();
+  const marginExplain = useMarginExplain();
   // Stream percakapan yang ditinggalkan hanya dilanjutkan selama pengguna masih di /bot.
   useEffect(() => abortDetachedRuns, []);
   const artifactEntries: ArtifactEntry[] = messages.flatMap((m) =>
@@ -409,6 +425,9 @@ function BotPage() {
     }
   }, [messages, artifactEntries, conversationId, previewFile]);
   const isLanding = messages.length === 0 && !chatStreaming ;
+  // New Chat (landing): seluruh inspector (rail, kartu, toggle, menu Background tasks) mati; hidup lagi setelah pesan pertama.
+  const inspectorOff = isLanding && !openingConversation;
+  const railShown = railWanted && !inspectorOff;
   // Landing -> percakapan (L4.1): composer turun dari posisi tengah, sapaan memudar; reduced motion tanpa animasi.
   const wasLandingRef = useRef(isLanding);
   const [greetingGhost, setGreetingGhost] = useState<typeof landingSnapshot.greeting>(null);
@@ -591,11 +610,13 @@ function BotPage() {
     }
   };
   // Jawaban kartu dari kartu sendiri atau dari composer (16d); satu jalur supaya jejak "Answered" konsisten.
-  const submitAnswers = async (answers: AskUserQuestionAnswerInput[]): Promise<boolean> => {
+  const submitAnswers = async (answers: AskUserQuestionAnswerInput[], rule?: CardRule): Promise<boolean> => {
     const asked = activeQuestion;
     if (!asked) return false;
     const scope = getChatDraftScope();
-    const sent = await respondToAskUserQuestion(answers);
+    const sent = await respondToAskUserQuestion(answers, rule, () => {
+      if (rule) setSavedRules((rows) => [...rows, { scope, botMessageId: asked.botMessageId, pendingId: asked.pendingId, rule }]);
+    });
     if (sent && scope === getChatDraftScope())
       setCompletedQuestions({ scope, botMessageId: asked.botMessageId, questions: asked.questions, answers });
     return sent;
@@ -612,7 +633,7 @@ function BotPage() {
   const questionExpired = Boolean(activeQuestion && activeQuestion.pendingId === expiredPendingId); // 14c-4: kartu sudah Expired, bukan lagi menunggu
   const soleQuestion = activeQuestion && !questionExpired && activeQuestion.questions.length === 1 ? activeQuestion.questions[0]! : null;
   const answerTarget =
-    soleQuestion && cardKind(soleQuestion) !== "plan"
+    soleQuestion && cardKind(soleQuestion) !== "plan" && soleQuestion.tool !== "request_secret" // 26.5: rahasia tidak pernah dijawab dari composer
       ? {
           placeholder: cardKind(soleQuestion) === "approval" ? "Tell Works what to do instead" : "Type your own answer",
           onAnswer: async (text: string) => {
@@ -622,7 +643,7 @@ function BotPage() {
         }
       : null;
   // Setelah jawaban, giliran dimuat ulang dari server dan id bubble sementara hilang: jejak Answered/Cancelled pindah ke pesan terakhir.
-  const traceHostId = (botMessageId: string) => (messages.some((x) => x.id === botMessageId) ? botMessageId : messages.findLast((x) => x.role === "bot")?.id ?? messages.at(-1)?.id);
+  const traceHostId = (botMessageId: string) => messages.find((x) => x.id === botMessageId || x.renderKey === botMessageId)?.id ?? messages.findLast((x) => x.role === "bot")?.id ?? messages.at(-1)?.id;
   const stopTurn = () => {
     const asked = activeQuestion;
     if (asked) {
@@ -733,7 +754,7 @@ function BotPage() {
           <span>Reload the branch before continuing the conversation.</span>
           <UnstyledButton
             type="button"
-            className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 px-3" })}
+            className={buttonVariants({ variant: "secondary", size: 24, className: "min-h-10 px-3" })}
             disabled={treeBusy}
             onClick={() => void loadConversation(conversationId)}
           >
@@ -769,7 +790,7 @@ function BotPage() {
               ref={contentRef}
               data-chat-column
               style={{ minHeight: turnMinHeight }}
-              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-16"
+              className="mx-auto max-w-(--chat-column-width) space-y-8 pt-4 pb-[calc(var(--dock-h,0px)+1rem)]"
             >
               {messages.map((m, index) => {
                 // Divider di atas giliran yang di-pin: sebelum pertanyaan pengguna yang mendahului jawaban itu.
@@ -801,9 +822,31 @@ function BotPage() {
                         }
                       />
                     </ChatMessageViewport>
+                    {savedRules.filter((row) => row.scope === getChatDraftScope() && traceHostId(row.botMessageId) === m.id).map((row) => (
+                      <div key={row.pendingId} className="mt-3">
+                        <RuleSavedRow rule={row.rule} onManage={() => void navigate({ to: "/settings", search: { section: "approvals" } })} />
+                      </div>
+                    ))}
                     {activeQuestion?.botMessageId === m.id ? (
                       <div className="mt-3" data-question-host="">
+                        {activeQuestion.questions[0]?.tool === "request_secret" ? (
+                        <SecretCard
+                          key={activeQuestion.pendingId}
+                          autoFocus
+                          pendingId={activeQuestion.pendingId}
+                          question={activeQuestion.questions[0]}
+                          disabled={pending}
+                          failed={activeQuestion.sendFailed}
+                          failedCode={activeQuestion.failedCode}
+                          retryLabel={activeQuestion.failedAnswers?.[0]?.selected[0]}
+                          onResolve={(label) => submitAnswers([{ question: activeQuestion.questions[0]!.question, selected: [label] }])}
+                          onClose={() => void closeActiveQuestion()}
+                        />
+                        ) : (
                         <QuestionCard
+                          key={activeQuestion.pendingId}
+                          pendingId={activeQuestion.pendingId}
+                          failedRule={activeQuestion.failedRule}
                           questions={activeQuestion.questions}
                           disabled={pending}
                           composerAnswers={answerTarget !== null}
@@ -818,6 +861,7 @@ function BotPage() {
                             void settleExpiredQuestion(activeQuestion.pendingId).then(() => queryClient.invalidateQueries({ queryKey: ["inbox"] }));
                           }}
                         />
+                        )}
                       </div>
                     ) : null}
                     {cancelledQuestion?.scope === getChatDraftScope() && traceHostId(cancelledQuestion.botMessageId) === m.id ? (
@@ -825,7 +869,7 @@ function BotPage() {
                         <QuestionCancelled question={cancelledQuestion.question} />
                       </div>
                     ) : null}
-                    {completedQuestions?.scope === getChatDraftScope() && traceHostId(completedQuestions.botMessageId) === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") ? (
+                    {completedQuestions?.scope === getChatDraftScope() && traceHostId(completedQuestions.botMessageId) === m.id && !(completedQuestions.questions[0] && cardKind(completedQuestions.questions[0]) === "approval") && completedQuestions.questions[0]?.tool !== "request_secret" ? (
                       <div className="mt-3">
                         <QuestionAnswered questions={completedQuestions.questions} answers={completedQuestions.answers} />
                       </div>
@@ -839,9 +883,9 @@ function BotPage() {
             </div>
           </div>
           <FeatureBoundary label="explain">
-            <ChatExplainMarkers messages={messages} contentRef={contentRef} />
+            <ChatExplainMarkers messages={messages} contentRef={contentRef} margin={marginCardsAllowed({ enabled: marginExplain, railOpen: railShown, sidePanelOpen: Boolean(sideChatState?.panelOpen) || Boolean(previewFile), areaWidth, chatCount: visibleChatCount() })} />
           </FeatureBoundary>
-          <div data-chat-dock="" className="shrink-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
+          <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined} styleBar={<StyleDashboard conversationId={incognito ? null : conversationId} onOpenSettings={() => void navigate({ to: "/settings", search: { section: "chat" } })} />}>
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
@@ -880,7 +924,7 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <AppToolbar
+      {(!isLanding || openingConversation || incognito) && <AppToolbar
         bare
         titleFade={waitingForAnswer}
         title={incognito || !activeConversation ? "Chat" : activeConversation.title || "New conversation"}
@@ -894,13 +938,13 @@ function BotPage() {
           <ChatToolbarActions
             conversationId={incognito ? null : conversationId}
             railOpen={railShown}
-            onToggleRail={toggleRail}
+            onToggleRail={inspectorOff ? undefined : toggleRail}
             running={chatStreaming}
             menu={
               <>
             <ConversationMenu
               conversation={incognito || !activeConversation ? null : activeConversation}
-              onBackgroundTasks={() => {
+              onBackgroundTasks={inspectorOff ? undefined : () => {
                 setRailOpen(true);
                 setRailAutoClosed(false);
                 writeRailOpen(true);
@@ -923,7 +967,7 @@ function BotPage() {
             }
           />
         }
-      />
+      />}
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
@@ -933,7 +977,7 @@ function BotPage() {
               main={
                 <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
                   {centerColumn}
-              <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
+              {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
                 <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
                 <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
                 <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
@@ -960,7 +1004,7 @@ function BotPage() {
                 />
                 <SourcesCard messages={messages} />
                 <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
-              </SessionRail>
+              </SessionRail>}
                 </div>
               }
               panel={

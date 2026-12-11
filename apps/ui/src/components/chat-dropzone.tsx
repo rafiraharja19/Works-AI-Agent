@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from "react";
 import { notify } from "@/lib/notify";
-import { addCompressedChatAttachment, chatAttachmentCount } from "@/lib/chat-store";
-import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MB } from "@/lib/upload-limits";
+import { addCompressedChatAttachment, chatAttachmentBytes, chatAttachmentCount } from "@/lib/chat-store";
+import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MAX_UPLOAD_REQUEST_BYTES, MB } from "@/lib/upload-limits";
 
 /**
  * Attach a file coming from the paperclip picker, a paste, or a drop.
@@ -15,6 +15,12 @@ export function attachChatFile(file: File): boolean {
   }
   if (chatAttachmentCount() >= MAX_FILES_PER_MESSAGE) {
     notify.error(`At most ${MAX_FILES_PER_MESSAGE} files per message.`);
+    return false;
+  }
+  // Gambar dan PDF dikompres setelah dilampirkan: totalnya dicek lagi di composer dan saat kirim.
+  const compressible = file.type.startsWith("image/") || file.type === "application/pdf";
+  if (!compressible && chatAttachmentBytes() + file.size > MAX_UPLOAD_REQUEST_BYTES) {
+    notify.error(`Attachments are limited to ${MAX_UPLOAD_REQUEST_BYTES / MB} MB in total per message.`);
     return false;
   }
   addCompressedChatAttachment(file);

@@ -6,9 +6,9 @@ Jaminan yang ditegakkan KODE:
 
 * Hanya pesan pribadi (DM) dari nomor E.164 yang ada PERSIS di daftar nomor. Grup, pesan dari akun sendiri, dan pengirim lain diabaikan tanpa balasan.
 * Balasan hanya ke chat tempat pesan terverifikasi itu datang. Model tidak punya tool kirim WhatsApp ke nomor lain.
-* Persetujuan lewat balasan ANGKA (21.8): kartu dikirim dengan dua pilihan, "1" Allow once and "2" Deny; hanya balasan angka itu dari chat yang sama, untuk ``pending_id`` yang
-  masih terbuka dan belum lewat ``APPROVAL_TTL_SECONDS`` (2 menit), yang diterima. Hanya satu persetujuan menunggu per nomor; balasan lain apa pun, atau balasan setelah
-  masa berlaku, = tolak. Pilihan "izinkan sesi" tidak pernah ditawarkan.
+* Persetujuan lewat balasan ANGKA (21.8, 27.2): kartu dikirim dengan dua pilihan, "1" Allow once dan "2" Deny; hanya balasan angka sah dari chat yang sama, untuk ``pending_id`` yang
+  masih terbuka dan belum lewat ``APPROVAL_TTL_SECONDS`` (2 menit), yang diterima memakai pola claim → finalize (validasi sebelum pop, lewati item ``active``/sedang diklaim).
+  Balasan tak dikenal tidak membatalkan kartu (dibalas petunjuk angka yang sah); kartu kedaluwarsa dibersihkan dengan pesan jelas tanpa deny diam-diam. Pilihan "izinkan sesi" tidak pernah ditawarkan.
 * Kanal jauh: tanpa Auto, percakapan selalu Manual; shell boleh tetapi SELALU lewat kartu persetujuan per aksi (21.8). Lampiran dan media tidak diteruskan (hanya teks).
 * Sesi (SQLite whatsmeow) disegel terenkripsi (``secret_store``) saat kanal berhenti dengan bersih; batas 30 pesan masuk per nomor per jam.
 """
@@ -26,7 +26,11 @@ import uuid
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
+from fastapi import HTTPException
+
 import automation_pause
+import channel_screening
+import mcp_oauth
 import secret_store
 import whatsapp_install
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
@@ -53,7 +57,7 @@ SEALED_NAME = "session.enc"
 PLAIN_NAME = "session.sqlite3"
 DM_SERVERS = frozenset({"s.whatsapp.net", "lid"})
 REPLY_PATTERN = re.compile(r"^\s*([1-4])\s*$")
-APPROVAL_TTL_SECONDS = 120  # angka hanya berlaku sebentar; setelah itu kartu dianggap ditolak (21.8)
+APPROVAL_TTL_SECONDS = 120  # angka hanya berlaku sebentar; setelah itu kartu kedaluwarsa dan tidak dijawab diam-diam (21.8, 27.2)
 HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task"
 DESKTOP_ONLY = "This question needs the desktop app."
 
@@ -290,10 +294,13 @@ class WhatsAppGateway:
         text = str(event.get("text") or "").strip()
         if not text:
             return
-        if number in self.pending:
+        command = text.split()[0].lower() if text.startswith("/") else ""
+        if command == "/stop" and number in self.active:
+            await self._command(number, text)
+            return
+        if number in self.pending and command not in ("/pause", "/resume", "/new"):  # 27 R1: perintah kontrol tidak terhalang kartu izin
             await self._answer_pending(number, text)
             return
-        command = text.split()[0].lower() if text.startswith("/") else ""
         reply = await asyncio.to_thread(automation_pause.command, command, CHANNEL_WHATSAPP)  # hanya setelah lolos daftar izin (22.6-b)
         if reply is not None:
             await self._send(number, reply)
@@ -386,6 +393,7 @@ class WhatsAppGateway:
         if command in ("/start", "/help"):
             await self._send(number, HELP_TEXT)
         elif command == "/new":
+            self.pending.pop(number, None)
             await asyncio.to_thread(wa_store.set_conversation, number, None)
             await self._send(number, "New conversation started.")
         elif command == "/stop":
@@ -406,9 +414,17 @@ class WhatsAppGateway:
         try:
             principal = Principal(CHANNEL_WHATSAPP, number)
             conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
-            run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1")
+            screening: Optional[channel_screening.ScreeningResult] = None
+            if await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_WHATSAPP):
+                screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_WHATSAPP, sender=number, text=text)
+                decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
+                await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening), conversation_id)
+            extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
+            run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", **extra)
             if run.conversation_id:
                 await asyncio.to_thread(wa_store.set_conversation, number, run.conversation_id)
+            if screening is not None:
+                await asyncio.to_thread(channel_screening.record_label, screening, conversation_id=run.conversation_id)
             self.active[number] = run  # diisi sebelum `_starting` dilepas; `_follow` mengisinya lagi dengan nilai sama
         finally:
             self._starting.discard(number)
@@ -455,6 +471,9 @@ class WhatsAppGateway:
     async def _ask(self, number: str, event: dict[str, Any], *, preface: str = "") -> None:
         questions = event.get("questions") or []
         first = questions[0] if questions else {}
+        if first.get("kind") == "connect":
+            await self._send_connect_question(number, first, preface=preface)
+            return
         raw_options = [option for option in first.get("options") or [] if isinstance(option, dict)]
         labels = [str(option.get("label", "")) for option in raw_options]
         is_approval = first.get("kind") == "approval"
@@ -464,39 +483,102 @@ class WhatsAppGateway:
             await self._send(number, split_text(body + "\n\n" + DESKTOP_ONLY)[0])
             return
         offered = [option for option in raw_options if option.get("id") != "approve_session"][:2]  # izin sesi tidak pernah ditawarkan lewat WhatsApp
+        if not offered:
+            await self._send(number, split_text(body + "\n\n" + DESKTOP_ONLY)[0])
+            return
         options = [str(option.get("label", "")) for option in offered]
         answers = [str(option.get("id") or option.get("label", "")) for option in offered]  # 14b.B2c: dijawab dengan `id`
         denies = [index for index, option in enumerate(offered) if option.get("id") == "deny"]
         conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
         self.pending[number] = {"pending_id": str(event.get("pending_id", "")), "expires_at": self.clock() + APPROVAL_TTL_SECONDS, "options": options, "answers": answers, "deny_index": denies[0] if denies else len(options) - 1, "question": str(first.get("question", "")), "conversation_id": conversation_id}
         menu = "\n".join(f"{index}. {label}" for index, label in enumerate(options, start=1))
-        await self._send(number, f"{split_text(body)[0]}\n\n{menu}\n\nReply with the number within 2 minutes.\nAny other reply cancels it.")
+        await self._send(number, f"{split_text(body)[0]}\n\n{menu}\n\nReply with the number within 2 minutes.")
+
+    async def _send_connect_question(self, number: str, first: dict[str, Any], *, preface: str = "") -> None:
+        """Kartu Connect di WhatsApp (26c.5): hanya ``sign_in`` yang mengirim tautan OAuth sekali pakai; keadaan lain diarahkan ke PC."""
+        state, server_id, name = mcp_oauth.connect_question_target(first)
+        conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
+        head = preface.strip()
+        if state != "sign_in" or not server_id:
+            await asyncio.to_thread(self._audit, "connect", "blocked", f"connect butuh desktop: {server_id or 'unknown'}", conversation_id)
+            await self._send(number, (head + "\n\n" if head else "") + mcp_oauth.format_desktop_connect(name))
+            return
+        try:
+            url = await asyncio.to_thread(mcp_oauth.start_channel_sign_in, server_id)
+        except mcp_oauth.OAuthError as exc:
+            await asyncio.to_thread(self._audit, "connect", "failed", f"tautan sign-in gagal: {server_id}", conversation_id)
+            await self._send(number, (head + "\n\n" if head else "") + str(exc))
+            return
+        line = mcp_oauth.format_channel_sign_in(name, url)
+        room = MAX_MESSAGE_CHARS - len(line) - 2
+        body = f"{head[:room].rstrip()}\n\n{line}" if head and room > 0 else line
+        await asyncio.to_thread(self._audit, "connect", "asked", f"tautan sign-in dikirim: {server_id}", conversation_id)
+        await self._send(number, body)
+
+    def _clear_pending(self, number: str, pending: dict[str, Any]) -> None:
+        """Hapus kartu menunggu hanya bila entri untuk ``number`` masih kartu yang sama (tidak menimpa kartu baru)."""
+        if self.pending.get(number) is pending:
+            self.pending.pop(number, None)
 
     async def _answer_pending(self, number: str, text: str) -> None:
-        pending = self.pending.pop(number, None)
+        """Pola claim → finalize (27.2, sejajar Telegram): validasi sebelum pop, lewati item active, tanpa deny diam-diam."""
+        if number in self.active or number in self._starting:
+            return
+        pending = self.pending.get(number)
         if pending is None:
+            return
+        if self.clock() > pending["expires_at"]:
+            self._clear_pending(number, pending)
+            await asyncio.to_thread(self._audit, "approval", "blocked", "balasan persetujuan kedaluwarsa", pending.get("conversation_id"))
+            await self._send(number, "That approval expired. Send your request again if you still need it.")
             return
         options = pending["options"]
         answers = pending.get("answers") or options
-        choice: Optional[str] = None
         match = REPLY_PATTERN.match(text)
-        expired = self.clock() > pending["expires_at"]
-        picked: Optional[int] = None
-        if match and not expired and 1 <= int(match.group(1)) <= len(options):
-            picked = int(match.group(1)) - 1
-            choice = answers[picked]
-        conversation_id = pending["conversation_id"]
-        current = await self.layer.pending_approval(conversation_id) if conversation_id else None
-        if not current or str(current.get("id")) != pending["pending_id"]:
-            await self._send(number, "That question is no longer open.")
+        if not match or not 1 <= int(match.group(1)) <= len(options):
+            choices = " or ".join(str(index) for index in range(1, len(options) + 1))
+            await self._send(number, f"Unrecognized reply. Reply with {choices}.")
             return
+        picked = int(match.group(1)) - 1
+        selected = answers[picked]
         deny_index = pending.get("deny_index", len(options) - 1)
-        deny = answers[deny_index]
-        selected = choice or deny
-        await asyncio.to_thread(self._audit, "approval", "approved" if picked is not None and picked != deny_index else "denied", f"jawaban bernomor: {options[picked if picked is not None else deny_index][:60]}", conversation_id)
-        run = await self.layer.answer_approval(Principal(CHANNEL_WHATSAPP, number), pending["pending_id"], [{"question": pending["question"], "selected": [selected]}], protocol="1")
-        if choice is None:
-            await self._send(number, "That approval expired and was denied." if expired else "Cancelled.")
+        conversation_id = pending["conversation_id"]
+        self._starting.add(number)
+        run = None
+        try:
+            current = await self.layer.pending_approval(conversation_id) if conversation_id else None
+            if not current or str(current.get("id")) != pending["pending_id"]:
+                self._clear_pending(number, pending)
+                await self._send(number, "That question is no longer open.")
+                return
+            try:
+                run = await self.layer.answer_approval(
+                    Principal(CHANNEL_WHATSAPP, number),
+                    pending["pending_id"],
+                    [{"question": pending["question"], "selected": [selected]}],
+                    protocol="1",
+                )
+            except HTTPException as exc:
+                code = exc.detail.get("code") if isinstance(exc.detail, dict) else ""
+                if exc.status_code in (400, 404) or (exc.status_code == 409 and code != "resume_in_progress"):
+                    self._clear_pending(number, pending)
+                    await self._send(number, "That question is no longer open.")
+                elif exc.status_code == 409:
+                    await self._send(number, "Your answer is already being processed.")
+                else:
+                    await self._send(number, "Could not process that approval right now. Please try again.")
+                return
+            self._clear_pending(number, pending)
+            self.active[number] = run  # diisi sebelum `_starting` dilepas agar tidak ada celah balapan
+        finally:
+            self._starting.discard(number)
+        await asyncio.to_thread(
+            self._audit,
+            "approval",
+            "approved" if picked != deny_index else "denied",
+            f"jawaban bernomor: {options[picked][:60]}",
+            conversation_id,
+        )
         await self._follow(number, run)
 
 

@@ -33,7 +33,7 @@ describe("AppSidebar (docked)", () => {
   it("keeps the active row at normal weight, styled by surface and text color only", async () => {
     renderWithApp(<AppSidebar {...base} />, "/inbox");
     const inbox = await screen.findByRole("link", { name: "Inbox" });
-    expect(inbox.className).toContain("[&.active]:bg-surface-2");
+    expect(inbox.className).toContain("[&.active]:bg-selected");
     expect(inbox.className).toContain("[&.active]:text-foreground");
     expect(inbox.className).not.toContain("font-semibold");
     expect(inbox.className).toContain("rounded-control");
@@ -60,7 +60,7 @@ describe("AppSidebar (docked)", () => {
   it("expanded badge is a tinted pill; rail badge stays a solid circle", async () => {
     const { unmount } = renderWithApp(<AppSidebar {...base} pending={3} />, "/chat");
     const pill = await screen.findByLabelText("3 waiting");
-    expect(pill.className).toContain("bg-accent/8");
+    expect(pill.className).toContain("bg-accent-soft");
     expect(pill.className).toContain("text-accent");
     expect(pill.className).not.toContain("bg-primary");
     unmount();
@@ -140,11 +140,11 @@ describe("AppSidebar (rail)", () => {
 });
 
 describe("AppSidebar container (5.1)", () => {
-  it("expanded: 280px column with a collapse button that switches to rail", async () => {
+  it("expanded: 245px column with a collapse button that switches to rail", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const aside = nav.closest("aside")!;
-    expect(aside.className).toContain("w-70");
+    expect(aside.style.width).toBe("245px");
     expect(aside.className).toContain("bg-surface");
     expect(aside.className).toContain("ease-(--ease-standard)");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
@@ -161,5 +161,68 @@ describe("AppSidebar container (5.1)", () => {
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
     expect(aside.querySelector("[data-sidebar-recents]")).toBeNull();
     expect(screen.queryByText("Ctrl K")).toBeNull();
+  });
+});
+
+describe("AppSidebar resize and accordions (30.6, KP-5)", () => {
+  afterEach(() => window.localStorage.clear());
+  const handle = async () => screen.findByRole("separator", { name: "Resize sidebar" });
+  const aside = () => document.querySelector("aside") as HTMLElement;
+
+  it("starts at 245 px with a keyboard-operable separator spanning 190-360", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const sep = await handle();
+    expect(aside().style.width).toBe("245px");
+    expect(sep.getAttribute("aria-valuemin")).toBe("190");
+    expect(sep.getAttribute("aria-valuemax")).toBe("360");
+    expect(sep.getAttribute("aria-valuenow")).toBe("245");
+    expect(sep.getAttribute("aria-valuetext")).toBe("245 pixels");
+    expect(sep.getAttribute("aria-controls")).toBe(aside().id);
+  });
+
+  it("resizes with arrow keys, clamps to the range, saves, and resets on double click", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const sep = await handle();
+    fireEvent.keyDown(sep, { key: "ArrowRight" });
+    expect(aside().style.width).toBe("261px");
+    expect(window.localStorage.getItem("works.sidebarWidth")).toBe("261");
+    fireEvent.keyDown(sep, { key: "End" });
+    fireEvent.keyDown(sep, { key: "ArrowRight" });
+    expect(aside().style.width).toBe("360px");
+    fireEvent.keyDown(sep, { key: "Home" });
+    fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    expect(aside().style.width).toBe("190px");
+    fireEvent.doubleClick(sep);
+    expect(aside().style.width).toBe("245px");
+  });
+
+  it("restores a saved width (clamped) and follows other windows through the storage event", async () => {
+    window.localStorage.setItem("works.sidebarWidth", "9999");
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await handle();
+    expect(aside().style.width).toBe("360px");
+    window.localStorage.setItem("works.sidebarWidth", "320");
+    fireEvent(window, new StorageEvent("storage", { key: "works.sidebarWidth" }));
+    expect(aside().style.width).toBe("320px");
+  });
+
+  it("has no resize handle in the rail", async () => {
+    renderWithApp(<AppSidebar {...base} mode="rail" />, "/chat");
+    await screen.findByRole("navigation", { name: "Main" });
+    expect(screen.queryByRole("separator")).toBeNull();
+  });
+
+  it("opens Bots and Recents by default, shows the empty Bots note, and saves the toggles", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const bots = await screen.findByRole("button", { name: "Bots" });
+    const recents = screen.getByRole("button", { name: "Recents" });
+    expect(bots.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("No bots yet")).toBeTruthy();
+    expect(recents.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(bots);
+    expect(screen.queryByText("No bots yet")).toBeNull();
+    fireEvent.click(recents);
+    expect(recents.getAttribute("aria-expanded")).toBe("false");
+    expect(JSON.parse(window.localStorage.getItem("works.sidebarSections")!)).toEqual({ bots: false, recents: false });
   });
 });

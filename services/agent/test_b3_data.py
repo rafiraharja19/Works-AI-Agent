@@ -1,5 +1,6 @@
 """14b.B3: konteks percakapan, side chat bertab, chapter, pengaturan UI, ikon/tint profil subagen, sumber artifact, pemakaian per pesan."""
 
+import json
 import shutil
 import sqlite3
 import tempfile
@@ -10,6 +11,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import artifacts
+import context_usage
 import conversations
 import main
 import provider_router
@@ -83,6 +85,127 @@ class ContextTests(ApiCase):
         full = self.client.get(f"/api/conversations/{cid}/context").json()["used_tokens"]
         db.execute("UPDATE conversations SET running_summary = 'ringkas', summary_upto = '9999-01-01' WHERE id = ?", (cid,))
         self.assertLess(self.client.get(f"/api/conversations/{cid}/context").json()["used_tokens"], full)
+
+    def _breakdown(self, cid):
+        body = self.client.get(f"/api/conversations/{cid}/context").json()
+        return body, {row["source"]: row["tokens"] for row in body["breakdown"]}
+
+    def test_breakdown_sums_to_used_and_has_fixed_sources(self):
+        cid, _, _ = self.chat()
+        body, parts = self._breakdown(cid)
+        self.assertEqual(list(parts), ["messages", "system_prompt", "mcp_tools", "skills", "memory", "system_tools", "attachments"])
+        self.assertEqual(sum(parts.values()), body["used_tokens"])
+        for name in ("messages", "system_prompt", "system_tools"):
+            self.assertGreater(parts[name], 0)
+        self.assertEqual(body["breakdown_basis"], "baseline")
+        self.assertEqual({row["source"]: row["count"] for row in body["breakdown"]}["messages"], 2)
+
+    def test_autocompact_buffer_and_free_space_are_outside_used(self):
+        cid, _, _ = self.chat()
+        body, _ = self._breakdown(cid)
+        self.assertEqual(body["autocompact_buffer_tokens"], int(1_048_576 * 0.20))
+        self.assertEqual(body["used_tokens"] + body["autocompact_buffer_tokens"] + body["free_tokens"], body["limit_tokens"])
+        self.assertEqual(body["tokens_until_autocompact"], body["free_tokens"])
+        db.execute("UPDATE conversations SET model_override = 'mystery-model' WHERE id = ?", (cid,))
+        body, _ = self._breakdown(cid)
+        self.assertEqual([body[k] for k in ("limit_tokens", "autocompact_buffer_tokens", "free_tokens", "tokens_until_autocompact")], [None] * 4)
+        self.assertGreater(body["used_tokens"], 0)
+
+    def _limit(self, cid, model):
+        db.execute("UPDATE conversations SET model_override = ? WHERE id = ?", (model, cid))
+        body = self.client.get(f"/api/conversations/{cid}/context").json()
+        return body["limit_tokens"], body["limit_source"]
+
+    def test_limit_source_per_model_category(self):
+        cid, _, _ = self.chat()
+        self.assertEqual(self._limit(cid, "gemini-3.5-flash-lite"), (1_048_576, "registry"))
+        provider_router.upsert_provider("cloud", "openai_compat", "Cloud", base_url="https://cloud.example/v1")
+        provider_router.upsert_model("cap-model", "cloud", capabilities={"context_tokens": 128_000})
+        self.assertEqual(self._limit(cid, "cap-model"), (128_000, "capability"))
+        provider_router.upsert_model("no-cap", "cloud")
+        self.assertEqual(self._limit(cid, "no-cap"), (None, "unknown"))  # provider awan tanpa angka: tidak dikarang
+        self.assertEqual(self._limit(cid, "mystery-model"), (None, "unknown"))
+
+    def test_ollama_limit_provider_estimate_and_down(self):
+        cid, _, _ = self.chat()
+        provider_router.upsert_provider("ollama", "openai_compat", "Ollama", base_url="http://localhost:11434/v1")
+        provider_router.upsert_model("llama3:8b", "ollama")
+        provider_router.upsert_model("qwen:7b", "ollama")
+        provider_router.upsert_model("dead:1b", "ollama")
+        shows = {
+            "llama3:8b": {"parameters": "stop \"x\"\nnum_ctx 16384", "model_info": {"llama.context_length": 131072}},
+            "qwen:7b": {"parameters": "stop \"x\"", "model_info": {"qwen2.context_length": 32768}},
+        }
+
+        def fake(method, path, **kwargs):
+            body = shows.get(kwargs["body"]["model"])
+            if body is None:
+                raise OSError("down")
+            return 200, json.dumps(body).encode()
+
+        context_usage._provider_cache.clear()
+        with mock.patch("local_models._request", side_effect=fake) as request:
+            self.assertEqual(self._limit(cid, "llama3:8b"), (16_384, "provider"))  # num_ctx efektif, bukan maksimum arsitektur
+            self.assertEqual(self._limit(cid, "qwen:7b"), (32_768, "estimate"))
+            self.assertEqual(self._limit(cid, "dead:1b"), (None, "unknown"))
+            calls = request.call_count
+            self.assertEqual(self._limit(cid, "llama3:8b"), (16_384, "provider"))
+            self.assertEqual(request.call_count, calls)  # cache pendek
+        context_usage._provider_cache.clear()
+
+    def test_non_ollama_provider_never_hits_network(self):
+        cid, _, _ = self.chat()
+        provider_router.upsert_provider("lms", "openai_compat", "LM Studio", base_url="http://localhost:1234/v1")
+        provider_router.upsert_model("lms-model", "lms")
+        context_usage._provider_cache.clear()
+        with mock.patch("local_models._request", side_effect=AssertionError("network")):
+            self.assertEqual(self._limit(cid, "lms-model"), (None, "unknown"))
+
+    def test_buffer_invariant_ranges(self):
+        for used, limit, free in ((100, 1000, 700), (800, 1000, 0), (900, 1000, 0), (1500, 1000, 0)):
+            conv = {"id": "", "model_override": "gemini-3.5-flash-lite"}
+            with mock.patch("context_usage.limit_for", return_value=(limit, "capability")), mock.patch("context_usage._baseline_sources", return_value={"system_prompt": (used, None)}):
+                body = context_usage.usage(conv, [])
+            self.assertEqual(body["used_tokens"], used)
+            self.assertEqual((body["autocompact_buffer_tokens"], body["free_tokens"]), (200, free))
+            total = body["used_tokens"] + body["autocompact_buffer_tokens"] + body["free_tokens"]
+            if used <= limit - 200:
+                self.assertEqual(total, limit)
+            else:  # limit - buffer < used (termasuk used > limit): free dijepit 0, jumlah melebihi limit
+                self.assertGreater(total, limit)
+
+    def test_empty_conversation_has_zero_messages(self):
+        cid = db.insert("conversations", {"title": "T"})["id"]
+        body, parts = self._breakdown(cid)
+        self.assertEqual(parts["messages"], 0)
+        self.assertEqual(sum(parts.values()), body["used_tokens"])
+
+    def test_no_mcp_server_is_zero_with_count_zero(self):
+        cid, _, _ = self.chat()
+        body, parts = self._breakdown(cid)
+        row = next(r for r in body["breakdown"] if r["source"] == "mcp_tools")
+        self.assertEqual((row["tokens"], row["count"]), (parts["mcp_tools"], 0 if not parts["mcp_tools"] else row["count"]))
+
+    def test_attachments_and_memory_count_without_leaking_content(self):
+        cid, _, _ = self.chat()
+        _, before = self._breakdown(cid)
+        rows = [{"id": "f1", "name": "rahasia-gaji.pdf", "mime_type": "application/pdf", "size": 2048, "created_at": "2026-12-01", "digest": "isi digest rahasia"}]
+        with mock.patch("context_usage.list_conversation_files", return_value=rows), mock.patch("context_usage.preferences_block_for", return_value="Suka kopi pahit rahasia"):
+            body, after = self._breakdown(cid)
+        self.assertGreater(after["attachments"], 0)
+        self.assertGreater(after["system_tools"], before["system_tools"])  # open_file ikut ditawarkan bila ada file
+        self.assertGreater(after["memory"], before["memory"])
+        self.assertEqual(sum(after.values()), body["used_tokens"])
+        for secret in ("rahasia", "f1", "kopi"):
+            self.assertNotIn(secret, str(body))
+
+    def test_baseline_failure_keeps_invariant_and_is_labelled(self):
+        cid, _, _ = self.chat()
+        with mock.patch("context_usage._baseline_sources", side_effect=RuntimeError("x")):
+            body, parts = self._breakdown(cid)
+        self.assertEqual(body["breakdown_basis"], "messages_only")
+        self.assertEqual(sum(parts.values()), body["used_tokens"])
+        self.assertEqual(parts["messages"], body["used_tokens"])
 
 
 class SideChatTabTests(ApiCase):

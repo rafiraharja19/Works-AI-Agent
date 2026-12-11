@@ -1,6 +1,6 @@
 # 25c.8 Tooltip side chat di bawah (UI)
 
-- Status: implementasi, tes lokal, dan uji Electron nyata selesai; siap commit, push, dan buka PR
+- Status: selesai (sebelumnya: implementasi, tes lokal, dan uji Electron nyata selesai; siap commit, push, dan buka PR; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 (worker Antigravity, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fase-25c-8-tooltip-side-chat` di `D:\Works-AI-Agent\fase-25c-8-tooltip-side-chat`
 - Langkah terakhir selesai:

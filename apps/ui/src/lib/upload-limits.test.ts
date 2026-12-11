@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAT_ATTACHMENT_ACCEPT, MAX_MEDIA_FILE_BYTES, MAX_PROCESS_FILE_BYTES, MB, formatSize, isMediaFile, issueForFile, maxProcessBytes } from "./upload-limits";
+import { CHAT_ATTACHMENT_ACCEPT, MAX_MEDIA_FILE_BYTES, MAX_PROCESS_FILE_BYTES, MB, formatSize, isMediaFile, gateAttachFiles, issueForFile, maxProcessBytes } from "./upload-limits";
 
 const file = (name: string, type: string, size: number) => ({ name, type, size }) as File;
 
@@ -32,5 +32,18 @@ describe("audio dan video (15.2-d)", () => {
   it("dipilih lewat picker: audio/* dan video/* ikut dalam accept", () => {
     const accept = CHAT_ATTACHMENT_ACCEPT.split(",");
     expect(accept).toEqual(expect.arrayContaining(["audio/*", "video/*", ".mp3", ".mp4", ".m4a"]));
+  });
+});
+
+describe("gateAttachFiles", () => {
+  const f = (name: string, size: number) => ({ name, type: "text/plain", size }) as File;
+  it("menolak berkas besar, jumlah >20, dan total >60 MB", () => {
+    expect(gateAttachFiles([], [f("big.txt", 11 * MB)]).errors).toHaveLength(1);
+    const twenty = Array.from({ length: 20 }, (_, i) => f(`${i}.txt`, 1));
+    expect(gateAttachFiles(twenty, [f("x.txt", 1)]).accepted).toHaveLength(0);
+    const fifty = [f("a.txt", 10 * MB), f("b.txt", 10 * MB), f("c.txt", 10 * MB), f("d.txt", 10 * MB), f("e.txt", 10 * MB)];
+    const r = gateAttachFiles(fifty, [f("f.txt", 10 * MB), f("g.txt", 1 * MB)]);
+    expect(r.accepted.map((x) => x.name)).toEqual(["f.txt"]);
+    expect(gateAttachFiles([...fifty, f("f.txt", 10 * MB)], [f("g.txt", 1)]).errors[0]).toMatch(/60 MB/);
   });
 });

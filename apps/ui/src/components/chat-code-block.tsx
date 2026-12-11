@@ -1108,8 +1108,9 @@ export function CodeBlock({
         </div>
         {hints.tall && (
           <ToolbarButton
+            label={`Show all ${String(hints.lineCount)} lines`}
             onClick={(event) => openFrom(event.currentTarget)}
-            className="w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
+            className="h-auto w-full justify-center rounded-none border-t border-border px-3 py-2 text-footnote text-[var(--code-fg)] "
             style={{ background: HEADER_BG }}
           >
             {`Show all ${String(hints.lineCount)} lines`}
@@ -1164,7 +1165,7 @@ export function CodeBlock({
                 event.preventDefault();
                 openerRef.current?.focus();
               }}
-              className="fixed left-1/2 top-[calc(50%+var(--window-controls-h)/2)] z-(--z-modal) flex max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-lg border-hairline-strong bg-[var(--code-bg)] p-0 shadow-popover duration-(--duration-base) ease-(--ease-standard) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+              className="fixed left-1/2 top-[calc(50%+var(--window-controls-h)/2)] z-(--z-modal) flex max-h-[calc(100vh-var(--window-controls-h)-16px)] w-[min(96vw,72rem)] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl border-hairline-strong bg-[var(--code-bg)] p-0 shadow-popover duration-(--duration-base) ease-(--ease-standard) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
             >
               <DialogTitle className="sr-only">{viewLabel}</DialogTitle>
               <CodeBlockHeader
@@ -1176,12 +1177,13 @@ export function CodeBlock({
                 toolbar={
                 editing ? (
                   <>
-                    <ToolbarButton type="button" onClick={stopEditing}>
+                    <ToolbarButton type="button" label="Cancel" onClick={stopEditing}>
                       <X aria-hidden />
                       <span>Cancel</span>
                     </ToolbarButton>
                     <ToolbarButton
                       type="button"
+                      label="Send to message box"
                       onClick={() => {
                         const fence = "`".repeat(
                           Math.max(
@@ -1232,6 +1234,7 @@ export function CodeBlock({
                 {files.map((file, index) => (
                   <ToolbarButton
                     key={file.title}
+                    label={file.title}
                     pressed={index === viewIndex}
                     onClick={() => {
                       setViewIndex(index);

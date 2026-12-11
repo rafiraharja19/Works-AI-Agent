@@ -1,4 +1,5 @@
 # Audit retroaktif 14b kelompok C (activity stream)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 Cabang `fase-14b-audit-c` dari `fase-14b-audit-gabung` (7542f48). Rencana: `docs/design/rencana-audit-14b-paralel.md` (di `origin/claude/fase-14b-works-lanjutan-15334e`). Nomor temuan N14b-80 s.d. 99. Hanya baca kode; tidak ada perbaikan.
 Bukti Electron: `apps/desktop/test/audit-14b-c-activity.mjs` (56/56 lulus, terang+gelap, 1280). Tes UI 109 lulus.
 

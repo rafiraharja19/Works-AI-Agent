@@ -41,8 +41,11 @@ import importlib
 import inspect
 import ipaddress
 import socket
+import re
+import traceback
 import unittest
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType
@@ -50,17 +53,38 @@ from typing import Any
 from unittest.mock import patch
 
 
+_APP_DIR: Path = Path(__file__).resolve().parent
+# Proksi mati (HTTP_PROXY/HTTPS_PROXY di atas): koneksi ke sini = kode mencoba keluar jaringan, gagal karena proksi tak terjangkau.
+_PROXY_SINK: tuple[str, int] = ("127.0.0.1", 9)
+
+
+_CURRENT_TEST: str = ""
+
+
+def _caller_label() -> str:
+    """Bingkai terdalam milik aplikasi/test (bukan pustaka, bukan runner ini) yang memicu koneksi."""
+    stack = [f for f in traceback.extract_stack() if _APP_DIR in Path(f.filename).parents and Path(f.filename) != Path(__file__).resolve() and ".venv" not in Path(f.filename).parts]
+    suffix = f" <- {_CURRENT_TEST}" if _CURRENT_TEST else ""  # id tes aktif: thread latar tidak punya bingkai test_*
+    if not stack:
+        return "(pemanggil tidak dikenali)"
+    return f"{Path(stack[-1].filename).name}:{stack[-1].lineno} {stack[-1].name}{suffix}"
+
+
 class NetworkGuard:
-    """Blokir koneksi di luar loopback selama pengumpulan dan eksekusi test."""
+    """Blokir koneksi non-loopback dan catat pemanggil upaya keluar (termasuk lewat proksi mati)."""
 
     def __init__(self) -> None:
         self.blocked_connections: int = 0
+        self.attempts: Counter[str] = Counter()
 
     def check_address(self, address: object) -> None:
         host: object = address[0] if isinstance(address, tuple) and address else None
         if isinstance(host, bytes):
             host = host.decode("ascii", errors="replace")
         if isinstance(host, str):
+            if isinstance(address, tuple) and tuple(address[:2]) == _PROXY_SINK:
+                self.attempts[f"{_caller_label()} (via proksi mati)"] += 1
+                return
             if host.lower() == "localhost":
                 return
             try:
@@ -69,7 +93,9 @@ class NetworkGuard:
             except ValueError:
                 pass
         self.blocked_connections += 1
-        raise OSError("jaringan diblokir oleh run_offline_tests")
+        caller: str = _caller_label()
+        self.attempts[f"{caller} -> {host}"] += 1
+        raise OSError(f"jaringan diblokir oleh run_offline_tests (pemanggil: {caller}, host: {host})")
 
     @contextmanager
     def active(self) -> Iterator[None]:
@@ -95,6 +121,62 @@ class NetworkGuard:
             patch.object(socket, "create_connection", create_connection),
         ):
             yield
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    """Bagian numerik di awal versi ("3.10.3rc1" -> (3, 10, 3)); tanpa paket `packaging` (tidak ada di venv CI)."""
+    match = re.match(r"\d+(?:\.\d+)*", version)
+    parts: tuple[int, ...] = tuple(int(part) for part in match.group().split(".")) if match else (0,)
+    return parts + (0,) * (6 - len(parts))
+
+
+_SPECIFIER = re.compile(r"(==|>=|<=|!=|~=|>|<)\s*([0-9][^\s,;]*)")
+_COMPARATORS: dict[str, Callable[[tuple[int, ...], tuple[int, ...]], bool]] = {
+    "==": lambda have, want: have == want,
+    "!=": lambda have, want: have != want,
+    ">=": lambda have, want: have >= want,
+    "<=": lambda have, want: have <= want,
+    ">": lambda have, want: have > want,
+    "<": lambda have, want: have < want,
+    "~=": lambda have, want: have >= want and have[:2] == want[:2],  # shortcut: ~=X.Y dianggap X.Y.*, cukup untuk requirements ini
+}
+
+
+def check_requirements(lines: list[str], installed: Callable[[str], str | None]) -> list[str]:
+    """Bandingkan spesifier requirements dengan versi terpasang; kembalikan pesan untuk tiap paket yang tidak memenuhi."""
+    problems: list[str] = []
+    for raw in lines:
+        line: str = raw.split("#", 1)[0].strip()
+        if not line or line.startswith("-"):
+            continue
+        name_match = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", line)
+        if name_match is None:
+            continue
+        name: str = name_match.group()
+        specifiers: list[tuple[str, str]] = _SPECIFIER.findall(line[name_match.end() :])
+        need: str = ",".join(op + ver for op, ver in specifiers) or "apa saja"
+        version: str | None = installed(name)
+        if version is None:
+            problems.append(f"paket {name} tidak terpasang, butuh {need}")
+        elif not all(_COMPARATORS[op](_version_key(version), _version_key(ver)) for op, ver in specifiers):
+            problems.append(f"paket {name} terpasang {version}, butuh {need}")
+    return problems
+
+
+def _installed_version(name: str) -> str | None:
+    from importlib import metadata
+
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def stale_venv_problems() -> list[str]:
+    problems: list[str] = []
+    for path in sorted(_APP_DIR.glob("requirements*.txt")):
+        problems += check_requirements(path.read_text(encoding="utf-8").splitlines(), _installed_version)
+    return problems
 
 
 def module_suite(module: ModuleType, loader: unittest.TestLoader) -> unittest.TestSuite:
@@ -139,7 +221,16 @@ def _abort_hung_test(test_id: str) -> None:
     os._exit(1)
 
 
-class GuardedResult(unittest.TextTestResult):
+class NamedResult(unittest.TextTestResult):
+    """Catat id tes aktif untuk laporan jaringan."""
+
+    def startTest(self, test: unittest.TestCase) -> None:
+        global _CURRENT_TEST
+        _CURRENT_TEST = test.id()
+        super().startTest(test)
+
+
+class GuardedResult(NamedResult):
     """Hasil test yang memasang penjaga waktu per tes (dipakai di CI)."""
 
     _watchdog: threading.Timer | None = None
@@ -185,7 +276,19 @@ def main(argv: list[str] | None = None) -> int:
         metavar="I/N",
         help="Jalankan shard ke-I dari N (selang-seling atas modul terurut); CI memakai 1/2 dan 2/2.",
     )
+    parser.add_argument(
+        "--strict-network",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Gagalkan suite bila ada upaya koneksi keluar (non-loopback atau lewat proksi mati). Bawaan: aktif; --no-strict-network hanya melaporkan.",
+    )
     arguments: argparse.Namespace = parser.parse_args(argv)
+    problems: list[str] = stale_venv_problems()
+    if problems:
+        print("venv basi: jalankan pip install -r requirements.txt", file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return 2
     directory: Path = Path(__file__).resolve().parent
     paths: list[Path] = sorted(
         (path for path in directory.glob("test_*.py") if arguments.k in path.stem),
@@ -199,9 +302,9 @@ def main(argv: list[str] | None = None) -> int:
     # dicetak namanya beserta jejak semua thread, lalu proses keluar. Batas total suite tidak dipakai: suite
     # penuh makan ±11 menit di mesin diam dan ±18-21 menit di runner yang dipakai bersama (T4), jadi batas 20 menit
     # menembak suite yang sehat. Tes terlama ±10 detik, batas 300 detik pasti macet. Nonaktif di luar CI.
-    runner_class: type[unittest.TextTestRunner] = unittest.TextTestRunner
-    if os.environ.get("CI"):
-        runner_class = type("GuardedRunner", (unittest.TextTestRunner,), {"resultclass": GuardedResult})
+    runner_class: type[unittest.TextTestRunner] = type(
+        "GuardedRunner", (unittest.TextTestRunner,), {"resultclass": GuardedResult if os.environ.get("CI") else NamedResult}
+    )
 
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()
@@ -221,9 +324,12 @@ def main(argv: list[str] | None = None) -> int:
         f"Ringkasan: modul={len(paths)}, test={result.testsRun}, "
         f"failure={len(result.failures)}, error={len(result.errors)}, skip={len(result.skipped)}"
     )
-    print(f"Percobaan koneksi non-loopback diblokir: {guard.blocked_connections}")
+    print(f"Upaya koneksi keluar: {sum(guard.attempts.values())} (non-loopback diblokir: {guard.blocked_connections})")
+    for caller, count in guard.attempts.most_common():
+        print(f"  {count}x {caller}")
     shutil.rmtree(_OFFLINE_DATA_DIR, ignore_errors=True)
-    return 0 if result.wasSuccessful() and guard.blocked_connections == 0 else 1
+    network_failed: bool = arguments.strict_network and bool(guard.attempts)
+    return 0 if result.wasSuccessful() and not network_failed else 1
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.m
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
 import { trayMenuTemplate } from "../src/tray-menu.mjs";
-import { inboxCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
+import { inboxCountFrom, runningCountFrom, trayTooltip, waitingCountFrom } from "../src/waiting-count.mjs";
 import { DEFAULT_FEED_URL, createUpdateController, isNewer, resolveFeedUrl, validateFeedUrl } from "../src/updates.mjs";
 import { FILE_FILTERS, TERMINAL_ARGS, openFolder, openTerminal, pickFile, pickFolder, validatePath } from "../src/path-ipc.mjs";
 import { SPLASH_CSP, buildCsp } from "../src/csp.mjs";
@@ -20,6 +20,7 @@ import { normalizeNotifyRequest, notificationText, isQuietNow, parseSse, shouldS
 import { createSideChatWindows, validateTabId } from "../src/side-chat-window.mjs";
 import { permissionAllowed } from "../src/permissions.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "../src/static-files.mjs";
+import { createSystemFontsProvider, resolveFontCommand, sanitizeFontFamilies, validateListSystemFontsArgs } from "../src/system-fonts.mjs";
 
 const ORIGIN = "http://127.0.0.1:51234";
 const tokens = (csp, name) => (csp.split("; ").find((directive) => directive.startsWith(`${name} `)) ?? "").split(" ").slice(1);
@@ -164,10 +165,11 @@ test("tray: Open Works / Close Window / Quit; Close Window hanya aktif saat jend
   const visible = trayMenuTemplate({ windowVisible: true, ...handlers });
   const hidden = trayMenuTemplate({ windowVisible: false, ...handlers });
   const items = (template) => template.filter((item) => item.type !== "separator");
-  assert.deepEqual(items(visible).map((item) => item.label), ["Open Works", "Close Window", "Quit"]);
-  assert.equal(items(visible)[1].enabled, true);
-  assert.equal(items(hidden)[1].enabled, false);
-  for (const item of items(visible)) item.click();
+  assert.deepEqual(items(visible).map((item) => item.label), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  const close = (template) => template.find((item) => item.label === "Close Window");
+  assert.equal(close(visible).enabled, true);
+  assert.equal(close(hidden).enabled, false);
+  for (const item of items(visible).filter((entry) => entry.enabled !== false)) item.click();
   assert.deepEqual(calls, ["open", "close", "quit"]);
 });
 
@@ -508,8 +510,8 @@ test("pembaruan: galat jaringan diam saat otomatis, dilaporkan saat manual, dan 
 
 test("menu tray memuat 'Check for Updates…' hanya bila disediakan", () => {
   const labels = (options) => trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, ...options }).map((item) => item.label).filter(Boolean);
-  assert.deepEqual(labels({}), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Open Works", "Close Window", "Check for Updates…", "Quit"]);
+  assert.deepEqual(labels({}), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ onCheckUpdates() {} }), ["Works: idle", "Open Works", "Close Window", "Check for Updates…", "Quit"]);
 });
 
 test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk System", () => {
@@ -522,19 +524,19 @@ test("tema: pilihan valid, bawaan System, dan resolusi mengikuti OS hanya untuk 
   assert.equal(resolveTheme("dark", false), "dark");
 });
 
-test("tema: warna latar jendela sama dengan token UI (dark #1c1c1e, light #ffffff)", () => {
-  assert.equal(THEME_COLORS.dark.background, "#1c1c1e");
+test("tema: warna latar jendela sama dengan token UI (dark #0a0a0a, light #ffffff)", () => {
+  assert.equal(THEME_COLORS.dark.background, "#0a0a0a");
   assert.equal(THEME_COLORS.light.background, "#ffffff");
-  assert.equal(windowBackground("dark", false), "#1c1c1e");
+  assert.equal(windowBackground("dark", false), "#0a0a0a");
   assert.equal(windowBackground("light", true), "#ffffff");
-  assert.equal(windowBackground("system", true), "#1c1c1e");
+  assert.equal(windowBackground("system", true), "#0a0a0a");
   assert.equal(windowBackground("system", false), "#ffffff");
 });
 
 test("tema: splash memakai warna token dan men-escape pesan", () => {
   const dark = splashHtml("Starting Works…", "detail", "dark");
   assert.ok(dark.startsWith("data:text/html"));
-  assert.match(decodeURIComponent(dark), /background:#1c1c1e/);
+  assert.match(decodeURIComponent(dark), /background:#0a0a0a/);
   assert.match(decodeURIComponent(splashHtml("x", "y", "light")), /background:#ffffff/);
   const hostile = decodeURIComponent(splashHtml("<img src=x onerror=alert(1)>", "<b>&", "dark"));
   assert.ok(!hostile.includes("<img"));
@@ -595,7 +597,7 @@ test("jendela: bilah judul bawaan Windows disembunyikan dan tombol jendela asli 
   assert.equal(TOOLBAR_HEIGHT, 48); // sama dengan min-h-12 pada AppToolbar di UI
   const dark = windowChrome("win32", "dark");
   assert.equal(dark.titleBarStyle, "hidden");
-  assert.deepEqual(dark.titleBarOverlay, { color: "#1c1c1e", symbolColor: "#ffffff", height: 48 });
+  assert.deepEqual(dark.titleBarOverlay, { color: "#0a0a0a", symbolColor: "#f0f0f0", height: 48 });
   const light = windowChrome("win32", "light");
   assert.deepEqual(light.titleBarOverlay, { color: "#ffffff", symbolColor: "#000000", height: 48 });
 });
@@ -751,13 +753,45 @@ test("menu tray: 'Waiting for You (N)' muncul hanya bila ada yang menunggu dan m
   const calls = [];
   const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, onOpenActivity: () => calls.push("activity") };
   const labels = (options) => trayMenuTemplate({ ...base, ...options }).map((item) => item.label).filter(Boolean);
-  assert.deepEqual(labels({}), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 0 }), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 3 }), ["Open Works", "Waiting for You (3)", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: -1 }), ["Open Works", "Close Window", "Quit"]);
-  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({}), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 0 }), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 3 }), ["Works: 3 waiting", "Open Works", "Waiting for You (3)", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: -1 }), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  assert.deepEqual(labels({ waitingCount: 2, onOpenActivity: undefined }), ["Works: 2 waiting", "Open Works", "Close Window", "Quit"]);
   trayMenuTemplate({ ...base, waitingCount: 1 }).find((item) => item.label === "Waiting for You (1)").click();
   assert.deepEqual(calls, ["activity"]);
+});
+
+test("menu tray 31.5: baris status, info automations, dan Remote access untuk semua kombinasi", () => {
+  const calls = [];
+  const base = { windowVisible: true, onOpen() {}, onClose() {}, onQuit() {}, onOpenActivity() {}, onTogglePause() {}, onOpenRemote: () => calls.push("remote") };
+  const labels = (options) => trayMenuTemplate({ ...base, ...options }).map((item) => item.label).filter(Boolean);
+  const tail = ["Close Window", "Quit"];
+  assert.deepEqual(labels({ remoteOn: false }), ["Works: idle", "Open Works", "Pause Automations", "Automations: active", "Remote access: off", ...tail]);
+  assert.deepEqual(labels({ runningCount: 2 })[0], "Works: 2 running");
+  assert.deepEqual(labels({ waitingCount: 1 })[0], "Works: 1 waiting");
+  assert.deepEqual(labels({ runningCount: 2, waitingCount: 1 }).slice(0, 3), ["Works: 2 running · 1 waiting", "Open Works", "Waiting for You (1)"]);
+  assert.ok(labels({ paused: true }).includes("Automations: paused"));
+  assert.deepEqual(labels({ remoteOn: true }).filter((l) => l.startsWith("Remote")), ["Remote access: on"]);
+  for (const unknown of [undefined, null, "yes"]) assert.equal(labels({ remoteOn: unknown }).some((l) => l.startsWith("Remote")), false);
+  assert.equal(labels({ onTogglePause: undefined }).some((l) => l.startsWith("Automations") || l === "Pause Automations"), false);
+  for (const bad of [-1, 1.5, "3", NaN, null]) assert.equal(labels({ runningCount: bad, waitingCount: bad })[0], "Works: idle");
+  const template = (options) => trayMenuTemplate({ ...base, ...options });
+  const row = (options, label) => template(options).find((item) => item.label === label);
+  // info tidak bisa diklik; Remote hanya bisa diklik bila rute ada
+  for (const label of ["Works: idle", "Automations: active"]) assert.deepEqual([row({}, label).enabled, row({}, label).click], [false, undefined]);
+  row({ remoteOn: true }, "Remote access: on").click();
+  assert.deepEqual(calls, ["remote"]);
+  assert.equal(row({ remoteOn: true, onOpenRemote: undefined }, "Remote access: on").enabled, false);
+  // tanpa handler opsional: hanya Works status, Open, Close, Quit
+  assert.deepEqual(trayMenuTemplate({ windowVisible: true, onOpen() {}, onClose() {}, onQuit() {} }).map((item) => item.label).filter(Boolean), ["Works: idle", "Open Works", "Close Window", "Quit"]);
+  // hanya angka dan teks tetap: label tidak pernah memuat data pengguna
+  assert.ok(labels({ runningCount: 2, waitingCount: 1, remoteOn: true, paused: true }).every((l) => /^[A-Za-z0-9 :·()…]+$/.test(l)));
+});
+
+test("runningCountFrom membaca total dari ?status=running", () => {
+  assert.equal(runningCountFrom({ items: [], total: 3 }), 3);
+  for (const bad of [undefined, null, {}, { total: "2" }, { total: -1 }, { total: 1.5 }]) assert.equal(runningCountFrom(bad), 0);
 });
 
 test("hitungan waiting dari respons backend dan tooltip tray", () => {
@@ -944,7 +978,7 @@ test("jendela: overlay redup = campuran solid dengan hitam beralfa --overlay (te
   const alphas = [...css.matchAll(/--overlay:\s*rgba\(0,\s*0,\s*0,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
   assert.deepEqual(alphas, [DIM_ALPHA.dark, DIM_ALPHA.light, DIM_ALPHA["tasku-light"]]); // urutan blok di berkas: dark, light, tasku-light
   assert.deepEqual(titleBarOverlay("light", true), { color: "#999999", symbolColor: "#000000", height: 48 });
-  assert.deepEqual(titleBarOverlay("dark", true), { color: "#0b0b0c", symbolColor: "#666666", height: 48 });
+  assert.deepEqual(titleBarOverlay("dark", true), { color: "#030303", symbolColor: "#434343", height: 48 });
   assert.deepEqual(titleBarOverlay("dark", false), titleBarOverlay("dark"));
 });
 
@@ -1038,4 +1072,84 @@ test("menu tray: butir 'Pause Automations' bercentang mengikuti keadaan dan hany
   assert.equal(off.at(-1).label, "Quit");
   pick(on).click();
   assert.deepEqual(calls, ["toggle"]);
+});
+
+test("system fonts IPC: argumen dari renderer ditolak eksplisit (28.3)", () => {
+  assert.doesNotThrow(() => validateListSystemFontsArgs([]));
+  for (const bad of [["C:\\Windows\\Fonts"], [null], [{}], ["Arial"], "raw", null]) {
+    assert.throws(() => validateListSystemFontsArgs(bad), /argumen tidak diizinkan/);
+  }
+});
+
+test("system fonts IPC: sanitizeFontFamilies hanya mengembalikan nama keluarga aman tanpa path atau berkas", () => {
+  const cleaned = sanitizeFontFamilies([
+    "  Segoe UI  ",
+    "arial",
+    "Arial", // duplikat case-insensitive
+    "C:\\Windows\\Fonts\\arial.ttf",
+    "/usr/share/fonts/DejaVu.otf",
+    "Consolas.ttf",
+    "Fira Code; body { color: red }",
+    "Cascadia Code",
+    "JetBrains Mono",
+    "",
+    null,
+    42,
+    "Bad/Name",
+    "Bad\\Name",
+    "A".repeat(81),
+  ]);
+  assert.deepEqual(cleaned, ["arial", "Cascadia Code", "JetBrains Mono", "Segoe UI"]);
+});
+
+test("system fonts IPC: createSystemFontsProvider daftar, cache TTL, dan jatuh balik aman ke [] saat gagal", async () => {
+  let calls = 0;
+  let clock = 1000;
+  const list = createSystemFontsProvider({
+    platform: "win32",
+    env: { SystemRoot: "C:\\Windows" },
+    now: () => clock,
+    ttlMs: 10_000,
+    execFile: async (cmd, args) => {
+      calls += 1;
+      assert.match(cmd, /powershell\.exe$/i);
+      assert.ok(args.includes("-NoProfile"));
+      return "Segoe UI\r\nC:\\bad\\font.ttf\r\nConsolas\r\nsegoe ui\r\n";
+    },
+  });
+  const first = await list();
+  assert.deepEqual(first, ["Consolas", "Segoe UI"]);
+  first.push("Mutated");
+  assert.deepEqual(await list(), ["Consolas", "Segoe UI"]); // cache + salinan defensif
+  assert.equal(calls, 1);
+
+  clock += 15_000;
+  await list();
+  assert.equal(calls, 2);
+
+  // Kegagalan eksekusi -> jatuh kembali ke [] tanpa melempar galat dan tidak di-cache
+  let failCalls = 0;
+  const failing = createSystemFontsProvider({
+    platform: "win32",
+    execFile: async () => {
+      failCalls += 1;
+      if (failCalls === 1) throw new Error("boom");
+      return "Arial\n";
+    },
+  });
+  assert.deepEqual(await failing(), []);
+  assert.deepEqual(await failing(), ["Arial"]);
+
+  // Platform tak didukung -> []
+  const unsupported = createSystemFontsProvider({ platform: "freebsd" });
+  assert.deepEqual(await unsupported(), []);
+  assert.equal(resolveFontCommand("freebsd"), null);
+});
+
+test("system fonts IPC: preload dan main.mjs sinkron tanpa meneruskan argumen", () => {
+  const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
+  const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
+  assert.match(preload, /listSystemFonts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("desktop:list-system-fonts"\)/);
+  assert.match(main, /ipcMain\.handle\("desktop:list-system-fonts",\s*async\s*\(event,\s*\.\.\.args\)/);
+  assert.match(main, /validateListSystemFontsArgs\(args\)/);
 });

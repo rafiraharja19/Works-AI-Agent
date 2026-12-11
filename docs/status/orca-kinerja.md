@@ -1,5 +1,5 @@
 # Orca kinerja + pengaman worker Antigravity
-- Status: menunggu pemilik (PR terbuka, menunggu merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, menunggu merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-26 (sesi worktree chore-orca-kinerja, Sonnet)
 - Branch / worktree: chore-orca-kinerja di D:\VSCode\Works-AI-Agent\.claude\worktrees\chore-orca-kinerja-b69113
 - Langkah terakhir selesai: settings.json 200000 + matcher graphify; CLAUDE.md/AGENTS.md/GEMINI.md/orca-workflow.md angka; orca-workflow §6; MEMORY 8 bot disalin ke orca-bot-profiles §3

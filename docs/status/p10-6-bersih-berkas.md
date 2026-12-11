@@ -1,5 +1,5 @@
 # 14b 10.6 Bersih berkas sementara (21.7)
-- Status: berjalan (PR dibuka, menunggu CI dan merge main chat)
+- Status: selesai (sebelumnya: berjalan (PR dibuka, menunggu CI dan merge main chat); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-11 (sesi p10-6-bersih-berkas, Sonnet 5.5)
 - Branch / worktree: fase-14b-p10-6-bersih-berkas di .claude/worktrees/fase-14b-p10-6-bersih-berkas-c94c49
 - Langkah terakhir selesai: tool `cleanup_temp_files` + deteksi + pindai cwd execute_code/run_skill_script + tes `test_bersih_berkas_14b_10_6.py`

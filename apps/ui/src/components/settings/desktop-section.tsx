@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { Switch } from "@/components/ui/switch";
+import { DependenciesCard } from "@/components/settings/dependencies-card";
 import type { DesktopBridge, DesktopSettingsPatch, DesktopSettingsView, UpdateStatus } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -63,7 +64,7 @@ function UpdatesRow({ bridge, packaged }: { bridge: DesktopBridge; packaged: boo
         </>
       }
     >
-      <Button size="sm"
+      <Button size={24}
         variant="secondary"
         disabled={!packaged || busy || (ready ? status.phase === "installing" : status.phase !== "idle")}
         onClick={() => run(() => (ready ? bridge.installUpdate() : bridge.checkUpdates()))}
@@ -128,7 +129,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
     <PaneCard title="Maintenance">
       <PaneNote>Where Works keeps its files, and quick fixes if something looks stuck.</PaneNote>
       <PaneBlock className="flex flex-wrap gap-2">
-        <Button size="sm"
+        <Button size={24}
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -137,10 +138,10 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
         >
           Open data folder
         </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
+        <Button size={24} variant="secondary" disabled={busy} onClick={() => run(() => bridge.openFolder("logs"))}>
           Open logs folder
         </Button>
-        <Button size="sm"
+        <Button size={24}
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -152,7 +153,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
       </PaneBlock>
       {opened ? <PaneNote>Backups are in the “backups” folder inside the data folder.</PaneNote> : null}
       <PaneBlock>
-        <Button size="sm" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((open) => !open)}>
+        <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((open) => !open)}>
           Advanced
         </Button>
       </PaneBlock>
@@ -170,7 +171,7 @@ function Quit({ bridge }: { bridge: DesktopBridge }) {
   return (
     <PaneCard title="Quit">
       <Row label="Quit Works" description="Stops the local agent and scheduled tasks. If tasks are running, you are asked first.">
-        <Button size="sm" variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
+        <Button size={24} variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
           Quit Works
         </Button>
       </Row>
@@ -184,6 +185,7 @@ export function DesktopSection() {
   return (
     <div className="flex flex-col gap-4">
       <Behaviour bridge={bridge} />
+      <DependenciesCard />
       <Tools bridge={bridge} />
       <Quit bridge={bridge} />
     </div>

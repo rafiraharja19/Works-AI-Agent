@@ -1,5 +1,5 @@
 # D1a: perintah demo semua fitur
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-06 (sesi d1a, Sonnet)
 - Branch / worktree: d1a-demo-semua di .claude/worktrees/friendly-jones-625d98
 - Langkah terakhir selesai: `apps/desktop/test/demo-semua.mjs` + skrip `npm run demo:semua` (di `apps/desktop`); diuji dua kali (sekali `--reset`), pengaman, tanpa proses sisa.

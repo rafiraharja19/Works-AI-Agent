@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from api_errors import api_error
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 import compaction
 import conversation_summary
@@ -393,6 +393,12 @@ class ExplainSelectionRequest(BaseModel):
     quote: str = Field(max_length=4000)
 
 
+class ExplainPinRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pinned: StrictBool
+
+
 async def _run_explain(fn, *args) -> dict:
     import explain_notes
     from gemini_client import generate_once
@@ -420,6 +426,14 @@ async def explain_note_again(message_id: str, note_id: str) -> dict:
     import explain_notes
 
     return await _run_explain(explain_notes.explain_again, message_id, note_id)
+
+
+@router.patch("/api/messages/{message_id}/explain-notes/{note_id}")
+async def pin_explain_note(message_id: str, note_id: str, body: ExplainPinRequest) -> dict:
+    saved = await asyncio.to_thread(chat_data.set_explain_pinned, message_id, note_id, body.pinned)
+    if saved is None:
+        raise api_error(404, "explain_note_not_found", "Explain note not found.")
+    return saved
 
 
 @router.delete("/api/messages/{message_id}/explain-notes/{note_id}")

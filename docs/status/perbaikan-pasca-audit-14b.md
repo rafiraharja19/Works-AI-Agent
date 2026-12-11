@@ -1,5 +1,5 @@
 # Perbaikan pasca-audit demo 14b (P0–P11)
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-14 (main chat, Opus, sesi f3f9c984; serah-terima akun: [serah-terima-2026-11-14.md](serah-terima-2026-11-14.md))
 - Branch / worktree: satu branch per sub-phase `fase-14b-<id>-<slug>` dari `origin/main`; P0.1 = `fase-14b-p0-1-dokumen` di `D:\VSCode\Works-p0-1-dokumen`
 - Langkah terakhir selesai: gelombang 1 (11.2o #496, 11.2s #497, 11.2p #498) dan gelombang 2 (11.2q #500, 11.2r #502, 11.2n #501) merge

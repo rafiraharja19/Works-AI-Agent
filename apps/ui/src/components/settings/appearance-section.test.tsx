@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
-import { APPEARANCE_STORAGE_KEY, applyAppearance } from "@/lib/appearance";
+import { APPEARANCE_STORAGE_KEY, TEXT_SIZE_VAR, applyAppearance, setAppearance } from "@/lib/appearance";
 import { resetLocalFontsCache } from "@/lib/local-fonts";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
@@ -19,6 +19,18 @@ beforeEach(() => {
   window.localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-text-size");
+  document.documentElement.style.removeProperty(TEXT_SIZE_VAR);
+  document.documentElement.removeAttribute("data-settings-size");
+  for (const v of ["--settings-w", "--settings-h", "--settings-top", "--settings-shift", "--settings-room"]) {
+    document.documentElement.style.removeProperty(v);
+  }
+  document.documentElement.removeAttribute("data-ui-font-custom");
+  document.documentElement.style.removeProperty("--font-sans");
+  document.documentElement.style.removeProperty("--font-display");
+  document.documentElement.removeAttribute("data-code-font");
+  document.documentElement.style.removeProperty("--font-code-user");
+  delete window.works;
+  resetLocalFontsCache();
   stubOs(false);
 });
 
@@ -55,8 +67,45 @@ describe("Appearance pane", () => {
   it("choosing Large sets the reading text size and stores it", () => {
     render(<AppearanceSection />);
     fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Large" }));
-    expect(document.documentElement.dataset.textSize).toBe("lg");
-    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe("lg");
+    expect(document.documentElement.dataset.textSize).toBe("18");
+    expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("18px");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe(18);
+  });
+
+  it("Custom transcript text size steps by 1 px, accepts numeric input, and syncs live from Ctrl+Scroll/setAppearance", () => {
+    render(<AppearanceSection />);
+    const group = screen.getByRole("radiogroup", { name: "Transcript text size" });
+    fireEvent.click(within(group).getByRole("radio", { name: "Custom" }));
+    const input = screen.getByRole("spinbutton", { name: "Custom transcript text size" }) as HTMLInputElement;
+    expect(input.value).toBe("16");
+
+    fireEvent.click(screen.getByRole("button", { name: "Increase transcript text size" }));
+    expect(input.value).toBe("17");
+    expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("17px");
+
+    fireEvent.change(input, { target: { value: "21" } });
+    expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("21px");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe(21);
+
+    fireEvent.click(screen.getByRole("button", { name: "Decrease transcript text size" }));
+    expect(input.value).toBe("20");
+
+    // Perubahan dari luar (mis. Ctrl+Scroll) langsung menyinkronkan tampilan
+    act(() => {
+      setAppearance({ textSize: 15 });
+    });
+    expect(input.value).toBe("15");
+    expect(within(group).getByRole("radio", { name: "Custom" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("choosing Full screen sets fullscreen Settings size and stores it", () => {
+    render(<AppearanceSection />);
+    const group = screen.getByRole("radiogroup", { name: "Settings size" });
+    fireEvent.click(within(group).getByRole("radio", { name: "Full screen" }));
+    expect(document.documentElement.dataset.settingsSize).toBe("fullscreen");
+    expect(document.documentElement.style.getPropertyValue("--settings-w")).toBe("100vw");
+    expect(document.documentElement.style.getPropertyValue("--settings-h")).toBe("100vh");
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").settingsSize).toBe("fullscreen");
   });
 
   it("choosing Wide sets the transcript width and stores it", () => {
@@ -139,22 +188,59 @@ describe("fonts and motion", () => {
     (window as unknown as { queryLocalFonts: () => Promise<{ family: string }[]> }).queryLocalFonts = async () => [{ family: "Mono One" }, { family: "Arial" }, { family: "Mono One" }, { family: "Mono Two" }];
     render(<AppearanceSection />);
     const box = screen.getByRole("combobox", { name: "Code font" });
-    await waitFor(() => fireEvent.click(box) ?? expect(screen.getAllByRole("option").length).toBe(3));
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Mono One", "Mono Two"]);
+    await waitFor(() => fireEvent.click(box) ?? expect(screen.getAllByRole("option").length).toBe(5));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Geist Mono", "Fira Code", "Mono One", "Mono Two"]);
     fireEvent.click(screen.getByRole("option", { name: "Mono Two" }));
     expect(html.style.getPropertyValue("--font-code-user")).toBe('"Mono Two"');
     delete (window as unknown as { queryLocalFonts?: unknown }).queryLocalFonts;
     html.removeAttribute("data-code-font");
   });
 
-  it("Code font: without queryLocalFonts only Default and a stored value are shown (no 'not installed' mark)", () => {
+  it("Code font: without queryLocalFonts Default, bundled fonts, and a stored value are shown (no 'not installed' mark)", () => {
     resetLocalFontsCache();
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Fira Code" }));
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ codeFont: "Cascadia Code" }));
     render(<AppearanceSection />);
     const box = screen.getByRole("combobox", { name: "Code font" });
-    expect(box.textContent).toBe("Fira Code");
+    expect(box.textContent).toBe("Cascadia Code");
     fireEvent.click(box);
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Fira Code"]);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Default (JetBrains Mono)", "Geist Mono", "Fira Code", "Cascadia Code"]);
+  });
+
+  it("Interface font: OS font from IPC applies live to --font-sans, persists, and missing OS font falls back to default", async () => {
+    resetLocalFontsCache();
+    window.works = {
+      desktop: {
+        listSystemFonts: async () => ["Arial", "Segoe UI"],
+      } as never,
+    };
+    render(<AppearanceSection />);
+    const box = screen.getByRole("combobox", { name: "Interface font" });
+    await waitFor(() => {
+      fireEvent.click(box);
+      expect(screen.getByRole("option", { name: "Segoe UI" })).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("option", { name: "Segoe UI" }));
+    expect(html.hasAttribute("data-ui-font-custom")).toBe(true);
+    expect(html.style.getPropertyValue("--font-sans")).toContain('"Segoe UI"');
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").uiFontFamily).toBe("Segoe UI");
+
+    // Simulasikan restart dengan font tersimpan yang sudah dicabut dari OS -> jatuh kembali ke bawaan tanpa galat
+    cleanup();
+    resetLocalFontsCache();
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ uiFontFamily: "Removed Font", codeFont: "Removed Mono" }));
+    window.works = {
+      desktop: {
+        listSystemFonts: async () => ["Arial", "Segoe UI"],
+      } as never,
+    };
+    render(<AppearanceSection />);
+    await waitFor(() => {
+      const saved = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}");
+      expect(saved.uiFontFamily).toBe("");
+      expect(saved.codeFont).toBe("");
+    });
+    expect(html.hasAttribute("data-ui-font-custom")).toBe(false);
+    expect(html.hasAttribute("data-code-font")).toBe(false);
   });
 
   it("Motion defaults to System; Reduced and Full set data-motion, System removes it", () => {

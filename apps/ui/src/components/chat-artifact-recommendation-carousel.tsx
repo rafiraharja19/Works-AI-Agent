@@ -49,7 +49,7 @@ export function ChatArtifactRecommendationCarousel({
                 {item.subtitle && <p data-carousel-meta="" className="text-footnote text-muted-foreground">{item.subtitle}</p>}
                 <p data-carousel-blurb="" className="mt-1 text-body leading-normal text-foreground">{item.blurb}</p>
                 {item.url && (
-                  <Button asChild variant="secondary" size="sm" className="mt-2">
+                  <Button asChild variant="secondary" size={24} className="mt-2">
                     <a href={item.url} target="_blank" rel="noopener noreferrer">
                       <span>
                         Visit <span aria-hidden="true">↗</span>

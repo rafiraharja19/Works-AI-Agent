@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Inbox, Wrench } from "lucide-react";
@@ -41,11 +42,11 @@ function McpServeCard() {
           trailing={
             <>
               {data?.token_set ? <Badge tone="good">Created</Badge> : <Badge tone="warn">Not created</Badge>}
-              <Button size="sm" variant="secondary" disabled={!token} title={token ? undefined : "A token can be copied only right after it is created."} onClick={() => token && void navigator.clipboard?.writeText(token)}>
+              <Button size={24} variant="secondary" disabled={!token} title={token ? undefined : "A token can be copied only right after it is created."} onClick={() => token && void navigator.clipboard?.writeText(token)}>
                 Copy
               </Button>
               <Button
-                size="sm"
+                size={24}
                 variant="secondary"
                 disabled={busy}
                 onClick={async () => {
@@ -62,7 +63,7 @@ function McpServeCard() {
               </Button>
               {data?.token_set ? (
                 <Button
-                  size="sm"
+                  size={24}
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
@@ -88,7 +89,7 @@ function McpServeCard() {
             <p className="mt-2 text-footnote text-muted-foreground">
               In the other app, add an MCP server of type &quot;HTTP&quot; with the address above and the header <InlineCode className="font-mono">Authorization: Bearer &lt;token&gt;</InlineCode>.
             </p>
-            <Button size="sm" variant="secondary" className="mt-2" onClick={() => setToken(null)}>
+            <Button size={24} variant="secondary" className="mt-2" onClick={() => setToken(null)}>
               I have copied it
             </Button>
           </div>
@@ -109,7 +110,7 @@ function ExecuteCodeCard() {
     <PaneCard
       title="Run code"
       actions={
-        <Button size="sm" variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
+        <Button size={24} variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>
           Check again
         </Button>
       }
@@ -175,7 +176,7 @@ function ImportCard() {
           <PathPicker id="import-folder" mode="folder" value={path} onChange={setPath} placeholder="Its folder on this computer" />
         </FormRow>
         <PaneBlock>
-          <Button type="submit" size="sm" variant="secondary" disabled={busy}>
+          <Button type="submit" size={24} variant="secondary" disabled={busy}>
             Scan
           </Button>
         </PaneBlock>
@@ -199,12 +200,15 @@ function ImportCard() {
             <PaneBlock key={item.id}>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="neutral">{KIND_LABEL[item.kind]}</Badge>
-                <span className="text-footnote text-muted-foreground">{`${AGENT_LABEL[item.agent]} · ${item.source_file}`}</span>
+                <span className="inline-flex items-center gap-1.5 text-footnote text-muted-foreground">
+                  <BrandLogo name={item.agent === "claude_code" ? "claude-code" : item.agent} size="sm" />
+                  {`${AGENT_LABEL[item.agent]} · ${item.source_file}`}
+                </span>
                 <span className="flex-1" />
-                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
+                <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.approve(item.id), "Imported")) && (await refresh())}>
                   Approve
                 </Button>
-                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.reject(item.id), "Rejected")) && (await refresh())}>
+                <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => agentImportApi.reject(item.id), "Rejected")) && (await refresh())}>
                   Reject
                 </Button>
               </div>

@@ -38,11 +38,11 @@ export function MemoryUpkeepCard() {
             label="Last run"
             description={last ? `${formatWhen(last.started_at, { time: true })}: ${last.stale_count} marked stale, ${last.archived_count} archived, ${last.promoted_count} promoted${last.restored_at ? " (undone)" : ""}.` : "It has not run yet."}
           >
-            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.run(), "Upkeep finished")) && (await refresh())}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.run(), "Upkeep finished")) && (await refresh())}>
               Run now
             </Button>
             <Button
-              size="sm"
+              size={24}
               variant="secondary"
               disabled={busy || !last || Boolean(last.restored_at)}
               onClick={async () => last && (await run(() => curatorApi.restore(last.id), "Last run undone")) && (await refresh())}
@@ -68,10 +68,10 @@ export function MemoryUpkeepCard() {
                     {merge.drop_text}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.approveMerge(merge.id), "Memories merged")) && (await refresh())}>
+                <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.approveMerge(merge.id), "Memories merged")) && (await refresh())}>
                   Merge
                 </Button>
-                <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.rejectMerge(merge.id), "Kept both")) && (await refresh())}>
+                <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => curatorApi.rejectMerge(merge.id), "Kept both")) && (await refresh())}>
                   Keep both
                 </Button>
               </li>

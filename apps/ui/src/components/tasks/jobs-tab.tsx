@@ -220,10 +220,10 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
             </fieldset>
           </PaneBlock>
           <PaneBlock className="flex flex-wrap justify-end gap-2">
-            <Button type="button" size="page" variant="secondary" onClick={onDone}>
+            <Button type="button" size={28} variant="secondary" onClick={onDone}>
               Cancel
             </Button>
-            <Button variant="secondary" type="submit" size="page" disabled={busy || invalid}>
+            <Button variant="secondary" type="submit" size={28} disabled={busy || invalid}>
               {editing ? "Save changes" : "Create task"}
             </Button>
           </PaneBlock>
@@ -265,7 +265,7 @@ function RunsList({ job }: { job: ScheduleJob }) {
               </Link>
             ) : null}
             {item.status === "running" ? (
-              <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.stopRun(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] }))}>
+              <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.stopRun(item.id), "Stopping…")) && (await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] }))}>
                 Stop
               </Button>
             ) : null}
@@ -334,7 +334,7 @@ export function JobsTab() {
                 >
                   <Button
                     variant="secondary"
-                    size="page"
+                    size={28}
                     disabled={busy}
                     onClick={async () => {
                       if (await run(() => scheduleApi.runNow(job.id), "Started")) {
@@ -347,18 +347,18 @@ export function JobsTab() {
                     Run now
                   </Button>
                   {job.status === "active" ? (
-                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
+                    <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
                       Pause
                     </Button>
                   ) : null}
                   {job.status === "paused" ? (
-                    <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
+                    <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
                       Resume
                     </Button>
                   ) : null}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <IconButton size="sm" label={`More actions for ${job.name}`}>
+                      <IconButton size={28} label={`More actions for ${job.name}`}>
                         <MoreHorizontal />
                       </IconButton>
                     </DropdownMenuTrigger>
@@ -387,7 +387,7 @@ export function JobsTab() {
             </PaneBlock>
           )}
           <PaneBlock className="flex justify-end">
-            <Button variant="primary" size="page" onClick={() => setEditing("new")}>
+            <Button variant="primary" size={28} onClick={() => setEditing("new")}>
               New scheduled task
             </Button>
           </PaneBlock>

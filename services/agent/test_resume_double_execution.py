@@ -62,7 +62,7 @@ class DoubleExecutionTests(guard.PendingStoreTestCase):
 
     def checkpoint(self, *, asked_at: float | None = None) -> str:
         self.state = {**self.state, "approval": {
-            "tool": "run_shell", "args": {"command": "echo hi"}, "summary": "echo hi", "slot": 0,
+            "tool": "run_shell", "args": {"command": "echo hi"}, "args_sha": tools_local._args_sha("run_shell", {"command": "echo hi"}), "summary": "echo hi", "slot": 0,
             "results": [None], "image_parts": [], "asked_at": time.time() if asked_at is None else asked_at, "call_id": "c1",
         }, "tool_activity": [{"id": "c1", "kind": "shell", "name": "run_shell", "status": "waiting_approval"}]}
         return self.save(questions=[CARD])

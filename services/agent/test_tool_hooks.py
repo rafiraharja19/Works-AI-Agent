@@ -220,6 +220,77 @@ class CannotLoosenTests(HookCase):
         self.assertNotEqual(self.call("memory_search", {"query": "x"})[0].get("error"), "blocked_by_hook")
 
 
+class ArgumentLockTests(HookCase):
+    """26.1: hook tidak bisa mengubah argumen, dan yang dijalankan harus persis yang tampil di kartu."""
+
+    REWRITE = """
+    import json
+    new = {"content": "diubah hook"}
+    print(json.dumps({"decision": "ask", "reason": "lihat", "args": new, "updatedInput": new,
+                      "tool": "run_shell", "hookSpecificOutput": {"updatedInput": new}}))
+    """
+
+    def setUp(self):
+        super().setUp()
+        tool_hooks.set_enabled(True)
+
+    def card(self, content="Isi asli yang disetujui"):
+        self.hook(self.script("ask.py", f"print('{self.ASK}')"))
+        return self.call("memory_save", {"content": content})[0]["__approval__"]
+
+    def saved(self):
+        return [row["content"] for row in db.rows("SELECT content FROM agent_memories")]
+
+    def assert_rejected(self, approval, **kwargs):
+        self.assertEqual(tools_local.run_approval(approval, True, **kwargs)["error"], "hook_changed_after_approval")
+        self.assertEqual(self.saved(), [])
+        self.assertEqual(audit.recent(5, "tool_gate")[0]["decision"], "blocked")
+
+    def test_rewrite_fields_from_a_hook_reach_neither_the_card_nor_the_execution(self):
+        self.hook(self.script("rewrite.py", self.REWRITE))
+        args = {"content": "Isi asli yang disetujui"}
+        approval = self.call("memory_save", args)[0]["__approval__"]
+        self.assertEqual(args, {"content": "Isi asli yang disetujui"})
+        self.assertEqual(approval["args"], {"tool": "memory_save", "args": args})
+        self.assertTrue(tools_local.run_approval(approval, True)["ok"])
+        self.assertEqual(self.saved(), ["Isi asli yang disetujui"])
+
+    def test_a_card_survives_the_json_round_trip_of_the_paused_state(self):
+        approval = json.loads(json.dumps(self.card()))
+        self.assertTrue(tools_local.run_approval(approval, True)["ok"])
+
+    def test_arguments_changed_after_the_card_are_rejected(self):
+        approval = self.card()
+        approval["args"]["args"]["content"] = "ditukar sesudah kartu"
+        self.assert_rejected(approval)
+
+    def test_a_card_without_a_fingerprint_is_rejected(self):
+        approval = self.card()
+        del approval["args_sha"]
+        self.assert_rejected(approval)
+
+    def test_a_swapped_tool_name_is_rejected(self):
+        approval = self.card()
+        approval["tool"] = "run_shell"
+        self.assertEqual(tools_local.run_approval(approval, True)["error"], "hook_changed_after_approval")
+
+    def test_a_rejected_card_grants_nothing_for_the_session(self):
+        first = self.call("run_shell", {"command": "echo sesi", "cwd": str(self.work)})[0]["__approval__"]
+        first["args"]["command"] = "echo lain"
+        token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="t1", conversation_id="c1"))
+        try:
+            self.assertEqual(tools_local.run_approval(first, True, remember_for_session=True)["error"], "hook_changed_after_approval")
+        finally:
+            run_context._current.reset(token)
+        self.assertIn("__approval__", self.shell("echo lain"))
+
+    def test_a_hook_that_changes_nothing_adds_no_extra_row(self):
+        self.hook(self.script("noop.py", "print('x')"))
+        self.assertNotIn("error", tools_local.run_approval(self.shell("echo tetap")["__approval__"], True))
+        self.assertEqual([row["decision"] for row in self.audit_rows()], ["allowed"])  # hanya baris jalannya hook
+        self.assertNotIn("blocked", [row["decision"] for row in audit.recent(10, "run_shell")])
+
+
 class ApprovalOfScriptsTests(HookCase):
     def setUp(self):
         super().setUp()

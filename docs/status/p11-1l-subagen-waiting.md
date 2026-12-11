@@ -1,5 +1,5 @@
 # 14b 11.1l Status Waiting subagen
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-13 (sesi p11-1l, Sonnet 5.5)
 - Branch / worktree: fase-14b-p11-1l-subagen-waiting (PR 462) di .claude/worktrees/fase-14b-p11-1l-subagen-waiting-1331e9
 - Langkah terakhir selesai: tahap 1 (usulan disetujui pemilik 2026-11-13: Opsi A); tahap 2 selesai (backend, migrasi 0072, tes 5061 OK, UI, vitest, gerbang Electron, laporan)

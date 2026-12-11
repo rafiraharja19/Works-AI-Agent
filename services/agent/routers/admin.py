@@ -146,12 +146,39 @@ async def import_mcp_config(body: McpImportRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from None
 
 
-def _advisory_check(server_id: str) -> dict:
-    """Cek OSV untuk server ini (22.6-a) dan catat ke ``audit_log``. 404 bila tidak ada; ``skipped`` tanpa jaringan bila bukan npx/uvx."""
-    server = mcp_store.get(server_id)
-    if server is None:
+def _queued_catalog_mcp(server_id: str) -> Optional[dict]:
+    """Definisi ``mcp.json`` item katalog yang sedang ``queued`` (hash dicocokkan dengan ``tree_hash``, 26c.2)."""
+    if not mcp_store.valid_id(server_id):
+        return None
+    import json
+
+    import catalog_import
+    import curated_catalog
+    from store import catalog
+
+    item = catalog.latest("mcp", server_id)
+    if item is None or item.get("review_status") != "queued":
+        return None
+    try:
+        definition = json.loads((catalog_import.cache_dir(item["id"]) / catalog_import.MCP_DEFINITION).read_text(encoding="utf-8"))
+        rebuilt = {**definition, "kind": "mcp", "requires": {"env": (definition.get("requires") or {}).get("env", [])}}
+    except (OSError, ValueError, AttributeError, catalog_import.CatalogError):
+        return None
+    if curated_catalog.manifest_hash(rebuilt) != item["tree_hash"]:
+        return None
+    return definition
+
+
+def _advisory_check(server_id: str, *, allow_queued: bool = False) -> dict:
+    """Cek OSV untuk server ini (22.6-a) dan catat ke ``audit_log``. 404 bila tidak ada; ``skipped`` tanpa jaringan bila bukan npx/uvx.
+
+    ``allow_queued=True`` (rute ``/advisory``) juga menerima item katalog MCP yang sedang ``queued`` (hash diverifikasi) untuk pratinjau kartu Connect (26c.2)."""
+    target = mcp_store.get(server_id)
+    if target is None and allow_queued:
+        target = _queued_catalog_mcp(server_id)
+    if target is None:
         raise api_error(404, "mcp_server_not_found", "Server not found.")
-    result = osv_check.check(server.get("command"), server.get("args") or []) if server["transport"] == "stdio" else osv_check.check(None, [])
+    result = osv_check.check(target.get("command"), target.get("args") or []) if target["transport"] == "stdio" else osv_check.check(None, [])
     _record(f"mcp:{server_id}", "admin", osv_check.audit_decision(result), summary=osv_check.audit_summary(result), detail=osv_check.audit_detail(result), actor="user")
     return result
 
@@ -159,7 +186,7 @@ def _advisory_check(server_id: str) -> dict:
 @router.post("/api/mcp/servers/{server_id}/advisory")
 async def check_mcp_advisory(server_id: str) -> dict:
     """Hasil cek advisori untuk kartu izin pasang: ``status`` clean | advisories | malware | unchecked | skipped."""
-    return await asyncio.to_thread(_advisory_check, server_id)
+    return await asyncio.to_thread(_advisory_check, server_id, allow_queued=True)
 
 
 @router.post("/api/mcp/servers/{server_id}/approve")

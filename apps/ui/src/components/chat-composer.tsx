@@ -32,27 +32,140 @@ import {
   CHAT_ATTACHMENT_ACCEPT,
   MAX_FILES_PER_MESSAGE,
   MAX_PROCESS_FILE_BYTES,
+  MAX_UPLOAD_REQUEST_BYTES,
   MB,
   formatMB,
   formatSize,
   maxProcessBytes,
 } from "@/lib/upload-limits";
+import { ApiError, apiJson, isRemoteBrowser } from "@/lib/api";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
-type SpeechResultLike = { transcript?: string };
-type SpeechRecognitionEventLike = { results: ArrayLike<ArrayLike<SpeechResultLike>> };
-type SpeechRecognitionLike = {
-  lang: string;
-  interimResults: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  start: () => void;
-  stop: () => void;
+export const VOICE_SETTINGS_STORAGE_KEY = "works.voiceSettings";
+const VOICE_SETTINGS_EVENT = "works:voice-settings-change";
+export const MAX_STT_AUDIO_BYTES = 5 * 1024 * 1024;
+export const MAX_STT_DURATION_SECONDS = 120;
+// 27 R3b: flush WebM akhir bisa menambah <1 dtk; berhenti 1 dtk lebih awal agar tak melewati batas backend.
+const STT_AUTO_STOP_SECONDS = MAX_STT_DURATION_SECONDS - 1;
+
+export const VOICE_LANGUAGE_OPTIONS = [
+  { value: "auto", label: "Auto-detect" },
+  { value: "en", label: "English" },
+  { value: "id", label: "Indonesian" },
+  { value: "ja", label: "Japanese" },
+  { value: "zh", label: "Chinese" },
+  { value: "ko", label: "Korean" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+] as const;
+
+const VALID_VOICE_LANGUAGES = new Set<string>(VOICE_LANGUAGE_OPTIONS.map((option) => option.value));
+
+export type VoiceSettings = {
+  language: string;
+  autoSend: boolean;
 };
-type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
+  language: "auto",
+  autoSend: false,
+};
+
+/** Pengaturan Voice & Input (27.5): disimpan lokal di localStorage dan disinkronkan antar-jendela. */
+export function getVoiceSettings(): VoiceSettings {
+  try {
+    const raw = window.localStorage.getItem(VOICE_SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_VOICE_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<VoiceSettings> | null;
+    const language = typeof parsed?.language === "string" && VALID_VOICE_LANGUAGES.has(parsed.language) ? parsed.language : "auto";
+    const autoSend = Boolean(parsed?.autoSend);
+    return { language, autoSend };
+  } catch {
+    return DEFAULT_VOICE_SETTINGS;
+  }
+}
+
+export function setVoiceSettings(patch: Partial<VoiceSettings>): VoiceSettings {
+  const current = getVoiceSettings();
+  const next: VoiceSettings = {
+    language: patch.language !== undefined && VALID_VOICE_LANGUAGES.has(patch.language) ? patch.language : current.language,
+    autoSend: patch.autoSend !== undefined ? Boolean(patch.autoSend) : current.autoSend,
+  };
+  try {
+    if (next.language === DEFAULT_VOICE_SETTINGS.language && next.autoSend === DEFAULT_VOICE_SETTINGS.autoSend) {
+      window.localStorage.removeItem(VOICE_SETTINGS_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(VOICE_SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // penyimpanan diblokir: tetap umumkan agar sesi aktif sinkron
+  }
+  window.dispatchEvent(new Event(VOICE_SETTINGS_EVENT));
+  return next;
+}
+
+export function useVoiceSettings(): [VoiceSettings, (patch: Partial<VoiceSettings>) => void] {
+  const [settings, setSettings] = useState<VoiceSettings>(getVoiceSettings);
+  useEffect(() => {
+    const sync = () => setSettings(getVoiceSettings());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === VOICE_SETTINGS_STORAGE_KEY) sync();
+    };
+    window.addEventListener(VOICE_SETTINGS_EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(VOICE_SETTINGS_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+  return [settings, setVoiceSettings];
+}
+
+const RECORDER_MIME_CANDIDATES = [
+  "audio/webm;codecs=opus",
+  "audio/webm",
+  "audio/ogg;codecs=opus",
+  "audio/ogg",
+] as const;
+
+function pickRecorderMimeType(): string | null {
+  if (typeof MediaRecorder === "undefined") return null;
+  if (typeof MediaRecorder.isTypeSupported !== "function") return "audio/webm";
+  for (const candidate of RECORDER_MIME_CANDIDATES) {
+    if (MediaRecorder.isTypeSupported(candidate)) return candidate;
+  }
+  return null;
+}
+
+function baseAudioMime(mime: string | undefined): "audio/webm" | "audio/ogg" {
+  const normalized = (mime ?? "").split(";", 1)[0]?.trim().toLowerCase();
+  return normalized === "audio/ogg" ? "audio/ogg" : "audio/webm";
+}
+
+function formatRecordingTime(seconds: number): string {
+  const clamped = Math.max(0, Math.min(MAX_STT_DURATION_SECONDS, Math.floor(seconds)));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+function describeMicError(error: unknown): string {
+  const name = error instanceof Error ? error.name : typeof error === "object" && error && "name" in error ? String((error as { name?: unknown }).name) : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+    return "Microphone permission was denied. Allow microphone access in your system or app settings to record voice.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No microphone was found. Connect a microphone and try again.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "The microphone is busy or unavailable. Close other apps using it and try again.";
+  }
+  return "Could not access the microphone. Check your audio settings and try again.";
+}
 
 export function ChatComposer({
   pending = false,
@@ -126,7 +239,8 @@ export function ChatComposer({
   pluginCommands?: Array<{ command: string; description: string }>;
 }) {
   const [input, setInput] = useState(initialDraft ?? "");
-  const [listening, setListening] = useState(false);
+  const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [focused, setFocused] = useState(false);
   const [justSent, setJustSent] = useState(false);
   const [keyboardInset, setKeyboardInset] = useState(0);
@@ -153,8 +267,12 @@ export function ChatComposer({
   const [showSlashMenu, setShowSlashMenu] = useState(false);
   const [activeSlash, setActiveSlash] = useState(0);
   const editorRef = useRef<ComposerEditorHandle>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const dictationBaseRef = useRef("");
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const startingRef = useRef(false);
+  const recordingTimerRef = useRef<number | null>(null);
+  const sttAbortRef = useRef<AbortController | null>(null);
+  const unmountedRef = useRef(false);
   useChatStore(); // Rerender saat lingkup store berubah; draft tetap lokal di composer.
   const draftScope = getChatDraftScope();
   const inputRef = useRef(input);
@@ -215,7 +333,29 @@ export function ChatComposer({
     pendingCaretRef.current = null;
     editorRef.current?.setCaret(caret);
   }, [input]);
-  useEffect(() => () => recognitionRef.current?.stop(), []);
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      if (recordingTimerRef.current !== null) {
+        window.clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+      sttAbortRef.current?.abort();
+      sttAbortRef.current = null;
+      const recorder = mediaRecorderRef.current;
+      mediaRecorderRef.current = null;
+      if (recorder && recorder.state !== "inactive") {
+        try {
+          recorder.stop();
+        } catch {
+          // recorder sudah berhenti
+        }
+      }
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    };
+  }, []);
   useEffect(() => {
     // Fokus awal ke area tulis (halaman awal, dan composer yang dipasang ulang saat percakapan baru berpindah dari
     // halaman awal ke chat). Fokus programatik ini tetap membiarkan composer lipat saat idle (25d.2, KD-2).
@@ -230,7 +370,10 @@ export function ChatComposer({
     allowInInput: true,
     description: "Stop answer",
   });
-  const blocked = attachments.some((attachment) => attachment.issue);
+  const fileBlocked = attachments.some((attachment) => attachment.issue);
+  const totalBytes = attachments.reduce((sum, attachment) => sum + (attachment.file?.size ?? 0), 0);
+  const overTotal = totalBytes > MAX_UPLOAD_REQUEST_BYTES;
+  const blocked = fileBlocked || overTotal;
   const blockedLimits = attachments.filter((attachment) => attachment.issue && attachment.file).map((attachment) => maxProcessBytes(attachment.file as File));
   const blockedMaxMB = (blockedLimits.length > 0 ? Math.min(...blockedLimits) : MAX_PROCESS_FILE_BYTES) / MB;
   const compressing = attachments.some((attachment) => attachment.compressing);
@@ -263,8 +406,8 @@ export function ChatComposer({
     setShowSlashMenu(false);
     editorRef.current?.focus();
   };
-  const submit = async () => {
-    const sent = await submitMessage();
+  const submit = async (overrideText?: string) => {
+    const sent = await submitMessage(overrideText);
     if (sent) setJustSent(true);
     // Fokus tetap di area tulis setelah kirim (kecuali ponsel: keyboard layar tidak dipaksa terbuka).
     if (!window.matchMedia("(pointer: coarse)").matches) {
@@ -272,8 +415,8 @@ export function ChatComposer({
       editorRef.current?.focus();
     }
   };
-  const submitMessage = async (): Promise<boolean> => {
-    const value = input.trim();
+  const submitMessage = async (overrideText?: string): Promise<boolean> => {
+    const value = (overrideText ?? inputRef.current).trim();
     if (answerTarget && value) {
       setInput("");
       inputRef.current = "";
@@ -415,43 +558,192 @@ export function ChatComposer({
         return;
       }
   };
+  const recorderMime = typeof window !== "undefined" ? pickRecorderMimeType() : null;
   const voiceSupported =
     typeof window !== "undefined" &&
-    Boolean((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
-  // 14b.10a-R: mikrofon berdiri sendiri di baris kontrol (tidak lagi menggantikan tombol kirim); disembunyikan bila tidak tersedia.
-  const showMic = voiceSupported;
-  const dictate = () => {
-    if (listening) return void recognitionRef.current?.stop();
-    const browser = window as unknown as {
-      SpeechRecognition?: SpeechRecognitionConstructor;
-      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    typeof navigator !== "undefined" &&
+    typeof navigator.mediaDevices?.getUserMedia === "function" &&
+    recorderMime !== null;
+  // 14b.10a-R & 27.5: mikrofon memakai MediaRecorder + POST /api/stt; disembunyikan bila tidak tersedia.
+  // 27 R3a: /api/stt tidak ada di ALLOWED remote (403), jadi Mic disembunyikan di web-remote.
+  const showMic = voiceSupported && !isRemoteBrowser();
+  const cleanupRecording = () => {
+    if (recordingTimerRef.current !== null) {
+      window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    mediaRecorderRef.current = null;
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+  };
+  const dictate = async () => {
+    if (voiceState === "transcribing") return;
+    if (voiceState === "recording") {
+      const active = mediaRecorderRef.current;
+      if (active && active.state !== "inactive") active.stop();
+      return;
+    }
+    if (!voiceSupported || !recorderMime) {
+      notify.error("This browser does not support voice recording.");
+      return;
+    }
+    if (startingRef.current) return; // 27 R4: klik ganda saat menunggu izin mikrofon
+    startingRef.current = true;
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      notify.error(describeMicError(error));
+      return;
+    } finally {
+      startingRef.current = false;
+    }
+    if (unmountedRef.current) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    mediaStreamRef.current = stream;
+    const chunks: Blob[] = [];
+    let recordedBytes = 0;
+    let abortedReason: "too_large" | "recorder_error" | null = null;
+    let reachedMaxDuration = false;
+    const startedAt = Date.now();
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream, { mimeType: recorderMime });
+    } catch {
+      try {
+        recorder = new MediaRecorder(stream);
+      } catch {
+        cleanupRecording();
+        notify.error("Could not start audio recording.");
+        return;
+      }
+    }
+    mediaRecorderRef.current = recorder;
+    setRecordingSeconds(0);
+    setVoiceState("recording");
+    recordingTimerRef.current = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      setRecordingSeconds(Math.min(elapsed, MAX_STT_DURATION_SECONDS));
+      if (elapsed >= STT_AUTO_STOP_SECONDS && recorder.state !== "inactive") {
+        reachedMaxDuration = true;
+        recorder.stop();
+      }
+    }, 500);
+    recorder.ondataavailable = (event: BlobEvent) => {
+      if (event.data && event.data.size > 0) {
+        recordedBytes += event.data.size;
+        if (recordedBytes > MAX_STT_AUDIO_BYTES) {
+          abortedReason = "too_large";
+          chunks.length = 0;
+          if (recorder.state !== "inactive") recorder.stop();
+          return;
+        }
+        chunks.push(event.data);
+      }
     };
-    const Recognition = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-    if (!Recognition) return void notify.error("This browser does not support voice input.");
-    const recognition = new Recognition();
-    recognitionRef.current = recognition;
-    dictationBaseRef.current = input;
-    recognition.lang = "en-US";
-    recognition.interimResults = true;
-    recognition.onresult = (event) => {
-      const text = Array.from(event.results)
-        .map((result) => result[0]?.transcript ?? "")
-        .join("")
-        .trim();
-      if (text)
-        setInput(`${dictationBaseRef.current}${dictationBaseRef.current ? " " : ""}${text}`);
+    recorder.onerror = () => {
+      abortedReason = "recorder_error";
+      chunks.length = 0;
+      if (recorder.state !== "inactive") {
+        try {
+          recorder.stop();
+        } catch {
+          // diabaikan
+        }
+      }
     };
-    recognition.onend = () => setListening(false);
-    recognition.onerror = (event: { error?: string }) => {
-      setListening(false);
-      notify.error(
-        event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? "Microphone permission was denied. Allow microphone access in your browser settings to record voice."
-          : `The microphone cannot be used: ${event.error ?? "unknown"}`,
-      );
+    recorder.onstop = async () => {
+      cleanupRecording();
+      const elapsedSeconds = reachedMaxDuration
+        ? STT_AUTO_STOP_SECONDS
+        : Math.max(0, (Date.now() - startedAt) / 1000);
+      if (unmountedRef.current) {
+        chunks.length = 0;
+        return;
+      }
+      if (abortedReason === "too_large") {
+        chunks.length = 0;
+        setVoiceState("idle");
+        notify.error("Audio is too large (maximum 5 MB). Try a shorter recording.");
+        return;
+      }
+      if (abortedReason === "recorder_error") {
+        chunks.length = 0;
+        setVoiceState("idle");
+        notify.error("Voice recording failed. Check your microphone and try again.");
+        return;
+      }
+      const audioMime = baseAudioMime(recorder.mimeType || recorderMime);
+      const blob = new Blob(chunks, { type: audioMime });
+      // Audio hanya di memori sesaat sebelum dikirim; referensi potongan langsung dikosongkan.
+      chunks.length = 0;
+      if (blob.size === 0) {
+        setVoiceState("idle");
+        notify.error("Audio recording is empty. Speak into the microphone and try again.");
+        return;
+      }
+      if (blob.size > MAX_STT_AUDIO_BYTES) {
+        setVoiceState("idle");
+        notify.error("Audio is too large (maximum 5 MB). Try a shorter recording.");
+        return;
+      }
+      if (elapsedSeconds > MAX_STT_DURATION_SECONDS) {
+        setVoiceState("idle");
+        notify.error("Audio recording is too long (maximum 120 seconds).");
+        return;
+      }
+      setVoiceState("transcribing");
+      const settings = getVoiceSettings();
+      const form = new FormData();
+      form.append("audio", blob, audioMime === "audio/ogg" ? "voice.ogg" : "voice.webm");
+      if (settings.language !== "auto") form.append("language", settings.language);
+      form.append("duration_seconds", elapsedSeconds.toFixed(2));
+      const controller = new AbortController();
+      sttAbortRef.current = controller;
+      try {
+        const response = await apiJson<{ text: string; language: string; model: string }>("/api/stt", {
+          method: "POST",
+          body: form,
+          signal: controller.signal,
+        });
+        if (unmountedRef.current) return;
+        const transcript = (response.text ?? "").trim();
+        if (!transcript) {
+          notify.error("No speech was detected. Try speaking closer to the microphone.");
+          return;
+        }
+        const existing = inputRef.current;
+        const nextText = existing.trim() ? `${existing.replace(/\s+$/, "")} ${transcript}` : transcript;
+        if (settings.autoSend) {
+          const sent = await submitMessage(nextText);
+          if (sent) {
+            setJustSent(true);
+            return;
+          }
+        }
+        inputRef.current = nextText;
+        setInput(nextText);
+        setFocused(true);
+        setJustSent(false);
+        window.setTimeout(() => editorRef.current?.focus(), 0);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (unmountedRef.current) return;
+        notify.error(error instanceof ApiError ? error.message : "Voice transcription failed. Try again.");
+      } finally {
+        if (sttAbortRef.current === controller) sttAbortRef.current = null;
+        if (!unmountedRef.current) setVoiceState("idle");
+      }
     };
-    setListening(true);
-    recognition.start();
+    try {
+      recorder.start(1000);
+    } catch {
+      cleanupRecording();
+      setVoiceState("idle");
+      notify.error("Could not start audio recording.");
+    }
   };
   const canSubmit =
     (input.trim().length > 0 || attachments.length > 0) &&
@@ -461,7 +753,7 @@ export function ChatComposer({
   const hasContent =
     input.length > 0 ||
     attachments.length > 0 ||
-    listening ||
+    voiceState !== "idle" ||
     showSlashMenu ||
     artifactHint ||
     Boolean(suggestion && suggestion.scope === draftScope);
@@ -513,7 +805,7 @@ export function ChatComposer({
     }
   };
   // Hover/aktif sama dengan Button (buttonVariants), warna mengikuti token composer.
-  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: "icon" }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
+  const controlButton = (extra = "") => cn(buttonVariants({ variant: "plain", size: 32, square: true }), "shrink-0 text-composer-foreground hover:bg-composer-foreground/10 active:bg-composer-foreground/15 disabled:bg-composer-foreground/5 disabled:text-composer-muted disabled:opacity-100", extra);
   const sendButton = "rounded-full bg-send text-send-foreground hover:bg-send/90 active:bg-send/80 disabled:bg-composer-foreground/10 disabled:text-composer-muted";
   const iconButton = controlButton();
   return (
@@ -570,7 +862,7 @@ export function ChatComposer({
                 aria-selected={index === activeSlash}
                 onMouseEnter={() => setActiveSlash(index)}
                 onClick={() => selectCommand(command)}
-                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent/10" : "hover:bg-accent/10"}`}
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-body text-foreground transition-colors ${index === activeSlash ? "bg-accent-soft" : "hover:bg-accent-soft"}`}
               >
                 <span className="font-mono text-accent-link" aria-hidden>
                   /
@@ -591,7 +883,7 @@ export function ChatComposer({
             <div className="composer-body-inner">
               {attachments.length > 0 && (
                 <div className="px-1 pb-2 pt-1">
-                  <div className="flex max-h-[120px] flex-nowrap items-start gap-2 overflow-x-auto">
+                  <div className="flex max-h-[120px] flex-wrap items-start gap-2 overflow-y-auto">
                     {attachments.map((attachment, index) => (
                       <ComposerAttachmentTile
                         key={`${attachment.name ?? "file"}-${index}`}
@@ -618,22 +910,35 @@ export function ChatComposer({
                       />
                     ))}
                   </div>
-                  {blocked && (
+                  {fileBlocked && (
                     <p role="alert" className="mt-2 text-footnote text-destructive-text">
                       <span className="font-semibold">File is too large to process.</span>{" "}
                       {`Max ${blockedMaxMB} MB per file. Compress it first or pick another file.`}
                     </p>
                   )}
+                  {overTotal && (
+                    <p role="alert" className="mt-2 text-footnote text-destructive-text">
+                      <span className="font-semibold">Attachments are too large in total.</span>{" "}
+                      {`${formatMB(totalBytes)} MB of ${MAX_UPLOAD_REQUEST_BYTES / MB} MB per message. Remove some files.`}
+                    </p>
+                  )}
                 </div>
               )}
-              {listening && (
+              {voiceState === "recording" && (
                 <span
                   role="status"
-                  className="mb-1 inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-1 text-footnote text-foreground"
+                  data-voice-status="recording"
+                  className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-status-danger-bg px-2.5 py-1 text-footnote text-destructive-text"
                 >
                   <Mic className="icon-sm motion-safe:animate-pulse" aria-hidden />
-                  Listening…
+                  {`Recording · ${formatRecordingTime(recordingSeconds)} / 2:00`}
                 </span>
+              )}
+              {voiceState === "transcribing" && (
+                <Spinner
+                  label="Transcribing…"
+                  className="mb-1 gap-1.5 rounded-full bg-accent/15 px-2.5 py-1 text-footnote text-foreground"
+                />
               )}
               {artifactHint && (
                 <p role="status" className="mb-1 px-1 text-footnote text-composer-muted">
@@ -695,12 +1000,22 @@ export function ChatComposer({
               <UnstyledButton
                 type="button"
                 data-hit
-                onClick={dictate}
-                aria-label="Voice input"
-                aria-pressed={listening}
-                className={controlButton(listening ? "bg-send text-send-foreground hover:bg-send/90" : "")}
+                disabled={voiceState === "transcribing"}
+                onClick={() => void dictate()}
+                aria-label={voiceState === "recording" ? "Stop recording" : voiceState === "transcribing" ? "Transcribing voice input" : "Voice input"}
+                aria-pressed={voiceState === "recording"}
+                title={voiceState === "recording" ? "Stop recording" : "Voice input"}
+                className={controlButton(
+                  voiceState === "recording"
+                    ? "bg-status-danger-bg text-destructive-text hover:bg-destructive/20 active:bg-destructive/25"
+                    : "",
+                )}
               >
-                <Mic className="size-4" aria-hidden />
+                {voiceState === "recording" ? (
+                  <Square className="icon-sm fill-current" aria-hidden />
+                ) : (
+                  <Mic className="size-4" aria-hidden />
+                )}
               </UnstyledButton>
             ) : null}
             {canStop ? (

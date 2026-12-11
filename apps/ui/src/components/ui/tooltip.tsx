@@ -21,6 +21,7 @@ function windowControlsHeight(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : FALLBACK_WINDOW_CONTROLS_H;
 }
 
+/** Tooltip terbalik (29.3): latar `foreground` + teks `background`, selalu kontras terhadap tema (Orca `tooltip.tsx` default; mockup/PLAN diam). */
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
@@ -39,7 +40,7 @@ const TooltipContent = React.forwardRef<
         sideOffset={sideOffset}
         collisionPadding={resolvedCollisionPadding}
         className={cn(
-          "z-(--z-menu) overflow-hidden rounded-md bg-primary px-3 py-1.5 text-footnote text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-tooltip-content-transform-origin)",
+          "z-(--z-menu) overflow-hidden rounded-md bg-foreground px-3 py-1.5 text-footnote text-background animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-tooltip-content-transform-origin)",
           className,
         )}
         {...props}

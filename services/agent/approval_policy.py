@@ -12,12 +12,13 @@ Aturan dibuat pengguna lewat API/UI; agent tidak punya tool untuk mengubahnya.
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from store import db
+from store import audit, db
 
 TOOL_FILE_FAMILY = frozenset({"write_file", "edit", "apply_patch"})
 RULE_TOOLS = ("run_shell", "file", "mcp_call")
@@ -28,8 +29,19 @@ MAX_TARGET_CHARS = 2000
 
 SETTING_KEY = "approval_timeout_minutes"
 SMART_KEY = "smart_approval_enabled"
+SMART_JUDGE_KEY = "smart_approval_judge"
+SMART_STRICTNESS_KEY = "smart_approval_strictness"
 DEFAULT_TIMEOUT_MINUTES = 10  # PLAN 3.4
 TIMEOUT_BOUNDS = (1, 1440)
+SMART_JUDGES = ("fast", "decision")
+DEFAULT_SMART_JUDGE = "fast"
+SMART_STRICTNESS_THRESHOLDS: dict[str, float] = {
+    "strict": 0.95,
+    "normal": 0.85,
+    "relaxed": 0.75,
+}
+SMART_STRICTNESS_LEVELS = tuple(SMART_STRICTNESS_THRESHOLDS)
+DEFAULT_SMART_STRICTNESS = "normal"
 
 
 # --- blocklist keras --------------------------------------------------------------------------------------------------
@@ -208,14 +220,15 @@ def targets_for(tool: str, args: dict[str, Any]) -> list[str]:
 
 
 def _row_to_rule(row: dict[str, Any]) -> dict[str, Any]:
-    return {"id": row["id"], "created_at": row["created_at"], "action": row["action"], "tool": row["tool"], "pattern": row["pattern"], "note": row["note"], "enabled": bool(row["enabled"])}
+    return {"id": row["id"], "created_at": row["created_at"], "action": row["action"], "tool": row["tool"], "pattern": row["pattern"], "note": row["note"], "folder": row["folder"], "enabled": bool(row["enabled"])}
 
 
 def list_rules() -> list[dict[str, Any]]:
     return [_row_to_rule(row) for row in db.rows("SELECT * FROM approval_rules ORDER BY id")]
 
 
-def add_rule(action: str, tool: str, pattern: str, note: str = "") -> dict[str, Any]:
+def add_rule(action: str, tool: str, pattern: str, note: str = "", folder: str = "") -> dict[str, Any]:
+    """``folder`` (26.2) membatasi aturan izinkan pada folder kerja shell atau path berkas di dalamnya; ``""`` = di mana saja."""
     if action not in RULE_ACTIONS:
         raise ValueError(f"action must be one of: {', '.join(RULE_ACTIONS)}")
     if tool not in RULE_TOOLS:
@@ -228,7 +241,9 @@ def add_rule(action: str, tool: str, pattern: str, note: str = "") -> dict[str, 
         raise ValueError(f"invalid regular expression: {exc}") from None
     if not isinstance(note, str) or len(note) > MAX_NOTE_CHARS:
         raise ValueError(f"note must be at most {MAX_NOTE_CHARS} characters")
-    cursor = db.execute("INSERT INTO approval_rules (action, tool, pattern, note) VALUES (?, ?, ?, ?)", (action, tool, pattern, note.strip()))
+    if folder and (action != "allow" or tool == "mcp_call" or not os.path.isabs(folder)):
+        raise ValueError("folder is only valid as an absolute path on an allow rule for run_shell or file")
+    cursor = db.execute("INSERT INTO approval_rules (action, tool, pattern, note, folder) VALUES (?, ?, ?, ?, ?)", (action, tool, pattern, note.strip(), audit.normalize(folder) if folder else ""))
     return _row_to_rule(db.row("SELECT * FROM approval_rules WHERE id = ?", (cursor.lastrowid,)))
 
 
@@ -247,6 +262,29 @@ def _matching(rule: dict[str, Any], target: str) -> bool:
         return re.search(rule["pattern"], target, re.IGNORECASE) is not None
     except re.error:
         return False
+
+
+def rule_covers(rule: dict[str, Any], tool: str, args: dict[str, Any]) -> bool:
+    """True bila aturan izinkan mencakup SELURUH target panggilan ini (dan folder aturannya, bila ada)."""
+    targets = targets_for(tool, args)
+    # 26.2: target shell dipotong; ekor yang tidak terlihat aturan tidak boleh ikut diizinkan
+    if not targets or (tool == "run_shell" and len(str(args.get("command") or "")) > MAX_TARGET_CHARS):
+        return False
+    if not all(_matching(rule, target) for target in targets):
+        return False
+    folder = rule.get("folder")
+    if not folder:
+        return True
+    if tool == "mcp_call":
+        return False
+    paths = [args.get("cwd")] if tool == "run_shell" else targets
+    return all(isinstance(path, str) and os.path.isabs(path) and _inside(path, folder) for path in paths)
+
+
+def _inside(path: str, folder: str) -> bool:
+    import permissions
+
+    return permissions._is_within(audit.normalize(path), audit.normalize(folder))
 
 
 def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
@@ -408,17 +446,37 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
         return Verdict("ask", "A path is outside your allowed folders")
     kind = rule_tool_for(tool)
     if kind:
-        targets = targets_for(tool, args)
-        if targets:
-            for rule in _enabled_rules(kind, "allow"):
-                if all(_matching(rule, target) for target in targets):
-                    return Verdict("allow", f"Allowed by your rule: {rule['pattern']}", rule["id"])
+        for rule in _enabled_rules(kind, "allow"):
+            if rule_covers(rule, tool, args):
+                return Verdict("allow", f"Allowed by your rule: {rule['pattern']}", rule["id"])
     if _session_allows(tool, args, conversation_id):
         return Verdict("session", "Allowed for this session")
     return Verdict("ask")
 
 
 # --- pengaturan (batas waktu kartu) ----------------------------------------------------------------------------------
+
+
+def _read_choice(key: str, allowed: tuple[str, ...], default: str) -> str:
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (key,))
+    if not row:
+        return default
+    raw = row["value"]
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, str):
+                raw = parsed
+        except ValueError:
+            pass
+    return raw if isinstance(raw, str) and raw in allowed else default
+
+
+def _write_setting(key: str, value: Any) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (key, json.dumps(value), db.now_iso()),
+    )
 
 
 def get_settings() -> dict[str, Any]:
@@ -432,11 +490,16 @@ def get_settings() -> dict[str, Any]:
         except ValueError:
             pass
     smart = db.row("SELECT value FROM app_settings WHERE key = ?", (SMART_KEY,))
-    return {"timeout_minutes": minutes, "smart_approval": bool(smart) and str(smart["value"]).strip().lower() == "true"}
+    return {
+        "timeout_minutes": minutes,
+        "smart_approval": bool(smart) and str(smart["value"]).strip().lower() == "true",
+        "smart_approval_judge": _read_choice(SMART_JUDGE_KEY, SMART_JUDGES, DEFAULT_SMART_JUDGE),
+        "smart_approval_strictness": _read_choice(SMART_STRICTNESS_KEY, SMART_STRICTNESS_LEVELS, DEFAULT_SMART_STRICTNESS),
+    }
 
 
 def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
-    unknown = set(changes) - {"timeout_minutes", "smart_approval"}
+    unknown = set(changes) - {"timeout_minutes", "smart_approval", "smart_approval_judge", "smart_approval_strictness"}
     if unknown:
         raise ValueError(f"unknown setting: {sorted(unknown)[0]}")
     value = changes.get("timeout_minutes")
@@ -444,18 +507,22 @@ def update_settings(changes: dict[str, Any]) -> dict[str, Any]:
     if value is not None:
         if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
             raise ValueError(f"timeout_minutes must be an integer from {low} to {high}")
-        db.execute(
-            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-            (SETTING_KEY, json.dumps(value), db.now_iso()),
-        )
+        _write_setting(SETTING_KEY, value)
     smart = changes.get("smart_approval")
     if smart is not None:
         if not isinstance(smart, bool):
             raise ValueError("smart_approval must be true or false")
-        db.execute(
-            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-            (SMART_KEY, json.dumps(smart), db.now_iso()),
-        )
+        _write_setting(SMART_KEY, smart)
+    judge = changes.get("smart_approval_judge")
+    if judge is not None:
+        if not isinstance(judge, str) or judge not in SMART_JUDGES:
+            raise ValueError(f"smart_approval_judge must be one of: {', '.join(SMART_JUDGES)}")
+        _write_setting(SMART_JUDGE_KEY, judge)
+    strictness = changes.get("smart_approval_strictness")
+    if strictness is not None:
+        if not isinstance(strictness, str) or strictness not in SMART_STRICTNESS_LEVELS:
+            raise ValueError(f"smart_approval_strictness must be one of: {', '.join(SMART_STRICTNESS_LEVELS)}")
+        _write_setting(SMART_STRICTNESS_KEY, strictness)
     return get_settings()
 
 

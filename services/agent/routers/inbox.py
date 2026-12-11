@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter
 
 import background
+import channel_screening
 import executor
 import plugin_store
 import skills_store
@@ -91,6 +92,9 @@ def _questions() -> list[dict[str, Any]]:
         decision = _decision(row["id"], first, row.get("job_id")) if len(questions) == 1 else None
         if decision:
             item["decision"] = decision
+        screening = channel_screening.latest_for_conversation(row["conversation_id"])
+        if screening:
+            item["screening"] = {k: screening[k] for k in ("channel", "status", "label", "urgency", "injection_score", "regex_hits", "tainted") if k in screening}
         items.append(item)
     return items
 
@@ -148,6 +152,27 @@ def _background() -> list[dict[str, Any]]:
     return items
 
 
+def _screening_items() -> list[dict[str, Any]]:
+    """Item Inbox untuk pesan kanal yang ditandai penyaring (26b.3). ``actionable=False`` agar tidak menaikkan jumlah kartu izin."""
+    channel_names = {"email": "Gmail", "telegram": "Telegram", "whatsapp": "WhatsApp"}
+    items = []
+    for entry in channel_screening.recent_labels(MAX_PER_KIND):
+        if not channel_screening.is_flagged(entry):
+            continue
+        status = entry.get("status")
+        channel = str(entry.get("channel") or "")
+        channel_title = channel_names.get(channel, channel.capitalize() or "Channel")
+        label = str(entry.get("label") or ("injection pattern (regex)" if status == "clean" else status) or "flagged")  # 26b R1: status bersih + tainted dari regex tak berlabel
+        urgency = entry.get("urgency")
+        detail = f"Label: {label}" + (f" · Urgency: {urgency}" if urgency else "")
+        conversation_id = entry.get("conversation_id")
+        link = {"route": "chat", "conversation": conversation_id} if conversation_id else {"route": "tasks", "tab": "activity"}
+        item = _item("screening", str(entry.get("id") or ""), f"{channel_title} message flagged: {label}", detail, created_at=str(entry.get("created_at") or ""), actionable=False, **link)
+        item["screening"] = {k: entry[k] for k in ("channel", "status", "label", "urgency", "injection_score", "regex_hits", "tainted") if k in entry}
+        items.append(item)
+    return items
+
+
 def collect() -> dict[str, Any]:
     items: list[dict[str, Any]] = []
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
@@ -166,6 +191,7 @@ def collect() -> dict[str, Any]:
     items += _done_questions()
     items += _rejected_requests()
     items += _background()
+    items += _screening_items()
     items.sort(key=lambda item: item["created_at"], reverse=True)
     return {"count": sum(1 for item in items if item["actionable"]), "items": items}
 
@@ -189,7 +215,7 @@ def _is_local_provider(item: dict[str, Any], local_hosts: tuple[str, ...]) -> bo
     return parts.scheme in ("http", "https") and (parts.hostname or "").lower() in local_hosts
 
 
-def setup_status() -> dict[str, Any]:
+def setup_status(*, check_docker: bool = True) -> dict[str, Any]:
     import provider_admin
 
     providers = provider_admin.list_providers()
@@ -200,7 +226,7 @@ def setup_status() -> dict[str, Any]:
         if item["enabled"] and (item["has_key"] or _is_local_provider(item, provider_admin.LOCAL_HOSTS))
     ]
     folders = len(audit.list_folders())
-    docker = executor.docker_available()
+    docker = executor.docker_available() if check_docker else False
     steps = [
         {"id": "provider", "done": bool(ready_providers), "required": True},
         {"id": "folders", "done": folders > 0, "required": False},

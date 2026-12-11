@@ -1,5 +1,5 @@
 # 11.1h Activity chat ikut mockup
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-13 (sesi 11.1h, Sonnet 5.5)
 - Branch / worktree: fase-14b-p11-1h-activity-chat di .claude/worktrees/fase-14b-p11-1h-activity-chat-9d27ca
 - Langkah terakhir selesai: CS1 (baris ringkas saat stream) + CC1 sisa (list_dir) + selidik G5; PR dibuka

@@ -251,14 +251,14 @@ class GeminiHttpTimeoutTests(unittest.TestCase):
                     self.assertIs(isolated_module.client._real, mock.sentinel.gemini_client)  # LiveClient menunjuk klien asli
                     constructor.assert_called_once_with(
                         api_key=gemini_client.GEMINI_API_KEY,
-                        http_options={"timeout": expected_timeout},
+                        http_options={"timeout": expected_timeout, "api_version": "v1beta", "retry_options": {"attempts": 1}},
                     )
 
                     constructor.reset_mock()
                     self.assertIs(isolated_module.build_client(), mock.sentinel.gemini_client)
                     constructor.assert_called_once_with(
                         api_key=gemini_client.GEMINI_API_KEY,
-                        http_options={"timeout": expected_timeout},
+                        http_options={"timeout": expected_timeout, "api_version": "v1beta", "retry_options": {"attempts": 1}},
                     )
 
 

@@ -1,6 +1,6 @@
 # Status: Perbaikan cache `model_catalog` basi di Windows (`fix-model-catalog-cache`)
 
-- Status: siap PR (menunggu CI `ci-ok` dan merge pemilik)
+- Status: selesai (sebelumnya: siap PR (menunggu CI `ci-ok` dan merge pemilik); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-02 07:06 WIB (worker Orca Works Backend, Antigravity)
 - Branch / worktree: `fix-model-catalog-cache` di `D:\Works-AI-Agent\fix-model-catalog-cache`
 - Rujukan: CI `main` merah di `933404b2` (run 46696490594, backend shard 2/4), persetujuan pemilik 2026-12-02 (item 54).

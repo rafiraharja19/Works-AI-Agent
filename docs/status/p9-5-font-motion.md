@@ -1,5 +1,5 @@
 # 14b 9.5 Interface font, Response font, Motion
-- Status: menunggu pemilik (PR terbuka, menunggu CI dan merge)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, menunggu CI dan merge); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-11 (sesi p9-5-font-motion, Sonnet 5.5)
 - Branch / worktree: fase-14b-p9-5-font-motion di .claude/worktrees/youthful-keller-fb746a
 - Langkah terakhir selesai: tiga kartu di Appearance (Interface font, Response font, Motion), `--font-response`, CSS `data-motion`, `MotionConfig` di akar, sapuan `reduced-motion`, foto di docs/status/uji-14b/p9-5/.

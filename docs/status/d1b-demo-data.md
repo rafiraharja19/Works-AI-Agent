@@ -1,5 +1,5 @@
 # D1b: data contoh demo hidup
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-06 (sesi D1b, Sonnet)
 - Branch / worktree: d1b-demo-data di .claude/worktrees/upbeat-chandrasekhar-517888
 - Langkah terakhir selesai: seed `--demo` di `seed_ui_audit.py` + `apps/desktop/test/demo-data.mjs` (`seedDemo`, `runSeedScript`) + uji; PR dibuka.

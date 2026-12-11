@@ -50,11 +50,11 @@ function MemoryForm({ initial, busy, onSubmit, onCancel }: { initial?: Memory; b
       </Row>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
         {onCancel ? (
-          <Button type="button" size="page" variant="secondary" disabled={busy} onClick={onCancel}>
+          <Button type="button" size={28} variant="secondary" disabled={busy} onClick={onCancel}>
             Cancel
           </Button>
         ) : null}
-        <Button variant="secondary" type="submit" size="page" disabled={busy || !content.trim()}>
+        <Button variant="secondary" type="submit" size={28} disabled={busy || !content.trim()}>
           {initial ? "Save changes" : "Save memory"}
         </Button>
       </PaneBlock>
@@ -92,14 +92,14 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
       }
     >
       {memory.state === "stale" || memory.state === "archived" ? (
-        <Button size="page" variant="secondary" disabled={busy} onClick={onRestore}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={onRestore}>
           Restore
         </Button>
       ) : null}
-      <Button size="page" variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
+      <Button size={28} variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
         Edit
       </Button>
-      <Button size="page" variant="secondary" disabled={busy} onClick={onDelete}>
+      <Button size={28} variant="secondary" disabled={busy} onClick={onDelete}>
         Delete
       </Button>
     </Row>
@@ -170,7 +170,7 @@ export function MemoryTab() {
         placeholder="Search memories…"
         filter={{ label: "Type", groups: [{ label: "Type", value: kind, all: "", onChange: (next) => setKind(next as MemoryKind | ""), options: [{ value: "", label: "All" }, ...KIND_OPTIONS.map(({ value, label }) => ({ value, label }))] }] }}
         trailing={
-          <Button variant="primary" size="page" onClick={() => setAdding(!adding)} aria-expanded={adding}>
+          <Button variant="primary" size={28} onClick={() => setAdding(!adding)} aria-expanded={adding}>
             {adding ? "Close" : "Add memory"}
           </Button>
         }
@@ -191,7 +191,7 @@ export function MemoryTab() {
               ))}
               {!query && total > items.length ? (
                 <PaneBlock className="flex justify-end">
-                  <Button size="page" variant="secondary" onClick={() => setLimit(limit + 50)}>
+                  <Button size={28} variant="secondary" onClick={() => setLimit(limit + 50)}>
                     Show more ({items.length} of {total})
                   </Button>
                 </PaneBlock>

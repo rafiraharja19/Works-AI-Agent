@@ -11,7 +11,7 @@ export function AppToolbar({ title, status, tabs, actions, bare, titleFade }: { 
   const { mode, docked, sidebarVisible, toggleRail } = useAppShell();
   return (
     <header className={bare ? "app-toolbar flex h-[46px] shrink-0 items-center gap-0.5 bg-background px-2.5" : "app-toolbar flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 py-1 border-b border-border bg-background px-2 sm:px-3"}>
-      {bare || docked ? null : <IconButton label="Toggle sidebar" size="sm" showTooltip aria-expanded={sidebarVisible && !(docked && mode === "rail")} onClick={toggleRail}>
+      {bare || docked ? null : <IconButton label="Toggle sidebar" size={28} showTooltip aria-expanded={sidebarVisible && !(docked && mode === "rail")} onClick={toggleRail}>
         <PanelLeft aria-hidden="true" />
       </IconButton>}
       {status ? (

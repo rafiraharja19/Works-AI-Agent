@@ -168,7 +168,7 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
     expect(screen.getByRole("button", { name: "Download" })).toBeTruthy();
   });
 
-  it("renders Image with zoom controls (-/+), Copy, and Download", async () => {
+  it("renders Image with zoom controls in (-, %, +) order, high-contrast token buttons, Copy, and Download", async () => {
     render(
       <ChatFilePreviewPanel
         file={{ fileId: "img-1", name: "grafik.png", mimeType: "image/png" }}
@@ -181,10 +181,25 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
       expect(screen.getByAltText("grafik.png")).toBeTruthy();
     });
 
-    expect(screen.getByText("100%")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    const zoomOutBtn = screen.getByRole("button", { name: "Zoom out" });
+    const zoomLabel = screen.getByText("100%");
+    const zoomInBtn = screen.getByRole("button", { name: "Zoom in" });
+
+    // Urutan DOM: tombol -, label persen, tombol + (Fase 27.1 / A1)
+    expect(zoomOutBtn.compareDocumentPosition(zoomLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(zoomLabel.compareDocumentPosition(zoomInBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Kontras tombol zoom memakai varian secondary + token desain (tanpa warna lokal)
+    for (const btn of [zoomOutBtn, zoomInBtn]) {
+      expect(btn.getAttribute("data-variant")).toBe("secondary");
+      expect(btn.className).toContain("text-foreground");
+      expect(btn.className).toContain("bg-surface");
+      expect(btn.className).toContain("border-emphasis");
+    }
+
+    fireEvent.click(zoomInBtn);
     expect(screen.getByText("125%")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(zoomOutBtn);
     expect(screen.getByText("100%")).toBeTruthy();
 
     expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();

@@ -66,7 +66,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
             onChange={(event) => setValues({ ...values, [variable]: event.target.value })}
           />
           <Button
-            size="page"
+            size={28}
             variant="secondary"
             disabled={busy || !(values[variable] ?? "").trim()}
             onClick={async () => {
@@ -80,7 +80,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
           </Button>
           {card.env_set[variable] ? (
             <Button
-              size="page"
+              size={28}
               variant="secondary"
               disabled={busy}
               onClick={async () => {
@@ -133,11 +133,11 @@ export function WaitingCard({ card }: { card: ToolCard }) {
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
           Reject
         </Button>
         <Button variant="secondary"
-          size="page"
+          size={28}
           disabled={busy || blocked}
           onClick={async () => {
             if ((await confirmAction(`The agent will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
@@ -167,7 +167,7 @@ function ActiveRow({ tool }: { tool: RegistryTool }) {
       }
     >
       <Button
-        size="page"
+        size={28}
         variant="secondary"
         disabled={busy}
         onClick={async () => {

@@ -327,7 +327,7 @@ Pilihan pertama di tiap butir adalah rekomendasi:
   2. **(b3) OAuth loopback Desktop app + UI daftar berkas sendiri di modal Works** — 100% di dalam jendela Works dan tanpa Picker API Key/App ID, tetapi **mewajibkan naik scope** ke `drive.readonly` + `drive.file` (atau `drive`) agar bisa memilih berkas/folder existing.
   3. **(b2) OAuth loopback Desktop app + Google Picker di jendela/iframe Electron (`http://127.0.0.1:<port>`)** — tetap di dalam Electron, tetapi butuh relaksasi CSP dan berisiko tinggi `401`/Sign-in karena profil Electron tanpa cookie Google (wajib uji live dulu).
 * **Revisi D-1 (2026-11-28, 25d.5b, keputusan pemilik opsi A; dikembalikan ke b1 pada 2026-12-01 via `fix-picker-drive-modal`):** halaman Picker loopback sempat dicoba di jendela modal Electron (`apps/desktop/src/drive-picker.mjs`). Uji live pemilik dan audit empiris 2026-12-01 (`docs/status/fix-picker-drive-modal.md`) mengonfirmasi risiko yang dicatat: tanpa cookie sesi Google di partisi Electron, iframe `docs.google.com/picker` meminta Sign-in (dan klik Sign-in dilempar ke Edge oleh `setWindowOpenHandler`), sementara Google menurunkan/memblokir login akun di browser tertanam Electron (`WebLiteSignIn`/CAPTCHA, RFC 8252) tanpa pemalsuan User-Agent. Karena itu jalur resmi dikembalikan ke **D-1 b1** (`main.mjs` meneruskan URL Picker loopback lewat `shell.openExternal` ke browser sistem, baik dari jendela utama maupun side chat), dan CSP Picker di `drive_picker.py` dipersempit tanpa wildcard `*.google.com` (R-1). Scope `drive.file`, alur sesi/poll loopback, dan nol token di renderer tetap tidak berubah.
-* **Rencana lanjutan D-1 (2026-12-01, keputusan pemilik):** irisan 28.7d di Fase 28 ([rencana-fase-25-34.md](design/rencana-fase-25-34.md)) mencoba memindahkan halaman Picker loopback dari browser sistem ke tab browser Chromium Works (28.7). Dimulai dengan spike BERHENTI: login Google di partisi tab browser dengan UA asli Electron, tanpa pemalsuan User-Agent dan tanpa impor cookie. Bila login tidak lolos, D-1 b1 tetap berlaku dan hasil spike dicatat di sini.
+* **Rencana lanjutan D-1 (2026-12-01, keputusan pemilik):** irisan 34.12 di Fase 34 (dulu 28.7d; [rencana-fase-25-34.md](design/rencana-fase-25-34.md)) mencoba memindahkan halaman Picker loopback dari browser sistem ke tab browser Chromium Works (34.6). Dimulai dengan spike BERHENTI: login Google di partisi tab browser dengan UA asli Electron, tanpa pemalsuan User-Agent dan tanpa impor cookie. Bila login tidak lolos, D-1 b1 tetap berlaku dan hasil spike dicatat di sini.
 * **D-2 (Tempat pemanggilan Drive REST API — download/export/upload):**
   1. *(Rekomendasi)* **Proxy lewat backend FastAPI** — access token Drive tidak pernah menyentuh renderer dan CSP `connect-src` tetap nol perubahan.
   2. **Langsung dari renderer (`drive-api.ts` lama)** — backend mengirim access token `drive.file` jangka pendek ke memori renderer dan `csp.mjs` menambahkan `connect-src https://www.googleapis.com`.
@@ -335,9 +335,9 @@ Pilihan pertama di tiap butir adalah rekomendasi:
   1. *(Rekomendasi)* **Lewat Settings** (`secret_store` + `app_settings`), dengan opsi memakai ulang Client ID/Secret Desktop app dari Email namun grant/refresh token Drive tetap terpisah (`drive.file` saja).
   2. **Lewat env build `VITE_*`** — tidak direkomendasikan untuk aplikasi desktop lokal.
 
-## 11. ADR Fase 27.0: Web Push ke HP (asal 22.4-0)
+## 11. ADR Fase 32.0: Web Push ke HP (asal 22.4-0; dulu 27.0)
 
-**Status: KEPUTUSAN DITERIMA PEMILIK (2026-12-03, §11.9); MENUNGGU SPIKE DI HP.** Belum ada kode produksi dan belum ada dependensi baru. 27.2 dan 27.3 baru boleh dimulai setelah spike lulus di HP pemilik dan Fase 26 selesai.
+**Status: KEPUTUSAN DITERIMA PEMILIK (2026-12-03, §11.9); MENUNGGU SPIKE DI HP.** Belum ada kode produksi dan belum ada dependensi baru. 32.2 dan 32.3 baru boleh dimulai setelah spike lulus di HP pemilik dan Fase 26–31 merge (penomoran ulang 2026-12-08: dulu 27.x).
 
 ### 11.1 Konteks
 Akses jarak jauh (K8, [remote.md](../services/agent/docs/remote.md)) hanya bisa dipakai saat halaman dibuka. Pekerjaan latar yang menunggu persetujuan tidak terlihat di HP kecuali lewat Telegram. Web Push memberi tahu HP walau halaman ditutup.
@@ -346,6 +346,7 @@ Temuan kode yang memengaruhi desain:
 - `notifier.py` hanya melayani job terjadwal dan anggaran. Pemberitahuan lain ditulis banyak modul langsung lewat `store/jobs.add_notification` (latar, kedaluwarsa pending, proaktif, proses, coding agent, kirim, webhook, workflow). Giliran chat interaktif yang menunggu persetujuan atau jawaban tidak memanggilnya. Jadi "menempel pada `notifier`" saja tidak cukup.
 - `revoke_device` dan `revoke_all` hanya mengisi `revoked_at`; `ON DELETE CASCADE` tidak akan terpicu. Token perangkat berakhir 30 hari setelah pairing (tidak diperpanjang oleh pemakaian).
 - CSP gateway (`remote_access.csp()`) memakai `default-src 'none'` tanpa `manifest-src`, sehingga manifest PWA akan diblokir.
+- `ALLOWED` di `remote_access.py` (diperiksa ulang 2026-12-11, sesudah K7a 31.10) tidak memuat rute `/api/secrets`; mengisi kartu `request_secret` hanya dari desktop. Rute push tidak boleh membuka jalan ke `secret_store`: kunci privat VAPID tidak pernah dikirim ke HP, hanya kunci publik.
 - Token perangkat disimpan di `localStorage` (`apps/ui/src/lib/api.ts`), dan halaman `/pair` tidak punya kolom isian; pairing hanya lewat tautan atau QR.
 
 ### 11.2 Rancangan yang diusulkan
@@ -354,23 +355,23 @@ peristiwa (menunggu / selesai latar) -> pengirim push di backend -> layanan push
                                                                     (isi terenkripsi, RFC 8291)
 HP mengetuk notifikasi -> halaman remote lewat Tailscale
 ```
-- **VAPID** (RFC 8292, ES256): satu pasang kunci per instalasi, dibuat saat langganan pertama. Kunci privat di `secret_store` dengan nama `webpush_vapid_private`, dan tidak boleh bisa dipetakan ke `env_refs` skill atau MCP (diperiksa di 27.2). Ganti kunci mematikan semua langganan (RFC 8292 §4), jadi bila kunci hilang (kunci induk hilang) langganan dihapus dan HP mendaftar ulang.
+- **VAPID** (RFC 8292, ES256): satu pasang kunci per instalasi, dibuat saat langganan pertama. Kunci privat di `secret_store` dengan nama `webpush_vapid_private`, dan tidak boleh bisa dipetakan ke `env_refs` skill atau MCP (diperiksa di 32.2). Ganti kunci mematikan semua langganan (RFC 8292 §4), jadi bila kunci hilang (kunci induk hilang) langganan dihapus dan HP mendaftar ulang.
 - **Tabel `push_subscriptions`:** `id`, `device_id` (unik, FK `remote_devices.id`), `endpoint` (unik), `p256dh`, `auth`, `created_at`, `last_success_at`. Satu langganan per perangkat. `device_id` diambil server dari `scope["works_device"]`, tidak pernah dari body.
-- **Rute:** `POST` dan `DELETE /api/remote/push-subscription` serta pembacaan kunci publik, ditambahkan ke `ALLOWED` di `remote_access.py`.
+- **Rute (USULAN; ADR ini sendiri tidak mengubah `ALLOWED`, dan allowlist baru bertambah di 32.2 setelah tinjauan keamanan):** tepat tiga entri, `POST /api/remote/push-subscription`, `DELETE /api/remote/push-subscription`, dan `GET /api/remote/push-public-key`, dengan pola penuh `^...\Z` seperti entri lain. Bukan rute `/api/secrets`. Ketiganya hanya menyentuh langganan milik perangkat pemanggil. Irisan 32.1 (`can_approve`) tidak boleh memblokirnya: perangkat view-only tetap boleh menerima notifikasi.
 - **Siklus hidup:** cabut perangkat (satu atau semua) menghapus langganannya secara eksplisit. Pengirim juga menyaring perangkat yang dicabut atau kedaluwarsa. Balasan 404 atau 410 menghapus langganan.
-- **Titik kait:** satu fungsi pengirim dipanggil setelah `add_notification` berhasil menulis baris baru (`dedupe_key` yang ada mencegah kirim ulang sesudah restart), ditambah satu panggilan di titik chat interaktif berhenti menunggu pengguna. Kegagalan push tidak boleh menggagalkan pekerjaan asalnya; pengiriman berjalan di luar event loop dengan timeout.
+- **Titik kait:** satu fungsi pengirim dipanggil setelah `add_notification` berhasil menulis baris baru (`dedupe_key` yang ada mencegah kirim ulang sesudah restart), ditambah satu panggilan di titik chat interaktif berhenti menunggu pengguna. Kegagalan push tidak boleh menggagalkan pekerjaan asalnya; pengiriman berjalan di luar event loop dengan timeout. Baris 32.2 di [rencana-fase-25-34.md](design/rencana-fase-25-34.md) menyebut "menempel pada `notifier`"; temuan kode di §11.1 menggantikannya (`notifier.py` hanya melayani job terjadwal), jadi 32.2 memakai titik kait ini.
 - **Header kirim:** `TTL` wajib; `Topic` tetap supaya notifikasi tertunda saling menggantikan; `Urgency: high`; `exp` JWT 12 jam (batas RFC dan Apple 24 jam). 429 dan 5xx dilewati sampai peristiwa berikutnya, tanpa antrean ulang.
 
 ### 11.3 Isi notifikasi
 Judul tetap "Works". Badan hanya jumlah, misalnya "2 items waiting for you". Tidak ada isi pesan, judul percakapan, nama tool, path, atau nama orang. Payload berbentuk [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/) (`"web_push": 8030`, `notification.title`, `notification.body`, `notification.navigate`): iOS 18.4+ menampilkannya tanpa bergantung pada service worker, sedangkan service worker di platform lain membaca JSON yang sama. `navigate` berisi URL halaman remote (lihat D-3). Setiap push wajib menampilkan notifikasi; Safari mencabut izin bila tidak ([dokumen Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)). Batas payload 4 KB; teks polos maksimum 3993 byte ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html)).
 
-### 11.4 Pustaka (data PyPI, diperiksa 2026-12-03)
-`cryptography`, `httpx`, `aiohttp`, `requests`, dan `pyjwt` sudah ada di `requirements.lock`.
+### 11.4 Pustaka (data PyPI dan GitHub, diperiksa ulang 2026-12-11)
+`cryptography` 50.0.2, `aiohttp` 3.14.4, `requests` 2.34.2, `httpx` dan `pyjwt` sudah ada di `requirements.lock`; `pywebpush` 2.5.0 menuntut `cryptography>=47.0.0`, `py-vapid` `>=46`, `http-ece` `>=46.0.1`, semuanya terpenuhi tanpa menaikkan versi.
 
 | Pilihan | Lisensi | Pemeliharaan | Tambahan ke bundel | Catatan |
 |---|---|---|---|---|
-| [`pywebpush` 2.5.0](https://pypi.org/pypi/pywebpush/json) | MPL-2.0 | Pustaka acuan [web-push-libs](https://github.com/web-push-libs/pywebpush), rilis 2026-08, empat rilis sepanjang 2026, satu pengelola, ditandai "Critical Project" | 3 paket, sekitar 51 KB unduhan: `pywebpush` 22,5 KB, [`py-vapid` 1.9.6](https://pypi.org/pypi/py-vapid/json) 19,4 KB (MPL-2.0, 2026-10), [`http-ece` 1.2.1](https://pypi.org/pypi/http-ece/json) 8,8 KB (MIT, 2024-08) | `http-ece` hanya tersedia sebagai sdist, jadi dibangun saat bundling |
-| [`webpush` 1.0.6](https://pypi.org/pypi/webpush/json) | MIT | Satu penulis, rilis terakhir 2025-10 | `webpush` (wheel 7,5 KB) ditambah `email-validator` dan turunannya | Basis pengguna jauh lebih kecil |
+| [`pywebpush` 2.5.0](https://pypi.org/pypi/pywebpush/json) | MPL-2.0 | Pustaka acuan [web-push-libs](https://github.com/web-push-libs/pywebpush) (MPL-2.0, tidak diarsipkan, push terakhir 2026-12-03, 16 isu terbuka); 5 rilis sepanjang 2026, terbaru 2.5.0 pada 2026-08-30 | 3 paket, sekitar 52 KB wheel: `pywebpush` 22,5 KB, [`py-vapid` 1.9.6](https://pypi.org/pypi/py-vapid/json) 19,4 KB (MPL-2.0, 2026-10-14), [`http-ece` 1.2.2](https://pypi.org/pypi/http-ece/json) 9,7 KB (MIT, rilis 2026-12-11) | `http-ece` 1.2.1 hanya sdist; 1.2.2 sudah punya wheel, jadi 32.2 mengunci 1.2.2 dan tidak membangun dari sumber. Versi 1.2.2 baru berumur beberapa hari saat ADR ini ditulis: 32.2 memeriksa ulang hash dan changelog sebelum mengunci |
+| [`webpush` 1.0.6](https://pypi.org/pypi/webpush/json) | MIT | Rilis terakhir 2025-10-29 | `webpush` (wheel 7,5 KB) ditambah `email-validator` dan turunannya | Basis pengguna jauh lebih kecil |
 | Tulis sendiri di atas `cryptography` + `pyjwt` + `httpx` | milik proyek | kita | 0 paket | Kode kripto buatan sendiri; harus diuji dengan vektor RFC 8291 §5 |
 
 **Rekomendasi: `pywebpush`**, dikunci dengan hash di `requirements.lock`. Alasan: enkripsi pesan tidak ditulis sendiri, dan pustaka ini yang dirujuk proyek web-push-libs. MPL-2.0 adalah copyleft per berkas; dipakai tanpa diubah, cukup menyertakan lisensinya di bundel. Redirect HTTP wajib dimatikan saat mengirim.
@@ -390,7 +391,7 @@ Judul tetap "Works". Badan hanya jumlah, misalnya "2 items waiting for you". Tid
 | Aplikasi tertutup | Tiba lewat sistem `[uji pemilik]` | OS membangunkan browser `[uji pemilik]` |
 | Penyimpanan | Aplikasi terpasang **tidak** mewarisi `localStorage` Safari; hanya cookie yang disalin saat pemasangan ([WebKit 17.2](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)) | Sama dengan Chrome |
 
-**Akibat di iPhone:** token perangkat tidak ikut ke aplikasi terpasang. Pengguna harus pairing lagi dari dalam aplikasi itu, padahal di sana tidak ada bilah alamat dan memindai QR dengan kamera membuka Safari. 27.3 butuh jalan masuk untuk ini (D-4).
+**Akibat di iPhone:** token perangkat tidak ikut ke aplikasi terpasang. Pengguna harus pairing lagi dari dalam aplikasi itu, padahal di sana tidak ada bilah alamat dan memindai QR dengan kamera membuka Safari. 32.3 butuh jalan masuk untuk ini (D-4).
 
 Mengetuk notifikasi membuka halaman di alamat tailnet. Bila Tailscale di HP mati, notifikasi tetap tiba tetapi halamannya tidak terbuka `[uji pemilik]`.
 
@@ -401,10 +402,10 @@ Mengetuk notifikasi membuka halaman di alamat tailnet. Bila Tailscale di HP mati
 - **Langganan ikut mati tiap 30 hari** bersama token perangkat. Sesudah pairing ulang, kartu notifikasi harus menunjukkan "belum nyala".
 - **Layar kunci** menampilkan jumlah; tidak ada isi.
 - **Vendor mengubah perilaku** (terutama iOS). Pengiriman bersifat tambahan; kegagalannya tidak memengaruhi notifikasi desktop atau Telegram.
-- Sebelum 27.2 di-merge: tinjauan keamanan pemilik. Sebelum rilis: uji di perangkat asli.
+- Sebelum 32.2 di-merge: tinjauan keamanan pemilik. Sebelum rilis: uji di perangkat asli.
 
 ### 11.8 Dampak ke K4 (local-first) dan alternatif yang ditolak
-Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud baru** (tambahan pada daftar di §3, ditulis saat 27.2 dikerjakan, hanya bila pengguna menyalakan notifikasi). Mereka tidak bisa membaca isi (terenkripsi ujung ke ujung), tetapi melihat endpoint perangkat, waktu dan frekuensi kirim, ukuran pesan, alamat IP laptop, kunci publik VAPID, dan nilai `sub`. Karena itu `sub` tidak boleh otomatis berisi email pribadi atau nama host tailnet (D-5). Fitur mati secara bawaan.
+Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud baru** (tambahan pada daftar di §3, ditulis saat 32.2 dikerjakan, hanya bila pengguna menyalakan notifikasi). Mereka tidak bisa membaca isi (terenkripsi ujung ke ujung), tetapi melihat endpoint perangkat, waktu dan frekuensi kirim, ukuran pesan, alamat IP laptop, kunci publik VAPID, dan nilai `sub`. Karena itu `sub` tidak boleh otomatis berisi email pribadi atau nama host tailnet (D-5). Fitur mati secara bawaan.
 
 | Alternatif | Alasan ditolak |
 |---|---|
@@ -418,8 +419,8 @@ Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud b
 ### 11.9 Keputusan pemilik
 **2026-12-03: semua rekomendasi diterima** (pilihan pertama di tiap butir; disampaikan lewat sesi induk). D-1 tetap bersyarat spike lulus di HP. D-2 sekaligus menyetujui dependensi `pywebpush` 2.5.0. D-5 berlaku bila Apple menerima alamat generik. Pilihan lain disimpan sebagai catatan.
 * **D-1 (Lanjut atau tidak):**
-  1. *(Rekomendasi)* Lanjut ke 27.2 dan 27.3 bila spike lulus di HP pemilik (§11.10).
-  2. Batalkan 22.4-b dan -c; andalkan Telegram.
+  1. *(Rekomendasi)* Lanjut ke 32.2 dan 32.3 bila spike lulus di HP pemilik (§11.10).
+  2. Batalkan 32.2 dan 32.3 (asal 32.2/-c); andalkan Telegram.
 * **D-2 (Pustaka):**
   1. *(Rekomendasi)* `pywebpush` 2.5.0 (3 paket baru).
   2. Tulis sendiri di atas dependensi yang ada, dengan uji vektor RFC 8291.
@@ -428,7 +429,7 @@ Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud b
   1. *(Rekomendasi)* Bila tepat satu item, buka percakapannya (payload memuat rute dalam aplikasi berisi ID acak, terenkripsi); selain itu buka `/#/inbox`.
   2. Selalu buka `/#/inbox`; payload tanpa ID apa pun.
 * **D-4 (Pairing di aplikasi terpasang iPhone):**
-  1. *(Rekomendasi)* Settings › Remote menampilkan kode pendek 8 karakter sekali pakai (5 menit, pembatas laju yang ada) dan halaman `/pair` mendapat kolom isian. Masuk tinjauan keamanan 27.2.
+  1. *(Rekomendasi)* Settings › Remote menampilkan kode pendek 8 karakter sekali pakai (5 menit, pembatas laju yang ada) dan halaman `/pair` mendapat kolom isian. Masuk tinjauan keamanan 32.2.
   2. Kolom untuk menempel tautan pairing panjang; tanpa jenis kode baru, tetapi tautannya harus dipindahkan manual ke HP.
   3. Pindahkan token perangkat ke cookie `HttpOnly` agar ikut tersalin saat pemasangan; mengubah model autentikasi dan butuh perlindungan CSRF.
 * **D-5 (Nilai `sub` VAPID):**
@@ -437,11 +438,172 @@ Data tetap di laptop, tetapi **Apple, Google, atau Mozilla menjadi pihak cloud b
 * **D-6 (Peristiwa pemicu):**
   1. *(Rekomendasi)* Menunggu persetujuan atau jawaban (latar maupun chat), dan pekerjaan latar selesai atau gagal.
   2. Hanya yang menunggu persetujuan atau jawaban.
-  3. Hanya peristiwa latar, sesuai teks 27.2 sekarang, tanpa titik kait di chat.
+  3. Hanya peristiwa latar, sesuai teks 32.2 sekarang, tanpa titik kait di chat.
 
 ### 11.10 Spike
 [`scripts/manual/spike_web_push.py`](../scripts/manual/spike_web_push.py) (tidak ikut dikirim). Cara jalan dan daftar yang harus dicatat ada di kepala berkas. Berdiri sendiri, memakai port Tailscale 8443, kunci VAPID hanya di memori.
 
 **Lulus bila:** notifikasi tiba saat HP terkunci dan halaman ditutup; ketukan membuka halaman; layanan push menjawab 201 dengan `sub` bawaan; langganan yang dihapus berakhir 404 atau 410 (di iOS waktunya bisa tertunda).
 
-**Belum dibuktikan:** semua butir `[uji pemilik]`. Cek mandiri skrip sudah lulus untuk validasi dan server lokal; bagian enkripsi dan pengiriman belum dijalankan karena `pywebpush` belum diunduh di mesin ini (tanda tangan API dicocokkan dengan sumbernya).
+**Sudah dibuktikan (2026-12-11, di laptop):** `--selftest` lulus termasuk enkripsi (`uv run --no-project --with pywebpush==2.5.0 --with http-ece==1.2.2`; `http-ece` 1.2.2 terpasang dari wheel).
+
+**Belum dibuktikan:** semua butir `[uji pemilik]`, dan pengiriman nyata ke layanan push. Yang dilaporkan balik oleh pemilik tercantum di kepala skrip (tujuh butir, termasuk apakah Apple menerima `sub` generik untuk D-5).
+
+## 13. ADR Fase 26c: kartu Connect connector/MCP
+**Status: DISETUJUI PEMILIK 2026-12-03 (irisan 26c.0), dengan koreksi ukuran di 13.7.** Rencana: [rencana-fase-26c.md](design/rencana-fase-26c.md). Mockup: [mockup-fase-26c.html](design/mockup-fase-26c.html), screenshot di `docs/design/screenshots/fase-26c-0/`. Belum ada kode; irisan 26c.1–26c.6 mengikuti dokumen ini.
+
+**Konteks.** Pola kartu "Works needs an API key" (26.3/26.5) diperluas ke connector MCP: saat agent butuh connector yang belum terhubung, kartu muncul di chat dan Inbox, dan pemilik menghubungkannya dengan tombol. Bahan yang sudah ada: OAuth (`routers/admin.py:243-295`, `mcp_oauth.py`), kunci env per server (`admin.py:186-200`, `mcp_secrets.py`), approve dengan cek OSV (`admin.py:149-174`), katalog (`curated_catalog.py:78-100`), dan jeda kartu `request_secret`.
+
+### 13.1 Kontrak `request_connection(server, reason)`
+- `server`: id connector terpasang atau id katalog (id MCP sama dengan id server, `curated_catalog.py:95-100`). `reason`: teks pendek dari model, tidak tepercaya.
+- Hanya untuk main agent. Subagen yang butuh connector mengembalikan `needs_connection` ke main agent, berpola `needs_approval` (`store/subagents.py:8`).
+- Keadaan ditentukan backend dari data server, bukan dari argumen model:
+
+| Keadaan | Arti | Aksi pemilik di kartu |
+|---|---|---|
+| `sign_in` | terpasang, butuh OAuth | `oauth/start`, buka tautan, tunggu |
+| `missing_env` | terpasang, variabel env kosong (nama saja) | isi satu field rahasia per variabel, `PUT env`, reconnect |
+| `approve` | terpasang, `pending` | lihat ringkasan OSV, lalu Approve dan connect |
+| `install` | ada di katalog, belum terpasang | Install, lalu keadaan `approve`, lalu connect |
+| `connected` | sudah terhubung | tanpa kartu; tool langsung mengembalikan hasil |
+
+- Selain `connected`, tool mengembalikan `__approval__` dengan `question.kind = "connect"`, dan namanya masuk daftar jeda (`chat_pipeline/helpers.py:84`) serta `resume_guard.py:13`.
+- Hasil saat resume: `{"connected": true, "tools": [...]}`, `cancelled`, atau `failed:<kode>`. Hasil diputuskan dari status `mcp_manager` saat resume, bukan dari teks jawaban (pola `saved_name` 26.3).
+- `mcp_manager.status()` mendapat `missing_env: [nama]` (nama saja, tanpa nilai), dipakai juga oleh `capabilities_overview` dan kartu Connectors di inspector.
+
+### 13.2 Skill `requires.mcp`
+`skill_requirements.py` mendapat jenis syarat `mcp`. Skill yang **hanya** kurang `mcp` tetap terlihat oleh model dengan tanda `[needs connect: X]`; saat `use_skill` dipanggil untuk skill itu, agent diarahkan memanggil `request_connection`. Skill yang kurang syarat lain tetap tersembunyi.
+
+### 13.3 Kebijakan kanal (Telegram, WhatsApp, Gmail)
+- Hanya `sign_in` yang bisa diteruskan: tautan OAuth sekali pakai, kedaluwarsa sekitar 10 menit. Tautan dikirim, tidak dibuka di mesin backend. Teks: "Sign in to {Name} (one-time, 10 min, open on your PC): <link>".
+- Keadaan lain menghasilkan `connect_needs_desktop` dengan teks "Open Works on your PC to connect {Name}.". Approve, Install, dan pengisian kunci tidak pernah lewat kanal.
+- Tautan tidak pernah dicatat utuh di log atau audit.
+- Keputusan pemilik 2026-12-04: kartu Connect hanya untuk kanal `desktop`; `web-remote` mendapat `connect_needs_desktop` karena remote tidak bisa mengelola MCP (`services/agent/docs/remote.md`).
+
+### 13.4 Prinsip keamanan
+- Agent tidak pernah approve atau install sendiri; klik pemilik di kartu adalah persetujuannya, dan cek OSV tetap berjalan.
+- Nilai kunci tidak pernah sampai ke model, jawaban kartu, state React, atau log.
+- `reason` ditampilkan sebagai teks biasa, bukan tautan.
+- Server, perintah, dan URL katalog diambil dari data katalog, bukan dari argumen model.
+- Pesan mentah server tidak pernah ditampilkan; kartu memakai kalimat tetap per kode galat.
+
+### 13.5 Hasil cek kode (`services/agent`, 2026-12-03)
+**Tool MCP yang baru terhubung bisa dipakai di giliran yang sama sesudah resume: ya.**
+- `chat_pipeline/resume_response.py:208-214` membangun ulang daftar tool setiap resume (`capabilities.gather("", True).tools()`) dan meneruskannya ke `resume_agentic_stream` (`:241-249`).
+- `capabilities.py:126-153` (`:135` `mcp_manager.manager.tool()`, ditambahkan di `:97-98`); `mcp_manager.py:437-439` `tool()`, `:472-484` full tool dari `_registry`, `:405-424` `_rebuild_registry` dipanggil connect (`:370-371`) dan disconnect (`:377`). `connect` (`:342-372`) mengembalikan False bila belum approved; OAuth tanpa token dan tanpa alur menjadi `needs_sign_in`.
+- `gemini_client.py:1153` `resume_agentic_stream`, tools baru dipakai di `:1253`, loop di `:1273-1289`.
+- Tanpa jeda tidak tersedia: daftar tool tetap per loop (`gemini_client.py:874-880`; `:1008-1023` mengembalikan `tool_unavailable`). Dispatcher memeriksa nama secara dinamis (`chat_pipeline/helpers.py:62, 90-91, 145-146`).
+
+**Catatan untuk implementasi.**
+- Mode lazy (`mcp_manager.py:426-439`) hanya memberi META_TOOL.
+- `system_instruction` giliran asal dipakai ulang (`gemini_client.py:1043, 1254`), jadi petunjuk skill bisa basi (26c.4); hasil resume memuat nama tool.
+- Jeda approval tidak menaikkan `ask_round` (`:1044`, hanya `:921`); filter `MAX_ASK_ROUNDS` (`:1256-1264`) hanya membuang `ask_user_question` (`:662`); panggilan lain di batch yang sama mendapat `deferred` (`:1036-1037`).
+- Titik sentuh 26c.1: cabang `request_connection` di `gemini_client.py:1195-1227` (tiru `request_secret`, `:1199-1203`); `resume_response.py:198-206` (`waiting_item`) dan `:235` (`_local_approval_result`).
+
+**OAuth `state` sekali pakai dengan TTL: ada, tetapi 5 menit.** `mcp_oauth.py:31` `FLOW_TIMEOUT_SECONDS = 300.0`; `:141-149` satu alur menunggu per server; `:162-174` `deliver` hanya menerima bila state cocok, belum kedaluwarsa, dan belum selesai (di memori). `redirect_handler` (`:177-184`) membuka browser di mesin backend. 26c.5 harus mengirim tautan dan memakai TTL sekitar 10 menit.
+
+**Lainnya.**
+- `routers/admin.py`: `:149-162` advisory (`clean|advisories|malware|unchecked|skipped`); `:165-174` approve (malware menjadi 409 `package_malware`, audit, connect); `:186-200` PUT env lalu reconnect bila approved; `:243-269` `oauth/start` (400 `mcp_not_oauth`, 409 `mcp_not_approved`, 409 `mcp_oauth_waiting`); `:287-295` callback tanpa token, `state` wajib cocok.
+- `mcp_manager.py:490-495` `status()` berisi id, connected, tools, error, warnings, needs_sign_in; belum ada `missing_env`. `tools_capabilities.py:87-96` hanya meneruskan id, status, transport, trusted_read_only, connected, tools, jadi `needs_sign_in` dan `error` belum terbaca agent (konteks di rencana keliru di butir ini).
+- UI yang dipakai ulang: `apps/ui/src/lib/settings-api.ts:428-432, 512-522` (teks advisory dan approve), `access-section.tsx:397-404`, `describe-error.ts:94`, `lib/card-utils.ts:5` `cardKind()`.
+- Isi kartu install berasal dari `curated_catalog.py:78-92` (command, args, url, auth, `requires.env`, api_hosts, read_tools).
+
+### 13.6 Keputusan pemilik (teks dan visual, 2026-12-03)
+1. Judul: `sign_in` "Sign in to {Name}"; `missing_env` "{Name} needs a key"; `approve` "Approve {Name}"; `install` "Install {Name}".
+2. `missing_env`: satu field rahasia per variabel (label = nama variabel, tombol Show); "Save and connect" aktif bila semua terisi; petunjuk "Works stores them encrypted on this computer. The model never sees the values."; Cancel.
+3. `approve`: ringkasan OSV selalu terlihat (command/URL dalam blok mono dan baris advisory yang sama dengan dialog Approve di Settings); malware: tanpa tombol Approve; tombol Cancel dan "Approve and connect".
+4. `install`: dua klik. "Install" mengubah kartu ke keadaan `approve` dengan OSV, lalu "Approve and connect". Isi: "From the Works catalog", command/URL mono, "Needs: …", "Connects to: …", "Sign-in: …".
+5. `sign_in`: tombol awal "Sign in"; saat menunggu "Waiting for you to finish signing in…" dengan spinner, tautan "Open the sign-in page again", dan Cancel.
+6. Berhasil: kartu melipat menjadi satu baris aktivitas "✓ {Name} · Connected: N tools".
+7. Gagal: judul "Couldn't connect to {Name}.", satu kalimat tetap per kode, lipatan "Details ▾" berisi kode galat teknis, tanpa pesan mentah server; Cancel dan Retry.
+8. Dibatalkan: satu baris aktivitas redup "– {Name} · Connection cancelled"; agent lanjut tanpa connector.
+9. Subjudul: "{host atau penerbit} · {reason}".
+10. Tombol utama berwarna netral gelap, sama dengan Save pada kartu rahasia.
+11. Inbox: kartu penuh yang sama dengan di chat, di bawah nama percakapan.
+12. Teks kanal versi pendek (13.3); hanya menyebut PC.
+13. Teks berjalan: "Opening sign-in page…", "Saving key…", "Checking advisories…", "Installing…", "Connecting…".
+14. Kalimat galat:
+
+| Kode | Kalimat |
+|---|---|
+| `sign_in_timeout` | The sign-in timed out. Try again. |
+| `sign_in_denied` | The server denied the sign-in. Try again. |
+| `key_not_saved` | The key couldn't be saved. Check it and try again. |
+| `install_failed` | The connector couldn't be installed. Try again. |
+| `connect_failed` | The server didn't respond. Check your connection or key, then try again. |
+| `package_malware` | This version is reported as malware, so Works did not install it. (tanpa Retry) |
+
+### 13.7 Persetujuan pemilik atas ADR dan mockup (2026-12-03)
+Pemilik menyetujui ADR ini dan enam pilihan mockup di luar 13.6:
+1. Cancel terkunci saat menyimpan, memasang, atau menyambung; aktif saat menunggu sign-in.
+2. Tombol utama disembunyikan saat `sign_in` berjalan.
+3. Tombol Show per field rahasia.
+4. Baris Inbox: tombol "Open chat" dan lencana "Done".
+5. Teks jawaban contoh sesudah berhasil atau dibatalkan.
+6. Catatan peringatan di tab Kanal.
+
+Koreksi pemilik: "buat kartu lebih ramping. menurut saya terlalu besar. kurangi sedikit". Ukuran baru kartu Connect (struktur, teks, dan keadaan tetap):
+
+| Bagian | Lama | Baru |
+|---|---|---|
+| Padding kartu | 14px 16px | 12px |
+| Jarak antar elemen | 10px | 8px |
+| Tinggi tombol dan field di kartu | sekitar 30–31px | 28px |
+| Lebar maksimum kartu | selebar kolom | 560px |
+| Padding blok perintah | 8px 10px | 8px |
+
+## 14. ADR Fase 26b: Gemini Decision 1 + Embedding 2
+**Status: keputusan visual dan keputusan terbuka dijawab pemilik 2026-12-03; menunggu persetujuan ADR dan mockup (PR 26b.0).** Rencana: [rencana-fase-26b.md](design/rencana-fase-26b.md). Mockup: [mockup-fase-26b.html](design/mockup-fase-26b.html); tangkapan layar: `docs/design/screenshots/fase-26b-0/`. Fakta model dan harga berasal dari §1 rencana (dokumen resmi Google); irisan 26b.0 tidak memanggil API Google.
+
+**Konteks.** Works sudah mengirim teks memori dan skill ke Google (`gemini-embedding-001`, 768 dim, sqlite-vec). Decision 1 (`gemini-decision-1`, `POST v1beta/decisions`, $0,10 per 1 juta token input, output $0) dipakai di dua titik: penilai smart approval dan penyaring pesan masuk Gmail, Telegram, dan WhatsApp. Pemilihan skill dan Embedding 2 ditunda ke Cadangan; routing giliran dibuang.
+
+### 14.1 Amandemen K4: isi berkas ke Google
+- Isi berkas (teks, PDF, gambar, audio, video) boleh dikirim ke Google **hanya** untuk folder yang dinyalakan pemilik di daftar folder terindeks.
+- Daftar itu terpisah dari izin baca/tulis, kosong secara bawaan, hanya menerima folder yang sudah diizinkan di Access, dan setiap penambahan dikonfirmasi. Mencabut folder dari Access mencabutnya juga dari daftar. Jalur terlarang dan terlindungi (§5) tidak pernah diindeks.
+- **Belum berlaku.** Fitur indeks berkas (26b.6–26b.8) ditunda; selama belum dibangun, tidak ada isi berkas yang dikirim lewat jalur ini. Berkas yang dilampirkan pemilik ke chat Gemini tidak berubah.
+- Di luar isi berkas, fase ini menambah dua aliran data ke Google, masing-masing mati secara bawaan: deskripsi tindakan (smart approval dengan Judge Gemini Decision) dan teks pesan masuk (penyaring kanal).
+
+### 14.2 Free tier dan privasi
+- Pada kunci Gemini gratis, Google boleh memakai data kiriman untuk melatih model. Tier kunci **tidak bisa dideteksi lewat API**, dan pool kunci Works bisa berisi kunci gratis. Works tidak mengklaim bisa memeriksanya.
+- UI: callout peringatan tetap di setiap kartu fitur Gemini, ditambah dialog konfirmasi sekali saat fitur Gemini pertama kali dinyalakan.
+- Teks yang dikirim ke Decision diredaksi dulu lewat `secret_redaction`. Pola yang tidak dikenali tetap bisa lolos.
+- Penyaring kanal mengirim hanya pengirim, subjek, dan teks isi sampai batas karakter. Lampiran, nama lampiran, dan media tidak dikirim.
+- Isi tidak tepercaya dikirim sebagai `input`, tidak pernah sebagai `instructions`.
+
+### 14.3 Jalur API: naik SDK `google-genai` 3.x
+| Pilihan | Untung | Rugi |
+|---|---|---|
+| REST `httpx` (usulan rencana) | SDK `generate`/embed tidak disentuh | adapter, tipe, dan pemetaan galat ditulis sendiri |
+| **Naik ke `google-genai` ≥ 3.2 (dipilih pemilik)** | tipe dan klien resmi, satu jalur klien | lompat versi mayor dari 2.28.0 bisa merusak `generate`, streaming, tool calling, embedding, gambar, dan TTS |
+
+Syarat 26b.1: kenaikan SDK dikunci di `requirements.lock`, dukungan Python 3.14 dan keberadaan API Decision di versi itu diperiksa lebih dulu (belum diverifikasi di 26b.0), suite backend penuh 0 gagal, dan pemilik menjalankan uji live `generate`, embed, dan satu `decide`. Bila SDK 3.x tidak lolos, sesi berhenti dan bertanya; tidak diam-diam pindah ke REST.
+
+### 14.4 Decision hanya menambah sinyal
+- Decision **tidak pernah** menggantikan `permissions.py` atau `approval_policy.py`. Urutan hard block → deny → allow → session tetap di depan; penilai hanya dipanggil sesudahnya, dan saringan perintah berisiko di `smart_approval.py` tetap berlaku.
+- Smart approval: `choice` low/medium/high. Hanya `low` dengan `confidence` ≥ ambang yang lolos tanpa kartu. Galat apa pun (jaringan, HTTP 400 safety, kuota, tanpa kunci) = `high`.
+- Judge dipilih pemilik di Settings: **Fast model** (bawaan, jalur `light` lama) atau **Gemini Decision**. Role `decide` terisi bukan berarti fiturnya nyala. Bila Judge = Gemini Decision tetapi role `decide` kosong, jalur `light` dipakai.
+- Ambang berupa preset: **Strict** 0,95 · **Normal** 0,85 (bawaan) · **Relaxed** 0,75. Relaxed meloloskan lebih banyak tindakan tanpa kartu daripada angka rencana semula.
+- Penyaring kanal: sakelar per kanal, mati bawaan. Di atas ambang injeksi: `mark_tainted` + label di Inbox; HTTP 400 safety = "dicurigai"; galat lain = "tidak dinilai" dan regex `injection_scan` tetap jalan. Pesan tidak pernah dibuang otomatis. Hasil bersih tidak pernah menghapus tanda untrusted yang sudah ada.
+- Biaya dicatat di `usage_calls` dan hanya ditampilkan di Usage; Settings tidak menampilkan angka biaya.
+
+### 14.5 Embedding 2: vector lock-in dan re-embed (ditunda)
+- Ruang vektor `gemini-embedding-001` dan Embedding 2 tidak kompatibel. Mengganti model berarti semua vektor (memori, skill) di-embed ulang; vektor dua model tidak boleh bercampur dalam satu pencarian.
+- Prasyarat sebelum diaktifkan: jalur re-index yang benar-benar dipanggil (`backfill_embeddings` saat ini tidak), kalibrasi ulang `DEFAULT_MAX_DISTANCE`, pencatatan token embed, splitter media/PDF (input > 8.192 token dipotong diam-diam), dan harga media yang tercatat.
+- Sampai saat itu `gemini-embedding-001` tetap dipakai. Mode luring tetap FTS5.
+
+### 14.6 Keputusan pemilik (2026-12-03)
+| # | Pertanyaan | Jawaban |
+|---|---|---|
+| P1 | Letak sakelar di Settings | Di pane terkait: smart approval dan penyaring di Approvals & safety, folder terindeks di Access |
+| P2 | Folder terindeks padahal Embedding 2 ditunda | Digambar, ditandai ditunda |
+| P3 | Peringatan free tier | Callout + konfirmasi sekali |
+| P4 | Estimasi biaya | Hanya di Usage |
+| P5 | Memilih penilai | Baris "Judge": Fast model / Gemini Decision |
+| P6 | Ambang confidence | Preset Strict / Normal / Relaxed |
+| P7 | Sakelar penyaring | Per kanal |
+| P8 | Memilih folder terindeks | Daftar sendiri |
+| P9 | Jalur API | Naik SDK 3.x (rekomendasi semula REST) |
+| P10 | Rahasia dalam teks kiriman | Redaksi dulu |
+| P11 | Isi yang dikirim penyaring | Teks saja, dipotong |
+
+Keputusan lanjutan 26b.3 (pemilik, 2026-12-08): batas teks penyaring 2.000 karakter (sesudah redaksi), ambang injeksi `noul` 0,70, kontrak data Inbox memakai item `kind: "screening"` (`actionable: false`) untuk pesan ditandai plus field `screening` (`status`, `label`, `urgency`) pada item kartu izin percakapan terkait, disimpan di `app_settings` tanpa tabel baru. Tampilan visual label di UI (`apps/ui`) tetap ditahan sampai irisan UI disetujui.

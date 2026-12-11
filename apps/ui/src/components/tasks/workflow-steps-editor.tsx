@@ -45,7 +45,7 @@ export function WorkflowStepsEditor({ steps, onChange }: { steps: StepDraft[]; o
                 spellCheck={false}
                 onChange={(event) => patch(step.key, { id: event.target.value })}
               />
-              <IconButton size="sm" label={`Remove step ${index + 1}`} onClick={() => onChange(steps.filter((s) => s.key !== step.key))}>
+              <IconButton size={28} label={`Remove step ${index + 1}`} onClick={() => onChange(steps.filter((s) => s.key !== step.key))}>
                 <X aria-hidden="true" />
               </IconButton>
             </>
@@ -53,7 +53,7 @@ export function WorkflowStepsEditor({ steps, onChange }: { steps: StepDraft[]; o
         />
       ) : null}
       <div className="px-3.5 py-2">
-        <Button type="button" size="page" variant="secondary" disabled={steps.length >= MAX_STEPS} onClick={() => onChange([...steps, newDraft(steps)])}>
+        <Button type="button" size={28} variant="secondary" disabled={steps.length >= MAX_STEPS} onClick={() => onChange([...steps, newDraft(steps)])}>
           <Plus aria-hidden="true" className="icon-md" />
           Add step
         </Button>

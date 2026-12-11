@@ -37,12 +37,12 @@ If the script file changes later, the hook stops until you approve it again.`, {
       <Row label={hook.name} description={command} icon={<CornerDownRight aria-hidden="true" className="icon-md text-muted-foreground" />}>
         <Badge>{hook.event === "pre_tool" ? "Before a tool" : "After a tool"}</Badge>
         {hook.enabled ? (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => { try { setResult(await toolHooksApi.test(hook.id)); } catch { toast.error("Could not test the hook."); } }}>
+          <Button size={24} variant="secondary" disabled={busy} onClick={async () => { try { setResult(await toolHooksApi.test(hook.id)); } catch { toast.error("Could not test the hook."); } }}>
             Test
           </Button>
         ) : null}
         <Button
-          size="sm"
+          size={24}
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -93,7 +93,7 @@ export function ToolHooksCard() {
     <PaneCard
       title="Tool hooks"
       actions={
-        <Button size="sm" variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+        <Button size={24} variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
           Add hook
         </Button>
       }
@@ -161,7 +161,7 @@ export function ToolHooksCard() {
             <input id="hook-command" className={`${paneInput} font-mono`} value={command} onChange={(e) => setCommand(e.target.value)} />
           </FormRow>
           <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
-            <Button size="sm" type="submit" variant="secondary" disabled={busy || !name.trim() || argv.length === 0}>
+            <Button size={24} type="submit" variant="secondary" disabled={busy || !name.trim() || argv.length === 0}>
               Save hook
             </Button>
           </div>

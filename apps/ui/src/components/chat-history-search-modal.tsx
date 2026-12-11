@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Brain, LoaderCircle, Search } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { loadConversation } from "@/lib/chat-store";
 import { NOTIFICATION_FOCUS_EVENT } from "@/lib/chat-notifications";
 import {
@@ -241,6 +241,7 @@ export function ChatHistorySearchModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-modal="true" className="max-h-[80vh] overflow-y-auto">
         <DialogTitle>Search chats and memories</DialogTitle>
+        <DialogDescription className="sr-only">Search past conversations and saved memories.</DialogDescription>
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 icon-sm -translate-y-1/2 text-muted-foreground"
@@ -258,7 +259,7 @@ export function ChatHistorySearchModal({
             aria-activedescendant={
               results[activeIndex] ? `history-search-option-${activeIndex}` : undefined
             }
-            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-body text-foreground placeholder:text-muted-foreground transition-colors focus:border-accent"
+            className="min-h-10 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-body text-foreground placeholder:text-muted-foreground transition-colors"
           />
         </div>
         {loading ? (
@@ -278,7 +279,7 @@ export function ChatHistorySearchModal({
             <UnstyledButton
               type="button"
               onClick={() => setRetryToken((token) => token + 1)}
-              className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent/10"
+              className="rounded-lg border border-border px-3 py-1.5 text-footnote font-semibold text-foreground transition-colors hover:border-accent hover:bg-accent-soft"
             >
               Try again
             </UnstyledButton>
@@ -304,7 +305,7 @@ export function ChatHistorySearchModal({
                 onMouseMove={() => setActiveIndex(index)}
                 onClick={() => void handleSelect(result)}
                 className={`w-full rounded-lg px-3 py-2 text-left transition-colors ${
-                  index === activeIndex ? "bg-surface-2" : "hover:bg-surface-2"
+                  index === activeIndex ? "bg-selected" : "hover:bg-surface-2"
                 }`}
               >
                 <span className="flex items-baseline justify-between gap-3">

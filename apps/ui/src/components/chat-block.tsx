@@ -77,8 +77,8 @@ export function ChatBlock({
 }: Common & { actions?: ReactNode; onExpand?: () => void; footer?: ReactNode; flush?: boolean; children: ReactNode }) {
   const Icon = artifactIcon(type);
   return (
-    // Latar --bg seperti halaman (mockup komponen chat .ab dan 25c T11 .blk); hanya kartu aksi (T10) yang memakai bg-card.
-    <Card as="section" aria-label={title} className={cn("group/block w-full max-w-3xl overflow-hidden bg-background p-0 sm:p-0", className)} data-chat-block={type}>
+    // Latar bg-card (seperti kartu aksi T10) agar kartu terpisah dari transkrip bg-background (B11, Fase 30.3).
+    <Card as="section" aria-label={title} className={cn("group/block w-full max-w-3xl overflow-hidden bg-card p-0 sm:p-0", className)} data-chat-block={type}>
       <header className={cn("flex items-center gap-2", CARD_PAD)}>
         <Icon className="icon-md shrink-0 text-muted-foreground" aria-hidden="true" />
         <h3 className="min-w-0 truncate text-headline font-semibold text-foreground">{title}</h3>
@@ -87,7 +87,7 @@ export function ChatBlock({
           <div className="ml-auto flex shrink-0 items-center gap-1 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/block:opacity-100 [@media(hover:hover)]:opacity-0">
             {actions}
             {onExpand && (
-              <IconButton label="Expand to panel" onClick={onExpand} size="sm" variant="secondary" showTooltip>
+              <IconButton label="Expand to panel" onClick={onExpand} size={28} variant="secondary" showTooltip>
                 <Maximize2 aria-hidden="true" />
               </IconButton>
             )}

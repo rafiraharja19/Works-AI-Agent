@@ -1,4 +1,5 @@
 # Prompt transisi ke akun Claude baru (2026-11-14)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Tempel teks di bawah sebagai pesan pertama main chat di akun baru. Buka Claude Code (tab Code) di folder `D:\VSCode\Works-AI-Agent`, model Opus, effort medium.
 

@@ -86,7 +86,7 @@ export function ChartLegend({ names, hidden, onToggle }: { names: string[]; hidd
         </UnstyledButton>
       ))}
       {names.length > LEGEND_FOLD && (
-        <Button variant="plain" size="sm" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <Button variant="plain" size={24} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
           {open ? "Show less" : "Show more"}
         </Button>
       )}

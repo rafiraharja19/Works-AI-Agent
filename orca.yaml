@@ -1,5 +1,5 @@
 # Konfigurasi Orca (stablyai/orca) untuk Works-AI-Agent (Windows)
-# Dokumen aturan lengkap: docs/design/orca-workflow.md
+# Katalog root: AGENTS.md | Panduan Orca: docs/design/orca-workflow.md
 
 worktree:
   sharedDirectories:

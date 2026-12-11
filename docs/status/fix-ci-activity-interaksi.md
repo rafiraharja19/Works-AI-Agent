@@ -1,6 +1,6 @@
 # Perbaikan CI UI: kerapuhan waktu `activity-interaksi.mjs`
 
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-28 07:22 WIB (worker Antigravity `orca_session_id:095d795c`, Gemini 4 Neon Medium — Works UI)
 - Branch / worktree: `fix-ci-activity-interaksi` di `D:\Works-AI-Agent\fix-ci-activity-interaksi`
 - Langkah terakhir selesai: investigasi akar masalah + perbandingan pra/pasca PR #793 + penguatan `apps/desktop/test/activity-interaksi.mjs` + verifikasi lokal penuh (typecheck, lint, Vitest 234/234, desktop unit 89/89, 5/5 `activity-interaksi` pasca-fix, dan `chat-16-lanjut-interaksi`)

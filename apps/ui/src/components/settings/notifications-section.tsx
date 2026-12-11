@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PaneCard, QueryState, Row, useAction } from "@/components/kit";
@@ -86,16 +87,23 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
           <PaneGroup title="Channels">
             {toggle("Desktop notifications", "notifications", query.data.settings, "Windows notifications from Works.")}
             <Row label="Test notification" description="Sends one notification to check that Windows shows it.">
-              <Button size="sm" variant="secondary" disabled={busy || off} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
+              <Button size={24} variant="secondary" disabled={busy || off} onClick={() => run(() => bridge.testNotification(), "Test notification sent")}>
                 Send a test notification
               </Button>
             </Row>
-            <Row label="Telegram notifications" description="Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.">
+            <Row
+              label={
+                <span className="inline-flex items-center gap-2">
+                  <BrandLogo name="telegram" />
+                  Telegram notifications
+                </span>
+              }
+              description="Turns off every Telegram notification. Each scheduled task still picks its own channels in Tasks.">
               <Switch aria-label="Telegram notifications" checked={ui.data?.notify_telegram ?? true} disabled={busy || !ui.data} onCheckedChange={saveTelegram} />
             </Row>
           </PaneGroup>
           <div className="mb-3">
-            <Button size="sm" variant="secondary" aria-expanded={customize} onClick={() => setCustomize((open) => !open)}>
+            <Button size={24} variant="secondary" aria-expanded={customize} onClick={() => setCustomize((open) => !open)}>
               Customize
             </Button>
           </div>

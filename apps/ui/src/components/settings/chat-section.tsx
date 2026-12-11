@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight } from "lucide-react";
 import { PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
-import { PaneSwitch } from "@/components/settings/pane-form";
+import { VOICE_LANGUAGE_OPTIONS, useVoiceSettings } from "@/components/chat-composer";
+import { PANE_SELECT, PaneNote, PaneSwitch } from "@/components/settings/pane-form";
 import { useShowStyleDashboard } from "@/components/style-dashboard";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { listPreferences, updatePreference } from "@/lib/account-memory";
 import { apiJson } from "@/lib/api";
 import { formatWhen } from "@/lib/format-when";
@@ -47,6 +49,7 @@ export function ChatSection() {
   const queryClient = useQueryClient();
   const view = useToolActivityView();
   const [showStyleDashboard, setShowStyleDashboard] = useShowStyleDashboard();
+  const [voiceSettings, setVoiceSettings] = useVoiceSettings();
   const { busy, run } = useAction();
   const save = async (next: ToolActivityView) => {
     if (await run(() => apiJson("/api/ui-settings", { method: "PUT", json: { tool_activity_view: next } }), "Saved")) await queryClient.invalidateQueries({ queryKey: ["ui-settings"] });
@@ -99,6 +102,26 @@ export function ChatSection() {
             {expanded ? "Expanded: the list is open as soon as the run finishes." : "Collapsed: only the summary line shows. Click it to open. Errors always stay open."}
           </p>
         </div>
+      </PaneCard>
+      <PaneHeading>Voice &amp; Input</PaneHeading>
+      <PaneCard>
+        <Row label="Language" description="Hint for speech-to-text transcription. Auto-detect works for most languages.">
+          <Select
+            aria-label="Voice language"
+            value={voiceSettings.language}
+            onValueChange={(language) => setVoiceSettings({ language })}
+            options={[...VOICE_LANGUAGE_OPTIONS]}
+            className={PANE_SELECT}
+            selectorIcon
+          />
+        </Row>
+        <PaneSwitch
+          label="Auto-send after transcription"
+          description="Send the transcribed message automatically instead of placing it in the composer."
+          checked={voiceSettings.autoSend}
+          onCheckedChange={(autoSend) => setVoiceSettings({ autoSend })}
+        />
+        <PaneNote>Audio is sent to Google Gemini for transcription and is not stored by Works.</PaneNote>
       </PaneCard>
     </div>
   );

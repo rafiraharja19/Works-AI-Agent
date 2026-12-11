@@ -14,7 +14,7 @@ const NAME_STYLE = { fontWeight: 500 } as const;
 const ICONS: Record<string, LucideIcon> = { bot: Bot, search: Search, "file-text": FileText, code: Code, "pen-line": PenLine, eye: Eye, "list-checks": ListChecks, globe: Globe, calculator: Calculator, sparkles: Sparkles };
 // Mockup `.av.res/.cod/.rev/.wri`; violet (cod) memakai token `--status-pro-*` (keputusan pemilik, PR 366).
 const TINTS: Record<string, string> = {
-  blue: "bg-accent/10 text-accent",
+  blue: "bg-accent-soft text-accent",
   green: "bg-status-success-bg text-status-success-text",
   amber: "bg-status-warning-bg text-status-warning-text",
   violet: "bg-status-pro-bg text-status-pro-text",
@@ -159,7 +159,8 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
         </UnstyledButton>
         {running ? (
           <span className="absolute right-3 top-1/2 -translate-y-1/2">
-            <IconButton label={`Stop ${name}`} size="sm" className="size-[22px] rounded-md border-hairline-strong" onClick={() => onStop(run.id)}>
+            {/* 22 px sengaja (pengecualian pemilik, Fase 29.9b): baris padat sejajar avatar 22 px; di luar skala 24/28/32/36. min-w-0 melepas min-w-6 skala agar lebar ikut 22. */}
+            <IconButton label={`Stop ${name}`} size={24} className="size-[22px] min-w-0 rounded-md border-hairline-strong" onClick={() => onStop(run.id)}>
               <span aria-hidden="true" className="size-[7px] rounded-xs bg-muted-foreground" />
             </IconButton>
           </span>

@@ -1,0 +1,44 @@
+#!/bin/sh
+# Pre-commit penegak aturan mekanis repo Works (author, LF untuk .py, isolasi lintas-proyek).
+# Pasang: git config core.hooksPath .githooks
+# Lewati sekali: git commit --no-verify
+
+author=$(git var GIT_AUTHOR_IDENT 2>/dev/null | sed 's/ <.*//')
+if [ "$author" != "RAFI RAHARJA" ]; then
+  echo "pre-commit: author harus 'RAFI RAHARJA' (sekarang: '$author'). Gunakan: git -c user.name=\"RAFI RAHARJA\" commit" >&2
+  exit 1
+fi
+
+# 1. File Python ter-stage wajib LF (tanpa CR).
+py_files=$(git diff --cached --name-only --diff-filter=ACM -- '*.py')
+if [ -n "$py_files" ]; then
+  bad_lf=""
+  for f in $py_files; do
+    if git show ":$f" | LC_ALL=C grep -q "$(printf '\r')"; then
+      bad_lf="$bad_lf $f"
+    fi
+  done
+  if [ -n "$bad_lf" ]; then
+    echo "pre-commit: file Python ter-stage mengandung CRLF (wajib LF):$bad_lf" >&2
+    exit 1
+  fi
+fi
+
+# 2. Larangan referensi proyek TasKU / Supabase produksi di kode aplikasi.
+code_files=$(git diff --cached --name-only --diff-filter=ACM -- 'services/' 'apps/')
+if [ -n "$code_files" ]; then
+  bad_ref=""
+  for f in $code_files; do
+    case "$f" in
+      services/agent/test_repo_hygiene.py) continue ;;
+    esac
+    if git show ":$f" | grep -Eqi 'TaskuBuddyWebDevelopment|supabase\.co|SUPABASE_URL|SUPABASE_ANON_KEY|@supabase/'; then
+      bad_ref="$bad_ref $f"
+    fi
+  done
+  if [ -n "$bad_ref" ]; then
+    echo "pre-commit: referensi lintas-proyek terlarang (TaskuBuddy/Supabase) di:$bad_ref" >&2
+    exit 1
+  fi
+fi
+exit 0

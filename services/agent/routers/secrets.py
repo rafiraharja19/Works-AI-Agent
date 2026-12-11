@@ -4,12 +4,14 @@ import asyncio
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from api_errors import api_error
+from channels import CHANNEL_WEB_REMOTE, principal_for
 from pydantic import BaseModel, ConfigDict, Field
 
 import provider_admin
 import secret_store
+import tools_secret
 from store import audit
 
 router = APIRouter()
@@ -35,6 +37,25 @@ def _bad(exc: Exception) -> HTTPException:
 @router.get("/api/secrets")
 async def list_secrets() -> dict:
     return {"secrets": await asyncio.to_thread(secret_store.status), "storage": "Windows Credential Manager (master key); values are encrypted in the database"}
+
+
+@router.post("/api/secrets/requests/{pending_id}")
+async def fill_secret_request(pending_id: str, request: Request) -> dict:
+    """Nilai dari kartu ``request_secret`` (26.3). Body dibaca manual: galat 422 bawaan FastAPI memantulkan ``input``."""
+    try:
+        body = await request.json()
+    except (ValueError, RecursionError):
+        body = None
+    if not isinstance(body, dict):
+        raise api_error(400, "invalid_secret_value", "Send a JSON object with a value.")
+    if body.get("overwrite") is not None and principal_for(request).channel == CHANNEL_WEB_REMOTE:  # lapis kedua: rute sudah tidak di ALLOWED
+        raise api_error(403, "not_available_remotely", "Replacing a secret is not available from a remote device.")
+    try:
+        name = await asyncio.to_thread(tools_secret.fill, pending_id, body.get("value"), body.get("overwrite"))
+    except tools_secret.RequestError as exc:
+        raise api_error(exc.status, exc.code, str(exc)) from None
+    await asyncio.to_thread(_audit, "set", name)
+    return {"saved": f"secret:{name}"}
 
 
 @router.put("/api/secrets/{name}")

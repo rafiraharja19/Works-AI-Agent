@@ -39,7 +39,8 @@ export function ChatToolbarActions({
 }: {
   conversationId: string | null;
   railOpen: boolean;
-  onToggleRail: () => void;
+  /** undefined = inspector mati (New Chat): tombol toggle tidak dirender. */
+  onToggleRail?: () => void;
   /** Ada run berjalan: titik aktivitas di toggle rail. */
   running?: boolean;
   menu: ReactNode;
@@ -90,17 +91,19 @@ export function ChatToolbarActions({
         <SquareTerminal aria-hidden="true" />
       </IconButton>
       {menu}
-      <IconButton
-        label={railOpen ? "Hide session rail" : "Show session rail"}
-        showTooltip
-        pressed={railOpen}
-        onClick={onToggleRail}
-        className="relative"
-        data-rail-toggle=""
-      >
-        <PanelRight aria-hidden="true" />
-        {running ? <span data-activity-dot="" aria-hidden="true" className="absolute right-[5px] top-[5px] size-1.5 rounded-full bg-status-warning" /> : null}
-      </IconButton>
+      {onToggleRail ? (
+        <IconButton
+          label={railOpen ? "Hide session rail" : "Show session rail"}
+          showTooltip
+          pressed={railOpen}
+          onClick={onToggleRail}
+          className="relative"
+          data-rail-toggle=""
+        >
+          <PanelRight aria-hidden="true" />
+          {running ? <span data-activity-dot="" aria-hidden="true" className="absolute right-[5px] top-[5px] size-1.5 rounded-full bg-status-warning" /> : null}
+        </IconButton>
+      ) : null}
     </>
   );
 }

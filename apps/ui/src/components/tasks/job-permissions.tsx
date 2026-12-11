@@ -98,15 +98,15 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
             <input id={`${uid}-max`} className={`${pageInput} w-24 text-right`} value={String(form.max_actions)} inputMode="numeric" onChange={(e) => set("max_actions", Math.max(1, Number.parseInt(e.target.value, 10) || 1))} />
           </Row>
           <PaneBlock className="flex flex-wrap justify-end gap-2">
-            <Button type="button" size="page" variant="secondary" onClick={() => setDraft({ ...SORT_TEMPLATE, read_folders: form.read_folders, write_folders: form.write_folders })}>
+            <Button type="button" size={28} variant="secondary" onClick={() => setDraft({ ...SORT_TEMPLATE, read_folders: form.read_folders, write_folders: form.write_folders })}>
               Use “Sort files” template
             </Button>
             {saved ? (
-              <Button type="button" size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => envelopeApi.clear(job.id), "Permissions removed")) && (setDraft(null), await refresh())}>
+              <Button type="button" size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => envelopeApi.clear(job.id), "Permissions removed")) && (setDraft(null), await refresh())}>
                 Remove permissions
               </Button>
             ) : null}
-            <Button type="button" size="page" variant="secondary" disabled={busy || form.tools.length === 0} onClick={async () => (await run(() => envelopeApi.put(job.id, form), "Permissions saved. Review and approve them below.")) && (setDraft(null), await refresh())}>
+            <Button type="button" size={28} variant="secondary" disabled={busy || form.tools.length === 0} onClick={async () => (await run(() => envelopeApi.put(job.id, form), "Permissions saved. Review and approve them below.")) && (setDraft(null), await refresh())}>
               Review
             </Button>
           </PaneBlock>
@@ -116,7 +116,7 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
                 <p>{status.data.summary}</p>
                 {!status.data.approved ? (
                   <div className="mt-2 flex justify-end">
-                    <Button type="button" size="page" variant="secondary" disabled={busy || draft !== null} onClick={async () => (await run(() => envelopeApi.approve(job.id, status.data!.hash as string), "Permissions approved")) && (await refresh())}>
+                    <Button type="button" size={28} variant="secondary" disabled={busy || draft !== null} onClick={async () => (await run(() => envelopeApi.approve(job.id, status.data!.hash as string), "Permissions approved")) && (await refresh())}>
                       Approve permissions
                     </Button>
                   </div>

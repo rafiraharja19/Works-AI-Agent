@@ -111,11 +111,26 @@ class EmitTests(ShellArtifactCase):
         target.write_text("echo hi")
         self.assertEqual(tl._file_artifact(target)["name"], "setup.bat")
 
-    def test_card_count_is_capped(self):
+    def test_card_count_is_capped_at_literal_5(self):  # angka dikunci: tidak ikut MAX_FILES_PER_MESSAGE
+        self.assertEqual(tl.MAX_SHELL_ARTIFACTS, 5)
+        self.assertEqual(tl.MAX_SHELL_ARTIFACT_TOTAL_BYTES, 50 * 1024 * 1024)
+        for count, expected in ((5, 5), (6, 5)):
+            with self.subTest(count=count):
+                def action(cwd):
+                    for index in range(count):
+                        (cwd / f"f{count}_{index}.txt").write_text("x")
+                self.assertEqual(len(self.cards(self.run_shell(action))), expected)
+
+    def test_total_bytes_cap_skips_files_over_budget_without_reading_them(self):
         def action(cwd):
-            for index in range(tl.MAX_SHELL_ARTIFACTS + 3):
-                (cwd / f"f{index}.txt").write_text("x")
-        self.assertEqual(len(self.cards(self.run_shell(action))), tl.MAX_SHELL_ARTIFACTS)
+            (cwd / "a.txt").write_bytes(b"x" * 6)
+            (cwd / "b.txt").write_bytes(b"x" * 6)  # 6 + 6 > 10: dilewati
+            (cwd / "c.txt").write_bytes(b"x" * 4)  # 6 + 4 = 10: masih muat
+        with mock.patch.object(tl, "MAX_SHELL_ARTIFACT_TOTAL_BYTES", 10):
+            with mock.patch.object(tl, "_file_artifact", wraps=tl._file_artifact) as spy:
+                result = self.run_shell(action)
+        self.assertEqual([c["name"] for c in self.cards(result)], ["a.txt", "c.txt"])
+        self.assertEqual([call.args[0].name for call in spy.call_args_list], ["a.txt", "c.txt"])
 
     def test_big_file_is_skipped_but_run_succeeds(self):
         with mock.patch.object(upload_limits, "MAX_UPLOAD_FILE_BYTES", 10):

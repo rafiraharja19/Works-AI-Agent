@@ -162,8 +162,8 @@ it("tint status: gelap .18, terang .12 (works-design.md §2)", () => {
   }
 });
 
-it("tint aksen: gelap .18 warna --bg-accent mockup, terang tetap 12% accent-link", () => {
-  expect(parseColor(dark["--accent-soft-bg"]!)).toEqual([10, 132, 255, 0.18]);
+it("tint aksen: gelap monokrom .12 (K28-1 Opsi A), terang tetap 12% accent-link", () => {
+  expect(parseColor(dark["--accent-soft-bg"]!)).toEqual([255, 255, 255, 0.12]);
   for (const theme of [light, taskuLight]) expect(theme["--accent-soft-bg"]).toBe("color-mix(in oklab, var(--accent-link) 12%, transparent)");
 });
 
@@ -192,14 +192,13 @@ describe("kontras teks (WCAG 4.5:1)", () => {
     for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--border-emphasis", "--bg")).toBeGreaterThanOrEqual(3);
   });
 
-  it("Switch: trek mati/nyala >= 3:1 terhadap background dan surface, bulatan putih >= 3:1 terhadap trek nyala (WCAG 1.4.11)", () => {
+  it("Switch: trek mati/nyala >= 3:1 terhadap background dan surface, bulatan >= 3:1 terhadap trek nyala (WCAG 1.4.11)", () => {
     for (const theme of [dark, light, taskuLight]) {
-      const withWhite = { ...theme, "--white": "#ffffff" };
       for (const base of ["--bg", "--bg-elev"]) {
-        expect(contrast(withWhite, "--switch-off", base), `off/${base}`).toBeGreaterThanOrEqual(3);
-        expect(contrast(withWhite, "--switch-on", base), `on/${base}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(theme, "--switch-off", base), `off/${base}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(theme, "--switch-on", base), `on/${base}`).toBeGreaterThanOrEqual(3);
       }
-      expect(contrast(withWhite, "--white", "--switch-on")).toBeGreaterThanOrEqual(3);
+      expect(contrast(theme, "--switch-knob", "--switch-on")).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -248,6 +247,13 @@ describe("radius dan skala z", () => {
     for (const [, name, px] of pairs) {
       expect(css.match(new RegExp(String.raw`--radius-${name}:\s*(\d+)px`))?.[1], `rounded-${name}`).toBe(px);
     }
+  });
+
+  it("ChatCalc (R5): simbol hijau dark, simbol biru terang, dan label chip --muted terang lolos kontras 4.5:1 di atas --bg", () => {
+    expect(contrast(dark, "--status-success-text", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light, "--accent-link", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(light, "--muted", "--bg")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(taskuLight, "--muted", "--bg")).toBeGreaterThanOrEqual(4.5);
   });
 
   it("tautan markdown chat memakai token accent-link (N14b-35), bukan primary", () => {
@@ -433,5 +439,130 @@ describe("Tasku light", () => {
   });
   it("selektor kontras gelap tidak menjangkau Tasku light", () => {
     expect(css).not.toMatch(/:not\(\[data-theme="light"\]\)/);
+  });
+});
+
+/** Fase 28.1: palet tema gelap Orca Dark & matriks kontras WCAG 2.x (docs/design/works-design.md §2.1). */
+describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
+  const DARK_SURFACES = ["--bg", "--bg-elev", "--bg-elev-2", "--pop-hl", "--selected"] as const;
+
+  it("--selected: gelap #353535; terang & tasku-light = var(--bg-elev-2) (identik sebelum 28.9b)", () => {
+    expect(light["--selected"]).toBe("var(--bg-elev-2)");
+    expect(taskuLight["--selected"]).toBe("var(--bg-elev-2)");
+    expect(css).toContain("--color-selected: var(--selected);");
+  });
+
+  it("--border-emphasis di atas --selected hanya 2.59:1 (indikator non-teks): klaim >= 3:1 terbatas pada --bg/--bg-elev/--bg-elev-2", () => {
+    const ratio = contrast(dark, "--border-emphasis", "--selected");
+    expect(ratio).toBeGreaterThan(2.5);
+    expect(ratio).toBeLessThan(3);
+  });
+
+  it("nilai seluruh token gelap sesuai tabel pemetaan §2.1.2", () => {
+    const expected: Record<string, string> = {
+      "--bg": "#0a0a0a",
+      "--bg-elev": "#171717",
+      "--bg-elev-2": "#262626",
+      "--card": "#171717",
+      "--pop": "#171717",
+      "--pop-hl": "#262626",
+      "--grouped-bg": "var(--bg)",
+      "--grouped-card": "var(--card)",
+      "--fg": "#f0f0f0",
+      "--muted": "#acacac",
+      "--tertiary": "rgba(240, 240, 240, 0.67)",
+      "--border": "rgba(255, 255, 255, 0.08)",
+      "--border-strong": "rgba(255, 255, 255, 0.16)",
+      "--selected": "#353535",
+      "--border-emphasis": "#737373",
+      "--switch-on": "var(--accent)",
+      "--switch-off": "#737373",
+      "--switch-knob": "#171717",
+      "--accent": "#e5e5e5",
+      "--accent-link": "#e5e5e5",
+      "--accent-foreground": "#171717",
+      "--accent-rgb": "229, 229, 229",
+      "--accent-soft-bg": "rgba(255, 255, 255, 0.12)",
+      "--primary": "#e5e5e5",
+      "--primary-foreground": "#171717",
+      "--destructive": "#ff6568",
+      "--destructive-foreground": "#450a0a",
+      "--destructive-text": "#ff7a72",
+      "--overlay": "rgba(0, 0, 0, 0.72)",
+      "--disabled-fg": "#9e9e9e",
+      "--disabled-bg": "#171717",
+      "--code-bg": "#111111",
+      "--code-fg": "#f0f0f0",
+    };
+    for (const [name, value] of Object.entries(expected)) expect(dark[name], name).toBe(value);
+  });
+
+  it("matriks §2.1.3 A: teks (--fg, --muted, --tertiary, --disabled-fg) >= 4.5:1 di semua 5 permukaan gelap", () => {
+    for (const fg of ["--fg", "--muted", "--tertiary", "--disabled-fg"]) {
+      for (const bg of DARK_SURFACES) {
+        expect(contrast(dark, fg, bg), `${fg} di ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("matriks §2.1.3 B: tombol primer, sekunder, destruktif (normal & hover/active /90) lulus AA", () => {
+    expect(contrast(dark, "--primary-foreground", "--primary")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
+    expect(contrast(dark, "--primary", "--bg-elev")).toBeGreaterThanOrEqual(3);
+    expect(contrast(dark, "--fg", "--bg-elev-2")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--fg", "--card")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark, "--destructive-foreground", "--destructive")).toBeGreaterThanOrEqual(4.5);
+
+    const [dr, dg, db] = parseColor(dark["--destructive"]!);
+    for (const base of ["--bg", "--bg-elev", "--bg-elev-2"]) {
+      const withAlpha90 = { ...dark, "--tmp-d90": `rgba(${dr}, ${dg}, ${db}, 0.9)` };
+      expect(contrastOnTint(withAlpha90, "--destructive-foreground", "--tmp-d90", base), `destructive/90 di ${base}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const bg of DARK_SURFACES) {
+      expect(contrast(dark, "--destructive", bg), `--destructive non-teks di ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(dark, "--destructive-text", bg), `--destructive-text di ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("matriks §2.1.3 C: ikon, batas kontrol, border galat, dan Switch >= 3:1 (WCAG 1.4.11)", () => {
+    for (const bg of DARK_SURFACES) expect(contrast(dark, "--muted", bg), `ikon --muted di ${bg}`).toBeGreaterThanOrEqual(3);
+    for (const bg of ["--bg", "--bg-elev", "--bg-elev-2"]) expect(contrast(dark, "--border-emphasis", bg), `--border-emphasis di ${bg}`).toBeGreaterThanOrEqual(3);
+    expect(contrast(dark, "--switch-knob", "--switch-on")).toBeGreaterThanOrEqual(3);
+    expect(contrast(dark, "--switch-knob", "--switch-off")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("matriks §2.1.3 D: tautan monokrom, tint lembut, dan pil/hover destruktif >= 4.5:1", () => {
+    for (const bg of ["--bg", "--bg-elev", "--bg-elev-2"]) expect(contrast(dark, "--accent-link", bg), `--accent-link di ${bg}`).toBeGreaterThanOrEqual(4.5);
+    for (const base of ["--bg", "--bg-elev"]) expect(contrastOnTint(dark, "--fg", "--accent-soft-bg", base), `--fg di --accent-soft-bg/${base}`).toBeGreaterThanOrEqual(4.5);
+    const [dr, dg, db] = parseColor(dark["--destructive"]!);
+    for (const alpha of [0.15, 0.1]) {
+      for (const base of ["--bg", "--bg-elev", "--bg-elev-2"]) {
+        const withTint = { ...dark, "--tmp-tint": `rgba(${dr}, ${dg}, ${db}, ${alpha})` };
+        expect(contrastOnTint(withTint, "--destructive-text", "--tmp-tint", base), `destructive/${alpha} di ${base}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(css).toMatch(/:root:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*:is\(\.chat-prose a,\s*a\.text-accent-link,\s*button\.text-accent-link\.hover\\:underline\)\s*\{[^}]*text-decoration:\s*underline/);
+  });
+
+  it("perbaikan §2.1.3 E #5 & #6: button.tsx tidak memakai active:bg-destructive/80 dan tidak ada text-destructive mentah", () => {
+    const buttonSrc = sources["./components/ui/button.tsx"]!;
+    expect(buttonSrc).not.toContain("active:bg-destructive/80");
+    const rawTextDestructive = Object.entries(sources)
+      .filter(([file]) => file.endsWith(".tsx") || file.endsWith(".ts"))
+      .flatMap(([file, text]) => [...text.matchAll(/(?<![\w-])text-destructive(?![\w-])/g)].map((m) => `${file}: ${m[0]}`));
+    expect(rawTextDestructive).toEqual([]);
+  });
+
+  it("kontras lebih dark: dinetralkan tanpa tint biru, atribut dan media query sama", () => {
+    const attr = block(/:root\[data-contrast="more"\]:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*\{([^}]*)\}/);
+    const media = block(/@media \(prefers-contrast: more\)\s*\{\s*:root:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*\{([^}]*)\}/);
+    expect(media).toEqual(attr);
+    expect(attr["--muted"]).toBe("#d4d4d4");
+    expect(attr["--border"]).toBe("#9e9e9e");
+    expect(attr["--border-strong"]).toBe("#b8b8b8");
+    expect(attr["--border-emphasis"]).toBe("#e5e5e5");
+    expect(attr["--disabled-fg"]).toBe("#d4d4d4");
+    expect(attr["--accent"]).toBe("#ffffff");
+    expect(attr["--accent-link"]).toBe("#ffffff");
   });
 });

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { textareaClass } from "@/components/kit";
 import { describeError } from "@/lib/describe-error";
 import { KeyLimitError, providersApi, type KeyImportCounts, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { ProviderLogo } from "@/components/provider-logo";
 
 export const MAX_PROVIDER_KEYS = 50;
 export const MAX_IMPORT_CHARS = 128 * 1024;
@@ -160,9 +161,12 @@ export function KeyImportDialog({
       }}
     >
       {provider && preview ? (
-        <DialogContent className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-xl border-hairline-strong p-0">
+        <DialogContent className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-hairline-strong p-0">
           <div className="px-4 pb-2 pt-3.5 pr-10">
-            <DialogTitle className="text-headline font-semibold">Import {provider.name} keys</DialogTitle>
+            <DialogTitle className="inline-flex items-center gap-2 text-headline font-semibold">
+              <ProviderLogo providerId={provider.id} />
+              Import {provider.name} keys
+            </DialogTitle>
             <DialogDescription className="mt-0.5 text-footnote text-muted-foreground">
               Paste one key per line. Works checks the format; it does not call {provider.name} yet.
             </DialogDescription>
@@ -191,11 +195,11 @@ export function KeyImportDialog({
               <p className="mt-2 text-footnote text-muted-foreground">{summaryLine(preview)}</p>
             ) : null}
             {preview.tooLarge ? (
-              <p role="alert" className="mt-1.5 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-1.5 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
                 The pasted text is too large (maximum 128 KB). Split it into smaller batches.
               </p>
             ) : overLimit ? (
-              <p role="alert" className="mt-1.5 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-1.5 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
                 {limitMessage(preview)}
               </p>
             ) : preview.nonEmptyLines > 0 || savedCount > 0 ? (
@@ -204,16 +208,16 @@ export function KeyImportDialog({
               </p>
             ) : null}
             {serverError ? (
-              <p role="alert" className="mt-2 rounded-control bg-destructive/15 px-2.5 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-2 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
                 {serverError}
               </p>
             ) : null}
           </div>
           <div className="flex items-center justify-end gap-2 border-t-[0.5px] border-border px-4 py-2.5">
-            <Button size="sm" variant="secondary" disabled={busy} onClick={closeAndClear}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={closeAndClear}>
               Cancel
             </Button>
-            <Button size="sm" variant="primary" disabled={!canSubmit} onClick={() => void handleSubmit()}>
+            <Button size={24} variant="primary" disabled={!canSubmit} onClick={() => void handleSubmit()}>
               {busy ? "Importing…" : preview.found > 0 ? `Import ${preview.found} ${preview.found === 1 ? "key" : "keys"}` : "Import keys"}
             </Button>
           </div>

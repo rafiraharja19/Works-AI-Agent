@@ -31,6 +31,7 @@ import threading
 from providers.errors import error_frame_code, upstream_diagnostic
 import run_context
 import steer_inbox
+import untrusted
 from store import db
 from store import tasks as task_store
 
@@ -95,6 +96,7 @@ class Run:
     work_mode: Optional[str] = None
     envelope: object = None
     task_id: Optional[str] = None  # id tugas untuk penghitung per tugas; resume mewarisi id dari giliran yang dijeda (21.7-7, AB-07-14)
+    tainted_by: Optional[str] = None  # sumber taint awal giliran (mis. penyaring kanal 26b.3)
     cancel_event: threading.Event = field(default_factory=threading.Event)
     outcome: dict = field(default_factory=dict)  # diisi pipeline chat lewat RunContext.outcome (partial_message_id; 14b.B4e)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
@@ -132,8 +134,9 @@ class RunManager:
         work_mode: Optional[str] = None,
         envelope: object = None,
         task_id: Optional[str] = None,
+        tainted_by: Optional[str] = None,
     ) -> Run:
-        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope, task_id=task_id)
+        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope, task_id=task_id, tainted_by=tainted_by)
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
@@ -188,6 +191,8 @@ class RunManager:
         saw_error = False
         budget = None
         run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome))
+        if run.tainted_by:
+            untrusted.mark_tainted(run.tainted_by)
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya

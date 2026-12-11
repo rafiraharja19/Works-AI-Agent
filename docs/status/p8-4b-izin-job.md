@@ -1,5 +1,5 @@
 # 14b 8.4b Add to job permissions di Inbox
-- Status: menunggu pemilik (PR terbuka, belum merge; suite backend penuh 5000 test 0 gagal)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, belum merge; suite backend penuh 5000 test 0 gagal); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-12 (sesi p8-4, Sonnet 5.5)
 - Branch / worktree: fase-14b-p8-4b-izin-job di .claude/worktrees/fase-14b-p8-4-keputusan-inbox-82e696
 - Langkah terakhir selesai: 8.4b (usulan dihitung backend, tombol di antara Allow once dan Deny, uji Electron terang+gelap 1280/1712)

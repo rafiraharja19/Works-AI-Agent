@@ -4,6 +4,8 @@ import os
 import sqlite3
 import tempfile
 import unittest
+
+import offline_stubs
 from pathlib import Path
 from unittest import mock
 
@@ -86,6 +88,7 @@ class MigrateTests(MigrateCase):
 
 class CatalogCase(unittest.TestCase):
     def setUp(self):
+        offline_stubs.block(self, "osv")
         import tempfile as tf
 
         db.reset(":memory:")

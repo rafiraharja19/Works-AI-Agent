@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ProviderLogo } from "@/components/provider-logo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -481,7 +482,7 @@ export function LocalModelCatalog({
         {hits.length === 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground first:border-t-0">
             <span>{`No model matches “${q.trim()}”.`}</span>
-            <Button size="sm" variant="plain" onClick={() => setQ("")}>
+            <Button size={24} variant="plain" onClick={() => setQ("")}>
               Clear search
             </Button>
           </div>
@@ -536,7 +537,7 @@ export function LocalModelCatalog({
                     </span>
                     {state.signinRequired ? (
                       <Button
-                        size="sm"
+                        size={24}
                         variant="secondary"
                         onClick={() => setStore({ signinGuideOpen: !state.signinGuideOpen })}
                       >
@@ -549,7 +550,7 @@ export function LocalModelCatalog({
                           Run <code className="font-mono text-inline">ollama signin</code> in a terminal, then try again.
                         </span>
                         <Button
-                          size="sm"
+                          size={24}
                           variant="secondary"
                           onClick={() => {
                             setStore({ signinRequired: false, signinGuideOpen: false });
@@ -616,7 +617,7 @@ export function LocalModelCatalog({
                                     <Badge tone="good">Added</Badge>
                                   ) : (
                                     <Button
-                                      size="sm"
+                                      size={24}
                                       variant="secondary"
                                       disabled={!ollamaReachable || busy}
                                       aria-label={`Add ${entry.ref}`}
@@ -630,7 +631,7 @@ export function LocalModelCatalog({
                                 <Badge tone="good">Installed</Badge>
                               ) : isDownloading ? (
                                 <Button
-                                  size="sm"
+                                  size={24}
                                   variant="secondary"
                                   disabled={state.cancelling}
                                   aria-label={`Cancel download of ${entry.ref}`}
@@ -640,7 +641,7 @@ export function LocalModelCatalog({
                                 </Button>
                               ) : isFailed ? (
                                 <Button
-                                  size="sm"
+                                  size={24}
                                   variant="secondary"
                                   disabled={!ollamaReachable || busy}
                                   onClick={() => setConfirmEntry(entry)}
@@ -651,7 +652,7 @@ export function LocalModelCatalog({
                                 <>
                                   {tight ? <Badge tone="warn">Not enough space</Badge> : null}
                                   <Button
-                                    size="sm"
+                                    size={24}
                                     variant="secondary"
                                     disabled={!ollamaReachable || busy}
                                     title={busy ? "One download at a time" : undefined}
@@ -686,7 +687,7 @@ export function LocalModelCatalog({
                           ) : null}
 
                           {isFailed && pull ? (
-                            <p role="alert" className="mx-3.5 mb-2.5 rounded-control border-hairline bg-destructive/15 px-3 py-2 text-footnote text-destructive-text">
+                            <p role="alert" className="mx-3.5 mb-2.5 rounded-control border-hairline bg-status-danger-bg px-3 py-2 text-footnote text-destructive-text">
                               {pullErrorMessage(pull)}
                             </p>
                           ) : null}
@@ -695,7 +696,7 @@ export function LocalModelCatalog({
                             <p className="flex flex-wrap items-center gap-1.5 px-3.5 pb-2.5 text-footnote text-muted-foreground">
                               <span>Added to Models. Not used by any role yet.</span>
                               {onChooseRole ? (
-                                <Button size="sm" variant="plain" onClick={onChooseRole}>
+                                <Button size={24} variant="plain" onClick={onChooseRole}>
                                   Choose a role
                                 </Button>
                               ) : null}
@@ -793,7 +794,7 @@ export function LocalModelCatalog({
               </span>
             </div>
             {confirmShort ? (
-              <p role="alert" className="mt-2 rounded-control border-hairline bg-destructive/15 px-3 py-2 text-footnote text-destructive-text">
+              <p role="alert" className="mt-2 rounded-control border-hairline bg-status-danger-bg px-3 py-2 text-footnote text-destructive-text">
                 {`Needs ${formatBytes(confirmRequired)}, but only ${formatBytes(diskFree)} is free. Free up space, then try again.`}
               </p>
             ) : null}
@@ -823,7 +824,7 @@ export function OllamaCatalogCard({
   const note = pull?.state === "running" ? "1 downloading" : count ? `${count} in catalog` : undefined;
 
   return (
-    <PaneCard id="ollama-catalog-card" title="Get Ollama models" note={note}>
+    <PaneCard id="ollama-catalog-card" title="Get Ollama models" icon={<ProviderLogo providerId="ollama" />} note={note}>
       <LocalModelCatalog mode="card" registeredIds={registeredIds} onModelReady={onModelReady} onChooseRole={onChooseRole} />
       <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
         {`Downloads go to Ollama's model folder${diskFree != null ? `, ${formatBytes(diskFree)} free` : ""}. Only models in this list can be downloaded here.`}

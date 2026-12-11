@@ -51,14 +51,14 @@ export function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         </PaneNote>
       ))}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button size="page" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Button size={28} variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? "Hide contents" : "Review contents"}
         </Button>
-        <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.reject(proposal.name), "Proposal rejected")) && (await refresh())}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.reject(proposal.name), "Proposal rejected")) && (await refresh())}>
           Reject
         </Button>
         <Button variant="secondary"
-          size="page"
+          size={28}
           disabled={busy || !open || !detail.data}
           title={open ? undefined : "Review the contents first"}
           onClick={async () => {
@@ -128,14 +128,14 @@ function SkillRow({ skill }: { skill: Skill }) {
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button size="page" variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.setEnabled(skill.name, !skill.enabled), skill.enabled ? "Skill turned off" : "Skill turned on")) && (await refresh())}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.setEnabled(skill.name, !skill.enabled), skill.enabled ? "Skill turned off" : "Skill turned on")) && (await refresh())}>
           {skill.enabled ? "Turn off" : "Turn on"}
         </Button>
-        <Button size="page" variant="secondary" onClick={() => setShowVersions(!showVersions)} aria-expanded={showVersions}>
+        <Button size={28} variant="secondary" onClick={() => setShowVersions(!showVersions)} aria-expanded={showVersions}>
           Versions
         </Button>
         <Button
-          size="page"
+          size={28}
           variant="secondary"
           disabled={busy || skill.revision < 2}
           title={skill.revision < 2 ? "No earlier version" : undefined}
@@ -146,7 +146,7 @@ function SkillRow({ skill }: { skill: Skill }) {
           Roll back
         </Button>
         <Button
-          size="page"
+          size={28}
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -196,7 +196,7 @@ function DeletedSkills() {
             }
           >
             <Button
-              size="page"
+              size={28}
               variant="secondary"
               disabled={busy}
               onClick={async () => {
@@ -263,7 +263,7 @@ export function InstallForm({ onDone }: { onDone?: () => void } = {}) {
       ) : null}
       <PaneNote>Nothing is active until you approve it from the queue. Skills are only instructions: they never get permissions of their own.</PaneNote>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button variant="primary" type="submit" size="page" disabled={busy || !location.trim()}>
+        <Button variant="primary" type="submit" size={28} disabled={busy || !location.trim()}>
           Check and queue
         </Button>
       </PaneBlock>

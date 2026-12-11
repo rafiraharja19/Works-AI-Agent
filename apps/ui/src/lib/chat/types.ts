@@ -7,6 +7,7 @@ import type { ResponseSegment } from "../chat-segments";
 import type { ResponseVersion, StreamStatus } from "../stream-status";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, SourceItem, WebSource, ImageResult } from "../chat-sse";
 import type { ConversationRow } from "../conversations";
+import type { CardRule } from "../settings-api";
 import type { ConversationTree } from "./tree";
 import type { ExplainNote } from "../explain-notes";
 import type { ToolActivityItem } from "../activity/model";
@@ -136,6 +137,8 @@ export type ActiveQuestion = {
   /** Jawaban gagal terkirim setelah percobaan ulang otomatis: kartu kembali dengan tombol Retry. */
   sendFailed?: boolean;
   failedAnswers?: AskUserQuestionAnswerInput[];
+  /** "Save rule and allow" yang gagal (26.4): panel dibuka lagi dengan pola ini. */
+  failedRule?: CardRule;
   /** Sebab gagal (`answerErrorText`); kosong = tidak diketahui. */
   failedCode?: string;
   /** Safe branch binding only for questions restored from the authenticated tree endpoint. */

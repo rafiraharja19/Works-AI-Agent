@@ -478,7 +478,7 @@ export function ChatArtifactDiagram({
     <>
       <IconButton
         variant="secondary"
-        size="sm"
+        size={28}
         onClick={() => void copySource()}
         label="Copy diagram code"
         title={copied ? "✓ Copied" : "Copy diagram code"}
@@ -487,7 +487,7 @@ export function ChatArtifactDiagram({
       </IconButton>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton label="More actions" size="sm" variant="secondary">
+          <IconButton label="More actions" size={28} variant="secondary">
             <Ellipsis aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>
@@ -522,7 +522,7 @@ export function ChatArtifactDiagram({
         <span className="font-semibold">Could not draw this diagram.</span> {renderErrorMessage}
       </p>
       {onRepair && (
-        <Button variant="secondary" size="sm" onClick={() => onRepair(content, renderErrorMessage || undefined)}>
+        <Button variant="secondary" size={24} onClick={() => onRepair(content, renderErrorMessage || undefined)}>
           Try to fix
         </Button>
       )}
@@ -595,7 +595,7 @@ export function ChatArtifactDiagram({
           flush
           footer={
             tall ? (
-              <Button variant="secondary" size="sm" onClick={() => setInlineFit((value) => !value)} aria-pressed={inlineFit}>
+              <Button variant="secondary" size={24} onClick={() => setInlineFit((value) => !value)} aria-pressed={inlineFit}>
                 Fit to screen
               </Button>
             ) : undefined
@@ -627,7 +627,7 @@ export function ChatArtifactDiagram({
         onClick={() => setFullscreen(false)}
       >
         <div
-          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-xl border-hairline bg-background p-4 shadow-popover"
+          className="mx-auto flex h-full max-w-5xl flex-col gap-3 rounded-2xl border-hairline bg-background p-4 shadow-popover"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex shrink-0 items-start justify-between gap-3">
@@ -644,7 +644,7 @@ export function ChatArtifactDiagram({
               <IconButton
                 ref={exitFullscreenRef}
                 variant="secondary"
-                size="sm"
+                size={28}
                 onClick={() => setFullscreen(false)}
                 label="Exit fullscreen"
                 title="Exit fullscreen"
@@ -670,7 +670,7 @@ export function ChatArtifactDiagram({
             <IconButton
               ref={expandRef}
               variant="secondary"
-              size="sm"
+              size={28}
               onClick={() => {
                 onEventRef.current?.("expand", "fullscreen");
                 setFullscreen(true);

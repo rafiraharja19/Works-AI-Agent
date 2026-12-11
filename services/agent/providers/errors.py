@@ -43,6 +43,17 @@ class ProviderError(RuntimeError):
         self.kind = kind or classify_error(self)
 
 
+DECISION_BLOCK_CODES = frozenset({"safety", "prohibited_content", "blocklist", "image_safety", "content_blocked"})
+
+
+class DecisionBlocked(ProviderError):
+    """Decision API menolak input lewat filter keamanan (26b.1). ``reason``: kode blokir; bukan galat kunci atau kuota, jadi tidak diulang."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"the decision input was blocked by the provider ({reason})", status=400, kind="permanent")
+        self.reason = reason
+
+
 MODEL_UNFIT_STATUS = {404, 413}
 
 
@@ -185,7 +196,10 @@ def error_frame_code(exc: BaseException) -> str:
     try:
         from routers.inbox import setup_status
 
-        configured = bool(setup_status()["ready"])
+        try:
+            configured = bool(setup_status(check_docker=False)["ready"])
+        except TypeError:
+            configured = bool(setup_status()["ready"])
     except Exception:  # noqa: BLE001 - gagal membaca status tidak boleh menutupi galat aslinya
         configured = True
     return answer_error_code(exc, configured)

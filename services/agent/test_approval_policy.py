@@ -90,6 +90,7 @@ class HardBlocklistTests(PolicyCase):
 
     def test_a_tampered_card_cannot_run_a_blocked_command(self):
         approval = {"tool": "run_shell", "args": {"command": "format C:", "cwd": str(self.work), "timeout_seconds": 5}}
+        approval["args_sha"] = tl._args_sha(approval["tool"], approval["args"])  # sidik 26.1 ikut dipalsukan: blocklist tetap memeriksa
         self.assertEqual(tl.run_approval(approval, approved=True)["error"], "blocked_by_policy")
 
     def test_blocklist_is_listed_and_cannot_be_edited(self):
@@ -261,7 +262,10 @@ class ApiTests(PolicyCase):
     def test_policy_rules_settings_and_session_endpoints(self):  # C12-08
         client = TestClient(main.app)
         view = client.get("/api/approval-policy").json()
-        self.assertEqual((view["settings"], view["rules"], view["session_allowances"]), ({"timeout_minutes": 10, "smart_approval": False}, [], 0))
+        self.assertEqual(
+            (view["settings"], view["rules"], view["session_allowances"]),
+            ({"timeout_minutes": 10, "smart_approval": False, "smart_approval_judge": "fast", "smart_approval_strictness": "normal"}, [], 0),
+        )
         self.assertGreaterEqual(len(view["blocklist"]), 10)
         created = client.post("/api/approval-rules", json={"action": "allow", "tool": "run_shell", "pattern": "^ls$", "note": "daftar"})
         self.assertEqual(created.status_code, 201)

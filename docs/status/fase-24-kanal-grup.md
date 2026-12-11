@@ -1,5 +1,5 @@
 # Fase 24: kanal grup (rencana)
-- Status: ditahan
+- Status: selesai (sebelumnya: ditahan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-21 (main chat, Opus)
 - Branch / worktree: fase-24-rencana-kanal-grup di D:/VSCode/Works-AI-Agent/.claude/worktrees/fase-14b-works-lanjutan-15334e
 - Langkah terakhir selesai: rencana disetujui pemilik 2026-11-21 (PR 734)

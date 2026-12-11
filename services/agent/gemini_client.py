@@ -101,7 +101,9 @@ def build_client() -> genai.Client:
     import secret_store
 
     key = secret_store.resolve_env("GEMINI_API_KEY") or (GEMINI_API_KEY or "").strip() or "kunci-gemini-belum-diisi"
-    http_options: dict[str, Any] = {"timeout": AI_GEMINI_HTTP_TIMEOUT_MS}
+    # attempts=1: resource baru SDK 3.x (decisions) mengulang 429/5xx sendiri dan menunda rotasi kunci; jalur lama memang tidak mengulang.
+    # api_version: SDK 3.x memindahkan bawaan Gemini API dari v1beta ke v1; kunci v1beta seperti SDK 2.x.
+    http_options: dict[str, Any] = {"timeout": AI_GEMINI_HTTP_TIMEOUT_MS, "api_version": "v1beta", "retry_options": {"attempts": 1}}
     base_url = (os.getenv("GEMINI_BASE_URL") or "").strip().rstrip("/")
     if base_url:
         http_options["base_url"] = base_url
@@ -1196,6 +1198,16 @@ def resume_agentic_stream(
             import tools_plan
 
             approved_result = tools_plan.resolve(approval, (function_response or {}).get("answers"))
+        elif approval.get("tool") == "request_secret":  # kartu rahasia (26.3): hasil dari penanda server, jawaban tidak dibaca
+            import tools_secret
+
+            approved_result = tools_secret.resolve(approval, pending_id)
+            action_done = approved_result["result"] != "cancelled"
+        elif approval.get("tool") == "request_connection":  # kartu Connect (26c.1): hasil dari status server, jawaban tidak dibaca
+            import tools_connect
+
+            approved_result = tools_connect.resolve(approval)
+            action_done = bool(approved_result.get("connected"))
         else:
             import pending_tool_calls
             import run_context

@@ -1,5 +1,5 @@
 # Fase 25b.13: Audit Fase 25b (tanpa rilis)
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-12-02 (sesi worktree c356792b, Sonnet 5.5)
 - Branch / worktree: `fase-25b-13-audit` di `D:/Works-AI-Agent/fase-25b-13-audit`
 - Langkah terakhir selesai: audit PR #822–#836 selesai (17 temuan) dan jawaban pemilik P-1 sampai P-9 dicatat (dikoreksi dengan foto); hanya dokumen dan bukti, tidak ada kode yang diubah.

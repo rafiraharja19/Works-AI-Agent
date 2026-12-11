@@ -26,7 +26,7 @@ export function ChatForkButton({
   return (
     <IconButton
       label="Continue in a new conversation"
-      size="md"
+      size={32}
       showTooltip
       disabled={disabled}
       onClick={() => void onFork(messageId)}
@@ -176,7 +176,7 @@ export function ChatBranchComparison({
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto rounded-xl p-4 sm:p-6">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto rounded-2xl p-4 sm:p-6">
         <DialogTitle>Compare versions</DialogTitle>
         <DialogDescription>Compare answers or user messages. Choosing a version opens its branch and continuation.</DialogDescription>
         <div className="flex gap-2 sm:hidden" role="tablist" aria-label="Compare versions">
@@ -230,7 +230,7 @@ export function ChatBranchComparison({
                 <UnstyledButton
                   type="button"
                   disabled={disabled}
-                  className={buttonVariants({ variant: "secondary", size: "sm", className: "min-h-10 w-full" })}
+                  className={buttonVariants({ variant: "secondary", size: 28, className: "min-h-10 w-full" })}
                   onClick={async () => {
                     if (await onSelect(node.id)) onOpenChange(false);
                   }}

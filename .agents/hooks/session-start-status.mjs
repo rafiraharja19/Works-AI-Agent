@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 function readStdin() {
@@ -32,6 +33,52 @@ function git(repoDir, args, timeout = 8000) {
   } catch {
     return '';
   }
+}
+
+function checkMemoryBloat() {
+  const MAX_LINES = 15;
+  const MAX_BYTES = 2048;
+  const issues = [];
+  const home = homedir();
+  const inspectFile = (label, fp) => {
+    try {
+      const text = readFileSync(fp, 'utf8');
+      const lines = text.replace(/\r\n/g, '\n').trimEnd().split('\n').length;
+      const bytes = Buffer.byteLength(text, 'utf8');
+      if (lines > MAX_LINES || bytes > MAX_BYTES) issues.push(`${label}(${lines}L/${bytes}B)`);
+    } catch {
+      // ignore missing/unreadable
+    }
+  };
+  const worksMem = join(home, '.claude', 'projects', 'D--VSCode-Works-AI-Agent', 'memory');
+  if (existsSync(worksMem)) {
+    try {
+      const files = readdirSync(worksMem).filter((n) => statSync(join(worksMem, n)).isFile());
+      if (files.length > 1) issues.push(`works-claude(${files.length} file>1)`);
+      if (existsSync(join(worksMem, 'MEMORY.md'))) inspectFile('works-claude/MEMORY.md', join(worksMem, 'MEMORY.md'));
+    } catch {
+      // ignore
+    }
+  }
+  const orcaBots = join(home, '.orca', 'bots');
+  if (existsSync(orcaBots)) {
+    try {
+      for (const name of readdirSync(orcaBots)) {
+        if (!name.startsWith('works-')) continue;
+        const botDir = join(orcaBots, name);
+        const memFile = join(botDir, 'MEMORY.md');
+        if (existsSync(memFile)) inspectFile(`${name}/MEMORY.md`, memFile);
+        const subDir = join(botDir, 'memory');
+        if (existsSync(subDir)) {
+          const subs = readdirSync(subDir).filter((n) => n.endsWith('.md'));
+          if (subs.length > 0) issues.push(`${name}/memory(${subs.length} subfile)`);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return issues;
 }
 
 function readBlobsBatch(repoDir, specs) {
@@ -85,6 +132,10 @@ function buildStatusBoard(repoDir) {
     lines.push('PERINGATAN: ada perubahan belum di-commit di checkout ini:');
     lines.push(...dirty);
   }
+  const memIssues = checkMemoryBloat();
+  if (memIssues.length) {
+    lines.push(`PERINGATAN MEMORI BENGKAK: ${memIssues.join(', ')} (pangkas atau pindahkan ke docs/contracts/)`);
+  }
   const MAX_WORKTREES = 8;
   const MAX_ACTIVE = 8;
   const MAX_BODY_LINES = 6;
@@ -96,10 +147,18 @@ function buildStatusBoard(repoDir) {
     lines.push(`  ... (+${worktrees.length - MAX_WORKTREES} worktree lainnya)`);
   }
 
-  // One git log call for latest commit touching each docs/status/*.md across all refs (newest first).
+  // Scan only HEAD and refs NOT yet merged into origin/main (avoids hundreds of ghost statuses from merged branches).
+  const baseRef = git(repoDir, ['rev-parse', '--verify', 'origin/main']) ? 'origin/main' : 'HEAD';
+  const unmergedRefs = git(
+    repoDir,
+    ['for-each-ref', '--no-merged', baseRef, '--format=%(refname)', 'refs/heads', 'refs/remotes/origin'],
+    8000,
+  )
+    .split(/\r?\n/)
+    .filter(Boolean);
   const logOut = git(
     repoDir,
-    ['log', '--all', '--diff-filter=AMR', '--name-only', '--format=C %H\t%D', '--', 'docs/status/'],
+    ['log', 'HEAD', ...unmergedRefs, '--diff-filter=AMR', '--name-only', '--format=C %H\t%D', '--', 'docs/status/'],
     10000,
   );
   const latestByFile = new Map();
@@ -146,7 +205,7 @@ function buildStatusBoard(repoDir) {
     lines.push(`... (+${activeCount - shownCount} berkas status aktif lainnya)`);
   }
   lines.push(
-    "Lanjutkan alur: baca berkas status lengkap (git show <ref>:docs/status/<slug>.md), lalu bahan yang ditunjuknya. Aturan: GEMINI.md bagian 'Kerja tahan putus'.",
+    "Lanjutkan alur: baca berkas status lengkap (git show <ref>:docs/status/<slug>.md), lalu bahan yang ditunjuknya. Aturan: AGENTS.md & docs/contracts/git-ci-release.md.",
   );
   const joined = lines.join('\n');
   return joined.length > MAX_CHARS ? joined.slice(0, MAX_CHARS) + '\n... (dipotong)' : joined;

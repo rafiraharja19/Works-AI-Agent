@@ -83,7 +83,7 @@ export function ChatArtifactImage({
   const actions = (
     <SaveMenu getBlob={getBlob} name={filename}>
       {() => (
-        <Button variant="secondary" size="sm">
+        <Button variant="secondary" size={24}>
           Download
         </Button>
       )}

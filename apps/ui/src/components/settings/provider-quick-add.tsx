@@ -10,6 +10,7 @@ import { LocalModelCatalog, useLocalPullState } from "@/components/settings/loca
 import { StartLocalButton } from "@/components/settings/start-local-button";
 import { isRemoteBrowser } from "@/lib/api";
 import { providersApi, type LocalCatalogModel, type ProbeCatalogEntry, type Provider, type ProviderPreset } from "@/lib/settings-api";
+import { ProviderLogo } from "@/components/provider-logo";
 
 type Step = 1 | 2 | 3 | "adv";
 const SUGGESTED = 3; // probe hanya mengembalikan id model, jadi tanpa data katalog (22.2-e) yang dicentang awal = tiga pertama
@@ -180,17 +181,18 @@ export function ProviderSheet({
   ) : null;
   const hint = "text-footnote text-muted-foreground";
   const cancel = (
-    <Button size="sm" variant="secondary" onClick={onClose}>
+    <Button size={24} variant="secondary" onClick={onClose}>
       Cancel
     </Button>
   );
   const back = (to: Step) => (
-    <Button size="sm" variant="secondary" disabled={busy} onClick={() => go(to)}>
+    <Button size={24} variant="secondary" disabled={busy} onClick={() => go(to)}>
       Back
     </Button>
   );
 
   let title = "Add a provider";
+  let titleLogoId: string | null = null;
   let sub = "Step 1 of 3 · Choose where the models run";
   let body: ReactNode = null;
   let left: ReactNode = null;
@@ -213,6 +215,7 @@ export function ProviderSheet({
               .filter((preset) => preset.group === group)
               .map((preset) => (
                 <UnstyledButton key={preset.id} type="button" role="radio" aria-checked={pickId === preset.id} onClick={() => choose(preset)} className={OPTION}>
+                  <ProviderLogo providerId={preset.id} />
                   {preset.name}
                   <span className="ml-auto">{preset.local ? <Badge>Local</Badge> : preset.free_tier ? <Badge tone="good">Free tier</Badge> : null}</span>
                 </UnstyledButton>
@@ -223,13 +226,14 @@ export function ProviderSheet({
       </>
     );
     left = (
-      <Button size="sm" variant="plain" onClick={() => go("adv")}>
+      <Button size={24} variant="plain" onClick={() => go("adv")}>
         Advanced…
       </Button>
     );
     main = { label: "Continue", disabled: !pick, onClick: () => pick && go(2) };
   } else if (step === 2 && pick) {
     title = `Connect ${pick.name}`;
+    titleLogoId = pick.id;
     sub = `Step 2 of 3 · ${pick.local ? "Check the address" : "Paste your API key"}`;
     body = pick.local ? (
       <form
@@ -326,10 +330,10 @@ export function ProviderSheet({
         {pick.id === "lmstudio" && canDesktopLmStudio ? (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span className={`${hint} min-w-0 flex-1`}>Download models in LM Studio, then refresh this list.</span>
-            <Button size="sm" variant="secondary" onClick={() => void handleOpenLmStudio()}>
+            <Button size={24} variant="secondary" onClick={() => void handleOpenLmStudio()}>
               Open LM Studio
             </Button>
-            <Button size="sm" variant="secondary" disabled={refreshingLms} onClick={() => void handleRefreshLmStudio(pick)}>
+            <Button size={24} variant="secondary" disabled={refreshingLms} onClick={() => void handleRefreshLmStudio(pick)}>
               {refreshingLms ? "Refreshing…" : "Refresh models"}
             </Button>
           </div>
@@ -369,7 +373,10 @@ export function ProviderSheet({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent data-sheet="provider" className="flex max-h-[88dvh] max-w-lg flex-col gap-0 p-0">
         <header className="px-4 pb-2 pt-3.5 pr-12">
-          <DialogTitle className="text-headline font-semibold">{title}</DialogTitle>
+          <DialogTitle className="inline-flex items-center gap-2 text-headline font-semibold">
+            {titleLogoId ? <ProviderLogo providerId={titleLogoId} /> : null}
+            {title}
+          </DialogTitle>
           <DialogDescription className="mt-0.5 text-footnote text-muted-foreground">{sub}</DialogDescription>
         </header>
         <div className="min-h-0 flex-1 overflow-auto px-4 pb-3 pt-1">{body}</div>
@@ -385,7 +392,7 @@ export function ProviderSheet({
             {left}
             <span className="ml-auto flex gap-2">
               {cancel}
-              <Button size="sm" variant="primary" type={main.form ? "submit" : "button"} form={main.form} disabled={main.disabled} onClick={main.onClick}>
+              <Button size={24} variant="primary" type={main.form ? "submit" : "button"} form={main.form} disabled={main.disabled} onClick={main.onClick}>
                 {main.label}
               </Button>
             </span>

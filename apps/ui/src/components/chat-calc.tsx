@@ -212,7 +212,7 @@ export function BoundValue({ id, fallback = "" }: { id: string; fallback?: strin
       title="This number updates when you change values in the formula."
       className={cn(
         "rounded-sm bg-accent-soft px-1 font-semibold tabular-nums",
-        result.status !== "ok" && "text-muted-foreground",
+        result.status === "ok" ? "text-foreground" : "text-muted-foreground",
       )}
     >
       {valueText(calc.model, resolvedId, inputs, result)}
@@ -267,10 +267,14 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
   const calc = useCalc();
   const regionId = useId();
   const [selected, setSelected] = useState<string | null>(null);
+  // C6: chip variabel tersembunyi sampai tombol "Variables" atau simbol rumus diklik; hanya tampilan, hasil hitung tidak berubah.
+  const [chipsOpen, setChipsOpen] = useState(false);
+  const chipsId = useId();
   // Solver dan penyunting variabel saling menutup: kartu tidak pernah punya dua tombol primary.
   const [solving, setSolving] = useState(false);
   const toggleVariable = (id: string) => {
     setSelected((current) => (current === id ? null : id));
+    setChipsOpen(true);
     setSolving(false);
   };
   const rootRef = useRef<HTMLElement>(null);
@@ -361,14 +365,19 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
           )}
         </div>
       ))}
-      <ul className="mt-2.5 flex flex-wrap items-center gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
+      <div className="mt-2.5">
+        <Button variant="secondary" size={24} aria-expanded={chipsOpen} aria-controls={chipsOpen ? chipsId : undefined} onClick={() => setChipsOpen(!chipsOpen)}>
+          Variables
+        </Button>
+      </div>
+      {chipsOpen && <ul id={chipsId} className="mt-2.5 flex flex-wrap items-center gap-1.5 p-0" style={{ listStyle: "none" }} aria-label="Formula variables">
         {variables.map((variable) => {
           const result = calc.results[variable.id];
           const isDerived = derived.has(variable.id);
           const content = (
             <>
-              <span className={isDerived ? undefined : "text-muted-foreground"}>{variable.label || variable.id}</span>
-              <span className={cn("font-medium tabular-nums", result?.status !== "ok" && "text-muted-foreground")}>
+              <span {...(isDerived ? {} : { "data-calc-chip-label": "" })}>{variable.label || variable.id}</span>
+              <span className={cn("font-medium tabular-nums", result?.status === "ok" ? "text-foreground" : "text-muted-foreground")}>
                 {valueText(currentModel, variable.id, calc.inputs, result)}
               </span>
             </>
@@ -398,7 +407,7 @@ export function InteractiveSolution({ ids }: { ids: string[] }) {
             </li>
           );
         })}
-      </ul>
+      </ul>}
       <div id={regionId} aria-live="polite">
         {selectedVariable && <VariableEditor key={`${selectedVariable.id}:${calc.activeScenario}`} variableId={selectedVariable.id} onDone={() => setSelected(null)} />}
         {variables.some((variable) => calc.results[variable.id]?.status === "error") && (
@@ -499,7 +508,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
               onChange={(event) => commit(texts.map((current, i) => (i === index ? sanitizeCalcInput(event.target.value) : current)))}
               className={cn(
                 "h-8 w-full rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground",
-                " outline-none transition-colors focus:border-accent",
+                "transition-colors",
                 invalidIndex === index && "border-destructive focus:border-destructive",
               )}
             />
@@ -509,10 +518,10 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
       <div className="flex items-center gap-2">
         {!variable.shape && (
         <>
-        <Button variant="secondary" size="sm" disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
+        <Button variant="secondary" size={24} disabled={texts.length >= MAX_SERIES} onClick={() => commit([...texts, ""])}>
           Add data
         </Button>
-        <Button variant="secondary" size="sm" disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
+        <Button variant="secondary" size={24} disabled={texts.length <= 1} onClick={() => commit(texts.slice(0, -1))}>
           Remove last data
         </Button>
         </>
@@ -526,7 +535,7 @@ function SeriesEditor({ variableId, onDone }: { variableId: string; onDone: () =
         {calc.dirty && (
           <Button
             variant="secondary"
-            size="sm"
+            size={24}
             onClick={() => {
               calc.reset();
               setTexts((variable.values ?? []).map((cell) => formatEditable(cell)));
@@ -588,8 +597,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
           }}
           className={cn(
             "h-8 rounded-control border border-emphasis bg-background px-2 text-body tabular-nums text-foreground",
-            // Tanpa cahaya/ring: fokus ditandai perubahan warna border saja.
-            " outline-none transition-colors focus:border-accent",
+            "transition-colors",
             invalid && "border-destructive focus:border-destructive",
           )}
         />
@@ -616,7 +624,7 @@ function ScalarEditor({ variableId, onDone }: { variableId: string; onDone: () =
       {calc.dirty && (
         <Button
           variant="secondary"
-          size="sm"
+          size={24}
           onClick={() => {
             // Reset kembali ke nilai & satuan awal model; sinkronkan kolom isian dengan nilai awal variabel ini.
             calc.reset();
@@ -645,7 +653,7 @@ function formatEditable(value: number): string {
 /** Satu-satunya tombol primary di berkas ini: dipakai kedua penyunting (variabel tunggal dan deret). */
 function ApplyButton({ onDone }: { onDone: () => void }) {
   return (
-    <Button variant="primary" size="sm" onClick={onDone}>
+    <Button variant="primary" size={24} onClick={onDone}>
       Apply
     </Button>
   );

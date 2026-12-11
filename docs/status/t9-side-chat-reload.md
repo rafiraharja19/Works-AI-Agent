@@ -1,4 +1,5 @@
 # T9 side chat tidak terbuka setelah muat ulang (R7 goyah)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 - Branch: `fase-14b-t9-side-chat-reload` · Status: **selesai, PR terbuka** · Hanya tes yang berubah (tidak ada bug produk).
 

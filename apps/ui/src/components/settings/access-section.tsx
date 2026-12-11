@@ -7,6 +7,7 @@ import { foldersApi, mcpApi, outsideApi, mcpApprovalText, mcpCommandLine, mcpRis
 import { Badge, Field, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { Folder, FolderX, Plug, Settings } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { BrandLogo } from "@/components/provider-logo";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,7 +37,7 @@ function FoldersCard() {
     <PaneCard
       title="Allowed folders"
       actions={
-        <Button size="sm" variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
+        <Button size={24} variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
           Add folder
         </Button>
       }
@@ -51,7 +52,7 @@ function FoldersCard() {
                 <Folder aria-hidden="true" className="icon-md order-first text-muted-foreground" />
                 <Badge tone={folder.access === "readwrite" ? "warn" : "neutral"}>{folder.access === "readwrite" ? "Read and write" : "Read only"}</Badge>
                 <Button
-                  size="sm"
+                  size={24}
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
@@ -95,7 +96,7 @@ function FoldersCard() {
               />
             </Row>
             <div className="flex justify-end border-t-[0.5px] border-border px-3.5 py-[9px]">
-              <Button variant="primary" size="sm" type="submit" disabled={busy || !path.trim()}>
+              <Button variant="primary" size={24} type="submit" disabled={busy || !path.trim()}>
                 Allow folder
               </Button>
             </div>
@@ -116,7 +117,7 @@ function OutsideCard() {
   return (
     <PaneCard
       title="Outside allowed folders"
-      badge={<span className="rounded-full bg-accent/10 px-1.5 text-caption font-medium text-accent-link">New</span>}
+      badge={<span className="rounded-full bg-accent-soft px-1.5 text-caption font-medium text-accent-link">New</span>}
       actions={
         <>
           <Switch
@@ -227,10 +228,10 @@ export function McpForm({ onDone }: { onDone: () => void }) {
         />
       </Field>
       <div className="flex items-end justify-end gap-2">
-        <Button size="sm" type="button" variant="secondary" onClick={onDone}>
+        <Button size={24} type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" type="submit" variant="secondary" disabled={busy || Boolean(env.error)}>
+        <Button size={24} type="submit" variant="secondary" disabled={busy || Boolean(env.error)}>
           Register
         </Button>
       </div>
@@ -251,7 +252,7 @@ function VariableRow({ server, item, onChanged }: { server: McpServer; item: { n
         {item.per_server && item.set ? (
           <Button
             className="ml-auto"
-            size="sm"
+            size={24}
             variant="secondary"
             disabled={busy}
             onClick={async () => {
@@ -274,7 +275,7 @@ function VariableRow({ server, item, onChanged }: { server: McpServer; item: { n
         }}
       >
         <input id={id} className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder={item.set ? "Enter a new value" : "Paste the value"} autoComplete="new-password" spellCheck={false} />
-        <Button type="submit" size="sm" variant="secondary" disabled={busy || value.length === 0}>
+        <Button type="submit" size={24} variant="secondary" disabled={busy || value.length === 0}>
           Save value
         </Button>
       </form>
@@ -295,7 +296,10 @@ function McpConfigureDialog({ server, open, onClose, onChanged }: { server: McpS
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Configure {server.id}</DialogTitle>
+          <DialogTitle className="inline-flex items-center gap-2">
+            <BrandLogo name={server.id} />
+            Configure {server.id}
+          </DialogTitle>
           <DialogDescription>Values are stored encrypted on this computer and are never shown again.</DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto">
@@ -303,7 +307,7 @@ function McpConfigureDialog({ server, open, onClose, onChanged }: { server: McpS
             <VariableRow key={item.name} server={server} item={item} onChanged={onChanged} />
           ))}
           <div className="border-t-[0.5px] border-border pt-2.5">
-            <Button size="sm" variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((o) => !o)}>
+            <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((o) => !o)}>
               Advanced
             </Button>
             {advanced ? (
@@ -324,7 +328,7 @@ function McpConfigureDialog({ server, open, onClose, onChanged }: { server: McpS
                   <input id={`mcp-env-value-${server.id}`} className={inputClass} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="new-password" />
                 </FormRow>
                 <div className="flex justify-end pt-2">
-                  <Button type="submit" size="sm" variant="secondary" disabled={busy || !valid}>
+                  <Button type="submit" size={24} variant="secondary" disabled={busy || !valid}>
                     Add variable
                   </Button>
                 </div>
@@ -348,7 +352,7 @@ function McpEnvEditor({ server, onChanged }: { server: McpServer; onChanged: () 
       <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote">
         <span className="text-muted-foreground">{env.length === 1 ? "1 variable" : `${env.length} variables`}</span>
         <Badge tone={missing ? "warn" : "good"}>{missing ? `${missing} missing` : "All set"}</Badge>
-        <Button className="ml-auto" size="sm" variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Button className="ml-auto" size={24} variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           Configure variables
         </Button>
       </div>
@@ -436,28 +440,28 @@ function McpDetail({ server, onClose, refresh }: { server: McpServer; onClose: (
       ))}
       <div className={`${note} flex flex-wrap justify-end gap-2`}>
         {server.status !== "approved" || server.reapproval ? (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
+          <Button size={24} variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
             Approve
           </Button>
         ) : null}
         {server.auth === "oauth" && server.status === "approved" && !server.oauth?.waiting ? (
           server.oauth?.signed_in && server.runtime?.connected ? (
-            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.signOut(server.id), "Signed out")) && (await refresh())}>
               Sign out
             </Button>
           ) : (
-            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
               Sign in
             </Button>
           )
         ) : null}
         {server.status !== "denied" ? (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
+          <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.deny(server.id), "Server denied")) && (await refresh())}>
             Deny
           </Button>
         ) : null}
         <Button
-          size="sm"
+          size={24}
           variant="secondary"
           disabled={busy}
           onClick={async () => {
@@ -492,7 +496,7 @@ function McpCard() {
   const shown = all.filter((server) => (filter === "all" || mcpState(server).kind === filter) && server.id.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <PaneCard title="MCP servers" actions={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
+    <PaneCard title="MCP servers" actions={<Button size={24} variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
       <QueryState query={query}>
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">External tool servers. A server never runs until you approve it, and approving it lets it run the command shown in its settings on this computer.</p>
         {all.length > 0 ? (
@@ -512,6 +516,7 @@ function McpCard() {
                   <li key={server.id} className="border-t-[0.5px] border-border text-callout">
                     <div className="flex min-h-10 items-center gap-2.5 px-3.5">
                     <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-full ${MCP_DOT[state.tone]}`} />
+                    <BrandLogo name={server.id} />
                     <span className="flex min-w-0 flex-1 flex-col py-1.5 leading-[1.35]">
                       <span className="truncate">{server.id}</span>
                       {state.reason ? <span className="text-footnote text-muted-foreground">{state.reason}</span> : null}
@@ -528,20 +533,20 @@ function McpCard() {
                     </span>
                     <Badge tone={state.tone}>{state.label}</Badge>
                     {needsApproval ? (
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
+                      <Button size={24} variant="secondary" disabled={busy} onClick={() => approveServer(server, run, refresh)}>
                         Approve
                       </Button>
                     ) : canSignIn ? (
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
+                      <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => mcpApi.startOAuth(server.id), "Your browser is opening the sign-in page")) && (await refresh())}>
                         Sign in
                       </Button>
                     ) : null}
                     {state.kind === "error" ? (
-                      <Button size="sm" variant="secondary" aria-expanded={openId === server.id} onClick={() => setOpenId(openId === server.id ? null : server.id)}>
+                      <Button size={24} variant="secondary" aria-expanded={openId === server.id} onClick={() => setOpenId(openId === server.id ? null : server.id)}>
                         Configure
                       </Button>
                     ) : (
-                      <IconButton label="Configure" size="sm" aria-expanded={openId === server.id} onClick={() => setOpenId(openId === server.id ? null : server.id)}>
+                      <IconButton label="Configure" size={28} aria-expanded={openId === server.id} onClick={() => setOpenId(openId === server.id ? null : server.id)}>
                         <Settings aria-hidden="true" />
                       </IconButton>
                     )}

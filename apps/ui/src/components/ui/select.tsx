@@ -160,7 +160,7 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           {selectorIcon ? <ChevronsUpDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" /> : <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-48 rounded-lg border-hairline-strong bg-pop p-[3px] text-foreground shadow-popover">
+      <PopoverContent align="start" tone="menu" className="w-(--radix-popover-trigger-width) min-w-48">
         <Listbox
           options={options}
           value={value}

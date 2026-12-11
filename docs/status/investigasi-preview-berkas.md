@@ -1,6 +1,6 @@
 # Investigasi bug modal pratinjau berkas (blinking & PDF tampil sebagai Diff)
 
-- Status: menunggu pemilik
+- Status: selesai (sebelumnya: menunggu pemilik; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-27 21:57 WIB (worker Antigravity `orca_session_id:40a87e43`, Gemini 4 Neon High — Works Debugger)
 - Branch / worktree: `fix-preview-berkas-investigasi` di `D:\Works-AI-Agent\fix-preview-berkas-investigasi`
 - Langkah terakhir selesai: investigasi kode menyeluruh (`graphify`, `rg`, baca kode UI + backend) dan reproduksi terfokus untuk kedua gejala (Python + ReportLab 5.0.1 & Vitest jsdom) selesai; laporan temuan dan usulan perbaikan ditulis

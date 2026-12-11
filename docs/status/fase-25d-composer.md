@@ -1,4 +1,5 @@
 # Status: Fase 25d composer ringkas, popover padat, Google Drive
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Cabang `fase-25d-composer`, worktree `D:\Works-AI-Agent\fase-25d-composer`.
 

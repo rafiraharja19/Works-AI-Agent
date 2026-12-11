@@ -9,7 +9,7 @@ import { SPLASH_CSP } from "./csp.mjs";
 export const THEME_CHOICES = Object.freeze(["system", "light", "dark", "tasku-light"]);
 
 export const THEME_COLORS = Object.freeze({
-  dark: Object.freeze({ background: "#1c1c1e", foreground: "#ffffff", muted: "rgba(235,235,245,0.6)" }),
+  dark: Object.freeze({ background: "#0a0a0a", foreground: "#f0f0f0", muted: "#acacac" }),
   light: Object.freeze({ background: "#ffffff", foreground: "#000000", muted: "rgba(60,60,67,0.75)" }),
   "tasku-light": Object.freeze({ background: "#f3ecdc", foreground: "#1a1610", muted: "#6b6358" }),
 });
@@ -28,8 +28,8 @@ export function resolveTheme(choice, osPrefersDark) {
 /** Tinggi toolbar halaman (AppToolbar `min-h-12`) = tinggi wilayah tombol jendela asli. */
 export const TOOLBAR_HEIGHT = 48;
 
-/** Alfa lapisan redup; sama dengan `--overlay` di styles.css (hitam 0,4 terang / 0,6 gelap), dikunci tes. */
-export const DIM_ALPHA = Object.freeze({ light: 0.4, "tasku-light": 0.5, dark: 0.6 });
+/** Alfa lapisan redup; sama dengan `--overlay` di styles.css (hitam 0,4 terang / 0,72 gelap), dikunci tes. */
+export const DIM_ALPHA = Object.freeze({ light: 0.4, "tasku-light": 0.5, dark: 0.72 });
 
 /** `nativeTheme.themeSource` hanya mengenal system/light/dark; Tasku light adalah tema terang. */
 export const nativeThemeSource = (choice) => (normalizeThemeChoice(choice) === "tasku-light" ? "light" : normalizeThemeChoice(choice));

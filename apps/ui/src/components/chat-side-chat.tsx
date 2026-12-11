@@ -20,8 +20,7 @@ import {
   useSideChat,
 } from "@/lib/side-chat/store";
 import { cn } from "@/lib/utils";
-
-const MAX_FILES = 3;
+import { gateAttachFiles } from "@/lib/upload-limits";
 
 /** Muat tab percakapan yang dibuka (panel tetap tertutup); percakapan baru/tanpa id/incognito membuang tampilan lokal. */
 export function useSideChatLifecycle(conversationId: string | null) {
@@ -91,7 +90,7 @@ export function SideChatPanel({
         </SideChatTabStrip>
         <IconButton
           label={canAddTab(state) ? "New side chat" : `Up to ${MAX_SIDE_CHAT_TABS} side chats per conversation`}
-          size="sm"
+          size={28}
           showTooltip
           tooltipSide="bottom"
           disabled={!canAddTab(state)}
@@ -101,7 +100,7 @@ export function SideChatPanel({
         </IconButton>
         <SideChatExpandButton />
         {actions}
-        <IconButton label="Close Side Chat panel" size="sm" showTooltip tooltipSide="bottom" onClick={() => setSideChatPanelOpen(false)}>
+        <IconButton label="Close Side Chat panel" size={28} showTooltip tooltipSide="bottom" onClick={() => setSideChatPanelOpen(false)}>
           <X aria-hidden="true" />
         </IconButton>
       </div>
@@ -286,6 +285,12 @@ export function SideChatTabBody({
     if (!tab.saved) notify.error("Could not save this side chat. It will retry after your next question.");
   }, [tab.saved]);
 
+  const attach = (picked: File[]) => {
+    const { accepted, errors } = gateAttachFiles(files, picked);
+    new Set(errors).forEach((message) => notify.error(message));
+    if (accepted.length > 0) setFiles((current) => [...current, ...accepted]);
+  };
+
   const send = async (text: string) => {
     if (tab.pending) return false;
     const attached = files;
@@ -309,7 +314,7 @@ export function SideChatTabBody({
         attachments={files.map((file) => ({ file, url: null, name: file.name }))}
         prefill={null}
         onSend={send}
-        onAttachFiles={(picked) => setFiles((current) => [...current, ...picked].slice(0, MAX_FILES))}
+        onAttachFiles={attach}
         onRemoveAttachment={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
         initialDraft={draft}
         onDraftChange={onDraft}
@@ -370,13 +375,13 @@ function SideChatBubble({ message, onSendToMain }: { message: SideChatMessage; o
             <>
               <IconButton
                 label="Copy answer"
-                size="sm"
+                size={28}
                 showTooltip
                 onClick={() => void navigator.clipboard?.writeText(message.text)}
               >
                 <Copy aria-hidden="true" />
               </IconButton>
-              <IconButton label="Send to main chat" size="sm" showTooltip onClick={() => onSendToMain(message.text)}>
+              <IconButton label="Send to main chat" size={28} showTooltip onClick={() => onSendToMain(message.text)}>
                 <CornerUpLeft aria-hidden="true" />
               </IconButton>
             </>
@@ -397,7 +402,7 @@ function SideChatExpandButton() {
   return (
     <IconButton
       label={expanded ? "Collapse" : "Expand"}
-      size="sm"
+      size={28}
       showTooltip
       tooltipSide="bottom"
       aria-pressed={expanded}

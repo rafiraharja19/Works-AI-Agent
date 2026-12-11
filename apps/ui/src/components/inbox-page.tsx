@@ -10,7 +10,8 @@ import { hideInboxItem, inboxApi, isInboxHidden, type InboxItem, type InboxLink 
 import { mcpApi } from "@/lib/settings-api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { toolsApi } from "@/lib/tools-api";
-import { grantSentence, useQuestionChoices } from "@/lib/inbox-question";
+import { grantSentence, useQuestionChoices, useSecretRequest } from "@/lib/inbox-question";
+import { SecretCard } from "@/components/secret-card/secret-card";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/format-when";
 
@@ -64,6 +65,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
   const { busy, run } = useAction({ quiet: true });
   const done = Boolean(item.done);
   const asked = useQuestionChoices(item);
+  const secret = useSecretRequest(item);
   const choices = item.actionable && !done ? [...verdicts(item), ...(asked ? asked.options.map((option): Verdict => ({ label: option.label, run: () => inboxApi.answer(asked.pendingId, asked.question, option.label) })) : [])] : [];
   const Icon = iconFor(item);
   const when = item.created_at ? formatWhen(item.created_at) : "";
@@ -77,17 +79,32 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
           <span className={cn("break-words text-callout font-medium", done && "text-muted-foreground")}>{item.title}</span>
           {done ? <Badge tone="good">Done</Badge> : null}
         </div>
-        {item.detail ? <p className="mt-0.5 line-clamp-2 break-words text-footnote leading-normal text-muted-foreground" title={item.detail}>{item.detail}</p> : null}
+        {item.detail && !secret ? <p className="mt-0.5 line-clamp-2 break-words text-footnote leading-normal text-muted-foreground" title={item.detail}>{item.detail}</p> : null}
         {item.decision?.target ? <p className="mt-0.5 line-clamp-2 break-all font-mono text-footnote text-muted-foreground" title={item.decision.target}>{item.decision.target}</p> : null}
         {item.decision?.grant && !done ? <p className="mt-0.5 line-clamp-2 break-all text-footnote text-muted-foreground" title={grantSentence(item.decision.grant, item.decision.target)}>{grantSentence(item.decision.grant, item.decision.target)}</p> : null}
         <p className="mt-1 text-caption text-muted-foreground">{`From ${ORIGIN[item.link.route]}${when ? ` · ${when}` : ""}`}</p>
+        {secret ? (
+          <SecretCard
+            key={secret.pendingId}
+            pendingId={secret.pendingId}
+            question={secret.question}
+            className="mb-0 mt-2"
+            onResolve={async (label) => {
+              await inboxApi.answer(secret.pendingId, secret.question.question, label);
+              const outcome = label === "Cancel" ? "Key not added." : `Saved as ${secret.question.target}`;
+              onDecided({ ...item, detail: outcome, outcome });
+              await queryClient.invalidateQueries({ queryKey: ["inbox"] });
+              return true;
+            }}
+          />
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Decide: ${item.title}`}>
           {choices.map((choice) => (
             <Button
               key={choice.label}
               variant="secondary"
-              size="page"
-              className="bg-transparent font-normal hover:bg-surface-2"
+              size={28}
+              className="h-auto min-h-7 max-w-full whitespace-normal [overflow-wrap:anywhere] bg-transparent py-1 text-left font-normal hover:bg-surface-2"
               disabled={busy}
               onClick={async () => {
                 if (await run(choice.run)) {
@@ -100,13 +117,13 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
             </Button>
           ))}
           {item.kind === "background" && item.actionable && item.background_id ? (
-            <Button variant="secondary" size="page" className="bg-transparent font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" size={28} className="bg-transparent font-normal hover:bg-surface-2" onClick={async () => { await inboxApi.markBackgroundSeen(item.background_id as string); await queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Mark as read
             </Button>
           ) : null}
           {done ? null : <ReviewLink item={item} />}
           {item.kind === "skill" && item.actionable && !done ? (
-            <Button variant="secondary" size="page" className="bg-transparent font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
+            <Button variant="secondary" size={28} className="bg-transparent font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Not now
             </Button>
           ) : null}
@@ -144,7 +161,8 @@ export function InboxPage() {
   const known = new Set(items.filter((item) => item.done || item.actionable).map((item) => item.id));
   const doneHere = decided.filter((item) => !known.has(item.id)).map((item): InboxItem => ({ ...item, actionable: false, done: true, decision: undefined }));
   const waiting = items.filter((item) => item.actionable);
-  const finished = [...items.filter((item) => item.done), ...doneHere];
+  // 26.5: struk backend generik; hasil kartu rahasia yang diputuskan di sini tetap terbaca.
+  const finished = [...items.filter((item) => item.done).map((item) => ({ ...item, detail: decided.find((x) => x.id === item.id)?.outcome ?? item.detail })), ...doneHere];
   const running = items.filter((item) => !item.actionable && !item.done && item.kind === "background");
   const recent = items.filter((item) => !item.actionable && !item.done && item.kind !== "background");
   const onDecided = (item: InboxItem) => setDecided((list) => [item, ...list.filter((x) => x.id !== item.id)]);

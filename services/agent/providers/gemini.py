@@ -10,12 +10,14 @@ from google.genai import types
 from providers.base import (
     TOOL_MODE_ANY,
     TOOL_MODE_NONE,
+    DecisionResult,
     Delta,
     GenerateResult,
     ProviderAdapter,
     TurnRequest,
 )
-from providers.common import strip_cache_boundary
+from providers.common import strip_cache_boundary, telemetry_chunk
+from providers.errors import DECISION_BLOCK_CODES, DecisionBlocked, ProviderError
 from providers.messages import Message, Part, local_replacement, normalize_role, text_part, tool_call_part, tool_result_part, unavailable_file_text
 from providers.tools import Tool
 
@@ -106,6 +108,26 @@ def part_to_neutral(part: Any) -> Part:
     return text_part(getattr(part, "text", None) or "", provider_data=raw)
 
 
+def _decision_error(exc: Exception) -> Optional[ProviderError]:
+    """Galat HTTP Decision API (hirarki SDK sendiri, tanpa ``retry_after``) -> galat netral; None bila bukan galat berstatus."""
+    status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        return None
+    body = getattr(exc, "body", None)
+    error = body.get("error", body) if isinstance(body, dict) else None
+    if status == 400 and isinstance(error, dict):
+        for field in ("code", "status"):
+            code = str(error.get(field) or "").lower()
+            if code in DECISION_BLOCK_CODES:
+                return DecisionBlocked(code)
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    try:
+        retry_after = float(headers.get("retry-after")) if headers is not None else None
+    except (TypeError, ValueError):
+        retry_after = None
+    return ProviderError(str(exc), status=status, retry_after=retry_after)
+
+
 class GeminiAdapter(ProviderAdapter):
     name = "gemini"
 
@@ -162,6 +184,21 @@ class GeminiAdapter(ProviderAdapter):
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         response = self.client.models.embed_content(model=model, contents=texts, config=types.EmbedContentConfig(output_dimensionality=dimensions))
         return [list(item.values) for item in response.embeddings]
+
+    def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
+        try:
+            response = self.client.decisions.create(model=model if model.startswith("models/") else f"models/{model}", input=input, questions=questions)
+        except Exception as exc:
+            mapped = _decision_error(exc)
+            if mapped is None:
+                raise
+            raise mapped from exc
+        blocked = getattr(response.prompt_feedback, "block_reason", None)
+        if blocked:
+            raise DecisionBlocked(str(blocked))  # shortcut: token pada blokir berstatus 200 tidak dicatat; catat bila ternyata ditagih
+        tokens = getattr(response.usage, "total_input_tokens", None)
+        answers = {key: value.model_dump(mode="json", exclude_none=True) for key, value in (response.answers or {}).items()}
+        return DecisionResult(answers=answers, raw=telemetry_chunk(model, tokens if isinstance(tokens, int) else 0, 0))
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         response = self.client.models.generate_content(

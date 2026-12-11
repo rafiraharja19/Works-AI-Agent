@@ -4,7 +4,7 @@ Disetujui pemilik 2026-11-27. Sumber utama tetap [rencana-fase-25-34.md](rencana
 
 Permintaan pemilik 2026-11-27 setelah menguji 1.12.0: 16 masukan (no. 1–11, 13–17; no. 12 tidak ada), 17 foto. Foto N = urutan lampiran: no.1→foto1, 2→2, 3→3, 4→4, 5→5, 6→6, 7→7, 8→8, 9→9+10, 10→11, 11→12, 14→13, 15→14, 16→15, 17→16+17. Mockup acuan: [mockup-fase-25c.html](mockup-fase-25c.html) tab T1–T14, semua disetujui pemilik 2026-11-27 (catatan per tab di [../status/fase-25c-perbaikan-ui.md](../status/fase-25c-perbaikan-ui.md)).
 
-Ke mana tiap masukan pergi: no. 1, 2, 3, 4, 6, 8, 9, 11, 13, 14, 16, 17 → Fase 25c di bawah; no. 7 dan 10 → 25b.0 (bingkai kartu); no. 5 dan 15 → Fase 28 (28.5–28.8). Fase 25c dikerjakan sebelum 25b; 25b bergeser ke rilis 1.12.2.
+Ke mana tiap masukan pergi: no. 1, 2, 3, 4, 6, 8, 9, 11, 13, 14, 16, 17 → Fase 25c di bawah; no. 7 dan 10 → 25b.0 (bingkai kartu); no. 5 dan 15 → Fase 34 (dulu Fase 28; 34.4–34.11). Fase 25c dikerjakan sebelum 25b; 25b bergeser ke rilis 1.12.2.
 
 Keputusan pemilik (2026-11-27):
 
@@ -12,7 +12,7 @@ Keputusan pemilik (2026-11-27):
 |---|---|
 | KC-1 | No. 13 = cincin fokus biru (`:focus-visible { outline: 2px solid var(--accent) }`, `styles.css:883`; contoh kolom Search di Settings). Dihapus di semua elemen **tanpa penanda pengganti** (T7 pilihan B). Pemilik memilih ini setelah diberi tahu bahwa pengguna papan ketik tidak lagi melihat elemen yang sedang fokus (WCAG 2.4.7); catatan ini masuk `works-design.md` Lampiran A §11 sebagai penyimpangan yang disengaja |
 | KC-2 | No. 5 Run = terminal nyata di dalam kartu code block (xterm.js + node-pty), lewat kartu izin seperti `run_shell` |
-| KC-3 | No. 15 (menu + side chat: terminal PowerShell/CMD/Git Bash/WSL dan tab web Chromium) = irisan tambahan Fase 28; tiap pilihan menu punya logo di kiri (revisi T12) |
+| KC-3 | No. 15 (menu + side chat: terminal PowerShell/CMD/Git Bash/WSL dan tab web Chromium) = irisan tambahan Fase 34 (dulu Fase 28); tiap pilihan menu punya logo di kiri (revisi T12) |
 | KC-4 | Sisanya = Fase 25c baru, sebelum 25b; no. 7 dan 10 dilebur ke 25b.0 |
 | KC-5 | Semua accordion di Settings mulai terlipat, termasuk Subagents > New profile > Tools; hanya pencarian yang membuka grup yang cocok |
 
@@ -52,7 +52,7 @@ Titik berhenti: tidak ada titik desain baru (mockup disetujui 2026-11-27); tinja
 ## Tambahan di fase lain
 
 - **25b.0** (rilis 1.12.2): no. 7 (T10) kartu aksi `bg-card`; no. 10 (T11) setelan Appearance Card size. Lihat [rencana-fase-25-34.md](rencana-fase-25-34.md) baris 25b.0.
-- **Fase 28** (rilis 1.13.1): 28.0 diperluas (ADR terminal tertanam + tab browser), 28.5 🔒 mesin terminal desktop, 28.6 menu + dan tab terminal (logo di kiri tiap pilihan), 28.7 🔒 tab browser Chromium, 28.7b halaman tab baru dan alat halaman, 28.7c 🔒 Grab page element dan Draw on screenshot (keduanya ditambah 2026-11-27 setelah T13 diperluas), 28.8 🔒 Run code block = terminal di kartu, 28.9 audit (dulu 28.5).
+- **Fase 33–34** (dulu Fase 28, rilis 1.13.1): 33.0 diperluas (ADR terminal tertanam + tab browser), 34.4 🔒 mesin terminal desktop, 34.5 menu + dan tab terminal (logo di kiri tiap pilihan), 34.6 🔒 tab browser Chromium, 34.7 halaman tab baru dan alat halaman, 34.9 🔒 Grab page element dan Draw on screenshot (keduanya ditambah 2026-11-27 setelah T13 diperluas), 34.11 🔒 Run code block = terminal di kartu, 34.15 audit (dulu 34.4).
 
 ## Gelombang
 

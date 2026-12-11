@@ -36,7 +36,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | frozenlist | 1.8.0 | Apache-2.0 |
 | google-api-core | 2.41.0 | Apache Software License |
 | google-auth | 2.60.0 | Apache Software License |
-| google-genai | 2.28.0 | Apache-2.0 |
+| google-genai | 3.7.0 | Apache-2.0 |
 | googleapis-common-protos | 1.75.5 | Apache-2.0 |
 | h11 | 0.16.0 | MIT License |
 | html5lib | 1.1 | MIT License |
@@ -109,13 +109,18 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | xhtml2pdf | 0.2.20 | Apache Software License |
 | yarl | 1.25.1 | Apache-2.0 |
 
-## npm (47 paket langsung)
+## npm (51 paket langsung)
 
 | Paket | Versi | Lisensi |
 |---|---|---|
+| @fontsource-variable/fira-code | 5.3.1 | OFL-1.1 |
+| @fontsource-variable/geist | 5.3.1 | OFL-1.1 |
+| @fontsource-variable/geist-mono | 5.3.1 | OFL-1.1 |
 | @fontsource-variable/inter | 5.3.0 | OFL-1.1 |
 | @fontsource-variable/jetbrains-mono | 5.3.0 | OFL-1.1 |
+| @fontsource/noto-sans-symbols-2 | 5.3.1 | OFL-1.1 |
 | @radix-ui/react-alert-dialog | 1.2.1 | MIT |
+| @radix-ui/react-context-menu | 2.4.4 | MIT |
 | @radix-ui/react-dialog | 1.3.1 | MIT |
 | @radix-ui/react-dropdown-menu | 2.2.1 | MIT |
 | @radix-ui/react-popover | 1.3.1 | MIT |
@@ -197,6 +202,8 @@ SOFTWARE.
 
 Teks level Terse di `services/agent/catalog/terse_style.json` disalin dari Caveman (`skills/caveman/SKILL.md`, commit `9b243662ff98`, https://github.com/JuliusBrussee/caveman), Copyright 2026 Julius Brussee, lisensi Apache-2.0 (teks lengkap: [docs/licenses/Apache-2.0-caveman.txt](docs/licenses/Apache-2.0-caveman.txt); pemberitahuan: [NOTICE](NOTICE)). Perubahan: dibuang bagian khusus host (frontmatter, bagian Persistence, aturan 7 "Tool runs", butir 6 di "When to break the rules", frasa `/caveman-compress` exempt) dan ditambah satu paragraf cakupan Works. Teks SKILL.md identik (89 baris, sha1 `1b862c65fff4dfb762c7de969c7cceb07a296486`) di commit `2e068f735253` dan `9b243662ff98`; salinan plugin 4.0.1 (`2e068f7`) diperiksa 2026-11-20.
 
+Pembaruan katalog aturan prompt (Fase 31.3c) atas klik pemilik menyimpan salinan teks Ponytail (MIT) dan Caveman (Apache-2.0) di `<WORKS_DATA_DIR>/prompt-rules/` dengan lisensi dan hak cipta utuh seperti di atas; berkas override ditolak bila lisensi atau hak cipta berbeda dari katalog bawaan.
+
 ## Snapshot katalog model models.dev (25.4, disalin dan dipangkas)
 
 Snapshot `services/agent/catalog/models_dev.json.gz` (diunduh dari `https://models.dev/api.json`, repo https://github.com/sst/models.dev, commit `c2b10ec21b6a`, 2026-11-25) dipangkas ke bidang harga dan kapabilitas yang dipakai Works lalu dikompres gzip. Lisensi MIT:
@@ -224,3 +231,204 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Paket font lokal (28.2, bundel offline)
+
+Lima keluarga font tambahan dibundel lokal (tanpa CDN, hanya subset latin/simbol yang dipakai) pada 2026-12-09. JetBrains Mono (`@fontsource-variable/jetbrains-mono`), Inter (`@fontsource-variable/inter`), Source Serif 4 (`apps/ui/public/fonts/source-serif-4.woff2`), dan Works Diagram Mono (`apps/ui/public/fonts/works-diagram-mono.woff2`) tetap dipertahankan.
+
+| Font / berkas | Versi | Sumber resmi | Lisensi | Tanggal |
+|---|---|---|---|---|
+| Geist (`@fontsource-variable/geist`, `files/geist-latin-wght-normal.woff2`) | 5.3.1 | npm `@fontsource-variable/geist` (`https://github.com/fontsource/font-files`, hulu `https://github.com/vercel/geist-font`) | SIL OFL-1.1 | 2026-12-09 |
+| Geist Mono (`@fontsource-variable/geist-mono`, `files/geist-mono-latin-wght-normal.woff2`) | 5.3.1 | npm `@fontsource-variable/geist-mono` (`https://github.com/fontsource/font-files`, hulu `https://github.com/vercel/geist-font`) | SIL OFL-1.1 | 2026-12-09 |
+| Fira Code (`@fontsource-variable/fira-code`, `files/fira-code-latin-wght-normal.woff2`) | 5.3.1 | npm `@fontsource-variable/fira-code` (`https://github.com/fontsource/font-files`, hulu `https://github.com/tonsky/FiraCode`) | SIL OFL-1.1 | 2026-12-09 |
+| Noto Sans Symbols 2 (`@fontsource/noto-sans-symbols-2`, `files/noto-sans-symbols-2-symbols-400-normal.woff2`) | 5.3.1 | npm `@fontsource/noto-sans-symbols-2` (`https://github.com/fontsource/font-files`, hulu `https://github.com/notofonts/symbols`) | SIL OFL-1.1 | 2026-12-09 |
+| Symbols Nerd Font Mono (`apps/ui/public/fonts/symbols-nerd-font-mono.woff2`, dikompres dari `SymbolsNerdFontMono-Regular.ttf`) | v3.5.1 | GitHub Release `ryanoasis/nerd-fonts` (`https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1`, arsip `NerdFontsSymbolsOnly.zip`, sha256 `fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc`; hasil woff2 sha256 `b9e4e6812ea40d1a4679ecc349a74d38792acc8382f235c30b69a820bfef4109`) | MIT (salinan lengkap di `apps/ui/public/fonts/LICENSE-NerdFonts.txt`) | 2026-12-09 |
+
+Lisensi MIT untuk `Symbols Nerd Font Mono` (`ryanoasis/nerd-fonts` v3.5.1):
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2014 Ryan L McIntyre
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Set ikon di dalam Symbols Nerd Font Mono (v3.5.1)
+
+`Symbols Nerd Font Mono` menggabungkan glyph dari set ikon berikut. Daftar dan lisensi disalin dari `README.md` arsip `NerdFontsSymbolsOnly.zip` v3.5.1 (sha256 arsip `fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc`, diverifikasi 2026-12-09). Arsip hanya berisi satu berkas lisensi (`LICENSE`, MIT milik `ryanoasis/nerd-fonts`, disalin di atas); lisensi tiap set mengikuti tabel README ini.
+
+| Set ikon | Upstream | Versi | Lisensi |
+|---|---|---|---|
+| Codicons | https://github.com/microsoft/vscode-codicons | 0.0.45 | CC BY 4.0 |
+| Devicons | https://github.com/devicons/devicon | 2.17.0 | MIT |
+| extraglyphs | https://github.com/source-foundry/Hack | - | MIT |
+| Font Awesome | https://github.com/FortAwesome/Font-Awesome | 6.5.1 | CC BY 4.0 |
+| Font Awesome Extension | https://github.com/AndreLZGava/font-awesome-extension | 0.0.3 | MIT |
+| Font Logos | https://github.com/lukas-w/font-logos | 1.3.0 | unlicensed (menurut README arsip) |
+| MaterialDesign | https://github.com/Templarian/MaterialDesign-Font | Oct 6, 2022 | Apache 2.0 |
+| Octicons | https://github.com/primer/octicons | 18.3.0 | MIT |
+| Seti and original | https://github.com/jesseweed/seti-ui | 0.8.1 | MIT |
+| Pomicons | https://github.com/gabrielelana/pomicons | 1.001 | OFL 1.1 RFN |
+| Powerline Extra | https://github.com/ryanoasis/powerline-extra-symbols | 1.200 | MIT |
+| Powerline Symbols | https://github.com/powerline/powerline | 1.000 (ca 2013) | MIT |
+| Power Symbols IEC | https://github.com/jloughry/Unicode | Feb 2015 | MIT |
+| Weather Icons | https://github.com/erikflowers/weather-icons | 2.0.10 (1.100) | OFL 1.1 |
+
+Atribusi CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): glyph Codicons © Microsoft Corporation dan glyph Font Awesome © Fonticons, Inc. (Font Awesome Free 6.5.1) dipakai dalam font ini; glyph digabung dan dikompres ke woff2 (diubah format) tanpa pengubahan desain oleh Works. Glyph Material Design Icons berlisensi Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Pomicons dan Weather Icons berlisensi SIL OFL 1.1 (https://openfontlicense.org); Pomicons memakai Reserved Font Name, sehingga nama font turunan tidak boleh memakai nama tersebut. Copyright tiap set dimiliki pemegangnya masing-masing sebagaimana tertera di repositori upstream di atas.
+
+## Logo pihak ketiga (Fase 30.5b)
+
+Berkas di `apps/ui/src/assets/logos/` dipakai referensial untuk pemakaian pribadi; merek tetap milik pemiliknya. Rincian per berkas: `apps/ui/src/assets/logos/PROVENANCE.md`. Sumber berlisensi: repo Orca `stablyai/orca` (MIT, Copyright (c) 2026 Lovecast Inc.), `lobehub/lobe-icons` (MIT, Copyright (c) 2023 LobeHub), `simple-icons/simple-icons` (CC0 1.0). Tinjau ulang sebelum rilis publik.
+
+**Prasyarat rilis publik:** blok lisensi di bawah wajib ikut terdistribusi bersama logo (MIT mensyaratkan pemberitahuan hak cipta dan teks lisensi), dan semua logo wajib ditinjau ulang sesuai catatan "WAJIB TINJAU ULANG" di `apps/ui/src/assets/logos/PROVENANCE.md`. Untuk pemakaian pribadi sekarang belum wajib. Teks diambil dari `gh api repos/<repo>/license` pada 2026-12-09.
+
+### MIT: Orca (stablyai/orca): ikon agen, browser, konektor
+
+https://github.com/stablyai/orca
+
+```text
+MIT License
+
+Copyright (c) 2026 Lovecast Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+### MIT: lobe-icons (lobehub/lobe-icons): logo Tavily dan LM Studio
+
+https://github.com/lobehub/lobe-icons
+
+```text
+MIT License
+
+Copyright (c) 2023 LobeHub
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+### MIT: Ponytail (DietrichGebert/ponytail): logo Ponytail
+
+https://github.com/DietrichGebert/ponytail
+
+Logo `ponytail.svg` berasal dari `assets/logo-dark.svg` repo ini, dengan perubahan (sanitasi, koordinat dibulatkan, isi hitam menjadi `currentColor`, isi putih menjadi `none`; lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Teks lisensi MIT lengkap dari berkas `LICENSE` upstream (diambil 2026-12-10 lewat `gh api repos/DietrichGebert/ponytail/license`, blob `715d483338cea4365f0d91a27799cf61226d6bcf`). Merek dan ilustrasi Ponytail tetap milik pemiliknya; lisensi MIT berlaku untuk repo, bukan lisensi merek.
+
+```text
+MIT License
+
+Copyright (c) 2026 DietrichGebert
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Apache-2.0: Caveman (JuliusBrussee/caveman): maskot Caveman Rock
+
+https://github.com/JuliusBrussee/caveman
+
+Copyright 2026 Julius Brussee. Aset `docs/assets/dancing-rock.svg` dipakai sebagai logo Caveman (`apps/ui/src/assets/logos/caveman.svg`). Lisensi: Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0 . Pemenuhan Apache-2.0 §4:
+
+- **§4(a) salinan lisensi:** teks lengkap, identik byte-demi-byte dengan berkas `LICENSE` upstream (diverifikasi 2026-12-10), ada di [docs/licenses/Apache-2.0-caveman.txt](docs/licenses/Apache-2.0-caveman.txt) dan ikut terdistribusi bersama repo.
+- **§4(b) penanda perubahan:** berkas SVG diubah dari aslinya: deklarasi XML, elemen `<title>`, serta atribut `width` dan `height` dihapus (sanitasi untuk penjaga SVG; lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Gambar tidak diubah selain itu.
+- **§4(c) pemberitahuan:** hak cipta dipertahankan (di atas dan di [NOTICE](NOTICE)); aset tidak membawa header hak cipta sendiri.
+- **§4(d) NOTICE upstream:** berkas `NOTICE` upstream (diperiksa 2026-12-10) memuat baris "Caveman, Copyright 2026 Julius Brussee" (disalin di [NOTICE](NOTICE)) serta atribusi komponen pihak ketiga di `engine/`, `browse/`, `packages/cli/`, dan `extension/fonts/` yang tidak disalin ke Works dan tidak terdistribusi di sini; atribusi itu karenanya tidak diteruskan.
+
+Catatan: sebelum Caveman 3.0.0 bagian skill/aset upstream berlisensi MIT (`LICENSE-MIT` upstream, Copyright (c) 2026 Julius Brussee); sejak 3.0.0 seluruh repo Apache-2.0. Works memakai syarat Apache-2.0 saat ini. Merek dan ilustrasi Caveman Rock tetap milik pemiliknya; lisensi kode/repo tidak memberi hak merek.
+
+### MIT: Ollama (ollama/ollama): logo Ollama (`docs/favicon.svg`)
+
+https://github.com/ollama/ollama
+
+```text
+MIT License
+
+Copyright (c) Ollama
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+### CC0 1.0: simple-icons (simple-icons/simple-icons)
+
+https://github.com/simple-icons/simple-icons. Logo GitHub, Telegram, WhatsApp, Linear. CC0 1.0 Universal (pelepasan ke domain publik) tidak mewajibkan atribusi atau teks lisensi; teks lengkap: https://creativecommons.org/publicdomain/zero/1.0/legalcode. Merek tetap milik pemiliknya masing-masing.

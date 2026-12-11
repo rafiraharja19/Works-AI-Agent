@@ -1,5 +1,5 @@
 # Fase 22U: perbaikan UI dari audit UI 2026-11-17
-- Status: berjalan
+- Status: selesai (sebelumnya: berjalan; ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-19 (main chat)
 - Branch / worktree: — (GU2 selesai; irisan susulan belum dimulai)
 - Langkah terakhir selesai: GU2 selesai, 10 PR merge: 687 U-sidebar, 688 U-inbox, 689 U-settings, 690 U-panes-b, 691 U-panes-a, 692 U-knowledge, 693 U-desktop-panes, 694 U-menu, 695 U-tasks (termasuk bug centang Notify), 696 U-chat. Baris §11 GU2 digabung di PR 697; tes code-highlight 90 dtk di PR 698. Rincian per irisan: docs/status/fase-22u-<irisan>.md

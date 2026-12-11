@@ -1,4 +1,5 @@
 import * as React from "react";
+import { controlSizeClasses, type ControlSize } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -7,22 +8,28 @@ import { cn } from "@/lib/utils";
  * Satu-satunya tempat gaya ini ditulis (docs/design/works-design.md §8 dan Lampiran A A4); jangan menyalin kelasnya ke tombol lain.
  */
 type ToolbarButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & {
-  /** Nama aksesibel sekaligus tooltip. Kosongkan hanya bila isi tombol sudah berupa teks yang jelas. */
-  label?: string;
+  /** Nama aksesibel sekaligus tooltip; wajib. */
+  label: string;
+  size?: ControlSize;
+  loading?: boolean;
   /** Untuk tombol toggle: mengisi `aria-pressed` dan menyorot tombol. */
   pressed?: boolean;
 };
 
 export const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonProps>(
-  ({ label, pressed, className, type = "button", ...props }, ref) => (
+  ({ label, size = 28, pressed, loading, disabled, className, type = "button", ...props }, ref) => (
     <button
       ref={ref}
       type={type}
       aria-label={label}
       title={label}
       aria-pressed={pressed}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
       className={cn(
-        "flex min-h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-[var(--code-fg)]/10 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:icon-sm",
+        "flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-[var(--code-fg)]/10 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:pointer-events-none",
+        controlSizeClasses[size].box,
+        "[&_svg]:icon-sm",
         pressed && "bg-[var(--code-fg)]/15",
         className,
       )}

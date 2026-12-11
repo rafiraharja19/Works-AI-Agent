@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Pin, Trash2 } from "lucide-react";
 import { notify } from "@/lib/notify";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ConversationStatusDot } from "@/components/conversation-status-dot";
 import { lampFor } from "@/lib/conversation-status";
@@ -133,6 +133,7 @@ export function ChatArchiveDialog({
           className="flex max-h-[85dvh] min-w-0 flex-col gap-3 sm:max-w-2xl"
         >
           <DialogTitle className="pr-10">Archived conversations</DialogTitle>
+          <DialogDescription className="sr-only">Search, restore, or delete archived conversations.</DialogDescription>
           <input
             type="search"
             value={query}
@@ -203,7 +204,7 @@ export function ChatArchiveDialog({
                     </Button>
                     <IconButton
                       variant="secondary"
-                      className="size-10"
+                      data-archive-action=""
                       disabled={busy}
                       label={`${"Restore"}: ${row.title || "New chat"}`}
                       onClick={() => void mutate(() => services.change(row, false))}
@@ -212,7 +213,7 @@ export function ChatArchiveDialog({
                     </IconButton>
                     <IconButton
                       variant="secondary"
-                      className="size-10"
+                      data-archive-action=""
                       disabled={busy}
                       label={`${"Delete"}: ${row.title || "New chat"}`}
                       onClick={() => setDeleteTarget(row)}

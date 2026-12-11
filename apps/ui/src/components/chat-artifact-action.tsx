@@ -90,10 +90,10 @@ function DeleteConfirm({
         <AlertTriangle className="icon-sm" aria-hidden="true" />
         Delete for sure?
       </span>
-      <Button variant="destructive" size="sm" disabled={locked} onClick={onConfirm}>
+      <Button variant="destructive" size={24} disabled={locked} onClick={onConfirm}>
         Yes, delete
       </Button>
-      <Button variant="secondary" size="sm" autoFocus={focusCancel} onClick={onCancel}>
+      <Button variant="secondary" size={24} autoFocus={focusCancel} onClick={onCancel}>
         Cancel
       </Button>
     </div>
@@ -204,12 +204,12 @@ export function ChatArtifactAction({
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {error && <p role="alert" className="mr-auto text-destructive-text">Failed to send decision, try again.</p>}
-            <Button variant="secondary" size="sm" disabled={locked} onClick={() => void submitAll("reject")}>
+            <Button variant="secondary" size={24} disabled={locked} onClick={() => void submitAll("reject")}>
               Reject all
             </Button>
             <Button
               variant="primary"
-              size="sm"
+              size={24}
               autoFocus={confirmAll === "cancelled"}
               disabled={locked || editingPending}
               onClick={approveAll}
@@ -250,7 +250,7 @@ export function ChatArtifactAction({
 
           // Create/update: sebaris dengan kategori (mockup). Complete/delete tanpa isian: di bawah ringkasan.
           const doneButton = (
-            <Button variant="secondary" size="sm" className="ml-auto shrink-0" onClick={() => setEditingId(null)}>
+            <Button variant="secondary" size={24} className="ml-auto shrink-0" onClick={() => setEditingId(null)}>
               Done editing
             </Button>
           );
@@ -339,7 +339,7 @@ export function ChatArtifactAction({
               ) : isEditing || isConfirming ? null : (
                 <Button
                   variant="plain"
-                  size="sm"
+                  size={24}
                   className="shrink-0 text-accent-link"
                   disabled={locked}
                   onClick={() => {

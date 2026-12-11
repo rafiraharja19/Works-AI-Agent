@@ -1,5 +1,5 @@
 # 14b 9.10 Pemilih tema kode dan pratinjau
-- Status: menunggu pemilik (PR terbuka, menunggu CI dan merge oleh main chat)
+- Status: selesai (sebelumnya: menunggu pemilik (PR terbuka, menunggu CI dan merge oleh main chat); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-12 (sesi p9-10-pemilih-tema, Sonnet)
 - Branch: fase-14b-p9-10-pemilih-tema
 - Langkah terakhir selesai: `code-theme-picker.tsx` (dua `Combobox` terang/gelap + pratinjau `CodeView`), `codeThemeLight/Dark` di `lib/appearance.ts`, `useCodeTheme` memakai pilihan tersimpan, `CodeView` terima `previewTheme`/`rowKinds`/`lineLabels`; atribusi di `apps/ui/public/licenses/`.

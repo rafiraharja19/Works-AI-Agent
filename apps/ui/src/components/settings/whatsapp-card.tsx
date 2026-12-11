@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Users } from "lucide-react";
-import { WhatsAppIcon } from "@/components/icons/channel-icons";
+import { BrandLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/progress-updates";
@@ -65,7 +65,7 @@ export function WhatsAppCard() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="WhatsApp" badge={<WhatsAppIcon />}>
+      <PaneCard title="WhatsApp" badge={<BrandLogo name="whatsapp" />}>
         <PaneNote>Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.</PaneNote>
         <PaneQuery query={query}>
           {data ? (
@@ -86,7 +86,7 @@ export function WhatsAppCard() {
                 {data.component_installed ? <Badge tone="good">Component installed</Badge> : <Badge tone="neutral">Component not installed</Badge>}
                 {!data.component_installed ? (
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy || !data.supported}
                     onClick={async () => {
@@ -99,7 +99,7 @@ export function WhatsAppCard() {
                   </Button>
                 ) : (
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -138,7 +138,7 @@ export function WhatsAppCard() {
               {data.state === "connected" ? (
                 <Row label="Linked phone">
                   <Button
-                    size="sm"
+                    size={24}
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
@@ -174,7 +174,7 @@ export function WhatsAppCard() {
               <input id="wa-number" className={paneInput} value={number} onChange={(event) => setNumber(event.target.value)} inputMode="tel" autoComplete="off" />
             </FormRow>
             <PaneBlock className="pt-0">
-              <Button type="submit" size="sm" variant="secondary" disabled={busy || number.replace(/\D/g, "").length < 8}>
+              <Button type="submit" size={24} variant="secondary" disabled={busy || number.replace(/\D/g, "").length < 8}>
                 Add number
               </Button>
             </PaneBlock>
@@ -188,7 +188,7 @@ export function WhatsAppCard() {
               <Row key={item} label={`+${item}`}>
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size={24}
                   disabled={busy}
                   onClick={async () => (await run(() => apiJson("/api/whatsapp", { method: "PUT", json: { whatsapp_allowed_numbers: data.allowed_numbers.filter((value) => value !== item) } }), "Number removed")) && (await refresh())}
                 >

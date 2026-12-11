@@ -173,12 +173,12 @@ export const ChatArtifactDocument = memo(function ChatArtifactDocument({
 
   const actions = (
     <>
-      <Button variant="secondary" size="sm" onClick={() => void handleCopy()}>
+      <Button variant="secondary" size={24} onClick={() => void handleCopy()}>
         {copied ? "✓ Copied" : "Copy"}
       </Button>
       <DropdownMenu onOpenChange={captureSelection}>
         <DropdownMenuTrigger asChild>
-          <IconButton label="More actions" size="sm" variant="secondary">
+          <IconButton label="More actions" size={28} variant="secondary">
             <Ellipsis aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>

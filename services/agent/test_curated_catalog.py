@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+
+import offline_stubs
 from pathlib import Path
 from unittest import mock
 
@@ -177,6 +179,7 @@ class ManifestTests(unittest.TestCase):
 
 class Case(unittest.TestCase):
     def setUp(self):
+        offline_stubs.block(self, "osv")
         db.reset(":memory:")
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()

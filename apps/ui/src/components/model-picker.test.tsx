@@ -70,8 +70,8 @@ describe("ModelPicker (14b.10a-2 & 25d.3)", () => {
       "Manage models…",
     ]);
 
-    // Logo SVG untuk provider dikenal, cadangan huruf awal untuk provider tanpa SVG
-    expect(items[1]!.querySelector('[data-provider-logo="gemini"][data-provider-logo-kind="svg"] svg')).not.toBeNull();
+    // Ikon untuk provider dikenal, cadangan huruf awal untuk provider tanpa SVG
+    expect(items[1]!.querySelector('[data-provider-logo="gemini"][data-provider-logo-kind="img"] img')).not.toBeNull();
     expect(items[3]!.querySelector('[data-provider-logo="anthropic"][data-provider-logo-kind="svg"] svg')).not.toBeNull();
     expect(items[4]!.querySelector('[data-provider-logo="acme-proxy"][data-provider-logo-kind="fallback"]')?.textContent).toBe("A");
 
@@ -113,5 +113,32 @@ describe("ModelPicker (14b.10a-2 & 25d.3)", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: /gemini-3.5-pro/ }));
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/conversations/c1/model")).toBe(true));
     expect(calls.find((call) => call.key === "PUT /api/conversations/c1/model")?.body).toEqual({ model: "gemini-3.5-pro" });
+  });
+
+  it("pemicu menampilkan logo penyedia model terpilih di kiri nama; cadangan untuk penyedia tak dikenal; tanpa logo untuk Auto", async () => {
+    stubBackend({ "GET /api/conversations/c1/model": { model: "claude-sonnet-5-5", available: AVAILABLE } });
+    renderWithApp(<ModelPicker conversationId="c1" />);
+    const trigger = await screen.findByRole("button", { name: "Model: claude-sonnet-5-5" });
+    const logo = trigger.querySelector('[data-provider-logo="anthropic"]');
+    expect(logo?.getAttribute("aria-hidden")).toBe("true");
+    expect(logo?.nextElementSibling?.textContent).toBe("claude-sonnet-5-5");
+    cleanup();
+
+    stubBackend({ "GET /api/conversations/c1/model": { model: "my-custom-model", available: AVAILABLE } });
+    renderWithApp(<ModelPicker conversationId="c1" />);
+    const custom = await screen.findByRole("button", { name: "Model: my-custom-model" });
+    expect(custom.querySelector('[data-provider-logo="acme-proxy"][data-provider-logo-kind="fallback"]')?.textContent).toBe("A");
+    cleanup();
+
+    stubBackend({ "GET /api/conversations/c1/model": { model: "ghost", available: [{ id: "ghost", provider_id: "" }] } });
+    renderWithApp(<ModelPicker conversationId="c1" />);
+    const empty = await screen.findByRole("button", { name: "Model: ghost" });
+    expect(empty.querySelector('[data-provider-logo="unknown"]')?.textContent).toBe("?");
+    cleanup();
+
+    stubBackend({ "GET /api/conversations/c1/model": { model: null, available: AVAILABLE } });
+    renderWithApp(<ModelPicker conversationId="c1" />);
+    const auto = await screen.findByRole("button", { name: "Model: Auto" });
+    expect(auto.querySelector("[data-provider-logo]")).toBeNull();
   });
 });

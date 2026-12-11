@@ -56,9 +56,9 @@ describe("ChatBlock uses the shared Card", () => {
     expect(screen.getByRole("heading", { name: "Sales" })).toBeTruthy();
     expect(screen.getByText("Chart")).toBeTruthy();
     expect(screen.getByText("plot")).toBeTruthy();
-    // Satu bingkai (border Card); latar --bg sesuai mockup 25b.0, bukan bg-card.
+    // Satu bingkai (border Card); latar bg-card memisahkan kartu dari transkrip bg-background (B11, Fase 30.3).
     expect(container.querySelectorAll(".border-hairline").length).toBe(1);
-    expect(container.querySelector("section")?.className).toContain("bg-background");
+    expect(container.querySelector("section")?.className).toContain("bg-card");
   });
 
   it("does not define its own card classes", () => {

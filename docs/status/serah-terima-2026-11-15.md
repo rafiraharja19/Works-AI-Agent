@@ -1,5 +1,5 @@
 # Checkpoint main chat 14b-L (2026-11-15)
-- Status: menunggu pemilik (batch 3c-1 selesai; pindah akun Claude)
+- Status: selesai (sebelumnya: menunggu pemilik (batch 3c-1 selesai; pindah akun Claude); ditutup batch hygiene 2026-12-06)
 - Diperbarui: 2026-11-15 sore (main chat 14b, Opus 5.5 medium, sesi `60483b07`; serah-terima akun, lihat §6)
 - Branch / worktree: main chat di `D:\VSCode\Works-AI-Agent\.claude\worktrees\works-phase-14b-main-554320`; pembaruan ini di branch `fase-14b-l-checkpoint-2026-11-15b` (PR dokumen)
 - Langkah terakhir selesai: gelombang 1–3b, CI-1, dan batch 3c-1 (L6.4 571, L4.3 572, L3.2 573) merge; tidak ada PR terbuka

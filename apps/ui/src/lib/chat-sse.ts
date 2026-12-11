@@ -172,6 +172,8 @@ export type AskUserQuestionItem = {
   tool?: string;
   target?: string;
   reason?: string;
+  /** Kartu `request_secret` (26.5): halaman pembuatan kunci; dari model, jadi divalidasi lagi sebelum ditautkan. */
+  url?: string;
   /** ISO UTC kapan kartu izin kedaluwarsa. */
   expires_at?: string | null;
   detail?: AskUserQuestionDetail;
@@ -655,15 +657,17 @@ export class AnswerRequestError extends Error {
 export async function* streamAskUserResponse(params: {
   pendingId: string;
   answers: AskUserQuestionAnswerInput[];
+  /** "Always allow…" (26.4): server menyimpan aturan lalu menyetujui kartu; `answers` tidak dikirim. */
+  rule?: { pattern: string; scope: string };
   signal?: AbortSignal;
   onTaskId?: (taskId: string) => void;
   onReconnecting?: (reconnecting: boolean) => void;
 }): AsyncGenerator<SseFrame> {
   const headers = await getAuthHeaders();
-  const res = await fetch(ASK_USER_RESPONSE_ENDPOINT, {
+  const res = await fetch(params.rule ? `${CHAT_API_BASE}/api/approvals/${encodeURIComponent(params.pendingId)}/rule` : ASK_USER_RESPONSE_ENDPOINT, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ pending_id: params.pendingId, answers: params.answers }),
+    body: JSON.stringify(params.rule ? { pattern: params.rule.pattern, scope: params.rule.scope } : { pending_id: params.pendingId, answers: params.answers }),
     signal: params.signal,
   });
   if (!res.ok) {
@@ -709,6 +713,7 @@ export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
       ...(text(q.tool, 80) ? { tool: text(q.tool, 80) } : {}),
       ...(text(q.target, 500) ? { target: text(q.target, 500) } : {}),
       ...(text(q.reason, 300) ? { reason: text(q.reason, 300) } : {}),
+      ...(text(q.url, 300) ? { url: text(q.url, 300) } : {}),
       ...(typeof q.expires_at === "string" ? { expires_at: q.expires_at } : {}),
       ...(typeof q.revision === "number" && Number.isInteger(q.revision) && q.revision > 0 ? { revision: q.revision } : {}),
       ...(detailType && detail ? { detail: { type: detailType, text: String(detail.text), ...(typeof detail.language === "string" ? { language: detail.language.slice(0, 20) } : {}) } } : {}),

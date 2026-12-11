@@ -141,7 +141,7 @@ describe("Recents (14b.2b)", () => {
   it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("shadow-active-bar");
-    expect(recents).not.toContain("bg-accent/10");
+    expect(recents).not.toContain("bg-accent-soft");
     expect(recents).toContain("bg-surface-2 text-foreground");
   });
 
@@ -250,7 +250,7 @@ describe("Recents style (5.3)", () => {
     await screen.findByText("Week chat");
     for (const label of ["Recents", "Yesterday", "Previous 7 days", "Older"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     expect(screen.queryByText("Last 7 days")).toBeNull();
-    expect(screen.getByText("Recents").className).toContain("text-footnote");
+    expect(screen.getByRole("button", { name: "Recents" }).getAttribute("aria-expanded")).toBe("true");
   });
 
   it("indents chat rows and day labels 28px under a channel header, with no divider lines", async () => {

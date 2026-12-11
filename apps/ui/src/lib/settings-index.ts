@@ -16,7 +16,6 @@ export const SOURCE_PANE: Record<string, string> = {
   "notifications-section": "notifications",
   "personal-section": "personal",
   "learning-card": "personal",
-  "remembers-card": "personal",
   "providers-section": "models",
   "local-model-catalog": "models",
   "keys-section": "models",
@@ -42,6 +41,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "data-section": "data",
   "memory-upkeep-card": "data",
   "desktop-section": "desktop",
+  "dependencies-card": "desktop",
   "diagnostics-section": "diagnostics",
   "developer-section": "developer",
 };

@@ -68,11 +68,11 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
       </Row>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
         {onCancel ? (
-          <Button type="button" size="page" variant="secondary" onClick={onCancel}>
+          <Button type="button" size={28} variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
         ) : null}
-        <Button variant="secondary" type="submit" size="page" disabled={busy || !title.trim()}>
+        <Button variant="secondary" type="submit" size={28} disabled={busy || !title.trim()}>
           {initial ? "Save" : "Add reminder"}
         </Button>
       </PaneBlock>
@@ -133,11 +133,11 @@ export function RemindersTab() {
           </>
         }
       >
-        <Button size="page" variant="secondary" disabled={busy} onClick={() => setEditing(item.id)}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={() => setEditing(item.id)}>
           Edit
         </Button>
         <Button
-          size="page"
+          size={28}
           variant="secondary"
           disabled={busy}
           onClick={async () => (await confirmAction(`"${item.title}" is deleted.`, { title: "Delete reminder?", confirmLabel: "Delete", destructive: true })) && (await run(() => remindersApi.remove(item.id), "Reminder deleted")) && (await refresh())}
@@ -162,7 +162,7 @@ export function RemindersTab() {
           />
         ) : (
           <PaneBlock className="flex justify-end">
-            <Button variant="primary" size="page" onClick={() => setAdding(true)}>
+            <Button variant="primary" size={28} onClick={() => setAdding(true)}>
               New reminder
             </Button>
           </PaneBlock>

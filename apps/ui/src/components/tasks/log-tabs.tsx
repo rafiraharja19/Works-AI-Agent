@@ -44,7 +44,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
         }
       >
         {detail ? (
-          <Button size="page" variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Button size={28} variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? "Hide details" : "Details"}
           </Button>
         ) : null}
@@ -93,7 +93,7 @@ export function AuditTab() {
         >
           <Row label="Filter by tool name" htmlFor={`${uid}-filter`}>
             <input id={`${uid}-filter`} className={`${pageInput} w-56`} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="write_file or providers" />
-            <Button type="submit" size="page" variant="secondary">
+            <Button type="submit" size={28} variant="secondary">
               Filter
             </Button>
           </Row>

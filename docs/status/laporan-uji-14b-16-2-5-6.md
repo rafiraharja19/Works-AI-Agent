@@ -1,4 +1,5 @@
 # Laporan uji end-to-end 14b.16, 14b.2, 14b.5, 14b.6 (2026-11-03)
+- Status: selesai (ditutup batch hygiene 2026-12-06)
 
 Untuk ditinjau pemilik. Temuan pada 14b.2, 14b.5, 14b.6 **hanya dicatat** (tidak diperbaiki di fase lama); temuan 14b.16 diperbaiki di PR #209. Setelah tinjauan, temuan dimasukkan ke irisan fase berikutnya (kolom "Usul" di tiap tabel).
 

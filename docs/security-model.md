@@ -9,6 +9,15 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * **Backup:** salinan cadangan (`backup.py`) tidak pernah menyertakan rahasia maupun master key.
 * **Metadata non-rahasia:** metadata konfigurasi yang tidak sensitif (seperti Google Cloud project number `google_drive.app_id` dan nama/ID folder simpan `google_drive.save_folder`) disimpan di tabel `app_settings`.
 
+### Kartu rahasia (`request_secret`, Fase 26.3 dan 26.5)
+* Nilai yang diketik di kartu dikirim UI langsung ke `POST /api/secrets/requests/{pending_id}` lalu disimpan di `secret_store`. Nilai itu tidak masuk argumen tool, jawaban kartu, state jeda, pesan, audit, log, atau event; model hanya menerima `secret:<name>` atau `cancelled`. Jaminan ini hanya untuk nilai yang diisi lewat kartu.
+* Nama diambil dari state server, bukan dari permintaan. Body dibaca manual agar galat `422` bawaan tidak memantulkan masukan. Menimpa nilai yang ada perlu `overwrite: true`.
+* Kanal selain `desktop` dan `web-remote` tidak mendapat kartu (`secret_needs_desktop`).
+
+### Risiko sisa yang diterima (Fase 26)
+* **Aturan izinkan tidak diperiksa ulang terhadap perintah merusak.** Pemeriksaan perintah merusak berlaku saat aturan dibuat dari kartu; pada perintah berikutnya hanya blocklist keras dan aturan tolak yang diperiksa ulang (rincian: `docs/design/rencana-fase-26-2-aturan-kartu.md`).
+* **Nama rahasia dipilih model** (diterima pemilik 2026-12-03): model bisa meminta penimpaan nama yang sudah ada. Mitigasi: kartu menampilkan `secret:<name>` dan tombol Replace merah.
+
 ## 2. Kredensial Google dan pemisahan grant (Fase 19.8 & 25d.5a, ADR §10)
 
 | Item | Lokasi penyimpanan | Enkripsi | Dikirim ke renderer? |
@@ -32,7 +41,7 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 ## 3. Batas akses pihak ketiga dan akses jarak jauh
 
 * **MCP & skill (`secret_patterns.py`):** nama rahasia milik Works (`WORKS_SECRET_ENV` termasuk `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `DRIVE_REFRESH_TOKEN`, `GOOGLE_PICKER_API_KEY`, serta awalan `WORKS_`, `DRIVE_`, `GOOGLE_DRIVE_`, `GOOGLE_PICKER_`) dilarang dipetakan ke `env_refs` server MCP maupun skill pihak ketiga.
-* **Gerbang remote (`remote_access.py`):** seluruh endpoint konfigurasi Google (`/api/google*`), Email (`/api/email*`), dan rahasia (`/api/secrets*`) tidak masuk daftar putih `remote_access.ALLOWED` sehingga selalu ditolak dengan `403 not_available_remotely` dari perangkat jarak jauh.
+* **Gerbang remote (`remote_access.py`):** seluruh endpoint konfigurasi Google (`/api/google*`), Email (`/api/email*`), dan rahasia (`/api/secrets*`) tidak masuk daftar putih `remote_access.ALLOWED` sehingga selalu ditolak dengan `403 not_available_remotely` dari perangkat jarak jauh. Tanpa pengecualian: pengisian kartu rahasia (`POST /api/secrets/requests/{pending_id}`) hanya dari desktop (31.10 K7a, menutup S3 audit 26); handler juga menolak `overwrite` dari principal `web-remote`. Rute pembuatan aturan dari kartu izin (`/api/approvals/{pending_id}/rule`) sengaja tidak masuk daftar putih.
 * **Electron CSP (`apps/desktop/src/csp.mjs`):** login OAuth dan Google Picker berjalan di browser sistem lewat loopback `127.0.0.1` (`shell.openExternal`, RFC 8252; ADR §10 D-1 b1; CSP halaman loopback di `drive_picker.py` dipersempit tanpa wildcard `*.google.com`), dan panggilan Drive REST diproksi backend (D-2), sehingga CSP Electron tetap ketat tanpa membuka `script-src`, `frame-src`, atau `connect-src` ke domain Google.
 
 ## 4. Redaksi log, audit, dan respons galat
@@ -42,3 +51,63 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * **Validasi dan galat API:** penolakan kunci (mis. `picker_key_rejected`, `invalid_app_id`, `client_missing`, maupun validasi `422`) tidak pernah memantulkan nilai rahasia atau kunci masukan.
 * **Catatan audit (`audit_log`):** hanya mencatat nama aksi (mis. `"simpan konfigurasi Google Drive"`), tanpa client ID/secret, Picker API key, atau token.
 * **Deteksi pola rahasia:** `secret_patterns.py` mendeteksi kunci API berawalan `AIza...` serta token bearer/JWT/literal agar tidak bocor lewat gerbang kandidat maupun impor skill.
+
+## 5. Gemini Decision 1: Smart Approval dan Penyaring Kanal (Fase 26b, ADR §14)
+
+* **Mati bawaan dan sakelar terpisah:** `smart_approval` (`False`), `smart_approval_judge` (`fast` bawaan, bukan `decision`), serta sakelar penyaring per kanal (`email_screening`, `telegram_screening`, `whatsapp_screening`, semua `False`) mati secara bawaan. Keberadaan kunci Gemini atau peran `decide` tidak menyalakan fitur secara otomatis. Seluruh endpoint pengaturan (`/api/approval-policy/settings`, `/api/email`, `/api/telegram`, `/api/whatsapp`, `/api/inbox`) hanya tersedia lewat token sesi lokal dan tidak ada di `remote_access.ALLOWED`.
+* **Batas data keluar ke Google (`POST v1beta/decisions` via `google-genai` 3.7.0):**
+  * Isi tidak tepercaya selalu dikirim di parameter `input`, tidak pernah disisipkan ke `instructions` atau `criteria` (keduanya statis di kode).
+  * `secret_redaction.redact_secrets` dijalankan **sebelum** pemotongan teks pada smart approval (4.000 karakter) maupun penyaring kanal (2.000 karakter) agar rahasia di batas potong tidak bocor separuh.
+  * Smart approval (`smart_approval.py`) hanya mengirim perintah+`cwd` (`run_shell`) atau path target+ringkasan (tanpa isi berkas/diff). Penyaring kanal (`channel_screening.py`) hanya mengirim pengirim, subjek (email), dan teks isi terpotong; lampiran, nama lampiran, dan media tidak pernah dikirim.
+  * Pengirim tak dikenal atau surat gagal DKIM/DMARC tidak pernah memicu penyaring kanal.
+* **Prinsip fail-safe dan urutan kebijakan:**
+  * Urutan `approval_policy` (kanal → blocklist keras → aturan tolak → aturan izinkan/sesi → smart approval → Auto → amplop → kartu) tidak berubah; Decision hanya menambah sinyal dan tidak pernah melonggarkan blocklist, aturan tolak, `_RISKY`, `mcp_call`, atau `secrets`.
+  * Di smart approval (`judge=decision`), hanya `choice="low"` dengan `confidence >= ambang` preset (`strict` 0,95 / `normal` 0,85 / `relaxed` 0,75; angka bebas ditolak 422) yang lolos; pola `injection_scan` dan galat apa pun (termasuk HTTP 400 safety `DecisionBlocked`, 429, 5xx, jaringan, respons rusak) menjadi `high` tanpa jatuh ke jalur `light` (jalur `light` hanya dipakai bila peran `decide` kosong).
+  * Di penyaring kanal, `noul >= 0,70` → `"dicurigai injeksi"` + `mark_tainted`, HTTP 400 safety / `prompt_feedback.block_reason` → `"dicurigai"` + `mark_tainted`, galat lain → `"tidak dinilai"` dengan regex `injection_scan` tetap jalan. Pesan tidak pernah dibuang otomatis dan hasil bersih tidak pernah menghapus taint yang sudah ada.
+* **Penyimpanan lokal dan log:** label Inbox (`app_settings` kunci `channel_screening_labels`, maks 50 entri / 7 hari) dan `audit_log` hanya mencatat metadata/status/skor/urgensi/taint tanpa isi pesan, subjek, pengirim, atau rahasia. Logger hanya mencatat nama kelas galat (`type(exc).__name__`). Biaya hanya dicatat di `usage_calls` (`output_tokens=0`) dan tidak tampil di pengaturan kanal.
+* **Risiko sisa dan catatan audit 26b.9 ([docs/design/audit-fase-26b.md](design/audit-fase-26b.md)):**
+  * **Kunci Gemini free tier:** Google boleh memakai data kiriman kunci gratis untuk pelatihan model, dan tier kunci tidak dapat dideteksi lewat API. Pengirim/subjek/cuplikan teks dari kanal yang dinyalakan ikut terkirim ke Google; peringatan tetap + konfirmasi sekali di UI (ADR §14.2) wajib menyertai irisan UI.
+  * **Redaksi heuristik:** `redact_secrets` hanya menangkap pola yang dikenal (rahasia tanpa pola/awalan tetap bisa lolos, dan env rollback `AI_SECRET_REDACTION_ENABLED=false` menonaktifkannya).
+  * **Temuan sedang pasca-audit 26b.9 (ditutup di 26b.9b):** (S1) `tainted_by` kini dipersistensikan di `pending_tool_calls.state` dan dipulihkan di `ChannelLayer.start_resume` (termasuk perpindahan kanal Email → Desktop dan re-pause berantai); (S2) ring buffer `channel_screening_labels` (50 entri / 7 hari) dan `latest_for_conversation` hanya menyimpan/memilih entri bertanda (`is_flagged`) sehingga pesan `clean` susulan tidak menutupi metadata `screening` kartu izin maupun menggeser entri bertanda.
+
+## 6. Persetujuan WhatsApp (`claim → finalize`) dan Input Suara STT (Fase 27, audit 27.9)
+
+* **Persetujuan bernomor WhatsApp (`whatsapp_gateway.py`, Fase 27.2):**
+  * Hanya DM E.164 dari nomor di daftar putih `wa_store.number_allowed` (di luar grup/`from_me`, batas 30 pesan/jam) yang dapat menjangkau kartu izin; opsi `approve_session` tidak pernah ditawarkan.
+  * Pola `claim → finalize` (sejajar Telegram): melewati nomor yang sedang `active` atau `_starting`, memvalidasi kedaluwarsa (`APPROVAL_TTL_SECONDS = 120` detik) dan angka sah sebelum klaim atomik `_starting`, memverifikasi ulang `pending_id` di server (`layer.pending_approval`), serta baru menghapus `pending` berbasis identitas objek (`_clear_pending`) dan mengisi `active[number]` sesudah `answer_approval` berhasil.
+  * Tidak ada deny diam-diam: balasan tak dikenal dibalas petunjuk angka sah dan kartu tetap terbuka; kartu kedaluwarsa dibersihkan dengan audit `blocked` tanpa memanggil `answer_approval`.
+* **Backend & UI input suara STT (`routers/stt.py`, `chat-composer.tsx`, Fase 27.4 & 27.5):**
+  * `POST /api/stt` dilindungi `LocalAccessMiddleware` (Host loopback, Origin, `Authorization: Bearer <WORKS_API_TOKEN>`, gagal tertutup 503), tidak masuk `remote_access.ALLOWED` (ditolak `403 not_available_remotely` dari `web-remote`), dan dibatasi 20 permintaan/menit (`KeyedLimiter`).
+  * Validasi di batas kepercayaan: hanya `audio/webm` dan `audio/ogg`, batas keras 5 MB (`Content-Length` + streaming), batas durasi 120 detik (klaim + probe wadah biner di memori), field multipart whitelist, dan tag bahasa BCP-47.
+  * **Tanpa simpan audio:** multipart diurai langsung di memori (`MultipartParser`, tanpa `SpooledTemporaryFile`), tidak ditulis ke disk/DB/`audit_log`, dan log galat hanya mencatat kode/nama kelas serta token diagnostik aman (`upstream_diagnostic`), tanpa kunci API, audio, atau transkrip. Di klien, array potongan `MediaRecorder` langsung dikosongkan dan track mikrofon dimatikan saat selesai/unmount; izin `"media"` di Electron hanya diberikan ke origin tepercaya (`permissions.mjs`).
+  * Transkripsi memanggil Gemini Flash (`gemini-3.5-flash-lite`) lewat `provider_router` + `key_pool` tanpa tools (`temperature=0.0`, instruksi sistem melarang mengikuti perintah lisan); semua galat penyedia dipetakan ke status non-500 tanpa membocorkan kunci/isi galat.
+* **Risiko sisa dan catatan audit 27.9 ([docs/design/audit-fase-27.md](design/audit-fase-27.md)):**
+  * **Kunci Gemini free tier & `Auto-send`:** audio dikirim ke Google Gemini (diperingatkan di `Settings > Chat > Voice & Input`); kunci free tier tunduk pada kebijakan pelatihan Google. Opsi `Auto-send after transcription` mati bawaan agar pemilik meninjau transkrip sebelum kirim.
+  * **Catatan rendah `R1`–`R4`:** `/pause`/`/new` tertahan saat kartu izin WhatsApp `pending` (`R1`), probe durasi wadah biner bersifat *best-effort* pada berkas manipulatif yang sudah tertahan token lokal + 5 MB + 20/mnt (`R2`), tombol Mic tampil di `web-remote` dan margin auto-stop 120 dtk (`R3`), serta klik ganda saat `getUserMedia` pending (`R4`).
+
+
+
+## 7. IPC font sistem dan rantai pasok font (Fase 28, audit 28.9)
+
+* **IPC `desktop:list-system-fonts` (`apps/desktop/src/system-fonts.mjs`, `main.mjs`, `preload.cjs`, Fase 28.3):**
+  * `assertTrusted(event)` lalu `validateListSystemFontsArgs`: renderer tidak boleh mengirim argumen apa pun; preload hanya mengekspos `listSystemFonts()` tanpa parameter (`contextBridge`).
+  * Proses utama menjalankan perintah OS terpin (`powershell.exe` di `%SystemRoot%\System32\WindowsPowerShell\v1.0`, `/usr/sbin/system_profiler`, `/usr/bin/fc-list`) lewat `execFile` tanpa shell, timeout 5 dtk, `maxBuffer` 2 MiB; kegagalan mengembalikan `[]`.
+  * Hasil hanya nama keluarga: `FONT_FAMILY_PATTERN` `^[A-Za-z0-9][A-Za-z0-9 '-]{0,79}$`, ekstensi berkas dibuang, maksimum 1500. Renderer memfilter ulang dengan `CODE_FONT_PATTERN` dan memasang nama lewat `style.setProperty` dengan tiap nama dikutip (`codeFontCss`); karakter `; { } ( ) \ :` ditolak sehingga tidak ada injeksi CSS.
+* **Rantai pasok font (Fase 28.2):** empat paket `@fontsource*` dipin `5.3.1`, lisensi OFL-1.1, tanpa skrip instalasi dan tanpa dependensi, `integrity` sha512 di `package-lock.json`. Font dibundel lokal; CSP `font-src 'self' data:` memblokir font jarak jauh. `symbols-nerd-font-mono.woff2` disalin dari rilis `ryanoasis/nerd-fonts` v3.5.1 dengan hash di `THIRD_PARTY_NOTICES.md`.
+* **Risiko sisa (audit 28.9, [docs/design/audit-fase-28.md](design/audit-fase-28.md)):** atribusi lisensi komponen Nerd Font belum diverifikasi lengkap (`S3`); `parseTextSize("constructor")` menerima kunci prototipe (`R3`, bukan injeksi); `CODE_FONT_PATTERN` mengizinkan tanda kutip sehingga nilai dapat merusak `font-family` tanpa keluar dari properti (`R4`); jalur `powershell.exe` bergantung `env.SystemRoot` proses utama (`R7`).
+
+## 8. Primitif UI dan rantai pasok Radix (Fase 29, audit 29.9)
+* Toast, dialog, dan menu merender pesan sebagai teks React/Sonner; tidak ada `dangerouslySetInnerHTML`/`innerHTML` pada primitif Fase 29. `window.open` selalu lewat `setWindowOpenHandler` + `shouldOpenExternally` di proses utama (`action: "deny"`).
+* Dependensi baru `@radix-ui/react-context-menu` 2.4.4 (MIT, registri npm, integritas cocok, tanpa skrip pasang). Versi terbit 2026-12-07; lockfile menahan versi, jangan perbarui otomatis. Laporan lengkap: [design/audit-fase-29.md](design/audit-fase-29.md).
+* Risiko sisa: tanpa cincin fokus (KC-1), `dangerouslySetInnerHTML` KaTeX/Mermaid/QR di luar Fase 29, `npm audit` `dompurify`/`ws` tinggi.
+
+## 9. Penjaga injeksi Aturan Prompt (Fase 31, audit 31.9, R6)
+* Penjaga di `prompt_rules.py` (pola `role_markup`, `url`, `code_block`, kata perintah "ignore/disregard/forget/override/bypass ...") hanya regex berbahasa Inggris. Ini bukan filter semantik: parafrase, bahasa lain, atau instruksi terselubung dalam kalimat biasa tidak tertangkap.
+* Pertahanan sebenarnya berlapis: commit sumber aturan di-pin (SHA), diff ditinjau manusia sebelum Apply, dan gerbang gulir (pratinjau harus digulir tuntas sebelum Apply aktif). Regex hanya lapisan tambahan untuk pola kasar, jangan dianggap batas keamanan.
+* Risiko sisa yang diterima: aturan berbahaya yang lolos regex tetap bergantung pada tinjauan diff pemilik.
+
+### 9.1 Batas yang diketahui (audit Fase 31: R7, R9, R4)
+
+* **R7 (ditutup di 31.10a):** `preview_hash` kini mengikat kandidat DAN basis (hash isi versi efektif saat pratinjau). Apply/reset yang terjadi di antara pratinjau dan apply menghasilkan `409 preview_changed`; pemilik meninjau ulang.
+* **R9 (batas diketahui, tanpa perubahan kode):** satu baris diff > 2000 karakter membuat `truncated=True` selamanya, sehingga pembaruan sah dengan satu paragraf sangat panjang tidak bisa diterapkan dari Works. Perilaku fail-safe yang disengaja.
+* **R4 (di luar model ancaman, dicatat saja):** TOCTOU antara `_pinned_binary` dan `subprocess.run` pada pembaruan agen eksternal: penyerang harus bisa menulis ke direktori biner sebagai pengguna yang sama, yang sudah setara kompromi akun.

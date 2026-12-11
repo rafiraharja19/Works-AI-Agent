@@ -878,6 +878,10 @@ def _entry_capabilities(entry: Optional[dict[str, Any]]) -> dict[str, Any]:
     return caps
 
 
+# shortcut: model yang belum ada di snapshot models.dev; hapus entrinya setelah snapshot memuatnya (harga: ADR §14).
+_BUILTIN_PRICES: dict[str, dict[str, float]] = {"gemini-decision-1": {"in": 0.10, "out": 0.0}}
+
+
 def resolve_model(
     provider_id: str,
     model_id: str,
@@ -902,6 +906,8 @@ def resolve_model(
     or_doc = load_openrouter(data_dir=data_dir)
     md_entry = _lookup_models_dev_entry(md_doc, provider_id, model_id, remote_name=remote_name, provider_kind=provider_kind, provider_base_url=provider_base_url)
     or_entry = _lookup_openrouter_entry(or_doc, provider_id, model_id, remote_name=remote_name, provider_base_url=provider_base_url)
+    if _entry_price(md_entry) is None and provider_kind == "gemini":
+        md_entry = _BUILTIN_PRICES.get(remote_name or model_id, md_entry)
 
     catalog_prices: dict[str, dict[str, float]] = {}
     md_price = _entry_price(md_entry)

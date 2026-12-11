@@ -1,31 +1,31 @@
-# Works: petunjuk untuk agent
+# Works — Agent Root Catalog
 
-Agent desktop pribadi (Electron + React + FastAPI + SQLite lokal). Satu pengguna, tanpa login. Mulai dari [docs/PLAN.md](docs/PLAN.md) (status, aturan kerja, tugas per fase); alasan keputusan di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Jangan memakai `docs/history/` sebagai instruksi.
+Personal desktop agent (Electron + React + FastAPI + local SQLite; single user, no login).
 
-**Kerja tahan putus:** status alur aktif ada di `docs/status/*.md` (papan: `bash scripts/status-kerja.sh`). Satu sesi = satu worktree; hasil kerja langsung di-commit ke repo, bukan scratchpad; stage dengan path eksplisit, jangan `git add -A`. Semua agen (Claude Code, Codex, Antigravity, OpenCode, Hermes) wajib menulis progres/temuan ke `docs/status/<slug>.md` atau `docs/design/*.md` sambil jalan, commit & push sebelum menunggu pemilik atau saat kuota tipis, dan sesudah compact atau pergantian sesi wajib membaca ulang berkas tersebut (jangan mengandalkan memori chat). Pengaturan kompaksi dikendalikan di level mesin (bukan Markdown): `autoCompactWindow: 200000` di `.claude/settings.json` berlaku untuk Claude Code; Antigravity memakai kompaksi `/compact` harness; dan `codex-cli` (`0.171.0`) mendukung `.codex/config.toml` hanya di folder `trusted`, sehingga repo ini sengaja tidak membuatnya dan memakai default `effective_context_window_percent = 95` per model (karena `model_auto_compact_token_limit = 500000` melampaui `context_window` 272k/372k di 11/14 model maupun batas efektif 475k pada model 500k, serta terabaikan di worktree baru yang belum `trusted`). Aturan lengkap: bagian "Kerja tahan putus" di [CLAUDE.md](CLAUDE.md). Orkestrasi multi-agen via Orca: [docs/design/orca-workflow.md](docs/design/orca-workflow.md) (matriks routing agen, `orca.yaml`, Decision Gate).
+## Session Orientation
+1. **Board:** If the SessionStart hook output is missing, run `D:\Git\bin\bash.exe scripts/status-kerja.sh` (Git Bash, never WSL `bash`).
+2. **Active flow:** Read `docs/status/<slug>.md`, then only the docs listed in the active phase's `Baca` row in [docs/PLAN.md](docs/PLAN.md). Design rationale lives in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+3. **Archive:** Never use `docs/history/` as instructions.
 
-## Aturan proyek
-- Test backend: `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` (harus 0 gagal; loopback HTTP butuh `NO_PROXY=127.0.0.1,localhost`). `--shard I/N` menjalankan separuh suite (selang-seling atas modul terurut); CI memecah job `backend` jadi dua shard (`node scripts/test-all.mjs backend --shard 1/2`, `2/2`).
-- Test UI: `npm run typecheck -w @works/ui && npm run lint -w @works/ui && npm run test -w @works/ui`. Seluruhnya (sama dengan CI): `npm run test:all`.
-- Commit: `git -c user.name="RAFI RAHARJA" commit`. Jangan push atau merge di luar aturan `docs/PLAN.md`; jangan push ke `main` langsung, jangan force push.
-- Jangan sentuh `D:\VSCode\TaskuBuddyWebDevelopment` dan jangan pakai Supabase MCP (terhubung ke database produksi TasKU).
-- File Python memakai newline LF.
-- RTK: awali `gh pr ...` dan `git fetch` dengan `rtk` (termasuk di dalam `$(...)`, yang tidak ditulis ulang hook; `--json` tetap valid). Jangan awali `grep`, `rg`, `find`, `ls -R`; pencarian harus lengkap. Untuk review diff besar atau audit pakai `rtk bypass`.
-- Satu irisan = satu commit, satu sub-fase = satu cabang `fase-N-M-slug` dan satu PR; kerjakan hanya isi irisan.
+## Cross-Domain Fatal Invariants
+- **Live DB isolation:** Never write or migrate `%APPDATA%\Works\works.db`. Any manual script/REPL/dev launch touching backend DB must pass `WORKS_DATA_DIR=<worktree>\.tmp-works-data` and `NO_PROXY=127.0.0.1,localhost` (test runners & `python -c` are guarded in `services/agent/store/db.py`). Read live DB only via SQLite `mode=ro` or local GET API.
+- **Hard territory boundaries:** Never touch `D:\VSCode\TaskuBuddyWebDevelopment`, never use Supabase MCP (bound to TasKU production), and never touch `D:\actions-runner\...`.
+- **Crash-proof worktrees:** One sub-phase = one isolated worktree (`D:\Works-AI-Agent\<slug>`, branch `fase-N-M-slug` or `fix-<slug>`). Persist plans (`docs/design/rencana-<slug>.md`) and progress (`docs/status/<slug>.md`) via commits; re-read after compaction. Main checkout (`D:\VSCode\Works-AI-Agent`) is read-only except `git pull --ff-only` and `graphify update .`.
+- **Code-enforced rules (do not duplicate):** UI tokens/components (`apps/ui/eslint.config.js`), backend doc/route sync (`test_docs_sync.py`, `test_route_inventory.py`), Python LF & cross-project guards (`.gitattributes`, `.githooks/pre-commit`, `test_repo_hygiene.py`), main-push block (`.githooks/pre-push`).
 
-## Invariant penting (ringkas; Codex hanya membaca berkas ini)
-- **Isolasi DB:** skrip, REPL, atau `unittest` yang mengimpor `main`/`store.db`/`curated_catalog.install` atau migrasi wajib menyetel `WORKS_DATA_DIR=<worktree>\.tmp-works-data` dan `NO_PROXY=127.0.0.1,localhost` di perintah yang sama. Jangan menulis atau memigrasi `%APPDATA%\Works\works.db`; baca hanya dengan SQLite `mode=ro`.
-- **Windows:** Git Bash `D:\Git\bin\bash.exe` (bukan `bash` WSL) untuk `scripts/status-kerja.sh`. Jangan sentuh `D:\actions-runner\...`.
-- **Peta kode:** di worktree pakai `graphify query "<pertanyaan>" --graph D:/VSCode/Works-AI-Agent/graphify-out/graph.json`, lalu verifikasi kode cabang dengan grep/Read. Jangan menjalankan `/graphify`.
-- **CI dan merge:** `ci-ok` satu-satunya sinyal lulus (mencakup kedua shard `backend`). Setelah PR di-merge: `git -C D:/VSCode/Works-AI-Agent pull --ff-only`.
-- **Orca:** worktree di `D:\Works-AI-Agent\<slug>`; nama cabang persis `fase-N-M-slug` atau `fix-<slug>`. Profil bot: [docs/design/orca-bot-profiles.md](docs/design/orca-bot-profiles.md).
+## Contract Routing (Load Only What Your Task Needs)
 
-## Desain UI (ringkasan; sumber penuh: [docs/design/works-design.md](docs/design/works-design.md); `apple-design.md` dipensiunkan 2026-11-24)
-Apple HIG desktop adalah sumber kebenaran; bila rencana bertentangan, HIG menang.
-- Prinsip: clarity, deference (konten di depan, tanpa dekorasi), depth lewat elevasi.
-- Hanya token (`apps/ui/src/styles.css`). Dilarang: hex, `text-[Npx]`, `rounded-[`, warna palet mentah, `transition-all`.
-- Satu warna aksen systemBlue. Isi tombol primary dan teks tautan memakai varian di §2 / Lampiran A A2.2 agar lolos kontras 4.5:1.
-- Paling banyak satu tombol primary per tampilan. Light dan dark wajib; periksa keduanya.
-- Teks UI bahasa Inggris, sentence case. Konfirmasi destruktif: judul pertanyaan, tombol kata kerja, default Cancel.
-- Shortcut: `Ctrl+N` (chat baru), `Ctrl+,` (Settings), `Ctrl+1…4` (Chat, Inbox, Knowledge, Tasks), `Ctrl+\` (sidebar). Windows saja.
-- Sebelum selesai: checklist di §13 dokumen sumber.
+| If your task touches | Load contract | Key verification command |
+|---|---|---|
+| UI, styling, mockups, Electron (`apps/ui/`, `apps/desktop/`) | [docs/contracts/ui-design.md](docs/contracts/ui-design.md) | `npm run typecheck -w @works/ui` · `npm run lint -w @works/ui` |
+| Backend, SQLite, API (`services/agent/`) | [docs/contracts/backend-db.md](docs/contracts/backend-db.md) | `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` |
+| Worktrees, commits, PRs, CI, R2 releases | [docs/contracts/git-ci-release.md](docs/contracts/git-ci-release.md) | `rtk gh pr checks <PR>` (`ci-ok` green) |
+| Multi-agent slicing, `graphify`, skills | [docs/contracts/orchestration.md](docs/contracts/orchestration.md) | [docs/contracts/CONTEXT.md](docs/contracts/CONTEXT.md) |
+
+UI work: read the latest mockups via the vault pointers in [docs/design/mockup-acuan.md](docs/design/mockup-acuan.md) (vault wins over old copies in `docs/design/`).
+
+Do NOT load unrelated domain contracts (keep step context < 8,000 tokens).
+
+## Runtime Adapters & Local Skills
+- **Harness adapters (runtime-only deltas):** [CLAUDE.md](CLAUDE.md) (Claude Code) · [GEMINI.md](GEMINI.md) (Antigravity/Gemini) · [docs/design/orca-workflow.md](docs/design/orca-workflow.md) & [docs/design/orca-bot-profiles.md](docs/design/orca-bot-profiles.md) (Orca) · [orca.yaml](orca.yaml).
+- **Local skill `icm-architect`:** `~/.agents/skills/icm-architect` (junctioned to `.claude`, `.gemini`, `.gemini/config`, `.codex`, `.config/opencode`). Validate links with `test_repo_hygiene.py` or `python -I ~/.agents/skills/icm-architect/scripts/links.py docs/contracts`.

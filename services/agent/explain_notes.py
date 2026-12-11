@@ -296,9 +296,9 @@ def normalize_note(note):
         index = note.get("current")
         index = index if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(versions) else len(versions) - 1
         version = versions[index]
-        return {**note, "origin": note.get("origin") or "auto", "current": index,
+        return {**note, "origin": note.get("origin") or "auto", "pinned": note.get("pinned") is True, "current": index,
                 "title": version.get("title", ""), "body": version.get("body", ""), "kind": version.get("kind", "")}
-    return {**note, "origin": note.get("origin") or "auto", "current": 0,
+    return {**note, "origin": note.get("origin") or "auto", "pinned": note.get("pinned") is True, "current": 0,
             "versions": [{"title": note.get("title", ""), "body": note.get("body", ""), "kind": note.get("kind", ""), "created_at": note.get("created_at")}]}
 
 
@@ -414,6 +414,7 @@ def explain_selection(message_id: str, quote: str, *, generate_fn: Callable[...,
         "anchor_quote": anchor_quote(blocks[block_index]) if blocks else "",
         "quote": quote,
         "origin": "selection",
+        "pinned": False,
         "versions": [version],
         "current": 0,
         "kind": version["kind"],

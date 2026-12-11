@@ -30,6 +30,8 @@ export type InboxItem = {
   decision?: InboxDecision;
   /** Keputusan sudah diambil (di chat atau Inbox): tampil redup dengan label "Done". */
   done?: boolean;
+  /** Hanya di UI (26.5): hasil kartu rahasia yang diputuskan di sini. */
+  outcome?: string;
 };
 export type Inbox = { count: number; items: InboxItem[] };
 
