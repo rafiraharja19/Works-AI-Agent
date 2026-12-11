@@ -245,6 +245,13 @@
   --text-micro--line-height: 1.3;
   /* Judul toolbar halaman (mockup .ttl: 14 / 500). Satu-satunya tebal 500; hanya untuk judul AppToolbar. */
   --text-toolbar-title: 0.875rem;
+  /* Settings (32.7, sama dengan Orca): judul pane 24, deskripsi pane 14, deskripsi baris 12.5. */
+  --text-settings-title: 1.5rem;
+  --text-settings-title--line-height: 1.25;
+  --text-settings-page-desc: 0.875rem;
+  --text-settings-page-desc--line-height: 1.714;
+  --text-settings-detail: 0.78125rem;
+  --text-settings-detail--line-height: 1.35;
   --text-toolbar-title--line-height: 1.5;
   --text-toolbar-title--font-weight: 500;
 }
@@ -1140,6 +1147,9 @@ button:not(:disabled):active {
   --text-control: 0.75rem;
   --text-footnote: 0.6875rem;
   --text-toolbar-title: 0.8125rem;
+  --text-settings-title: 1.4375rem;
+  --text-settings-page-desc: 0.8125rem;
+  --text-settings-detail: 0.71875rem;
 }
 :root[data-ui-size="large"] {
   --text-large-title: 1.8125rem;
@@ -1151,6 +1161,9 @@ button:not(:disabled):active {
   --text-footnote: 0.8375rem;
   --text-caption: 0.75rem;
   --text-toolbar-title: 0.9825rem;
+  --text-settings-title: 1.75rem;
+  --text-settings-page-desc: 0.9825rem;
+  --text-settings-detail: 0.875rem;
 }
 
 /* Skala teks halaman Tasks/Knowledge (P12, 11.2t0): satu tingkat di atas Settings. Alias dihitung di :root (mengikuti Interface text size),
@@ -1160,6 +1173,13 @@ button:not(:disabled):active {
   --page-text-meta: var(--text-callout);
   --page-text-badge: var(--text-footnote);
   --pane-heading: var(--text-body); /* judul kelompok (P23): 1 px di atas isi; Settings isi 13 -> 14 */
+}
+/* Isi Settings (32.7): label baris 14, deskripsi/catatan 12.5, judul kelompok dan kartu 15, sama dengan Settings Orca. Hanya di dalam Settings. */
+.settings-scale {
+  --text-callout: var(--text-body);
+  --text-footnote: var(--text-settings-detail);
+  --pane-heading: var(--text-headline);
+  --pane-card-title: var(--text-headline);
 }
 .page-scale {
   --text-callout: var(--page-text-row);

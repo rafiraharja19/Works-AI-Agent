@@ -277,15 +277,15 @@ function SettingsPage() {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex min-h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 py-2">
               <div className="min-w-0">
-                <div className="font-semibold">{active.label}</div>
-                <p data-pane-blurb className="text-footnote font-normal text-muted-foreground">{active.blurb}</p>
+                <div className="text-settings-title font-semibold">{active.label}</div>
+                <p data-pane-blurb className="text-settings-page-desc font-normal text-muted-foreground">{active.blurb}</p>
               </div>
               <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
                 <X className="size-4" aria-hidden="true" />
                 <span className="sr-only">Close</span>
               </DialogPrimitive.Close>
             </div>
-            <div ref={body} className="min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
+            <div ref={body} className="settings-scale min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
               <Active />
             </div>
           </div>
