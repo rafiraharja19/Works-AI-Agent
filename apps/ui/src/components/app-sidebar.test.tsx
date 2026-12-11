@@ -60,7 +60,7 @@ describe("AppSidebar (docked)", () => {
   it("expanded badge is a tinted pill; rail badge stays a solid circle", async () => {
     const { unmount } = renderWithApp(<AppSidebar {...base} pending={3} />, "/chat");
     const pill = await screen.findByLabelText("3 waiting");
-    expect(pill.className).toContain("bg-accent/8");
+    expect(pill.className).toContain("bg-accent-soft");
     expect(pill.className).toContain("text-accent");
     expect(pill.className).not.toContain("bg-primary");
     unmount();

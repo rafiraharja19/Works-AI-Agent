@@ -141,7 +141,7 @@ describe("Recents (14b.2b)", () => {
   it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("shadow-active-bar");
-    expect(recents).not.toContain("bg-accent/10");
+    expect(recents).not.toContain("bg-accent-soft");
     expect(recents).toContain("bg-surface-2 text-foreground");
   });
 
