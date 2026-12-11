@@ -1,0 +1,25 @@
+OK    percakapan seed Explain ditemukan — 94c1e82d-c059-4997-83f2-9dfedceb3446
+OK    0 gulir horizontal Settings (light 720)
+OK    garis bawah Explain ada saat sakelar on (light 720)
+OK    garis bawah Explain hilang saat sakelar off (light 720)
+OK    label General turun dari kotak pencarian: 2px -> 8px (light 1280) — 2 -> 8
+OK    0 gulir horizontal Settings (light 1280)
+OK    garis bawah Explain ada saat sakelar on (light 1280)
+OK    garis bawah Explain hilang saat sakelar off (light 1280)
+OK    label General turun dari kotak pencarian: 2px -> 8px (light 1920) — 2 -> 8
+OK    0 gulir horizontal Settings (light 1920)
+OK    garis bawah Explain ada saat sakelar on (light 1920)
+OK    garis bawah Explain hilang saat sakelar off (light 1920)
+OK    0 gulir horizontal Settings (dark 720)
+OK    garis bawah Explain ada saat sakelar on (dark 720)
+OK    garis bawah Explain hilang saat sakelar off (dark 720)
+OK    label General turun dari kotak pencarian: 2px -> 8px (dark 1280) — 2 -> 8
+OK    0 gulir horizontal Settings (dark 1280)
+OK    garis bawah Explain ada saat sakelar on (dark 1280)
+OK    garis bawah Explain hilang saat sakelar off (dark 1280)
+OK    label General turun dari kotak pencarian: 2px -> 8px (dark 1920) — 2 -> 8
+OK    0 gulir horizontal Settings (dark 1920)
+OK    garis bawah Explain ada saat sakelar on (dark 1920)
+OK    garis bawah Explain hilang saat sakelar off (dark 1920)
+
+23/23 lulus

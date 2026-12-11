@@ -245,7 +245,7 @@ function PendingCard({ pending, onClose, onRetry }: { pending: Pending; onClose:
 }
 
 /** `margin` = mode kartu margin (syarat tampil dihitung pemanggil lewat `marginCardsAllowed`); selain itu marker + popover. */
-export function ChatExplainMarkers({ messages, contentRef, margin = false }: { messages: ChatMessage[]; contentRef: RefObject<HTMLDivElement | null>; margin?: boolean }) {
+export function ChatExplainMarkers({ messages, contentRef, margin = false, underline = true }: { messages: ChatMessage[]; contentRef: RefObject<HTMLDivElement | null>; margin?: boolean; underline?: boolean }) {
   const [targets, setTargets] = useState<Target[]>([]);
   const hosts = useRef(new Map<string, HTMLElement>());
 
@@ -311,13 +311,18 @@ export function ChatExplainMarkers({ messages, contentRef, margin = false }: { m
     const registry = typeof CSS === "undefined" ? undefined : (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
     const HighlightCtor = (window as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
     if (!registry || !HighlightCtor) return;
+    // Sakelar Margin Explain mati: tanpa garis bawah (marker tetap menjadi jalan masuk ke catatan).
+    if (!underline) {
+      registry.delete(HIGHLIGHT);
+      return;
+    }
     const ranges = targets.flatMap((target) => (target.range ? [target.range] : []));
     if (ranges.length > 0) registry.set(HIGHLIGHT, new HighlightCtor(...ranges));
     else registry.delete(HIGHLIGHT);
     return () => {
       registry.delete(HIGHLIGHT);
     };
-  }, [targets]);
+  }, [targets, underline]);
 
   const [open, setOpen] = useState<OpenAt | null>(null);
   const openTarget = open ? targets.find((target) => target.key === open.key) : undefined;
@@ -327,7 +332,7 @@ export function ChatExplainMarkers({ messages, contentRef, margin = false }: { m
     const column = contentRef.current;
     if (!column) return;
     const onClick = (event: MouseEvent) => {
-      if (margin || !window.getSelection()?.isCollapsed) return;
+      if (margin || !underline || !window.getSelection()?.isCollapsed) return;
       const caret = caretAt(event.clientX, event.clientY);
       if (!caret) return;
       const hit = targets.find((target) => {
@@ -341,7 +346,7 @@ export function ChatExplainMarkers({ messages, contentRef, margin = false }: { m
     };
     column.addEventListener("click", onClick);
     return () => column.removeEventListener("click", onClick);
-  }, [contentRef, targets, margin]);
+  }, [contentRef, targets, margin, underline]);
 
   // Explain dari seleksi (7.9b): kartu memuat/galat di titik seleksi, lalu popover catatan baru.
   const pendingSeq = useRef(0);
@@ -396,7 +401,7 @@ export function ChatExplainMarkers({ messages, contentRef, margin = false }: { m
   return (
     <>
       {/* Fallback: marker terlihat bila frasa tidak ketemu atau catatan dipin (keputusan 1); mode margin: kartu menggantikan marker dan klik frasa. */}
-      {(margin ? [] : targets).map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range || note.pinned === true} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
+      {(margin ? [] : targets).map(({ key, note, host, range }) => createPortal(<Marker note={note} visible={!range || note.pinned === true || !underline} onOpen={(el) => setOpen({ key, at: el })} />, host, key))}
       {margin ? <ChatExplainMargin contentRef={contentRef} targets={targets} onPin={onPin} onAgain={onAgain} onDelete={onDelete} /> : null}
       {open && openTarget ? <NoteCard key={open.key} target={openTarget} at={open.at} onClose={() => setOpen(null)} onDelete={onDelete} onAgain={onAgain} /> : null}
       {pending ? <PendingCard key={pending.id} pending={pending} onClose={() => setPending(null)} onRetry={() => void run({ messageId: pending.messageId, quote: pending.quote, at: pending.at })} /> : null}

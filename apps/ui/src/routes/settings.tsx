@@ -250,7 +250,7 @@ function SettingsPage() {
             <ul className={cn("flex gap-1 md:flex-col", searching && "md:hidden")}>
               {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
                 <Fragment key={id}>
-                  {group !== panes[index - 1]?.group && <li className="hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block">{group}</li>}
+                  {group !== panes[index - 1]?.group && <li className={cn("hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block", index === 0 && "pt-4")}>{group}</li>}
                   <li className="shrink-0">
                     <Link
                       to="/settings"
