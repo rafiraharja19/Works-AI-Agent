@@ -253,6 +253,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/remote` | Bearer (desktop) | Ubah `remote_enabled` / `remote_hostname` (nama host wajib sebelum diaktifkan); listener menyala/mati saat itu juga; dicatat di audit | 400, 401, 422 |
 | `POST /api/remote/pairing` | Bearer (desktop) | Kode pairing perangkat sekali pakai (5 menit) dalam URL `https://<host>/#/pair?code=…`; kode polos hanya ada di respons ini | 401, 409 (remote nonaktif) |
 | `DELETE /api/remote/devices/{device_id}` | Bearer (desktop) | Cabut satu perangkat; token langsung ditolak | 401, 404 |
+| `PATCH /api/remote/devices/{device_id}` | Bearer (desktop) | Ubah izin menyetujui satu perangkat (`can_approve`); tidak ada di allowlist remote | 401, 404 |
 | `POST /api/remote/revoke-all` | Bearer (desktop) | Cabut semua perangkat | 401 |
 | `GET /api/telegram` | Bearer (desktop) | Status kanal Telegram: aktif, token terpasang (tanpa nilai), ID yang diizinkan, `voice_replies`, `progress`, `screening` (mati bawaan, 26b.3), `screening_last_error`, berjalan/galat | 401 |
 | `PUT /api/telegram` | Bearer (desktop) | Aktif/nonaktifkan kanal (`telegram_enabled`), atur `telegram_voice_replies`, `telegram_progress`, dan sakelar penyaring `telegram_screening` (token bot diisi lewat `/api/secrets/telegram_bot_token`) | 400, 401, 422 |
