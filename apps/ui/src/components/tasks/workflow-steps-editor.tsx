@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { MAX_STEPS, newDraft, type StepDraft } from "@/lib/workflow-steps";
 
 const TYPE_OPTIONS = [
-  { value: "agent", label: "Agent step" },
+  { value: "agent", label: "Works step" },
   { value: "approval", label: "Ask me first" },
 ];
 
@@ -33,7 +33,7 @@ export function WorkflowStepsEditor({ steps, onChange }: { steps: StepDraft[]; o
               <input
                 aria-label={`Step ${index + 1} ${step.type === "agent" ? "instruction" : "question"}`}
                 className={cn(pageInput, "w-auto flex-1")}
-                placeholder={step.type === "agent" ? "What should the agent do?" : "What should Works ask you?"}
+                placeholder={step.type === "agent" ? "What should Works do?" : "What should Works ask you?"}
                 value={step.text}
                 onChange={(event) => patch(step.key, { text: event.target.value })}
               />

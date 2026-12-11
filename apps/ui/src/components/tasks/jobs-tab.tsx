@@ -174,7 +174,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           <FormRow label="Name" htmlFor={`${uid}-name`}>
             <input id={`${uid}-name`} className={pageInput} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Morning summary" />
           </FormRow>
-          <FormRow label="What should the agent do?" htmlFor={`${uid}-instruction`} description="It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running.">
+          <FormRow label="What should Works do?" htmlFor={`${uid}-instruction`} description="It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running.">
             <textarea id={`${uid}-instruction`} className={pageTextarea} value={instruction} onChange={(e) => setInstruction(e.target.value)} required maxLength={8000} placeholder="Summarize the files in my notes folder and list anything due this week." />
           </FormRow>
           <SchedulePicker value={schedule} onChange={setSchedule} uid={uid} />
@@ -296,7 +296,7 @@ export function JobsTab() {
 
   return (
     <div>
-      <PaneHeading note="The agent runs these on its own while the app is open and tells you how they went.">Scheduled tasks</PaneHeading>
+      <PaneHeading note="Works runs these on its own while the app is open and tells you how they went.">Scheduled tasks</PaneHeading>
       <PaneCard>
         <PaneQuery query={query}>
           {all.length > LIST_TOOLBAR_MIN || filtering ? (
@@ -383,7 +383,7 @@ export function JobsTab() {
             ))
           ) : (
             <PaneBlock>
-              <EmptyState icon={CalendarClock}>{all.length === 0 ? "No scheduled tasks yet. Create one to have the agent work on a schedule." : "No results"}</EmptyState>
+              <EmptyState icon={CalendarClock}>{all.length === 0 ? "No scheduled tasks yet. Create one to have Works work on a schedule." : "No results"}</EmptyState>
             </PaneBlock>
           )}
           <PaneBlock className="flex justify-end">

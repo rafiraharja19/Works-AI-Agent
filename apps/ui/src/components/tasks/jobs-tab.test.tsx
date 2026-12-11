@@ -17,7 +17,7 @@ async function openForm() {
   renderWithApp(<JobsTab />);
   fireEvent.click(await screen.findByRole("button", { name: "New scheduled task" }));
   fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Morning" } });
-  fireEvent.change(screen.getByLabelText(/What should the agent do/), { target: { value: "Summarize" } });
+  fireEvent.change(screen.getByLabelText(/What should Works do/), { target: { value: "Summarize" } });
   return calls;
 }
 
