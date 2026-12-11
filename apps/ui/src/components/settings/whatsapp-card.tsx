@@ -65,7 +65,7 @@ export function WhatsAppCard() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="WhatsApp" badge={<BrandLogo name="whatsapp" />}>
+      <PaneCard title="WhatsApp" badge={<BrandLogo name="whatsapp" />} actions={data ? (data.enabled ? <Badge tone={data.state === "connected" ? "good" : "warn"}>{data.state === "connected" ? "Running" : "Not running"}</Badge> : <Badge>Off</Badge>) : undefined}>
         <PaneNote>Chat with Works from WhatsApp by linking a phone, like WhatsApp Web. Only numbers you list can talk to it, only in private chats; anyone else gets no reply.</PaneNote>
         <PaneQuery query={query}>
           {data ? (

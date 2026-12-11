@@ -1,10 +1,15 @@
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
-import { Smartphone, Users } from "lucide-react";
+import { MoreHorizontal, Smartphone, Users } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { IconButton } from "@/components/icon-button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BrandLogo } from "@/components/provider-logo";
 import { EmptyState } from "@/components/ui/empty-state";
 import { apiJson } from "@/lib/api";
@@ -15,10 +20,11 @@ import { ProgressUpdatesRows, type ProgressLevel } from "@/components/settings/p
 import { InlineCode } from "@/components/inline-code";
 import { formatClock, formatWhen } from "@/lib/format-when";
 
-type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null };
+type Device = { id: string; name: string; created_at: string; expires_at: string; last_seen_at: string | null; revoked_at: string | null; can_approve: boolean };
 type RemoteStatus = {
   enabled: boolean;
   hostname: string;
+  new_devices_can_approve: boolean;
   listener: { running: boolean; port: number; error: string | null; ui_available: boolean };
   serve_command: string;
   url: string | null;
@@ -29,6 +35,42 @@ type TelegramStatus = { enabled: boolean; token_set: boolean; allowed_ids: numbe
 
 function when(value: string | null): string {
   return value ? formatWhen(value, { time: true }) : "never";
+}
+
+/** R-02: umpan balik "Copied" yang terlihat dan diumumkan pembaca layar; kembali ke label asal setelah 1,5 detik. */
+function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return (
+    <Button variant="secondary" size={24} aria-live="polite" onClick={() => void Promise.resolve(navigator.clipboard?.writeText(text)).then(() => setCopied(true), () => undefined)}>
+      {copied ? "Copied" : label}
+    </Button>
+  );
+}
+
+/** R-01: lencana status di kepala kartu kanal. */
+function ChannelBadge({ enabled, running }: { enabled: boolean; running: boolean }) {
+  if (!enabled) return <Badge>Off</Badge>;
+  return <Badge tone={running ? "good" : "warn"}>{running ? "Running" : "Not running"}</Badge>;
+}
+
+/** Rincian teknis terlipat (R-01, KU-2). */
+function Advanced({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Row label="Technical details" description="Listener, commands and other setup information.">
+        <Button size={24} variant="secondary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          Advanced
+        </Button>
+      </Row>
+      {open ? children : null}
+    </>
+  );
 }
 
 function Qr({ text }: { text: string }) {
@@ -49,14 +91,15 @@ function RemoteAccess() {
   const { busy, run } = useAction();
   const [hostname, setHostname] = useState<string | null>(null);
   const [pairing, setPairing] = useState<{ url: string; expires_at: string } | null>(null);
+  const [revoking, setRevoking] = useState<Device | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["remote"] });
   const data = query.data;
   const shownHost = hostname ?? data?.hostname ?? "";
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="Remote access">
-        <PaneNote>Open Works from your phone over your private Tailscale network. Off by default; only paired devices can connect, and settings, keys, folders and MCP stay desktop-only.</PaneNote>
+      <PaneCard title="Remote access" badge={<BrandLogo name="tailscale" />} actions={data ? <ChannelBadge enabled={data.enabled} running={data.listener.running} /> : undefined}>
+        <PaneNote>Open Works from your phone over your private Tailscale network. Only paired devices can connect, and settings, keys, folders and MCP stay on this computer.</PaneNote>
         <PaneQuery query={query}>
           {data ? (
             <>
@@ -74,6 +117,7 @@ function RemoteAccess() {
                 checked={data.enabled}
                 disabled={busy || (!data.enabled && !shownHost.trim())}
                 label="Allow remote access"
+                description={!data.enabled && !shownHost.trim() ? "Enter your Tailscale host name first." : undefined}
                 onCheckedChange={async (value) => {
                   if (await run(() => apiJson("/api/remote", { method: "PUT", json: { remote_hostname: shownHost.trim(), remote_enabled: value } }))) {
                     setHostname(null);
@@ -83,16 +127,7 @@ function RemoteAccess() {
               />
               {data.enabled ? (
                 <>
-                  <Row label="Listener" description={`on 127.0.0.1:${data.listener.port}${data.listener.error ? ` (${data.listener.error})` : ""}`}>
-                    <Badge tone={data.listener.running ? "good" : "warn"}>{data.listener.running ? "Listening" : "Not listening"}</Badge>
-                  </Row>
-                  <Row label="Publish it to your tailnet once (never use Funnel)" description={!data.listener.ui_available ? "The interface build was not found, so phones will see an API only. Build apps/ui first." : undefined}>
-                    <InlineCode className="break-all px-2 py-1 text-footnote">{data.serve_command}</InlineCode>
-                    <Button variant="secondary" size={24} onClick={() => navigator.clipboard?.writeText(data.serve_command).catch(() => undefined)}>
-                      Copy
-                    </Button>
-                  </Row>
-                  <Row label="Pair a device">
+                  <Row label="Pair a device" description="Shows a QR code that works once.">
                     <Button variant="primary" size={24}
                       disabled={busy}
                       onClick={async () => {
@@ -100,9 +135,25 @@ function RemoteAccess() {
                         if (await run(async () => (created = await apiJson("/api/remote/pairing", { method: "POST" })))) setPairing(created);
                       }}
                     >
-                      Pair a device
+                      Show pairing code
                     </Button>
                   </Row>
+                  <PaneSwitch
+                    checked={data.new_devices_can_approve}
+                    disabled={busy}
+                    label="New devices can approve actions"
+                    description="Turn off to pair a device that can only read and send messages."
+                    onCheckedChange={async (value) => (await run(() => apiJson("/api/remote", { method: "PUT", json: { new_devices_can_approve: value } }))) && (await refresh())}
+                  />
+                  <Advanced>
+                    <Row label="Listener" description={`on 127.0.0.1:${data.listener.port}${data.listener.error ? ` (${data.listener.error})` : ""}`}>
+                      <Badge tone={data.listener.running ? "good" : "warn"}>{data.listener.running ? "Listening" : "Not listening"}</Badge>
+                    </Row>
+                    <Row label="Tailscale command" description={!data.listener.ui_available ? "The interface build was not found, so phones will see an API only. Build apps/ui first." : "Run it once to publish Works to your tailnet. Never use Funnel."}>
+                      <InlineCode className="break-all px-2 py-1 text-footnote">{data.serve_command}</InlineCode>
+                      <CopyButton text={data.serve_command} />
+                    </Row>
+                  </Advanced>
                 </>
               ) : null}
               {pairing ? (
@@ -110,9 +161,7 @@ function RemoteAccess() {
                   <p className="text-callout">Scan with your phone camera. The code works once and expires at {formatClock(pairing.expires_at)}.</p>
                   <Qr text={pairing.url} />
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="secondary" size={24} onClick={() => navigator.clipboard?.writeText(pairing.url).catch(() => undefined)}>
-                      Copy link
-                    </Button>
+                    <CopyButton text={pairing.url} label="Copy link" />
                     <Button variant="plain" size={24} onClick={() => setPairing(null)}>
                       Hide
                     </Button>
@@ -134,14 +183,47 @@ function RemoteAccess() {
               .filter((device) => !device.revoked_at)
               .map((device) => (
                 <Row key={device.id} label={device.name} description={`Last seen ${when(device.last_seen_at)} · expires ${when(device.expires_at)}`}>
-                  <Button variant="secondary" size={24} disabled={busy} onClick={async () => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "DELETE" }), "Device revoked")) && (await refresh())}>
-                    Revoke
-                  </Button>
+                  {device.can_approve ? null : <Badge>View only</Badge>}
+                  <span aria-hidden="true" className="text-footnote text-muted-foreground">
+                    Can approve
+                  </span>
+                  <Switch
+                    size="sm"
+                    aria-label={`Can approve, ${device.name}`}
+                    checked={device.can_approve}
+                    disabled={busy}
+                    onCheckedChange={async (value) => (await run(() => apiJson(`/api/remote/devices/${device.id}`, { method: "PATCH", json: { can_approve: value } }))) && (await refresh())}
+                  />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <IconButton size={28} label={`More actions for ${device.name}`}>
+                        <MoreHorizontal />
+                      </IconButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => setRevoking(device)}>Revoke…</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </Row>
               ))
           )}
+          <PaneNote>A device that cannot approve can still read chats and send messages. Only this computer can change that.</PaneNote>
         </PaneCard>
       ) : null}
+      <ConfirmDialog
+        open={revoking !== null}
+        onOpenChange={(open) => !open && setRevoking(null)}
+        title={`Revoke ${revoking?.name ?? "this device"}?`}
+        description="It is signed out right away and has to be paired again to connect."
+        confirmLabel="Revoke"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={async () => {
+          const target = revoking;
+          setRevoking(null);
+          if (target && (await run(() => apiJson(`/api/remote/devices/${target.id}`, { method: "DELETE" }), "Device revoked"))) await refresh();
+        }}
+      />
     </div>
   );
 }
@@ -157,7 +239,7 @@ function Telegram() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PaneCard title="Telegram" badge={<BrandLogo name="telegram" />}>
+      <PaneCard title="Telegram" badge={<BrandLogo name="telegram" />} actions={data ? <ChannelBadge enabled={data.enabled} running={data.running} /> : undefined}>
         <PaneNote>Chat with Works from Telegram. Only Telegram accounts you pair can talk to it; anyone else gets no reply.</PaneNote>
         <PaneQuery query={query}>
           {data ? (
@@ -191,7 +273,7 @@ function Telegram() {
                 </Row>
               ) : null}
               <PaneNote>Writing files and other actions ask for your approval with buttons in the chat, and shell commands are off for Telegram.</PaneNote>
-              <Row label="Voice replies" description="After the text answer, short answers are also read aloud. A voice message needs ffmpeg on this computer; without it the audio arrives as a WAV file. Each spoken reply uses text-to-speech quota.">
+              <Row label="Voice replies" description="Short answers are also read aloud after the text answer.">
                 <Select
                   aria-label="Voice replies"
                   className={PANE_SELECT}
@@ -212,6 +294,9 @@ function Telegram() {
                 busy={busy}
                 onChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_progress: value } }), "Progress updates saved")) && (await refresh())}
               />
+              <Advanced>
+                <PaneNote>A voice message needs ffmpeg on this computer; without it the audio arrives as a WAV file. Each spoken reply uses text-to-speech quota.</PaneNote>
+              </Advanced>
               <Row label="Pair my Telegram account">
                 <Button size={24}
                   variant="secondary"

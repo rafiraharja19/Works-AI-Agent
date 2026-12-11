@@ -35,7 +35,7 @@ export function EmailCard() {
 
   return (
     <div className="flex flex-col gap-3">
-    <PaneCard title="Email">
+    <PaneCard title="Email" actions={data ? (data.enabled ? <Badge tone={data.running ? "good" : "warn"}>{data.running ? "Running" : "Not running"}</Badge> : <Badge>Off</Badge>) : undefined}>
       <PaneNote>Chat with Works by email through your own Gmail account. Only senders you pair can talk to it, and the sender must pass Gmail&apos;s DKIM and DMARC checks; anyone else gets no reply.</PaneNote>
       <PaneQuery query={query}>
         {data ? (
