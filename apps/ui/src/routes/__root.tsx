@@ -9,6 +9,7 @@ import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { AppShellProvider, useAppShell } from "@/lib/app-shell";
 import { ConfirmHost } from "@/lib/confirm";
+import { isRemoteBrowser } from "@/lib/api";
 import { useSideChatWindowReturn } from "@/lib/side-chat/window-bridge";
 import { setChatPrefill } from "@/lib/chat-store";
 import { useAppCommandEvent, useDesktopCommands, useGlobalShortcuts } from "@/lib/desktop-commands";
@@ -98,7 +99,7 @@ function Shell() {
       <AppSidebar pending={pending} showSettings collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
       {/* Toolbar (toggle sidebar, judul, aksi) dirender oleh setiap halaman: lihat AppToolbar. */}
       <main id="main" className="relative flex min-w-0 min-h-0 flex-1 flex-col">
-        {pathname === "/settings" && <SettingsBackdrop href={lastPage.current} />}
+        {pathname === "/settings" && !isRemoteBrowser() && <SettingsBackdrop href={lastPage.current} />}
         <Outlet />
       </main>
       <ChatHistorySearchModal open={searchOpen} onOpenChange={setSearchOpen} />

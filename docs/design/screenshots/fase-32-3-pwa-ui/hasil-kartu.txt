@@ -1,0 +1,49 @@
+OK    light off 720: kartu tampil
+OK    light off 720: tanpa scroll horizontal
+OK    light off 1280: kartu tampil
+OK    light off 1280: tanpa scroll horizontal
+OK    light off 1920: kartu tampil
+OK    light off 1920: tanpa scroll horizontal
+OK    light on 720: kartu tampil
+OK    light on 720: tanpa scroll horizontal
+OK    light on 1280: kartu tampil
+OK    light on 1280: tanpa scroll horizontal
+OK    light on 1920: kartu tampil
+OK    light on 1920: tanpa scroll horizontal
+OK    light blocked 720: kartu tampil
+OK    light blocked 720: tanpa scroll horizontal
+OK    light blocked 1280: kartu tampil
+OK    light blocked 1280: tanpa scroll horizontal
+OK    light blocked 1920: kartu tampil
+OK    light blocked 1920: tanpa scroll horizontal
+OK    light install 720: kartu tampil
+OK    light install 720: tanpa scroll horizontal
+OK    light install 1280: kartu tampil
+OK    light install 1280: tanpa scroll horizontal
+OK    light install 1920: kartu tampil
+OK    light install 1920: tanpa scroll horizontal
+OK    dark off 720: kartu tampil
+OK    dark off 720: tanpa scroll horizontal
+OK    dark off 1280: kartu tampil
+OK    dark off 1280: tanpa scroll horizontal
+OK    dark off 1920: kartu tampil
+OK    dark off 1920: tanpa scroll horizontal
+OK    dark on 720: kartu tampil
+OK    dark on 720: tanpa scroll horizontal
+OK    dark on 1280: kartu tampil
+OK    dark on 1280: tanpa scroll horizontal
+OK    dark on 1920: kartu tampil
+OK    dark on 1920: tanpa scroll horizontal
+OK    dark blocked 720: kartu tampil
+OK    dark blocked 720: tanpa scroll horizontal
+OK    dark blocked 1280: kartu tampil
+OK    dark blocked 1280: tanpa scroll horizontal
+OK    dark blocked 1920: kartu tampil
+OK    dark blocked 1920: tanpa scroll horizontal
+OK    dark install 720: kartu tampil
+OK    dark install 720: tanpa scroll horizontal
+OK    dark install 1280: kartu tampil
+OK    dark install 1280: tanpa scroll horizontal
+OK    dark install 1920: kartu tampil
+OK    dark install 1920: tanpa scroll horizontal
+OK    keyboard: Enter pada Turn on menyalakan notifikasi
