@@ -60,7 +60,7 @@ describe("External agents pane", () => {
     expect(screen.getByText(/claude setup-token/)).toBeTruthy();
   });
 
-  it("lists runs and reviews the changes of one, pointing to the assistant for merging", async () => {
+  it("lists runs and reviews the changes of one, pointing to Works for merging", async () => {
     stubBackend({ "GET /api/external-agents": agents({ enabled: true }), "GET /api/agent-runs": { runs: [run()] }, "GET /api/agent-runs/r1/diff": DIFF() });
     renderWithApp(<ExternalAgentsSection />);
     expect(await screen.findByText("Fix the failing test")).toBeTruthy();
@@ -69,7 +69,7 @@ describe("External agents pane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     expect(await screen.findByText("2 files changed")).toBeTruthy();
     expect(screen.getByRole("group", { name: "Proposed changes" })).toBeTruthy();
-    expect(screen.getByText(/ask the assistant/i)).toBeTruthy();
+    expect(screen.getByText(/ask Works/i)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /merge/i })).toBeNull(); // merging only exists through the approval card in chat
   });
 

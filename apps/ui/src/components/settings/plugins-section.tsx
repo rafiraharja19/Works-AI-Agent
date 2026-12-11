@@ -47,7 +47,7 @@ function Components({ components }: { components: Components }) {
       ) : null}
       {servers.length ? (
         <div>
-          <p className="font-medium">MCP servers ({servers.length}) — these programs will run on your computer</p>
+          <p className="font-medium">Connectors ({servers.length}) — these programs will run on your computer</p>
           <ul className="mt-1 space-y-1.5">
             {servers.map((server) => (
               <li key={server.id} className="border-t-[0.5px] border-border pt-1.5">
@@ -123,7 +123,7 @@ export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
         }
       }}
     >
-      <PaneNote>A plugin bundles skills and MCP servers. Nothing is activated until you approve it in Waiting.</PaneNote>
+      <PaneNote>A plugin bundles skills and connectors. Nothing is activated until you approve it in Waiting.</PaneNote>
       <Row label="Source">
         <Select
           aria-label="Source"
@@ -171,7 +171,7 @@ export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
       <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
       {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
       <Components components={plugin.components} />
-      <p className="mt-2 text-footnote text-muted-foreground">Read what this plugin will install. MCP servers start programs on your computer.</p>
+      <p className="mt-2 text-footnote text-muted-foreground">Read what this plugin will install. Connectors start programs on your computer.</p>
       <div className="mt-3 flex justify-end gap-2">
         <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
           Reject
@@ -213,7 +213,7 @@ export function PluginsInstalled({ query: search = "" }: { query?: string } = {}
                         variant="secondary"
                         disabled={busy}
                         onClick={async () => {
-                          if ((await confirmAction(`${plugin.name} is removed along with its skills and MCP servers.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
+                          if ((await confirmAction(`${plugin.name} is removed along with its skills and connectors.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
                             if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
                           }
                         }}

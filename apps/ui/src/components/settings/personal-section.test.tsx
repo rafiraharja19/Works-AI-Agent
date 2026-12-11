@@ -64,7 +64,7 @@ describe("Personal pane", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/personal/persona")?.body).toEqual({ content: "Friendly and direct." }));
   });
 
-  it("shows what the assistant changed and restores an older version", async () => {
+  it("shows what Works changed and restores an older version", async () => {
     const calls = stubBackend({
       "GET /api/personal": ALL,
       "GET /api/personal/about_me/history": VERSIONS,
@@ -73,7 +73,7 @@ describe("Personal pane", () => {
     });
     renderWithApp(<PersonalSection />);
     fireEvent.click(await screen.findByText("History (2)"));
-    expect(screen.getByText("Assistant")).toBeTruthy();
+    expect(screen.getByText("Works")).toBeTruthy();
     expect(screen.getByText("I like short answers.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/personal/about_me/revert")?.body).toEqual({ version_id: 1 }));

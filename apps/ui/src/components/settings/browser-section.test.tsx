@@ -31,7 +31,7 @@ describe("Browser & vault pane", () => {
   it("shows the browser off by default with its status and the vault empty", async () => {
     stubBackend({ "GET /api/browser": status(), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);
-    const toggle = (await screen.findByRole("switch", { name: "Allow the assistant to use a browser" }));
+    const toggle = (await screen.findByRole("switch", { name: "Allow Works to use a browser" }));
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("Found")).toBeTruthy();
     expect(screen.getByText("Closed")).toBeTruthy();
@@ -43,7 +43,7 @@ describe("Browser & vault pane", () => {
   it("turns the browser on through the backend", async () => {
     const calls = stubBackend({ "GET /api/browser": status(), "PUT /api/browser": status({ enabled: true, running: true }), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);
-    fireEvent.click(await screen.findByRole("switch", { name: "Allow the assistant to use a browser" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Allow Works to use a browser" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ enabled: true }));
   });
 
@@ -58,13 +58,13 @@ describe("Browser & vault pane", () => {
       "GET /api/vault": { entries: [], limit: 50 },
     });
     renderWithApp(<BrowserSection />);
-    const toggle = await screen.findByRole("switch", { name: "Allow the assistant to use a browser" });
+    const toggle = await screen.findByRole("switch", { name: "Allow Works to use a browser" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
     expect((toggle as HTMLButtonElement).disabled).toBe(true);
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    await waitFor(() => expect(screen.getByRole("switch", { name: "Allow the assistant to use a browser" }).getAttribute("aria-checked")).toBe("true"));
-    await waitFor(() => expect((screen.getByRole("switch", { name: "Allow the assistant to use a browser" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Allow Works to use a browser" }).getAttribute("aria-checked")).toBe("true"));
+    await waitFor(() => expect((screen.getByRole("switch", { name: "Allow Works to use a browser" }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it("explains what is missing when no browser or plugin is found", async () => {
@@ -73,7 +73,7 @@ describe("Browser & vault pane", () => {
     expect(await screen.findByText("Not found")).toBeTruthy();
     expect(screen.getByText("Not connected")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Knowledge › Skills & tools" })).toBeTruthy();
-    expect((screen.getByRole("switch", { name: "Allow the assistant to use a browser" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("switch", { name: "Allow Works to use a browser" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("adds and removes allowed sites", async () => {

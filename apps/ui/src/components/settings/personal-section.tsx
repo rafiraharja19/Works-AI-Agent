@@ -9,7 +9,7 @@ import { formatWhen } from "@/lib/format-when";
 const COPY: Record<PersonalKey, { title: string; description: string; label: string; hint: string; placeholder: string }> = {
   about_me: {
     title: "About you",
-    description: "A short note about who you are and how you like to work. Works reads it in every chat. The assistant may add facts you tell it about yourself; every change shows up below and can be undone.",
+    description: "A short note about who you are and how you like to work. Works reads it in every chat. Works may add facts you tell it about yourself; every change shows up below and can be undone.",
     label: "About you",
     hint: "Plain sentences work best. Never put passwords or keys here.",
     placeholder: "I study mechanical engineering, write in Indonesian, and prefer short answers with the numbers first.",
@@ -27,7 +27,7 @@ function Version({ version, current, busy, onRevert }: { version: PersonalVersio
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-center gap-2 text-body">
-        <Badge tone={version.changed_by === "agent" ? "warn" : "neutral"}>{version.changed_by === "agent" ? "Assistant" : "You"}</Badge>
+        <Badge tone={version.changed_by === "agent" ? "warn" : "neutral"}>{version.changed_by === "agent" ? "Works" : "You"}</Badge>
         <span className="text-footnote text-muted-foreground">{formatWhen(version.changed_at, { time: true })}</span>
         {current ? (
           <span className="ml-auto text-footnote text-muted-foreground">Current</span>

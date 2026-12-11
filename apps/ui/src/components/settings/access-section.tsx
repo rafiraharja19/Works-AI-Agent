@@ -43,7 +43,7 @@ function FoldersCard() {
       }
     >
       <QueryState query={query}>
-        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-muted-foreground">The only places the agent may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.</p>
+        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-muted-foreground">The only places Works may read or write files and run commands in. Everything else is refused. Read-only folders can never be written.</p>
         {query.data && query.data.length > 0 ? (
           query.data.map((folder) => {
             const { name, parent } = splitPath(folder.path);
@@ -56,7 +56,7 @@ function FoldersCard() {
                   variant="secondary"
                   disabled={busy}
                   onClick={async () => {
-                    if ((await confirmAction(`The agent can no longer read or write in ${folder.path}.`, { title: "Revoke folder access?", confirmLabel: "Revoke", destructive: true })) && (await run(() => foldersApi.remove(folder.path), "Folder access revoked"))) await refresh();
+                    if ((await confirmAction(`Works can no longer read or write in ${folder.path}.`, { title: "Revoke folder access?", confirmLabel: "Revoke", destructive: true })) && (await run(() => foldersApi.remove(folder.path), "Folder access revoked"))) await refresh();
                   }}
                 >
                   Revoke
@@ -405,7 +405,7 @@ async function approveServer(server: McpServer, run: ReturnType<typeof useAction
     await refresh();
     return;
   }
-  if (!(await confirmAction(`${changed}${mcpApprovalText(server, advisory ?? undefined)}`, { title: "Approve MCP server?", confirmLabel: "Approve", code: mcpCommandLine(server) }))) return;
+  if (!(await confirmAction(`${changed}${mcpApprovalText(server, advisory ?? undefined)}`, { title: "Approve connector?", confirmLabel: "Approve", code: mcpCommandLine(server) }))) return;
   if (await run(() => mcpApi.approve(server.id), "Server approved")) await refresh();
 }
 
@@ -496,7 +496,7 @@ function McpCard() {
   const shown = all.filter((server) => (filter === "all" || mcpState(server).kind === filter) && server.id.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <PaneCard title="MCP servers" actions={<Button size={24} variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
+    <PaneCard title="Connectors" actions={<Button size={24} variant="secondary" onClick={() => setAdding(true)}>Register server</Button>}>
       <QueryState query={query}>
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">External tool servers. A server never runs until you approve it, and approving it lets it run the command shown in its settings on this computer.</p>
         {all.length > 0 ? (
@@ -560,7 +560,7 @@ function McpCard() {
           </>
         ) : (
           <div className="border-t-[0.5px] border-border px-3.5 py-3">
-            <EmptyState icon={Plug}>No MCP servers registered.</EmptyState>
+            <EmptyState icon={Plug}>No connectors registered.</EmptyState>
           </div>
         )}
         {adding ? (

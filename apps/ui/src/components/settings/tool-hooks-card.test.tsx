@@ -22,7 +22,7 @@ describe("splitCommand", () => {
   });
 });
 
-describe("Tool hooks card", () => {
+describe("Scripts around tools card", () => {
   it("is off by default and explains that hooks can only tighten", async () => {
     stubBackend({ "GET /api/tool-hooks": { enabled: false, hooks: [], max_hooks: 20 } });
     renderWithApp(<ToolHooksCard />);

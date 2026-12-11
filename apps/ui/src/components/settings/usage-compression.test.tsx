@@ -54,7 +54,7 @@ describe("Tool result compression card (15.10-b)", () => {
     stubBackend({ "GET /api/usage": snapshot(OFF) });
     renderWithApp(<UsageSection />);
     await screen.findByText("Tool result compression (preview)");
-    expect(screen.getByText(/It only measures: what the assistant sees never changes/)).toBeTruthy();
+    expect(screen.getByText(/It only measures: what Works sees never changes/)).toBeTruthy();
     const group = screen.getByRole("radiogroup", { name: "Compression preview" });
     expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Off", "Measure only"]);
   });

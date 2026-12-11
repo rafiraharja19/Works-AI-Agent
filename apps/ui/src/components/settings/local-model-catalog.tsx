@@ -532,8 +532,8 @@ export function LocalModelCatalog({
                   <div className="mx-3.5 my-2 flex flex-wrap items-center gap-2 rounded-control border-hairline bg-info-bg px-3 py-2 text-footnote text-info">
                     <span className="min-w-0 flex-1">
                       {state.signinRequired
-                        ? "Sign in to Ollama to use cloud models. Your messages and what the agent reads are then sent to Ollama."
-                        : "These models run on Ollama's servers. Your messages and what the agent reads are sent to Ollama."}
+                        ? "Sign in to Ollama to use cloud models. Your messages and what Works reads are then sent to Ollama."
+                        : "These models run on Ollama's servers. Your messages and what Works reads are sent to Ollama."}
                     </span>
                     {state.signinRequired ? (
                       <Button

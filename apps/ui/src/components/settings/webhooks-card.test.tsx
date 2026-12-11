@@ -24,11 +24,11 @@ describe("Incoming webhooks card", () => {
   it("shows the token once after creating and explains how to call it", async () => {
     const calls = stubBackend({ "GET /api/hooks": { hooks: [], rate_limit_per_minute: 30 }, "POST /api/hooks": { ...HOOK, token: "tok-SECRET-123" } });
     renderWithApp(<WebhooksCard />);
-    await screen.findByText("No webhooks yet.");
-    fireEvent.click(screen.getByRole("button", { name: "Add webhook" }));
+    await screen.findByText("No app triggers yet.");
+    fireEvent.click(screen.getByRole("button", { name: "Add app trigger" }));
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Deploy done" } });
-    fireEvent.change(screen.getByLabelText(/What should the agent do/), { target: { value: "Summarise the deploy." } });
-    fireEvent.click(screen.getByRole("button", { name: "Create webhook" }));
+    fireEvent.change(screen.getByLabelText(/What should Works do/), { target: { value: "Summarise the deploy." } });
+    fireEvent.click(screen.getByRole("button", { name: "Create app trigger" }));
     expect(await screen.findByText("tok-SECRET-123")).toBeTruthy();
     expect(screen.getByText(/Token for Deploy done. It is shown only once./)).toBeTruthy();
     expect(screen.getByText(/30 requests per minute/)).toBeTruthy();
@@ -40,19 +40,19 @@ describe("Incoming webhooks card", () => {
   it("keeps Create disabled until both fields are filled", async () => {
     stubBackend({ "GET /api/hooks": LIST });
     renderWithApp(<WebhooksCard />);
-    fireEvent.click(await screen.findByRole("button", { name: "Add webhook" }));
-    const create = (await screen.findByRole("button", { name: "Create webhook" })) as HTMLButtonElement;
+    fireEvent.click(await screen.findByRole("button", { name: "Add app trigger" }));
+    const create = (await screen.findByRole("button", { name: "Create app trigger" })) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "x" } });
     expect(create.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText(/What should the agent do/), { target: { value: "y" } });
+    fireEvent.change(screen.getByLabelText(/What should Works do/), { target: { value: "y" } });
     expect(create.disabled).toBe(false);
   });
 
   it("turns a webhook off", async () => {
     const calls = stubBackend({ "GET /api/hooks": LIST, "PATCH /api/hooks/abcdEFGH12": { ...HOOK, enabled: false } });
     renderWithApp(<WebhooksCard />);
-    fireEvent.click(await screen.findByRole("switch", { name: "Webhook Deploy done" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "App trigger Deploy done" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/hooks/abcdEFGH12")?.body).toEqual({ enabled: false }));
   });
 
@@ -78,13 +78,13 @@ describe("Incoming webhooks card", () => {
       stubBackend({ "GET /api/hooks": many(10) });
       renderWithApp(<WebhooksCard />);
       await screen.findByText("Hook 0");
-      expect(screen.queryByPlaceholderText("Search webhooks…")).toBeNull();
+      expect(screen.queryByPlaceholderText("Search app triggers…")).toBeNull();
     });
 
     it("shows search at 11 rows, filters with N of M, and says No results", async () => {
       stubBackend({ "GET /api/hooks": many(11) });
       renderWithApp(<WebhooksCard />);
-      const box = await screen.findByPlaceholderText("Search webhooks…");
+      const box = await screen.findByPlaceholderText("Search app triggers…");
       expect(screen.getByText("11 of 11")).toBeTruthy();
       fireEvent.change(box, { target: { value: "alpha" } });
       expect(screen.getByText("1 of 11")).toBeTruthy();

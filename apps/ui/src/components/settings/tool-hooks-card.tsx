@@ -91,7 +91,7 @@ export function ToolHooksCard() {
 
   return (
     <PaneCard
-      title="Tool hooks"
+      title="Scripts around tools"
       actions={
         <Button size={24} variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
           Add hook
@@ -104,7 +104,7 @@ export function ToolHooksCard() {
           description="Off by default; each script needs your approval"
           checked={query.data?.enabled ?? false}
           disabled={busy}
-          onCheckedChange={async (enabled) => (await run(() => toolHooksApi.setEnabled(enabled), enabled ? "Tool hooks on" : "Tool hooks off")) && (await refresh())}
+          onCheckedChange={async (enabled) => (await run(() => toolHooksApi.setEnabled(enabled), enabled ? "Scripts around tools on" : "Scripts around tools off")) && (await refresh())}
         />
         <PaneNote>Run your own script before or after a tool; it can only make Works stricter, never allow what your approval rules would stop.</PaneNote>
         {all.length > SEARCH_MIN_ROWS ? (

@@ -287,7 +287,7 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Response font" description="How the assistant's answers are set.">
+        <Row label="Response font" description="How answers are set.">
           <Select
             aria-label="Response font"
             className={SELECT_CLASS}

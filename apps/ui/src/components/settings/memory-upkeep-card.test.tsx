@@ -69,7 +69,7 @@ describe("Memory tab: stale and archived memories", () => {
       "PATCH /api/memories/m9": { ...BASE, state: "active" },
     });
     renderWithApp(<MemoryTab />);
-    expect(await screen.findByText("Archived: hidden from the agent")).toBeTruthy();
+    expect(await screen.findByText("Archived: hidden from Works")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/memories/m9")?.body).toEqual({ state: "active" }));
   });

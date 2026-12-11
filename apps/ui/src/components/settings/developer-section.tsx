@@ -115,10 +115,10 @@ function ExecuteCodeCard() {
         </Button>
       }
     >
-      <PaneNote>Let the assistant run short Python programs to calculate or process data. The code runs in an isolated Docker container, and you see the full code on a card before every run.</PaneNote>
+      <PaneNote>Let Works run short Python programs to calculate or process data. The code runs in an isolated Docker container, and you see the full code on a card before every run.</PaneNote>
       <PaneQuery query={query}>
         <PaneSwitch
-          label="Allow the assistant to run code"
+          label="Allow Works to run code"
           description="Off by default. Every run asks for your approval, and that approval is never remembered."
           checked={data?.enabled ?? false}
           disabled={busy}
@@ -147,8 +147,8 @@ function ImportCard() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["agent-import"] });
 
   return (
-    <PaneCard title="Import from another agent">
-      <PaneNote>Bring over what another assistant already knows about you: its profile, persona, memories, and skills. Nothing is applied until you approve each item.</PaneNote>
+    <PaneCard title="Import from another AI app">
+      <PaneNote>Bring over what another AI app already knows about you: its profile, persona, memories, and skills. Nothing is applied until you approve each item.</PaneNote>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -162,9 +162,9 @@ function ImportCard() {
           })();
         }}
       >
-        <Row label="Assistant">
+        <Row label="App">
           <Select
-            aria-label="Assistant"
+            aria-label="App"
             className={PANE_SELECT}
             selectorIcon
             value={agent}

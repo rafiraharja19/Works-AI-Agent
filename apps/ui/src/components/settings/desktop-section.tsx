@@ -145,10 +145,10 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
           variant="secondary"
           disabled={busy}
           onClick={async () => {
-            if ((await confirmAction("Running tasks are stopped and the window reloads.", { title: "Restart local agent?", confirmLabel: "Restart", destructive: true }))) await run(() => bridge.restartBackend());
+            if ((await confirmAction("Running tasks are stopped and the window reloads.", { title: "Restart Works?", confirmLabel: "Restart", destructive: true }))) await run(() => bridge.restartBackend());
           }}
         >
-          Restart the agent
+          Restart Works
         </Button>
       </PaneBlock>
       {opened ? <PaneNote>Backups are in the “backups” folder inside the data folder.</PaneNote> : null}
@@ -159,7 +159,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
       </PaneBlock>
       {advanced ? (
         <PaneNote>
-          <Badge>Privacy</Badge> The app only talks to the local agent. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
+          <Badge>Privacy</Badge> The app only talks to Works on this computer. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
         </PaneNote>
       ) : null}
     </PaneCard>
@@ -170,7 +170,7 @@ function Quit({ bridge }: { bridge: DesktopBridge }) {
   const { busy, run } = useAction();
   return (
     <PaneCard title="Quit">
-      <Row label="Quit Works" description="Stops the local agent and scheduled tasks. If tasks are running, you are asked first.">
+      <Row label="Quit Works" description="Stops Works and scheduled tasks. If tasks are running, you are asked first.">
         <Button size={24} variant="destructive" disabled={busy} onClick={() => run(() => bridge.quit())}>
           Quit Works
         </Button>
