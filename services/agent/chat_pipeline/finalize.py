@@ -25,6 +25,7 @@ from tool_activity import ActivityTracker
 from store import tool_checkpoints
 
 MAX_REASONING_CHARS = 20000
+import web_images
 from web_search import trim_sources_for_ui
 
 EMPTY_REPLY_NOTICE = "_The assistant did not write a reply. The model may have run out of output tokens or stopped after using a tool. Try again or rephrase your request._"
@@ -54,8 +55,10 @@ class ResponseFinalizer:
         dedupe: Callable[[list[dict[str, Any]], str], list[dict[str, Any]]] | None = None,
         stage_log: list[str] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        images_private: bool = False,
     ) -> None:
         self.v2 = protocol_version >= 2
+        self._images_private = images_private
         self.telemetry = telemetry
         self._grounding_prefix = list(grounding_prefix)
         self.grounding_parts: list[str] = []
@@ -204,7 +207,9 @@ class ResponseFinalizer:
                 return result_frames
             if tool_name == "web_search":
                 self.collected_web_sources.extend(trim_sources_for_ui((tool_response or {}).get("results") or []))
-                self.collected_images.extend((tool_response or {}).get("images") or [])
+                found = (tool_response or {}).get("images") or []
+                self.collected_images.extend(found)
+                web_images.register(found, self._images_private)
             return result_frames
         return self.accept_text(str(item))
 

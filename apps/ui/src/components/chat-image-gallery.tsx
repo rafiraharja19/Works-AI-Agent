@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useWebImage } from "@/lib/web-images";
 import type { ImageResult } from "@/lib/chat-sse";
 import { ChatImageLightbox } from "@/components/chat-image-lightbox";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -11,6 +12,15 @@ const GRID_COLS_CLASS: Record<number, string> = {
   3: "grid-cols-3",
 };
 
+function Thumbnail({ image, onFailed }: { image: ImageResult; onFailed: (imageUrl: string) => void }) {
+  const src = useWebImage(image.image_url);
+  useEffect(() => {
+    if (src === null) onFailed(image.image_url);
+  }, [src, image.image_url, onFailed]);
+  if (!src) return <span className="block size-full bg-surface-2" aria-hidden="true" />;
+  return <img src={src} alt={image.title} className="size-full object-cover" decoding="async" onError={() => onFailed(image.image_url)} />;
+}
+
 export function ChatImageGallery({ images }: { images: ImageResult[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(() => new Set());
@@ -19,10 +29,10 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
 
   const availableImages = images.filter((image) => !failedImageUrls.has(image.image_url));
   if (availableImages.length === 0) {
-    // Semua gagal dimuat: paling sering CSP memblokir gambar web (Settings > Desktop, default mati).
+    // Semua gagal dimuat lewat proxy backend (situs gambar mati, ditolak, atau terlalu besar).
     return (
       <p data-image-blocked className="text-footnote text-muted-foreground">
-        Images blocked: enable “Show images from the web in answers” in Settings &gt; Desktop.
+        Images couldn’t be loaded.
       </p>
     );
   }
@@ -52,14 +62,7 @@ export function ChatImageGallery({ images }: { images: ImageResult[] }) {
               aria-label={`${"View image"}: ${image.title}`}
               className="relative aspect-square overflow-hidden rounded-xl transition-shadow duration-(--duration-fast) ease-(--ease-standard) hover:z-(--z-raised) hover:shadow-popover"
             >
-              <img
-                src={image.thumbnail_url}
-                alt={image.title}
-                className="size-full object-cover"
-                referrerPolicy="no-referrer"
-                decoding="async"
-                onError={() => markImageAsFailed(image.image_url)}
-              />
+              <Thumbnail image={image} onFailed={markImageAsFailed} />
               {isLastWithMore && (
                 <span className="absolute inset-0 flex items-center justify-center bg-[var(--overlay)] text-title font-semibold text-white">
                   {`+${String(remaining)}`}

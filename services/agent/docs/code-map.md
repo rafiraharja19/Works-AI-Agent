@@ -277,6 +277,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `tools_send.py` | Tool `send_message` (15.6-c): teks/berkas/suara hanya ke RUTE percakapan yang sedang berjalan (tanpa argumen tujuan; argumen tujuan ditolak); teks langsung, berkas lewat kartu persetujuan; Telegram lewat gateway, kanal lain berupa notifikasi aplikasi | [tools-and-permissions.md](tools-and-permissions.md) |
 | `favicon.py` | Favicon sumber web lewat backend lokal (11.2w): validasi domain, IP publik dipin, redirect terbatas, deteksi gambar dari isi, cache disk positif/negatif | [web-search-citations.md](web-search-citations.md) |
 | `routers/favicon.py` | `GET /api/favicon?domain=` (11.2w) | [api-endpoints.md](api-endpoints.md) |
+| `web_images.py` | Proxy foto `web_search` (31.11 B): registri URL per percakapan, fetch SSRF-aman lewat `favicon._request`, batas 5 MB/8 dtk/3 paralel, cache disk | [api-endpoints.md](api-endpoints.md) |
+| `routers/web_images.py` | `GET /api/web-images?u=` (31.11 B) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tool_steps.py` | `POST /api/conversations/{id}/tool-steps/{call_id}/retry`: Retry satu langkah tool yang galat (14c-5) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |

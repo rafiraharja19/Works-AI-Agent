@@ -489,6 +489,7 @@ async def _stream_chat_response(
             grounding_prefix=[message, *[str(turn.get("text", "")) for turn in (history or []) if isinstance(turn, dict)]],
             web_search_tool_names=WEB_SEARCH_TOOL_NAMES,
             dedupe=_dedupe_by_key,
+            images_private=incognito,
         )
 
         if route.task_kind == "IMAGE_GEN" and not side_redirect:
