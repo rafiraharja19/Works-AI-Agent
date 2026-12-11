@@ -54,3 +54,35 @@ describe("Diagnostics: status and Developer mode", () => {
     expect(window.localStorage.getItem("works.developerMode")).toBe("0");
   });
 });
+
+describe("Diagnostics: Health checks and Connection gating", () => {
+  const base = { "GET /health": { status: "healthy" }, "GET /api/providers": { providers: [] } };
+  const checks = [
+    { id: "docker", status: "ok", code: "available", data: {} },
+    { id: "disk_space", status: "fail", code: "low", data: { free_bytes: 100 * 1024 ** 2 } },
+    { id: "backup_age", status: "warn", code: "none", data: { limit_days: 7 } },
+  ];
+
+  it("starts not run, then lists failed first and stays read-only", async () => {
+    stubBackend({ ...base, "GET /api/diagnostics": { checks } });
+    renderWithApp(<DiagnosticsSection />);
+    const card = await screen.findByTestId("health-checks");
+    expect(card.textContent).toContain("Not run yet.");
+    fireEvent.click(screen.getByRole("button", { name: "Run checks" }));
+    expect(await screen.findByText(/1 failed, 1 warning, 1 ok/)).toBeTruthy();
+    const badges = Array.from(card.querySelectorAll("span")).map((n) => n.textContent).filter((t) => t === "Failed" || t === "Warning" || t === "OK");
+    expect(badges.slice(0, 3)).toEqual(["Failed", "Warning", "OK"]);
+    expect(screen.getByRole("button", { name: "Run again" })).toBeTruthy();
+  });
+
+  it("shows Connection rows only in Developer mode", async () => {
+    stubBackend({ ...base, "GET /api/diagnostics": { checks: [] } });
+    renderWithApp(<DiagnosticsSection />);
+    await screen.findByText("Works is running");
+    expect(screen.queryByText("Session token")).toBeNull();
+    expect(screen.queryByText("Backend address")).toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "Developer mode" }));
+    expect(await screen.findByText("Session token")).toBeTruthy();
+    expect(screen.getByText("Backend address")).toBeTruthy();
+  });
+});
