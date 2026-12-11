@@ -63,7 +63,7 @@ function Advanced({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Row label="Technical details" description="Listener, commands and other setup information.">
+      <Row label="Technical details" description="Setup information for this computer.">
         <Button size={24} variant="secondary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
           Advanced
         </Button>
