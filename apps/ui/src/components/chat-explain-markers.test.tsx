@@ -44,7 +44,7 @@ const note = {
 };
 const message = { id: "m1", role: "bot", content: "x", streaming: false, explainNotes: [note] } as unknown as ChatMessage;
 
-function Harness({ messages }: { messages: ChatMessage[] }) {
+function Harness({ messages, underline }: { messages: ChatMessage[]; underline?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <div ref={ref} data-chat-column>
@@ -54,7 +54,7 @@ function Harness({ messages }: { messages: ChatMessage[] }) {
           <p>Kecepatan adalah jarak dibagi waktu tempuh.</p>
         </div>
       </div>
-      <ChatExplainMarkers messages={messages} contentRef={ref} />
+      <ChatExplainMarkers messages={messages} contentRef={ref} underline={underline} />
     </div>
   );
 }
@@ -92,6 +92,21 @@ describe("Explain markers", () => {
       expect(set.mock.calls.at(-1)![0]).toBe("explain-note");
       expect(highlight.ranges[0]!.toString()).toBe("Kecepatan adalah jarak dibagi waktu tempuh");
       expect(container.querySelector(".chat-prose p:nth-child(2)")!.firstChild!.textContent).toBe("Kecepatan adalah jarak dibagi waktu tempuh.");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("draws no underline when Margin Explain is off, and keeps the marker as the way in", async () => {
+    const set = vi.fn();
+    const del = vi.fn();
+    vi.stubGlobal("CSS", { highlights: { set, delete: del } });
+    vi.stubGlobal("Highlight", class {});
+    try {
+      const { container } = render(<Harness messages={[message]} underline={false} />);
+      await waitFor(() => expect(del).toHaveBeenCalled());
+      expect(set).not.toHaveBeenCalled();
+      expect(container.querySelector("[data-explain-marker]")).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
