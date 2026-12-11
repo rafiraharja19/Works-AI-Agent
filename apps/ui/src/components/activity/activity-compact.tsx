@@ -60,7 +60,7 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
 /** Saat giliran berjalan (mockup chat-stream, keputusan pemilik 2026-11-13): satu baris ringkas per tool, tanpa kartu; sesudah selesai diganti grup + kartu 7.1. */
 export function CompactActivity({ items }: { items: readonly ToolActivityItem[] }) {
   return (
-    <ul aria-label="Agent activity" aria-live="polite" data-activity-compact="" className="py-0.5">
+    <ul aria-label="Works activity" aria-live="polite" data-activity-compact="" className="py-0.5">
       {items.map((item) => (
         <CompactRow key={item.id} item={item} />
       ))}

@@ -49,7 +49,7 @@ export function ContextCard({ conversationId, pending, onCompact }: { conversati
   const view = contextView(usage);
   const compact = (
     <Button variant={view?.over ? "primary" : "secondary"} size={24} onClick={onCompact} disabled={pending}>
-      Compact session
+      Shorten history
     </Button>
   );
   return (
@@ -65,7 +65,7 @@ function Legacy({ usage, compact }: { usage: ContextUsage; compact: ReactNode })
       <p className="text-footnote text-muted-foreground">
         {usage.limit_tokens ? `${formatK(usage.used_tokens)} / ${formatK(usage.limit_tokens)} tokens` : `About ${formatK(usage.used_tokens)} tokens`}
       </p>
-      <p className="mt-1 text-footnote text-muted-foreground">Works can only read so much at once. Compact the session to free up room.</p>
+      <p className="mt-1 text-footnote text-muted-foreground">Works can only read so much at once. Shorten the history to free up room.</p>
       <div className="mt-2">{compact}</div>
     </>
   );
@@ -132,7 +132,7 @@ function Breakdown({ usage, view, compact }: { usage: ContextUsage; view: Contex
       {view?.low || view?.over ? (
         <div role="status" className={cn("mt-2 flex items-start gap-1.5 rounded-control px-2 py-1.5 text-footnote", view.over ? "bg-status-danger-bg text-status-danger-text" : "bg-status-warning-bg text-status-warning-text")}>
           <TriangleAlert className="icon-sm shrink-0" aria-hidden="true" />
-          <span>{view.over ? `Used tokens passed the model limit by ${formatK(-view.room)}. Compact the session before the next reply.` : "Context is nearly full. Compact the session before the next long reply."}</span>
+          <span>{view.over ? `Used tokens passed the model limit by ${formatK(-view.room)}. Shorten the history before the next reply.` : "Context is nearly full. Shorten the history before the next long reply."}</span>
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
