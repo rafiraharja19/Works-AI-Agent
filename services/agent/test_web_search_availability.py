@@ -73,8 +73,8 @@ class CallerWiringTests(unittest.TestCase):
     def test_non_streaming_pipeline_has_no_search_tool(self):
         self.assertNotIn("def run_new_chat_pipeline(", self.source)
 
-    def test_streaming_pipeline_follows_tavily_key(self):
-        self.assertIn("web_search_available=tavily_configured()", self.source)
+    def test_streaming_pipeline_follows_search_keys(self):
+        self.assertIn("web_search_available=web_search_configured()", self.source)
 
 
 if __name__ == "__main__":

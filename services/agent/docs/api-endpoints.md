@@ -374,7 +374,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/secrets/requests/{pending_id}` | Bearer (desktop saja; 403 dari remote) | Isi kartu `request_secret` yang masih menunggu: body `{value, overwrite?}`; nama diambil dari state server; menimpa perlu `overwrite: true`; jawaban hanya `{saved: "secret:<name>"}` | 400, 401, 404, 409, 503 |
 | `PUT /api/secrets/{name}` | Bearer | Isi/ganti rahasia dari GUI (terenkripsi; menang atas `.env`; klien provider dibangun ulang tanpa restart) | 400, 401, 422 |
 | `DELETE /api/secrets/{name}` | Bearer | Hapus rahasia GUI (kembali ke `.env` bila ada) | 400, 401, 404 |
-| `POST /api/secrets/{name}/test` | Bearer | Uji kunci ke penyedia (Gemini/Groq/Anthropic/Tavily); tidak mengembalikan kunci | 400, 401 |
+| `POST /api/secrets/{name}/test` | Bearer | Uji kunci ke penyedia (Gemini/Groq/Anthropic/Tavily/Brave Search); tidak mengembalikan kunci | 400, 401 |
 | `GET /api/notifications/channels` | Bearer | Kanal notifikasi yang tersedia/direncanakan dan kejadian yang bisa dipilih | 401 |
 | `GET /api/notifications` | Bearer | Daftar notifikasi (`?channel=`, `?unread=`, `?limit=`) | 401 |
 | `POST /api/notifications/read` | Bearer | Tandai dibaca (`id` kosong = semua) | 401, 422 |
