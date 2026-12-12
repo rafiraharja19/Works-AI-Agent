@@ -251,7 +251,7 @@ function SettingsPage() {
                 })}
               </div>
             ) : null}
-            <ul className={cn("flex gap-1 md:flex-col md:gap-0.5", searching && "md:hidden")}>
+            <ul className={cn("flex gap-1 md:flex-col md:gap-1", searching && "md:hidden")}>
               {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
                 <Fragment key={id}>
                   {group !== panes[index - 1]?.group && <li className={cn("hidden px-3 pb-1.5 pt-5 text-caption font-medium uppercase tracking-[0.18em] text-muted-foreground md:block", index === 0 && "pt-3")}>{group}</li>}

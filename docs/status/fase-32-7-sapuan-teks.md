@@ -81,6 +81,6 @@ Sidebar kiri diukur ulang terhadap Orca (`SettingsSidebar.tsx`, `SettingsSidebar
 | Label grup | 11, huruf biasa, `px-2.5` | 11 medium, kapital, `tracking-[0.18em]`, `px-3` | sama dengan Orca |
 | Item kategori | 13, tinggi 30, `px-2.5`, `gap-[9px]`, `rounded-md` | 13, `px-3 py-1.5` (tinggi 32), `gap-2`, `rounded-lg`, aktif `font-medium` | sama dengan Orca (terukur 280 x 32) |
 | Ikon item | 16 | `size-4` | 16 |
-| Jarak antar item | 0 | `space-y-1` | 2 (`gap-0.5`) |
+| Jarak antar item | 0 | `space-y-1` | 4 (`gap-1`) |
 
 Sidebar bergulir vertikal (`md:overflow-y-auto`, judul dan Search sticky); skrip Electron memeriksa jendela 1280 x 480: `overflow-y: auto` dan konten lebih tinggi dari wadah. Di bawah 768 px lebar daftar menjadi baris yang bisa digulir mendatar (tak berubah). Tangkapan layar: `sesudah-settings-*` (6 pane x terang/gelap x 720/1280/1920 + `sesudah-rendah-light-1280`), sebelum = `sesudah-fullscreen-*` (keadaan di lampiran pemilik), `layar-chat-*` untuk halaman chat. Semua lulus tanpa teks terpotong atau scroll horizontal.
