@@ -16,7 +16,6 @@
   try {
     var fields = {
       chatWidth: ["data-chat-width", ["medium", "narrow", "wide"]],
-      settingsSize: ["data-settings-size", ["medium", "small", "large", "fullscreen"]],
       uiFont: ["data-ui-font", ["default", "system", "serif"]],
       responseFont: ["data-response-font", ["serif", "match", "sans", "system"]],
       motion: ["data-motion", ["system", "reduced", "full"]],
@@ -57,14 +56,6 @@
     if (ts !== 16) {
       root.setAttribute("data-text-size", String(ts));
       root.style.setProperty("--chat-body-size", ts + "px");
-    }
-    // Settings fullscreen: setara dengan FULLSCREEN_SETTINGS_VARS di src/lib/appearance.ts.
-    if (saved.settingsSize === "fullscreen") {
-      root.style.setProperty("--settings-w", "100vw");
-      root.style.setProperty("--settings-h", "100vh");
-      root.style.setProperty("--settings-top", "calc(var(--window-controls-h) + 8px)");
-      root.style.setProperty("--settings-shift", "0px");
-      root.style.setProperty("--settings-room", "calc(var(--window-controls-h) + 16px)");
     }
     // UI font kustom/OS (Fase 28.3): logika sama dengan applyAppearance di src/lib/appearance.ts.
     var uf = saved.uiFontFamily;

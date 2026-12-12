@@ -17,7 +17,6 @@ const desktopDir = join(here, "..");
 const repoRoot = join(desktopDir, "..", "..");
 const outDir = process.argv[2] ?? join(here, "out", "32-7");
 const prefix = process.argv[3] ?? "after";
-const mode = process.argv[4] ?? "modal"; // fullscreen = Appearance > Settings size > Full screen; modal = ukuran bawaan
 mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe")].find((p) => p && existsSync(p));
@@ -47,11 +46,11 @@ async function waitFor(fn, timeout = 20000) {
 // Teks terpotong: elemen berteks dengan overflow tersembunyi yang isinya lebih lebar dari kotaknya dan tanpa ellipsis yang disengaja (truncate).
 const CLIPPED = `(() => [...document.querySelectorAll("body *")].filter((e) => { const s = getComputedStyle(e); return e.children.length === 0 && e.textContent.trim() && e.offsetParent && e.clientWidth > 8 && !e.closest(".sr-only, [class*=sr-only], [class*=skip]") && !e.closest("label") && s.textOverflow !== "ellipsis" && (s.overflowX === "hidden" || s.overflowX === "clip") && e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent.trim().slice(0, 40)).slice(0, 8))()`;
 const px = (sel) => `(() => { const e = ${sel}; return e ? Math.round(parseFloat(getComputedStyle(e).fontSize) * 100) / 100 : null; })()`;
-const SIZES = `({ modal: ${px('document.querySelector("[role=dialog] h2")')}, pane: ${px('document.querySelector("[data-pane-blurb]")?.previousElementSibling')}, blurb: ${px('document.querySelector("[data-pane-blurb]")')}, grup: ${px('document.querySelector("[role=dialog] section h2")')}, search: ${px('document.querySelector("[role=dialog] input")')} })`;
+const SIZES = `({ modal: ${px('document.querySelector("[role=dialog] h2")')}, pane: ${px('document.querySelector("[data-pane-blurb]")?.previousElementSibling')}, blurb: ${px('document.querySelector("[data-pane-blurb]")')}, grup: ${px('document.querySelector("[role=dialog] section h2")')}, search: ${px('document.querySelector("[role=dialog] input")')}, navItem: ${px('document.querySelector("nav[aria-label=\\"Settings panes\\"] a")')}, navGroup: ${px('document.querySelector("nav[aria-label=\\"Settings panes\\"] li.uppercase")')}, navW: ${px('document.querySelector("nav[aria-label=\\"Settings panes\\"]")?.querySelector("a")?.parentElement')}, navBox: (() => { const n = document.querySelector("nav[aria-label=\\"Settings panes\\"]"); const a = n?.querySelector("a"); return n && a ? [Math.round(n.getBoundingClientRect().width), Math.round(a.getBoundingClientRect().height)] : null; })() })`;
 const hscroll = () => ev(`document.documentElement.scrollWidth > document.documentElement.clientWidth`);
 async function visit(hash, name, theme, width, ready) {
   await ev(`localStorage.setItem("works.theme", ${JSON.stringify(theme)})`);
-  await ev(`localStorage.setItem("works.appearance", JSON.stringify({ settingsSize: ${JSON.stringify(mode === "fullscreen" ? "fullscreen" : "medium")} }))`);
+  await ev(`localStorage.setItem("works.appearance", JSON.stringify({ settingsSize: "fullscreen" }))`);
   await ev(`location.hash = ${JSON.stringify(hash)}`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.readyState === "complete" && ${ready}`), 25000);
@@ -84,6 +83,14 @@ try {
         for (const [id, label] of Object.entries(SETTINGS)) await visit(`#/settings?section=${id}`, `settings-${id}`, theme, width, `document.body.innerText.includes(${JSON.stringify(label)})`);
       }
     }
+  }
+  if (prefix !== "layar") {
+    // Sidebar dengan 20+ baris pada jendela rendah (1280 x 480) harus bisa digulir sampai baris terakhir.
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 480, deviceScaleFactor: 1, mobile: false });
+    await visit("#/settings?section=models", "rendah", "light", 1280, "document.body.innerText.includes('Models')");
+    const nav = await ev(`(() => { const n = document.querySelector("nav[aria-label=\\"Settings panes\\"]"); const cs = getComputedStyle(n); return { w: n.scrollWidth > n.clientWidth ? "h" : "ok", overflowY: cs.overflowY, scrolls: n.scrollHeight > n.clientHeight }; })()`);
+    lines.push(`${nav.overflowY === "auto" ? "OK   " : "GAGAL"} sidebar-rendah ${JSON.stringify(nav)}`);
+    if (nav.overflowY !== "auto") failures.push("sidebar-rendah");
   }
 } finally {
   page?.close?.();

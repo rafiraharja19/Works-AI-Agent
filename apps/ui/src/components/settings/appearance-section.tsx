@@ -51,13 +51,6 @@ const CHAT_WIDTH_OPTIONS = [
   { value: "wide", label: "Wide" },
 ] as const satisfies readonly { value: Appearance["chatWidth"]; label: string }[];
 
-const SETTINGS_SIZE_OPTIONS = [
-  { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" },
-  { value: "large", label: "Large" },
-  { value: "fullscreen", label: "Full screen" },
-] as const satisfies readonly { value: Appearance["settingsSize"]; label: string }[];
-
 const CARD_SIZE_OPTIONS = [
   { value: "small", label: "Small" },
   { value: "default", label: "Default" },
@@ -107,7 +100,6 @@ export function AppearanceSection() {
   const [customOpen, setCustomOpen] = useState(() => textSizePresetFor(getAppearance().textSize) === null);
   const [customDraft, setCustomDraft] = useState(() => String(getAppearance().textSize));
   const [chatWidth, setWidth] = useState<Appearance["chatWidth"]>(() => getAppearance().chatWidth);
-  const [settingsSize, setSettingsSize] = useState<Appearance["settingsSize"]>(() => getAppearance().settingsSize);
   const [cardSize, setCardSize] = useState<Appearance["cardSize"]>(() => getAppearance().cardSize);
   const [uiFont, setUiFont] = useState<Appearance["uiFont"]>(() => getAppearance().uiFont);
   const [uiFontFamily, setUiFontFamily] = useState(() => getAppearance().uiFontFamily);
@@ -125,7 +117,6 @@ export function AppearanceSection() {
       setCustomDraft(String(next.textSize));
       if (textSizePresetFor(next.textSize) === null) setCustomOpen(true);
       setWidth(next.chatWidth);
-      setSettingsSize(next.settingsSize);
       setCardSize(next.cardSize);
       setUiFont(next.uiFont);
       setUiFontFamily(next.uiFontFamily);
@@ -395,18 +386,6 @@ export function AppearanceSection() {
             onChange={(next) => {
               setAppearance({ cardSize: next });
               setCardSize(next);
-            }}
-          />
-        </Row>
-        <Row label="Settings size" description="Settings window: 760 × 520, 900 × 600, 1100 × 760 px or full screen.">
-          <SegmentedControl
-            label="Settings size"
-            variant="pane"
-            value={settingsSize}
-            options={SETTINGS_SIZE_OPTIONS}
-            onChange={(next) => {
-              setAppearance({ settingsSize: next });
-              setSettingsSize(next);
             }}
           />
         </Row>

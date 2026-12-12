@@ -191,15 +191,15 @@ function SettingsPage() {
             event.preventDefault();
             if (opener.current instanceof HTMLElement && opener.current !== document.body) opener.current.focus();
           }}
-          className="fixed left-1/2 top-(--settings-top) z-(--z-modal) flex h-[min(var(--settings-h),calc(100vh-var(--settings-room)))] w-[min(var(--settings-w),calc(100vw-32px))] -translate-x-1/2 translate-y-(--settings-shift) overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-background shadow-popover outline-none max-md:flex-col"
+          className="fixed left-1/2 top-[calc(var(--window-controls-h)+8px)] z-(--z-modal) flex h-[calc(100vh-var(--window-controls-h)-16px)] w-[calc(100vw-32px)] -translate-x-1/2 overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-background shadow-popover outline-none max-md:flex-col"
         >
           {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
-          <nav ref={paneList} aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
+          <nav ref={paneList} aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-70 md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-3 md:py-3.5">
             {/* Judul dan kolom cari tetap di atas saat daftar pane bergulir (B5). */}
-            <div className="sticky top-0 -mx-2 -mt-3.5 hidden bg-surface px-2 pb-1.5 pt-3.5 md:block">
-            <DialogPrimitive.Title className="m-0 px-2.5 pb-3 pt-0.5 text-(length:--settings-modal-title,var(--text-headline)) font-semibold">Settings</DialogPrimitive.Title>
-            <div className="relative mx-0.5">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
+            <div className="sticky top-0 -mx-3 -mt-3.5 hidden bg-surface px-3 pb-2.5 pt-3.5 md:block">
+            <DialogPrimitive.Title className="m-0 px-3 pb-3 pt-0.5 text-(length:--settings-modal-title) font-semibold">Settings</DialogPrimitive.Title>
+            <div className="relative">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="search"
                 role="combobox"
@@ -219,13 +219,13 @@ function SettingsPage() {
                     choose(results[cursor]);
                   }
                 }}
-                className="h-[30px] w-full rounded-control border-[0.5px] border-(--border-strong) bg-background pl-7 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-9 w-full rounded-lg border-[0.5px] border-(--border-strong) bg-background pl-9 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
             </div>
             </div>
             {searching ? (
               <div id="settings-results" role="listbox" aria-label="Search results">
-                <div className="px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground">{results.length === 1 ? "1 result" : results.length ? `${results.length} results` : "No results"}</div>
+                <div className="px-3 pb-1 pt-2.5 text-caption text-muted-foreground">{results.length === 1 ? "1 result" : results.length ? `${results.length} results` : "No results"}</div>
                 {results.map((entry, i) => {
                   const Icon = PANES.find((pane) => pane.id === entry.paneId)?.icon ?? Search;
                   const paneLabel = panes.find((pane) => pane.id === entry.paneId)?.label;
@@ -239,7 +239,7 @@ function SettingsPage() {
                       onMouseEnter={() => setCursor(i)}
                       onClick={() => choose(entry)}
                       onKeyDown={() => undefined}
-                      className={cn("flex min-h-[34px] cursor-pointer items-center gap-[9px] rounded-md px-2.5 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent-soft")}
+                      className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent-soft")}
                     >
                       <Icon aria-hidden="true" />
                       <span className="flex min-w-0 flex-col">
@@ -251,17 +251,17 @@ function SettingsPage() {
                 })}
               </div>
             ) : null}
-            <ul className={cn("flex gap-1 md:flex-col", searching && "md:hidden")}>
+            <ul className={cn("flex gap-1 md:flex-col md:gap-0.5", searching && "md:hidden")}>
               {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
                 <Fragment key={id}>
-                  {group !== panes[index - 1]?.group && <li className={cn("hidden px-2.5 pb-1 pt-2.5 text-caption text-muted-foreground md:block", index === 0 && "pt-4")}>{group}</li>}
+                  {group !== panes[index - 1]?.group && <li className={cn("hidden px-3 pb-1.5 pt-5 text-caption font-medium uppercase tracking-[0.18em] text-muted-foreground md:block", index === 0 && "pt-3")}>{group}</li>}
                   <li className="shrink-0">
                     <Link
                       to="/settings"
                       search={{ section: id }}
                       replace
                       className={cn(
-                        "flex h-[30px] items-center gap-[9px] whitespace-nowrap rounded-md border-[0.5px] border-transparent px-2.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-background aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                        "flex items-center gap-2 whitespace-nowrap rounded-lg border-[0.5px] border-transparent px-3 py-1.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
                       )}
                       aria-current={id === active.id ? "page" : undefined}
                     >
@@ -277,8 +277,8 @@ function SettingsPage() {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex min-h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 py-2">
               <div className="min-w-0">
-                <div className="text-(length:--settings-pane-title,1em) font-semibold">{active.label}</div>
-                <p data-pane-blurb className="text-(length:--settings-pane-desc,var(--text-footnote)) font-normal text-muted-foreground">{active.blurb}</p>
+                <div className="text-(length:--settings-pane-title) font-semibold">{active.label}</div>
+                <p data-pane-blurb className="text-(length:--settings-pane-desc) font-normal text-muted-foreground">{active.blurb}</p>
               </div>
               <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
                 <X className="size-4" aria-hidden="true" />

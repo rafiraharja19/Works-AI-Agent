@@ -7,31 +7,32 @@ const rule = (selector: string) => {
   return start < 0 ? null : css.slice(start, css.indexOf("}", start));
 };
 
-// Ukuran teks Settings sama dengan Orca hanya pada mode layar penuh; modal biasa tetap memakai ukuran lama (32.7).
+// Ukuran teks Settings sama dengan Orca, selalu aktif (Settings selalu layar penuh, 32.7).
 describe("skala teks Settings", () => {
-  it("layar penuh: token isi dipetakan ke ukuran Orca", () => {
-    const body = rule(':root[data-settings-size="fullscreen"] .settings-scale') ?? "";
+  it("token isi dipetakan ke ukuran Orca tanpa syarat atribut", () => {
+    const body = rule(".settings-scale") ?? "";
     for (const line of [
-      "--text-callout: var(--text-body)", // label baris 14
-      "--text-footnote: var(--text-settings-detail)", // deskripsi 12.5
-      "--text-caption: var(--text-settings-small)", // badge 12
-      "--text-control: var(--text-settings-small)", // tombol kecil 12
-      "--pane-heading: var(--text-headline)", // judul kelompok 15
+      "--text-callout: var(--text-body)",
+      "--text-footnote: var(--text-settings-detail)",
+      "--text-caption: var(--text-settings-small)",
+      "--text-control: var(--text-settings-small)",
+      "--pane-heading: var(--text-headline)",
       "--pane-card-title: var(--text-headline)",
     ]) expect(body).toContain(line);
-    const root = rule(':root[data-settings-size="fullscreen"]') ?? "";
+    expect(css).not.toContain("data-settings-size");
+  });
+
+  it("judul modal dan judul/deskripsi pane ada di :root", () => {
+    const root = css.split(":root {").find((block) => block.includes("--settings-pane-title")) ?? "";
     expect(root).toContain("--settings-modal-title: var(--text-body)");
     expect(root).toContain("--settings-pane-title: var(--text-settings-title)");
     expect(root).toContain("--settings-pane-desc: var(--text-settings-page-desc)");
   });
-  it("modal: tidak ada pemetaan tanpa syarat, jadi ukuran lama tetap", () => {
-    expect(css).not.toMatch(/^\.settings-scale \{/m);
-    expect(css).not.toMatch(/^:root \{[^}]*--settings-pane-title/m);
-  });
+
   it("nilai token Orca", () => {
-    expect(css).toContain("--text-settings-title: 1.5rem");
-    expect(css).toContain("--text-settings-page-desc: 0.875rem");
-    expect(css).toContain("--text-settings-detail: 0.78125rem");
-    expect(css).toContain("--text-settings-small: 0.75rem");
+    expect(css).toMatch(/--text-settings-title:\s*1\.5rem/);
+    expect(css).toMatch(/--text-settings-page-desc:\s*0\.875rem/);
+    expect(css).toMatch(/--text-settings-detail:\s*0\.78125rem/);
+    expect(css).toMatch(/--text-settings-small:\s*0\.75rem/);
   });
 });

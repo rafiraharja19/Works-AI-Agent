@@ -35,14 +35,12 @@ import {
 import { THEME_STORAGE_KEY } from "./theme";
 import { UI_SIZE_STORAGE_KEY } from "./ui-size";
 
-const SETTINGS_VARS = ["--settings-w", "--settings-h", "--settings-top", "--settings-shift", "--settings-room"] as const;
 const root = () => document.documentElement;
 const attrs = () => Object.values(APPEARANCE_FIELDS).map((f) => f.attr);
 const snapshot = () => ({
   ...Object.fromEntries(attrs().map((a) => [a, root().getAttribute(a)])),
   [TEXT_SIZE_ATTR]: root().getAttribute(TEXT_SIZE_ATTR),
   [TEXT_SIZE_VAR]: root().style.getPropertyValue(TEXT_SIZE_VAR) || null,
-  ...Object.fromEntries(SETTINGS_VARS.map((v) => [v, root().style.getPropertyValue(v) || null])),
   [CODE_FONT_ATTR]: root().getAttribute(CODE_FONT_ATTR),
   [CODE_FONT_VAR]: root().style.getPropertyValue(CODE_FONT_VAR) || null,
   [UI_FONT_USER_ATTR]: root().getAttribute(UI_FONT_USER_ATTR),
@@ -53,7 +51,6 @@ const clearAttrs = () => {
   attrs().forEach((a) => root().removeAttribute(a));
   root().removeAttribute(TEXT_SIZE_ATTR);
   root().style.removeProperty(TEXT_SIZE_VAR);
-  SETTINGS_VARS.forEach((v) => root().style.removeProperty(v));
   root().removeAttribute(CODE_FONT_ATTR);
   root().style.removeProperty(CODE_FONT_VAR);
   root().removeAttribute(UI_FONT_USER_ATTR);
@@ -74,7 +71,20 @@ describe("normalizeAppearance", () => {
   });
   it("nilai valid dipertahankan, sisanya bawaan", () => {
     expect(normalizeAppearance({ textSize: "xs", motion: "reduced", uiFont: "nope" })).toEqual({ ...DEFAULT_APPEARANCE, textSize: 12, motion: "reduced" });
-    expect(normalizeAppearance({ textSize: 15, settingsSize: "fullscreen" })).toEqual({ ...DEFAULT_APPEARANCE, textSize: 15, settingsSize: "fullscreen" });
+  });
+  it("migrasi 32.7: settingsSize lama (termasuk fullscreen) diabaikan tanpa galat dan hilang saat disimpan ulang", () => {
+    for (const old of ["fullscreen", "small", "medium", "large", "huge", 7]) {
+      const out = normalizeAppearance({ textSize: 15, chatWidth: "wide", settingsSize: old });
+      expect(out).toEqual({ ...DEFAULT_APPEARANCE, textSize: 15, chatWidth: "wide" });
+      expect(out).not.toHaveProperty("settingsSize");
+    }
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ chatWidth: "narrow", settingsSize: "fullscreen" }));
+    expect(getAppearance()).toEqual({ ...DEFAULT_APPEARANCE, chatWidth: "narrow" });
+    expect(() => applyAppearance()).not.toThrow();
+    expect(root().hasAttribute("data-settings-size")).toBe(false);
+    expect(root().style.getPropertyValue("--settings-w")).toBe("");
+    setAppearance({ textSize: 17 });
+    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)!)).not.toHaveProperty("settingsSize");
   });
 });
 
@@ -205,22 +215,16 @@ describe("applyAppearance / setAppearance", () => {
   it("bawaan = tanpa atribut; selain bawaan = atribut & CSS var", () => {
     applyAppearance(DEFAULT_APPEARANCE);
     expect(Object.values(snapshot()).every((v) => v === null)).toBe(true);
-    setAppearance({ textSize: 18, chatWidth: "wide", settingsSize: "large" });
+    setAppearance({ textSize: 18, chatWidth: "wide" });
     expect(root().getAttribute("data-text-size")).toBe("18");
     expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("18px");
     expect(root().getAttribute("data-chat-width")).toBe("wide");
-    expect(root().getAttribute("data-settings-size")).toBe("large");
-    setAppearance({ textSize: 15, settingsSize: "fullscreen" });
+    setAppearance({ textSize: 15 });
     expect(root().getAttribute("data-text-size")).toBe("15");
     expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("15px");
-    expect(root().getAttribute("data-settings-size")).toBe("fullscreen");
-    expect(root().style.getPropertyValue("--settings-w")).toBe("100vw");
-    expect(root().style.getPropertyValue("--settings-h")).toBe("100vh");
-    setAppearance({ textSize: 16, settingsSize: "medium" });
+    setAppearance({ textSize: 16 });
     expect(root().hasAttribute("data-text-size")).toBe(false);
     expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("");
-    expect(root().hasAttribute("data-settings-size")).toBe(false);
-    expect(root().style.getPropertyValue("--settings-w")).toBe("");
   });
 
   it("Card size (25b.0): default tanpa atribut, small/large memasang data-card-size", () => {
@@ -247,7 +251,7 @@ describe("theme-init.js ↔ applyAppearance", () => {
   const cases: Record<string, () => void> = {
     kosong: () => undefined,
     "semua non-bawaan": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "xs", chatWidth: "narrow", settingsSize: "small", uiFont: "serif", responseFont: "sans", motion: "reduced", cardSize: "large" })),
-    "textSize custom 15 px + fullscreen": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 15, settingsSize: "fullscreen" })),
+    "textSize custom 15 px + settingsSize lama fullscreen (diabaikan)": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 15, settingsSize: "fullscreen" })),
     "textSize di luar batas terjepit": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 99 })),
     "textSize string px": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "21px" })),
     "textSize bawaan 16": () => window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: 16 })),
@@ -342,8 +346,6 @@ describe("subscribeAppearanceStorage", () => {
       fireStorage(APPEARANCE_STORAGE_KEY);
       expect(root().getAttribute("data-text-size")).toBe("19");
       expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("19px");
-      expect(root().getAttribute("data-settings-size")).toBe("fullscreen");
-      expect(root().style.getPropertyValue("--settings-w")).toBe("100vw");
       expect(root().getAttribute("data-ui-font")).toBe("serif");
       expect(root().getAttribute("data-response-font")).toBe("sans");
       expect(root().style.getPropertyValue(CODE_FONT_VAR)).toBe('"Fira Code"');
@@ -362,8 +364,6 @@ describe("subscribeAppearanceStorage", () => {
       expect(root().hasAttribute("data-ui-size")).toBe(false);
       expect(root().hasAttribute("data-text-size")).toBe(false);
       expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("");
-      expect(root().hasAttribute("data-settings-size")).toBe(false);
-      expect(root().style.getPropertyValue("--settings-w")).toBe("");
       expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);
       expect(onAppearance).toHaveBeenCalledTimes(2);
 

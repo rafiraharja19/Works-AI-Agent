@@ -16,7 +16,6 @@ export const LEGACY_TEXT_SIZE_KEY = "works.textSize";
 /** Nilai pertama = bawaan. Atribut `data-<attr>` dipasang hanya bila nilainya bukan bawaan. */
 export const APPEARANCE_FIELDS = {
   chatWidth: { attr: "data-chat-width", values: ["medium", "narrow", "wide"] },
-  settingsSize: { attr: "data-settings-size", values: ["medium", "small", "large", "fullscreen"] },
   uiFont: { attr: "data-ui-font", values: ["default", "system", "serif"] },
   responseFont: { attr: "data-response-font", values: ["serif", "match", "sans", "system"] },
   motion: { attr: "data-motion", values: ["system", "reduced", "full"] },
@@ -42,14 +41,6 @@ const LEGACY_TEXT_SIZE_MAP: Record<string, number> = {
   default: TEXT_SIZE_PRESETS.md,
   large: TEXT_SIZE_PRESETS.lg,
 };
-
-const FULLSCREEN_SETTINGS_VARS: readonly (readonly [string, string])[] = [
-  ["--settings-w", "100vw"],
-  ["--settings-h", "100vh"],
-  ["--settings-top", "calc(var(--window-controls-h) + 8px)"],
-  ["--settings-shift", "0px"],
-  ["--settings-room", "calc(var(--window-controls-h) + 16px)"],
-];
 
 type Fields = typeof APPEARANCE_FIELDS;
 export type Appearance = { [K in keyof Fields]: Fields[K]["values"][number] } & {
@@ -143,7 +134,7 @@ export function resolveAvailableFont(saved: string, installedFonts: readonly str
 
 const keys = Object.keys(APPEARANCE_FIELDS) as (keyof typeof APPEARANCE_FIELDS)[];
 
-/** Ubah masukan apa pun menjadi Appearance valid: kunci atau nilai tak dikenal jatuh ke bawaan. */
+/** Ubah masukan apa pun menjadi Appearance valid: kunci atau nilai tak dikenal jatuh ke bawaan. Kunci lama `settingsSize` (Settings kini selalu layar penuh) diabaikan dan hilang saat disimpan ulang. */
 export function normalizeAppearance(raw: unknown): Appearance {
   const src = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const out = { ...DEFAULT_APPEARANCE } as Record<string, unknown>;
@@ -186,11 +177,6 @@ export function applyAppearance(appearance: Appearance = getAppearance()): void 
   } else {
     root.setAttribute(TEXT_SIZE_ATTR, String(appearance.textSize));
     root.style.setProperty(TEXT_SIZE_VAR, `${appearance.textSize}px`);
-  }
-  if (appearance.settingsSize === "fullscreen") {
-    for (const [prop, val] of FULLSCREEN_SETTINGS_VARS) root.style.setProperty(prop, val);
-  } else {
-    for (const [prop] of FULLSCREEN_SETTINGS_VARS) root.style.removeProperty(prop);
   }
   const uiCss = codeFontCss(appearance.uiFontFamily);
   if (uiCss) {
