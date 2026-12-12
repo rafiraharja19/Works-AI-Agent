@@ -245,6 +245,14 @@
   --text-micro--line-height: 1.3;
   /* Judul toolbar halaman (mockup .ttl: 14 / 500). Satu-satunya tebal 500; hanya untuk judul AppToolbar. */
   --text-toolbar-title: 0.875rem;
+  /* Settings (32.7, sama dengan Orca): judul pane 24, deskripsi pane 14, deskripsi baris 12.5. */
+  --text-settings-title: 1.5rem;
+  --text-settings-title--line-height: 1.25;
+  --text-settings-page-desc: 0.875rem;
+  --text-settings-page-desc--line-height: 1.714;
+  --text-settings-detail: 0.78125rem;
+  --text-settings-detail--line-height: 1.35;
+  --text-settings-small: 0.75rem;
   --text-toolbar-title--line-height: 1.5;
   --text-toolbar-title--font-weight: 500;
 }
@@ -1140,6 +1148,10 @@ button:not(:disabled):active {
   --text-control: 0.75rem;
   --text-footnote: 0.6875rem;
   --text-toolbar-title: 0.8125rem;
+  --text-settings-title: 1.4375rem;
+  --text-settings-page-desc: 0.8125rem;
+  --text-settings-detail: 0.71875rem;
+  --text-settings-small: 0.6875rem;
 }
 :root[data-ui-size="large"] {
   --text-large-title: 1.8125rem;
@@ -1151,6 +1163,10 @@ button:not(:disabled):active {
   --text-footnote: 0.8375rem;
   --text-caption: 0.75rem;
   --text-toolbar-title: 0.9825rem;
+  --text-settings-title: 1.75rem;
+  --text-settings-page-desc: 0.9825rem;
+  --text-settings-detail: 0.875rem;
+  --text-settings-small: 0.8125rem;
 }
 
 /* Skala teks halaman Tasks/Knowledge (P12, 11.2t0): satu tingkat di atas Settings. Alias dihitung di :root (mengikuti Interface text size),
@@ -1160,6 +1176,21 @@ button:not(:disabled):active {
   --page-text-meta: var(--text-callout);
   --page-text-badge: var(--text-footnote);
   --pane-heading: var(--text-body); /* judul kelompok (P23): 1 px di atas isi; Settings isi 13 -> 14 */
+}
+/* Settings (32.7): selalu layar penuh dengan ukuran teks sama dengan Settings Orca. Judul modal 14, judul pane 24, deskripsi pane 14,
+   isi (`.settings-scale`): label baris 14, deskripsi/catatan 12.5, judul kelompok dan kartu 15, badge dan tombol kecil 12. Sidebar ikut ukuran Orca di routes/settings.tsx. */
+:root {
+  --settings-modal-title: var(--text-body);
+  --settings-pane-title: var(--text-settings-title);
+  --settings-pane-desc: var(--text-settings-page-desc);
+}
+.settings-scale {
+  --text-callout: var(--text-body);
+  --text-footnote: var(--text-settings-detail);
+  --text-caption: var(--text-settings-small);
+  --text-control: var(--text-settings-small);
+  --pane-heading: var(--text-headline);
+  --pane-card-title: var(--text-headline);
 }
 .page-scale {
   --text-callout: var(--page-text-row);
@@ -1176,26 +1207,9 @@ button:not(:disabled):active {
   --chat-column-width: 56rem;
 }
 
-/* Ukuran modal Settings: Small 760x520 / Medium 900x600 (bawaan) / Big 1100x760; settings.tsx menyusutkannya bila jendela lebih kecil.
-   Big saja: tepi atas 8 px di bawah strip tombol jendela (tingginya = TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs), tinggi menyusut di jendela pendek. */
+/* Tinggi strip tombol jendela (= TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs); Settings layar penuh mulai 8 px di bawahnya. */
 :root {
   --window-controls-h: 48px;
-  --settings-w: 900px;
-  --settings-h: 600px;
-  --settings-top: 50%;
-  --settings-shift: -50%;
-  --settings-room: 32px;
-}
-:root[data-settings-size="small"] {
-  --settings-w: 760px;
-  --settings-h: 520px;
-}
-:root[data-settings-size="large"] {
-  --settings-w: 1100px;
-  --settings-h: 760px;
-  --settings-top: calc(var(--window-controls-h) + 8px);
-  --settings-shift: 0px;
-  --settings-room: calc(var(--window-controls-h) + 16px);
 }
 
 /* Font antarmuka dan font jawaban (data-ui-font, data-response-font). */

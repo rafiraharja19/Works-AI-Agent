@@ -83,7 +83,7 @@ function MemoryRow({ memory, onDelete, onRestore, onSave, busy }: { memory: Memo
         <span className="flex flex-wrap items-center gap-2">
           <Badge>{KINDS.find((kind) => kind.id === memory.kind)?.label ?? memory.kind}</Badge>
           {memory.state === "stale" ? <Badge tone="warn">Not used for a while</Badge> : null}
-          {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from the agent</Badge> : null}
+          {memory.state === "archived" ? <Badge tone="warn">Archived: hidden from Works</Badge> : null}
           <span>{memory.source === "user" ? "added by you" : "learned by Works"}</span>
           <span>{formatWhen(memory.created_at)}</span>
           {memory.use_count > 0 ? <span>used {memory.use_count}×</span> : null}
@@ -153,7 +153,7 @@ export function MemoryTab() {
   }
 
   async function remove(memory: Memory) {
-    if (!(await confirmAction("The agent will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true }))) return;
+    if (!(await confirmAction("Works will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true }))) return;
     if (await run(() => memoryApi.remove(memory.id), "Memory deleted")) {
       await queryClient.invalidateQueries({ queryKey: ["memories"] });
       await queryClient.invalidateQueries({ queryKey: ["memories-search"] });

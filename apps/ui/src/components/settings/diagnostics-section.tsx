@@ -80,7 +80,7 @@ function CapabilitiesCard() {
   const failed = last ? Object.keys(last.errors) : [];
   return (
     <PaneCard title="Capabilities">
-      <PaneNote>Save a list of your skills, MCP servers and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.</PaneNote>
+      <PaneNote>Save a list of your skills, connectors and their tools, plugins, tools and subagent profiles to a JSON file, for example to review them or to build subagent profiles. No secret values are included.</PaneNote>
       <PaneBlock className="flex flex-wrap items-center gap-3">
         <Button size={24} type="button" variant="secondary" disabled={busy} onClick={() => run(async () => setLast(await saveCapabilitiesExport()), "Capabilities exported")}>
           Export capabilities…
@@ -169,7 +169,7 @@ function healthCheckText(check: HealthCheck): string {
     case "channels:none": return "No chat channel is on.";
     case "channels:all_ok": return "Every channel that is on is connected.";
     case "channels:channel_down": return `Not connected: ${["telegram", "whatsapp"].filter((k) => ["error", "stopped"].includes(String(d[k]))).join(", ")}.`;
-    case "mcp_pins:none": return "No approved MCP servers.";
+    case "mcp_pins:none": return "No approved connectors.";
     case "mcp_pins:all_ok": return `${plural(num(d.servers), "server matches its pin", "servers match their pins")}.`;
     case "mcp_pins:reapproval_needed": return `Changed since approval: ${list(d.reapproval).join(", ")}.`;
     case "db_quick_check:ok": return "Quick check passed (read-only connection).";

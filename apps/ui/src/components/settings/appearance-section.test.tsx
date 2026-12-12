@@ -20,10 +20,6 @@ beforeEach(() => {
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-text-size");
   document.documentElement.style.removeProperty(TEXT_SIZE_VAR);
-  document.documentElement.removeAttribute("data-settings-size");
-  for (const v of ["--settings-w", "--settings-h", "--settings-top", "--settings-shift", "--settings-room"]) {
-    document.documentElement.style.removeProperty(v);
-  }
   document.documentElement.removeAttribute("data-ui-font-custom");
   document.documentElement.style.removeProperty("--font-sans");
   document.documentElement.style.removeProperty("--font-display");
@@ -98,14 +94,12 @@ describe("Appearance pane", () => {
     expect(within(group).getByRole("radio", { name: "Custom" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("choosing Full screen sets fullscreen Settings size and stores it", () => {
+  it("has no Settings size control (Settings is always full screen); an old stored value is ignored", () => {
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ chatWidth: "wide", settingsSize: "fullscreen" }));
     render(<AppearanceSection />);
-    const group = screen.getByRole("radiogroup", { name: "Settings size" });
-    fireEvent.click(within(group).getByRole("radio", { name: "Full screen" }));
-    expect(document.documentElement.dataset.settingsSize).toBe("fullscreen");
-    expect(document.documentElement.style.getPropertyValue("--settings-w")).toBe("100vw");
-    expect(document.documentElement.style.getPropertyValue("--settings-h")).toBe("100vh");
-    expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").settingsSize).toBe("fullscreen");
+    expect(screen.queryByRole("radiogroup", { name: "Settings size" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Full screen" })).toBeNull();
+    expect(within(screen.getByRole("radiogroup", { name: "Transcript width" })).getByRole("radio", { name: "Wide" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("choosing Wide sets the transcript width and stores it", () => {
@@ -275,7 +269,7 @@ describe("fonts and motion", () => {
     const { container } = render(<AppearanceSection />);
     expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["General", "Code"]);
     const labels = Array.from(container.querySelectorAll("label")).map((l) => l.textContent);
-    const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Settings size", "Motion", "Show line numbers", "Code font", "Code font size"];
+    const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Motion", "Show line numbers", "Code font", "Code font size"];
     const idx = order.map((l) => labels.indexOf(l));
     expect(idx.every((n) => n >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);

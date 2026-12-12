@@ -1,0 +1,12 @@
+OK    layar-chat-light-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-inbox-light-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-tasks-light-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-knowledge-light-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-skills-light-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-settings-remote-light-1280 hscroll=false terpotong=[] ukuran={"modal":14,"pane":24,"blurb":14,"grup":15,"search":13,"navItem":13,"navGroup":11,"navW":16,"navBox":[280,32]}
+OK    layar-chat-dark-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-inbox-dark-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-tasks-dark-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-knowledge-dark-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-skills-dark-1280 hscroll=false terpotong=[] ukuran={"modal":null,"pane":null,"blurb":null,"grup":null,"search":null,"navItem":null,"navGroup":null,"navW":null,"navBox":null}
+OK    layar-settings-remote-dark-1280 hscroll=false terpotong=[] ukuran={"modal":14,"pane":24,"blurb":14,"grup":15,"search":13,"navItem":13,"navGroup":11,"navW":16,"navBox":[280,32]}

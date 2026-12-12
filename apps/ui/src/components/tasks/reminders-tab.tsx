@@ -150,7 +150,7 @@ export function RemindersTab() {
 
   return (
     <div>
-      <PaneHeading note="You can also ask the agent in chat to create reminders; it asks for your approval first.">Reminders</PaneHeading>
+      <PaneHeading note="You can also ask Works in chat to create reminders; it asks for your approval first.">Reminders</PaneHeading>
       <PaneCard>
         {adding ? (
           <ReminderForm

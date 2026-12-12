@@ -41,8 +41,8 @@ describe("Automations pane (22.6-b)", () => {
     await screen.findByRole("switch", { name: "Pause automations" });
     await screen.findByRole("switch", { name: "Check in the background" });
     expect(screen.queryByText(/moved from/)).toBeNull();
-    for (const label of ["Name", "Check every (minutes)", "Command", "What should the agent do?"]) expect(screen.queryByLabelText(label)).toBeNull();
-    for (const name of ["Add webhook", "Customize", "Add hook"]) expect(screen.getByRole("button", { name }).getAttribute("aria-expanded")).toBe("false");
+    for (const label of ["Name", "Check every (minutes)", "Command", "What should Works do?"]) expect(screen.queryByLabelText(label)).toBeNull();
+    for (const name of ["Add app trigger", "Customize", "Add hook"]) expect(screen.getByRole("button", { name }).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("while paused: 'Paused since' with the time, a Paused badge on affected rows, and overdue schedules say they run once after resume", async () => {

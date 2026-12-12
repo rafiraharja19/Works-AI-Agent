@@ -53,7 +53,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   }, [tabId]);
 
   useEffect(() => {
-    if (tab) document.title = `${"Side Chat"} · ${tabTitle(tab)}`;
+    if (tab) document.title = `${"Side chat"} · ${tabTitle(tab)}`;
   }, [tab]);
 
   const toggleOnTop = () => {
@@ -63,7 +63,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   const toMain = (text?: string) => void window.works?.desktop?.sendSideChatToMain?.(text);
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-background text-card-foreground" data-side-chat-window={tabId ?? ""} aria-label="Side Chat" role="region">
+    <div className="flex h-dvh min-h-0 flex-col bg-background text-card-foreground" data-side-chat-window={tabId ?? ""} aria-label="Side chat" role="region">
       {tab && state ? (
         <>
           <div className="flex h-11.5 shrink-0 items-center gap-1 pl-3 pr-1.5">

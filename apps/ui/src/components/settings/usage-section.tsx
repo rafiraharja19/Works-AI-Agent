@@ -79,7 +79,7 @@ function ToolTable({ rows }: { rows: UsageToolRow[] }) {
 }
 
 const VERDICTS: Record<CompressionSnapshot["verdict"], string> = {
-  not_enough_data: "Not enough data yet. Use the assistant with tools for a few days, then come back.",
+  not_enough_data: "Not enough data yet. Use Works with tools for a few days, then come back.",
   small: "The saving looks small (under 10% of tool results, or under 3% of input tokens), so turning compression on would probably not be worth it.",
   worth_reviewing: "The saving looks meaningful. Turning compression on is a separate decision and is not available yet.",
 };
@@ -107,7 +107,7 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
         />
       }
     >
-      <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Measures how many tokens shrinking large tool results (logs, file lists, search output) would save. It only measures: what the assistant sees never changes.</p>
+      <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Measures how many tokens shrinking large tool results (logs, file lists, search output) would save. It only measures: what Works sees never changes.</p>
       {mode === "off" ? (
         <p className="border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground">Turn on “Measure only” to collect numbers from real use.</p>
       ) : (
@@ -125,7 +125,7 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
           <p className="mt-3 text-body">{VERDICTS[snapshot.verdict]}</p>
           {snapshot.totals.capped_tokens ? (
             <p className="mt-1 text-footnote text-muted-foreground">
-              Cutting long lists drops lines (the assistant would be told how many); only {number.format(snapshot.totals.lossless_saved_tokens ?? 0)} tokens come from changes that lose nothing.
+              Cutting long lists drops lines (Works would be told how many); only {number.format(snapshot.totals.lossless_saved_tokens ?? 0)} tokens come from changes that lose nothing.
             </p>
           ) : null}
           {snapshot.tools.length > 0 ? (
@@ -242,7 +242,7 @@ function MonthCards() {
             </div>
           ) : null}
           {state === "near" ? <p role="status" className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">{`${status.data?.pct}% of the monthly budget is used.`}</p> : null}
-          {over ? <p role="status" className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">Monthly budget reached. Schedules, proactive checks, webhooks, and background tasks wait until you raise the limit or the month ends. Chat still works.</p> : null}
+          {over ? <p role="status" className="mx-3.5 mb-3 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">Monthly budget reached. Schedules, proactive checks, starts from other apps, and background tasks wait until you raise the limit or the month ends. Chat still works.</p> : null}
           <p className="px-3.5 pb-3 text-footnote text-muted-foreground">Some models have no price, so the total may be higher.</p>
         </QueryState>
       </PaneCard>
@@ -384,7 +384,7 @@ export function UsageSection() {
 
       {data ? (
         <PaneCard title="Background learning">
-          <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Calls the assistant may make on its own to learn from your chats. They never use your chat quota.</p>
+          <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Calls Works may make on its own to learn from your chats. They never use your chat quota.</p>
           <p className="border-t-[0.5px] border-border px-3.5 py-3 text-callout">
             <span className="font-semibold">{number.format(data.learning.used)}</span>
             {data.learning.limit === -1 ? " calls today, no daily limit" : ` of ${number.format(data.learning.limit)} calls used today`}

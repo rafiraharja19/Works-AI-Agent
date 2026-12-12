@@ -40,7 +40,7 @@ function AgentsCard() {
         </Button>
       }
     >
-      <PaneNote>Let the assistant hand a coding task to Claude Code. It works in a separate git worktree and you review the changes before anything is merged.</PaneNote>
+      <PaneNote>Let Works hand a coding task to Claude Code. It works in a separate git worktree and you review the changes before anything is merged.</PaneNote>
       <PaneQuery query={query}>
         <PaneSwitch
           label="Allow Claude Code to work on my code"
@@ -182,7 +182,7 @@ function RunRow({ run: row }: { run: AgentRun }) {
               {result.blocked.length > 0 ? (
                 <p role="status" className="mt-2 text-body text-warning-text">{`These files can never be merged automatically: ${result.blocked.join(", ")}. Apply the rest by hand.`}</p>
               ) : result.mergeable ? (
-                <p className="mt-2 text-footnote text-muted-foreground">To merge, ask the assistant. You will see a card with this diff and nothing changes until you approve it.</p>
+                <p className="mt-2 text-footnote text-muted-foreground">To merge, ask Works. You will see a card with this diff and nothing changes until you approve it.</p>
               ) : null}
             </>
           ) : null}

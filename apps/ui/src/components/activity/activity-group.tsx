@@ -284,7 +284,7 @@ function ToolGroup({ items, streaming, enter = true }: { items: readonly ToolAct
   if (items.length === 0) return null;
   const rows = collapseRepeats(items);
   return (
-    <section aria-label="Agent activity" data-activity-group={summary.status} className={enter ? "activity-enter" : undefined}>
+    <section aria-label="Works activity" data-activity-group={summary.status} className={enter ? "activity-enter" : undefined}>
       <UnstyledButton
         type="button"
         onClick={() => setManual(!open)}

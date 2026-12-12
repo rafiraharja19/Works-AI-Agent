@@ -112,7 +112,7 @@ describe("Usage pane", () => {
     renderWithApp(<UsageSection />);
     expect(await screen.findByText("$0.02 of $0.02")).toBeTruthy(); // lewat batas, tetap tampil
     expect(screen.getByRole("progressbar", { name: "Spent this month" }).getAttribute("aria-valuenow")).toBe("100");
-    expect(screen.getByText(/Monthly budget reached\. Schedules, proactive checks, webhooks, and background tasks wait/)).toBeTruthy();
+    expect(screen.getByText(/Monthly budget reached\. Schedules, proactive checks, starts from other apps, and background tasks wait/)).toBeTruthy();
     expect(screen.getByText("At the limit, automatic tasks wait and chat keeps working. You are told at 80% and at 100%.")).toBeTruthy();
     expect(screen.queryByText(/moved here/)).toBeNull();
     expect(screen.queryByText(/not enforced yet|does not stop anything/)).toBeNull();

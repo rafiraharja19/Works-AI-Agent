@@ -47,7 +47,7 @@ describe("QueryState / ErrorNotice", () => {
 describe("confirmAction", () => {
   it("shows the given title and button label, focuses Cancel, and resolves true or false", async () => {
     render(<ConfirmHost />);
-    const first = confirmAction("The agent will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true });
+    const first = confirmAction("Works will forget it completely.", { title: "Delete memory?", confirmLabel: "Delete", destructive: true });
     expect(await screen.findByRole("heading", { name: "Delete memory?" })).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" })));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));

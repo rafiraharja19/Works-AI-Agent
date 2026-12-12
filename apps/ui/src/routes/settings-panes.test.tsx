@@ -183,21 +183,31 @@ describe("Settings sebagai modal (14b 8.1)", () => {
   });
 });
 
-describe("ukuran modal Settings", () => {
+describe("Settings selalu layar penuh (32.7)", () => {
   const css = readFileSync(new NodeURL("../styles.css", import.meta.url), "utf8");
-  const block = (selector: string) => css.split(`${selector} {`)[1]?.split("}")[0] ?? "";
-  const base = css.slice(css.indexOf("--window-controls-h"), css.indexOf(':root[data-settings-size="small"]'));
 
-  it("Big mulai 8 px di bawah strip tombol jendela dan menyusut; Small/Medium tetap di tengah", async () => {
-    expect(base).toContain("--window-controls-h: 48px"); // = TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs
-    expect(block(':root[data-settings-size="large"]')).toMatch(/--settings-top: calc\(var\(--window-controls-h\) \+ 8px\)/);
-    expect(block(':root[data-settings-size="large"]')).toMatch(/--settings-room: calc\(var\(--window-controls-h\) \+ 16px\)/);
-    expect(block(':root[data-settings-size="small"]')).not.toMatch(/--settings-(top|shift|room)/);
-    expect(base).toMatch(/--settings-top: 50%[\s\S]*--settings-shift: -50%[\s\S]*--settings-room: 32px/);
+  it("dialog layar penuh tetap: mulai 8 px di bawah strip tombol jendela, tanpa variabel --settings-w/h/top/shift/room", async () => {
+    expect(css).toContain("--window-controls-h: 48px"); // = TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs
+    expect(css).not.toMatch(/--settings-(w|h|top|shift|room):/);
+    expect(css).not.toContain("data-settings-size");
     await renderAt("/settings?section=general");
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.className).toContain("top-(--settings-top)");
-    expect(dialog.className).toContain("translate-y-(--settings-shift)");
+    expect(dialog.className).toContain("top-[calc(var(--window-controls-h)+8px)]");
+    expect(dialog.className).toContain("h-[calc(100vh-var(--window-controls-h)-16px)]");
+    expect(dialog.className).toContain("w-[calc(100vw-32px)]");
+    expect(dialog.className).not.toContain("--settings-");
+  });
+
+  it("sidebar kiri berukuran Orca: lebar 280, baris px-3 py-1.5, label kelompok kapital 11 px, kolom cari h-9", async () => {
+    await renderAt("/settings?section=general");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(nav.className).toContain("md:w-70");
+    const item = within(nav).getAllByRole("link")[0]!;
+    expect(item.className).toContain("px-3");
+    expect(item.className).toContain("py-1.5");
+    expect(item.className).toContain("rounded-lg");
+    expect(nav.querySelector("li.uppercase")?.className).toContain("tracking-[0.18em]");
+    expect(within(nav).getByRole("combobox", { name: "Search settings" }).className).toContain("h-9");
   });
 });
 

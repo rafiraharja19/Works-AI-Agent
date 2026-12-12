@@ -62,7 +62,7 @@ export function ProposalCard({ proposal }: { proposal: SkillProposal }) {
           disabled={busy || !open || !detail.data}
           title={open ? undefined : "Review the contents first"}
           onClick={async () => {
-            if ((await confirmAction(`The agent will be able to use the instructions in "${proposal.name}".`, { title: "Approve skill?", confirmLabel: "Approve" })) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
+            if ((await confirmAction(`Works will be able to use the instructions in "${proposal.name}".`, { title: "Approve skill?", confirmLabel: "Approve" })) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
           }}
         >
           Approve
@@ -124,7 +124,7 @@ function SkillRow({ skill }: { skill: Skill }) {
       />
       {skill.tampered ? (
         <PaneNote role="alert" className="text-destructive-text">
-          The files no longer match what you approved, so the agent cannot use this skill. Roll back or reinstall it.
+          The files no longer match what you approved, so Works cannot use this skill. Roll back or reinstall it.
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
@@ -182,7 +182,7 @@ function DeletedSkills() {
   if (!deleted.data?.length) return null;
   return (
     <>
-      <PaneHeading note="Skills the agent asked to delete. Nothing is lost: restore one to turn it back on.">Deleted skills ({deleted.data.length})</PaneHeading>
+      <PaneHeading note="Skills Works asked to delete. Nothing is lost: restore one to turn it back on.">Deleted skills ({deleted.data.length})</PaneHeading>
       <PaneCard>
         {deleted.data.map((skill) => (
           <Row

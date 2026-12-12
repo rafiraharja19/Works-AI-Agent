@@ -132,7 +132,7 @@ describe("Catalog tab: your manifest folder", () => {
   it("saves the manifest folder by itself when the field loses focus, and not when nothing changed", async () => {
     const calls = backend();
     renderWithApp(<CatalogTab view="sources" />);
-    const input = (await screen.findByLabelText("Manifest folder")) as HTMLInputElement;
+    const input = (await screen.findByLabelText("Your own catalog folder")) as HTMLInputElement;
     expect(screen.queryByRole("button", { name: "Save folder" })).toBeNull();
     fireEvent.focus(input);
     fireEvent.blur(input);

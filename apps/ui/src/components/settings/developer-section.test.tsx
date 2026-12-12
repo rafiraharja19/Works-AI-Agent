@@ -69,7 +69,7 @@ describe("Developer pane: run code", () => {
   it("is off by default and shows Docker status and the limits", async () => {
     stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code({ docker_ready: false }), "GET /api/agent-import": { items: [] }, "GET /api/tools-catalog": { items: [], counts: {} } });
     renderWithApp(<DeveloperSection />);
-    const toggle = (await screen.findByRole("switch", { name: "Allow the assistant to run code" })) as HTMLButtonElement;
+    const toggle = (await screen.findByRole("switch", { name: "Allow Works to run code" })) as HTMLButtonElement;
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("Not running")).toBeTruthy();
     expect(screen.getByText(/No network · 512m memory · 120 seconds per run/)).toBeTruthy();
@@ -79,7 +79,7 @@ describe("Developer pane: run code", () => {
   it("turns the tool on through the backend", async () => {
     const calls = stubBackend({ "GET /api/mcp-serve": status(), "GET /api/execute-code": code(), "GET /api/agent-import": { items: [] }, "GET /api/tools-catalog": { items: [], counts: {} }, "PUT /api/execute-code": code({ enabled: true }) });
     renderWithApp(<DeveloperSection />);
-    fireEvent.click(await screen.findByRole("switch", { name: "Allow the assistant to run code" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Allow Works to run code" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/execute-code")?.body).toEqual({ enabled: true }));
   });
 });

@@ -55,10 +55,10 @@ export function WebhooksCard() {
 
   return (
     <PaneCard
-      title="Webhooks"
+      title="Start from another app"
       actions={
         <Button size={24} variant="secondary" aria-expanded={adding} onClick={() => setAdding((open) => !open)}>
-          Add webhook
+          Add app trigger
         </Button>
       }
     >
@@ -85,14 +85,14 @@ export function WebhooksCard() {
         ) : null}
         {hooks.length > SEARCH_MIN_ROWS ? (
           <PaneBlock>
-            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search webhooks" placeholder="Search webhooks…"
+            <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search app triggers" placeholder="Search app triggers…"
               count={`${shown.length} of ${hooks.length}`}
               filter={{ label: "Last result", groups: [{ label: "Last result", value: resultFilter, all: "all", onChange: setResultFilter, options: [{ value: "all", label: "All" }, ...Object.entries(STATUS_TEXT).map(([value, label]) => ({ value, label })), { value: "never", label: "Not run yet" }] }] }}
             />
           </PaneBlock>
         ) : null}
         {hooks.length === 0 ? (
-          <PaneNote>No webhooks yet.</PaneNote>
+          <PaneNote>No app triggers yet.</PaneNote>
         ) : shown.length === 0 ? (
           <PaneBlock>
             <p className="text-callout text-muted-foreground">No results</p>
@@ -127,16 +127,16 @@ export function WebhooksCard() {
                     variant="secondary"
                     disabled={busy}
                     onClick={async () => {
-                      if ((await confirmAction("Anything still using its token will get an error.", { title: `Delete ${hook.name}?`, confirmLabel: "Delete", destructive: true })) && (await run(() => hooksApi.remove(hook.id), "Webhook deleted"))) await refresh();
+                      if ((await confirmAction("Anything still using its token will get an error.", { title: `Delete ${hook.name}?`, confirmLabel: "Delete", destructive: true })) && (await run(() => hooksApi.remove(hook.id), "App trigger deleted"))) await refresh();
                     }}
                   >
                     Delete
                   </Button>
                   <Switch
-                    aria-label={`Webhook ${hook.name}`}
+                    aria-label={`App trigger ${hook.name}`}
                     checked={hook.enabled}
                     disabled={busy}
-                    onCheckedChange={async (enabled) => (await run(() => hooksApi.update(hook.id, { enabled }), enabled ? "Webhook on" : "Webhook off")) && (await refresh())}
+                    onCheckedChange={async (enabled) => (await run(() => hooksApi.update(hook.id, { enabled }), enabled ? "App trigger on" : "App trigger off")) && (await refresh())}
                   />
                 </Row>
                 <p className="break-all px-3.5 pb-2 text-footnote text-muted-foreground">
@@ -157,19 +157,19 @@ export function WebhooksCard() {
               setInstruction("");
               await refresh();
             } catch (error) {
-              toast.error(error instanceof Error ? error.message : "Could not create the webhook.");
+              toast.error(error instanceof Error ? error.message : "Could not create the app trigger.");
             }
           }}
         >
           <FormRow label="Name" htmlFor="webhook-name">
             <input id="webhook-name" className={paneInput} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
           </FormRow>
-          <FormRow label="What should the agent do?" description="For example: Summarise the deploy result in two sentences and tell me if anything failed." htmlFor="webhook-instruction">
+          <FormRow label="What should Works do?" description="For example: Summarise the deploy result in two sentences and tell me if anything failed." htmlFor="webhook-instruction">
             <textarea id="webhook-instruction" className={paneTextarea} rows={3} maxLength={4000} value={instruction} onChange={(event) => setInstruction(event.target.value)} />
           </FormRow>
           <div className="border-t-[0.5px] border-border px-3.5 py-2.5">
             <Button size={24} type="submit" variant="secondary" disabled={busy || !name.trim() || !instruction.trim()}>
-              Create webhook
+              Create app trigger
             </Button>
           </div>
         </form>

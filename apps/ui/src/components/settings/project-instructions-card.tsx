@@ -5,7 +5,7 @@ import { projectInstructionsApi, type InstructionFile } from "@/lib/settings-api
 
 function FileStatus({ file }: { file: InstructionFile }) {
   if (file.status === "ok") return <Badge tone="good">{file.name}{file.truncated ? " (cut to fit)" : ""}</Badge>;
-  if (file.status === "injection") return <Badge tone="bad">{file.name} refused: line {file.line} looks like an instruction aimed at the assistant</Badge>;
+  if (file.status === "injection") return <Badge tone="bad">{file.name} refused: line {file.line} looks like an instruction aimed at Works</Badge>;
   return <Badge tone="warn">{file.name} {file.status === "too_large" ? "is too large" : "cannot be read"}</Badge>;
 }
 
@@ -20,7 +20,7 @@ export function ProjectInstructionsCard() {
     <PaneCard title="Project instructions">
       <QueryState query={query}>
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">
-          If an allowed folder has an AGENTS.md or CLAUDE.md, Works can add it to every chat. It is off until you turn it on per folder, and a file that tries to steer the assistant is refused.
+          If an allowed folder has an AGENTS.md or CLAUDE.md, Works can add it to every chat. It is off until you turn it on per folder, and a file that tries to steer Works is refused.
         </p>
         {folders.length === 0 ? (
           <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-callout text-muted-foreground">None of your allowed folders has an AGENTS.md or CLAUDE.md in its top level.</p>

@@ -73,10 +73,10 @@ function BrowserCard() {
 
   return (
     <PaneCard title="Browser">
-      <PaneNote>Let the assistant open pages. It can use a separate Works browser, or your own browser with your signed-in sessions. Any other site asks first; in your own browser every change on a page asks.</PaneNote>
+      <PaneNote>Let Works open pages. It can use a separate Works browser, or your own browser with your signed-in sessions. Any other site asks first; in your own browser every change on a page asks.</PaneNote>
       <PaneQuery query={query}>
         <PaneSwitch
-          label="Allow the assistant to use a browser"
+          label="Allow Works to use a browser"
           description={
             personal
               ? "Off by default. Works never opens your browser; the Playwright Extension in it does the work. Turning this off forgets the sites you allowed for conversations."
@@ -182,7 +182,7 @@ function BrowserCard() {
           </>
         ) : null}
         <PaneNote>
-          Pages can contain instructions aimed at the assistant. Page content is treated as data, and tools that can run code on a page or upload files always ask, even on an allowed site. What the assistant reads in your own browser stays out of automatic memory and learning.
+          Pages can contain instructions aimed at Works. Page content is treated as data, and tools that can run code on a page or upload files always ask, even on an allowed site. What Works reads in your own browser stays out of automatic memory and learning.
         </PaneNote>
       </PaneQuery>
     </PaneCard>
@@ -272,7 +272,7 @@ function VaultCard() {
 
   return (
     <PaneCard title="Vault">
-      <PaneNote>Passwords for sites the assistant signs in to. The assistant only sees an entry&apos;s name; Works fills the field itself, and only on the site the entry is for.</PaneNote>
+      <PaneNote>Passwords for sites Works signs in to. Works only sees an entry&apos;s name; Works fills the field itself, and only on the site the entry is for.</PaneNote>
       <PaneQuery query={query}>
         {list.toolbar}
         {list.empty ? NO_RESULTS : null}
@@ -285,7 +285,7 @@ function VaultCard() {
                 disabled={busy}
                 aria-label={`Delete ${entry.name}`}
                 onClick={async () => {
-                  if (await confirmAction(`The entry "${entry.name}" is deleted. The assistant can no longer sign in to ${entry.domain} with it.`, { title: "Delete this entry?", confirmLabel: "Delete", destructive: true })) {
+                  if (await confirmAction(`The entry "${entry.name}" is deleted. Works can no longer sign in to ${entry.domain} with it.`, { title: "Delete this entry?", confirmLabel: "Delete", destructive: true })) {
                     if (await run(() => vaultApi.remove(entry.name), "Entry deleted")) await refresh();
                   }
                 }}
@@ -320,7 +320,7 @@ function VaultCard() {
             </Button>
           </PaneBlock>
         </form>
-        <PaneNote>Values are encrypted with a key kept in Windows Credential Manager. Every sign-in the assistant requests shows a card first, and the vault is not offered in incognito chats or to subagents.</PaneNote>
+        <PaneNote>Values are encrypted with a key kept in Windows Credential Manager. Every sign-in Works requests shows a card first, and the vault is not offered in incognito chats or to subagents.</PaneNote>
       </PaneQuery>
     </PaneCard>
   );

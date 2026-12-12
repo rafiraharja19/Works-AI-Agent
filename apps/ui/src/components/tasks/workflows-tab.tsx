@@ -121,7 +121,7 @@ function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () =>
       <FormRow label="Name" htmlFor={`${uid}-name`}>
         <input id={`${uid}-name`} className={pageInput} value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
       </FormRow>
-      <PaneNote>Each step is an agent instruction or a question for you. Order by drag, or focus the handle and press Space, then the arrow keys. Use {"{{input}}"} and {"{{steps.<id>.output}}"} to pass data on.</PaneNote>
+      <PaneNote>Each step is an instruction for Works or a question for you. Order by drag, or focus the handle and press Space, then the arrow keys. Use {"{{input}}"} and {"{{steps.<id>.output}}"} to pass data on.</PaneNote>
       <WorkflowStepsEditor steps={steps} onChange={setSteps} />
       {parseError ? (
         <PaneNote role="alert" className="text-destructive-text">
@@ -167,7 +167,7 @@ export function WorkflowsTab() {
 
   return (
     <div>
-      <PaneHeading note="Steps the agent follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.">Workflows</PaneHeading>
+      <PaneHeading note="Steps Works follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.">Workflows</PaneHeading>
       <PaneCard>
         <PaneQuery query={workflows}>
           {editing ? (
