@@ -17,6 +17,7 @@ const desktopDir = join(here, "..");
 const repoRoot = join(desktopDir, "..", "..");
 const outDir = process.argv[2] ?? join(here, "out", "32-7");
 const prefix = process.argv[3] ?? "after";
+const mode = process.argv[4] ?? "modal"; // fullscreen = Appearance > Settings size > Full screen; modal = ukuran bawaan
 mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe")].find((p) => p && existsSync(p));
@@ -45,22 +46,26 @@ async function waitFor(fn, timeout = 20000) {
 }
 // Teks terpotong: elemen berteks dengan overflow tersembunyi yang isinya lebih lebar dari kotaknya dan tanpa ellipsis yang disengaja (truncate).
 const CLIPPED = `(() => [...document.querySelectorAll("body *")].filter((e) => { const s = getComputedStyle(e); return e.children.length === 0 && e.textContent.trim() && e.offsetParent && e.clientWidth > 8 && !e.closest(".sr-only, [class*=sr-only], [class*=skip]") && !e.closest("label") && s.textOverflow !== "ellipsis" && (s.overflowX === "hidden" || s.overflowX === "clip") && e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent.trim().slice(0, 40)).slice(0, 8))()`;
+const px = (sel) => `(() => { const e = ${sel}; return e ? Math.round(parseFloat(getComputedStyle(e).fontSize) * 100) / 100 : null; })()`;
+const SIZES = `({ modal: ${px('document.querySelector("[role=dialog] h2")')}, pane: ${px('document.querySelector("[data-pane-blurb]")?.previousElementSibling')}, blurb: ${px('document.querySelector("[data-pane-blurb]")')}, grup: ${px('document.querySelector("[role=dialog] section h2")')}, search: ${px('document.querySelector("[role=dialog] input")')} })`;
 const hscroll = () => ev(`document.documentElement.scrollWidth > document.documentElement.clientWidth`);
 async function visit(hash, name, theme, width, ready) {
   await ev(`localStorage.setItem("works.theme", ${JSON.stringify(theme)})`);
+  await ev(`localStorage.setItem("works.appearance", JSON.stringify({ settingsSize: ${JSON.stringify(mode === "fullscreen" ? "fullscreen" : "medium")} }))`);
   await ev(`location.hash = ${JSON.stringify(hash)}`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.readyState === "complete" && ${ready}`), 25000);
   await sleep(900);
   const tag = `${prefix}-${name}-${theme}-${width}`;
+  const sizes = await ev(SIZES);
   const h = await hscroll();
   const c = await ev(CLIPPED);
-  lines.push(`${h || c.length ? "GAGAL" : "OK   "} ${tag} hscroll=${h} terpotong=${JSON.stringify(c)}`);
+  lines.push(`${h || c.length ? "GAGAL" : "OK   "} ${tag} hscroll=${h} terpotong=${JSON.stringify(c)} ukuran=${JSON.stringify(sizes)}`);
   if (h || c.length) failures.push(tag);
   await shot(tag);
 }
 
-const SETTINGS = { models: "Models & keys", remote: "Remote", approvals: "Approvals & safety", notifications: "Notifications", chat: "General", appearance: "Appearance", access: "Access", usage: "Usage & budget", desktop: "Desktop", subagents: "Subagents" };
+const SETTINGS = { models: "Models & keys", remote: "Remote", approvals: "Approvals & safety", notifications: "Notifications", chat: "Choose how Works answers", appearance: "Appearance" };
 const SCREENS = { chat: "#/chat", inbox: "#/inbox", tasks: "#/tasks?tab=scheduled", knowledge: "#/knowledge?tab=memory", skills: "#/skills-tools" };
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90000);

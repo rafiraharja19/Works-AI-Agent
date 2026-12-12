@@ -46,3 +46,23 @@ Cara: `.settings-scale` di wadah isi Settings (`routes/settings.tsx`) memetakan 
 - Keputusan: "Webhook" -> "app trigger" (kamus hanya memberi "Start from another app" untuk konsepnya); mode Developer tetap menyebut MCP; "Agent stopped" di Coding agents merujuk agen kode eksternal. Label menu desktop "Side Chat" ada di `apps/desktop/src/app-commands.json` (di luar irisan; tes `desktop-commands.test.ts` menguncinya), tidak diubah.
 - Font Settings: commit terpisah; tangkapan layar before/after (terang+gelap, 720/1280/1920, 10 pane) dan `layar-*` (Chat, Inbox, Tasks, Knowledge, Skills & tools, Settings Remote) di `docs/design/screenshots/fase-32-7-sapuan-teks/`. Skrip `apps/desktop/test/32-7-sapuan-teks-interaksi.mjs`: 60/60 tanpa teks terpotong dan tanpa scroll horizontal.
 - Menunggu: persetujuan pemilik atas tangkapan layar Settings. Jangan merge sebelum itu.
+
+## Revisi pemilik 2026-12-12: ukuran Orca hanya di mode Full screen
+Settings hanya punya satu tampilan, dialog; "fullscreen" adalah pilihan Appearance > Settings size > Full screen (`appearance.settingsSize === "fullscreen"`, atribut `data-settings-size="fullscreen"` di `<html>`, lihat `lib/appearance.ts`; variabel `--settings-w/h` jadi 100vw/100vh). Ukuran Orca aktif lewat `:root[data-settings-size="fullscreen"]` di `styles.css`; mode medium/small/large (modal) tidak berubah. Tidak memakai breakpoint lebar jendela.
+
+Tabel akhir (px, Interface text size Default). "Modal" = ukuran lama, tidak berubah; "Sesudah" = Full screen.
+
+| Peran | Modal (lama) | Orca | Sesudah (Full screen) | Cara |
+|---|---|---|---|---|
+| Judul modal "Settings" | 15 semibold | 14 (`text-sm`, SettingsHeader) | 14 | `--settings-modal-title` |
+| Judul pane | 16 semibold | 24 | 24 | `--settings-pane-title` |
+| Deskripsi pane | 12 | 14 | 14 | `--settings-pane-desc` |
+| Judul kelompok / kartu | 13 | 15 | 15 | `--pane-heading`, `--pane-card-title` |
+| Label baris | 13 | 14 | 14 | `--text-callout` = body |
+| Deskripsi baris, catatan, empty state | 12 | 12.5 | 12.5 | `--text-footnote` = settings-detail |
+| Badge, teks kecil dalam pane | 11 | 12 | 12 | `--text-caption` = settings-small |
+| Tombol kecil (24), tab/segmen | 13 | 12 (`xs`) | 12 | `--text-control` = settings-small |
+| Tombol 32, input | 14 / 13 | 14 | 14 / 14 | tetap body / callout |
+| Sidebar: item 13, label grup 11, Search 13 | 13 / 11 / 13 | 13 / 11 / 13 | sama | tidak berubah |
+
+Penelusuran: seluruh `components/settings/*` memakai token teks (`text-footnote` 193x, `text-callout` 73x, `text-body`, `text-caption`, `text-headline`), jadi pemetaan token di `.settings-scale` mencakup semua `*-section.tsx`, `pane-form.tsx` (PaneNote/paneInput) dan `kit.tsx` (PaneHeading/PaneCard/Row). Uji: `src/settings-font-scale.test.ts` (aturan hanya aktif di fullscreen) dan skrip Electron (ukuran terhitung): modal 15/16/12/13 tak berubah, fullscreen 14/24/14/15; 144 tangkapan lulus tanpa teks terpotong atau scroll horizontal.
