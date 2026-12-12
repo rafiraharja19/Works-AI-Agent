@@ -197,7 +197,7 @@ function SettingsPage() {
           <nav ref={paneList} aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-[220px] md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-2 md:py-3.5">
             {/* Judul dan kolom cari tetap di atas saat daftar pane bergulir (B5). */}
             <div className="sticky top-0 -mx-2 -mt-3.5 hidden bg-surface px-2 pb-1.5 pt-3.5 md:block">
-            <DialogPrimitive.Title className="m-0 px-2.5 pb-3 pt-0.5 text-headline font-semibold">Settings</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="m-0 px-2.5 pb-3 pt-0.5 text-(length:--settings-modal-title,var(--text-headline)) font-semibold">Settings</DialogPrimitive.Title>
             <div className="relative mx-0.5">
               <Search aria-hidden="true" className="pointer-events-none absolute left-2 top-1/2 size-[15px] -translate-y-1/2 text-muted-foreground" />
               <input
@@ -277,8 +277,8 @@ function SettingsPage() {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex min-h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 py-2">
               <div className="min-w-0">
-                <div className="text-settings-title font-semibold">{active.label}</div>
-                <p data-pane-blurb className="text-settings-page-desc font-normal text-muted-foreground">{active.blurb}</p>
+                <div className="text-(length:--settings-pane-title,1em) font-semibold">{active.label}</div>
+                <p data-pane-blurb className="text-(length:--settings-pane-desc,var(--text-footnote)) font-normal text-muted-foreground">{active.blurb}</p>
               </div>
               <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
                 <X className="size-4" aria-hidden="true" />

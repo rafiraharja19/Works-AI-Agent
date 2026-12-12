@@ -252,6 +252,7 @@
   --text-settings-page-desc--line-height: 1.714;
   --text-settings-detail: 0.78125rem;
   --text-settings-detail--line-height: 1.35;
+  --text-settings-small: 0.75rem;
   --text-toolbar-title--line-height: 1.5;
   --text-toolbar-title--font-weight: 500;
 }
@@ -1150,6 +1151,7 @@ button:not(:disabled):active {
   --text-settings-title: 1.4375rem;
   --text-settings-page-desc: 0.8125rem;
   --text-settings-detail: 0.71875rem;
+  --text-settings-small: 0.6875rem;
 }
 :root[data-ui-size="large"] {
   --text-large-title: 1.8125rem;
@@ -1164,6 +1166,7 @@ button:not(:disabled):active {
   --text-settings-title: 1.75rem;
   --text-settings-page-desc: 0.9825rem;
   --text-settings-detail: 0.875rem;
+  --text-settings-small: 0.8125rem;
 }
 
 /* Skala teks halaman Tasks/Knowledge (P12, 11.2t0): satu tingkat di atas Settings. Alias dihitung di :root (mengikuti Interface text size),
@@ -1174,10 +1177,19 @@ button:not(:disabled):active {
   --page-text-badge: var(--text-footnote);
   --pane-heading: var(--text-body); /* judul kelompok (P23): 1 px di atas isi; Settings isi 13 -> 14 */
 }
-/* Isi Settings (32.7): label baris 14, deskripsi/catatan 12.5, judul kelompok dan kartu 15, sama dengan Settings Orca. Hanya di dalam Settings. */
-.settings-scale {
+/* Settings layar penuh (32.7, revisi pemilik): ukuran teks sama dengan Settings Orca. Hanya saat Appearance > Settings size = Full screen
+   (`data-settings-size="fullscreen"` di :root, lihat lib/appearance.ts). Modal biasa (medium/small/large) memakai ukuran lama. Judul modal 14, judul pane 24, deskripsi pane 14,
+   isi (`.settings-scale`): label baris 14, deskripsi/catatan 12.5, judul kelompok dan kartu 15, badge dan tombol kecil 12. Sidebar (13/11) dan Search (13) sudah sama dengan Orca. */
+:root[data-settings-size="fullscreen"] {
+  --settings-modal-title: var(--text-body);
+  --settings-pane-title: var(--text-settings-title);
+  --settings-pane-desc: var(--text-settings-page-desc);
+}
+:root[data-settings-size="fullscreen"] .settings-scale {
   --text-callout: var(--text-body);
   --text-footnote: var(--text-settings-detail);
+  --text-caption: var(--text-settings-small);
+  --text-control: var(--text-settings-small);
   --pane-heading: var(--text-headline);
   --pane-card-title: var(--text-headline);
 }
