@@ -13,3 +13,5 @@ Cabang `fase-32-5-brave-search`.
 ## Catatan
 - Syarat layanan Brave dibaca 2026-12-11 (lihat PR).
 - Allowlist remote tidak berubah.
+- **Keputusan S2 (audit Fase 32, 2026-12-12):** Keputusan pemilik 2026-12-12 (item 139): **risiko syarat layanan Brave diterima**. Alasan: pemakaian pribadi dan jarang. Works menyimpan sumber hasil pencarian Brave di basis data lokal, padahal syarat Brave melarang menyimpan atau menyimpan-sementara hasil. **Syarat tinjau ulang sebelum rilis publik:** hapus cadangan Brave, atau tandai sumber Brave agar tidak disimpan.
+- **R6:** Kueri pengguna dikirim ke pihak ketiga kedua (Brave) saat Tavily gagal dan kunci Brave diisi pengguna. Dicatat di `security-model.md` §3.
