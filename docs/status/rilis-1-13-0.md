@@ -27,6 +27,10 @@
 - Installer tidak ditandatangani (SmartScreen); sama seperti rilis sebelumnya.
 - Cadangan `%APPDATA%\Works\works.db` disarankan sebelum pengujian pembaruan di mesin pemilik karena ada migrasi 0080 sampai 0082.
 
+## Keputusan pemilik 2026-12-12 (item 139)
+- **S2 (Brave):** risiko syarat layanan diterima; rincian dan syarat tinjau ulang di [fase-32-5-brave-search.md](fase-32-5-brave-search.md).
+- **S1 (view-only di halaman remote):** dijadikan irisan lanjutan **setelah** rilis 1.13.0 (ukuran S-s): teks dan tombol nonaktif untuk perangkat tanpa izin. Tidak dikerjakan sebelum rilis; tidak ada baris baru di `PLAN.md`.
+
 ## Tidak dilakukan
 - Tidak ada build, tag, atau `publish-update.mjs` di sesi ini.
 - Tidak ada perubahan kode produk. `THIRD_PARTY_NOTICES` tidak diubah; temuan rendah `R10` (tautan sumber MPL-2.0 untuk pywebpush dan py-vapid) tercatat di audit.

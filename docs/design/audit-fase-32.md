@@ -88,14 +88,14 @@ Skrip sekali pakai (`store.migrate` pada SQLite 3.50.4): DB dibangun sampai vers
 ## 7. Residu terbuka lintas fase (diperiksa untuk rilis)
 - Checklist rilis publik lisensi logo (`audit-fase-31.md` §7) tetap terbuka dan **bukan** syarat rilis 1.13.0 pribadi; rilis tetap installer tanpa tanda tangan untuk pemilik.
 - Audit 31.9 (S1-S5, R1-R19) diselesaikan lewat irisan 31.9b-31.10 (lihat `PLAN.md`); tidak diperiksa ulang di sini.
-- Uji manual pemilik untuk 32.5 (kasus `uji-kapabilitas.md` skill riset) dan keputusan S2 belum tercatat.
+- Uji manual pemilik untuk 32.5 (kasus `uji-kapabilitas.md` skill riset) belum tercatat; keputusan S2 sudah diputuskan pemilik 2026-12-12.
 
 ## Temuan ringkas
 
 | Id | Tingkat | Ringkas | Lokasi | Keputusan pemilik |
 |---|---|---|---|---|
-| S1 | Sedang | Halaman remote tak menampilkan keadaan view-only (kartu persetujuan tampil lalu 403) | `apps/ui/src` (tanpa pemakai `can_approve`), `remote_access.py:238-240` | Ya (mockup) |
-| S2 | Sedang | ToS Brave melarang menyimpan hasil; Works menyimpan sumber chat; keputusan tak tercatat | `web_search.py:41-49, 194-200`, `status/fase-32-5-brave-search.md` | Ya |
+| S1 | Sedang | Halaman remote tak menampilkan keadaan view-only (kartu persetujuan tampil lalu 403) | `apps/ui/src` (tanpa pemakai `can_approve`), `remote_access.py:238-240` | Ya (mockup) (diputuskan pemilik 2026-12-12: irisan lanjutan setelah rilis 1.13.0) |
+| S2 | Sedang | ToS Brave melarang menyimpan hasil; Works menyimpan sumber chat; keputusan tak tercatat | `web_search.py:41-49, 194-200`, `status/fase-32-5-brave-search.md` | Ya (diputuskan pemilik 2026-12-12: risiko diterima, tinjau ulang sebelum rilis publik) |
 | R1 | Rendah | "Files the agent changed" lolos pemindai teks; regex JSX berhenti pada `;`/`=` | `chat-file-changes.tsx:270`, `text-sweep.test.ts:41` | Tidak |
 | R2 | Rendah | `VAPID_SUB` placeholder `mailto:works@example.com`, Apple belum terbukti | `push_web.py:32` | Ya (bila iPhone) |
 | R3 | Rendah | Endpoint dan kunci langganan polos di DB dan cadangan | migrasi 0082, `store/remote.py` | Tidak |
