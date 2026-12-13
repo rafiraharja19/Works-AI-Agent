@@ -29,6 +29,9 @@ const BY_EXTENSION: Record<string, IconSpec> = {
   mkv: { color: "#6B46C1", label: "MKV" },
   txt: { color: "#718096", label: "TXT" },
   md: { color: "#718096", label: "MD" },
+  log: { color: "#718096", label: "LOG" },
+  ini: { color: "#718096", label: "INI" },
+  env: { color: "#4A5568", label: "ENV" },
   json: { color: "#4A5568", label: "JSON" },
   html: { color: "#C05621", label: "HTML" },
   png: { color: "#319795", label: "PNG" },
@@ -41,11 +44,17 @@ const BY_EXTENSION: Record<string, IconSpec> = {
 
 const CODE_EXTENSIONS = new Set([
   "js", "ts", "tsx", "jsx", "py", "java", "c", "cpp", "cs", "go", "rs", "php", "rb", "sql", "sh", "css",
+  "yml", "yaml", "toml", "xml", "ps1", "bat", "cmd",
 ]);
 
 function specFor(name: string, mimeType?: string | null): IconSpec {
-  const dot = name.lastIndexOf(".");
-  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  const trimmed = name.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === ".env" || lower.endsWith("/.env") || lower.endsWith("\\.env")) {
+    return BY_EXTENSION.env!;
+  }
+  const dot = trimmed.lastIndexOf(".");
+  const ext = dot > 0 ? trimmed.slice(dot + 1).toLowerCase() : "";
   if (BY_EXTENSION[ext]) return BY_EXTENSION[ext];
   if (CODE_EXTENSIONS.has(ext)) return { color: "#4A5568", label: ext.toUpperCase().slice(0, 4) };
   const mime = (mimeType ?? "").toLowerCase();

@@ -10,6 +10,7 @@ import {
   moveWorkspaceTabToSplit,
   openNewChatWorkspaceTab,
   openOrFocusWorkspaceTab,
+  openWorkspaceTab,
   reorderWorkspaceTab,
   resetWorkspaceProportions,
   resizeWorkspaceSplit,
@@ -29,6 +30,7 @@ import { startNewConversation } from "@/lib/chat-store";
 
 export type WorkspaceActions = {
   openNewChat: (groupId?: string) => void;
+  openTab: (input: OpenTabInput, options?: OpenTabOptions) => void;
   openOrFocus: (input: OpenTabInput, options?: Omit<OpenTabOptions, "dedupe">) => void;
   activateTab: (groupId: string, tabId: string) => void;
   activateGroup: (groupId: string) => void;
@@ -52,6 +54,9 @@ const DEFAULT_ACTIONS: WorkspaceActions = {
   openNewChat: (groupId) => {
     openNewChatWorkspaceTab(groupId ? { groupId } : undefined);
     startNewConversation();
+  },
+  openTab: (input, options) => {
+    openWorkspaceTab(input, options);
   },
   openOrFocus: (input, options) => {
     openOrFocusWorkspaceTab(input, options);

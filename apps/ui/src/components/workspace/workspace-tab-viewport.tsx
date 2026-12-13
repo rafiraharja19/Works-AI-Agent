@@ -1,4 +1,4 @@
-import { Globe, MessageSquare, Plus, Terminal } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
 import { TAB_KIND_LABELS } from "./tab-labels";
@@ -47,7 +47,12 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center"
       >
         <div className="flex size-10 items-center justify-center rounded-xl border-[0.5px] border-border bg-surface text-muted-foreground">
-          <Terminal className="icon-lg" aria-hidden="true" />
+          <WorkspaceTabIcon
+            kind={tab.kind}
+            shellId={tab.shellId}
+            agentCliId={tab.agentCliId}
+            className="icon-lg"
+          />
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-center gap-2">
@@ -80,7 +85,12 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center"
       >
         <div className="flex size-10 items-center justify-center rounded-xl border-[0.5px] border-border bg-surface text-muted-foreground">
-          <Globe className="icon-lg" aria-hidden="true" />
+          <WorkspaceTabIcon
+            kind={tab.kind}
+            url={tab.url}
+            dormant={tab.dormant}
+            className="icon-lg"
+          />
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-center gap-2">
@@ -111,7 +121,13 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
       className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center"
     >
       <div className="flex size-10 items-center justify-center rounded-xl border-[0.5px] border-border bg-surface text-muted-foreground">
-        <WorkspaceTabIcon kind={tab.kind} className="icon-lg" />
+        <WorkspaceTabIcon
+          kind={tab.kind}
+          botAvatarUrl={tab.botAvatarUrl}
+          filePath={tab.filePath}
+          title={tab.customTitle || tab.title}
+          className="icon-lg"
+        />
       </div>
       <div className="space-y-1">
         <div className="flex items-center justify-center gap-2">

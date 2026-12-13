@@ -165,14 +165,16 @@ async function openWorkspace({ theme, width, height, model, hash = "#/chat" }) {
     window.works.desktop.setTheme(${JSON.stringify(theme)}),
     localStorage.setItem("works.uiSize", "default")
   )`);
+  const expectedTabId = model?.groups?.g0?.tabs?.[0]?.id;
   if (model) {
     await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))})`);
   }
   await ev(`(window.__worksReloading = true, location.hash = ${JSON.stringify(hash)})`);
   await page.send("Page.reload");
   if (hash.startsWith("#/chat")) {
+    const selector = expectedTabId ? `[data-tab-id="${expectedTabId}"]` : "[data-workspace-tab-bar]";
     await waitFor(
-      () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector('[data-workspace-tab-bar]')`),
+      () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector(${JSON.stringify(selector)})`),
       25_000,
     );
     await waitForStableBox(page, "[data-workspace-tab-bar]");
@@ -214,6 +216,7 @@ try {
   page = await waitForPage(port, { timeout: 90_000 });
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  await waitFor(() => ev(`!!document.querySelector('[data-workspace-tab-bar]')`), 25_000);
 
   const firstConvId = await ev(`(async () => {
     try {
@@ -322,11 +325,13 @@ try {
   // 3. Interaksi nyata di Electron (1280x800 dark)
   await openWorkspace({ theme: "dark", width: 1280, height: 800, model: baseModel });
 
-  // 3a. New Chat kosong: tanpa header.app-toolbar, tanpa Chat actions & rail toggle
+  // 3a. New Chat kosong: klik + buka menu, pilih New general chat -> tanpa header.app-toolbar, tanpa Chat actions & rail toggle
   await ev(`document.querySelector('[aria-label="New tab"]').click()`);
+  await waitFor(() => ev(`!!document.querySelector('[data-new-tab-menu] [data-new-tab-item="chat"]')`), 5_000);
+  await ev(`document.querySelector('[data-new-tab-menu] [data-new-tab-item="chat"]').click()`);
   await sleep(150);
   const countAfterAdd = await ev(`document.querySelectorAll('[data-tab-id]').length`);
-  check("tombol + membuka tab baru", countAfterAdd === 6, `count=${countAfterAdd}`);
+  check("tombol + membuka menu lalu membuka tab baru", countAfterAdd === 6, `count=${countAfterAdd}`);
   const landingState = await ev(`(() => ({
     appToolbar: document.querySelector("header.app-toolbar"),
     chatActions: document.querySelector('[data-workspace-tab-bar] [aria-label="Chat actions"]'),

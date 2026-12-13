@@ -17,6 +17,7 @@ import {
   moveWorkspaceTabToSplit,
   openNewChatWorkspaceTab,
   openOrFocusWorkspaceTab,
+  openWorkspaceTab,
   reloadWorkspaceLayoutFromStorage,
   reorderWorkspaceTab,
   resetWorkspaceProportions,
@@ -274,6 +275,14 @@ export function WorkspaceProvider({
     [navigate, pathname],
   );
 
+  const openTabAction = useCallback(
+    (input: OpenTabInput, options?: OpenTabOptions) => {
+      openWorkspaceTab(input, options);
+      if (pathname !== "/chat") void navigate({ to: "/chat" });
+    },
+    [navigate, pathname],
+  );
+
   const openOrFocus = useCallback(
     (input: OpenTabInput, options?: Omit<OpenTabOptions, "dedupe">) => {
       openOrFocusWorkspaceTab(input, options);
@@ -289,6 +298,7 @@ export function WorkspaceProvider({
   const actions = useMemo<WorkspaceActions>(
     () => ({
       openNewChat,
+      openTab: openTabAction,
       openOrFocus,
       activateTab: activateWorkspaceTab,
       activateGroup: activateWorkspaceGroup,
@@ -307,7 +317,7 @@ export function WorkspaceProvider({
       resetProportions: resetWorkspaceProportions,
       wakeTab,
     }),
-    [openNewChat, openOrFocus, wakeTab],
+    [openNewChat, openOrFocus, openTabAction, wakeTab],
   );
 
   return <WorkspaceActionsContext.Provider value={actions}>{children}</WorkspaceActionsContext.Provider>;

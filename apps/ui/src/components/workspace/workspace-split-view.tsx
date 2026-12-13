@@ -264,7 +264,6 @@ export function WorkspaceSplitView({
           onToggleFill={() => actions.toggleFillGroup(groupId)}
           onPaneSwapDragStart={handlePaneSwapDragStart}
           onPaneDragEnd={handlePaneDragEnd}
-          onNewTab={() => actions.openNewChat(groupId)}
           actions={renderPaneActions?.({
             groupId,
             isActive,

@@ -120,14 +120,16 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     expect(getWorkspaceLayout().groups.g0!.tabs.map((t) => t.id)).toEqual(["home", "pinned", "normal"]);
   });
 
-  it("membuka tab lewat tombol +, mengaktifkan tab, dan menutup lewat × atau auxclick dengan fallback MRU", () => {
+  it("membuka tab lewat menu + (dan fallback onNewTab khusus), mengaktifkan tab, dan menutup lewat × atau auxclick dengan fallback MRU", async () => {
     resetWorkspaceStore(
       createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", title: "First" } }),
     );
     render(<WorkspaceTabBar />);
 
     fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    fireEvent.click(await screen.findByRole("option", { name: "New general chat" }));
     fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    fireEvent.click(await screen.findByRole("option", { name: "New general chat" }));
 
     const afterOpen = getWorkspaceLayout().groups.g0!;
     expect(afterOpen.tabs).toHaveLength(3);
@@ -151,6 +153,14 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     const t2Pill = document.querySelector<HTMLElement>(`[data-tab-id="${t2!.id}"]`)!;
     fireEvent(t2Pill, new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
     expect(getWorkspaceLayout().groups.g0!.tabs.map((t) => t.id)).toEqual([t1!.id]);
+  });
+
+  it("tetap mendukung prop onNewTab kustom saat diberikan oleh pemanggil", () => {
+    const calls: string[] = [];
+    render(<WorkspaceTabBar onNewTab={() => calls.push("clicked")} />);
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    expect(calls).toEqual(["clicked"]);
+    expect(document.querySelector("[data-new-tab-menu]")).toBeNull();
   });
 
   it("mengurutkan ulang tab via drag-and-drop sambil menjaga isPinnedHome tetap di slot kiri", () => {

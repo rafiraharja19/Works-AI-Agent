@@ -17,7 +17,10 @@ import gmailSvg from "@/assets/logos/gmail.svg?raw";
 import googleSvg from "@/assets/logos/google.svg?raw";
 import linearSvg from "@/assets/logos/linear.svg?raw";
 import dockerSvg from "@/assets/logos/docker.svg?raw";
+import gitSvg from "@/assets/logos/git.svg?raw";
+import powershellSvg from "@/assets/logos/powershell.svg?raw";
 import tailscaleSvg from "@/assets/logos/tailscale.svg?raw";
+import wslSvg from "@/assets/logos/wsl.svg?raw";
 import lmstudioSvg from "@/assets/logos/lmstudio.svg?raw";
 import ponytailSvg from "@/assets/logos/ponytail.svg?raw";
 import cavemanSvg from "@/assets/logos/caveman.svg?raw";
@@ -158,6 +161,10 @@ export const BRAND_LOGOS: Record<string, OfficialLogo> = {
   openclaw: { colored: true, src: openclawPng },
   claude: { colored: true, svg: anthropicSvg },
   codex: { colored: false, svg: openaiSvg },
+  gemini: { colored: true, src: geminiPng },
+  powershell: { colored: true, svg: powershellSvg },
+  git: { colored: true, svg: gitSvg },
+  wsl: { colored: true, svg: wslSvg },
   ollama: { colored: false, svg: ollamaSvg },
   lmstudio: { colored: false, svg: lmstudioSvg },
   ponytail: { colored: false, svg: ponytailSvg },
@@ -170,6 +177,10 @@ export const BRAND_LOGOS: Record<string, OfficialLogo> = {
 const BRAND_ALIASES: Record<string, string> = {
   "claude-code": "claude",
   claude_code_oauth_token: "claude",
+  "gemini-cli": "gemini",
+  pwsh: "powershell",
+  "git-bash": "git",
+  ubuntu: "wsl",
   tavily_api_key: "tavily",
   brave_api_key: "brave",
   "brave-search": "brave",
@@ -195,12 +206,20 @@ export function BrandLogo({ name, className, size, fallback = null }: { name: st
   return <OfficialMark id={id} official={official} className={className} size={size} />;
 }
 
-export function ProviderLogo({ providerId, className }: { providerId: string; className?: string }) {
+export function ProviderLogo({
+  providerId,
+  className,
+  fallbackVariant = "bot",
+}: {
+  providerId: string;
+  className?: string;
+  fallbackVariant?: "bot" | "initial";
+}) {
   const normalized = normalizeProviderId(providerId);
   const base = "inline-grid icon-md shrink-0 place-items-center";
   const official = KNOWN_SET.has(normalized) ? OFFICIAL_LOGOS[normalized as keyof typeof OFFICIAL_LOGOS] : undefined;
   if (official) return <OfficialMark id={normalized} official={official} className={className} />;
-  if (KNOWN_SET.has(normalized)) {
+  if (KNOWN_SET.has(normalized) && fallbackVariant === "bot") {
     return (
       <span data-provider-logo={normalized} data-provider-logo-kind="generic" aria-hidden="true" className={cn(base, "text-muted-foreground", className)}>
         <Bot className="icon-md" />
@@ -210,7 +229,7 @@ export function ProviderLogo({ providerId, className }: { providerId: string; cl
   return (
     <span
       data-provider-logo={normalized || "unknown"}
-      data-provider-logo-kind="fallback"
+      data-provider-logo-kind={KNOWN_SET.has(normalized) ? "initial" : "fallback"}
       aria-hidden="true"
       className={cn(base, "select-none rounded-sm bg-surface text-micro font-semibold leading-none text-muted-foreground", className)}
     >

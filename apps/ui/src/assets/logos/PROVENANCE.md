@@ -58,6 +58,9 @@ Logo untuk MCP, plugin, konektor, kartu Connect, dan layanan. Sanitasi seragam: 
 | docker (bukan penyedia model; pemeriksaan Docker di Diagnostics, Fase 32.4) | `docker.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/master/icons/docker.svg (simple-icons `docker`; situs resmi Docker tidak menyediakan SVG tunggal yang dapat diunduh) | simple-icons (CC0-1.0); merek tetap milik Docker, Inc.; RISIKO: tinjau ulang | 2026-12-11 | hapus `<title>` dan `role`, tambah `fill="currentColor"` |
 | tailscale (bukan penyedia model; pemeriksaan Tailscale serve di Diagnostics, Fase 32.4) | `tailscale.svg` (monokrom currentColor) | https://raw.githubusercontent.com/simple-icons/simple-icons/master/icons/tailscale.svg (simple-icons `tailscale`; situs resmi Tailscale tidak menyediakan SVG tunggal yang dapat diunduh) | simple-icons (CC0-1.0); merek tetap milik Tailscale Inc.; RISIKO: tinjau ulang | 2026-12-11 | hapus `<title>` dan `role`, tambah `fill="currentColor"` |
 | caveman (bukan penyedia model) | `caveman.svg` (berwarna, seni piksel) | https://raw.githubusercontent.com/JuliusBrussee/caveman/HEAD/docs/assets/dancing-rock.svg (maskot Caveman Rock di repo resmi `JuliusBrussee/caveman`; repo tidak punya berkas logo SVG lain) | Repo Apache-2.0; merek/ilustrasi tetap milik pemiliknya; RISIKO: tinjau ulang | 2026-12-10 | hapus deklarasi XML, `<title>`, `width`/`height` |
+| powershell (shell terminal, Fase 33.4) | `powershell.svg` (berwarna biru) | https://raw.githubusercontent.com/vscode-icons/vscode-icons/master/icons/file_type_powershell.svg | Repo `vscode-icons` berlisensi MIT; merek PowerShell tetap milik Microsoft | 2026-12-13 | inline `<stop>` agar bebas `href=`, awalan id `ps-` unik, viewBox `0 0 32 32` |
+| git (Git Bash terminal, Fase 33.4) | `git.svg` (berwarna #F05032) | https://raw.githubusercontent.com/simple-icons/simple-icons/master/icons/git.svg | simple-icons (CC0-1.0); merek Git tetap milik pemiliknya | 2026-12-13 | hapus `<title>` dan `role`, tambah `fill="#F05032"` |
+| wsl (WSL Ubuntu terminal, Fase 33.4) | `wsl.svg` (berwarna #E95420) | https://raw.githubusercontent.com/simple-icons/simple-icons/master/icons/ubuntu.svg | simple-icons (CC0-1.0); merek Ubuntu tetap milik Canonical Ltd. | 2026-12-13 | hapus `<title>` dan `role`, tambah `fill="#E95420"` |
 
 ## Hash berkas (SHA-256)
 
@@ -72,6 +75,7 @@ Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperb
 | `chrome.svg` | 2ec8efc9d79d4408eb462846de63abc2eaed93766cb6c3db6c002ce5eadf4a80 |
 | `edge.svg` | 257a926f020ab34007c81ef49ed905233246297d718bf3ede9953075f7951e0a |
 | `gemini.png` | 69ddb188bf3705889bd16c26f945efc878556cb5ae926a645fd33b3ec8e053ab |
+| `git.svg` | a9c42466568603e54aa238db3e49292ae35fa94d12f966989395b7a24b204f62 |
 | `github.svg` | d91e4793fea55165b9b125cf3ee7cc11e708e5accbc44409d5eb01a2403069bb |
 | `gitlab.svg` | 2d64938fe60b5bbbf0558133cdd24bec3d015cbf6f5f780e48208e467c8075ff |
 | `gmail.svg` | 83f1a541b90a8bddf271713ec76e976b45cce56ee0e1a65bd9ed16d16f4deabd |
@@ -87,10 +91,12 @@ Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperb
 | `openrouter.svg` | 078468cbd62d2c2a0f2dd71cd64c00e4fb5ab83d4266856abfe3c64904c32d3b |
 | `playwright.svg` | 015ccccfd224bfe99f05bb0f6bdb861c453b13fa801af333b90ce70c75e224a2 |
 | `ponytail.svg` | bea2e20665dfec1f4712d4fa8705bc0dee6b6cc735968cd1f4a4f84daa7cc178 |
+| `powershell.svg` | b944f4a1673acbbd9a9f3a3d10cfabc5c97b3ed114d165ad88035fcbed509dba |
 | `tailscale.svg` | 52468def40ccdea247da4f1699cd2aca401675017c6c9722a9b6072d0702c643 |
 | `slack.svg` | 435cd04a0887da397ad37797bd559fb45bb165347788849cf3186820180e3cd3 |
 | `supabase.svg` | 8f70a4192b84a61519a955b227fd3e2099194fb7872ece7c6fb8ce803d79fa75 |
 | `tavily.svg` | a33cbf157f0fac026a02ec8b2a383310eba7b1754b3fcccfda277f4b6f7fe26c |
 | `telegram.svg` | 85cfc7e6900fe9266a9b3031d6e8e9d6536850e0c2ba62cbd2dadc275c747d16 |
 | `whatsapp.svg` | 3710522190dfaf104f7c83742df2031d92f313c111fd34ea33e1cc88dc12b5f1 |
+| `wsl.svg` | ad64d0329f6ffafe7186bc29c2274b230103e27af1bb12fbb9da4ddf22212fc8 |
 | `xai.svg` | 7950e5dc5ecfc0a3271d4de34fe847ac30ef512a9a3721adafc36d78fdd06fb0 |
