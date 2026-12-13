@@ -113,10 +113,12 @@ export function NewTabMenu({
   const [visibleCreateIds, setVisibleCreateIds] = useState<string[]>(() => loadCreateRowIds());
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const skipRestoreFocusRef = useRef(false);
 
   const handleOpenChange = useCallback((nextOpen: boolean) => {
     setOpen(nextOpen);
     if (nextOpen) {
+      skipRestoreFocusRef.current = false;
       setQuery("");
       setCreateOpen(loadCreateAccordionOpen());
       setCustomizeOpen(false);
@@ -220,7 +222,8 @@ export function NewTabMenu({
     });
   };
 
-  const closeMenu = useCallback(() => {
+  const closeMenu = useCallback((restoreFocus = false) => {
+    skipRestoreFocusRef.current = !restoreFocus;
     setOpen(false);
   }, []);
 
@@ -660,7 +663,7 @@ export function NewTabMenu({
         setFilePickMode(false);
         return;
       }
-      closeMenu();
+      closeMenu(true);
     }
   };
 
@@ -680,6 +683,12 @@ export function NewTabMenu({
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           inputRef.current?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          if (skipRestoreFocusRef.current) {
+            skipRestoreFocusRef.current = false;
+            event.preventDefault();
+          }
         }}
         className="w-80 space-y-2 border border-border-strong bg-popover p-2 text-footnote text-popover-foreground"
       >

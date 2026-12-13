@@ -4,6 +4,7 @@ import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/rea
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
+import { loadConversation, startNewConversation } from "@/lib/chat-store";
 import {
   WorkspaceResizer,
   WorkspaceSplitView,
@@ -216,7 +217,14 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
     fireEvent.click(container.querySelector('[data-inactive-chat-pane="g0"]')!);
     expect(getWorkspaceLayout().activeGroupId).toBe("g0");
     expect(screen.getByTestId("active-body-g0")).toBeTruthy();
-    expect(container.querySelector('[data-inactive-chat-pane="g1"]')).toBeTruthy();
+    const inactiveG1 = container.querySelector<HTMLElement>('[data-inactive-chat-pane="g1"]')!;
+    expect(inactiveG1).toBeTruthy();
+    expect(inactiveG1.querySelector("[data-inactive-chat-landing]")).toBeTruthy();
+    expect(inactiveG1.querySelector("[data-workspace-landing-frame]")).toBeTruthy();
+    expect(inactiveG1.querySelector("[data-chat-composer]")).toBeNull();
+    expect(within(inactiveG1).getByText("Hi there! What can I help with?")).toBeTruthy();
+    expect(within(inactiveG1).getByText("Click pane to start chatting")).toBeTruthy();
+    expect(within(inactiveG1).queryByText("Thread B")).toBeNull();
   });
 
   it("WorkspaceResizer mendukung pointer drag (dengan batas 190 px), keyboard Arrow, dan double-click reset", () => {
@@ -598,4 +606,106 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
       });
     }
   });
+
+  it("aksi kanan WorkspaceTabBar tersembunyi di ChatLandingState lalu muncul + sinkron judul tanpa menimpa customTitle saat percakapan dimuat", async () => {
+    const now = "2026-12-14T00:00:00Z";
+    const conv = {
+      id: "conv-sync",
+      title: "Synced server title",
+      archived: false,
+      pinned: false,
+      unread: false,
+      ai_status: "idle",
+      ai_status_at: now,
+      running_summary: null,
+      summary_upto: null,
+      last_message_at: now,
+      created_at: now,
+      updated_at: now,
+    };
+    startNewConversation();
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({
+        initialTab: { id: "t-land", kind: "chat", title: "New chat" },
+      }),
+    );
+
+    vi.stubEnv("VITE_CONVERSATION_TREE", "false");
+    stubBackend({
+      "GET /api/conversations/latest": { conversation: null },
+      "GET /api/conversations": { conversations: [conv] },
+      "GET /api/conversations/conv-sync": { conversation: conv },
+      "GET /api/conversations/conv-sync/messages": {
+        messages: [
+          {
+            id: "m-user",
+            conversation_id: "conv-sync",
+            role: "user",
+            content: "Hello Works",
+            artifacts: null,
+            attachments: null,
+            images: null,
+            image_url: null,
+            model: null,
+            response_protocol_version: 1,
+            route: null,
+            segments: null,
+            sources: null,
+            stages: null,
+            web_sources: null,
+            created_at: now,
+          },
+        ],
+      },
+    });
+
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ["/chat"] }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(document.querySelector("[data-chat-landing]")).toBeTruthy();
+      },
+      { timeout: 15_000 },
+    );
+
+    expect(document.querySelector("header.app-toolbar")).toBeNull();
+    expect(document.querySelector('[data-workspace-tab-bar] [aria-label="Chat actions"]')).toBeNull();
+    expect(document.querySelector('[data-workspace-tab-bar] [data-rail-toggle]')).toBeNull();
+
+    // Muat percakapan dengan pesan -> landing hilang, aksi kanan tampil, judul chip tersinkron.
+    await loadConversation("conv-sync");
+    await waitFor(() => {
+      expect(document.querySelector("[data-chat-landing]")).toBeNull();
+      expect(document.querySelector('[data-workspace-tab-bar] [aria-label="Chat actions"]')).toBeTruthy();
+      expect(document.querySelector('[data-workspace-tab-bar] [data-rail-toggle]')).toBeTruthy();
+      expect(document.querySelector('[data-tab-id="t-land"]')?.textContent).toContain("Synced server title");
+    });
+
+    // Jika tab sudah punya customTitle, customTitle tidak tertimpa saat metadata percakapan berubah.
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({
+        initialTab: {
+          id: "t-custom",
+          kind: "chat",
+          title: "Synced server title",
+          customTitle: "My pinned custom tab",
+          conversationId: "conv-sync",
+        },
+      }),
+    );
+    await waitFor(() => {
+      const tab = getActiveTab(getWorkspaceLayout());
+      expect(tab?.customTitle).toBe("My pinned custom tab");
+      expect(document.querySelector('[data-tab-id="t-custom"]')?.textContent).toContain("My pinned custom tab");
+    });
+  }, 30_000);
 });

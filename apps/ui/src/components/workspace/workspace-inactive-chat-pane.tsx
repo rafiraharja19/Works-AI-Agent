@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
+import { WorkspaceLandingFrame } from "@/components/chat-landing-state";
 import { listMessages } from "@/lib/conversations";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -35,10 +36,17 @@ export function WorkspaceInactiveChatPane({
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         {!conversationId ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-            <MessageSquare className="icon-lg opacity-65" aria-hidden="true" />
-            <p className="text-footnote">Empty chat · Click to focus</p>
-          </div>
+          <WorkspaceLandingFrame data-inactive-chat-landing="" className="px-0">
+            <h2
+              data-landing-greeting=""
+              className="font-display text-large-title font-semibold text-foreground"
+            >
+              Hi there! What can I help with?
+            </h2>
+            <p className="text-footnote text-muted-foreground">
+              Click pane to start chatting
+            </p>
+          </WorkspaceLandingFrame>
         ) : isLoading ? (
           <div className="flex flex-1 items-center justify-center text-footnote text-muted-foreground">
             Loading conversation preview…

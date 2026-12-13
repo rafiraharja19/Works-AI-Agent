@@ -155,8 +155,8 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 | 33.2 (selesai, PR #964) | **`WorkspaceTabBar` dasar.** Home tersemat, strip, tutup (klik tengah), urut ulang, Ctrl+Tab | `components/workspace/*` *(baru)* | Tab bisa dibuka, ditutup, diurutkan | Vitest; uji Electron | S-m |
 | 33.3 (selesai, PR #965) | **Split dan kolase (F5).** Drag-to-split, resize tepi, preset 4×1, 2×2, 1+3, 2×1, 1×2 (1–4 pane) | `components/workspace/*` | Sesuai mockup | Vitest; uji Electron | S-m |
 | 33.4 (selesai, PR #966) | **Menu `+` tiga lapis (D2, H3), `TabTypeRegistry`, & ikon dinamis chip tab semua kondisi.** Omnibox (tab, URL, berkas, Bot), baris ikon `Create tab` yang bisa diatur (`localStorage`), konteks Bot vs CLI, SSOT ikon chip tab (7 jenis + shell SVG + favicon lokal + `FileTypeIcon`) | `lib/workspace/tab-registry.ts`, `components/workspace/{new-tab-menu.tsx,tab-meta.tsx}` | Semua jenis tab terdaftar diluncurkan dari menu | Vitest registry, menu, ikon; uji Electron | S-m |
-| 33.5 (selesai menunggu tinjauan PR) | **Hover card, ContextMenu tab, warna tab.** Termasuk "Pop out to window" untuk side chat (KP-4) | `components/workspace/*` | Sesuai mockup | Vitest; uji Electron | S-m |
-| 33.6 | **`ChatLandingState`.** | `components/chat-landing-state.tsx` | Sesuai mockup | Vitest | S-l |
+| 33.5 (selesai, PR #967) | **Hover card, ContextMenu tab, warna tab.** Termasuk "Pop out to window" untuk side chat (KP-4) | `components/workspace/*` | Sesuai mockup | Vitest; uji Electron | S-m |
+| 33.6 (selesai menunggu tinjauan PR) | **`ChatLandingState` & `WorkspaceLandingFrame`.** Kerangka terpusat bersama, 4 chip `KU-1` + fokus & kursor akhir, slash/mode/model + `DockHint`, responsif split pane sempit, pratinjau kosong `WorkspaceInactiveChatPane`, sembunyi/tampil aksi kanan `WorkspaceTabBar` | `components/chat-landing-state.tsx`, `components/chat-composer.tsx`, `components/workspace/*`, `routes/chat.tsx`, `styles.css` | Sesuai mockup | Vitest; uji Electron | S-l |
 | 33.9 | **Audit fase.** | dokumen | — | — | S-l |
 
 ### Fase 34 Isi tab workspace (rilis 1.13.1)
