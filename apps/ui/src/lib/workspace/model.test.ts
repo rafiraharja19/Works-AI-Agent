@@ -18,6 +18,7 @@ import {
   dragTabToSplit,
   getActiveTab,
   moveTabToGroup,
+  moveTabToNewSplit,
   openOrFocusTab,
   openTab,
   renameTab,
@@ -333,5 +334,40 @@ describe("WorkspaceLayoutModel murni (Fase 33.1)", () => {
     expect(movedParallel.filledGroupId).toBeNull();
     expect(movedParallel.activeGroupId).toBe("g1");
     expect(movedParallel.groups.g1?.tabs.some((t) => t.conversationId === "conv-1")).toBe(true);
+  });
+
+  it("moveTabToNewSplit membelah 1-tab dan multi-tab ke 4 arah, menolak PinnedHome, dan menegakkan batas 4 pane", () => {
+    const single = createDefaultWorkspaceLayout({
+      initialTab: { id: "t-sole", kind: "chat", title: "Sole" },
+    });
+    const splitRight = moveTabToNewSplit(single, "g0", "t-sole", "right");
+    expect(countVisiblePanes(splitRight)).toBe(2);
+    expect(collectLeafGroupIds(splitRight.root)).toEqual(["g0", "g1"]);
+    expect(splitRight.groups.g0?.tabs).toEqual([]);
+    expect(splitRight.groups.g1?.tabs.map((t) => t.id)).toEqual(["t-sole"]);
+    expect(splitRight.activeGroupId).toBe("g1");
+
+    const splitLeft = moveTabToNewSplit(single, "g0", "t-sole", "left");
+    expect(collectLeafGroupIds(splitLeft.root)).toEqual(["g1", "g0"]);
+    const splitTop = moveTabToNewSplit(single, "g0", "t-sole", "top");
+    expect(splitTop.root.type === "split" && splitTop.root.direction === "vertical").toBe(true);
+    expect(collectLeafGroupIds(splitTop.root)).toEqual(["g1", "g0"]);
+    const splitBottom = moveTabToNewSplit(single, "g0", "t-sole", "bottom");
+    expect(splitBottom.root.type === "split" && splitBottom.root.direction === "vertical").toBe(true);
+    expect(collectLeafGroupIds(splitBottom.root)).toEqual(["g0", "g1"]);
+
+    let multi = createDefaultWorkspaceLayout({
+      initialTab: { id: "home", kind: "bot-chat", title: "Home", isPinnedHome: true },
+    });
+    multi = openTab(multi, { id: "t-a", kind: "chat", title: "Chat A" });
+    expect(moveTabToNewSplit(multi, "g0", "home", "right")).toBe(multi);
+
+    let m = moveTabToNewSplit(multi, "g0", "t-a", "right");
+    m = openTab(m, { id: "t-b", kind: "terminal", shellId: "pwsh" }, { groupId: "g1" });
+    m = moveTabToNewSplit(m, "g1", "t-b", "bottom");
+    m = openTab(m, { id: "t-c", kind: "browser", url: "https://example.com" }, { groupId: "g2" });
+    m = moveTabToNewSplit(m, "g2", "t-c", "left");
+    expect(countVisiblePanes(m)).toBe(MAX_WORKSPACE_PANES);
+    expect(moveTabToNewSplit(m, "g3", "t-c", "right")).toBe(m);
   });
 });

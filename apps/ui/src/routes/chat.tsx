@@ -95,8 +95,6 @@ import { ChatSteerStrip } from "@/components/chat-steer-strip";
 import { SteerNote } from "@/components/activity/steer-note";
 import { clearSteer, markSteerStopped, onSteerUnused, removeSteer, sendSteer, useSteerNotes } from "@/lib/steer-store";
 import {
-  WorkspaceLayoutTrigger,
-  WorkspacePresetBar,
   WorkspaceSplitView,
   WorkspaceTabViewport,
   useWorkspaceActions,
@@ -1006,56 +1004,50 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-        {isMultiPane ? <WorkspacePresetBar /> : null}
         <WorkspaceSplitView
-          renderPaneActions={({ isActive, visiblePanes: panesCount }) => {
+          renderPaneActions={({ isActive }) => {
             if (!isActive) return undefined;
             const showChatControls = isChatTab && (!isLanding || openingConversation || incognito);
-            if (panesCount > 1 && !showChatControls) return undefined;
+            if (!showChatControls) return undefined;
             return (
               <>
-                {panesCount === 1 ? <WorkspaceLayoutTrigger /> : null}
-                {showChatControls ? (
-                  <>
-                    <ChatModeBadge conversationId={incognito ? null : conversationId} />
-                    <ChatRunStatus
-                      message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
-                      waiting={Boolean(activeQuestion) && !questionExpired}
-                    />
-                    <ChatToolbarActions
-                      railOpen={railShown}
-                      onToggleRail={inspectorOff ? undefined : toggleRail}
-                      running={chatStreaming}
-                      menu={
-                        <ConversationMenu
-                          conversation={incognito || !activeConversation ? null : activeConversation}
-                          onBackgroundTasks={
-                            inspectorOff
-                              ? undefined
-                              : () => {
-                                  setRailOpen(true);
-                                  setRailAutoClosed(false);
-                                  writeRailOpen(true);
-                                }
-                          }
-                          onPlan={() => void runMode("plan")}
-                          onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
-                          onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
-                          onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
-                          onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
-                          onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
-                          incognito={incognito}
-                          onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
-                          hasChapters={chaptersApi.chapters.length > 0}
-                          onIncognito={() => toggleIncognito(!incognito)}
-                          onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
-                          onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
-                          onExport={incognito || !activeConversation ? undefined : exportConversation}
-                        />
+                <ChatModeBadge conversationId={incognito ? null : conversationId} />
+                <ChatRunStatus
+                  message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
+                  waiting={Boolean(activeQuestion) && !questionExpired}
+                />
+                <ChatToolbarActions
+                  railOpen={railShown}
+                  onToggleRail={inspectorOff ? undefined : toggleRail}
+                  running={chatStreaming}
+                  menu={
+                    <ConversationMenu
+                      conversation={incognito || !activeConversation ? null : activeConversation}
+                      onBackgroundTasks={
+                        inspectorOff
+                          ? undefined
+                          : () => {
+                              setRailOpen(true);
+                              setRailAutoClosed(false);
+                              writeRailOpen(true);
+                            }
                       }
+                      onPlan={() => void runMode("plan")}
+                      onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
+                      onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
+                      onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
+                      onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
+                      onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+                      incognito={incognito}
+                      onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
+                      hasChapters={chaptersApi.chapters.length > 0}
+                      onIncognito={() => toggleIncognito(!incognito)}
+                      onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
+                      onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
+                      onExport={incognito || !activeConversation ? undefined : exportConversation}
                     />
-                  </>
-                ) : null}
+                  }
+                />
               </>
             );
           }}

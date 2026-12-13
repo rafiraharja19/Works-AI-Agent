@@ -168,16 +168,18 @@ async function openWorkspace({ theme, width, height, model, hash = "#/chat" }) {
   if (model) {
     await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))})`);
   }
-  await ev(`location.hash = ${JSON.stringify(hash)}`);
+  await ev(`(window.__worksReloading = true, location.hash = ${JSON.stringify(hash)})`);
   await page.send("Page.reload");
   if (hash.startsWith("#/chat")) {
     await waitFor(
-      () => ev(`document.readyState === "complete" && !!document.querySelector('[data-workspace-tab-bar]')`),
+      () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector('[data-workspace-tab-bar]')`),
       25_000,
     );
     await waitForStableBox(page, "[data-workspace-tab-bar]");
+  } else if (hash.startsWith("#/inbox")) {
+    await waitFor(() => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector("header.app-toolbar")`), 25_000);
   } else {
-    await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector("main")`), 25_000);
+    await waitFor(() => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector("main")`), 25_000);
   }
   await sleep(250);
 }
@@ -276,8 +278,8 @@ try {
         `theme=${metrics.dataTheme}, bg=${metrics.bg}`,
       );
       check(
-        `${theme} ${width}x${height}: tinggi bar 36 px & pil 26 px`,
-        metrics.barHeight === 36 && metrics.pillHeights.length === 5 && metrics.pillHeights.every((h) => h === 26),
+        `${theme} ${width}x${height}: tinggi bar 48 px & pil 32 px`,
+        metrics.barHeight === 48 && metrics.pillHeights.length === 5 && metrics.pillHeights.every((h) => h === 32),
         `bar=${metrics.barHeight}, pills=${JSON.stringify(metrics.pillHeights)}`,
       );
       check(

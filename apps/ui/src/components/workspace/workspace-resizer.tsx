@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { minSplitRatioForDirection, type SplitDirection } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
-const RESIZER_THICKNESS_PX = 8;
+const RESIZER_THICKNESS_PX = 1;
 const KEYBOARD_STEP = 0.05;
 const MIN_HORIZONTAL_PANE_PX = 190;
 const MIN_VERTICAL_PANE_PX = 140;
@@ -17,8 +17,8 @@ export type WorkspaceResizerProps = {
 };
 
 /**
- * Pegangan pembatas antar pane split (Fase 33.3, F5).
- * Mengikuti pola pegangan resize AppSidebar (area seret 8 px, garis visual 2 px yang menyala primary saat hover/fokus/seret).
+ * Pegangan pembatas antar pane split rata tepi (Fase 33.3, F5).
+ * Garis dasar 1 px menyambung antar pane dengan hit target melayang 8 px dan sorotan 2 px primary saat hover/fokus/seret.
  */
 export function WorkspaceResizer({
   direction,
@@ -153,13 +153,25 @@ export function WorkspaceResizer({
       onKeyDown={handleKeyDown}
       onDoubleClick={handleDoubleClick}
       className={cn(
-        "group relative flex shrink-0 touch-none items-center justify-center bg-transparent select-none",
-        isHorizontalSplit
-          ? "w-2 cursor-col-resize after:h-7 after:w-0.5 hover:after:h-12 focus-visible:after:h-12"
-          : "h-2 cursor-row-resize after:h-0.5 after:w-7 hover:after:w-14 focus-visible:after:w-14",
-        "after:rounded-full after:bg-border after:opacity-65 after:transition-[width,height,background-color,opacity] after:duration-(--duration-fast) hover:after:bg-primary hover:after:opacity-100 focus-visible:after:bg-primary focus-visible:after:opacity-100",
-        dragging && (isHorizontalSplit ? "after:h-12 after:bg-primary after:opacity-100" : "after:w-14 after:bg-primary after:opacity-100"),
+        "group relative z-(--z-raised) shrink-0 touch-none bg-border select-none",
+        isHorizontalSplit ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
       )}
-    />
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-auto absolute flex items-center justify-center",
+          isHorizontalSplit ? "inset-y-0 -inset-x-1 cursor-col-resize" : "inset-x-0 -inset-y-1 cursor-row-resize",
+        )}
+      >
+        <span
+          className={cn(
+            "rounded-full bg-primary transition-opacity duration-(--duration-fast)",
+            isHorizontalSplit ? "h-full w-0.5" : "h-0.5 w-full",
+            dragging ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+          )}
+        />
+      </div>
+    </div>
   );
 }

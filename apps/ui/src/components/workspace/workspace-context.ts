@@ -3,9 +3,11 @@ import {
   activateWorkspaceGroup,
   activateWorkspaceTab,
   applyWorkspacePreset,
+  closeOtherWorkspaceTabs,
   closeWorkspaceTab,
   dragWorkspaceTabToSplit,
   moveWorkspaceTabToGroup,
+  moveWorkspaceTabToSplit,
   openNewChatWorkspaceTab,
   openOrFocusWorkspaceTab,
   reorderWorkspaceTab,
@@ -31,10 +33,12 @@ export type WorkspaceActions = {
   activateTab: (groupId: string, tabId: string) => void;
   activateGroup: (groupId: string) => void;
   closeTab: (groupId: string, tabId: string) => void;
+  closeOtherTabs: (groupId: string, keepTabId: string) => void;
   reorderTab: (groupId: string, tabId: string, targetIndex: number) => void;
   moveTabToGroup: (sourceGroupId: string, tabId: string, targetGroupId: string, targetIndex?: number) => void;
   splitGroup: (groupId: string, direction: SplitDirection, options?: SplitGroupOptions) => void;
   dragTabToSplit: (sourceGroupId: string, tabId: string, targetGroupId: string, edge: SplitEdge) => void;
+  moveTabToSplit: (sourceGroupId: string, tabId: string, edge: SplitEdge) => void;
   resizeSplit: (path: readonly number[], ratios: readonly number[]) => void;
   resizeSplitDivider: (path: readonly number[], dividerIndex: number, deltaFraction: number) => void;
   swapGroups: (groupIdA: string, groupIdB: string) => void;
@@ -55,10 +59,12 @@ const DEFAULT_ACTIONS: WorkspaceActions = {
   activateTab: activateWorkspaceTab,
   activateGroup: activateWorkspaceGroup,
   closeTab: closeWorkspaceTab,
+  closeOtherTabs: closeOtherWorkspaceTabs,
   reorderTab: reorderWorkspaceTab,
   moveTabToGroup: moveWorkspaceTabToGroup,
   splitGroup: splitWorkspaceGroup,
   dragTabToSplit: dragWorkspaceTabToSplit,
+  moveTabToSplit: moveWorkspaceTabToSplit,
   resizeSplit: resizeWorkspaceSplit,
   resizeSplitDivider: resizeWorkspaceSplitDivider,
   swapGroups: swapWorkspaceGroups,

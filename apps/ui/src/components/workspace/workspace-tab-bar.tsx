@@ -23,11 +23,15 @@ import {
   getActiveWorkspaceDrag,
   setActiveWorkspaceDrag,
 } from "./workspace-drag";
+import { WorkspaceTabContextMenu } from "./workspace-tab-context-menu";
 import { WorkspaceTabPill, type TabDropPosition } from "./workspace-tab-pill";
 
 export type WorkspaceTabBarProps = {
   groupId?: string;
-  isTopWindowBar?: boolean;
+  isTopRow?: boolean;
+  isLeftEdge?: boolean;
+  isRightEdge?: boolean;
+  isActivePane?: boolean;
   showPaneControls?: boolean;
   isFilled?: boolean;
   onToggleFill?: () => void;
@@ -44,7 +48,10 @@ export type WorkspaceTabBarProps = {
 
 export function WorkspaceTabBar({
   groupId,
-  isTopWindowBar = false,
+  isTopRow = false,
+  isLeftEdge = false,
+  isRightEdge = false,
+  isActivePane = false,
   showPaneControls = false,
   isFilled = false,
   onToggleFill,
@@ -302,12 +309,14 @@ export function WorkspaceTabBar({
       onDragOver={handleDragOverStrip}
       onDrop={handleDropOnStrip}
       className={cn(
-        "workspace-tab-bar flex h-9 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-surface px-1.5",
-        isTopWindowBar && "workspace-top-bar",
+        "workspace-tab-bar flex h-12 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-background px-1.5",
+        isTopRow && "workspace-top-drag",
+        isTopRow && isRightEdge && "workspace-titlebar-clearance",
+        showPaneControls && isActivePane && "workspace-tab-bar-active",
         className,
       )}
     >
-      {isTopWindowBar && !docked ? (
+      {isTopRow && isLeftEdge && !docked ? (
         <IconButton
           label="Open navigation"
           size={28}
@@ -327,7 +336,7 @@ export function WorkspaceTabBar({
           data-no-drag=""
           onDragStart={handleSwapDragStart}
           onDragEnd={handleSwapDragEnd}
-          className="flex h-[26px] w-4 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground active:cursor-grabbing"
+          className="flex h-8 w-5 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground active:cursor-grabbing"
         >
           <GripVertical className="icon-sm" aria-hidden="true" />
         </div>
@@ -338,40 +347,55 @@ export function WorkspaceTabBar({
         className="flex min-w-0 flex-1 items-center gap-1"
       >
         <PinnedHomeTabSlot
+          groupId={targetGroupId}
+          allTabs={tabs}
           tabs={homeTabs}
           activeTabId={activeTabId}
           onActivate={handleActivate}
           onTabKeyDown={handleTabKeyDown}
         />
-        <div
-          data-workspace-tab-strip=""
-          className="workspace-tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
-          onDragOver={handleDragOverStrip}
-          onDrop={handleDropOnStrip}
-        >
-          {regularTabs.map((tab) => (
-            <WorkspaceTabPill
-              key={tab.id}
-              tab={tab}
-              active={tab.id === activeTabId}
-              dropIndicator={dropTarget?.tabId === tab.id ? dropTarget.position : null}
-              onActivate={handleActivate}
-              onClose={handleClose}
-              onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
-              onDragStart={handleDragStart}
-              onDragOver={handleDragOverTab}
-              onDragLeave={handleDragLeaveTab}
-              onDrop={handleDropOnTab}
-              onDragEnd={handleDragEnd}
-            />
-          ))}
-        </div>
+        <WorkspaceTabContextMenu groupId={targetGroupId}>
+          <div
+            data-workspace-tab-strip=""
+            className="workspace-tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+            onDragOver={handleDragOverStrip}
+            onDrop={handleDropOnStrip}
+          >
+            {regularTabs.map((tab) => {
+              const hasClosableOtherTabs = tabs.some(
+                (candidate) => candidate.id !== tab.id && !candidate.isPinned && !candidate.isPinnedHome,
+              );
+              return (
+                <WorkspaceTabContextMenu
+                  key={tab.id}
+                  groupId={targetGroupId}
+                  tab={tab}
+                  hasClosableOtherTabs={hasClosableOtherTabs}
+                >
+                  <WorkspaceTabPill
+                    tab={tab}
+                    active={tab.id === activeTabId}
+                    dropIndicator={dropTarget?.tabId === tab.id ? dropTarget.position : null}
+                    onActivate={handleActivate}
+                    onClose={handleClose}
+                    onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
+                    onDragStart={handleDragStart}
+                    onDragOver={handleDragOverTab}
+                    onDragLeave={handleDragLeaveTab}
+                    onDrop={handleDropOnTab}
+                    onDragEnd={handleDragEnd}
+                  />
+                </WorkspaceTabContextMenu>
+              );
+            })}
+          </div>
+        </WorkspaceTabContextMenu>
         <UnstyledButton
           type="button"
           aria-label="New tab"
           title="New tab"
           onClick={handleNewTab}
-          className="flex size-[26px] shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
         >
           <Plus className="icon-md" aria-hidden="true" />
         </UnstyledButton>
@@ -391,7 +415,7 @@ export function WorkspaceTabBar({
                 event.stopPropagation();
                 onToggleFill?.();
               }}
-              className="flex size-[26px] shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
             >
               {isFilled ? (
                 <Minimize2 className="icon-sm" aria-hidden="true" />

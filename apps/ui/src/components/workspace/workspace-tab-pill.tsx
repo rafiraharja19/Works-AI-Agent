@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent } from "react";
+import type { DragEvent, KeyboardEvent, MouseEvent } from "react";
 import { Pin, X } from "lucide-react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import type { WorkspaceTab } from "@/lib/workspace";
@@ -19,6 +19,7 @@ export type WorkspaceTabPillProps = {
   onDragLeave?: (event: DragEvent<HTMLDivElement>, tab: WorkspaceTab) => void;
   onDrop?: (event: DragEvent<HTMLDivElement>, tab: WorkspaceTab) => void;
   onDragEnd?: (event: DragEvent<HTMLDivElement>) => void;
+  onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
 };
 
 export function WorkspaceTabPill({
@@ -33,6 +34,7 @@ export function WorkspaceTabPill({
   onDragLeave,
   onDrop,
   onDragEnd,
+  onContextMenu,
 }: WorkspaceTabPillProps) {
   const displayTitle = tab.customTitle || tab.title;
   const closable = !tab.isPinned && !tab.isPinnedHome && Boolean(onClose);
@@ -60,8 +62,12 @@ export function WorkspaceTabPill({
       onDragLeave={(event) => onDragLeave?.(event, tab)}
       onDrop={(event) => onDrop?.(event, tab)}
       onDragEnd={(event) => onDragEnd?.(event)}
+      onContextMenu={(event) => {
+        event.stopPropagation();
+        onContextMenu?.(event);
+      }}
       className={cn(
-        "group/tab relative inline-flex h-[26px] max-w-40 min-w-0 shrink-0 items-center rounded-md border-[0.5px] text-footnote select-none transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+        "group/tab relative inline-flex h-8 max-w-40 min-w-0 shrink-0 items-center rounded-md border-[0.5px] text-footnote select-none transition-colors duration-(--duration-fast) ease-(--ease-standard)",
         active
           ? "border-border-strong bg-selected text-foreground"
           : "border-transparent text-muted-foreground hover:bg-surface-2 hover:text-foreground",

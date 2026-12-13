@@ -3,6 +3,7 @@ import {
   MAX_WORKSPACE_PANES,
   activateWorkspaceGroup,
   applyWorkspacePreset,
+  closeOtherWorkspaceTabs,
   collectLeafGroupIds,
   countVisiblePanes,
   createDefaultWorkspaceLayout,
@@ -10,6 +11,7 @@ import {
   getActiveTab,
   getWorkspaceLayout,
   moveWorkspaceTabToGroup,
+  moveWorkspaceTabToSplit,
   openNewChatWorkspaceTab,
   openWorkspaceTab,
   resetWorkspaceProportions,
@@ -80,5 +82,15 @@ describe("Workspace reactive store wrappers (Fase 33.3)", () => {
     const beforeFifth = getWorkspaceLayout();
     const afterFifth = splitWorkspaceGroup("g0", "horizontal");
     expect(afterFifth).toBe(beforeFifth);
+
+    // moveWorkspaceTabToSplit dari 1-tab dan closeOtherWorkspaceTabs
+    resetWorkspaceStore(createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", title: "One" } }));
+    model = moveWorkspaceTabToSplit("g0", "t1", "right");
+    expect(countVisiblePanes(model)).toBe(2);
+    expect(model.groups.g1?.tabs[0]?.id).toBe("t1");
+    model = openWorkspaceTab({ id: "t2", kind: "terminal", shellId: "pwsh" }, { groupId: "g1" });
+    model = openWorkspaceTab({ id: "t3", kind: "browser", url: "https://example.com" }, { groupId: "g1" });
+    model = closeOtherWorkspaceTabs("g1", "t2");
+    expect(model.groups.g1?.tabs.map((t) => t.id)).toEqual(["t2"]);
   });
 });

@@ -5,8 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import {
-  WorkspaceLayoutTrigger,
-  WorkspacePresetBar,
   WorkspaceResizer,
   WorkspaceSplitView,
   WorkspaceTabBar,
@@ -71,8 +69,26 @@ function fireDragWithCoords(el: Element, type: "dragover" | "drop", clientX: num
   );
 }
 
-describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)", () => {
-  it("merender seluruh 6 preset (1, 2x1, 1x2, 1+3, 2x2, 4x1), menjaga tab tersembunyi, dan toggle Fill", async () => {
+async function openTabContextMenu(tabEl: Element) {
+  fireEvent.contextMenu(tabEl);
+  return waitFor(() => {
+    const menu = document.querySelector<HTMLElement>('[role="menu"][data-state="open"]');
+    expect(menu).toBeTruthy();
+    return menu!;
+  });
+}
+
+async function openSubMenu(trigger: HTMLElement) {
+  fireEvent.keyDown(trigger, { key: "ArrowRight" });
+  return waitFor(() => {
+    const menus = document.querySelectorAll<HTMLElement>('[role="menu"][data-state="open"]');
+    expect(menus.length).toBeGreaterThanOrEqual(2);
+    return menus[menus.length - 1]!;
+  });
+}
+
+describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 33.3)", () => {
+  it("merender split edge-to-edge 48 px bg-background, clearance hanya di kanan atas, resizer 1 px, dan Fill lewat klik kanan tab", async () => {
     let model = applyPreset(
       createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", title: "Pane 0" } }),
       "2x2",
@@ -85,7 +101,6 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
     const { container } = renderWithApp(
       <AppShellProvider>
         <div className="flex h-full flex-col">
-          <WorkspacePresetBar />
           <WorkspaceSplitView
             renderActivePaneBody={({ groupId }) => (
               <div data-testid={`active-body-${groupId}`}>Active {groupId}</div>
@@ -99,28 +114,55 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
     await waitFor(() => {
       expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(4);
     });
-    expect(container.querySelectorAll("[data-workspace-resizer]")).toHaveLength(3);
+    expect(container.querySelector("[data-workspace-preset-bar]")).toBeNull();
+    expect(container.querySelector("[data-workspace-layout-trigger]")).toBeNull();
 
-    // Fill pane g2 via ⤢
-    const fillBtn = container.querySelector<HTMLButtonElement>('[data-pane-fill-toggle="g2"]')!;
-    fireEvent.click(fillBtn);
+    // Geometri 48 px, bg-background, dan placement edge-to-edge 2x2
+    const bar0 = container.querySelector<HTMLElement>('[data-workspace-pane="g0"] [data-workspace-tab-bar]')!;
+    const bar1 = container.querySelector<HTMLElement>('[data-workspace-pane="g1"] [data-workspace-tab-bar]')!;
+    const bar2 = container.querySelector<HTMLElement>('[data-workspace-pane="g2"] [data-workspace-tab-bar]')!;
+    const bar3 = container.querySelector<HTMLElement>('[data-workspace-pane="g3"] [data-workspace-tab-bar]')!;
+    for (const bar of [bar0, bar1, bar2, bar3]) {
+      expect(bar.className).toContain("h-12");
+      expect(bar.className).toContain("bg-background");
+    }
+    expect(bar0.className).toContain("workspace-top-drag");
+    expect(bar0.className).not.toContain("workspace-titlebar-clearance");
+    expect(bar1.className).toContain("workspace-top-drag");
+    expect(bar1.className).toContain("workspace-titlebar-clearance");
+    expect(bar2.className).not.toContain("workspace-top-drag");
+    expect(bar3.className).not.toContain("workspace-top-drag");
+
+    // Resizer edge-to-edge 1 px (2 kolom horizontal w-px + 1 baris vertikal h-px)
+    const resizers = [...container.querySelectorAll<HTMLElement>("[data-workspace-resizer]")];
+    expect(resizers).toHaveLength(3);
+    expect(resizers.filter((r) => r.className.includes("w-px"))).toHaveLength(2);
+    expect(resizers.filter((r) => r.className.includes("h-px"))).toHaveLength(1);
+
+    // Fill pane g2 via ⤢ -> mewarisi top-drag & titlebar clearance sementara
+    fireEvent.click(container.querySelector<HTMLButtonElement>('[data-pane-fill-toggle="g2"]')!);
     expect(getWorkspaceLayout().filledGroupId).toBe("g2");
     expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(1);
-    expect(container.querySelector('[data-workspace-pane="g2"]')).toBeTruthy();
+    const filledBar = container.querySelector<HTMLElement>('[data-workspace-pane="g2"] [data-workspace-tab-bar]')!;
+    expect(filledBar.className).toContain("workspace-top-drag");
+    expect(filledBar.className).toContain("workspace-titlebar-clearance");
 
-    // Exit fill lewat tombol bilah preset
-    fireEvent.click(container.querySelector<HTMLButtonElement>("[data-workspace-exit-fill]")!);
-    expect(getWorkspaceLayout().filledGroupId).toBeNull();
-    expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(4);
+    // Restore split layout lewat klik kanan tab -> Layout Presets -> Restore split layout
+    const ctxMenu = await openTabContextMenu(container.querySelector('[data-tab-id="t2"]')!);
+    const layoutMenu = await openSubMenu(within(ctxMenu).getByText("Layout Presets").closest('[role="menuitem"]')!);
+    fireEvent.click(layoutMenu.querySelector<HTMLElement>("[data-workspace-exit-fill]")!);
+    await waitFor(() => {
+      expect(getWorkspaceLayout().filledGroupId).toBeNull();
+      expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(4);
+    });
 
-    // Uji semua 6 preset dan pastikan tab g2 & g3 tetap utuh saat kembali ke 1 lalu 2x2
-    for (const preset of WORKSPACE_BUILT_IN_PRESETS) {
-      fireEvent.click(container.querySelector<HTMLButtonElement>(`[data-workspace-preset="${preset}"]`)!);
-      expect(getWorkspaceLayout().preset).toBe(preset);
-    }
-
-    fireEvent.click(container.querySelector<HTMLButtonElement>('[data-workspace-preset="1"]')!);
-    expect(countVisiblePanes(getWorkspaceLayout())).toBe(1);
+    // Uji klik kanan Layout Presets -> 1 menjaga tab tersembunyi g2 & g3
+    const ctxMenu2 = await openTabContextMenu(container.querySelector('[data-tab-id="t0"]')!);
+    const layoutMenu2 = await openSubMenu(within(ctxMenu2).getByText("Layout Presets").closest('[role="menuitem"]')!);
+    fireEvent.click(layoutMenu2.querySelector<HTMLElement>('[data-workspace-preset="1"]')!);
+    await waitFor(() => {
+      expect(countVisiblePanes(getWorkspaceLayout())).toBe(1);
+    });
     expect(getWorkspaceLayout().groups.g2?.tabs.map((t) => t.id)).toEqual(["t2"]);
     expect(getWorkspaceLayout().groups.g3?.tabs.map((t) => t.id)).toEqual(["t3"]);
   });
@@ -196,7 +238,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
 
     const parent = screen.getByTestId("split-parent");
     parent.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, width: 1008, height: 600, right: 1008, bottom: 600, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+      ({ left: 0, top: 0, width: 1001, height: 600, right: 1001, bottom: 600, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
 
     const resizer = container.querySelector<HTMLElement>("[data-workspace-resizer='vertical']")!;
     expect(resizer.getAttribute("role")).toBe("separator");
@@ -315,7 +357,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
     expect(countVisiblePanes(getWorkspaceLayout())).toBe(MAX_WORKSPACE_PANES);
   });
 
-  it("auto-rail 4x1 & expand 1/2x1 dan Reset memulihkan lebar AppSidebar 245 px", async () => {
+  it("klik kanan tab: Move Tab to Split, auto-rail 4x1, expand 2x1 & Reset memulihkan lebar sidebar 245 px", async () => {
     window.localStorage.setItem(SIDEBAR_WIDTH_KEY, "320");
     resetWorkspaceStore(
       createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", title: "Main" } }),
@@ -328,8 +370,9 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
           <AppSidebar pending={0} showSettings overlayOpen={false} onOverlayClose={() => undefined} />
           <div className="flex flex-1 flex-col">
             <ShellSidebarProbe />
-            {countVisiblePanes(getWorkspaceLayout()) === 1 ? <WorkspaceLayoutTrigger /> : null}
-            <WorkspacePresetBar />
+            <WorkspaceSplitView
+              renderActivePaneBody={({ groupId }) => <div>Active {groupId}</div>}
+            />
           </div>
         </div>
       </AppShellProvider>,
@@ -339,29 +382,46 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
     const aside = await screen.findByRole("navigation", { name: "Main" }).then((n) => n.closest("aside")!);
     expect(aside.style.width).toBe("320px");
 
-    // Buka popover layout di 1 pane lalu klik 4x1 -> auto-rail aktif
-    fireEvent.click(container.querySelector<HTMLButtonElement>("[data-workspace-layout-trigger]")!);
-    const menu = await screen.findByText("Split & collage presets").then((el) => el.closest("[data-workspace-preset-menu]")!);
-    fireEvent.click(menu.querySelector<HTMLButtonElement>('[data-workspace-preset="4x1"]')!);
+    // 1. Klik kanan tab t0 -> Move Tab to Split -> Right membelah ke 2 pane (meski hanya 1 tab di g0)
+    const menu1 = await openTabContextMenu(container.querySelector('[data-tab-id="t0"]')!);
+    const splitSub = await openSubMenu(menu1.querySelector<HTMLElement>("[data-tab-ctx-move-split]")!);
+    fireEvent.click(splitSub.querySelector<HTMLElement>('[data-tab-ctx-split="right"]')!);
+    await waitFor(() => {
+      expect(countVisiblePanes(getWorkspaceLayout())).toBe(2);
+      expect(getWorkspaceLayout().groups.g1?.tabs.map((t) => t.id)).toEqual(["t0"]);
+    });
 
-    expect(getWorkspaceLayout().preset).toBe("4x1");
-    expect(screen.getByTestId("shell-mode").textContent).toBe("rail");
+    // 2. Klik kanan tab t0 -> Layout Presets -> 4x1 => auto-rail aktif
+    const menu2 = await openTabContextMenu(container.querySelector('[data-tab-id="t0"]')!);
+    const layoutSub2 = await openSubMenu(menu2.querySelector<HTMLElement>("[data-tab-ctx-layout]")!);
+    fireEvent.click(layoutSub2.querySelector<HTMLElement>('[data-workspace-preset="4x1"]')!);
+    await waitFor(() => {
+      expect(getWorkspaceLayout().preset).toBe("4x1");
+      expect(screen.getByTestId("shell-mode").textContent).toBe("rail");
+    });
     expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("1");
 
-    // Klik preset 2x1 di WorkspacePresetBar -> sidebar mengembang kembali
-    const presetBar = container.querySelector<HTMLElement>("[data-workspace-preset-bar]")!;
-    fireEvent.click(within(presetBar).getByRole("button", { name: "2 columns" }));
-    expect(screen.getByTestId("shell-mode").textContent).toBe("expanded");
+    // 3. Klik kanan strip kosong g0 -> Layout Presets -> 2x1 => sidebar mengembang kembali
+    const menu3 = await openTabContextMenu(container.querySelector('[data-workspace-pane="g0"] [data-workspace-tab-strip]')!);
+    const layoutSub3 = await openSubMenu(menu3.querySelector<HTMLElement>("[data-tab-ctx-layout]")!);
+    fireEvent.click(layoutSub3.querySelector<HTMLElement>('[data-workspace-preset="2x1"]')!);
+    await waitFor(() => {
+      expect(screen.getByTestId("shell-mode").textContent).toBe("expanded");
+    });
     expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("0");
     expect(aside.style.width).toBe("320px");
 
-    // Klik Reset -> lebar sidebar langsung kembali ke 245 px di jendela yang sama
-    fireEvent.click(presetBar.querySelector<HTMLButtonElement>("[data-workspace-reset]")!);
-    expect(window.localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("245");
-    expect(aside.style.width).toBe("245px");
+    // 4. Klik kanan -> Layout Presets -> Reset proportions => lebar sidebar kembali ke 245 px
+    const menu4 = await openTabContextMenu(container.querySelector('[data-tab-id="t0"]')!);
+    const layoutSub4 = await openSubMenu(menu4.querySelector<HTMLElement>("[data-tab-ctx-layout]")!);
+    fireEvent.click(layoutSub4.querySelector<HTMLElement>("[data-workspace-reset]")!);
+    await waitFor(() => {
+      expect(window.localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("245");
+      expect(aside.style.width).toBe("245px");
+    });
   });
 
-  it("/chat pada mode 1 pane tetap menampilkan tombol pemicu layout di ChatLandingState kosong", async () => {
+  it("/chat pada mode 1 pane memakai tab bar 48 px bg-background tanpa WorkspacePresetBar maupun WorkspaceLayoutTrigger", async () => {
     vi.stubEnv("VITE_CONVERSATION_TREE", "false");
     stubBackend({ "GET /api/conversations/latest": { conversation: null } });
     const router = createRouter({
@@ -375,18 +435,18 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
       </QueryClientProvider>,
     );
 
-    const trigger = await waitFor(
+    const bar = await waitFor(
       () => {
-        const el = document.querySelector<HTMLButtonElement>(
-          "[data-workspace-tab-bar] [data-workspace-layout-trigger]",
-        );
+        const el = document.querySelector<HTMLElement>("[data-workspace-tab-bar]");
         expect(el).toBeTruthy();
         return el!;
       },
       { timeout: 15_000 },
     );
-    expect(trigger).toBeTruthy();
+    expect(bar.className).toContain("h-12");
+    expect(bar.className).toContain("bg-background");
     expect(document.querySelector("[data-workspace-preset-bar]")).toBeNull();
+    expect(document.querySelector("[data-workspace-layout-trigger]")).toBeNull();
     expect(getActiveTab(getWorkspaceLayout())?.kind).toBe("chat");
   }, 30_000);
 
@@ -472,7 +532,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
     try {
       const view1 = renderWithApp(
         <AppShellProvider>
-          <WorkspaceTabBar isTopWindowBar />
+          <WorkspaceTabBar isTopRow isLeftEdge isRightEdge />
         </AppShellProvider>,
         "/chat",
       );
@@ -501,7 +561,9 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
         const { overlayOpen, closeOverlay } = useAppShell();
         return (
           <>
-            <WorkspacePresetBar />
+            <WorkspaceSplitView
+              renderActivePaneBody={({ groupId }) => <div>Active {groupId}</div>}
+            />
             <AppSidebar pending={0} showSettings={false} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
           </>
         );
@@ -515,14 +577,15 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
         "/chat",
       );
 
-      const trigger2 = await waitFor(() => {
-        const el = view2.container.querySelector<HTMLButtonElement>("[data-sidebar-overlay-trigger]");
-        expect(el).toBeTruthy();
-        return el!;
+      const triggers2 = await waitFor(() => {
+        const els = view2.container.querySelectorAll<HTMLButtonElement>("[data-sidebar-overlay-trigger]");
+        expect(els).toHaveLength(1);
+        return els;
       });
-      expect(trigger2.getAttribute("aria-label")).toBe("Open navigation");
+      expect(triggers2[0]!.closest('[data-workspace-pane]')?.getAttribute("data-workspace-pane")).toBe("g0");
+      expect(triggers2[0]!.getAttribute("aria-label")).toBe("Open navigation");
 
-      fireEvent.click(trigger2);
+      fireEvent.click(triggers2[0]!);
       await waitFor(() => {
         expect(screen.getByRole("dialog", { name: "Main navigation" })).toBeTruthy();
       });

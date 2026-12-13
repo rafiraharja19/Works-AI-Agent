@@ -878,6 +878,30 @@ export function dragTabToSplit(
   return moveTabToGroup(splitted, sourceGroupId, tabId, newGroupId);
 }
 
+/** Memindahkan tab ke split pane baru pada sisi `edge`, termasuk saat grup asal hanya berisi 1 tab (tolak PinnedHome & >4 pane). */
+export function moveTabToNewSplit(
+  model: WorkspaceLayoutModel,
+  sourceGroupId: string,
+  tabId: string,
+  edge: SplitEdge,
+): WorkspaceLayoutModel {
+  if (countVisiblePanes(model) >= MAX_WORKSPACE_PANES) return model;
+  const sourceGroup = model.groups[sourceGroupId];
+  if (!sourceGroup) return model;
+  const targetTab = sourceGroup.tabs.find((t) => t.id === tabId);
+  if (!targetTab || targetTab.isPinnedHome) return model;
+  if (!collectLeafGroupIds(model.root).includes(sourceGroupId)) return model;
+
+  const direction: SplitDirection = edge === "left" || edge === "right" ? "horizontal" : "vertical";
+  const position: "before" | "after" = edge === "left" || edge === "top" ? "before" : "after";
+
+  const newGroupId = nextGroupId(model);
+  const splitted = splitGroup(model, sourceGroupId, direction, { position, newGroupId });
+  if (splitted === model) return model;
+
+  return moveTabToGroup(splitted, sourceGroupId, tabId, newGroupId);
+}
+
 function updateSplitNodeAtPath(
   node: TabGroupLayoutNode,
   path: readonly number[],

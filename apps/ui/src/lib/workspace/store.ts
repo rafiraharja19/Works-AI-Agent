@@ -3,6 +3,7 @@ import {
   activateGroup,
   activateTab,
   applyPreset,
+  closeOtherTabs,
   closeTab,
   createDefaultWorkspaceLayout,
   cycleTabMru,
@@ -10,6 +11,7 @@ import {
   findGroupIdForTab,
   getActiveTab,
   moveTabToGroup,
+  moveTabToNewSplit,
   openOrFocusTab,
   openTab,
   renameTab,
@@ -150,6 +152,10 @@ export function closeWorkspaceTab(
   return commitModel(closeTab(getWorkspaceLayout(), groupId, tabId, options));
 }
 
+export function closeOtherWorkspaceTabs(groupId: string, keepTabId: string): WorkspaceLayoutModel {
+  return commitModel(closeOtherTabs(getWorkspaceLayout(), groupId, keepTabId));
+}
+
 export function reorderWorkspaceTab(
   groupId: string,
   tabId: string,
@@ -225,6 +231,14 @@ export function dragWorkspaceTabToSplit(
   edge: SplitEdge,
 ): WorkspaceLayoutModel {
   return commitModel(dragTabToSplit(getWorkspaceLayout(), sourceGroupId, tabId, targetGroupId, edge));
+}
+
+export function moveWorkspaceTabToSplit(
+  sourceGroupId: string,
+  tabId: string,
+  edge: SplitEdge,
+): WorkspaceLayoutModel {
+  return commitModel(moveTabToNewSplit(getWorkspaceLayout(), sourceGroupId, tabId, edge));
 }
 
 export function resizeWorkspaceSplit(

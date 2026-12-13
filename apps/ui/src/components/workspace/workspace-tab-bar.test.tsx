@@ -70,8 +70,8 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
 
     const { container } = render(<WorkspaceTabBar />);
     const bar = container.querySelector<HTMLElement>("[data-workspace-tab-bar]")!;
-    expect(bar.className).toContain("h-9");
-    expect(bar.className).toContain("bg-surface");
+    expect(bar.className).toContain("h-12");
+    expect(bar.className).toContain("bg-background");
     expect(bar.className).toContain("border-b-[0.5px]");
 
     const strip = container.querySelector<HTMLElement>("[data-workspace-tab-strip]")!;
@@ -80,7 +80,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     const pills = container.querySelectorAll<HTMLElement>("[data-tab-id]");
     expect(pills).toHaveLength(7);
     for (const pill of pills) {
-      expect(pill.className).toContain("h-[26px]");
+      expect(pill.className).toContain("h-8");
       expect(pill.className).toContain("max-w-40");
       expect(pill.querySelector("svg")).toBeTruthy();
     }
@@ -91,7 +91,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     expect(container.querySelector('[data-tab-status="waiting"]')).toBeTruthy();
     expect(container.querySelector('[data-tab-status="unread"]')).toBeTruthy();
     expect(container.querySelector('[data-tab-status="done"]')).toBeTruthy();
-    expect(screen.getByRole("button", { name: "New tab" }).className).toContain("size-[26px]");
+    expect(screen.getByRole("button", { name: "New tab" }).className).toContain("size-8");
   });
 
   it("merender PinnedHomeTabSlot di kiri tanpa tombol tutup dan kebal terhadap auxclick tengah", () => {

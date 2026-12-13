@@ -65,6 +65,18 @@ function detectSplitEdge(event: DragEvent<HTMLElement>): SplitEdge | null {
   return candidates[0]!.edge;
 }
 
+export type PaneEdgePlacement = {
+  isTopRow: boolean;
+  isLeftEdge: boolean;
+  isRightEdge: boolean;
+};
+
+const ROOT_PLACEMENT: PaneEdgePlacement = {
+  isTopRow: true,
+  isLeftEdge: true,
+  isRightEdge: true,
+};
+
 export type WorkspaceSplitViewProps = {
   renderPaneActions?: (ctx: {
     groupId: string;
@@ -214,7 +226,7 @@ export function WorkspaceSplitView({
     actions.activateGroup(groupId);
   };
 
-  const renderLeafPane = (groupId: string, style?: CSSProperties) => {
+  const renderLeafPane = (groupId: string, placement: PaneEdgePlacement, style?: CSSProperties) => {
     const isActive = groupId === layout.activeGroupId;
     const activeTab = getActiveTab(layout, groupId);
     const isFilled = filledGroupId === groupId;
@@ -226,6 +238,9 @@ export function WorkspaceSplitView({
         key={groupId}
         data-workspace-pane={groupId}
         data-active-pane={isActive ? "true" : "false"}
+        data-pane-top-row={placement.isTopRow ? "true" : "false"}
+        data-pane-left-edge={placement.isLeftEdge ? "true" : "false"}
+        data-pane-right-edge={placement.isRightEdge ? "true" : "false"}
         data-pane-swap-target={isSwapTarget ? "true" : undefined}
         style={style}
         onClick={(event) => handlePaneClick(event, groupId, isActive)}
@@ -235,14 +250,15 @@ export function WorkspaceSplitView({
         className={cn(
           "relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background",
           !style && "flex-1",
-          isMultiPane && "rounded-lg border-[0.5px]",
-          isMultiPane && (isActive ? "border-primary/50 ring-1 ring-inset ring-primary/20" : "border-border-strong"),
           isSwapTarget && "ring-2 ring-inset ring-accent",
         )}
       >
         <WorkspaceTabBar
           groupId={groupId}
-          isTopWindowBar={!isMultiPane}
+          isTopRow={placement.isTopRow}
+          isLeftEdge={placement.isLeftEdge}
+          isRightEdge={placement.isRightEdge}
+          isActivePane={isActive}
           showPaneControls={isMultiPane}
           isFilled={isFilled}
           onToggleFill={() => actions.toggleFillGroup(groupId)}
@@ -283,9 +299,14 @@ export function WorkspaceSplitView({
     );
   };
 
-  const renderNode = (node: TabGroupLayoutNode, path: number[], style?: CSSProperties): ReactNode => {
+  const renderNode = (
+    node: TabGroupLayoutNode,
+    path: number[],
+    placement: PaneEdgePlacement,
+    style?: CSSProperties,
+  ): ReactNode => {
     if (node.type === "leaf") {
-      return renderLeafPane(node.groupId, style);
+      return renderLeafPane(node.groupId, placement, style);
     }
 
     const isHorizontal = node.direction === "horizontal";
@@ -312,11 +333,22 @@ export function WorkspaceSplitView({
                 flex: `${ratio} 1 0%`,
                 minHeight: minVerticalSlots(child) * MIN_PANE_HEIGHT_PX,
               };
+          const childPlacement: PaneEdgePlacement = isHorizontal
+            ? {
+                isTopRow: placement.isTopRow,
+                isLeftEdge: placement.isLeftEdge && idx === 0,
+                isRightEdge: placement.isRightEdge && idx === node.children.length - 1,
+              }
+            : {
+                isTopRow: placement.isTopRow && idx === 0,
+                isLeftEdge: placement.isLeftEdge,
+                isRightEdge: placement.isRightEdge,
+              };
           const childKey = child.type === "leaf" ? child.groupId : `node-${path.join(".")}-${idx}`;
 
           return (
             <Fragment key={childKey}>
-              {renderNode(child, [...path, idx], childStyle)}
+              {renderNode(child, [...path, idx], childPlacement, childStyle)}
               {idx < node.children.length - 1 ? (
                 <WorkspaceResizer
                   direction={node.direction}
@@ -338,9 +370,9 @@ export function WorkspaceSplitView({
     return (
       <div
         data-workspace-split-canvas=""
-        className={cn("flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden", isMultiPane && "p-1.5")}
+        className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
       >
-        {renderLeafPane(filledGroupId)}
+        {renderLeafPane(filledGroupId, ROOT_PLACEMENT)}
       </div>
     );
   }
@@ -348,12 +380,9 @@ export function WorkspaceSplitView({
   return (
     <div
       data-workspace-split-canvas=""
-      className={cn(
-        "flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden",
-        isMultiPane && "p-1.5",
-      )}
+      className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
     >
-      {renderNode(layout.root, [])}
+      {renderNode(layout.root, [], ROOT_PLACEMENT)}
     </div>
   );
 }
