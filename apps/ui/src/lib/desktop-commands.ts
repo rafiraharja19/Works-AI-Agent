@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useShortcuts } from "@/hooks/use-shortcut";
 import { isRemoteBrowser } from "@/lib/api";
 import { startNewConversation } from "@/lib/chat-store";
+import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import appCommands from "../../../desktop/src/app-commands.json";
 
 export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "search" | "go-chat" | "go-inbox" | "go-knowledge" | "go-tasks" | "side-chat" | "shortcuts";
@@ -16,6 +17,7 @@ type Navigate = ReturnType<typeof useNavigate>;
 export function runAppCommand(command: string, navigate: Navigate, toggleSidebar: () => void, openSearch: () => void = () => undefined) {
   switch (command as AppCommand) {
     case "new-chat":
+      openNewChatWorkspaceTab();
       void navigate({ to: "/chat" });
       startNewConversation();
       break;

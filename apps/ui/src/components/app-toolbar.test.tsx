@@ -181,13 +181,20 @@ describe("AppSidebar collapsed", () => {
 describe("every page uses the toolbar", () => {
   const read = (path: string) => readFileSync(new NodeURL(`../${path}`, import.meta.url), "utf8");
 
-  for (const file of ["routes/chat.tsx", "routes/knowledge.tsx", "routes/tasks.tsx", "routes/pair.tsx", "components/inbox-page.tsx"]) {
+  for (const file of ["routes/knowledge.tsx", "routes/tasks.tsx", "routes/pair.tsx", "components/inbox-page.tsx"]) {
     it(`${file} renders AppToolbar and no second h1`, () => {
       const source = read(file);
       expect(source).toContain("<AppToolbar");
       expect(source).not.toContain('<h1 className="font-display');
     });
   }
+
+  it("routes/chat.tsx renders WorkspaceTabBar without AppToolbar or h1", () => {
+    const source = read("routes/chat.tsx");
+    expect(source).toContain("<WorkspaceTabBar");
+    expect(source).not.toContain("<AppToolbar");
+    expect(source).not.toContain("<h1");
+  });
 
   it("AppToolbar is the only place that renders an <h1>", () => {
     const files = import.meta.glob("/src/**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;

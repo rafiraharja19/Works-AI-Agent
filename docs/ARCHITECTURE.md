@@ -741,6 +741,7 @@ interface WorkspaceLayoutModel {
 
 #### 2. `WorkspaceTabBar`, Split, Resize & Preset Kolase 1–4 Pane (33.2, 33.3, F5)
 - **Geometri `WorkspaceTabBar`:** tinggi `36 px` (`background: var(--card)`, garis bawah `1px solid var(--border)`), pil tab tinggi `26 px`, lebar maksimum `155–165 px` dengan elipsis judul, ikon jenis tab di kiri, titik warna opsional (`6 px`), indikator status (`working`/`running` kuning berkedip, `waiting`/`question` oranye, `unread` biru aksen, `done` hijau), dan ikon pin `📌` atau tombol tutup `×`.
+- **Slot aksi kanan `/chat` (keputusan pemilik 2026-12-13, item 143):** `/chat` tidak lagi menampilkan baris `AppToolbar` `46 px` terpisah maupun 3 tombol luar `Globe`/`Folder`/`Terminal`. Saat percakapan aktif (bukan `ChatLandingState` kosong), slot kanan `WorkspaceTabBar` (di luar `[role="tablist"]` dan di sebelah kiri area aman `titleBarOverlay`) hanya menampilkan `ChatModeBadge`/`ChatRunStatus` ringkas bila aktif, menu `⋯` (`ConversationMenu` yang sementara memuat 3 aksi OS `Show browser`, `Open work/home folder`, `Open terminal` hingga Fase 34.5/34.8), dan toggle `◫` (`SessionRail`). `AppToolbar` tetap dipakai halaman non-tab (`Inbox`, `Knowledge`, `Tasks`, `Pair`).
 - **Interaksi tab:** klik kiri aktifkan; klik tengah (`auxclick` button 1) tutup tab non-pinned; drag-and-drop mengurutkan ulang tab di strip atau memindahkan tab antar grup split; seret tab ke tepi pane (kiri/kanan/atas/bawah) melakukan *drag-to-split* selama jumlah pane belum mencapai batas 4 (keputusan final O-4 di §15.6).
 - **Split, Resize & Swap (F5):**
   - Handle resize `resizer-v` (lebar klik 8 px, garis visual 2 px `--split`) dan `resizer-h` (tinggi klik 8 px) antar saudara di `TabGroupLayoutNode`, dengan batas lebar minimum pane `190 px` dan rasio minimum `14%` (horizontal) / `18%` (vertikal).
@@ -766,7 +767,7 @@ Setiap jenis tab mendaftar ke `TabTypeRegistry` (`kind`, label, ikon/logo, `canC
 
 #### 5. `ChatLandingState` (33.6, H1–H4)
 - Tab `chat` baru tanpa pesan menampilkan `ChatLandingState`: sapaan terpusat ("Hi there! What can I help with?"), kotak composer fokus di tengah, dan baris chip saran cepat ("Research a topic", "Write code in my folder", "Set a daily reminder").
-- `AppToolbar` dan `ChatToolbarActions` tetap tersembunyi di state kosong (selaras B2 / Fase 30.2); begitu pesan pertama dikirim, tab beralih mulus ke transkrip percakapan dan judul tab diperbarui dari pesan/judul percakapan.
+- Slot aksi kanan `WorkspaceTabBar` (`⋯` `ConversationMenu`, toggle `◫` `SessionRail`, dan status/mode aktif) tetap tersembunyi di state kosong (selaras B2 / Fase 30.2); begitu pesan pertama dikirim, slot aksi tersebut tampil di `WorkspaceTabBar` (tanpa baris `AppToolbar` terpisah), transkrip percakapan dimuat, dan judul tab diperbarui dari pesan/judul percakapan.
 - `BotFirstScreen` (onboarding 3 langkah Bot baru) berbagi kerangka tampilan tengah yang sama dan diisi penuh pada Fase 35.6.
 
 #### 6. Transisi Pensiun `SidePanel` hingga Fase 34.3 (KP-3, KP-4)

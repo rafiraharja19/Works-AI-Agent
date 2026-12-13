@@ -272,10 +272,10 @@ async function suite(theme) {
 
   await push({ type: "status", stage: "generating" });
   await sleep(500);
-  check("sebelum ada aktivitas: \"Thinking…\" tampil (R4c), header Working… di toolbar (G4b) bukan di kolom chat, tanpa kartu lama dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-thinking]"); return !!h && /Thinking…/.test(h.innerText) && !document.querySelector("[data-chat-column] [data-activity-header]") && /Working…/.test(document.querySelector(".app-toolbar [data-activity-header]")?.innerText ?? "") && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
+  check("sebelum ada aktivitas: \"Thinking…\" tampil (R4c), header Working… di toolbar (G4b) bukan di kolom chat, tanpa kartu lama dan tombol Cancel", await ev(`(() => { const h = document.querySelector("[data-thinking]"); return !!h && /Thinking…/.test(h.innerText) && !document.querySelector("[data-chat-column] [data-activity-header]") && /Working…/.test(document.querySelector("[data-workspace-tab-bar] [data-activity-header]")?.innerText ?? "") && !document.body.innerText.includes("Composing answer") && ![...document.querySelectorAll("button")].some((b) => /^cancel$/i.test(b.textContent.trim())); })()`));
   await push({ type: "tool_activity", id: "c1", name: "run_shell", kind: "shell", summary: "Run command ls", target: "ls -la", status: "running" });
   await sleep(500);
-  check("saat grup tampil, header Working… tetap satu dan di toolbar", await ev(`document.querySelectorAll("[data-activity-header]").length === 1 && !!document.querySelector(".app-toolbar [data-activity-header]")`));
+  check("saat grup tampil, header Working… tetap satu dan di toolbar", await ev(`document.querySelectorAll("[data-activity-header]").length === 1 && !!document.querySelector("[data-workspace-tab-bar] [data-activity-header]")`));
   // Keputusan pemilik 2026-11-13 (11.1h, CS1): selama giliran berjalan activity = baris ringkas tanpa grup/kartu; grup + kartu 7.1 muncul sesudah selesai.
   check("saat berjalan: baris ringkas 'Running a command…' tanpa grup dan kartu", await ev(`!!document.querySelector('[data-activity-compact] [data-compact-row="shell"]') && /Running a command/.test(document.querySelector("[data-activity-compact]").innerText) && !document.querySelector("[data-activity-group]") && !document.querySelector("[data-activity-card]")`));
   await shot(`${theme}-1-berjalan`);
