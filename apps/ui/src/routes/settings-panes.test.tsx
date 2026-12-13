@@ -209,6 +209,36 @@ describe("Settings selalu layar penuh (32.7)", () => {
     expect(nav.querySelector("li.uppercase")?.className).toContain("tracking-[0.18em]");
     expect(within(nav).getByRole("combobox", { name: "Search settings" }).className).toContain("h-9");
   });
+
+  it("memisahkan header tetap dari wadah gulir daftar pane dan memasang lapisan pudar di atas wadah gulir", async () => {
+    await renderAt("/settings?section=chat");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(nav.className).toContain("md:flex");
+    expect(nav.className).toContain("md:flex-col");
+    expect(nav.className).toContain("overflow-hidden");
+
+    const scroller = nav.querySelector<HTMLElement>("[data-settings-pane-scroll]");
+    expect(scroller).toBeTruthy();
+    expect(scroller!.className).toContain("overflow-x-auto");
+    expect(scroller!.className).toContain("md:overflow-y-auto");
+    expect(scroller!.className).toContain("md:overflow-x-hidden");
+
+    const title = screen.getByRole("heading", { name: "Settings" });
+    const search = within(nav).getByRole("combobox", { name: "Search settings" });
+    expect(scroller!.contains(title)).toBe(false);
+    expect(scroller!.contains(search)).toBe(false);
+    expect(scroller!.contains(nav.querySelector("ul"))).toBe(true);
+
+    const fade = scroller!.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"].bg-gradient-to-b');
+    expect(fade).toBeTruthy();
+    expect(fade!.className).toContain("from-surface");
+    expect(fade!.className).toContain("to-transparent");
+    expect(fade!.className).toContain("pointer-events-none");
+
+    fireEvent.change(search, { target: { value: "appearance" } });
+    const listbox = await screen.findByRole("listbox", { name: "Search results" });
+    expect(scroller!.contains(listbox)).toBe(true);
+  });
 });
 
 describe("Search settings", () => {

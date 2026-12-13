@@ -88,7 +88,7 @@ try {
     // Sidebar dengan 20+ baris pada jendela rendah (1280 x 480) harus bisa digulir sampai baris terakhir.
     await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 480, deviceScaleFactor: 1, mobile: false });
     await visit("#/settings?section=models", "rendah", "light", 1280, "document.body.innerText.includes('Models')");
-    const nav = await ev(`(() => { const n = document.querySelector("nav[aria-label=\\"Settings panes\\"]"); const cs = getComputedStyle(n); return { w: n.scrollWidth > n.clientWidth ? "h" : "ok", overflowY: cs.overflowY, scrolls: n.scrollHeight > n.clientHeight }; })()`);
+    const nav = await ev(`(() => { const n = document.querySelector("[data-settings-pane-scroll]") ?? document.querySelector("nav[aria-label=\\"Settings panes\\"]"); const cs = getComputedStyle(n); return { w: n.scrollWidth > n.clientWidth ? "h" : "ok", overflowY: cs.overflowY, scrolls: n.scrollHeight > n.clientHeight }; })()`);
     lines.push(`${nav.overflowY === "auto" ? "OK   " : "GAGAL"} sidebar-rendah ${JSON.stringify(nav)}`);
     if (nav.overflowY !== "auto") failures.push("sidebar-rendah");
   }

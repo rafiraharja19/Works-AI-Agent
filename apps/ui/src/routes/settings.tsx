@@ -132,7 +132,7 @@ function SettingsPage() {
   const [cursor, setCursor] = useState(0);
   const [pending, setPending] = useState<SettingsEntry | null>(null);
   const body = useRef<HTMLDivElement>(null);
-  const paneList = useRef<HTMLElement>(null);
+  const paneList = useRef<HTMLDivElement>(null);
   const appVersion = typeof window !== "undefined" ? window.works?.desktop?.version : undefined;
   const searching = query.trim() !== "";
   useEffect(() => {
@@ -194,85 +194,91 @@ function SettingsPage() {
           className="fixed left-1/2 top-[calc(var(--window-controls-h)+8px)] z-(--z-modal) flex h-[calc(100vh-var(--window-controls-h)-16px)] w-[calc(100vw-32px)] -translate-x-1/2 overflow-hidden rounded-2xl border-[0.5px] border-(--border-strong) bg-background shadow-popover outline-none max-md:flex-col"
         >
           {/* Daftar pane di kiri; di layar sempit menjadi baris yang bisa digulir mendatar. */}
-          <nav ref={paneList} aria-label="Settings panes" className="shrink-0 overflow-x-auto border-b-[0.5px] border-border bg-surface p-2 md:w-70 md:overflow-y-auto md:border-b-0 md:border-r-[0.5px] md:px-3 md:py-3.5">
-            {/* Judul dan kolom cari tetap di atas saat daftar pane bergulir (B5). */}
-            <div className="sticky top-0 -mx-3 -mt-3.5 hidden bg-surface px-3 pb-2.5 pt-3.5 md:block">
-            <DialogPrimitive.Title className="m-0 px-3 pb-3 pt-0.5 text-(length:--settings-modal-title) font-semibold">Settings</DialogPrimitive.Title>
-            <div className="relative">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                role="combobox"
-                aria-label="Search settings"
-                aria-expanded={searching}
-                aria-controls="settings-results"
-                aria-activedescendant={searching && results[cursor] ? `settings-result-${cursor}` : undefined}
-                placeholder="Search settings"
-                value={query}
-                onChange={(event) => { setQuery(event.target.value); setCursor(0); }}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                    event.preventDefault();
-                    if (results.length) setCursor((cursor + (event.key === "ArrowDown" ? 1 : results.length - 1)) % results.length);
-                  } else if (event.key === "Enter" && results[cursor]) {
-                    event.preventDefault();
-                    choose(results[cursor]);
-                  }
-                }}
-                className="h-9 w-full rounded-lg border-[0.5px] border-(--border-strong) bg-background pl-9 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-              />
-            </div>
-            </div>
-            {searching ? (
-              <div id="settings-results" role="listbox" aria-label="Search results">
-                <div className="px-3 pb-1 pt-2.5 text-caption text-muted-foreground">{results.length === 1 ? "1 result" : results.length ? `${results.length} results` : "No results"}</div>
-                {results.map((entry, i) => {
-                  const Icon = PANES.find((pane) => pane.id === entry.paneId)?.icon ?? Search;
-                  const paneLabel = panes.find((pane) => pane.id === entry.paneId)?.label;
-                  return (
-                    <div
-                      key={`${entry.paneId}|${entry.label}`}
-                      id={`settings-result-${i}`}
-                      role="option"
-                      aria-selected={i === cursor}
-                      tabIndex={-1}
-                      onMouseEnter={() => setCursor(i)}
-                      onClick={() => choose(entry)}
-                      onKeyDown={() => undefined}
-                      className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent-soft")}
-                    >
-                      <Icon aria-hidden="true" />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate">{splitMatch(entry.label, query).map((part, n) => (part.hit ? <mark key={n} className="bg-transparent font-semibold text-accent-link">{part.text}</mark> : part.text))}</span>
-                        {entry.kind !== "pane" ? <small className="truncate text-caption text-muted-foreground">{paneLabel}</small> : null}
-                      </span>
-                    </div>
-                  );
-                })}
+          <nav aria-label="Settings panes" className="shrink-0 overflow-hidden border-b-[0.5px] border-border bg-surface p-2 md:flex md:min-h-0 md:w-70 md:flex-col md:border-b-0 md:border-r-[0.5px] md:p-0">
+            {/* Judul dan kolom cari tetap di atas dan di luar wadah gulir daftar pane (B5). */}
+            <div className="hidden shrink-0 px-3 pb-1 pt-3.5 md:block">
+              <DialogPrimitive.Title className="m-0 px-3 pb-3 pt-0.5 text-(length:--settings-modal-title) font-semibold">Settings</DialogPrimitive.Title>
+              <div className="relative">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="search"
+                  role="combobox"
+                  aria-label="Search settings"
+                  aria-expanded={searching}
+                  aria-controls="settings-results"
+                  aria-activedescendant={searching && results[cursor] ? `settings-result-${cursor}` : undefined}
+                  placeholder="Search settings"
+                  value={query}
+                  onChange={(event) => { setQuery(event.target.value); setCursor(0); }}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      if (results.length) setCursor((cursor + (event.key === "ArrowDown" ? 1 : results.length - 1)) % results.length);
+                    } else if (event.key === "Enter" && results[cursor]) {
+                      event.preventDefault();
+                      choose(results[cursor]);
+                    }
+                  }}
+                  className="h-9 w-full rounded-lg border-[0.5px] border-(--border-strong) bg-background pl-9 pr-2 text-callout text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                />
               </div>
-            ) : null}
-            <ul className={cn("flex gap-1 md:flex-col md:gap-1", searching && "md:hidden")}>
-              {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
-                <Fragment key={id}>
-                  {group !== panes[index - 1]?.group && <li className={cn("hidden px-3 pb-1.5 pt-5 text-caption font-medium uppercase tracking-[0.18em] text-muted-foreground md:block", index === 0 && "pt-3")}>{group}</li>}
-                  <li className="shrink-0">
-                    <Link
-                      to="/settings"
-                      search={{ section: id }}
-                      replace
-                      className={cn(
-                        "flex items-center gap-2 whitespace-nowrap rounded-lg border-[0.5px] border-transparent px-3 py-1.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
-                      )}
-                      aria-current={id === active.id ? "page" : undefined}
-                    >
-                      <Icon aria-hidden="true" />
-                      {label}
-                      {isNewIn("newIn" in rest ? rest.newIn : undefined, appVersion) ? <span className="ml-auto rounded-full bg-accent-soft px-1.5 text-caption text-accent-link">New</span> : null}
-                    </Link>
-                  </li>
-                </Fragment>
-              ))}
-            </ul>
+            </div>
+            {/* Wadah daftar baris berhenti di bawah searchbox; lapisan atas memudar halus saat digulir. */}
+            <div className="relative min-h-0 md:flex-1">
+              <div ref={paneList} data-settings-pane-scroll="" className="overflow-x-auto md:h-full md:overflow-x-hidden md:overflow-y-auto md:px-3 md:pb-3.5 md:pt-5">
+                {searching ? (
+                  <div id="settings-results" role="listbox" aria-label="Search results">
+                    <div className="px-3 pb-1 pt-0 text-caption text-muted-foreground">{results.length === 1 ? "1 result" : results.length ? `${results.length} results` : "No results"}</div>
+                    {results.map((entry, i) => {
+                      const Icon = PANES.find((pane) => pane.id === entry.paneId)?.icon ?? Search;
+                      const paneLabel = panes.find((pane) => pane.id === entry.paneId)?.label;
+                      return (
+                        <div
+                          key={`${entry.paneId}|${entry.label}`}
+                          id={`settings-result-${i}`}
+                          role="option"
+                          aria-selected={i === cursor}
+                          tabIndex={-1}
+                          onMouseEnter={() => setCursor(i)}
+                          onClick={() => choose(entry)}
+                          onKeyDown={() => undefined}
+                          className={cn("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-1 text-callout text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground", i === cursor && "bg-accent-soft")}
+                        >
+                          <Icon aria-hidden="true" />
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate">{splitMatch(entry.label, query).map((part, n) => (part.hit ? <mark key={n} className="bg-transparent font-semibold text-accent-link">{part.text}</mark> : part.text))}</span>
+                            {entry.kind !== "pane" ? <small className="truncate text-caption text-muted-foreground">{paneLabel}</small> : null}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                <ul className={cn("flex gap-1 md:flex-col md:gap-1", searching && "md:hidden")}>
+                  {panes.map(({ id, label, group, icon: Icon, ...rest }, index) => (
+                    <Fragment key={id}>
+                      {group !== panes[index - 1]?.group && <li className={cn("hidden px-3 pb-1.5 pt-5 text-caption font-medium uppercase tracking-[0.18em] text-muted-foreground md:block", index === 0 && "pt-0")}>{group}</li>}
+                      <li className="shrink-0">
+                        <Link
+                          to="/settings"
+                          search={{ section: id }}
+                          replace
+                          className={cn(
+                            "flex items-center gap-2 whitespace-nowrap rounded-lg border-[0.5px] border-transparent px-3 py-1.5 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 aria-[current=page]:border-border aria-[current=page]:bg-background aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                          )}
+                          aria-current={id === active.id ? "page" : undefined}
+                        >
+                          <Icon aria-hidden="true" />
+                          {label}
+                          {isNewIn("newIn" in rest ? rest.newIn : undefined, appVersion) ? <span className="ml-auto rounded-full bg-accent-soft px-1.5 text-caption text-accent-link">New</span> : null}
+                        </Link>
+                      </li>
+                    </Fragment>
+                  ))}
+                </ul>
+              </div>
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 hidden h-5 bg-gradient-to-b from-surface to-transparent md:block" />
+            </div>
           </nav>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex min-h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 py-2">

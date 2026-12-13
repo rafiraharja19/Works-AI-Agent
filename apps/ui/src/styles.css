@@ -1177,10 +1177,10 @@ button:not(:disabled):active {
   --page-text-badge: var(--text-footnote);
   --pane-heading: var(--text-body); /* judul kelompok (P23): 1 px di atas isi; Settings isi 13 -> 14 */
 }
-/* Settings (32.7): selalu layar penuh dengan ukuran teks sama dengan Settings Orca. Judul modal 14, judul pane 24, deskripsi pane 14,
+/* Settings (32.7): selalu layar penuh dengan ukuran teks sama dengan Settings Orca. Judul modal 19 (body + 5 px), judul pane 24, deskripsi pane 14,
    isi (`.settings-scale`): label baris 14, deskripsi/catatan 12.5, judul kelompok dan kartu 15, badge dan tombol kecil 12. Sidebar ikut ukuran Orca di routes/settings.tsx. */
 :root {
-  --settings-modal-title: var(--text-body);
+  --settings-modal-title: calc(var(--text-body) + 5px);
   --settings-pane-title: var(--text-settings-title);
   --settings-pane-desc: var(--text-settings-page-desc);
 }
