@@ -294,4 +294,44 @@ describe("WorkspaceLayoutModel murni (Fase 33.1)", () => {
     if (m.root.type !== "split") throw new Error("expected split");
     expect(m.root.ratios).toEqual([0.25, 0.25, 0.25, 0.25]);
   });
+
+  it("openTab dengan openParallel mereset filledGroupId dan menjaga g0 non-kosong saat 1 pane 1 tab (33.3)", () => {
+    // 1 pane dengan 1 tab: openParallel pada tab yang sama tidak mengosongkan g0
+    const single = createDefaultWorkspaceLayout({
+      initialTab: { id: "t1", kind: "chat", conversationId: "conv-1", title: "Main" },
+    });
+    const sameTab = openOrFocusTab(single, { kind: "chat", conversationId: "conv-1" }, { openParallel: true });
+    expect(sameTab.groups.g0?.tabs).toHaveLength(1);
+    expect(sameTab.filledGroupId).toBeNull();
+
+    // Multi-pane dalam mode Fill: openParallel pada tab yang sudah terbuka di g1 (sementara g0 di-Fill) mereset filledGroupId
+    let filled = applyPreset(single, "2x1");
+    filled = openTab(filled, { id: "t2", kind: "chat", conversationId: "conv-2", title: "Second" }, { groupId: "g1" });
+    filled = toggleFillGroup(filled, "g0");
+    expect(filled.filledGroupId).toBe("g0");
+
+    const focusedInParallel = openOrFocusTab(
+      filled,
+      { kind: "chat", conversationId: "conv-2" },
+      { openParallel: true },
+    );
+    expect(focusedInParallel.filledGroupId).toBeNull();
+    expect(focusedInParallel.activeGroupId).toBe("g1");
+    expect(focusedInParallel.groups.g1?.activeTabId).toBe("t2");
+
+    // Multi-pane dalam mode Fill: openParallel pada tab yang ada di g0 sementara g0 di-Fill memindahkannya ke g1 dan mereset filledGroupId
+    let filledWithTwoInG0 = applyPreset(
+      openTab(single, { id: "t-other", kind: "chat", conversationId: "conv-other", title: "Other" }),
+      "2x1",
+    );
+    filledWithTwoInG0 = toggleFillGroup(filledWithTwoInG0, "g0");
+    const movedParallel = openOrFocusTab(
+      filledWithTwoInG0,
+      { kind: "chat", conversationId: "conv-1" },
+      { openParallel: true },
+    );
+    expect(movedParallel.filledGroupId).toBeNull();
+    expect(movedParallel.activeGroupId).toBe("g1");
+    expect(movedParallel.groups.g1?.tabs.some((t) => t.conversationId === "conv-1")).toBe(true);
+  });
 });

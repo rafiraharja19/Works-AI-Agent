@@ -1,16 +1,26 @@
 import { useSyncExternalStore } from "react";
 import {
+  activateGroup,
   activateTab,
+  applyPreset,
   closeTab,
   createDefaultWorkspaceLayout,
   cycleTabMru,
+  dragTabToSplit,
   findGroupIdForTab,
   getActiveTab,
+  moveTabToGroup,
   openOrFocusTab,
   openTab,
   renameTab,
   reorderTab,
+  resetProportions,
+  resizeSplit,
+  resizeSplitDivider,
   setTabStatus,
+  splitGroup,
+  swapGroups,
+  toggleFillGroup,
   wakeDormantTab,
 } from "./model";
 import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, saveWorkspaceLayout } from "./persistence";
@@ -18,7 +28,11 @@ import type {
   CloseTabOptions,
   OpenTabInput,
   OpenTabOptions,
+  SplitDirection,
+  SplitEdge,
+  SplitGroupOptions,
   WakeDormantOptions,
+  WorkspaceBuiltInPreset,
   WorkspaceLayoutModel,
   WorkspaceTabStatus,
 } from "./types";
@@ -181,6 +195,67 @@ export function wakeDormantWorkspaceTab(
   options?: WakeDormantOptions,
 ): WorkspaceLayoutModel {
   return commitModel(wakeDormantTab(getWorkspaceLayout(), groupId, tabId, options));
+}
+
+export function activateWorkspaceGroup(groupId: string): WorkspaceLayoutModel {
+  return commitModel(activateGroup(getWorkspaceLayout(), groupId));
+}
+
+export function moveWorkspaceTabToGroup(
+  sourceGroupId: string,
+  tabId: string,
+  targetGroupId: string,
+  targetIndex?: number,
+): WorkspaceLayoutModel {
+  return commitModel(moveTabToGroup(getWorkspaceLayout(), sourceGroupId, tabId, targetGroupId, targetIndex));
+}
+
+export function splitWorkspaceGroup(
+  groupId: string,
+  direction: SplitDirection,
+  options?: SplitGroupOptions,
+): WorkspaceLayoutModel {
+  return commitModel(splitGroup(getWorkspaceLayout(), groupId, direction, options));
+}
+
+export function dragWorkspaceTabToSplit(
+  sourceGroupId: string,
+  tabId: string,
+  targetGroupId: string,
+  edge: SplitEdge,
+): WorkspaceLayoutModel {
+  return commitModel(dragTabToSplit(getWorkspaceLayout(), sourceGroupId, tabId, targetGroupId, edge));
+}
+
+export function resizeWorkspaceSplit(
+  path: readonly number[],
+  ratios: readonly number[],
+): WorkspaceLayoutModel {
+  return commitModel(resizeSplit(getWorkspaceLayout(), path, ratios));
+}
+
+export function resizeWorkspaceSplitDivider(
+  path: readonly number[],
+  dividerIndex: number,
+  deltaFraction: number,
+): WorkspaceLayoutModel {
+  return commitModel(resizeSplitDivider(getWorkspaceLayout(), path, dividerIndex, deltaFraction));
+}
+
+export function swapWorkspaceGroups(groupIdA: string, groupIdB: string): WorkspaceLayoutModel {
+  return commitModel(swapGroups(getWorkspaceLayout(), groupIdA, groupIdB));
+}
+
+export function toggleWorkspaceFillGroup(groupId: string): WorkspaceLayoutModel {
+  return commitModel(toggleFillGroup(getWorkspaceLayout(), groupId));
+}
+
+export function applyWorkspacePreset(preset: WorkspaceBuiltInPreset): WorkspaceLayoutModel {
+  return commitModel(applyPreset(getWorkspaceLayout(), preset));
+}
+
+export function resetWorkspaceProportions(): WorkspaceLayoutModel {
+  return commitModel(resetProportions(getWorkspaceLayout()));
 }
 
 export function updateWorkspaceTabMeta(

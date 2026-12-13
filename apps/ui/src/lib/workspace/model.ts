@@ -376,24 +376,29 @@ export function openTab(
   const match = findMatchingTab(model, input, dedupeByTarget);
 
   if (match) {
+    const baseModel =
+      options.openParallel && model.filledGroupId !== null
+        ? { ...model, filledGroupId: null }
+        : model;
+
     if (options.openParallel) {
-      const visible = collectLeafGroupIds(model.root);
-      const sourceGroup = model.groups[match.groupId];
+      const visible = collectLeafGroupIds(baseModel.root);
+      const sourceGroup = baseModel.groups[match.groupId];
       if (!match.isVisible || (visible.length === 1 && sourceGroup && sourceGroup.tabs.length > 1)) {
-        const { nextModel, targetGroupId } = resolveTargetGroupForOpen(model, options);
+        const { nextModel, targetGroupId } = resolveTargetGroupForOpen(baseModel, options);
         if (match.groupId !== targetGroupId) {
           return moveTabToGroup(nextModel, match.groupId, match.tab.id, targetGroupId);
         }
       }
       if (visible.length > 1 && match.groupId !== visible[1] && sourceGroup && sourceGroup.tabs.length > 1) {
-        return moveTabToGroup(model, match.groupId, match.tab.id, visible[1]!);
+        return moveTabToGroup(baseModel, match.groupId, match.tab.id, visible[1]!);
       }
     } else if (!match.isVisible) {
-      const { nextModel, targetGroupId } = resolveTargetGroupForOpen(model, options);
+      const { nextModel, targetGroupId } = resolveTargetGroupForOpen(baseModel, options);
       return moveTabToGroup(nextModel, match.groupId, match.tab.id, targetGroupId);
     }
 
-    return activate ? activateTab(model, match.groupId, match.tab.id) : model;
+    return activate ? activateTab(baseModel, match.groupId, match.tab.id) : baseModel;
   }
 
   const { nextModel, targetGroupId } = resolveTargetGroupForOpen(model, options);

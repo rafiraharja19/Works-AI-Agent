@@ -1,9 +1,10 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Plus } from "lucide-react";
+import { GripVertical, Maximize2, Minimize2, Plus } from "lucide-react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   activateWorkspaceTab,
   closeWorkspaceTab,
+  moveWorkspaceTabToGroup,
   openNewChatWorkspaceTab,
   reorderWorkspaceTab,
   useWorkspaceLayout,
@@ -12,26 +13,46 @@ import {
 import { startNewConversation } from "@/lib/chat-store";
 import { cn } from "@/lib/utils";
 import { PinnedHomeTabSlot } from "./pinned-home-tab-slot";
+import {
+  PANE_SWAP_DRAG_MIME,
+  TAB_DRAG_MIME,
+  TAB_GROUP_DRAG_MIME,
+  clearActiveWorkspaceDrag,
+  getActiveWorkspaceDrag,
+  setActiveWorkspaceDrag,
+} from "./workspace-drag";
 import { WorkspaceTabPill, type TabDropPosition } from "./workspace-tab-pill";
-
-const TAB_DRAG_MIME = "application/x-works-tab-id";
 
 export type WorkspaceTabBarProps = {
   groupId?: string;
+  isTopWindowBar?: boolean;
+  showPaneControls?: boolean;
+  isFilled?: boolean;
+  onToggleFill?: () => void;
+  onPaneSwapDragStart?: (groupId: string, event: DragEvent<HTMLElement>) => void;
+  onPaneDragEnd?: () => void;
   onNewTab?: () => void;
   onActivateTab?: (groupId: string, tabId: string) => void;
   onCloseTab?: (groupId: string, tabId: string) => void;
   onReorderTab?: (groupId: string, tabId: string, targetIndex: number) => void;
+  onMoveTabToGroup?: (sourceGroupId: string, tabId: string, targetGroupId: string, targetIndex?: number) => void;
   actions?: ReactNode;
   className?: string;
 };
 
 export function WorkspaceTabBar({
   groupId,
+  isTopWindowBar = false,
+  showPaneControls = false,
+  isFilled = false,
+  onToggleFill,
+  onPaneSwapDragStart,
+  onPaneDragEnd,
   onNewTab,
   onActivateTab,
   onCloseTab,
   onReorderTab,
+  onMoveTabToGroup,
   actions,
   className,
 }: WorkspaceTabBarProps) {
@@ -70,6 +91,14 @@ export function WorkspaceTabBar({
     reorderWorkspaceTab(targetGroupId, tabId, targetIndex);
   };
 
+  const handleMoveToGroup = (sourceGroupId: string, tabId: string, targetIndex?: number) => {
+    if (onMoveTabToGroup) {
+      onMoveTabToGroup(sourceGroupId, tabId, targetGroupId, targetIndex);
+      return;
+    }
+    moveWorkspaceTabToGroup(sourceGroupId, tabId, targetGroupId, targetIndex);
+  };
+
   const handleNewTab = () => {
     if (onNewTab) {
       onNewTab();
@@ -100,25 +129,43 @@ export function WorkspaceTabBar({
     });
   };
 
-  const resolveDropPosition = (event: DragEvent<HTMLDivElement>, targetTab: WorkspaceTab, sourceTabId: string): Exclude<TabDropPosition, null> => {
+  const resolveDropPosition = (
+    event: DragEvent<HTMLDivElement>,
+    targetTab: WorkspaceTab,
+    sourceTabId: string,
+    sourceGroupId: string,
+  ): Exclude<TabDropPosition, null> => {
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width > 0 && event.clientX > 0) {
       return event.clientX < rect.left + rect.width / 2 ? "before" : "after";
     }
-    const sourceIndex = tabs.findIndex((t) => t.id === sourceTabId);
-    const targetIndex = tabs.findIndex((t) => t.id === targetTab.id);
-    if (sourceIndex !== -1 && targetIndex !== -1 && sourceIndex < targetIndex) {
-      return "after";
+    if (sourceGroupId === targetGroupId) {
+      const sourceIndex = tabs.findIndex((t) => t.id === sourceTabId);
+      const targetIndex = tabs.findIndex((t) => t.id === targetTab.id);
+      if (sourceIndex !== -1 && targetIndex !== -1 && sourceIndex < targetIndex) {
+        return "after";
+      }
     }
     return "before";
   };
 
-  const readDraggedTabId = (event: DragEvent<HTMLElement>): string | null => {
-    return (
-      event.dataTransfer?.getData(TAB_DRAG_MIME) ||
-      event.dataTransfer?.getData("text/plain") ||
-      draggingTabIdRef.current
-    );
+  const readDraggedTab = (event: DragEvent<HTMLElement>): { tabId: string; sourceGroupId: string } | null => {
+    const active = getActiveWorkspaceDrag();
+    if (active) {
+      return active.kind === "tab" ? { tabId: active.tabId, sourceGroupId: active.sourceGroupId } : null;
+    }
+
+    const mimeTabId = event.dataTransfer?.getData(TAB_DRAG_MIME);
+    if (mimeTabId) {
+      const sourceGroupId = event.dataTransfer?.getData(TAB_GROUP_DRAG_MIME) || targetGroupId;
+      return { tabId: mimeTabId, sourceGroupId };
+    }
+
+    const fallbackId = event.dataTransfer?.getData("text/plain") || draggingTabIdRef.current;
+    if (fallbackId) {
+      return { tabId: fallbackId, sourceGroupId: targetGroupId };
+    }
+    return null;
   };
 
   const handleDragStart = (event: DragEvent<HTMLDivElement>, tab: WorkspaceTab) => {
@@ -127,19 +174,23 @@ export function WorkspaceTabBar({
       return;
     }
     draggingTabIdRef.current = tab.id;
+    setActiveWorkspaceDrag({ kind: "tab", tabId: tab.id, sourceGroupId: targetGroupId });
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData(TAB_DRAG_MIME, tab.id);
+      event.dataTransfer.setData(TAB_GROUP_DRAG_MIME, targetGroupId);
       event.dataTransfer.setData("text/plain", tab.id);
     }
   };
 
   const handleDragOverTab = (event: DragEvent<HTMLDivElement>, targetTab: WorkspaceTab) => {
-    const sourceTabId = readDraggedTabId(event);
-    if (!sourceTabId || sourceTabId === targetTab.id || targetTab.isPinnedHome) return;
+    const drag = readDraggedTab(event);
+    if (!drag || targetTab.isPinnedHome) return;
+    if (drag.sourceGroupId === targetGroupId && drag.tabId === targetTab.id) return;
     event.preventDefault();
+    event.stopPropagation();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    const position = resolveDropPosition(event, targetTab, sourceTabId);
+    const position = resolveDropPosition(event, targetTab, drag.tabId, drag.sourceGroupId);
     setDropTarget((current) =>
       current?.tabId === targetTab.id && current.position === position ? current : { tabId: targetTab.id, position },
     );
@@ -152,57 +203,108 @@ export function WorkspaceTabBar({
   };
 
   const handleDropOnTab = (event: DragEvent<HTMLDivElement>, targetTab: WorkspaceTab) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const sourceTabId = readDraggedTabId(event);
+    const drag = readDraggedTab(event);
     const position =
       dropTarget?.tabId === targetTab.id
         ? dropTarget.position
-        : sourceTabId
-          ? resolveDropPosition(event, targetTab, sourceTabId)
+        : drag
+          ? resolveDropPosition(event, targetTab, drag.tabId, drag.sourceGroupId)
           : "before";
     draggingTabIdRef.current = null;
+    clearActiveWorkspaceDrag();
     setDropTarget(null);
 
-    if (!sourceTabId || sourceTabId === targetTab.id || targetTab.isPinnedHome) return;
-    const withoutSource = tabs.filter((tab) => tab.id !== sourceTabId);
-    const targetIndexInWithout = withoutSource.findIndex((tab) => tab.id === targetTab.id);
-    if (targetIndexInWithout === -1) return;
+    if (!drag || targetTab.isPinnedHome) return;
+    if (drag.sourceGroupId === targetGroupId && drag.tabId === targetTab.id) return;
+    event.preventDefault();
+    event.stopPropagation();
 
-    const insertIndex = position === "after" ? targetIndexInWithout + 1 : targetIndexInWithout;
-    handleReorder(sourceTabId, insertIndex);
+    if (drag.sourceGroupId === targetGroupId) {
+      const withoutSource = tabs.filter((tab) => tab.id !== drag.tabId);
+      const targetIndexInWithout = withoutSource.findIndex((tab) => tab.id === targetTab.id);
+      if (targetIndexInWithout === -1) return;
+      const insertIndex = position === "after" ? targetIndexInWithout + 1 : targetIndexInWithout;
+      handleReorder(drag.tabId, insertIndex);
+      return;
+    }
+
+    const targetIndex = tabs.findIndex((tab) => tab.id === targetTab.id);
+    if (targetIndex === -1) return;
+    const insertIndex = position === "after" ? targetIndex + 1 : targetIndex;
+    handleMoveToGroup(drag.sourceGroupId, drag.tabId, insertIndex);
   };
 
   const handleDragOverStrip = (event: DragEvent<HTMLDivElement>) => {
-    const sourceTabId = readDraggedTabId(event);
-    if (!sourceTabId) return;
+    const drag = readDraggedTab(event);
+    if (!drag) return;
     event.preventDefault();
+    event.stopPropagation();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
   };
 
   const handleDropOnStrip = (event: DragEvent<HTMLDivElement>) => {
-    const sourceTabId = readDraggedTabId(event);
+    const drag = readDraggedTab(event);
     draggingTabIdRef.current = null;
+    clearActiveWorkspaceDrag();
     setDropTarget(null);
-    if (!sourceTabId) return;
+    if (!drag) return;
     event.preventDefault();
-    handleReorder(sourceTabId, Math.max(0, tabs.length - 1));
+    event.stopPropagation();
+    if (drag.sourceGroupId === targetGroupId) {
+      handleReorder(drag.tabId, Math.max(0, tabs.length - 1));
+    } else {
+      handleMoveToGroup(drag.sourceGroupId, drag.tabId, tabs.length);
+    }
   };
 
   const handleDragEnd = () => {
     draggingTabIdRef.current = null;
+    clearActiveWorkspaceDrag();
     setDropTarget(null);
+    onPaneDragEnd?.();
+  };
+
+  const handleSwapDragStart = (event: DragEvent<HTMLDivElement>) => {
+    setActiveWorkspaceDrag({ kind: "pane-swap", sourceGroupId: targetGroupId });
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData(PANE_SWAP_DRAG_MIME, targetGroupId);
+      event.dataTransfer.setData("text/plain", targetGroupId);
+    }
+    onPaneSwapDragStart?.(targetGroupId, event);
+  };
+
+  const handleSwapDragEnd = () => {
+    clearActiveWorkspaceDrag();
+    onPaneDragEnd?.();
   };
 
   return (
     <div
       data-workspace-tab-bar=""
       data-group-id={targetGroupId}
+      onDragOver={handleDragOverStrip}
+      onDrop={handleDropOnStrip}
       className={cn(
         "workspace-tab-bar flex h-9 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-surface px-1.5",
+        isTopWindowBar && "workspace-top-bar",
         className,
       )}
     >
+      {showPaneControls ? (
+        <div
+          draggable
+          aria-label="Drag to swap pane"
+          title="Drag to swap pane"
+          data-pane-swap-handle={targetGroupId}
+          data-no-drag=""
+          onDragStart={handleSwapDragStart}
+          onDragEnd={handleSwapDragEnd}
+          className="flex h-[26px] w-4 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-2 hover:text-foreground active:cursor-grabbing"
+        >
+          <GripVertical className="icon-sm" aria-hidden="true" />
+        </div>
+      ) : null}
       <div
         role="tablist"
         aria-label="Workspace tabs"
@@ -247,9 +349,30 @@ export function WorkspaceTabBar({
           <Plus className="icon-md" aria-hidden="true" />
         </UnstyledButton>
       </div>
-      {actions ? (
+      {actions || showPaneControls ? (
         <div data-workspace-tab-actions="" className="flex shrink-0 items-center gap-0.5 pl-1">
           {actions}
+          {showPaneControls ? (
+            <UnstyledButton
+              type="button"
+              aria-label={isFilled ? "Restore split layout" : "Fill pane"}
+              aria-pressed={isFilled}
+              title={isFilled ? "Restore split layout" : "Fill pane"}
+              data-pane-fill-toggle={targetGroupId}
+              data-no-drag=""
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleFill?.();
+              }}
+              className="flex size-[26px] shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              {isFilled ? (
+                <Minimize2 className="icon-sm" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="icon-sm" aria-hidden="true" />
+              )}
+            </UnstyledButton>
+          ) : null}
         </div>
       ) : null}
     </div>

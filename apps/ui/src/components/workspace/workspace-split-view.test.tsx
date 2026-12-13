@@ -1,0 +1,451 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { AppSidebar } from "@/components/app-sidebar";
+import {
+  WorkspaceLayoutTrigger,
+  WorkspacePresetBar,
+  WorkspaceResizer,
+  WorkspaceSplitView,
+} from "@/components/workspace";
+import { AppShellProvider, SIDEBAR_RAIL_KEY, SIDEBAR_WIDTH_KEY, useAppShell } from "@/lib/app-shell";
+import {
+  MAX_WORKSPACE_PANES,
+  WORKSPACE_BUILT_IN_PRESETS,
+  WORKSPACE_LAYOUT_STORAGE_KEY,
+  applyPreset,
+  collectLeafGroupIds,
+  countVisiblePanes,
+  createDefaultWorkspaceLayout,
+  getActiveTab,
+  getWorkspaceLayout,
+  openTab,
+  resetWorkspaceStore,
+} from "@/lib/workspace";
+import { routeTree } from "@/routeTree.gen";
+import { renderWithApp, stubBackend } from "@/test/render";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= () => undefined;
+  Element.prototype.scrollTo ??= () => undefined;
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: query.includes("900"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  window.localStorage.clear();
+  resetWorkspaceStore(createDefaultWorkspaceLayout());
+});
+
+function ShellSidebarProbe() {
+  const { mode } = useAppShell();
+  return <span data-testid="shell-mode">{mode}</span>;
+}
+
+function fireDragWithCoords(el: Element, type: "dragover" | "drop", clientX: number, clientY: number) {
+  fireEvent(
+    el,
+    new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX,
+      clientY,
+    }),
+  );
+}
+
+describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)", () => {
+  it("merender seluruh 6 preset (1, 2x1, 1x2, 1+3, 2x2, 4x1), menjaga tab tersembunyi, dan toggle Fill", async () => {
+    let model = applyPreset(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", title: "Pane 0" } }),
+      "2x2",
+    );
+    model = openTab(model, { id: "t1", kind: "terminal", shellId: "pwsh", title: "Shell 1" }, { groupId: "g1" });
+    model = openTab(model, { id: "t2", kind: "browser", url: "https://example.com", title: "Web 2" }, { groupId: "g2" });
+    model = openTab(model, { id: "t3", kind: "file-preview", filePath: "README.md", title: "README.md" }, { groupId: "g3" });
+    resetWorkspaceStore(model);
+
+    const { container } = renderWithApp(
+      <AppShellProvider>
+        <div className="flex h-full flex-col">
+          <WorkspacePresetBar />
+          <WorkspaceSplitView
+            renderActivePaneBody={({ groupId }) => (
+              <div data-testid={`active-body-${groupId}`}>Active {groupId}</div>
+            )}
+          />
+        </div>
+      </AppShellProvider>,
+      "/chat",
+    );
+
+    await waitFor(() => {
+      expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(4);
+    });
+    expect(container.querySelectorAll("[data-workspace-resizer]")).toHaveLength(3);
+
+    // Fill pane g2 via ⤢
+    const fillBtn = container.querySelector<HTMLButtonElement>('[data-pane-fill-toggle="g2"]')!;
+    fireEvent.click(fillBtn);
+    expect(getWorkspaceLayout().filledGroupId).toBe("g2");
+    expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(1);
+    expect(container.querySelector('[data-workspace-pane="g2"]')).toBeTruthy();
+
+    // Exit fill lewat tombol bilah preset
+    fireEvent.click(container.querySelector<HTMLButtonElement>("[data-workspace-exit-fill]")!);
+    expect(getWorkspaceLayout().filledGroupId).toBeNull();
+    expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(4);
+
+    // Uji semua 6 preset dan pastikan tab g2 & g3 tetap utuh saat kembali ke 1 lalu 2x2
+    for (const preset of WORKSPACE_BUILT_IN_PRESETS) {
+      fireEvent.click(container.querySelector<HTMLButtonElement>(`[data-workspace-preset="${preset}"]`)!);
+      expect(getWorkspaceLayout().preset).toBe(preset);
+    }
+
+    fireEvent.click(container.querySelector<HTMLButtonElement>('[data-workspace-preset="1"]')!);
+    expect(countVisiblePanes(getWorkspaceLayout())).toBe(1);
+    expect(getWorkspaceLayout().groups.g2?.tabs.map((t) => t.id)).toEqual(["t2"]);
+    expect(getWorkspaceLayout().groups.g3?.tabs.map((t) => t.id)).toEqual(["t3"]);
+  });
+
+  it("klik pane tidak aktif mengaktifkan pane tersebut dan WorkspaceInactiveChatPane memuat pratinjau pesan", async () => {
+    const now = "2026-12-13T00:00:00Z";
+    stubBackend({
+      "GET /api/conversations/conv-a/messages": {
+        messages: [
+          {
+            id: "m1",
+            conversation_id: "conv-a",
+            role: "user",
+            content: "Check split pane preview",
+            artifacts: null,
+            attachments: null,
+            images: null,
+            image_url: null,
+            model: null,
+            response_protocol_version: 1,
+            route: null,
+            segments: null,
+            sources: null,
+            stages: null,
+            web_sources: null,
+            created_at: now,
+          },
+        ],
+      },
+    });
+
+    let model = applyPreset(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", conversationId: "conv-a", title: "Thread A" } }),
+      "2x1",
+    );
+    model = openTab(model, { id: "t1", kind: "chat", title: "Thread B" }, { groupId: "g1" });
+    resetWorkspaceStore(model);
+
+    const { container } = renderWithApp(
+      <WorkspaceSplitView
+        renderActivePaneBody={({ groupId }) => (
+          <div data-testid={`active-body-${groupId}`}>Active {groupId}</div>
+        )}
+      />,
+      "/chat",
+    );
+
+    expect(await screen.findByText("Check split pane preview")).toBeTruthy();
+    expect(container.querySelector('[data-inactive-chat-pane="g0"]')).toBeTruthy();
+
+    fireEvent.click(container.querySelector('[data-inactive-chat-pane="g0"]')!);
+    expect(getWorkspaceLayout().activeGroupId).toBe("g0");
+    expect(screen.getByTestId("active-body-g0")).toBeTruthy();
+    expect(container.querySelector('[data-inactive-chat-pane="g1"]')).toBeTruthy();
+  });
+
+  it("WorkspaceResizer mendukung pointer drag (dengan batas 190 px), keyboard Arrow, dan double-click reset", () => {
+    const onResizeSplit = vi.fn();
+    const onResizeDivider = vi.fn();
+
+    const { container } = render(
+      <div style={{ width: 1000, height: 600 }} data-testid="split-parent">
+        <WorkspaceResizer
+          direction="horizontal"
+          path={[]}
+          dividerIndex={0}
+          ratios={[0.5, 0.5]}
+          onResizeSplit={onResizeSplit}
+          onResizeDivider={onResizeDivider}
+        />
+      </div>,
+    );
+
+    const parent = screen.getByTestId("split-parent");
+    parent.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 1008, height: 600, right: 1008, bottom: 600, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    const resizer = container.querySelector<HTMLElement>("[data-workspace-resizer='vertical']")!;
+    expect(resizer.getAttribute("role")).toBe("separator");
+    expect(resizer.getAttribute("aria-orientation")).toBe("vertical");
+
+    // Keyboard ArrowRight / ArrowLeft
+    fireEvent.keyDown(resizer, { key: "ArrowRight" });
+    expect(onResizeDivider).toHaveBeenCalledWith([], 0, 0.05);
+    fireEvent.keyDown(resizer, { key: "ArrowLeft" });
+    expect(onResizeDivider).toHaveBeenCalledWith([], 0, -0.05);
+
+    // Pointer drag + batas min 190 px dari 1000 px (= 0.19)
+    fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 500, clientY: 100 });
+    fireEvent.pointerMove(window, { clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(window, { clientX: 100, clientY: 100 });
+
+    const lastCall = onResizeSplit.mock.calls.at(-1);
+    expect(lastCall?.[0]).toEqual([]);
+    expect(lastCall?.[1][0]).toBeGreaterThanOrEqual(0.1899);
+    expect(lastCall?.[1][0]).toBeLessThanOrEqual(0.2);
+
+    // Double click menyamakan proporsi
+    fireEvent.doubleClick(resizer);
+    expect(onResizeSplit.mock.calls.at(-1)).toEqual([[], [0.5, 0.5]]);
+  });
+
+  it("mendukung pindah tab antar pane, drag-to-split tepi dengan batas 4 pane (O-4), dan drag-swap ⋮⋮", async () => {
+    let model = applyPreset(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", title: "Zero" } }),
+      "2x1",
+    );
+    model = openTab(model, { id: "t0b", kind: "terminal", shellId: "pwsh", title: "Term B" }, { groupId: "g0" });
+    model = openTab(model, { id: "t1", kind: "browser", url: "https://example.com", title: "Browser 1" }, { groupId: "g1" });
+    resetWorkspaceStore(model);
+
+    const { container } = renderWithApp(
+      <WorkspaceSplitView
+        renderActivePaneBody={({ groupId }) => <div>Active {groupId}</div>}
+      />,
+      "/chat",
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-tab-id="t0b"]')).toBeTruthy();
+    });
+    // 1. Pindah tab t0b dari g0 ke strip tab g1
+    const pill0b = container.querySelector<HTMLElement>('[data-tab-id="t0b"]')!;
+    const stripG1 = container.querySelector<HTMLElement>('[data-workspace-pane="g1"] [data-workspace-tab-strip]')!;
+    fireEvent.dragStart(pill0b);
+    fireEvent.dragOver(stripG1);
+    fireEvent.drop(stripG1);
+    fireEvent.dragEnd(pill0b);
+    expect(getWorkspaceLayout().groups.g1?.tabs.map((t) => t.id)).toEqual(["t1", "t0b"]);
+    expect(getWorkspaceLayout().groups.g0?.tabs.map((t) => t.id)).toEqual(["t0"]);
+
+    // 2. Swap pane g0 dan g1 lewat handle ⋮⋮
+    const swapHandle = container.querySelector<HTMLElement>('[data-pane-swap-handle="g0"]')!;
+    const paneG1 = container.querySelector<HTMLElement>('[data-workspace-pane="g1"]')!;
+    fireEvent.dragStart(swapHandle);
+    fireEvent.dragOver(paneG1);
+    expect(paneG1.getAttribute("data-pane-swap-target")).toBe("true");
+    fireEvent.drop(paneG1);
+    fireEvent.dragEnd(swapHandle);
+    expect(collectLeafGroupIds(getWorkspaceLayout().root)).toEqual(["g1", "g0"]);
+
+    // 3. Drag-to-split tepi kanan pane g1 (menjadi 3 pane) lalu bawah (4 pane) lalu tertahan di 4 pane
+    const paneG1After = container.querySelector<HTMLElement>('[data-workspace-pane="g1"]')!;
+    paneG1After.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    const pillT0b = container.querySelector<HTMLElement>('[data-tab-id="t0b"]')!;
+    fireEvent.dragStart(pillT0b);
+    fireDragWithCoords(paneG1After, "dragover", 385, 200);
+    expect(paneG1After.querySelector('[data-split-drop-zone="right"]')).toBeTruthy();
+    fireDragWithCoords(paneG1After, "drop", 385, 200);
+    fireEvent.dragEnd(pillT0b);
+    expect(countVisiblePanes(getWorkspaceLayout())).toBe(3);
+
+    // Tambah tab ke g1 lalu split ke-4
+    resetWorkspaceStore(
+      openTab(
+        openTab(getWorkspaceLayout(), { id: "t-split-4", kind: "chat", title: "Split 4" }, { groupId: "g1" }),
+        { id: "t-split-5", kind: "chat", title: "Split 5" },
+        { groupId: "g1" },
+      ),
+    );
+    const pill4 = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('[data-tab-id="t-split-4"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    const paneG1Third = container.querySelector<HTMLElement>('[data-workspace-pane="g1"]')!;
+    paneG1Third.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    fireEvent.dragStart(pill4);
+    fireDragWithCoords(paneG1Third, "dragover", 200, 385);
+    expect(paneG1Third.querySelector('[data-split-drop-zone="bottom"]')).toBeTruthy();
+    fireDragWithCoords(paneG1Third, "drop", 200, 385);
+    fireEvent.dragEnd(pill4);
+    expect(countVisiblePanes(getWorkspaceLayout())).toBe(MAX_WORKSPACE_PANES);
+
+    // Percobaan split ke-5: overlay tidak muncul & jumlah pane tertahan di 4
+    const paneG1Fourth = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('[data-workspace-pane="g1"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    paneG1Fourth.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    const pill5 = container.querySelector<HTMLElement>('[data-tab-id="t-split-5"]')!;
+    fireEvent.dragStart(pill5);
+    fireDragWithCoords(paneG1Fourth, "dragover", 15, 200);
+    expect(paneG1Fourth.querySelector("[data-split-drop-zone]")).toBeNull();
+    fireDragWithCoords(paneG1Fourth, "drop", 15, 200);
+    fireEvent.dragEnd(pill5);
+    expect(countVisiblePanes(getWorkspaceLayout())).toBe(MAX_WORKSPACE_PANES);
+  });
+
+  it("auto-rail 4x1 & expand 1/2x1 dan Reset memulihkan lebar AppSidebar 245 px", async () => {
+    window.localStorage.setItem(SIDEBAR_WIDTH_KEY, "320");
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", title: "Main" } }),
+    );
+    stubBackend({ "GET /api/conversations": { conversations: [] } });
+
+    const { container } = renderWithApp(
+      <AppShellProvider>
+        <div className="flex h-full">
+          <AppSidebar pending={0} showSettings overlayOpen={false} onOverlayClose={() => undefined} />
+          <div className="flex flex-1 flex-col">
+            <ShellSidebarProbe />
+            {countVisiblePanes(getWorkspaceLayout()) === 1 ? <WorkspaceLayoutTrigger /> : null}
+            <WorkspacePresetBar />
+          </div>
+        </div>
+      </AppShellProvider>,
+      "/chat",
+    );
+
+    const aside = await screen.findByRole("navigation", { name: "Main" }).then((n) => n.closest("aside")!);
+    expect(aside.style.width).toBe("320px");
+
+    // Buka popover layout di 1 pane lalu klik 4x1 -> auto-rail aktif
+    fireEvent.click(container.querySelector<HTMLButtonElement>("[data-workspace-layout-trigger]")!);
+    const menu = await screen.findByText("Split & collage presets").then((el) => el.closest("[data-workspace-preset-menu]")!);
+    fireEvent.click(menu.querySelector<HTMLButtonElement>('[data-workspace-preset="4x1"]')!);
+
+    expect(getWorkspaceLayout().preset).toBe("4x1");
+    expect(screen.getByTestId("shell-mode").textContent).toBe("rail");
+    expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("1");
+
+    // Klik preset 2x1 di WorkspacePresetBar -> sidebar mengembang kembali
+    const presetBar = container.querySelector<HTMLElement>("[data-workspace-preset-bar]")!;
+    fireEvent.click(within(presetBar).getByRole("button", { name: "2 columns" }));
+    expect(screen.getByTestId("shell-mode").textContent).toBe("expanded");
+    expect(window.localStorage.getItem(SIDEBAR_RAIL_KEY)).toBe("0");
+    expect(aside.style.width).toBe("320px");
+
+    // Klik Reset -> lebar sidebar langsung kembali ke 245 px di jendela yang sama
+    fireEvent.click(presetBar.querySelector<HTMLButtonElement>("[data-workspace-reset]")!);
+    expect(window.localStorage.getItem(SIDEBAR_WIDTH_KEY)).toBe("245");
+    expect(aside.style.width).toBe("245px");
+  });
+
+  it("/chat pada mode 1 pane tetap menampilkan tombol pemicu layout di ChatLandingState kosong", async () => {
+    vi.stubEnv("VITE_CONVERSATION_TREE", "false");
+    stubBackend({ "GET /api/conversations/latest": { conversation: null } });
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ["/chat"] }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    const trigger = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLButtonElement>(
+          "[data-workspace-tab-bar] [data-workspace-layout-trigger]",
+        );
+        expect(el).toBeTruthy();
+        return el!;
+      },
+      { timeout: 15_000 },
+    );
+    expect(trigger).toBeTruthy();
+    expect(document.querySelector("[data-workspace-preset-bar]")).toBeNull();
+    expect(getActiveTab(getWorkspaceLayout())?.kind).toBe("chat");
+  }, 30_000);
+
+  it("WorkspaceProvider menyinkronkan percakapan saat berpindah fokus pane (activateGroup)", async () => {
+    const now = "2026-12-13T00:00:00Z";
+    const convA = {
+      id: "conv-a",
+      title: "Conv A",
+      archived: false,
+      pinned: false,
+      unread: false,
+      ai_status: "idle",
+      ai_status_at: now,
+      running_summary: null,
+      summary_upto: null,
+      last_message_at: now,
+      created_at: now,
+      updated_at: now,
+    };
+    const convB = { ...convA, id: "conv-b", title: "Conv B" };
+    let model = applyPreset(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t-a", kind: "chat", conversationId: "conv-a", title: "Conv A" } }),
+      "2x1",
+    );
+    model = openTab(model, { id: "t-b", kind: "chat", conversationId: "conv-b", title: "Conv B" }, { groupId: "g1" });
+    window.localStorage.setItem(WORKSPACE_LAYOUT_STORAGE_KEY, JSON.stringify(model));
+
+    vi.stubEnv("VITE_CONVERSATION_TREE", "false");
+    const calls = stubBackend({
+      "GET /api/conversations/conv-a": { conversation: convA },
+      "GET /api/conversations/conv-a/messages": { messages: [] },
+      "GET /api/conversations/conv-b": { conversation: convB },
+      "GET /api/conversations/conv-b/messages": { messages: [] },
+    });
+
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ["/chat"] }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    const inactiveG0 = await waitFor(
+      () => {
+        const el = document.querySelector<HTMLElement>('[data-inactive-chat-pane="g0"]');
+        expect(el).toBeTruthy();
+        return el!;
+      },
+      { timeout: 15_000 },
+    );
+    expect(inactiveG0).toBeTruthy();
+
+    fireEvent.click(inactiveG0!);
+    await waitFor(() => {
+      expect(getWorkspaceLayout().activeGroupId).toBe("g0");
+      expect(calls.some((c) => c.key === "GET /api/conversations/conv-a")).toBe(true);
+    });
+  }, 30_000);
+});
