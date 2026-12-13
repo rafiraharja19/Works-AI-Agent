@@ -66,15 +66,56 @@ const CLIPPED_EXPR = `(() => [...document.querySelectorAll("body *")].filter((e)
     && e.scrollWidth > e.clientWidth + 1;
 }).map((e) => e.textContent.trim().slice(0, 40)).slice(0, 8))()`;
 
-async function openSettings(theme, width, height) {
+async function openSettings(theme, width, height, section = "chat") {
   await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await ev(`localStorage.setItem("works.uiSize", "default")`);
-  await ev(`location.hash = "#/settings?section=chat"`);
+  await ev(`location.hash = "#/settings?section=" + ${JSON.stringify(section)}`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector('[aria-label="Settings panes"]') && !!document.querySelector('[data-pane-blurb]')`), 25_000);
+  await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector('[aria-label="Settings panes"]') && !!document.querySelector('[role="dialog"] .settings-scale') && !!document.querySelector('[role="dialog"] button')`), 25_000);
   await waitForStableBox(page, '[role="dialog"]', { requireIdentityScale: true });
   await sleep(250);
+}
+
+async function inspectPaneHeaderAndClose(section) {
+  await ev(`(() => {
+    const a = document.querySelector('nav[aria-label="Settings panes"] a[href*="section=${section}"]')
+      ?? [...document.querySelectorAll('nav[aria-label="Settings panes"] a')].find((el) => el.getAttribute("href")?.includes("section=" + ${JSON.stringify(section)}));
+    a?.click();
+  })()`);
+  await waitFor(() => ev(`document.querySelector('nav[aria-label="Settings panes"] a[aria-current="page"]')?.getAttribute("href")?.includes(${JSON.stringify(section)})`), 5_000);
+  await sleep(200);
+  return ev(`(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    const nav = dialog?.querySelector('nav[aria-label="Settings panes"]');
+    const rightPane = nav?.nextElementSibling;
+    const body = rightPane?.querySelector('.settings-scale');
+    const blurb = document.querySelector('[data-pane-blurb]');
+    const paneTitle = rightPane?.querySelector('[class*="--settings-pane-title"]');
+    const closeBtn = [...(rightPane?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === 'Close');
+    const closeRect = closeBtn?.getBoundingClientRect();
+    const closeStyle = closeBtn ? getComputedStyle(closeBtn) : null;
+    const hit = closeRect ? document.elementFromPoint(closeRect.left + closeRect.width / 2, closeRect.top + closeRect.height / 2) : null;
+    const closeVisible = Boolean(closeRect && closeRect.width > 0 && closeRect.height > 0 && closeStyle?.visibility !== 'hidden' && closeStyle?.display !== 'none');
+    const closeClickable = Boolean(closeBtn && hit && (hit === closeBtn || closeBtn.contains(hit)));
+    const controls = [...(body?.querySelectorAll('button, input, select, [role="radio"], [role="radiogroup"], [role="switch"], [role="combobox"], h1, h2, h3, section') ?? [])];
+    const overlaps = closeRect
+      ? controls.filter((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return false;
+          return r.right > closeRect.left && r.left < closeRect.right && r.bottom > closeRect.top && r.top < closeRect.bottom;
+        }).map((el) => el.tagName + ':' + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30))
+      : ['no-close-btn'];
+    return {
+      blurbNull: blurb === null,
+      rightHeaderChildren: rightPane?.children.length ?? 0,
+      hasPaneTitle: Boolean(paneTitle),
+      closeVisible,
+      closeClickable,
+      overlaps,
+      hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  })()`);
 }
 
 try {
@@ -157,6 +198,14 @@ try {
     check(`${theme} 1280x800 scrolled: 0 horizontal scroll & 0 teks terpotong`, !scrolledState.hscroll && scrolledState.clipped.length === 0, JSON.stringify(scrolledState));
     await shot(`settings-sidebar-${theme}-1280x800-scrolled`);
 
+    // 1b. Tanpa header judul/blurb pane kanan + tombol Close terlihat & bebas overlap di berbagai pane (1280x800)
+    await openSettings(theme, 1280, 800, "chat");
+    for (const [sec, label] of [["chat", "Chat"], ["appearance", "Appearance"], ["models", "Models & keys"], ["access", "Access"], ["remote", "Remote"], ["desktop", "Desktop"], ["diagnostics", "Diagnostics"]]) {
+      const st = await inspectPaneHeaderAndClose(sec);
+      check(`${theme} 1280x800 (${label}): tanpa [data-pane-blurb] & header kanan, tombol Close terlihat tanpa overlap`, st.blurbNull && !st.hasPaneTitle && st.rightHeaderChildren === 2 && st.closeVisible && st.closeClickable && st.overlaps.length === 0 && !st.hscroll, JSON.stringify(st));
+      if (sec === "models") await shot(`settings-models-${theme}-1280x800`);
+    }
+
     // 2. Desktop jendela rendah 1280x480 (digulir)
     await openSettings(theme, 1280, 480);
     const lowState = await ev(`(() => {
@@ -195,6 +244,13 @@ try {
       })()`);
       check(`${theme} 720x${height}: strip horizontal dapat digulir, 0 hscroll halaman, 0 teks terpotong`, narrowState.overflowX === "auto" && narrowState.canScrollX && !narrowState.hscroll && narrowState.clipped.length === 0, JSON.stringify(narrowState));
       await shot(`settings-sidebar-${theme}-720x${height}`);
+      if (height === 800) {
+        for (const [sec, label] of [["chat", "Chat"], ["appearance", "Appearance"], ["models", "Models & keys"]]) {
+          const st = await inspectPaneHeaderAndClose(sec);
+          check(`${theme} 720x800 (${label}): tanpa [data-pane-blurb] & tombol Close tanpa overlap`, st.blurbNull && !st.hasPaneTitle && st.closeVisible && st.closeClickable && st.overlaps.length === 0 && !st.hscroll, JSON.stringify(st));
+          if (sec === "models") await shot(`settings-models-${theme}-720x800`);
+        }
+      }
     }
   }
 } finally {

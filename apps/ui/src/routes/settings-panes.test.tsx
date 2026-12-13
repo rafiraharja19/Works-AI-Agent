@@ -268,22 +268,25 @@ describe("Search settings", () => {
 });
 
 describe("Settings frame (22U)", () => {
-  it("puts one explanatory sentence under the title of every pane", async () => {
+  it("omits the right-pane header bar and blurb on every pane while keeping the Close button functional", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     window.localStorage.setItem("works.developerMode", "1");
-    await renderAt("/settings?section=chat");
+    const router = await renderAt("/settings?section=chat");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    const rightPane = nav.nextElementSibling as HTMLElement;
     const links = within(nav).getAllByRole("link");
     expect(links).toHaveLength(17);
-    const seen = new Set<string>();
     for (const link of links) {
       fireEvent.click(link);
       await waitFor(() => expect(link.getAttribute("aria-current")).toBe("page"));
-      const blurb = document.querySelector("[data-pane-blurb]")?.textContent ?? "";
-      expect(blurb, link.textContent ?? "").toMatch(/^[A-Z][^.]+\.$/);
-      seen.add(blurb);
+      expect(document.querySelector("[data-pane-blurb]"), link.textContent ?? "").toBeNull();
+      expect(rightPane.querySelector('[class*="--settings-pane-title"]'), link.textContent ?? "").toBeNull();
+      expect(rightPane.children).toHaveLength(2);
+      expect(within(rightPane).getByRole("button", { name: "Close" })).toBeTruthy();
+      expect(rightPane.lastElementChild?.classList.contains("settings-scale")).toBe(true);
     }
-    expect(seen.size).toBe(17);
+    fireEvent.click(within(rightPane).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/settings"));
   });
 
   it("shows the New badge only during the release it was added in", async () => {

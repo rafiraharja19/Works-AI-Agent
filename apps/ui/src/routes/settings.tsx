@@ -39,30 +39,30 @@ function ModelsAndKeys() {
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
-type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; newIn?: string; blurb: string };
+type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; newIn?: string };
 
 /**
  * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
  * tetap jalan. Notifications (14b.21k) hanya di aplikasi desktop; Developer tampil hanya saat Developer mode nyala (Diagnostics).
  */
 const PANES = [
-  { id: "chat", label: "Chat", group: "General", icon: MessageSquare, component: ChatSection, blurb: "Choose how Works answers and what it does while you chat." },
-  { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection, blurb: "Change how Works looks: theme, text size and fonts." },
-  { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, newIn: "1.10", blurb: "Decide when Works lets you know that something needs you or is done." },
-  { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection, blurb: "See what Works remembers about you so you do not have to repeat yourself." },
-  { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys, blurb: "Connect the AI services Works uses and keep their keys safe." },
-  { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection, blurb: "See how much you have used and set a spending limit." },
-  { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection, blurb: "Choose what Works may do on its own and what it must ask you first." },
-  { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection, blurb: "Pick the folders and connectors Works is allowed to use." },
-  { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection, blurb: "Let Works do things on a schedule or when something happens." },
-  { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection, blurb: "Create helpers that Works can hand part of a job to." },
-  { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection, blurb: "Let Works pass coding jobs to other coding tools on this computer." },
-  { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection, blurb: "Let Works browse the web for you and keep logins in a private vault." },
-  { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true, blurb: "Reach Works from your phone and your chat apps." },
-  { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection, blurb: "Back up, export or clear what Works has saved on this computer." },
-  { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true, blurb: "Settings for the Works app on this computer, such as startup and updates." },
-  { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection, blurb: "Check that Works is healthy and turn on Developer mode." },
-  { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection, blurb: "Tools for building on top of Works, such as its connector server." },
+  { id: "chat", label: "Chat", group: "General", icon: MessageSquare, component: ChatSection },
+  { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
+  { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, newIn: "1.10" },
+  { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
+  { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
+  { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
+  { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
+  { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
+  { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection },
+  { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
+  { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
+  { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },
+  { id: "remote", label: "Remote", group: "Devices", icon: Smartphone, component: RemoteSection, desktopOnly: true },
+  { id: "data", label: "Data & backups", group: "Devices", icon: Database, component: DataSection },
+  { id: "desktop", label: "Desktop", group: "Devices", icon: Monitor, component: DesktopSection, desktopOnly: true },
+  { id: "diagnostics", label: "Diagnostics", group: "Devices", icon: Stethoscope, component: DiagnosticsSection },
+  { id: "developer", label: "Developer", group: "Devices", icon: Code2, component: DeveloperSection },
 ] as const satisfies readonly Pane[];
 
 type PaneId = (typeof PANES)[number]["id"];
@@ -280,18 +280,12 @@ function SettingsPage() {
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 hidden h-5 bg-gradient-to-b from-surface to-transparent md:block" />
             </div>
           </nav>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="flex min-h-[52px] shrink-0 items-center border-b-[0.5px] border-border px-5 py-2">
-              <div className="min-w-0">
-                <div className="text-(length:--settings-pane-title) font-semibold">{active.label}</div>
-                <p data-pane-blurb className="text-(length:--settings-pane-desc) font-normal text-muted-foreground">{active.blurb}</p>
-              </div>
-              <DialogPrimitive.Close className="ml-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
-                <X className="size-4" aria-hidden="true" />
-                <span className="sr-only">Close</span>
-              </DialogPrimitive.Close>
-            </div>
-            <div ref={body} className="settings-scale min-h-0 flex-1 overflow-y-auto bg-grouped px-5 py-4">
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+            <DialogPrimitive.Close className="absolute right-3 top-3 z-(--z-raised) inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground">
+              <X className="size-4" aria-hidden="true" />
+              <span className="sr-only">Close</span>
+            </DialogPrimitive.Close>
+            <div ref={body} className="settings-scale min-h-0 flex-1 overflow-y-auto bg-grouped px-5 pb-4 pt-12">
               <Active />
             </div>
           </div>

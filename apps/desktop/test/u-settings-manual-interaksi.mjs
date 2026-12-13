@@ -103,7 +103,7 @@ try {
 
       await go("#/settings?section=chat");
       await waitFor(() => ev(`!!document.querySelector('[aria-label="Settings panes"]')`));
-      // klik tiap pane (mouse sungguhan) lalu periksa: aktif, terlihat penuh di daftar, kalimat penjelas ada
+      // klik tiap pane (mouse sungguhan) lalu periksa: aktif, terlihat penuh di daftar
       const ids = await ev(`[...document.querySelectorAll('[aria-label="Settings panes"] a')].map((a) => a.textContent.trim())`);
       check(`17 pane ada (${theme} ${width})`, ids.length === 17, String(ids.length));
       let bad = [];
@@ -111,10 +111,10 @@ try {
         const r = await rectOf(`[...document.querySelectorAll('[aria-label="Settings panes"] a')].find((a) => a.textContent.trim() === ${JSON.stringify(label)})`);
         await clickAt(r.x, r.y);
         await sleep(350);
-        const st = await ev(`(() => { const nav = document.querySelector('[aria-label="Settings panes"]'); const a = nav.querySelector('[aria-current=page]'); const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect(); const bl = document.querySelector("[data-pane-blurb]"); return { label: a.textContent.trim(), visible: r.left >= n.left - 1 && r.right <= n.right + 1 && r.top >= n.top - 1 && r.bottom <= n.bottom + 1, blurb: bl ? bl.textContent : "", blurbBox: bl ? bl.getBoundingClientRect().height : 0 }; })()`);
-        if (st.label !== label || !st.visible || !st.blurb) bad.push(JSON.stringify({ label, ...st }));
+        const st = await ev(`(() => { const nav = document.querySelector('[aria-label="Settings panes"]'); const a = nav.querySelector('[aria-current=page]'); const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect(); return { label: a.textContent.trim(), visible: r.left >= n.left - 1 && r.right <= n.right + 1 && r.top >= n.top - 1 && r.bottom <= n.bottom + 1 }; })()`);
+        if (st.label !== label || !st.visible) bad.push(JSON.stringify({ label, ...st }));
       }
-      check(`tiap pane: aktif, terlihat penuh di daftar, ada kalimat penjelas (${theme} ${width})`, bad.length === 0, bad.join(" ; "));
+      check(`tiap pane: aktif, terlihat penuh di daftar (${theme} ${width})`, bad.length === 0, bad.join(" ; "));
       await shot(`settings-pane-terakhir-${width}`);
       // muat ulang pada pane jauh di kanan: aktif tetap terlihat
       await go("#/settings?section=diagnostics");
