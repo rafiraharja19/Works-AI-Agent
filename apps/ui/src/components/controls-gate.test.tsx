@@ -16,6 +16,7 @@ const CHECKBOX_ALLOWED: Record<string, string> = {
   "tasks/reminders-tab.tsx": "pilihan di dalam formulir pengingat",
   "chat-artifact-carousel.tsx": "checklist langkah di slide: daftar yang dicentang pengguna, bukan sakelar pengaturan",
   "chat-export-dialog.tsx": "opsi dialog sebelum aksi Download (mockup #export: kotak centang \"Use chapters as headings\")",
+  "workspace/new-tab-menu.tsx": "daftar kotak centang tampil/sembunyi item baris Create tab di panel Customize (Fase 33.4, mockup #plusMenu)",
 };
 
 const sources = import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx", "!../components/ui/**"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;

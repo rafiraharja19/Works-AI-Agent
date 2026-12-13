@@ -7,13 +7,12 @@ import {
   activateWorkspaceTab,
   closeWorkspaceTab,
   moveWorkspaceTabToGroup,
-  openNewChatWorkspaceTab,
   reorderWorkspaceTab,
   useWorkspaceLayout,
   type WorkspaceTab,
 } from "@/lib/workspace";
-import { startNewConversation } from "@/lib/chat-store";
 import { cn } from "@/lib/utils";
+import { NewTabMenu } from "./new-tab-menu";
 import { PinnedHomeTabSlot } from "./pinned-home-tab-slot";
 import {
   PANE_SWAP_DRAG_MIME,
@@ -119,15 +118,6 @@ export function WorkspaceTabBar({
       return;
     }
     moveWorkspaceTabToGroup(sourceGroupId, tabId, targetGroupId, targetIndex);
-  };
-
-  const handleNewTab = () => {
-    if (onNewTab) {
-      onNewTab();
-      return;
-    }
-    openNewChatWorkspaceTab({ groupId: targetGroupId });
-    startNewConversation();
   };
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tabId: string) => {
@@ -344,7 +334,7 @@ export function WorkspaceTabBar({
       <div
         role="tablist"
         aria-label="Workspace tabs"
-        className="flex min-w-0 flex-1 items-center gap-1"
+        className="flex h-full min-w-0 flex-1 items-center gap-1"
       >
         <PinnedHomeTabSlot
           groupId={targetGroupId}
@@ -357,7 +347,7 @@ export function WorkspaceTabBar({
         <WorkspaceTabContextMenu groupId={targetGroupId}>
           <div
             data-workspace-tab-strip=""
-            className="workspace-tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+            className="workspace-tab-strip flex min-w-0 items-center gap-1 overflow-x-auto"
             onDragOver={handleDragOverStrip}
             onDrop={handleDropOnStrip}
           >
@@ -390,15 +380,38 @@ export function WorkspaceTabBar({
             })}
           </div>
         </WorkspaceTabContextMenu>
-        <UnstyledButton
-          type="button"
-          aria-label="New tab"
-          title="New tab"
-          onClick={handleNewTab}
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
-        >
-          <Plus className="icon-md" aria-hidden="true" />
-        </UnstyledButton>
+        {onNewTab ? (
+          <UnstyledButton
+            type="button"
+            aria-label="New tab"
+            title="New tab"
+            data-no-drag=""
+            onClick={onNewTab}
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+          >
+            <Plus className="icon-md" aria-hidden="true" />
+          </UnstyledButton>
+        ) : (
+          <NewTabMenu groupId={targetGroupId}>
+            <UnstyledButton
+              type="button"
+              aria-label="New tab"
+              title="New tab"
+              data-no-drag=""
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+            >
+              <Plus className="icon-md" aria-hidden="true" />
+            </UnstyledButton>
+          </NewTabMenu>
+        )}
+        <WorkspaceTabContextMenu groupId={targetGroupId}>
+          <div
+            data-workspace-tab-spacer=""
+            className="h-full min-w-0 flex-1"
+            onDragOver={handleDragOverStrip}
+            onDrop={handleDropOnStrip}
+          />
+        </WorkspaceTabContextMenu>
       </div>
       {actions || showPaneControls ? (
         <div data-workspace-tab-actions="" className="flex shrink-0 items-center gap-0.5 pl-1">

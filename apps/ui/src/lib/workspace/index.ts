@@ -110,3 +110,23 @@ export {
   useWorkspaceLayout,
   wakeDormantWorkspaceTab,
 } from "./store";
+
+export {
+  CREATE_ROW_STORAGE_KEY,
+  DEFAULT_CREATE_ROW_IDS,
+  TAB_TYPE_REGISTRY,
+  detectOmniboxFilePath,
+  detectOmniboxUrl,
+  extractBrowserHostname,
+  extractPublicHttpsHostname,
+  getTabRegistryEntries,
+  getTabRegistryEntry,
+  isPublicFaviconHostname,
+  loadCreateRowIds,
+  registeredTabKinds,
+  saveCreateRowIds,
+  type TabCreationContext,
+  type TabRegistryAvailabilityContext,
+  type TabRegistryEntry,
+  type TabRegistryGroup,
+} from "./tab-registry";

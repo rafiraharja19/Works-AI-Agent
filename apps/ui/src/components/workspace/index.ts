@@ -1,6 +1,12 @@
+export { NewTabMenu, type NewTabBotInfo, type NewTabMenuProps } from "./new-tab-menu";
 export { PinnedHomeTabSlot, type PinnedHomeTabSlotProps } from "./pinned-home-tab-slot";
 export { TAB_KIND_LABELS } from "./tab-labels";
-export { WorkspaceTabColorDot, WorkspaceTabIcon, WorkspaceTabStatusDot } from "./tab-meta";
+export {
+  WorkspaceTabColorDot,
+  WorkspaceTabIcon,
+  WorkspaceTabStatusDot,
+  type WorkspaceTabIconProps,
+} from "./tab-meta";
 export { WorkspaceActionsContext, useWorkspaceActions, type WorkspaceActions } from "./workspace-context";
 export { WorkspaceInactiveChatPane } from "./workspace-inactive-chat-pane";
 export {

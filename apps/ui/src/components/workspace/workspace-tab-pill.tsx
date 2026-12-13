@@ -106,6 +106,12 @@ export function WorkspaceTabPill({
           kind={tab.kind}
           providerId={resolvedProviderId}
           botAvatarUrl={tab.botAvatarUrl}
+          shellId={tab.shellId}
+          agentCliId={tab.agentCliId}
+          url={tab.url}
+          dormant={tab.dormant}
+          filePath={tab.filePath}
+          title={displayTitle}
         />
         <WorkspaceTabColorDot color={tab.color} />
         <span className="truncate">{displayTitle}</span>
