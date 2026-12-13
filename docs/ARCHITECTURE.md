@@ -610,7 +610,7 @@ Keputusan lanjutan 26b.3 (pemilik, 2026-12-08): batas teks penyaring 2.000 karak
 
 ## 15. ADR Fase 33.0: Workspace Shell (Tab Workspace), Side Chat, Terminal & Browser
 
-**Status: MENUNGGU PERSETUJUAN PEMILIK (33.0 ⏸ — tidak ada kode sebelum disetujui).**
+**Status: DISETUJUI PEMILIK 2026-12-13 (irisan 33.0; seluruh rekomendasi O-1..O-6 diterima di item 140, PR #961).**
 Dokumen ini merevisi ADR lama PR #855 (`fase-28-0-adr-side-chat`, dahulu §11–§12) sesuai renumber 2026-12-08 (KP-1) dan keputusan **Full Replacement Tab Workspace** (KP-3, KP-4, KP-8).
 Rujukan rencana: [rencana-fase-27-36.md](design/rencana-fase-27-36.md) (§2 KP-3, KP-4, KP-8; §5 Fase 33 dan Fase 34) dan [rencana-fase-25-34.md](design/rencana-fase-25-34.md) (§5 Fase 34).
 Acuan visual utama: mockup vault Obsidian `D:\Obsidian-Vaults\mockup-works-unified.html` dan simulator fokus `D:\Obsidian-Vaults\mockup-workspace-tabs-orca-works.html` (lihat [mockup-acuan.md](design/mockup-acuan.md); `mockup-bot-works-v5.html` basi untuk tata letak drawer 290 px). Mockup T12–T14 [mockup-fase-25c.html](design/mockup-fase-25c.html) dan mockup antrean/bookmark PR #855 tetap menjadi acuan isi tab terminal, browser, dan side chat.
@@ -628,7 +628,7 @@ Seluruh keputusan pemilik yang sudah final di PR #855 (`KS-1..KS-4`, `D-1..D-12`
 | KS-4 | Penjaga folder sibuk | Selama main chat berjalan di folder kerja yang sama, tool tulis side chat ditolak (`main_chat_busy_folder`); baca dan bertanya tetap boleh | 34.1 🔒 |
 | D-1 | Kartu menunggu side chat | Migrasi `pending_tool_calls`: tambah kolom `side_chat_id` (FK cascade); unik per `conversation_id` untuk kartu main dan per `side_chat_id` untuk kartu side | 34.1 🔒 |
 | D-2 | `ActionArtifact` di side chat | Dihidupkan lewat tabel keputusan baru `side_action_decisions` (`side_chat_id` FK cascade, id pesan JSON tab, `op_id`, status); verifikasi kepemilikan & sekali-pakai | 34.2 🔒, 34.3 |
-| D-3 | Mode Plan di side chat | Side chat menyetujui rencananya sendiri lewat kartu rencana dan menjalankannya **tanpa mengubah mode main** (cakupan per-Run diusulkan pada O-1) | 34.1 🔒, 34.3 |
+| D-3 | Mode Plan di side chat | Side chat menyetujui rencananya sendiri lewat kartu rencana dan menjalankannya **tanpa mengubah mode main** (cakupan per-Run, keputusan final O-1 di §15.6) | 34.1 🔒, 34.3 |
 | D-4 | "Allow for this session" | Berlaku untuk seluruh percakapan induk (main dan semua tab) lewat `permissions._session_grants` | 34.1 🔒 |
 | D-5 | Main mulai saat side menulis | Dibiarkan (KS-4 satu arah); side berhenti menulis pada panggilan tool tulis berikutnya | 34.1 🔒 |
 | D-6 | Send saat main sibuk/menunggu | Diantrekan di server (tabel `side_proposals`: `proposed`, `queued`, `sent`, `declined`), tampil di atas composer main, disisipkan otomatis oleh server dalam satu transaksi setelah Run main selesai (termasuk setelah restart) | 34.2 🔒, 34.3 |
@@ -675,7 +675,7 @@ Seluruh keputusan pemilik yang sudah final di PR #855 (`KS-1..KS-4`, `D-1..D-12`
 
 ### 15.2 Kontrak arsitektur Full Replacement Tab Workspace (Fase 33)
 
-Sesuai KP-3, KP-4, dan KP-8, area tengah Works bukan lagi satu halaman chat tunggal dengan drawer `SidePanel` terpisah, melainkan **Browser-Tab Workspace** dengan pohon split pane 1–4 grup selaras `mockup-works-unified.html` dan `mockup-workspace-tabs-orca-works.html`. Halaman non-tab di `AppSidebar` (`Inbox`, `Knowledge`, `Tasks`, Q3) tetap berupa rute sidebar penuh; `Settings` tetap modal dengan opsi `Small / Medium / Large / Full Screen` (`data-settings-size="fullscreen"`, sudah diterapkan di Fase 28.4).
+Sesuai KP-3, KP-4, dan KP-8, area tengah Works bukan lagi satu halaman chat tunggal dengan drawer `SidePanel` terpisah, melainkan **Browser-Tab Workspace** dengan pohon split pane 1–4 grup selaras `mockup-works-unified.html` dan `mockup-workspace-tabs-orca-works.html`. Halaman non-tab di `AppSidebar` (`Inbox`, `Knowledge`, `Tasks`, Q3) tetap berupa rute sidebar penuh; `Settings` tetap modal layar penuh permanen tanpa kontrol `Settings size` / atribut `data-settings-size` (ditetapkan di Fase 32.7, PR #957).
 
 #### 1. `WorkspaceLayoutModel` dan `TabGroupLayoutNode` (33.1)
 Model data murni (tanpa dependensi React/DOM) di `apps/ui/src/lib/workspace/`:
@@ -732,7 +732,7 @@ interface WorkspaceLayoutModel {
 
 - **Pinned Home (`isPinnedHome`):** maksimal satu tab per konteks Bot/Home yang ditempatkan di `PinnedHomeTabSlot` sisi kiri `WorkspaceTabBar`, dipisahkan garis vertikal `border-strong`, tidak punya tombol tutup `×`, dan dilewati oleh `Close Others`.
 - **MRU (`recentTabIds[]`):** setiap aktivasi tab memindahkan `tabId` ke akhir `recentTabIds`. Saat tab aktif ditutup, fokus jatuh ke elemen terakhir `recentTabIds` yang masih ada (bukan sekadar indeks sebelah). `Ctrl+Tab` / `Ctrl+Shift+Tab` berputar mengikuti urutan MRU dalam grup aktif.
-- **Persistensi & restore aman (O-3, O-5):**
+- **Persistensi & restore aman (keputusan final O-3, O-5 — 2026-12-13, lihat §15.6):**
   - Model diserialisasi ke penyimpanan lokal (`localStorage` per mesin, O-5) dengan skema berversi (`version: 1`) dan migrasi/fallback aman ke layout tunggal `1` bila korup.
   - **Aturan restore aman (wajib):**
     - `terminal`: **tidak pernah menjalankan ulang proses PTY atau perintah lama otomatis** saat Works dibuka ulang. Tab dipulihkan dalam keadaan dormant ("Session ended · Click to start \<shell\>") sampai pemilik mengklik tombol mulai (O-3).
@@ -741,7 +741,7 @@ interface WorkspaceLayoutModel {
 
 #### 2. `WorkspaceTabBar`, Split, Resize & Preset Kolase 1–4 Pane (33.2, 33.3, F5)
 - **Geometri `WorkspaceTabBar`:** tinggi `36 px` (`background: var(--card)`, garis bawah `1px solid var(--border)`), pil tab tinggi `26 px`, lebar maksimum `155–165 px` dengan elipsis judul, ikon jenis tab di kiri, titik warna opsional (`6 px`), indikator status (`working`/`running` kuning berkedip, `waiting`/`question` oranye, `unread` biru aksen, `done` hijau), dan ikon pin `📌` atau tombol tutup `×`.
-- **Interaksi tab:** klik kiri aktifkan; klik tengah (`auxclick` button 1) tutup tab non-pinned; drag-and-drop mengurutkan ulang tab di strip atau memindahkan tab antar grup split; seret tab ke tepi pane (kiri/kanan/atas/bawah) melakukan *drag-to-split* selama jumlah pane belum mencapai batas 4 (O-4).
+- **Interaksi tab:** klik kiri aktifkan; klik tengah (`auxclick` button 1) tutup tab non-pinned; drag-and-drop mengurutkan ulang tab di strip atau memindahkan tab antar grup split; seret tab ke tepi pane (kiri/kanan/atas/bawah) melakukan *drag-to-split* selama jumlah pane belum mencapai batas 4 (keputusan final O-4 di §15.6).
 - **Split, Resize & Swap (F5):**
   - Handle resize `resizer-v` (lebar klik 8 px, garis visual 2 px `--split`) dan `resizer-h` (tinggi klik 8 px) antar saudara di `TabGroupLayoutNode`, dengan batas lebar minimum pane `190 px` dan rasio minimum `14%` (horizontal) / `18%` (vertikal).
   - Saat multi-pane aktif (`> 1` pane), setiap `WorkspaceTabBar` menampilkan handle `⋮⋮` di kiri untuk *drag-and-drop swap* posisi pane dan tombol `⤢` / `⤡` di kanan untuk mode *Fill* sementara satu pane.
@@ -795,9 +795,9 @@ Agar Fase 33 tetap terisolasi dan tidak memutus fitur side chat sebelum Fase 34 
 #### 3. Works Browser di tab, Grab/Draw, Data Browser & Drive Picker (34.6–34.10, 34.12–34.14)
 - **Isolasi `WebContentsView` (`apps/desktop/src/browser-tab.mjs`, 34.6):** satu partisi persisten bersama (E-4), `sandbox: true`, `contextIsolation: true`, tanpa preload Works, tanpa IPC Works, tanpa Node. Hanya skema `http`/`https`. Permintaan ke port backend Works diblokir di proses main; izin perangkat (kamera, mikrofon, lokasi, notifikasi) ditolak; popup diarahkan ke tab browser baru atau browser sistem. Unduhan via dialog simpan Windows (E-6); fuse `EnableCookieEncryption` diaktifkan (E-7). Riwayat disimpan per partisi di berkas proses main (maks 500 entri), bukan di SQLite Works.
 - **Halaman tab baru & menu ⋯ (34.7, D3):** bagian *This workspace* (folder kerja + hitungan terminal & side chat), *Suggested Web* (riwayat tab browser & tautan percakapan), *Clear browsing data* aktif, *Import browser data* membuka impor bookmark (34.10), menu ⋯ (Find `Ctrl+F`, Zoom, Viewport, Appearance paksa terang/gelap, Hard reload `Ctrl+Shift+R`, DevTools `F12`, Open in default browser, History `Ctrl+H`); *Import cookies* nonaktif berlabel ADR 34.13 sampai 34.14.
-- **Works Browser sebagai tujuan tautan & browser agent (34.8, D4):** klik tautan di `SourcesCard` (`apps/ui/src/components/inspector/sources-card.tsx:125-128`) dan navigasi browser agent (`services/agent/browser_control.py`) diarahkan ke tab `browser` Works (mengikuti preferensi bawaan di `apps/ui/src/components/settings/browser-section.tsx`, O-6), bukan selalu membuka browser sistem. Agent tetap tidak mendapat kontrol langsung atas tab browsing bebas milik pemilik (sesi terkendali agent terpisah atau lewat konfirmasi).
+- **Works Browser sebagai tujuan tautan & browser agent (34.8, D4):** klik tautan di `SourcesCard` (`apps/ui/src/components/inspector/sources-card.tsx:125-128`) dan navigasi browser agent (`services/agent/browser_control.py`) diarahkan ke tab `browser` Works (mengikuti preferensi bawaan di `apps/ui/src/components/settings/browser-section.tsx`, keputusan final O-6 di §15.6), bukan selalu membuka browser sistem. Agent tetap tidak mendapat kontrol langsung atas tab browsing bebas milik pemilik (sesi terkendali agent terpisah atau lewat konfirmasi).
 - **Grab element & Draw on screenshot (34.9):** Grab mengirim URL, selektor, ukuran, potongan HTML (maks 20.000 karakter, tanpa nilai `input` termasuk password), dan screenshot elemen; Draw mengirim satu PNG bercoret + URL. Keduanya ditandai sumber web tidak tepercaya (`untrusted`), hanya terkirim setelah klik `Send to chat`, dan tidak bisa dipicu halaman web.
-- **Impor bookmark (34.10):** berkas HTML ekspor pilihan pemilik, hanya URL `http`/`https` dan judul teks polos (skrip & ikon dibuang), diusulkan batas 5 MB / 5.000 entri (O-2), UI sesuai V-9..V-11.
+- **Impor bookmark (34.10):** berkas HTML ekspor pilihan pemilik, hanya URL `http`/`https` dan judul teks polos (skrip & ikon dibuang), dengan batas maksimal **5 MB** dan **5.000 entri** per berkas (keputusan final O-2 di §15.6), UI sesuai V-9..V-11.
 - **Spike Drive Picker (34.12 ⏸🔒) & ADR Cookie (34.13 ⏸ → 34.14 🔒):** berjalan di irisan masing-masing dengan gerbang berhenti tersendiri; tidak ada pemalsuan User-Agent dan tidak ada impor cookie untuk spike Drive Picker.
 
 ---
@@ -841,34 +841,13 @@ Seluruh rujukan berkas dan nomor baris diperiksa ulang terhadap `main` @ `b07448
 
 ---
 
-### 15.6 Keputusan terbuka untuk pemilik
+### 15.6 Keputusan pemilik atas butir terbuka (diputuskan 2026-12-13, item 140)
 
-Mohon pilih satu opsi per butir (opsi pertama bertanda `(Recommended)` adalah usulan default):
+Seluruh opsi pertama (rekomendasi) disetujui pemilik pada 2026-12-13:
 
-1. **O-1 — Cakupan mode persetujuan rencana di tab side chat (D-3, 34.1):**
-   1. **(Recommended)** Berlaku hanya untuk satu Run rencana tersebut (termasuk resume-nya) di tab itu; pesan side chat berikutnya kembali membaca mode percakapan induk (`Plan` bila main masih `Plan`).
-   2. Menetap pada tab side chat itu sampai tab ditutup atau mode main diubah.
-   3. Ikut mengubah mode percakapan induk (membatalkan sebagian D-3).
-
-2. **O-2 — Batas impor berkas bookmark HTML (E-5, 34.10):**
-   1. **(Recommended)** Maksimal **5 MB** dan **5.000 entri** per berkas; berkas melewati batas ditolak dengan pesan jelas sebelum diparse penuh.
-   2. Lebih ketat: maksimal **2 MB** dan **2.000 entri**.
-   3. Lebih longgar: maksimal **10 MB** dan **10.000 entri**.
-
-3. **O-3 — Perilaku pemulihan (restore) tab `terminal` dan `browser` saat Works dibuka ulang (33.1):**
-   1. **(Recommended)** Struktur split dan seluruh tab dipulihkan, tetapi `terminal` tampil sebagai placeholder dormant ("Click to start \<shell\>", tidak auto-run) dan `browser` tampil dormant dengan URL/judul tersimpan (tidak auto-reload hingga tab dibuka/dimuat pemilik).
-   2. Hanya pulihkan tab `chat`, `bot-chat`, `side-chat`, `file-preview`, dan `bot-settings`; tab `terminal` dan `browser` otomatis dibuang saat aplikasi ditutup.
-   3. Pulihkan `terminal` dormant (tidak auto-run), tetapi izinkan `browser` langsung memuat ulang tab aktif saja.
-
-4. **O-4 — Batas jumlah pane split dan target buka chat dari `AppSidebar` (33.1–33.3):**
-   1. **(Recommended)** Maksimal **4 pane** (selaras preset `1`, `2×1`, `1×2`, `1+3`, `2×2`, `4×1`); klik biasa di sidebar membuka tab di pane aktif (`g0` bila 1 pane), sedangkan menu `⋯ → Open Parallel` membuka di pane kedua (otomatis split `2×1` bila masih 1 pane).
-   2. Maksimal **4 pane**, tetapi setiap klik chat di sidebar selalu membuka di pane pertama (`g0`) saja.
-   3. Tanpa batas keras jumlah pane (hanya dibatasi lebar minimum 190 px per pane).
-
-5. **O-5 — Lokasi penyimpanan state tata letak `WorkspaceLayoutModel` (33.1):**
-   1. **(Recommended)** Simpan di `localStorage` per mesin (instan tanpa migrasi DB, khusus desktop; tidak membebani atau bentrok dengan web-remote).
-   2. Simpan di tabel `app_settings` SQLite backend (ikut cadangan database, butuh sinkronisasi API).
-
-6. **O-6 — Perilaku bawaan klik tautan `SourcesCard` dan `browser_control.py` (D4, 34.8):**
-   1. **(Recommended)** Bawaan membuka di tab **Works Browser**, dengan pengaturan di `Settings > Browser & vault` untuk kembali ke browser sistem bila diinginkan.
-   2. Bawaan tetap membuka di browser sistem; membuka di tab Works Browser bersifat opt-in dari `Settings > Browser & vault`.
+- **O-1 (D-3, 34.1):** Berlaku hanya untuk satu Run rencana tersebut (termasuk resume-nya) di tab side chat; pesan berikutnya kembali membaca mode percakapan induk.
+- **O-2 (E-5, 34.10):** Batas impor berkas bookmark HTML maksimal **5 MB** dan **5.000 entri** per berkas (ditolak sebelum parse penuh bila lewat batas).
+- **O-3 (33.1):** Struktur split dan seluruh tab dipulihkan, tetapi `terminal` tampil dormant (tidak auto-run) dan `browser` tampil dormant dengan URL/judul tersimpan (tidak auto-reload hingga dibuka/dimuat pemilik).
+- **O-4 (33.1–33.3):** Maksimal **4 pane**; klik biasa di `AppSidebar` membuka tab di pane aktif (`g0` bila 1 pane), sedangkan `⋯ → Open Parallel` membuka di pane kedua (otomatis split `2×1` bila masih 1 pane).
+- **O-5 (33.1):** State tata letak `WorkspaceLayoutModel` disimpan di `localStorage` per mesin.
+- **O-6 (D4, 34.8):** Klik tautan `SourcesCard` dan `browser_control.py` bawaan membuka di tab **Works Browser**, dengan pengaturan di `Settings > Browser & vault` untuk kembali ke browser sistem.
