@@ -2,6 +2,7 @@ export { NewTabMenu, type NewTabBotInfo, type NewTabMenuProps } from "./new-tab-
 export { PinnedHomeTabSlot, type PinnedHomeTabSlotProps } from "./pinned-home-tab-slot";
 export { TAB_KIND_LABELS } from "./tab-labels";
 export {
+  TAB_STATUS_LABELS,
   WorkspaceTabColorDot,
   WorkspaceTabIcon,
   WorkspaceTabStatusDot,
@@ -26,5 +27,9 @@ export {
   WorkspaceTabContextMenu,
   type WorkspaceTabContextMenuProps,
 } from "./workspace-tab-context-menu";
+export {
+  WorkspaceTabHoverCard,
+  type WorkspaceTabHoverCardProps,
+} from "./workspace-tab-hover-card";
 export { WorkspaceTabPill, type TabDropPosition, type WorkspaceTabPillProps } from "./workspace-tab-pill";
 export { WorkspaceTabViewport, type WorkspaceTabViewportProps } from "./workspace-tab-viewport";

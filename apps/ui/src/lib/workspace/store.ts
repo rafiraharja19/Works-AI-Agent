@@ -21,10 +21,12 @@ import {
   resizeSplitDivider,
   sanitizeBotAvatarUrl,
   sanitizeProviderId,
+  setTabColor,
   setTabStatus,
   splitGroup,
   swapGroups,
   toggleFillGroup,
+  togglePinTab,
   wakeDormantTab,
 } from "./model";
 import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, saveWorkspaceLayout } from "./persistence";
@@ -38,6 +40,7 @@ import type {
   WakeDormantOptions,
   WorkspaceBuiltInPreset,
   WorkspaceLayoutModel,
+  WorkspaceTabColor,
   WorkspaceTabStatus,
 } from "./types";
 
@@ -187,6 +190,18 @@ export function renameWorkspaceTab(
   customTitle: string | undefined,
 ): WorkspaceLayoutModel {
   return commitModel(renameTab(getWorkspaceLayout(), groupId, tabId, customTitle));
+}
+
+export function setWorkspaceTabColor(
+  groupId: string,
+  tabId: string,
+  color: WorkspaceTabColor,
+): WorkspaceLayoutModel {
+  return commitModel(setTabColor(getWorkspaceLayout(), groupId, tabId, color));
+}
+
+export function togglePinWorkspaceTab(groupId: string, tabId: string): WorkspaceLayoutModel {
+  return commitModel(togglePinTab(getWorkspaceLayout(), groupId, tabId));
 }
 
 export function setWorkspaceTabStatus(

@@ -17,6 +17,7 @@ import {
   cycleTabMru,
   dragTabToSplit,
   getActiveTab,
+  getWorkspaceLayout,
   moveTabToGroup,
   moveTabToNewSplit,
   openOrFocusTab,
@@ -24,14 +25,17 @@ import {
   renameTab,
   reorderTab,
   resetProportions,
+  resetWorkspaceStore,
   resizeSplit,
   resizeSplitDivider,
   setTabColor,
   setTabStatus,
+  setWorkspaceTabColor,
   splitGroup,
   swapGroups,
   toggleFillGroup,
   togglePinTab,
+  togglePinWorkspaceTab,
   wakeDormantTab,
 } from "./index";
 
@@ -369,5 +373,29 @@ describe("WorkspaceLayoutModel murni (Fase 33.1)", () => {
     m = moveTabToNewSplit(m, "g2", "t-c", "left");
     expect(countVisiblePanes(m)).toBe(MAX_WORKSPACE_PANES);
     expect(moveTabToNewSplit(m, "g3", "t-c", "right")).toBe(m);
+  });
+
+  it("store wrapper setWorkspaceTabColor dan togglePinWorkspaceTab memperbarui state & menjaga isPinnedHome", () => {
+    let initial = createDefaultWorkspaceLayout({
+      initialTab: { id: "home", kind: "bot-chat", title: "Home", isPinnedHome: true },
+    });
+    initial = openTab(initial, { id: "t-work", kind: "chat", title: "Work thread" });
+    resetWorkspaceStore(initial);
+
+    setWorkspaceTabColor("g0", "t-work", "purple");
+    expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "t-work")?.color).toBe("purple");
+
+    setWorkspaceTabColor("g0", "t-work", null);
+    expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "t-work")?.color).toBeNull();
+
+    togglePinWorkspaceTab("g0", "t-work");
+    expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "t-work")?.isPinned).toBe(true);
+
+    togglePinWorkspaceTab("g0", "t-work");
+    expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "t-work")?.isPinned).toBe(false);
+
+    // isPinnedHome tidak boleh ter-unpin oleh togglePinWorkspaceTab
+    togglePinWorkspaceTab("g0", "home");
+    expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "home")?.isPinned).toBe(true);
   });
 });

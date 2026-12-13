@@ -1,4 +1,10 @@
-import type { DragEvent, KeyboardEvent, MouseEvent } from "react";
+import {
+  forwardRef,
+  type DragEvent,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { Pin, X } from "lucide-react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import type { WorkspaceTab } from "@/lib/workspace";
@@ -8,7 +14,12 @@ import { useWorkspaceTabProviderId } from "./use-workspace-tab-provider";
 
 export type TabDropPosition = "before" | "after" | null;
 
-export type WorkspaceTabPillProps = {
+type DivTriggerProps = Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "onDragStart" | "onDragOver" | "onDragLeave" | "onDrop" | "onDragEnd" | "onContextMenu" | "onKeyDown"
+>;
+
+export type WorkspaceTabPillProps = DivTriggerProps & {
   tab: WorkspaceTab;
   active: boolean;
   dropIndicator?: TabDropPosition;
@@ -23,117 +34,134 @@ export type WorkspaceTabPillProps = {
   onContextMenu?: (event: MouseEvent<HTMLDivElement>) => void;
 };
 
-export function WorkspaceTabPill({
-  tab,
-  active,
-  dropIndicator = null,
-  onActivate,
-  onClose,
-  onKeyDown,
-  onDragStart,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onDragEnd,
-  onContextMenu,
-}: WorkspaceTabPillProps) {
-  const displayTitle = tab.customTitle || tab.title;
-  const closable = !tab.isPinned && !tab.isPinnedHome && Boolean(onClose);
-  const resolvedProviderId = useWorkspaceTabProviderId(tab, active);
+export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps>(
+  function WorkspaceTabPill(
+    {
+      tab,
+      active,
+      dropIndicator = null,
+      onActivate,
+      onClose,
+      onKeyDown,
+      onDragStart,
+      onDragOver,
+      onDragLeave,
+      onDrop,
+      onDragEnd,
+      onContextMenu,
+      className,
+      onMouseDown,
+      onAuxClick,
+      ...rest
+    },
+    ref,
+  ) {
+    const displayTitle = tab.customTitle || tab.title;
+    const closable = !tab.isPinned && !tab.isPinnedHome && Boolean(onClose);
+    const resolvedProviderId = useWorkspaceTabProviderId(tab, active);
 
-  return (
-    <div
-      data-tab-id={tab.id}
-      data-tab-kind={tab.kind}
-      data-tab-active={active ? "true" : "false"}
-      data-tab-pinned={tab.isPinned ? "true" : "false"}
-      data-tab-pinned-home={tab.isPinnedHome ? "true" : "false"}
-      data-drop-position={dropIndicator ?? undefined}
-      draggable={!tab.isPinnedHome}
-      onMouseDown={(event) => {
-        if (event.button === 1) event.preventDefault();
-      }}
-      onAuxClick={(event) => {
-        if (event.button === 1) {
-          event.preventDefault();
-          if (closable) onClose?.(tab.id);
-        }
-      }}
-      onDragStart={(event) => onDragStart?.(event, tab)}
-      onDragOver={(event) => onDragOver?.(event, tab)}
-      onDragLeave={(event) => onDragLeave?.(event, tab)}
-      onDrop={(event) => onDrop?.(event, tab)}
-      onDragEnd={(event) => onDragEnd?.(event)}
-      onContextMenu={(event) => {
-        event.stopPropagation();
-        onContextMenu?.(event);
-      }}
-      className={cn(
-        "group/tab relative inline-flex h-8 max-w-40 min-w-0 shrink-0 items-center rounded-md border-[0.5px] text-footnote select-none transition-colors duration-(--duration-fast) ease-(--ease-standard)",
-        active
-          ? "border-border-strong bg-selected text-foreground"
-          : "border-transparent text-muted-foreground hover:bg-surface-2 hover:text-foreground",
-      )}
-    >
-      {dropIndicator === "before" ? (
-        <span
-          aria-hidden="true"
-          data-drop-marker="before"
-          className="pointer-events-none absolute inset-y-0.5 left-0 w-0.5 rounded-full bg-primary"
-        />
-      ) : null}
-      {dropIndicator === "after" ? (
-        <span
-          aria-hidden="true"
-          data-drop-marker="after"
-          className="pointer-events-none absolute inset-y-0.5 right-0 w-0.5 rounded-full bg-primary"
-        />
-      ) : null}
-      <UnstyledButton
-        type="button"
-        role="tab"
-        aria-selected={active}
-        tabIndex={active ? 0 : -1}
-        title={displayTitle}
-        onClick={() => onActivate(tab.id)}
-        onKeyDown={onKeyDown}
+    return (
+      <div
+        ref={ref}
+        {...rest}
+        data-tab-id={tab.id}
+        data-tab-kind={tab.kind}
+        data-tab-color={tab.color ?? "none"}
+        data-tab-active={active ? "true" : "false"}
+        data-tab-pinned={tab.isPinned ? "true" : "false"}
+        data-tab-pinned-home={tab.isPinnedHome ? "true" : "false"}
+        data-drop-position={dropIndicator ?? undefined}
+        draggable={!tab.isPinnedHome}
+        onMouseDown={(event) => {
+          onMouseDown?.(event);
+          if (event.button === 1) event.preventDefault();
+        }}
+        onAuxClick={(event) => {
+          onAuxClick?.(event);
+          if (event.button === 1) {
+            event.preventDefault();
+            if (closable) onClose?.(tab.id);
+          }
+        }}
+        onDragStart={(event) => {
+          (rest as { onDragStart?: (e: DragEvent<HTMLDivElement>) => void }).onDragStart?.(event);
+          onDragStart?.(event, tab);
+        }}
+        onDragOver={(event) => onDragOver?.(event, tab)}
+        onDragLeave={(event) => onDragLeave?.(event, tab)}
+        onDrop={(event) => onDrop?.(event, tab)}
+        onDragEnd={(event) => onDragEnd?.(event)}
+        onContextMenu={(event) => {
+          event.stopPropagation();
+          onContextMenu?.(event);
+        }}
         className={cn(
-          "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pl-2 text-left cursor-pointer",
-          closable ? "pr-1" : "pr-2",
+          "group/tab relative inline-flex h-8 max-w-40 min-w-0 shrink-0 items-center rounded-md border-[0.5px] text-footnote select-none transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+          active
+            ? "border-border-strong bg-selected text-foreground"
+            : "border-transparent text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+          className,
         )}
       >
-        <WorkspaceTabIcon
-          kind={tab.kind}
-          providerId={resolvedProviderId}
-          botAvatarUrl={tab.botAvatarUrl}
-          shellId={tab.shellId}
-          agentCliId={tab.agentCliId}
-          url={tab.url}
-          dormant={tab.dormant}
-          filePath={tab.filePath}
-          title={displayTitle}
-        />
-        <WorkspaceTabColorDot color={tab.color} />
-        <span className="truncate">{displayTitle}</span>
-        <WorkspaceTabStatusDot status={tab.status} />
-        {tab.isPinned ? (
-          <Pin className="icon-sm shrink-0 text-muted-foreground opacity-65" aria-hidden="true" />
+        {dropIndicator === "before" ? (
+          <span
+            aria-hidden="true"
+            data-drop-marker="before"
+            className="pointer-events-none absolute inset-y-0.5 left-0 w-0.5 rounded-full bg-primary"
+          />
         ) : null}
-      </UnstyledButton>
-      {closable ? (
+        {dropIndicator === "after" ? (
+          <span
+            aria-hidden="true"
+            data-drop-marker="after"
+            className="pointer-events-none absolute inset-y-0.5 right-0 w-0.5 rounded-full bg-primary"
+          />
+        ) : null}
         <UnstyledButton
           type="button"
-          aria-label="Close tab"
-          title="Close tab"
-          onClick={(event) => {
-            event.stopPropagation();
-            onClose?.(tab.id);
-          }}
-          className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+          role="tab"
+          aria-selected={active}
+          tabIndex={active ? 0 : -1}
+          onClick={() => onActivate(tab.id)}
+          onKeyDown={onKeyDown}
+          className={cn(
+            "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pl-2 text-left cursor-pointer",
+            closable ? "pr-1" : "pr-2",
+          )}
         >
-          <X className="icon-sm" aria-hidden="true" />
+          <WorkspaceTabIcon
+            kind={tab.kind}
+            providerId={resolvedProviderId}
+            botAvatarUrl={tab.botAvatarUrl}
+            shellId={tab.shellId}
+            agentCliId={tab.agentCliId}
+            url={tab.url}
+            dormant={tab.dormant}
+            filePath={tab.filePath}
+            title={displayTitle}
+          />
+          <WorkspaceTabColorDot color={tab.color} />
+          <span className="truncate">{displayTitle}</span>
+          <WorkspaceTabStatusDot status={tab.status} />
+          {tab.isPinned ? (
+            <Pin className="icon-sm shrink-0 text-muted-foreground opacity-65" aria-hidden="true" />
+          ) : null}
         </UnstyledButton>
-      ) : null}
-    </div>
-  );
-}
+        {closable ? (
+          <UnstyledButton
+            type="button"
+            aria-label="Close tab"
+            title="Close tab"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClose?.(tab.id);
+            }}
+            className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+          >
+            <X className="icon-sm" aria-hidden="true" />
+          </UnstyledButton>
+        ) : null}
+      </div>
+    );
+  },
+);

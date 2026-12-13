@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { popOutWorkspaceSideChat } from "@/lib/side-chat/window-bridge";
 import {
   activateWorkspaceGroup,
   activateWorkspaceTab,
@@ -6,17 +7,21 @@ import {
   closeOtherWorkspaceTabs,
   closeWorkspaceTab,
   dragWorkspaceTabToSplit,
+  getWorkspaceLayout,
   moveWorkspaceTabToGroup,
   moveWorkspaceTabToSplit,
   openNewChatWorkspaceTab,
   openOrFocusWorkspaceTab,
   openWorkspaceTab,
+  renameWorkspaceTab,
   reorderWorkspaceTab,
   resetWorkspaceProportions,
   resizeWorkspaceSplit,
   resizeWorkspaceSplitDivider,
+  setWorkspaceTabColor,
   splitWorkspaceGroup,
   swapWorkspaceGroups,
+  togglePinWorkspaceTab,
   toggleWorkspaceFillGroup,
   wakeDormantWorkspaceTab,
   type OpenTabInput,
@@ -25,6 +30,7 @@ import {
   type SplitEdge,
   type SplitGroupOptions,
   type WorkspaceBuiltInPreset,
+  type WorkspaceTabColor,
 } from "@/lib/workspace";
 import { startNewConversation } from "@/lib/chat-store";
 
@@ -36,6 +42,11 @@ export type WorkspaceActions = {
   activateGroup: (groupId: string) => void;
   closeTab: (groupId: string, tabId: string) => void;
   closeOtherTabs: (groupId: string, keepTabId: string) => void;
+  renameTab: (groupId: string, tabId: string, customTitle: string | undefined) => void;
+  requestRenameTab: (groupId: string, tabId: string) => void;
+  setTabColor: (groupId: string, tabId: string, color: WorkspaceTabColor) => void;
+  togglePinTab: (groupId: string, tabId: string) => void;
+  popOutSideChatTab: (groupId: string, tabId: string) => Promise<boolean>;
   reorderTab: (groupId: string, tabId: string, targetIndex: number) => void;
   moveTabToGroup: (sourceGroupId: string, tabId: string, targetGroupId: string, targetIndex?: number) => void;
   splitGroup: (groupId: string, direction: SplitDirection, options?: SplitGroupOptions) => void;
@@ -65,6 +76,15 @@ const DEFAULT_ACTIONS: WorkspaceActions = {
   activateGroup: activateWorkspaceGroup,
   closeTab: closeWorkspaceTab,
   closeOtherTabs: closeOtherWorkspaceTabs,
+  renameTab: renameWorkspaceTab,
+  requestRenameTab: () => undefined,
+  setTabColor: setWorkspaceTabColor,
+  togglePinTab: togglePinWorkspaceTab,
+  popOutSideChatTab: async (groupId, tabId) => {
+    const tab = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
+    if (!tab) return false;
+    return popOutWorkspaceSideChat(tab, groupId);
+  },
   reorderTab: reorderWorkspaceTab,
   moveTabToGroup: moveWorkspaceTabToGroup,
   splitGroup: splitWorkspaceGroup,
