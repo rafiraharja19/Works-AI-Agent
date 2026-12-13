@@ -1,9 +1,9 @@
 # Fase 33.1: `WorkspaceLayoutModel` Murni (`fase-33-1-workspace-model`)
-- Status: siap buka PR (berhenti di PR, menunggu tinjauan pemilik)
-- Diperbarui: 2026-12-13 10:40 WIB (sesi Antigravity, Gemini 4 Hydrogen)
+- Status: menunggu tinjauan pemilik (PR #963 dibuka, berhenti di PR)
+- Diperbarui: 2026-12-13 10:48 WIB (sesi Antigravity, Gemini 4 Hydrogen)
 - Branch / worktree: `fase-33-1-workspace-model` di `D:\Works-AI-Agent\fase-33-1-workspace-model` (berbasis `origin/main` @ `d5cb07de`)
-- Langkah terakhir selesai: implementasi model murni `apps/ui/src/lib/workspace/{types.ts,model.ts,persistence.ts,index.ts}`, 17 tes unit Vitest (`model.test.ts`, `persistence.test.ts`), sinkronisasi dokumen `docs/PLAN.md` & `docs/design/rencana-fase-27-36.md`, dan verifikasi lokal lulus
-- Langkah berikutnya: buka PR ke `main`, pantau `ci-ok` hijau (`OPEN`/`CLEAN`), lalu kirim `worker_done`; lanjut Fase 33.2 setelah merge
+- Langkah terakhir selesai: implementasi model murni `apps/ui/src/lib/workspace/{types.ts,model.ts,persistence.ts,index.ts}`, 17 tes unit Vitest (`model.test.ts`, `persistence.test.ts`), perbaikan sentence-case `text-sweep.test.ts`, sinkronisasi dokumen `docs/PLAN.md` & `docs/design/rencana-fase-27-36.md`, dan verifikasi lokal lulus
+- Langkah berikutnya: pantau `ci-ok` hijau pada PR #963 (`OPEN`/`CLEAN`), lalu kirim `worker_done`; lanjut Fase 33.2 setelah merge
 - Menunggu: tinjauan PR oleh pemilik / Works Orchestrator
 - Rencana disetujui: `docs/ARCHITECTURE.md` §15.2 & §15.6 (O-3, O-4, O-5) dan `docs/design/rencana-fase-27-36.md` §5 baris `33.1`
 - Bahan: `docs/status/fase-33-0-adr-workspace.md`, `D:\Obsidian-Vaults\mockup-works-unified.html`, `D:\Obsidian-Vaults\mockup-workspace-tabs-orca-works.html`
@@ -23,5 +23,5 @@
 - **Bukti verifikasi:**
   - `npm run typecheck -w @works/ui`: 0 error.
   - `npm run lint -w @works/ui`: 0 error (73 warning `react-refresh/only-export-components` pra-eksis di berkas lain).
-  - `vitest run --maxWorkers=2 src/lib/workspace/ src/lib/no-indonesian-strings.test.ts`: 19/19 lulus (11 `model.test.ts`, 6 `persistence.test.ts`, 2 `no-indonesian-strings.test.ts`).
+  - `vitest run --maxWorkers=2 src/lib/workspace/ src/lib/no-indonesian-strings.test.ts src/lib/text-sweep.test.ts`: 23/23 lulus (11 `model.test.ts`, 6 `persistence.test.ts`, 2 `no-indonesian-strings.test.ts`, 4 `text-sweep.test.ts`).
   - `services/agent/.venv/Scripts/python.exe -m unittest test_repo_hygiene.py test_docs_sync.py`: 13/13 OK.

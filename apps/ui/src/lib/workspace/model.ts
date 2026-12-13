@@ -32,30 +32,30 @@ const ALLOWED_STATUSES = new Set<WorkspaceTabStatus>(WORKSPACE_TAB_STATUSES);
 
 function baseFileName(filePath: string): string {
   const parts = filePath.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] || "File Preview";
+  return parts[parts.length - 1] || "File preview";
 }
 
 function defaultTitleForTab(input: OpenTabInput): string {
   if (input.title && input.title.trim()) return input.title.trim();
   switch (input.kind) {
     case "chat":
-      return "New Chat";
+      return "New chat";
     case "bot-chat":
-      return input.isPinnedHome ? "Bot Home" : "Bot Chat";
+      return input.isPinnedHome ? "Bot home" : "Bot chat";
     case "side-chat":
-      return "Side Chat";
+      return "Side chat";
     case "terminal":
-      if (input.shellId === "git-bash") return "Git Bash";
-      if (input.shellId === "cmd") return "Command Prompt";
+      if (input.shellId === "git-bash") return "Git bash";
+      if (input.shellId === "cmd") return "Command prompt";
       if (input.shellId === "wsl") return "WSL";
-      if (input.shellId === "agent-cli") return input.agentCliId?.trim() || "Agent CLI";
+      if (input.shellId === "agent-cli") return input.agentCliId?.trim() || "CLI agent";
       return "PowerShell";
     case "browser":
-      return "Works Browser";
+      return "Works browser";
     case "file-preview":
-      return input.filePath ? baseFileName(input.filePath) : "File Preview";
+      return input.filePath ? baseFileName(input.filePath) : "File preview";
     case "bot-settings":
-      return "Bot Settings";
+      return "Bot settings";
   }
 }
 
@@ -241,7 +241,7 @@ export function normalizeSplitRatios(rawRatios: readonly number[], direction: Sp
 export function createDefaultWorkspaceLayout(options?: { initialTab?: OpenTabInput }): WorkspaceLayoutModel {
   const initialInput: OpenTabInput = options?.initialTab ?? {
     kind: "chat",
-    title: "New Chat",
+    title: "New chat",
   };
   const tab = buildTab(initialInput.id?.trim() || "tab-1", initialInput);
   const group: TabGroup = {
