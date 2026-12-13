@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { LayoutGrid, Minimize2, RotateCcw } from "lucide-react";
+import { LayoutGrid, Minimize2, PanelLeftOpen, RotateCcw } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -167,6 +167,7 @@ export function WorkspaceLayoutTrigger() {
  */
 export function WorkspacePresetBar() {
   const { layout, selectPreset, resetAll, exitFill } = useWorkspacePresetControls();
+  const { docked, toggleSidebar } = useAppShell();
   const isFilled = Boolean(layout.filledGroupId && layout.groups[layout.filledGroupId]);
 
   return (
@@ -179,6 +180,17 @@ export function WorkspacePresetBar() {
         aria-label="Split & collage presets"
         className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto"
       >
+        {!docked ? (
+          <IconButton
+            label="Open navigation"
+            size={28}
+            onClick={toggleSidebar}
+            data-no-drag=""
+            data-sidebar-overlay-trigger=""
+          >
+            <PanelLeftOpen aria-hidden="true" />
+          </IconButton>
+        ) : null}
         <span className="hidden shrink-0 pr-1 text-caption text-muted-foreground sm:inline">
           Layout
         </span>

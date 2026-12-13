@@ -373,33 +373,79 @@ try {
     await sleep(320);
     const railCheck = await ev(`(() => {
       const aside = document.querySelector('#app-sidebar');
+      const pane0 = document.querySelector('[data-workspace-pane="g0"]');
+      const paneRect = pane0?.getBoundingClientRect();
+      const shell = pane0?.querySelector('.composer-shell');
+      const shellRect = shell?.getBoundingClientRect();
+      const sendBtn = pane0?.querySelector('[data-chat-composer] button[type="submit"]');
+      const sendRect = sendBtn?.getBoundingClientRect();
+      const activeStripTab = pane0?.querySelector('[data-workspace-tab-strip] [role="tab"][aria-selected="true"]');
+      const activeTabAny = pane0?.querySelector('[role="tab"][aria-selected="true"]');
+      const tabRect = (activeStripTab || activeTabAny)?.getBoundingClientRect();
+      const homeTitle = pane0?.querySelector('[data-pinned-home-slot] [data-tab-id] span.truncate');
+      const homeTitleVisible = homeTitle ? getComputedStyle(homeTitle).display !== 'none' : false;
       return {
         mode: aside?.getAttribute('data-sidebar-mode'),
         width: aside ? Math.round(aside.getBoundingClientRect().width) : 0,
         panes: document.querySelectorAll('[data-workspace-pane]').length,
         hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        paneWidth: paneRect ? Math.round(paneRect.width) : 0,
+        sendRightOk: Boolean(sendRect && shellRect && paneRect && sendRect.right <= shellRect.right + 1 && sendRect.right <= paneRect.right + 1),
+        sendWidth: sendRect ? Math.round(sendRect.width) : 0,
+        activeTabWidth: tabRect ? Math.round(tabRect.width) : 0,
+        homeTitleHidden: !homeTitleVisible,
       };
     })()`);
     check(
-      `${theme} 1280x800 4x1: auto-rail ~56 px, 4 pane, 0 hscroll halaman utama`,
-      railCheck.mode === "rail" && railCheck.width >= 52 && railCheck.width <= 60 && railCheck.panes === 4 && !railCheck.hscroll,
+      `${theme} 1280x800 4x1: auto-rail ~56 px, Send di dalam batas composer/pane, tab aktif >= 50 px`,
+      railCheck.mode === "rail" &&
+        railCheck.width >= 52 &&
+        railCheck.width <= 60 &&
+        railCheck.panes === 4 &&
+        !railCheck.hscroll &&
+        railCheck.sendRightOk &&
+        railCheck.sendWidth >= 24 &&
+        railCheck.activeTabWidth >= 50 &&
+        railCheck.homeTitleHidden,
       JSON.stringify(railCheck),
     );
     await shot(`${theme}-1280x800-preset-4x1-rail`);
 
-    // 1f. Preset 2x1 di 720x800
+    // 1f. Preset 2x1 di 720x800 + tombol Open navigation overlay (!docked)
     await openWorkspace({ theme, width: 720, height: 800, model: multiModel });
+    const navOpenBtnVisible = await ev(`(() => {
+      const btn = document.querySelector('[data-sidebar-overlay-trigger]');
+      const r = btn?.getBoundingClientRect();
+      return Boolean(r && r.width > 0 && r.height > 0);
+    })()`);
+    let navOverlayWorks = false;
+    if (navOpenBtnVisible) {
+      await ev(`document.querySelector('[data-sidebar-overlay-trigger]')?.click()`);
+      const opened = await waitFor(() => ev(`!!document.querySelector('[role="dialog"][aria-label="Main navigation"]')`), 5_000);
+      if (opened) {
+        await ev(`document.querySelector('button[aria-label="Close navigation"]')?.click()`);
+        const closed = await waitFor(() => ev(`!document.querySelector('[role="dialog"][aria-label="Main navigation"]')`), 5_000);
+        navOverlayWorks = Boolean(closed);
+      }
+    }
+    await sleep(150);
     const narrowCheck = await ev(`(() => {
       const bar = document.querySelector('[data-workspace-preset-bar]');
       return {
         panes: document.querySelectorAll('[data-workspace-pane]').length,
         barVisible: Boolean(bar && bar.getBoundingClientRect().height === 36),
         hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        navOpenBtnVisible: ${JSON.stringify(navOpenBtnVisible)},
+        navOverlayWorks: ${JSON.stringify(navOverlayWorks)},
       };
     })()`);
     check(
-      `${theme} 720x800 2x1: bilah preset & 2 pane bersih dengan 0 horizontal scroll`,
-      narrowCheck.panes === 2 && narrowCheck.barVisible && !narrowCheck.hscroll,
+      `${theme} 720x800 2x1: bilah preset & 2 pane bersih, tombol Open navigation membuka overlay`,
+      narrowCheck.panes === 2 &&
+        narrowCheck.barVisible &&
+        !narrowCheck.hscroll &&
+        narrowCheck.navOpenBtnVisible &&
+        narrowCheck.navOverlayWorks,
       JSON.stringify(narrowCheck),
     );
     await shot(`${theme}-720x800-preset-2x1`);

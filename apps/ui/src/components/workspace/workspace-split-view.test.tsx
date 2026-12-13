@@ -9,6 +9,7 @@ import {
   WorkspacePresetBar,
   WorkspaceResizer,
   WorkspaceSplitView,
+  WorkspaceTabBar,
 } from "@/components/workspace";
 import { AppShellProvider, SIDEBAR_RAIL_KEY, SIDEBAR_WIDTH_KEY, useAppShell } from "@/lib/app-shell";
 import {
@@ -448,4 +449,88 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspacePresetBar (Fase 33.3)"
       expect(calls.some((c) => c.key === "GET /api/conversations/conv-a")).toBe(true);
     });
   }, 30_000);
+
+  it("menampilkan tombol Open navigation (PanelLeftOpen) saat viewport < 900 px di 1-pane & multi-pane, serta menggulir tab aktif ke strip", async () => {
+    const origMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+
+    const scrollIntoViewMock = vi.fn();
+    let model = createDefaultWorkspaceLayout({
+      initialTab: { id: "t0", kind: "chat", title: "First chat" },
+    });
+    model = openTab(model, { id: "t1", kind: "terminal", shellId: "pwsh", title: "Shell" });
+    resetWorkspaceStore(model);
+
+    try {
+      const view1 = renderWithApp(
+        <AppShellProvider>
+          <WorkspaceTabBar isTopWindowBar />
+        </AppShellProvider>,
+        "/chat",
+      );
+
+      const trigger1 = await waitFor(() => {
+        const el = view1.container.querySelector<HTMLButtonElement>("[data-sidebar-overlay-trigger]");
+        expect(el).toBeTruthy();
+        return el!;
+      });
+      expect(trigger1.getAttribute("aria-label")).toBe("Open navigation");
+
+      const strip = view1.container.querySelector<HTMLElement>("[data-workspace-tab-strip]")!;
+      expect(strip.className).toContain("workspace-tab-strip");
+      expect(strip.className).toContain("flex-1");
+
+      const t0El = view1.container.querySelector<HTMLElement>('[data-tab-id="t0"]')!;
+      t0El.scrollIntoView = scrollIntoViewMock;
+      fireEvent.click(within(t0El).getByRole("tab"));
+      await waitFor(() => {
+        expect(scrollIntoViewMock).toHaveBeenCalledWith({ inline: "nearest", block: "nearest" });
+      });
+
+      cleanup();
+
+      function OverlayHarness() {
+        const { overlayOpen, closeOverlay } = useAppShell();
+        return (
+          <>
+            <WorkspacePresetBar />
+            <AppSidebar pending={0} showSettings={false} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
+          </>
+        );
+      }
+
+      resetWorkspaceStore(applyPreset(model, "2x1"));
+      const view2 = renderWithApp(
+        <AppShellProvider>
+          <OverlayHarness />
+        </AppShellProvider>,
+        "/chat",
+      );
+
+      const trigger2 = await waitFor(() => {
+        const el = view2.container.querySelector<HTMLButtonElement>("[data-sidebar-overlay-trigger]");
+        expect(el).toBeTruthy();
+        return el!;
+      });
+      expect(trigger2.getAttribute("aria-label")).toBe("Open navigation");
+
+      fireEvent.click(trigger2);
+      await waitFor(() => {
+        expect(screen.getByRole("dialog", { name: "Main navigation" })).toBeTruthy();
+      });
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        value: origMatchMedia,
+      });
+    }
+  });
 });

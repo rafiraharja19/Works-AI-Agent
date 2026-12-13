@@ -1,6 +1,8 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
-import { GripVertical, Maximize2, Minimize2, Plus } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { GripVertical, Maximize2, Minimize2, PanelLeftOpen, Plus } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { useAppShell } from "@/lib/app-shell";
 import {
   activateWorkspaceTab,
   closeWorkspaceTab,
@@ -57,6 +59,7 @@ export function WorkspaceTabBar({
   className,
 }: WorkspaceTabBarProps) {
   const layout = useWorkspaceLayout();
+  const { docked, toggleSidebar } = useAppShell();
   const targetGroupId = groupId ?? layout.activeGroupId;
   const group = layout.groups[targetGroupId];
   const tabs = group?.tabs ?? [];
@@ -64,8 +67,20 @@ export function WorkspaceTabBar({
   const regularTabs = tabs.filter((tab) => !tab.isPinnedHome);
   const activeTabId = group?.activeTabId ?? tabs[0]?.id ?? null;
 
+  const barRef = useRef<HTMLDivElement>(null);
   const draggingTabIdRef = useRef<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ tabId: string; position: Exclude<TabDropPosition, null> } | null>(null);
+
+  useEffect(() => {
+    if (!activeTabId) return;
+    const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(activeTabId)
+      : activeTabId.replace(/"/g, '\\"');
+    const tabEl = barRef.current?.querySelector<HTMLElement>(`[data-tab-id="${escapedId}"]`);
+    if (tabEl && typeof tabEl.scrollIntoView === "function") {
+      tabEl.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+  }, [activeTabId]);
 
   const handleActivate = (tabId: string) => {
     if (onActivateTab) {
@@ -281,6 +296,7 @@ export function WorkspaceTabBar({
 
   return (
     <div
+      ref={barRef}
       data-workspace-tab-bar=""
       data-group-id={targetGroupId}
       onDragOver={handleDragOverStrip}
@@ -291,6 +307,17 @@ export function WorkspaceTabBar({
         className,
       )}
     >
+      {isTopWindowBar && !docked ? (
+        <IconButton
+          label="Open navigation"
+          size={28}
+          onClick={toggleSidebar}
+          data-no-drag=""
+          data-sidebar-overlay-trigger=""
+        >
+          <PanelLeftOpen aria-hidden="true" />
+        </IconButton>
+      ) : null}
       {showPaneControls ? (
         <div
           draggable
@@ -318,7 +345,7 @@ export function WorkspaceTabBar({
         />
         <div
           data-workspace-tab-strip=""
-          className="flex min-w-0 items-center gap-1 overflow-x-auto"
+          className="workspace-tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
           onDragOver={handleDragOverStrip}
           onDrop={handleDropOnStrip}
         >

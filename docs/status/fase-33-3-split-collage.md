@@ -23,7 +23,8 @@
 ### 4. Komponen Split, Resizer, Swap, Fill & Drag-to-Split
 - **`apps/ui/src/components/workspace/workspace-split-view.tsx`:** Render rekursif `TabGroupLayoutNode` dengan batas minimum pane `190 px` lebar / `140 px` tinggi (`overflow-x-auto` pada kanvas terluar), Fill mode (`filledGroupId`), klik untuk aktivasi pane tidak aktif, dan overlay drop tepi `22%` (`data-split-drop-zone`) yang dibatasi hingga `MAX_WORKSPACE_PANES = 4`.
 - **`apps/ui/src/components/workspace/workspace-resizer.tsx`:** Pemisah kolom/baris (`role="separator"`, target seret `8 px` dengan garis visual `2 px`), dukungan pointer drag (menjaga minimum model `14%`/`18%` dan `190 px`), keyboard `Arrow*` (`0.05`), serta double-click untuk menyamakan rasio pasangan.
-- **`apps/ui/src/components/workspace/workspace-tab-bar.tsx` & `workspace-drag.ts`:** Pegangan swap `⋮⋮` (`data-pane-swap-handle`), tombol Fill/Restore `⤢/⤡` (`data-pane-fill-toggle`), serta perpindahan tab lintas pane via drag-and-drop.
+- **`apps/ui/src/components/workspace/workspace-tab-bar.tsx` & `workspace-drag.ts`:** Pegangan swap `⋮⋮` (`data-pane-swap-handle`), tombol Fill/Restore `⤢/⤡` (`data-pane-fill-toggle`), perpindahan tab lintas pane via drag-and-drop, strip bebas scrollbar horizontal (`.workspace-tab-strip.flex-1`) + `scrollIntoView` tab aktif, kompresi label `PinnedHomeTabSlot` pada pane sempit (`<= 340 px`), serta tombol `PanelLeftOpen` (`Open navigation`) saat `!docked` (`< 900 px`).
+- **`apps/ui/src/styles.css`:** Container query `@container composer (max-width: 320px)` & `@container workspace-pane (max-width: 340px)` agar kontrol `ChatComposer` (termasuk tombol Send `↑`) rapi di pane sempit `4×1` (~`295 px`) hingga batas minimum `190 px`.
 - **`apps/ui/src/components/workspace/workspace-inactive-chat-pane.tsx` & `apps/ui/src/routes/chat.tsx`:** Hanya pane aktif yang me-mount `SideChatLayout`/`SessionRail`/`ChatComposer`; pane `chat` tidak aktif menampilkan pratinjau read-only ringkas dengan klik aktivasi instan.
 
 ## Berkas yang Ditambah / Diubah
@@ -33,8 +34,8 @@
 
 ## Hasil Verifikasi
 - `npm run typecheck -w @works/ui`: **0 error**
-- ESLint `@works/ui` (`eslint src`): **0 error** (75 warning pra-eksisting/umum)
-- `vitest run --maxWorkers=2` (17 suite workspace, sidebar, toolbar, design tokens, arbitrary sizes, no-indonesian-strings, text-sweep, chat): **17/17 suite lulus (267/267 test lulus)**
+- ESLint `@works/ui` (`eslint src`): **0 error** (74 warning pra-eksisting/umum)
+- `vitest run --maxWorkers=2` (13 suite workspace, chat-composer, sidebar, toolbar, design tokens, arbitrary sizes, no-indonesian-strings, text-sweep): **13/13 suite lulus (267/267 test lulus)**
 - `npm run build -w @works/ui`: **lulus**
 - Electron nyata `node apps/desktop/test/fase-33-3-split-collage-interaksi.mjs`: **20/20 cek lulus**, 0 `console.error`/galat runtime
 - Regresi Electron `node apps/desktop/test/fase-33-2-workspace-tab-bar-interaksi.mjs`: **43/43 cek lulus**
