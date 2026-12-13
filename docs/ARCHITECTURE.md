@@ -607,3 +607,247 @@ Syarat 26b.1: kenaikan SDK dikunci di `requirements.lock`, dukungan Python 3.14 
 | P11 | Isi yang dikirim penyaring | Teks saja, dipotong |
 
 Keputusan lanjutan 26b.3 (pemilik, 2026-12-08): batas teks penyaring 2.000 karakter (sesudah redaksi), ambang injeksi `noul` 0,70, kontrak data Inbox memakai item `kind: "screening"` (`actionable: false`) untuk pesan ditandai plus field `screening` (`status`, `label`, `urgency`) pada item kartu izin percakapan terkait, disimpan di `app_settings` tanpa tabel baru. Tampilan visual label di UI (`apps/ui`) tetap ditahan sampai irisan UI disetujui.
+
+## 15. ADR Fase 33.0: Workspace Shell (Tab Workspace), Side Chat, Terminal & Browser
+
+**Status: DISETUJUI PEMILIK 2026-12-13 (irisan 33.0; seluruh rekomendasi O-1..O-6 diterima di item 140, PR #961).**
+Dokumen ini merevisi ADR lama PR #855 (`fase-28-0-adr-side-chat`, dahulu §11–§12) sesuai renumber 2026-12-08 (KP-1) dan keputusan **Full Replacement Tab Workspace** (KP-3, KP-4, KP-8).
+Rujukan rencana: [rencana-fase-27-36.md](design/rencana-fase-27-36.md) (§2 KP-3, KP-4, KP-8; §5 Fase 33 dan Fase 34) dan [rencana-fase-25-34.md](design/rencana-fase-25-34.md) (§5 Fase 34).
+Acuan visual utama: mockup vault Obsidian `D:\Obsidian-Vaults\mockup-works-unified.html` dan simulator fokus `D:\Obsidian-Vaults\mockup-workspace-tabs-orca-works.html` (lihat [mockup-acuan.md](design/mockup-acuan.md); `mockup-bot-works-v5.html` basi untuk tata letak drawer 290 px). Mockup T12–T14 [mockup-fase-25c.html](design/mockup-fase-25c.html) dan mockup antrean/bookmark PR #855 tetap menjadi acuan isi tab terminal, browser, dan side chat.
+
+### 15.1 Keputusan tetap dari PR #855 dan peta irisan Fase 33–34
+
+Seluruh keputusan pemilik yang sudah final di PR #855 (`KS-1..KS-4`, `D-1..D-12`, `E-1..E-8`, `V-1..V-11`) **dipertahankan tanpa diubah** (KP-3); hanya lapisan tata letak UI yang diganti dari drawer `SidePanel` menjadi tab workspace di Fase 33–34.
+
+#### A. Keputusan Side Chat (`KS-1..KS-4`, `D-1..D-12`, `V-1..V-8`, diputuskan 2026-11-20 & 2026-12-03)
+| ID | Hal | Keputusan final (tetap) | Irisan Fase 34 |
+|---|---|---|---|
+| KS-1 | Tool & pewarisan | Side chat memakai tool penuh sama dengan main chat (`ask_user_question`, baca/tulis berkas, shell, memori, MCP, skill); mode kerja & folder mengikuti induk; tool tulis lewat kartu izin yang sama | 34.1 🔒 |
+| KS-2 | Kartu "From side chat" | Hasil terkirim muncul di main chat sebagai kartu "From side chat" (judul tab, isi, daftar berkas diubah, tautan buka tab); tidak memicu jawaban main; dibaca agent main di giliran berikutnya | 34.2 🔒, 34.3 |
+| KS-3 | Konfirmasi `send_to_main` | Agent side mengusulkan lewat `send_to_main`; konfirmasi pratinjau dapat disunting muncul di side chat (Send / Don't send); tanpa Send tidak ada yang masuk ke main | 34.2 🔒, 34.3 |
+| KS-4 | Penjaga folder sibuk | Selama main chat berjalan di folder kerja yang sama, tool tulis side chat ditolak (`main_chat_busy_folder`); baca dan bertanya tetap boleh | 34.1 🔒 |
+| D-1 | Kartu menunggu side chat | Migrasi `pending_tool_calls`: tambah kolom `side_chat_id` (FK cascade); unik per `conversation_id` untuk kartu main dan per `side_chat_id` untuk kartu side | 34.1 🔒 |
+| D-2 | `ActionArtifact` di side chat | Dihidupkan lewat tabel keputusan baru `side_action_decisions` (`side_chat_id` FK cascade, id pesan JSON tab, `op_id`, status); verifikasi kepemilikan & sekali-pakai | 34.2 🔒, 34.3 |
+| D-3 | Mode Plan di side chat | Side chat menyetujui rencananya sendiri lewat kartu rencana dan menjalankannya **tanpa mengubah mode main** (cakupan per-Run, keputusan final O-1 di §15.6) | 34.1 🔒, 34.3 |
+| D-4 | "Allow for this session" | Berlaku untuk seluruh percakapan induk (main dan semua tab) lewat `permissions._session_grants` | 34.1 🔒 |
+| D-5 | Main mulai saat side menulis | Dibiarkan (KS-4 satu arah); side berhenti menulis pada panggilan tool tulis berikutnya | 34.1 🔒 |
+| D-6 | Send saat main sibuk/menunggu | Diantrekan di server (tabel `side_proposals`: `proposed`, `queued`, `sent`, `declined`), tampil di atas composer main, disisipkan otomatis oleh server dalam satu transaksi setelah Run main selesai (termasuk setelah restart) | 34.2 🔒, 34.3 |
+| D-7 | Batas isi kartu | Isi 8.000 karakter (`MAX_TURN_CHARS`), judul 120 (`MAX_TITLE_CHARS`), daftar berkas 50 path relatif dari checkpoint tab (sisanya `+N more`); validasi ulang di server | 34.2 🔒 |
+| D-8 | Hapus tab saat izin menunggu | Minta konfirmasi, hentikan Run tab, hapus kartu menunggu/usulan/keputusan belum diterapkan (cascade), anggap ditolak; berkas yang sudah ditulis tetap bisa di-rollback dari checkpoint induk | 34.1 🔒, 34.3 |
+| D-9 | Pencatatan & belajar memori | `audit_log`, checkpoint (diberi label "side chat" di daftar rollback), belajar memori latar, dan simpan otomatis memori **semuanya jalan**; gerbang sumber tidak tepercaya (`learning.untrusted_source`) tetap berlaku; incognito tetap dikecualikan | 34.1 🔒 |
+| D-10 | Tombol manual "Send to main chat" | Membuka kartu konfirmasi yang sama dengan `send_to_main` dan menghasilkan kartu "From side chat" (menggantikan jalur prefill composer `setChatPrefill` dan IPC `side-chat:send-to-main`) | 34.2 🔒, 34.3 |
+| D-11 | Side chat dari kanal remote | Tidak ada; rute side chat dan antrean tidak masuk `remote_access.ALLOWED` | 34.1 🔒, 34.2 🔒 |
+| D-12 | Bentuk kartu "From side chat" | Baris `messages` (`role='user'`) dengan kolom baru `side_card` (JSON); `origin` membawa tanda tidak tepercaya bila tab memakai sumber web; digabung pembangun riwayat dengan giliran user berikutnya | 34.2 🔒 |
+| V-1..V-8 | Pilihan visual side chat | V-1..V-5: kartu izin/ask user di transkrip, pratinjau langsung bisa disunting, galat KS-4 di transkrip, kartu main memuat judul & isi, header teks A. V-6..V-8: antrean berupa bubble teks tipis di atas composer main dengan aksi `Edit` & `Remove`, catatan satu baris di transkrip side chat | 34.3 |
+
+#### B. Keputusan Terminal, Browser & Data Browser (`E-1..E-8`, `V-9..V-11`, diputuskan 2026-12-03)
+| ID | Hal | Keputusan final (tetap) | Irisan Fase 34 |
+|---|---|---|---|
+| E-1 | Env terminal | Env pengguna dikurangi variabel `WORKS_*` dan nama kunci penyedia; rahasia Works di `secret_store` tidak pernah masuk env PTY | 34.4 🔒 |
+| E-2 | Batas proses PTY | Paling banyak 6 proses PTY serentak (termasuk kartu Run code block); seluruh PTY dibersihkan saat tab, jendela, atau aplikasi ditutup | 34.4 🔒, 34.11 🔒 |
+| E-3 | Pyodide | Dibuang saat 34.11 (hapus `code-run-panel.tsx`, `lib/python-runner.ts`, `lib/python-frame.js`, tesnya, dan izin CSP `https://cdn.jsdelivr.net/pyodide/`); Run code block memakai PTY lokal lewat kartu izin | 34.11 🔒 |
+| E-4 | Partisi tab browser | Satu partisi persisten bersama, terpisah dari sesi Works, tanpa preload Works, tanpa IPC Works, `sandbox` & `contextIsolation` aktif | 34.6 🔒 |
+| E-5 | Data browser | Ketiganya: (1) Clear browsing data aktif (34.7); (2) Import bookmarks HTML aktif lewat 34.10; (3) Import cookies dari berkas ekspor disetujui sebagai arah, **menunggu ADR lanjutan** (34.13 ⏸) sebelum kode (34.14 🔒). Impor langsung dari profil Chrome/Edge, Profile, dan Extensions ditolak | 34.7, 34.10 🔒, 34.13 ⏸, 34.14 🔒 |
+| E-6 | Unduhan browser | Diizinkan lewat dialog simpan Windows; selalu tanya lokasi, nama berkas disanitasi, tidak pernah dibuka/dijalankan otomatis | 34.6 🔒 |
+| E-7 | Enkripsi cookie | Aktifkan fuse Electron `EnableCookieEncryption` saat build; diverifikasi pada pemasangan lama di awal 34.6 | 34.6 🔒 |
+| E-8 | "Always allow \<interpreter\>" | Berlaku untuk percakapan itu sampai Works ditutup | 34.11 🔒 |
+| V-9..V-11 | Visual impor bookmark | Impor bookmark langsung di halaman tab baru (bukan sheet), pilih per folder, hasil tampil sebagai daftar di halaman tab baru | 34.10 🔒 |
+
+#### C. Pemetaan nomor irisan lama PR #855 → Fase 33–34 terkini
+| Lama (PR #855) | Baru (Fase 33–34) | Ringkasan isi |
+|---|---|---|
+| 28.0 | **33.0 ⏸** | Revisi ADR ini (Full Replacement Tab Workspace + keputusan tetap PR #855) |
+| *(baru)* | **33.1–33.6, 33.9** | Shell workspace: `WorkspaceLayoutModel`, `WorkspaceTabBar`, split/kolase, menu `+` 3 lapis, hover/ContextMenu/Pop out, `ChatLandingState`, audit |
+| 28.1 | **34.1 🔒** | Tool penuh side chat (KS-1, KS-4, D-1, D-3, D-4, D-5, D-8, D-9, D-11) |
+| 28.2 + 28.2b | **34.2 🔒** | `send_to_main`, antrean `side_proposals`, kartu `side_card`, `ActionArtifact` `side_action_decisions` (KS-2, KS-3, D-2, D-6, D-7, D-10, D-12) |
+| 28.3 + 28.4 | **34.3** | Side chat sebagai jenis tab native di `WorkspaceTabBar`, kartu "From side chat" + antrean di main, pensiun `SidePanel`, pop out ke jendela OS tetap (KP-3, KP-4, V-1..V-8) |
+| 28.5, 28.6 | **34.4 🔒, 34.5** | Mesin terminal `node-pty` (E-1, E-2) + tab terminal `@xterm/xterm` |
+| *(baru 2026-12-09)* | **34.5b 🔒, 34.5c** | Server hook loopback + status agent di PTY (KO-2, KO-17) + Agent CLI di tab terminal |
+| 28.7, 28.7b | **34.6 🔒, 34.7** | Tab browser `WebContentsView` (E-4, E-6, E-7) + halaman tab baru, Suggested Web, menu ⋯ (D3) |
+| *(baru)* | **34.8 🔒** | Works Browser di tab untuk `browser_control.py` & klik `SourcesCard` (D4) |
+| 28.7c, 28.7e | **34.9 🔒, 34.10 🔒** | Grab element + Draw on screenshot; impor bookmark HTML (E-5, V-9..V-11) |
+| 28.8 | **34.11 🔒** | Run code block = terminal PTY di dalam kartu; buang Pyodide (E-3, E-8) |
+| 28.7d | **34.12 ⏸🔒** | Spike Picker Google Drive di tab browser Works |
+| 28.7f, 28.7g | **34.13 ⏸, 34.14 🔒** | ADR lanjutan impor cookie → implementasi impor cookie (E-5) |
+| 28.9 | **34.15** | Audit fase + dokumen + uji live pemilik + rilis 1.13.1 |
+
+---
+
+### 15.2 Kontrak arsitektur Full Replacement Tab Workspace (Fase 33)
+
+Sesuai KP-3, KP-4, dan KP-8, area tengah Works bukan lagi satu halaman chat tunggal dengan drawer `SidePanel` terpisah, melainkan **Browser-Tab Workspace** dengan pohon split pane 1–4 grup selaras `mockup-works-unified.html` dan `mockup-workspace-tabs-orca-works.html`. Halaman non-tab di `AppSidebar` (`Inbox`, `Knowledge`, `Tasks`, Q3) tetap berupa rute sidebar penuh; `Settings` tetap modal layar penuh permanen tanpa kontrol `Settings size` / atribut `data-settings-size` (ditetapkan di Fase 32.7, PR #957).
+
+#### 1. `WorkspaceLayoutModel` dan `TabGroupLayoutNode` (33.1)
+Model data murni (tanpa dependensi React/DOM) di `apps/ui/src/lib/workspace/`:
+
+```ts
+type WorkspaceTabKind =
+  | "chat"          // Percakapan umum (atau ChatLandingState bila kosong)
+  | "bot-chat"      // Percakapan Bot (Fase 35; stub/registry siap sejak 33.1)
+  | "side-chat"     // Side chat terikat percakapan induk (native penuh di 34.3)
+  | "terminal"      // Terminal PTY xterm.js atau Agent CLI (34.5 / 34.5c)
+  | "browser"       // Works Browser WebContentsView (34.6 / 34.7)
+  | "file-preview"  // Pratinjau berkas / diff read-only di tab
+  | "bot-settings"; // Konfigurasi vertikal Bot (Fase 35.7)
+
+interface WorkspaceTab {
+  id: string;
+  kind: WorkspaceTabKind;
+  title: string;
+  customTitle?: string;
+  isPinned: boolean;
+  isPinnedHome?: boolean; // Khusus tab Home di PinnedHomeTabSlot kiri
+  color: string | null;   // 6 pilihan warna (null = tanpa titik warna)
+  status: "idle" | "running" | "working" | "waiting" | "question" | "unread" | "done";
+  // Payload diskriminasi per jenis tab:
+  conversationId?: string; // chat, bot-chat, side-chat (induk)
+  sideChatId?: string;     // side-chat
+  botId?: string;          // bot-chat, bot-settings
+  shellId?: "pwsh" | "cmd" | "git-bash" | "wsl" | "agent-cli"; // terminal
+  agentCliId?: string;     // terminal agent CLI (34.5c)
+  url?: string;            // browser
+  filePath?: string;       // file-preview
+}
+
+interface TabGroup {
+  id: string;
+  tabs: WorkspaceTab[];
+  activeTabId: string | null;
+  recentTabIds: string[];  // Urutan MRU untuk Ctrl+Tab & fallback saat tab ditutup
+}
+
+type TabGroupLayoutNode =
+  | { type: "leaf"; groupId: string }
+  | { type: "split"; direction: "horizontal" | "vertical"; ratios: number[]; children: TabGroupLayoutNode[] };
+
+interface WorkspaceLayoutModel {
+  version: 1;
+  root: TabGroupLayoutNode;
+  groups: Record<string, TabGroup>;
+  activeGroupId: string;
+  preset: "1" | "2x1" | "1x2" | "1+3" | "2x2" | "4x1" | "custom";
+  filledGroupId: string | null; // Fill sementara satu pane (⤢ / ⤡)
+}
+```
+
+- **Pinned Home (`isPinnedHome`):** maksimal satu tab per konteks Bot/Home yang ditempatkan di `PinnedHomeTabSlot` sisi kiri `WorkspaceTabBar`, dipisahkan garis vertikal `border-strong`, tidak punya tombol tutup `×`, dan dilewati oleh `Close Others`.
+- **MRU (`recentTabIds[]`):** setiap aktivasi tab memindahkan `tabId` ke akhir `recentTabIds`. Saat tab aktif ditutup, fokus jatuh ke elemen terakhir `recentTabIds` yang masih ada (bukan sekadar indeks sebelah). `Ctrl+Tab` / `Ctrl+Shift+Tab` berputar mengikuti urutan MRU dalam grup aktif.
+- **Persistensi & restore aman (keputusan final O-3, O-5 — 2026-12-13, lihat §15.6):**
+  - Model diserialisasi ke penyimpanan lokal (`localStorage` per mesin, O-5) dengan skema berversi (`version: 1`) dan migrasi/fallback aman ke layout tunggal `1` bila korup.
+  - **Aturan restore aman (wajib):**
+    - `terminal`: **tidak pernah menjalankan ulang proses PTY atau perintah lama otomatis** saat Works dibuka ulang. Tab dipulihkan dalam keadaan dormant ("Session ended · Click to start \<shell\>") sampai pemilik mengklik tombol mulai (O-3).
+    - `browser`: **tidak pernah memuat ulang URL eksternal otomatis** di latar belakang saat restore (mencegah kebocoran jaringan tak terduga dan beban memori `WebContentsView`). Tab dipulihkan dalam keadaan dormant dengan judul & URL tersimpan (atau `works://new-tab`), baru menempelkan `WebContentsView` saat tab diaktifkan dan pemilik memuatnya (O-3).
+    - `chat` / `bot-chat` / `side-chat` / `file-preview` / `bot-settings`: pulih berdasarkan ID/path; bila target sudah dihapus di DB atau disk, tab dibuang bersih saat restore.
+
+#### 2. `WorkspaceTabBar`, Split, Resize & Preset Kolase 1–4 Pane (33.2, 33.3, F5)
+- **Geometri `WorkspaceTabBar`:** tinggi `36 px` (`background: var(--card)`, garis bawah `1px solid var(--border)`), pil tab tinggi `26 px`, lebar maksimum `155–165 px` dengan elipsis judul, ikon jenis tab di kiri, titik warna opsional (`6 px`), indikator status (`working`/`running` kuning berkedip, `waiting`/`question` oranye, `unread` biru aksen, `done` hijau), dan ikon pin `📌` atau tombol tutup `×`.
+- **Interaksi tab:** klik kiri aktifkan; klik tengah (`auxclick` button 1) tutup tab non-pinned; drag-and-drop mengurutkan ulang tab di strip atau memindahkan tab antar grup split; seret tab ke tepi pane (kiri/kanan/atas/bawah) melakukan *drag-to-split* selama jumlah pane belum mencapai batas 4 (keputusan final O-4 di §15.6).
+- **Split, Resize & Swap (F5):**
+  - Handle resize `resizer-v` (lebar klik 8 px, garis visual 2 px `--split`) dan `resizer-h` (tinggi klik 8 px) antar saudara di `TabGroupLayoutNode`, dengan batas lebar minimum pane `190 px` dan rasio minimum `14%` (horizontal) / `18%` (vertikal).
+  - Saat multi-pane aktif (`> 1` pane), setiap `WorkspaceTabBar` menampilkan handle `⋮⋮` di kiri untuk *drag-and-drop swap* posisi pane dan tombol `⤢` / `⤡` di kanan untuk mode *Fill* sementara satu pane.
+  - **Preset kolase 1–4 pane** di bilah atas workspace: `1`, `2×1`, `1×2`, `1+3`, `2×2`, `4×1`, plus tombol `Reset` proporsi (mengembalikan rasio pane dan lebar sidebar ke bawaan 245 px). Memilih preset `4×1` otomatis melipat `AppSidebar` ke mode rail `54 px` agar 4 kolom tetap terbaca; memilih `1` atau `2×1` membukanya kembali.
+  - Grup tab yang tersisa saat preset mengecil (mis. dari `2×2` ke `2×1`) tidak menghapus tab: tab dari grup tersembunyi tetap utuh di model dan dapat dipulihkan saat kembali ke 4 pane atau dicari lewat Omnibox.
+
+#### 3. Menu `+` Tiga Lapis Berbasis Registry (33.4, D2, H3)
+Setiap jenis tab mendaftar ke `TabTypeRegistry` (`kind`, label, ikon/logo, `canCreate`, `createDefault`, `render`, `isAvailable` untuk desktop vs remote). Tombol `+` di ujung strip `WorkspaceTabBar` membuka popover `310–315 px` (`background: var(--pop)`, radius `12 px`) dengan tiga lapis:
+1. **Lapis 1 — Omnibox:** input pencarian langsung (fokus otomatis, `Enter` menjalankan hasil teratas) yang menyaring tab terbuka (lompat fokus), mendeteksi URL (`http://`, `https://`, atau domain seperti `.com`/`.dev` → buka di Works Browser), path berkas lokal (`file-preview`), percakapan/Bot, dan jenis tab terdaftar.
+2. **Lapis 2 — Baris Ikon Create Tab yang Dapat Diatur:** tombol cepat satu klik (`PowerShell`, `Git Bash`, `Works Browser`, `Open File`, `SideChat`, serta item terminal/agent terpasang dari registry) dengan tautan `⚙ Customize` inline yang membuka kotak centang tampil/sembunyi per ikon (tersimpan lokal). Setiap entri penyedia/shell/agent wajib memakai logo di kiri nama (`BrandLogo` / aset resmi ber-`PROVENANCE.md`).
+3. **Lapis 3 — Daftar Dinamis & Peluncur Konteks Bot:** menampilkan "New chat with \<Bot aktif\> (Konteks)" bila grup aktif sedang membuka Bot, daftar Bot lain, "New General Chat (ChatLandingState)", "⚙ Bot Settings: \<Bot aktif\>", serta entri Agent CLI terpasang (saat 34.5c aktif).
+
+#### 4. Hover Card, `TabContextMenu`, Warna Tab & "Pop out to window" (33.5, KP-4)
+- **Hover card tab:** saat kursor diam di atas pil tab, tampil pratinjau ringkas (judul penuh, jenis tab, status terakhir, URL atau path berkas / percakapan induk) menggunakan primitif popover/tooltip Fase 29; posisi menempel di bawah `WorkspaceTabBar` agar tidak menabrak strip kontrol jendela OS.
+- **`TabContextMenu` (klik kanan pil tab):**
+  - `Split Right` (`Ctrl+\`) — membuka/memindahkan tab berdampingan di pane sebelah.
+  - `Pop out to window` — **khusus tab `side-chat` di Electron desktop** (KP-4), membuka jendela OS terpisah memakai `apps/desktop/src/side-chat-window.mjs` yang sudah ada (tidak muncul di web-remote).
+  - `Pin Tab` / `Unpin Tab` (dinonaktifkan untuk `PinnedHomeTabSlot` permanen).
+  - `Change Title…` (`F2`) — mengubah `customTitle` lokal tab.
+  - `Tab Color` — 6 pilihan titik warna (`null`/tanpa warna, `#4493f8`, `#86efac`, `#eab308`, `#ff6568`, `#ab7df8`).
+  - `Close` (`Ctrl+W`, nonaktif bila pinned) dan `Close Others` (warna bahaya; menyisakan tab target dan tab pinned).
+
+#### 5. `ChatLandingState` (33.6, H1–H4)
+- Tab `chat` baru tanpa pesan menampilkan `ChatLandingState`: sapaan terpusat ("Hi there! What can I help with?"), kotak composer fokus di tengah, dan baris chip saran cepat ("Research a topic", "Write code in my folder", "Set a daily reminder").
+- `AppToolbar` dan `ChatToolbarActions` tetap tersembunyi di state kosong (selaras B2 / Fase 30.2); begitu pesan pertama dikirim, tab beralih mulus ke transkrip percakapan dan judul tab diperbarui dari pesan/judul percakapan.
+- `BotFirstScreen` (onboarding 3 langkah Bot baru) berbagi kerangka tampilan tengah yang sama dan diisi penuh pada Fase 35.6.
+
+#### 6. Transisi Pensiun `SidePanel` hingga Fase 34.3 (KP-3, KP-4)
+Agar Fase 33 tetap terisolasi dan tidak memutus fitur side chat sebelum Fase 34 selesai:
+- **Selama Fase 33 (33.1–33.6):** `WorkspaceTabBar` membungkus area tengah aplikasi; tab `chat` merender alur `routes/chat.tsx`. Drawer lama `SideChatLayout` (`components/side-chat-layout.tsx`, `chat-side-chat.tsx`) tetap hidup sementara sebagai jalur cadangan bagi side chat sampai backend 34.1–34.2 siap.
+- **Pada Fase 34.3 (Cutover & Pensiun):**
+  - Jenis tab `side-chat` diaktifkan penuh di `TabTypeRegistry` (mendukung kartu izin, kartu ask user, kartu rencana D-3, `ActionArtifact` D-2, kartu konfirmasi `send_to_main` + tombol manual D-10, galat KS-4, dan catatan antrean V-8).
+  - Komponen drawer lama `components/side-chat-layout.tsx`, `components/side-chat-layout-menu.tsx`, `lib/side-chat/layout.ts` (mode kiri/kanan/atas/bawah/mengambang lama) **dipensiunkan dan dihapus**, bersama rujukan `sidePanelOpen` di `routes/chat.tsx` (`marginCardsAllowed`).
+  - `apps/desktop/src/side-chat-window.mjs`, `apps/ui/src/components/side-chat-window.tsx`, dan `apps/ui/src/routes/side-chat-window.tsx` **dipertahankan** untuk aksi `Pop out to window` (KP-4), dengan header teks baru (mengganti "nothing here is added to it") dan komponen konten side chat yang sama dengan tab `side-chat`.
+
+---
+
+### 15.3 Rincian teknis Side Chat, Terminal & Browser (Fase 34)
+
+#### 1. Side Chat di backend & tab (34.1–34.3)
+- **Giliran tercatat bukan incognito:** `is_incognito` tidak lagi dipaksa `True` untuk `side_chat_mode` (incognito asli tetap incognito). Pesan tetap disimpan di `side_chats.messages` (JSON, batas 524.288 karakter; aktivitas tool diringkas). Untuk giliran bertool, **server menjadi satu-satunya penulis** `side_chats.messages` (termasuk resume) agar tidak balapan dengan PATCH renderer (`lib/side-chat/store.ts`).
+- **Isolasi `Run` & pembaca `pending_tool_calls`:** `Run` mendapat `side_chat_id` dengan `conversation_id` induk. `active_for` mengabaikan Run side; pembersihan `steer_inbox`, `ai_status`, dan `goals` induk tidak disentuh. Maksimal 1 Run per tab (`409 side_chat_busy`). Seluruh pembaca `pending_tool_calls` (pemulihan kartu main, kanal Telegram/WhatsApp, Inbox, aktivitas) wajib menyaring `side_chat_id` agar kartu side tidak bocor ke main atau kanal remote. Inbox menampilkan `"<judul percakapan> · side: <judul tab>"`.
+- **Penjaga KS-4:** fungsi turunan dari `busy_in_folder` (`run_manager.py`) yang hanya menghitung Run **bukan side** (termasuk `stop_requested`). Diperiksa tepat sebelum setiap eksekusi tool tulis (termasuk saat resume pasca-izin); gagal dengan `main_chat_busy_folder`. Shell selalu dihitung tulis.
+- **`send_to_main`, antrean & `ActionArtifact`:** tabel `side_proposals` (D-6) dan `side_action_decisions` (D-2); kolom `messages.side_card` (D-12). `SIDE_CHAT_INSTRUCTION` ditulis ulang dan pengalihan `needs_main_chat`/`REDIRECT_TEXT` dihapus.
+
+#### 2. Terminal tertanam, Hook Status & Run Code Block (34.4–34.5c, 34.11)
+- **Mesin PTY (`apps/desktop/src/terminal-pty.mjs`, 34.4):** `node-pty` di proses main Electron; UI memakai `@xterm/xterm` di tab `terminal` (34.5). Daftar shell tetap terdeteksi (`PowerShell`, `Command Prompt`, `Git Bash`, `WSL`); IPC `open` menerima id shell (bukan path/argumen bebas), `cwd` = folder kerja percakapan (fallback home), env sesuai E-1, batas 6 PTY serentak termasuk kartu Run (E-2). IPC hanya diterima dari jendela Works (`assertTrusted`, frame utama), tidak tersedia di web-remote. Keluaran terminal tidak masuk DB, log, atau konteks agent.
+- **Server hook & Agent CLI di terminal (34.5b, 34.5c — KO-2, KO-17):** server hook loopback `127.0.0.1` di proses main (`agent-hooks.mjs`) dengan token acak per sesi, menyuntik `WORKS_PANE_KEY`, `WORKS_AGENT_HOOK_PORT`, `WORKS_AGENT_HOOK_TOKEN` ke PTY. Hook hanya melapor status (tidak memutuskan izin) dan dipasang **per peluncuran** dari folder data Works tanpa mengubah konfigurasi global pemilik (`~/.claude/settings.json`, `config/hooks.json` `agy`). Prioritas status: `hook > OSC 7501 > glyph judul terminal`. Agent CLI (katalog ±47 agent, KO-17) diluncurkan dari menu `+` dengan chip status di tab dan dukungan resume.
+- **Run code block = terminal PTY di kartu (34.11):** kartu izin "Run \<berkas\> with \<interpreter\>?" (E-8), tulis ke berkas sementara, jalankan via 34.4 di dalam kartu code block dengan Stop; Pyodide dihapus (E-3).
+
+#### 3. Works Browser di tab, Grab/Draw, Data Browser & Drive Picker (34.6–34.10, 34.12–34.14)
+- **Isolasi `WebContentsView` (`apps/desktop/src/browser-tab.mjs`, 34.6):** satu partisi persisten bersama (E-4), `sandbox: true`, `contextIsolation: true`, tanpa preload Works, tanpa IPC Works, tanpa Node. Hanya skema `http`/`https`. Permintaan ke port backend Works diblokir di proses main; izin perangkat (kamera, mikrofon, lokasi, notifikasi) ditolak; popup diarahkan ke tab browser baru atau browser sistem. Unduhan via dialog simpan Windows (E-6); fuse `EnableCookieEncryption` diaktifkan (E-7). Riwayat disimpan per partisi di berkas proses main (maks 500 entri), bukan di SQLite Works.
+- **Halaman tab baru & menu ⋯ (34.7, D3):** bagian *This workspace* (folder kerja + hitungan terminal & side chat), *Suggested Web* (riwayat tab browser & tautan percakapan), *Clear browsing data* aktif, *Import browser data* membuka impor bookmark (34.10), menu ⋯ (Find `Ctrl+F`, Zoom, Viewport, Appearance paksa terang/gelap, Hard reload `Ctrl+Shift+R`, DevTools `F12`, Open in default browser, History `Ctrl+H`); *Import cookies* nonaktif berlabel ADR 34.13 sampai 34.14.
+- **Works Browser sebagai tujuan tautan & browser agent (34.8, D4):** klik tautan di `SourcesCard` (`apps/ui/src/components/inspector/sources-card.tsx:125-128`) dan navigasi browser agent (`services/agent/browser_control.py`) diarahkan ke tab `browser` Works (mengikuti preferensi bawaan di `apps/ui/src/components/settings/browser-section.tsx`, keputusan final O-6 di §15.6), bukan selalu membuka browser sistem. Agent tetap tidak mendapat kontrol langsung atas tab browsing bebas milik pemilik (sesi terkendali agent terpisah atau lewat konfirmasi).
+- **Grab element & Draw on screenshot (34.9):** Grab mengirim URL, selektor, ukuran, potongan HTML (maks 20.000 karakter, tanpa nilai `input` termasuk password), dan screenshot elemen; Draw mengirim satu PNG bercoret + URL. Keduanya ditandai sumber web tidak tepercaya (`untrusted`), hanya terkirim setelah klik `Send to chat`, dan tidak bisa dipicu halaman web.
+- **Impor bookmark (34.10):** berkas HTML ekspor pilihan pemilik, hanya URL `http`/`https` dan judul teks polos (skrip & ikon dibuang), dengan batas maksimal **5 MB** dan **5.000 entri** per berkas (keputusan final O-2 di §15.6), UI sesuai V-9..V-11.
+- **Spike Drive Picker (34.12 ⏸🔒) & ADR Cookie (34.13 ⏸ → 34.14 🔒):** berjalan di irisan masing-masing dengan gerbang berhenti tersendiri; tidak ada pemalsuan User-Agent dan tidak ada impor cookie untuk spike Drive Picker.
+
+---
+
+### 15.4 Verifikasi rujukan kode terhadap `main` @ `b074480d`
+
+Seluruh rujukan berkas dan nomor baris diperiksa ulang terhadap `main` @ `b074480d` (2026-12-13):
+
+| Simbol / Hal | Berkas | Baris di PR #855 / Rencana | Baris di `main` @ `b074480d` | Status |
+|---|---|---|---|---|
+| `side_chat_mode` & `is_incognito` | `services/agent/chat_pipeline/stream_response.py` | `:1083` | `:1083-1084` | Bergeser +1 baris |
+| Tool side chat `[WEB_SEARCH_TOOL, CALCULATOR_TOOL]` | `services/agent/chat_pipeline/stream_response.py` | `:546-548` | `:549` | Bergeser +3 baris |
+| `ASK_USER_QUESTION_TOOL`, `OPEN_FILE_TOOL` cabang non-incognito | `services/agent/chat_pipeline/stream_response.py` | `:549-553` | `:551-554` | Bergeser +2 baris |
+| `REDIRECT_TEXT`, `SIDE_CHAT_INSTRUCTION`, `needs_main_chat` | `services/agent/side_chat.py` | `:29-34` | `:24, :29, :53` | Tetap |
+| `active_for` & `busy_in_folder` | `services/agent/run_manager.py` | `:272-285` | `:273, :277` | Tetap |
+| Tabel `pending_tool_calls`, `side_chats`, `action_decisions` | `services/agent/store/schema.sql` | `:84-95` | `:84, :155, :164` | Tetap |
+| `pending_tool_call_finalize` | `services/agent/store/rpc.py` | — | `:222` | Terverifikasi |
+| `resume_response.py` (`side_chat=False`) | `services/agent/chat_pipeline/resume_response.py` | — | `:450` | Terverifikasi |
+| `minimal_env` | `services/agent/executor.py` | `:38` | `:70` | Bergeser +32 baris |
+| Spawn backend env (`process.env`) | `apps/desktop/src/main.mjs` | `:285-289` | `:288-292` | Bergeser +3 baris |
+| IPC `side-chat:send-to-main` | `apps/desktop/src/main.mjs`, `preload.cjs` | `:759`, `:51` | `:789`, `:53` | Bergeser |
+| `setChatPrefill` side chat | `apps/ui/src/routes/chat.tsx` | `:974` | `:1018` | Bergeser +44 baris |
+| Teks `"nothing here is added to it"` | `apps/ui/src/components/chat-side-chat.tsx`, `side-chat-window.tsx` | `:110`, `:69` | `:109`, `:79` | Bergeser |
+| Klik tautan `SourcesCard` (D4) | `apps/ui/src/components/inspector/sources-card.tsx` | `sources-card.tsx:126-127` | `inspector/sources-card.tsx:125-128` | Path lengkap di `inspector/` |
+| Versi Electron | `apps/desktop/package.json` | Electron 44 | `"electron": "44.9.2"` (`:45`) | Terverifikasi |
+| Berkas eksisting & belum ada | `apps/desktop/src/`, `apps/ui/src/` | — | `side-chat-window.mjs`, `drive-picker.mjs`, `side-chat-layout.tsx`, `code-run-panel.tsx`, `python-runner.ts`, `python-frame.js`, `browser_control.py`, `browser-section.tsx` **ada**; `terminal-pty.mjs`, `browser-tab.mjs` **belum ada** | Terverifikasi |
+
+---
+
+### 15.5 Risiko dan spike terbuka
+
+1. **`node-pty` pada Electron `44.9.2` (34.4):** modul native Windows (ABI Electron 44 + pengemasan `electron-builder` installer & auto-update) belum punya spike di repo ini; build & packaging wajib diuji di awal 34.4 (bila gagal, irisan berhenti).
+2. **Keamanan IPC tulis PTY & `WebContentsView` (34.4, 34.6):** bila renderer Works terkena XSS, IPC tulis PTY memberi akses shell penuh — CSP ketat & sanitasi markdown menjadi pagar utama. `WebContentsView` wajib dibuktikan di tes Electron bahwa `window.works` tidak ada dan request ke port loopback backend Works ditolak.
+3. **Fuse `EnableCookieEncryption` pada instalasi lama (34.6):** sulit dibalik (mematikannya lagi membuat cookie tersimpan tak terbaca); wajib diuji pada profil instalasi lama di awal 34.6.
+4. **Mark-of-the-Web (MotW) unduhan Electron (34.6):** belum diverifikasi apakah unduhan lewat dialog simpan `WebContentsView` otomatis mendapat ADS `Zone.Identifier` di Windows; wajib diuji di 34.6 dan ditambahkan bila tidak.
+5. **Mekanisme hook per sesi Codex & Antigravity (34.5b):** Claude memakai `--settings` sementara per peluncuran; mekanisme per sesi untuk Codex dan Antigravity (tanpa menyentuh konfigurasi global) dipastikan saat 34.5b / ADR 37.0, dengan cadangan OSC/judul terminal.
+6. **Spike Picker Google Drive di tab browser Works (34.12 ⏸🔒):** apakah login Google lolos tanpa `WebLiteSignIn`/CAPTCHA buntu di partisi `WebContentsView` asli (tanpa pemalsuan UA, tanpa impor cookie) dan apakah sesi bertahan setelah restart; bila gagal tetap memakai jalur b1 browser sistem.
+7. **ADR lanjutan impor cookie (34.13 ⏸ → 34.14 🔒):** tidak ada kode impor cookie sebelum ADR 34.13 menyepakati format berkas, seleksi domain, peringatan penghapusan berkas ekspor teks terang, dan larangan bocor ke log/DB/konteks agent.
+8. **Migrasi `pending_tool_calls` & jalur izin ganda (34.1, 34.2):** pembangunan ulang tabel `pending_tool_calls` wajib diuji pada salinan database; semua pembaca kartu wajib menyaring `side_chat_id`; gerbang `untrusted` wajib diuji untuk konten web yang masuk ke memori (D-9) dan kartu "From side chat" (D-12).
+9. **Kompatibilitas `WebContentsView` dengan split/resize/overlay (33.3, 34.6):** `WebContentsView` adalah native view di atas DOM; saat popover menu `+`, `TabContextMenu`, atau modal `Settings` terbuka di atas pane browser, bounds/visibilitas `WebContentsView` harus disinkronkan lewat IPC agar overlay DOM tidak tertutup native view.
+
+---
+
+### 15.6 Keputusan pemilik atas butir terbuka (diputuskan 2026-12-13, item 140)
+
+Seluruh opsi pertama (rekomendasi) disetujui pemilik pada 2026-12-13:
+
+- **O-1 (D-3, 34.1):** Berlaku hanya untuk satu Run rencana tersebut (termasuk resume-nya) di tab side chat; pesan berikutnya kembali membaca mode percakapan induk.
+- **O-2 (E-5, 34.10):** Batas impor berkas bookmark HTML maksimal **5 MB** dan **5.000 entri** per berkas (ditolak sebelum parse penuh bila lewat batas).
+- **O-3 (33.1):** Struktur split dan seluruh tab dipulihkan, tetapi `terminal` tampil dormant (tidak auto-run) dan `browser` tampil dormant dengan URL/judul tersimpan (tidak auto-reload hingga dibuka/dimuat pemilik).
+- **O-4 (33.1–33.3):** Maksimal **4 pane**; klik biasa di `AppSidebar` membuka tab di pane aktif (`g0` bila 1 pane), sedangkan `⋯ → Open Parallel` membuka di pane kedua (otomatis split `2×1` bila masih 1 pane).
+- **O-5 (33.1):** State tata letak `WorkspaceLayoutModel` disimpan di `localStorage` per mesin.
+- **O-6 (D4, 34.8):** Klik tautan `SourcesCard` dan `browser_control.py` bawaan membuka di tab **Works Browser**, dengan pengaturan di `Settings > Browser & vault` untuk kembali ke browser sistem.
