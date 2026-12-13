@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import {
+  AppWindow,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -9,6 +11,9 @@ import {
   CopyMinus,
   LayoutGrid,
   Minimize2,
+  Pencil,
+  Pin,
+  PinOff,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -24,11 +29,14 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useAppShell } from "@/lib/app-shell";
+import { cn } from "@/lib/utils";
 import {
   MAX_WORKSPACE_PANES,
+  WORKSPACE_TAB_COLORS,
   countVisiblePanes,
   useWorkspaceLayout,
   type WorkspaceTab,
+  type WorkspaceTabColor,
 } from "@/lib/workspace";
 import { useWorkspaceActions } from "./workspace-context";
 import {
@@ -37,6 +45,49 @@ import {
   resetWorkspaceAndSidebar,
 } from "./workspace-presets";
 
+type TabColorSwatchMeta = {
+  attr: string;
+  label: string;
+  className: string;
+};
+
+const TAB_COLOR_SWATCHES: Record<string, TabColorSwatchMeta> = {
+  none: {
+    attr: "none",
+    label: "No color",
+    className: "border border-dashed border-muted-foreground bg-transparent",
+  },
+  blue: {
+    attr: "blue",
+    label: "Blue",
+    className: "bg-status-info",
+  },
+  green: {
+    attr: "green",
+    label: "Green",
+    className: "bg-status-success",
+  },
+  yellow: {
+    attr: "yellow",
+    label: "Yellow",
+    className: "bg-status-warning",
+  },
+  red: {
+    attr: "red",
+    label: "Red",
+    className: "bg-destructive",
+  },
+  purple: {
+    attr: "purple",
+    label: "Purple",
+    className: "bg-status-pro",
+  },
+};
+
+function swatchMeta(color: WorkspaceTabColor): TabColorSwatchMeta {
+  return TAB_COLOR_SWATCHES[color ?? "none"]!;
+}
+
 export type WorkspaceTabContextMenuProps = {
   groupId: string;
   tab?: WorkspaceTab;
@@ -44,7 +95,7 @@ export type WorkspaceTabContextMenuProps = {
   children: ReactNode;
 };
 
-/** Menu klik kanan tab & strip (poin 4 revisi pemilik, selaras Orca): Move Tab to Split, Layout Presets, Reset & Close. */
+/** Menu klik kanan tab & strip (§15.2.4): Split, Layout presets, Pop out (KP-4), Pin, Change title, Tab color, & Close. */
 export function WorkspaceTabContextMenu({
   groupId,
   tab,
@@ -54,11 +105,18 @@ export function WorkspaceTabContextMenu({
   const layout = useWorkspaceLayout();
   const actions = useWorkspaceActions();
   const { setRail } = useAppShell();
+  const openingDialogRef = useRef(false);
 
   const visiblePanes = countVisiblePanes(layout);
   const isFilled = Boolean(layout.filledGroupId && layout.groups[layout.filledGroupId]);
   const splitDisabled = !tab || tab.isPinnedHome || visiblePanes >= MAX_WORKSPACE_PANES;
   const closeDisabled = !tab || tab.isPinned || Boolean(tab.isPinnedHome);
+  const canPopOutSideChat = Boolean(
+    tab &&
+      tab.kind === "side-chat" &&
+      typeof window !== "undefined" &&
+      window.works?.desktop?.openSideChatWindow,
+  );
 
   const layoutSubmenu = (
     <ContextMenuSub>
@@ -110,7 +168,14 @@ export function WorkspaceTabContextMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        onCloseAutoFocus={(event) => {
+          if (openingDialogRef.current) {
+            openingDialogRef.current = false;
+            event.preventDefault();
+          }
+        }}
+      >
         {tab ? (
           <>
             <ContextMenuSub>
@@ -126,6 +191,7 @@ export function WorkspaceTabContextMenu({
                 >
                   <ArrowRight aria-hidden="true" />
                   <span>Right</span>
+                  <ContextMenuShortcut>Ctrl+\</ContextMenuShortcut>
                 </ContextMenuItem>
                 <ContextMenuItem
                   disabled={splitDisabled}
@@ -154,6 +220,74 @@ export function WorkspaceTabContextMenu({
               </ContextMenuSubContent>
             </ContextMenuSub>
             {layoutSubmenu}
+            {canPopOutSideChat ? (
+              <ContextMenuItem
+                data-tab-ctx-pop-out=""
+                onSelect={() => {
+                  void actions.popOutSideChatTab(groupId, tab.id);
+                }}
+              >
+                <AppWindow aria-hidden="true" />
+                <span>Pop out to window</span>
+              </ContextMenuItem>
+            ) : null}
+            <ContextMenuSeparator />
+            <ContextMenuItem
+              disabled={Boolean(tab.isPinnedHome)}
+              data-tab-ctx-pin=""
+              onSelect={() => actions.togglePinTab(groupId, tab.id)}
+            >
+              {tab.isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+              <span>{tab.isPinned ? "Unpin tab" : "Pin tab"}</span>
+            </ContextMenuItem>
+            <ContextMenuItem
+              data-tab-ctx-rename=""
+              onSelect={() => {
+                openingDialogRef.current = true;
+                actions.requestRenameTab(groupId, tab.id);
+              }}
+            >
+              <Pencil aria-hidden="true" />
+              <span>Change title…</span>
+              <ContextMenuShortcut>F2</ContextMenuShortcut>
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <div data-tab-ctx-color-section="" className="px-2 py-1">
+              <div className="mb-1.5 text-caption text-muted-foreground">Tab color</div>
+              <div className="flex items-center gap-1.5">
+                {WORKSPACE_TAB_COLORS.map((option) => {
+                  const meta = swatchMeta(option);
+                  const selected = tab.color === option;
+                  return (
+                    <ContextMenuPrimitive.Item
+                      key={meta.attr}
+                      aria-label={meta.label}
+                      aria-checked={selected}
+                      data-tab-color-option={meta.attr}
+                      onSelect={() => actions.setTabColor(groupId, tab.id, option)}
+                      className={cn(
+                        "relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full p-0.5 outline-none transition-transform data-[highlighted]:scale-110",
+                        selected && "ring-2 ring-foreground",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-full items-center justify-center rounded-full",
+                          meta.className,
+                        )}
+                      >
+                        {option === null ? (
+                          <span
+                            aria-hidden="true"
+                            className="h-[0.5px] w-2.5 rotate-45 bg-muted-foreground"
+                          />
+                        ) : null}
+                      </span>
+                    </ContextMenuPrimitive.Item>
+                  );
+                })}
+              </div>
+            </div>
             <ContextMenuSeparator />
             <ContextMenuItem
               disabled={closeDisabled}
@@ -168,6 +302,7 @@ export function WorkspaceTabContextMenu({
               disabled={!hasClosableOtherTabs}
               data-tab-ctx-close-others=""
               onSelect={() => actions.closeOtherTabs(groupId, tab.id)}
+              className="text-destructive-text focus:bg-status-danger-bg focus:text-destructive-text [&>svg]:text-destructive-text"
             >
               <CopyMinus aria-hidden="true" />
               <span>Close others</span>

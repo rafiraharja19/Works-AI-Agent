@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { PromptDialog } from "@/components/ui/prompt-dialog";
+import { useShortcut } from "@/hooks/use-shortcut";
 import { loadConversation, startNewConversation, useChatStore } from "@/lib/chat-store";
+import { popOutWorkspaceSideChat, restorePoppedOutWorkspaceSideChat } from "@/lib/side-chat/window-bridge";
 import {
+  MAX_WORKSPACE_PANES,
   activateWorkspaceGroup,
   activateWorkspaceTab,
   applyWorkspacePreset,
   closeOtherWorkspaceTabs,
   closeWorkspaceTab,
   commitWorkspaceTabMru,
+  countVisiblePanes,
   cycleWorkspaceTabMru,
   dragWorkspaceTabToSplit,
   getActiveTab,
@@ -19,13 +24,16 @@ import {
   openOrFocusWorkspaceTab,
   openWorkspaceTab,
   reloadWorkspaceLayoutFromStorage,
+  renameWorkspaceTab,
   reorderWorkspaceTab,
   resetWorkspaceProportions,
   resetWorkspaceStore,
   resizeWorkspaceSplit,
   resizeWorkspaceSplitDivider,
+  setWorkspaceTabColor,
   splitWorkspaceGroup,
   swapWorkspaceGroups,
+  togglePinWorkspaceTab,
   toggleWorkspaceFillGroup,
   updateWorkspaceTabMeta,
   useWorkspaceLayout,
@@ -35,6 +43,14 @@ import {
   type WorkspaceLayoutModel,
 } from "@/lib/workspace";
 import { WorkspaceActionsContext, type WorkspaceActions } from "./workspace-context";
+
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target instanceof HTMLElement && target.isContentEditable) return true;
+  if (target.closest("[contenteditable]")) return true;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
 
 /**
  * Mengelola sinkronisasi WorkspaceLayoutModel ↔ percakapan aktif serta pintasan Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+W.
@@ -61,6 +77,35 @@ export function WorkspaceProvider({
   const prevStoreConvIdRef = useRef<string | null>(chatStore.conversationId);
   const pendingSwitchRef = useRef<{ tabId: string; targetConversationId: string | null } | null>(null);
   const mruCyclingRef = useRef(false);
+  const [renameTarget, setRenameTarget] = useState<{ groupId: string; tabId: string } | null>(null);
+
+  const requestRenameTab = useCallback((groupId: string, tabId: string) => {
+    const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
+    if (!target) return;
+    setRenameTarget({ groupId, tabId });
+  }, []);
+
+  const popOutSideChatTab = useCallback(async (groupId: string, tabId: string) => {
+    const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
+    if (!target) return false;
+    return popOutWorkspaceSideChat(target, groupId);
+  }, []);
+
+  // Pulihkan tab `side-chat` yang di-pop out ke jendela OS saat jendelanya ditutup atau dikembalikan ke utama.
+  useEffect(() => {
+    const desktop = typeof window !== "undefined" ? window.works?.desktop : undefined;
+    if (!desktop) return;
+    const handleReturn = (handoffId: string) => {
+      restorePoppedOutWorkspaceSideChat(handoffId);
+    };
+    const offs = [
+      desktop.onSideChatWindowClosed?.(handleReturn),
+      desktop.onSideChatSentToMain?.((handoffId) => handleReturn(handoffId)),
+    ];
+    return () => {
+      for (const off of offs) off?.();
+    };
+  }, []);
 
   // Pulihkan state workspace dari localStorage (atau model uji) saat Shell pertama kali dipasang.
   useEffect(() => {
@@ -219,7 +264,25 @@ export function WorkspaceProvider({
     }
   }, [chatStore.conversations]);
 
-  // Pintasan keyboard workspace di `/chat`: Ctrl+Tab / Ctrl+Shift+Tab (MRU + commit saat keyup Control) dan Ctrl+W.
+  const splitActiveTabRight = useCallback(() => {
+    if (pathname !== "/chat") return;
+    if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    const snapshot = getWorkspaceLayout();
+    const tab = getActiveTab(snapshot);
+    if (tab && !tab.isPinnedHome && countVisiblePanes(snapshot) < MAX_WORKSPACE_PANES) {
+      moveWorkspaceTabToSplit(snapshot.activeGroupId, tab.id, "right");
+    }
+  }, [pathname]);
+
+  // Cakupan `page` mengalahkan `global` (`toggle-sidebar` di app-commands.json) saat berada di `/chat` di luar input.
+  useShortcut("mod+\\", splitActiveTabRight, {
+    scope: "page",
+    enabled: pathname === "/chat",
+    allowInInput: false,
+    description: "Split active tab right",
+  });
+
+  // Pintasan keyboard workspace di `/chat`: Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+W, Cmd+\ (cadangan non-Mac), dan F2 (Rename tab).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (pathname !== "/chat") return;
@@ -243,6 +306,27 @@ export function WorkspaceProvider({
         if (!tab.isPinned && !tab.isPinnedHome) {
           closeWorkspaceTab(snapshot.activeGroupId, tab.id);
         }
+        return;
+      }
+
+      if (isEditableKeyboardTarget(event.target)) return;
+
+      if (event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && (event.key === "\\" || event.code === "Backslash")) {
+        const snapshot = getWorkspaceLayout();
+        const tab = getActiveTab(snapshot);
+        if (tab && !tab.isPinnedHome && countVisiblePanes(snapshot) < MAX_WORKSPACE_PANES) {
+          event.preventDefault();
+          moveWorkspaceTabToSplit(snapshot.activeGroupId, tab.id, "right");
+        }
+        return;
+      }
+
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.key === "F2") {
+        const snapshot = getWorkspaceLayout();
+        const tab = getActiveTab(snapshot);
+        if (!tab) return;
+        event.preventDefault();
+        requestRenameTab(snapshot.activeGroupId, tab.id);
       }
     };
 
@@ -264,7 +348,7 @@ export function WorkspaceProvider({
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", commitMru);
     };
-  }, [pathname]);
+  }, [pathname, requestRenameTab]);
 
   const openNewChat = useCallback(
     (groupId?: string) => {
@@ -304,6 +388,11 @@ export function WorkspaceProvider({
       activateGroup: activateWorkspaceGroup,
       closeTab: closeWorkspaceTab,
       closeOtherTabs: closeOtherWorkspaceTabs,
+      renameTab: renameWorkspaceTab,
+      requestRenameTab,
+      setTabColor: setWorkspaceTabColor,
+      togglePinTab: togglePinWorkspaceTab,
+      popOutSideChatTab,
       reorderTab: reorderWorkspaceTab,
       moveTabToGroup: moveWorkspaceTabToGroup,
       splitGroup: splitWorkspaceGroup,
@@ -317,8 +406,35 @@ export function WorkspaceProvider({
       resetProportions: resetWorkspaceProportions,
       wakeTab,
     }),
-    [openNewChat, openOrFocus, openTabAction, wakeTab],
+    [openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
   );
 
-  return <WorkspaceActionsContext.Provider value={actions}>{children}</WorkspaceActionsContext.Provider>;
+  const renameTabTarget = renameTarget
+    ? layout.groups[renameTarget.groupId]?.tabs.find((item) => item.id === renameTarget.tabId) ?? null
+    : null;
+
+  return (
+    <WorkspaceActionsContext.Provider value={actions}>
+      {children}
+      <PromptDialog
+        open={Boolean(renameTabTarget)}
+        title="Change tab title"
+        label="Tab title"
+        confirmLabel="Save"
+        initialValue={renameTabTarget ? renameTabTarget.customTitle || renameTabTarget.title : ""}
+        onSubmit={(value) => {
+          if (renameTarget && renameTabTarget) {
+            const trimmed = value.trim();
+            renameWorkspaceTab(
+              renameTarget.groupId,
+              renameTarget.tabId,
+              trimmed === renameTabTarget.title ? undefined : trimmed,
+            );
+          }
+          setRenameTarget(null);
+        }}
+        onCancel={() => setRenameTarget(null)}
+      />
+    </WorkspaceActionsContext.Provider>
+  );
 }

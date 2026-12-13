@@ -72,32 +72,41 @@ const TAB_COLOR_DOT_CLASS: Record<Exclude<WorkspaceTabColor, null>, string> = {
   purple: "bg-status-pro",
 };
 
+export const TAB_STATUS_LABELS: Record<Exclude<WorkspaceTabStatus, "idle">, string> = {
+  running: "Working",
+  working: "Working",
+  waiting: "Waiting for answer",
+  question: "Waiting for answer",
+  unread: "Unread",
+  done: "Done",
+};
+
 const STATUS_DOT_META: Record<
   Exclude<WorkspaceTabStatus, "idle">,
   { label: string; className: string }
 > = {
   running: {
-    label: "Working",
+    label: TAB_STATUS_LABELS.running,
     className: "workspace-tab-working bg-status-warning",
   },
   working: {
-    label: "Working",
+    label: TAB_STATUS_LABELS.working,
     className: "workspace-tab-working bg-status-warning",
   },
   waiting: {
-    label: "Waiting for answer",
+    label: TAB_STATUS_LABELS.waiting,
     className: "bg-chart-2",
   },
   question: {
-    label: "Waiting for answer",
+    label: TAB_STATUS_LABELS.question,
     className: "bg-chart-2",
   },
   unread: {
-    label: "Unread",
+    label: TAB_STATUS_LABELS.unread,
     className: "bg-status-info",
   },
   done: {
-    label: "Done",
+    label: TAB_STATUS_LABELS.done,
     className: "bg-status-success",
   },
 };

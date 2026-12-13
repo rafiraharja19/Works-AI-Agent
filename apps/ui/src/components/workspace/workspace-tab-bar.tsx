@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { GripVertical, Maximize2, Minimize2, PanelLeftOpen, Plus } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useAppShell } from "@/lib/app-shell";
 import {
@@ -23,6 +24,7 @@ import {
   setActiveWorkspaceDrag,
 } from "./workspace-drag";
 import { WorkspaceTabContextMenu } from "./workspace-tab-context-menu";
+import { WorkspaceTabHoverCard } from "./workspace-tab-hover-card";
 import { WorkspaceTabPill, type TabDropPosition } from "./workspace-tab-pill";
 
 export type WorkspaceTabBarProps = {
@@ -292,20 +294,21 @@ export function WorkspaceTabBar({
   };
 
   return (
-    <div
-      ref={barRef}
-      data-workspace-tab-bar=""
-      data-group-id={targetGroupId}
-      onDragOver={handleDragOverStrip}
-      onDrop={handleDropOnStrip}
-      className={cn(
-        "workspace-tab-bar flex h-12 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-background px-1.5",
-        isTopRow && "workspace-top-drag",
-        isTopRow && isRightEdge && "workspace-titlebar-clearance",
-        showPaneControls && isActivePane && "workspace-tab-bar-active",
-        className,
-      )}
-    >
+    <TooltipProvider delayDuration={350} skipDelayDuration={120}>
+      <div
+        ref={barRef}
+        data-workspace-tab-bar=""
+        data-group-id={targetGroupId}
+        onDragOver={handleDragOverStrip}
+        onDrop={handleDropOnStrip}
+        className={cn(
+          "workspace-tab-bar flex h-12 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-background px-1.5",
+          isTopRow && "workspace-top-drag",
+          isTopRow && isRightEdge && "workspace-titlebar-clearance",
+          showPaneControls && isActivePane && "workspace-tab-bar-active",
+          className,
+        )}
+      >
       {isTopRow && isLeftEdge && !docked ? (
         <IconButton
           label="Open navigation"
@@ -362,19 +365,21 @@ export function WorkspaceTabBar({
                   tab={tab}
                   hasClosableOtherTabs={hasClosableOtherTabs}
                 >
-                  <WorkspaceTabPill
-                    tab={tab}
-                    active={tab.id === activeTabId}
-                    dropIndicator={dropTarget?.tabId === tab.id ? dropTarget.position : null}
-                    onActivate={handleActivate}
-                    onClose={handleClose}
-                    onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
-                    onDragStart={handleDragStart}
-                    onDragOver={handleDragOverTab}
-                    onDragLeave={handleDragLeaveTab}
-                    onDrop={handleDropOnTab}
-                    onDragEnd={handleDragEnd}
-                  />
+                  <WorkspaceTabHoverCard tab={tab} active={tab.id === activeTabId}>
+                    <WorkspaceTabPill
+                      tab={tab}
+                      active={tab.id === activeTabId}
+                      dropIndicator={dropTarget?.tabId === tab.id ? dropTarget.position : null}
+                      onActivate={handleActivate}
+                      onClose={handleClose}
+                      onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
+                      onDragStart={handleDragStart}
+                      onDragOver={handleDragOverTab}
+                      onDragLeave={handleDragLeaveTab}
+                      onDrop={handleDropOnTab}
+                      onDragEnd={handleDragEnd}
+                    />
+                  </WorkspaceTabHoverCard>
                 </WorkspaceTabContextMenu>
               );
             })}
@@ -439,6 +444,7 @@ export function WorkspaceTabBar({
           ) : null}
         </div>
       ) : null}
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }

@@ -85,8 +85,11 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
       expect(pill.querySelector("svg")).toBeTruthy();
     }
 
-    expect(container.querySelector('[data-tab-color="blue"]')?.className).toContain("bg-status-info");
-    expect(container.querySelector('[data-tab-color="red"]')?.className).toContain("bg-destructive");
+    expect(container.querySelector('span[data-tab-color="blue"]')?.className).toContain("bg-status-info");
+    expect(container.querySelector('span[data-tab-color="red"]')?.className).toContain("bg-destructive");
+    expect(container.querySelector('[data-tab-id="t-chat"]')?.getAttribute("data-tab-color")).toBe("blue");
+    expect(container.querySelector('[data-tab-id="t-term"]')?.getAttribute("data-tab-color")).toBe("none");
+    expect(container.querySelector('[data-tab-id="t-chat"] [role="tab"]')?.hasAttribute("title")).toBe(false);
     expect(container.querySelector('[data-tab-status="working"]')?.className).toContain("workspace-tab-working");
     expect(container.querySelector('[data-tab-status="waiting"]')).toBeTruthy();
     expect(container.querySelector('[data-tab-status="unread"]')).toBeTruthy();

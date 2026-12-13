@@ -766,14 +766,15 @@ Setiap jenis tab dan preset peluncur mendaftar ke `TabTypeRegistry` (`apps/ui/sr
 3. **Lapis 3 — Daftar Dinamis & Peluncur Konteks Bot:** saat grup aktif sedang membuka konteks Bot (`botId` pada tab aktif atau `PinnedHomeTabSlot`), menampilkan `"New chat with <Bot>"` berbadge `"Context"`, daftar Bot lain, `"New general chat"` (disertai `startNewConversation()`), dan `"Bot settings: <Bot>"`. Saat non-Bot, menampilkan `"New general chat"`, peluncur CLI (`Claude Code`, `Codex`, `Gemini CLI`, `Hermes`, `OpenClaw`), dan percakapan recent terfilter.
 
 #### 4. Hover Card, `TabContextMenu`, Warna Tab & "Pop out to window" (33.5, KP-4)
-- **Hover card tab:** saat kursor diam di atas pil tab, tampil pratinjau ringkas (judul penuh, jenis tab, status terakhir, URL atau path berkas / percakapan induk) menggunakan primitif popover/tooltip Fase 29; posisi menempel di bawah `WorkspaceTabBar` agar tidak menabrak strip kontrol jendela OS.
-- **`TabContextMenu` (klik kanan pil tab):**
-  - `Split Right` (`Ctrl+\`) — membuka/memindahkan tab berdampingan di pane sebelah.
-  - `Pop out to window` — **khusus tab `side-chat` di Electron desktop** (KP-4), membuka jendela OS terpisah memakai `apps/desktop/src/side-chat-window.mjs` yang sudah ada (tidak muncul di web-remote).
-  - `Pin Tab` / `Unpin Tab` (dinonaktifkan untuk `PinnedHomeTabSlot` permanen).
-  - `Change Title…` (`F2`) — mengubah `customTitle` lokal tab.
-  - `Tab Color` — 6 pilihan titik warna (`null`/tanpa warna, `#4493f8`, `#86efac`, `#eab308`, `#ff6568`, `#ab7df8`).
-  - `Close` (`Ctrl+W`, nonaktif bila pinned) dan `Close Others` (warna bahaya; menyisakan tab target dan tab pinned).
+- **Hover card tab (`WorkspaceTabHoverCard`):** saat kursor diam di atas pil tab (termasuk `PinnedHomeTabSlot`), tampil pratinjau ringkas (`TooltipContent` Fase 29 dengan `side="bottom"`, `align="start"`, `sideOffset={12}`, atribut `data-tab-hover-card`, judul penuh + baris `Original:` bila direname, jenis tab, status/pinned/dormant badge, dan detail kontekstual seperti URL browser, `filePath`, shell terminal, percakapan induk `side-chat`, atau provider/bot); selalu berada di bawah `WorkspaceTabBar` (`>= 48px`) agar aman dari strip kontrol jendela OS, dan tertutup segera saat klik kanan atau mulai drag tab.
+- **`WorkspaceTabContextMenu` (klik kanan pil tab):**
+  - `Move tab to split > Right` (`Ctrl+\`) — membuka/memindahkan tab berdampingan di pane sebelah (termasuk pintasan `Ctrl+\` / `Cmd+\` non-dialog di `/chat`).
+  - `Layout presets >` — prasetel 1×1 hingga 4×1 dan kontrol tata letak split.
+  - `Pop out to window` — **hanya dirender pada tab `side-chat` di Electron desktop** ketika `window.works?.desktop?.openSideChatWindow` tersedia (KP-4), melepas tab dari strip ke jendela OS terpisah lewat `window-bridge.ts` (`apps/desktop/src/side-chat-window.mjs`) dan memulihkan tab kembali ke grup asalnya saat jendela ditutup atau dikembalikan. Tidak tampil pada jenis tab lain atau di web-remote.
+  - `Pin tab` / `Unpin tab` (dinonaktifkan untuk `PinnedHomeTabSlot` permanen).
+  - `Change title…` (`F2`) — membuka `<PromptDialog>` tunggal terkendali di `WorkspaceProvider` (tanpa `window.prompt()`) untuk mengubah `customTitle` lokal tab atau mengembalikannya saat disamakan dengan judul asal.
+  - `Tab color` — 6 pilihan swatch lingkaran memakai token warna semantik `[null, "blue", "green", "yellow", "red", "purple"]` (`data-tab-color-option` & `[data-tab-color]` pada pil).
+  - `Close` (`Ctrl+W`, nonaktif bila pinned) dan `Close others` (gaya destruktif; menyisakan tab target dan tab pinned).
 
 #### 5. `ChatLandingState` (33.6, H1–H4)
 - Tab `chat` baru tanpa pesan menampilkan `ChatLandingState`: sapaan terpusat ("Hi there! What can I help with?"), kotak composer fokus di tengah, dan baris chip saran cepat ("Research a topic", "Write code in my folder", "Set a daily reminder").

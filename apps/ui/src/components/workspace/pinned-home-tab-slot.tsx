@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from "react";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { WorkspaceTabContextMenu } from "./workspace-tab-context-menu";
+import { WorkspaceTabHoverCard } from "./workspace-tab-hover-card";
 import { WorkspaceTabPill } from "./workspace-tab-pill";
 
 export type PinnedHomeTabSlotProps = {
@@ -39,12 +40,14 @@ export function PinnedHomeTabSlot({
             tab={tab}
             hasClosableOtherTabs={hasClosableOtherTabs}
           >
-            <WorkspaceTabPill
-              tab={tab}
-              active={tab.id === activeTabId}
-              onActivate={onActivate}
-              onKeyDown={onTabKeyDown ? (event) => onTabKeyDown(event, tab.id) : undefined}
-            />
+            <WorkspaceTabHoverCard tab={tab} active={tab.id === activeTabId}>
+              <WorkspaceTabPill
+                tab={tab}
+                active={tab.id === activeTabId}
+                onActivate={onActivate}
+                onKeyDown={onTabKeyDown ? (event) => onTabKeyDown(event, tab.id) : undefined}
+              />
+            </WorkspaceTabHoverCard>
           </WorkspaceTabContextMenu>
         );
       })}
