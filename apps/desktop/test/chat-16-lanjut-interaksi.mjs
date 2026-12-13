@@ -167,7 +167,7 @@ async function suite(theme) {
   await shot(`${theme}-2-rencana`);
 
   // G4b: pil "Waiting for your answer to continue" di dock dihapus (keputusan pemilik); header "Waiting for you" ada di toolbar dan kartu membawa pengumuman aria-live.
-  const hint = await ev(`(() => { const card = document.querySelector("[data-question-card]"); const comp = document.querySelector("[data-chat-composer]"); return { pills: document.querySelectorAll("[data-dock-hint]").length, strips: (document.body.innerText.match(/Waiting for your answer/g) || []).length, live: !!card?.querySelector("[aria-live=polite]"), header: /Waiting for you/.test(document.querySelector(".app-toolbar")?.innerText ?? ""), aboveComposer: !!card && !!comp && card.getBoundingClientRect().bottom <= comp.getBoundingClientRect().top + 1 }; })()`);
+  const hint = await ev(`(() => { const card = document.querySelector("[data-question-card]"); const comp = document.querySelector("[data-chat-composer]"); return { pills: document.querySelectorAll("[data-dock-hint]").length, strips: (document.body.innerText.match(/Waiting for your answer/g) || []).length, live: !!card?.querySelector("[aria-live=polite]"), header: /Waiting for you/.test(document.querySelector("[data-workspace-tab-bar]")?.innerText ?? ""), aboveComposer: !!card && !!comp && card.getBoundingClientRect().bottom <= comp.getBoundingClientRect().top + 1 }; })()`);
   check("G4b: tanpa pil Waiting di dock; header 'Waiting for you' di toolbar; kartu punya pengumuman aria-live dan ada di atas composer", hint && hint.pills === 0 && hint.strips === 0 && hint.live && hint.header && hint.aboveComposer, JSON.stringify(hint));
   await shot(`${theme}-2b-dock-hint`);
 
