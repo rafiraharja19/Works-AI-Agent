@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConversationMenu, type ConversationMenuProps } from "@/components/conversation-menu";
 import { localSink } from "@/lib/files/sinks/local";
 
-const exportMocks = vi.hoisted(() => ({ listMessages: vi.fn(), apiJson: vi.fn() }));
+const exportMocks = vi.hoisted(() => ({ listMessages: vi.fn(), apiJson: vi.fn(), showBrowser: vi.fn(async () => {}) }));
 vi.mock("@/lib/conversations", () => ({ listMessages: exportMocks.listMessages }));
-vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), apiJson: exportMocks.apiJson }));
+vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), apiJson: exportMocks.apiJson, showBrowser: exportMocks.showBrowser }));
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -38,7 +39,12 @@ function setup(extra: Partial<ConversationMenuProps> = {}) {
     onExport: vi.fn(),
     ...extra,
   };
-  render(<ConversationMenu {...props} />);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ConversationMenu {...props} />
+    </QueryClientProvider>,
+  );
   fireEvent.keyDown(screen.getByRole("button", { name: "Chat actions" }), { key: "Enter" });
   return props;
 }
@@ -48,7 +54,7 @@ const names = async () => (await screen.findAllByRole("menuitem")).map((item) =>
 describe("ConversationMenu (14b.5g)", () => {
   it("memuat item sesuai rencana dan tanpa Keep awake di browser biasa", async () => {
     setup();
-    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Export", "Rename", "Branch from here", "Archive"]);
+    expect(await names()).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Export", "Rename", "Branch from here", "Archive", "Show browser", "Open home folder", "Open terminal in home"]);
   });
 
   it("urutan lengkap dengan Keep awake (Electron) dan incognito; tanpa Chapters, Collapse, Expand", async () => {
@@ -59,7 +65,7 @@ describe("ConversationMenu (14b.5g)", () => {
     const list = (await screen.findAllByRole("menuitemcheckbox")).concat(await screen.findAllByRole("menuitem")).map((i) => i.textContent?.trim() ?? "");
     expect(list.join("|")).not.toMatch(/Chapters|Collapse|Expand/);
     const all = Array.from(document.querySelectorAll('[role^="menuitem"]')).map((i) => i.textContent?.trim());
-    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Keep computer awakeOnly while this chat runs", "Margin explainNotes beside the text", "Export", "Rename", "Branch from here", "Archive", "New incognito chat"]);
+    expect(all).toEqual(["Side chatCtrl+;", "Background tasks", "Plan", "Set goal", "Run in background", "Shorten history", "Keep computer awakeOnly while this chat runs", "Margin explainNotes beside the text", "Export", "Rename", "Branch from here", "Archive", "Show browser", "Open home folder", "Open terminal in home", "New incognito chat"]);
   });
 
   it("New incognito chat / Leave incognito chat memanggil onIncognito (G1)", async () => {
@@ -175,5 +181,33 @@ describe("ConversationMenu (14b.5g)", () => {
     fireEvent.click(item);
     await waitFor(() => expect(item.getAttribute("aria-checked")).toBe("true"));
     window.localStorage.removeItem("works.marginExplain");
+  });
+
+  it("aksi OS sementara: Show browser memanggil showBrowser; tanpa jembatan Folder & Terminal nonaktif", async () => {
+    exportMocks.showBrowser.mockClear();
+    setup();
+    const folderItem = await screen.findByRole("menuitem", { name: "Open home folder" });
+    expect(folderItem.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: "Open terminal in home" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show browser" }));
+    await waitFor(() => expect(exportMocks.showBrowser).toHaveBeenCalledTimes(1));
+  });
+
+  it("aksi OS Folder & Terminal membuka work folder melalui jembatan desktop", async () => {
+    exportMocks.apiJson.mockImplementation(async (path: string) =>
+      path.includes("/work-folder") ? { work_folder: "/kerja", is_default: false } : { chapters: [] },
+    );
+    const openFolder = vi.fn(async () => "");
+    const openTerminal = vi.fn(async () => ({ pid: 1 }));
+    (window as unknown as { works: unknown }).works = {
+      desktop: { getSettings: async () => ({ settings: { keepAwake: false } }), setSettings: vi.fn(), openFolder, openTerminal },
+    };
+    setup();
+    const folderItem = await screen.findByRole("menuitem", { name: "Open work folder" });
+    fireEvent.click(folderItem);
+    await waitFor(() => expect(openFolder).toHaveBeenCalledWith("/kerja"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Chat actions" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open terminal" }));
+    await waitFor(() => expect(openTerminal).toHaveBeenCalledWith("/kerja"));
   });
 });

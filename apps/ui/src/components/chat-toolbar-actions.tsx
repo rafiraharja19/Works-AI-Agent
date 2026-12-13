@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Globe, Folder, PanelRight, SquareTerminal } from "lucide-react";
+import { PanelRight } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { describeError } from "@/lib/describe-error";
-import { apiJson, showBrowser } from "@/lib/api";
-import { notify } from "@/lib/notify";
 import { MODE_LABEL, workModeApi } from "@/lib/work-mode";
 import { cn } from "@/lib/utils";
 
@@ -26,18 +23,15 @@ export function ChatModeBadge({ conversationId, enabled = true }: { conversation
 }
 
 /**
- * Bilah ikon kanan header chat (5.6, mockup `.tb`): Globe · Folder · Terminal · menu ⋯ · toggle rail, urutan tetap.
- * Folder dan Terminal butuh jembatan Electron; tanpa folder kerja membuka folder home; tanpa jembatan tombolnya nonaktif (aria-disabled agar tooltip tetap muncul).
- * Side chat tidak punya tombol luar: lewat menu ⋯ dan Ctrl+;.
+ * Aksi kanan di slot kanan `WorkspaceTabBar` untuk tab chat aktif: menu `⋯` dan toggle Session Rail (`◫`).
+ * Side chat tidak punya tombol luar: lewat menu `⋯` dan `Ctrl+;`.
  */
 export function ChatToolbarActions({
-  conversationId,
   railOpen,
   onToggleRail,
   running = false,
   menu,
 }: {
-  conversationId: string | null;
   railOpen: boolean;
   /** undefined = inspector mati (New Chat): tombol toggle tidak dirender. */
   onToggleRail?: () => void;
@@ -45,55 +39,13 @@ export function ChatToolbarActions({
   running?: boolean;
   menu: ReactNode;
 }) {
-  const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
-  const folder =
-    useQuery({
-      queryKey: ["work-folder", conversationId],
-      queryFn: () => apiJson<{ work_folder: string | null }>(`/api/conversations/${encodeURIComponent(conversationId as string)}/work-folder`),
-      enabled: Boolean(conversationId),
-      retry: false,
-    }).data?.work_folder ?? "";
-  // Selalu aktif bila ada jembatan; tanpa folder kerja, proses utama memakai folder home (argumen undefined).
-  const canOpen = Boolean(bridge);
-  const guard = (failed: string, action: (path?: string) => Promise<unknown>) => async () => {
-    if (!canOpen) return;
-    try {
-      const result = await action(folder || undefined);
-      if (typeof result === "string" && result) notify.error(`${failed} ${result}`);
-    } catch (error) {
-      notify.error(describeError(error).title || failed, { cause: error });
-    }
-  };
-  const disabledProps = (enabled: boolean) => ({ "aria-disabled": enabled ? undefined : true });
   return (
     <>
-      <IconButton
-        label="Show browser"
-        showTooltip
-        onClick={() => void showBrowser().catch((error) => notify.error("Could not show the browser.", { cause: error }))}
-      >
-        <Globe aria-hidden="true" />
-      </IconButton>
-      <IconButton
-        label="Open work folder"
-        tooltip={folder ? "Open work folder" : "Open home folder"}
-        {...disabledProps(canOpen)}
-        onClick={guard("Could not open the folder.", (path) => bridge!.openFolder(path))}
-      >
-        <Folder aria-hidden="true" />
-      </IconButton>
-      <IconButton
-        label="Open terminal"
-        tooltip={folder ? "Open terminal" : "Open terminal in home"}
-        {...disabledProps(canOpen)}
-        onClick={guard("Could not open the terminal.", (path) => bridge!.openTerminal(path))}
-      >
-        <SquareTerminal aria-hidden="true" />
-      </IconButton>
       {menu}
       {onToggleRail ? (
         <IconButton
           label={railOpen ? "Hide session rail" : "Show session rail"}
+          size={28}
           showTooltip
           pressed={railOpen}
           onClick={onToggleRail}

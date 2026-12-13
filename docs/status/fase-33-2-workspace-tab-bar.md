@@ -1,9 +1,9 @@
 # Fase 33.2: `WorkspaceTabBar` dasar (`fase-33-2-workspace-tab-bar`)
 
-- Status: siap ditinjau pemilik (PR dibuka, menunggu persetujuan screenshot — belum di-merge)
+- Status: siap ditinjau pemilik (PR #964 direvisi per keputusan pemilik 2026-12-13 item 143 — belum di-merge)
 - Diperbarui: 2026-12-13 (sesi Antigravity, Gemini 4 Hydrogen)
 - Branch / worktree: `fase-33-2-workspace-tab-bar` di `D:\Works-AI-Agent\fase-33-2-workspace-tab-bar` (berbasis `origin/main` @ `8c22cabb`)
-- Langkah terakhir selesai: implementasi store reaktif `apps/ui/src/lib/workspace/store.ts`, provider `WorkspaceProvider` + sinkronisasi percakapan/tab + pintasan `Ctrl+Tab`/`Ctrl+Shift+Tab`/`Ctrl+W`, komponen `WorkspaceTabBar`/`PinnedHomeTabSlot`/`WorkspaceTabPill`/`WorkspaceTabViewport`, integrasi rute `/chat` dan sidebar (`AppSidebar`, `SidebarRecents`, `desktop-commands.ts`), unit test Vitest, uji Electron nyata + 9 screenshot (`light` & `dark` pada `1280x800`, `1920x1080`, `720x800`), serta sinkronisasi `docs/PLAN.md` dan `docs/design/rencana-fase-27-36.md`
+- Langkah terakhir selesai: revisi PR #964 — hapus `<AppToolbar bare />` dari `/chat`, tambah slot `actions` kanan di `WorkspaceTabBar` (menampilkan `ChatModeBadge`, `ChatRunStatus`, `⋯` `ConversationMenu`, dan `◫` `SessionRail` toggle saat percakapan aktif; tersembunyi di `ChatLandingState` kosong), pindahkan sementara 3 aksi OS (`Show browser`, `Open work/home folder`, `Open terminal`) ke `ConversationMenu` hingga Fase 34.5/34.8, perbarui unit test Vitest, uji Electron nyata (43/43 lulus), dan ambil ulang 10 screenshot (`light` & `dark` pada `1280x800`, `1920x1080`, `720x800`, plus `dark-1280x800-chat-menu.png`)
 - Langkah berikutnya: pantau `ci-ok` hijau pada PR, kirim `worker_done`, dan tunggu persetujuan screenshot pemilik sebelum merge
 - Rencana disetujui: `docs/ARCHITECTURE.md` §15.2.1, §15.2.2, §15.2.6, §15.6 (O-3..O-5) dan `docs/design/rencana-fase-27-36.md` §5 baris `33.2`
 - Acuan visual: `D:\Obsidian-Vaults\mockup-works-unified.html`, `D:\Obsidian-Vaults\mockup-workspace-tabs-orca-works.html`
@@ -21,12 +21,17 @@
 - **Integrasi Shell & Perlindungan:**
   - `WorkspaceTabBar` hanya tampil di rute `/chat` (tidak muncul di `/inbox`, `/knowledge`, `/tasks`, `/settings` aktif, atau `/side-chat-window`); `SettingsBackdrop` di `__root.tsx` dan `SideChatLayout` (`components/side-chat-layout.tsx`, `chat-side-chat.tsx`) tetap utuh sampai Fase 34.3.
 
+- **Slot Aksi Kanan `/chat` & Pensiun `AppToolbar` di `/chat` (revisi item 143, 2026-12-13):**
+  - `WorkspaceTabBar` menerima prop opsional `actions?: ReactNode` dan merender `[data-workspace-tab-actions]` di ujung kanan di luar `[role="tablist"]` (di kiri area aman `titleBarOverlay`).
+  - `routes/chat.tsx` tidak lagi merender `<AppToolbar bare />` (`app-toolbar.tsx` tetap utuh untuk `/inbox`, `/knowledge`, `/tasks`, `/pair`). Saat percakapan aktif (`isChatTab && (!isLanding || openingConversation || incognito)`), slot `actions` `WorkspaceTabBar` menampilkan `ChatModeBadge`, `ChatRunStatus`, `⋯` `ConversationMenu`, dan `◫` `SessionRail` toggle (`size={28}`); di `ChatLandingState` kosong slot `actions` disembunyikan.
+  - `ChatToolbarActions` dirampingkan hanya merender `menu` + `[data-rail-toggle]`; 3 aksi OS (`Show browser`, `Open work/home folder`, `Open terminal`) dipindahkan sementara ke satu kelompok berpemisah di `ConversationMenu` hingga tab terminal (Fase 34.5) dan Works Browser (Fase 34.8) aktif.
+
 ## Bukti Verifikasi
 - `npm run typecheck -w @works/ui`: 0 error.
 - `npm run lint -w @works/ui`: 0 error.
 - `npm run build -w @works/ui`: sukses.
-- `vitest run --maxWorkers=2 src/components/workspace/ src/lib/workspace/ src/arbitrary-sizes.test.ts src/design-tokens.test.ts src/lib/no-indonesian-strings.test.ts src/lib/text-sweep.test.ts src/components/app-sidebar.test.tsx src/components/sidebar-recents.test.tsx src/components/chat-width-gate.test.tsx src/routes/`: 74/74 berkas uji (284/284 tes) lulus.
-- `node apps/desktop/test/fase-33-2-workspace-tab-bar-interaksi.mjs`: 34/34 pemeriksaan lulus di Electron nyata (`light` & `dark`, `1280x800`, `1920x1080`, `720x800`, overflow strip, middle-click, drag reorder, `Ctrl+Tab`, rute non-tab).
+- `vitest run --maxWorkers=2 src/components/workspace/ src/components/chat-toolbar-actions.test.tsx src/components/conversation-menu.test.tsx src/routes/chat-inspector-gating.test.tsx src/routes/chat-inspector-gating-conversation.test.tsx src/arbitrary-sizes.test.ts src/design-tokens.test.ts src/lib/no-indonesian-strings.test.ts src/lib/text-sweep.test.ts`: lulus penuh.
+- `node apps/desktop/test/fase-33-2-workspace-tab-bar-interaksi.mjs`: 43/43 pemeriksaan lulus di Electron nyata (`light` & `dark`, `1280x800`, `1920x1080`, `720x800`, tanpa `header.app-toolbar` di `/chat`, aksi kanan di dalam batas `titleBarOverlay`, menu `⋯` memuat 3 aksi OS, toggle `[data-rail-toggle]`, overflow strip, middle-click, drag reorder, `Ctrl+Tab`, rute non-tab).
 - Screenshot tersimpan di `docs/design/screenshots/fase-33-2-workspace-tab-bar/`:
   - `light-1280x800-tabs.png`
   - `light-1920x1080-tabs.png`
@@ -37,3 +42,4 @@
   - `dark-720x800-tabs.png`
   - `dark-1280x800-overflow.png`
   - `dark-1280x800-inbox-no-tabbar.png`
+  - `dark-1280x800-chat-menu.png`

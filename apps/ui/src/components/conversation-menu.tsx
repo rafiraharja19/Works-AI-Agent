@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, GitFork, ListChecks, MessageSquare, Lightbulb, Minimize2, MoreHorizontal, Pencil, Play, Target, VenetianMask } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, Folder, GitFork, Globe, ListChecks, MessageSquare, Lightbulb, Minimize2, MoreHorizontal, Pencil, Play, SquareTerminal, Target, VenetianMask } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
+import { apiJson, showBrowser } from "@/lib/api";
 import type { ConversationExportFormat } from "@/lib/chat-export";
+import { describeError } from "@/lib/describe-error";
 import { useMarginExplain, writeMarginExplain } from "@/lib/margin-explain";
+import { notify } from "@/lib/notify";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,12 +74,31 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
   const marginExplain = useMarginExplain();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hasConversation = Boolean(conversation);
+  const conversationId = conversation?.id ?? null;
+  const bridge = typeof window === "undefined" ? undefined : window.works?.desktop;
+  const folder =
+    useQuery({
+      queryKey: ["work-folder", conversationId],
+      queryFn: () => apiJson<{ work_folder: string | null }>(`/api/conversations/${encodeURIComponent(conversationId as string)}/work-folder`),
+      enabled: Boolean(conversationId),
+      retry: false,
+    }).data?.work_folder ?? "";
+  const canOpen = Boolean(bridge);
+  const runDesktopAction = (failed: string, action: (path?: string) => Promise<unknown>) => async () => {
+    if (!canOpen) return;
+    try {
+      const result = await action(folder || undefined);
+      if (typeof result === "string" && result) notify.error(`${failed} ${result}`);
+    } catch (error) {
+      notify.error(describeError(error).title || failed, { cause: error });
+    }
+  };
   return (
     <>
       <TooltipProvider>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <IconButton ref={triggerRef} label="Chat actions" showTooltip>
+          <IconButton ref={triggerRef} label="Chat actions" size={28} showTooltip>
             <MoreHorizontal aria-hidden="true" />
           </IconButton>
         </DropdownMenuTrigger>
@@ -149,6 +172,20 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
           <DropdownMenuItem disabled={!hasConversation} onSelect={onArchive}>
             <Archive aria-hidden="true" />
             Archive
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {/* Show browser dan Open terminal bersifat sementara hingga tab terminal (Fase 34.5) dan Works Browser (Fase 34.8) aktif; Open work folder tetap membuka File Explorer OS. */}
+          <DropdownMenuItem onSelect={() => void showBrowser().catch((error) => notify.error("Could not show the browser.", { cause: error }))}>
+            <Globe aria-hidden="true" />
+            Show browser
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!canOpen} onSelect={() => void runDesktopAction("Could not open the folder.", (path) => bridge!.openFolder(path))()}>
+            <Folder aria-hidden="true" />
+            {folder ? "Open work folder" : "Open home folder"}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={!canOpen} onSelect={() => void runDesktopAction("Could not open the terminal.", (path) => bridge!.openTerminal(path))()}>
+            <SquareTerminal aria-hidden="true" />
+            {folder ? "Open terminal" : "Open terminal in home"}
           </DropdownMenuItem>
           {onIncognito ? <DropdownMenuSeparator /> : null}
           {onIncognito ? (

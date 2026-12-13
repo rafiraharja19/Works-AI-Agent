@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
@@ -22,6 +22,7 @@ export type WorkspaceTabBarProps = {
   onActivateTab?: (groupId: string, tabId: string) => void;
   onCloseTab?: (groupId: string, tabId: string) => void;
   onReorderTab?: (groupId: string, tabId: string, targetIndex: number) => void;
+  actions?: ReactNode;
   className?: string;
 };
 
@@ -31,6 +32,7 @@ export function WorkspaceTabBar({
   onActivateTab,
   onCloseTab,
   onReorderTab,
+  actions,
   className,
 }: WorkspaceTabBarProps) {
   const layout = useWorkspaceLayout();
@@ -245,6 +247,11 @@ export function WorkspaceTabBar({
           <Plus className="icon-md" aria-hidden="true" />
         </UnstyledButton>
       </div>
+      {actions ? (
+        <div data-workspace-tab-actions="" className="flex shrink-0 items-center gap-0.5 pl-1">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

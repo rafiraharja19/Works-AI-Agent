@@ -51,7 +51,6 @@ import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
-import { AppToolbar } from "@/components/app-toolbar";
 import { ChatRunStatus } from "@/components/activity/chat-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { ChatDropZone } from "@/components/chat-dropzone";
@@ -931,7 +930,52 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <WorkspaceTabBar onNewTab={() => workspaceActions.openNewChat()} />
+      <WorkspaceTabBar
+        onNewTab={() => workspaceActions.openNewChat()}
+        actions={
+          isChatTab && (!isLanding || openingConversation || incognito) ? (
+            <>
+              <ChatModeBadge conversationId={incognito ? null : conversationId} />
+              <ChatRunStatus
+                message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
+                waiting={Boolean(activeQuestion) && !questionExpired}
+              />
+              <ChatToolbarActions
+                railOpen={railShown}
+                onToggleRail={inspectorOff ? undefined : toggleRail}
+                running={chatStreaming}
+                menu={
+                  <ConversationMenu
+                    conversation={incognito || !activeConversation ? null : activeConversation}
+                    onBackgroundTasks={
+                      inspectorOff
+                        ? undefined
+                        : () => {
+                            setRailOpen(true);
+                            setRailAutoClosed(false);
+                            writeRailOpen(true);
+                          }
+                    }
+                    onPlan={() => void runMode("plan")}
+                    onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
+                    onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
+                    onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
+                    onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
+                    onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+                    incognito={incognito}
+                    onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
+                    hasChapters={chaptersApi.chapters.length > 0}
+                    onIncognito={() => toggleIncognito(!incognito)}
+                    onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
+                    onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
+                    onExport={incognito || !activeConversation ? undefined : exportConversation}
+                  />
+                }
+              />
+            </>
+          ) : undefined
+        }
+      />
       {!isChatTab ? (
         <WorkspaceTabViewport
           tab={activeWorkspaceTab}
@@ -940,50 +984,6 @@ function BotPage() {
         />
       ) : null}
       <div className={isChatTab ? "flex min-h-0 w-full flex-1 flex-col" : "hidden"}>
-      {(!isLanding || openingConversation || incognito) && <AppToolbar
-        bare
-        titleFade={waitingForAnswer}
-        title={incognito || !activeConversation ? "Chat" : activeConversation.title || "New conversation"}
-        status={
-          <>
-            <ChatModeBadge conversationId={incognito ? null : conversationId} />
-            <ChatRunStatus message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)} waiting={Boolean(activeQuestion) && !questionExpired} />
-          </>
-        }
-        actions={
-          <ChatToolbarActions
-            conversationId={incognito ? null : conversationId}
-            railOpen={railShown}
-            onToggleRail={inspectorOff ? undefined : toggleRail}
-            running={chatStreaming}
-            menu={
-              <>
-            <ConversationMenu
-              conversation={incognito || !activeConversation ? null : activeConversation}
-              onBackgroundTasks={inspectorOff ? undefined : () => {
-                setRailOpen(true);
-                setRailAutoClosed(false);
-                writeRailOpen(true);
-              }}
-              onPlan={() => void runMode("plan")}
-              onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
-              onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
-              onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
-              onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
-              onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
-              incognito={incognito}
-              onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
-              hasChapters={chaptersApi.chapters.length > 0}
-              onIncognito={() => toggleIncognito(!incognito)}
-              onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
-              onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
-              onExport={incognito || !activeConversation ? undefined : exportConversation}
-            />
-              </>
-            }
-          />
-        }
-      />}
       <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
         <SetupBanner />
         <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">

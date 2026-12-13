@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { WorkspaceTabBar, WorkspaceTabViewport } from "@/components/workspace";
 import {
@@ -38,6 +38,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   window.localStorage.clear();
   resetWorkspaceStore(createDefaultWorkspaceLayout());
 });
@@ -185,6 +186,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     model = setTabStatus(model, "g0", "t1", "unread");
     window.localStorage.setItem(WORKSPACE_LAYOUT_STORAGE_KEY, JSON.stringify(model));
 
+    vi.stubEnv("VITE_CONVERSATION_TREE", "false");
     await renderAppAt("/chat", {
       "GET /api/conversations/latest": { conversation: null },
     });
@@ -222,6 +224,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     model = openTab(model, { id: "pin1", kind: "chat", title: "Pinned", isPinned: true });
     window.localStorage.setItem(WORKSPACE_LAYOUT_STORAGE_KEY, JSON.stringify(model));
 
+    vi.stubEnv("VITE_CONVERSATION_TREE", "false");
     await renderAppAt("/chat", {
       "GET /api/conversations/latest": { conversation: null },
     });
@@ -354,4 +357,70 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     expect(screen.getByText("https://example.com/docs")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Load page" })).toBeTruthy();
   });
+
+  it("merender slot actions di kanan WorkspaceTabBar di luar [role=tablist]", () => {
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", title: "First" } }),
+    );
+    const { container, rerender } = render(
+      <WorkspaceTabBar actions={<button type="button" aria-label="Custom action">⋯</button>} />,
+    );
+    const tablist = container.querySelector('[role="tablist"]')!;
+    const actionsSlot = container.querySelector<HTMLElement>("[data-workspace-tab-actions]")!;
+    expect(actionsSlot).toBeTruthy();
+    expect(tablist.contains(actionsSlot)).toBe(false);
+    expect(within(actionsSlot).getByRole("button", { name: "Custom action" })).toBeTruthy();
+
+    rerender(<WorkspaceTabBar />);
+    expect(container.querySelector("[data-workspace-tab-actions]")).toBeNull();
+  });
+
+  it("/chat dengan percakapan aktif merender actions di WorkspaceTabBar tanpa header.app-toolbar", async () => {
+    const now = "2026-12-13T00:00:00Z";
+    const conv = {
+      id: "c-tab",
+      title: "Tab bar actions",
+      archived: false,
+      pinned: false,
+      unread: false,
+      ai_status: "idle",
+      ai_status_at: now,
+      running_summary: null,
+      summary_upto: null,
+      last_message_at: now,
+      created_at: now,
+      updated_at: now,
+    };
+    const msg = {
+      id: "m1",
+      conversation_id: "c-tab",
+      role: "user",
+      content: "Hello",
+      artifacts: null,
+      attachments: null,
+      images: null,
+      image_url: null,
+      model: null,
+      response_protocol_version: 1,
+      route: null,
+      segments: null,
+      sources: null,
+      stages: null,
+      created_at: now,
+    };
+    vi.stubEnv("VITE_CONVERSATION_TREE", "false");
+    await renderAppAt("/chat?c=c-tab", {
+      "GET /api/conversations/c-tab": { conversation: conv },
+      "GET /api/conversations/c-tab/messages": { messages: [msg] },
+    });
+    await screen.findByText("Hello", undefined, { timeout: 15_000 });
+    expect(document.querySelector("header.app-toolbar")).toBeNull();
+    const barActions = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>("[data-workspace-tab-bar] [data-workspace-tab-actions]");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(within(barActions).getByRole("button", { name: "Chat actions" })).toBeTruthy();
+    expect(barActions.querySelector("[data-rail-toggle]")).toBeTruthy();
+  }, 30_000);
 });

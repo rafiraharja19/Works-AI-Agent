@@ -245,6 +245,13 @@ try {
         const barRect = bar?.getBoundingClientRect();
         const pillHeights = pills.map((p) => Math.round(p.getBoundingClientRect().height));
         const bg = getComputedStyle(document.body).backgroundColor;
+        const padRight = bar ? parseFloat(getComputedStyle(bar).paddingRight) || 0 : 0;
+        const overlayRight = window.innerWidth - padRight;
+        const chatActionsBtn = bar?.querySelector('[aria-label="Chat actions"]');
+        const railToggleBtn = bar?.querySelector('[data-rail-toggle]');
+        const chatActionsRect = chatActionsBtn?.getBoundingClientRect();
+        const railToggleRect = railToggleBtn?.getBoundingClientRect();
+        const lastRight = Math.max(chatActionsRect?.right ?? 0, railToggleRect?.right ?? 0);
         return {
           dataTheme: document.documentElement.getAttribute("data-theme"),
           bg,
@@ -253,6 +260,12 @@ try {
           hasHomeSlot: Boolean(homeSlot),
           homeHasNoClose: homeClose === null,
           hasStrip: Boolean(strip),
+          hasAppToolbar: Boolean(document.querySelector("header.app-toolbar")),
+          hasChatActions: Boolean(chatActionsRect && chatActionsRect.width > 0),
+          hasRailToggle: Boolean(railToggleRect && railToggleRect.width > 0),
+          actionsWithinOverlay: lastRight > 0 && lastRight <= overlayRight + 1,
+          lastRight,
+          overlayRight,
           hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         };
       })()`);
@@ -266,6 +279,11 @@ try {
         `${theme} ${width}x${height}: tinggi bar 36 px & pil 26 px`,
         metrics.barHeight === 36 && metrics.pillHeights.length === 5 && metrics.pillHeights.every((h) => h === 26),
         `bar=${metrics.barHeight}, pills=${JSON.stringify(metrics.pillHeights)}`,
+      );
+      check(
+        `${theme} ${width}x${height}: tanpa header.app-toolbar di /chat & aksi kanan dalam batas titleBarOverlay`,
+        !metrics.hasAppToolbar && (!firstConvId || (metrics.hasChatActions && metrics.hasRailToggle && metrics.actionsWithinOverlay)),
+        `appToolbar=${metrics.hasAppToolbar}, chatActions=${metrics.hasChatActions}, railToggle=${metrics.hasRailToggle}, lastRight=${metrics.lastRight}, overlayRight=${metrics.overlayRight}`,
       );
       check(
         `${theme} ${width}x${height}: PinnedHomeTabSlot tanpa tombol tutup`,
@@ -302,11 +320,58 @@ try {
   // 3. Interaksi nyata di Electron (1280x800 dark)
   await openWorkspace({ theme: "dark", width: 1280, height: 800, model: baseModel });
 
-  // 3a. Klik + membuka tab baru
+  // 3a. New Chat kosong: tanpa header.app-toolbar, tanpa Chat actions & rail toggle
   await ev(`document.querySelector('[aria-label="New tab"]').click()`);
   await sleep(150);
   const countAfterAdd = await ev(`document.querySelectorAll('[data-tab-id]').length`);
   check("tombol + membuka tab baru", countAfterAdd === 6, `count=${countAfterAdd}`);
+  const landingState = await ev(`(() => ({
+    appToolbar: document.querySelector("header.app-toolbar"),
+    chatActions: document.querySelector('[data-workspace-tab-bar] [aria-label="Chat actions"]'),
+    railToggle: document.querySelector('[data-workspace-tab-bar] [data-rail-toggle]'),
+  }))()`);
+  check(
+    "New Chat kosong: tanpa header.app-toolbar, Chat actions, atau rail toggle",
+    landingState.appToolbar === null && landingState.chatActions === null && landingState.railToggle === null,
+  );
+
+  // 3a-2. Kembali ke tab percakapan nyata: klik Chat actions tampilkan 3 aksi OS; toggle rail buka/tutup SessionRail
+  if (firstConvId) {
+    await ev(`document.querySelector('[data-tab-id="tab-chat-1"] [role="tab"]').click()`);
+    await sleep(200);
+    await ev(`(() => {
+      const btn = document.querySelector('[data-workspace-tab-bar] [aria-label="Chat actions"]');
+      btn?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    })()`);
+    await sleep(150);
+    const menuItems = await ev(`[...document.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent?.trim() ?? "")`);
+    const hasOsItems =
+      menuItems.includes("Show browser") &&
+      (menuItems.includes("Open work folder") || menuItems.includes("Open home folder")) &&
+      (menuItems.includes("Open terminal") || menuItems.includes("Open terminal in home"));
+    check("menu Chat actions memuat Show browser, Open work/home folder, dan Open terminal", hasOsItems, JSON.stringify(menuItems));
+    await shot("dark-1280x800-chat-menu");
+    await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await sleep(120);
+
+    const railBefore = await ev(`document.querySelector('[data-workspace-tab-bar] [data-rail-toggle]')?.getAttribute('aria-pressed') === 'true'`);
+    await ev(`document.querySelector('[data-workspace-tab-bar] [data-rail-toggle]')?.click()`);
+    const railAfterToggle = await waitFor(
+      () => ev(`Boolean(document.querySelector('[data-session-rail]')) !== ${railBefore} ? Boolean(document.querySelector('[data-session-rail]')) : null`),
+      5_000,
+    );
+    await ev(`document.querySelector('[data-workspace-tab-bar] [data-rail-toggle]')?.click()`);
+    const railRestored = await waitFor(
+      () => ev(`Boolean(document.querySelector('[data-session-rail]')) === ${railBefore}`),
+      5_000,
+    );
+    check(
+      "klik [data-rail-toggle] membuka/menutup [data-session-rail]",
+      railAfterToggle !== null && Boolean(railRestored),
+      `${railBefore} -> ${railAfterToggle} -> restored=${Boolean(railRestored)}`,
+    );
+  }
 
   // 3b. Klik tab dormant terminal -> surface dormant tanpa auto-run
   await ev(`document.querySelector('[data-tab-id="tab-term-1"] [role="tab"]').click()`);
@@ -380,8 +445,11 @@ try {
 
   // 3f. Rute non-tab (/inbox dan /settings) tanpa tab bar aktif
   await openWorkspace({ theme: "dark", width: 1280, height: 800, hash: "#/inbox" });
-  const inboxBars = await ev(`document.querySelectorAll('[data-workspace-tab-bar]').length`);
-  check("rute Inbox tanpa WorkspaceTabBar", inboxBars === 0, `bars=${inboxBars}`);
+  const inboxState = await ev(`(() => ({
+    bars: document.querySelectorAll('[data-workspace-tab-bar]').length,
+    appToolbar: Boolean(document.querySelector('header.app-toolbar')),
+  }))()`);
+  check("rute Inbox masih menampilkan header.app-toolbar dan tanpa WorkspaceTabBar", inboxState.bars === 0 && inboxState.appToolbar, JSON.stringify(inboxState));
   await shot("dark-1280x800-inbox-no-tabbar");
 
   await openWorkspace({ theme: "dark", width: 1280, height: 800, hash: "#/settings?section=models" });
@@ -392,7 +460,11 @@ try {
 } finally {
   page?.close?.();
   killProcessTree(electron);
-  rmSync(dataDir, { recursive: true, force: true });
+  try {
+    rmSync(dataDir, { recursive: true, force: true });
+  } catch {
+    /* file lock sementara di Windows */
+  }
 }
 
 const failed = results.filter((r) => !r.ok);
