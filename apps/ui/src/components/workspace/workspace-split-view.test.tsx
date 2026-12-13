@@ -546,7 +546,9 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
 
       const strip = view1.container.querySelector<HTMLElement>("[data-workspace-tab-strip]")!;
       expect(strip.className).toContain("workspace-tab-strip");
-      expect(strip.className).toContain("flex-1");
+      expect(strip.className).toContain("overflow-x-auto");
+      expect(strip.className.split(/\s+/)).not.toContain("flex-1");
+      expect(view1.container.querySelector<HTMLElement>("[data-workspace-tab-spacer]")!.className.split(/\s+/)).toContain("flex-1");
 
       const t0El = view1.container.querySelector<HTMLElement>('[data-tab-id="t0"]')!;
       t0El.scrollIntoView = scrollIntoViewMock;

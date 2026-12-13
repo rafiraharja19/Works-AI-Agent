@@ -38,9 +38,9 @@ if (existsSync(seedScript)) {
   execFileSync(python, ["-I", seedScript, "--data-dir", dataDir], { stdio: "pipe" });
 }
 
-// 16x16 solid PNG avatar data URI yang valid untuk Bot avatar & Bot Settings showcase
+// 16x16 solid violet (#7C3AED) PNG avatar data URI agar terlihat jelas pada chip Bot avatar & Bot Settings
 const SAMPLE_BOT_AVATAR =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOklEQVR42mNkoBAwUqifYdQABhqGkZGRgYGBgZGREUwzwBiMowYMj4EMjIyMDP///0fCMBoMDFQAAN8QBgx5Y9r2AAAAAElFTkSuQmCC";
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR4nGOosXr7nxLMMGrAqAGjBgwXAwBGOKIfnI4B3gAAAABJRU5ErkJggg==";
 
 const port = await freePort();
 const env = {
@@ -367,7 +367,7 @@ async function openWorkspace({ theme, width, height, model, clearCreateRow = fal
     localStorage.setItem("works.sidebarRail", "0"),
     localStorage.setItem("works.sidebarCollapsed", "0"),
     localStorage.setItem("works.sidebarWidth", "245"),
-    ${clearCreateRow ? 'localStorage.removeItem("works.workspaceCreateRow.v1"),' : ""}
+    ${clearCreateRow ? 'localStorage.removeItem("works.workspaceCreateRow.v1"), localStorage.removeItem("works.workspaceCreateAccordion.v1"),' : ""}
     ${model ? `localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))}),` : ""}
     window.__worksReloading = true,
     location.hash = "#/chat"
@@ -473,11 +473,16 @@ try {
           xlsxGreen: document.querySelector('[data-tab-id="tab-xlsx"] svg path')?.getAttribute("fill") === "#2F855A",
           docxBlue: document.querySelector('[data-tab-id="tab-docx"] svg path')?.getAttribute("fill") === "#2B6CB0",
           tsSlate: document.querySelector('[data-tab-id="tab-ts"] svg path')?.getAttribute("fill") === "#4A5568",
+          addBtnsVisible: [...document.querySelectorAll('[data-workspace-tab-bar]')].every((bar) => {
+            const br = bar.getBoundingClientRect();
+            const add = bar.querySelector('[aria-label="New tab"]')?.getBoundingClientRect();
+            return add && add.width >= 28 && add.left >= br.left && add.right <= br.right + 1;
+          }),
         };
       })()`);
 
       check(
-        `showcase ${theme} ${width}x${height}: tema & seluruh 18 varian ikon chip tab tampil`,
+        `showcase ${theme} ${width}x${height}: tema & seluruh 18 varian ikon chip tab tampil & tombol + utuh`,
         audit.themeAttr === theme &&
           (theme === "dark" ? audit.bg === "rgb(10, 10, 10)" : audit.bg === "rgb(255, 255, 255)") &&
           !audit.hscroll &&
@@ -499,7 +504,8 @@ try {
           audit.pdfRed &&
           audit.xlsxGreen &&
           audit.docxBlue &&
-          audit.tsSlate,
+          audit.tsSlate &&
+          audit.addBtnsVisible,
         JSON.stringify(audit),
       );
       await shot(`${theme}-${width}x${height}-all-icons-showcase`);
@@ -517,26 +523,116 @@ try {
         const menu = document.querySelector('[data-new-tab-menu="g0"]');
         if (!menu) return null;
         const r = menu.getBoundingClientRect();
+        const bar = document.querySelector('[data-workspace-pane="g0"] [data-workspace-tab-bar]');
+        const br = bar?.getBoundingClientRect();
+        const addBtn = bar?.querySelector('[aria-label="New tab"]');
+        const addRect = addBtn?.getBoundingClientRect();
+        const pills = [...(bar?.querySelectorAll('[data-tab-id]') ?? [])];
+        const lastTabRect = pills[pills.length - 1]?.getBoundingClientRect();
+        const spacer = bar?.querySelector('[data-workspace-tab-spacer]');
+        const spacerRect = spacer?.getBoundingClientRect();
+        const actions = bar?.querySelector('[data-workspace-tab-actions]');
+        const actionsRect = actions?.getBoundingClientRect();
+        const plusGap = addRect && lastTabRect ? Math.round(addRect.left - lastTabRect.right) : null;
+        const row = menu.querySelector('[data-new-tab-create-row]');
+        const items = [...(row?.querySelectorAll('[data-new-tab-create]') ?? [])];
+        const rects = items.map((el) => el.getBoundingClientRect());
+        const verticalStack = rects.length >= 2 && rects.every((cur, idx) =>
+          Math.abs(cur.width - row.clientWidth) <= 4 &&
+          (idx === 0 || (cur.top > rects[idx - 1].top && Math.abs(cur.left - rects[0].left) <= 2))
+        );
+        const rowStyle = row ? getComputedStyle(row) : null;
         return {
           inBounds: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
+          belowPlus: addRect ? r.top >= addRect.bottom - 2 : false,
+          plusGap,
+          plusAdjacent: plusGap !== null && plusGap >= 0 && plusGap <= 12,
+          spacerWidth: spacerRect ? Math.round(spacerRect.width) : 0,
+          actionsAtRight: actionsRect && addRect ? actionsRect.left > addRect.right : false,
+          addVisible: Boolean(addRect && br && addRect.width >= 28 && addRect.right <= br.right + 1),
           width: Math.round(r.width),
           hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
           hasCreateLogos: !!menu.querySelector('[data-new-tab-create="terminal:pwsh"] svg') && !!menu.querySelector('[data-new-tab-create="terminal:git-bash"] svg'),
           hasClaudeCli: !!menu.querySelector('[data-new-tab-item="terminal:agent-claude"]'),
+          verticalStack,
+          overflowY: rowStyle?.overflowY,
+          clientHeight: row?.clientHeight ?? 0,
+          toggleExpanded: menu.querySelector('[data-new-tab-create-toggle]')?.getAttribute('aria-expanded'),
         };
       })()`);
       check(
-        `menu + ${theme} ${width}x${height}: dalam batas jendela, berlogo SSOT, 0 scroll horizontal`,
-        opened && menuMetrics?.inBounds && !menuMetrics?.hscroll && menuMetrics?.hasCreateLogos && menuMetrics?.hasClaudeCli,
+        `menu + ${theme} ${width}x${height}: tombol + menempel kanan tab terakhir (gap=${menuMetrics?.plusGap}px), popover utuh di bawah +, accordion vertikal, 0 hscroll`,
+        opened &&
+          menuMetrics?.inBounds &&
+          menuMetrics?.belowPlus &&
+          menuMetrics?.plusAdjacent &&
+          menuMetrics?.spacerWidth > 50 &&
+          menuMetrics?.actionsAtRight &&
+          menuMetrics?.addVisible &&
+          !menuMetrics?.hscroll &&
+          menuMetrics?.hasCreateLogos &&
+          menuMetrics?.hasClaudeCli &&
+          menuMetrics?.verticalStack &&
+          menuMetrics?.overflowY === "auto" &&
+          menuMetrics?.clientHeight > 0 &&
+          menuMetrics?.clientHeight <= 150 &&
+          menuMetrics?.toggleExpanded === "true",
         JSON.stringify(menuMetrics),
       );
       await shot(`${theme}-${width}x${height}-menu-open`);
     }
 
-    // 3. Customize terbuka & Omnibox pencarian URL/file (1280x800)
+    // 3. Customize terbuka (termasuk semua item dicentang -> scrollHeight > clientHeight), accordion collapse/expand, & Omnibox (1280x800)
     await ev(`document.querySelector('[data-new-tab-customize-toggle]')?.click()`);
     await sleep(150);
     await shot(`${theme}-1280x800-customize`);
+    const scrollAudit = await ev(`(() => {
+      const panel = document.querySelector('[data-new-tab-customize-panel]');
+      for (const label of panel?.querySelectorAll('label') ?? []) {
+        const cb = label.querySelector('[role="checkbox"]');
+        if (cb?.getAttribute('aria-checked') === 'false') label.click();
+      }
+      return true;
+    })()`);
+    await sleep(120);
+    const expandedScroll = await ev(`(() => {
+      const menu = document.querySelector('[data-new-tab-menu="g0"]');
+      const row = menu?.querySelector('[data-new-tab-create-row]');
+      const r = menu?.getBoundingClientRect();
+      return {
+        ok: Boolean(row && r),
+        scrollHeight: row?.scrollHeight ?? 0,
+        clientHeight: row?.clientHeight ?? 0,
+        overflowY: row ? getComputedStyle(row).overflowY : null,
+        inBounds: r ? r.bottom <= window.innerHeight && r.right <= window.innerWidth : false,
+      };
+    })()`);
+    check(
+      `create tab scrollable ${theme}: semua item aktif -> scrollHeight > clientHeight (${expandedScroll.scrollHeight} > ${expandedScroll.clientHeight}) & tetap dalam jendela`,
+      scrollAudit && expandedScroll.ok && expandedScroll.overflowY === "auto" && expandedScroll.clientHeight <= 150 && expandedScroll.scrollHeight > expandedScroll.clientHeight && expandedScroll.inBounds,
+      JSON.stringify(expandedScroll),
+    );
+
+    // Uji toggle accordion Create tab melipat & membuka kembali
+    await ev(`document.querySelector('[data-new-tab-create-toggle]')?.click()`);
+    await sleep(100);
+    const collapsedState = await ev(`({
+      expanded: document.querySelector('[data-new-tab-create-toggle]')?.getAttribute('aria-expanded'),
+      hasRow: !!document.querySelector('[data-new-tab-create-row]'),
+      hasCustomize: !!document.querySelector('[data-new-tab-customize-panel]'),
+    })`);
+    await ev(`document.querySelector('[data-new-tab-create-toggle]')?.click()`);
+    await sleep(100);
+    const reopenedState = await ev(`({
+      expanded: document.querySelector('[data-new-tab-create-toggle]')?.getAttribute('aria-expanded'),
+      hasRow: !!document.querySelector('[data-new-tab-create-row]'),
+    })`);
+    check(
+      `accordion Create tab ${theme}: klik melipat (aria-expanded=false, Customize tetap terlihat) lalu membuka kembali`,
+      collapsedState.expanded === "false" && !collapsedState.hasRow && collapsedState.hasCustomize && reopenedState.expanded === "true" && reopenedState.hasRow,
+      JSON.stringify({ collapsedState, reopenedState }),
+    );
+
     await ev(`document.querySelector('[data-new-tab-customize-toggle]')?.click()`);
     await sleep(100);
 

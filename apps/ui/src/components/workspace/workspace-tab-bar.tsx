@@ -334,7 +334,7 @@ export function WorkspaceTabBar({
       <div
         role="tablist"
         aria-label="Workspace tabs"
-        className="flex min-w-0 flex-1 items-center gap-1"
+        className="flex h-full min-w-0 flex-1 items-center gap-1"
       >
         <PinnedHomeTabSlot
           groupId={targetGroupId}
@@ -347,7 +347,7 @@ export function WorkspaceTabBar({
         <WorkspaceTabContextMenu groupId={targetGroupId}>
           <div
             data-workspace-tab-strip=""
-            className="workspace-tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+            className="workspace-tab-strip flex min-w-0 items-center gap-1 overflow-x-auto"
             onDragOver={handleDragOverStrip}
             onDrop={handleDropOnStrip}
           >
@@ -404,6 +404,14 @@ export function WorkspaceTabBar({
             </UnstyledButton>
           </NewTabMenu>
         )}
+        <WorkspaceTabContextMenu groupId={targetGroupId}>
+          <div
+            data-workspace-tab-spacer=""
+            className="h-full min-w-0 flex-1"
+            onDragOver={handleDragOverStrip}
+            onDrop={handleDropOnStrip}
+          />
+        </WorkspaceTabContextMenu>
       </div>
       {actions || showPaneControls ? (
         <div data-workspace-tab-actions="" className="flex shrink-0 items-center gap-0.5 pl-1">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowLeft, FolderOpen, Settings } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, FolderOpen, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -51,6 +51,41 @@ function baseFileName(filePath: string): string {
   return parts[parts.length - 1] || "File preview";
 }
 
+const CREATE_ACCORDION_STORAGE_KEY = "works.workspaceCreateAccordion.v1";
+
+function loadCreateAccordionOpen(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(CREATE_ACCORDION_STORAGE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+function saveCreateAccordionOpen(open: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CREATE_ACCORDION_STORAGE_KEY, open ? "true" : "false");
+  } catch {
+    /* abaikan kegagalan storage */
+  }
+}
+
+function createEntryBadge(kind: TabRegistryEntry["kind"]): string {
+  switch (kind) {
+    case "terminal":
+      return "Shell";
+    case "browser":
+      return "Browser";
+    case "file-preview":
+      return "File";
+    case "side-chat":
+      return "Chat";
+    default:
+      return "Tab";
+  }
+}
+
 function formatBotDisplayName(rawName: string): string {
   const trimmed = rawName.trim();
   if (!trimmed) return "Bot";
@@ -71,6 +106,7 @@ export function NewTabMenu({
   const isDesktop = isDesktopProp ?? !isRemoteBrowser();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [createOpen, setCreateOpen] = useState<boolean>(() => loadCreateAccordionOpen());
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [filePickMode, setFilePickMode] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -82,6 +118,7 @@ export function NewTabMenu({
     setOpen(nextOpen);
     if (nextOpen) {
       setQuery("");
+      setCreateOpen(loadCreateAccordionOpen());
       setCustomizeOpen(false);
       setFilePickMode(false);
       setActiveIndex(0);
@@ -695,13 +732,30 @@ export function NewTabMenu({
           ) : null}
         </div>
 
-        {/* Lapis 2: Baris ikon Create tab yang dapat diatur */}
+        {/* Lapis 2: Accordion vertikal Create tab yang dapat diatur */}
         {!filePickMode ? (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between px-1">
-              <span className="text-micro uppercase tracking-[0.04em] text-muted-foreground">
-                Create tab
-              </span>
+              <UnstyledButton
+                type="button"
+                aria-expanded={createOpen}
+                data-new-tab-create-toggle=""
+                onClick={() =>
+                  setCreateOpen((prev) => {
+                    const next = !prev;
+                    saveCreateAccordionOpen(next);
+                    return next;
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-micro uppercase tracking-[0.04em] text-muted-foreground cursor-pointer transition-colors hover:text-foreground"
+              >
+                {createOpen ? (
+                  <ChevronDown className="icon-sm shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="icon-sm shrink-0" aria-hidden="true" />
+                )}
+                <span>Create tab</span>
+              </UnstyledButton>
               <UnstyledButton
                 type="button"
                 aria-expanded={customizeOpen}
@@ -714,34 +768,13 @@ export function NewTabMenu({
               </UnstyledButton>
             </div>
 
-            {visibleCreateEntries.length > 0 ? (
-              <div data-new-tab-create-row="" className="flex flex-wrap items-center gap-1">
-                {visibleCreateEntries.map((entry) => (
-                  <UnstyledButton
-                    key={entry.id}
-                    type="button"
-                    data-new-tab-create={entry.id}
-                    onClick={() => launchRegistryEntry(entry)}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 text-footnote text-foreground cursor-pointer transition-colors hover:bg-pop-hl"
-                  >
-                    <WorkspaceTabIcon {...entry.createDefault({ isDesktop })} className="size-4" />
-                    <span>{entry.label}</span>
-                  </UnstyledButton>
-                ))}
-              </div>
-            ) : (
-              <p className="px-1 text-caption text-muted-foreground">
-                All quick actions hidden.
-              </p>
-            )}
-
             {customizeOpen ? (
               <div
                 data-new-tab-customize-panel=""
-                className="space-y-1.5 rounded-md border border-border bg-surface-2 p-2"
+                className="max-h-36 space-y-1 overflow-y-auto rounded-md border border-border bg-surface-2 p-2"
               >
                 <div className="text-caption text-muted-foreground">
-                  Show or hide actions in the Create tab row:
+                  Show or hide actions in the Create tab list:
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1.5">
                   {createRowEntries.map((entry) => (
@@ -759,6 +792,34 @@ export function NewTabMenu({
                   ))}
                 </div>
               </div>
+            ) : null}
+
+            {createOpen ? (
+              visibleCreateEntries.length > 0 ? (
+                <div data-new-tab-create-row="" className="max-h-36 space-y-0.5 overflow-y-auto">
+                  {visibleCreateEntries.map((entry) => (
+                    <UnstyledButton
+                      key={entry.id}
+                      type="button"
+                      data-new-tab-create={entry.id}
+                      onClick={() => launchRegistryEntry(entry)}
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-footnote text-foreground cursor-pointer transition-colors hover:bg-pop-hl"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <WorkspaceTabIcon {...entry.createDefault({ isDesktop })} className="size-4" />
+                        <span className="truncate">{entry.label}</span>
+                      </span>
+                      <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-caption text-muted-foreground">
+                        {createEntryBadge(entry.kind)}
+                      </span>
+                    </UnstyledButton>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-1 text-caption text-muted-foreground">
+                  All quick actions hidden.
+                </p>
+              )
             ) : null}
           </div>
         ) : null}

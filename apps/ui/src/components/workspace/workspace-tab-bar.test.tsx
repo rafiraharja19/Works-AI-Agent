@@ -385,6 +385,28 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     expect(container.querySelector("[data-workspace-tab-actions]")).toBeNull();
   });
 
+  it("[data-workspace-tab-strip] tanpa flex-1 agar tombol + menempel di kanan tab terakhir diikuti [data-workspace-tab-spacer] flex-1", () => {
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", title: "First" } }),
+    );
+    const { container, rerender } = render(<WorkspaceTabBar />);
+    const strip = container.querySelector<HTMLElement>("[data-workspace-tab-strip]")!;
+    const newTabBtn = container.querySelector<HTMLElement>('[aria-label="New tab"]')!;
+    const spacer = container.querySelector<HTMLElement>("[data-workspace-tab-spacer]")!;
+
+    expect(strip.className.split(/\s+/)).not.toContain("flex-1");
+    expect(newTabBtn.nextElementSibling).toBe(spacer);
+    expect(spacer.className.split(/\s+/)).toContain("flex-1");
+    expect(spacer.className.split(/\s+/)).toContain("h-full");
+    expect(spacer.hasAttribute("data-no-drag")).toBe(false);
+
+    rerender(<WorkspaceTabBar onNewTab={() => {}} />);
+    const newTabCustom = container.querySelector<HTMLElement>('[aria-label="New tab"]')!;
+    const spacerCustom = container.querySelector<HTMLElement>("[data-workspace-tab-spacer]")!;
+    expect(newTabCustom.nextElementSibling).toBe(spacerCustom);
+    expect(spacerCustom.className.split(/\s+/)).toContain("flex-1");
+  });
+
   it("/chat dengan percakapan aktif merender actions di WorkspaceTabBar tanpa header.app-toolbar", async () => {
     const now = "2026-12-13T00:00:00Z";
     const conv = {

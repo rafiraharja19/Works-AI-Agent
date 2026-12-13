@@ -44,20 +44,31 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     const omnibox = within(menu).getByRole("textbox", { name: "Search tabs, URL, file, or bot" });
     expect(document.activeElement).toBe(omnibox);
 
-    // Baris Create tab bawaan berlogo SSOT
+    // Baris Create tab bawaan berlogo SSOT, berbentuk daftar vertikal terbatas tinggi & scrollable
+    const createToggle = menu.querySelector<HTMLElement>("[data-new-tab-create-toggle]")!;
+    expect(createToggle.getAttribute("aria-expanded")).toBe("true");
     const createRow = menu.querySelector<HTMLElement>("[data-new-tab-create-row]")!;
+    expect(createRow.className).toContain("overflow-y-auto");
+    expect(createRow.className).toContain("max-h-36");
+    expect(createRow.className).toContain("space-y-0.5");
     expect(within(createRow).getByText("PowerShell")).toBeTruthy();
     expect(createRow.querySelector('[data-provider-logo="powershell"]')).not.toBeNull();
+    expect(within(createRow).getAllByText("Shell").length).toBeGreaterThanOrEqual(2);
     expect(within(createRow).getByText("Git Bash")).toBeTruthy();
     expect(createRow.querySelector('[data-provider-logo="git"]')).not.toBeNull();
     expect(within(createRow).getByText("Works browser")).toBeTruthy();
+    expect(within(createRow).getByText("Browser")).toBeTruthy();
     expect(within(createRow).getByText("Open file")).toBeTruthy();
+    expect(within(createRow).getByText("File")).toBeTruthy();
     expect(within(createRow).getByText("Side chat")).toBeTruthy();
+    expect(within(createRow).getByText("Chat")).toBeTruthy();
     expect(within(createRow).queryByText("WSL")).toBeNull();
 
     // Customize: aktifkan WSL, matikan Side chat -> tersimpan dan dipulihkan setelah unmount/mount ulang
     fireEvent.click(menu.querySelector<HTMLElement>("[data-new-tab-customize-toggle]")!);
     const customizePanel = menu.querySelector<HTMLElement>("[data-new-tab-customize-panel]")!;
+    expect(customizePanel.className).toContain("overflow-y-auto");
+    expect(customizePanel.className).toContain("max-h-36");
     fireEvent.click(within(customizePanel).getByLabelText("WSL"));
     fireEvent.click(within(customizePanel).getByLabelText("Side chat"));
 
@@ -218,5 +229,49 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     fireEvent.keyDown(omniboxAgain, { key: "ArrowDown" });
     fireEvent.keyDown(omniboxAgain, { key: "Enter" });
     expect(getActiveTab(getWorkspaceLayout())?.agentCliId).toBe("claude");
+  });
+
+  it("klik [data-new-tab-create-toggle] melipat/membuka [data-new-tab-create-row], bertahan di localStorage, dan Customize tetap tampil", async () => {
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", title: "Alpha" } }),
+    );
+    const { unmount } = render(<WorkspaceTabBar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    const menu = await waitFor(() => document.querySelector<HTMLElement>('[data-new-tab-menu="g0"]')!);
+    const toggle = menu.querySelector<HTMLElement>("[data-new-tab-create-toggle]")!;
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(menu.querySelector("[data-new-tab-create-row]")).not.toBeNull();
+
+    // Lipat accordion
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(menu.querySelector("[data-new-tab-create-row]")).toBeNull();
+    expect(window.localStorage.getItem("works.workspaceCreateAccordion.v1")).toBe("false");
+
+    // Customize tetap tampil di bawah header walau accordion terlipat
+    fireEvent.click(menu.querySelector<HTMLElement>("[data-new-tab-customize-toggle]")!);
+    expect(menu.querySelector("[data-new-tab-customize-panel]")).not.toBeNull();
+
+    // Omnibox tetap berfungsi saat accordion terlipat
+    const omnibox = menu.querySelector<HTMLInputElement>("[data-new-tab-omnibox]")!;
+    fireEvent.change(omnibox, { target: { value: "example.com" } });
+    expect(within(menu).getByText("Open URL: https://example.com/")).toBeTruthy();
+
+    // State terlipat bertahan setelah remount
+    unmount();
+    render(<WorkspaceTabBar />);
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    const reopened = await waitFor(() => document.querySelector<HTMLElement>('[data-new-tab-menu="g0"]')!);
+    const reopenedToggle = reopened.querySelector<HTMLElement>("[data-new-tab-create-toggle]")!;
+    expect(reopenedToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(reopened.querySelector("[data-new-tab-create-row]")).toBeNull();
+
+    // Buka kembali accordion
+    fireEvent.click(reopenedToggle);
+    expect(reopenedToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(reopened.querySelector("[data-new-tab-create-row]")).not.toBeNull();
+    expect(window.localStorage.getItem("works.workspaceCreateAccordion.v1")).toBe("true");
   });
 });

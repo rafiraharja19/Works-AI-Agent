@@ -160,23 +160,37 @@ async function openWorkspace({ theme, width, height, model, hash = "#/chat" }) {
     deviceScaleFactor: 1,
     mobile: false,
   });
+  const expectedTabId = model?.groups?.g0?.tabs?.[0]?.id;
   await ev(`(
     localStorage.setItem("works.theme", ${JSON.stringify(theme)}),
     window.works.desktop.setTheme(${JSON.stringify(theme)}),
-    localStorage.setItem("works.uiSize", "default")
+    localStorage.setItem("works.uiSize", "default"),
+    ${model ? `localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))}),` : ""}
+    window.__worksReloading = true,
+    location.hash = ${JSON.stringify(hash)}
   )`);
-  const expectedTabId = model?.groups?.g0?.tabs?.[0]?.id;
-  if (model) {
-    await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))})`);
-  }
-  await ev(`(window.__worksReloading = true, location.hash = ${JSON.stringify(hash)})`);
   await page.send("Page.reload");
   if (hash.startsWith("#/chat")) {
-    const selector = expectedTabId ? `[data-tab-id="${expectedTabId}"]` : "[data-workspace-tab-bar]";
-    await waitFor(
-      () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector(${JSON.stringify(selector)})`),
-      25_000,
-    );
+    if (expectedTabId) {
+      const selector = `[data-tab-id="${expectedTabId}"]`;
+      const found = await waitFor(
+        () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector(${JSON.stringify(selector)})`),
+        6_000,
+      );
+      if (!found) {
+        await ev(`(localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))}), window.__worksReloading = true)`);
+        await page.send("Page.reload");
+        await waitFor(
+          () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector(${JSON.stringify(selector)})`),
+          25_000,
+        );
+      }
+    } else {
+      await waitFor(
+        () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector("[data-workspace-tab-bar]")`),
+        25_000,
+      );
+    }
     await waitForStableBox(page, "[data-workspace-tab-bar]");
   } else if (hash.startsWith("#/inbox")) {
     await waitFor(() => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector("header.app-toolbar")`), 25_000);
@@ -262,6 +276,15 @@ try {
           bg,
           barHeight: barRect ? Math.round(barRect.height) : null,
           pillHeights,
+          tabIds: pills.map((p) => p.getAttribute("data-tab-id")),
+          storedCount: (() => {
+            try {
+              const s = JSON.parse(localStorage.getItem("works.workspaceLayout.v1") || "{}");
+              return s?.groups?.g0?.tabs?.length ?? null;
+            } catch {
+              return "err";
+            }
+          })(),
           hasHomeSlot: Boolean(homeSlot),
           homeHasNoClose: homeClose === null,
           hasStrip: Boolean(strip),
@@ -283,7 +306,7 @@ try {
       check(
         `${theme} ${width}x${height}: tinggi bar 48 px & pil 32 px`,
         metrics.barHeight === 48 && metrics.pillHeights.length === 5 && metrics.pillHeights.every((h) => h === 32),
-        `bar=${metrics.barHeight}, pills=${JSON.stringify(metrics.pillHeights)}`,
+        `bar=${metrics.barHeight}, pills=${JSON.stringify(metrics.pillHeights)}, tabIds=${JSON.stringify(metrics.tabIds)}, stored=${metrics.storedCount}`,
       );
       check(
         `${theme} ${width}x${height}: tanpa header.app-toolbar di /chat & aksi kanan dalam batas titleBarOverlay`,
