@@ -355,6 +355,7 @@ function BotPage() {
     closeFilePreview();
     setCompletedQuestions(null);
     setCancelledQuestion(null);
+    setSlashHint(null);
   }, [branchScope]);
   const [railOpen, setRailOpen] = useState(readRailOpen);
   const [railAutoClosed, setRailAutoClosed] = useState(false);
@@ -784,8 +785,19 @@ function BotPage() {
       {/* Landing tidak punya dock: banner offline (backend tak terjangkau) tampil di atas sapaan. */}
       {isLanding && !openingConversation && noticeKind === "offline" && <div className="pt-3"><ChatNotice kind="offline" /></div>}
       {isLanding && !openingConversation && (
-        <div className="flex-1 overflow-y-auto flex flex-col items-center justify-center p-4">
-          <ChatLandingState />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <ChatLandingState
+            onMode={incognito ? undefined : runMode}
+            onModel={runModel}
+            onLearn={runLearn}
+            onGoal={runGoal}
+            onBackground={runBackground}
+            onCompact={runCompact}
+            onSideChat={() => openBtw()}
+            pluginCommands={pluginCommands}
+            onDraftChange={(value) => { if (value) setSlashHint(null); }}
+            slashHint={slashHint}
+          />
         </div>
       )}
       {!isLanding && !openingConversation && (

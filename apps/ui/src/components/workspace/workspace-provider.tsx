@@ -72,7 +72,7 @@ export function WorkspaceProvider({
   });
   const queryConvId = typeof searchC === "string" && searchC ? searchC : undefined;
 
-  const mountedRef = useRef(false);
+  const initialSyncedRef = useRef(false);
   const lastActiveTabIdRef = useRef<string | null>(null);
   const prevStoreConvIdRef = useRef<string | null>(chatStore.conversationId);
   const pendingSwitchRef = useRef<{ tabId: string; targetConversationId: string | null } | null>(null);
@@ -126,10 +126,11 @@ export function WorkspaceProvider({
 
   // Saat tab `chat` aktif berubah (klik tab, Ctrl+Tab, atau tutup tab fallback MRU), muat percakapan atau kosongkan ke New chat.
   useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
+    if (pathname !== "/chat") return;
+    if (!initialSyncedRef.current) {
+      initialSyncedRef.current = true;
       lastActiveTabIdRef.current = activeTab?.id ?? null;
-      if (pathname === "/chat" && !queryConvId && activeTab?.kind === "chat") {
+      if (!queryConvId && activeTab?.kind === "chat") {
         if (activeTab.conversationId) {
           if (chatStore.conversationId !== activeTab.conversationId) {
             pendingSwitchRef.current = { tabId: activeTab.id, targetConversationId: activeTab.conversationId };

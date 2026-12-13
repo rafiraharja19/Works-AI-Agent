@@ -194,6 +194,7 @@ export function ChatComposer({
   onBackground,
   onMode,
   pluginCommands,
+  autoFocusKey,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -237,6 +238,8 @@ export function ChatComposer({
   onMode?: (mode: WorkMode) => Promise<void>;
   /** 15.8-f: slash command dari plugin terpasang; muncul di menu `/` dan diperluas jadi prompt saat dikirim. */
   pluginCommands?: Array<{ command: string; description: string }>;
+  /** Kunci fokus otomatis lembut saat tab landing baru aktif; tetap lipat saat idle (KD-2). */
+  autoFocusKey?: string | null;
 }) {
   const [input, setInput] = useState(initialDraft ?? "");
   const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
@@ -266,6 +269,7 @@ export function ChatComposer({
   }, [variant]);
   const [showSlashMenu, setShowSlashMenu] = useState(false);
   const [activeSlash, setActiveSlash] = useState(0);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<ComposerEditorHandle>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -320,10 +324,24 @@ export function ChatComposer({
     setArtifactHint(false);
   }, [draftScope]);
   useEffect(() => {
-    if (prefill) {
-      const append = consumePrefillAppend();
-      setInput((current) => (append && current.trim() ? current.replace(/\s+$/, "") + "\n\n" + prefill : prefill));
-      setChatPrefill(null);
+    if (!prefill) return;
+    const append = consumePrefillAppend();
+    const current = inputRef.current;
+    const next = append && current.trim() ? `${current.replace(/\s+$/, "")}\n\n${prefill}` : prefill;
+    const unchanged = next === current;
+    inputRef.current = next;
+    pendingCaretRef.current = next.length;
+    setInput(next);
+    setChatPrefill(null);
+    if (!window.matchMedia("(pointer: coarse)").matches) {
+      silentFocusRef.current = false;
+      setFocused(true);
+      setJustSent(false);
+      editorRef.current?.focus();
+      if (unchanged) {
+        pendingCaretRef.current = null;
+        editorRef.current?.setCaret(next.length);
+      }
     }
   }, [prefill]);
   const pendingCaretRef = useRef<number | null>(null);
@@ -356,15 +374,49 @@ export function ChatComposer({
       mediaStreamRef.current = null;
     };
   }, []);
+  const lastAutoFocusKeyRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     // Fokus awal ke area tulis (halaman awal, dan composer yang dipasang ulang saat percakapan baru berpindah dari
-    // halaman awal ke chat). Fokus programatik ini tetap membiarkan composer lipat saat idle (25d.2, KD-2).
+    // halaman awal ke chat, atau pindah ke tab landing kosong). Fokus programatik ini tetap membiarkan composer lipat saat idle (25d.2, KD-2).
+    const isMount = lastAutoFocusKeyRef.current === undefined;
+    const keyChanged =
+      autoFocusKey !== undefined &&
+      autoFocusKey !== null &&
+      autoFocusKey !== lastAutoFocusKeyRef.current;
+    if (autoFocusKey !== undefined) lastAutoFocusKeyRef.current = autoFocusKey;
+    if (!isMount && !keyChanged) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
-    const active = document.activeElement;
-    if (active && active !== document.body && active.matches("input, textarea, select, [contenteditable='true'], [role='textbox']")) return;
-    silentFocusRef.current = true;
-    editorRef.current?.focus();
-  }, []);
+
+    let rafId = 0;
+    const openOverlaySelector =
+      '[role="dialog"]:not([data-state="closed"]), [data-new-tab-menu]:not([data-state="closed"])';
+    const trySilentFocus = (): boolean => {
+      if (unmountedRef.current) return true;
+      if (document.querySelector(openOverlaySelector)) return false;
+      if (wrapperRef.current?.closest(".hidden")) return true;
+      const active = document.activeElement;
+      if (
+        active &&
+        active !== document.body &&
+        !active.closest('[data-new-tab-menu], [data-state="closed"]') &&
+        active.matches("input, textarea, select, [contenteditable='true'], [role='textbox']")
+      ) {
+        return true;
+      }
+      silentFocusRef.current = true;
+      editorRef.current?.focus();
+      return true;
+    };
+
+    if (!trySilentFocus() && document.querySelector(openOverlaySelector)) {
+      rafId = window.requestAnimationFrame(() => {
+        trySilentFocus();
+      });
+    }
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [autoFocusKey]);
   useShortcut("escape", () => onStop?.(), {
     enabled: canStop && !showSlashMenu,
     allowInInput: true,
@@ -810,6 +862,7 @@ export function ChatComposer({
   const iconButton = controlButton();
   return (
     <div
+      ref={wrapperRef}
       data-chat-composer=""
       style={variant !== "chat" ? undefined : { bottom: keyboardInset }}
       className={

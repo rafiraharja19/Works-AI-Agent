@@ -1,11 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Info } from "lucide-react";
 import { APPEARANCE_EVENT, prefersReducedMotion } from "@/lib/appearance";
 import { motion } from "framer-motion";
 import { TWEEN_BASE } from "@/lib/motion";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { ChatComposer } from "@/components/chat-composer";
+import { DockHint } from "@/components/dock-hint";
 import { Button } from "@/components/ui/button";
 import { setChatPrefill } from "@/lib/chat-store";
+import type { GoalCommand } from "@/lib/goal-command";
+import { cn } from "@/lib/utils";
+import type { WorkMode } from "@/lib/work-mode";
+import { getActiveTab, useWorkspaceLayout } from "@/lib/workspace";
 
 /** Posisi sapaan + composer saat landing ditutup; dipakai routes/chat.tsx untuk transisi composer turun (L4.1). */
 export const landingSnapshot: { composerTop: number; greeting: { top: number; left: number; width: number; height: number; text: string } | null } = {
@@ -21,9 +27,58 @@ const LANDING_CHIPS = [
   { label: "Draft an email", prompt: "Draft an email about " },
 ] as const;
 
-export function ChatLandingState() {
+/** Kerangka vertikal terpusat bersama untuk layar awal tab workspace (ChatLandingState & BotFirstScreen). */
+export const WorkspaceLandingFrame = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
+  function WorkspaceLandingFrame({ className, children, ...rest }, ref) {
+    return (
+      <div
+        ref={ref}
+        data-workspace-landing-frame=""
+        className={cn(
+          "workspace-landing-frame mx-auto my-auto flex w-full max-w-(--chat-column-width) flex-col items-center justify-center gap-6 px-4 py-12 text-center sm:py-16",
+          className,
+        )}
+        {...rest}
+      >
+        {children}
+      </div>
+    );
+  },
+);
+
+export type ChatLandingStateProps = {
+  onMode?: (mode: WorkMode) => Promise<void>;
+  onModel?: (arg?: string) => Promise<void>;
+  onLearn?: (source?: string) => Promise<void>;
+  onGoal?: (command: GoalCommand) => Promise<void>;
+  onBackground?: (instruction?: string) => Promise<void>;
+  onCompact?: (focus?: string) => Promise<void>;
+  onSideChat?: () => void;
+  pluginCommands?: Array<{ command: string; description: string }>;
+  onDraftChange?: (value: string) => void;
+  slashHint?: string | null;
+};
+
+export function ChatLandingState({
+  onMode,
+  onModel,
+  onLearn,
+  onGoal,
+  onBackground,
+  onCompact,
+  onSideChat,
+  pluginCommands,
+  onDraftChange,
+  slashHint,
+}: ChatLandingStateProps = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const greetingRef = useRef<HTMLHeadingElement>(null);
+  const workspaceLayout = useWorkspaceLayout();
+  const activeWorkspaceTab = getActiveTab(workspaceLayout);
+  const autoFocusKey =
+    activeWorkspaceTab?.kind === "chat" && !activeWorkspaceTab.conversationId
+      ? `${workspaceLayout.activeGroupId}:${activeWorkspaceTab.id}`
+      : null;
   const {
     send,
     pending,
@@ -78,21 +133,34 @@ export function ChatLandingState() {
   }, []);
 
   return (
-    <div ref={rootRef} className="flex w-full max-w-(--chat-column-width) flex-col items-center justify-center gap-6 py-12 text-center sm:py-16">
-      <h2 ref={greetingRef} className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
+    <WorkspaceLandingFrame ref={rootRef} data-chat-landing="">
+      <h2 ref={greetingRef} data-landing-greeting="" className="font-display text-large-title font-semibold text-foreground sm:text-large-title">
         Hi there! What can I help with?
       </h2>
 
-      <ChatComposer
-        variant="landing"
-        modelConversationId={incognito ? undefined : null}
-        modeConversationId={incognito ? undefined : null}
-        pending={pending}
-        attachments={attachments}
-        prefill={prefill}
-        onSend={send}
-        placeholder={animatedPlaceholders[placeholderIndex]}
-      />
+      <div className="w-full">
+        {slashHint ? <DockHint icon={Info} text={slashHint} /> : null}
+        <ChatComposer
+          variant="landing"
+          autoFocusKey={autoFocusKey}
+          modelConversationId={incognito ? undefined : null}
+          modeConversationId={incognito ? undefined : null}
+          pending={pending}
+          attachments={attachments}
+          prefill={prefill}
+          onSend={send}
+          onDraftChange={onDraftChange}
+          onMode={onMode}
+          onModel={onModel}
+          onLearn={onLearn}
+          onGoal={onGoal}
+          onBackground={onBackground}
+          onCompact={onCompact}
+          onSideChat={onSideChat}
+          pluginCommands={pluginCommands}
+          placeholder={animatedPlaceholders[placeholderIndex]}
+        />
+      </div>
       <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2">
         {LANDING_CHIPS.map((chip) => (
           <Button key={chip.label} variant="secondary" size={24} className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt)}>
@@ -100,7 +168,7 @@ export function ChatLandingState() {
           </Button>
         ))}
       </div>
-    </div>
+    </WorkspaceLandingFrame>
   );
 }
 
