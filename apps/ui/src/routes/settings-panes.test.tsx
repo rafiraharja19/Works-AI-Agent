@@ -209,6 +209,36 @@ describe("Settings selalu layar penuh (32.7)", () => {
     expect(nav.querySelector("li.uppercase")?.className).toContain("tracking-[0.18em]");
     expect(within(nav).getByRole("combobox", { name: "Search settings" }).className).toContain("h-9");
   });
+
+  it("memisahkan header tetap dari wadah gulir daftar pane dan memasang lapisan pudar di atas wadah gulir", async () => {
+    await renderAt("/settings?section=chat");
+    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    expect(nav.className).toContain("md:flex");
+    expect(nav.className).toContain("md:flex-col");
+    expect(nav.className).toContain("overflow-hidden");
+
+    const scroller = nav.querySelector<HTMLElement>("[data-settings-pane-scroll]");
+    expect(scroller).toBeTruthy();
+    expect(scroller!.className).toContain("overflow-x-auto");
+    expect(scroller!.className).toContain("md:overflow-y-auto");
+    expect(scroller!.className).toContain("md:overflow-x-hidden");
+
+    const title = screen.getByRole("heading", { name: "Settings" });
+    const search = within(nav).getByRole("combobox", { name: "Search settings" });
+    expect(scroller!.contains(title)).toBe(false);
+    expect(scroller!.contains(search)).toBe(false);
+    expect(scroller!.contains(nav.querySelector("ul"))).toBe(true);
+
+    const fade = scroller!.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"].bg-gradient-to-b');
+    expect(fade).toBeTruthy();
+    expect(fade!.className).toContain("from-surface");
+    expect(fade!.className).toContain("to-transparent");
+    expect(fade!.className).toContain("pointer-events-none");
+
+    fireEvent.change(search, { target: { value: "appearance" } });
+    const listbox = await screen.findByRole("listbox", { name: "Search results" });
+    expect(scroller!.contains(listbox)).toBe(true);
+  });
 });
 
 describe("Search settings", () => {
@@ -238,22 +268,25 @@ describe("Search settings", () => {
 });
 
 describe("Settings frame (22U)", () => {
-  it("puts one explanatory sentence under the title of every pane", async () => {
+  it("omits the right-pane header bar and blurb on every pane while keeping the Close button functional", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     window.localStorage.setItem("works.developerMode", "1");
-    await renderAt("/settings?section=chat");
+    const router = await renderAt("/settings?section=chat");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
+    const rightPane = nav.nextElementSibling as HTMLElement;
     const links = within(nav).getAllByRole("link");
     expect(links).toHaveLength(17);
-    const seen = new Set<string>();
     for (const link of links) {
       fireEvent.click(link);
       await waitFor(() => expect(link.getAttribute("aria-current")).toBe("page"));
-      const blurb = document.querySelector("[data-pane-blurb]")?.textContent ?? "";
-      expect(blurb, link.textContent ?? "").toMatch(/^[A-Z][^.]+\.$/);
-      seen.add(blurb);
+      expect(document.querySelector("[data-pane-blurb]"), link.textContent ?? "").toBeNull();
+      expect(rightPane.querySelector('[class*="--settings-pane-title"]'), link.textContent ?? "").toBeNull();
+      expect(rightPane.children).toHaveLength(2);
+      expect(within(rightPane).getByRole("button", { name: "Close" })).toBeTruthy();
+      expect(rightPane.lastElementChild?.classList.contains("settings-scale")).toBe(true);
     }
-    expect(seen.size).toBe(17);
+    fireEvent.click(within(rightPane).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/settings"));
   });
 
   it("shows the New badge only during the release it was added in", async () => {
