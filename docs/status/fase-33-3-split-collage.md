@@ -37,11 +37,10 @@
 ## Hasil Verifikasi Terbaru
 - `npm run typecheck -w @works/ui`: **0 error**
 - ESLint `@works/ui` (`eslint src`): **0 error**
-- Vitest penuh `@works/ui` (`vitest run --maxWorkers=2`): **285/285 file lulus (2342/2342 test lulus)**
+- Vitest terfokus (`src/design-tokens.test.ts` + `src/components/workspace/`): **4/4 file lulus (170/170 test lulus)** pasca-edit clamp `.workspace-titlebar-clearance` (suite penuh 285/285 file / 2342/2342 test lulus sebelumnya)
 - `npm run build -w @works/ui`: **lulus**
-- `npm test -w @works/desktop`: **99/99 test lulus**
-- Electron nyata `node apps/desktop/test/fase-33-3-split-collage-interaksi.mjs`: **25/25 cek lulus**, 0 `console.error`/galat runtime
-- Regresi Electron: `fase-33-2-workspace-tab-bar-interaksi.mjs` **43/43**, `activity-interaksi.mjs` **100/100**, `chat-16-lanjut-interaksi.mjs` **20/20**
+- Electron nyata `node apps/desktop/test/fase-33-3-split-collage-interaksi.mjs`: **26/26 cek lulus** (`1920×1080` `g1` tab width `160 px`, `paddingRight` `176 px`), 0 `console.error`/galat runtime
+- Regresi Electron & desktop sebelum edit 1 baris CSS: `@works/desktop` **99/99**, `fase-33-2-workspace-tab-bar-interaksi.mjs` **43/43**, `activity-interaksi.mjs` **100/100**, `chat-16-lanjut-interaksi.mjs` **20/20**
 - Kebersihan repo & sinkronisasi dok (`unittest test_repo_hygiene test_docs_sync` + `links.py`): **13/13 OK**, 5 file / 29 tautan dicek, **0 tautan rusak**
 
 ## Daftar Screenshot (`docs/design/screenshots/fase-33-3-split-collage/`)

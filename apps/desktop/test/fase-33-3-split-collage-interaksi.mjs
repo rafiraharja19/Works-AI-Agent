@@ -593,6 +593,18 @@ try {
   await choosePresetViaContextMenu('[data-tab-id="tab-c0"]', "2x2");
   await waitFor(() => ev(`document.querySelectorAll('[data-workspace-pane]').length === 4`), 5_000);
   await sleep(220);
+  const fullHdG1 = await ev(`(() => {
+    const tab = document.querySelector('[data-workspace-pane="g1"] [data-tab-id="tab-c1"]');
+    const bar = document.querySelector('[data-workspace-pane="g1"] [data-workspace-tab-bar]');
+    const tabRect = tab?.getBoundingClientRect();
+    const pr = bar ? parseFloat(getComputedStyle(bar).paddingRight) : 9999;
+    return { tabWidth: tabRect ? Math.round(tabRect.width) : 0, paddingRight: Math.round(pr) };
+  })()`);
+  check(
+    "dark 1920x1080 2x2: tab kanan atas >= 80 px & paddingRight <= 180 px",
+    fullHdG1.tabWidth >= 80 && fullHdG1.paddingRight <= 180,
+    JSON.stringify(fullHdG1),
+  );
   await shot("dark-1920x1080-preset-2x2");
 
   // 3. Interaksi lengkap pada 1280x800 dark
