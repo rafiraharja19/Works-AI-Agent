@@ -42,7 +42,6 @@ export const ARBITRARY_SIZES = {
   "min-h-[30px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-h-[34px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-h-[4.5rem]": "batas panel/menu berbasis rem; tak ada token lebar",
-  "min-h-[52px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-w-[18px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-w-[200px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-w-[28rem]": "batas panel/menu berbasis rem; tak ada token lebar",
