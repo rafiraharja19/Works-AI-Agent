@@ -52,6 +52,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { openOrFocusWorkspaceTab } from "@/lib/workspace";
 
 function groupLabel(dateIso: string | null): string {
   if (!dateIso) return "Older";
@@ -255,6 +256,11 @@ export function SidebarRecents() {
           <UnstyledButton
             type="button"
             onClick={() => {
+              openOrFocusWorkspaceTab({
+                kind: "chat",
+                conversationId: conversation.id,
+                title: conversation.title || "New chat",
+              });
               void navigate({ to: "/chat" });
               void loadConversation(conversation.id);
             }}

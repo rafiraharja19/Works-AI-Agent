@@ -95,6 +95,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { ChatSteerStrip } from "@/components/chat-steer-strip";
 import { SteerNote } from "@/components/activity/steer-note";
 import { clearSteer, markSteerStopped, onSteerUnused, removeSteer, sendSteer, useSteerNotes } from "@/lib/steer-store";
+import { WorkspaceTabBar, WorkspaceTabViewport, useWorkspaceActions } from "@/components/workspace";
+import { getActiveTab, useWorkspaceLayout } from "@/lib/workspace";
 
 const CHAT_CONTENT_WIDTH = "48rem";
 
@@ -130,6 +132,10 @@ export const Route = createFileRoute("/chat")({
 
 function BotPage() {
   const shouldReduceMotion = useReducedMotion();
+  const workspaceLayout = useWorkspaceLayout();
+  const workspaceActions = useWorkspaceActions();
+  const activeWorkspaceTab = getActiveTab(workspaceLayout);
+  const isChatTab = activeWorkspaceTab?.kind === "chat";
   const { activeConversation, tree, treeStale, treeRecoveryExhausted, treeBusy, incognito } =
     useChatStore();
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -720,9 +726,10 @@ function BotPage() {
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-composer-input]")?.focus());
   };
   useShortcut("mod+shift+a", () => setArchiveOpen(true), { allowInInput: true, description: "Archived conversations" });
-  useAppCommandEvent("side-chat", () => void openBtw());
-  useShortcut("mod+;", () => openBtw(), { allowInInput: true, description: "Side chat" });
+  useAppCommandEvent("side-chat", () => isChatTab && void openBtw());
+  useShortcut("mod+;", () => isChatTab && openBtw(), { allowInInput: true, description: "Side chat" });
   useShortcut("/", focusComposer, {
+    enabled: isChatTab,
     description: "Focus the message field",
   });
   const reuploadFile = () => {
@@ -924,6 +931,15 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
+      <WorkspaceTabBar onNewTab={() => workspaceActions.openNewChat()} />
+      {!isChatTab ? (
+        <WorkspaceTabViewport
+          tab={activeWorkspaceTab}
+          onNewTab={() => workspaceActions.openNewChat()}
+          onWakeTab={(tabId) => workspaceActions.wakeTab(workspaceLayout.activeGroupId, tabId)}
+        />
+      ) : null}
+      <div className={isChatTab ? "flex min-h-0 w-full flex-1 flex-col" : "hidden"}>
       {(!isLanding || openingConversation || incognito) && <AppToolbar
         bare
         titleFade={waitingForAnswer}
@@ -1033,6 +1049,7 @@ function BotPage() {
           )}
         </div>
       </ChatDropZone>
+      </div>
       </div>
     </>
   );

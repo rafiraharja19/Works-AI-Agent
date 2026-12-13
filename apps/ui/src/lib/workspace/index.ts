@@ -73,3 +73,25 @@ export {
   serializeWorkspaceLayout,
   type StorageLike,
 } from "./persistence";
+
+export {
+  activateWorkspaceTab,
+  closeWorkspaceTab,
+  commitWorkspaceTabMru,
+  cycleWorkspaceTabMru,
+  getWorkspaceLayout,
+  hadSavedWorkspaceLayout,
+  openNewChatWorkspaceTab,
+  openOrFocusWorkspaceTab,
+  openWorkspaceTab,
+  reloadWorkspaceLayoutFromStorage,
+  renameWorkspaceTab,
+  reorderWorkspaceTab,
+  replaceWorkspaceLayout,
+  resetWorkspaceStore,
+  setWorkspaceTabStatus,
+  subscribeWorkspaceLayout,
+  updateWorkspaceTabMeta,
+  useWorkspaceLayout,
+  wakeDormantWorkspaceTab,
+} from "./store";

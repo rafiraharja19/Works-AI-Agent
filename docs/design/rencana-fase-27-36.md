@@ -151,8 +151,8 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
 | 33.0 ⏸ (selesai) | **Revisi ADR PR #855.** Tata letak = tab workspace (KP-3, KP-4); D-1..D-12 dan E-1..E-8 tetap. Mockup acuan `mockup-works-unified.html`. PR #961, O-1..O-6 diterima 2026-12-13 | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
-| 33.1 | **`WorkspaceLayoutModel` murni.** Tujuh jenis tab, `TabGroupLayoutNode`, MRU `recentTabIds[]`, simpan/restore aman (terminal tidak dijalankan ulang, browser tidak memuat ulang otomatis) | `lib/workspace/*` *(baru)* | Model lulus uji tanpa UI | Vitest model: buka, tutup, pindah, split, restore | S-m |
-| 33.2 | **`WorkspaceTabBar` dasar.** Home tersemat, strip, tutup (klik tengah), urut ulang, Ctrl+Tab | `components/workspace/*` *(baru)* | Tab bisa dibuka, ditutup, diurutkan | Vitest; uji Electron | S-m |
+| 33.1 (selesai, PR #963) | **`WorkspaceLayoutModel` murni.** Tujuh jenis tab, `TabGroupLayoutNode`, MRU `recentTabIds[]`, simpan/restore aman (terminal tidak dijalankan ulang, browser tidak memuat ulang otomatis) | `lib/workspace/*` *(baru)* | Model lulus uji tanpa UI | Vitest model: buka, tutup, pindah, split, restore | S-m |
+| 33.2 (PR berjalan) | **`WorkspaceTabBar` dasar.** Home tersemat, strip, tutup (klik tengah), urut ulang, Ctrl+Tab | `components/workspace/*` *(baru)* | Tab bisa dibuka, ditutup, diurutkan | Vitest; uji Electron | S-m |
 | 33.3 | **Split dan kolase (F5).** Drag-to-split, resize tepi, preset 4×1, 2×2, 1+3, 2×1, 1×2 (1–4 pane) | `components/workspace/*` | Sesuai mockup | Vitest | S-m |
 | 33.4 | **Menu `+` tiga lapis (D2, H3).** Omnibox (tab, URL, berkas, Bot), baris ikon Create yang bisa diatur, konteks Bot; berbasis registry jenis tab | `components/workspace/new-tab-menu.tsx` | Semua jenis tab terdaftar diluncurkan dari menu | Vitest registry | S-m |
 | 33.5 | **Hover card, ContextMenu tab, warna tab.** Termasuk "Pop out to window" untuk side chat (KP-4) | `components/workspace/*` | Sesuai mockup | Vitest | S-m |

@@ -7,6 +7,7 @@ import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useAppShell, type SidebarMode } from "@/lib/app-shell";
 import { startNewConversation } from "@/lib/chat-store";
+import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
 /**
@@ -164,6 +165,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           type="button"
           className={rowClass}
           onClick={() => {
+            openNewChatWorkspaceTab();
             startNewConversation();
             void navigate({ to: "/chat" });
             onNavigate?.();
