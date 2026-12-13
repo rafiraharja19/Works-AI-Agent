@@ -415,6 +415,10 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     });
     await screen.findByText("Hello", undefined, { timeout: 15_000 });
     expect(document.querySelector("header.app-toolbar")).toBeNull();
+    const tabBar = document.querySelector<HTMLElement>("[data-workspace-tab-bar]")!;
+    expect(tabBar.querySelector("[data-activity-header]")).toBeNull();
+    expect(tabBar.querySelector("[data-mode-badge]")).toBeNull();
+    expect(tabBar.textContent).not.toContain("Waiting for you");
     const barActions = await waitFor(() => {
       const el = document.querySelector<HTMLElement>("[data-workspace-tab-bar] [data-workspace-tab-actions]");
       expect(el).not.toBeNull();

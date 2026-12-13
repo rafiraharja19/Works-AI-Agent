@@ -64,7 +64,7 @@ export function WorkspaceTabContextMenu({
     <ContextMenuSub>
       <ContextMenuSubTrigger data-tab-ctx-layout="">
         <LayoutGrid aria-hidden="true" />
-        <span>Layout Presets</span>
+        <span>Layout presets</span>
       </ContextMenuSubTrigger>
       <ContextMenuSubContent>
         {WORKSPACE_PRESET_ITEMS.map((item) => {
@@ -116,7 +116,7 @@ export function WorkspaceTabContextMenu({
             <ContextMenuSub>
               <ContextMenuSubTrigger disabled={splitDisabled} data-tab-ctx-move-split="">
                 <Columns2 aria-hidden="true" />
-                <span>Move Tab to Split</span>
+                <span>Move tab to split</span>
               </ContextMenuSubTrigger>
               <ContextMenuSubContent>
                 <ContextMenuItem
@@ -170,7 +170,7 @@ export function WorkspaceTabContextMenu({
               onSelect={() => actions.closeOtherTabs(groupId, tab.id)}
             >
               <CopyMinus aria-hidden="true" />
-              <span>Close Others</span>
+              <span>Close others</span>
             </ContextMenuItem>
           </>
         ) : (

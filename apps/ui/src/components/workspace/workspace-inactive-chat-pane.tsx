@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { MessageSquare, Sparkles } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { listMessages } from "@/lib/conversations";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,6 @@ export function WorkspaceInactiveChatPane({
   groupId: string;
   tab: WorkspaceTab;
 }) {
-  const title = tab.customTitle || tab.title;
   const conversationId = tab.conversationId;
 
   const { data: messages, isLoading } = useQuery({
@@ -35,18 +34,6 @@ export function WorkspaceInactiveChatPane({
       className="flex min-h-0 flex-1 flex-col justify-between bg-background p-4 text-callout"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
-        <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-border pb-2">
-          <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-            <Sparkles className="icon-sm shrink-0" aria-hidden="true" />
-            <span className="truncate font-medium text-foreground">{title}</span>
-          </div>
-          {tab.status !== "idle" ? (
-            <span className="shrink-0 rounded-md border-[0.5px] border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground">
-              {tab.status}
-            </span>
-          ) : null}
-        </div>
-
         {!conversationId ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
             <MessageSquare className="icon-lg opacity-65" aria-hidden="true" />

@@ -55,7 +55,7 @@ describe("SideChatPanel (14b.10c)", () => {
     seed([answered("a", "pertanyaan satu", "jawaban satu"), answered("b", "pertanyaan dua", "jawaban dua")]);
     renderWithApp(<SideChatPanel {...props()} />);
     expect(await screen.findAllByRole("tab")).toHaveLength(2);
-    expect(screen.getByText("Reads Rencana · nothing here is added to it")).toBeTruthy();
+    expect(screen.getByText("Reads this conversation · nothing here is added to it")).toBeTruthy();
     expect(screen.getByText("jawaban dua")).toBeTruthy();
     expect(screen.queryByText("jawaban satu")).toBeNull();
     fireEvent.click(screen.getAllByRole("tab")[0]!);

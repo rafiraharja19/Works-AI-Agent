@@ -112,6 +112,7 @@ function buildMultiPaneModel(convIds) {
             isPinned: false,
             color: "blue",
             status: "working",
+            providerId: "anthropic",
             ...(c0 ? { conversationId: c0 } : {}),
           },
           {
@@ -137,6 +138,7 @@ function buildMultiPaneModel(convIds) {
             isPinned: false,
             color: "green",
             status: "done",
+            providerId: "openai",
             ...(c1 ? { conversationId: c1 } : {}),
           },
           {
@@ -180,6 +182,7 @@ function buildMultiPaneModel(convIds) {
             isPinned: false,
             color: null,
             status: "idle",
+            providerId: "gemini",
             ...(c2 ? { conversationId: c2 } : {}),
           },
         ],
@@ -218,6 +221,7 @@ function buildSinglePaneModel(convId) {
             isPinned: false,
             color: "blue",
             status: "idle",
+            providerId: "anthropic",
             ...(convId ? { conversationId: convId } : {}),
           },
         ],
@@ -452,7 +456,7 @@ try {
     );
     await shot(`${theme}-1280x800-preset-2x1`);
 
-    // 1c. Preset 2x2 di 1280x800 (baris bawah tanpa top-drag maupun clearance)
+    // 1c. Preset 2x2 di 1280x800 (baris bawah tanpa top-drag maupun clearance, tanpa pengulangan judul pane/viewport, chip logo provider)
     await choosePresetViaContextMenu('[data-tab-id="tab-c0"]', "2x2");
     await waitFor(() => ev(`document.querySelectorAll('[data-workspace-pane]').length === 4`), 5_000);
     await sleep(220);
@@ -461,15 +465,26 @@ try {
       const b1 = document.querySelector('[data-workspace-pane="g1"] [data-workspace-tab-bar]');
       const b2 = document.querySelector('[data-workspace-pane="g2"] [data-workspace-tab-bar]');
       const b3 = document.querySelector('[data-workspace-pane="g3"] [data-workspace-tab-bar]');
+      const g1Body = document.querySelector('[data-inactive-chat-pane="g1"]');
+      const g2Browser = document.querySelector('[data-workspace-dormant="browser"]');
+      const tabLogo0 = document.querySelector('[data-tab-id="tab-c0"] [data-provider-logo]');
       return {
         topDrag: [b0, b1, b2, b3].map((b) => Boolean(b?.classList.contains('workspace-top-drag'))),
         clearance: [b0, b1, b2, b3].map((b) => Boolean(b?.classList.contains('workspace-titlebar-clearance'))),
+        noInactiveRepeatTitle: Boolean(g1Body) && !g1Body.innerText.includes('Parallel audit'),
+        noBrowserRepeatH2: Boolean(g2Browser) && g2Browser.querySelectorAll('h2').length === 0,
+        hasTabProviderLogo: Boolean(tabLogo0),
+        noTabBarStatus: !document.querySelector('[data-workspace-tab-bar] [data-activity-header], [data-workspace-tab-bar] [data-mode-badge]'),
       };
     })()`);
     check(
-      `${theme} 1280x800 2x2: hanya baris atas top-drag & hanya kanan atas clearance`,
+      `${theme} 1280x800 2x2: edge/clearance tepat, tanpa ulang judul di badan/viewport, chip tab berlogo, tab bar bersih status`,
       grid2x2.topDrag.join(",") === "true,true,false,false" &&
-        grid2x2.clearance.join(",") === "false,true,false,false",
+        grid2x2.clearance.join(",") === "false,true,false,false" &&
+        grid2x2.noInactiveRepeatTitle &&
+        grid2x2.noBrowserRepeatH2 &&
+        grid2x2.hasTabProviderLogo &&
+        grid2x2.noTabBarStatus,
       JSON.stringify(grid2x2),
     );
     await shot(`${theme}-1280x800-preset-2x2`);
@@ -755,6 +770,92 @@ try {
     } else {
       check("menu ⋯ Open parallel ditemukan", false);
     }
+  }
+
+  // 3g. Poin 3 (2A): Bot avatar chip + error fallback ke Bot, & Chat tanpa provider -> Sparkles
+  const avatarAndFallbackModel = {
+    version: 1,
+    root: { type: "leaf", groupId: "g0" },
+    groups: {
+      g0: {
+        id: "g0",
+        tabs: [
+          {
+            id: "tab-bot-good",
+            kind: "bot-chat",
+            title: "Avatar Bot",
+            botId: "avatar-bot",
+            botAvatarUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+            isPinned: true,
+            isPinnedHome: true,
+            color: "purple",
+            status: "idle",
+          },
+          {
+            id: "tab-bot-broken",
+            kind: "bot-chat",
+            title: "Broken Avatar Bot",
+            botId: "broken-bot",
+            botAvatarUrl: "https://127.0.0.1:1/missing-avatar.png",
+            isPinned: false,
+            color: null,
+            status: "idle",
+          },
+          {
+            id: "tab-chat-fallback",
+            kind: "chat",
+            title: "Offline chat",
+            isPinned: false,
+            color: null,
+            status: "idle",
+          },
+        ],
+        activeTabId: "tab-chat-fallback",
+        recentTabIds: ["tab-bot-good", "tab-bot-broken", "tab-chat-fallback"],
+      },
+    },
+    activeGroupId: "g0",
+    preset: "1",
+    filledGroupId: null,
+  };
+  await openWorkspace({ theme: "dark", width: 1280, height: 800, model: avatarAndFallbackModel });
+  await ev(`(() => {
+    const brokenImg = document.querySelector('[data-tab-id="tab-bot-broken"] img[data-tab-bot-avatar]');
+    brokenImg?.dispatchEvent(new Event('error'));
+  })()`);
+  await sleep(150);
+  const chipIconsCheck = await ev(`(() => {
+    const goodImg = document.querySelector('[data-tab-id="tab-bot-good"] img[data-tab-bot-avatar]');
+    const goodRect = goodImg?.getBoundingClientRect();
+    const brokenHasBot = !!document.querySelector('[data-tab-id="tab-bot-broken"] svg.lucide-bot');
+    const brokenStillImg = !!document.querySelector('[data-tab-id="tab-bot-broken"] img[data-tab-bot-avatar]');
+    const chatLogoOrSparkles = !!document.querySelector('[data-tab-id="tab-chat-fallback"] [data-provider-logo], [data-tab-id="tab-chat-fallback"] svg.lucide-sparkles');
+    return {
+      goodSizeOk: Boolean(goodRect && Math.round(goodRect.width) === 16 && Math.round(goodRect.height) === 16),
+      brokenFallbackOk: brokenHasBot && !brokenStillImg,
+      chatIconOk: chatLogoOrSparkles,
+    };
+  })()`);
+  check(
+    "Poin 3 (2A): botAvatarUrl 16 px tampil, fallback onError ke Bot, tab chat berikon provider/Sparkles",
+    chipIconsCheck.goodSizeOk && chipIconsCheck.brokenFallbackOk && chipIconsCheck.chatIconOk,
+    JSON.stringify(chipIconsCheck),
+  );
+
+  // 3h. Side chat tanpa ulang judul percakapan ("Reads this conversation · nothing here is added to it")
+  await openWorkspace({ theme: "dark", width: 1280, height: 800, model: singleModel });
+  await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", modifiers: 2, key: ";", code: "Semicolon", windowsVirtualKeyCode: 186 });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers: 2, key: ";", code: "Semicolon", windowsVirtualKeyCode: 186 });
+  const sideReads = await waitFor(
+    () => ev(`document.querySelector('[data-side-chat-reads]')?.textContent?.trim() || null`),
+    5_000,
+  );
+  if (sideReads) {
+    check(
+      "Poin 2: Side chat [data-side-chat-reads] tidak mengulang judul percakapan",
+      sideReads === "Reads this conversation · nothing here is added to it",
+      sideReads,
+    );
   }
 
   // 4. Rute non-tab (/inbox, /settings) tanpa tab bar aktif

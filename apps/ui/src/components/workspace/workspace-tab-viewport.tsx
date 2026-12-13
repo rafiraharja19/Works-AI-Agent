@@ -38,8 +38,6 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
     );
   }
 
-  const title = tab.customTitle || tab.title;
-
   if (tab.kind === "terminal") {
     const dormant = tab.dormant !== false;
     return (
@@ -53,7 +51,6 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-center gap-2">
-            <h2 className="text-headline font-semibold text-foreground">{title}</h2>
             <span className="rounded-md border-[0.5px] border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground">
               {dormant ? "Dormant" : "Ready"}
             </span>
@@ -87,7 +84,6 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-center gap-2">
-            <h2 className="text-headline font-semibold text-foreground">{title}</h2>
             <span className="rounded-md border-[0.5px] border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground">
               {dormant ? "Dormant" : "Ready"}
             </span>
@@ -119,7 +115,6 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
       </div>
       <div className="space-y-1">
         <div className="flex items-center justify-center gap-2">
-          <h2 className="text-headline font-semibold text-foreground">{title}</h2>
           <span className="rounded-md border-[0.5px] border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground">
             {TAB_KIND_LABELS[tab.kind]}
           </span>

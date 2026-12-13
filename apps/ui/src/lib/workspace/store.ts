@@ -19,6 +19,8 @@ import {
   resetProportions,
   resizeSplit,
   resizeSplitDivider,
+  sanitizeBotAvatarUrl,
+  sanitizeProviderId,
   setTabStatus,
   splitGroup,
   swapGroups,
@@ -274,7 +276,13 @@ export function resetWorkspaceProportions(): WorkspaceLayoutModel {
 
 export function updateWorkspaceTabMeta(
   tabId: string,
-  patch: { conversationId?: string; title?: string; status?: WorkspaceTabStatus },
+  patch: {
+    conversationId?: string;
+    title?: string;
+    status?: WorkspaceTabStatus;
+    providerId?: string;
+    botAvatarUrl?: string;
+  },
 ): WorkspaceLayoutModel {
   const layout = getWorkspaceLayout();
   const groupId = findGroupIdForTab(layout, tabId);
@@ -283,25 +291,36 @@ export function updateWorkspaceTabMeta(
   if (!group) return layout;
 
   let changed = false;
+  const nextPatchedProvider = patch.providerId !== undefined ? sanitizeProviderId(patch.providerId) : undefined;
+  const nextPatchedAvatar = patch.botAvatarUrl !== undefined ? sanitizeBotAvatarUrl(patch.botAvatarUrl) : undefined;
   const tabs = group.tabs.map((tab) => {
     if (tab.id !== tabId) return tab;
     const nextConversationId = patch.conversationId !== undefined ? patch.conversationId : tab.conversationId;
     const nextTitle = patch.title !== undefined && patch.title.trim() ? patch.title.trim() : tab.title;
     const nextStatus = patch.status !== undefined ? patch.status : tab.status;
+    const nextProviderId = patch.providerId !== undefined ? nextPatchedProvider : tab.providerId;
+    const nextBotAvatarUrl = patch.botAvatarUrl !== undefined ? nextPatchedAvatar : tab.botAvatarUrl;
     if (
       nextConversationId === tab.conversationId &&
       nextTitle === tab.title &&
-      nextStatus === tab.status
+      nextStatus === tab.status &&
+      nextProviderId === tab.providerId &&
+      nextBotAvatarUrl === tab.botAvatarUrl
     ) {
       return tab;
     }
     changed = true;
-    return {
+    const updated: typeof tab = {
       ...tab,
       ...(nextConversationId !== undefined ? { conversationId: nextConversationId } : {}),
       title: nextTitle,
       status: nextStatus,
     };
+    if (nextProviderId) updated.providerId = nextProviderId;
+    else delete updated.providerId;
+    if (nextBotAvatarUrl) updated.botAvatarUrl = nextBotAvatarUrl;
+    else delete updated.botAvatarUrl;
+    return updated;
   });
 
   if (!changed) return layout;

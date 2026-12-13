@@ -54,6 +54,8 @@ export {
   resetProportions,
   resizeSplit,
   resizeSplitDivider,
+  sanitizeBotAvatarUrl,
+  sanitizeProviderId,
   setTabColor,
   setTabStatus,
   splitGroup,

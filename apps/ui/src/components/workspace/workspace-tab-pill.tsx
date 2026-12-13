@@ -4,6 +4,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { WorkspaceTabColorDot, WorkspaceTabIcon, WorkspaceTabStatusDot } from "./tab-meta";
+import { useWorkspaceTabProviderId } from "./use-workspace-tab-provider";
 
 export type TabDropPosition = "before" | "after" | null;
 
@@ -38,6 +39,7 @@ export function WorkspaceTabPill({
 }: WorkspaceTabPillProps) {
   const displayTitle = tab.customTitle || tab.title;
   const closable = !tab.isPinned && !tab.isPinnedHome && Boolean(onClose);
+  const resolvedProviderId = useWorkspaceTabProviderId(tab, active);
 
   return (
     <div
@@ -100,7 +102,11 @@ export function WorkspaceTabPill({
           closable ? "pr-1" : "pr-2",
         )}
       >
-        <WorkspaceTabIcon kind={tab.kind} />
+        <WorkspaceTabIcon
+          kind={tab.kind}
+          providerId={resolvedProviderId}
+          botAvatarUrl={tab.botAvatarUrl}
+        />
         <WorkspaceTabColorDot color={tab.color} />
         <span className="truncate">{displayTitle}</span>
         <WorkspaceTabStatusDot status={tab.status} />

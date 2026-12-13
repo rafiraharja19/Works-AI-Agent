@@ -29,6 +29,47 @@ export const DEFAULT_GROUP_ID = "g0";
 
 const ALLOWED_COLORS = new Set<WorkspaceTabColor>(WORKSPACE_TAB_COLORS);
 const ALLOWED_STATUSES = new Set<WorkspaceTabStatus>(WORKSPACE_TAB_STATUSES);
+const SAFE_DATA_IMAGE_URL = /^data:image\/(?:png|jpe?g|gif|webp|avif);(?:[a-z0-9=+.-]+;)*base64,[A-Za-z0-9+/=]+$/i;
+
+function hasUnsafeControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
+export function sanitizeProviderId(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || hasUnsafeControlChar(raw)) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 64) return undefined;
+  return trimmed;
+}
+
+/**
+ * Sanitasi URL avatar bot pada chip tab (poin 3 / 2A): tolak skema berbahaya seperti `javascript:` / `file:`;
+ * hanya izinkan path lokal relatif/root (`/...`, `./...`, `assets/...`), `http(s)://`, `app://`, atau `data:image/*`.
+ */
+export function sanitizeBotAvatarUrl(rawUrl: unknown): string | undefined {
+  if (typeof rawUrl !== "string" || hasUnsafeControlChar(rawUrl)) return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if ((trimmed.startsWith("/") && !trimmed.startsWith("//")) || trimmed.startsWith("./") || trimmed.startsWith("assets/")) {
+    return trimmed;
+  }
+  if (SAFE_DATA_IMAGE_URL.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:" || parsed.protocol === "app:") {
+      return parsed.href;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
 
 function baseFileName(filePath: string): string {
   const parts = filePath.split(/[\\/]/).filter(Boolean);
@@ -102,6 +143,10 @@ function buildTab(id: string, input: OpenTabInput): WorkspaceTab {
   if (input.conversationId !== undefined) tab.conversationId = input.conversationId;
   if (input.sideChatId !== undefined) tab.sideChatId = input.sideChatId;
   if (input.botId !== undefined) tab.botId = input.botId;
+  const providerId = sanitizeProviderId(input.providerId);
+  if (providerId) tab.providerId = providerId;
+  const botAvatarUrl = sanitizeBotAvatarUrl(input.botAvatarUrl);
+  if (botAvatarUrl) tab.botAvatarUrl = botAvatarUrl;
   if (input.shellId !== undefined) tab.shellId = input.shellId;
   if (input.agentCliId !== undefined) tab.agentCliId = input.agentCliId;
   if (input.url !== undefined) tab.url = input.url;

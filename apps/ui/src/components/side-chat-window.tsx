@@ -3,7 +3,6 @@ import { Eye, Pin } from "lucide-react";
 import { SideChatTabBody } from "@/components/chat-side-chat";
 import { IconButton } from "@/components/icon-button";
 import { applyAppearance, subscribeAppearanceStorage } from "@/lib/appearance";
-import { getConversation } from "@/lib/conversations";
 import { tabTitle } from "@/lib/side-chat/model";
 import { getSideChat, seedSideChatWindow, sendSideChat, useSideChat } from "@/lib/side-chat/store";
 import { readWindowHandoff, writeWindowHandoff } from "@/lib/side-chat/window-bridge";
@@ -18,7 +17,6 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   const state = useSideChat();
   const [onTop, setOnTop] = useState(false);
   const [ready, setReady] = useState(false);
-  const [title, setTitle] = useState<string | null>(null);
 
   useEffect(() => {
     applyTheme(getThemeChoice());
@@ -31,7 +29,6 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
     const handoff = tabId ? readWindowHandoff(tabId) : null;
     if (handoff) {
       seedSideChatWindow(handoff.conversationId, handoff.tab);
-      void getConversation(handoff.conversationId).then((row) => setTitle(row?.title || null)).catch(() => undefined);
     }
     setReady(true);
   }, [tabId]);
@@ -76,7 +73,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
           </div>
           <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
             <Eye className="icon-sm shrink-0" aria-hidden="true" />
-            <span className="truncate">{`Reads ${title || "New conversation"} · nothing here is added to it`}</span>
+            <span className="truncate">Reads this conversation · nothing here is added to it</span>
           </p>
           <SideChatWindowBody tabId={tab.id} userName="User" onSendToMain={toMain} />
         </>

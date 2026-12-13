@@ -8,7 +8,9 @@ import {
   loadWorkspaceLayout,
   openTab,
   pruneMissingTargets,
+  sanitizeBotAvatarUrl,
   sanitizeBrowserUrl,
+  sanitizeProviderId,
   saveWorkspaceLayout,
   serializeWorkspaceLayout,
   wakeDormantTab,
@@ -171,6 +173,59 @@ describe("WorkspaceLayoutModel persistence & restore aman (O-3, O-5)", () => {
     expect(sanitizeBrowserUrl("java\nscript:alert(1)")).toBe(SAFE_NEW_TAB_URL);
     expect(sanitizeBrowserUrl("vbscript:msgbox(1)")).toBe(SAFE_NEW_TAB_URL);
     expect(sanitizeBrowserUrl("not a url")).toBe(SAFE_NEW_TAB_URL);
+  });
+
+  it("round-trip providerId & botAvatarUrl aman, kompatibel mundur, dan tolak URL avatar berbahaya (Poin 3 / 2A)", () => {
+    let m = createDefaultWorkspaceLayout({
+      initialTab: { id: "c1", kind: "chat", providerId: "anthropic", title: "Claude thread" },
+    });
+    m = openTab(m, {
+      id: "b-ok",
+      kind: "bot-chat",
+      botId: "researcher",
+      botAvatarUrl: "data:image/png;base64,AAAA",
+    });
+    m = openTab(m, {
+      id: "b-xss",
+      kind: "bot-chat",
+      botId: "bad-bot",
+      botAvatarUrl: "javascript:alert(1)",
+    });
+
+    const restored = deserializeWorkspaceLayout(serializeWorkspaceLayout(m));
+    const tabs = restored.groups.g0?.tabs ?? [];
+    expect(tabs.find((t) => t.id === "c1")?.providerId).toBe("anthropic");
+    expect(tabs.find((t) => t.id === "b-ok")?.botAvatarUrl).toBe("data:image/png;base64,AAAA");
+    expect(tabs.find((t) => t.id === "b-xss")?.botAvatarUrl).toBeUndefined();
+
+    expect(sanitizeProviderId(" openai ")).toBe("openai");
+    expect(sanitizeProviderId("bad\nline")).toBeUndefined();
+    expect(sanitizeBotAvatarUrl("/assets/bot.png")).toBe("/assets/bot.png");
+    expect(sanitizeBotAvatarUrl("https://cdn.works.local/bot.webp")).toBe("https://cdn.works.local/bot.webp");
+    expect(sanitizeBotAvatarUrl("vbscript:msgbox(1)")).toBeUndefined();
+    expect(sanitizeBotAvatarUrl("file:///C:/secret.png")).toBeUndefined();
+    expect(sanitizeBotAvatarUrl("data:text/html,<script>1</script>")).toBeUndefined();
+
+    // Snapshot lama tanpa providerId / botAvatarUrl tetap pulih bersih
+    const legacy = deserializeWorkspaceLayout(
+      JSON.stringify({
+        version: 1,
+        root: { type: "leaf", groupId: "g0" },
+        groups: {
+          g0: {
+            id: "g0",
+            tabs: [{ id: "legacy-1", kind: "chat", title: "Old chat", isPinned: false, color: null, status: "idle" }],
+            activeTabId: "legacy-1",
+            recentTabIds: ["legacy-1"],
+          },
+        },
+        activeGroupId: "g0",
+        preset: "1",
+        filledGroupId: null,
+      }),
+    );
+    expect(legacy.groups.g0?.tabs[0]?.providerId).toBeUndefined();
+    expect(legacy.groups.g0?.tabs[0]?.botAvatarUrl).toBeUndefined();
   });
 
   it("pruneMissingTargets membuang tab dengan target hilang dan menjaga MRU + activeTabId valid", () => {

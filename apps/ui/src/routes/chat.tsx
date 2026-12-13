@@ -32,7 +32,7 @@ import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_INSET_PX, SESSION_RAIL_PUSH_CSS, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
-import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
+import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
@@ -51,7 +51,7 @@ import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
-import { ChatRunStatus } from "@/components/activity/chat-run-status";
+import { ActivityRunStatus } from "@/components/activity/activity-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { prefersReducedMotion } from "@/lib/appearance";
@@ -892,6 +892,10 @@ function BotPage() {
               {steerNotes.map((note) => (
                 <SteerNote key={note.id} text={note.text} state={note.state} />
               ))}
+              <ActivityRunStatus
+                message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
+                waiting={Boolean(activeQuestion) && !questionExpired}
+              />
             </div>
           </div>
           <FeatureBoundary label="explain">
@@ -975,7 +979,6 @@ function BotPage() {
             panel={
               <SideChatPanel
                 className="h-full w-full"
-                conversationTitle={activeConversation?.title || "New conversation"}
                 userName={userName}
                 actions={<SideChatLayoutMenu />}
                 onNewTab={() => openBtw(undefined, true)}
@@ -1010,45 +1013,38 @@ function BotPage() {
             const showChatControls = isChatTab && (!isLanding || openingConversation || incognito);
             if (!showChatControls) return undefined;
             return (
-              <>
-                <ChatModeBadge conversationId={incognito ? null : conversationId} />
-                <ChatRunStatus
-                  message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
-                  waiting={Boolean(activeQuestion) && !questionExpired}
-                />
-                <ChatToolbarActions
-                  railOpen={railShown}
-                  onToggleRail={inspectorOff ? undefined : toggleRail}
-                  running={chatStreaming}
-                  menu={
-                    <ConversationMenu
-                      conversation={incognito || !activeConversation ? null : activeConversation}
-                      onBackgroundTasks={
-                        inspectorOff
-                          ? undefined
-                          : () => {
-                              setRailOpen(true);
-                              setRailAutoClosed(false);
-                              writeRailOpen(true);
-                            }
-                      }
-                      onPlan={() => void runMode("plan")}
-                      onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
-                      onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
-                      onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
-                      onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
-                      onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
-                      incognito={incognito}
-                      onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
-                      hasChapters={chaptersApi.chapters.length > 0}
-                      onIncognito={() => toggleIncognito(!incognito)}
-                      onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
-                      onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
-                      onExport={incognito || !activeConversation ? undefined : exportConversation}
-                    />
-                  }
-                />
-              </>
+              <ChatToolbarActions
+                railOpen={railShown}
+                onToggleRail={inspectorOff ? undefined : toggleRail}
+                running={chatStreaming}
+                menu={
+                  <ConversationMenu
+                    conversation={incognito || !activeConversation ? null : activeConversation}
+                    onBackgroundTasks={
+                      inspectorOff
+                        ? undefined
+                        : () => {
+                            setRailOpen(true);
+                            setRailAutoClosed(false);
+                            writeRailOpen(true);
+                          }
+                    }
+                    onPlan={() => void runMode("plan")}
+                    onSetGoal={(text) => void runGoal({ kind: "set", text: text.slice(0, 1000) })}
+                    onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}
+                    onArchive={() => activeConversation && void archiveConversation(activeConversation, true)}
+                    onFork={canForkLast ? () => void forkConversationAt(messages[messages.length - 1]!.id) : undefined}
+                    onSideChat={conversationId && !incognito ? () => openBtw() : undefined}
+                    incognito={incognito}
+                    onChapters={incognito ? undefined : () => chaptersApi.setTocOpen(true)}
+                    hasChapters={chaptersApi.chapters.length > 0}
+                    onIncognito={() => toggleIncognito(!incognito)}
+                    onCompact={conversationId && !incognito ? () => void runCompact() : undefined}
+                    onRunInBackground={chatStreaming && conversationId && !incognito ? () => void moveToBackground() : undefined}
+                    onExport={incognito || !activeConversation ? undefined : exportConversation}
+                  />
+                }
+              />
             );
           }}
           renderActivePaneBody={({ groupId, activeTab }) => {

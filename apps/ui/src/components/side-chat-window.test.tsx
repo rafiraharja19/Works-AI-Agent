@@ -46,7 +46,7 @@ afterEach(() => {
 test("jendela menampilkan tab serahan, baris Reads, composer; Keep on top dan Send to main lewat IPC", async () => {
   await act(async () => void render(<Page />));
   expect(await screen.findByText("jawaban WAL")).toBeTruthy();
-  expect(await screen.findByText("Reads Rencana pekan · nothing here is added to it")).toBeTruthy();
+  expect(await screen.findByText("Reads this conversation · nothing here is added to it")).toBeTruthy();
   expect(screen.getByRole("textbox")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "Keep on top" }));

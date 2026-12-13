@@ -149,7 +149,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
 
     // Restore split layout lewat klik kanan tab -> Layout Presets -> Restore split layout
     const ctxMenu = await openTabContextMenu(container.querySelector('[data-tab-id="t2"]')!);
-    const layoutMenu = await openSubMenu(within(ctxMenu).getByText("Layout Presets").closest('[role="menuitem"]')!);
+    const layoutMenu = await openSubMenu(within(ctxMenu).getByText("Layout presets").closest('[role="menuitem"]')!);
     fireEvent.click(layoutMenu.querySelector<HTMLElement>("[data-workspace-exit-fill]")!);
     await waitFor(() => {
       expect(getWorkspaceLayout().filledGroupId).toBeNull();
@@ -158,7 +158,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
 
     // Uji klik kanan Layout Presets -> 1 menjaga tab tersembunyi g2 & g3
     const ctxMenu2 = await openTabContextMenu(container.querySelector('[data-tab-id="t0"]')!);
-    const layoutMenu2 = await openSubMenu(within(ctxMenu2).getByText("Layout Presets").closest('[role="menuitem"]')!);
+    const layoutMenu2 = await openSubMenu(within(ctxMenu2).getByText("Layout presets").closest('[role="menuitem"]')!);
     fireEvent.click(layoutMenu2.querySelector<HTMLElement>('[data-workspace-preset="1"]')!);
     await waitFor(() => {
       expect(countVisiblePanes(getWorkspaceLayout())).toBe(1);

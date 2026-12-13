@@ -62,6 +62,8 @@ export interface WorkspaceTab {
   conversationId?: string;
   sideChatId?: string;
   botId?: string;
+  providerId?: string;
+  botAvatarUrl?: string;
   shellId?: WorkspaceShellId;
   agentCliId?: string;
   url?: string;
@@ -107,6 +109,8 @@ export interface OpenTabInput {
   conversationId?: string;
   sideChatId?: string;
   botId?: string;
+  providerId?: string;
+  botAvatarUrl?: string;
   shellId?: WorkspaceShellId;
   agentCliId?: string;
   url?: string;
