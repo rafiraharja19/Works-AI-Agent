@@ -57,7 +57,7 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 | C6 | `ChatCalc` menampilkan semua chip variabel sekaligus | 30.7 |
 | C7 | `apps/desktop/src/tray-menu.mjs`; daftar menu baru perlu disetujui pemilik | 31.5 ⏸ |
 | C8 | `textSize` hanya preset; belum ada Ctrl+Scroll dan Custom | 28.4 |
-| D1–D4 | Fase 28 lama belum punya kode (`terminal-pty.mjs`, `browser-tab.mjs` belum ada), jadi bisa ditulis ulang tanpa membuang kode. D4: `sources-card.tsx:126-127` membuka browser sistem; `browser_control.py` dan `browser-section.tsx` sudah ada | 34.3, 33.4, 34.7, 34.8 |
+| D1–D4 | Fase 28 lama belum punya kode (`terminal-pty.mjs`, `browser-tab.mjs` belum ada), jadi bisa ditulis ulang tanpa membuang kode. D4: `inspector/sources-card.tsx:125-128` membuka browser sistem; `browser_control.py` dan `browser-section.tsx` sudah ada | 34.3, 33.4, 34.7, 34.8 |
 | E1, E2 | Dokumen saja | R.1, R.2 |
 | F1–F6 | Belum ada tabel `bots`; migrasi tertinggi `0080`. `subagent_profiles` (0008) dan `routers/usage.py` sudah ada dan dipakai ulang | 35.x, 37.11b, 39.5b, 40.5b |
 | G1 | Blok tema gelap `styles.css` L204-274; tema terang tidak disentuh | 28.0 ⏸, 28.1 |
@@ -150,7 +150,7 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
-| 33.0 ⏸ | **Revisi ADR PR #855.** Tata letak = tab workspace (KP-3, KP-4); D-1..D-12 dan E-1..E-8 tetap. Mockup acuan `mockup-works-unified.html` | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
+| 33.0 ⏸ (selesai) | **Revisi ADR PR #855.** Tata letak = tab workspace (KP-3, KP-4); D-1..D-12 dan E-1..E-8 tetap. Mockup acuan `mockup-works-unified.html`. PR #961, O-1..O-6 diterima 2026-12-13 | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
 | 33.1 | **`WorkspaceLayoutModel` murni.** Tujuh jenis tab, `TabGroupLayoutNode`, MRU `recentTabIds[]`, simpan/restore aman (terminal tidak dijalankan ulang, browser tidak memuat ulang otomatis) | `lib/workspace/*` *(baru)* | Model lulus uji tanpa UI | Vitest model: buka, tutup, pindah, split, restore | S-m |
 | 33.2 | **`WorkspaceTabBar` dasar.** Home tersemat, strip, tutup (klik tengah), urut ulang, Ctrl+Tab | `components/workspace/*` *(baru)* | Tab bisa dibuka, ditutup, diurutkan | Vitest; uji Electron | S-m |
 | 33.3 | **Split dan kolase (F5).** Drag-to-split, resize tepi, preset 4×1, 2×2, 1+3, 2×1, 1×2 (1–4 pane) | `components/workspace/*` | Sesuai mockup | Vitest | S-m |
@@ -172,9 +172,9 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.5 | Tab terminal xterm | lama 28.6 | S-m |
 | 34.5b 🔒 | Server hook + status agent di terminal (KO-2) | baru 2026-12-09 | S-h |
 | 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) | baru 2026-12-09 | S-m |
-| 34.6 🔒 | Tab browser `WebContentsView` | lama 28.7 | S-h |
+| 34.6 🔒 | Tab browser `WebContentsView` (wajib sinkronisasi bounds/visibilitas `WebContentsView` terhadap overlay DOM: menu `+`, `TabContextMenu`, modal Settings) | lama 28.7 | S-h |
 | 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) | lama 28.7b | S-m |
-| 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`sources-card.tsx:126-127`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | baru | S-h |
+| 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`inspector/sources-card.tsx:125-128`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | baru | S-h |
 | 34.9 🔒 | Grab element + Draw on screenshot | lama 28.7c | S-h |
 | 34.10 🔒 | Impor bookmark (PR #855) | lama 28.7e | S-m |
 | 34.11 🔒 | Run code block = terminal di kartu | lama 28.8 | S-h |
