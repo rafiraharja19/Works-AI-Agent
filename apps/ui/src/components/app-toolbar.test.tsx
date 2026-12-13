@@ -189,9 +189,9 @@ describe("every page uses the toolbar", () => {
     });
   }
 
-  it("routes/chat.tsx renders WorkspaceTabBar without AppToolbar or h1", () => {
+  it("routes/chat.tsx renders WorkspaceSplitView without AppToolbar or h1", () => {
     const source = read("routes/chat.tsx");
-    expect(source).toContain("<WorkspaceTabBar");
+    expect(source).toContain("<WorkspaceSplitView");
     expect(source).not.toContain("<AppToolbar");
     expect(source).not.toContain("<h1");
   });

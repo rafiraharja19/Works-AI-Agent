@@ -20,7 +20,7 @@ export function ActivityStreamHeader({ startedAt, stage, attempt, plan = false }
   }, [startedAt]);
   const label = stage === "retrying" ? (attempt ? `AI server is busy, retrying (attempt ${attempt})…` : "AI server is busy, retrying…") : elapsed >= SLOW_AFTER_MS ? "The AI server is responding slowly, still working…" : "Working…";
   return (
-    <div data-activity-header="" role="status" className="flex items-center gap-2 px-1 text-footnote text-muted-foreground">
+    <div data-activity-header="" role="status" className="activity-enter flex items-center gap-2 px-1 py-1 text-footnote text-muted-foreground">
       <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
       <span className="truncate">{label}</span>
       {plan ? <span data-plan-badge="" className="shrink-0 rounded-full border-hairline px-1.5 text-caption">Plan</span> : null}

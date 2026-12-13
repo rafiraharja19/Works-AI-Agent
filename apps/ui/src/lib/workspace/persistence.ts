@@ -9,6 +9,8 @@ import {
   createDefaultWorkspaceLayout,
   normalizeGroupTabsOrder,
   normalizeSplitRatios,
+  sanitizeBotAvatarUrl,
+  sanitizeProviderId,
 } from "./model";
 import {
   WORKSPACE_PRESETS,
@@ -102,6 +104,10 @@ function parseTab(raw: unknown): WorkspaceTab | null {
   if (typeof raw.conversationId === "string" && raw.conversationId.trim()) tab.conversationId = raw.conversationId;
   if (typeof raw.sideChatId === "string" && raw.sideChatId.trim()) tab.sideChatId = raw.sideChatId;
   if (typeof raw.botId === "string" && raw.botId.trim()) tab.botId = raw.botId;
+  const providerId = sanitizeProviderId(raw.providerId);
+  if (providerId) tab.providerId = providerId;
+  const botAvatarUrl = sanitizeBotAvatarUrl(raw.botAvatarUrl);
+  if (botAvatarUrl) tab.botAvatarUrl = botAvatarUrl;
   if (typeof raw.shellId === "string" && VALID_SHELLS.has(raw.shellId)) {
     tab.shellId = raw.shellId as WorkspaceShellId;
   }

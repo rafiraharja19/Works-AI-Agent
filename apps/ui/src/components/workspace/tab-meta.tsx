@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Bot,
   FileText,
@@ -8,7 +9,13 @@ import {
   Terminal,
   type LucideIcon,
 } from "lucide-react";
-import type { WorkspaceTabColor, WorkspaceTabKind, WorkspaceTabStatus } from "@/lib/workspace";
+import { ProviderLogo } from "@/components/provider-logo";
+import {
+  sanitizeBotAvatarUrl,
+  type WorkspaceTabColor,
+  type WorkspaceTabKind,
+  type WorkspaceTabStatus,
+} from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
 const TAB_ICONS: Record<WorkspaceTabKind, LucideIcon> = {
@@ -20,7 +27,6 @@ const TAB_ICONS: Record<WorkspaceTabKind, LucideIcon> = {
   "file-preview": FileText,
   "bot-settings": Settings,
 };
-
 
 const TAB_COLOR_DOT_CLASS: Record<Exclude<WorkspaceTabColor, null>, string> = {
   blue: "bg-status-info",
@@ -60,9 +66,49 @@ const STATUS_DOT_META: Record<
   },
 };
 
-export function WorkspaceTabIcon({ kind, className }: { kind: WorkspaceTabKind; className?: string }) {
+export function WorkspaceTabIcon({
+  kind,
+  providerId,
+  botAvatarUrl,
+  className,
+}: {
+  kind: WorkspaceTabKind;
+  providerId?: string;
+  botAvatarUrl?: string;
+  className?: string;
+}) {
+  const safeAvatarUrl =
+    kind === "bot-chat" || kind === "bot-settings"
+      ? sanitizeBotAvatarUrl(botAvatarUrl)
+      : undefined;
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [safeAvatarUrl]);
+
+  if (kind === "chat" && providerId) {
+    return <ProviderLogo providerId={providerId} className={className} />;
+  }
+
+  if ((kind === "bot-chat" || kind === "bot-settings") && safeAvatarUrl) {
+    if (avatarFailed) {
+      return <Bot className={cn("shrink-0", className ?? "size-4")} aria-hidden="true" />;
+    }
+    return (
+      <img
+        data-tab-bot-avatar=""
+        src={safeAvatarUrl}
+        alt=""
+        draggable={false}
+        onError={() => setAvatarFailed(true)}
+        className={cn("shrink-0 rounded-full object-cover", className ?? "size-4")}
+      />
+    );
+  }
+
   const Icon = TAB_ICONS[kind];
-  return <Icon className={cn("icon-sm shrink-0", className)} aria-hidden="true" />;
+  return <Icon className={cn("shrink-0", className ?? "size-4")} aria-hidden="true" />;
 }
 
 export function WorkspaceTabColorDot({ color }: { color: WorkspaceTabColor }) {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
 import {
   Archive,
+  Columns2,
   Download,
   MoreVertical,
   Pencil,
@@ -335,6 +336,23 @@ export function SidebarRecents() {
                 >
                   <Download aria-hidden="true" />
                   Export conversation
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    openOrFocusWorkspaceTab(
+                      {
+                        kind: "chat",
+                        conversationId: conversation.id,
+                        title: conversation.title || "New chat",
+                      },
+                      { openParallel: true },
+                    );
+                    void navigate({ to: "/chat" });
+                    void loadConversation(conversation.id);
+                  }}
+                >
+                  <Columns2 aria-hidden="true" />
+                  Open parallel
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => void archiveConversation(conversation, true)}

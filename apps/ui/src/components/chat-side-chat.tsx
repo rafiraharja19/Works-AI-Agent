@@ -35,7 +35,6 @@ export function useSideChatLifecycle(conversationId: string | null) {
  * daftar jawaban, dan composer. Tata letak (posisi, ukuran, Fill, mengapung) dipegang `SideChatLayout`; panel hanya mengisi ruangnya.
  */
 export function SideChatPanel({
-  conversationTitle,
   userName,
   onNewTab,
   onSendToMain,
@@ -43,7 +42,7 @@ export function SideChatPanel({
   actions,
   className,
 }: {
-  conversationTitle: string;
+  conversationTitle?: string;
   userName: string;
   /** Membuat tab baru untuk jawaban final terakhir main chat. */
   onNewTab: () => void;
@@ -106,7 +105,7 @@ export function SideChatPanel({
       </div>
       <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground" data-side-chat-reads="">
         <Eye className="icon-sm shrink-0" aria-hidden="true" />
-        <span className="truncate">{`Reads ${conversationTitle} · nothing here is added to it`}</span>
+        <span className="truncate">Reads this conversation · nothing here is added to it</span>
       </p>
       {active ? (
         <SideChatTabBody

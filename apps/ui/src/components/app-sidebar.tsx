@@ -5,7 +5,13 @@ import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { useAppShell, type SidebarMode } from "@/lib/app-shell";
+import {
+  SIDEBAR_WIDTH_DEFAULT,
+  SIDEBAR_WIDTH_KEY,
+  SIDEBAR_WIDTH_RESET_EVENT,
+  useAppShell,
+  type SidebarMode,
+} from "@/lib/app-shell";
 import { startNewConversation } from "@/lib/chat-store";
 import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -28,9 +34,7 @@ type AppSidebarProps = {
 };
 
 /** Lebar sidebar (KP-5): bawaan 245 px, rentang tarik 190-360 px (nilai pemilik dari mockup Obsidian `mockup-works-unified.html`, menggantikan KP-5 280/200-440), tersimpan dan sinkron lintas jendela lewat event `storage`. */
-const SIDEBAR_WIDTH_KEY = "works.sidebarWidth";
 const SIDEBAR_SECTIONS_KEY = "works.sidebarSections";
-const SIDEBAR_WIDTH_DEFAULT = 245;
 const SIDEBAR_WIDTH_MIN = 190;
 const SIDEBAR_WIDTH_MAX = 360;
 const WIDTH_KEY_STEP = 16;
@@ -267,8 +271,13 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
     const onStorage = (event: StorageEvent) => {
       if (event.key === SIDEBAR_WIDTH_KEY) setWidth(readWidth());
     };
+    const onWidthReset = () => setWidth(readWidth());
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(SIDEBAR_WIDTH_RESET_EVENT, onWidthReset);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(SIDEBAR_WIDTH_RESET_EVENT, onWidthReset);
+    };
   }, []);
   const commit = (next: number) => {
     const clamped = clampSidebarWidth(next);

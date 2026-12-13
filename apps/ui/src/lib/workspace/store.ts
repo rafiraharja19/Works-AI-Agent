@@ -1,16 +1,30 @@
 import { useSyncExternalStore } from "react";
 import {
+  activateGroup,
   activateTab,
+  applyPreset,
+  closeOtherTabs,
   closeTab,
   createDefaultWorkspaceLayout,
   cycleTabMru,
+  dragTabToSplit,
   findGroupIdForTab,
   getActiveTab,
+  moveTabToGroup,
+  moveTabToNewSplit,
   openOrFocusTab,
   openTab,
   renameTab,
   reorderTab,
+  resetProportions,
+  resizeSplit,
+  resizeSplitDivider,
+  sanitizeBotAvatarUrl,
+  sanitizeProviderId,
   setTabStatus,
+  splitGroup,
+  swapGroups,
+  toggleFillGroup,
   wakeDormantTab,
 } from "./model";
 import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, saveWorkspaceLayout } from "./persistence";
@@ -18,7 +32,11 @@ import type {
   CloseTabOptions,
   OpenTabInput,
   OpenTabOptions,
+  SplitDirection,
+  SplitEdge,
+  SplitGroupOptions,
   WakeDormantOptions,
+  WorkspaceBuiltInPreset,
   WorkspaceLayoutModel,
   WorkspaceTabStatus,
 } from "./types";
@@ -136,6 +154,10 @@ export function closeWorkspaceTab(
   return commitModel(closeTab(getWorkspaceLayout(), groupId, tabId, options));
 }
 
+export function closeOtherWorkspaceTabs(groupId: string, keepTabId: string): WorkspaceLayoutModel {
+  return commitModel(closeOtherTabs(getWorkspaceLayout(), groupId, keepTabId));
+}
+
 export function reorderWorkspaceTab(
   groupId: string,
   tabId: string,
@@ -183,9 +205,84 @@ export function wakeDormantWorkspaceTab(
   return commitModel(wakeDormantTab(getWorkspaceLayout(), groupId, tabId, options));
 }
 
+export function activateWorkspaceGroup(groupId: string): WorkspaceLayoutModel {
+  return commitModel(activateGroup(getWorkspaceLayout(), groupId));
+}
+
+export function moveWorkspaceTabToGroup(
+  sourceGroupId: string,
+  tabId: string,
+  targetGroupId: string,
+  targetIndex?: number,
+): WorkspaceLayoutModel {
+  return commitModel(moveTabToGroup(getWorkspaceLayout(), sourceGroupId, tabId, targetGroupId, targetIndex));
+}
+
+export function splitWorkspaceGroup(
+  groupId: string,
+  direction: SplitDirection,
+  options?: SplitGroupOptions,
+): WorkspaceLayoutModel {
+  return commitModel(splitGroup(getWorkspaceLayout(), groupId, direction, options));
+}
+
+export function dragWorkspaceTabToSplit(
+  sourceGroupId: string,
+  tabId: string,
+  targetGroupId: string,
+  edge: SplitEdge,
+): WorkspaceLayoutModel {
+  return commitModel(dragTabToSplit(getWorkspaceLayout(), sourceGroupId, tabId, targetGroupId, edge));
+}
+
+export function moveWorkspaceTabToSplit(
+  sourceGroupId: string,
+  tabId: string,
+  edge: SplitEdge,
+): WorkspaceLayoutModel {
+  return commitModel(moveTabToNewSplit(getWorkspaceLayout(), sourceGroupId, tabId, edge));
+}
+
+export function resizeWorkspaceSplit(
+  path: readonly number[],
+  ratios: readonly number[],
+): WorkspaceLayoutModel {
+  return commitModel(resizeSplit(getWorkspaceLayout(), path, ratios));
+}
+
+export function resizeWorkspaceSplitDivider(
+  path: readonly number[],
+  dividerIndex: number,
+  deltaFraction: number,
+): WorkspaceLayoutModel {
+  return commitModel(resizeSplitDivider(getWorkspaceLayout(), path, dividerIndex, deltaFraction));
+}
+
+export function swapWorkspaceGroups(groupIdA: string, groupIdB: string): WorkspaceLayoutModel {
+  return commitModel(swapGroups(getWorkspaceLayout(), groupIdA, groupIdB));
+}
+
+export function toggleWorkspaceFillGroup(groupId: string): WorkspaceLayoutModel {
+  return commitModel(toggleFillGroup(getWorkspaceLayout(), groupId));
+}
+
+export function applyWorkspacePreset(preset: WorkspaceBuiltInPreset): WorkspaceLayoutModel {
+  return commitModel(applyPreset(getWorkspaceLayout(), preset));
+}
+
+export function resetWorkspaceProportions(): WorkspaceLayoutModel {
+  return commitModel(resetProportions(getWorkspaceLayout()));
+}
+
 export function updateWorkspaceTabMeta(
   tabId: string,
-  patch: { conversationId?: string; title?: string; status?: WorkspaceTabStatus },
+  patch: {
+    conversationId?: string;
+    title?: string;
+    status?: WorkspaceTabStatus;
+    providerId?: string;
+    botAvatarUrl?: string;
+  },
 ): WorkspaceLayoutModel {
   const layout = getWorkspaceLayout();
   const groupId = findGroupIdForTab(layout, tabId);
@@ -194,25 +291,36 @@ export function updateWorkspaceTabMeta(
   if (!group) return layout;
 
   let changed = false;
+  const nextPatchedProvider = patch.providerId !== undefined ? sanitizeProviderId(patch.providerId) : undefined;
+  const nextPatchedAvatar = patch.botAvatarUrl !== undefined ? sanitizeBotAvatarUrl(patch.botAvatarUrl) : undefined;
   const tabs = group.tabs.map((tab) => {
     if (tab.id !== tabId) return tab;
     const nextConversationId = patch.conversationId !== undefined ? patch.conversationId : tab.conversationId;
     const nextTitle = patch.title !== undefined && patch.title.trim() ? patch.title.trim() : tab.title;
     const nextStatus = patch.status !== undefined ? patch.status : tab.status;
+    const nextProviderId = patch.providerId !== undefined ? nextPatchedProvider : tab.providerId;
+    const nextBotAvatarUrl = patch.botAvatarUrl !== undefined ? nextPatchedAvatar : tab.botAvatarUrl;
     if (
       nextConversationId === tab.conversationId &&
       nextTitle === tab.title &&
-      nextStatus === tab.status
+      nextStatus === tab.status &&
+      nextProviderId === tab.providerId &&
+      nextBotAvatarUrl === tab.botAvatarUrl
     ) {
       return tab;
     }
     changed = true;
-    return {
+    const updated: typeof tab = {
       ...tab,
       ...(nextConversationId !== undefined ? { conversationId: nextConversationId } : {}),
       title: nextTitle,
       status: nextStatus,
     };
+    if (nextProviderId) updated.providerId = nextProviderId;
+    else delete updated.providerId;
+    if (nextBotAvatarUrl) updated.botAvatarUrl = nextBotAvatarUrl;
+    else delete updated.botAvatarUrl;
+    return updated;
   });
 
   if (!changed) return layout;

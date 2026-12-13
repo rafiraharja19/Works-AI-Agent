@@ -9,10 +9,24 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  */
 export const SIDEBAR_COLLAPSED_KEY = "works.sidebarCollapsed";
 export const SIDEBAR_RAIL_KEY = "works.sidebarRail";
+export const SIDEBAR_WIDTH_KEY = "works.sidebarWidth";
+export const SIDEBAR_WIDTH_DEFAULT = 245;
+export const SIDEBAR_WIDTH_RESET_EVENT = "works:sidebar-width-reset";
 export type SidebarMode = "expanded" | "rail" | "hidden";
 /** Di bawah lebar ini sidebar berupa overlay (14b.2g), bukan kolom yang menempel. */
 export const DOCK_MIN_WIDTH_PX = 900;
 const WIDE_QUERY = `(min-width: ${DOCK_MIN_WIDTH_PX}px)`;
+
+export function resetSidebarWidth(): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(SIDEBAR_WIDTH_DEFAULT));
+  } catch {
+    // penyimpanan diblokir: abaikan
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SIDEBAR_WIDTH_RESET_EVENT));
+  }
+}
 
 type AppShell = {
   /** Sidebar terlihat saat ini (menempel dan tidak terlipat di layar lebar; overlay terbuka di layar sempit). */
@@ -32,6 +46,8 @@ type AppShell = {
   cycleMode: () => void;
   /** Tombol lipat sidebar dan toggle toolbar (5.1): expanded ↔ rail; dari hidden kembali ke expanded; di layar sempit sama dengan toggleSidebar. */
   toggleRail: () => void;
+  /** Mengatur mode rail secara eksplisit pada layar lebar (mis. auto-rail saat preset 4x1). */
+  setRail: (rail: boolean) => void;
   closeOverlay: () => void;
 };
 
@@ -127,6 +143,14 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
     store(SIDEBAR_RAIL_KEY, nextRail);
   }, [collapsed, railed]);
 
+  const setRail = useCallback((rail: boolean) => {
+    if (!isWideNow()) return;
+    setCollapsed(false);
+    setRailed(rail);
+    store(SIDEBAR_COLLAPSED_KEY, false);
+    store(SIDEBAR_RAIL_KEY, rail);
+  }, []);
+
   const closeOverlay = useCallback(() => setOverlayOpen(false), []);
 
   const value = useMemo<AppShell>(
@@ -141,14 +165,15 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
       toggleSidebar,
       cycleMode,
       toggleRail,
+      setRail,
       closeOverlay,
     }),
-    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, toggleRail, closeOverlay],
+    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, toggleRail, setRail, closeOverlay],
   );
   return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
 }
 
-const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, toggleRail: () => undefined, closeOverlay: () => undefined };
+const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, toggleRail: () => undefined, setRail: () => undefined, closeOverlay: () => undefined };
 
 /** Di luar provider (mis. tes komponen tunggal) tombol toggle tidak melakukan apa pun. */
 export function useAppShell(): AppShell {

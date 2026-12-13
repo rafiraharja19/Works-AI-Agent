@@ -620,13 +620,47 @@ svg.lucide {
 }
 .app-toolbar :is(button, a, input, select, textarea, [role="button"], [data-no-drag]),
 .app-toolbar-drag :is(button, a, input, select, textarea, [role="button"], [data-no-drag]),
+.workspace-top-drag :is(button, a, input, [role="tab"], [data-tab-id], [data-no-drag]),
 .workspace-tab-bar :is(button, a, input, [role="tab"], [data-tab-id], [data-no-drag]),
 [data-no-drag] {
   -webkit-app-region: no-drag;
 }
-.workspace-tab-bar {
+.workspace-top-drag {
   -webkit-app-region: drag;
-  padding-right: max(0.375rem, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
+}
+.workspace-titlebar-clearance {
+  padding-right: clamp(0.375rem, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)), 11rem);
+}
+.workspace-tab-bar-active {
+  box-shadow: inset 0 -2px 0 0 var(--primary);
+}
+.workspace-tab-bar {
+  container-type: inline-size;
+  container-name: workspace-tab-bar;
+}
+.workspace-tab-strip {
+  scrollbar-width: none;
+}
+.workspace-tab-strip::-webkit-scrollbar {
+  display: none;
+}
+[data-workspace-pane] {
+  container-type: inline-size;
+  container-name: workspace-pane;
+}
+@container workspace-tab-bar (max-width: 380px) {
+  [data-pinned-home-slot] {
+    padding-right: 4px;
+    margin-right: 2px;
+  }
+  [data-pinned-home-slot] [data-tab-id] span.truncate {
+    display: none;
+  }
+}
+@container workspace-pane (max-width: 340px) {
+  [data-chat-composer]:not(:has([data-side-composer])) {
+    padding-inline: 0.5rem;
+  }
 }
 
 /* === UTILITY CLASSES === */
@@ -890,8 +924,31 @@ svg.lucide {
  * 14b.10e-3: tidak ada cincin/cahaya fokus di pembungkus.
  * 25d.2 (mockup D1): lipat 44 px saat idle/baru kirim, membuka halus 180 ms ease-out. */
 .composer-shell {
+  container-type: inline-size;
+  container-name: composer;
   padding: 5px 6px;
   transition: padding var(--duration-composer) var(--ease-standard);
+}
+@container composer (max-width: 320px) {
+  .composer-strip-placeholder {
+    display: none;
+  }
+  [data-composer-controls] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px;
+    row-gap: 4px;
+  }
+  [data-composer-controls] > :first-child {
+    margin-right: auto;
+  }
+  [data-composer-controls] :is([data-mode-picker], [data-model-picker]) {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  [data-composer-controls] [data-model-picker] {
+    max-width: 88px;
+  }
 }
 .composer-shell[data-composer-state="open"] {
   padding: 10px 12px 8px;

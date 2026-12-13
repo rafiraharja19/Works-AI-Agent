@@ -1,8 +1,11 @@
 import type { KeyboardEvent } from "react";
 import type { WorkspaceTab } from "@/lib/workspace";
+import { WorkspaceTabContextMenu } from "./workspace-tab-context-menu";
 import { WorkspaceTabPill } from "./workspace-tab-pill";
 
 export type PinnedHomeTabSlotProps = {
+  groupId: string;
+  allTabs: readonly WorkspaceTab[];
   tabs: readonly WorkspaceTab[];
   activeTabId: string | null;
   onActivate: (tabId: string) => void;
@@ -11,6 +14,8 @@ export type PinnedHomeTabSlotProps = {
 
 /** Slot terpisah di ujung kiri WorkspaceTabBar untuk tab `isPinnedHome` (tanpa tombol tutup). */
 export function PinnedHomeTabSlot({
+  groupId,
+  allTabs,
   tabs,
   activeTabId,
   onActivate,
@@ -23,15 +28,26 @@ export function PinnedHomeTabSlot({
       data-pinned-home-slot=""
       className="mr-0.5 flex shrink-0 items-center gap-1 border-r border-border-strong pr-1.5"
     >
-      {tabs.map((tab) => (
-        <WorkspaceTabPill
-          key={tab.id}
-          tab={tab}
-          active={tab.id === activeTabId}
-          onActivate={onActivate}
-          onKeyDown={onTabKeyDown ? (event) => onTabKeyDown(event, tab.id) : undefined}
-        />
-      ))}
+      {tabs.map((tab) => {
+        const hasClosableOtherTabs = allTabs.some(
+          (candidate) => candidate.id !== tab.id && !candidate.isPinned && !candidate.isPinnedHome,
+        );
+        return (
+          <WorkspaceTabContextMenu
+            key={tab.id}
+            groupId={groupId}
+            tab={tab}
+            hasClosableOtherTabs={hasClosableOtherTabs}
+          >
+            <WorkspaceTabPill
+              tab={tab}
+              active={tab.id === activeTabId}
+              onActivate={onActivate}
+              onKeyDown={onTabKeyDown ? (event) => onTabKeyDown(event, tab.id) : undefined}
+            />
+          </WorkspaceTabContextMenu>
+        );
+      })}
     </div>
   );
 }

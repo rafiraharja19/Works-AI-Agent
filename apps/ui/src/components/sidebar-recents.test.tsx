@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
+import { countVisiblePanes, createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 beforeAll(() => {
@@ -273,5 +274,36 @@ describe("Recents style (5.3)", () => {
     expect(header.className).toContain("hover:bg-surface-2");
     expect(header.className).toContain("text-footnote");
     expect(header.lastElementChild!.textContent).toBe("1");
+  });
+
+  it("offers Open parallel in the row menu and opens the conversation in a second pane (O-4)", async () => {
+    resetWorkspaceStore(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t1", kind: "chat", conversationId: "c1", title: "First chat" } }),
+    );
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [row("c1", "First chat"), row("c2", "Parallel chat")],
+      },
+      "GET /api/conversations/c2": { conversation: row("c2", "Parallel chat") },
+      "GET /api/conversations/c2/messages": { messages: [] },
+    });
+
+    const { router } = renderWithApp(<AppSidebar {...base} />, "/inbox");
+    const targetRow = await screen.findByText("Parallel chat");
+    const rowContainer = targetRow.closest("[class*=history-row]")!;
+    const menuTrigger = rowContainer.querySelector<HTMLButtonElement>('button[aria-label="Conversation menu"]')!;
+    fireEvent.pointerDown(menuTrigger);
+    fireEvent.click(menuTrigger);
+
+    const openParallelItem = await screen.findByRole("menuitem", { name: "Open parallel" });
+    fireEvent.click(openParallelItem);
+
+    await waitFor(() => {
+      expect(countVisiblePanes(getWorkspaceLayout())).toBe(2);
+      expect(getWorkspaceLayout().preset).toBe("2x1");
+      expect(getWorkspaceLayout().activeGroupId).toBe("g1");
+      expect(getActiveTab(getWorkspaceLayout(), "g1")?.conversationId).toBe("c2");
+      expect(router.state.location.pathname).toBe("/chat");
+    });
   });
 });

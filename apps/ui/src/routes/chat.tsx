@@ -32,7 +32,7 @@ import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_INSET_PX, SESSION_RAIL_PUSH_CSS, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
-import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
+import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
 import { SideChatLayout } from "@/components/side-chat-layout";
 import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
@@ -51,7 +51,7 @@ import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { backgroundApi } from "@/lib/bg-command";
 import { goalApi, type GoalCommand } from "@/lib/goal-command";
 import { getConversationModel, resolveModelArg, setConversationModel } from "@/lib/model-command";
-import { ChatRunStatus } from "@/components/activity/chat-run-status";
+import { ActivityRunStatus } from "@/components/activity/activity-run-status";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { ChatDropZone } from "@/components/chat-dropzone";
 import { prefersReducedMotion } from "@/lib/appearance";
@@ -94,8 +94,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { ChatSteerStrip } from "@/components/chat-steer-strip";
 import { SteerNote } from "@/components/activity/steer-note";
 import { clearSteer, markSteerStopped, onSteerUnused, removeSteer, sendSteer, useSteerNotes } from "@/lib/steer-store";
-import { WorkspaceTabBar, WorkspaceTabViewport, useWorkspaceActions } from "@/components/workspace";
-import { getActiveTab, useWorkspaceLayout } from "@/lib/workspace";
+import {
+  WorkspaceSplitView,
+  WorkspaceTabViewport,
+  useWorkspaceActions,
+} from "@/components/workspace";
+import { countVisiblePanes, getActiveTab, useWorkspaceLayout } from "@/lib/workspace";
 
 const CHAT_CONTENT_WIDTH = "48rem";
 
@@ -135,6 +139,8 @@ function BotPage() {
   const workspaceActions = useWorkspaceActions();
   const activeWorkspaceTab = getActiveTab(workspaceLayout);
   const isChatTab = activeWorkspaceTab?.kind === "chat";
+  const visiblePanes = countVisiblePanes(workspaceLayout);
+  const isMultiPane = visiblePanes > 1;
   const { activeConversation, tree, treeStale, treeRecoveryExhausted, treeBusy, incognito } =
     useChatStore();
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -886,10 +892,14 @@ function BotPage() {
               {steerNotes.map((note) => (
                 <SteerNote key={note.id} text={note.text} state={note.state} />
               ))}
+              <ActivityRunStatus
+                message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
+                waiting={Boolean(activeQuestion) && !questionExpired}
+              />
             </div>
           </div>
           <FeatureBoundary label="explain">
-            <ChatExplainMarkers messages={messages} contentRef={contentRef} underline={marginExplain} margin={marginCardsAllowed({ enabled: marginExplain, railOpen: railShown, sidePanelOpen: Boolean(sideChatState?.panelOpen) || Boolean(previewFile), areaWidth, chatCount: visibleChatCount() })} />
+            <ChatExplainMarkers messages={messages} contentRef={contentRef} underline={marginExplain} margin={marginCardsAllowed({ enabled: marginExplain, railOpen: railShown, sidePanelOpen: Boolean(sideChatState?.panelOpen) || Boolean(previewFile), areaWidth, chatCount: isMultiPane && !workspaceLayout.filledGroupId ? visiblePanes : visibleChatCount() })} />
           </FeatureBoundary>
           <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined} styleBar={<StyleDashboard conversationId={incognito ? null : conversationId} onOpenSettings={() => void navigate({ to: "/settings", search: { section: "chat" } })} />}>
@@ -926,20 +936,83 @@ function BotPage() {
     </div>
     </ChaptersProvider>
   );
+  const activeChatPaneBody = (
+    <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
+      <SetupBanner />
+      <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1">
+          <SideChatLayout
+            open={Boolean(sideChatState?.panelOpen)}
+            main={
+              <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
+                {centerColumn}
+            {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
+              <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
+              <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
+              <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
+              <ConnectorsCard />
+              <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
+              <BackgroundTasksCard conversationId={incognito ? null : conversationId} pending={pending} />
+              <FilesCard
+                conversationId={incognito ? null : conversationId}
+                pending={pending}
+                messages={messages}
+                entries={artifactEntries}
+                onOpenArtifact={(id) => {
+                  const entry = artifactEntries.find((e) => e.id === id);
+                  if (entry) {
+                    openFilePreview({
+                      kind: "artifact",
+                      artifact: entry.artifact,
+                      id: entry.id,
+                      messageId: entry.messageId,
+                    });
+                  }
+                }}
+                onJumpToMessage={jumpToArtifactMessage}
+              />
+              <SourcesCard messages={messages} />
+              <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
+            </SessionRail>}
+              </div>
+            }
+            panel={
+              <SideChatPanel
+                className="h-full w-full"
+                userName={userName}
+                actions={<SideChatLayoutMenu />}
+                onNewTab={() => openBtw(undefined, true)}
+                onSendToMain={(text) => {
+                  setChatPrefill(text);
+                  focusComposer();
+                }}
+                onFocusMain={focusComposer}
+              />
+            }
+          />
+        </div>
+        {previewFile && (
+          <ChatFilePreviewPanel
+            file={previewFile}
+            onClose={closeFilePreview}
+            onReupload={reuploadFile}
+            onSend={handlePreviewSend}
+          />
+        )}
+      </div>
+    </ChatDropZone>
+  );
+
   return (
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
-      <WorkspaceTabBar
-        onNewTab={() => workspaceActions.openNewChat()}
-        actions={
-          isChatTab && (!isLanding || openingConversation || incognito) ? (
-            <>
-              <ChatModeBadge conversationId={incognito ? null : conversationId} />
-              <ChatRunStatus
-                message={questionExpired ? undefined : messages.findLast((m) => m.role === "bot" && m.streaming)}
-                waiting={Boolean(activeQuestion) && !questionExpired}
-              />
+        <WorkspaceSplitView
+          renderPaneActions={({ isActive }) => {
+            if (!isActive) return undefined;
+            const showChatControls = isChatTab && (!isLanding || openingConversation || incognito);
+            if (!showChatControls) return undefined;
+            return (
               <ChatToolbarActions
                 railOpen={railShown}
                 onToggleRail={inspectorOff ? undefined : toggleRail}
@@ -972,84 +1045,26 @@ function BotPage() {
                   />
                 }
               />
-            </>
-          ) : undefined
-        }
-      />
-      {!isChatTab ? (
-        <WorkspaceTabViewport
-          tab={activeWorkspaceTab}
-          onNewTab={() => workspaceActions.openNewChat()}
-          onWakeTab={(tabId) => workspaceActions.wakeTab(workspaceLayout.activeGroupId, tabId)}
-        />
-      ) : null}
-      <div className={isChatTab ? "flex min-h-0 w-full flex-1 flex-col" : "hidden"}>
-      <ChatDropZone className={`relative min-h-0 w-full flex-1 overflow-hidden bg-background flex flex-col `}>
-        <SetupBanner />
-        <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
-          <div className="min-h-0 min-w-0 flex-1">
-            <SideChatLayout
-              open={Boolean(sideChatState?.panelOpen)}
-              main={
-                <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
-                  {centerColumn}
-              {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
-                <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
-                <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
-                <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
-                <ConnectorsCard />
-                <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
-                <BackgroundTasksCard conversationId={incognito ? null : conversationId} pending={pending} />
-                <FilesCard
-                  conversationId={incognito ? null : conversationId}
-                  pending={pending}
-                  messages={messages}
-                  entries={artifactEntries}
-                  onOpenArtifact={(id) => {
-                    const entry = artifactEntries.find((e) => e.id === id);
-                    if (entry) {
-                      openFilePreview({
-                        kind: "artifact",
-                        artifact: entry.artifact,
-                        id: entry.id,
-                        messageId: entry.messageId,
-                      });
-                    }
-                  }}
-                  onJumpToMessage={jumpToArtifactMessage}
-                />
-                <SourcesCard messages={messages} />
-                <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
-              </SessionRail>}
+            );
+          }}
+          renderActivePaneBody={({ groupId, activeTab }) => {
+            const paneIsChat = activeTab?.kind === "chat";
+            return (
+              <>
+                {!paneIsChat ? (
+                  <WorkspaceTabViewport
+                    tab={activeTab}
+                    onNewTab={() => workspaceActions.openNewChat(groupId)}
+                    onWakeTab={(tabId) => workspaceActions.wakeTab(groupId, tabId)}
+                  />
+                ) : null}
+                <div className={paneIsChat ? "flex min-h-0 w-full flex-1 flex-col" : "hidden"}>
+                  {activeChatPaneBody}
                 </div>
-              }
-              panel={
-                <SideChatPanel
-                  className="h-full w-full"
-                  conversationTitle={activeConversation?.title || "New conversation"}
-                  userName={userName}
-                  actions={<SideChatLayoutMenu />}
-                  onNewTab={() => openBtw(undefined, true)}
-                  onSendToMain={(text) => {
-                    setChatPrefill(text);
-                    focusComposer();
-                  }}
-                  onFocusMain={focusComposer}
-                />
-              }
-            />
-          </div>
-          {previewFile && (
-            <ChatFilePreviewPanel
-              file={previewFile}
-              onClose={closeFilePreview}
-              onReupload={reuploadFile}
-              onSend={handlePreviewSend}
-            />
-          )}
-        </div>
-      </ChatDropZone>
-      </div>
+              </>
+            );
+          }}
+        />
       </div>
     </>
   );
