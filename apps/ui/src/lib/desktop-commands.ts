@@ -74,7 +74,7 @@ export const GLOBAL_SHORTCUTS: ReadonlyArray<readonly [combo: string, command: A
 /** Rute alur masuk: shortcut global tidak boleh melewatinya (pairing perangkat). */
 const ENTRY_ROUTES = ["/pair"];
 
-/** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+\ (memutar sidebar), Ctrl+K (Search), Ctrl+1…4. Mati di alur masuk; Settings mati di akses remote. */
+/** Shortcut global (cakupan `global`, juga di kolom isian): Ctrl+N, Ctrl+, Ctrl+B (memutar sidebar), Ctrl+K (Search), Ctrl+1…4. Mati di alur masuk; Settings mati di akses remote. */
 export function useGlobalShortcuts(toggleSidebar: () => void, descriptions: Partial<Record<AppCommand, string>>, openSearch?: () => void) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });

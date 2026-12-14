@@ -69,6 +69,7 @@ import {
   getConversation,
   getPendingToolCall,
   listConversations,
+  CONVERSATION_LIST_LIMIT,
   listMessages,
   renameConversation,
   setConversationPinned,
@@ -134,6 +135,7 @@ let state: ChatState = {
   liveConversationIds: [],
   initialized: false,
   conversationsLoaded: false,
+  conversationsComplete: false,
   openingConversationId: null,
 };
 
@@ -770,11 +772,17 @@ export async function refreshConversationList() {
     // membuang hasilnya dan sidebar tetap kosong sampai polling berikutnya (S2-7).
     if (requestId !== conversationListRequestId) return;
     const nextConversations = rows.filter((conversation) => !deletedConversationIds.has(conversation.id));
-    if (!state.conversationsLoaded || !sameConversationList(state.conversations, nextConversations)) {
+    const complete = fetched.length < CONVERSATION_LIST_LIMIT;
+    if (
+      !state.conversationsLoaded ||
+      state.conversationsComplete !== complete ||
+      !sameConversationList(state.conversations, nextConversations)
+    ) {
       setState({
         ...state,
         conversations: nextConversations,
         conversationsLoaded: true,
+        conversationsComplete: complete,
       });
     }
     const activeId = state.conversationId;

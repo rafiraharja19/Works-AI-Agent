@@ -60,7 +60,7 @@ async function waitFor(fn, timeout = 20_000) {
 const ev = (expression) => page.evaluate(expression);
 const shot = async (name) => writeFileSync(join(outDir, `p11-2h-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 
-/** Satu proses PowerShell per aksi: bawa jendela ke depan lalu kirim input OS nyata. action = click:<x>,<y> (piksel fisik layar) | resize:<w>,<h> | ctrlbackslash. */
+/** Satu proses PowerShell per aksi: bawa jendela ke depan lalu kirim input OS nyata. action = click:<x>,<y> (piksel fisik layar) | resize:<w>,<h> | ctrlb. */
 function osInput(action) {
   const script = `
 Add-Type -Namespace W -Name U -MemberDefinition '
@@ -101,10 +101,10 @@ if ($a.StartsWith('click:')) {
   $wh = $a.Substring(7).Split(',')
   [void][W.U]::ShowWindow($h, 1)
   [void][W.U]::MoveWindow($h, 20, 20, [int]$wh[0], [int]$wh[1], $true)
-} elseif ($a -eq 'ctrlbackslash') {
+} elseif ($a -eq 'ctrlb') {
   if ([W.U]::GetForegroundWindow() -ne $h) { Write-Error 'Works bukan jendela depan; tombol dibatalkan'; exit 3 }
-  [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0xDC, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
-  [W.U]::keybd_event(0xDC, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+  [W.U]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [W.U]::keybd_event(0x42, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
+  [W.U]::keybd_event(0x42, 0, 2, [UIntPtr]::Zero); [W.U]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
 }`;
   const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", windowsHide: true });
   const found = /HWND=(\d+)/.exec(String(r.stdout));
@@ -186,14 +186,14 @@ async function suite(theme, width) {
   const expandedTo = await waitFor(async () => (await sidebarWidth()) === 280, 3000);
   check("klik OS nyata pada Expand -> 280 px", Boolean(expandedTo), `lebar ${await sidebarWidth()}`);
 
-  // 3. Ctrl+\ nyata
+  // 3. Ctrl+B nyata
   const seen = [await sidebarMode()];
   for (let i = 0; i < 3; i++) {
-    osInput("ctrlbackslash");
+    osInput("ctrlb");
     await sleep(500);
     seen.push(await sidebarMode());
   }
-  check("Ctrl+\\ nyata bersiklus expanded -> rail -> hidden -> expanded", JSON.stringify(seen) === JSON.stringify(["expanded", "rail", "hidden", "expanded"]), JSON.stringify(seen));
+  check("Ctrl+B nyata bersiklus expanded -> rail -> hidden -> expanded", JSON.stringify(seen) === JSON.stringify(["expanded", "rail", "hidden", "expanded"]), JSON.stringify(seen));
   await shot(`${theme}-${width}-3-akhir`);
 }
 

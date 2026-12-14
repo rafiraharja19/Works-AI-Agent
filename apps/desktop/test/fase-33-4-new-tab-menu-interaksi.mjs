@@ -402,10 +402,21 @@ async function setOmniboxValue(value) {
   await ev(`(() => {
     const input = document.querySelector('[data-new-tab-omnibox]');
     if (!input) return false;
+    input.focus();
+    return true;
+  })()`);
+  await waitFor(
+    () => ev(`document.activeElement === document.querySelector('[data-new-tab-omnibox]')`),
+    2_000,
+  );
+  await ev(`(() => {
+    const input = document.querySelector('[data-new-tab-omnibox]');
+    if (!input) return false;
+    input.focus();
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     setter.call(input, ${JSON.stringify(value)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    return true;
+    return document.activeElement === input;
   })()`);
   await sleep(120);
 }

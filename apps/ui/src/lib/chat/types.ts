@@ -171,6 +171,8 @@ export type ChatState = {
   initialized: boolean;
   /** Daftar riwayat sudah dimuat sekali (L6.2): sebelum itu sidebar menampilkan skeleton, bukan "kosong". */
   conversationsLoaded: boolean;
+  /** `true` hanya bila fetch daftar percakapan berhasil dan jumlahnya di bawah batas paginasi (daftar lengkap). */
+  conversationsComplete: boolean;
   /** Percakapan yang sedang dibuka dari riwayat (L6.2): permukaan chat menampilkan skeleton sampai pesan tiba. */
   openingConversationId: string | null;
 };

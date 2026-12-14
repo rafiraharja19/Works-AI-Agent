@@ -55,7 +55,9 @@ export type MessageRow = {
 
 const enc = encodeURIComponent;
 
-export async function listConversations(limit = 30): Promise<ConversationRow[]> {
+export const CONVERSATION_LIST_LIMIT = 30;
+
+export async function listConversations(limit = CONVERSATION_LIST_LIMIT): Promise<ConversationRow[]> {
   const body = await apiJson<{ conversations: ConversationRow[] }>(`/api/conversations?limit=${limit}`);
   return body.conversations;
 }

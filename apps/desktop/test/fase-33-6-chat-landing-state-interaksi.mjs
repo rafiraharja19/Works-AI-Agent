@@ -414,7 +414,19 @@ try {
         Boolean(chatLoaded) && !chatLoaded.hasAppToolbar && chatLoaded.tabText.includes(seedConv.title),
         JSON.stringify(chatLoaded),
       );
-      await sleep(250);
+      // Tunggu TWEEN_BASE (250 ms) selesai dan posisi gulir bawah virtualizer stabil sebelum memotret.
+      await sleep(320);
+      await waitFor(
+        () =>
+          ev(`(() => {
+            const scroller = document.querySelector('[data-page-scroll]');
+            if (!scroller) return true;
+            const gap = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+            return gap <= 24 || scroller.scrollHeight <= scroller.clientHeight + 2;
+          })()`),
+        3_000,
+      );
+      await sleep(100);
       await shot(`${theme}-1280x800-landing-to-chat`);
     }
 

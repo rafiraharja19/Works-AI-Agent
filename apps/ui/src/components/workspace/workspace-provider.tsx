@@ -23,6 +23,7 @@ import {
   openNewChatWorkspaceTab,
   openOrFocusWorkspaceTab,
   openWorkspaceTab,
+  pruneWorkspaceMissingTargets,
   reloadWorkspaceLayoutFromStorage,
   renameWorkspaceTab,
   reorderWorkspaceTab,
@@ -73,6 +74,8 @@ export function WorkspaceProvider({
   const queryConvId = typeof searchC === "string" && searchC ? searchC : undefined;
 
   const initialSyncedRef = useRef(false);
+  const prunedOnRestoreRef = useRef(false);
+  const sawUnloadedConversationsRef = useRef(!chatStore.conversationsLoaded);
   const lastActiveTabIdRef = useRef<string | null>(null);
   const prevStoreConvIdRef = useRef<string | null>(chatStore.conversationId);
   const pendingSwitchRef = useRef<{ tabId: string; targetConversationId: string | null } | null>(null);
@@ -109,9 +112,25 @@ export function WorkspaceProvider({
 
   // Pulihkan state workspace dari localStorage (atau model uji) saat Shell pertama kali dipasang.
   useEffect(() => {
+    prunedOnRestoreRef.current = false;
     if (initialModel) resetWorkspaceStore(initialModel);
     else reloadWorkspaceLayoutFromStorage();
   }, [initialModel]);
+
+  // Bersihkan tab percakapan yang targetnya sudah terhapus hanya setelah daftar percakapan bertransisi selesai dimuat dan lengkap.
+  useEffect(() => {
+    if (!chatStore.conversationsLoaded) {
+      sawUnloadedConversationsRef.current = true;
+      return;
+    }
+    if (prunedOnRestoreRef.current || !sawUnloadedConversationsRef.current || !chatStore.conversationsComplete) return;
+    prunedOnRestoreRef.current = true;
+    const existingIds = chatStore.conversations.map((conversation) => conversation.id);
+    if (chatStore.conversationId && !existingIds.includes(chatStore.conversationId)) {
+      existingIds.push(chatStore.conversationId);
+    }
+    pruneWorkspaceMissingTargets({ conversationIds: existingIds });
+  }, [chatStore.conversationId, chatStore.conversations, chatStore.conversationsComplete, chatStore.conversationsLoaded]);
 
   const activeTab = getActiveTab(layout);
 
@@ -268,6 +287,7 @@ export function WorkspaceProvider({
   const splitActiveTabRight = useCallback(() => {
     if (pathname !== "/chat") return;
     if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+    if (document.activeElement instanceof Element && document.activeElement.closest("[data-new-tab-menu]")) return;
     const snapshot = getWorkspaceLayout();
     const tab = getActiveTab(snapshot);
     if (tab && !tab.isPinnedHome && countVisiblePanes(snapshot) < MAX_WORKSPACE_PANES) {
@@ -275,11 +295,11 @@ export function WorkspaceProvider({
     }
   }, [pathname]);
 
-  // Cakupan `page` mengalahkan `global` (`toggle-sidebar` di app-commands.json) saat berada di `/chat` di luar input.
+  // Pintasan khusus `/chat`: `Ctrl+\` membelah tab aktif ke kanan, termasuk saat fokus berada di composer (`allowInInput: true`).
   useShortcut("mod+\\", splitActiveTabRight, {
     scope: "page",
     enabled: pathname === "/chat",
-    allowInInput: false,
+    allowInInput: true,
     description: "Split active tab right",
   });
 
@@ -310,9 +330,8 @@ export function WorkspaceProvider({
         return;
       }
 
-      if (isEditableKeyboardTarget(event.target)) return;
-
       if (event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && (event.key === "\\" || event.code === "Backslash")) {
+        if (event.target instanceof Element && event.target.closest("[data-new-tab-menu]")) return;
         const snapshot = getWorkspaceLayout();
         const tab = getActiveTab(snapshot);
         if (tab && !tab.isPinnedHome && countVisiblePanes(snapshot) < MAX_WORKSPACE_PANES) {
@@ -321,6 +340,8 @@ export function WorkspaceProvider({
         }
         return;
       }
+
+      if (isEditableKeyboardTarget(event.target)) return;
 
       if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.key === "F2") {
         const snapshot = getWorkspaceLayout();

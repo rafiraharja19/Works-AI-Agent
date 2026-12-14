@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 /** Registri perintah bersama dengan UI (apps/ui/src/lib/desktop-commands.ts): satu sumber untuk kombinasi tombol dan menu. */
 export const APP_COMMANDS = Object.freeze(JSON.parse(readFileSync(new URL("./app-commands.json", import.meta.url), "utf8")));
 
-/** "mod+\\" → "CommandOrControl+\\"; huruf tunggal dibesarkan. */
+/** "mod+b" → "CommandOrControl+B"; "mod+\\" → "CommandOrControl+\\"; huruf tunggal dibesarkan. */
 export const toAccelerator = (combo) => combo.replace(/^mod\+(.)$/, (_, key) => `CommandOrControl+${key.toUpperCase()}`);
 
 /**

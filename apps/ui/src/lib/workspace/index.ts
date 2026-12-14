@@ -93,6 +93,7 @@ export {
   openNewChatWorkspaceTab,
   openOrFocusWorkspaceTab,
   openWorkspaceTab,
+  pruneWorkspaceMissingTargets,
   reloadWorkspaceLayoutFromStorage,
   renameWorkspaceTab,
   reorderWorkspaceTab,
