@@ -198,8 +198,12 @@ def list_turns(conversation_id: str, limit: int = DEFAULT_TURNS) -> list[dict[st
     turns: dict[str, dict[str, Any]] = {}
     for row in rows:
         key = row["task_id"] or f"cp-{row['id']}"
-        turn = turns.setdefault(key, {"id": key, "created_at": row["created_at"], "tools": [], "files": {}, "last_id": row["id"]})
+        turn = turns.setdefault(key, {"id": key, "created_at": row["created_at"], "tools": [], "files": {}, "last_id": row["id"], "side_chat_id": None, "label": None})
         turn["last_id"] = row["id"]
+        if row.get("side_chat_id") and not turn["side_chat_id"]:
+            turn["side_chat_id"] = row["side_chat_id"]
+        if (row.get("label") or row.get("side_chat_id")) and not turn["label"]:
+            turn["label"] = row.get("label") or "side chat"
         if row["tool"] not in turn["tools"]:
             turn["tools"].append(row["tool"])
         turn["files"].setdefault(row["path"], row)
@@ -212,7 +216,12 @@ def list_turns(conversation_id: str, limit: int = DEFAULT_TURNS) -> list[dict[st
             files.append(
                 {"id": row["id"], "path": row["path"], "existed": bool(row["existed"]), "tool": row["tool"], "size": row["size"], "status": status, **({"reason": reason} if reason else {})}
             )
-        result.append({"id": turn["id"], "created_at": turn["created_at"], "tools": turn["tools"], "files": files})
+        entry = {"id": turn["id"], "created_at": turn["created_at"], "tools": turn["tools"], "files": files}
+        if turn.get("label"):
+            entry["label"] = turn["label"]
+        if turn.get("side_chat_id"):
+            entry["side_chat_id"] = turn["side_chat_id"]
+        result.append(entry)
     return result
 
 

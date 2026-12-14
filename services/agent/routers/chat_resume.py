@@ -1,10 +1,14 @@
 """Endpoint lanjutan ask_user_question: `POST /api/chat/ask-user-response` (Phase 266)."""
 
 import asyncio
+from typing import Optional
+
+import pending_expiry
+import run_context
+import side_chat
 from chat_pipeline.resume_response import _prepare_ask_user_response
 from fastapi import APIRouter, Header, HTTPException, Request
 from conversations import get_active_path, get_or_create_conversation
-import pending_expiry
 from pending_tool_calls import load_conversation_pending_question, public_pending_question
 from tree_mode import enabled as tree_mode_enabled
 from fastapi.responses import StreamingResponse
@@ -15,17 +19,20 @@ from channels import layer, principal_for
 router = APIRouter()
 
 
-def _read_pending_question(conversation_id: str) -> dict:
+def _read_pending_question(conversation_id: str, side_chat_id: Optional[str] = None) -> dict:
     try:
         if not tree_mode_enabled():
             raise HTTPException(status_code=409, detail={"code": "tree_disabled", "message": "Conversation branching is not available yet."})
         conversation = get_or_create_conversation(conversation_id)
-        pending = load_conversation_pending_question(conversation_id)
+        if side_chat_id is not None and side_chat.get_tab(conversation_id, side_chat_id) is None:
+            raise HTTPException(status_code=404, detail={"code": "side_chat_not_found", "message": "Side chat not found."})
+        side_kwargs = {"side_chat_id": side_chat_id} if side_chat_id is not None else {}
+        pending = load_conversation_pending_question(conversation_id, **side_kwargs)
         if pending and pending_expiry.expire_pending(pending):  # 14c-4: dibaca saat sudah kedaluwarsa = ditutup sekarang, tanpa menunggu penyapu
             conversation = get_or_create_conversation(conversation_id)
-            pending = load_conversation_pending_question(conversation_id)
-        path = get_active_path(conversation_id) if pending else []
-        return {"conversation_id": conversation_id, "pending_question": public_pending_question(pending, conversation, path)}
+            pending = load_conversation_pending_question(conversation_id, **side_kwargs)
+        path = get_active_path(conversation_id) if (pending and side_chat_id is None) else []
+        return {"conversation_id": conversation_id, "pending_question": public_pending_question(pending, conversation, path, **side_kwargs)}
     except HTTPException:
         raise
     except Exception:
@@ -33,9 +40,9 @@ def _read_pending_question(conversation_id: str) -> dict:
 
 
 @router.get("/api/conversations/{conversation_id}/pending-question")
-async def conversation_pending_question(conversation_id: str) -> dict:
-    """Discovery read-only terikat pemilik dan jalur aktif; tidak mengekspos checkpoint privat."""
-    return await asyncio.to_thread(_read_pending_question, conversation_id)
+async def conversation_pending_question(conversation_id: str, side_chat_id: Optional[str] = None) -> dict:
+    """Discovery read-only terikat pemilik dan jalur aktif (atau tab ``side_chat_id``); tidak mengekspos checkpoint privat."""
+    return await asyncio.to_thread(_read_pending_question, conversation_id, side_chat_id)
 
 
 @router.post("/api/chat/ask-user-response")
@@ -46,10 +53,11 @@ async def chat_ask_user_response(
 ):
     """Lanjutkan turn yang dijeda tool ask_user_question setelah user menjawab."""
 
-    pending = await asyncio.to_thread(_prepare_ask_user_response, body)
+    principal = principal_for(request)
+    pending = await asyncio.to_thread(run_context.run_in_channel, principal.channel, _prepare_ask_user_response, body)
 
     run = await layer.start_resume(
-        principal_for(request),
+        principal,
         pending,
         [answer.model_dump() for answer in body.answers],
         negotiate_protocol(x_response_protocol),

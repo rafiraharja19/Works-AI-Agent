@@ -1,16 +1,24 @@
 """Lanjutan turn yang dijeda tool ask_user_question: klaim/validasi state dan generator SSE resume (Phase 266)."""
 
 import asyncio
-import steer_inbox
-import time
-import tools_local
-from stream_runtime import run_in_executor_with_context
-import calc_tool
-import goal as goals
-import learning_turn
+import dataclasses
 import logging
 from types import SimpleNamespace
 from typing import Any, Optional
+
+import calc_tool
+import capabilities
+import goal as goals
+import learning_turn
+import plan_mode
+import run_context
+import side_chat
+import steer_inbox
+import time
+import tools_connect
+import tools_local
+import tools_plan
+import tools_secret
 from app_logging import _log_exception_frames
 from artifact_tools import build_tool_artifacts, enabled as artifact_tools_enabled, tool_for as render_tool_for
 from capability_repair import report as capability_repair_report
@@ -26,6 +34,7 @@ from store import db
 from conversations import advance_active_leaf, get_active_path, get_or_create_conversation, insert_message, touch_conversation
 from fastapi import HTTPException
 from gemini_client import PATIENT_RETRY_WINDOW_SECONDS, resume_agentic_stream
+from stream_runtime import run_in_executor_with_context
 from pending_tool_calls import (
     ResumeInProgress,
     PendingBranchChanged,
@@ -51,11 +60,6 @@ from resume_guard import validate_resumable_state
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from schemas import AskUserQuestionResponseRequest
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
-import capabilities
-import plan_mode
-import tools_connect
-import tools_plan
-import tools_secret
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -106,6 +110,23 @@ def _local_approval_result(approval: dict, answers: list, pending_id: Optional[s
     return tools_local.run_approval(approval, choice != "deny", note=note)
 
 
+def _approved_plan_target(approval: Any, answers: Any) -> Optional[str]:
+    """Kembalikan ``manual`` atau ``auto`` bila pengguna menyetujui kartu ``propose_plan``."""
+    if not isinstance(approval, dict) or approval.get("tool") != "propose_plan":
+        return None
+    if not isinstance(answers, list) or len(answers) != 1 or not isinstance(answers[0], dict):
+        return None
+    chosen = answers[0].get("selected")
+    if not (isinstance(chosen, list) and len(chosen) == 1 and isinstance(chosen[0], str)):
+        return None
+    selected = tools_plan._ID_TO_LABEL.get(chosen[0], chosen[0])
+    if selected == tools_plan.MANUAL_LABEL:
+        return "manual"
+    if selected == tools_plan.AUTO_LABEL:
+        return "auto"
+    return None
+
+
 async def _stream_ask_user_response(
     pending: dict,
     answers: list,
@@ -127,6 +148,7 @@ async def _stream_ask_user_response(
         return
 
     conversation_id = pending["conversation_id"]
+    side_chat_id = pending.get("side_chat_id")
     telemetry = ResponseTelemetry()  # dibuat sebelum try: finally selalu memancarkannya
     status_settled = False
     # Phase 284 M1: checkpoint (baris jeda yang diklaim) dihapus hanya setelah jawaban tersimpan atau digantikan jeda baru;
@@ -137,6 +159,8 @@ async def _stream_ask_user_response(
     heartbeat = asyncio.create_task(lease_heartbeat(conversation_id, pending_id, attempt_id)) if attempt_id and pending_id else None
 
     error_type = "response_error" if protocol_version >= 2 else "error"  # 14b.B4e: v2 memakai response_error seperti stream utama
+    side_chat_mode = bool(side_chat_id)
+    status_conversation_id = None if side_chat_mode else conversation_id
 
     try:  # blok persiapan ikut di dalam try: galat di sini tetap melepas checkpoint yang diklaim (21.7-10, AB-02-04)
         rollout_cohort = begin_rollout_request()
@@ -147,7 +171,11 @@ async def _stream_ask_user_response(
         from stream_runtime import aiter_in_thread
 
         resumable_state = pending["state"]
-        await asyncio.to_thread(goals.turn_started, conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
+        side_chat_mode = bool(side_chat_id or resumable_state.get("side_chat_mode"))
+        status_conversation_id = None if side_chat_mode else conversation_id
+        effective_work_mode = resumable_state.get("work_mode") if isinstance(resumable_state.get("work_mode"), str) else None
+        if status_conversation_id:
+            await asyncio.to_thread(goals.turn_started, status_conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
         begin_provider_call_count()  # Phase 284 M2
         begin_usage_context("chat", conversation_id)  # 14c-3
         telemetry.record_route_values(
@@ -172,7 +200,7 @@ async def _stream_ask_user_response(
             ]
         }
 
-        await asyncio.to_thread(set_ai_status, conversation_id, STATUS_GENERATING, unread=False)
+        await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_GENERATING, unread=False)
         response_outline = (
             validate_outline(resumable_state.get("response_outline"))
             if outline_enabled() and rollout_cohort != COHORT_LEGACY else None
@@ -197,6 +225,13 @@ async def _stream_ask_user_response(
             finalizer.text_base = len(earlier_partial.strip()) + 2  # R4a: posisi sisip memperhitungkan teks sebelum jeda (penggabung dua baris baru)
 
         saved_approval = resumable_state.get("approval") or {}
+        if side_chat_mode:
+            approved_target = _approved_plan_target(saved_approval, answers)
+            if approved_target is not None:
+                effective_work_mode = approved_target
+                run_context.set_current(dataclasses.replace(run_context.current(), work_mode=effective_work_mode))
+            elif effective_work_mode:
+                run_context.set_current(dataclasses.replace(run_context.current(), work_mode=effective_work_mode))
         waiting_item = next((it for it in (resumable_state.get("tool_activity") or []) if isinstance(it, dict) and saved_approval.get("call_id") and saved_approval.get("tool") != "propose_plan" and it.get("id") == saved_approval["call_id"] and it.get("status") == "waiting_approval"), None)
         if waiting_item is not None:  # G4c: jawaban izin tersimpan pada tool call yang memintanya (bukan di memori UI)
             if saved_approval.get("tool") == "request_secret":  # 26.3: terisi atau batal ditentukan penanda server
@@ -220,7 +255,7 @@ async def _stream_ask_user_response(
             agentic_tools.append(OPEN_FILE_TOOL)
         if resumable_state.get("calc_tool_mode") is True:
             agentic_tools.append(calc_tool.CALC_TOOL)
-        agentic_tools = plan_mode.filter_tools(agentic_tools)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
+        agentic_tools = plan_mode.filter_tools(agentic_tools, conversation_id)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
         if plan_mode.is_active(conversation_id):
             agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)
         plan_summary = resumable_state.get("plan_summary")
@@ -283,9 +318,11 @@ async def _stream_ask_user_response(
                     _, paused_tool_name, paused_args, new_resumable_state = item
                     # Ikatan pohon percakapan harus ikut ke kartu berikutnya: tanpa ini kartu kedua dalam satu tugas (mis. list_dir lalu move_files)
                     # tidak dikenali ``public_pending_question`` sehingga Telegram menjawab "no longer open" dan kartu tidak bisa dipulihkan (T16-21).
-                    for tree_key in ("tree_parent_id", "tree_expected_leaf_id"):
+                    for tree_key in ("tree_parent_id", "tree_expected_leaf_id", "side_chat_mode", "side_chat_id", "side_user_message", "tainted_by"):
                         if resumable_state.get(tree_key) is not None and tree_key not in new_resumable_state:
                             new_resumable_state[tree_key] = resumable_state[tree_key]
+                    if effective_work_mode is not None:
+                        new_resumable_state["work_mode"] = effective_work_mode
                     if saved_gate:
                         new_resumable_state["quality_gate"] = saved_gate
                     if resumable_state.get("plan_summary"):
@@ -313,6 +350,7 @@ async def _stream_ask_user_response(
                         expected_pending_id=pending_id,
                         attempt_id=attempt_id,
                         questions=paused_args.get("questions"),
+                        **({"side_chat_id": side_chat_id} if side_chat_id is not None else {}),
                     )
                     checkpoint_resolved = True
                     telemetry.mark_paused()
@@ -321,6 +359,7 @@ async def _stream_ask_user_response(
                         "type": "ask_user_question",
                         "pending_id": new_pending_id,
                         "conversation_id": conversation_id,
+                        **({"side_chat_id": side_chat_id} if side_chat_id else {}),
                         "questions": paused_args.get("questions", []),
                     })
                     # Jeda ulang membuat baris baru dengan id baru; id itu dikirim ke klien lewat event ask_user_question di atas.
@@ -336,9 +375,10 @@ async def _stream_ask_user_response(
                     telemetry.mark_application_stop()
                     break
 
-        leftover_steer = steer_inbox.clear(conversation_id)
-        if leftover_steer:
-            yield _sse({"type": "steer_unused", "items": leftover_steer})  # 14c-6
+        if not side_chat_mode:
+            leftover_steer = steer_inbox.clear(conversation_id)
+            if leftover_steer:
+                yield _sse({"type": "steer_unused", "items": leftover_steer})  # 14c-6
         for event in finalizer.iter_end_text():
             yield _sse(event)
         if isinstance(plan_summary, dict):
@@ -381,6 +421,7 @@ async def _stream_ask_user_response(
                 **({"segments": persist_segments,
                     "artifacts": [item.model_dump(mode="json") for item in artifacts_list] if artifacts_list else None} if v2 else {}),
                 "conversation_id": conversation_id,
+                **({"side_chat_id": side_chat_id} if side_chat_id else {}),
                 "model": resumable_state.get("model"),
                 "route": "ask_user_question_resume",
                 "sources": None,
@@ -411,7 +452,8 @@ async def _stream_ask_user_response(
                     "parent_id": resumable_state.get("tree_parent_id"),
                 },
                 receipt,
-                unread=True,
+                unread=not side_chat_mode,
+                **({"side_chat_id": side_chat_id} if side_chat_id is not None else {}),
             )
             if finalized_row.get("outcome") != "finalized" or not isinstance(finalized_row.get("receipt"), dict):
                 raise PendingGenerationChanged(str(finalized_row.get("outcome")))
@@ -440,15 +482,38 @@ async def _stream_ask_user_response(
             yield _sse({"type": error_type, "message": "Sorry, your answer could not be saved. Please send it again."})
         telemetry.mark_final(clean_message)
 
-        if not save_failed and await asyncio.to_thread(goals.begin_judging, conversation_id):
-            run_in_executor_with_context(asyncio.get_running_loop(), goals.judge_after_turn, conversation_id, "", clean_message, [], telemetry.turn_tokens())
+        if not save_failed and status_conversation_id and await asyncio.to_thread(goals.begin_judging, status_conversation_id):
+            run_in_executor_with_context(asyncio.get_running_loop(), goals.judge_after_turn, status_conversation_id, "", clean_message, [], telemetry.turn_tokens())
 
         # 21.5 (A2/AB-07-03): giliran yang diselesaikan lewat kartu/ask_user juga dipelajari, lewat pintu yang sama dengan stream utama.
-        resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
-        learning_thread = learning_turn.schedule(
-            resume_message, clean_message, list(getattr(finalizer, "tool_trace", []) or []), [], conversation_id,
-            owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False, message_id=assistant_message_id,
-        )
+        if side_chat_mode:
+            resume_message = str(resumable_state.get("side_user_message") or "") or await asyncio.to_thread(
+                learning_turn.last_owner_message, conversation_id, side_chat_id=side_chat_id
+            )
+            combined_trace = [
+                (str(item.get("name") or item.get("tool")), item.get("status") != "error")
+                for item in earlier_activity
+                if isinstance(item, dict) and (item.get("name") or item.get("tool"))
+            ] + list(getattr(finalizer, "tool_trace", []) or [])
+            learning_thread = learning_turn.schedule(
+                resume_message,
+                clean_message,
+                combined_trace,
+                [],
+                conversation_id,
+                owner_turn=bool(resume_message),
+                incognito=False,
+                save_failed=save_failed,
+                side_chat=True,
+                message_id=None,
+                tainted_by=resumable_state.get("tainted_by") or run_context.tainted_by(),
+            )
+        else:
+            resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
+            learning_thread = learning_turn.schedule(
+                resume_message, clean_message, list(getattr(finalizer, "tool_trace", []) or []), [], conversation_id,
+                owner_turn=bool(resume_message), incognito=False, save_failed=save_failed, side_chat=False, message_id=assistant_message_id,
+            )
 
         learning_frame = await learning_turn.update_frame(learning_thread, assistant_message_id)
         if learning_frame:
@@ -459,7 +524,7 @@ async def _stream_ask_user_response(
         if "finalizer" in locals() and pending_id and attempt_id and not checkpoint_resolved:
             # 14c-6: Stop pada giliran yang dilanjutkan = giliran selesai (dihentikan), bukan izin yang kembali menunggu: perintah sudah sempat
             # berjalan, jadi kartu yang muncul lagi akan menjalankannya dua kali. Aktivitas dan teks parsial disimpan, status kembali idle.
-            _schedule_stopped_finalize(conversation_id, pending_id, attempt_id, resumable_state, finalizer, stages, v2)
+            _schedule_stopped_finalize(conversation_id, pending_id, attempt_id, resumable_state, finalizer, stages, v2, side_chat_id=side_chat_id)
             checkpoint_resolved = True
             status_settled = True
         raise
@@ -491,14 +556,14 @@ async def _stream_ask_user_response(
             heartbeat.cancel()
         if "finalizer" in locals():
             finalizer.close_diagram()
-        if not status_settled:
-            _schedule_stream_idle(conversation_id)
+        if not status_settled and status_conversation_id:
+            _schedule_stream_idle(status_conversation_id)
         if not checkpoint_resolved and attempt_id:
             _schedule_checkpoint_release(conversation_id, pending_id, attempt_id)
         telemetry.emit()
 
 
-def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id: str, resumable_state: dict, finalizer: Any, stages: list, v2: bool) -> None:
+def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id: str, resumable_state: dict, finalizer: Any, stages: list, v2: bool, *, side_chat_id: Optional[str] = None) -> None:
     """Tutup checkpoint sebagai giliran yang dihentikan pengguna (Stop): simpan teks/aktivitas parsial, hapus checkpoint, status idle tanpa unread."""
     text = finalizer.accumulated.strip()
     earlier_text = resumable_state.get("partial_text")
@@ -513,11 +578,23 @@ def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id
         "tool_activity": activity or None, "final_status": "stopped", "response_protocol_version": 2 if v2 else None,
         "parent_id": resumable_state.get("tree_parent_id"),
     }
-    receipt = {"conversation_id": conversation_id, "model": resumable_state.get("model"), "route": "ask_user_question_resume", "message": text, "save_failed": False, "stopped": True}
+    receipt = {
+        "conversation_id": conversation_id,
+        **({"side_chat_id": side_chat_id} if side_chat_id else {}),
+        "model": resumable_state.get("model"),
+        "route": "ask_user_question_resume",
+        "message": text,
+        "save_failed": False,
+        "stopped": True,
+    }
 
     def _finalize() -> None:
         try:
-            finalize_pending_tool_call(conversation_id, pending_id, attempt_id, resumable_state.get("tree_expected_leaf_id"), message, receipt, unread=False)
+            finalize_pending_tool_call(
+                conversation_id, pending_id, attempt_id, resumable_state.get("tree_expected_leaf_id"),
+                message, receipt, unread=False,
+                **({"side_chat_id": side_chat_id} if side_chat_id is not None else {}),
+            )
         except Exception as exc:  # noqa: BLE001 - gagal menutup: lease habis sendiri dan kartu kembali, seperti sebelumnya
             logger.warning("penutupan giliran yang dihentikan gagal (%s)", type(exc).__name__)
 
@@ -586,6 +663,10 @@ def _prepare_ask_user_response(
             detail="This pending tool call is not an ask_user_question.",
         )
 
+    side_chat_id = pending.get("side_chat_id")
+    if side_chat_id and run_context.current().channel != "desktop":
+        raise HTTPException(status_code=403, detail={"code": "not_available_remotely", "message": "Side chat is not available remotely."})
+
     try:
         resumable_state = validate_resumable_state(pending["state"])
     except ValueError:
@@ -601,10 +682,15 @@ def _prepare_ask_user_response(
     conversation_id = pending.get("conversation_id")
     if not conversation_id:
         raise HTTPException(status_code=404, detail="Conversation not found.")
+    is_side_chat = bool(side_chat_id or resumable_state.get("side_chat_mode"))
+    if is_side_chat and run_context.current().channel != "desktop":
+        raise HTTPException(status_code=403, detail={"code": "not_available_remotely", "message": "Side chat is not available remotely."})
+    if side_chat_id and side_chat.get_tab(conversation_id, side_chat_id) is None:
+        raise HTTPException(status_code=404, detail={"code": "side_chat_not_found", "message": "Side chat not found."})
     conversation = get_or_create_conversation(conversation_id=conversation_id)
     # Check tree checkpoints again before quota/claim. Legacy states without tree metadata keep their old path.
     expected_tree = None
-    if resumable_state.get("tree_parent_id") is not None or resumable_state.get("tree_expected_leaf_id") is not None:
+    if not is_side_chat and (resumable_state.get("tree_parent_id") is not None or resumable_state.get("tree_expected_leaf_id") is not None):
         from tree_mode import enabled as tree_mode_enabled
         try:
             matches = tree_mode_enabled() and pending_question_matches_path(
@@ -621,6 +707,7 @@ def _prepare_ask_user_response(
     try:
         claimed = claim_pending_tool_call(
             body.pending_id, conversation_id=conversation_id,
+            **({"side_chat_id": side_chat_id} if side_chat_id is not None else {}),
             **({"expected_tree": expected_tree} if expected_tree else {}),
         )
     except PendingBranchChanged:

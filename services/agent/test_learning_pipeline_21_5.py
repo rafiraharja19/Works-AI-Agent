@@ -42,11 +42,16 @@ class AfterTurnGateTests(Base):
         self.assertEqual(len(calls), 1)
 
     def test_every_invariant_blocks_scheduling(self):
-        for flag in ({"owner_turn": False}, {"incognito": True}, {"save_failed": True}, {"side_chat": True}):
+        for flag in ({"owner_turn": False}, {"incognito": True}, {"save_failed": True}):
             with self.subTest(flag=flag):
                 thread, calls = self.schedule(**flag)
                 self.assertIsNone(thread)
                 self.assertEqual(calls, [])
+
+    def test_non_incognito_side_chat_is_scheduled_per_d9(self):
+        thread, calls = self.schedule(side_chat=True)
+        self.assertIsNotNone(thread)
+        self.assertEqual(len(calls), 1)
 
     def test_run_calls_review_then_extraction_and_survives_failures(self):
         order = []

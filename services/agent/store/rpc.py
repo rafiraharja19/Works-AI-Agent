@@ -114,6 +114,7 @@ def _claim_row(outcome: str, pending: Optional[dict] = None, *, conversation_id:
         "outcome": outcome,
         "id": pending.get("id"),
         "conversation_id": pending.get("conversation_id") or conversation_id,
+        "side_chat_id": pending.get("side_chat_id"),
         "tool_name": pending.get("tool_name"),
         "state": pending.get("state"),
         "attempt_id": pending.get("attempt_id"),
@@ -125,6 +126,7 @@ def _claim_row(outcome: str, pending: Optional[dict] = None, *, conversation_id:
 def pending_tool_call_claim(
     conversation_id: str, pending_id: str, expected_parent: Optional[str] = None,
     expected_leaf: Optional[str] = None, lease_seconds: int = 300,
+    *, side_chat_id: Optional[str] = None,
 ) -> dict[str, Any]:
     """Klaim atomik pending -> running dengan ``attempt_id`` + lease. Klaim ganda saat lease aktif -> ``running``."""
     with db.transaction() as conn:
@@ -136,17 +138,26 @@ def pending_tool_call_claim(
         conversation = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (conversation_id,))
         if conversation is None:
             return _claim_row("not_found")
-        if expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf:
-            return _claim_row("branch_changed", conversation_id=conversation_id)
         pending = db.row("SELECT * FROM pending_tool_calls WHERE id = ? AND conversation_id = ?", (pending_id, conversation_id))
         if pending is None:
+            if expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf:
+                return _claim_row("branch_changed", conversation_id=conversation_id)
             return _claim_row("not_found")
-        state = pending["state"] if isinstance(pending["state"], dict) else {}
-        if expected_parent is not None and (
-            _text(state.get("tree_parent_id")) != _text(expected_parent)
-            or _text(state.get("tree_expected_leaf_id")) != _text(expected_leaf)
-        ):
-            return _claim_row("branch_changed", pending)
+        pending_side_chat_id = pending.get("side_chat_id")
+        if side_chat_id is not None and pending_side_chat_id != side_chat_id:
+            return _claim_row("not_found")
+        if pending_side_chat_id is not None:
+            if db.row("SELECT id FROM side_chats WHERE id = ? AND conversation_id = ?", (pending_side_chat_id, conversation_id)) is None:
+                return _claim_row("not_found")
+        else:
+            if expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf:
+                return _claim_row("branch_changed", conversation_id=conversation_id)
+            state = pending["state"] if isinstance(pending["state"], dict) else {}
+            if expected_parent is not None and (
+                _text(state.get("tree_parent_id")) != _text(expected_parent)
+                or _text(state.get("tree_expected_leaf_id")) != _text(expected_leaf)
+            ):
+                return _claim_row("branch_changed", pending)
         if pending["status"] == "running" and pending["lease_expires_at"] and pending["lease_expires_at"] >= db.now_iso():
             return _claim_row("running", pending)
         lease = max(30, min(int(lease_seconds), 3600))
@@ -160,23 +171,28 @@ def pending_tool_call_claim(
 def pending_tool_call_replace(
     conversation_id: str, tool_name: str, state: dict, questions: Optional[list],
     expected_pending_id: Optional[str] = None, attempt_id: Optional[str] = None,
-    expected_leaf: Optional[str] = None,
+    expected_leaf: Optional[str] = None, *, side_chat_id: Optional[str] = None,
 ) -> dict[str, Any]:
     """Buat checkpoint baru, atau ganti generation yang sedang ``running`` oleh attempt ini. Selalu id baru."""
     with db.transaction() as conn:
-        conversation = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (conversation_id,))
-        if conversation is None or (expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf):
-            return {"outcome": "branch_changed", "id": None}
-        pending = db.row("SELECT * FROM pending_tool_calls WHERE conversation_id = ?", (conversation_id,))
+        if side_chat_id is not None:
+            if db.row("SELECT id FROM side_chats WHERE id = ? AND conversation_id = ?", (side_chat_id, conversation_id)) is None:
+                return {"outcome": "branch_changed", "id": None}
+            pending = db.row("SELECT * FROM pending_tool_calls WHERE side_chat_id = ?", (side_chat_id,))
+        else:
+            conversation = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (conversation_id,))
+            if conversation is None or (expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf):
+                return {"outcome": "branch_changed", "id": None}
+            pending = db.row("SELECT * FROM pending_tool_calls WHERE conversation_id = ? AND side_chat_id IS NULL", (conversation_id,))
         new_id = db.new_id()
         questions_json = None if questions is None else db.dumps(questions)
         if expected_pending_id is None:
             if pending is not None:
                 return {"outcome": "generation_exists", "id": pending["id"]}
             conn.execute(
-                "INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions, status) "
-                "VALUES (?, ?, ?, ?, ?, 'pending')",
-                (new_id, conversation_id, tool_name, db.dumps(state), questions_json),
+                "INSERT INTO pending_tool_calls (id, conversation_id, side_chat_id, tool_name, state, questions, status) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'pending')",
+                (new_id, conversation_id, side_chat_id, tool_name, db.dumps(state), questions_json),
             )
         else:
             if (
@@ -190,7 +206,8 @@ def pending_tool_call_replace(
                 "status = 'pending', attempt_id = NULL, lease_expires_at = NULL WHERE id = ?",
                 (new_id, tool_name, db.dumps(state), questions_json, pending["id"]),
             )
-        conn.execute("UPDATE conversations SET ai_status = 'awaiting_input', unread = 0 WHERE id = ?", (conversation_id,))
+        if side_chat_id is None:
+            conn.execute("UPDATE conversations SET ai_status = 'awaiting_input', unread = 0 WHERE id = ?", (conversation_id,))
         return {"outcome": "replaced", "id": new_id}
 
 
@@ -207,14 +224,15 @@ def pending_tool_call_extend(conversation_id: str, pending_id: str, attempt_id: 
 def pending_tool_call_release(conversation_id: str, pending_id: str, attempt_id: str) -> bool:
     """Kembalikan baris yang diklaim attempt ini ke ``pending`` (fencing lewat ``attempt_id``)."""
     with db.transaction() as conn:
-        if conn.execute("SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)).fetchone() is None:
+        pending = db.row("SELECT side_chat_id FROM pending_tool_calls WHERE id = ? AND conversation_id = ?", (pending_id, conversation_id))
+        if pending is None or conn.execute("SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)).fetchone() is None:
             return False
         released = conn.execute(
             "UPDATE pending_tool_calls SET status = 'pending', attempt_id = NULL, lease_expires_at = NULL "
             "WHERE id = ? AND conversation_id = ? AND attempt_id = ? AND status = 'running'",
             (pending_id, conversation_id, attempt_id),
         ).rowcount > 0
-        if released:
+        if released and pending.get("side_chat_id") is None:
             conn.execute("UPDATE conversations SET ai_status = 'awaiting_input', unread = 0 WHERE id = ?", (conversation_id,))
         return released
 
@@ -222,9 +240,12 @@ def pending_tool_call_release(conversation_id: str, pending_id: str, attempt_id:
 def pending_tool_call_finalize(
     conversation_id: str, pending_id: str, attempt_id: str, expected_leaf: Optional[str],
     message: Optional[dict], receipt: dict, unread: bool = True,
+    *, side_chat_id: Optional[str] = None,
 ) -> dict[str, Any]:
     """Simpan pesan asisten, CAS daun, receipt, hapus checkpoint, dan set status ``idle`` dalam satu transaksi.
 
+    Untuk side chat (``side_chat_id`` terisi), jawaban ditulis ke ``side_chats.messages`` dan receipt memakai
+    ``side_chat_id`` tanpa menyentuh tabel ``messages`` atau ``ai_status`` percakapan induk (Fase 34.1 D-1).
     Key bernilai JSON null pada ``message`` dibuang sebelum dipetakan ke kolom (constraint array menolak JSON null).
     """
     payload = {key: value for key, value in (message or {}).items() if value is not None}
@@ -234,14 +255,30 @@ def pending_tool_call_finalize(
             "ORDER BY created_at DESC LIMIT 1", (pending_id, conversation_id))
         if existing is not None:
             return {"outcome": "finalized", "message_id": None, "receipt": existing["response"]}
-        conversation = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (conversation_id,))
-        if conversation is None or (expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf):
-            return {"outcome": "stale", "message_id": None, "receipt": None}
         pending = db.row("SELECT * FROM pending_tool_calls WHERE id = ? AND conversation_id = ?", (pending_id, conversation_id))
         if (
             pending is None or pending["attempt_id"] != attempt_id or pending["status"] != "running"
             or not pending["lease_expires_at"] or pending["lease_expires_at"] < db.now_iso()
         ):
+            return {"outcome": "stale", "message_id": None, "receipt": None}
+        eff_side_chat_id = side_chat_id or pending.get("side_chat_id")
+        if eff_side_chat_id is not None:
+            import side_chat
+
+            if db.row("SELECT id FROM side_chats WHERE id = ? AND conversation_id = ?", (eff_side_chat_id, conversation_id)) is None:
+                return {"outcome": "stale", "message_id": None, "receipt": None}
+            if str(payload.get("content") or "").strip():
+                side_chat.append_message_conn(conn, conversation_id, eff_side_chat_id, {"role": "assistant", **payload})
+            final_receipt = {**receipt, "message_id": None, "side_chat_id": eff_side_chat_id}
+            conn.execute(
+                "INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, side_chat_id, response, created_at) "
+                "VALUES (?, ?, ?, NULL, ?, ?, ?)",
+                (pending_id, attempt_id, conversation_id, eff_side_chat_id, db.dumps(final_receipt), db.now_iso()),
+            )
+            conn.execute("DELETE FROM pending_tool_calls WHERE id = ?", (pending_id,))
+            return {"outcome": "finalized", "message_id": None, "side_chat_id": eff_side_chat_id, "receipt": final_receipt}
+        conversation = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (conversation_id,))
+        if conversation is None or (expected_leaf is not None and conversation["active_leaf_id"] != expected_leaf):
             return {"outcome": "stale", "message_id": None, "receipt": None}
         optional = {
             key: payload[key]
@@ -264,8 +301,8 @@ def pending_tool_call_finalize(
                 raise PendingFinalizeLeafChanged("pending finalize leaf changed")
         final_receipt = {**receipt, "message_id": stored["id"]}
         conn.execute(
-            "INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, response, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO pending_tool_call_receipts (pending_id, attempt_id, conversation_id, message_id, side_chat_id, response, created_at) "
+            "VALUES (?, ?, ?, ?, NULL, ?, ?)",
             (pending_id, attempt_id, conversation_id, stored["id"], db.dumps(final_receipt), db.now_iso()),
         )
         conn.execute("DELETE FROM pending_tool_calls WHERE id = ?", (pending_id,))

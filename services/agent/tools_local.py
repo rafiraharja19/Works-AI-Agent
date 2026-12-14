@@ -338,6 +338,9 @@ def _error(code: str, message: str) -> dict[str, Any]:
 def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     """Dispatcher untuk loop agent. Tool tingkat write/exec mengembalikan ``{"__approval__": {...}}`` (belum dieksekusi)."""
     args = args if isinstance(args, dict) else {}
+    busy = side_chat_busy_folder_guard(name, args)
+    if busy is not None:
+        return busy, None
     try:
         if name == "list_dir":
             return _list_dir(args), None
@@ -838,6 +841,78 @@ def _mark_auto(result: dict[str, Any], source: str) -> dict[str, Any]:
     return result
 
 
+_SIDE_WRITE_TOOLS = frozenset(
+    {"write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "outside_access", "tool_gate", "execute_code", "coding_agent"}
+)
+
+
+def _side_chat_target_folders(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> list[str]:
+    """Kumpulkan folder kerja/jalur sasaran untuk penjaga satu arah KS-4."""
+    from store import chat_data
+
+    candidates: list[str] = []
+    for key in ("cwd", "folder", "repo", "to"):
+        val = args.get(key)
+        if isinstance(val, str) and val.strip():
+            candidates.append(val.strip())
+    path_val = args.get("path")
+    if isinstance(path_val, str) and path_val.strip():
+        candidates.append(path_val.strip())
+    changes = args.get("changes")
+    if isinstance(changes, list):
+        for item in changes:
+            if isinstance(item, dict) and isinstance(item.get("path"), str) and item["path"].strip():
+                candidates.append(item["path"].strip())
+    items = args.get("items")
+    if isinstance(items, list):
+        for item in items:
+            if isinstance(item, dict):
+                for key in ("from", "to", "path"):
+                    if isinstance(item.get(key), str) and item[key].strip():
+                        candidates.append(item[key].strip())
+    for item in args.get("paths") or []:
+        if isinstance(item, str) and item.strip():
+            candidates.append(item.strip())
+    work_folder = chat_data.get_work_folder(conversation_id) if conversation_id else None
+    if work_folder:
+        candidates.append(work_folder)
+    resolved: list[str] = []
+    for raw in candidates:
+        p = Path(raw)
+        if not p.is_absolute() and work_folder:
+            p = Path(work_folder) / p
+        resolved.append(str(p))
+    return resolved
+
+
+def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]]:
+    """Penjaga satu arah KS-4 (Fase 34.1 D-5): tolak tool tulis/shell side chat bila main chat aktif di folder kerja sama."""
+    ctx = run_context.current()
+    if not (ctx.is_side_chat or ctx.side_chat_id):
+        return None
+    if not isinstance(args, dict):
+        args = {}
+    if tool in ("outside_access", "tool_gate"):
+        inner_tool, inner_args = args.get("tool"), args.get("args")
+        if isinstance(inner_tool, str):
+            return side_chat_busy_folder_guard(inner_tool, inner_args if isinstance(inner_args, dict) else {})
+        return None
+    if tool == "coding_agent" and args.get("action") not in ("start", "merge"):
+        return None
+    if tool not in _SIDE_WRITE_TOOLS:
+        return None
+    import run_manager
+
+    folders = _side_chat_target_folders(tool, args, ctx.conversation_id)
+    if any(run_manager.manager.main_busy_in_folder(folder) for folder in folders):
+        audit_event(tool, "blocked", "main_chat_busy_folder", {"side_chat_id": ctx.side_chat_id})
+        return _error(
+            "main_chat_busy_folder",
+            "Main chat is currently active in this working folder; write or shell actions from side chat are blocked until it finishes.",
+        )
+    return None
+
+
 def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     """Jalankan tool yang sudah disetujui (oleh pengguna, aturan, atau izin sesi). Larangan diperiksa ulang di sini dan tidak pernah melempar."""
     import plan_mode
@@ -846,6 +921,9 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     if denied is not None:
         audit_event(tool, "blocked", "plan_mode")
         return denied
+    busy = side_chat_busy_folder_guard(tool, args)
+    if busy is not None:
+        return busy
     restricted = approval_policy.restrictions(tool, args)
     if restricted is not None:
         audit_event(tool, "blocked", restricted.reason, {"rule_id": restricted.rule_id} if restricted.rule_id else None)
@@ -984,8 +1062,12 @@ def _checkpoint(tool: str, paths: list[Path]) -> Optional[dict[str, Any]]:
     if not paths:
         return None
     context = run_context.current()
+    label = "side chat" if (context.is_side_chat or context.side_chat_id) else None
     try:
-        checkpoints.snapshot(paths, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
+        checkpoints.snapshot(
+            paths, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id,
+            channel=context.channel, side_chat_id=context.side_chat_id, label=label,
+        )
     except Exception as exc:  # noqa: BLE001 - disk penuh, izin, atau DB: semuanya berarti tidak aman melanjutkan
         audit_event(tool, "failed", "checkpoint failed", {"reason": type(exc).__name__})
         return _error("checkpoint_failed", "A checkpoint could not be created, so the action was cancelled; the files were not changed.")
@@ -1054,7 +1136,11 @@ def record_new_files(tool: str, cwd: Path, before: Optional[dict[str, int]], cre
         if created is not None:
             created.extend(new)
         context = run_context.current()
-        return checkpoints.record_created(new, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id, channel=context.channel)
+        label = "side chat" if (context.is_side_chat or context.side_chat_id) else None
+        return checkpoints.record_created(
+            new, tool=tool, conversation_id=context.conversation_id, task_id=context.task_id,
+            channel=context.channel, side_chat_id=context.side_chat_id, label=label,
+        )
     except Exception as exc:  # noqa: BLE001 - mencatat tidak boleh menggagalkan alat
         logger.warning("catat berkas baru gagal: %s", type(exc).__name__)
         return 0

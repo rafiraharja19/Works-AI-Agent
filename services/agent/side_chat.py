@@ -27,11 +27,13 @@ REDIRECT_TEXT = (
 )
 
 SIDE_CHAT_INSTRUCTION = (
-    "MODE SIDE CHAT (/btw): kamu menjawab pertanyaan sampingan pengguna dengan konteks percakapan di atas. "
-    "Jawab hanya dengan teks (markdown, rumus, dan blok kode singkat boleh). JANGAN membuat artifact, tag <artifact>, "
-    "diagram Mermaid, tabel interaktif, file, atau gambar, dan jangan mengusulkan aksi pengingat/ruang. "
-    "Jawab ringkas dan langsung; jangan menawarkan membuat file."
+    "MODE SIDE CHAT (/btw): kamu membantu pengguna di tab side chat memakai konteks percakapan di atas. "
+    "Kamu memiliki akses penuh ke tool yang sesuai mode percakapan induk (pembacaan dan penulisan berkas, "
+    "shell, pencarian web, artifact, skill, dan memori). "
+    "Semua balasanmu hanya tersimpan di tab side chat ini dan tidak mengubah riwayat percakapan induk secara langsung."
 )
+
+MAX_MESSAGES_JSON_CHARS = 524288
 
 # Pertanyaan tentang berkas/artifact hasil generate atau meminta pembuatan keluaran non-teks.
 _MAIN_CHAT_RE = re.compile(
@@ -111,13 +113,159 @@ def validate_pin_messages(messages: object) -> list[dict]:
         entry = {"role": role, "content": content}
         if isinstance(item.get("created_at"), str):
             entry["created_at"] = item["created_at"][:40]
+        if isinstance(item.get("tool_activity"), list):
+            entry["tool_activity"] = compact_tool_activity(item["tool_activity"])
+        if isinstance(item.get("model"), str) and item["model"].strip():
+            entry["model"] = item["model"].strip()[:120]
+        if isinstance(item.get("final_status"), str) and item["final_status"].strip():
+            entry["final_status"] = item["final_status"].strip()[:40]
         clean.append(entry)
+    if len(db.dumps(clean)) > MAX_MESSAGES_JSON_CHARS:
+        raise ValueError("side chat messages exceed storage limit")
     return clean
 
 
 MAX_TABS = 8
 MAX_TITLE_CHARS = 120
 _COLUMNS = "id, conversation_id, anchor_message_id, messages, title, position, created_at, updated_at"
+
+
+def compact_tool_activity(items: object) -> list[dict]:
+    """Ringkas aktivitas tool agar aman dan hemat kuota JSON di ``side_chats.messages``."""
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    for item in items[:40]:
+        if not isinstance(item, dict):
+            continue
+        compact: dict[str, object] = {}
+        for key, limit in (("id", 80), ("name", 100), ("kind", 40), ("tool", 100), ("summary", 300), ("status", 40), ("error_code", 64)):
+            val = item.get(key)
+            if isinstance(val, str) and val.strip():
+                compact[key] = val.strip()[:limit]
+        if isinstance(item.get("ok"), bool):
+            compact["ok"] = item["ok"]
+        if compact:
+            out.append(compact)
+    return out
+
+
+def _fit_messages_budget(messages: list[dict], limit: int = MAX_MESSAGES_JSON_CHARS) -> list[dict]:
+    """Pastikan serialisasi JSON ``side_chats.messages`` selalu <= ``limit`` karakter (patuhi CHECK SQLite)."""
+    fitted = [dict(item) for item in messages]
+    if len(db.dumps(fitted)) <= limit:
+        return fitted
+    # 1. Lepas metadata berat dari pesan terlama lebih dulu sebelum membuang giliran lama.
+    for item in fitted[:-1]:
+        changed = False
+        for heavy in ("tool_activity", "artifacts", "sources"):
+            if heavy in item:
+                item.pop(heavy, None)
+                changed = True
+        if changed and len(db.dumps(fitted)) <= limit:
+            return fitted
+    # 2. Pangkas pesan paling lama sambil mempertahankan minimal pesan terakhir.
+    while len(fitted) > 1 and len(db.dumps(fitted)) > limit:
+        fitted.pop(0)
+    if len(db.dumps(fitted)) <= limit:
+        return fitted
+    # 3. Pesan tunggal masih melewati batas: lepas metadata lalu potong teksnya.
+    last = fitted[-1]
+    for heavy in ("tool_activity", "artifacts", "sources"):
+        last.pop(heavy, None)
+    if len(db.dumps(fitted)) <= limit:
+        return fitted
+    overhead = len(db.dumps([{**last, "content": ""}]))
+    keep = max(0, (limit - overhead) // 2 - 32)
+    last["content"] = str(last.get("content") or "")[:keep]
+    return fitted
+
+
+def get_tab_by_id(tab_id: str) -> Optional[dict]:
+    """Cari tab side chat berdasarkan id saja (tetap cek ``conversation_id`` di pemanggil)."""
+    return db.row(f"SELECT {_COLUMNS} FROM side_chats WHERE id = ?", (tab_id,))
+
+
+def has_pending_tool_call(side_chat_id: str) -> bool:
+    return bool(db.scalar("SELECT 1 FROM pending_tool_calls WHERE side_chat_id = ?", (side_chat_id,)))
+
+
+def tab_history(tab: Optional[dict]) -> list[dict]:
+    """Konversi isi ``side_chats.messages`` di DB ke riwayat giliran pipeline (tanpa bergantung pada PATCH klien)."""
+    raw = tab.get("messages") if isinstance(tab, dict) else None
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (ValueError, TypeError):
+            raw = []
+    if not isinstance(raw, list):
+        return []
+    turns: list[dict] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        content = item.get("content")
+        if role == "assistant":
+            role = "model"
+        if role not in ("user", "model") or not isinstance(content, str) or not content.strip():
+            continue
+        turns.append({"role": role, "text": content.strip()[:MAX_TURN_CHARS]})
+    return turns[-MAX_SIDE_TURNS:]
+
+
+def _build_server_entry(entry: dict) -> Optional[dict]:
+    role = entry.get("role")
+    content = str(entry.get("content") or "")
+    if role not in ("user", "assistant") or not content.strip():
+        return None
+    clean: dict[str, object] = {
+        "role": role,
+        "content": content[:MAX_TURN_CHARS],
+        "created_at": str(entry.get("created_at") or db.now_iso())[:40],
+    }
+    activity = compact_tool_activity(entry.get("tool_activity"))
+    if activity:
+        clean["tool_activity"] = activity
+    if isinstance(entry.get("artifacts"), list) and entry["artifacts"]:
+        clean["artifacts"] = entry["artifacts"][:10]
+    if isinstance(entry.get("sources"), list) and entry["sources"]:
+        clean["sources"] = entry["sources"][:20]
+    if isinstance(entry.get("model"), str) and entry["model"].strip():
+        clean["model"] = entry["model"].strip()[:120]
+    if isinstance(entry.get("final_status"), str) and entry["final_status"].strip():
+        clean["final_status"] = entry["final_status"].strip()[:40]
+    return clean
+
+
+def append_message_conn(conn, conversation_id: str, tab_id: str, entry: dict) -> Optional[dict]:
+    """Tambahkan satu entri pesan ke ``side_chats.messages`` pada koneksi transaksi aktif; patuhi batas 524.288 char."""
+    clean = _build_server_entry(entry)
+    if clean is None:
+        return None
+    tab = db.row(f"SELECT {_COLUMNS} FROM side_chats WHERE id = ? AND conversation_id = ?", (tab_id, conversation_id))
+    if tab is None:
+        return None
+    current = tab.get("messages")
+    if isinstance(current, str):
+        try:
+            current = json.loads(current)
+        except (ValueError, TypeError):
+            current = []
+    if not isinstance(current, list):
+        current = []
+    updated = _fit_messages_budget([*[m for m in current if isinstance(m, dict)], clean])
+    conn.execute(
+        "UPDATE side_chats SET messages = ?, updated_at = ? WHERE id = ? AND conversation_id = ?",
+        (db.dumps(updated), db.now_iso(), tab_id, conversation_id),
+    )
+    return db.row(f"SELECT {_COLUMNS} FROM side_chats WHERE id = ? AND conversation_id = ?", (tab_id, conversation_id))
+
+
+def append_message(conversation_id: str, tab_id: str, entry: dict) -> Optional[dict]:
+    """Tambahkan satu entri pesan ke ``side_chats.messages`` secara atomik (server sebagai penulis tunggal)."""
+    with db.transaction() as conn:
+        return append_message_conn(conn, conversation_id, tab_id, entry)
 
 
 def list_tabs(conversation_id: str) -> list[dict]:
@@ -167,7 +315,29 @@ def update_tab(conversation_id: str, tab_id: str, changes: dict) -> Optional[dic
 
 
 def delete_tab(conversation_id: str, tab_id: str) -> bool:
-    return db.execute("DELETE FROM side_chats WHERE conversation_id = ? AND id = ?", (conversation_id, tab_id)).rowcount > 0
+    """Hapus tab side chat; audit bila ada kartu izin tertunda (D-8). Checkpoint tidak ikut terhapus."""
+    from store import audit
+
+    with db.transaction() as conn:
+        pending = db.row(
+            "SELECT id, tool_name FROM pending_tool_calls WHERE conversation_id = ? AND side_chat_id = ?",
+            (conversation_id, tab_id),
+        )
+        deleted = conn.execute(
+            "DELETE FROM side_chats WHERE conversation_id = ? AND id = ?",
+            (conversation_id, tab_id),
+        ).rowcount > 0
+        if deleted and pending is not None:
+            audit.record_quietly(
+                pending.get("tool_name") or "ask_user_question",
+                "write",
+                "denied",
+                summary="Side chat tab deleted while awaiting decision",
+                detail={"side_chat_id": tab_id, "pending_id": pending.get("id")},
+                conversation_id=conversation_id,
+                actor="user",
+            )
+        return deleted
 
 
 def clean_title(title: object) -> Optional[str]:

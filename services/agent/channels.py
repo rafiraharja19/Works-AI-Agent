@@ -77,6 +77,8 @@ class ChannelLayer:
             work_mode=work_mode,
             envelope=envelope,
             tainted_by=tainted_by,
+            side_chat_id=prepared.get("side_chat_id"),
+            is_side_chat=bool(prepared.get("side_chat_mode")),
         )
 
     async def receive_message(
@@ -127,14 +129,21 @@ class ChannelLayer:
         inherited = state.get("task_id")  # penghitung per tugas (memory_save, skill) berlanjut sesudah kartu (21.7-7, AB-07-14)
         raw_tainted = state.get("tainted_by")
         tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None  # taint bertahan lewat jeda & lintas kanal (26b.9b S1)
+        side_chat_id = pending.get("side_chat_id")
+        is_side_chat = bool(side_chat_id or state.get("side_chat_mode"))
+        run_work_mode = state.get("work_mode") if isinstance(state.get("work_mode"), str) else None
         return await self.runs.start(
             "resume",
             _stream_ask_user_response(pending=pending, answers=answers, protocol_version=protocol_version),
             conversation_id=pending.get("conversation_id"),
+            persistent=not is_side_chat,
             channel=principal.channel,
             route=principal.id,
+            work_mode=run_work_mode,
             task_id=inherited if isinstance(inherited, str) and 0 < len(inherited) <= 64 else None,
             tainted_by=tainted_by,
+            side_chat_id=side_chat_id,
+            is_side_chat=is_side_chat,
         )
 
     # --- mengikuti dan menghentikan --------------------------------------------------------------------------------
@@ -161,7 +170,7 @@ class ChannelLayer:
         from schemas import AskUserQuestionResponseRequest
 
         body = AskUserQuestionResponseRequest(pending_id=pending_id, answers=answers)
-        pending = await asyncio.to_thread(_prepare_ask_user_response, body)
+        pending = await asyncio.to_thread(run_context.run_in_channel, principal.channel, _prepare_ask_user_response, body)
         return await self.start_resume(principal, pending, [a.model_dump() for a in body.answers], negotiate_protocol(protocol))
 
 

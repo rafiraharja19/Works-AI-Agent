@@ -96,6 +96,7 @@ def tool_has_own_approval(name: str, args: dict) -> bool:
 
 def _dispatch_any_tool_call(name: str, args: dict):
     import plan_mode
+    import tools_local
 
     denied = plan_mode.blocked(name, args)  # mode Plan (Fase 18.2): tanpa efek samping, juga untuk subagen
     if denied is not None:
@@ -104,6 +105,9 @@ def _dispatch_any_tool_call(name: str, args: dict):
         except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
             pass
         return denied, None
+    busy = tools_local.side_chat_busy_folder_guard(name, args)
+    if busy is not None:
+        return busy, None
     if name in CALCULATOR_TOOL_NAMES:
         return dispatch_calculator_tool_call(name, args)
     if name in WEB_SEARCH_TOOL_NAMES:

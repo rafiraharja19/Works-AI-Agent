@@ -57,10 +57,23 @@ UNTRUSTED_REASON = "untrusted_source"
 _SOURCE_ORDER = ("web", "browser", "attachment", "outside_file")
 
 
-def untrusted_source(tool_names: Any) -> Optional[str]:
+def untrusted_source(tool_names: Any, *, tainted_by: Optional[str] = None) -> Optional[str]:
     """`source_kind` giliran bersumber luar, atau None bila bersih. `tool_names` = nama tool apa pun yang dipanggil giliran itu."""
-    kinds = {UNTRUSTED_SOURCE_TOOLS[name] for name in tool_names if isinstance(name, str) and name in UNTRUSTED_SOURCE_TOOLS}
-    return next((kind for kind in _SOURCE_ORDER if kind in kinds), None)
+    kinds = {UNTRUSTED_SOURCE_TOOLS[name] for name in (tool_names or []) if isinstance(name, str) and name in UNTRUSTED_SOURCE_TOOLS}
+    if kinds:
+        return next((kind for kind in _SOURCE_ORDER if kind in kinds), None)
+    if isinstance(tainted_by, str) and tainted_by.strip():
+        taint = tainted_by.strip().lower()
+        if taint in _SOURCE_ORDER:
+            return taint
+        if "browser" in taint:
+            return "browser"
+        if "outside" in taint:
+            return "outside_file"
+        if "image" in taint or "attach" in taint:
+            return "attachment"
+        return "web"
+    return None
 
 
 def untrusted_source_of_messages(message_ids: list[str]) -> Optional[str]:
@@ -352,12 +365,14 @@ def review_after_turn(
     conversation_id: Optional[str],
     *,
     generate: Optional[Callable[..., Any]] = None,
+    tainted_by: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """Jalankan tinjauan bila perlu; mengembalikan usulan baru. Tidak pernah melempar."""
     try:
         if not enabled():
             return []
         import browser_control
+        import run_context
 
         if browser_control.is_private(conversation_id):  # percakapan yang membaca browser harian tidak ditinjau otomatis (19.10b)
             return []
@@ -379,7 +394,8 @@ def review_after_turn(
         if parsed is None:
             return []
         review = parsed if isinstance(parsed, Review) else Review.model_validate(parsed)
-        return _store_review(review, trigger, conversation_id, untrusted_source([name for name, _ in trace or []]))
+        source_kind = untrusted_source([name for name, _ in trace or []], tainted_by=tainted_by or run_context.tainted_by())
+        return _store_review(review, trigger, conversation_id, source_kind)
     except Exception as exc:  # noqa: BLE001 - belajar latar tidak boleh mengganggu chat
         logger.warning("review belajar dilewati: %s", type(exc).__name__)
         return []

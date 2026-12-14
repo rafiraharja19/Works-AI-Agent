@@ -48,7 +48,7 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
         if row["phase"] not in ("waiting", "done"):  # waiting sudah tampil sebagai pertanyaan yang menunggu; done tidak perlu muncul
             entries.append(run_status.from_goal(row))
     covered = {item["conversation_id"] for item in entries if item["status"] == "waiting" and item["conversation_id"]}
-    for row in db.rows("SELECT p.id, p.conversation_id, p.questions, p.created_at, p.updated_at, c.title FROM pending_tool_calls p LEFT JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' ORDER BY p.created_at DESC LIMIT ?", (PER_SOURCE,)):
+    for row in db.rows("SELECT p.id, p.conversation_id, p.questions, p.created_at, p.updated_at, c.title FROM pending_tool_calls p LEFT JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' AND p.side_chat_id IS NULL ORDER BY p.created_at DESC LIMIT ?", (PER_SOURCE,)):
         if row["conversation_id"] in covered:  # kartu yang sama sudah diwakili baris run yang menunggu
             continue
         try:
