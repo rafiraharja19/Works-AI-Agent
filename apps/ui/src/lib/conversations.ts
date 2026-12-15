@@ -50,6 +50,8 @@ export type MessageRow = {
   output_tokens?: number | null;
   cost_usd?: number | null;
   web_sources: Json | null;
+  /** Fase 34.2: "From side chat" card (D-6). */
+  side_card?: Json | null;
   created_at: string;
 };
 

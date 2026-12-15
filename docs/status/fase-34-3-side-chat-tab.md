@@ -19,16 +19,18 @@ Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **pa
 - `describe-error.ts` knows `side_chat_busy` and `main_chat_busy_folder`.
 - Tests added: `side-chat-content.test.tsx`, `lib/side-chat/store.test.ts`; context-menu, window and bridge tests adapted.
 
-## Remaining for part 2
+## Part 2 (done)
 
-1. `side_card` mapping (`lib/conversations.ts` `MessageRow`, `lib/chat/persistence.ts` `mapRow`, chat message type). Old messages without it render as before.
-2. `send_to_main` confirmation card (editable title, content, files, D-7 counters, Send and Don't send via `sendProposal` and `declineProposal`) and the manual "Send to main chat" button in `SideChatContent` (`createProposal`).
-3. "From side chat" card in main chat (tab title, content, files, open-tab link disabled when the tab was deleted, untrusted marker) and the queue bubble above the main composer with Edit and Remove.
-4. Remove the `setChatPrefill` path in `routes/__root.tsx` and `routes/chat.tsx` (`window-bridge-forward.test.tsx` still covers it).
+- `lib/side-chat/card.ts` (`parseSideCard`), `MessageRow.side_card`, `ChatMessage.sideCard` (mapped in `lib/chat/persistence.ts`; old rows unchanged).
+- `SideProposalCard` (editable title, content, files; D-7 counters; Send and Don't send), the manual "Send to main chat" button in `SideChatContent` (same card through `createProposal`).
+- `FromSideChatCard` in the main transcript (`routes/chat.tsx`): open-tab link, disabled with a note when the tab was deleted, "Untrusted source" badge.
+- `SideQueueBubbles` above the main composer with Edit and Remove (`sideQueueKey` in `lib/side-chat/api.ts`).
+- Prefill path removed: `forwardToComposer` in `routes/__root.tsx`, `useSideChatWindowReturn` and its test. Tests: `components/side-chat-main-bridge.test.tsx`.
+- Not verified: the main transcript does not yet reload by itself when a queued card is delivered; the bubble disappears on the next 3 s poll.
 
 ## Remaining for part 3
 
-1. Remove IPC `side-chat:send-to-main` (`apps/desktop/src/main.mjs`, `preload.cjs`, `lib/api.ts`, `apps/desktop/test/units.test.mjs`), the handlers in `workspace-provider.tsx`, the TODO in `window-bridge.ts` and `useSideChatWindowReturn(forwardToComposer)` in `__root.tsx`.
+1. Remove IPC `side-chat:send-to-main` (`apps/desktop/src/main.mjs`, `preload.cjs`, `lib/api.ts`, `apps/desktop/test/units.test.mjs`) and any handlers in `workspace-provider.tsx`.
 2. Rework the pop-out window (header, back to main; TODO in `side-chat-window.tsx`).
 3. Tests still missing: provider delete-confirm (D-8), `+` menu flow, side-chat tab in `WorkspaceTabViewport`, guard test that drawer, prefill and IPC are gone, e2e.
 4. Gates: `@works/desktop test`, hygiene, docs_sync, links. Electron test (33.x pattern) and six screenshots (light and dark, 1280x800) in `docs/design/screenshots/fase-34-3-side-chat-tab/`.

@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatArtifactAction } from "@/components/chat-artifact-action";
 import { ChatComposer } from "@/components/chat-composer";
 import { ChatMarkdown } from "@/components/chat-markdown";
+import { SideProposalCard } from "@/components/side-proposal-card";
+import { Button } from "@/components/ui/button";
 import { QuestionCard } from "@/components/question-card/question-card";
 import { MessageTimestamp } from "@/lib/format-message-time";
-import { listSideQueue, submitSideActionResponse } from "@/lib/side-chat/api";
-import { MAIN_CHAT_BUSY_FOLDER, type SideChatMessage, type SideChatTab } from "@/lib/side-chat/model";
+import { createProposal, listProposals, listSideQueue, PROPOSAL_LIMITS, submitSideActionResponse } from "@/lib/side-chat/api";
+import { MAIN_CHAT_BUSY_FOLDER, type SideChatMessage, tabTitle, type SideChatTab } from "@/lib/side-chat/model";
+import { describeError } from "@/lib/describe-error";
 import { answerSideChatQuestion, ensureSideChat, refreshSideChat, sendSideChat, useSideChatTab } from "@/lib/side-chat/store";
 import { notify } from "@/lib/notify";
 import { gateAttachFiles } from "@/lib/upload-limits";
@@ -37,6 +40,14 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
     queryFn: () => listSideQueue(conversationId),
     enabled: Boolean(tab && !tab.missing),
   });
+  const client = useQueryClient();
+  const proposalsKey = ["side-proposals", sideChatId] as const;
+  const proposals = useQuery({
+    queryKey: [...proposalsKey, tab?.messages.length ?? 0, tab?.pending ?? false],
+    queryFn: () => listProposals(conversationId, sideChatId),
+    enabled: Boolean(tab && !tab.missing),
+  });
+  const open = (proposals.data ?? []).filter((item) => item.status === "proposed");
   const queued = (queue.data ?? []).filter((item) => item.side_chat_id === sideChatId && item.status === "queued").length;
 
   if (!tab || (!tab.loaded && !tab.missing && tab.messages.length === 0)) {
@@ -50,6 +61,18 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
     const { accepted, errors } = gateAttachFiles(files, picked);
     new Set(errors).forEach((message) => notify.error(message));
     if (accepted.length > 0) setFiles((current) => [...current, ...accepted]);
+  };
+  const lastAnswer = tab.messages.findLast((message) => message.role === "assistant" && message.text.trim() && !message.streaming)?.text;
+  const refreshProposals = () => client.invalidateQueries({ queryKey: proposalsKey });
+  // D-10: the manual button opens the same confirmation card as a tool proposal.
+  const sendToMain = async () => {
+    if (!lastAnswer) return;
+    try {
+      await createProposal(conversationId, sideChatId, tabTitle(tab).slice(0, PROPOSAL_LIMITS.title), lastAnswer.slice(0, PROPOSAL_LIMITS.content));
+      await refreshProposals();
+    } catch (cause) {
+      notify.error(describeError(cause).title, { cause });
+    }
   };
   const send = async (text: string) => {
     if (tab.pending || tab.question) return false;
@@ -69,7 +92,7 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
     >
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {tab.messages.length === 0 ? (
-          <p className="px-1 py-2 text-footnote text-muted-foreground">Ask anything about the answer this tab was opened on. Nothing here is added to the main chat unless you send it.</p>
+          <p className="px-1 py-2 text-footnote text-muted-foreground">Ask anything about the answer this tab was opened on. Use Send to main chat to share a result with the main chat.</p>
         ) : (
           tab.messages.map((message) => <SideChatBubble key={message.id} tab={tab} message={message} />)
         )}
@@ -85,7 +108,15 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
             />
           </div>
         ) : null}
+        {open.map((proposal) => (
+          <SideProposalCard key={proposal.id} proposal={proposal} conversationId={conversationId} onDone={() => void refreshProposals()} />
+        ))}
       </div>
+      {lastAnswer && open.length === 0 && !tab.pending ? (
+        <div className="mx-4 mb-1 flex justify-end">
+          <Button variant="plain" onClick={() => void sendToMain()}>Send to main chat</Button>
+        </div>
+      ) : null}
       {queued > 0 ? (
         <p data-side-chat-queue-note="" className="mx-4 mb-1 truncate text-caption text-muted-foreground">
           {queued === 1 ? "1 message waits to be sent to the main chat" : `${queued} messages wait to be sent to the main chat`}

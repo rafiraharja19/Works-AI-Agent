@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { closeWorkspaceTab, getWorkspaceLayout, openOrFocusWorkspaceTab, type WorkspaceTab } from "@/lib/workspace";
 
 /** Serah-terima tab antar jendela lewat localStorage (satu origin): id tab saja yang melewati IPC (L1.6), isinya tidak. */
@@ -94,19 +93,4 @@ export function restorePoppedOutWorkspaceSideChat(handoffId: string): boolean {
     { groupId: targetGroupId, activate: true },
   );
   return true;
-}
-
-/**
- * Main window: a pop-out window closing or returning is handled by `restorePoppedOutWorkspaceSideChat` (workspace provider).
- * This hook only forwards the legacy "send to main" text into the composer.
- * TODO(34.3-bagian-3): remove with the `side-chat:send-to-main` IPC.
- */
-export function useSideChatWindowReturn(onForwardText?: (text: string) => void): void {
-  useEffect(() => {
-    const desktop = window.works?.desktop;
-    if (!desktop?.onSideChatSentToMain) return;
-    return desktop.onSideChatSentToMain((_tabId, text) => {
-      if (text) onForwardText?.(text);
-    });
-  }, [onForwardText]);
 }

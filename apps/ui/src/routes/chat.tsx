@@ -1,4 +1,6 @@
 import { RouteError } from "@/components/route-pages";
+import { FromSideChatCard } from "@/components/from-side-chat-card";
+import { SideQueueBubbles } from "@/components/side-queue-bubbles";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { Fragment, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Info } from "lucide-react";
@@ -826,6 +828,9 @@ function BotPage() {
                       virtualize={messages.length > VIRTUALIZE_AFTER}
                       active={Boolean(m.streaming || index === messages.length - 1)}
                     >
+                      {m.sideCard ? (
+                        <FromSideChatCard card={m.sideCard} conversationId={incognito ? null : conversationId} />
+                      ) : (
                       <ChatMessageItem
                         message={m}
                         pending={pending}
@@ -842,6 +847,7 @@ function BotPage() {
                           respondToAction({ messageId, decisions })
                         }
                       />
+                      )}
                     </ChatMessageViewport>
                     {savedRules.filter((row) => row.scope === getChatDraftScope() && traceHostId(row.botMessageId) === m.id).map((row) => (
                       <div key={row.pendingId} className="mt-3">
@@ -915,6 +921,7 @@ function BotPage() {
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
+            {!incognito ? <SideQueueBubbles conversationId={conversationId} /> : null}
             <ChatComposer
               placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Reply to Works…" : undefined}
               streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}

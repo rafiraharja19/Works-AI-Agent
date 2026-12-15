@@ -1,3 +1,4 @@
+import type { SideCard } from "../side-chat/card";
 import type { LearnedItem } from "../activity/learned";
 import type { PreferenceSavedFrame } from "../account-memory";
 import type { BackgroundTask, GoalState, SubagentRun, TodoItem } from "@/lib/activity/run-state";
@@ -58,6 +59,8 @@ export type ChatMessage = {
   /** Phase 302: kartu penjelas samping; dari frame `explain_notes` atau tabel `message_explain_notes` saat riwayat dibuka. */
   explainNotes?: ExplainNote[];
   note?: string;
+  /** "From side chat" card (D-6); the message is not a prompt and triggers no answer. */
+  sideCard?: SideCard;
   createdAt: number;
   createdAtIso?: string;
   prompt?: string;

@@ -25,6 +25,9 @@ export class SideChatApiError extends Error {
 /** D-7 limits; the server still has the last word. */
 export const PROPOSAL_LIMITS = { title: 120, content: 8000, files: 50 } as const;
 
+/** Query key of the main chat side queue (shared by the bubbles and the confirmation card). */
+export const sideQueueKey = (conversationId: string) => ["side-queue", conversationId] as const;
+
 const enc = encodeURIComponent;
 
 function tabsBase(conversationId: string): string {
