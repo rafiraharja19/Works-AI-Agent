@@ -52,6 +52,24 @@ contextBridge.exposeInMainWorld("works", {
     setSideChatOnTop: (onTop) => ipcRenderer.invoke("side-chat:set-on-top", onTop),
     // Jendela utama: tab kembali ke panel (jendela ditutup / "kembali ke chat utama"); listener hanya menerima id tab.
     onSideChatWindowClosed: (listener) => subscribe("side-chat:window-closed", listener),
+    // Terminal PTY (34.4): argumen hanya id shell dari daftar tetap, cwd, ukuran, dan teks input; proses utama memvalidasi ulang dan memeriksa kepemilikan sesi.
+    terminal: {
+      shells: () => ipcRenderer.invoke("terminal:shells"),
+      open: (request) => ipcRenderer.invoke("terminal:open", request),
+      write: (id, data) => ipcRenderer.invoke("terminal:write", id, data),
+      resize: (id, cols, rows) => ipcRenderer.invoke("terminal:resize", id, cols, rows),
+      kill: (id) => ipcRenderer.invoke("terminal:kill", id),
+      onData: (listener) => {
+        const handler = (_event, id, data) => listener(String(id), String(data));
+        ipcRenderer.on("terminal:data", handler);
+        return () => ipcRenderer.removeListener("terminal:data", handler);
+      },
+      onExit: (listener) => {
+        const handler = (_event, id, exitCode, signal) => listener(String(id), exitCode, signal);
+        ipcRenderer.on("terminal:exit", handler);
+        return () => ipcRenderer.removeListener("terminal:exit", handler);
+      },
+    },
     // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
     onCommand: (listener) => {
       const handler = (_event, command) => listener(command);

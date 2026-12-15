@@ -112,7 +112,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | xhtml2pdf | 0.2.20 | Apache Software License |
 | yarl | 1.25.1 | Apache-2.0 |
 
-## npm (51 paket langsung)
+## npm (52 paket langsung)
 
 | Paket | Versi | Lisensi |
 |---|---|---|
@@ -149,6 +149,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | mammoth | 1.13.0 | BSD-2-Clause |
 | mathjs | 15.2.0 | Apache-2.0 |
 | mermaid | 12.2.0 | MIT |
+| node-pty | 1.1.0 | MIT |
 | pdf-lib | 1.17.1 | MIT |
 | pdfjs-dist | 6.4.299 | Apache-2.0 |
 | pyodide | 314.0.7 | MPL-2.0 |

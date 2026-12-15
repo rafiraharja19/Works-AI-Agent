@@ -1,0 +1,298 @@
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { MAX_PTYS, MAX_WRITE_BYTES, createPtyLeases, createTerminalPty, detectShells, isSecretEnvName, sanitizeEnv } from "../src/terminal-pty.mjs";
+
+const TRUSTED = "app://works/";
+const assertTrusted = (event) => {
+  if (!String(event.senderFrame?.url ?? "").startsWith(TRUSTED)) throw new Error("pengirim tidak dipercaya");
+};
+
+class FakeWebContents extends EventEmitter {
+  constructor() {
+    super();
+    this.sent = [];
+    this.destroyedFlag = false;
+  }
+  isDestroyed() {
+    return this.destroyedFlag;
+  }
+  send(channel, ...args) {
+    this.sent.push([channel, ...args]);
+  }
+  event(url = `${TRUSTED}index.html`, parent = null) {
+    return { sender: this, senderFrame: { url, parent } };
+  }
+}
+
+function fakePty() {
+  const terms = [];
+  return {
+    terms,
+    spawn(file, args, options) {
+      const term = { file, args, options, pid: 1000 + terms.length, written: [], killed: false, size: null, dataCb: null, exitCb: null };
+      term.onData = (cb) => (term.dataCb = cb);
+      term.onExit = (cb) => (term.exitCb = cb);
+      term.write = (data) => term.written.push(data);
+      term.resize = (c, r) => (term.size = [c, r]);
+      term.kill = () => (term.killed = true);
+      terms.push(term);
+      return term;
+    },
+  };
+}
+
+const ALL_SHELLS = () => [
+  { id: "powershell", label: "PowerShell", file: "C:\\Windows\\ps.exe", args: ["-NoLogo"] },
+  { id: "cmd", label: "Command Prompt", file: "C:\\Windows\\cmd.exe", args: [] },
+  { id: "git-bash", label: "Git Bash", file: "C:\\Git\\bash.exe", args: ["--login", "-i"] },
+  { id: "wsl", label: "WSL", file: "C:\\Windows\\wsl.exe", args: [] },
+];
+
+function setup(overrides = {}) {
+  const pty = fakePty();
+  const leases = createPtyLeases();
+  const logs = [];
+  const killedTrees = [];
+  const home = mkdtempSync(join(tmpdir(), "works-pty-home-"));
+  const api = createTerminalPty({
+    pty,
+    leases,
+    assertTrusted,
+    log: (line) => logs.push(line),
+    env: () => ({ PATH: "C:\\bin", USERPROFILE: "C:\\Users\\x", WORKS_TOKEN: "t", OPENAI_API_KEY: "k" }),
+    detect: ALL_SHELLS,
+    home: () => home,
+    killTree: (pid) => killedTrees.push(pid),
+    ...overrides,
+  });
+  return { api, pty, leases, logs, killedTrees, home };
+}
+
+test("sanitizeEnv: WORKS_*, kunci penyedia, token/rahasia dibuang; variabel lain tetap", () => {
+  const out = sanitizeEnv({
+    PATH: "p", Path: "p2", USERPROFILE: "u", TEMP: "t", NODE_ENV: "x", HF_HOME_NOT: "y",
+    WORKS_TOKEN: "a", works_data_dir: "b", OPENAI_API_KEY: "c", ANTHROPIC_AUTH_TOKEN: "d", GEMINI_API_KEY: "e", GOOGLE_API_KEY: "f",
+    MY_SERVICE_API_KEY: "g", SOME_SECRET: "h", DB_PASSWORD: "i", GITHUB_TOKEN: "j", AWS_SECRET_ACCESS_KEY: "k", AWS_SESSION_TOKEN: "l", OPENROUTER_BASE: "m",
+    undefinedValue: undefined,
+  });
+  for (const gone of ["WORKS_TOKEN", "works_data_dir", "OPENAI_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GEMINI_API_KEY", "GOOGLE_API_KEY", "MY_SERVICE_API_KEY", "SOME_SECRET", "DB_PASSWORD", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "OPENROUTER_BASE", "undefinedValue"]) {
+    assert.ok(!(gone in out), `${gone} harus dibuang`);
+  }
+  for (const kept of ["PATH", "Path", "USERPROFILE", "TEMP", "NODE_ENV"]) assert.ok(kept in out, `${kept} harus tetap`);
+  assert.equal(out.TERM, "xterm-256color");
+  assert.ok(!isSecretEnvName("COMPUTERNAME"));
+  assert.ok(!isSecretEnvName("KEYBOARD_LAYOUT"));
+  assert.ok(isSecretEnvName("Anthropic_Api_Key"));
+});
+
+test("detectShells: hanya yang terpasang, jalur dari konstanta sistem bukan PATH", () => {
+  const present = new Set(["C:\\Windows\\System32\\cmd.exe", "C:\\Program Files\\Git\\bin\\bash.exe"]);
+  const found = detectShells({ env: { SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files" }, platform: "win32", exists: (p) => present.has(p) });
+  assert.deepEqual(found.map((s) => s.id), ["cmd", "git-bash"]);
+  assert.deepEqual(detectShells({ env: {}, platform: "linux", exists: () => true }), []);
+});
+
+test("shells(): hanya id dan label, tanpa jalur biner", () => {
+  const { api } = setup();
+  const list = api.shells(new FakeWebContents().event());
+  assert.deepEqual(list.map((s) => Object.keys(s).sort()), [["id", "label"], ["id", "label"], ["id", "label"], ["id", "label"]]);
+});
+
+test("open: id shell tidak dikenal / jalur bebas / argumen ditolak; tidak ada spawn", () => {
+  const { api, pty, leases } = setup();
+  const wc = new FakeWebContents();
+  for (const shell of ["C:\\Windows\\System32\\cmd.exe", "cmd.exe", "cmd /c calc", "bash", "", null, 5, {}, "POWERSHELL", "__proto__"]) {
+    assert.throws(() => api.open(wc.event(), { shell }), /shell tidak dikenal/, String(shell));
+  }
+  assert.throws(() => api.open(wc.event(), null), /argumen/);
+  assert.throws(() => api.open(wc.event(), "cmd"), /argumen/);
+  assert.equal(pty.terms.length, 0);
+  assert.equal(leases.active, 0);
+});
+
+test("open: shell yang tidak terpasang ditolak", () => {
+  const { api, pty } = setup({ detect: () => ALL_SHELLS().slice(0, 1) });
+  assert.throws(() => api.open(new FakeWebContents().event(), { shell: "wsl" }), /tidak terpasang/);
+  assert.equal(pty.terms.length, 0);
+});
+
+test("open: file/args tetap dari daftar, env tersaring, argumen tambahan renderer diabaikan", () => {
+  const { api, pty, home } = setup();
+  const wc = new FakeWebContents();
+  const session = api.open(wc.event(), { shell: "git-bash", cwd: home, cols: 100, rows: 30, args: ["-c", "calc"], file: "evil.exe", env: { X: "1" } });
+  assert.match(session.id, /^[0-9a-f-]{36}$/);
+  const term = pty.terms[0];
+  assert.equal(term.file, "C:\\Git\\bash.exe");
+  assert.deepEqual(term.args, ["--login", "-i"]);
+  assert.equal(term.options.cwd, home);
+  assert.deepEqual([term.options.cols, term.options.rows], [100, 30]);
+  assert.ok(!("WORKS_TOKEN" in term.options.env) && !("OPENAI_API_KEY" in term.options.env));
+  assert.equal(term.options.env.PATH, "C:\\bin");
+  assert.ok(!("X" in term.options.env));
+});
+
+test("open: cwd tidak sah / bukan folder / tidak ada → folder home", () => {
+  const { api, pty, home } = setup();
+  const wc = new FakeWebContents();
+  const file = join(home, "berkas.txt");
+  writeFileSync(file, "x");
+  for (const cwd of [undefined, null, 5, "", "relatif", "\\\\server\\share", join(home, "tidak-ada"), file, `${home}\0x`]) api.kill(wc.event(), api.open(wc.event(), { shell: "cmd", cwd }).id);
+  assert.equal(pty.terms.length, 9);
+  for (const term of pty.terms) assert.equal(term.options.cwd, home);
+});
+
+test("open/resize: cols/rows dibatasi", () => {
+  const { api } = setup();
+  const wc = new FakeWebContents();
+  for (const [cols, rows] of [[0, 24], [1, 24], [501, 24], [80, 0], [80, 201], [80.5, 24], ["80", 24], [NaN, 24], [Infinity, 24]]) {
+    assert.throws(() => api.open(wc.event(), { shell: "cmd", cols, rows }), /tidak valid/, `${cols}x${rows}`);
+  }
+  const { id } = api.open(wc.event(), { shell: "cmd" });
+  assert.throws(() => api.resize(wc.event(), id, 9999, 24), /tidak valid/);
+  assert.equal(api.resize(wc.event(), id, 120, 40), true);
+});
+
+test("write: batas ukuran dan tipe; sesi tak dikenal ditolak", () => {
+  const { api, pty } = setup();
+  const wc = new FakeWebContents();
+  const { id } = api.open(wc.event(), { shell: "cmd" });
+  assert.equal(api.write(wc.event(), id, "dir\r"), true);
+  assert.deepEqual(pty.terms[0].written, ["dir\r"]);
+  for (const data of ["", null, 5, {}, "a".repeat(MAX_WRITE_BYTES + 1), "é".repeat(MAX_WRITE_BYTES / 2 + 1)]) assert.throws(() => api.write(wc.event(), id, data), /tidak valid/);
+  assert.equal(api.write(wc.event(), id, "a".repeat(MAX_WRITE_BYTES)), true);
+  for (const bad of ["x", "", null, 1, "00000000-0000-0000-0000-000000000000"]) assert.throws(() => api.write(wc.event(), bad, "a"), /sesi/);
+});
+
+test("kepemilikan: webContents lain tidak bisa write/resize/kill", () => {
+  const { api, pty } = setup();
+  const a = new FakeWebContents();
+  const b = new FakeWebContents();
+  const { id } = api.open(a.event(), { shell: "cmd" });
+  assert.throws(() => api.write(b.event(), id, "x"), /sesi tidak ditemukan/);
+  assert.throws(() => api.resize(b.event(), id, 80, 24), /sesi tidak ditemukan/);
+  assert.throws(() => api.kill(b.event(), id), /sesi tidak ditemukan/);
+  assert.equal(pty.terms[0].written.length, 0);
+  assert.equal(pty.terms[0].killed, false);
+});
+
+test("data/exit hanya ke webContents pemilik; isi tidak masuk log", () => {
+  const { api, pty, logs, leases } = setup();
+  const a = new FakeWebContents();
+  const b = new FakeWebContents();
+  const { id } = api.open(a.event(), { shell: "cmd" });
+  api.open(b.event(), { shell: "cmd" });
+  pty.terms[0].dataCb("RAHASIA-KELUARAN");
+  assert.deepEqual(a.sent, [["terminal:data", id, "RAHASIA-KELUARAN"]]);
+  assert.deepEqual(b.sent, []);
+  api.write(a.event(), id, "ketik-rahasia\r");
+  pty.terms[0].exitCb({ exitCode: 3 });
+  assert.deepEqual(a.sent.at(-1), ["terminal:exit", id, 3, null]);
+  assert.equal(leases.active, 1);
+  assert.throws(() => api.write(a.event(), id, "x"), /sesi/);
+  const dump = logs.join("\n");
+  assert.ok(!dump.includes("RAHASIA") && !dump.includes("ketik") && !dump.includes("Temp") && !/[A-Z]:\\/.test(dump), dump);
+  assert.match(dump, /exit code=3/);
+});
+
+test("batas E-2: ke-7 ditolak, slot dilepas setelah exit dan kill", () => {
+  const { api, pty, leases } = setup();
+  const wc = new FakeWebContents();
+  const ids = Array.from({ length: MAX_PTYS }, () => api.open(wc.event(), { shell: "cmd" }).id);
+  assert.throws(() => api.open(wc.event(), { shell: "cmd" }), /terlalu banyak terminal/);
+  assert.equal(pty.terms.length, MAX_PTYS);
+  pty.terms[0].exitCb({ exitCode: 0 });
+  assert.equal(leases.active, MAX_PTYS - 1);
+  const next = api.open(wc.event(), { shell: "cmd" });
+  assert.throws(() => api.open(wc.event(), { shell: "cmd" }), /terlalu banyak/);
+  api.kill(wc.event(), next.id);
+  assert.equal(leases.active, MAX_PTYS - 1);
+  api.open(wc.event(), { shell: "cmd" });
+  assert.equal(ids.length, MAX_PTYS);
+});
+
+test("leases bersama: slot yang disewa pihak lain (kartu Run 34.11) dihitung", () => {
+  const { api, leases } = setup();
+  const releases = Array.from({ length: MAX_PTYS - 1 }, () => leases.acquire());
+  const wc = new FakeWebContents();
+  api.open(wc.event(), { shell: "cmd" });
+  assert.throws(() => api.open(wc.event(), { shell: "cmd" }), /terlalu banyak/);
+  releases[0]();
+  releases[0](); // pelepasan ganda tidak menghitung dua kali
+  assert.equal(leases.active, MAX_PTYS - 1);
+});
+
+test("spawn gagal: slot dilepas dan pesan asli (jalur) tidak diteruskan", () => {
+  const { api, leases } = setup({ pty: { spawn: () => { throw Object.assign(new Error("gagal C:\\rahasia\\x.exe"), { code: "ENOENT" }); } } });
+  assert.throws(() => api.open(new FakeWebContents().event(), { shell: "cmd" }), (error) => !error.message.includes("rahasia") && /ENOENT/.test(error.message));
+  assert.equal(leases.active, 0);
+});
+
+test("kill: pohon proses dihentikan dan slot dilepas", () => {
+  const { api, pty, killedTrees, leases } = setup();
+  const wc = new FakeWebContents();
+  const { id } = api.open(wc.event(), { shell: "cmd" });
+  api.kill(wc.event(), id);
+  assert.equal(pty.terms[0].killed, true);
+  assert.deepEqual(killedTrees, [pty.terms[0].pid]);
+  assert.equal(leases.active, 0);
+  pty.terms[0].dataCb("telat"); // keluaran setelah kill dibuang
+  assert.deepEqual(wc.sent, []);
+});
+
+test("pembersihan: webContents destroyed / render gone / reload; hash tidak; sesi webContents lain tetap", () => {
+  const { api, pty, killedTrees, leases } = setup();
+  const a = new FakeWebContents();
+  const b = new FakeWebContents();
+  api.open(a.event(), { shell: "cmd" });
+  api.open(a.event(), { shell: "cmd" });
+  api.open(b.event(), { shell: "cmd" });
+  a.emit("did-start-navigation", { isMainFrame: true, isSameDocument: true });
+  a.emit("did-start-navigation", { isMainFrame: false, isSameDocument: false });
+  assert.equal(leases.active, 3);
+  a.emit("did-start-navigation", { isMainFrame: true, isSameDocument: false }); // reload
+  assert.equal(leases.active, 1);
+  assert.deepEqual(killedTrees.sort(), [pty.terms[0].pid, pty.terms[1].pid].sort());
+  assert.equal(pty.terms[2].killed, false);
+  api.open(a.event(), { shell: "cmd" });
+  a.emit("render-process-gone");
+  assert.equal(leases.active, 1);
+  api.open(a.event(), { shell: "cmd" });
+  a.destroyedFlag = true;
+  a.emit("destroyed");
+  assert.equal(leases.active, 1);
+  assert.equal(api.active, 1);
+});
+
+test("dispose (before-quit/will-quit): semua PTY dibunuh, idempotent", () => {
+  const { api, pty, killedTrees, leases } = setup();
+  const a = new FakeWebContents();
+  const b = new FakeWebContents();
+  api.open(a.event(), { shell: "cmd" });
+  api.open(b.event(), { shell: "powershell" });
+  api.dispose();
+  api.dispose();
+  assert.ok(pty.terms.every((t) => t.killed));
+  assert.equal(killedTrees.length, 2);
+  assert.equal(leases.active, 0);
+  assert.equal(api.active, 0);
+});
+
+test("assertTrusted: URL asing, tanpa frame, dan frame non-utama ditolak di semua IPC", () => {
+  const { api, pty } = setup();
+  const wc = new FakeWebContents();
+  const { id } = api.open(wc.event(), { shell: "cmd" });
+  const bad = [wc.event("https://evil.example/"), wc.event(""), { sender: wc, senderFrame: null }, wc.event(`${TRUSTED}index.html`, { url: "x" })];
+  for (const event of bad) {
+    assert.throws(() => api.shells(event));
+    assert.throws(() => api.open(event, { shell: "cmd" }));
+    assert.throws(() => api.write(event, id, "x"));
+    assert.throws(() => api.resize(event, id, 80, 24));
+    assert.throws(() => api.kill(event, id));
+  }
+  assert.equal(pty.terms.length, 1);
+  assert.equal(pty.terms[0].written.length, 0);
+});

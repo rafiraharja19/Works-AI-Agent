@@ -9,7 +9,7 @@ Acuan konfigurasi workflow CI di `.github/workflows/` setelah migrasi dari runne
 | `.github/workflows/ci.yml` | `changes` | `ubuntu-latest` | Hanya `dorny/paths-filter@v3` (deteksi lapisan berubah), tidak butuh Windows. |
 | `.github/workflows/ci.yml` | `backend` (matriks 4 shard: `1/4`–`4/4`) | `windows-latest` | Suite Python offline (`run_offline_tests.py --shard I/4`) menguji perilaku khusus Windows (jalur Windows `C:/...` & `\\`, Windows Registry/Ollama/LM Studio, pohon proses Windows, Credential Manager). |
 | `.github/workflows/ci.yml` | `ui` | `ubuntu-latest` | Typecheck, lint, dan vitest `@works/ui` (`node scripts/test-all.mjs ui`), tidak butuh Windows atau Electron (1x menit). |
-| `.github/workflows/ci.yml` | `desktop` | `windows-latest` | Unit `@works/desktop` + uji interaksi Electron nyata (`activity-interaksi`, `chat-16-lanjut-interaksi`) yang membutuhkan Windows. |
+| `.github/workflows/ci.yml` | `desktop` | `windows-latest` | Unit `@works/desktop` + uji interaksi Electron nyata (`activity-interaksi`, `chat-16-lanjut-interaksi`, `terminal-pty-interaksi`) yang membutuhkan Windows. |
 | `.github/workflows/ci.yml` | `ci-ok` | `ubuntu-latest` | Sinyal tunggal kelulusan PR; memeriksa hasil `changes`, `backend`, `ui`, dan `desktop` (`skipped` = lulus). |
 | `.github/workflows/keamanan.yml` | `gitleaks` | `ubuntu-latest` | Pemindaian riwayat git dengan binary `gitleaks_8.30.1_linux_x64.tar.gz` (versi & SHA-256 dipin). |
 | `.github/workflows/keamanan.yml` | `audit` | `ubuntu-latest` | `npm audit --package-lock-only` dan `pip-audit` (`--no-deps --disable-pip`), non-blocking. |

@@ -78,6 +78,16 @@ export type DesktopBridge = {
   setSideChatOnTop?(onTop: boolean): Promise<boolean>;
   /** Jendela utama: jendela OS sebuah tab ditutup → tab kembali ke panel. */
   onSideChatWindowClosed?(listener: (tabId: string) => void): () => void;
+  /** Terminal PTY di proses utama (34.4); tidak ada di web-remote. UI-nya di tab terminal (34.5). */
+  terminal?: {
+    shells(): Promise<{ id: "powershell" | "cmd" | "git-bash" | "wsl"; label: string }[]>;
+    open(request: { shell: string; cwd?: string | null; cols?: number; rows?: number }): Promise<{ id: string; shell: string; cols: number; rows: number }>;
+    write(id: string, data: string): Promise<boolean>;
+    resize(id: string, cols: number, rows: number): Promise<boolean>;
+    kill(id: string): Promise<boolean>;
+    onData(listener: (id: string, data: string) => void): () => void;
+    onExit(listener: (id: string, exitCode: number | null, signal: number | null) => void): () => void;
+  };
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;
   getUpdateStatus(): Promise<UpdateStatus>;

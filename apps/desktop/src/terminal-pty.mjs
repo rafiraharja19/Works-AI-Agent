@@ -1,0 +1,247 @@
+// Mesin terminal PTY di proses main (Fase 34.4, ADR docs/ARCHITECTURE.md 15.1.B E-1/E-2, 15.3 butir 2). `node-pty` hanya hidup di sini.
+// Renderer cuma mengirim id shell dari daftar tetap (bukan jalur/argumen), cwd (divalidasi), dan byte input. Keluaran terminal TIDAK PERNAH
+// dicatat, disimpan, atau dikirim ke backend/agent: hanya diteruskan ke webContents pemilik sesi. Dependensi diinjeksi agar bisa diuji tanpa Electron.
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { validatePath } from "./path-ipc.mjs";
+
+export const MAX_PTYS = 6; // E-2: global, dipakai bersama kartu Run code block (34.11)
+export const MAX_WRITE_BYTES = 64 * 1024;
+export const MAX_COLS = 500;
+export const MAX_ROWS = 200;
+export const DEFAULT_COLS = 80;
+export const DEFAULT_ROWS = 24;
+
+// --- Env (E-1) -------------------------------------------------------------------------------------------------------------------
+
+// Awalan penyedia/rahasia Works yang selalu dibuang (dibandingkan huruf besar; env Windows tidak peka huruf besar-kecil).
+export const SECRET_ENV_PREFIXES = [
+  "WORKS_", "OPENAI_", "ANTHROPIC_", "GEMINI_", "GOOGLE_API", "GOOGLE_APPLICATION_CREDENTIALS", "AZURE_OPENAI_", "OPENROUTER_", "MISTRAL_",
+  "COHERE_", "GROQ_", "XAI_", "DEEPSEEK_", "TOGETHER_", "PERPLEXITY_", "REPLICATE_", "FIREWORKS_", "CEREBRAS_", "MOONSHOT_", "DASHSCOPE_",
+  "HF_", "HUGGINGFACE_", "TELEGRAM_", "WHATSAPP_", "AWS_SECRET", "AWS_SESSION_TOKEN", "AWS_ACCESS_KEY", "GITHUB_TOKEN", "GH_TOKEN",
+  "NPM_TOKEN", "SUPABASE_", "STRIPE_",
+];
+// Akhiran nama yang menandakan rahasia, untuk kunci penyedia lain yang tidak ada di daftar awalan.
+const SECRET_ENV_SUFFIX = /(^|_)(API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|SECRET(_?KEY)?|TOKEN|PASSWORD|PASSWD|CREDENTIALS?)$/;
+
+export const isSecretEnvName = (name) => {
+  const upper = String(name).toUpperCase();
+  return SECRET_ENV_PREFIXES.some((prefix) => upper.startsWith(prefix)) || SECRET_ENV_SUFFIX.test(upper);
+};
+
+/** Env pengguna dikurangi variabel rahasia/Works (E-1); nilai bukan string dibuang. Rahasia di `secret_store` tidak pernah ada di env proses utama. */
+export function sanitizeEnv(env) {
+  const out = {};
+  for (const [name, value] of Object.entries(env ?? {})) {
+    if (typeof value !== "string" || isSecretEnvName(name)) continue;
+    out[name] = value;
+  }
+  out.TERM = "xterm-256color";
+  out.COLORTERM = "truecolor";
+  return out;
+}
+
+// --- Daftar shell tetap ------------------------------------------------------------------------------------------------------------
+
+export const SHELL_IDS = ["powershell", "cmd", "git-bash", "wsl"];
+
+/** Shell terpasang. Jalur berasal dari konstanta + variabel sistem (bukan PATH dan bukan renderer); hanya yang ada yang dikembalikan. */
+export function detectShells({ env = process.env, platform = process.platform, exists = existsSync } = {}) {
+  if (platform !== "win32") return [];
+  const root = env.SystemRoot || env.windir || "C:\\Windows";
+  const sys32 = join(root, "System32");
+  const gitBases = [env.ProgramFiles, env["ProgramFiles(x86)"], env.LOCALAPPDATA && join(env.LOCALAPPDATA, "Programs")].filter(Boolean);
+  const candidates = [
+    { id: "powershell", label: "PowerShell", files: [join(sys32, "WindowsPowerShell", "v1.0", "powershell.exe")], args: ["-NoLogo"] },
+    { id: "cmd", label: "Command Prompt", files: [join(sys32, "cmd.exe")], args: [] },
+    { id: "git-bash", label: "Git Bash", files: gitBases.map((base) => join(base, "Git", "bin", "bash.exe")), args: ["--login", "-i"] },
+    { id: "wsl", label: "WSL", files: [join(sys32, "wsl.exe")], args: [] },
+  ];
+  const found = [];
+  for (const item of candidates) {
+    const file = item.files.find((path) => exists(path));
+    if (file) found.push({ id: item.id, label: item.label, file, args: item.args });
+  }
+  return found;
+}
+
+// --- Penyewaan slot (E-2) ----------------------------------------------------------------------------------------------------------
+
+/** Penghitung global PTY serentak. Kartu Run code block (34.11) memakai instance yang sama lewat `acquire`. */
+export function createPtyLeases(max = MAX_PTYS) {
+  let active = 0;
+  return {
+    /** Sewa satu slot; mengembalikan fungsi pelepas (aman dipanggil berulang). Melempar bila penuh. */
+    acquire() {
+      if (active >= max) throw new Error(`terlalu banyak terminal (maks ${max})`);
+      active++;
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        active--;
+      };
+    },
+    get active() {
+      return active;
+    },
+    max,
+  };
+}
+
+// --- Validasi argumen --------------------------------------------------------------------------------------------------------------
+
+const intIn = (value, min, max, label) => {
+  if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label} tidak valid`);
+  return value;
+};
+export const validateSize = (cols, rows) => [intIn(cols, 2, MAX_COLS, "cols"), intIn(rows, 1, MAX_ROWS, "rows")];
+
+const SESSION_ID = /^[0-9a-f-]{36}$/;
+const validateId = (id) => {
+  if (typeof id !== "string" || !SESSION_ID.test(id)) throw new Error("id sesi tidak valid");
+  return id;
+};
+
+/** Hentikan pohon proses (shell + anak-anaknya); `pty.kill()` saja bisa meninggalkan proses yatim di Windows. */
+export function killProcessTree(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true, timeout: 5000 });
+  } catch {
+    /* proses sudah hilang */
+  }
+}
+
+/**
+ * @param {object} deps
+ * @param {{ spawn: Function }} deps.pty  modul `node-pty` (atau tiruan)
+ * @param {ReturnType<typeof createPtyLeases>} deps.leases
+ * @param {(event: any) => void} deps.assertTrusted  melempar bila bukan jendela Works; frame non-utama ditolak lagi di sini
+ * @param {(line: string) => void} [deps.log]  HANYA metadata (id sesi, kode keluar), tidak pernah isi terminal/cwd
+ * @param {() => object} [deps.env]  env mentah proses utama (disaring di sini)
+ */
+export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree }) {
+  const sessions = new Map(); // id -> { term, owner (webContents), release, pid }
+  const wired = new WeakSet();
+
+  const trusted = (event) => {
+    assertTrusted(event);
+    if (event.senderFrame?.parent) throw new Error("hanya frame utama"); // iframe tidak boleh mengendalikan PTY
+    return event.sender;
+  };
+  const owned = (event, idValue) => {
+    const sender = trusted(event);
+    const session = sessions.get(validateId(idValue));
+    if (!session || session.owner !== sender) throw new Error("sesi tidak ditemukan");
+    return session;
+  };
+
+  const forget = (id, session) => {
+    if (sessions.get(id) === session) sessions.delete(id);
+    session.release();
+  };
+  const destroy = (id, session) => {
+    forget(id, session);
+    try {
+      session.term.kill();
+    } catch {
+      /* sudah keluar */
+    }
+    killTree(session.pid);
+  };
+  const destroyOwner = (owner) => {
+    for (const [id, session] of [...sessions]) if (session.owner === owner) destroy(id, session);
+  };
+  const destroyAll = () => {
+    for (const [id, session] of [...sessions]) destroy(id, session);
+  };
+
+  // Tab/jendela ditutup, renderer reload atau crash: seluruh PTY milik webContents itu dibersihkan.
+  const wire = (owner) => {
+    if (wired.has(owner)) return;
+    wired.add(owner);
+    owner.once("destroyed", () => destroyOwner(owner));
+    owner.on("render-process-gone", () => destroyOwner(owner));
+    owner.on("did-start-navigation", (details) => {
+      if (details?.isMainFrame && !details.isSameDocument) destroyOwner(owner); // reload / navigasi; ubah hash tidak
+    });
+  };
+
+  const send = (owner, channel, ...args) => {
+    if (!owner.isDestroyed()) owner.send(channel, ...args);
+  };
+
+  return {
+    /** `[{ id, label }]` shell terpasang; jalur biner tidak dikirim ke renderer. */
+    shells(event) {
+      trusted(event);
+      return detect({ env: env() }).map(({ id, label }) => ({ id, label }));
+    },
+    /** @returns {{ id: string, shell: string, cols: number, rows: number }} */
+    open(event, request) {
+      const owner = trusted(event);
+      if (request === null || typeof request !== "object" || Array.isArray(request)) throw new Error("argumen tidak valid");
+      const { shell: shellId, cwd, cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = request;
+      if (typeof shellId !== "string" || !SHELL_IDS.includes(shellId)) throw new Error("shell tidak dikenal");
+      const shell = detect({ env: env() }).find((item) => item.id === shellId);
+      if (!shell) throw new Error("shell tidak terpasang");
+      const [c, r] = validateSize(cols, rows);
+      let dir;
+      try {
+        dir = validatePath(cwd, "dir");
+      } catch {
+        dir = validatePath(home(), "dir"); // cwd tidak sah/tidak ada: folder home pemilik
+      }
+      const release = leases.acquire(); // melempar bila sudah 6
+      let term;
+      try {
+        term = pty.spawn(shell.file, shell.args, { name: "xterm-256color", cols: c, rows: r, cwd: dir, env: sanitizeEnv(env()), useConpty: true });
+      } catch (error) {
+        release();
+        throw new Error(`terminal gagal dibuka: ${error?.code ?? "spawn"}`); // pesan asli bisa memuat jalur; tidak diteruskan
+      }
+      const id = randomUUID();
+      const session = { term, owner, release, pid: term.pid };
+      sessions.set(id, session);
+      wire(owner);
+      term.onData((data) => {
+        if (sessions.get(id) === session) send(owner, "terminal:data", id, data); // isi tidak pernah dicatat
+      });
+      term.onExit(({ exitCode, signal }) => {
+        if (sessions.get(id) !== session) return;
+        forget(id, session);
+        log(`terminal ${id} exit code=${exitCode ?? "?"}`);
+        send(owner, "terminal:exit", id, exitCode ?? null, signal ?? null);
+      });
+      log(`terminal ${id} open shell=${shellId}`);
+      return { id, shell: shellId, cols: c, rows: r };
+    },
+    write(event, id, data) {
+      const session = owned(event, id);
+      if (typeof data !== "string" || data.length === 0 || Buffer.byteLength(data, "utf8") > MAX_WRITE_BYTES) throw new Error("data tidak valid");
+      session.term.write(data);
+      return true;
+    },
+    resize(event, id, cols, rows) {
+      const session = owned(event, id);
+      const [c, r] = validateSize(cols, rows);
+      session.term.resize(c, r);
+      return true;
+    },
+    kill(event, id) {
+      const session = owned(event, id);
+      destroy(id, session);
+      log(`terminal ${id} killed`);
+      return true;
+    },
+    /** Dipanggil dari `before-quit`/`will-quit`: tanpa proses yatim. */
+    dispose: destroyAll,
+    get active() {
+      return sessions.size;
+    },
+  };
+}
