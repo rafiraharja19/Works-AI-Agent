@@ -30,6 +30,7 @@ from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_to
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
 from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
 from tools_plan import PLAN_TOOL_NAMES, dispatch as dispatch_plan_tool_call
+from tools_side_chat import SIDE_TOOL_NAMES, dispatch as dispatch_side_tool_call
 from tools_secret import SECRET_TOOL_NAMES, dispatch as dispatch_secret_tool_call
 from tools_connect import CONNECT_TOOL_NAMES, dispatch as dispatch_connect_tool_call
 from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
@@ -143,6 +144,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_browser_tool_call(name, args)
     if name in PLAN_TOOL_NAMES:
         return dispatch_plan_tool_call(name, args)
+    if name in SIDE_TOOL_NAMES:
+        return dispatch_side_tool_call(name, args)
     if name in SECRET_TOOL_NAMES:
         return dispatch_secret_tool_call(name, args)
     if name in CONNECT_TOOL_NAMES:

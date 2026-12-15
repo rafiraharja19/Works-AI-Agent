@@ -405,3 +405,7 @@ Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, d
 **Penjaga profil subagen (20.3).** Selain hanya memberi model deklarasi tool profilnya, `subagents._profile_guard` membungkus dispatcher tiap subagen dan menolak nama tool di luar `effective_tools` dengan galat `tool_not_in_profile` sebelum sampai ke dispatcher mana pun. Profil dapat diekspor-impor dari UI (Settings > Subagents > Import profiles; Settings > Diagnostics > Export capabilities); impor hanya membuat atau memperbarui lewat rute profil yang sama, tidak menghapus, dan tidak ada tool agent untuk itu.
 
 **Usulan profil subagen (20.3 tahap C).** `propose_subagent_profile` hanya mengantrekan usulan (audit pelaku `agent`, keputusan `asked`); tidak pernah membuat atau menyalakan profil. Pembuatan hanya lewat rute pemilik (`POST /api/subagents/proposals/{id}/create`) dan profilnya selalu mulai mati. Tool ini dikunci untuk subagen, tidak tersedia di kanal selain desktop, run jadwal, incognito, dan mode Plan.
+
+## `send_to_main` (Fase 34.2)
+
+Tool `send_to_main` (argumen `title` maks 120, `content` maks 8000) hanya ditawarkan di tab side chat non-incognito. Tool ini **hanya mengusulkan**: server membuat baris `side_proposals` berstatus `proposed` dan pemilik melihat pratinjau yang bisa disunting. Main chat tidak berubah sampai pemilik menekan Send; Don't send menandai `declined`. Daftar berkas dihitung server dari checkpoint tab (maks 50, sisanya `+N more`). Bila tab memakai sumber luar, kartu membawa penanda tidak tepercaya dan teksnya melewati gerbang `untrusted`.

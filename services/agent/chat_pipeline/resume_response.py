@@ -60,6 +60,7 @@ from resume_guard import validate_resumable_state
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from schemas import AskUserQuestionResponseRequest
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
+from tools_side_chat import SEND_TO_MAIN_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
 from tools_web_search import WEB_SEARCH_TOOL
@@ -255,6 +256,8 @@ async def _stream_ask_user_response(
             agentic_tools.append(OPEN_FILE_TOOL)
         if resumable_state.get("calc_tool_mode") is True:
             agentic_tools.append(calc_tool.CALC_TOOL)
+        if side_chat_mode and side_chat_id:
+            agentic_tools.append(SEND_TO_MAIN_TOOL)
         agentic_tools = plan_mode.filter_tools(agentic_tools, conversation_id)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
         if plan_mode.is_active(conversation_id):
             agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)

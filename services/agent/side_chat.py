@@ -30,7 +30,10 @@ SIDE_CHAT_INSTRUCTION = (
     "MODE SIDE CHAT (/btw): kamu membantu pengguna di tab side chat memakai konteks percakapan di atas. "
     "Kamu memiliki akses penuh ke tool yang sesuai mode percakapan induk (pembacaan dan penulisan berkas, "
     "shell, pencarian web, artifact, skill, dan memori). "
-    "Semua balasanmu hanya tersimpan di tab side chat ini dan tidak mengubah riwayat percakapan induk secara langsung."
+    "Semua balasanmu hanya tersimpan di tab side chat ini dan tidak mengubah riwayat percakapan induk. "
+    "Untuk membawa hasil ke percakapan induk, panggil tool send_to_main (judul + isi ringkas): itu hanya MENGUSULKAN. "
+    "Pemilik melihat pratinjau yang dapat disunting lalu menekan Send atau Don't send; tanpa konfirmasi pemilik, percakapan induk tidak berubah. "
+    "Jangan menyatakan hasil sudah terkirim sebelum pemilik menekan Send."
 )
 
 MAX_MESSAGES_JSON_CHARS = 524288
@@ -111,6 +114,8 @@ def validate_pin_messages(messages: object) -> list[dict]:
         if len(content) > MAX_TURN_CHARS:
             raise ValueError("a message is too long")
         entry = {"role": role, "content": content}
+        if isinstance(item.get("id"), str) and 0 < len(item["id"]) <= 64:
+            entry["id"] = item["id"]
         if isinstance(item.get("created_at"), str):
             entry["created_at"] = item["created_at"][:40]
         if isinstance(item.get("tool_activity"), list):
@@ -220,6 +225,7 @@ def _build_server_entry(entry: dict) -> Optional[dict]:
     if role not in ("user", "assistant") or not content.strip():
         return None
     clean: dict[str, object] = {
+        "id": db.new_id(),  # 34.2 D-2: kunci keputusan ActionArtifact (side_action_decisions.message_id)
         "role": role,
         "content": content[:MAX_TURN_CHARS],
         "created_at": str(entry.get("created_at") or db.now_iso())[:40],

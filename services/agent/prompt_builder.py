@@ -1390,6 +1390,7 @@ def _build_contents_payload(
     message: str,
 ) -> list:
     contents = []
+    cards: list[str] = []  # kartu "From side chat" (D-12): digabung ke giliran user berikutnya, tidak memicu jawaban sendiri
 
     for item in history:
         role = str(item.get("role", "user")).strip().lower()
@@ -1399,14 +1400,24 @@ def _build_contents_payload(
         if not text:
             continue
 
+        if item.get("side_card") is True:
+            cards.append(text)
+            continue
+        is_model = role in {"assistant", "model", "ai"}
+        if cards and is_model:
+            contents.append({"role": "user", "text": "\n\n".join(cards)})
+            cards = []
+        elif cards:
+            text, cards = "\n\n".join([*cards, text]), []
+
         contents.append({
-            "role": "model" if role in {"assistant", "model", "ai"} else "user",
+            "role": "model" if is_model else "user",
             "text": text,
         })
 
     contents.append({
         "role": "user",
-        "text": redact_secrets(message.strip()),
+        "text": "\n\n".join([*cards, redact_secrets(message.strip())]),
     })
 
     return contents

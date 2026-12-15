@@ -258,6 +258,12 @@ class RunManager:
                     await self._run_io(task_store.finish, run.id, status, error)
                 except Exception as exc:
                     logger.warning("gagal menutup catatan tugas: %s", type(exc).__name__)
+            if run.conversation_id and not run.is_side_chat and run.side_chat_id is None:
+                try:  # Fase 34.2 D-6: antrean "From side chat" disisipkan server setelah Run main selesai (tetap diantre bila main menunggu kartu)
+                    import side_proposals  # impor lokal: hindari siklus impor saat startup
+                    await asyncio.to_thread(side_proposals.flush_queue, run.conversation_id)
+                except Exception as exc:  # noqa: BLE001 - kegagalan flush tidak boleh mengubah status Run; antrean tetap `queued`
+                    logger.warning("flush antrean side chat gagal: %s", type(exc).__name__)
             for queue in run.subscribers:
                 queue.put_nowait(None)
             asyncio.get_running_loop().call_later(keep_seconds(), self.runs.pop, run.id, None)
