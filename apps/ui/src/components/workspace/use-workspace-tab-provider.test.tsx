@@ -243,7 +243,7 @@ describe("Tanpa pengulangan judul tab di badan pane & viewport (Poin 2)", () => 
     );
     expect(screen.queryByText("Repeated Terminal Title")).toBeNull();
     expect(container.querySelector("h2")).toBeNull();
-    expect(screen.getByText("Dormant")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Start / })).toBeTruthy();
 
     rerender(
       <WorkspaceTabViewport

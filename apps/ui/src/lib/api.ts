@@ -84,6 +84,8 @@ export type DesktopBridge = {
     open(request: { shell: string; cwd?: string | null; cols?: number; rows?: number }): Promise<{ id: string; shell: string; cols: number; rows: number }>;
     write(id: string, data: string): Promise<boolean>;
     resize(id: string, cols: number, rows: number): Promise<boolean>;
+    /** Jeda/lanjutkan pembacaan PTY (flow control xterm). */
+    flow(id: string, paused: boolean): Promise<boolean>;
     kill(id: string): Promise<boolean>;
     onData(listener: (id: string, data: string) => void): () => void;
     onExit(listener: (id: string, exitCode: number | null, signal: number | null) => void): () => void;

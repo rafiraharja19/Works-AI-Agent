@@ -58,6 +58,7 @@ contextBridge.exposeInMainWorld("works", {
       open: (request) => ipcRenderer.invoke("terminal:open", request),
       write: (id, data) => ipcRenderer.invoke("terminal:write", id, data),
       resize: (id, cols, rows) => ipcRenderer.invoke("terminal:resize", id, cols, rows),
+      flow: (id, paused) => ipcRenderer.invoke("terminal:flow", id, paused),
       kill: (id) => ipcRenderer.invoke("terminal:kill", id),
       onData: (listener) => {
         const handler = (_event, id, data) => listener(String(id), String(data));

@@ -136,6 +136,8 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | @tanstack/react-router | 1.170.41 | MIT |
 | @tanstack/react-table | 8.21.3 | MIT |
 | @types/react-syntax-highlighter | 15.5.13 | MIT |
+| @xterm/addon-fit | 0.11.0 | MIT |
+| @xterm/xterm | 6.0.0 | MIT |
 | browser-image-compression | 2.0.2 | MIT |
 | class-variance-authority | 0.7.1 | Apache-2.0 |
 | clsx | 2.1.1 | MIT |

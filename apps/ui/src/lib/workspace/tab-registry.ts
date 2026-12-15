@@ -51,6 +51,8 @@ export const CREATE_ROW_STORAGE_KEY = "works.workspaceCreateRow.v1";
 export const DEFAULT_CREATE_ROW_IDS: readonly string[] = [
   "terminal:pwsh",
   "terminal:git-bash",
+  "terminal:cmd",
+  "terminal:wsl",
   "browser",
   "file-preview",
   "side-chat",

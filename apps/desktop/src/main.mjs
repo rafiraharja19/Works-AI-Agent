@@ -803,6 +803,7 @@ function registerIpc() {
   ipcMain.handle("terminal:open", (event, request) => terminalPty.open(event, request));
   ipcMain.handle("terminal:write", (event, id, data) => terminalPty.write(event, id, data));
   ipcMain.handle("terminal:resize", (event, id, cols, rows) => terminalPty.resize(event, id, cols, rows));
+  ipcMain.handle("terminal:flow", (event, id, paused) => terminalPty.flow(event, id, paused));
   ipcMain.handle("terminal:kill", (event, id) => terminalPty.kill(event, id));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {

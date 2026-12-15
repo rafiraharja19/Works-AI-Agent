@@ -232,6 +232,14 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       session.term.resize(c, r);
       return true;
     },
+    /** Flow control (34.5): renderer menjeda/melanjutkan pembacaan PTY saat antrean xterm penuh. */
+    flow(event, id, paused) {
+      const session = owned(event, id);
+      if (typeof paused !== "boolean") throw new Error("argumen tidak valid");
+      if (paused) session.term.pause?.();
+      else session.term.resume?.();
+      return true;
+    },
     kill(event, id) {
       const session = owned(event, id);
       destroy(id, session);

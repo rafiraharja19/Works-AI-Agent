@@ -62,9 +62,10 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     expect(within(createRow).getByText("File")).toBeTruthy();
     expect(within(createRow).getByText("Side chat")).toBeTruthy();
     expect(within(createRow).getByText("Chat")).toBeTruthy();
-    expect(within(createRow).queryByText("WSL")).toBeNull();
+    expect(within(createRow).getByText("WSL")).toBeTruthy();
+    expect(within(createRow).getByText("Command prompt")).toBeTruthy();
 
-    // Customize: aktifkan WSL, matikan Side chat -> tersimpan dan dipulihkan setelah unmount/mount ulang
+    // Customize: matikan WSL dan Side chat -> tersimpan dan dipulihkan setelah unmount/mount ulang
     fireEvent.click(menu.querySelector<HTMLElement>("[data-new-tab-customize-toggle]")!);
     const customizePanel = menu.querySelector<HTMLElement>("[data-new-tab-customize-panel]")!;
     expect(customizePanel.className).toContain("overflow-y-auto");
@@ -73,11 +74,11 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     fireEvent.click(within(customizePanel).getByLabelText("Side chat"));
 
     await waitFor(() => {
-      expect(within(createRow).getByText("WSL")).toBeTruthy();
+      expect(within(createRow).queryByText("WSL")).toBeNull();
       expect(within(createRow).queryByText("Side chat")).toBeNull();
     });
     const stored = JSON.parse(window.localStorage.getItem(CREATE_ROW_STORAGE_KEY)!);
-    expect(stored).toContain("terminal:wsl");
+    expect(stored).not.toContain("terminal:wsl");
     expect(stored).not.toContain("side-chat");
 
     unmount();
@@ -85,7 +86,7 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "New tab" }));
     const reopened = await waitFor(() => document.querySelector<HTMLElement>('[data-new-tab-menu="g0"]')!);
     const reopenedRow = reopened.querySelector<HTMLElement>("[data-new-tab-create-row]")!;
-    expect(within(reopenedRow).getByText("WSL")).toBeTruthy();
+    expect(within(reopenedRow).queryByText("WSL")).toBeNull();
     expect(within(reopenedRow).queryByText("Side chat")).toBeNull();
   });
 

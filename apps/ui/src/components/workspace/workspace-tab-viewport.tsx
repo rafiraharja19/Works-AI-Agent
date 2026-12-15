@@ -1,5 +1,7 @@
 import { MessageSquare, Plus } from "lucide-react";
 import { SideChatTabPane } from "@/components/side-chat-tab-pane";
+import { TerminalTabPane } from "@/components/terminal-tab-pane";
+import { SHELL_LABELS } from "@/lib/terminal/session";
 import { Button } from "@/components/ui/button";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
 import { TAB_KIND_LABELS } from "./tab-labels";
@@ -41,8 +43,10 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
 
   if (tab.kind === "side-chat") return <SideChatTabPane tab={tab} />;
 
+  if (tab.kind === "terminal" && tab.dormant === false) return <TerminalTabPane tab={tab} />;
+
   if (tab.kind === "terminal") {
-    const dormant = tab.dormant !== false;
+    const shellLabel = (tab.shellId && SHELL_LABELS[tab.shellId]) || tab.customTitle || tab.title;
     return (
       <div
         data-workspace-dormant="terminal"
@@ -58,22 +62,11 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
           />
         </div>
         <div className="space-y-1">
-          <div className="flex items-center justify-center gap-2">
-            <span className="rounded-md border-[0.5px] border-border bg-surface px-1.5 py-0.5 text-caption text-muted-foreground">
-              {dormant ? "Dormant" : "Ready"}
-            </span>
-          </div>
-          <p className="max-w-md text-callout text-muted-foreground">
-            {dormant
-              ? "Session ended. Terminal sessions do not restart automatically after reload."
-              : "Interactive terminal tabs will be enabled in a future update."}
-          </p>
+          <p className="max-w-md text-callout text-muted-foreground">{`Session ended · Click to start ${shellLabel}`}</p>
         </div>
-        {dormant ? (
-          <Button type="button" variant="secondary" size={28} onClick={() => onWakeTab(tab.id)}>
-            Start session
-          </Button>
-        ) : null}
+        <Button type="button" variant="secondary" size={28} onClick={() => onWakeTab(tab.id)}>
+          {`Start ${shellLabel}`}
+        </Button>
       </div>
     );
   }
