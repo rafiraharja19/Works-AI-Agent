@@ -100,6 +100,8 @@ class Run:
     cancel_event: threading.Event = field(default_factory=threading.Event)
     outcome: dict = field(default_factory=dict)  # diisi pipeline chat lewat RunContext.outcome (partial_message_id; 14b.B4e)
     unflushed: list[tuple[int, str]] = field(default_factory=list)
+    side_chat_id: Optional[str] = None  # id tab side_chats aktif bila giliran side chat (Fase 34.1 D-1)
+    is_side_chat: bool = False
 
     @property
     def finished(self) -> bool:
@@ -135,8 +137,24 @@ class RunManager:
         envelope: object = None,
         task_id: Optional[str] = None,
         tainted_by: Optional[str] = None,
+        side_chat_id: Optional[str] = None,
+        is_side_chat: bool = False,
     ) -> Run:
-        run = Run(id=str(uuid.uuid4()), kind=kind, conversation_id=conversation_id, persistent=persistent, channel=channel, route=route, max_steps=max_steps, work_mode=work_mode, envelope=envelope, task_id=task_id, tainted_by=tainted_by)
+        run = Run(
+            id=str(uuid.uuid4()),
+            kind=kind,
+            conversation_id=conversation_id,
+            persistent=persistent,
+            channel=channel,
+            route=route,
+            max_steps=max_steps,
+            work_mode=work_mode,
+            envelope=envelope,
+            task_id=task_id,
+            tainted_by=tainted_by,
+            side_chat_id=side_chat_id,
+            is_side_chat=is_side_chat or bool(side_chat_id),
+        )
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
         self.runs[run.id] = run
@@ -190,7 +208,7 @@ class RunManager:
         status, error = "completed", None
         saw_error = False
         budget = None
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat))
         if run.tainted_by:
             untrusted.mark_tainted(run.tainted_by)
         try:
@@ -229,8 +247,8 @@ class RunManager:
             await self._emit(run, _frame({"type": "task_status", "status": "failed", "code": await asyncio.to_thread(error_frame_code, exc), "message": "Sorry, something went wrong while processing your message."}))
         finally:
             activity.touch()
-            if status != "completed" and run.conversation_id:
-                steer_inbox.clear(run.conversation_id)  # 14c-6: Stop/galat membuang catatan yang belum disisipkan
+            if status != "completed" and run.conversation_id and not run.is_side_chat and not run.side_chat_id:
+                steer_inbox.clear(run.conversation_id)  # 14c-6: Stop/galat membuang catatan yang belum disisipkan (hanya main chat)
             run.cancel_event.set()  # menghentikan pekerjaan turunan (subagent) yang mungkin masih berjalan di thread
             await self._close_stream(stream)
             run.status = status
@@ -271,10 +289,28 @@ class RunManager:
         return True
 
     def active_for(self, conversation_id: str) -> bool:
-        """Ada tugas hidup untuk percakapan ini yang belum diminta berhenti (21.9-2, R-06)."""
-        return any(run.conversation_id == conversation_id and not run.finished and not run.stop_requested for run in self.runs.values())
+        """Ada tugas hidup main chat untuk percakapan ini yang belum diminta berhenti (21.9-2, R-06; 34.1 abaikan side chat)."""
+        return any(
+            run.conversation_id == conversation_id
+            and not run.is_side_chat
+            and run.side_chat_id is None
+            and not run.finished
+            and not run.stop_requested
+            for run in self.runs.values()
+        )
 
-    def busy_in_folder(self, folder: str) -> bool:
+    def active_for_side_chat(self, side_chat_id: str) -> bool:
+        """Ada tugas hidup untuk tab side chat ini yang belum diminta berhenti (Fase 34.1 D-1)."""
+        return any(
+            run.side_chat_id == side_chat_id and not run.finished and not run.stop_requested
+            for run in self.runs.values()
+        )
+
+    def stop_side_chat(self, side_chat_id: str) -> int:
+        """Hentikan semua tugas hidup milik tab side chat tertentu (Fase 34.1 D-8)."""
+        return sum(1 for run_id, run in list(self.runs.items()) if run.side_chat_id == side_chat_id and self.stop(run_id))
+
+    def busy_in_folder(self, folder: str, *, include_side_chats: bool = True) -> bool:
         """Ada tugas yang belum ``finished`` (termasuk ``stop_requested``: stop belum membunuh proses shell) di percakapan mana pun yang folder kerjanya sama.
 
         shortcut: hanya folder yang sama (setelah normalize), bukan repo git yang sama; naikkan bila worktree lain dari repo sama perlu ikut dijaga.
@@ -282,10 +318,36 @@ class RunManager:
         from store import audit, chat_data
 
         target = audit.normalize(folder)
-        live = {run.conversation_id for run in self.runs.values() if run.conversation_id and not run.finished}
+        live = {
+            run.conversation_id
+            for run in self.runs.values()
+            if run.conversation_id and not run.finished and (include_side_chats or (not run.is_side_chat and run.side_chat_id is None))
+        }
         for cid in live:
             other = chat_data.get_work_folder(cid)
             if other and audit.normalize(other) == target:
+                return True
+        return False
+
+    def main_busy_in_folder(self, folder: str) -> bool:
+        """Penjaga satu arah KS-4 (Fase 34.1 D-5): cek hanya Run main chat (bukan side chat) yang belum finished."""
+        if not folder or not str(folder).strip():
+            return False
+        import permissions
+        from store import audit, chat_data
+
+        target = audit.normalize(str(folder))
+        live = {
+            run.conversation_id
+            for run in self.runs.values()
+            if run.conversation_id and not run.finished and not run.is_side_chat and run.side_chat_id is None
+        }
+        for cid in live:
+            other = chat_data.get_work_folder(cid)
+            if not other:
+                continue
+            other_norm = audit.normalize(other)
+            if other_norm == target or permissions._is_within(target, other_norm) or permissions._is_within(other_norm, target):
                 return True
         return False
 

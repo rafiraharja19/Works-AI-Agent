@@ -3,6 +3,7 @@
 import asyncio
 from typing import Optional
 
+import run_manager
 import side_chat
 from conversations import get_owned_message
 from fastapi import APIRouter, HTTPException
@@ -71,6 +72,8 @@ async def create_side_chat(conversation_id: str, body: SideChatTabCreate) -> dic
 async def update_side_chat(conversation_id: str, side_chat_id: str, body: SideChatTabUpdate) -> dict:
     changes = body.model_dump(exclude_unset=True)
     if "messages" in changes:
+        if run_manager.manager.active_for_side_chat(side_chat_id) or await asyncio.to_thread(side_chat.has_pending_tool_call, side_chat_id):
+            raise api_error(409, "side_chat_busy", "Side chat is currently running or awaiting approval.")
         changes["messages"] = _clean_messages(changes["messages"] or [])
     if changes.get("anchor_message_id"):
         await _checked_anchor(conversation_id, changes["anchor_message_id"])
@@ -85,6 +88,7 @@ async def update_side_chat(conversation_id: str, side_chat_id: str, body: SideCh
 @router.delete("/api/conversations/{conversation_id}/side-chats/{side_chat_id}")
 async def delete_side_chat(conversation_id: str, side_chat_id: str) -> dict:
     await asyncio.to_thread(_owned_conversation, conversation_id)
+    run_manager.manager.stop_side_chat(side_chat_id)
     if not await asyncio.to_thread(side_chat.delete_tab, conversation_id, side_chat_id):
         raise api_error(404, "side_chat_not_found", "Side chat not found.")
     return {"deleted": True}

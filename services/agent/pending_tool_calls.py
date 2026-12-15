@@ -24,11 +24,19 @@ from resume_guard import validate_resumable_state
 logger = logging.getLogger(__name__)
 
 
-def load_conversation_pending_question(conversation_id: str) -> Optional[dict]:
-    """Baca checkpoint internal dengan kedua filter pemilik; tidak melakukan klaim/tulis."""
+def load_conversation_pending_question(conversation_id: str, *, side_chat_id: Optional[str] = None) -> Optional[dict]:
+    """Baca checkpoint internal dengan kedua filter pemilik; main chat hanya melihat ``side_chat_id IS NULL``."""
+    if side_chat_id is not None:
+        return db.row(
+            "SELECT id, conversation_id, side_chat_id, tool_name, questions, state, status, lease_expires_at "
+            "FROM pending_tool_calls WHERE conversation_id = ? AND side_chat_id = ?",
+            (conversation_id, side_chat_id),
+        )
     return db.row(
-        "SELECT id, conversation_id, tool_name, questions, state, status, lease_expires_at "
-        "FROM pending_tool_calls WHERE conversation_id = ?", (conversation_id,))
+        "SELECT id, conversation_id, side_chat_id, tool_name, questions, state, status, lease_expires_at "
+        "FROM pending_tool_calls WHERE conversation_id = ? AND side_chat_id IS NULL",
+        (conversation_id,),
+    )
 
 
 def pending_question_matches_path(state: dict, conversation: dict, path: list[dict]) -> bool:
@@ -42,9 +50,13 @@ def pending_question_matches_path(state: dict, conversation: dict, path: list[di
                and row.get("conversation_id") == conversation.get("id") for row in path)
 
 
-def public_pending_question(pending: Any, conversation: dict, path: list[dict]) -> Optional[dict]:
+def public_pending_question(
+    pending: Any, conversation: dict, path: list[dict], *, side_chat_id: Optional[str] = None
+) -> Optional[dict]:
     """Whitelist kartu pemulihan; state/signature/lease tidak pernah menjadi respons API."""
     if not isinstance(pending, dict) or pending.get("conversation_id") != conversation.get("id"):
+        return None
+    if pending.get("side_chat_id") != side_chat_id:
         return None
     if pending.get("tool_name") != "ask_user_question" or not isinstance(pending.get("id"), str) or not pending["id"]:
         return None
@@ -62,7 +74,10 @@ def public_pending_question(pending: Any, conversation: dict, path: list[dict]) 
         state = validate_resumable_state(pending.get("state"))
     except ValueError:
         return None
-    if not pending_question_matches_path(state, conversation, path):
+    if side_chat_id is not None:
+        if db.row("SELECT id FROM side_chats WHERE id = ? AND conversation_id = ?", (side_chat_id, conversation["id"])) is None:
+            return None
+    elif not pending_question_matches_path(state, conversation, path):
         return None
     raw = pending.get("questions")
     if not isinstance(raw, list) or not 1 <= len(raw) <= 4:
@@ -105,10 +120,13 @@ def public_pending_question(pending: Any, conversation: dict, path: list[dict]) 
     args = sanitize_ask_args({"questions": questions})
     if validate_ask_args(args) is not None:
         return None
-    return {"id": pending["id"], "conversation_id": conversation["id"], "tool_name": "ask_user_question",
-            "questions": args["questions"], "parent_message_id": state["tree_parent_id"],
-            "expected_leaf_id": state["tree_expected_leaf_id"],
-            "partial_text": state["partial_text"] if isinstance(state.get("partial_text"), str) else ""}
+    result = {"id": pending["id"], "conversation_id": conversation["id"], "tool_name": "ask_user_question",
+              "questions": args["questions"], "parent_message_id": state.get("tree_parent_id") or "",
+              "expected_leaf_id": state.get("tree_expected_leaf_id") or "",
+              "partial_text": state["partial_text"] if isinstance(state.get("partial_text"), str) else ""}
+    if side_chat_id is not None:
+        result["side_chat_id"] = side_chat_id
+    return result
 
 
 _CARD_TEXT_LIMITS = (("summary", 400), ("tool", 100), ("target", 500), ("reason", 300), ("url", 300), ("expires_at", 40))
@@ -167,6 +185,7 @@ def save_pending_tool_call(
     expected_pending_id: Optional[str] = None,
     attempt_id: Optional[str] = None,
     questions: Optional[list] = None,
+    side_chat_id: Optional[str] = None,
 ) -> str:
     """Buat generation checkpoint baru atau re-pause attempt yang masih berpagar.
 
@@ -186,6 +205,7 @@ def save_pending_tool_call(
         row = rpc.pending_tool_call_replace(
             conversation_id, tool_name, state, questions if questions is not None else extract_questions(state),
             expected_pending_id=expected_pending_id, attempt_id=attempt_id, expected_leaf=expected_leaf,
+            side_chat_id=side_chat_id,
         )
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
@@ -199,7 +219,7 @@ def load_pending_tool_call(
 ) -> Optional[Dict[str, Any]]:
     """Ambil satu pending tool call; None kalau tidak ada."""
 
-    return db.row("SELECT id, conversation_id, tool_name, state FROM pending_tool_calls WHERE id = ?", (pending_id,))
+    return db.row("SELECT id, conversation_id, side_chat_id, tool_name, state FROM pending_tool_calls WHERE id = ?", (pending_id,))
 
 
 def validate_answers(pending_id: str, answers: list) -> Optional[str]:
@@ -331,7 +351,7 @@ def _lease_seconds() -> int:
 
 
 def claim_pending_tool_call(
-    pending_id: str, *, conversation_id: str, expected_tree: Optional[dict] = None
+    pending_id: str, *, conversation_id: str, expected_tree: Optional[dict] = None, side_chat_id: Optional[str] = None
 ) -> Optional[Dict[str, Any]]:
     """Klaim atomik lewat ``store.rpc``; tidak pernah kembali ke DELETE/upsert legacy."""
 
@@ -341,6 +361,7 @@ def claim_pending_tool_call(
             expected_parent=expected_tree.get("tree_parent_id") if expected_tree else None,
             expected_leaf=expected_tree.get("tree_expected_leaf_id") if expected_tree else None,
             lease_seconds=_lease_seconds(),
+            side_chat_id=side_chat_id,
         )
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
@@ -393,12 +414,14 @@ def release_pending_tool_call(conversation_id: str, pending_id: str, attempt_id:
 def finalize_pending_tool_call(
     conversation_id: str, pending_id: str, attempt_id: str,
     expected_leaf_id: Optional[str], message: dict, receipt: dict, *, unread: bool,
+    side_chat_id: Optional[str] = None,
 ) -> dict:
     """Simpan pesan, CAS leaf, receipt, hapus checkpoint dan status dalam satu transaksi."""
 
     try:
         return rpc.pending_tool_call_finalize(
-            conversation_id, pending_id, attempt_id, expected_leaf_id, message, receipt, unread=unread)
+            conversation_id, pending_id, attempt_id, expected_leaf_id, message, receipt,
+            unread=unread, side_chat_id=side_chat_id)
     except Exception as exc:
         raise PendingResumeCapabilityUnavailable("pending_resume_generation_unavailable") from exc
 

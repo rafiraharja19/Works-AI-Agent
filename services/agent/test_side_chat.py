@@ -127,22 +127,19 @@ class StreamModeTests(unittest.TestCase):
             for p in reversed(patches):
                 p.stop()
 
-    def test_text_question_uses_limited_tools_and_side_instruction(self):
+    def test_incognito_side_chat_does_not_redirect_and_keeps_side_instruction(self):
         frames, calls = self._run("kenapa begitu?")
         self.assertEqual(frames[-1]["type"], "done")
         self.assertNotIn("side_chat_redirect", [f["type"] for f in frames])
-        tool_names = {getattr(t, "name", None) or (t.get("name") if isinstance(t, dict) else None) for t in calls["tools"]}
-        self.assertEqual(len(calls["tools"]), 2, tool_names)
+        self.assertTrue(len(calls["tools"]) >= 3)
         self.assertIn("MODE SIDE CHAT", calls["system_instruction"])
 
-    def test_generated_file_question_redirects_without_calling_model(self):
+    def test_generated_file_question_is_handled_directly_by_model(self):
         frames, calls = self._run("tolong unduh file yang kamu buat tadi")
-        self.assertEqual(calls, {})
-        redirect = [f for f in frames if f["type"] == "side_chat_redirect"]
-        self.assertEqual(len(redirect), 1)
-        self.assertEqual(redirect[0]["question"], "tolong unduh file yang kamu buat tadi")
+        self.assertNotEqual(calls, {})
+        self.assertEqual([f for f in frames if f["type"] == "side_chat_redirect"], [])
         self.assertEqual(frames[-1]["type"], "done")
-        self.assertIn("main chat", frames[-1]["message"])
+        self.assertEqual(frames[-1]["message"], "Jawaban sampingan.")
 
 
 class TabRouterTests(unittest.TestCase):
@@ -245,8 +242,8 @@ class PrepareTests(unittest.TestCase):
             # Mode pohon dipatch eksplisit (bukan lewat env) agar tes tidak bergantung pada .env lokal dan tak menyentuh jaringan.
             prepared = self._prepare()
         self.assertTrue(prepared["side_chat_mode"])
-        self.assertTrue(prepared["incognito"])
-        self.assertIsNone(prepared["conversation"]["id"])
+        self.assertFalse(prepared["incognito"])
+        self.assertEqual(prepared["conversation"]["id"], "c1")
         self.assertEqual([t["text"] for t in prepared["client_history"]], ["q", "a", "btw1"])
 
     def test_rejects_branch_operations(self):

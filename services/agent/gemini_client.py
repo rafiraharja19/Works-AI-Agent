@@ -797,13 +797,15 @@ def _run_agentic_loop(
             yield TOKEN_BUDGET_NOTICE
             yield ("__staged__", staged_operations)
             return
-        for note in steer_inbox.drain(run_context.current().conversation_id):
-            # 14c-6: arahan pengguna disisipkan di pesan user terakhir (hasil tool, atau pesan awal/lanjutan) sebelum panggilan model berikutnya.
-            if messages and messages[-1]["role"] == "user":
-                messages[-1]["parts"].append(text_part(STEER_PREFIX + note["text"]))
-            else:
-                messages.append(message("user", [text_part(STEER_PREFIX + note["text"])]))
-            yield ("__steer__", note["id"], note["text"])
+        _ctx = run_context.current()
+        if not _ctx.is_side_chat and not _ctx.side_chat_id:
+            for note in steer_inbox.drain(_ctx.conversation_id):
+                # 14c-6: arahan pengguna disisipkan di pesan user terakhir (hasil tool, atau pesan awal/lanjutan) sebelum panggilan model berikutnya.
+                if messages and messages[-1]["role"] == "user":
+                    messages[-1]["parts"].append(text_part(STEER_PREFIX + note["text"]))
+                else:
+                    messages.append(message("user", [text_part(STEER_PREFIX + note["text"])]))
+                yield ("__steer__", note["id"], note["text"])
         recovery.new_call()
         function_calls: list[dict] = []
         model_parts: list[dict] = []

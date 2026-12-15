@@ -173,6 +173,15 @@ def resolve(approval: dict[str, Any], answers: Any) -> dict[str, Any]:
         _revisions.pop(conversation_id or "", None)
     if selected in (MANUAL_LABEL, AUTO_LABEL) and conversation_id:
         target = "manual" if selected == MANUAL_LABEL else "auto"
+        if context.is_side_chat or context.side_chat_id:
+            # D-3 + O-1 (Fase 34.1): side chat mengeksekusi rencana hanya untuk Run ini tanpa mengubah mode percakapan induk.
+            record("approved", target)
+            return {
+                "decision": "approved",
+                "mode": target,
+                "side_chat_scoped": True,
+                "message": f"The user approved the plan for this side chat run ({target.capitalize()} mode). Execute the steps in order without altering the parent conversation mode; risky actions still ask the user.",
+            }
         try:
             work_mode.set_mode(conversation_id, target, channel=context.channel)
         except work_mode.WorkModeError as exc:

@@ -615,7 +615,15 @@ def run_subagent(
     row = run_row or prepare_run(profile, instruction, parent)
     deadline = time.monotonic() + profile["max_seconds"]
     context = run_context.RunContext(
-        channel=parent.channel, task_id=parent.task_id, conversation_id=parent.conversation_id, max_steps=profile["max_steps"], cancel_event=parent.cancel_event, subagent=True
+        channel=parent.channel,
+        task_id=parent.task_id,
+        conversation_id=parent.conversation_id,
+        max_steps=profile["max_steps"],
+        cancel_event=parent.cancel_event,
+        subagent=True,
+        work_mode=parent.work_mode,
+        side_chat_id=parent.side_chat_id,
+        is_side_chat=parent.is_side_chat,
     )
     task = task_title(instruction)
     outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"], "task": task}

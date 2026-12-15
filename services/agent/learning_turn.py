@@ -2,7 +2,7 @@
 
 Dulu `stream_response` memanggil tinjauan belajar dan ekstraksi memori sendiri-sendiri, sedangkan jalur resume (setelah kartu/`ask_user_question`) tidak
 memanggil apa pun (AB-07-03), dan ekstraksi di-await sehingga memperlambat penutupan stream. Sekarang kedua jalur memanggil ``schedule``: pekerjaan
-berjalan di thread latar, tidak pernah melempar, dan tunduk pada invarian yang sama (hanya giliran pemilik, bukan incognito, bukan side chat).
+berjalan di thread latar, tidak pernah melempar, dan tunduk pada invarian yang sama (hanya giliran pemilik, bukan incognito; side chat non-incognito ikut belajar sesuai ADR D-9).
 """
 
 from __future__ import annotations
@@ -23,13 +23,21 @@ def _paused() -> bool:
         return False
 
 
-def last_owner_message(conversation_id: Optional[str]) -> str:
-    """Pesan pemilik terakhir di percakapan (untuk jalur resume yang tidak membawa pesan awal); '' bila tidak ada."""
+def last_owner_message(conversation_id: Optional[str], *, side_chat_id: Optional[str] = None) -> str:
+    """Pesan pemilik terakhir di percakapan (atau di tab side chat jika ``side_chat_id`` diset); '' bila tidak ada."""
     if not conversation_id:
         return ""
     try:
         from store import db
 
+        if side_chat_id:
+            import side_chat
+
+            tab = side_chat.get_tab(conversation_id, side_chat_id)
+            for item in reversed(side_chat.tab_history(tab)):
+                if item.get("role") == "user":
+                    return str(item.get("text") or "")
+            return ""
         row = db.row(
             "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' AND origin = 'owner' ORDER BY created_at DESC LIMIT 1",
             (conversation_id,),
@@ -39,9 +47,10 @@ def last_owner_message(conversation_id: Optional[str]) -> str:
         return ""
 
 
-def eligible(*, owner_turn: bool, incognito: bool, save_failed: bool, side_chat: bool) -> bool:
-    """I1 (asal pemilik), I2 (incognito dan side chat tidak belajar), dan jawaban harus tersimpan."""
-    return bool(owner_turn) and not incognito and not save_failed and not side_chat
+def eligible(*, owner_turn: bool, incognito: bool, save_failed: bool, side_chat: bool = False) -> bool:
+    """I1 (asal pemilik), I2 (bukan incognito; side chat non-incognito tetap belajar per D-9), dan jawaban harus tersimpan."""
+    del side_chat
+    return bool(owner_turn) and not incognito and not save_failed
 
 
 def _last_proposal_id() -> int:
@@ -72,7 +81,15 @@ def _link_to_message(message_id: str, conversation_id: Optional[str], after_id: 
         )
 
 
-def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[dict], conversation_id: Optional[str], message_id: Optional[str] = None) -> None:
+def run(
+    message: str,
+    answer: str,
+    trace: list[tuple[str, bool]],
+    history: list[dict],
+    conversation_id: Optional[str],
+    message_id: Optional[str] = None,
+    tainted_by: Optional[str] = None,
+) -> None:
     """Tinjauan belajar lalu ekstraksi memori (bila dinyalakan). Sinkron; dipakai thread latar dan tes."""
     import learning
     import memory_extract
@@ -81,12 +98,13 @@ def run(message: str, answer: str, trace: list[tuple[str, bool]], history: list[
     extracted: list[dict] = []
     try:
         if learning.enabled():
-            learning.review_after_turn(message, answer, trace, history, conversation_id)
+            learning.review_after_turn(message, answer, trace, history, conversation_id, tainted_by=tainted_by)
     except Exception as exc:  # noqa: BLE001
         logger.warning("tinjauan belajar dilewati: %s", type(exc).__name__)
     try:
         if memory_extract.enabled():
-            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id, source_kind=learning.untrusted_source([name for name, _ in trace or []])) or []
+            source_kind = learning.untrusted_source([name for name, _ in trace or []], tainted_by=tainted_by)
+            extracted = memory_extract.extract_and_store(message, answer, conversation_id=conversation_id, source_kind=source_kind) or []
     except Exception as exc:  # noqa: BLE001
         logger.warning("ekstraksi memori dilewati: %s", type(exc).__name__)
     if message_id:
@@ -109,15 +127,24 @@ def schedule(
     side_chat: bool,
     runner: Optional[Callable[..., Any]] = None,
     message_id: Optional[str] = None,
+    tainted_by: Optional[str] = None,
 ) -> Optional[threading.Thread]:
     """Jadwalkan pembelajaran di thread latar bila giliran layak; None bila tidak. Tidak menunggu hasil dan tidak pernah melempar."""
     if not eligible(owner_turn=owner_turn, incognito=incognito, save_failed=save_failed, side_chat=side_chat):
         return None
     if _paused():
         return None  # henti darurat (22.6-b): belajar latar diam
+    import run_context
+
+    effective_taint = tainted_by or run_context.tainted_by()
     work = runner or run
+    kwargs: dict[str, Any] = {}
+    if message_id:
+        kwargs["message_id"] = message_id
+    if effective_taint and work is run:
+        kwargs["tainted_by"] = effective_taint
     thread = threading.Thread(
-        target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **({"message_id": message_id} if message_id else {})),
+        target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **kwargs),
         name=f"learn-{str(conversation_id)[:8]}",
         daemon=True,
     )

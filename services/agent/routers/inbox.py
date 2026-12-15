@@ -46,7 +46,9 @@ JOB_ID_SQL = "(SELECT r.job_id FROM job_runs r WHERE r.conversation_id = {c} ORD
 DONE_WINDOW_HOURS = 24  # 8.4: keputusan yang sudah diambil tetap tampil redup "Done" selama ini
 
 
-def _question_title(job_name: Any, title: Any) -> str:
+def _question_title(job_name: Any, title: Any, side_chat_id: Any = None, side_title: Any = None) -> str:
+    if side_chat_id:
+        return f"{title or 'Untitled conversation'} · side: {side_title or 'Side chat'}"
     return f"Scheduled job needs approval: {job_name}" if job_name else f"Chat is waiting for you: {title or 'Untitled conversation'}"
 
 
@@ -75,9 +77,11 @@ def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, 
 
 def _questions() -> list[dict[str, Any]]:
     rows = db.rows(
-        "SELECT p.id, p.conversation_id, p.tool_name, p.questions, p.created_at, c.title, "
+        "SELECT p.id, p.conversation_id, p.side_chat_id, p.tool_name, p.questions, p.created_at, c.title, s.title AS side_title, "
         f"{JOB_NAME_SQL.format(c='p.conversation_id')} AS job_name, {JOB_ID_SQL.format(c='p.conversation_id')} AS job_id "
-        "FROM pending_tool_calls p JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' ORDER BY p.created_at DESC LIMIT ?",
+        "FROM pending_tool_calls p JOIN conversations c ON c.id = p.conversation_id "
+        "LEFT JOIN side_chats s ON s.id = p.side_chat_id "
+        "WHERE p.status = 'pending' ORDER BY p.created_at DESC LIMIT ?",
         (MAX_PER_KIND,),
     )
     items = []
@@ -88,9 +92,15 @@ def _questions() -> list[dict[str, Any]]:
             questions = []
         first = (questions[0] if questions else {}) or {}
         prompt = str(first.get("question") or "The agent is waiting for your decision.")
-        item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"]), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"])
-        decision = _decision(row["id"], first, row.get("job_id")) if len(questions) == 1 else None
+        side_id = row.get("side_chat_id")
+        link_extra = {"side_chat_id": side_id} if side_id else {}
+        item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"], side_id, row.get("side_title")), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"], **link_extra)
+        if side_id:
+            item["side_chat_id"] = side_id
+        decision = _decision(row["id"], first, None if side_id else row.get("job_id")) if len(questions) == 1 else None
         if decision:
+            if side_id:
+                decision["side_chat_id"] = side_id
             item["decision"] = decision
         screening = channel_screening.latest_for_conversation(row["conversation_id"])
         if screening:
@@ -103,9 +113,11 @@ def _done_questions() -> list[dict[str, Any]]:
     """Kartu yang sudah dijawab (dari chat atau Inbox): struk finalisasi 24 jam terakhir. Teks pertanyaannya sudah dihapus bersama kartu."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=DONE_WINDOW_HOURS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
     rows = db.rows(
-        "SELECT t.pending_id, t.conversation_id, t.created_at, t.response, c.title, "
+        "SELECT t.pending_id, t.conversation_id, t.side_chat_id, t.created_at, t.response, c.title, s.title AS side_title, "
         f"{JOB_NAME_SQL.format(c='t.conversation_id')} AS job_name "  # alias luar bukan `r`: bentrok dengan `r` di dalam JOB_NAME_SQL
-        "FROM pending_tool_call_receipts t JOIN conversations c ON c.id = t.conversation_id WHERE t.created_at >= ? ORDER BY t.created_at DESC LIMIT ?",
+        "FROM pending_tool_call_receipts t JOIN conversations c ON c.id = t.conversation_id "
+        "LEFT JOIN side_chats s ON s.id = t.side_chat_id "
+        "WHERE t.created_at >= ? ORDER BY t.created_at DESC LIMIT ?",
         (cutoff, MAX_PER_KIND),
     )
     items = []
@@ -117,7 +129,11 @@ def _done_questions() -> list[dict[str, Any]]:
             except ValueError:
                 response = None
         expired = isinstance(response, dict) and response.get("route") == "approval_expired"  # 14c-4
-        item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"]), "Expired; the action was not run." if expired else "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"])
+        side_id = row.get("side_chat_id")
+        link_extra = {"side_chat_id": side_id} if side_id else {}
+        item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"], side_id, row.get("side_title")), "Expired; the action was not run." if expired else "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"], **link_extra)
+        if side_id:
+            item["side_chat_id"] = side_id
         item["done"] = True
         items.append(item)
     return items

@@ -156,7 +156,8 @@ Kode khusus Explain: `explain_timeout` (504), `explain_model_failed`/`explain_in
 | `run_not_running` | 409 | `routers/schedule.py` dkk. |
 | `scan_failed` | 409 | `routers/skill_sources.py` |
 | `secret_not_stored` | 404 | `routers/secrets.py` |
-| `side_chat_not_found` | 404 | `routers/side_chat.py` |
+| `side_chat_busy` | 409 | `routers/chat_stream.py` dkk. |
+| `side_chat_not_found` | 404 | `routers/side_chat.py` dkk. |
 | `side_chat_unsupported` | — | `chat_pipeline/stream_response.py` |
 | `skill_env_not_found` | 404 | `routers/skills.py` |
 | `skill_not_found` | 404 | `routers/skills.py` |
@@ -197,5 +198,6 @@ Kode umum bawaan `api_errors.py`: `http_<status>` (galat teks lama), `validation
 | `approval_expired` | Kartu izin kedaluwarsa, tool tidak dijalankan | hasil tool (`tools_local._approval_expired`), `error_code` aktivitas |
 | `execution_uncertain` | Eksekusi tool izin sudah ditandai mulai (write-ahead 11.2zc) tetapi hasilnya tidak tersimpan; jangan dijalankan ulang otomatis | hasil tool (`resume_response.py`), `error_code` aktivitas |
 | `blocked_by_hook` | Hook menolak panggilan tool | hasil tool (`chat_pipeline/helpers.py`) |
+| `main_chat_busy_folder` | Side chat mencoba tool tulis/shell saat main chat aktif di folder kerja sama (`KS-4`) | hasil tool (`tools_local.py`, `chat_pipeline/helpers.py`) |
 | `exit_nonzero` | Perintah shell keluar dengan kode ≠ 0 | `error_code` aktivitas (`tool_activity.py`) |
 | `error_code` pesan | Pesan asisten parsial yang tersimpan: `http_error`, nama kelas pengecualian (mis. `ProviderError`), terpotong 60 karakter | `usage.error_code` |

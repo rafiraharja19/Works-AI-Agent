@@ -25,6 +25,8 @@ class RunContext:
     outcome: dict = field(default_factory=dict)  # diisi pipeline chat saat giliran berhenti di tengah (mis. partial_message_id), dibaca Run Manager (14b.B4e)
     route: Optional[str] = None  # id rute yang mengawali percakapan di kanalnya (mis. chat Telegram); dasar tool send_message (15.6-c)
     artifact_sources: list = field(default_factory=list)  # (type, nama) skill/plugin yang dimuat di run ini; artifact web-app berikutnya membawanya sebagai `source` (14b.B3f)
+    side_chat_id: Optional[str] = None  # id tab side_chats aktif bila giliran berjalan di side chat (Fase 34.1 D-1)
+    is_side_chat: bool = False  # True untuk semua run side chat (bertahan walau incognito / tanpa tab id)
 
 
 TURN_MESSAGE_KEY = "turn_user_message_id"

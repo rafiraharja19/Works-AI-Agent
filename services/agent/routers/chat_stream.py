@@ -31,6 +31,7 @@ async def chat_stream(
     regenerate_of: str = Form(default=None),
     edit_of: str = Form(default=None),
     side_chat_of: str = Form(default=None),
+    side_chat_id: str = Form(default=None),
     side_anchor: str = Form(default=None),
     side_history: str = Form(default=None),
     model: str = Form(default=None),
@@ -49,14 +50,22 @@ async def chat_stream(
     percakapan itu sampai `side_anchor` (id jawaban asisten) + `side_history` (JSON [{role,text}] milik side chat).
     """
 
+    principal = principal_for(request)
+    clean_side_chat_of = side_chat_of if isinstance(side_chat_of, str) and side_chat_of.strip() else None
+    clean_side_chat_id = side_chat_id if isinstance(side_chat_id, str) and side_chat_id.strip() else None
+    if (clean_side_chat_of or clean_side_chat_id) and principal.channel == "web-remote":
+        raise api_error(403, "not_available_remotely", "Side chat is not available remotely.")
+    if clean_side_chat_id and layer.runs.active_for_side_chat(clean_side_chat_id):
+        raise api_error(409, "side_chat_busy", "This side chat is already running a response. Wait for it to finish, or stop it, before sending another message.")
+
     # Giliran kedua di percakapan tersimpan yang gilirannya masih hidup (mis. dilepas ke latar) ditolak sebelum pesan ditulis. Kanal lain (Telegram/WhatsApp/email) menjaga dirinya sendiri dan tidak lewat sini.
-    if conversation_id and not side_chat_of and incognito.strip().lower() not in ("true", "1", "yes") and layer.runs.active_for(conversation_id):
+    if conversation_id and not clean_side_chat_of and not clean_side_chat_id and incognito.strip().lower() not in ("true", "1", "yes") and layer.runs.active_for(conversation_id):
         raise api_error(409, "conversation_busy", "The previous answer in this conversation is still running. Wait for it to finish, or stop it, before sending another message.")
 
     # Menunggu notifikasi hasil menjaga task persiapan tetap hidup saat request dibatalkan.
     preparation: asyncio.Task[dict] = asyncio.create_task(asyncio.to_thread(
         run_context.run_in_channel,
-        principal_for(request).channel,
+        principal.channel,
         _prepare_chat_stream,
         message=message,
         conversation_id=conversation_id,
@@ -70,7 +79,8 @@ async def chat_stream(
         x_response_protocol=x_response_protocol,
         regenerate_of=regenerate_of,
         edit_of=edit_of,
-        side_chat_of=side_chat_of,
+        side_chat_of=clean_side_chat_of,
+        side_chat_id=clean_side_chat_id,
         side_anchor=side_anchor,
         side_history=side_history,
         model=model,
@@ -82,7 +92,7 @@ async def chat_stream(
         prepared = preparation.result()
         # Tugas berjalan di Run Manager (lepas dari koneksi ini); respons hanya berlangganan log event-nya.
         # Generator mengambil alih berkas sementara. Incognito/side chat tidak pernah disimpan.
-        run = await layer.start_chat(principal_for(request), prepared)
+        run = await layer.start_chat(principal, prepared)
         return StreamingResponse(
             layer.subscribe(run.id),
             media_type="text/event-stream",

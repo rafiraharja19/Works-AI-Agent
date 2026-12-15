@@ -18,12 +18,13 @@ import learning
 import image_edit
 import memory_extract as _memory_extract
 import side_chat
+import work_mode
 import json
 import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
-from store import audit
+from store import audit, db
 from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
@@ -212,18 +213,13 @@ async def _stream_chat_response(
     tree_operation: str = "none",
     skip_user_persist: bool = False,
     side_chat_mode: bool = False,
+    side_chat_id: Optional[str] = None,
 ):
     """
-    side_chat_mode=True (Phase 303): incognito + tool dibatasi + pertanyaan file/artifact dialihkan ke main chat.
-    incognito=True: TIDAK ADA baca/tulis ke tabel conversations/messages.
-    `conversation["id"]` bernilai None (lihat pemanggil), riwayat dipakai
-    dari `client_history` (dikirim klien sendiri -- satu-satunya jalur yang
-    boleh memakai history dari body request, karena Full-strict butuh baris
-    tersimpan yang sengaja tidak ada di mode ini). Kalau model tetap
-    mengusulkan action (staged create/update/complete/delete reminder),
-    artifact-nya tetap dikirim ke klien tapi TIDAK BISA disetujui lewat
-    /api/chat/action-response (butuh message_id nyata) -- keterbatasan yang
-    disengaja untuk mode ini, bukan bug.
+    side_chat_mode=True (Fase 34.1 KS-1): memakai konteks induk sampai anchor + riwayat tab side chat, mewarisi mode & folder kerja
+    induk, dengan tool penuh percakapan. Pesan side chat ditulis hanya oleh server ke ``side_chats.messages`` (0 baris baru di ``messages``),
+    kecuali bila ``incognito=True`` diminta eksplisit.
+    incognito=True: TIDAK ADA baca/tulis ke tabel conversations/messages/side_chats.
     """
 
     rollout_cohort = begin_rollout_request()
@@ -232,7 +228,8 @@ async def _stream_chat_response(
 
     # Phase 284 M2: hitung semua panggilan provider giliran ini (observasi; masuk telemetry `provider_calls`).
     begin_provider_call_count()
-    begin_usage_context("chat", None if incognito else conversation["id"])  # 14c-3
+    effective_conv_id = None if incognito else conversation["id"]
+    begin_usage_context("chat", effective_conv_id)  # 14c-3
     telemetry = ResponseTelemetry()
     telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=0)
     telemetry.record_files(len(file_refs))
@@ -241,8 +238,8 @@ async def _stream_chat_response(
         protocol_version = 1
     telemetry.record_rollout(rollout_cohort, protocol_version)
     error_type = "response_error" if protocol_version >= 2 else "error"
-    # Lampu status sidebar: incognito tidak punya baris percakapan (id None). Status akhir ditulis tepat sekali.
-    status_conversation_id = None if incognito else conversation["id"]
+    # Lampu status sidebar: side chat maupun incognito tidak menyentuh status percakapan induk.
+    status_conversation_id = None if (incognito or side_chat_mode) else conversation["id"]
     status_settled = False
 
     try:
@@ -250,7 +247,12 @@ async def _stream_chat_response(
         # id percakapan sejak frame pertama: klien perlu tahu id percakapan BARU sebelum stream selesai
         # (stream yang ditinggalkan pengguna harus bisa dipasang kembali). Incognito tidak punya id.
         yield _sse(
-            {"type": "status", "stage": "routing", **({"conversation_id": status_conversation_id} if status_conversation_id else {})}
+            {
+                "type": "status",
+                "stage": "routing",
+                **({"conversation_id": effective_conv_id} if effective_conv_id else {}),
+                **({"side_chat_id": side_chat_id} if side_chat_id else {}),
+            }
         )
         # Kebiasaan ringkas terpelajar (Phase 145); incognito tidak membaca riwayat apa pun.
         prefers_brief = False if incognito else await asyncio.to_thread(prefers_brief_for_user)
@@ -278,11 +280,10 @@ async def _stream_chat_response(
                 # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
                 route = await provider_router.apply_turn_role_async(route, turn_has_image)
         telemetry.record_route(route)
-        side_redirect = side_chat_mode and (side_chat.needs_main_chat(message) or route.task_kind == "IMAGE_GEN")
 
         yield _sse({"type": "status", "stage": "context"})
         full_path = None
-        if incognito:
+        if incognito or side_chat_mode:
             history = client_history
         elif tree_mode_enabled() and tree_context_explicit:
             # Nilai None pada operasi cabang berarti titik konteks adalah akar,
@@ -304,8 +305,8 @@ async def _stream_chat_response(
         else:
             history = await asyncio.to_thread(get_recent_messages, conversation_id=conversation["id"], limit=FETCH_TURNS)
         telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=len(history or []))
-        summary = conversation.get("running_summary")
-        if tree_mode_enabled() and conversation.get("summary_leaf_id"):
+        summary = None if side_chat_mode else conversation.get("running_summary")
+        if summary and tree_mode_enabled() and conversation.get("summary_leaf_id"):
             path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
             if str(conversation.get("summary_leaf_id")) not in path_ids:
                 summary = None
@@ -341,11 +342,12 @@ async def _stream_chat_response(
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
         recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
         caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text)
-        if status_conversation_id and run_context.current().conversation_id != status_conversation_id:  # percakapan baru: mode dibaca dari baris yang baru dibuat
-            run_context.set_current(dataclasses.replace(run_context.current(), conversation_id=status_conversation_id))
-        plan_active = bool(status_conversation_id) and plan_mode.is_active(status_conversation_id)
+        cur_ctx = run_context.current()
+        if (effective_conv_id and cur_ctx.conversation_id != effective_conv_id) or cur_ctx.is_side_chat != side_chat_mode or cur_ctx.side_chat_id != side_chat_id:
+            run_context.set_current(dataclasses.replace(cur_ctx, conversation_id=effective_conv_id or cur_ctx.conversation_id, side_chat_id=side_chat_id, is_side_chat=side_chat_mode))
+        plan_active = bool(effective_conv_id) and plan_mode.is_active(effective_conv_id)
         memory_used = bool(account_preferences_text.strip())
-        rules_applied = bool(caps.local_tools and not side_chat_mode)
+        rules_applied = bool(caps.local_tools)
         terse_text = "" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message)
         await asyncio.to_thread(style_stats.note_turn, terse_text=terse_text, rules_applied=rules_applied)  # 25.7: level gaya untuk usage_call_style
         prompt = build_prompt(
@@ -373,25 +375,25 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + plan_mode.SYSTEM_NOTE)
         if caps.environment_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.environment_block)
-        if status_conversation_id and caps.local_tools:
-            git_line = await asyncio.to_thread(_git_context_line, status_conversation_id)
+        if effective_conv_id and caps.local_tools:
+            git_line = await asyncio.to_thread(_git_context_line, effective_conv_id)
             if git_line:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + git_line)
-        if caps.local_tools and not side_chat_mode:
+        if caps.local_tools:
             # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.memory_block)
-        if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER and not side_chat_mode:
+        if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
             guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
             if guidance:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + guidance)
         if caps.skills_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.skills_block)
         calc_tool_mode = (
-            calc_model.tool_enabled() and "calc.interactive" in getattr(prompt, "prompt_modules", ()) and not side_chat_mode
+            calc_model.tool_enabled() and "calc.interactive" in getattr(prompt, "prompt_modules", ())
         )
         calc_session = calc_tool.CalcSession(compare_hint=calc_tool.wants_comparison(message)) if calc_tool_mode else None
         if side_chat_mode:
@@ -414,7 +416,20 @@ async def _stream_chat_response(
         turn_origin = run_context.current_origin()  # AB-07-01: isi webhook/email/jadwal tidak menjadi preferensi, memori, atau skill pemilik
         owner_turn = turn_origin == run_context.ORIGIN_OWNER
         tree_turn_is_active = True
-        if not incognito and not skip_user_persist:
+        if not incognito and side_chat_mode and not skip_user_persist:
+            # Side chat non-incognito (D-1/D-9): 0 baris ke tabel messages induk; pesan user masuk side_chats.messages (server penulis tunggal) + auto_save memori.
+            if side_chat_id and message:
+                await asyncio.to_thread(side_chat.append_message, conversation["id"], side_chat_id, {"role": "user", "content": message})
+            if owner_turn and account_memory_enabled():
+                try:
+                    saved_preferences = await asyncio.to_thread(
+                        lambda: AccountMemory().auto_save(message, conversation["id"], None)
+                    )
+                    for saved in saved_preferences:
+                        yield _sse(saved.as_event())
+                except Exception as exc:
+                    logger.warning(f"simpan otomatis side chat dilewati: {type(exc).__name__}")
+        elif not incognito and not skip_user_persist:
             # Simpan lampiran (<= batas simpan, dalam kuota) SEBELUM berkas sementara dibersihkan.
             # Kegagalan penyimpanan tidak pernah menggagalkan chat (lihat chat_files.py).
             stored_attachments = None
@@ -492,7 +507,7 @@ async def _stream_chat_response(
             images_private=incognito,
         )
 
-        if route.task_kind == "IMAGE_GEN" and not side_redirect:
+        if route.task_kind == "IMAGE_GEN":
             try:
                 image_bytes = await asyncio.to_thread(generate_image, message, telemetry=telemetry, **({"source_images": edit_sources} if edit_sources else {}))
             except ImageGenerationError as exc:
@@ -521,12 +536,6 @@ async def _stream_chat_response(
             for segment_event in finalizer.iter_accept_artifact(artifacts_list[0]):
                 yield _sse(segment_event)
             stages.append("image")
-        elif side_redirect:
-            clean_message = side_chat.REDIRECT_TEXT
-            for segment_event in finalizer.iter_accept_text(clean_message):
-                yield _sse(segment_event)
-            yield _sse({"type": "side_chat_redirect", "question": message})
-            stages.append("side_chat_redirect")
         elif file_resolution is not None and file_resolution.needs_clarification:
             # Beberapa versi dokumen yang sama tanpa referensi eksplisit: STOP pada SATU pertanyaan, tanpa analisis spekulatif.
             clean_message = file_resolution.question
@@ -544,23 +553,20 @@ async def _stream_chat_response(
                 WEB_SEARCH_TOOL,
                 CALCULATOR_TOOL,
             ]
-            if side_chat_mode:
-                # Side chat tidak boleh berefek samping atau membuat keluaran non-teks.
-                agentic_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL]
-            elif not incognito:
+            if not incognito:
                 agentic_tools.append(ASK_USER_QUESTION_TOOL)
                 agentic_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
                 if stored_files:
                     agentic_tools.append(OPEN_FILE_TOOL)
             if calc_tool_mode:
                 agentic_tools.append(calc_tool.CALC_TOOL)  # Calc v2: rumus interaktif lewat function call
-            if artifact_tools_enabled() and prompt.response_plan is not None and not side_chat_mode:
+            if artifact_tools_enabled() and prompt.response_plan is not None:
                 # 21.4 (AB-03-08): semua tipe ditawarkan; regex pesan hanya mengurutkan petunjuk, bukan menjadi gerbang.
                 render_tool = render_tool_for(render_tool_kinds(prompt.response_plan, message))
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
             if plan_active:
-                agentic_tools = plan_mode.filter_tools(agentic_tools, status_conversation_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
+                agentic_tools = plan_mode.filter_tools(agentic_tools, effective_conv_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
             readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if calc_tool_mode else [])
             force_calc = calc_tool_mode and calc_tool.should_force(message, route)
 
@@ -661,7 +667,14 @@ async def _stream_chat_response(
                                 "explicit_limits": dict(response_plan.explicit_limits) if isinstance(getattr(response_plan, "explicit_limits", None), dict) else None,
                                 "completion_checks": list(getattr(response_plan, "completion_checks", ()) or ()),
                             }
-                        if tree_mode_enabled() and tree_parent_id:
+                        if side_chat_mode:
+                            resumable_state["side_chat_mode"] = True
+                            if side_chat_id:
+                                resumable_state["side_chat_id"] = side_chat_id
+                            if message:
+                                resumable_state["side_user_message"] = message[:side_chat.MAX_TURN_CHARS]
+                            resumable_state["work_mode"] = run_context.current().work_mode or work_mode.get(effective_conv_id)
+                        elif tree_mode_enabled() and tree_parent_id:
                             resumable_state["tree_parent_id"] = tree_parent_id
                             resumable_state["tree_expected_leaf_id"] = tree_expected_leaf_id
                         for segment_event in finalizer.iter_end_text():
@@ -681,6 +694,7 @@ async def _stream_chat_response(
                             tool_name=paused_tool_name,
                             state=resumable_state,
                             questions=paused_args.get("questions"),  # kartu persetujuan tool tidak ada di state; tanpa ini tak bisa dipulihkan (Telegram, muat ulang)
+                            **({"side_chat_id": side_chat_id} if side_chat_id is not None else {}),
                         )
                         telemetry.mark_paused()
                         await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_AWAITING_INPUT)
@@ -691,15 +705,16 @@ async def _stream_chat_response(
                             "type": "ask_user_question",
                             "pending_id": pending_id,
                             "conversation_id": conversation["id"],
+                            **({"side_chat_id": side_chat_id} if side_chat_id else {}),
                             "questions": paused_args.get("questions", []),
                         })
                         return
 
                     if isinstance(item, tuple) and item[0] == "__steer__":
                         # 14c-6: catatan sudah disisipkan ke model. Simpan sebagai pesan user bertanda steer (riwayat giliran berikut),
-                        # tampilannya lewat item aktivitas di posisi ini. Incognito tidak menyimpan pesan.
+                        # tampilannya lewat item aktivitas di posisi ini. Incognito/side chat tidak menyentuh messages induk.
                         steer_message_id = None
-                        if not incognito:
+                        if not incognito and not side_chat_mode:
                             try:
                                 steer_row = await asyncio.to_thread(insert_message,
                                     conversation_id=conversation["id"], role="user", content=item[2], stages=["steer"],
@@ -724,9 +739,10 @@ async def _stream_chat_response(
                         telemetry.mark_application_stop()
                         break
 
-            leftover_steer = steer_inbox.clear(conversation["id"])
-            if leftover_steer:
-                yield _sse({"type": "steer_unused", "items": leftover_steer})  # 14c-6: giliran selesai sebelum disisipkan; klien mengirimnya sebagai pesan biasa
+            if not side_chat_mode:
+                leftover_steer = steer_inbox.clear(conversation["id"])
+                if leftover_steer:
+                    yield _sse({"type": "steer_unused", "items": leftover_steer})  # 14c-6: giliran selesai sebelum disisipkan; klien mengirimnya sebagai pesan biasa
 
             # Phase 290: sisa buffer diagram ASCII dikeluarkan sebelum cek kesesuaian dan finalisasi.
             for segment_event in finalizer.iter_end_text():
@@ -770,7 +786,7 @@ async def _stream_chat_response(
             if prompt.response_plan is not None and getattr(prompt.response_plan, "depth_policy", "") == "rich" and not halted:
                 gaps = finalizer.conformance_gaps(prompt.response_plan)
                 repair_result = None
-                repair_on = capability_repair_enabled() and not side_chat_mode  # side chat: teks saja, tanpa artifact tambalan
+                repair_on = capability_repair_enabled()
                 if gaps and repair_on:
                     yield _sse({"type": "status", "stage": "expanding"})
                     try:
@@ -823,7 +839,29 @@ async def _stream_chat_response(
         # Kita tetap kirim frame "done" supaya UI tidak menampilkan error palsu,
         # tapi traceback lengkap dicatat supaya masalah penyimpanan tetap
         # kelihatan di log server untuk didiagnosis.
-        if not incognito:
+        if not incognito and side_chat_mode:
+            try:
+                if side_chat_id and (clean_message.strip() or finalizer.activity.items):
+                    await asyncio.to_thread(
+                        side_chat.append_message,
+                        conversation["id"],
+                        side_chat_id,
+                        {
+                            "role": "assistant",
+                            "content": clean_message or "(done)",
+                            "tool_activity": finalizer.activity.items or None,
+                            "artifacts": [item.model_dump() for item in artifacts_list] if artifacts_list else None,
+                            "web_sources": web_sources,
+                            "model": route.model,
+                            "final_status": "completed",
+                        },
+                    )
+                assistant_created_at = db.now_iso()
+            except Exception:
+                save_failed = True
+                logger.error(f"SIDE-CHAT SAVE ERROR (conversation_id={conversation['id']}, side_chat_id={side_chat_id}):")
+                _log_exception_frames()
+        elif not incognito:
             try:
                 assistant_message = await persist_response(insert_message,
                     conversation_id=conversation["id"],
@@ -871,6 +909,7 @@ async def _stream_chat_response(
             "segments": persist_segments,
             "artifacts": [item.model_dump(mode="json") for item in artifacts_list] if v2 and artifacts_list else None,
             "conversation_id": conversation["id"],
+            **({"side_chat_id": side_chat_id} if side_chat_id else {}),
             "message_id": assistant_message_id,
             "created_at": assistant_created_at,
             "model": route.model,
@@ -929,6 +968,7 @@ async def _stream_chat_response(
 
         if (
             not incognito
+            and not side_chat_mode
             and not save_failed
             and len(history) == 0
             and not conversation.get("title")
@@ -1032,11 +1072,14 @@ def _prepare_chat_stream(
     side_anchor: Optional[str] = None,
     side_history: Optional[str] = None,
     model: Optional[str] = None,
+    side_chat_id: Optional[str] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
 
     message = (message or "").strip()
-    if side_chat_of and (regenerate_of or edit_of):
+    if (side_chat_of or side_chat_id) and run_context.current().channel != "desktop":
+        raise HTTPException(status_code=403, detail={"code": "not_available_remotely", "message": "Side chat is not available remotely."})
+    if (side_chat_of or side_chat_id) and (regenerate_of or edit_of):
         raise HTTPException(status_code=400, detail={"code": "side_chat_unsupported", "message": "Side chat does not support conversation branches."})
     if regenerate_of and edit_of:
         raise HTTPException(status_code=400, detail={"code": "invalid_branch_target", "message": "regenerate_of and edit_of cannot be used together."})
@@ -1080,23 +1123,41 @@ def _prepare_chat_stream(
     except file_uri_tokens.InvalidFileReference:
         raise HTTPException(status_code=400, detail="The file reference is not valid. Upload the file again.") from None
 
-    side_chat_mode = bool(side_chat_of)
-    is_incognito = requested_incognito or side_chat_mode
+    side_chat_mode = bool(side_chat_of or side_chat_id)
+    is_incognito = requested_incognito
     conversation: dict = {"id": None, "running_summary": None}
     if side_chat_mode:
-        # /btw: kepemilikan dicek dulu; konteks = jalur induk sampai anchor + riwayat side chat. Tanpa penulisan apa pun.
-        get_or_create_conversation(conversation_id=side_chat_of)
-        if tree_mode_enabled() and side_anchor:
-            parent_rows = get_path_to_message(side_chat_of, side_anchor)
+        # Fase 34.1: verifikasi kepemilikan percakapan induk dan tab side_chats (anti-IDOR).
+        tab = None
+        if side_chat_id:
+            tab = side_chat.get_tab_by_id(side_chat_id)
+            if tab is None:
+                raise HTTPException(status_code=404, detail={"code": "side_chat_not_found", "message": "Side chat not found."})
+            if side_chat_of and tab["conversation_id"] != side_chat_of:
+                raise HTTPException(status_code=404, detail={"code": "side_chat_not_found", "message": "Side chat not found."})
+            if conversation_id and tab["conversation_id"] != conversation_id:
+                raise HTTPException(status_code=404, detail={"code": "side_chat_not_found", "message": "Side chat not found."})
+            parent_cid = tab["conversation_id"]
+            effective_anchor = side_anchor or tab.get("anchor_message_id")
+        else:
+            parent_cid = side_chat_of
+            effective_anchor = side_anchor
+        conversation = get_or_create_conversation(conversation_id=parent_cid)
+        if tree_mode_enabled() and effective_anchor:
+            parent_rows = get_path_to_message(parent_cid, effective_anchor)
             parent_history = [
                 {"id": row.get("id"), "role": row.get("role"), "text": row.get("content") or "", "created_at": row.get("created_at")}
                 for row in parent_rows
             ]
         else:
             parent_history = side_chat.cut_at_anchor(
-                get_recent_messages(conversation_id=side_chat_of, limit=FETCH_TURNS), side_anchor
+                get_recent_messages(conversation_id=parent_cid, limit=FETCH_TURNS), effective_anchor
             )
-        client_history = parent_history[-FETCH_TURNS:] + side_chat.parse_side_history(side_history)
+        side_turns = side_chat.parse_side_history(side_history) if (requested_incognito or tab is None) else side_chat.tab_history(tab)
+        client_history = parent_history[-FETCH_TURNS:] + side_turns
+        if requested_incognito:
+            conversation = {"id": None, "running_summary": None}
+            side_chat_id = None
     elif is_incognito:
         client_history = parse_history(history)
     else:
@@ -1117,7 +1178,7 @@ def _prepare_chat_stream(
     tree_context_leaf_id = None
     tree_context_explicit = False
     skip_user_persist = False
-    if not is_incognito and tree_mode_enabled():
+    if not is_incognito and not side_chat_mode and tree_mode_enabled():
         tree_parent_id = conversation.get("active_leaf_id")
         tree_expected_leaf_id = conversation.get("active_leaf_id")
         tree_context_leaf_id = tree_parent_id
@@ -1187,7 +1248,7 @@ def _prepare_chat_stream(
             for upload, path in zip(files or [], temporary_file_paths)
         ]
 
-        if not is_incognito and not conversation_id:
+        if not is_incognito and not side_chat_mode and not conversation_id:
             # Percakapan baru hanya dibuat setelah seluruh berkas siap dibaca.
             conversation = get_or_create_conversation(
                 conversation_id=None,
@@ -1219,6 +1280,7 @@ def _prepare_chat_stream(
             tree_operation=tree_operation,
             skip_user_persist=skip_user_persist,
             side_chat_mode=side_chat_mode,
+            side_chat_id=side_chat_id,
         )
     except BaseException:
         for path in temporary_file_paths:

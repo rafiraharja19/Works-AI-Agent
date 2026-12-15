@@ -115,6 +115,8 @@ def snapshot(
     conversation_id: Optional[str] = None,
     task_id: Optional[str] = None,
     channel: str = "desktop",
+    side_chat_id: Optional[str] = None,
+    label: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """Catat kondisi berkas SEBELUM diubah. Semua blob ditulis dulu, baru barisnya dimasukkan dalam satu transaksi: bila ada yang gagal
     (``OSError``) tidak ada baris yang tersisa dan pemanggil membatalkan tindakannya. Folder dilewati; berkas yang belum ada dicatat ``existed`` = 0."""
@@ -136,8 +138,8 @@ def snapshot(
     with db.transaction():
         for path, existed, blob_hash, size in prepared:
             cursor = db.execute(
-                "INSERT INTO checkpoints (conversation_id, task_id, channel, tool, path, existed, blob_hash, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (conversation_id, task_id, channel, tool, path, existed, blob_hash, size),
+                "INSERT INTO checkpoints (conversation_id, task_id, channel, tool, path, existed, blob_hash, size, side_chat_id, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (conversation_id, task_id, channel, tool, path, existed, blob_hash, size, side_chat_id, label),
             )
             results.append({"id": int(cursor.lastrowid), "path": path, "existed": bool(existed), "blob_hash": blob_hash, "size": size})
     return results
@@ -208,10 +210,12 @@ def record_created(
     conversation_id: Optional[str] = None,
     task_id: Optional[str] = None,
     channel: str = "desktop",
+    side_chat_id: Optional[str] = None,
+    label: Optional[str] = None,
 ) -> int:
     """Catat berkas yang SUDAH dibuat alat (shell) sebagai ``existed`` = 0, tanpa blob: Roll back menghapusnya, seperti berkas baru dari ``write_file``."""
-    rows = [(conversation_id, task_id, channel, tool, str(path), 0, None, 0) for path in dict.fromkeys(str(p) for p in paths)]
+    rows = [(conversation_id, task_id, channel, tool, str(path), 0, None, 0, side_chat_id, label) for path in dict.fromkeys(str(p) for p in paths)]
     with db.transaction():
         for row in rows:
-            db.execute("INSERT INTO checkpoints (conversation_id, task_id, channel, tool, path, existed, blob_hash, size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
+            db.execute("INSERT INTO checkpoints (conversation_id, task_id, channel, tool, path, existed, blob_hash, size, side_chat_id, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
     return len(rows)

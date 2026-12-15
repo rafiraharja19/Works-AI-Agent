@@ -212,8 +212,8 @@ def message_exists(message_id: str) -> bool:
 
 
 def pending_tool_call(conversation_id: str) -> Optional[dict[str, Any]]:
-    """Satu pertanyaan tertunda per percakapan. ``state`` (prompt sistem, riwayat model) TIDAK pernah dikembalikan."""
-    return db.row("SELECT id, tool_name, questions, status FROM pending_tool_calls WHERE conversation_id = ?", (conversation_id,))
+    """Satu pertanyaan tertunda main chat per percakapan (``side_chat_id IS NULL``). ``state`` TIDAK pernah dikembalikan."""
+    return db.row("SELECT id, tool_name, questions, status FROM pending_tool_calls WHERE conversation_id = ? AND side_chat_id IS NULL", (conversation_id,))
 
 
 def delete_pending_tool_call(pending_id: str) -> str:

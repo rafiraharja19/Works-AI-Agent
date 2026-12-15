@@ -58,9 +58,10 @@ def expire_pending(row: dict) -> Optional[dict]:
     approval = _approval_of(state)
     if approval is None or not tools_local._approval_expired(approval):
         return None
-    pending_id, conversation_id = row["id"], row["conversation_id"]
+    pending_id, conversation_id, side_chat_id = row["id"], row["conversation_id"], row.get("side_chat_id")
+    side_kwargs = {"side_chat_id": side_chat_id} if side_chat_id is not None else {}
     try:
-        claimed = pending_tool_calls.claim_pending_tool_call(pending_id, conversation_id=conversation_id)
+        claimed = pending_tool_calls.claim_pending_tool_call(pending_id, conversation_id=conversation_id, **side_kwargs)
     except pending_tool_calls.ResumeInProgress:
         return None
     if not claimed or not claimed.get("attempt_id"):
@@ -74,7 +75,8 @@ def expire_pending(row: dict) -> Optional[dict]:
     receipt = {"conversation_id": conversation_id, "route": "approval_expired", "message": EXPIRED_TEXT, "save_failed": False}
     try:
         done = pending_tool_calls.finalize_pending_tool_call(
-            conversation_id, pending_id, attempt_id, state.get("tree_expected_leaf_id"), message, receipt, unread=False)  # bukan jawaban baru: tanpa titik oranye di sidebar
+            conversation_id, pending_id, attempt_id, state.get("tree_expected_leaf_id"), message, receipt,
+            unread=False, **side_kwargs)  # bukan jawaban baru: tanpa titik oranye di sidebar
     except Exception as exc:  # noqa: BLE001 - satu baris gagal tidak boleh menghentikan penyapuan
         logger.warning("izin kedaluwarsa gagal ditutup (%s)", type(exc).__name__)
         done = {"outcome": "error"}
@@ -85,9 +87,12 @@ def expire_pending(row: dict) -> Optional[dict]:
         return None
     origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (conversation_id,)) or "desktop"
     summary = str(approval.get("summary") or approval.get("tool") or "")[:200]
-    _notify(pending_id, origin, summary)
-    _send_whatsapp(conversation_id, origin, summary)  # satu-satunya tempat pesan kanal dikirim: penyapu dan pembacaan sama-sama lewat sini, hanya pemenang lease yang sampai
-    return {"pending_id": pending_id, "conversation_id": conversation_id, "origin": origin, "summary": summary}
+    if side_chat_id is None:  # D-1/D-11: kartu side chat tidak pernah bocor ke Telegram/WhatsApp
+        _notify(pending_id, origin, summary)
+        _send_whatsapp(conversation_id, origin, summary)  # satu-satunya tempat pesan kanal dikirim: penyapu dan pembacaan sama-sama lewat sini, hanya pemenang lease yang sampai
+    else:
+        job_store.add_notification("desktop", "approval_expired", "Approval expired", f"{EXPIRED_TEXT} {summary}".strip(), dedupe_key=f"approval_expired:{pending_id}")
+    return {"pending_id": pending_id, "conversation_id": conversation_id, "side_chat_id": side_chat_id, "origin": origin, "summary": summary}
 
 
 def _notify(pending_id: str, origin: str, summary: str) -> None:
@@ -113,7 +118,7 @@ def _send_whatsapp(conversation_id: str, origin: str, summary: str) -> None:
 def expire_overdue() -> list[dict]:
     """Sapu semua baris jeda; kembalikan yang baru saja ditutup."""
     out = []
-    for row in db.rows("SELECT id, conversation_id, state, status FROM pending_tool_calls"):
+    for row in db.rows("SELECT id, conversation_id, side_chat_id, state, status FROM pending_tool_calls"):
         try:
             result = expire_pending(row)
         except Exception as exc:  # noqa: BLE001
