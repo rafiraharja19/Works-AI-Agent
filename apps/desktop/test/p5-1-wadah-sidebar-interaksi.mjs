@@ -105,9 +105,9 @@ async function suite(theme, width) {
   check("tombol buka: rail -> expanded", (await mode()) === "expanded");
   await click(`document.querySelector('button[aria-label="Collapse sidebar"]')`);
   await sleep(600);
-  // toolbar chat 'bare' (5.6) tanpa tombol toggle: pakai Ctrl+Backslash (rail -> hidden -> expanded)
+  // toolbar chat 'bare' (5.6) tanpa tombol toggle: pakai Ctrl+B (rail -> hidden -> expanded)
   for (let i = 0; i < 2; i++) {
-    await key("\\", { code: "Backslash", vk: 220, ctrl: true });
+    await key("b", { code: "KeyB", vk: 66, ctrl: true });
     await sleep(500);
   }
   check("pintasan: rail -> expanded", (await mode()) === "expanded" && (await asideW()) === 280);
@@ -121,14 +121,14 @@ async function suite(theme, width) {
   await waitFor(() => ev(`document.querySelector("[data-composer-input]") && document.readyState === "complete"`));
   await sleep(800);
   check("mode rail tersimpan setelah muat ulang", (await mode()) === "rail");
-  // Ctrl+\ : rail -> hidden -> expanded -> rail
+  // Ctrl+B : rail -> hidden -> expanded -> rail
   const seq = [];
   for (let i = 0; i < 3; i++) {
-    await key("\\", { code: "Backslash", vk: 220, ctrl: true });
+    await key("b", { code: "KeyB", vk: 66, ctrl: true });
     await sleep(500);
     seq.push(await mode());
   }
-  check("Ctrl+Backslash bersiklus rail → hidden → expanded → rail", seq.join(">") === "hidden>expanded>rail" || (seq[0] === "hidden" && seq[1] === "expanded"), seq.join(">"));
+  check("Ctrl+B bersiklus rail → hidden → expanded → rail", seq.join(">") === "hidden>expanded>rail" || (seq[0] === "hidden" && seq[1] === "expanded"), seq.join(">"));
   await sleep(400);
 }
 

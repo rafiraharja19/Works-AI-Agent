@@ -40,7 +40,7 @@ export function ChatMessageViewport({
       // Elemen yang dilewati layout dapat melaporkan nol/ukuran placeholder.
       if (measured > 0)
         setHeight((previous) =>
-          Math.abs((previous ?? 0) - measured) > 1 ? Math.ceil(measured) : previous,
+          Math.abs((previous ?? 0) - measured) > 1 ? Math.round(measured) : previous,
         );
     });
     observer.observe(element);

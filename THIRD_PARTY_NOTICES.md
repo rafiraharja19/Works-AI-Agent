@@ -360,11 +360,41 @@ SOFTWARE.
 
 ```
 
-### CC0-1.0: simple-icons (simple-icons/simple-icons): logo Docker dan Tailscale
+### CC0-1.0: simple-icons (simple-icons/simple-icons): logo Docker, Tailscale, Git, dan WSL Ubuntu
 
 https://github.com/simple-icons/simple-icons
 
-Logo `docker.svg` dan `tailscale.svg` berasal dari `icons/docker.svg` dan `icons/tailscale.svg` (CC0-1.0, tanpa kewajiban atribusi; dicantumkan demi pelacakan). Perubahan: hapus `<title>`/`role`, tambah `fill="currentColor"`. Merek tetap milik Docker, Inc. dan Tailscale Inc.
+Logo `docker.svg`, `tailscale.svg`, `git.svg`, dan `wsl.svg` berasal dari `icons/docker.svg`, `icons/tailscale.svg`, `icons/git.svg`, dan `icons/ubuntu.svg` (CC0-1.0, tanpa kewajiban atribusi; dicantumkan demi pelacakan). Perubahan: hapus `<title>`/`role`, tambah `fill="currentColor"` (`docker.svg`, `tailscale.svg`) atau `fill="#F05032"` / `fill="#E95420"` (`git.svg`, `wsl.svg`). Merek tetap milik Docker, Inc., Tailscale Inc., Git (Software Freedom Conservancy), dan Canonical Ltd. (Ubuntu).
+
+### MIT: vscode-icons (vscode-icons/vscode-icons): logo PowerShell (`powershell.svg`)
+
+https://github.com/vscode-icons/vscode-icons
+
+Logo `powershell.svg` berasal dari `icons/file_type_powershell.svg` (dengan `<stop>` di-inline dan awalan id `ps-`; lihat `apps/ui/src/assets/logos/PROVENANCE.md`). Merek PowerShell tetap milik Microsoft Corporation.
+
+```text
+MIT License
+
+Copyright (c) 2016 Roberto Huertas
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ### MIT: Ponytail (DietrichGebert/ponytail): logo Ponytail
 

@@ -29,9 +29,10 @@ import {
   togglePinTab,
   wakeDormantTab,
 } from "./model";
-import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, saveWorkspaceLayout } from "./persistence";
+import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, pruneMissingTargets, saveWorkspaceLayout } from "./persistence";
 import type {
   CloseTabOptions,
+  ExistingWorkspaceTargets,
   OpenTabInput,
   OpenTabOptions,
   SplitDirection,
@@ -106,6 +107,10 @@ export function reloadWorkspaceLayoutFromStorage(): WorkspaceLayoutModel {
   currentModel = loadWorkspaceLayout();
   notifyListeners();
   return currentModel;
+}
+
+export function pruneWorkspaceMissingTargets(existing: ExistingWorkspaceTargets): WorkspaceLayoutModel {
+  return commitModel(pruneMissingTargets(getWorkspaceLayout(), existing));
 }
 
 export function resetWorkspaceStore(model?: WorkspaceLayoutModel): WorkspaceLayoutModel {

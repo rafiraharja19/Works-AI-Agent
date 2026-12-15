@@ -49,4 +49,18 @@ describe("L7.3: ChatMessageViewport", () => {
     setNear(false);
     expect(container.textContent).toBe("isi");
   });
+
+  it("membulatkan tinggi terukur dengan Math.round untuk mencegah pergeseran kumulatif", () => {
+    const { container } = render(<ChatMessageViewport messageId="b" virtualize><p>isi</p></ChatMessageViewport>);
+    measure(120.2);
+    setNear(false);
+    const ph = container.querySelector("[data-virtualized]") as HTMLElement;
+    expect(ph.style.height).toBe("120px");
+
+    setNear(true);
+    measure(122.6);
+    setNear(false);
+    const ph2 = container.querySelector("[data-virtualized]") as HTMLElement;
+    expect(ph2.style.height).toBe("123px");
+  });
 });

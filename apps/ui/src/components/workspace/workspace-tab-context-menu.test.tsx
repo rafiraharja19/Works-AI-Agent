@@ -286,7 +286,7 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
     clearWindowHandoff("sc_abc_1");
   });
 
-  it("pintasan F2 dan Ctrl+\\ bekerja di /chat dan diabaikan di dalam input", async () => {
+  it("pintasan F2 diabaikan di input, sedangkan Ctrl+\\ tetap membelah tab di /chat", async () => {
     let model = createDefaultWorkspaceLayout({
       initialTab: { id: "t-a", kind: "chat", title: "Alpha" },
     });
@@ -294,14 +294,12 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
     await renderChatAppWithModel(model);
     await screen.findByRole("tab", { name: "Beta" }, { timeout: 15_000 });
 
-    // Fokus di input -> F2 dan Ctrl+\ diabaikan
+    // Fokus di input -> F2 diabaikan, namun Ctrl+\ membelah tab (F33-3)
     const inputProbe = document.createElement("input");
     document.body.appendChild(inputProbe);
     inputProbe.focus();
     fireEvent.keyDown(inputProbe, { key: "F2", bubbles: true });
     expect(screen.queryByRole("dialog", { name: "Change tab title" })).toBeNull();
-    fireEvent.keyDown(inputProbe, { key: "\\", ctrlKey: true, bubbles: true });
-    expect(countVisiblePanes(getWorkspaceLayout())).toBe(1);
     inputProbe.remove();
 
     // F2 di luar input membuka PromptDialog untuk tab aktif (t-b)

@@ -484,6 +484,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
 
     vi.stubEnv("VITE_CONVERSATION_TREE", "false");
     const calls = stubBackend({
+      "GET /api/conversations": { conversations: [convA, convB] },
       "GET /api/conversations/conv-a": { conversation: convA },
       "GET /api/conversations/conv-a/messages": { messages: [] },
       "GET /api/conversations/conv-b": { conversation: convB },
