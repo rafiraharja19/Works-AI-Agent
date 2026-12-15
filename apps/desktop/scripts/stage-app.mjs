@@ -54,6 +54,17 @@ const pkg = JSON.parse((await import("node:fs")).readFileSync(join(desktop, "pac
 writeFileSync(join(app, "package.json"), JSON.stringify({ name: "works", productName: "Works", version: pkg.version, description: pkg.description, type: "module", main: "src/main.mjs" }, null, 2));
 cpSync(join(desktop, "src"), join(app, "src"), { recursive: true });
 cpSync(join(desktop, "assets"), join(app, "assets"), { recursive: true });
+// node-pty (34.4): hanya lib JS + prebuild win32-x64 (N-API, tanpa kompilasi); sumber C++, simbol .pdb, dan platform lain dibuang. Tanpa asar: biner nyata di disk.
+const ptySource = dirname(createRequire(import.meta.url).resolve("node-pty/package.json"));
+cpSync(ptySource, join(app, "node_modules", "node-pty"), {
+  recursive: true,
+  filter: (path) => {
+    const rel = path.slice(ptySource.length + 1).replaceAll("\\", "/");
+    if (/^(src|deps|third_party|scripts|typings|build|binding\.gyp)(\/|$)/.test(rel)) return false;
+    if (/^prebuilds\/(darwin|win32-arm64)/.test(rel)) return false;
+    return !/\.(pdb|map)$|\.test\.js$/.test(rel);
+  },
+});
 
 // 3. UI, backend, dan Python.
 cpSync(join(repoRoot, "apps", "ui", "dist"), join(target, "resources", "ui"), { recursive: true });

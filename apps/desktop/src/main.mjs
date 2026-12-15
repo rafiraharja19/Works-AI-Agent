@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { appMenuTemplate } from "./app-menu.mjs";
@@ -20,6 +21,7 @@ import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotific
 import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
+import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -262,6 +264,16 @@ function createSideChatBrowserWindow(tabId) {
 }
 
 const sideChatWindows = createSideChatWindows({ createWindow: createSideChatBrowserWindow, getMain: () => state.window });
+// 34.4: `node-pty` dimuat malas (hanya saat terminal dibuka). `ptyLeases` = penghitung global E-2, dipakai bersama kartu Run code block (34.11).
+const nodeRequire = createRequire(import.meta.url);
+let nodePty = null;
+const ptyLeases = createPtyLeases();
+const terminalPty = createTerminalPty({
+  pty: { spawn: (...args) => (nodePty ??= nodeRequire("node-pty")).spawn(...args) },
+  leases: ptyLeases,
+  assertTrusted: (event) => assertTrusted(event),
+  log: (line) => logLine(line),
+});
 
 function showWindow(hash) {
   const window = state.window ?? createWindow();
@@ -786,6 +798,12 @@ function registerIpc() {
   })));
   ipcMain.handle("side-chat:open-window", (event, tabId) => (assertTrusted(event), sideChatWindows.open(tabId)));
   ipcMain.handle("side-chat:set-on-top", (event, onTop) => (assertTrusted(event), sideChatWindows.setOnTop(BrowserWindow.fromWebContents(event.sender), onTop)));
+  // 34.4: terminal PTY. Semua handler memanggil assertTrusted + frame utama di terminal-pty.mjs; sesi hanya bisa dikendalikan webContents pemiliknya.
+  ipcMain.handle("terminal:shells", (event) => terminalPty.shells(event));
+  ipcMain.handle("terminal:open", (event, request) => terminalPty.open(event, request));
+  ipcMain.handle("terminal:write", (event, id, data) => terminalPty.write(event, id, data));
+  ipcMain.handle("terminal:resize", (event, id, cols, rows) => terminalPty.resize(event, id, cols, rows));
+  ipcMain.handle("terminal:kill", (event, id) => terminalPty.kill(event, id));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
@@ -851,8 +869,10 @@ if (!app.requestSingleInstanceLock()) {
   app.on("before-quit", () => {
     state.quitting = true;
     sideChatWindows.closeAll();
+    terminalPty.dispose();
   });
   app.on("will-quit", (event) => {
+    terminalPty.dispose(); // jaring kedua: sesi yang dibuka antara before-quit dan will-quit
     if (state.backend && !state.backend.exitInfo && !state.backendStopped) {
       event.preventDefault();
       state.backendStopped = true;

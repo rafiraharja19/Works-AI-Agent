@@ -4,6 +4,8 @@ appId: com.works.desktop
 productName: Works
 copyright: Works
 electronVersion: 44.9.2
+# node-pty memakai N-API + prebuild win32-x64 (ABI-stabil, tanpa kompilasi). Tanpa ini electron-builder menjalankan node-gyp rebuild yang gagal di mesin tanpa Visual Studio.
+npmRebuild: false
 directories:
   output: dist-installer
   buildResources: assets
@@ -14,6 +16,16 @@ files:
   - assets/icon.ico
   - assets/tray-16.png
   - assets/tray-32.png
+  # node-pty 1.1.0 (N-API, prebuilds/win32-x64 bawaan paket): hanya biner x64 + lib JS yang dikemas; sumber C++, deps, simbol .pdb, dan platform lain dibuang.
+  - "!**/node_modules/node-pty/{src,deps,third_party,scripts,typings,build}/**"
+  - "!**/node_modules/node-pty/binding.gyp"
+  - "!**/node_modules/node-pty/prebuilds/{darwin-arm64,darwin-x64,win32-arm64}/**"
+  - "!**/node_modules/node-pty/**/*.pdb"
+  - "!**/node_modules/node-pty/**/*.{map,test.js}"
+  - "!**/node_modules/node-addon-api/**" # dependensi build-time node-pty; tidak dimuat saat jalan
+# Biner native dan agen konpty harus berupa berkas nyata di disk (dimuat/di-spawn oleh Windows, bukan dari arsip asar).
+asarUnpack:
+  - "**/node_modules/node-pty/**"
 extraResources:
   - from: ../ui/dist
     to: ui

@@ -1,0 +1,1 @@
+{ "name": "terminal-pty-harness", "private": true, "type": "module", "main": "main.mjs" }
