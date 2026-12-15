@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup sisipan audit Orca (31b–31d, 32, 35, 36, 38), menunggu persetujuan pemilik</title>
+<!--
+  MOCKUP SISIPAN AUDIT ORCA 2026-12-15, MENUNGGU PERSETUJUAN PEMILIK. Hanya gambar; tidak ada kode fitur.
+  Sumber keputusan: docs/design/audit-orca-menyeluruh-2026-12-15.md (B, C, F, G) dan rencana-fase-31b-31d.md.
+  Acuan pola dan label: Orca stablyai/orca 38a497a9 (settings navigation, native chat usage-limit card, bots settings, notifications, voice).
+  Token = salinan apps/ui/src/styles.css (terang dan gelap) yang sama dengan mockup-settings-desktop-deps.html. Hex hanya di :root.
+-->
+<style>
+:root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--card:#f2f2f7;--grouped-bg:#f2f2f7;--grouped-card:#ffffff;--fg:#000000;--muted:rgba(60,60,67,.75);--tertiary:rgba(60,60,67,.3);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--switch-off:#86868b;--switch-knob:#ffffff;
+--accent:#007aff;--accent-link:#0062cc;--accent-foreground:#ffffff;--primary:#0066d6;--primary-foreground:#ffffff;
+--destructive:#d70015;--destructive-foreground:#ffffff;--destructive-text:#ab170e;
+--status-success:#34c759;--status-success-text:#187034;--status-success-bg:rgba(52,199,89,.12);
+--status-warning:#ff9500;--status-warning-text:#a84b00;--status-warning-bg:rgba(255,149,0,.12);
+--status-danger:#ff3b30;--status-danger-text:#bc1b11;--status-danger-bg:rgba(255,59,48,.12);
+--status-info-text:#005ab8;--status-info-bg:rgba(0,122,255,.12);--overlay:rgba(0,0,0,.4);--disabled-fg:#636366;--disabled-bg:#e5e5ea;
+--pop:#f2f2f7;--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-dialog:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--card:#171717;--grouped-bg:#0a0a0a;--grouped-card:#171717;--fg:#f0f0f0;--muted:#acacac;--tertiary:rgba(240,240,240,.67);
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--border-emphasis:#737373;--switch-off:#737373;--switch-knob:#171717;
+--accent:#e5e5e5;--accent-link:#e5e5e5;--accent-foreground:#171717;--primary:#e5e5e5;--primary-foreground:#171717;
+--destructive:#ff6568;--destructive-foreground:#450a0a;--destructive-text:#ff7a72;
+--status-success:#30d158;--status-success-text:#30d158;--status-success-bg:rgba(48,209,88,.18);
+--status-warning:#ff9f0a;--status-warning-text:#ff9f0a;--status-warning-bg:rgba(255,159,10,.18);
+--status-danger:#ff453a;--status-danger-text:#ff7a72;--status-danger-bg:rgba(255,69,58,.18);
+--status-info-text:#5aaaff;--status-info-bg:rgba(10,132,255,.18);--overlay:rgba(0,0,0,.72);--disabled-fg:#9e9e9e;--disabled-bg:#171717;
+--pop:#171717;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:active:not(:disabled){transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}.spin,.sk{animation:none!important}.bar i{animation:none!important;left:0!important;width:100%!important;opacity:.45}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:12px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.sm{width:14px;height:14px}
+svg.logo{width:16px;height:16px;flex:none;display:block}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Bingkai mockup (bukan bagian desain Works) */
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;font-weight:600;margin:0}
+.mk-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-grp>span{font-size:12px;color:var(--muted);margin-right:2px}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.mk-flag{border-left:3px solid var(--status-warning);background:var(--status-warning-bg);padding:8px 12px;border-radius:var(--r-control);font-size:13px;max-width:1120px}
+.mk-doc{max-width:1280px;display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;width:100%}
+.mk-doc section{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:12px 14px;font-size:13px}
+.mk-doc h2{font-size:14px;font-weight:600;margin:0 0 6px}
+.mk-doc p,.mk-doc li{margin:0 0 4px;color:var(--muted)}
+.mk-doc ul,.mk-doc ol{margin:0;padding-left:18px}
+.mk-doc b{color:var(--fg);font-weight:600}
+.mk-doc table{border-collapse:collapse;width:100%;font-size:12px}
+.mk-doc td,.mk-doc th{border-top:.5px solid var(--border);padding:4px 6px;text-align:left;color:var(--muted);vertical-align:top}
+.mk-doc th{font-weight:600;color:var(--fg)}
+body.shot{background:var(--grouped-bg)}
+
+/* App shell */
+.app{position:relative;display:flex;background:var(--grouped-bg);color:var(--fg);min-height:900px;border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+body.shot .app{border:0;border-radius:0}
+.nav{width:220px;flex:none;padding:16px 10px;border-right:.5px solid var(--border);display:flex;flex-direction:column;gap:2px;font-size:13px}
+.nav h3{margin:0 8px 8px;font-size:15px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:6px;color:var(--fg)}
+.nav a.on{background:var(--bg-elev-2)}
+.app.narrow .nav{display:none}
+.pane{flex:1;min-width:0;padding:20px 24px 40px}
+.pane-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.pane h1{font-size:17px;font-weight:600;margin:0}
+.crumb{font-size:12px;color:var(--muted);margin:0 0 -8px}
+
+/* PaneCard (kit.tsx): kartu --grouped-card, radius 12, garis .5px */
+.pc{background:var(--grouped-card);border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden;font-size:13px}
+.pc>header{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:14px;font-weight:500;flex-wrap:wrap}
+.pc>header h2{font-size:14px;font-weight:500;margin:0}
+.pc>header small{font-size:12px;font-weight:400;color:var(--muted)}
+.pc>header .act{margin-left:auto;display:flex;gap:6px;align-items:center}
+.rowx{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:.5px solid var(--border);min-height:44px}
+.rowx .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rowx .tx small{font-size:12px;line-height:1.45;color:var(--muted)}
+.rowx .ctl{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+.sw{width:32px;height:18px;border-radius:9px;background:var(--switch-off);position:relative;flex:none;border:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--switch-knob)}
+.sw.on{background:var(--accent)}.sw.on::after{left:16px}
+.slot{border:1px dashed var(--border-emphasis);border-radius:var(--r-card);padding:10px 14px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+
+/* Buttons (Button 24/32) */
+.btn{height:24px;border:.5px solid var(--border-strong);background:var(--grouped-card);border-radius:var(--r-control);padding:0 10px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;color:var(--fg)}
+.btn:hover:not(:disabled){background:var(--bg-elev-2)}
+.btn:disabled{color:var(--disabled-fg);background:var(--disabled-bg);border-color:var(--border)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.dng{color:var(--destructive-text)}
+.btn.l{height:32px;padding:0 14px;font-size:13px}
+.btn.pri{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.btn.pri:hover:not(:disabled){background:var(--primary);filter:brightness(1.08)}
+.btn.des{background:var(--destructive);color:var(--destructive-foreground);border-color:transparent}
+.btn.fx{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Dependencies */
+.grp{border-top:.5px solid var(--border)}
+.grp-h{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;flex-wrap:wrap}
+.grp-h h3{font-size:12px;font-weight:600;margin:0;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.grp-h small{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
+.grp-h .act{margin-left:auto;display:flex;gap:6px}
+.dr{container-type:inline-size}
+.dr-main{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto auto;align-items:center;column-gap:10px;padding:8px 14px;min-height:44px}
+.dr-main .nm{display:flex;flex-direction:column;min-width:0}
+.dr-main .nm b{font-weight:500;font-size:14px}
+.dr-main .nm small{font-size:12px;color:var(--muted)}
+.ver{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+.ver b{color:var(--fg);font-weight:500}
+.act-col{display:flex;gap:6px;justify-content:flex-end;min-width:0}
+.lg{width:20px;height:20px;display:grid;place-items:center;color:var(--fg)}
+.lg.gen{border:.5px solid var(--border-strong);border-radius:5px;background:var(--bg-elev-2);font-size:11px;font-weight:600;color:var(--muted)}
+.lg.gen svg.i{width:12px;height:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;background:var(--bg-elev-2);color:var(--muted)}
+.badge.ok{background:var(--status-success-bg);color:var(--status-success-text)}
+.badge.up{background:var(--status-info-bg);color:var(--status-info-text)}
+.badge.warn{background:var(--status-warning-bg);color:var(--status-warning-text)}
+.badge.bad{background:var(--status-danger-bg);color:var(--status-danger-text)}
+.badge.ov{border:.5px solid var(--border-emphasis);background:transparent;color:var(--fg)}
+.under{padding:0 14px 8px 44px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.under code{color:var(--fg);background:var(--bg-elev-2);border-radius:4px;padding:1px 6px;user-select:all}
+.msg{margin:0 14px 8px 44px;padding:6px 10px;border-radius:var(--r-control);font-size:12px;line-height:1.45;display:flex;gap:8px;align-items:flex-start}
+.msg>div{flex:1;min-width:0}
+.msg.ok{background:var(--status-success-bg);color:var(--status-success-text)}
+.msg.bad{background:var(--status-danger-bg);color:var(--status-danger-text)}
+.msg.warn{background:var(--status-warning-bg);color:var(--status-warning-text)}
+.msg.info{background:var(--status-info-bg);color:var(--status-info-text)}
+.msg b{font-weight:600}
+.msg pre{margin:6px 0 0;padding:6px 8px;border-radius:6px;background:var(--bg-elev-2);color:var(--fg);font:12px/1.4 var(--mono);white-space:pre-wrap;overflow:auto;max-height:80px}
+.msg .btn{margin-top:6px}
+.msg ul{margin:4px 0 0;padding-left:16px}
+.sk{display:inline-block;height:10px;border-radius:5px;background:var(--bg-elev-2);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.dr-main.is-sk .nm b{opacity:1}
+@container (max-width:600px){
+ .dr-main{grid-template-columns:20px minmax(0,1fr) auto;row-gap:6px}
+ .dr-main .ver{grid-column:2;grid-row:2}
+ .dr-main .st{grid-column:3;grid-row:2;justify-self:end}
+ .dr-main .act-col{grid-column:3;grid-row:1}
+ .dr-main .meta{grid-column:2/4;grid-row:2;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+}
+.dr-main .meta{display:contents}
+@container (max-width:600px){.dr-main .meta{display:flex}}
+.under,.msg{}
+@container (max-width:600px){.under{padding-left:44px}}
+
+/* Progress (indeterminate: backend does not report a percentage) */
+.prog{margin:0 14px 8px 44px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.prog .pl{display:flex;gap:8px;align-items:center;justify-content:space-between;color:var(--fg)}
+.prog .pl .ver{color:var(--muted)}
+.prog small{color:var(--muted);font-size:12px;line-height:1.45}
+.bar{height:4px;border-radius:2px;background:var(--bg-elev-2);overflow:hidden;position:relative}
+.bar i{position:absolute;top:0;bottom:0;left:-35%;width:35%;border-radius:2px;background:var(--accent);animation:ind 1.5s ease-in-out infinite}
+@keyframes ind{to{left:100%}}
+body.shot .bar i{animation:none;left:32%}
+.pv .prog{margin:0 10px 8px}
+.under.skp{padding-top:0}
+
+/* Preview panel */
+.pv{margin:2px 14px 10px 44px;border:.5px solid var(--border-strong);border-radius:var(--r-control);background:color-mix(in oklab,var(--fg) 4%,var(--grouped-card));overflow:hidden;font-size:12px}
+.pv>header{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.pv>header b{font-weight:600;font-size:13px}
+.pv .stats{display:flex;gap:6px 14px;flex-wrap:wrap;padding:0 10px 8px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pv .stats b{color:var(--fg);font-weight:600}
+.pv .msg{margin:0 10px 8px}
+.diff{margin:0 10px;border:.5px solid var(--border-strong);border-radius:6px;background:var(--grouped-card);max-height:240px;overflow:auto;font:12px/1.5 var(--mono)}
+.diff:focus-visible{outline-offset:0}
+.dl{display:grid;grid-template-columns:34px 34px 18px minmax(0,1fr);min-width:max-content;width:100%}
+.dl>span{padding:0 6px;white-space:pre}
+.dl .no{color:var(--muted);text-align:right;user-select:none;border-right:.5px solid var(--border)}
+.dl .sg{text-align:center;font-weight:600;user-select:none}
+.dl.add{background:var(--status-success-bg)}.dl.add .sg{color:var(--status-success-text)}
+.dl.del{background:var(--status-danger-bg)}.dl.del .sg{color:var(--status-danger-text)}
+.dl.del .tx{text-decoration:line-through;text-decoration-color:color-mix(in oklab,var(--status-danger-text) 50%,transparent)}
+.dl.hunk{background:var(--bg-elev-2);color:var(--muted)}
+.diff.stale{opacity:.5}
+.pv>footer{display:flex;gap:6px;align-items:center;padding:8px 10px;flex-wrap:wrap}
+.pv>footer small{color:var(--muted);flex:1;min-width:160px}
+.pv>footer small code{font-size:11px}
+.endhint{padding:4px 10px 0;color:var(--muted);display:flex;gap:6px;align-items:center}
+
+
+/* Tambahan mockup audit Orca: chat, menu, papan item */
+.seg{display:inline-flex;border:.5px solid var(--border-strong);border-radius:var(--r-control);overflow:hidden}
+.seg button{border:0;background:var(--grouped-card);height:24px;padding:0 10px;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--bg-elev-2);font-weight:600}
+.sel{height:24px;border:.5px solid var(--border-strong);border-radius:var(--r-control);background:var(--grouped-card);padding:0 8px;font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.chat-h{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:.5px solid var(--border);font-size:13px}
+.chat-h b{font-weight:600}
+.tr{flex:1;padding:16px 56px 16px 24px;display:flex;flex-direction:column;gap:12px;max-width:820px}
+.um{align-self:flex-end;background:var(--bg-elev-2);border-radius:14px;padding:8px 12px;max-width:70%;position:relative}
+.am{line-height:1.55}
+.hover-strip{position:absolute;right:0;bottom:-26px;display:flex;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:11px;background:var(--bg-elev-2);color:var(--muted);border:.5px solid var(--border)}
+.chip.warn{background:var(--status-warning-bg);color:var(--status-warning-text);border-color:transparent}
+.chip.info{background:var(--status-info-bg);color:var(--status-info-text);border-color:transparent}
+.chip.bad{background:var(--status-danger-bg);color:var(--status-danger-text);border-color:transparent}
+.rail{position:absolute;right:12px;top:70px;bottom:150px;width:10px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.rail i{width:8px;height:3px;border-radius:2px;background:var(--border-emphasis)}
+.rail i.on{background:var(--accent);width:10px}
+.dock{margin:0 24px;display:flex;flex-direction:column;gap:6px;max-width:772px}
+.qc{display:flex;align-items:center;gap:8px;border:.5px solid var(--border-strong);border-radius:10px;padding:6px 10px;background:var(--grouped-card);font-size:12px}
+.qc .h{color:var(--muted);cursor:grab}
+.comp{margin:8px 24px 16px;border:.5px solid var(--border-strong);border-radius:14px;background:var(--grouped-card);padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:772px}
+.comp .ph{color:var(--muted)}
+.comp .bar2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.comp .bar2 .sp{flex:1}
+.menu{position:absolute;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-pop);padding:4px;min-width:280px;z-index:5}
+.menu .it{display:flex;gap:10px;padding:8px 10px;border-radius:8px;align-items:flex-start}
+.menu .it.on{background:var(--bg-elev-2)}
+.menu .it b{font-weight:500;display:block}
+.menu .it small{color:var(--muted);font-size:12px}
+.dlg-bg{position:absolute;inset:0;background:var(--overlay);display:grid;place-items:center;z-index:6}
+.dlg{background:var(--grouped-card);border-radius:var(--r-dialog);padding:18px;width:420px;max-width:92%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-pop)}
+.dlg h2{font-size:15px;margin:0}
+.dlg p{margin:0;color:var(--muted);font-size:13px}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.limit{border:.5px solid var(--border-strong);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--grouped-card)}
+.limit .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ubar{height:6px;border-radius:3px;background:var(--bg-elev-2);overflow:hidden;flex:1;min-width:80px}
+.ubar i{display:block;height:100%;background:var(--accent)}
+.ubar.warn i{background:var(--status-warning)}
+.ubar.bad i{background:var(--status-danger)}
+.chain{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:.5px solid var(--border)}
+.chain .n{width:18px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+.chain .h{color:var(--muted);cursor:grab}
+.chain .nm{flex:1;min-width:0;font-family:var(--mono);font-size:12px}
+textarea.ed{width:100%;min-height:110px;border:.5px solid var(--border-strong);border-radius:var(--r-control);background:var(--bg);color:var(--fg);font:12px/1.5 var(--mono);padding:8px}
+.mem{display:flex;gap:8px;align-items:flex-start;padding:8px 14px;border-top:.5px solid var(--border)}
+.mem .tx{flex:1}
+.mem small{color:var(--muted);font-size:11px}
+.board{flex:1;padding:20px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.col h3{font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);margin:8px 0 6px}
+.itm{border:.5px solid var(--border-strong);border-radius:10px;background:var(--grouped-card);padding:8px 10px;margin-bottom:6px;display:flex;flex-direction:column;gap:4px}
+.itm.sel2{outline:2px solid var(--accent)}
+.itm small{color:var(--muted);font-size:12px}
+.ask{border-top:.5px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.ask .opts{display:flex;gap:6px;flex-wrap:wrap}
+.chanmsg{border:.5px solid var(--border-strong);border-radius:10px;padding:8px 10px;font-size:12px;background:var(--grouped-card);max-width:420px}
+</style>
+</head>
+<body>
+<div class="mk-top" id="top">
+  <h1>Mockup sisipan audit Orca · 31b–31d, 32, 35, 36, 38</h1>
+  <div class="mk-grp" id="g-screen"><span>Layar</span></div>
+  <div class="mk-grp" id="g-sub"><span>Keadaan</span></div>
+  <div class="mk-grp" id="g-theme"><span>Tema</span></div>
+  <div class="mk-grp" id="g-w"><span>Lebar</span></div>
+</div>
+<div class="mk-wrap">
+  <div class="mk-flag">MENUNGGU PERSETUJUAN PEMILIK. Mockup sisipan; belum ada kode fitur. Nama model, angka, dan waktu adalah contoh. Pola dan label mengikuti Orca; token mengikuti styles.css Works.</div>
+  <div class="app" id="app"></div>
+  <div class="mk-doc" id="doc"></div>
+</div>
+<script>
+
+const S={screen:'mode',theme:'dark',w:'wide'};
+const SCREENS=[['mode','Mode izin + Full access (31d)'],['chat','Chat: limit, beralih model, rewind (31b/38)'],['models','Settings > Models: rantai + pemakaian (31b/36)'],['chatset','Settings > Chat & Voice (38)'],['notif','Settings > Notifications (32)'],['general','Settings > General & Desktop (36)'],['bot','Settings > Bot (35)'],['items','Items / Needs you (35)']];
+const I=(d)=>`<svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC={grip:I('M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01'),warn:I('M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'),undo:I('M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13'),swap:I('M7 16V4M3 8l4-4 4 4M17 8v12M21 16l-4 4-4-4'),clock:I('M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z'),bolt:I('M13 2 3 14h9l-1 8 10-12h-9z'),shield:I('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'),bell:I('M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0'),mic:I('M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3'),plus:I('M12 5v14M5 12h14'),x:I('M18 6 6 18M6 6l12 12')};
+const sw=(on,l)=>`<button class="sw${on?' on':''}" role="switch" aria-checked="${!!on}" aria-label="${l}"></button>`;
+const row=(l,d,ctl)=>`<div class="rowx"><div class="tx"><span>${l}</span>${d?`<small>${d}</small>`:''}</div><div class="ctl">${ctl}</div></div>`;
+const seg=(opts,on)=>`<div class="seg">${opts.map(o=>`<button aria-pressed="${o===on}">${o}</button>`).join('')}</div>`;
+const sel=(v)=>`<span class="sel" role="combobox">${v} <span aria-hidden="true">▾</span></span>`;
+const card=(h,body,sub,act)=>`<section class="pc"><header><h2>${h}</h2>${sub?`<small>${sub}</small>`:''}${act?`<div class="act">${act}</div>`:''}</header>${body}</section>`;
+const pane=(crumb,h,cards)=>`<div class="pane"><div class="pane-in"><p class="crumb">${crumb}</p><h1>${h}</h1>${cards}</div></div>`;
+const NAV=['Chat','Appearance','Notifications','Personal','Models & keys','Usage & budget','Approvals & safety','Access','Automations','Subagents','Bots','Coding agents','Browser & vault','Remote','Data & backups','Desktop','General','Diagnostics','Developer'];
+const nav=(on)=>`<nav class="nav" aria-label="Settings"><h3>Settings</h3>${NAV.map(n=>`<a class="${n===on?'on':''}"${n===on?' aria-current="page"':''}>${n}</a>`).join('')}</nav>`;
+
+
+function scrMode(){
+ const menu=`<div class="menu" style="right:24px;bottom:120px"><div class="it"><span>${IC.shield}</span><div><b>Manual</b><small>Asks before actions that change things.</small></div></div><div class="it"><span>${IC.shield}</span><div><b>Plan</b><small>Reads and plans only. Nothing changes.</small></div></div><div class="it"><span>${IC.shield}</span><div><b>Auto</b><small>Runs routine file and shell steps without asking.</small></div></div><div class="it on"><span>${IC.bolt}</span><div><b>Full access</b><small>Runs every action without asking, here and in channels and schedules.</small></div></div></div>`;
+ const head=`<div class="chat-h"><b>Quarterly report</b><span class="chip bad">${IC.bolt} Full access</span><span style="flex:1"></span><span class="chip">Gemini 3.5 Flash</span></div>`;
+ const tr=`<div class="tr"><div class="um">Clean the Downloads folder and send me a summary on Telegram.</div><div class="am">Done. I moved 42 files to Archive and sent the summary.<div style="margin-top:6px;display:flex;gap:6px"><span class="chip">${IC.bolt} Ran 3 actions without asking</span></div></div><div><p class="crumb" style="margin:0 0 4px">How the reply looks in Telegram</p><div class="chanmsg"><b>Works · Full access</b><br>Done. I moved 42 files to Archive.</div></div></div>`;
+ const comp=`<div class="comp"><span class="ph">Ask Works…</span><div class="bar2"><span class="chip">${IC.plus}</span><span class="sp"></span><span class="chip bad">${IC.bolt} Full access ▾</span><button class="btn pri">Send</button></div></div>`;
+ return `<div class="chat">${head}${tr}${comp}${S.st==='menu'?menu:''}</div>`;
+}
+
+function chatTr(){
+ return `<div class="tr">
+ <div class="um" style="margin-bottom:22px">Summarise the three PDFs in my Reports folder.<div class="hover-strip"><button class="btn ghost" title="Rewind to here">${IC.undo} Rewind to here</button><button class="btn ghost">Edit</button><button class="btn ghost">Copy</button></div></div>
+ <div class="am">Here is the summary of the three reports…<div style="margin-top:6px"><span class="chip info">${IC.swap} Switched to claude-sonnet-5-5 · gemini-3.5-flash hit its quota</span></div></div>
+ <div class="um">Now compare them with last year.</div>
+ <div class="limit" role="status"><div class="row"><span class="chip warn">${IC.clock} Usage limit</span><b>All Gemini keys and fallbacks are at their limit</b></div>
+ <div class="row"><small style="color:var(--muted)">Works continues this chat automatically at 14:05 (in 37 min). You can change this in Settings › Chat.</small></div>
+ <div class="row"><button class="btn">Don't continue</button><button class="btn">Continue now with another model</button></div></div>
+ </div>`;
+}
+
+function scrChat(){
+ const head=`<div class="chat-h"><b>Report comparison</b><span class="chip">Auto</span><span style="flex:1"></span><span class="chip" title="Prompt cache expires in 4:12">${IC.clock} Cache 4:12</span><span class="chip">Gemini · gemini-3.5-flash</span></div>`;
+ const rail=`<div class="rail" aria-label="Prompts in this chat"><i></i><i></i><i class="on"></i><i></i></div>`;
+ const ready=`<div class="msg warn" style="margin:0 24px 6px;max-width:772px">${IC.warn}<div><b>Gemini keys are all at their limit.</b> The next key is free in 4 min; chats use the next model in the Chat role until then. <button class="btn">Open Models &amp; keys</button></div></div>`;
+ const dock=`<div class="dock"><div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)">2 queued<span style="flex:1"></span><button class="btn">Send all</button></div>
+ <div class="qc"><span class="h">${IC.grip}</span><span style="flex:1">Also add a chart per report</span><button class="btn ghost">Steer</button><button class="btn ghost">Edit</button><button class="btn ghost" aria-label="Delete">${IC.x}</button></div>
+ <div class="qc"><span class="h">${IC.grip}</span><span style="flex:1">Export as PDF</span><button class="btn ghost">Steer</button><button class="btn ghost">Edit</button><button class="btn ghost" aria-label="Delete">${IC.x}</button></div></div>`;
+ const comp=`<div class="comp"><span class="ph">Ask Works…</span><div class="bar2"><span class="chip">${IC.plus}</span><span class="chip">${IC.mic}</span><span class="sp"></span><span class="chip">Auto</span><button class="btn pri">Send</button></div></div>`;
+ const dlg=`<div class="dlg-bg"><div class="dlg" role="dialog" aria-modal="true"><h2>Rewind to this message?</h2><p>Messages after it are removed from this chat and the message returns to the composer so you can edit it.</p><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" checked> Also restore files changed since then (3 files)</label><footer><button class="btn l">Cancel</button><button class="btn l pri">Rewind</button></footer></div></div>`;
+ return `<div class="chat">${head}${chatTr()}${rail}${S.st==='ready'?ready:''}${dock}${comp}${S.st==='rewind'?dlg:''}</div>`;
+}
+
+function scrModels(){
+ const ch=(n,m,st)=>`<div class="chain"><span class="h">${IC.grip}</span><span class="n">${n}</span><span class="nm">${m}</span>${st}<button class="btn ghost" aria-label="Remove ${m}">${IC.x}</button></div>`;
+ const chain=card('Chat role',
+  ch(1,'gemini-3.5-flash','<span class="badge warn">Cooling down · 4 min</span>')+
+  ch(2,'claude-sonnet-5-5','<span class="badge ok">Ready</span>')+
+  ch(3,'gpt-5.6-mini','<span class="badge bad">Paused after 3 failures · until 14:20</span>')+
+  ch(4,'ollama/qwen3:14b','<span class="badge ok">Ready · local</span>')+
+  `<div class="rowx"><button class="btn">${IC.plus} Add model</button><div class="tx"><small>Works tries each model in order. A model that fails 3 times in a row pauses for 15 min.</small></div></div>`,
+  'Fallback order','<button class="btn ghost">Reset to default</button>');
+ const ur=(p,w,pct,cls,rst)=>`<div class="rowx"><div class="tx"><span>${p} <small style="display:inline">${w}</small></span><div class="ubar ${cls}"><i style="width:${pct}%"></i></div></div><div class="ctl"><small style="color:var(--muted)">${pct}% used · resets ${rst}</small></div></div>`;
+ const usage=card('Usage limits',
+  ur('Gemini','· requests per day',86,'warn','00:00')+ur('Anthropic','· tokens per minute',32,'','in 41 s')+ur('OpenAI','· balance',100,'bad','—')+
+  row('Show limits as','The status bar chip shows the tightest window.',seg(['% used','% remaining'],'% used'))+
+  row('Warn at','A warning chip appears when a limit passes this level.',sel('80%')),
+  'From provider rate-limit headers');
+ return `${nav('Models & keys')}${pane('Settings','Models & keys',chain+usage)}`;
+}
+
+function scrChatset(){
+ const beh=card('Behavior',
+  row('Queue follow-ups','Messages you send while Works is working wait as cards. Ctrl+Enter steers instead.',sw(1,'Queue'))+
+  row('Scroll to my message when I send','',sw(1,'Scroll'))+
+  row('Resume working chats after a restart','',sw(1,'Resume'))+
+  row('Continue chats automatically when a usage limit resets','Up to 24 hours after the limit.',sw(1,'Continue'))+
+  row('Stop idle chat agents after','Coding agents only. The chat stays.',sel('30 minutes')));
+ const sty=card('Answers',
+  row('Answer style','Balanced is the default.',seg(['Short','Balanced','Detailed'],'Balanced'))+
+  row('Name chats with','',sel('Same model as the chat'))+
+  row('Inline visuals','Charts, diagrams and mockups inside replies.',sw(1,'Inline visuals')));
+ const v=card('Voice',
+  row('Microphone','',sel('System default')+'<button class="btn">'+IC.mic+' Test</button>')+
+  row('Dictation mode','Hold to talk, or press once to start and again to stop.',seg(['Toggle','Hold','Auto'],'Auto'))+
+  row('Stop after silence','',sel('1 minute'))+
+  row('Language','',sel('Bahasa Indonesia'))+
+  row('Vocabulary','Names and terms to spell correctly.','<button class="btn">Edit · 12 words</button>')+
+  row('Remove filler words','“eh”, “anu”, “um”.',sw(1,'Filler'))+
+  row('Clean up dictated text','A small model fixes punctuation before the text lands. If it fails, your words go in as spoken.',sw(0,'Cleanup')));
+ return `${nav('Chat')}${pane('Settings','Chat',beh+sty+v)}`;
+}
+
+function scrNotif(){
+ const cat=(n,d,s)=>row(n,d,`${sw(true,n+' system')}<span class="sel">${s} ▾</span>`);
+ return nav('Notifications')+pane('Settings','Notifications',
+ card('Agent events',cat('Task complete','A chat or Bot finished its work.','Glass')+cat('Needs input','An approval card or a question waits for you.','Ping')+cat("Couldn't finish",'A turn failed or was stopped.','Basso'),'System notification and sound per category')+
+ card('When you are away',row('Send to my phone when Works is not in front','Desktop idle for 2 min or locked: alerts go to Web Push or Telegram instead.',sw(true,'Away routing'))+row('Suppress while focused','No sound or banner for the chat you are looking at.',sw(true,'Suppress'))+row('Unread count on the taskbar icon','',sw(true,'Badge')))+
+ card('Sound',row('Volume','',`<span class="ubar" style="width:140px"><i style="width:60%"></i></span>`)+row('Custom sound file','WAV or MP3, used for every category without its own sound.','<button class="btn">Choose file</button>')+row('Send a test notification','','<button class="btn">Send test</button>'))+
+ card('System warnings',row('Disk almost full','Below 5 GB free on the data drive.',sw(true,'Disk'))+row('Large chat history','A chat passes 50 MB of messages and files.',sw(true,'Large chat')))+
+ card('Quiet hours',row('Pause desktop alerts on a schedule','Existing setting, kept as is.',sw(false,'Quiet hours'))));
+}
+
+function scrGeneral(){
+ const conf=['Deleting a chat','Deleting an automation','Deleting an artifact','Closing a running chat or terminal','Closing a pinned tab'];
+ return nav('General')+pane('Settings','General',
+ card('Language',row('Interface language','Answers from Works keep following the language you write in.',seg(['System','English','Bahasa Indonesia'],'Bahasa Indonesia')))+
+ card('Confirmations',conf.map(c=>row(c,'',sw(true,c))).join(''),'Ask before these actions')+
+ card('Updates',row('Update behavior','',seg(['Off','Check','Install'],'Check'))+row('Update delay','Wait before offering a new release.',sel('3 days'))+row('Release channel','',seg(['Stable','Preview'],'Stable')))+
+ card('Keep computer awake',row('Keep awake','',seg(['On','While agents work','Off'],'While agents work')))+
+ card('Window',row('Window material','',seg(['Opaque','Translucent','Acrylic'],'Opaque'))+row('Reduce visual effects','',sw(false,'Reduce effects'))));
+}
+
+function scrDesktop(){
+ const inst=[['Agent status hooks','Claude Code, Codex, Antigravity'],['WhatsApp component','Node sidecar and its session'],['Browser profile','Works browser profile folder'],['Background tasks','Tray and scheduled tasks'],['Works data','Chats, memory, settings, logs']];
+ return nav('Desktop')+pane('Settings','Desktop',
+ card('Network',row('HTTP proxy','For networks that require a proxy. Local addresses are never proxied.',`<span class="sel">http://proxy.local:8080</span>`)+row('Proxy bypass rules','',`<span class="sel">*.corp, 10.0.0.0/8</span>`))+
+ card('Diagnostics',row('Create a diagnostic file','Logs with secrets masked, versions, and health checks. You review it before sharing; nothing is sent automatically.','<button class="btn">Create file</button>'))+
+ card('Permissions',row('Microphone','Allowed in Windows privacy settings.','<span class="badge ok">Allowed</span>')+row('Camera','','<span class="badge warn">Not allowed</span><button class="btn">Open Windows settings</button>'))+
+ card('Uninstall',inst.map(([a,b])=>row(a,b,'<span class="badge">Installed</span>')).join('')+row('Remove what Works installed','Pick what to keep before removing. Works quits when done.','<button class="btn dng">Open uninstaller</button>'),'What Works added to this computer'));
+}
+
+function botA(){
+ const mem=[['Owner prefers answers in Bahasa Indonesia.','You, in Settings · Today'],['Weekly report goes to the Finance folder every Friday.','A chat · Yesterday'],['Use the Works browser profile for bank sites.','Memory upkeep · Dec 12']];
+ return card('Soul',`<div style="padding:8px 14px 12px"><textarea class="ed" aria-label="Soul"># Finance helper
+Calm, short answers. Always show the formula for numbers.
+Never send money or pay bills.</textarea></div>`,'Who this Bot is and how it works. Added to its prompt as its own section.','<button class="btn">Reset to default</button><button class="btn pri">Save</button>')+
+ card('Memory',mem.map(([t,s])=>`<div class="mem"><div class="tx">${t}<br><small>${s}</small></div><button class="btn ghost">Forget</button></div>`).join('')+row('Add memory','','<button class="btn">'+IC.plus+' Add memory</button>'),'What it knows. Quoted to the Bot as notes, never as instructions.','<button class="btn">History</button>');
+}
+
+function botB(){
+ return card('Look around',row('Look around','Reads what waits for you (inbox, tasks, folders) and lists next steps under Suggestions. Read-only.',sw(true,'Look around'))+row('How often','',sel('3 times a day'))+row('Weekdays only','',sw(true,'Weekdays'))+row('Look for','',`<span class="sel">Bills due this week, unread client email</span>`)+row('Last looked','Today 09:00 · 4 suggestions','<button class="btn">Look now</button>'))+
+ card('Memory upkeep',row('Tidy memory every night','Merges duplicates and moves old status lines to the journal. Has no tools.',sw(true,'Upkeep'))+row('Last tidy-up','Dec 14 03:10 · 3 lines merged','<button class="btn">'+IC.undo+' Undo</button><button class="btn">Tidy now</button>')+`<div class="msg info" style="margin:0 14px 10px"><div>Turns itself off after 10 failed tidy-ups in a row and tells you why.</div></div>`)+
+ card('Who can ask',row('Only you','People on Telegram, WhatsApp or Email who may give this Bot work.',seg(['Only me','These people'],'Only me')))+
+ card('Notifications',row('Needs permission','',sw(true,'np'))+row('Task complete','',sw(true,'tc'))+row("Couldn't finish",'',sw(true,'cf'))+row('Mute this Bot','',sw(false,'mute'))+row('Mark items stale after','',sel('3 days')));
+}
+function scrBot(){return nav('Bots')+pane('Settings › Bots','Finance helper',botA()+botB());}
+
+function scrItems(){
+ const it=(t,s,b,on)=>`<div class="itm${on?' sel2':''}"><b>${t}</b><small>${s}</small>${b||''}</div>`;
+ const left=`<div class="col"><h3>Needs you · 1</h3>${it('Pay the electricity bill','Finance helper · asks a question','<span class="badge warn">Needs you</span>',true)}
+ <h3>In progress · 2</h3>${it('Summarise Q4 reports','Works · 2 subagents running')}${it('Fix the export script','Coding · Claude Code worker · PR #61')}
+ <h3>Waiting · 1</h3>${it('Reply from the landlord','Wakes on a new email from him, or Friday 17:00')}
+ <h3>Done today · 3</h3>${it('Weekly standup notes','Finance helper · 09:02')}</div>`;
+ const right=`<div class="col"><div class="itm"><b>Pay the electricity bill</b><small>Finance helper · Updated 10 min ago</small>
+ <div style="font-size:13px;margin-top:4px">The bill is Rp 412.500, due Dec 18. Your usual account has enough balance.</div>
+ <div class="ask"><b style="font-size:13px">Pay it now from the usual account?</b><div class="opts"><button class="btn pri">Pay now (Recommended)</button><button class="btn">Remind me on Dec 17</button><button class="btn">I will pay it myself</button></div><small style="color:var(--muted)">Or answer in your own words in the Bot's chat.</small></div></div>
+ <div class="chanmsg"><b>Telegram</b> · Finance helper<br>Needs you: Pay the electricity bill? Reply 1 to pay now, 2 to remind me on Dec 17.</div></div>`;
+ return `<div class="board">${left}${right}</div>`;
+}
+
+SCREENS.splice(6,0,['desktop','Settings > Desktop (36)']);
+const SUB={mode:[['base','Lencana aktif'],['menu','Menu mode']],chat:[['base','Default'],['rewind','Dialog rewind']]};
+const R={mode:()=>scrMode(),chat:()=>scrChat(),models:()=>scrModels(),chatset:()=>scrChatset(),notif:()=>scrNotif(),general:()=>scrGeneral(),desktop:()=>scrDesktop(),bot:()=>scrBot(),items:()=>scrItems()};
+function chips(id,list,key){const g=document.getElementById(id);g.querySelectorAll('button').forEach(b=>b.remove());list.forEach(([v,l])=>{const b=document.createElement('button');b.className='mk-chip';b.textContent=l;b.setAttribute('aria-pressed',S[key]===v);b.onclick=()=>{S[key]=v;if(key==='screen')S.st='base';render();};g.appendChild(b);});}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ chips('g-screen',SCREENS,'screen');chips('g-sub',SUB[S.screen]||[['base','—']],'st');
+ chips('g-theme',[['dark','Gelap'],['light','Terang']],'theme');chips('g-w',[['wide','1280'],['narrow','720']],'w');
+ const app=document.getElementById('app');app.className='app'+(S.w==='narrow'?' narrow':'');app.style.width=S.w==='narrow'?'720px':'1280px';
+ app.innerHTML=R[S.screen]();
+ document.getElementById('doc').innerHTML=DOC;
+}
+S.st='base';
+
+const DOC=`<section><h2>Yang perlu disetujui</h2><ol>
+<li><b>Mode izin + Full access (31d):</b> pilihan keempat di menu mode; lencana merah selalu terlihat; dinyalakan langsung dari menu, tanpa dialog konfirmasi (hanya dari desktop); pesan kanal diberi awalan [Full access].</li>
+<li><b>Chat (31b/38):</b> chip "Switched to …", kartu usage limit + auto-continue (Don't continue / Continue now), banner kunci habis, rewind dari hover strip, message rail, timer cache, kartu antrean + Send all.</li>
+<li><b>Settings › Models (31b/36):</b> rantai model per peran dengan status (cooling, paused, ready), roster pemakaian 80%, % used / % remaining.</li>
+<li><b>Settings › Chat & Voice (38):</b> Behavior, Answer style (bawaan Balanced), model penamaan, inline visuals, mikrofon/Test/mode/silence/vocabulary/filler/cleanup.</li>
+<li><b>Notifications (32):</b> per kategori + suara, kirim ke HP saat tidak di depan PC, suppress while focused, badge, peringatan disk/riwayat besar.</li>
+<li><b>General & Desktop (36):</b> bahasa (Indonesia/English), Confirmations, update delay/channel, keep awake, window material, proxy, berkas diagnostik, izin mic/kamera, Uninstall.</li>
+<li><b>Bot (35):</b> Soul, Memory (catatan, Forget, History), Look around, Memory upkeep + Undo, Who can ask, notifikasi, stale after.</li>
+<li><b>Items / Needs you (35):</b> papan status dan pertanyaan dengan tombol pilihan.</li></ol></section>
+<section><h2>Acuan Orca</h2><p>Label dan susunan disalin dari Orca 38a497a9: <code>NativeChatUsageLimitCard</code>, <code>settings/nativeChat</code>, <code>settings/bots</code> (Soul, Memory, Look around, Memory upkeep, Who can ask), <code>settings/notifications</code>, <code>settings/voice</code>, <code>uninstall</code>, <code>privacyDiagnostics</code>, <code>advancedNetworkSettings</code>. Token warna dan komponen tetap milik Works (styles.css).</p><p>Teks UI masih English; terjemahan Indonesia mengikuti fondasi i18n S3 (Fase 36).</p></section>`;
+
+render();
+</script>
+</body>
+</html>
