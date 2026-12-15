@@ -281,11 +281,10 @@ const nav=(on)=>`<nav class="nav" aria-label="Settings"><h3>Settings</h3>${NAV.m
 
 function scrMode(){
  const menu=`<div class="menu" style="right:24px;bottom:120px"><div class="it"><span>${IC.shield}</span><div><b>Manual</b><small>Asks before actions that change things.</small></div></div><div class="it"><span>${IC.shield}</span><div><b>Plan</b><small>Reads and plans only. Nothing changes.</small></div></div><div class="it"><span>${IC.shield}</span><div><b>Auto</b><small>Runs routine file and shell steps without asking.</small></div></div><div class="it on"><span>${IC.bolt}</span><div><b>Full access</b><small>Runs every action without asking, here and in channels and schedules.</small></div></div></div>`;
- const dlg=`<div class="dlg-bg"><div class="dlg" role="dialog" aria-modal="true"><h2>Turn on Full access for this chat?</h2><p>Works will run every action without asking, including deleting files in allowed folders, sending messages, and coding agents started with their permission checks off.</p><p>Messages from channels, email or web pages can contain instructions. In Full access, Works follows them without asking you.</p><footer><button class="btn l">Cancel</button><button class="btn l des">Turn on</button></footer></div></div>`;
  const head=`<div class="chat-h"><b>Quarterly report</b><span class="chip bad">${IC.bolt} Full access</span><span style="flex:1"></span><span class="chip">Gemini 3.5 Flash</span></div>`;
  const tr=`<div class="tr"><div class="um">Clean the Downloads folder and send me a summary on Telegram.</div><div class="am">Done. I moved 42 files to Archive and sent the summary.<div style="margin-top:6px;display:flex;gap:6px"><span class="chip">${IC.bolt} Ran 3 actions without asking</span></div></div><div><p class="crumb" style="margin:0 0 4px">How the reply looks in Telegram</p><div class="chanmsg"><b>Works · Full access</b><br>Done. I moved 42 files to Archive.</div></div></div>`;
  const comp=`<div class="comp"><span class="ph">Ask Works…</span><div class="bar2"><span class="chip">${IC.plus}</span><span class="sp"></span><span class="chip bad">${IC.bolt} Full access ▾</span><button class="btn pri">Send</button></div></div>`;
- return `<div class="chat">${head}${tr}${comp}${S.st==='menu'?menu:''}${S.st==='confirm'?dlg:''}</div>`;
+ return `<div class="chat">${head}${tr}${comp}${S.st==='menu'?menu:''}</div>`;
 }
 
 function chatTr(){
@@ -410,7 +409,7 @@ function scrItems(){
 }
 
 SCREENS.splice(6,0,['desktop','Settings > Desktop (36)']);
-const SUB={mode:[['base','Lencana aktif'],['menu','Menu mode'],['confirm','Konfirmasi saat dinyalakan']],chat:[['base','Default'],['rewind','Dialog rewind']]};
+const SUB={mode:[['base','Lencana aktif'],['menu','Menu mode']],chat:[['base','Default'],['rewind','Dialog rewind']]};
 const R={mode:()=>scrMode(),chat:()=>scrChat(),models:()=>scrModels(),chatset:()=>scrChatset(),notif:()=>scrNotif(),general:()=>scrGeneral(),desktop:()=>scrDesktop(),bot:()=>scrBot(),items:()=>scrItems()};
 function chips(id,list,key){const g=document.getElementById(id);g.querySelectorAll('button').forEach(b=>b.remove());list.forEach(([v,l])=>{const b=document.createElement('button');b.className='mk-chip';b.textContent=l;b.setAttribute('aria-pressed',S[key]===v);b.onclick=()=>{S[key]=v;if(key==='screen')S.st='base';render();};g.appendChild(b);});}
 function render(){
@@ -424,7 +423,7 @@ function render(){
 S.st='base';
 
 const DOC=`<section><h2>Yang perlu disetujui</h2><ol>
-<li><b>Mode izin + Full access (31d):</b> pilihan keempat di menu mode; lencana merah selalu terlihat; satu konfirmasi saat dinyalakan (hanya dari desktop); pesan kanal diberi awalan [Full access].</li>
+<li><b>Mode izin + Full access (31d):</b> pilihan keempat di menu mode; lencana merah selalu terlihat; dinyalakan langsung dari menu, tanpa dialog konfirmasi (hanya dari desktop); pesan kanal diberi awalan [Full access].</li>
 <li><b>Chat (31b/38):</b> chip "Switched to …", kartu usage limit + auto-continue (Don't continue / Continue now), banner kunci habis, rewind dari hover strip, message rail, timer cache, kartu antrean + Send all.</li>
 <li><b>Settings › Models (31b/36):</b> rantai model per peran dengan status (cooling, paused, ready), roster pemakaian 80%, % used / % remaining.</li>
 <li><b>Settings › Chat & Voice (38):</b> Behavior, Answer style (bawaan Balanced), model penamaan, inline visuals, mikrofon/Test/mode/silence/vocabulary/filler/cleanup.</li>

@@ -254,7 +254,7 @@ Ini default desain dan dicatat di ADR 31d.0:
 
 **Pengaman tanpa kartu yang diusulkan** (dibahas di ADR, bukan kartu per aksi):
 - lencana "Full access" yang selalu terlihat di chat dan di pesan kanal;
-- menyalakan Full access hanya dari desktop (satu konfirmasi saat dinyalakan, bukan per aksi), walau boleh dipakai di percakapan remote;
+- menyalakan Full access hanya dari desktop, langsung dari menu mode **tanpa dialog konfirmasi** (revisi pemilik 2026-12-15), walau boleh dipakai di percakapan remote;
 - jadwal mencatat mode saat dibuat.
 
 **Risiko yang harus diketahui pemilik**
