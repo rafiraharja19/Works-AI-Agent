@@ -218,7 +218,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | R.1 | Audit kelayakan 68 API Google Console/Workspace/MCP (E1) | Daftar adopsi/tolak → Cadangan atau fase baru |
 | R.2 | Evaluasi supermemory untuk memori Works (E2) | Rekomendasi |
 | R.3 | Spike pratinjau DOCX/XLSX asli (C2): pustaka, lisensi, ukuran | Rekomendasi |
-| R.4 | ADR Computer Use + daftar 7 kelompok fitur Orca "jangan diadopsi" (I5) | ADR, BERHENTI |
+| R.4 | ADR Computer Use + daftar 7 kelompok fitur Orca "jangan diadopsi" (I5) *(2026-12-15: draf ADR ditulis dan keputusan CU-1..CU-8 diambil pemilik di [rencana-computer-use-tab-agen.md](rencana-computer-use-tab-agen.md); implementasi menjadi Fase 43, ADR final di 43.0)* | ADR, BERHENTI |
 
 ### Tambahan Bot di fase lama
 
