@@ -39,6 +39,9 @@ function fakePty() {
       term.write = (data) => term.written.push(data);
       term.resize = (c, r) => (term.size = [c, r]);
       term.kill = () => (term.killed = true);
+      term.flowLog = [];
+      term.pause = () => term.flowLog.push("pause");
+      term.resume = () => term.flowLog.push("resume");
       terms.push(term);
       return term;
     },
@@ -295,4 +298,16 @@ test("assertTrusted: URL asing, tanpa frame, dan frame non-utama ditolak di semu
   }
   assert.equal(pty.terms.length, 1);
   assert.equal(pty.terms[0].written.length, 0);
+});
+
+test("flow: pause/resume hanya milik pemilik, argumen harus boolean", () => {
+  const { api, pty } = setup();
+  const a = new FakeWebContents();
+  const b = new FakeWebContents();
+  const { id } = api.open(a.event(), { shell: "cmd" });
+  api.flow(a.event(), id, true);
+  api.flow(a.event(), id, false);
+  assert.deepEqual(pty.terms[0].flowLog, ["pause", "resume"]);
+  assert.throws(() => api.flow(a.event(), id, "ya"), /argumen tidak valid/);
+  assert.throws(() => api.flow(b.event(), id, true), /sesi tidak ditemukan/);
 });

@@ -7,6 +7,8 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { isRemoteBrowser } from "@/lib/api";
 import { useChatStore } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
+import { PTY_SHELL } from "@/lib/terminal/session";
+import { useInstalledShells } from "@/lib/terminal/shells";
 import { NO_ANSWER_MESSAGE, openSideChatMessage, openSideChatTab } from "@/lib/side-chat/open";
 import { cn } from "@/lib/utils";
 import {
@@ -200,9 +202,15 @@ export function NewTabMenu({
     return out;
   }, [layout.groups, recentFilesProp]);
 
+  // Hanya shell yang terpasang (IPC 34.4); null = belum/tidak diketahui -> tampilkan semua.
+  const installedShells = useInstalledShells();
   const createRowEntries = useMemo(
-    () => getTabRegistryEntries({ group: "create-row", isDesktop }),
-    [isDesktop],
+    () =>
+      getTabRegistryEntries({ group: "create-row", isDesktop }).filter((entry) => {
+        const ptyShell = entry.kind === "terminal" && entry.shellId ? PTY_SHELL[entry.shellId] : undefined;
+        return !ptyShell || !installedShells || installedShells.has(ptyShell);
+      }),
+    [installedShells, isDesktop],
   );
 
   const visibleCreateEntries = useMemo(

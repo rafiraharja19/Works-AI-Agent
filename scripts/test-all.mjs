@@ -23,6 +23,7 @@ const suites = [
   { name: "desktop activity-interaksi", cmd: npm, args: ["run", "test:activity-interaksi", "-w", "@works/desktop"], cwd: root },
   { name: "desktop chat-16-lanjut-interaksi", cmd: npm, args: ["run", "test:chat-16-lanjut-interaksi", "-w", "@works/desktop"], cwd: root },
   { name: "desktop terminal-pty-interaksi", cmd: npm, args: ["run", "test:terminal-pty-interaksi", "-w", "@works/desktop"], cwd: root }, // 34.4: node-pty asli di Electron (tanpa backend/UI)
+  { name: "desktop fase-34-5-terminal-tab", cmd: npm, args: ["run", "test:fase-34-5-terminal-tab", "-w", "@works/desktop"], cwd: root }, // 34.5: tab terminal xterm di Electron nyata
 ];
 
 const only = process.argv.slice(2);

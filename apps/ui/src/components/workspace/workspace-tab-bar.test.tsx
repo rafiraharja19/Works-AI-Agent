@@ -339,6 +339,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
           id: "term-1",
           kind: "terminal",
           title: "PowerShell",
+          shellId: "pwsh",
           isPinned: false,
           color: null,
           status: "idle",
@@ -348,8 +349,8 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
         onWakeTab={onWakeTab}
       />,
     );
-    expect(screen.getByText("Dormant")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Start session" })).toBeTruthy();
+    expect(screen.getByText("Session ended · Click to start PowerShell")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start PowerShell" })).toBeTruthy();
 
     rerender(
       <WorkspaceTabViewport
