@@ -166,7 +166,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | Irisan | Isi | Asal | Sesi |
 |---|---|---|---|
 | 34.1 🔒 | Tool penuh di side chat (backend: KS-1, KS-4, D-1, D-3/O-1, D-4, D-5, D-8, D-9, D-11; status: **PR backend dibuka, menunggu tinjauan keamanan**) — [status/fase-34-1-side-chat-tools.md](../status/fase-34-1-side-chat-tools.md) | lama 28.1 | S-h |
-| 34.2 🔒 | `send_to_main` + kartu "From side chat" + ActionArtifact (PR #855) | lama 28.2, 28.2b | S-h |
+| 34.2 🔒 | `send_to_main` + kartu "From side chat" + ActionArtifact (PR #855; backend KS-2, KS-3, D-2, D-6, D-7, D-10, D-12; status: **PR backend dibuka, menunggu tinjauan keamanan**, [status/fase-34-2-send-to-main.md](../status/fase-34-2-send-to-main.md); UI menyusul) | lama 28.2, 28.2b | S-h |
 | 34.3 | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
 | 34.4 🔒 | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
 | 34.5 | Tab terminal xterm | lama 28.6 | S-m |

@@ -4,11 +4,14 @@ import asyncio
 from typing import Optional
 
 import run_manager
+import side_actions
 import side_chat
+import side_proposals
 from conversations import get_owned_message
 from fastapi import APIRouter, HTTPException
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field
+from schemas import ActionDecision
 from store import db
 
 router = APIRouter()
@@ -92,3 +95,81 @@ async def delete_side_chat(conversation_id: str, side_chat_id: str) -> dict:
     if not await asyncio.to_thread(side_chat.delete_tab, conversation_id, side_chat_id):
         raise api_error(404, "side_chat_not_found", "Side chat not found.")
     return {"deleted": True}
+
+
+# --- Fase 34.2: send_to_main, antrean, keputusan ActionArtifact side chat. Sengaja TIDAK ada di remote_access.ALLOWED (D-11). ---
+
+class ProposalCreate(BaseModel):
+    """Tombol manual "Send to main chat" (D-10): usulan `proposed` dari isi yang dipilih pemilik. Daftar berkas tidak diterima dari klien."""
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(max_length=side_chat.MAX_TITLE_CHARS)
+    content: str = Field(max_length=side_chat.MAX_TURN_CHARS)
+
+
+class ProposalSend(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Optional[str] = Field(default=None, max_length=side_chat.MAX_TITLE_CHARS)
+    content: Optional[str] = Field(default=None, max_length=side_chat.MAX_TURN_CHARS)
+    files: Optional[list[str]] = Field(default=None, max_length=side_proposals.MAX_FILES)
+
+
+class SideActionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message_id: str
+    decisions: list[ActionDecision] = Field(min_length=1)
+
+
+@router.get("/api/conversations/{conversation_id}/side-chats/{side_chat_id}/proposals")
+async def list_proposals(conversation_id: str, side_chat_id: str) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return {"proposals": await asyncio.to_thread(side_proposals.list_for_tab, conversation_id, side_chat_id)}
+
+
+@router.post("/api/conversations/{conversation_id}/side-chats/{side_chat_id}/proposals", status_code=201)
+async def create_proposal(conversation_id: str, side_chat_id: str, body: ProposalCreate) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    proposal = await asyncio.to_thread(side_proposals.create_proposal, conversation_id, side_chat_id, body.title, body.content, origin="manual")
+    return {"proposal": proposal}
+
+
+@router.post("/api/conversations/{conversation_id}/side-chats/{side_chat_id}/proposals/{proposal_id}/send")
+async def send_proposal(conversation_id: str, side_chat_id: str, proposal_id: str, body: ProposalSend) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return await asyncio.to_thread(
+        lambda: side_proposals.decide_send(conversation_id, side_chat_id, proposal_id, title=body.title, content=body.content, files=body.files)
+    )
+
+
+@router.post("/api/conversations/{conversation_id}/side-chats/{side_chat_id}/proposals/{proposal_id}/decline")
+async def decline_proposal(conversation_id: str, side_chat_id: str, proposal_id: str) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return await asyncio.to_thread(side_proposals.decline, conversation_id, side_chat_id, proposal_id)
+
+
+@router.get("/api/conversations/{conversation_id}/side-queue")
+async def list_side_queue(conversation_id: str) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return {"queue": await asyncio.to_thread(side_proposals.list_queue, conversation_id)}
+
+
+@router.patch("/api/conversations/{conversation_id}/side-queue/{proposal_id}")
+async def edit_side_queue(conversation_id: str, proposal_id: str, body: ProposalSend) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return {"proposal": await asyncio.to_thread(
+        lambda: side_proposals.edit_queued(conversation_id, proposal_id, title=body.title, content=body.content, files=body.files)
+    )}
+
+
+@router.delete("/api/conversations/{conversation_id}/side-queue/{proposal_id}")
+async def remove_side_queue(conversation_id: str, proposal_id: str) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return await asyncio.to_thread(side_proposals.remove_queued, conversation_id, proposal_id)
+
+
+@router.post("/api/conversations/{conversation_id}/side-chats/{side_chat_id}/action-response")
+async def side_action_response(conversation_id: str, side_chat_id: str, body: SideActionResponse) -> dict:
+    await asyncio.to_thread(_owned_conversation, conversation_id)
+    return await asyncio.to_thread(side_actions.apply_decisions, conversation_id, side_chat_id, body.message_id, body.decisions)

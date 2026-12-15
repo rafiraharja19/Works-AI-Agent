@@ -18,6 +18,7 @@ import learning
 import image_edit
 import memory_extract as _memory_extract
 import side_chat
+import side_proposals
 import work_mode
 import json
 import logging
@@ -98,6 +99,7 @@ from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
+from tools_side_chat import SEND_TO_MAIN_TOOL
 import capabilities
 import execution_discipline
 import plan_mode
@@ -292,19 +294,14 @@ async def _stream_chat_response(
                 await asyncio.to_thread(get_path_to_message, conversation["id"], tree_context_leaf_id)
                 if tree_context_leaf_id else []
             )
-            history = [
-                {"id": row.get("id"), "role": row.get("role"), "text": row.get("content") or "", "created_at": row.get("created_at")}
-                for row in full_path[-FETCH_TURNS:]
-            ]
+            history = [side_proposals.history_turn(row) for row in full_path[-FETCH_TURNS:]]
         elif tree_mode_enabled():
             full_path = await asyncio.to_thread(get_active_path, conversation["id"])
-            history = [
-                {"id": row.get("id"), "role": row.get("role"), "text": row.get("content") or "", "created_at": row.get("created_at")}
-                for row in full_path[-FETCH_TURNS:]
-            ]
+            history = [side_proposals.history_turn(row) for row in full_path[-FETCH_TURNS:]]
         else:
             history = await asyncio.to_thread(get_recent_messages, conversation_id=conversation["id"], limit=FETCH_TURNS)
         telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=len(history or []))
+        side_proposals.taint_from_history(history)  # D-12: kartu bersumber web -> giliran tercemar (gerbang learning.untrusted_source)
         summary = None if side_chat_mode else conversation.get("running_summary")
         if summary and tree_mode_enabled() and conversation.get("summary_leaf_id"):
             path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
@@ -558,6 +555,8 @@ async def _stream_chat_response(
                 agentic_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
                 if stored_files:
                     agentic_tools.append(OPEN_FILE_TOOL)
+            if side_chat_mode and side_chat_id and not incognito:
+                agentic_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
             if calc_tool_mode:
                 agentic_tools.append(calc_tool.CALC_TOOL)  # Calc v2: rumus interaktif lewat function call
             if artifact_tools_enabled() and prompt.response_plan is not None:

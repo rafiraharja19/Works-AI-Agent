@@ -62,7 +62,7 @@ def get_recent_messages(conversation_id: str, limit: int) -> list:
         return [_history_row(row) for row in rows]
 
     rows = db.rows(
-        "SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? "
+        "SELECT id, role, content, created_at, side_card FROM messages WHERE conversation_id = ? "
         "ORDER BY created_at DESC, id DESC LIMIT ?",
         (conversation_id, max(limit, 0)),
     )
@@ -71,7 +71,9 @@ def get_recent_messages(conversation_id: str, limit: int) -> list:
 
 
 def _history_row(row: dict) -> dict:
-    return {"role": row["role"], "text": row["content"], "created_at": row.get("created_at"), "id": row.get("id")}
+    import side_proposals
+
+    return side_proposals.history_turn(row)  # kartu "From side chat" (D-12) dirender dari side_card
 
 
 def get_active_path(conversation_id: str) -> list[dict]:

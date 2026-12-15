@@ -254,8 +254,10 @@ class SideChatFullToolsAndIsolationTests(unittest.TestCase):
 
         main_names = _tool_names(main_calls["tools"])
         side_names = _tool_names(side_calls["tools"])
-        self.assertEqual(side_names, main_names)
-        self.assertEqual(len(side_calls["tools"]), len(main_calls["tools"]))
+        self.assertEqual(side_names - {"send_to_main"}, main_names)  # 34.2: tab side chat menambah satu tool (usulan saja)
+        self.assertIn("send_to_main", side_names)
+        self.assertNotIn("send_to_main", main_names)
+        self.assertEqual(len(side_calls["tools"]), len(main_calls["tools"]) + 1)
         self.assertTrue({"read_file", "write_file", "edit", "run_shell", "ask_user_question"}.issubset(side_names))
         self.assertIn("MODE SIDE CHAT", side_calls["system_instruction"])
 

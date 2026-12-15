@@ -53,6 +53,7 @@ import scheduler as scheduler_module
 import webhooks
 import background
 import workflows
+import side_proposals
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import subagents as subagent_store
@@ -328,6 +329,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _guarded_thread("agent_run_store.mark_interrupted", agent_run_store.mark_interrupted)  # 15.12-c
         await _guarded_thread("process_manager.reap_orphans", process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await _guarded_thread("workflows.recover", workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
+        await _guarded_thread("side_proposals.recover_queue", side_proposals.recover_queue)  # 34.2 D-6: antrean "From side chat" yang tertunda saat backend mati
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
         await _guarded_thread("secret_store.warm", secret_store.warm)
         await _guarded_thread("gemini_client.refresh_client", gemini_client.refresh_client)
