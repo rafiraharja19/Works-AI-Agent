@@ -104,7 +104,7 @@ Sumber: kode `stablyai/orca` di GitHub (HEAD 2026-12-09), dibaca lewat `gh api` 
 
 | ID | Ditolak | Sumber Orca | Alasan |
 |---|---|---|---|
-| T-1 | Full access / `--dangerously-skip-permissions` / mode YOLO / "Approve for me" yang menyetujui tanpa pemilik | `permissions/agent-permission-args.ts`, `YOLO_TUI_AGENT_ARGS`, `antigravity-acp-launch-spec.ts` | K-24 |
+| T-1 | ~~Full access / `--dangerously-skip-permissions` / mode YOLO / "Approve for me" yang menyetujui tanpa pemilik~~ **Dicabut khusus mode Full access (keputusan pemilik 2026-12-15, [audit-orca-menyeluruh-2026-12-15.md](audit-orca-menyeluruh-2026-12-15.md) §F)** | `permissions/agent-permission-args.ts`, `YOLO_TUI_AGENT_ARGS`, `antigravity-acp-launch-spec.ts` | K-24 |
 | T-2 | Coordinator menyetujui izin worker | `orchestrationCoordinatorApprovalsEnabled`, `coordinator-approvals-copy.ts` | K2, KO-8 |
 | T-3 | Trust folder otomatis saat agent dijalankan | `AgentWorkspaceTrustSetting`, `agent-workspace-trust` | KO-11 |
 | T-4 | Link publik (artefak, skill, bot) tanpa permintaan eksplisit pemilik | `settings/artifacts`, `share-skills`, `shared-links` | Privasi |

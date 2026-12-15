@@ -72,7 +72,7 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 
 | Irisan baru | Sesudah | Isi (butir audit) |
 |---|---|---|
-| 32.2b | 32.2 🔒 (Web Push) | Notifikasi sadar-ketidakhadiran (B7); tandai belum dibaca, bisu per percakapan, lonceng persisten (C7); suara + suara kustom per kategori, Suppress while focused, badge, peringatan disk hampir penuh (S7) |
+| 36.5d | 36.5c (Fase 32 sudah selesai, jadi dipindah ke Settings pendukung) | Notifikasi sadar-ketidakhadiran (B7); tandai belum dibaca, bisu per percakapan, lonceng persisten (C7); suara + suara kustom per kategori, Suppress while focused, badge, peringatan disk hampir penuh (S7) |
 | 34.7 (revisi) | — | Tambah zoom/search engine/home page bawaan dan link routing (S14) |
 | 34.9e | 34.9d | Anotasi gambar dengan pin sebelum kirim (O6), satu komponen dengan Draw 34.9 |
 | 34.10b | 34.10 | Viewer Jupyter, CSV/TSV, audio/video (O5); "Add to chat" dari editor, terminal, dan pratinjau (O11) |
