@@ -1,0 +1,29 @@
+# Fase 34.3 — Side chat as a native tab (UI) — status
+
+Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **WORK IN PROGRESS, does not typecheck yet.** The session hit the two-compaction limit, so the remaining work needs to be split.
+
+## Done (committed in this WIP commit)
+
+- `apps/ui/src/lib/chat-sse.ts`: `StreamChatOptions.sideChat.serverId`. When set, the form sends `side_chat_of` and `side_chat_id` and omits `side_anchor` and `side_history` (the server loads history and is the single writer of `side_chats.messages`).
+- `apps/ui/src/lib/side-chat/model.ts`: rewritten. A per-tab `SideChatTab` (id equals the server id), `fromServerTab` (keeps server message ids, parses `tool_activity` and `artifacts`), `MAIN_CHAT_BUSY_FOLDER`, `MAX_SIDE_CHAT_TABS`. The old panel and tab-list state, `toHistory`, `toStoredMessages` and `redirectQuestion` are removed.
+- `apps/ui/src/lib/side-chat/api.ts`: rewritten. Tab CRUD, pending question, proposals (list, create, send, decline), side queue (list, update, remove), `submitSideActionResponse`, `PROPOSAL_LIMITS` (title 120, content 8000, files 50). The client no longer PATCHes messages.
+- `apps/ui/src/lib/side-chat/store.ts`: rewritten as a per-`sideChatId` store (`useSideChatTab`, `ensureSideChat`, `loadSideChats`, `serverSideChatIds`, `createSideChat`, `deleteSideChat`, `refreshSideChat`, `sendSideChat`, `answerSideChatQuestion`, `isWaitingForAnswer`, `__devSeedSideChats`).
+
+## Remaining (nothing below is started)
+
+1. `side_card` mapping: `lib/conversations.ts` `MessageRow`, `lib/chat/persistence.ts` `mapRow`, chat message type. Old messages without `side_card` must render as before.
+2. Shared `SideChatContent` component (transcript and bubbles reused from `components/chat-side-chat.tsx`; `QuestionCard` for permission, ask-user and plan with `answerSideChatQuestion`; `ChatArtifactAction` with `messageId` undefined and `onSubmit` to `submitSideActionResponse`; `main_chat_busy_folder` note; one-line queue note V-8; `ChatComposer variant="side"`; manual "Send to main chat" button). Plus a `SideChatTabPane` that follows the parent's work mode and folder. Wire into `WorkspaceTabViewport`, `routes/chat.tsx` `renderActivePaneBody` and the inactive pane in `workspace-split-view.tsx`.
+3. `+` menu (`components/workspace/new-tab-menu.tsx` `launchRegistryEntry`) and `openBtw`: find the parent conversation and its latest final assistant message, `createSideChat`, then open a tab with `sideChatId`. Show "Up to 8 side chats per conversation" on `too_many`. Feed `serverSideChatIds` into workspace restore (`sideChatIds`).
+4. Delete confirm (D-8) when closing a side-chat tab while `isWaitingForAnswer(id)`. Question title, verb button "Delete side chat", Cancel is the default, and the text says files already written can be rolled back from the parent checkpoint. Hook into the provider's `closeTab`.
+5. `send_to_main` confirmation card (editable title, content, files; counters for D-7; Send and Don't send via `sendProposal` and `declineProposal`; manual button via `createProposal`).
+6. "From side chat" card in main (tab title, content, files, open-tab link that is disabled if the tab was deleted, untrusted marker) and the queue bubble above the main composer with Edit and Remove.
+7. Retire the drawer: delete `components/side-chat-layout.tsx`, `side-chat-layout-menu.tsx`, `lib/side-chat/layout.ts` and their tests; trim `components/chat-side-chat.tsx` (or delete after moving the bubble and body); rewrite or delete `hooks/use-open-side-chat.ts`; remove `sidePanelOpen` in `routes/chat.tsx`; remove `.side-chat-strip` CSS if unused; remove the `setChatPrefill` path in `routes/__root.tsx` and `routes/chat.tsx`; rewire the `app-command` "side-chat" handling. Grep: `chat-artifact-document.tsx`, `chat-chapters.tsx`, `chat-code-block.tsx`, `chat-composer.tsx`, `chat-landing-state.tsx`, `conversation-menu.tsx`, `inspector/session-rail.tsx`, `desktop-commands.ts`, `margin-explain.ts`, `lib/api.ts`, `chat-store.ts`, `styles.css`.
+8. Remove IPC `side-chat:send-to-main`: `apps/desktop/src/main.mjs` (~l.789), `preload.cjs` (`sendSideChatToMain`, `onSideChatSentToMain`), `apps/ui/src/lib/api.ts` (~l.80/84), `workspace-provider.tsx` (~l.106), `window-bridge.ts` (~l.160) and its tests, `apps/desktop/test/e2e.mjs`, `units.test.mjs`, `revisi-3c-c-send-to-main-interaksi.mjs`, `side-chat-interaksi.mjs`. Rework `components/side-chat-window.tsx` and `routes/side-chat-window.tsx` onto the shared content and a new header (replace "nothing here is added to it"); fix `lib/side-chat/window-bridge.ts` for the new store (it still imports `attachSideChatTab`, `detachSideChatTab`, `getSideChat`, `newTab`, etc.). Drop leftover `side_chat_redirect` frame handling in `chat-sse.ts`.
+9. Tests: tab registry, persistence and restart, confirmation card, From side chat card, queue, delete-confirm, guard test that the drawer, prefill and IPC are gone. Rewrite or delete the old `store.test.ts` and `model.test.ts`.
+10. Gates: `npm run typecheck -w @works/ui`, `rtk lint`, `rtk vitest`, `@works/desktop test`, hygiene, docs_sync, links. Electron test in `apps/desktop/test/` (33.x pattern) and six screenshots (light and dark, 1280x800) in `docs/design/screenshots/fase-34-3-side-chat-tab/`.
+11. Sync the Fase 34.3 rows in `docs/PLAN.md` and `docs/design/rencana-fase-27-36.md`. Open the PR (do not merge) and wait for `ci-ok`.
+
+## Notes for the next session
+
+- Backend contract (read-only for this phase) is summarized in the data layer files above. Create body for a side chat is `{anchor_message_id, messages: [], title?}`; the server returns `409 too_many_side_chats` at 8 and `409 side_chat_busy` for a second turn.
+- Known limitation: undo of a closed side-chat tab is dropped because the server delete is final.

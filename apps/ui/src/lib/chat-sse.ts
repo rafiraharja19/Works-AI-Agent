@@ -301,7 +301,13 @@ export type StreamChatOptions = {
   /** Perbaikan diagram di tempat: kode Mermaid yang gagal dirender (tidak disimpan sebagai pesan user). */
   repairHint?: RepairHint | null;
   /** Phase 303 (/btw): giliran sampingan tanpa penulisan; konteks = percakapan sampai anchor + riwayat side chat. */
-  sideChat?: { conversationId: string; anchorMessageId: string | null; history: Array<{ role: "user" | "model"; text: string }> };
+  sideChat?: {
+    conversationId: string;
+    anchorMessageId: string | null;
+    history: Array<{ role: "user" | "model"; text: string }>;
+    /** Server tab id (34.1): when set, the server loads history and writes messages itself. */
+    serverId?: string | null;
+  };
   /** Model pilihan halaman awal (14b.10a-R): hanya berlaku untuk percakapan baru; backend mengabaikan nilai yang tidak dikenal. */
   model?: string | null;
   signal?: AbortSignal;
@@ -518,8 +524,13 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
     if (options.incognito || options.regenerateOf || options.editOf)
       throw new Error("Side chat unsupported with incognito or branches");
     body.append("side_chat_of", options.sideChat.conversationId);
-    if (options.sideChat.anchorMessageId) body.append("side_anchor", options.sideChat.anchorMessageId);
-    body.append("side_history", JSON.stringify(options.sideChat.history));
+    if (options.sideChat.serverId) {
+      // Saved tab: the server owns history and message persistence (Fase 34.1).
+      body.append("side_chat_id", options.sideChat.serverId);
+    } else {
+      if (options.sideChat.anchorMessageId) body.append("side_anchor", options.sideChat.anchorMessageId);
+      body.append("side_history", JSON.stringify(options.sideChat.history));
+    }
   }
   if (options.files) {
     for (const file of options.files) body.append("files", file, file.name);
