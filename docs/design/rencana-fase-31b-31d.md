@@ -3,7 +3,7 @@
 Status: **draf, menunggu persetujuan pemilik** (2026-12-15). Sumber keputusan: [audit-orca-menyeluruh-2026-12-15.md](audit-orca-menyeluruh-2026-12-15.md) bagian D, F, G.
 
 Aturan yang dipakai:
-- 31b, 31c, 31d dikerjakan **sebelum Fase 32** (fondasi backend). Bagian UI-nya menempel ke fase UI yang sudah ada.
+- 31b, 31c, 31d (fondasi backend) dikerjakan **paralel dengan Fase 33/34 (keputusan pemilik 2026-12-15); 31d setelah PR 34.1 merge; rilis 1.13.x setelah 1.13.0**. Bagian UI-nya menempel ke fase UI yang sudah ada.
 - Butir lain menempel ke fase dan sub-fase yang sudah ada menurut topik dan urutan berkas, supaya satu berkas tidak disentuh dua kali.
 - ⏸ = berhenti menunggu pemilik; 🔒 = tinjauan keamanan pemilik sebelum merge; ∥ = boleh paralel (berkas berbeda).
 
