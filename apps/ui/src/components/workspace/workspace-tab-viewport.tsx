@@ -1,4 +1,5 @@
 import { MessageSquare, Plus } from "lucide-react";
+import { SideChatTabPane } from "@/components/side-chat-tab-pane";
 import { Button } from "@/components/ui/button";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
 import { TAB_KIND_LABELS } from "./tab-labels";
@@ -37,6 +38,8 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
       </div>
     );
   }
+
+  if (tab.kind === "side-chat") return <SideChatTabPane tab={tab} />;
 
   if (tab.kind === "terminal") {
     const dormant = tab.dormant !== false;

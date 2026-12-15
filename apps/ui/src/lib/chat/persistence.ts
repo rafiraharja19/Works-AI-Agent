@@ -3,6 +3,7 @@ import type { MessageRow } from "../conversations";
 import type { SourceItem, WebSource, ImageResult } from "../chat-sse";
 import { parseToolActivityList } from "../activity/model";
 import { parseReasoningRow } from "../activity/reasoning";
+import { parseSideCard } from "../side-chat/card";
 import type { ChatMessage, MessageAttachment } from "./types";
 
 /** `messages.attachments` (jsonb dari backend) -> metadata tile; entri tak valid diabaikan. */
@@ -80,6 +81,7 @@ export function mapRow(row: MessageRow): ChatMessage {
     costUsd: row.cost_usd ?? undefined,
     model: row.model ?? undefined,
     route: row.route ?? undefined,
+    sideCard: row.role === "user" ? parseSideCard(row.side_card) : undefined,
     createdAt: new Date(row.created_at).getTime(),
     createdAtIso: row.created_at,
   };

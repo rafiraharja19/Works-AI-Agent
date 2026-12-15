@@ -960,6 +960,19 @@ export function startNewConversation() {
   });
 }
 
+/** Reload the shown conversation's messages from the server without touching its run state (e.g. a side chat card was delivered). */
+export async function refreshActiveConversationMessages(conversationId: string) {
+  if (state.incognito || state.conversationId !== conversationId || state.pending || attachedRun()) return;
+  const ticket = sessionTicket();
+  try {
+    const loaded = await readConversationChat(conversationId);
+    if (!isCurrent(ticket) || state.conversationId !== conversationId || state.pending) return;
+    setState({ ...state, tree: loaded.tree, messages: loaded.messages });
+  } catch {
+    /* the next history load picks the card up */
+  }
+}
+
 export async function loadConversation(conversationId: string, focusMessageId?: string) {
   if (leaveGuard && !leaveGuard(conversationId, () => void loadConversation(conversationId, focusMessageId))) return;
   ++sessionEpoch;

@@ -2,14 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { MARGIN_MIN_WIDTH, marginCardsAllowed, readMarginExplain, stackMarginCards, visibleChatCount, writeMarginExplain } from "@/lib/margin-explain";
 
-const ok = { enabled: true, railOpen: false, sidePanelOpen: false, areaWidth: MARGIN_MIN_WIDTH, chatCount: 1 };
+const ok = { enabled: true, railOpen: false, previewOpen: false, areaWidth: MARGIN_MIN_WIDTH, chatCount: 1 };
 
 describe("marginCardsAllowed (30.8b)", () => {
   it("shows cards only when every condition holds", () => {
     expect(marginCardsAllowed(ok)).toBe(true);
     expect(marginCardsAllowed({ ...ok, enabled: false })).toBe(false);
     expect(marginCardsAllowed({ ...ok, railOpen: true })).toBe(false);
-    expect(marginCardsAllowed({ ...ok, sidePanelOpen: true })).toBe(false);
+    expect(marginCardsAllowed({ ...ok, previewOpen: true })).toBe(false);
     expect(marginCardsAllowed({ ...ok, areaWidth: MARGIN_MIN_WIDTH - 1 })).toBe(false);
   });
 

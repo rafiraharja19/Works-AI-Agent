@@ -3,6 +3,8 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { loadConversation, startNewConversation, useChatStore } from "@/lib/chat-store";
+import { notify } from "@/lib/notify";
+import { deleteSideChat, serverSideChatIds } from "@/lib/side-chat/store";
 import { popOutWorkspaceSideChat, restorePoppedOutWorkspaceSideChat } from "@/lib/side-chat/window-bridge";
 import {
   MAX_WORKSPACE_PANES,
@@ -88,6 +90,19 @@ export function WorkspaceProvider({
     setRenameTarget({ groupId, tabId });
   }, []);
 
+
+  // Closing a side chat tab deletes it on the server without asking (D-8): the Run stops and a waiting card counts as denied.
+  const closeTabAction = useCallback((groupId: string, tabId: string) => {
+    const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
+    const sideChatId = target?.kind === "side-chat" ? target.sideChatId : undefined;
+    if (!sideChatId) {
+      closeWorkspaceTab(groupId, tabId);
+      return;
+    }
+    closeWorkspaceTab(groupId, tabId);
+    void deleteSideChat(sideChatId).catch(() => notify.error("Could not delete the side chat."));
+  }, []);
+
   const popOutSideChatTab = useCallback(async (groupId: string, tabId: string) => {
     const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
     if (!target) return false;
@@ -98,16 +113,10 @@ export function WorkspaceProvider({
   useEffect(() => {
     const desktop = typeof window !== "undefined" ? window.works?.desktop : undefined;
     if (!desktop) return;
-    const handleReturn = (handoffId: string) => {
+    const off = desktop.onSideChatWindowClosed?.((handoffId) => {
       restorePoppedOutWorkspaceSideChat(handoffId);
-    };
-    const offs = [
-      desktop.onSideChatWindowClosed?.(handleReturn),
-      desktop.onSideChatSentToMain?.((handoffId) => handleReturn(handoffId)),
-    ];
-    return () => {
-      for (const off of offs) off?.();
-    };
+    });
+    return () => off?.();
   }, []);
 
   // Pulihkan state workspace dari localStorage (atau model uji) saat Shell pertama kali dipasang.
@@ -130,6 +139,13 @@ export function WorkspaceProvider({
       existingIds.push(chatStore.conversationId);
     }
     pruneWorkspaceMissingTargets({ conversationIds: existingIds });
+    // Side chat tabs survive a restart only while the server still has their row.
+    const parents = new Set(Object.values(getWorkspaceLayout().groups).flatMap((group) => group.tabs.filter((tab) => tab.kind === "side-chat" && tab.conversationId).map((tab) => tab.conversationId!)));
+    void Promise.all([...parents].map((id) => serverSideChatIds(id)))
+      .then((lists) => {
+        if (parents.size > 0) pruneWorkspaceMissingTargets({ sideChatIds: lists.flat() });
+      })
+      .catch(() => undefined);
   }, [chatStore.conversationId, chatStore.conversations, chatStore.conversationsComplete, chatStore.conversationsLoaded]);
 
   const activeTab = getActiveTab(layout);
@@ -408,7 +424,7 @@ export function WorkspaceProvider({
       openOrFocus,
       activateTab: activateWorkspaceTab,
       activateGroup: activateWorkspaceGroup,
-      closeTab: closeWorkspaceTab,
+      closeTab: closeTabAction,
       closeOtherTabs: closeOtherWorkspaceTabs,
       renameTab: renameWorkspaceTab,
       requestRenameTab,
@@ -428,7 +444,7 @@ export function WorkspaceProvider({
       resetProportions: resetWorkspaceProportions,
       wakeTab,
     }),
-    [openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
+    [closeTabAction, openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
   );
 
   const renameTabTarget = renameTarget

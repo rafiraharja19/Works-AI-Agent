@@ -6,6 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { isRemoteBrowser } from "@/lib/api";
 import { useChatStore } from "@/lib/chat-store";
+import { notify } from "@/lib/notify";
+import { NO_ANSWER_MESSAGE, openSideChatMessage, openSideChatTab } from "@/lib/side-chat/open";
 import { cn } from "@/lib/utils";
 import {
   detectOmniboxFilePath,
@@ -13,6 +15,7 @@ import {
   extractBrowserHostname,
   getActiveTab,
   getTabRegistryEntries,
+  getWorkspaceLayout,
   getTabRegistryEntry,
   loadCreateRowIds,
   saveCreateRowIds,
@@ -241,10 +244,26 @@ export function NewTabMenu({
         closeMenu();
         return;
       }
+      if (entry.kind === "side-chat") {
+        // Parent = the conversation of this pane's active chat tab (else the open conversation).
+        const group = getWorkspaceLayout().groups[groupId];
+        const active = group?.tabs.find((tab) => tab.id === group.activeTabId);
+        const parent = (active?.kind === "chat" ? active.conversationId : undefined) ?? chatStore.conversationId;
+        closeMenu();
+        if (!parent) {
+          notify.error(NO_ANSWER_MESSAGE);
+          return;
+        }
+        void openSideChatTab(parent, actions.openTab, { groupId }).then((result) => {
+          const message = openSideChatMessage(result);
+          if (message) notify.error(message);
+        });
+        return;
+      }
       actions.openTab(entry.createDefault({ isDesktop }), { groupId });
       closeMenu();
     },
-    [actions, closeMenu, groupId, isDesktop],
+    [actions, chatStore.conversationId, closeMenu, groupId, isDesktop],
   );
 
   const handleBrowseSystemFile = async () => {

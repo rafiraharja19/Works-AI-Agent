@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const MAX_PREVIEW_MESSAGES = 4;
 
 /**
- * Pratinjau baca-saja untuk tab `chat` pada pane yang tidak aktif agar `SideChatLayout` dan `ChatComposer` tetap tunggal.
+ * Pratinjau baca-saja untuk tab `chat` pada pane yang tidak aktif agar `ChatComposer` tetap tunggal.
  */
 export function WorkspaceInactiveChatPane({
   groupId,

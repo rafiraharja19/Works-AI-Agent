@@ -854,7 +854,7 @@ try {
     JSON.stringify(chipIconsCheck),
   );
 
-  // 3h. Side chat tanpa ulang judul percakapan ("Reads this conversation · nothing here is added to it")
+  // 3h. Side chat tanpa ulang judul percakapan ("Reads this conversation. Uses its work mode and folder.")
   await openWorkspace({ theme: "dark", width: 1280, height: 800, model: singleModel });
   await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", modifiers: 2, key: ";", code: "Semicolon", windowsVirtualKeyCode: 186 });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", modifiers: 2, key: ";", code: "Semicolon", windowsVirtualKeyCode: 186 });
@@ -865,7 +865,7 @@ try {
   if (sideReads) {
     check(
       "Poin 2: Side chat [data-side-chat-reads] tidak mengulang judul percakapan",
-      sideReads === "Reads this conversation · nothing here is added to it",
+      sideReads === "Reads this conversation. Uses its work mode and folder.",
       sideReads,
     );
   }

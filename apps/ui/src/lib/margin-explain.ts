@@ -25,14 +25,14 @@ export type MarginConditions = {
   enabled: boolean;
   railOpen: boolean;
   /** Side Chat atau SidePanel (pratinjau berkas) terbuka. */
-  sidePanelOpen: boolean;
+  previewOpen: boolean;
   areaWidth: number;
   chatCount: number;
 };
 
 /** Kartu margin tampil hanya bila SEMUA syarat terpenuhi; selain itu fallback marker/popover. */
 export function marginCardsAllowed(c: MarginConditions): boolean {
-  return c.enabled && !c.railOpen && !c.sidePanelOpen && c.chatCount <= 1 && c.areaWidth >= MARGIN_MIN_WIDTH;
+  return c.enabled && !c.railOpen && !c.previewOpen && c.chatCount <= 1 && c.areaWidth >= MARGIN_MIN_WIDTH;
 }
 
 export type MarginItem = { y: number; height: number };
