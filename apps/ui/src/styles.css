@@ -1138,13 +1138,6 @@ svg.lucide {
     scrollbar-color: var(--border-strong) transparent;
   }
 }
-/* Side chat (R7, N14b-68): strip tab tanpa bilah gulir. Harus tak berlapis agar menang atas `*` di atas. */
-.side-chat-strip {
-  scrollbar-width: none;
-}
-.side-chat-strip::-webkit-scrollbar {
-  display: none;
-}
 /* 25c.2 / KC-1 (keputusan pemilik 2026-11-27, T7 pilihan B): tanpa cincin/outline fokus di semua elemen (penyimpangan WCAG 2.4.7 disengaja, tercatat di works-design.md §14 & Lampiran A §11); tekan = scale .98. */
 :focus,
 :focus-visible {

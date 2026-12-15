@@ -11,7 +11,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { WorkspaceProvider, WorkspaceTabBar } from "@/components/workspace";
-import { getSideChat, seedSideChatWindow, __devSeedSideChat } from "@/lib/side-chat/store";
+import { __devSeedSideChats } from "@/lib/side-chat/store";
 import {
   clearWindowHandoff,
   readWindowHandoff,
@@ -54,7 +54,7 @@ afterEach(() => {
   document.body.style.pointerEvents = "";
   window.localStorage.clear();
   resetPoppedOutWorkspaceSideChats();
-  __devSeedSideChat(null);
+  __devSeedSideChats([]);
   delete (window as { works?: unknown }).works;
   resetWorkspaceStore(createDefaultWorkspaceLayout());
 });
@@ -249,7 +249,6 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
     const handoff = readWindowHandoff("sc_abc_1");
     expect(handoff).not.toBeNull();
     expect(handoff?.conversationId).toBe("conv-123");
-    expect(handoff?.tab.title).toBe("Side exploration");
     expect(getWorkspaceLayout().groups.g0?.tabs.some((t) => t.id === "t-side")).toBe(false);
 
     // Simulasi jendela OS side-chat ditutup -> tab kembali ke strip workspace & handoff dibersihkan
@@ -266,23 +265,13 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
     onSentToMainCb?.("sc_abc_1", "Follow-up");
     await waitFor(() => expect(getWorkspaceLayout().groups.g0?.tabs.some((t) => t.id === "t-side")).toBe(true));
 
-    // Jika openSideChatWindow mengembalikan false: tab tidak dihapus, handoff dibersihkan, tab legacy dipulihkan
-    seedSideChatWindow("conv-123", {
-      id: "sc_abc_1",
-      serverId: null,
-      anchorMessageId: null,
-      title: "Side exploration",
-      messages: [],
-      pending: false,
-      saved: true,
-    });
+    // Jika openSideChatWindow mengembalikan false: tab tidak dihapus, handoff dibersihkan
     openSideChatWindow.mockResolvedValueOnce(false);
     fireEvent.contextMenu(document.querySelector('[data-tab-id="t-side"]')!);
     fireEvent.click(await waitFor(() => document.querySelector("[data-tab-ctx-pop-out]")!));
     await waitFor(() => expect(openSideChatWindow).toHaveBeenCalledTimes(3));
     expect(getWorkspaceLayout().groups.g0?.tabs.some((t) => t.id === "t-side")).toBe(true);
     expect(readWindowHandoff("sc_abc_1")).toBeNull();
-    expect(getSideChat()?.tabs.some((t) => t.id === "sc_abc_1")).toBe(true);
     clearWindowHandoff("sc_abc_1");
   });
 

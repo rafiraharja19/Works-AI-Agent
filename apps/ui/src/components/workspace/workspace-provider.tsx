@@ -3,6 +3,9 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { loadConversation, startNewConversation, useChatStore } from "@/lib/chat-store";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { notify } from "@/lib/notify";
+import { deleteSideChat, isWaitingForAnswer, serverSideChatIds } from "@/lib/side-chat/store";
 import { popOutWorkspaceSideChat, restorePoppedOutWorkspaceSideChat } from "@/lib/side-chat/window-bridge";
 import {
   MAX_WORKSPACE_PANES,
@@ -88,6 +91,24 @@ export function WorkspaceProvider({
     setRenameTarget({ groupId, tabId });
   }, []);
 
+  const [closeConfirm, setCloseConfirm] = useState<{ groupId: string; tabId: string; sideChatId: string } | null>(null);
+
+  // Closing a side chat tab deletes it on the server; with a card waiting we ask first (D-8).
+  const closeTabAction = useCallback((groupId: string, tabId: string) => {
+    const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
+    const sideChatId = target?.kind === "side-chat" ? target.sideChatId : undefined;
+    if (!sideChatId) {
+      closeWorkspaceTab(groupId, tabId);
+      return;
+    }
+    if (isWaitingForAnswer(sideChatId)) {
+      setCloseConfirm({ groupId, tabId, sideChatId });
+      return;
+    }
+    closeWorkspaceTab(groupId, tabId);
+    void deleteSideChat(sideChatId).catch(() => notify.error("Could not delete the side chat."));
+  }, []);
+
   const popOutSideChatTab = useCallback(async (groupId: string, tabId: string) => {
     const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
     if (!target) return false;
@@ -130,6 +151,13 @@ export function WorkspaceProvider({
       existingIds.push(chatStore.conversationId);
     }
     pruneWorkspaceMissingTargets({ conversationIds: existingIds });
+    // Side chat tabs survive a restart only while the server still has their row.
+    const parents = new Set(Object.values(getWorkspaceLayout().groups).flatMap((group) => group.tabs.filter((tab) => tab.kind === "side-chat" && tab.conversationId).map((tab) => tab.conversationId!)));
+    void Promise.all([...parents].map((id) => serverSideChatIds(id)))
+      .then((lists) => {
+        if (parents.size > 0) pruneWorkspaceMissingTargets({ sideChatIds: lists.flat() });
+      })
+      .catch(() => undefined);
   }, [chatStore.conversationId, chatStore.conversations, chatStore.conversationsComplete, chatStore.conversationsLoaded]);
 
   const activeTab = getActiveTab(layout);
@@ -408,7 +436,7 @@ export function WorkspaceProvider({
       openOrFocus,
       activateTab: activateWorkspaceTab,
       activateGroup: activateWorkspaceGroup,
-      closeTab: closeWorkspaceTab,
+      closeTab: closeTabAction,
       closeOtherTabs: closeOtherWorkspaceTabs,
       renameTab: renameWorkspaceTab,
       requestRenameTab,
@@ -428,7 +456,7 @@ export function WorkspaceProvider({
       resetProportions: resetWorkspaceProportions,
       wakeTab,
     }),
-    [openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
+    [closeTabAction, openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
   );
 
   const renameTabTarget = renameTarget
@@ -438,6 +466,24 @@ export function WorkspaceProvider({
   return (
     <WorkspaceActionsContext.Provider value={actions}>
       {children}
+      <ConfirmDialog
+        open={closeConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setCloseConfirm(null);
+        }}
+        title="Delete this side chat?"
+        description="It is waiting for your answer. Deleting stops its run and counts the request as denied. Files it already wrote stay and can be rolled back from the main chat checkpoint."
+        confirmLabel="Delete side chat"
+        cancelLabel="Cancel"
+        destructive
+        onConfirm={async () => {
+          const target = closeConfirm;
+          setCloseConfirm(null);
+          if (!target) return;
+          closeWorkspaceTab(target.groupId, target.tabId);
+          await deleteSideChat(target.sideChatId).catch(() => notify.error("Could not delete the side chat."));
+        }}
+      />
       <PromptDialog
         open={Boolean(renameTabTarget)}
         title="Change tab title"

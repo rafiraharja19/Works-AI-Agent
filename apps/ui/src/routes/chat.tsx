@@ -33,11 +33,7 @@ import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { SESSION_RAIL_INSET_PX, SESSION_RAIL_PUSH_CSS, SessionRail, railNeedsAutoClose, readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
-import { SideChatPanel, useSideChatLifecycle } from "@/components/chat-side-chat";
-import { SideChatLayout } from "@/components/side-chat-layout";
-import { SideChatLayoutMenu } from "@/components/side-chat-layout-menu";
-import { sideChatsReady, useSideChat } from "@/lib/side-chat/store";
-import { useOpenSideChat } from "@/hooks/use-open-side-chat";
+import { openSideChatMessage, openSideChatTab } from "@/lib/side-chat/open";
 import { notify } from "@/lib/notify";
 import { buildConversationExport, downloadExport, type ConversationExportFormat } from "@/lib/chat-export";
 import { getConversation, listMessages } from "@/lib/conversations";
@@ -180,9 +176,6 @@ function BotPage() {
   const handlePreviewSend = useCallback((text: string) => {
     void send(text);
   }, [send]);
-  const sideChat = useOpenSideChat(conversationId, incognito);
-  const sideChatState = useSideChat();
-  useSideChatLifecycle(incognito ? null : conversationId);
   const queryClient = useQueryClient();
   // Offline = peramban tanpa jaringan atau /health backend gagal (L6.2); polling 5 dtk dibagi dengan Settings > Diagnostics.
   const health = useHealth();
@@ -329,12 +322,16 @@ function BotPage() {
     }
   };
   const latestAnswerId = () => [...messages].reverse().find((message) => message.role === "bot" && !message.streaming && !message.error && message.text.trim())?.id;
-  const openBtw = async (anchorMessageId?: string, fresh = false) => {
-    await sideChatsReady();
-    // Panel yang sudah punya tab cukup dibuka; konteks tab baru = jawaban final terakhir saat dibuka (dibekukan).
+  // /btw, Ctrl+; and the menu: a new side chat tab on the latest final answer (frozen context), or on `anchorMessageId`.
+  const openBtw = async (anchorMessageId?: string) => {
+    if (!conversationId || incognito) return;
     const anchor = anchorMessageId ?? latestAnswerId();
-    const opened = anchor ? (fresh ? sideChat.openNew(anchor) : sideChat.open(anchor)) : false;
-    if (!opened) notify.error(anchor ? `Up to ${8} side chats per conversation` : "Send a message first so there is an answer to discuss.");
+    if (!anchor) {
+      notify.error("Send a message first so there is an answer to discuss.");
+      return;
+    }
+    const message = openSideChatMessage(await openSideChatTab(conversationId, workspaceActions.openTab, { anchorMessageId: anchor }));
+    if (message) notify.error(message);
   };
   // Banner arsip harus menerima perubahan lintas tab meskipun sidebar ditutup.
   // Store berbagi satu kanal melalui refcount dengan sidebar yang sedang terbuka.
@@ -911,7 +908,7 @@ function BotPage() {
             </div>
           </div>
           <FeatureBoundary label="explain">
-            <ChatExplainMarkers messages={messages} contentRef={contentRef} underline={marginExplain} margin={marginCardsAllowed({ enabled: marginExplain, railOpen: railShown, sidePanelOpen: Boolean(sideChatState?.panelOpen) || Boolean(previewFile), areaWidth, chatCount: isMultiPane && !workspaceLayout.filledGroupId ? visiblePanes : visibleChatCount() })} />
+            <ChatExplainMarkers messages={messages} contentRef={contentRef} underline={marginExplain} margin={marginCardsAllowed({ enabled: marginExplain, railOpen: railShown, previewOpen: Boolean(previewFile), areaWidth, chatCount: isMultiPane && !workspaceLayout.filledGroupId ? visiblePanes : visibleChatCount() })} />
           </FeatureBoundary>
           <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
           <ChatDock notice={<ChatNotice kind={noticeKind} contextPercent={contextRatio === null ? null : Math.min(100, Math.round(contextRatio * 100))} onCompact={runCompact} onRaiseLimit={() => void navigate({ to: "/settings", search: { section: "usage" } })} />} showJump={!atBottom && !activeQuestion} onJump={() => scrollToBottom()} steerStrip={<ChatSteerStrip notes={steerNotes} onEdit={editSteer} onRemove={removeWaitingSteer} />} queued={queued} onDequeue={(index) => setQueued((current) => current.filter((_, position) => position !== index))} hint={waitingForAnswer ? <DockHint icon={ArrowUp} text="Works is waiting for your answer" /> : slashHint ? <DockHint icon={Info} text={slashHint} /> : undefined} onHintClick={waitingForAnswer ? () => document.querySelector("[data-question-host]")?.scrollIntoView({ block: "nearest", behavior: "smooth" }) : undefined} styleBar={<StyleDashboard conversationId={incognito ? null : conversationId} onOpenSettings={() => void navigate({ to: "/settings", search: { section: "chat" } })} />}>
@@ -953,55 +950,37 @@ function BotPage() {
       <SetupBanner />
       <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
         <div className="min-h-0 min-w-0 flex-1">
-          <SideChatLayout
-            open={Boolean(sideChatState?.panelOpen)}
-            main={
-              <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
-                {centerColumn}
-            {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
-              <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
-              <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
-              <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
-              <ConnectorsCard />
-              <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
-              <BackgroundTasksCard conversationId={incognito ? null : conversationId} pending={pending} />
-              <FilesCard
-                conversationId={incognito ? null : conversationId}
-                pending={pending}
-                messages={messages}
-                entries={artifactEntries}
-                onOpenArtifact={(id) => {
-                  const entry = artifactEntries.find((e) => e.id === id);
-                  if (entry) {
-                    openFilePreview({
-                      kind: "artifact",
-                      artifact: entry.artifact,
-                      id: entry.id,
-                      messageId: entry.messageId,
-                    });
-                  }
-                }}
-                onJumpToMessage={jumpToArtifactMessage}
-              />
-              <SourcesCard messages={messages} />
-              <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
-            </SessionRail>}
-              </div>
+        <div ref={chatAreaRef} data-chat-area="" style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties} className="relative h-full min-h-0 w-full min-w-0">
+          {centerColumn}
+      {!inspectorOff && <SessionRail open={railShown} docked={railDocked} onDismiss={toggleRail} resetKey={conversationId}>
+        <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
+        <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
+        <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
+        <ConnectorsCard />
+        <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
+        <BackgroundTasksCard conversationId={incognito ? null : conversationId} pending={pending} />
+        <FilesCard
+          conversationId={incognito ? null : conversationId}
+          pending={pending}
+          messages={messages}
+          entries={artifactEntries}
+          onOpenArtifact={(id) => {
+            const entry = artifactEntries.find((e) => e.id === id);
+            if (entry) {
+              openFilePreview({
+                kind: "artifact",
+                artifact: entry.artifact,
+                id: entry.id,
+                messageId: entry.messageId,
+              });
             }
-            panel={
-              <SideChatPanel
-                className="h-full w-full"
-                userName={userName}
-                actions={<SideChatLayoutMenu />}
-                onNewTab={() => openBtw(undefined, true)}
-                onSendToMain={(text) => {
-                  setChatPrefill(text);
-                  focusComposer();
-                }}
-                onFocusMain={focusComposer}
-              />
-            }
-          />
+          }}
+          onJumpToMessage={jumpToArtifactMessage}
+        />
+        <SourcesCard messages={messages} />
+        <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
+      </SessionRail>}
+        </div>
         </div>
         {previewFile && (
           <ChatFilePreviewPanel

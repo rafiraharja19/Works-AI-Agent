@@ -141,6 +141,8 @@ export async function submitSideActionResponse(
   sideChatId: string,
   messageId: string,
   decisions: ActionDecisionInput[],
-): Promise<void> {
-  await request(`${tabsBase(conversationId)}/${enc(sideChatId)}/action-response`, "POST", { message_id: messageId, decisions });
+): Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }> {
+  const response = await request(`${tabsBase(conversationId)}/${enc(sideChatId)}/action-response`, "POST", { message_id: messageId, decisions });
+  const data = (await response.json().catch(() => null)) as { results?: Array<{ id: string; status: string; detail?: string }> } | null;
+  return { ok: true, ...(data?.results ? { results: data.results } : {}) };
 }

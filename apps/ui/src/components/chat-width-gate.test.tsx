@@ -15,7 +15,7 @@ describe("gerbang lebar kolom chat (R6)", () => {
     "components/chat-notice.tsx",
     "components/dock-hint.tsx",
     "components/chat-composer.tsx",
-    "components/chat-side-chat.tsx",
+    "components/side-chat-content.tsx",
   ];
 
   it("tanpa max-w-3xl dan max-w-[768px] di berkas chat", () => {
@@ -34,7 +34,7 @@ describe("gerbang lebar kolom chat (R6)", () => {
 
   it("SideComposer dihapus dan bubble side chat 85% dengan teks text-callout (mockup .sum 13px)", () => {
     expect(existsSync(src("components/chat-side-composer.tsx"))).toBe(false);
-    const side = read("components/chat-side-chat.tsx");
+    const side = read("components/side-chat-content.tsx");
     expect(side).not.toContain("SideComposer");
     expect(side).toContain('variant="side"');
     expect(side).toContain("max-w-[85%]");

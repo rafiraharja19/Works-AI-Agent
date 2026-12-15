@@ -1,22 +1,23 @@
 import { useEffect, useState } from "react";
 import { Eye, Pin } from "lucide-react";
-import { SideChatTabBody } from "@/components/chat-side-chat";
+import { SideChatContent } from "@/components/side-chat-content";
 import { IconButton } from "@/components/icon-button";
 import { applyAppearance, subscribeAppearanceStorage } from "@/lib/appearance";
 import { tabTitle } from "@/lib/side-chat/model";
-import { getSideChat, seedSideChatWindow, sendSideChat, useSideChat } from "@/lib/side-chat/store";
-import { readWindowHandoff, writeWindowHandoff } from "@/lib/side-chat/window-bridge";
+import { useSideChatTab } from "@/lib/side-chat/store";
+import { readWindowHandoff } from "@/lib/side-chat/window-bridge";
 import { applyTheme, getThemeChoice } from "@/lib/theme";
 import { applyUiSize } from "@/lib/ui-size";
 
 /**
- * Isi jendela OS side chat (L5.5): satu tab dengan composer varian side. Tab diserahkan jendela utama lewat localStorage
- * (`window-bridge`); saat jendela ditutup atau tab dikembalikan, keadaan terakhirnya ditulis balik supaya panel melanjutkannya.
+ * Pop-out OS window (KP-4): one side chat with the same content component as the workspace tab.
+ * The window only gets the parent conversation id from the handoff; everything else is read from the server.
+ * TODO(34.3-bagian-3): new header text, "Back to main" and close handling.
  */
 export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
-  const state = useSideChat();
   const [onTop, setOnTop] = useState(false);
-  const [ready, setReady] = useState(false);
+  const conversationId = tabId ? readWindowHandoff(tabId)?.conversationId : undefined;
+  const tab = useSideChatTab(tabId);
 
   useEffect(() => {
     applyTheme(getThemeChoice());
@@ -26,46 +27,21 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   }, []);
 
   useEffect(() => {
-    const handoff = tabId ? readWindowHandoff(tabId) : null;
-    if (handoff) {
-      seedSideChatWindow(handoff.conversationId, handoff.tab);
-    }
-    setReady(true);
-  }, [tabId]);
-
-  const tab = state?.tabs.find((candidate) => candidate.id === tabId) ?? null;
-
-  // Serah-terima balik: tulis tiap kali tidak ada giliran yang berjalan, dan sekali lagi saat jendela dilepas.
-  useEffect(() => {
-    if (tabId && state && tab && !tab.pending) writeWindowHandoff(tabId, { conversationId: state.conversationId, tab });
-  }, [tabId, state, tab]);
-  useEffect(() => {
-    const flush = () => {
-      const current = getSideChat();
-      const live = current?.tabs.find((candidate) => candidate.id === tabId);
-      if (tabId && current && live) writeWindowHandoff(tabId, { conversationId: current.conversationId, tab: { ...live, pending: false, messages: live.messages.filter((message) => !message.streaming) } });
-    };
-    window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
-  }, [tabId]);
-
-  useEffect(() => {
-    if (tab) document.title = `${"Side chat"} · ${tabTitle(tab)}`;
+    if (tab) document.title = `Side chat · ${tabTitle(tab)}`;
   }, [tab]);
 
   const toggleOnTop = () => {
     const next = !onTop;
     void window.works?.desktop?.setSideChatOnTop?.(next).then(() => setOnTop(next));
   };
-  const toMain = (text?: string) => void window.works?.desktop?.sendSideChatToMain?.(text);
 
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-background text-card-foreground" data-side-chat-window={tabId ?? ""} aria-label="Side chat" role="region">
-      {tab && state ? (
+      {tabId && conversationId ? (
         <>
           <div className="flex h-11.5 shrink-0 items-center gap-1 pl-3 pr-1.5">
             <span className="min-w-0 flex-1 truncate text-footnote font-semibold" role="tab" aria-selected="true">
-              {tabTitle(tab)}
+              {tab ? tabTitle(tab) : "Side chat"}
             </span>
             <IconButton label="Keep on top" size={28} showTooltip aria-pressed={onTop} onClick={toggleOnTop} className={onTop ? "bg-accent text-accent-foreground" : undefined}>
               <Pin aria-hidden="true" />
@@ -73,21 +49,13 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
           </div>
           <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
             <Eye className="icon-sm shrink-0" aria-hidden="true" />
-            <span className="truncate">Reads this conversation · nothing here is added to it</span>
+            <span className="truncate">Reads this conversation. Uses its work mode and folder.</span>
           </p>
-          <SideChatWindowBody tabId={tab.id} userName="User" onSendToMain={toMain} />
+          <SideChatContent conversationId={conversationId} sideChatId={tabId} userName="User" />
         </>
       ) : (
-        <p className="m-auto px-6 text-footnote text-muted-foreground">{ready ? "No side chats yet. Use New side chat to start one." : null}</p>
+        <p className="m-auto px-6 text-footnote text-muted-foreground">This side chat is not available.</p>
       )}
     </div>
   );
-}
-
-function SideChatWindowBody({ tabId, userName, onSendToMain }: { tabId: string; userName: string; onSendToMain: (text?: string) => void }) {
-  const state = useSideChat();
-  const tab = state?.tabs.find((candidate) => candidate.id === tabId);
-  const [draft, setDraft] = useState("");
-  if (!tab) return null;
-  return <SideChatTabBody key={tab.id} tab={tab} userName={userName} draft={draft} onDraft={setDraft} onSendToMain={onSendToMain} />;
 }
