@@ -46,11 +46,6 @@ export function useSideChatTab(id: string | null | undefined): SideChatTab | und
   return useSyncExternalStore(subscribe, () => getSideChatTab(id), () => undefined);
 }
 
-/** A Run or a waiting card keeps the tab busy: closing it needs confirmation only when a card waits (D-8). */
-export function isWaitingForAnswer(id: string): boolean {
-  return Boolean(tabs.get(id)?.question);
-}
-
 /** Read this conversation's tabs from the server into the store; a tab that is streaming right now keeps its live draft. */
 export function loadSideChats(conversationId: string): Promise<void> {
   const running = loading.get(conversationId);

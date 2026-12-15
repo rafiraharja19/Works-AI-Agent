@@ -10,7 +10,7 @@ vi.mock("./api", async (orig) => ({
 
 import * as api from "./api";
 import { emptyTab } from "./model";
-import { __devSeedSideChats, createSideChat, deleteSideChat, ensureSideChat, getSideChatTab, isWaitingForAnswer, serverSideChatIds } from "./store";
+import { __devSeedSideChats, createSideChat, deleteSideChat, ensureSideChat, getSideChatTab, serverSideChatIds } from "./store";
 
 afterEach(() => __devSeedSideChats([]));
 
@@ -19,11 +19,6 @@ describe("side chat store", () => {
     await ensureSideChat("c1", "gone");
     expect(getSideChatTab("gone")?.missing).toBe(true);
     expect(await serverSideChatIds("c1")).toEqual([]);
-  });
-
-  it("reports a waiting card only when a question is set", () => {
-    __devSeedSideChats([{ ...emptyTab("a", "c1"), loaded: true }]);
-    expect(isWaitingForAnswer("a")).toBe(false);
   });
 
   it("maps 409 too_many_side_chats to too_many", async () => {
@@ -36,5 +31,12 @@ describe("side chat store", () => {
     await deleteSideChat("a");
     expect(getSideChatTab("a")).toBeUndefined();
     expect(api.deleteSideChatTab).toHaveBeenCalledWith("c1", "a");
+  });
+
+  it("delete with a card waiting needs no confirmation: the tab goes and the server cascades the card", async () => {
+    __devSeedSideChats([{ ...emptyTab("w", "c1"), question: { pendingId: "p1", questions: [{ question: "Allow?", options: [{ label: "Yes" }, { label: "No" }] }] } as never }]);
+    await deleteSideChat("w");
+    expect(getSideChatTab("w")).toBeUndefined();
+    expect(api.deleteSideChatTab).toHaveBeenCalledWith("c1", "w");
   });
 });

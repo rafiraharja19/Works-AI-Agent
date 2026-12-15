@@ -13,7 +13,7 @@ Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **al
 
 - `SideChatContent` (transcript, `QuestionCard`, `ChatArtifactAction` to `submitSideActionResponse`, busy-folder note, queue note, `ChatComposer variant="side"`, deleted state) and `SideChatTabPane`, mounted in `WorkspaceTabViewport`.
 - `lib/side-chat/open.ts` `openSideChatTab`, used by the `+` menu and `openBtw` in `routes/chat.tsx`. "Up to 8 side chats per conversation" on `too_many`.
-- Delete confirm (D-8) in `workspace-provider.tsx` `closeTabAction`; restore prunes with `serverSideChatIds`.
+- Close action (D-8) in `workspace-provider.tsx` `closeTabAction` deletes the server row at once, no dialog; restore prunes with `serverSideChatIds`.
 - The drawer is gone: layout, layout menu, `layout.ts`, `chat-side-chat.tsx`, `use-open-side-chat.ts`, `.side-chat-strip` CSS and the legacy `scripts/test-side-chat.ts` are deleted. `sidePanelOpen` is now `previewOpen` in `margin-explain`.
 - Pop-out bridge and window carry only `conversationId` and render `SideChatContent`.
 - `describe-error.ts` knows `side_chat_busy` and `main_chat_busy_folder`.
@@ -34,7 +34,7 @@ Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **al
 - Main transcript reloads when a queued card is delivered: `SideQueueBubbles.onDelivered` -> `refreshActiveConversationMessages` (`lib/chat-store.ts`); user removals do not count as delivery.
 - `rounded-card` (not a token) replaced by `rounded-xl` in the three part 2 components.
 - Obsolete Electron scripts of the old drawer deleted (`l5-4`, `l5-5`, `side-chat-interaksi`, `revisi-3c-c-send-to-main`, `25c-8-tooltip-side-chat`), the `side-chat-open` ui-sweep scenario and the npm script.
-- New tests: provider delete confirm (`workspace-side-chat-close.test.tsx`), viewport (`workspace-tab-viewport-side-chat.test.tsx`), `+` flow (`lib/side-chat/open.test.ts`), guard that drawer, IPC and prefill are gone (`side-chat-main-bridge.test.tsx`).
+- New tests: provider close without dialog (`workspace-side-chat-close.test.tsx`), viewport (`workspace-tab-viewport-side-chat.test.tsx`), `+` flow (`lib/side-chat/open.test.ts`), guard that drawer, IPC and prefill are gone (`side-chat-main-bridge.test.tsx`).
 - Electron: `apps/desktop/test/fase-34-3-side-chat-tab-interaksi.mjs` (30 checks, real backend; the waiting question card and the queued bubble are simulated by fetch override because no model runs).
 
 ## Screenshots (1280x800, light and dark) in `../design/screenshots/fase-34-3-side-chat-tab/`
@@ -43,7 +43,7 @@ a. Side chat tab with transcript and waiting card: [light](../design/screenshots
 b. Send to main confirmation card: [light](../design/screenshots/fase-34-3-side-chat-tab/b-konfirmasi-send-to-main-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/b-konfirmasi-send-to-main-dark.png)
 c. "From side chat" card in main: [light](../design/screenshots/fase-34-3-side-chat-tab/c-kartu-from-side-chat-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/c-kartu-from-side-chat-dark.png)
 d. Queue bubble above the composer: [light](../design/screenshots/fase-34-3-side-chat-tab/d-bubble-antrean-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/d-bubble-antrean-dark.png)
-e. Close-tab confirm while waiting: [light](../design/screenshots/fase-34-3-side-chat-tab/e-konfirmasi-hapus-tab-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/e-konfirmasi-hapus-tab-dark.png)
+e. Close a tab while a card waits, no dialog (owner decision 2026-12-16): before [light](../design/screenshots/fase-34-3-side-chat-tab/e-hapus-tab-menunggu-sebelum-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/e-hapus-tab-menunggu-sebelum-dark.png); after [light](../design/screenshots/fase-34-3-side-chat-tab/e-hapus-tab-menunggu-sesudah-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/e-hapus-tab-menunggu-sesudah-dark.png)
 f. Side chat in a 2-pane split: [light](../design/screenshots/fase-34-3-side-chat-tab/f-split-2-pane-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/f-split-2-pane-dark.png)
 
 ## Gates
@@ -55,3 +55,7 @@ typecheck clean; eslint 0 errors; `@works/desktop test` 97 pass; docs_sync, repo
 - Backend contract (read-only for this phase) is summarized in the data layer files above. Create body for a side chat is `{anchor_message_id, messages: [], title?}`; the server returns `409 too_many_side_chats` at 8 and `409 side_chat_busy` for a second turn.
 - Known limitation: undo of a closed side-chat tab is dropped because the server delete is final.
 - Known limitation: `closeOtherTabs` and similar bulk closes do not delete the server rows.
+
+## Revision 2026-12-16 (owner)
+
+No confirmation when deleting a side chat tab, also while a permission or ask-user card waits (changes ADR D-8). `ConfirmDialog`, `closeConfirm` and `isWaitingForAnswer` are removed. Behavior is unchanged otherwise: the Run stops, the waiting card, proposals and undecided decisions are removed by the server cascade and count as denied, and files already written stay rollback-able from the parent checkpoint. No toast was added (no fitting pattern).

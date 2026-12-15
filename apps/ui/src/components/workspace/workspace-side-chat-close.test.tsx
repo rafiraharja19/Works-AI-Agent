@@ -6,7 +6,6 @@ import { useWorkspaceActions } from "./workspace-context";
 import { WorkspaceProvider } from "./workspace-provider";
 
 const store = vi.hoisted(() => ({
-  waiting: false,
   deleteSideChat: vi.fn(async () => undefined),
 }));
 
@@ -24,7 +23,6 @@ vi.mock("@/lib/chat-store", async (importOriginal) => ({
 }));
 vi.mock("@/lib/side-chat/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/side-chat/store")>()),
-  isWaitingForAnswer: () => store.waiting,
   deleteSideChat: store.deleteSideChat,
   serverSideChatIds: async () => ["sc-1"],
 }));
@@ -51,7 +49,6 @@ function mount() {
 const hasSide = () => getWorkspaceLayout().groups.g0.tabs.some((t) => t.id === "t-side");
 
 beforeEach(() => {
-  store.waiting = false;
   store.deleteSideChat.mockClear();
 });
 afterEach(() => {
@@ -59,37 +56,14 @@ afterEach(() => {
   resetWorkspaceStore();
 });
 
-describe("closing a side chat tab (D-8)", () => {
-  it("asks first when a permission or question is waiting, and Cancel keeps the tab", async () => {
-    store.waiting = true;
-    mount();
-    await waitFor(() => expect(hasSide()).toBe(true));
-    fireEvent.click(screen.getByText("close side"));
-    expect(await screen.findByText("Delete this side chat?")).toBeTruthy();
-    expect(screen.getByText(/rolled back from the main chat checkpoint/)).toBeTruthy();
-    expect(hasSide()).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByText("Delete this side chat?")).toBeNull());
-    expect(hasSide()).toBe(true);
-    expect(store.deleteSideChat).not.toHaveBeenCalled();
-  });
-
-  it("confirming closes the tab and deletes the side chat on the server", async () => {
-    store.waiting = true;
-    mount();
-    await waitFor(() => expect(hasSide()).toBe(true));
-    fireEvent.click(screen.getByText("close side"));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete side chat" }));
-    await waitFor(() => expect(hasSide()).toBe(false));
-    expect(store.deleteSideChat).toHaveBeenCalledWith("sc-1");
-  });
-
-  it("closes without a prompt when nothing is waiting", async () => {
+describe("closing a side chat tab (D-8, owner decision 2026-12-16: no confirmation)", () => {
+  it("closes at once and deletes on the server, with no dialog", async () => {
     mount();
     await waitFor(() => expect(hasSide()).toBe(true));
     fireEvent.click(screen.getByText("close side"));
     await waitFor(() => expect(hasSide()).toBe(false));
-    expect(screen.queryByText("Delete this side chat?")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(store.deleteSideChat).toHaveBeenCalledWith("sc-1");
   });
 });

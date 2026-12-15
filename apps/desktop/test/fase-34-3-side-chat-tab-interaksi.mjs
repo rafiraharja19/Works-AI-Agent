@@ -1,7 +1,7 @@
 /**
  * Uji Electron nyata untuk Fase 34.3 (side chat sebagai tab native):
  * tab side chat dari server (persisten setelah reload), kartu pertanyaan, kartu konfirmasi send_to_main (Send),
- * kartu "From side chat" di main, bubble antrean di atas composer, konfirmasi hapus tab saat menunggu, split 2 pane.
+ * kartu "From side chat" di main, bubble antrean di atas composer, hapus tab saat menunggu tanpa dialog, split 2 pane.
  * Kartu pertanyaan dan antrean disimulasikan lewat override fetch (tidak ada model di uji ini); sisanya memakai backend asli.
  * Menangkap 6 PNG x (light, dark) ke docs/design/screenshots/fase-34-3-side-chat-tab/ (1280x800).
  *
@@ -201,17 +201,17 @@ try {
     await sleep(200);
     await shot(`b-konfirmasi-send-to-main-${theme}`);
 
-    // (e) hapus tab saat menunggu -> konfirmasi, lalu batal
+    // (e) hapus tab saat menunggu: langsung terhapus, tanpa dialog (keputusan pemilik 2026-12-16)
+    const scratch = (await api("POST", `/api/conversations/${convId}/side-chats`, { anchor_message_id: anchor, messages: [], title: "Scratch" })).body?.side_chat?.id;
+    await open({ theme, layout: model({ convId, sideId: scratch }), mock: { pending: true } });
+    check(`[${theme}] kartu menunggu tampil sebelum hapus`, await waitFor(() => has("[data-side-chat-question]")));
+    await shot(`e-hapus-tab-menunggu-sebelum-${theme}`);
     await rightClick('[data-tab-id="tab-side"]');
     await click(`document.querySelector("[data-tab-ctx-close]")`);
-    const dlg = await waitFor(() => has('[role="alertdialog"], [role="dialog"]'), 5_000);
-    check(`[${theme}] hapus tab saat menunggu meminta konfirmasi`, dlg);
-    check(`[${theme}] konfirmasi menyebut rollback checkpoint induk`, await ev(`/checkpoint/i.test(document.querySelector('[role="alertdialog"], [role="dialog"]')?.textContent || "")`));
-    await sleep(250);
-    await shot(`e-konfirmasi-hapus-tab-${theme}`);
-    await click(byText('[role="alertdialog"] button, [role="dialog"] button', "Cancel"));
-    await waitFor(() => ev(`!document.querySelector('[role="alertdialog"], [role="dialog"]')`), 5_000);
-    check(`[${theme}] Cancel mempertahankan tab`, await has('[data-tab-id="tab-side"]'));
+    check(`[${theme}] tab hilang tanpa dialog konfirmasi`, await waitFor(() => ev(`!document.querySelector('[data-tab-id="tab-side"]') && !document.querySelector('[role="alertdialog"], [role="dialog"]')`), 5_000));
+    await sleep(300);
+    await shot(`e-hapus-tab-menunggu-sesudah-${theme}`);
+    check(`[${theme}] server menghapus side chat yang menunggu`, await waitFor(async () => (await api("GET", `/api/conversations/${convId}/side-chats`)).body?.side_chats?.every((s) => s.id !== scratch), 10_000));
 
     // (f) split 2 pane
     await open({ theme, layout: model({ convId, sideId, split: true }), mock: { pending: true } });
