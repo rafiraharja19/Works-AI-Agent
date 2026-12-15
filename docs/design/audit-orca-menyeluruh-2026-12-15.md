@@ -203,7 +203,7 @@ Tambahan baru yang juga ditolak:
 
 Keputusan:
 - **Semua** butir Layak (B1–B10, C1–C7) dan **semua** Optional (O1–O13, CO1–CO4) diambil. Tidak ada yang didahulukan; tiap butir ditempel ke fase dan sub-fase yang sudah ada menurut topik dan urutan berkasnya, supaya satu berkas tidak disentuh dua kali.
-- **Fondasi backend sebelum Fase 32**: dua fase baru **31b** dan **31c**, sesuai pola nama 25b/26b. Bagian UI-nya menempel ke fase UI yang sudah ada (33, 36, 38).
+- **Fondasi backend** *(posisi direvisi 2026-12-15: Fase 31–32 sudah selesai, jadi paralel dengan Fase 33/34 (keputusan pemilik 2026-12-15); 31d setelah PR 34.1 merge; rilis 1.13.x setelah 1.13.0)*: fase baru **31b** dan **31c**, sesuai pola nama 25b/26b. Bagian UI-nya menempel ke fase UI yang sudah ada (33, 36, 38).
 - **Gaya jawaban**: profil Ringkas / Seimbang / Lengkap, bawaan **Seimbang**.
 
 | Fase | Butir yang ditempel | Alasan penempatan |
@@ -222,7 +222,7 @@ Keputusan:
 
 Daftar fitur Orca yang ditolak (pagar I5 + tambahan di bagian B) **tetap ditolak** (keputusan pemilik 2026-12-15). Satu-satunya pengecualian adalah Full access.
 
-Dampak: 31b dan 31c masuk sebelum rilis 1.13.0 (32.8), jadi rilis 1.13.0 bergeser sampai keduanya merge. Bila pemilik ingin 1.13.0 tidak menunggu, 31b/31c bisa dirilis terpisah sebagai 1.13.x; hal ini diputuskan saat draf rencana.
+Dampak *(diputuskan 2026-12-15)*: 1.13.0 (32.8) tidak menunggu 31b–31d; ketiganya dirilis sebagai 1.13.x.
 
 ---
 
