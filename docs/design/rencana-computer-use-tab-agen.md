@@ -1,6 +1,6 @@
 # Rencana dan draf ADR: Computer Use (R.4) dan kendali agen di tab browser
 
-Status: **draf, menunggu keputusan pemilik** (2026-12-15). Asal: butir I5 catatan pemilik "Daftar Prompt PLAN (Audited)" dan irisan R.4 di [rencana-fase-27-36.md](rencana-fase-27-36.md). Belum ada kode yang ditulis. Bagian "Keputusan" berisi usulan dengan rekomendasi; nilainya berubah setelah pemilik memilih.
+Status: **draf, keputusan pemilik 2026-12-15** (CU-1, CU-2, BT-3, CU-8 dipilih pemilik; butir lain mengikuti usulan draf). Asal: butir I5 catatan pemilik "Daftar Prompt PLAN (Audited)" dan irisan R.4 di [rencana-fase-27-36.md](rencana-fase-27-36.md). Belum ada kode yang ditulis. Kolom "Pilihan lain" mencatat opsi yang tidak dipilih.
 
 Sumber Orca (`stablyai/orca`, MIT, HEAD 2026-12-15, dibaca lewat `gh api` tanpa clone):
 - Computer Use Windows: `native/computer-use-windows/runtime.ps1`, `src/main/computer/*` (sidecar, `action-contracts/`), `src/cli/computer/*`, `src/shared/computer/*`. Permukaan perintah dari `orca computer --help` (Orca 1.4.304).
@@ -42,26 +42,26 @@ Orca mengendalikan tab browsernya sendiri lewat `webContents.debugger` (CDP di d
 | Lari tak terkendali | Loop klik | Batas aksi per sesi (pola `browser_action_limit`), Hard Stop global, sesi berakhir saat Stop |
 | Privasi | Screenshot berisi data pribadi masuk memori | Screenshot hanya jendela target, tidak pernah layar penuh; percakapan yang memakai Computer Use ditandai pribadi (pola mode `personal`): tidak masuk ekstraksi memori dan pembelajaran latar |
 
-## 4. Usulan keputusan Computer Use
+## 4. Keputusan Computer Use
 
-| ID | Usulan | Pilihan lain |
+| ID | Keputusan | Pilihan lain |
 |---|---|---|
-| CU-1 | **Salin sidecar UIA Orca** (`runtime.ps1` + `action-contracts`), dijalankan dari backend lewat stdio JSON per baris oleh `process_manager`. Tanpa dependensi Python baru *(rekomendasi)* | `pywinauto` (dependensi baru, pola sendiri); server MCP Computer Use pihak ketiga (kode luar menjalankan input) |
-| CU-2 | **Bertahap:** versi pertama hanya baca (`list-apps`, `list-windows`, `get-app-state`, screenshot jendela), lalu aksi di irisan terpisah *(rekomendasi)* | Langsung baca + aksi |
+| CU-1 | **Salin sidecar UIA Orca** (`runtime.ps1` + `action-contracts`), dijalankan dari backend lewat stdio JSON per baris oleh `process_manager`. Tanpa dependensi Python baru *(dipilih pemilik)* | `pywinauto` (dependensi baru, pola sendiri); server MCP Computer Use pihak ketiga (kode luar menjalankan input) |
+| CU-2 | **Langsung baca + aksi** dalam satu rilis Fase 43 *(dipilih pemilik)*. Irisan tetap dipecah (43.2 baca, 43.3 aksi) demi ukuran PR, tetapi aksi hanya boleh merge setelah Hard Stop 43.4 merge, supaya tidak ada build yang bisa beraksi tanpa Stop | Bertahap: rilis baca dulu |
 | CU-3 | **Izin:** mati bawaan di Settings; dinyalakan per percakapan dengan kartu. Aksi tulis memunculkan kartu "Control <aplikasi>" dengan pilihan sekali atau "aplikasi ini di percakapan ini" (pola izin situs 19.10a). `hotkey`, `paste-text`, `launch-app`, dan ketik ke jendela baru selalu kartu, tanpa izin sesi. Tidak pernah disetujui otomatis oleh mode Auto, amplop jadwal, atau smart approval | — |
 | CU-4 | **Hard Stop:** tombol Stop di chat dan bilah status, ditambah `Esc` fisik selama aksi berjalan. Sidecar memasang hook keyboard tingkat rendah yang mengabaikan input sintetis (`LLKHF_INJECTED`), supaya `Esc` yang dikirim agen sendiri tidak memicu Stop. Stop membunuh pohon proses sidecar | Hanya tombol Stop |
 | CU-5 | **Browser lewat jalur browser:** jendela Edge/Chrome/Firefox ditolak oleh Computer Use dan agen diarahkan ke tool `browser_*`, agar izin situs, vault, dan penolakan situs tak diizinkan tidak terlewati | — |
 | CU-6 | **Kanal remote:** mati tanpa pengecualian | Boleh dengan setelan eksplisit |
 | CU-7 | Tidak tersedia untuk subagen; mode Plan hanya aksi baca; tidak di incognito. Agen eksternal (KX-5) memakai tool yang sama lewat Works MCP sesi dengan kartu yang sama | Dikunci untuk agen eksternal |
-| CU-8 | **Penempatan:** fase baru **43 Computer Use** (setelah 34, karena memakai kartu izin dan chip status; bisa paralel dengan 35–42). Rilis ditentukan pemilik | Tetap di Cadangan |
+| CU-8 | **Penempatan:** fase baru **43 Computer Use** (setelah 34, karena memakai kartu izin dan chip status; bisa paralel dengan 35–42). Rilis ditentukan pemilik *(dipilih pemilik)* | Tetap di Cadangan |
 
-## 5. Usulan keputusan kendali agen di tab browser
+## 5. Keputusan kendali agen di tab browser
 
-| ID | Usulan | Pilihan lain |
+| ID | Keputusan | Pilihan lain |
 |---|---|---|
-| BT-1 | **Jalur:** proses main Electron memegang `webContents.debugger` tab 34.6 dengan pola sewa Orca, lalu membuka API JSON-RPC kecil di loopback bertoken acak per peluncuran (navigate, back, snapshot AX dengan ref, click, type, select, screenshot). Port debugging Chromium **tidak** dibuka *(rekomendasi)* | `--remote-debugging-port` lalu Playwright `connectOverCDP` (membuka renderer Works sendiri ke CDP; ditolak) |
+| BT-1 | **Jalur:** proses main Electron memegang `webContents.debugger` tab 34.6 dengan pola sewa Orca, lalu membuka API JSON-RPC kecil di loopback bertoken acak per peluncuran (navigate, back, snapshot AX dengan ref, click, type, select, screenshot). Port debugging Chromium **tidak** dibuka | `--remote-debugging-port` lalu Playwright `connectOverCDP` (membuka renderer Works sendiri ke CDP; ditolak) |
 | BT-2 | **Satu lapis izin:** mode ketiga `tab` di `browser_control` (di samping `works` dan `personal`). Nama tool `browser_*` tetap sama, jadi izin situs, tool berbahaya, `vault_fill`, batas aksi, dan pemeriksaan situs hasil memakai kode yang sudah ada | Tool baru `tab_*` dengan aturan sendiri |
-| BT-3 | **Aturan seperti mode `personal`**, karena partisi tab bisa berisi login pemilik (misalnya Google dari 34.12): semua aksi yang mengubah halaman selalu kartu, membaca bebas di situs yang diizinkan, percakapan ditandai pribadi *(rekomendasi)* | Aturan mode `works` (situs diizinkan berjalan tanpa kartu) |
+| BT-3 | **Aturan seperti mode `works`** *(dipilih pemilik)*: situs yang diizinkan berjalan tanpa kartu, situs lain minta kartu "Open <situs>" (sekali atau untuk percakapan ini). Yang tetap berlaku: tool berbahaya (`evaluate`, `run_code`, unggah berkas) selalu kartu, ketik ke kolom sandi ditolak (`vault_fill` saja), hasil di situs tak diizinkan diganti penolakan, batas aksi per sesi, keluaran `untrusted`. **Pagar turunan:** seperti mode `works` yang memakai profil terpisah, tab yang dikendalikan agen memakai partisi sendiri (`persist:works-agent-tab`), terpisah dari partisi tab browser pemilik, sehingga login pemilik (misalnya Google dari 34.12) tidak terbawa ke sesi agen | Aturan mode `personal` (semua aksi yang mengubah halaman selalu kartu) |
 | BT-4 | **Terlihat dan bisa diambil alih:** saat agen mengendalikan tab, tampil banner "Agen mengendalikan tab ini" dengan Stop. Klik atau ketik pemilik di tab menjeda agen sampai pemilik memilih Lanjutkan | — |
 | BT-5 | Catatan Grab element 34.9 bisa dikirim ke agen sebagai konteks, tetap bertanda `untrusted` (pola `tab annotations` Orca) | — |
 
@@ -74,19 +74,19 @@ Urutan: `… 34.9 🔒 → 34.9b 🔒 → 34.9c 🔒 → 34.9d → 34.10 🔒 �
 | Irisan | Isi | Berkas | Selesai bila | Test |
 |---|---|---|---|---|
 | 34.9b 🔒 | **Debugger tab + API loopback (BT-1).** Salin pola sewa dan kanal debugger Orca; API loopback bertoken hanya untuk `webContents` tab browser, tidak untuk jendela Works | `apps/desktop/src/browser-tab.mjs`, `apps/desktop/src/browser-tab-agent.mjs` *(baru)* | Snapshot, navigate, click, type, screenshot di tab jalan lewat API | Token salah = tolak; `webContents` Works tidak bisa disasar; port debugging tidak terbuka (cek argv dan port) |
-| 34.9c 🔒 | **Mode `tab` di `browser_control` (BT-2, BT-3).** Perute tool `browser_*` ke API 34.9b; aturan `personal`; percakapan ditandai pribadi | `services/agent/browser_control.py`, `tools_browser.py`, Settings > Browser & vault | Agen membuka dan mengisi halaman di tab dengan kartu izin | Matriks izin sama dengan `personal`; ketik ke kolom sandi ditolak; situs tak diizinkan setelah pengalihan = penolakan + `about:blank` |
+| 34.9c 🔒 | **Mode `tab` di `browser_control` (BT-2, BT-3).** Perute tool `browser_*` ke API 34.9b; aturan `works`; partisi agen `persist:works-agent-tab` terpisah dari partisi tab pemilik | `services/agent/browser_control.py`, `tools_browser.py`, Settings > Browser & vault | Agen membuka dan mengisi halaman di tab dengan kartu izin | Matriks izin sama dengan `works`; partisi agen tidak berbagi cookie dengan partisi tab pemilik; ketik ke kolom sandi ditolak; situs tak diizinkan setelah pengalihan = penolakan + `about:blank` |
 | 34.9d | **Banner kendali + ambil alih (BT-4, BT-5)** di tab T13; perlu mockup keadaan baru T13 | `components/side-chat-browser.tsx`, mockup T13 | Banner tampil, Stop dan ambil alih bekerja | Vitest banner; uji Electron oleh worker |
 
 ### 6.2 Fase 43 Computer Use (baru)
 
-Urutan: `43.0 ⏸ → 43.1 🔒 → 43.2 🔒 → 43.3 🔒 ∥ 43.4 🔒 → 43.5 → 43.9`.
+Urutan: `43.0 ⏸ → 43.1 🔒 → 43.2 🔒 → 43.4 🔒 → 43.3 🔒 → 43.5 → 43.9` (Hard Stop sebelum aksi, CU-2).
 
 | Irisan | Isi | Berkas | Selesai bila | Test |
 |---|---|---|---|---|
 | 43.0 ⏸ | **ADR final + spike + mockup, BERHENTI.** Spike di PC pemilik: snapshot UIA Notepad dan Explorer, penolakan target administrator, hook `Esc` fisik vs `LLKHF_INJECTED`, `launch-app` tanpa merebut fokus. Mockup kartu "Control <aplikasi>", chip "Mengendalikan <aplikasi>", dan Settings > Computer Use | `docs/design/adr-computer-use.md` *(baru)*, mockup | Pemilik menyetujui ADR dan mockup | — |
 | 43.1 🔒 | **Sidecar + kontrak aksi (CU-1).** Salin `runtime.ps1` dan `action-contracts` (aplikasi diblokir, kombinasi tombol diblokir, target administrator ditolak, validasi teks); jalankan lewat `process_manager` | `services/agent/computer_use/` *(baru)*, `native/computer-use-windows/runtime.ps1` *(salinan, atribusi MIT)* | Sidecar menjawab `list-apps` dan `get-app-state` | Sidecar palsu; aplikasi diblokir ditolak; proses browser ditolak (CU-5); kombinasi tombol diblokir ditolak |
-| 43.2 🔒 | **Tool baca + toggle (CU-2, CU-3, CU-6, CU-7).** `computer_list_apps`, `computer_list_windows`, `computer_get_app_state`, `computer_screenshot` (jendela saja) di `tool_registry`; Settings mati bawaan; opt-in per percakapan; `untrusted`; percakapan ditandai pribadi; `audit_log` | `tool_registry.py`, `tools_computer.py` *(baru)*, `approval_policy.py` | Agen membaca jendela aplikasi setelah opt-in | Mati = semua ditolak; kanal remote = ditolak; subagen tidak melihat tool; screenshot layar penuh tidak mungkin |
-| 43.3 🔒 | **Aksi + kartu per aplikasi (CU-3).** `click`, `scroll`, `drag`, `type_text`, `set_value`, `press_key`, `hotkey`, `paste_text`, `launch_app`; batas aksi per sesi | `tools_computer.py`, kartu izin | Agen mengetik di Notepad dengan kartu | Tanpa kartu tidak jalan; `hotkey`/`paste`/`launch` selalu kartu; jendela target hilang = batal |
+| 43.2 🔒 | **Tool baca + toggle (CU-3, CU-6, CU-7).** `computer_list_apps`, `computer_list_windows`, `computer_get_app_state`, `computer_screenshot` (jendela saja) di `tool_registry`; Settings mati bawaan; opt-in per percakapan; `untrusted`; percakapan ditandai pribadi; `audit_log` | `tool_registry.py`, `tools_computer.py` *(baru)*, `approval_policy.py` | Agen membaca jendela aplikasi setelah opt-in | Mati = semua ditolak; kanal remote = ditolak; subagen tidak melihat tool; screenshot layar penuh tidak mungkin |
+| 43.3 🔒 | **Aksi + kartu per aplikasi (CU-2, CU-3).** Merge hanya setelah 43.4. `click`, `scroll`, `drag`, `type_text`, `set_value`, `press_key`, `hotkey`, `paste_text`, `launch_app`; batas aksi per sesi | `tools_computer.py`, kartu izin | Agen mengetik di Notepad dengan kartu | Tanpa kartu tidak jalan; `hotkey`/`paste`/`launch` selalu kartu; jendela target hilang = batal |
 | 43.4 🔒 | **Hard Stop (CU-4)** + chip "Mengendalikan <aplikasi>" | sidecar, `apps/desktop`, chip status | `Esc` fisik dan Stop menghentikan aksi < 1 detik | `Esc` sintetis tidak memicu Stop; Stop membunuh pohon proses |
 | 43.5 | **Settings > Computer Use** sesuai mockup 43.0 (toggle, aplikasi diblokir tambahan, status) | `components/settings/computer-use-section.tsx` *(baru)* | Sesuai mockup | Vitest; uji Electron oleh worker |
 | 43.9 | **Audit + dokumen:** `security-model.md` bagian Computer Use, `tools-and-permissions.md`, kasus `uji-kapabilitas.md`; uji live pemilik | dokumen | Kasus live lulus | Audit `securitymaxxing:diff` |
