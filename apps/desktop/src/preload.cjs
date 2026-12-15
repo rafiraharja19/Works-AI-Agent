@@ -50,10 +50,8 @@ contextBridge.exposeInMainWorld("works", {
     // Jendela OS side chat (L1.6): argumen hanya id tab / boolean; proses utama memvalidasi ulang.
     openSideChatWindow: (tabId) => ipcRenderer.invoke("side-chat:open-window", tabId),
     setSideChatOnTop: (onTop) => ipcRenderer.invoke("side-chat:set-on-top", onTop),
-    sendSideChatToMain: (text) => ipcRenderer.invoke("side-chat:send-to-main", text),
     // Jendela utama: tab kembali ke panel (jendela ditutup / "kembali ke chat utama"); listener hanya menerima id tab.
     onSideChatWindowClosed: (listener) => subscribe("side-chat:window-closed", listener),
-    onSideChatSentToMain: (listener) => subscribe("side-chat:returned-to-main", listener),
     // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
     onCommand: (listener) => {
       const handler = (_event, command) => listener(command);

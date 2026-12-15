@@ -27,6 +27,7 @@ test("renders the shared content for the handed-off conversation with the new he
   expect(screen.getByText("content c1/tab-1")).toBeTruthy();
   expect(screen.getByText("Plan check")).toBeTruthy();
   expect(screen.queryByText(/nothing here is added to it/)).toBeNull();
+  expect(screen.getByText(/Closing it returns this tab to the workspace/)).toBeTruthy();
 });
 
 test("without a handoff the window says the side chat is unavailable", () => {

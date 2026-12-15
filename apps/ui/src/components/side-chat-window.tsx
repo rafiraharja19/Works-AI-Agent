@@ -12,7 +12,6 @@ import { applyUiSize } from "@/lib/ui-size";
 /**
  * Pop-out OS window (KP-4): one side chat with the same content component as the workspace tab.
  * The window only gets the parent conversation id from the handoff; everything else is read from the server.
- * TODO(34.3-bagian-3): new header text, "Back to main" and close handling.
  */
 export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   const [onTop, setOnTop] = useState(false);
@@ -49,7 +48,7 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
           </div>
           <p className="mx-4 mb-2.5 mt-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
             <Eye className="icon-sm shrink-0" aria-hidden="true" />
-            <span className="truncate">Reads this conversation. Uses its work mode and folder.</span>
+            <span className="truncate">Pop-out window. Closing it returns this tab to the workspace.</span>
           </p>
           <SideChatContent conversationId={conversationId} sideChatId={tabId} userName="User" />
         </>

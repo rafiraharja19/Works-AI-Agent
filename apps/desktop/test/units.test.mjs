@@ -1028,16 +1028,15 @@ test("side chat IPC: open satu jendela per tab; tutup → jendela utama diberi t
   assert.equal(made.length, 2);
 });
 
-test("side chat IPC: set-on-top dan send-to-main hanya dari jendela side chat; boolean wajib", () => {
+test("side chat IPC: set-on-top hanya dari jendela side chat; boolean wajib", () => {
   const main = fakeWindow();
   const api = createSideChatWindows({ createWindow: () => fakeWindow(), getMain: () => main });
   api.open("t1");
   assert.throws(() => api.setOnTop(main, true), /bukan jendela side chat/);
-  assert.throws(() => api.sendToMain(main), /bukan jendela side chat/);
   assert.throws(() => api.setOnTop(main, "ya"), /boolean/);
 });
 
-test("side chat IPC: send-to-main menutup jendela, mengaktifkan jendela utama, dan hanya satu pemberitahuan", () => {
+test("side chat IPC: set-on-top berlaku untuk jendela side chat milik pengirim", () => {
   const main = fakeWindow();
   let side;
   const api = createSideChatWindows({ createWindow: () => (side = fakeWindow()), getMain: () => main });
@@ -1045,10 +1044,6 @@ test("side chat IPC: send-to-main menutup jendela, mengaktifkan jendela utama, d
   assert.equal(api.setOnTop(side, true), true);
   assert.equal(side.onTop, true);
   assert.throws(() => api.setOnTop(side, 1), /boolean/);
-  api.sendToMain(side);
-  assert.equal(side.closed, 1);
-  assert.equal(main.focused, 1);
-  assert.deepEqual(main.webContents.sent, [["side-chat:returned-to-main", "t9"]]); // tanpa window-closed kedua
 });
 
 test("side chat IPC: jendela utama sudah hancur → tidak ada kiriman", () => {

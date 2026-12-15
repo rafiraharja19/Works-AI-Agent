@@ -1,6 +1,6 @@
 # Fase 34.3 — Side chat as a native tab (UI) — status
 
-Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **part 1 of 3 done (typecheck, lint and Vitest green). Parts 2 and 3 remain.**
+Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **all 3 parts done; PR open, waiting for owner screenshot approval (do not merge).**
 
 ## Done (committed in this WIP commit)
 
@@ -28,13 +28,27 @@ Branch: `fase-34-3-side-chat-tab` (base `origin/main` @ `6825429c`). State: **pa
 - Prefill path removed: `forwardToComposer` in `routes/__root.tsx`, `useSideChatWindowReturn` and its test. Tests: `components/side-chat-main-bridge.test.tsx`.
 - Not verified: the main transcript does not yet reload by itself when a queued card is delivered; the bubble disappears on the next 3 s poll.
 
-## Remaining for part 3
+## Part 3 (done)
 
-1. Remove IPC `side-chat:send-to-main` (`apps/desktop/src/main.mjs`, `preload.cjs`, `lib/api.ts`, `apps/desktop/test/units.test.mjs`) and any handlers in `workspace-provider.tsx`.
-2. Rework the pop-out window (header, back to main; TODO in `side-chat-window.tsx`).
-3. Tests still missing: provider delete-confirm (D-8), `+` menu flow, side-chat tab in `WorkspaceTabViewport`, guard test that drawer, prefill and IPC are gone, e2e.
-4. Gates: `@works/desktop test`, hygiene, docs_sync, links. Electron test (33.x pattern) and six screenshots (light and dark, 1280x800) in `docs/design/screenshots/fase-34-3-side-chat-tab/`.
-5. Sync the Fase 34.3 rows in `docs/PLAN.md` and `docs/design/rencana-fase-27-36.md`. Open the PR and wait for `ci-ok`.
+- IPC `side-chat:send-to-main` removed (main, preload, `lib/api.ts`, `units.test.mjs`, `e2e.mjs`, `forwardText` validation in `side-chat-window.mjs`); `side-chat-forward.test.mjs` deleted. Pop-out header: "Pop-out window. Closing it returns this tab to the workspace."; the window renders the shared `SideChatContent`.
+- Main transcript reloads when a queued card is delivered: `SideQueueBubbles.onDelivered` -> `refreshActiveConversationMessages` (`lib/chat-store.ts`); user removals do not count as delivery.
+- `rounded-card` (not a token) replaced by `rounded-xl` in the three part 2 components.
+- Obsolete Electron scripts of the old drawer deleted (`l5-4`, `l5-5`, `side-chat-interaksi`, `revisi-3c-c-send-to-main`, `25c-8-tooltip-side-chat`), the `side-chat-open` ui-sweep scenario and the npm script.
+- New tests: provider delete confirm (`workspace-side-chat-close.test.tsx`), viewport (`workspace-tab-viewport-side-chat.test.tsx`), `+` flow (`lib/side-chat/open.test.ts`), guard that drawer, IPC and prefill are gone (`side-chat-main-bridge.test.tsx`).
+- Electron: `apps/desktop/test/fase-34-3-side-chat-tab-interaksi.mjs` (30 checks, real backend; the waiting question card and the queued bubble are simulated by fetch override because no model runs).
+
+## Screenshots (1280x800, light and dark) in `../design/screenshots/fase-34-3-side-chat-tab/`
+
+a. Side chat tab with transcript and waiting card: [light](../design/screenshots/fase-34-3-side-chat-tab/a-tab-side-chat-izin-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/a-tab-side-chat-izin-dark.png)
+b. Send to main confirmation card: [light](../design/screenshots/fase-34-3-side-chat-tab/b-konfirmasi-send-to-main-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/b-konfirmasi-send-to-main-dark.png)
+c. "From side chat" card in main: [light](../design/screenshots/fase-34-3-side-chat-tab/c-kartu-from-side-chat-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/c-kartu-from-side-chat-dark.png)
+d. Queue bubble above the composer: [light](../design/screenshots/fase-34-3-side-chat-tab/d-bubble-antrean-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/d-bubble-antrean-dark.png)
+e. Close-tab confirm while waiting: [light](../design/screenshots/fase-34-3-side-chat-tab/e-konfirmasi-hapus-tab-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/e-konfirmasi-hapus-tab-dark.png)
+f. Side chat in a 2-pane split: [light](../design/screenshots/fase-34-3-side-chat-tab/f-split-2-pane-light.png), [dark](../design/screenshots/fase-34-3-side-chat-tab/f-split-2-pane-dark.png)
+
+## Gates
+
+typecheck clean; eslint 0 errors; `@works/desktop test` 97 pass; docs_sync, repo_hygiene, route_inventory and links OK. Full Vitest passes except two env-only failures on this Windows checkout (`styles-4-1` fails because `styles.css` is CRLF in the working tree while the index is LF; the other, `design-tokens` radius, was real and is fixed).
 
 ## Notes for the next session
 

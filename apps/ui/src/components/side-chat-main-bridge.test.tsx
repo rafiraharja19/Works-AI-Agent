@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -170,6 +170,27 @@ describe("SideQueueBubbles", () => {
     await waitFor(() => expect(api.removeQueued).toHaveBeenCalledWith("c1", "p1"));
   });
 
+  it("calls onDelivered when a queued item leaves the queue, but not after the user removes it", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onDelivered = vi.fn();
+    api.listSideQueue.mockResolvedValue([queued] as never);
+    render(<QueryClientProvider client={client}><SideQueueBubbles conversationId="c1" onDelivered={onDelivered} /></QueryClientProvider>);
+    await screen.findByRole("button", { name: /Remove queued message/ });
+    api.listSideQueue.mockResolvedValue([{ ...queued, status: "sent" }] as never);
+    await client.invalidateQueries();
+    await waitFor(() => expect(onDelivered).toHaveBeenCalledTimes(1));
+    cleanup();
+    onDelivered.mockClear();
+    api.listSideQueue.mockResolvedValue([queued] as never);
+    render(<QueryClientProvider client={client}><SideQueueBubbles conversationId="c1" onDelivered={onDelivered} /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: /Remove queued message/ }));
+    api.listSideQueue.mockResolvedValue([] as never);
+    await waitFor(() => expect(api.removeQueued).toHaveBeenCalled());
+    await client.invalidateQueries();
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Remove queued message/ })).toBeNull());
+    expect(onDelivered).not.toHaveBeenCalled();
+  });
+
   it("Edit saves the new text", async () => {
     api.listSideQueue.mockResolvedValue([queued] as never);
     api.updateQueued.mockResolvedValue(queued);
@@ -178,6 +199,24 @@ describe("SideQueueBubbles", () => {
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Changed" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.updateQueued).toHaveBeenCalledWith("c1", "p1", { title: "Fix plan", content: "Changed" }));
+  });
+});
+
+describe("retired drawer and IPC (KP-3)", () => {
+  it("old drawer files are deleted", () => {
+    for (const file of ["components/side-chat-layout.tsx", "components/side-chat-layout-menu.tsx", "lib/side-chat/layout.ts", "components/chat-side-chat.tsx"]) expect(existsSync(`src/${file}`)).toBe(false);
+  });
+
+  it("no send-to-main IPC in main, preload or the typed bridge", () => {
+    for (const file of ["../desktop/src/main.mjs", "../desktop/src/preload.cjs", "../desktop/src/side-chat-window.mjs", "src/lib/api.ts"]) {
+      const text = readFileSync(file, "utf8");
+      expect(text).not.toMatch(/send-to-main|sendSideChatToMain|onSideChatSentToMain|returned-to-main|sendToMain/);
+    }
+  });
+
+  it("no drawer references remain in the UI sources", () => {
+    const chat = readFileSync("src/routes/chat.tsx", "utf8");
+    expect(chat).not.toMatch(/sidePanelOpen|SideChatLayout|side-chat-layout/);
   });
 });
 

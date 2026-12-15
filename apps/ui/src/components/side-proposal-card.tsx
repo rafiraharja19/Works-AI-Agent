@@ -49,7 +49,7 @@ export function SideProposalCard({ proposal, conversationId, onDone }: { proposa
   };
 
   return (
-    <section aria-label="Send to main chat" data-side-proposal="" className="space-y-2 rounded-card border-[0.5px] border-border bg-surface px-3 py-3">
+    <section aria-label="Send to main chat" data-side-proposal="" className="space-y-2 rounded-xl border-[0.5px] border-border bg-surface px-3 py-3">
       <p className="text-footnote font-medium text-foreground">Send to main chat?</p>
       <div className="space-y-1">
         <div className="flex items-center justify-between">

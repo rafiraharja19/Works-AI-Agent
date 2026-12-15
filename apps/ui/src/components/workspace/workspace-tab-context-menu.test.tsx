@@ -190,7 +190,6 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
 
   it("Pop out to window muncul pada tab side-chat desktop dan mendukung round-trip handoff & return", async () => {
     let onClosedCb: ((tabId: string) => void) | undefined;
-    let onSentToMainCb: ((tabId: string, text?: string) => void) | undefined;
     const openSideChatWindow = vi.fn(async () => true);
 
     (window as { works?: unknown }).works = {
@@ -200,12 +199,6 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
           onClosedCb = cb;
           return () => {
             onClosedCb = undefined;
-          };
-        },
-        onSideChatSentToMain: (cb: (tabId: string, text?: string) => void) => {
-          onSentToMainCb = cb;
-          return () => {
-            onSentToMainCb = undefined;
           };
         },
       },
@@ -257,19 +250,11 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
     expect(readWindowHandoff("sc_abc_1")).toBeNull();
     expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "t-side")?.color).toBe("green");
 
-    // Round-trip kedua lewat onSideChatSentToMain
-    fireEvent.contextMenu(document.querySelector('[data-tab-id="t-side"]')!);
-    fireEvent.click(await waitFor(() => document.querySelector("[data-tab-ctx-pop-out]")!));
-    await waitFor(() => expect(getWorkspaceLayout().groups.g0?.tabs.some((t) => t.id === "t-side")).toBe(false));
-
-    onSentToMainCb?.("sc_abc_1", "Follow-up");
-    await waitFor(() => expect(getWorkspaceLayout().groups.g0?.tabs.some((t) => t.id === "t-side")).toBe(true));
-
     // Jika openSideChatWindow mengembalikan false: tab tidak dihapus, handoff dibersihkan
     openSideChatWindow.mockResolvedValueOnce(false);
     fireEvent.contextMenu(document.querySelector('[data-tab-id="t-side"]')!);
     fireEvent.click(await waitFor(() => document.querySelector("[data-tab-ctx-pop-out]")!));
-    await waitFor(() => expect(openSideChatWindow).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(openSideChatWindow).toHaveBeenCalledTimes(2));
     expect(getWorkspaceLayout().groups.g0?.tabs.some((t) => t.id === "t-side")).toBe(true);
     expect(readWindowHandoff("sc_abc_1")).toBeNull();
     clearWindowHandoff("sc_abc_1");

@@ -19,7 +19,7 @@ export function FromSideChatCard({ card, conversationId }: { card: SideCard; con
       aria-label={`From side chat: ${name}`}
       data-from-side-chat=""
       data-untrusted={card.untrusted ? "" : undefined}
-      className="rounded-card border-[0.5px] border-border bg-surface px-(--card-pad-x) py-3 text-callout"
+      className="rounded-xl border-[0.5px] border-border bg-surface px-(--card-pad-x) py-3 text-callout"
     >
       <header className="flex items-center gap-2">
         <MessageSquare aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

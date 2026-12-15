@@ -119,16 +119,10 @@ export function WorkspaceProvider({
   useEffect(() => {
     const desktop = typeof window !== "undefined" ? window.works?.desktop : undefined;
     if (!desktop) return;
-    const handleReturn = (handoffId: string) => {
+    const off = desktop.onSideChatWindowClosed?.((handoffId) => {
       restorePoppedOutWorkspaceSideChat(handoffId);
-    };
-    const offs = [
-      desktop.onSideChatWindowClosed?.(handleReturn),
-      desktop.onSideChatSentToMain?.((handoffId) => handleReturn(handoffId)),
-    ];
-    return () => {
-      for (const off of offs) off?.();
-    };
+    });
+    return () => off?.();
   }, []);
 
   // Pulihkan state workspace dari localStorage (atau model uji) saat Shell pertama kali dipasang.

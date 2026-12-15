@@ -74,6 +74,7 @@ import {
   useChatStore,
   getChatDraftScope,
   loadConversation,
+  refreshActiveConversationMessages,
   archiveConversation,
   forkConversationAt,
   renameConversationTitle,
@@ -921,7 +922,7 @@ function BotPage() {
             {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
             {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
             {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
-            {!incognito ? <SideQueueBubbles conversationId={conversationId} /> : null}
+            {!incognito ? <SideQueueBubbles conversationId={conversationId} onDelivered={() => conversationId && void refreshActiveConversationMessages(conversationId)} /> : null}
             <ChatComposer
               placeholder={activeQuestion && answerTarget === null && waitingForAnswer ? "Reply to Works…" : undefined}
               streaming={pending || (Boolean(activeQuestion) && answerTarget === null)}
