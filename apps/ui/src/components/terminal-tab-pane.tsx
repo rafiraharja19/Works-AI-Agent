@@ -11,6 +11,7 @@ import {
 import { apiJson } from "@/lib/api";
 import { useChatStore } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
+import { consumeResume } from "@/lib/terminal/agents";
 import {
   attachTerminal,
   createTerminalSession,
@@ -50,24 +51,26 @@ export function TerminalTabPane({ tab }: { tab: WorkspaceTab }) {
   const api = typeof window === "undefined" ? undefined : window.works?.desktop?.terminal;
   const ptyShell = tab.shellId ? PTY_SHELL[tab.shellId] : undefined;
   if (!api) return <Notice tabId={tab.id}>Terminals are available in the desktop app only.</Notice>;
+  if (tab.shellId === "agent-cli" && tab.agentCliId) return <LiveTerminal tab={tab} shellId="agent-cli" agentId={tab.agentCliId} />;
   if (!tab.shellId || !ptyShell) return <Notice tabId={tab.id}>This terminal type arrives in a later update.</Notice>;
   return <LiveTerminal tab={tab} shellId={tab.shellId} />;
 }
 
-function LiveTerminal({ tab, shellId }: { tab: WorkspaceTab; shellId: NonNullable<WorkspaceTab["shellId"]> }) {
+function LiveTerminal({ tab, shellId, agentId }: { tab: WorkspaceTab; shellId: NonNullable<WorkspaceTab["shellId"]>; agentId?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const conversationId = useChatStore().conversationId;
   const conversationRef = useRef(conversationId);
   conversationRef.current = conversationId;
 
-  const session = (getTerminalSession(tab.id) ?? createTerminalSession(tab.id, shellId)) as TerminalSession;
+  const session = (getTerminalSession(tab.id) ?? createTerminalSession(tab.id, shellId, agentId ?? null)) as TerminalSession;
   useSyncExternalStore(session.subscribe, () => session.version);
 
   const start = useCallback(async (restart: boolean) => {
     const cwd = await workFolder(conversationRef.current);
-    const error = await (restart ? restartTerminalPty(session, cwd) : startTerminalPty(session, cwd));
+    const resume = consumeResume(tab.id);
+    const error = await (restart ? restartTerminalPty(session, cwd, resume) : startTerminalPty(session, cwd, resume));
     if (error) notify.error(error);
-  }, [session]);
+  }, [session, tab.id]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -88,7 +91,7 @@ function LiveTerminal({ tab, shellId }: { tab: WorkspaceTab; shellId: NonNullabl
   }, [session, start]);
 
   const ended = session.status === "exited" || session.status === "failed";
-  const label = SHELL_LABELS[shellId] ?? "terminal";
+  const label = agentId ? tab.title : (SHELL_LABELS[shellId] ?? "terminal");
   return (
     <div data-terminal-pane={tab.id} data-terminal-status={session.status} className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       <ContextMenu>

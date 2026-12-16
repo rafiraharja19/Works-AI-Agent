@@ -98,3 +98,5 @@ Mockup `docs/design/mockup-health-checks.html`. Elemen yang menyebut produk piha
 | H3 | Baris "Provider keys": nama provider di rincian | per `provider_id` lewat `ProviderLogo` | ada |
 | H4 | Baris "Channels": Telegram, WhatsApp di rincian | telegram, whatsapp | ada |
 | H5 | Baris "MCP pins", "Database", "Backups", "Disk space", "Role routes" | tanpa produk pihak ketiga | ikon generik lucide |
+
+Status 34.5c (2026-12-16): menu `+` > Agent (terminal) memakai logo Claude Code, Codex, Gemini CLI (BrandLogo yang sudah ada) dan Antigravity (PNG Orca ≤ 64 px, baris PROVENANCE). Agent lain di katalog tanpa logo terdaftar (mis. OpenCode, Copilot) memakai ikon Terminal generik sampai 37.11d.

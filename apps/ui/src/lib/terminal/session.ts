@@ -6,10 +6,12 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { getWorkspaceLayout, subscribeWorkspaceLayout, type WorkspaceShellId } from "@/lib/workspace";
+import { clearAgentStatus, setAgentStatus } from "./agent-status";
 import { createFlowControl } from "./flow";
 import { terminalKeyAction } from "./keys";
 
 export const PTY_LIMIT_MESSAGE = "Terminal limit reached (6 sessions). Close a terminal tab and try again.";
+export const AGENT_MISSING_MESSAGE = "This CLI is not installed.";
 const OPEN_FAILED_MESSAGE = "Could not start the terminal.";
 const PASTE_SLICE = 16 * 1024; // 16K karakter <= 64 KiB (batas write 34.4)
 
@@ -32,6 +34,8 @@ export type TerminalStatus = "idle" | "starting" | "running" | "exited" | "faile
 export type TerminalSession = {
   tabId: string;
   shellId: WorkspaceShellId;
+  /** Id agent katalog (34.5c) bila tab ini menjalankan agent CLI. */
+  agentId: string | null;
   term: Terminal;
   fit: FitAddon;
   ptyId: string | null;
@@ -107,7 +111,12 @@ function wire() {
     if (!session) return;
     byPty.delete(id);
     flows.set(session, createFlowControl(() => undefined));
+    clearAgentStatus(session.tabId);
     touch(session, { ptyId: null, status: "exited", exitCode: code });
+  });
+  api.onAgentStatus?.((id, status, source) => {
+    const session = byPty.get(id);
+    if (session?.agentId) setAgentStatus(session.tabId, { status, source });
   });
 }
 
@@ -121,7 +130,7 @@ function reap() {
   for (const tabId of [...sessions.keys()]) if (!live.has(tabId)) stopTerminalSession(tabId);
 }
 
-export function createTerminalSession(tabId: string, shellId: WorkspaceShellId): TerminalSession {
+export function createTerminalSession(tabId: string, shellId: WorkspaceShellId, agentId: string | null = null): TerminalSession {
   const existing = sessions.get(tabId);
   if (existing) return existing;
   wire();
@@ -138,6 +147,7 @@ export function createTerminalSession(tabId: string, shellId: WorkspaceShellId):
   const session: TerminalSession = {
     tabId,
     shellId,
+    agentId,
     term,
     fit,
     ptyId: null,
@@ -209,40 +219,44 @@ export function fitTerminal(session: TerminalSession) {
 }
 
 /** Buka PTY baru. Mengembalikan teks galat (untuk toast) atau null. */
-export async function startTerminalPty(session: TerminalSession, cwd?: string | null): Promise<string | null> {
+export async function startTerminalPty(session: TerminalSession, cwd?: string | null, resume = false): Promise<string | null> {
   const api = bridge();
   const shell = PTY_SHELL[session.shellId];
-  if (!api || !shell) {
+  if (!api || (!shell && !session.agentId)) {
     touch(session, { status: "failed", error: OPEN_FAILED_MESSAGE });
     return OPEN_FAILED_MESSAGE;
   }
   touch(session, { status: "starting", error: null, exitCode: null });
   try {
-    const { id } = await api.open({ shell, cwd: cwd ?? null, cols: Math.max(session.term.cols, 2), rows: Math.max(session.term.rows, 1) });
+    const size = { cwd: cwd ?? null, cols: Math.max(session.term.cols, 2), rows: Math.max(session.term.rows, 1) };
+    const { id } = await api.open(session.agentId ? { agent: session.agentId, resume, ...size } : { shell: shell as string, ...size });
     if (sessions.get(session.tabId) !== session) {
       void api.kill(id).catch(() => false); // tab ditutup selagi membuka
       return null;
     }
     byPty.set(id, session);
+    if (session.agentId) setAgentStatus(session.tabId, { status: "unknown", source: null });
     touch(session, { ptyId: id, status: "running" });
     fitTerminal(session);
     return null;
   } catch (cause) {
-    const message = /terlalu banyak terminal/.test(String((cause as Error)?.message)) ? PTY_LIMIT_MESSAGE : OPEN_FAILED_MESSAGE;
+    const raw = String((cause as Error)?.message);
+    const message = /terlalu banyak terminal/.test(raw) ? PTY_LIMIT_MESSAGE : /agent tidak terpasang/.test(raw) ? AGENT_MISSING_MESSAGE : OPEN_FAILED_MESSAGE;
     touch(session, { status: "failed", error: message });
     return message;
   }
 }
 
-export function restartTerminalPty(session: TerminalSession, cwd?: string | null): Promise<string | null> {
+export function restartTerminalPty(session: TerminalSession, cwd?: string | null, resume = false): Promise<string | null> {
   session.term.reset();
-  return startTerminalPty(session, cwd);
+  return startTerminalPty(session, cwd, resume);
 }
 
 export function stopTerminalSession(tabId: string) {
   const session = sessions.get(tabId);
   if (!session) return;
   sessions.delete(tabId);
+  clearAgentStatus(tabId);
   if (session.ptyId) {
     byPty.delete(session.ptyId);
     void bridge()?.kill(session.ptyId).catch(() => false);

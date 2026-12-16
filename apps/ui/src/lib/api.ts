@@ -85,7 +85,10 @@ export type DesktopBridge = {
   /** Terminal PTY di proses utama (34.4); tidak ada di web-remote. UI-nya di tab terminal (34.5). */
   terminal?: {
     shells(): Promise<{ id: "powershell" | "cmd" | "git-bash" | "wsl"; label: string }[]>;
-    open(request: { shell: string; cwd?: string | null; cols?: number; rows?: number }): Promise<{ id: string; shell: string; cols: number; rows: number }>;
+    /** Agent CLI terpasang (34.5c): hanya id + label dari katalog proses utama; `refresh` memaksa deteksi ulang. */
+    agents(refresh?: boolean): Promise<{ id: string; label: string; resume: boolean }[]>;
+    /** Tepat satu dari `shell` atau `agent` (id katalog); `resume` hanya untuk agent yang mendukungnya. Tidak ada perintah/argumen bebas. */
+    open(request: ({ shell: string; agent?: undefined } | { agent: string; shell?: undefined; resume?: boolean }) & { cwd?: string | null; cols?: number; rows?: number }): Promise<{ id: string; shell: string; cols: number; rows: number }>;
     write(id: string, data: string): Promise<boolean>;
     resize(id: string, cols: number, rows: number): Promise<boolean>;
     /** Jeda/lanjutkan pembacaan PTY (flow control xterm). */

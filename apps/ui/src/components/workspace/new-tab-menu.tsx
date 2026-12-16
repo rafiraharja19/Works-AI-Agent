@@ -9,6 +9,7 @@ import { useChatStore } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
 import { PTY_SHELL } from "@/lib/terminal/session";
 import { useInstalledShells } from "@/lib/terminal/shells";
+import { useInstalledAgents } from "@/lib/terminal/agents";
 import { NO_ANSWER_MESSAGE, openSideChatMessage, openSideChatTab } from "@/lib/side-chat/open";
 import { cn } from "@/lib/utils";
 import {
@@ -22,6 +23,7 @@ import {
   loadCreateRowIds,
   saveCreateRowIds,
   useWorkspaceLayout,
+  type OpenTabInput,
   type TabRegistryEntry,
 } from "@/lib/workspace";
 import { WorkspaceTabIcon, type WorkspaceTabIconProps } from "./tab-meta";
@@ -218,9 +220,26 @@ export function NewTabMenu({
     [createRowEntries, visibleCreateIds],
   );
 
+  // Hanya agent yang terdeteksi terpasang oleh proses utama (34.5c); null/web -> kosong.
+  const installedAgents = useInstalledAgents();
   const agentCliEntries = useMemo(
-    () => getTabRegistryEntries({ group: "agent-cli", isDesktop }),
-    [isDesktop],
+    () =>
+      isDesktop
+        ? (installedAgents ?? []).map((agent) => ({
+            id: `terminal:agent-${agent.id}`,
+            label: agent.label,
+            agentCliId: agent.id,
+            keywords: [agent.id, agent.label, "agent", "cli"] as const,
+            createDefault: (_ctx?: { isDesktop?: boolean }): OpenTabInput => ({
+              kind: "terminal",
+              title: agent.label,
+              shellId: "agent-cli",
+              agentCliId: agent.id,
+              dormant: false,
+            }),
+          }))
+        : [],
+    [installedAgents, isDesktop],
   );
 
   const toggleCreateVisibility = (id: string) => {
@@ -857,6 +876,32 @@ export function NewTabMenu({
                 </p>
               )
             ) : null}
+          </div>
+        ) : null}
+
+        {!filePickMode && agentCliEntries.length > 0 ? (
+          <div data-new-tab-agents="" className="space-y-1.5">
+            <div className="px-1 text-micro uppercase tracking-[0.04em] text-muted-foreground">Agent (terminal)</div>
+            <div className="max-h-36 space-y-0.5 overflow-y-auto">
+              {agentCliEntries.map((cli) => (
+                <UnstyledButton
+                  key={cli.id}
+                  type="button"
+                  data-new-tab-agent={cli.agentCliId}
+                  onClick={() => {
+                    actions.openTab(cli.createDefault(), { groupId });
+                    closeMenu();
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-footnote text-foreground cursor-pointer transition-colors hover:bg-pop-hl"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <WorkspaceTabIcon kind="terminal" shellId="agent-cli" agentCliId={cli.agentCliId} className="size-4" />
+                    <span className="truncate">{cli.label}</span>
+                  </span>
+                  <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-caption text-muted-foreground">CLI</span>
+                </UnstyledButton>
+              ))}
+            </div>
           </div>
         ) : null}
 

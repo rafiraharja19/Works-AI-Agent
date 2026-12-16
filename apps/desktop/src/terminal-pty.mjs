@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { validatePath } from "./path-ipc.mjs";
+import { buildAgentLaunch, detectAgents, getAgent } from "./agent-catalog.mjs";
 
 export const MAX_PTYS = 6; // E-2: global, dipakai bersama kartu Run code block (34.11)
 export const MAX_WRITE_BYTES = 64 * 1024;
@@ -14,6 +15,7 @@ export const MAX_COLS = 500;
 export const MAX_ROWS = 200;
 export const DEFAULT_COLS = 80;
 export const DEFAULT_ROWS = 24;
+export const AGENT_CACHE_MS = 15000;
 
 // --- Env (E-1) -------------------------------------------------------------------------------------------------------------------
 
@@ -125,9 +127,10 @@ export function killProcessTree(pid) {
  * @param {() => object} [deps.env]  env mentah proses utama (disaring di sini)
  * @param {object|null} [deps.agentHooks]  server hook 34.5b (`attach`/`observe`/`detach`); env hook disuntik SETELAH filter E-1
  */
-export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree, agentHooks = null }) {
+export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree, agentHooks = null, detectAgentList = detectAgents, now = Date.now }) {
   const sessions = new Map(); // id -> { term, owner (webContents), release, pid }
   const wired = new WeakSet();
+  let agentCache = null; // cache singkat hasil deteksi agent (menu `+`); `open` selalu mendeteksi ulang
 
   const trusted = (event) => {
     assertTrusted(event);
@@ -183,14 +186,37 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       trusted(event);
       return detect({ env: env() }).map(({ id, label }) => ({ id, label }));
     },
+    /** `[{ id, label, resume }]` agent CLI terpasang (hanya pencarian berkas di PATH); jalur biner tidak dikirim ke renderer. */
+    agents(event, refresh = false) {
+      trusted(event);
+      if (refresh === true || !agentCache || now() - agentCache.at > AGENT_CACHE_MS) {
+        agentCache = { at: now(), list: detectAgentList({ env: env() }).map(({ agent }) => ({ id: agent.id, label: agent.label, resume: Boolean(agent.resumeArgs) })) };
+      }
+      return agentCache.list;
+    },
     /** @returns {{ id: string, shell: string, cols: number, rows: number }} */
     open(event, request) {
       const owner = trusted(event);
       if (request === null || typeof request !== "object" || Array.isArray(request)) throw new Error("argumen tidak valid");
-      const { shell: shellId, cwd, cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = request;
-      if (typeof shellId !== "string" || !SHELL_IDS.includes(shellId)) throw new Error("shell tidak dikenal");
-      const shell = detect({ env: env() }).find((item) => item.id === shellId);
-      if (!shell) throw new Error("shell tidak terpasang");
+      const { shell: shellId, agent: agentId, resume = false, cwd, cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = request;
+      if (typeof resume !== "boolean") throw new Error("argumen tidak valid");
+      // Agent CLI (34.5c): renderer hanya mengirim id dari katalog; executable + argv dipetakan di sini, tidak pernah dari renderer.
+      let agent = null;
+      let shell;
+      if (agentId !== undefined) {
+        if (shellId !== undefined) throw new Error("argumen tidak valid");
+        const entry = getAgent(agentId);
+        const hit = detectAgentList({ env: env() }).find((item) => item.agent.id === entry.id);
+        if (!hit) throw new Error("agent tidak terpasang");
+        const powershell = detect({ env: env() }).find((item) => item.id === "powershell")?.file ?? null;
+        agent = { entry, file: hit.file, powershell };
+        shell = { id: `agent:${entry.id}` };
+      } else {
+        if (typeof shellId !== "string" || !SHELL_IDS.includes(shellId)) throw new Error("shell tidak dikenal");
+        shell = detect({ env: env() }).find((item) => item.id === shellId);
+        if (!shell) throw new Error("shell tidak terpasang");
+        if (resume) throw new Error("argumen tidak valid");
+      }
       const [c, r] = validateSize(cols, rows);
       let dir;
       try {
@@ -203,7 +229,13 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       let term;
       try {
         const hookEnv = agentHooks?.attach(id, owner) ?? {};
-        term = pty.spawn(shell.file, shell.args, { name: "xterm-256color", cols: c, rows: r, cwd: dir, env: { ...sanitizeEnv(env()), ...hookEnv }, useConpty: true });
+        let file = shell.file;
+        let args = shell.args;
+        if (agent) {
+          const extraArgs = agent.entry.hookProvider === "claude" && hookEnv.WORKS_PANE_KEY ? agentHooks.claudeLaunchArgs(id) : [];
+          ({ file, args } = buildAgentLaunch(agent.entry, agent.file, { resume, extraArgs, powershell: agent.powershell }));
+        }
+        term = pty.spawn(file, args, { name: "xterm-256color", cols: c, rows: r, cwd: dir, env: { ...sanitizeEnv(env()), ...hookEnv }, useConpty: true });
       } catch (error) {
         agentHooks?.detach(id);
         release();
@@ -223,8 +255,8 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
         log(`terminal ${id} exit code=${exitCode ?? "?"}`);
         send(owner, "terminal:exit", id, exitCode ?? null, signal ?? null);
       });
-      log(`terminal ${id} open shell=${shellId}`);
-      return { id, shell: shellId, cols: c, rows: r };
+      log(`terminal ${id} open ${agent ? `agent=${agent.entry.id} resume=${resume}` : `shell=${shellId}`}`);
+      return { id, shell: agent ? shell.id : shellId, cols: c, rows: r };
     },
     write(event, id, data) {
       const session = owned(event, id);

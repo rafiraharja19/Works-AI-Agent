@@ -6,6 +6,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Pin, X } from "lucide-react";
+import { AgentStatusChip } from "@/components/agent-status-chip";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -143,6 +144,7 @@ export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps
           <WorkspaceTabColorDot color={tab.color} />
           <span className="truncate">{displayTitle}</span>
           <WorkspaceTabStatusDot status={tab.status} />
+          {tab.kind === "terminal" && tab.shellId === "agent-cli" ? <AgentStatusChip tabId={tab.id} compact /> : null}
           {tab.isPinned ? (
             <Pin className="icon-sm shrink-0 text-muted-foreground opacity-65" aria-hidden="true" />
           ) : null}
