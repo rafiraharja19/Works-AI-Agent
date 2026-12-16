@@ -168,7 +168,7 @@ async function run(id: string, assistantId: string, open: (signal: AbortSignal) 
 }
 
 /** Send one question in the tab. Does nothing while the tab is answering or waiting on a card. */
-export async function sendSideChat(id: string, text: string, options: { userName: string; files?: File[] }): Promise<void> {
+export async function sendSideChat(id: string, text: string, options: { userName: string; files?: File[]; webOrigin?: string | null }): Promise<void> {
   const trimmed = text.trim();
   const tab = tabs.get(id);
   if (!tab || tab.pending || tab.question || (!trimmed && !options.files?.length)) return;
@@ -181,6 +181,7 @@ export async function sendSideChat(id: string, text: string, options: { userName
       incognito: false,
       userName: options.userName,
       files: options.files ?? null,
+      webOrigin: options.webOrigin ?? null,
       sideChat: { conversationId: tab.conversationId, anchorMessageId: tab.anchorMessageId, history: [], serverId: id },
       signal,
     }),

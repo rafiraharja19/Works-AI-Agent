@@ -18,6 +18,7 @@
     "test:fase-34-7c-new-tab-orca": "node test/fase-34-7c-new-tab-orca-interaksi.mjs",
     "test:fase-34-7d-browser-toolbar-menu": "node test/fase-34-7d-browser-toolbar-menu-interaksi.mjs",
     "test:fase-34-8-browser-link-target": "node test/fase-34-8-browser-link-target-interaksi.mjs",
+    "test:fase-34-9-grab-draw": "node test/fase-34-9-grab-draw-interaksi.mjs",
     "test:fase-34-5c-agent-cli-terminal": "node test/fase-34-5c-agent-cli-terminal-interaksi.mjs",
     "test:ui-sweep": "node test/ui-sweep.mjs",
     "test:kontrol-chat-interaksi": "node test/kontrol-chat-interaksi.mjs",

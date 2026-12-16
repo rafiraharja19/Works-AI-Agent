@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatArtifactAction } from "@/components/chat-artifact-action";
@@ -14,6 +14,7 @@ import { describeError } from "@/lib/describe-error";
 import { answerSideChatQuestion, ensureSideChat, refreshSideChat, sendSideChat, useSideChatTab } from "@/lib/side-chat/store";
 import { notify } from "@/lib/notify";
 import { gateAttachFiles } from "@/lib/upload-limits";
+import { subscribeWebAttachments, takeWebAttachments, webAttachmentVersion, webOriginFor } from "@/lib/browser/web-attachment";
 
 /**
  * Isi side chat yang dipakai bersama tab workspace dan jendela pop out (KP-4): transkrip, kartu izin / pertanyaan / rencana (V-1, D-3),
@@ -24,6 +25,17 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
   const listRef = useRef<HTMLDivElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [draft, setDraft] = useState("");
+  // 34.9: lampiran Grab/Draw dari tab browser masuk ke composer ini (tetap lewat gerbang ukuran/jumlah berkas yang sama).
+  const webVersion = useSyncExternalStore(subscribeWebAttachments, webAttachmentVersion);
+  useEffect(() => {
+    const incoming = takeWebAttachments(sideChatId);
+    if (incoming.length === 0) return;
+    setFiles((current) => {
+      const { accepted, errors } = gateAttachFiles(current, incoming);
+      new Set(errors).forEach((message) => notify.error(message));
+      return [...current, ...accepted];
+    });
+  }, [sideChatId, webVersion]);
 
   useEffect(() => {
     void ensureSideChat(conversationId, sideChatId).catch(() => notify.error("Could not load this side chat."));
@@ -78,7 +90,7 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
     if (tab.pending || tab.question) return false;
     const attached = files;
     setFiles([]);
-    await sendSideChat(sideChatId, text, { userName, files: attached });
+    await sendSideChat(sideChatId, text, { userName, files: attached, webOrigin: webOriginFor(attached) });
     return true;
   };
 

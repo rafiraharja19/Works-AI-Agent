@@ -50,6 +50,10 @@ export type BrowserBounds = { x: number; y: number; width: number; height: numbe
 export type BrowserError = "blocked-scheme" | "blocked" | "load-failed" | "crashed";
 export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds; zoom?: number; viewport?: BrowserViewport; appearance?: BrowserAppearance };
 export type BrowserViewport = "responsive" | "desktop" | "tablet" | "mobile";
+export type BrowserTabRequest = { tabId: string };
+/** Konten web TIDAK TEPERCAYA (34.9): selalu `untrusted: true`; URL diambil proses main dari view. */
+export type BrowserCapture = { kind: "draw"; untrusted: true; source: "web"; url: string; dataUrl: string; width: number; height: number };
+export type BrowserGrabResult = { cancelled: true } | { cancelled: false; kind: "grab"; untrusted: true; source: "web"; url: string; selector: string; width: number; height: number; html: string; truncated: boolean; screenshot: string | null };
 export type BrowserAppearance = "system" | "light" | "dark";
 /** Entri aplikasi lokal dari proses main (34.7b). */
 export interface LocalApp {
@@ -170,6 +174,11 @@ export type DesktopBridge = {
     history(request: { action: "list"; query?: string } | { action: "remove"; id: string } | { action: "clear" }): Promise<BrowserHistoryEntry[]>;
     clearData(request: BrowserClearRequest): Promise<Required<BrowserClearRequest>>;
     check(request: { url: string }): Promise<{ ok: true } | { ok: false; reason: "invalid" | "blocked" | "limit" }>;
+    /** 34.9 Grab element: mulai sorot (hasil lewat `onGrab`), batalkan, dan screenshot halaman untuk Draw. Hanya jendela Works terpercaya. */
+    grabStart(request: BrowserTabRequest): Promise<void>;
+    grabCancel(request: BrowserTabRequest): Promise<void>;
+    capture(request: BrowserTabRequest): Promise<BrowserCapture>;
+    onGrab(listener: (tabId: string, result: BrowserGrabResult) => void): () => void;
     onFind(listener: (tabId: string, result: { active: number; matches: number }) => void): () => void;
     /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
     onPopup(listener: (tabId: string, url: string) => void): () => void;

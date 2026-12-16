@@ -32,6 +32,8 @@ export type BrowserMenuActions = {
   history(): void;
   clearData(): void;
   settings(): void;
+  grab(): void;
+  draw(): void;
 };
 
 const VIEWPORTS: { value: BrowserViewport; label: string }[] = [
@@ -72,7 +74,7 @@ function SoonItem({ icon, label, soon, sub = false }: { icon: ReactNode; label: 
  * Menu ⋯ tab browser (34.7d), urutan Orca. Item yang fiturnya belum ada tampil nonaktif dengan label fase.
  * `hasView` false (belum ada halaman) menonaktifkan item yang butuh halaman; History dan Browser settings tetap aktif.
  */
-export function BrowserMenu({ zoom, viewport, appearance, hasView, actions }: { zoom: number; viewport: BrowserViewport; appearance: BrowserAppearance; hasView: boolean; actions: BrowserMenuActions }) {
+export function BrowserMenu({ zoom, viewport, appearance, hasView, canAttach = true, actions }: { zoom: number; viewport: BrowserViewport; appearance: BrowserAppearance; hasView: boolean; canAttach?: boolean; actions: BrowserMenuActions }) {
   const keep = (event: Event) => event.preventDefault(); // zoom beberapa kali tanpa menutup menu
   const off = !hasView;
   return (
@@ -86,8 +88,15 @@ export function BrowserMenu({ zoom, viewport, appearance, hasView, actions }: { 
         <SoonItem icon={<Download aria-hidden />} label="Import browser data…" soon="ADR 34.13" />
         <SoonItem icon={<User aria-hidden />} label="Profile" soon="Phase 34.13" sub />
         <DropdownMenuSeparator />
-        <SoonItem icon={<MousePointer2 aria-hidden />} label="Grab page element" soon="Phase 34.9" />
-        <SoonItem icon={<PenLine aria-hidden />} label="Draw on screenshot" soon="Phase 34.9" />
+        <DropdownMenuItem data-browser-menu-grab="" disabled={off || !canAttach} onSelect={actions.grab}>
+          <MousePointer2 aria-hidden />
+          <span>Grab page element</span>
+          <DropdownMenuShortcut>Ctrl+Shift+C</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem data-browser-menu-draw="" disabled={off || !canAttach} onSelect={actions.draw}>
+          <PenLine aria-hidden />
+          <span>Draw on screenshot</span>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={off} onSelect={actions.find}>
           <Search aria-hidden />

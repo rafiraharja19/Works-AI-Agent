@@ -4,11 +4,11 @@ import json
 import logging
 import os
 import re
-import shutil
 import tempfile
 from types import SimpleNamespace
 from gemini_client import client
 from fastapi import HTTPException, UploadFile
+import untrusted
 from schemas import FileContext
 from typing import Optional
 from url_fetch import fetch_allowed_file
@@ -138,6 +138,7 @@ def prepare_file_contexts(
     uploaded_file_refs: list = []
     file_contexts: list[FileContext] = []
     temporary_file_paths: list[str] = []
+    web_tagged = False
 
     try:
         for file in (files or []):
@@ -151,7 +152,7 @@ def prepare_file_contexts(
                 temporary_file_path = temp_file.name
                 temporary_file_paths.append(temporary_file_path)
                 with temp_file:
-                    shutil.copyfileobj(file.file, temp_file)
+                    web_tagged = untrusted.copy_scanning_web_tag(file.file, temp_file) or web_tagged
                 uploaded_file_ref = _upload_or_local_ref(temporary_file_path, file.content_type)
             except Exception as exc:
                 raise HTTPException(
@@ -204,6 +205,8 @@ def prepare_file_contexts(
             cleanup_temp_file(path)
         raise
 
+    if web_tagged and file_contexts:
+        file_contexts[0].web_tagged = True  # 34.9: lampiran bertag `untrusted_web_content` mencemari giliran (dibaca router)
     return (uploaded_file_refs, file_contexts, temporary_file_paths)
 
 

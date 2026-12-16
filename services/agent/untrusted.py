@@ -9,6 +9,7 @@ lewat persetujuan pengguna), bukan di prompt.
 from __future__ import annotations
 
 import re
+import shutil
 from typing import Any
 
 import run_context
@@ -67,3 +68,52 @@ def escape_data_tags(text: str) -> str:
 
 def is_marked(response: Any) -> bool:
     return isinstance(response, dict) and "untrusted_notice" in response
+
+
+# 34.9: lampiran Grab/Draw dari tab browser = konten web tidak tepercaya di PESAN pengguna. Giliran itu tercemar (gerbang asal 22.1-a, sama seperti hasil tool web):
+# aksi berefek samping tetap lewat persetujuan. Tanda hanya MENAMBAH taint: penanda hilang tidak membuat konten jadi tepercaya, karena blok bertag di teks juga memicunya.
+WEB_ATTACHMENT_SOURCE = "web:attachment"
+_WEB_ATTACHMENT_TAG_RE = re.compile(r"<\s*/?\s*untrusted_web_content\b", re.IGNORECASE)
+
+
+def web_attachment_taint(web_origin: object, message: object, attachment_tagged: bool = False) -> str | None:
+    """Sumber taint untuk pesan dengan lampiran web (field `web_origin` dari jalur lampiran Grab/Draw, atau blok `untrusted_web_content` di teks)."""
+    if isinstance(web_origin, str) and web_origin.strip():
+        return WEB_ATTACHMENT_SOURCE
+    if attachment_tagged:  # isi lampiran teks memuat tag (penanda web_origin hilang, mis. draf dipulihkan)
+        return WEB_ATTACHMENT_SOURCE
+    if isinstance(message, str) and _WEB_ATTACHMENT_TAG_RE.search(message):
+        return WEB_ATTACHMENT_SOURCE
+    return None
+
+
+_WEB_ATTACHMENT_TAG_BYTES_RE = re.compile(rb"<\s*/?\s*untrusted_web_content\b", re.IGNORECASE)
+_SCAN_OVERLAP = 64
+
+
+class _TagScanWriter:
+    """Penulis pembungkus: meneruskan ke `dst` sambil memindai tag; berkas biner (NUL di potongan pertama) tidak dipindai."""
+
+    def __init__(self, dst) -> None:
+        self._dst = dst
+        self.found = False
+        self._binary: bool | None = None
+        self._tail = b""
+
+    def write(self, chunk: bytes) -> int:
+        if self._binary is None:
+            self._binary = b"\x00" in chunk
+        if not self.found and not self._binary:
+            self.found = _WEB_ATTACHMENT_TAG_BYTES_RE.search(self._tail + chunk) is not None
+            self._tail = chunk[-_SCAN_OVERLAP:]
+        return self._dst.write(chunk)
+
+
+def copy_scanning_web_tag(src, dst, chunk_size: int = 1 << 20) -> bool:
+    """Salin `src` ke `dst` (satu kali baca) sambil memindai tag `untrusted_web_content`; True bila ada.
+
+    shortcut: hanya teks ASCII/UTF-8, UTF-16 tidak terdeteksi; tag yang terpotong batas potongan ditangkap lewat tumpang-tindih 64 byte.
+    """
+    writer = _TagScanWriter(dst)
+    shutil.copyfileobj(src, writer, chunk_size)
+    return writer.found

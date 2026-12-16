@@ -589,3 +589,140 @@ test("check (34.8): URL tak valid, port Works, batas tab; tolak jendela tak tepe
   assert.deepEqual(tabs.check(ev, { url: "https://example.com" }), { ok: false, reason: "limit" });
   assert.equal(tabs.count(), 8);
 });
+
+// --- 34.9 Grab element & Draw ---------------------------------------------------------------------------------------------------
+
+import { encodePng, GRAB_SCRIPT, GRAB_WORLD_ID, MAX_ATTACHMENT_BYTES, MAX_GRAB_HTML, sanitizeGrabResult } from "../src/browser-grab.mjs";
+
+const fakeImage = (width, bytes) => ({ getSize: () => ({ width, height: 10 }), resize: ({ width: w }) => fakeImage(w, Math.floor(bytes * (w / width) ** 2)), toPNG: () => Buffer.alloc(bytes) });
+const grabbed = { selector: "div#a > button.b", width: 80.4, height: 30, rect: { x: 10, y: 20, width: 80, height: 30 }, html: "<button>x</button>", truncated: false };
+
+function grabSetup({ result = grabbed, capture = () => fakeImage(100, 1000) } = {}) {
+  const ctx = setup();
+  ctx.tabs.open(ctx.owner.event(), { tabId: "t1", url: "https://example.com/p?q=1", bounds: BOUNDS });
+  const wc = created[0].webContents;
+  wc.worlds = [];
+  wc.executeJavaScriptInIsolatedWorld = (id, scripts) => (wc.worlds.push([id, scripts[0].code]), result instanceof Error ? Promise.reject(result) : Promise.resolve(result));
+  wc.capturePage = async (rect) => ((wc.captured = rect), capture());
+  return { ...ctx, wc };
+}
+const grabMessages = (owner) => owner.sent.filter(([channel]) => channel === "browser:grab");
+
+test("grabStart: skrip hanya di dunia terisolasi; hasil bertanda untrusted, URL dari view, tanpa rect mentah", async () => {
+  const { tabs, owner, wc } = grabSetup();
+  tabs.grabStart(owner.event(), { tabId: "t1" });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(wc.worlds[0][0], GRAB_WORLD_ID);
+  assert.equal(wc.worlds[0][1], GRAB_SCRIPT);
+  assert.deepEqual(wc.captured, { x: 10, y: 20, width: 80, height: 30 });
+  const [[, id, payload]] = grabMessages(owner);
+  assert.equal(id, "t1");
+  assert.equal(payload.untrusted, true);
+  assert.equal(payload.source, "web");
+  assert.equal(payload.kind, "grab");
+  assert.equal(payload.url, "https://example.com/p?q=1");
+  assert.equal(payload.selector, "div#a > button.b");
+  assert.equal(payload.width, 80);
+  assert.match(payload.screenshot, /^data:image\/png;base64,/);
+  assert.equal("rect" in payload, false);
+});
+
+test("grabStart: pengirim tidak tepercaya, frame anak, dan bukan pemilik ditolak; tanpa halaman web ditolak", async () => {
+  const { tabs, owner, wc } = grabSetup();
+  assert.throws(() => tabs.grabStart(owner.event("https://evil.example/"), { tabId: "t1" }));
+  assert.throws(() => tabs.grabStart(owner.event(`${TRUSTED}x`, {}), { tabId: "t1" }));
+  assert.throws(() => tabs.grabStart(new FakeContents().event(), { tabId: "t1" }));
+  assert.throws(() => tabs.grabStart(owner.event(), { tabId: "../x" }));
+  wc.url = "file:///C:/x";
+  assert.throws(() => tabs.grabStart(owner.event(), { tabId: "t1" }));
+  assert.equal(wc.worlds.length, 0);
+  await assert.rejects(() => tabs.capture(owner.event("https://evil.example/"), { tabId: "t1" }));
+  await assert.rejects(() => tabs.capture(owner.event(), { tabId: "t1" }), /tidak ada halaman web/);
+});
+
+test("grabStart: dibatalkan (null/galat skrip/bentuk salah) = cancelled, tanpa data", async () => {
+  for (const result of [null, new Error("navigasi"), { selector: 5 }]) {
+    const { tabs, owner } = grabSetup({ result });
+    tabs.grabStart(owner.event(), { tabId: "t1" });
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(grabMessages(owner), [["browser:grab", "t1", { cancelled: true }]]);
+  }
+});
+
+test("grabStart: galat screenshot tidak menggagalkan lampiran; viewport emulasi tanpa screenshot elemen", async () => {
+  const { tabs, owner } = grabSetup({ capture: () => { throw new Error("gagal"); } });
+  tabs.grabStart(owner.event(), { tabId: "t1" });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(grabMessages(owner)[0][2].screenshot, null);
+  const emu = grabSetup();
+  emu.wc.enableDeviceEmulation = () => {};
+  await emu.tabs.viewport(emu.owner.event(), { tabId: "t1", preset: "mobile" });
+  emu.tabs.grabStart(emu.owner.event(), { tabId: "t1" });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(emu.wc.captured, undefined);
+  assert.equal(grabMessages(emu.owner)[0][2].screenshot, null);
+});
+
+test("grabStart baru membatalkan hasil lama (tidak ada hasil ganda)", async () => {
+  const { tabs, owner, wc } = grabSetup();
+  let first;
+  wc.executeJavaScriptInIsolatedWorld = (id, scripts) => (first ??= new Promise((r) => setTimeout(() => r(grabbed), 5)));
+  tabs.grabStart(owner.event(), { tabId: "t1" });
+  wc.executeJavaScriptInIsolatedWorld = () => Promise.resolve(null);
+  tabs.grabStart(owner.event(), { tabId: "t1" });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(grabMessages(owner).map((m) => m[2]), [{ cancelled: true }]);
+});
+
+test("grabCancel menjalankan satu skrip tetap di dunia terisolasi", () => {
+  const { tabs, owner, wc } = grabSetup();
+  tabs.grabCancel(owner.event(), { tabId: "t1" });
+  assert.deepEqual(wc.worlds, [[GRAB_WORLD_ID, "globalThis.__worksGrab?.cancel?.()"]]);
+});
+
+test("capture: PNG dalam batas ukuran, bertanda untrusted, URL dari view", async () => {
+  const { tabs, owner, wc } = grabSetup();
+  wc.capturePage = async () => fakeImage(4000, 100);
+  const out = await tabs.capture(owner.event(), { tabId: "t1" });
+  assert.equal(out.untrusted, true);
+  assert.equal(out.kind, "draw");
+  assert.equal(out.url, "https://example.com/p?q=1");
+  assert.equal(out.width, 1920);
+  wc.capturePage = async () => fakeImage(1920, MAX_ATTACHMENT_BYTES * 100);
+  await assert.rejects(tabs.capture(owner.event(), { tabId: "t1" }), /terlalu besar/);
+});
+
+test("sanitizeGrabResult: potong HTML 20.000, tolak bentuk salah, buang kunci asing", () => {
+  const big = sanitizeGrabResult({ ...grabbed, html: "x".repeat(MAX_GRAB_HTML + 50), extra: "<script>", selector: "s".repeat(999) });
+  assert.equal(big.html.length, MAX_GRAB_HTML);
+  assert.equal(big.truncated, true);
+  assert.equal(big.selector.length, 300);
+  assert.equal("extra" in big, false);
+  for (const bad of [null, "x", [], { selector: "a" }, { html: "a" }]) assert.equal(sanitizeGrabResult(bad), null);
+  assert.equal(sanitizeGrabResult({ ...grabbed, width: Infinity }).width, 0);
+});
+
+test("encodePng: perkecil bertahap sampai muat, null bila tetap terlalu besar", () => {
+  assert.ok(encodePng(fakeImage(1000, 3000), { maxBytes: 2000 }).dataUrl);
+  assert.equal(encodePng(fakeImage(1000, 3000), { maxBytes: 1 }), null);
+  assert.equal(encodePng(fakeImage(0, 0)), null);
+});
+
+test("skrip injeksi: tanpa jaringan, nilai input dibuang, hanya event tepercaya", () => {
+  assert.doesNotMatch(GRAB_SCRIPT, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|new Image|ipcRenderer|require)\b/);
+  assert.match(GRAB_SCRIPT, /removeAttribute\("value"\)/);
+  assert.match(GRAB_SCRIPT, /input\[type=password\]/);
+  assert.match(GRAB_SCRIPT, /isTrusted/);
+  assert.match(GRAB_SCRIPT, /mode: "closed"/);
+});
+
+test("Ctrl+Shift+C diteruskan ke jendela Works (Grab), bukan DevTools; F12 tetap DevTools", () => {
+  assert.equal(isAppShortcut({ type: "keyDown", key: "c", control: true, shift: true }), true);
+  assert.equal(isDevToolsShortcut({ type: "keyDown", key: "c", control: true, shift: true }), false);
+  const { tabs, owner } = setup();
+  tabs.open(owner.event(), { tabId: "t1", url: "https://example.com", bounds: BOUNDS });
+  let prevented = false;
+  created[0].webContents.emit("before-input-event", { preventDefault: () => (prevented = true) }, { type: "keyDown", key: "C", control: true, shift: true });
+  assert.equal(prevented, true);
+  assert.deepEqual(owner.inputs[0].modifiers, ["control", "shift"]);
+});

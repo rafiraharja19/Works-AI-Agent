@@ -39,7 +39,7 @@ describe("BrowserTabPane toolbar (34.7d)", () => {
     expect(button("Back").disabled).toBe(false);
     expect(button("Forward").disabled).toBe(true);
     expect(button("Reload").disabled).toBe(false);
-    expect(button("Grab page element (Phase 34.9)").disabled).toBe(true);
+    expect(button("Grab page element (open a side chat first)").disabled).toBe(true);
     expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("https://example.com/");
     fireEvent.click(button("Back"));
     expect(api.back).toHaveBeenCalledWith({ tabId: "tp1" });

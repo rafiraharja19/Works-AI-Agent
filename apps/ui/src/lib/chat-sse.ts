@@ -297,6 +297,8 @@ export type StreamChatOptions = {
   userName: string;
   files?: File[] | null;
   fileUrl?: string | null;
+  /** 34.9: JSON daftar URL asal bila ada lampiran Grab/Draw (diisi jalur lampiran web saja); backend menandai giliran tercemar. */
+  webOrigin?: string | null;
   fileReferences?: string[] | null;
   /** Perbaikan diagram di tempat: kode Mermaid yang gagal dirender (tidak disimpan sebagai pesan user). */
   repairHint?: RepairHint | null;
@@ -536,6 +538,7 @@ export async function* streamChat(options: StreamChatOptions): AsyncGenerator<Ss
     for (const file of options.files) body.append("files", file, file.name);
   }
   if (options.fileUrl) body.append("file_url", options.fileUrl);
+  if (options.webOrigin) body.append("web_origin", options.webOrigin);
   if (options.fileReferences && options.fileReferences.length > 0) {
     body.append("file_references", JSON.stringify(options.fileReferences));
   }
