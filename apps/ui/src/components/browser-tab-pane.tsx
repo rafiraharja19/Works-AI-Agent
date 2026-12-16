@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Lock, RotateCw, TriangleAlert, X } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, Globe, Lock, MousePointer2, RotateCw, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BrowserMenu } from "@/components/browser/browser-menu";
 import { FindBar } from "@/components/browser/find-bar";
@@ -45,6 +46,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const [findText, setFindText] = useState("");
   const [findResult, setFindResult] = useState({ active: 0, matches: 0 });
   const [historyOpen, setHistoryOpen] = useState(false);
+  const navigate = useNavigate();
 
   const open = async (url: string) => {
     const host = hostRef.current;
@@ -163,36 +165,38 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const message = problem ?? pageError;
   return (
     <div data-browser-pane={tabId} className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="flex shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-surface px-2 py-1">
-        <IconButton label="Back" size={32} variant="plain" disabled={!state?.canGoBack} onClick={() => void api.back({ tabId })}>
-          <ArrowLeft className="icon-md" aria-hidden="true" />
+      {/* Toolbar meniru Orca (stablyai/orca, MIT, Lovecast Inc.): nav ghost kecil, kolom alamat pil dengan globe, Grab, menu ⋯. */}
+      <div data-browser-toolbar="" className="flex shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-surface px-2 py-1">
+        <IconButton label="Back" size={28} variant="plain" disabled={!state?.canGoBack} onClick={() => void api.back({ tabId })}>
+          <ArrowLeft aria-hidden="true" />
         </IconButton>
-        <IconButton label="Forward" size={32} variant="plain" disabled={!state?.canGoForward} onClick={() => void api.forward({ tabId })}>
-          <ArrowRight className="icon-md" aria-hidden="true" />
+        <IconButton label="Forward" size={28} variant="plain" disabled={!state?.canGoForward} onClick={() => void api.forward({ tabId })}>
+          <ArrowRight aria-hidden="true" />
         </IconButton>
         {state?.loading ? (
-          <IconButton label="Stop" size={32} variant="plain" onClick={() => void api.stop({ tabId })}>
-            <X className="icon-md" aria-hidden="true" />
+          <IconButton label="Stop" size={28} variant="plain" data-browser-loading="" onClick={() => void api.stop({ tabId })}>
+            <X aria-hidden="true" />
           </IconButton>
         ) : (
-          <IconButton label="Reload" size={32} variant="plain" disabled={!url} onClick={() => void api.reload({ tabId })}>
-            <RotateCw className="icon-md" aria-hidden="true" />
+          <IconButton label="Reload" size={28} variant="plain" disabled={!url} onClick={() => void api.reload({ tabId })}>
+            <RotateCw aria-hidden="true" />
           </IconButton>
         )}
         <form
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border-hairline bg-background px-2"
+          data-browser-address=""
+          className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border-hairline bg-background px-2 focus-within:border-accent"
           onSubmit={(event) => {
             event.preventDefault();
             void go(draft);
           }}
         >
-          {url ? (
-            secure ? (
-              <Lock className="icon-sm shrink-0 text-muted-foreground" aria-label="Secure connection (https)" role="img" />
-            ) : (
-              <TriangleAlert className="icon-sm shrink-0 text-warning" aria-label="Not secure (http)" role="img" />
-            )
-          ) : null}
+          {url && secure ? (
+            <Lock className="icon-sm shrink-0 text-muted-foreground" aria-label="Secure connection (https)" role="img" />
+          ) : url ? (
+            <TriangleAlert className="icon-sm shrink-0 text-warning" aria-label="Not secure (http)" role="img" />
+          ) : (
+            <Globe className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
+          )}
           <input
             type="text"
             value={draft}
@@ -208,23 +212,27 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             onChange={(event) => setDraft(event.target.value)}
           />
         </form>
-        {hasView ? (
-          <BrowserMenu
-            zoom={state?.zoom ?? 1}
-            viewport={state?.viewport ?? "responsive"}
-            appearance={state?.appearance ?? "system"}
-            actions={{
-              find: () => setFindOpen(true),
-              zoom: (factor) => void api.zoom({ tabId, factor }),
-              viewport: (preset) => void api.viewport({ tabId, preset }),
-              appearance: (mode) => void api.appearance({ tabId, mode }),
-              hardReload: () => void api.hardReload({ tabId }),
-              devtools: () => void api.devtools({ tabId }),
-              openExternal: () => void api.openExternal({ tabId }).catch(() => undefined),
-              history: () => setHistoryOpen(true),
-            }}
-          />
-        ) : null}
+        {/* Grab page element: fitur Fase 34.9, belum ada. Nonaktif tanpa handler. */}
+        <IconButton label="Grab page element (Phase 34.9)" size={28} variant="plain" disabled data-browser-grab="">
+          <MousePointer2 aria-hidden="true" />
+        </IconButton>
+        <BrowserMenu
+          zoom={state?.zoom ?? 1}
+          viewport={state?.viewport ?? "responsive"}
+          appearance={state?.appearance ?? "system"}
+          hasView={hasView}
+          actions={{
+            find: () => setFindOpen(true),
+            zoom: (factor) => void api.zoom({ tabId, factor }),
+            viewport: (preset) => void api.viewport({ tabId, preset }),
+            appearance: (mode) => void api.appearance({ tabId, mode }),
+            hardReload: () => void api.hardReload({ tabId }),
+            devtools: () => void api.devtools({ tabId }),
+            openExternal: () => void api.openExternal({ tabId }).catch(() => undefined),
+            history: () => setHistoryOpen(true),
+            settings: () => void navigate({ to: "/settings", search: { section: "browser" } }),
+          }}
+        />
       </div>
       {findOpen && hasView ? <FindBar text={findText} result={findResult} onText={(text) => search(text)} onStep={(forward) => search(findText, forward, true)} onClose={closeFind} /> : null}
       {message ? (
