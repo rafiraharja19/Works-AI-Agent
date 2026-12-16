@@ -577,3 +577,15 @@ test("pintasan 34.7: Ctrl+F/H/Shift+R diteruskan ke Works; F12 dan Ctrl+Shift+I 
   assert.equal(prevented, 2);
   assert.equal(log.length, 1); // Ctrl+Shift+I dicegat tanpa membuka
 });
+
+test("check (34.8): URL tak valid, port Works, batas tab; tolak jendela tak tepercaya; tidak membuat tab", () => {
+  const { tabs, owner } = setup({ blockedPorts: () => new Set([4321]) });
+  const ev = owner.event();
+  assert.deepEqual(tabs.check(ev, { url: "https://example.com/a?q=1" }), { ok: true });
+  for (const bad of ["javascript:alert(1)", "file:///C:/x", "https://u:p@example.com", "", 5]) assert.deepEqual(tabs.check(ev, { url: bad }), { ok: false, reason: "invalid" });
+  assert.deepEqual(tabs.check(ev, { url: "http://example.com:4321/" }), { ok: false, reason: "blocked" });
+  assert.throws(() => tabs.check(owner.event("https://evil.example/"), { url: "https://example.com" }));
+  for (let i = 0; i < 8; i++) tabs.open(ev, { tabId: `t${i}`, url: "https://example.com", bounds: BOUNDS });
+  assert.deepEqual(tabs.check(ev, { url: "https://example.com" }), { ok: false, reason: "limit" });
+  assert.equal(tabs.count(), 8);
+});

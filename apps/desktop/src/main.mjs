@@ -302,6 +302,7 @@ function browserTabs() {
   if (browserTabsInstance) return browserTabsInstance;
   const partition = session.fromPartition(BROWSER_PARTITION);
   const tabs = createBrowserTabs({
+    blockedPorts: browserBlockedPorts,
     WebContentsView,
     session: partition,
     history: createHistoryStore({ file: join(app.getPath("userData"), "browser", "history.json") }), // 34.7: berkas riwayat di folder data Works, bukan SQLite
@@ -866,8 +867,8 @@ function registerIpc() {
   ipcMain.handle("terminal:kill", (event, id) => terminalPty.kill(event, id));
   // 34.6: tab browser. Semua handler memanggil assertTrusted + frame utama di browser-tab.mjs; tab hanya bisa dikendalikan webContents pemiliknya.
   // 34.7: alat halaman (find/zoom/viewport/appearance/hardReload/devtools/openExternal) + riwayat + clearData. history/clearData juga valid sebelum tab pertama dibuka.
-  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData"]) {
-    ipcMain.handle(`browser:${name}`, (event, request) => (["open", "history", "clearData"].includes(name) || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
+  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check"]) {
+    ipcMain.handle(`browser:${name}`, (event, request) => (["open", "history", "clearData", "check"].includes(name) || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
   }
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {

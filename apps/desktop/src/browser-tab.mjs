@@ -188,7 +188,7 @@ export function configureBrowserSession(ses, { blockedPorts, onDownload }) {
  * @param {(options: object) => Promise<{canceled: boolean, filePath?: string}>} deps.showSaveDialog
  * @param {object} deps.files  { tempDir, move(from,to), remove(path), writeStream(path,content) }
  */
-export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, history, max = MAX_BROWSER_TABS }) {
+export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
   const tabs = new Map(); // tabId -> { view, owner, window, visible, state }
   // `history` = createHistoryStore (berkas milik proses main; tidak pernah ke SQLite/log/agent). Galatnya tidak boleh menjatuhkan tab.
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
@@ -337,6 +337,20 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
   }
 
   const api = {
+    /** 34.8: pra-cek tautan dari konten tidak tepercaya sebelum UI membuat tab. Tidak membuat apa pun; hasil tanpa URL. */
+    check(event, request) {
+      trusted(event);
+      const { url } = asRequest(request);
+      let href;
+      try {
+        href = parseBrowserUrl(url);
+      } catch {
+        return { ok: false, reason: "invalid" };
+      }
+      if (shouldBlockRequest(href, blockedPorts())) return { ok: false, reason: "blocked" };
+      if (tabs.size >= max) return { ok: false, reason: "limit" };
+      return { ok: true };
+    },
     /** Buka tab baru (atau muat ulang URL di tab yang sudah ada milik pemilik yang sama). */
     open(event, request) {
       const sender = trusted(event);
@@ -346,6 +360,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       const rect = validateBounds(bounds);
       let tab = tabs.get(id);
       if (tab && tab.owner !== sender) throw new Error("tab tidak ditemukan");
+      const created = !tab;
       if (!tab) {
         if (tabs.size >= max) throw new Error(`tab-limit:${max}`);
         const window = getWindow(sender);
@@ -364,6 +379,12 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       tab.visible = true;
       tab.error = null;
       void tab.view.webContents.loadURL(href).catch(() => undefined); // galat muat dilaporkan lewat did-fail-load
+      if (created) {
+        // 34.8: view baru tidak mencuri fokus papan ketik dari composer Works (pemuatan halaman memindahkan fokus ke view; kembalikan sekali).
+        const back = () => void (!sender.isDestroyed() && sender.focus());
+        back();
+        tab.view.webContents.once("dom-ready", back);
+      }
       return snapshot(tab);
     },
     navigate(event, request) {
