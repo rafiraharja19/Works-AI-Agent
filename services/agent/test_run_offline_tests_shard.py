@@ -13,6 +13,8 @@ from pathlib import Path
 
 _DIR = Path(__file__).resolve().parent
 _PROBE = """
+import contextlib
+import io
 import json
 from pathlib import Path
 import run_offline_tests as r
@@ -20,6 +22,13 @@ paths = sorted(Path(r.__file__).resolve().parent.glob("test_*.py"))
 out = {"total": [p.name for p in paths], "shards": {}}
 for count in (1, 2, 3, 7):
     out["shards"][str(count)] = [[p.name for p in r.select_shard(paths, (i, count))] for i in range(1, count + 1)]
+known = r.load_durations()
+out["durations"] = {p.name: known[p.name] for p in paths if p.name in known}
+fake = [Path("test_a.py"), Path("test_b.py"), Path("test_c.py")]
+buf = io.StringIO()
+with contextlib.redirect_stderr(buf):
+    out["fallback"] = [[p.name for p in r.select_shard(fake, (i, 2), {"test_a.py": 10.0, "test_b.py": 4.0})] for i in (1, 2)]
+out["fallback_warn"] = buf.getvalue()
 out["parsed"] = list(r.parse_shard("2/3"))
 bad = {}
 for value in ("0/2", "3/2", "1/0", "-1/2", "a/b", "1", "1/2/3", ""):
@@ -58,9 +67,19 @@ class ShardTests(unittest.TestCase):
     def test_single_shard_equals_unsharded(self) -> None:
         self.assertEqual(self.data["shards"]["1"], [self.data["total"]])
 
-    def test_shards_are_balanced_by_count(self) -> None:
-        sizes = [len(shard) for shard in self.data["shards"]["2"]]
-        self.assertLessEqual(max(sizes) - min(sizes), 1)
+    def test_shards_are_balanced_by_duration(self) -> None:
+        # Greedy (modul terberat ke shard teringan): selisih total dua shard <= durasi modul terberat.
+        durations = self.data["durations"]
+        for count, shards in self.data["shards"].items():
+            if count == "1":
+                continue
+            totals = [sum(durations.get(name, 0.0) for name in shard) for shard in shards]
+            self.assertLessEqual(max(totals) - min(totals), max(durations.values()) + 1e-6, f"N={count}")
+
+    def test_fallback_for_module_without_duration(self) -> None:
+        # test_c.py tanpa durasi memakai median {10, 4} = 7; greedy: a(10)->1, c(7)->2, b(4)->2.
+        self.assertEqual(self.data["fallback"], [["test_a.py"], ["test_b.py", "test_c.py"]])
+        self.assertIn("test_c.py", self.data["fallback_warn"])
 
     def test_parse_valid(self) -> None:
         self.assertEqual(self.data["parsed"], [2, 3])
