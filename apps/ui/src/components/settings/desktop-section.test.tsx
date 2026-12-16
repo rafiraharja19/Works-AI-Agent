@@ -94,13 +94,13 @@ describe("Desktop pane layout", () => {
     expect(screen.queryByRole("button", { name: "Send a test notification" })).toBeNull();
   });
 
-  it("keeps the Pyodide note under a collapsed Advanced toggle", async () => {
+  it("keeps the privacy note under a collapsed Advanced toggle", async () => {
     setup();
     const advanced = await screen.findByRole("button", { name: "Advanced" });
     expect(advanced.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText(/Pyodide/)).toBeNull();
+    expect(screen.queryByText(/only talks to Works/)).toBeNull();
     fireEvent.click(advanced);
-    expect(screen.getByText(/Pyodide/)).toBeTruthy();
+    expect(screen.getByText(/only talks to Works/)).toBeTruthy();
   });
 
   it("puts Quit in its own card, outside the maintenance buttons", async () => {

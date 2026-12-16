@@ -124,9 +124,9 @@ try {
     check("Desktop: 'Works x for Windows'", /Works [\d.]+ for Windows/.test(text));
     check("Desktop: tanpa catatan 'moved'", !/moved to/i.test(text));
     check("Desktop: tanpa tombol tes notifikasi", !(await ev(`!!(${btn("Send a test notification")})`)));
-    check("Desktop: Pyodide terlipat bawaan", !/Pyodide/.test(text));
+    check("Desktop: catatan privasi terlipat bawaan", !/only talks to Works/.test(text));
     await clickEl(btn("Advanced"));
-    check("Desktop: Advanced membuka catatan Pyodide", /Pyodide/.test(await ev(`document.body.innerText`)));
+    check("Desktop: Advanced membuka catatan privasi", /only talks to Works/.test(await ev(`document.body.innerText`)));
     await shot("desktop-advanced");
     check("Desktop: Quit terpisah dari tombol perawatan", await ev(`(() => { const q = ${btn("Quit Works")}, m = ${btn("Open data folder")}; return !!q && !!m && q.closest("section") !== m.closest("section"); })()`));
     check("Desktop: satu sakelar autostart", (await ev(`document.querySelectorAll('[role=switch][aria-label="Start Works when I sign in to Windows"]').length`)) === 1);

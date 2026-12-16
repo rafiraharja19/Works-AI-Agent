@@ -23,6 +23,7 @@ import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
+import { createCodeRun } from "./code-run.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
@@ -106,7 +107,7 @@ function registerAppProtocol() {
     if (!existsSync(file) && !/\.[a-z0-9]+$/i.test(url.pathname)) file = join(root, "index.html"); // rute tanpa ekstensi
     if (!existsSync(file)) return new Response("Not found", { status: 404 });
     const upstream = await net.fetch(pathToFileURL(file).toString());
-    const csp = buildCsp({ backendOrigin: state.backend.origin, allowRemoteImages: state.settings.allowRemoteImages, sandboxFrame: url.pathname === "/python-frame.html", webappFrame: url.pathname === "/webapp-frame.html" });
+    const csp = buildCsp({ backendOrigin: state.backend.origin, allowRemoteImages: state.settings.allowRemoteImages, webappFrame: url.pathname === "/webapp-frame.html" });
     return new Response(upstream.body, { status: 200, headers: responseHeaders(url.pathname, mimeFor(file), csp) });
   });
 }
@@ -281,6 +282,18 @@ const terminalPty = createTerminalPty({
   assertTrusted: (event) => assertTrusted(event),
   log: (line) => logLine(line),
   tap: (id, data) => localApps.tapFeed(id, data), // 34.7b: baca-saja, hanya URL loopback; nol bila setelan "Show local apps" mati
+});
+
+// 34.11: Run code block. Memakai mesin PTY di atas (batas 6 + env tersaring); audit hanya metadata (bahasa, interpreter, hash), tanpa isi kode.
+const codeRun = createCodeRun({
+  terminal: terminalPty,
+  assertTrusted: (event) => assertTrusted(event),
+  runDir: join(dataRoot, "run-code"),
+  log: (line) => logLine(line),
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/code-run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!response.ok) logLine(`audit code-run gagal: ${response.status}`);
+  },
 });
 
 // 34.7b: aplikasi lokal di halaman tab baru. Renderer hanya mengirim setelan (boolean) dan id entri; PID/port berasal dari pemindai di sini.
@@ -882,6 +895,9 @@ function registerIpc() {
   ipcMain.handle("terminal:resize", (event, id, cols, rows) => terminalPty.resize(event, id, cols, rows));
   ipcMain.handle("terminal:flow", (event, id, paused) => terminalPty.flow(event, id, paused));
   ipcMain.handle("terminal:kill", (event, id) => terminalPty.kill(event, id));
+  ipcMain.handle("terminal:run-prepare", (event, request) => codeRun.prepare(event, request)); // 34.11: tanpa efek samping
+  ipcMain.handle("terminal:run-start", (event, request) => codeRun.start(event, request));
+  ipcMain.handle("terminal:run-deny", (event, token) => codeRun.deny(event, token));
   // 34.6: tab browser. Semua handler memanggil assertTrusted + frame utama di browser-tab.mjs; tab hanya bisa dikendalikan webContents pemiliknya.
   // 34.7: alat halaman (find/zoom/viewport/appearance/hardReload/devtools/openExternal) + riwayat + clearData. history/clearData juga valid sebelum tab pertama dibuka.
   for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check", "grabStart", "grabCancel", "capture"]) {

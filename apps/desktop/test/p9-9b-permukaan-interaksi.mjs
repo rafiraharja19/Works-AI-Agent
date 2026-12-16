@@ -108,16 +108,7 @@ async function chatSuite(theme, width, id) {
   await ev(`document.querySelector("details summary")?.click()`);
   await verify(`${theme} ${width} diagram`, `details pre[data-code-view]`, theme);
   await shotScope(`details pre[data-code-view]`, `diagram-${theme}-${width}`);
-  // Run memuat Pyodide dari jaringan; tanpa internet ("Python failed to load") bagian ini tidak bisa lulus: P99B_SKIP_RUN=1 melewatinya (ditandai di laporan L9.3b).
-  const skipRun = process.env.P99B_SKIP_RUN === "1";
-  const ran = skipRun ? false : await click(`document.querySelector("[data-code-run-button]")`);
-  if (!skipRun) check(`${theme} ${width} tombol Run ada`, ran);
-  if (ran) {
-    await waitFor(() => ev(`document.querySelector("[data-code-run]")?.getAttribute("data-code-run") !== "running" && document.querySelectorAll("[data-code-run] pre[data-code-view]").length > 0`), 120_000);
-    await verify(`${theme} ${width} output jalankan`, `[data-code-run] pre[data-code-view]`, theme, { highlighted: false });
-    check(`${theme} ${width} output: stderr terpisah dan berwarna`, await ev(`!!document.querySelector("[data-code-run-stderr] pre[data-code-view]")`));
-    await shotScope(`[data-code-run]`, `run-${theme}-${width}`);
-  }
+  // Run = kartu izin + terminal PTY (34.11): diuji di fase-34-11-run-code-block-interaksi.mjs.
   const opened = await clickText("p", /report_loader\.py/);
   check(`${theme} ${width} tile berkas bisa dibuka`, opened);
   if (opened) {

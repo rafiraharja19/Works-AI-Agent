@@ -7,7 +7,7 @@
   "main": "src/main.mjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/units.test.mjs test/open-path.test.mjs test/export-pdf.test.mjs test/drive-picker.test.mjs test/tray-tooltip.test.mjs test/terminal-pty.test.mjs test/agent-hooks.test.mjs test/agent-catalog.test.mjs test/browser-tab.test.mjs test/local-apps.test.mjs",
+    "test": "node --test test/units.test.mjs test/open-path.test.mjs test/export-pdf.test.mjs test/drive-picker.test.mjs test/tray-tooltip.test.mjs test/terminal-pty.test.mjs test/agent-hooks.test.mjs test/agent-catalog.test.mjs test/browser-tab.test.mjs test/local-apps.test.mjs test/code-run.test.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:terminal-pty-interaksi": "node test/terminal-pty-interaksi.mjs",
     "test:agent-hooks-interaksi": "node test/agent-hooks-interaksi.mjs",
@@ -40,6 +40,7 @@
     "test:p11-2l-ukuran": "node test/p11-2l-ukuran-interaksi.mjs",
     "test:p11-2h-sidebar-no-drag": "node test/p11-2h-sidebar-no-drag-interaksi.mjs",
     "test:p11-2j-update": "node test/p11-2j-update-interaksi.mjs",
+    "test:fase-34-11-run-code-block": "node test/fase-34-11-run-code-block-interaksi.mjs",
     "test:p4-6-kartu-rail-interaksi": "node test/p4-6-kartu-rail-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "demo:semua": "node test/demo-semua.mjs",
