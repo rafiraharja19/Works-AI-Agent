@@ -1,22 +1,26 @@
-import { Code, ExternalLink, History, Minus, MoreHorizontal, Plus, RefreshCw, Search } from "lucide-react";
+import { Code, Download, ExternalLink, History, Minus, Monitor, MousePointer2, MoreHorizontal, MoveHorizontal, Palette, PenLine, Plus, Puzzle, RotateCcw, Search, Settings, User, ZoomIn } from "lucide-react";
+import type { ReactNode } from "react";
 import { IconButton } from "@/components/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { BrowserAppearance, BrowserViewport } from "@/lib/api";
-import { UnstyledButton } from "@/components/ui/unstyled";
 import { stepZoom } from "@/lib/browser/suggest";
 
+/*
+ * Urutan, pemisah, ikon, dan pintasan menu mengikuti menu ⋯ browser Orca (stablyai/orca, MIT, Lovecast Inc.,
+ * browser-toolbar-menu-dropdown.tsx), diadaptasi ke kit Works. Lihat docs/status/fase-34-7d-browser-toolbar-menu.md.
+ */
 export type BrowserMenuActions = {
   find(): void;
   zoom(factor: number): void;
@@ -26,6 +30,7 @@ export type BrowserMenuActions = {
   devtools(): void;
   openExternal(): void;
   history(): void;
+  settings(): void;
 };
 
 const VIEWPORTS: { value: BrowserViewport; label: string }[] = [
@@ -39,39 +44,80 @@ const APPEARANCES: { value: BrowserAppearance; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
 ];
-const SOON = ["Import cookies", "Profile", "Extensions", "Browser settings"];
 
-/** Menu ⋯ tab browser (34.7): alat halaman. Item "ADR 34.13" sengaja nonaktif dan tanpa kode di baliknya. */
-export function BrowserMenu({ zoom, viewport, appearance, actions }: { zoom: number; viewport: BrowserViewport; appearance: BrowserAppearance; actions: BrowserMenuActions }) {
+/** Item yang fiturnya belum ada: nonaktif, berlabel fase asalnya, tanpa handler (tidak menjalankan apa pun). */
+function SoonItem({ icon, label, soon, sub = false }: { icon: ReactNode; label: string; soon: string; sub?: boolean }) {
+  const content = (
+    <>
+      {icon}
+      <span>{label}</span>
+      <DropdownMenuShortcut data-browser-soon-label="">{soon}</DropdownMenuShortcut>
+    </>
+  );
+  return sub ? (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger disabled aria-disabled="true" data-browser-soon={label}>
+        {content}
+      </DropdownMenuSubTrigger>
+    </DropdownMenuSub>
+  ) : (
+    <DropdownMenuItem disabled aria-disabled="true" data-browser-soon={label}>
+      {content}
+    </DropdownMenuItem>
+  );
+}
+
+/**
+ * Menu ⋯ tab browser (34.7d), urutan Orca. Item yang fiturnya belum ada tampil nonaktif dengan label fase.
+ * `hasView` false (belum ada halaman) menonaktifkan item yang butuh halaman; History dan Browser settings tetap aktif.
+ */
+export function BrowserMenu({ zoom, viewport, appearance, hasView, actions }: { zoom: number; viewport: BrowserViewport; appearance: BrowserAppearance; hasView: boolean; actions: BrowserMenuActions }) {
   const keep = (event: Event) => event.preventDefault(); // zoom beberapa kali tanpa menutup menu
+  const off = !hasView;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton label="Page tools" size={32} variant="plain" data-browser-menu="">
-          <MoreHorizontal className="icon-md" aria-hidden="true" />
+        <IconButton label="Page tools" size={28} variant="plain" data-browser-menu="">
+          <MoreHorizontal aria-hidden="true" />
         </IconButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuItem onSelect={actions.find}>
+      <DropdownMenuContent align="end" className="w-72" aria-label="Page tools">
+        <SoonItem icon={<Download aria-hidden />} label="Import browser data…" soon="ADR 34.13" />
+        <SoonItem icon={<User aria-hidden />} label="Profile" soon="Phase 34.13" sub />
+        <DropdownMenuSeparator />
+        <SoonItem icon={<MousePointer2 aria-hidden />} label="Grab page element" soon="Phase 34.9" />
+        <SoonItem icon={<PenLine aria-hidden />} label="Draw on screenshot" soon="Phase 34.9" />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={off} onSelect={actions.find}>
           <Search aria-hidden />
-          Find on page
+          <span>Find on page</span>
+          <DropdownMenuShortcut>Ctrl+F</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem data-browser-zoom="" onSelect={keep} className="justify-between">
+        <DropdownMenuItem data-browser-zoom="" disabled={off} onSelect={keep}>
+          <ZoomIn aria-hidden />
           <span>Zoom</span>
-          <span className="flex items-center gap-1">
-            <IconButton label="Zoom out" size={32} variant="plain" onClick={() => actions.zoom(stepZoom(zoom, -1))}>
-              <Minus className="icon-md" aria-hidden="true" />
+          <span className="ml-auto flex items-center gap-1">
+            <IconButton label="Zoom out" size={24} variant="plain" disabled={off} onClick={() => actions.zoom(stepZoom(zoom, -1))}>
+              <Minus aria-hidden="true" />
             </IconButton>
-            <UnstyledButton aria-label="Reset zoom to 100%" className="h-8 min-w-12 rounded-md text-center text-callout tabular-nums hover:bg-surface" onClick={() => actions.zoom(1)}>
+            <span aria-live="polite" className="min-w-10 text-center text-callout tabular-nums">
               {Math.round(zoom * 100)}%
-            </UnstyledButton>
-            <IconButton label="Zoom in" size={32} variant="plain" onClick={() => actions.zoom(stepZoom(zoom, 1))}>
-              <Plus className="icon-md" aria-hidden="true" />
+            </span>
+            <IconButton label="Zoom in" size={24} variant="plain" disabled={off} onClick={() => actions.zoom(stepZoom(zoom, 1))}>
+              <Plus aria-hidden="true" />
+            </IconButton>
+            <IconButton label="Reset zoom to 100%" size={24} variant="plain" disabled={off || zoom === 1} onClick={() => actions.zoom(1)}>
+              <RotateCcw aria-hidden="true" />
             </IconButton>
           </span>
         </DropdownMenuItem>
+        {/* Fit to width perlu mengukur lebar konten halaman (skrip di view / IPC baru); belum murah dan aman. */}
+        <SoonItem icon={<MoveHorizontal aria-hidden />} label="Fit to width" soon="Later" />
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Viewport size</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger disabled={off}>
+            <Monitor aria-hidden />
+            <span>Viewport size</span>
+          </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup value={viewport} onValueChange={(value) => actions.viewport(value as BrowserViewport)}>
               {VIEWPORTS.map((item) => (
@@ -83,7 +129,10 @@ export function BrowserMenu({ zoom, viewport, appearance, actions }: { zoom: num
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Appearance</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger disabled={off}>
+            <Palette aria-hidden />
+            <span>Appearance</span>
+          </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup value={appearance} onValueChange={(value) => actions.appearance(value as BrowserAppearance)}>
               {APPEARANCES.map((item) => (
@@ -95,30 +144,32 @@ export function BrowserMenu({ zoom, viewport, appearance, actions }: { zoom: num
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={actions.hardReload}>
-          <RefreshCw aria-hidden />
-          Hard reload
+        <DropdownMenuItem disabled={off} onSelect={actions.hardReload}>
+          <RotateCcw aria-hidden />
+          <span>Hard reload</span>
+          <DropdownMenuShortcut>Ctrl+Shift+R</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={actions.devtools}>
+        <DropdownMenuItem disabled={off} onSelect={actions.devtools}>
           <Code aria-hidden />
-          Open DevTools
+          <span>Open browser devtools</span>
+          <DropdownMenuShortcut>F12</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={actions.openExternal}>
+        <DropdownMenuItem disabled={off} onSelect={actions.openExternal}>
           <ExternalLink aria-hidden />
-          Open in default browser
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={actions.history}>
-          <History aria-hidden />
-          History
+          <span>Open in default browser</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>Coming later</DropdownMenuLabel>
-        {SOON.map((label) => (
-          <DropdownMenuItem key={label} disabled className="justify-between">
-            {label}
-            <span className="text-caption text-muted-foreground">ADR 34.13</span>
-          </DropdownMenuItem>
-        ))}
+        <SoonItem icon={<Puzzle aria-hidden />} label="Extensions" soon="Not supported" sub />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={actions.history}>
+          <History aria-hidden />
+          <span>History</span>
+          <DropdownMenuShortcut>Ctrl+H</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={actions.settings}>
+          <Settings aria-hidden />
+          <span>Browser settings…</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
