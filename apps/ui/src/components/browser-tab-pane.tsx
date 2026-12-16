@@ -1,13 +1,16 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Globe, Lock, MousePointer2, RotateCw, TriangleAlert, X } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BrowserMenu } from "@/components/browser/browser-menu";
 import { ClearDataDialog } from "@/components/browser/clear-data-dialog";
 import { FindBar } from "@/components/browser/find-bar";
 import { HistoryPanel } from "@/components/browser/history-panel";
 import { NewTabPage } from "@/components/browser/new-tab-page";
 import { IconButton } from "@/components/icon-button";
+import { DrawOnScreenshot } from "@/components/side-chat-draw";
 import type { BrowserBounds } from "@/lib/api";
+import { drawAttachment, findTargetSideChat, getPageTools, grabAttachment, sendToSideChat, setPageTools, subscribeWebAttachments, webAttachmentVersion } from "@/lib/browser/web-attachment";
+import { useWorkspaceLayout } from "@/lib/workspace/store";
 import { describeBrowserError, describeOpenFailure, normalizeAddress } from "@/lib/browser/address";
 import { browserVersion, getBrowserState, isBrowserOpened, markBrowserOpened, setBrowserState, subscribeBrowser, unmarkBrowserOpened, wireBrowser } from "@/lib/browser/session";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
@@ -48,6 +51,12 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const [findResult, setFindResult] = useState({ active: 0, matches: 0 });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+  useSyncExternalStore(subscribeWebAttachments, webAttachmentVersion);
+  const { grabbing, drawing } = getPageTools(tab.id);
+  const setGrabbing = useCallback((value: boolean) => setPageTools(tab.id, { grabbing: value }), [tab.id]);
+  const setDrawing = (value: { url: string; dataUrl: string } | null) => setPageTools(tab.id, { drawing: value });
+  const layout = useWorkspaceLayout();
+  const canAttach = findTargetSideChat(layout) !== null;
   const navigate = useNavigate();
 
   const open = async (url: string) => {
@@ -108,6 +117,38 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open() hanya dipakai sekali saat dipasang
   }, [api, tabId]);
 
+  // Hasil Grab (34.9): hanya dari main untuk tab ini; dikirim ke composer side chat, tidak ke model sebelum pengguna menekan Send.
+  useEffect(
+    () =>
+      api?.onGrab((id, result) => {
+        if (id !== tabId) return;
+        setGrabbing(false);
+        if (result.cancelled) return;
+        if (!sendToSideChat(grabAttachment(result))) setProblem("Open a side chat first.");
+      }),
+    [api, tabId, setGrabbing],
+  );
+  const grab = () => {
+    if (!hasView || !canAttach) return;
+    setProblem(null);
+    if (grabbing) return void api?.grabCancel({ tabId }).catch(() => undefined);
+    setGrabbing(true);
+    void api?.grabStart({ tabId }).catch((cause) => {
+      setGrabbing(false);
+      setProblem(describeOpenFailure(cause));
+    });
+  };
+  const draw = async () => {
+    if (!hasView || !canAttach) return;
+    setProblem(null);
+    try {
+      const shot = await api?.capture({ tabId });
+      if (shot) setDrawing({ url: shot.url, dataUrl: shot.dataUrl });
+    } catch (cause) {
+      setProblem(describeOpenFailure(cause));
+    }
+  };
+
   useEffect(() => api?.onFind((id, result) => id === tabId && setFindResult(result)), [api, tabId]);
 
   const hasView = Boolean(state?.url) && isBrowserOpened(tabId);
@@ -141,12 +182,18 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
       } else if (event.key === "F12" && hasView && !event.ctrlKey && !event.shiftKey) {
         event.preventDefault();
         void api?.devtools({ tabId });
+      } else if (ctrl && event.shiftKey && key === "c" && hasView) {
+        event.preventDefault();
+        grab();
+      } else if (event.key === "Escape" && grabbing) {
+        void api?.grabCancel({ tabId }).catch(() => undefined);
+        setGrabbing(false);
       } else if (event.key === "Escape" && findOpen) closeFind();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- closeFind memakai tabId/api yang sama
-  }, [api, tabId, hasView, findOpen]);
+  }, [api, tabId, hasView, findOpen, grabbing, canAttach]);
 
   // Draft mengikuti URL halaman kecuali pengguna sedang mengetik.
   useEffect(() => {
@@ -214,8 +261,15 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             onChange={(event) => setDraft(event.target.value)}
           />
         </form>
-        {/* Grab page element: fitur Fase 34.9, belum ada. Nonaktif tanpa handler. */}
-        <IconButton label="Grab page element (Phase 34.9)" size={28} variant="plain" disabled data-browser-grab="">
+        <IconButton
+          label={!canAttach ? "Grab page element (open a side chat first)" : grabbing ? "Cancel grabbing (Esc)" : "Grab page element (Ctrl+Shift+C)"}
+          size={28}
+          variant="plain"
+          disabled={!hasView || !canAttach}
+          aria-pressed={grabbing}
+          data-browser-grab=""
+          onClick={grab}
+        >
           <MousePointer2 aria-hidden="true" />
         </IconButton>
         <BrowserMenu
@@ -223,7 +277,10 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
           viewport={state?.viewport ?? "responsive"}
           appearance={state?.appearance ?? "system"}
           hasView={hasView}
+          canAttach={canAttach}
           actions={{
+            grab,
+            draw: () => void draw(),
             find: () => setFindOpen(true),
             zoom: (factor) => void api.zoom({ tabId, factor }),
             viewport: (preset) => void api.viewport({ tabId, preset }),
@@ -238,6 +295,11 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         />
       </div>
       {findOpen && hasView ? <FindBar text={findText} result={findResult} onText={(text) => search(text)} onStep={(forward) => search(findText, forward, true)} onClose={closeFind} /> : null}
+      {grabbing ? (
+        <div role="status" data-browser-grab-hint="" className="shrink-0 border-b-[0.5px] border-border bg-surface px-3 py-1 text-footnote text-muted-foreground">
+          Click an element on the page to attach it to the side chat. Press Esc to cancel.
+        </div>
+      ) : null}
       {message ? (
         <div role="alert" data-browser-error="" className="shrink-0 border-b-[0.5px] border-border bg-surface px-3 py-2 text-footnote text-destructive-text">
           {message}
@@ -247,6 +309,16 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         {!url ? <NewTabPage tabId={tabId} onOpen={visit} /> : null}
       </div>
       <HistoryPanel open={historyOpen} onOpenChange={setHistoryOpen} onVisit={visit} />
+      {drawing ? (
+        <DrawOnScreenshot
+          imageUrl={drawing.dataUrl}
+          disabledReason={canAttach ? undefined : "Open a side chat first"}
+          onCancel={() => setDrawing(null)}
+          onSend={(png) => {
+            if (sendToSideChat(drawAttachment(drawing.url, png))) setDrawing(null);
+          }}
+        />
+      ) : null}
       {clearOpen ? <ClearDataDialog open onOpenChange={setClearOpen} /> : null}
     </div>
   );

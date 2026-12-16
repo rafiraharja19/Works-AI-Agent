@@ -86,7 +86,7 @@ contextBridge.exposeInMainWorld("works", {
     },
     // Tab browser (34.6): hanya kontrol tab milik jendela Works (id tab, URL, bounds, boolean). Halaman web TIDAK punya jembatan ini (tanpa preload di view).
     browser: {
-      ...Object.fromEntries(["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check"].map((name) => [name, (request) => ipcRenderer.invoke(`browser:${name}`, request)])),
+      ...Object.fromEntries(["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check", "grabStart", "grabCancel", "capture"].map((name) => [name, (request) => ipcRenderer.invoke(`browser:${name}`, request)])),
       onState: (listener) => {
         const handler = (_event, id, snapshot) => listener(String(id), snapshot);
         ipcRenderer.on("browser:state", handler);
@@ -96,6 +96,11 @@ contextBridge.exposeInMainWorld("works", {
         const handler = (_event, id, result) => listener(String(id), { active: Number(result?.active) || 0, matches: Number(result?.matches) || 0 });
         ipcRenderer.on("browser:find", handler);
         return () => ipcRenderer.removeListener("browser:find", handler);
+      },
+      onGrab: (listener) => {
+        const handler = (_event, id, payload) => listener(String(id), payload);
+        ipcRenderer.on("browser:grab", handler);
+        return () => ipcRenderer.removeListener("browser:grab", handler);
       },
       onPopup: (listener) => {
         const handler = (_event, id, url) => listener(String(id), String(url));

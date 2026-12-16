@@ -67,3 +67,18 @@ def escape_data_tags(text: str) -> str:
 
 def is_marked(response: Any) -> bool:
     return isinstance(response, dict) and "untrusted_notice" in response
+
+
+# 34.9: lampiran Grab/Draw dari tab browser = konten web tidak tepercaya di PESAN pengguna. Giliran itu tercemar (gerbang asal 22.1-a, sama seperti hasil tool web):
+# aksi berefek samping tetap lewat persetujuan. Tanda hanya MENAMBAH taint: penanda hilang tidak membuat konten jadi tepercaya, karena blok bertag di teks juga memicunya.
+WEB_ATTACHMENT_SOURCE = "web:attachment"
+_WEB_ATTACHMENT_TAG_RE = re.compile(r"<\s*/?\s*untrusted_web_content\b", re.IGNORECASE)
+
+
+def web_attachment_taint(web_origin: object, message: object) -> str | None:
+    """Sumber taint untuk pesan dengan lampiran web (field `web_origin` dari jalur lampiran Grab/Draw, atau blok `untrusted_web_content` di teks)."""
+    if isinstance(web_origin, str) and web_origin.strip():
+        return WEB_ATTACHMENT_SOURCE
+    if isinstance(message, str) and _WEB_ATTACHMENT_TAG_RE.search(message):
+        return WEB_ATTACHMENT_SOURCE
+    return None

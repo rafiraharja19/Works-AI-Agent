@@ -14,7 +14,7 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-const actions = (): BrowserMenuActions => ({ find: vi.fn(), zoom: vi.fn(), viewport: vi.fn(), appearance: vi.fn(), hardReload: vi.fn(), devtools: vi.fn(), openExternal: vi.fn(), history: vi.fn(), clearData: vi.fn(), settings: vi.fn() });
+const actions = (): BrowserMenuActions => ({ find: vi.fn(), zoom: vi.fn(), viewport: vi.fn(), appearance: vi.fn(), hardReload: vi.fn(), devtools: vi.fn(), openExternal: vi.fn(), history: vi.fn(), clearData: vi.fn(), settings: vi.fn(), grab: vi.fn(), draw: vi.fn() });
 
 async function openMenu(hasView = true, a = actions(), zoom = 1) {
   render(<BrowserMenu zoom={zoom} viewport="responsive" appearance="system" hasView={hasView} actions={a} />);
@@ -25,6 +25,17 @@ async function openMenu(hasView = true, a = actions(), zoom = 1) {
 const items = () => screen.getAllByRole("menuitem").map((el) => el.textContent ?? "");
 
 describe("BrowserMenu (34.7d)", () => {
+  it("Grab dan Draw (34.9) memanggil handler; nonaktif tanpa side chat", async () => {
+    const a = await openMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Grab page element/ }));
+    expect(a.grab).toHaveBeenCalledTimes(1);
+    cleanup();
+    const b = actions();
+    render(<BrowserMenu zoom={1} viewport="responsive" appearance="system" hasView canAttach={false} actions={b} />);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Page tools" }), { key: "Enter" });
+    expect(((await screen.findByRole("menuitem", { name: /Draw on screenshot/ })) as HTMLElement).getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("urutan item mengikuti Orca, dengan pemisah di antara kelompok", async () => {
     await openMenu();
     const text = items().join("|");
@@ -38,13 +49,12 @@ describe("BrowserMenu (34.7d)", () => {
   it("item belum ada fiturnya nonaktif, berlabel fase, dan tidak menjalankan apa pun", async () => {
     const a = await openMenu();
     const soon = Array.from(document.querySelectorAll("[data-browser-soon]"));
-    expect(soon.map((el) => el.getAttribute("data-browser-soon"))).toEqual(["Import browser data…", "Profile", "Grab page element", "Draw on screenshot", "Fit to width", "Extensions"]);
+    expect(soon.map((el) => el.getAttribute("data-browser-soon"))).toEqual(["Import browser data…", "Profile", "Fit to width", "Extensions"]);
     for (const el of soon) {
       expect(el.getAttribute("aria-disabled")).toBe("true");
       expect(el.querySelector("[data-browser-soon-label]")?.textContent).toBeTruthy();
       fireEvent.click(el);
     }
-    expect(screen.getAllByText("Phase 34.9", { selector: "[data-browser-soon-label]" })).toHaveLength(2);
     for (const fn of Object.values(a)) expect(fn).not.toHaveBeenCalled();
   });
 

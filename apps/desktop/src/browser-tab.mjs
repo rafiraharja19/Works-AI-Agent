@@ -4,6 +4,7 @@
 // penuh, query, dan path TIDAK PERNAH dicatat atau dikirim ke DB/agent. Dependensi diinjeksi agar bisa diuji tanpa Electron.
 import { randomUUID } from "node:crypto";
 import { MAX_HISTORY } from "./browser-history.mjs";
+import { encodePng, GRAB_CANCEL_SCRIPT, GRAB_SCRIPT, GRAB_WORLD_ID, sanitizeGrabResult } from "./browser-grab.mjs";
 
 export const BROWSER_PARTITION = "persist:works-browser";
 export const MAX_BROWSER_TABS = 8;
@@ -132,13 +133,13 @@ export function isAppShortcut(input) {
   if (input.type !== "keyDown" || !input.control || input.alt || input.meta) return false;
   const key = String(input.key).toLowerCase();
   if (key === "tab") return true;
-  if (input.shift) return key === "a" || key === "r"; // Ctrl+Shift+R = hard reload (34.7)
+  if (input.shift) return key === "a" || key === "r" || key === "c"; // Ctrl+Shift+R = hard reload (34.7), Ctrl+Shift+C = Grab element (34.9)
   return ["w", "\\", ";", "/", "b", "n", "k", ",", "1", "2", "3", "4", "f", "h"].includes(key); // Ctrl+F = Find, Ctrl+H = History (34.7)
 }
 
-/** F12 polos atau Ctrl+Shift+I/J/C: DevTools hanya dibuka oleh kita (aksi pengguna), tidak oleh pintasan bawaan Chromium. */
+/** F12 polos atau Ctrl+Shift+I/J (Ctrl+Shift+C = Grab, lihat isAppShortcut): DevTools hanya dibuka oleh kita (aksi pengguna), tidak oleh pintasan bawaan Chromium. */
 export const isDevToolsShortcut = (input) =>
-  input.type === "keyDown" && !input.alt && !input.meta && (input.key === "F12" ? !input.control && !input.shift : Boolean(input.control && input.shift && ["i", "j", "c"].includes(String(input.key).toLowerCase())));
+  input.type === "keyDown" && !input.alt && !input.meta && (input.key === "F12" ? !input.control && !input.shift : Boolean(input.control && input.shift && ["i", "j"].includes(String(input.key).toLowerCase())));
 
 // --- Validasi argumen IPC ----------------------------------------------------------------------------------------------------------
 
@@ -459,6 +460,48 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       }
       tab.appearance = mode;
       push(tab, tabId);
+    },
+    // --- Grab element & Draw (34.9): hanya IPC terpercaya dari jendela Works yang memulai; skrip berjalan di dunia terisolasi, tanpa jembatan IPC dari halaman -------
+    grabStart(event, request) {
+      const tab = owned(event, asRequest(request).tabId);
+      const tabId = asRequest(request).tabId;
+      const wc = tab.view.webContents;
+      if (!isAllowedTopLevelUrl(wc.getURL())) throw new Error("tidak ada halaman web");
+      const seq = (tab.grabSeq = (tab.grabSeq ?? 0) + 1);
+      const done = (payload) => tab.grabSeq === seq && send(tab, "browser:grab", tabId, payload);
+      void wc
+        .executeJavaScriptInIsolatedWorld(GRAB_WORLD_ID, [{ code: GRAB_SCRIPT }])
+        .then(async (raw) => {
+          const picked = raw === null ? null : sanitizeGrabResult(raw);
+          if (!picked) return done({ cancelled: true });
+          let screenshot = null;
+          if (tab.viewport === "responsive") {
+            try {
+              const z = tab.zoom;
+              const rect = { x: Math.max(0, Math.round(picked.rect.x * z)), y: Math.max(0, Math.round(picked.rect.y * z)), width: Math.round(picked.rect.width * z), height: Math.round(picked.rect.height * z) };
+              if (rect.width > 0 && rect.height > 0) screenshot = encodePng(await wc.capturePage(rect))?.dataUrl ?? null;
+            } catch {
+              screenshot = null; // lampiran tetap terkirim tanpa gambar
+            }
+          }
+          const { rect: _rect, ...fields } = picked;
+          done({ cancelled: false, kind: "grab", untrusted: true, source: "web", url: wc.getURL(), ...fields, screenshot });
+        })
+        .catch(() => done({ cancelled: true })); // navigasi/penutupan membatalkan skrip
+    },
+    grabCancel(event, request) {
+      const tab = owned(event, asRequest(request).tabId);
+      if (tab.view.webContents.isDestroyed()) return;
+      tab.view.webContents.executeJavaScriptInIsolatedWorld(GRAB_WORLD_ID, [{ code: GRAB_CANCEL_SCRIPT }]).catch(() => undefined);
+    },
+    /** Draw: screenshot seluruh viewport halaman (PNG dalam batas ukuran). Skrip halaman tidak dijalankan. */
+    async capture(event, request) {
+      const tab = owned(event, asRequest(request).tabId);
+      const wc = tab.view.webContents;
+      if (!isAllowedTopLevelUrl(wc.getURL())) throw new Error("tidak ada halaman web");
+      const image = encodePng(await wc.capturePage());
+      if (!image) throw new Error("screenshot terlalu besar");
+      return { kind: "draw", untrusted: true, source: "web", url: wc.getURL(), ...image };
     },
     hardReload: (event, request) => (owned(event, asRequest(request).tabId).view.webContents.reloadIgnoringCache(), undefined),
     devtools: (event, request) => (openDevTools(owned(event, asRequest(request).tabId)), undefined),
