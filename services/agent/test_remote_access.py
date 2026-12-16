@@ -200,6 +200,7 @@ class AuthChecks(GatewayCase):
             ("PUT", "/api/providers/catalog/settings"),
             ("PUT", "/api/providers/catalog/price-source"),
             ("GET", "/api/audit"),
+            ("POST", "/api/audit/desktop-action"),
         ]:
             response = self.client.request(method, path, headers=self.auth)
             self.assertEqual(response.status_code, 403, f"{method} {path}")

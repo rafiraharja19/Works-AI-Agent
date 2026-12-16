@@ -125,9 +125,10 @@ export function killProcessTree(pid) {
  * @param {(event: any) => void} deps.assertTrusted  melempar bila bukan jendela Works; frame non-utama ditolak lagi di sini
  * @param {(line: string) => void} [deps.log]  HANYA metadata (id sesi, kode keluar), tidak pernah isi terminal/cwd
  * @param {() => object} [deps.env]  env mentah proses utama (disaring di sini)
+ * @param {((id: string, data: string) => void)|null} [deps.tap]  34.7b: pembaca baca-saja keluaran (URL dev server); dipanggil SETELAH data dikirim ke renderer, galatnya ditelan
  * @param {object|null} [deps.agentHooks]  server hook 34.5b (`attach`/`observe`/`detach`); env hook disuntik SETELAH filter E-1
  */
-export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree, agentHooks = null, detectAgentList = detectAgents, now = Date.now }) {
+export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree, agentHooks = null, detectAgentList = detectAgents, now = Date.now, tap = null }) {
   const sessions = new Map(); // id -> { term, owner (webContents), release, pid }
   const wired = new WeakSet();
   let agentCache = null; // cache singkat hasil deteksi agent (menu `+`); `open` selalu mendeteksi ulang
@@ -248,6 +249,11 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
         if (sessions.get(id) !== session) return;
         agentHooks?.observe(id, data); // hanya OSC 7501/judul; keluaran tidak disimpan
         send(owner, "terminal:data", id, data); // isi tidak pernah dicatat
+        try {
+          tap?.(id, data);
+        } catch {
+          /* tap tidak boleh mengubah perilaku terminal */
+        }
       });
       term.onExit(({ exitCode, signal }) => {
         if (sessions.get(id) !== session) return;
@@ -283,6 +289,10 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       destroy(id, session);
       log(`terminal ${id} killed`);
       return true;
+    },
+    /** Internal (bukan IPC): sesi hidup untuk atribusi port aplikasi lokal (34.7b). Hanya id, webContents pemilik, dan PID shell. */
+    sessionList() {
+      return [...sessions].map(([id, session]) => ({ id, owner: session.owner, pid: session.pid }));
     },
     /** Dipanggil dari `before-quit`/`will-quit`: tanpa proses yatim. */
     dispose: destroyAll,

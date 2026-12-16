@@ -23,6 +23,7 @@ import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
+import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
@@ -278,6 +279,22 @@ const terminalPty = createTerminalPty({
   pty: { spawn: (...args) => (nodePty ??= nodeRequire("node-pty")).spawn(...args) },
   leases: ptyLeases,
   assertTrusted: (event) => assertTrusted(event),
+  log: (line) => logLine(line),
+  tap: (id, data) => localApps.tapFeed(id, data), // 34.7b: baca-saja, hanya URL loopback; nol bila setelan "Show local apps" mati
+});
+
+// 34.7b: aplikasi lokal di halaman tab baru. Renderer hanya mengirim setelan (boolean) dan id entri; PID/port berasal dari pemindai di sini.
+const localApps = createLocalApps({
+  assertTrusted: (event) => assertTrusted(event),
+  ptySessions: () => terminalPty.sessionList(),
+  ownPids: () => new Set([process.pid, state.backend?.pid, ...app.getAppMetrics().map((m) => m.pid), ...terminalPty.sessionList().map((s) => s.pid)].filter(Number.isInteger)),
+  blockedPorts: () => browserBlockedPorts(),
+  confirm: async ({ name, port }) =>
+    (await ask({ type: "warning", noLink: true, buttons: ["Cancel", "Stop"], defaultId: 0, cancelId: 0, title: "Stop local app", message: `Stop ${name} on port ${port}?`, detail: "The process is ended immediately. Unsaved work in it is lost." }, "WORKS_TEST_STOP_LOCAL_APP")) === 1,
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/desktop-action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "local_app:stop", ...entry }) });
+    if (!response.ok) logLine(`audit stop aplikasi lokal gagal: ${response.status}`);
+  },
   log: (line) => logLine(line),
 });
 
@@ -870,6 +887,10 @@ function registerIpc() {
   for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check"]) {
     ipcMain.handle(`browser:${name}`, (event, request) => (["open", "history", "clearData", "check"].includes(name) || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
   }
+  // 34.7b: aplikasi lokal. `list` memindai hanya bila setelan aktif dan halaman terlihat (UI yang menjadwalkan); `stop` hanya menerima id entri dari `list`.
+  ipcMain.handle("localApps:setEnabled", (event, value) => localApps.setEnabled(event, value));
+  ipcMain.handle("localApps:list", (event) => localApps.list(event));
+  ipcMain.handle("localApps:stop", (event, id) => localApps.stop(event, id));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);

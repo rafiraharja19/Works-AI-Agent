@@ -51,6 +51,22 @@ export type BrowserError = "blocked-scheme" | "blocked" | "load-failed" | "crash
 export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds; zoom?: number; viewport?: BrowserViewport; appearance?: BrowserAppearance };
 export type BrowserViewport = "responsive" | "desktop" | "tablet" | "mobile";
 export type BrowserAppearance = "system" | "light" | "dark";
+/** Entri aplikasi lokal dari proses main (34.7b). */
+export interface LocalApp {
+  id: string;
+  name: string;
+  port: number;
+  url: string;
+  title: string;
+  favicon: string | null;
+}
+export interface LocalAppsResult {
+  supported: boolean;
+  enabled: boolean;
+  apps: LocalApp[];
+  others: { name: string; port: number }[];
+}
+
 /** Entri riwayat browser (34.7): URL tanpa query/fragment; berkas milik proses main. */
 export type BrowserHistoryEntry = { id: string; url: string; title: string; at: number };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean };
@@ -107,6 +123,12 @@ export type DesktopBridge = {
     onExit(listener: (id: string, exitCode: number | null, signal: number | null) => void): () => void;
     /** Status agent per pane (34.5b). Sumber: hook > osc (OSC 7501) > title (glyph judul); `source` null = unknown. Chip UI = 34.5c. */
     onAgentStatus?(listener: (id: string, status: AgentStatus, source: AgentStatusSource | null) => void): () => void;
+  };
+  /** Aplikasi lokal di halaman tab baru (34.7b; hanya Windows desktop). Renderer hanya mengirim setelan dan id entri dari `list`; judul adalah data tidak tepercaya (render sebagai teks). */
+  localApps?: {
+    setEnabled(value: boolean): Promise<boolean>;
+    list(): Promise<LocalAppsResult>;
+    stop(id: string): Promise<{ ok: true } | { ok: false; cancelled?: boolean; reason?: string }>;
   };
   /** Tab browser `WebContentsView` (34.6); tidak ada di web-remote. Halaman web tidak punya akses ke jembatan ini. Galat dilempar sebagai Error (mis. "tab-limit:8"). */
   browser?: {
