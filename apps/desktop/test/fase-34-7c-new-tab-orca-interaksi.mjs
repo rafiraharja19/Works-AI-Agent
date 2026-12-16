@@ -160,7 +160,7 @@ try {
     await waitFor(() => has("[data-suggested-site]"), 10_000);
 
     // (a) halaman lengkap
-    const header = await ev(`document.querySelector('[data-new-tab-page] section h3')?.innerText ?? ""`);
+    const header = await ev(`document.querySelector('[data-new-tab-page] section h2')?.innerText ?? ""`);
     check(`[${theme}] header This workspace + nama workspace`, /This workspace/i.test(header), header.replace(/\s+/g, " "));
     check(`[${theme}] hitungan terminal/side chat`, /\d+ terminals? · \d+ side chats?/.test(await ev(`document.querySelector('[data-new-tab-counts]')?.innerText ?? ""`)));
     const text = await ev(`document.querySelector('[data-local-app="${portA}"]')?.innerText ?? ""`);
@@ -181,7 +181,7 @@ try {
     check(`[${theme}] lipatan menutup`, !(await ev(`document.querySelector('[data-local-others]')?.innerText ?? ""`)).includes(String(portB)));
 
     // (e) Clear + Import
-    await ev(`[...document.querySelectorAll('h3')].find((h) => /Clear browsing data/.test(h.innerText))?.scrollIntoView()`);
+    await ev(`[...document.querySelectorAll('h2')].find((h) => /Clear browsing data/.test(h.innerText))?.scrollIntoView()`);
     await sleep(300);
     await domShot(`e-clear-import-${theme}`);
     await ev(`document.querySelector('[data-new-tab-page]').scrollTo(0, 0)`);
@@ -191,6 +191,9 @@ try {
     const x = '[data-suggested-site] ~ button[aria-label^="Remove"]';
     check(`[${theme}] × terlihat saat hover`, (await opacityOf(x)) > 0.9);
     check(`[${theme}] aria-label × tanpa URL`, !/token|https?:|example\.test/.test(await ev(`document.querySelector(${JSON.stringify(x)}).getAttribute("aria-label")`)));
+    const tipOk = await waitFor(async () => /·\s*https?:\/\//.test(await ev(`document.querySelector('[role="tooltip"]')?.innerText ?? ""`)), 6_000);
+    check(`[${theme}] tooltip "judul · url" tampil saat hover`, tipOk);
+    await domShot(`h-tooltip-${theme}`);
     await domShot(`c-hover-remove-${theme}`);
 
     // Klik kartu → tab menuju URL aplikasi lokal; kartu ×: hapus satu
@@ -198,6 +201,8 @@ try {
       const before = histCount();
       await mouseClick(x);
       check(`[${theme}] × menghapus tepat satu entri riwayat`, await waitFor(() => histCount() === before - 1, 8_000), `${before} → ${histCount()}`);
+      check(`[${theme}] toast "Removed … from history"`, await waitFor(async () => /Removed .* from history/.test(await ev(`document.querySelector('[data-sonner-toast]')?.innerText ?? ""`)), 6_000));
+      await domShot(`i-toast-${theme}`);
       check(`[${theme}] kartu hilang dari grid`, await waitFor(async () => (await ev(`document.querySelectorAll('[data-suggested-site]').length`)) === 5, 8_000));
     }
     // × dapat difokus keyboard

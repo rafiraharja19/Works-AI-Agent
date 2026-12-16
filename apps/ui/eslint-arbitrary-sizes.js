@@ -34,6 +34,8 @@ export const ARBITRARY_SIZES = {
   "max-w-[340px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "max-w-[400px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "max-w-[460px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
+  "max-w-[680px]": "lebar konten halaman tab baru browser: nilai Orca persis (34.7c); antara max-w-2xl dan max-w-3xl",
+  "tracking-[0.05em]": "jarak huruf judul bagian tab baru: nilai Orca persis (34.7c); em mengikuti skala teks",
   "max-w-[480px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-h-[120px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",
   "min-h-[220px]": "batas tinggi/lebar panel/dialog eksak; skala spasi tidak mencakup",

@@ -2,8 +2,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { notify } from "@/lib/notify";
 import { NewTabPage } from "./new-tab-page";
 import { HistoryPanel } from "./history-panel";
+
+vi.mock("@/lib/notify", () => ({ notify: { action: vi.fn(), error: vi.fn(), undo: vi.fn() } }));
 
 const browser = {
   history: vi.fn(),
@@ -47,6 +50,7 @@ describe("NewTabPage", () => {
     expect(x.getAttribute("aria-label")).not.toMatch(/token|https?:/);
     fireEvent.click(x);
     expect(browser.history).toHaveBeenCalledWith({ action: "remove", id: "h1" });
+    await waitFor(() => expect(notify.action).toHaveBeenCalledWith("Removed “Example docs” from history"));
   });
 
   it("judul riwayat dirender sebagai teks dan keadaan kosong tampil", async () => {
@@ -57,7 +61,7 @@ describe("NewTabPage", () => {
     first.unmount();
     browser.history.mockResolvedValue([]);
     render(wrap(<NewTabPage tabId="t2" onOpen={vi.fn()} />));
-    expect(await screen.findByText(/appear here/i)).toBeTruthy();
+    expect(await screen.findByText(/will show up here/i)).toBeTruthy();
     expect(screen.getAllByText("No working folder").length).toBeGreaterThan(0);
   });
 
