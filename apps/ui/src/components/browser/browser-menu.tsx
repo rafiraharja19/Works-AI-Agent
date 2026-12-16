@@ -1,4 +1,4 @@
-import { Code, Download, ExternalLink, History, Minus, Monitor, MousePointer2, MoreHorizontal, MoveHorizontal, Palette, PenLine, Plus, Puzzle, RotateCcw, Search, Settings, User, ZoomIn } from "lucide-react";
+import { Code, Download, ExternalLink, History, Minus, Monitor, MousePointer2, MoreHorizontal, MoveHorizontal, Palette, PenLine, Plus, Puzzle, RotateCcw, Search, Settings, Trash2, User, ZoomIn } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/icon-button";
 import {
@@ -30,6 +30,7 @@ export type BrowserMenuActions = {
   devtools(): void;
   openExternal(): void;
   history(): void;
+  clearData(): void;
   settings(): void;
 };
 
@@ -165,6 +166,10 @@ export function BrowserMenu({ zoom, viewport, appearance, hasView, actions }: { 
           <History aria-hidden />
           <span>History</span>
           <DropdownMenuShortcut>Ctrl+H</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem data-browser-menu-clear="" onSelect={actions.clearData}>
+          <Trash2 aria-hidden />
+          <span>Clear browsing data…</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={actions.settings}>
           <Settings aria-hidden />

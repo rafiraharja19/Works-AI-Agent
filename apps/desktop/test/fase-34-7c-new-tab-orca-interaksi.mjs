@@ -1,5 +1,5 @@
 /**
- * Fase 34.7c: halaman tab baru bergaya Orca (header, ubin aplikasi lokal, lipatan, Suggested, ×, Clear/Import). Electron nyata, WORKS_DATA_DIR sementara, server HTTP uji nyata.
+ * Fase 34.7c: halaman tab baru bergaya Orca (header, ubin aplikasi lokal, lipatan, Suggested, ×; Clear browsing data dipindah ke menu ⋯). Electron nyata, WORKS_DATA_DIR sementara, server HTTP uji nyata.
  * Hanya proses uji milik skrip ini yang dihentikan.
  */
 import { execFileSync, spawn } from "node:child_process";
@@ -168,7 +168,6 @@ try {
     check(`[${theme}] judul tidak tepercaya = teks`, /alert\(1\)/.test(text) && !(await has("[data-local-apps] script")));
     check(`[${theme}] Suggested: kartu (6 terang, 5 gelap setelah ×), 4 kolom @1280`, (await ev(`document.querySelectorAll('[data-suggested-site]').length`)) === (theme === "light" ? 6 : 5) && (await cols()) === 4, `kolom=${await cols()}`);
     check(`[${theme}] tanpa lencana untuk riwayat`, !(await has("[data-suggested-badge]")));
-    check(`[${theme}] Import nonaktif ada`, await ev(`[...document.querySelectorAll('button')].some((b) => /Import browser data/.test(b.innerText) && b.disabled)`));
     check(`[${theme}] tanpa scroll horizontal`, await ev(`document.documentElement.scrollWidth <= window.innerWidth`));
     await domShot(`a-new-tab-${theme}`);
 
@@ -180,11 +179,17 @@ try {
     await mouseClick("[data-local-others] button");
     check(`[${theme}] lipatan menutup`, !(await ev(`document.querySelector('[data-local-others]')?.innerText ?? ""`)).includes(String(portB)));
 
-    // (e) Clear + Import
-    await ev(`[...document.querySelectorAll('h2')].find((h) => /Clear browsing data/.test(h.innerText))?.scrollIntoView()`);
-    await sleep(300);
-    await domShot(`e-clear-import-${theme}`);
+    // (e) Clear browsing data tidak lagi di halaman; ada di menu ⋯ + dialog
+    check(`[${theme}] halaman tab baru tanpa bagian Clear browsing data`, !(await ev(`document.querySelector('[data-new-tab-page]').innerText`)).match(/Clear browsing data|Cookies and site data|Import browser data/) && !(await has("[data-new-tab-page] input[type=checkbox], [data-new-tab-page] [role=checkbox]")));
     await ev(`document.querySelector('[data-new-tab-page]').scrollTo(0, 0)`);
+    await mouseClick("[data-browser-menu]");
+    check(`[${theme}] menu ⋯ punya item Clear browsing data…`, await waitFor(() => has("[data-browser-menu-clear]"), 5_000));
+    await domShot(`j-menu-clear-item-${theme}`);
+    await mouseClick("[data-browser-menu-clear]");
+    check(`[${theme}] dialog Clear browsing data terbuka dengan tiga checkbox`, await waitFor(async () => (await ev(`document.querySelectorAll('[data-browser-clear-data] [role=checkbox], [data-browser-clear-data] input[type=checkbox]').length`)) === 3, 5_000));
+    await domShot(`k-clear-dialog-${theme}`);
+    await ev(`[...document.querySelectorAll('[data-browser-clear-data] button')].find((b) => b.innerText.trim() === 'Cancel')?.click()`);
+    check(`[${theme}] Cancel menutup dialog tanpa menghapus`, await waitFor(async () => !(await has("[data-browser-clear-data]")), 5_000) && histCount() > 0);
 
     // (c) hover + ×
     await hover('[data-suggested-site]');
@@ -228,7 +233,13 @@ try {
   await open({ theme: "light" });
   await wake();
   await waitFor(() => has("[data-suggested-site]"), 15_000);
-  await ev(`window.works.desktop.browser.clearData({ history: true })`);
+  await mouseClick("[data-browser-menu]");
+  await waitFor(() => has("[data-browser-menu-clear]"), 5_000);
+  await mouseClick("[data-browser-menu-clear]");
+  await waitFor(() => has("[data-browser-clear-data]"), 5_000);
+  await ev(`[...document.querySelectorAll('[data-browser-clear-data] button')].find((b) => b.innerText.trim() === 'Clear')?.click()`);
+  check("dialog Clear menghapus riwayat lewat clearData yang ada", await waitFor(async () => (await has("[data-clear-done]")) && histCount() === 0, 8_000));
+  await ev(`[...document.querySelectorAll('[data-browser-clear-data] button')].find((b) => b.innerText.trim() === 'Cancel')?.click()`);
   await open({ theme: "light" });
   await wake();
   check("keadaan kosong Suggested", await waitFor(() => has("[data-suggested-empty]"), 15_000));

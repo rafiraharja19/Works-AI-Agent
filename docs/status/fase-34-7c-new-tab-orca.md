@@ -4,8 +4,9 @@ Branch `fase-34-7c-new-tab-orca`, PR #990. UI only: no IPC, no network, no new p
 
 ## A. Summary
 
-- `new-tab-page.tsx`: Orca page wrapper, section headings, Suggested grid, Orca-style empty state, Clear browsing data, disabled Import button. A container query (`@container`) drives the grid.
+- `new-tab-page.tsx`: Orca page wrapper, section headings, Suggested grid, Orca-style empty state. A container query (`@container`) drives the grid.
 - `suggested-tile.tsx` (new): Orca tile, Works Tooltip (`title · url`), status badge only on real signals, hover/focus `×` that removes one history entry through the existing 34.7 history `remove` action.
+- Owner revision (same PR): the Clear browsing data section is gone from the page. `browser-menu.tsx` gets a "Clear browsing data…" item (new `clearData` action), `browser-tab-pane.tsx` opens the new `clear-data-dialog.tsx` (three checkboxes, Cancel, destructive Clear). Existing `clearData` IPC only.
 - `local-apps-section.tsx`: Orca row (`size-9` icon box, `font-mono` address, hover arrow), Orca workspace card and fold. Stop stays (Works-only, see deviations).
 - `lib/browser/suggest.ts`: `SuggestedSite.historyId`, so `×` can call `remove`. No new data path.
 - `apps/ui/eslint-arbitrary-sizes.js`: two registrations were forced (outside the allowed file list): `max-w-[680px]` and `tracking-[0.05em]`, both exact Orca values.
@@ -31,7 +32,7 @@ Orca source (stablyai/orca, MIT, Copyright (c) 2026 Lovecast Inc.), `src/rendere
 | Empty state | `size-13 rounded-full border` circle with Globe `size-5`, `text-base font-semibold` "New Tab", `max-w-sm text-sm leading-relaxed` hint, centered, `pt-16` | `size-12` circle, Globe `icon-lg`, `text-headline font-semibold` "New tab", `max-w-sm text-body leading-relaxed` hint, `pt-16` | Orca does show this state (an earlier version of this doc wrongly said it hides the page). Hint text omits PR/issue wording, which does not exist in Works. |
 | Workspace card with linked issue/PR items | Present | Not present | Works has no linked issue/PR data. |
 | Site favicons | `BrowserFavicon` | Host initial | No favicon storage, no outgoing requests. |
-| Clear data / Import | Not on Orca's page | Kept below, same heading style; Import disabled | Works-only (34.7 requirement). |
+| Clear browsing data | Not on Orca's page | Removed from the page (owner revision). Now item "Clear browsing data…" in the ⋯ menu opening a small dialog with the three checkboxes | Uses the existing `clearData` IPC; no new IPC. Dialog: `clear-data-dialog.tsx`. The disabled Import button was removed from the page too; the ⋯ menu already has the disabled "Import browser data…" item. |
 
 ## C. Token mapping (Orca → Works)
 
@@ -71,9 +72,9 @@ Orca source (stablyai/orca, MIT, Copyright (c) 2026 Lovecast Inc.), `src/rendere
 ## F. Evidence
 
 - Vitest (browser folder, 5 files) green; `tsc --noEmit` clean; eslint 0 errors on `src/components/browser`.
-- Electron script: 46/46, two consecutive runs (light and dark at 1280, plus 720), including tooltip and toast checks.
+- Electron script: 53/53, two consecutive runs (light and dark at 1280, plus 720), including tooltip, toast, menu item, dialog and a real Clear through the dialog.
 - Full Vitest, `@works/desktop test`, `test_repo_hygiene` + `test_docs_sync`, icm links: see the PR description for the final run.
-- Screenshots in `docs/design/screenshots/fase-34-7c-new-tab-orca/`: `a-new-tab`, `b-other-workspaces`, `c-hover-remove`, `d-empty`, `e-clear-import`, `g-720`, `h-tooltip` (light, dark), `i-toast` (light), and `f-before-34-7c` (the 34.7b state, for comparison).
+- Screenshots in `docs/design/screenshots/fase-34-7c-new-tab-orca/` (light and dark unless noted): `a-new-tab` (page without the Clear section), `b-other-workspaces`, `c-hover-remove`, `d-empty`, `g-720`, `h-tooltip`, `j-menu-clear-item` (⋯ menu open with the new item), `k-clear-dialog` (dialog open), `i-toast` (light only), `f-before-34-7c` (the 34.7b state, for comparison).
 - Privacy: the "other workspaces" list would show this machine's real processes, so the script masks it (keeps only the test server and sets the count to 1) before capture. History is fictional `.test` data. Owner images 5.png and 6.png are not in the repo.
 
 ## G. Not verified

@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Globe, Lock, MousePointer2, RotateCw, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BrowserMenu } from "@/components/browser/browser-menu";
+import { ClearDataDialog } from "@/components/browser/clear-data-dialog";
 import { FindBar } from "@/components/browser/find-bar";
 import { HistoryPanel } from "@/components/browser/history-panel";
 import { NewTabPage } from "@/components/browser/new-tab-page";
@@ -46,6 +47,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const [findText, setFindText] = useState("");
   const [findResult, setFindResult] = useState({ active: 0, matches: 0 });
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
   const navigate = useNavigate();
 
   const open = async (url: string) => {
@@ -230,6 +232,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             devtools: () => void api.devtools({ tabId }),
             openExternal: () => void api.openExternal({ tabId }).catch(() => undefined),
             history: () => setHistoryOpen(true),
+            clearData: () => setClearOpen(true),
             settings: () => void navigate({ to: "/settings", search: { section: "browser" } }),
           }}
         />
@@ -244,6 +247,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         {!url ? <NewTabPage tabId={tabId} onOpen={visit} /> : null}
       </div>
       <HistoryPanel open={historyOpen} onOpenChange={setHistoryOpen} onVisit={visit} />
+      {clearOpen ? <ClearDataDialog open onOpenChange={setClearOpen} /> : null}
     </div>
   );
 }

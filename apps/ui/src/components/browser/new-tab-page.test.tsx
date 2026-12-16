@@ -27,15 +27,13 @@ afterEach(() => {
 const wrap = (node: React.ReactNode) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>;
 
 describe("NewTabPage", () => {
-  it("menampilkan bagian, Suggested web dari riwayat, dan impor nonaktif", async () => {
+  it("menampilkan bagian, Suggested web dari riwayat, tanpa bagian Clear browsing data", async () => {
     const onOpen = vi.fn();
     render(wrap(<NewTabPage tabId="t1" onOpen={onOpen} />));
     expect(screen.getByText("This workspace")).toBeTruthy();
-    expect(screen.getByText("Clear browsing data")).toBeTruthy();
-    expect(screen.getByText(/run separately from your Works data/i)).toBeTruthy();
-    const imp = screen.getByRole("button", { name: /Import browser data/ });
-    expect((imp as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/Phase 34\.10/)).toBeTruthy();
+    expect(screen.queryByText("Clear browsing data")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
     const site = await screen.findByText("Example docs");
     fireEvent.click(site);
     expect(onOpen).toHaveBeenCalledWith("https://example.com/docs");
@@ -65,15 +63,6 @@ describe("NewTabPage", () => {
     expect(screen.getAllByText("No working folder").length).toBeGreaterThan(0);
   });
 
-  it("Clear hanya mengirim pilihan yang dicentang dan menampilkan konfirmasi", async () => {
-    render(wrap(<NewTabPage tabId="t1" onOpen={vi.fn()} />));
-    const clear = screen.getByRole("button", { name: "Clear" });
-    fireEvent.click(clear);
-    expect(browser.clearData).toHaveBeenCalledTimes(1);
-    const request = browser.clearData.mock.calls[0]![0] as Record<string, boolean>;
-    expect(Object.keys(request).sort()).toEqual(["cache", "cookies", "history"]);
-    await waitFor(() => expect(screen.getByText(/cleared/i)).toBeTruthy());
-  });
 });
 
 describe("HistoryPanel", () => {
