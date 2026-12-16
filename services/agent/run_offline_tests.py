@@ -297,6 +297,21 @@ def select_shard(paths: list[Path], shard: tuple[int, int], durations: dict[str,
     return sorted(bins[index - 1], key=lambda p: p.name)
 
 
+class TimedSuite(unittest.TestSuite):
+    """Suite satu modul yang mencatat waktu jalannya ke `timings` (kalibrasi durasi dari log CI)."""
+
+    def __init__(self, name: str, inner: unittest.TestSuite, timings: dict[str, float]) -> None:
+        super().__init__([inner])
+        self.name: str = name
+        self.timings: dict[str, float] = timings
+
+    def run(self, result: unittest.TestResult, debug: bool = False) -> unittest.TestResult:
+        start: float = time.perf_counter()
+        super().run(result, debug)
+        self.timings[self.name] = time.perf_counter() - start
+        return result
+
+
 def record_durations(paths: list[Path]) -> int:
     """Ukur waktu tiap modul (tanpa sharding, satu proses seperti CI) lalu tulis ulang DURATIONS_FILE."""
     loader: unittest.TestLoader = unittest.TestLoader()
@@ -378,16 +393,21 @@ def main(argv: list[str] | None = None) -> int:
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()
     guard: NetworkGuard = NetworkGuard()
+    timings: dict[str, float] = {}
     with guard.active():
         for path in paths:
             try:
                 module: ModuleType = importlib.import_module(path.stem)
-                suite.addTests(module_suite(module, loader))
+                inner: unittest.TestSuite = module_suite(module, loader)
             except Exception as error:
-                suite.addTest(import_error_test(path.stem, error))
+                inner = unittest.TestSuite([import_error_test(path.stem, error)])
+            suite.addTest(TimedSuite(path.name, inner, timings))
         result: unittest.TestResult = runner_class(
             stream=sys.stdout, verbosity=1
         ).run(suite)
+    # Format tetap untuk diambil dari log CI: MODUL_DURASI <detik> <modul>.
+    for name, seconds in sorted(timings.items()):
+        print(f"MODUL_DURASI {seconds:.2f} {name}")
 
     print(
         f"Ringkasan: modul={len(paths)}, test={result.testsRun}, "
