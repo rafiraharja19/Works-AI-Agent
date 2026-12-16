@@ -133,6 +133,8 @@ class FileContext:
     # Phase 8: SEMUA berkas giliran ini ({index, name, mime_type}) dan catatan pemilihan berkas.
     files: list = field(default_factory=list)
     selection_note: Optional[str] = None
+    # 34.9: salah satu lampiran teks memuat tag `untrusted_web_content` (konten web dari tab browser).
+    web_tagged: bool = False
 
     @classmethod
     def from_gemini_file(cls, gemini_file, instruction: Optional[str] = None) -> "FileContext":

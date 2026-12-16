@@ -26,6 +26,7 @@ Out of scope: 34.9b–e, 34.10, 34.11, history Undo. Draw is a reusable componen
 | Injection into another session | Script injected only into the `persist:works-browser` web view of the tab; Works renderer never receives page HTML as markup (it is text in an attachment). |
 | New network requests | None added. Everything is local: DOM read, `capturePage`, local IPC. |
 | Prompt injection through the grabbed page | Text wrapped in `untrusted_web_content` (closing tags escaped) plus backend taint of the turn through `web_origin`; tainted turns follow the 22.1-a rules (no sensitive tool without approval). The marker is set by the attachment path, not by typed text. |
+| `web_origin` marker lost (for example a draft restored after a reload) | The backend also scans the text attachments of the turn for the `untrusted_web_content` tag with the same regex, in the one pass that copies each upload to its temp file (`untrusted.copy_scanning_web_tag`). A tagged attachment taints the turn with `web:attachment` even without `web_origin`. The scan only adds taint and never removes it. Binary files (NUL byte in the first chunk) are not scanned. Limits: UTF-16 text is not detected, and a user who strips the tag by hand gets no taint. |
 | Taint leak to unrelated messages | Taint applies only to the turn that carries the attachment. Other user messages are not tainted (owner decision). A user who pastes web text by hand gets no taint; this is a known limit. |
 | Auto-send to chat | The attachment only lands in the composer. The user must press Send. |
 
@@ -42,7 +43,7 @@ Out of scope: 34.9b–e, 34.10, 34.11, history Undo. Draw is a reusable componen
 - UI: `tsc` clean, eslint clean on changed files, Vitest 244 pass (components/browser, browser-tab-pane, side-chat-draw, side-chat, lib/browser, lib/side-chat, lib/chat-sse, design tokens).
 - Desktop: `npm test` in `apps/desktop` 0 failures. New unit tests in `browser-tab.test.mjs`.
 - Electron script `npm run test:fase-34-9-grab-draw -w @works/desktop`: 49/49 in light and dark, three consecutive runs.
-- Backend: `test_web_attachment_taint.py` (5 tests) plus offline suite.
+- Backend: `test_web_attachment_taint.py` (11 tests, including tagged attachment without `web_origin`, plain attachment, binary, tag split across chunks) plus offline suite.
 - Screenshots: `docs/design/screenshots/fase-34-9-grab-draw/` (light and dark): `a-grab-sorot`, `b-grab-lampiran-chat`, `c-draw-pen`, `c-draw-arrow`, `c-draw-box`, `c-draw-text`, `d-draw-hasil-chat`. The Grab highlight shots capture the web view only, because the native view is not part of the main-page capture.
 
 ## E. Not verified

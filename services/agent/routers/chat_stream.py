@@ -94,7 +94,7 @@ async def chat_stream(
         prepared = preparation.result()
         # Tugas berjalan di Run Manager (lepas dari koneksi ini); respons hanya berlangganan log event-nya.
         # Generator mengambil alih berkas sementara. Incognito/side chat tidak pernah disimpan.
-        run = await layer.start_chat(principal, prepared, tainted_by=untrusted.web_attachment_taint(web_origin, message))
+        run = await layer.start_chat(principal, prepared, tainted_by=untrusted.web_attachment_taint(web_origin, message, getattr(prepared.get("file_context"), "web_tagged", False)))
         return StreamingResponse(
             layer.subscribe(run.id),
             media_type="text/event-stream",
