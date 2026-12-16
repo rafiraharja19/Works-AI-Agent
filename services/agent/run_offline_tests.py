@@ -39,12 +39,17 @@ for _stream in (sys.stdout, sys.stderr):
 import argparse
 import importlib
 import inspect
+import io
 import ipaddress
+import json
 import socket
 import re
+import statistics
+import time
 import traceback
 import unittest
 from collections import Counter
+from datetime import date
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -259,10 +264,80 @@ def parse_shard(value: str) -> tuple[int, int]:
     return index, count
 
 
-def select_shard(paths: list[Path], shard: tuple[int, int]) -> list[Path]:
-    """Ambil bagian shard dari daftar modul terurut: selang-seling, sehingga gabungan semua shard = daftar penuh."""
+DURATIONS_FILE: Path = _APP_DIR / "test_durations.json"
+
+
+def load_durations(path: Path = DURATIONS_FILE) -> dict[str, float]:
+    """Durasi per modul (detik) dari `durasi_detik` di JSON; berkas tidak ada = kosong."""
+    if not path.exists():
+        return {}
+    return {name: float(seconds) for name, seconds in json.loads(path.read_text(encoding="utf-8"))["durasi_detik"].items()}
+
+
+def select_shard(paths: list[Path], shard: tuple[int, int], durations: dict[str, float] | None = None) -> list[Path]:
+    """Greedy berimbang: modul terberat masuk ke shard dengan total durasi paling ringan.
+
+    Gabungan semua shard = daftar penuh tanpa duplikat. Modul tanpa durasi memakai median durasi yang diketahui.
+    Urutan deterministik (durasi menurun, lalu nama), sehingga tiap proses CI menghitung pembagian yang sama.
+    """
     index, count = shard
-    return paths[index - 1 :: count]
+    durations = load_durations() if durations is None else durations
+    known: list[float] = [durations[p.name] for p in paths if p.name in durations]
+    fallback: float = statistics.median(known) if known else 1.0
+    missing: list[str] = [p.name for p in paths if p.name not in durations]
+    if missing:
+        print(f"peringatan: {len(missing)} modul tanpa durasi, pakai median {fallback:.2f}s: {', '.join(missing)}", file=sys.stderr)
+    weight: dict[str, float] = {p.name: durations.get(p.name, fallback) for p in paths}
+    loads: list[float] = [0.0] * count
+    bins: list[list[Path]] = [[] for _ in range(count)]
+    for path in sorted(paths, key=lambda p: (-weight[p.name], p.name)):
+        target: int = min(range(count), key=lambda i: (loads[i], i))
+        loads[target] += weight[path.name]
+        bins[target].append(path)
+    return sorted(bins[index - 1], key=lambda p: p.name)
+
+
+class TimedSuite(unittest.TestSuite):
+    """Suite satu modul yang mencatat waktu jalannya ke `timings` (kalibrasi durasi dari log CI)."""
+
+    def __init__(self, name: str, inner: unittest.TestSuite, timings: dict[str, float]) -> None:
+        super().__init__([inner])
+        self.name: str = name
+        self.timings: dict[str, float] = timings
+
+    def run(self, result: unittest.TestResult, debug: bool = False) -> unittest.TestResult:
+        start: float = time.perf_counter()
+        super().run(result, debug)
+        self.timings[self.name] = time.perf_counter() - start
+        return result
+
+
+def record_durations(paths: list[Path]) -> int:
+    """Ukur waktu tiap modul (tanpa sharding, satu proses seperti CI) lalu tulis ulang DURATIONS_FILE."""
+    loader: unittest.TestLoader = unittest.TestLoader()
+    durations: dict[str, float] = {}
+    failures: int = 0
+    guard: NetworkGuard = NetworkGuard()
+    with guard.active():
+        for path in paths:
+            start: float = time.perf_counter()
+            try:
+                suite: unittest.TestSuite = module_suite(importlib.import_module(path.stem), loader)
+            except Exception as error:
+                suite = unittest.TestSuite([import_error_test(path.stem, error)])
+            result: unittest.TestResult = unittest.TextTestRunner(stream=sys.stdout, verbosity=0).run(suite)
+            durations[path.name] = round(time.perf_counter() - start, 2)
+            failures += len(result.failures) + len(result.errors)
+            print(f"{durations[path.name]:8.2f}s {path.name}", flush=True)
+    payload: dict[str, Any] = {
+        "sumber": f"run_offline_tests.py --record-durations, lokal Windows, Python {sys.version.split()[0]}, wall time per modul",
+        "tanggal": date.today().isoformat(),
+        "durasi_detik": dict(sorted(durations.items())),
+    }
+    DURATIONS_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Tulis {len(durations)} durasi ke {DURATIONS_FILE}; test gagal/error={failures}")
+    shutil.rmtree(_OFFLINE_DATA_DIR, ignore_errors=True)
+    return 0 if failures == 0 and not guard.attempts else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -274,7 +349,12 @@ def main(argv: list[str] | None = None) -> int:
         type=parse_shard,
         default=(1, 1),
         metavar="I/N",
-        help="Jalankan shard ke-I dari N (selang-seling atas modul terurut); CI memakai 1/2 dan 2/2.",
+        help="Jalankan shard ke-I dari N (greedy berimbang menurut durasi di test_durations.json).",
+    )
+    parser.add_argument(
+        "--record-durations",
+        action="store_true",
+        help="Ukur durasi tiap modul (abaikan --shard) lalu tulis ulang test_durations.json.",
     )
     parser.add_argument(
         "--strict-network",
@@ -294,9 +374,13 @@ def main(argv: list[str] | None = None) -> int:
         (path for path in directory.glob("test_*.py") if arguments.k in path.stem),
         reverse=arguments.reverse,
     )
-    paths = select_shard(paths, arguments.shard)
     if not paths:
         parser.error("Tidak ada modul test yang cocok dengan filter.")
+    if arguments.record_durations:
+        return record_durations(paths)
+    paths = select_shard(paths, arguments.shard)
+    if not paths:
+        parser.error("Shard ini kosong: jumlah shard melebihi jumlah modul.")
 
     # Di CI suite pernah macet tanpa keluaran (Fase 12). Penjaga per tes: satu tes yang diam lebih dari batas
     # dicetak namanya beserta jejak semua thread, lalu proses keluar. Batas total suite tidak dipakai: suite
@@ -309,16 +393,21 @@ def main(argv: list[str] | None = None) -> int:
     loader: unittest.TestLoader = unittest.TestLoader()
     suite: unittest.TestSuite = unittest.TestSuite()
     guard: NetworkGuard = NetworkGuard()
+    timings: dict[str, float] = {}
     with guard.active():
         for path in paths:
             try:
                 module: ModuleType = importlib.import_module(path.stem)
-                suite.addTests(module_suite(module, loader))
+                inner: unittest.TestSuite = module_suite(module, loader)
             except Exception as error:
-                suite.addTest(import_error_test(path.stem, error))
+                inner = unittest.TestSuite([import_error_test(path.stem, error)])
+            suite.addTest(TimedSuite(path.name, inner, timings))
         result: unittest.TestResult = runner_class(
             stream=sys.stdout, verbosity=1
         ).run(suite)
+    # Format tetap untuk diambil dari log CI: MODUL_DURASI <detik> <modul>.
+    for name, seconds in sorted(timings.items()):
+        print(f"MODUL_DURASI {seconds:.2f} {name}")
 
     print(
         f"Ringkasan: modul={len(paths)}, test={result.testsRun}, "
