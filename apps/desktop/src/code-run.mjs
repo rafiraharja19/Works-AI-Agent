@@ -125,7 +125,7 @@ export function createCodeRun({ terminal, assertTrusted, runDir, audit, log = ()
         const launch = { file: entry.interpreter.file, args: [...entry.interpreter.args, file], cleanup };
         // cwd: folder kerja percakapan bila ada (divalidasi ulang di terminal.open), selain itu folder sementara per run.
         const result = terminal.open(event, { cwd: typeof cwd === "string" && cwd ? cwd : dir, cols, rows }, launch);
-        record(entry, decision === "always" ? "always_allowed" : "allowed");
+        record(entry, { allow: "allowed", always: "always_allowed", preapproved: "preapproved" }[decision]);
         return result;
       } catch (error) {
         cleanup();

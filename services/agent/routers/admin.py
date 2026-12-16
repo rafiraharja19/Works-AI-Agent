@@ -136,7 +136,7 @@ class CodeRunRequest(BaseModel):
     language: Literal["python", "javascript", "powershell", "bash", "cmd"]
     interpreter: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._ -]+$")
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    result: Literal["allowed", "denied", "always_allowed", "failed"]
+    result: Literal["allowed", "denied", "always_allowed", "preapproved", "failed"]
 
 
 @router.post("/api/audit/code-run")

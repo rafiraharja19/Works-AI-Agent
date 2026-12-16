@@ -126,6 +126,10 @@ test("Always allow (E-8): hanya untuk percakapan + bahasa itu; preapproved ditol
   const second = api.prepare(owner.event(), REQ);
   api.start(owner.event(), { token: second.token, decision: "always" });
   assert.equal(audits.at(-1).result, "always_allowed");
+  api.start(owner.event(), { token: api.prepare(owner.event(), REQ).token, decision: "preapproved" });
+  assert.equal(audits.at(-1).result, "preapproved");
+  api.start(owner.event(), { token: api.prepare(owner.event(), { ...REQ, conversation: "chat-3" }).token, decision: "allow" });
+  assert.equal(audits.at(-1).result, "allowed");
   assert.equal(api.prepare(owner.event(), REQ).preapproved, true);
   assert.equal(api.prepare(owner.event(), { ...REQ, conversation: "chat-2" }).preapproved, false);
   assert.equal(api.prepare(owner.event(), { ...REQ, language: "javascript" }).preapproved, false);

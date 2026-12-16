@@ -33,6 +33,12 @@ class CodeRunAuditTests(unittest.TestCase):
         self.client.post("/api/audit/code-run", json={**OK, "result": "denied"})
         self.assertEqual(audit.recent(1)[0]["decision"], "denied")
 
+    def test_records_preapproved_as_executed(self):
+        self.assertEqual(self.client.post("/api/audit/code-run", json={**OK, "result": "preapproved"}).status_code, 200)
+        entry = audit.recent(1)[0]
+        self.assertEqual(entry["decision"], "executed")
+        self.assertIn("preapproved", entry["detail"])
+
     def test_rejects_code_body_extra_fields_and_bad_values(self):
         for body in (
             {**OK, "code": "print(1)"},
