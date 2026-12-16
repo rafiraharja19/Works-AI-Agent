@@ -30,7 +30,7 @@ test("CSP: aplikasi tidak boleh eval/skrip inline, hanya bicara ke diri sendiri 
   assert.match(csp, /default-src 'none'/);
   assert.deepEqual(tokens(csp, "script-src"), ["'self'", "'wasm-unsafe-eval'"]); // tanpa unsafe-eval dan unsafe-inline
   assert.ok(!tokens(csp, "script-src").includes("'unsafe-inline'"));
-  assert.match(csp, new RegExp(`connect-src 'self' ${ORIGIN} https://cdn.jsdelivr.net/pyodide/`));
+  assert.match(csp, new RegExp(`connect-src 'self' ${ORIGIN};`));
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /form-action 'none'/);
 });
@@ -40,13 +40,12 @@ test("CSP: gambar web diblokir kecuali diizinkan pengguna", () => {
   assert.match(buildCsp({ backendOrigin: ORIGIN, allowRemoteImages: true }), /img-src[^;]*https:/);
 });
 
-test("CSP: unsafe-eval hanya untuk dokumen sandbox Python, tanpa akses backend dan tanpa gambar web", () => {
-  const frame = buildCsp({ backendOrigin: ORIGIN, allowRemoteImages: true, sandboxFrame: true });
-  assert.deepEqual(tokens(frame, "script-src"), ["'self'", "'wasm-unsafe-eval'", "'unsafe-eval'"]);
-  assert.doesNotMatch(frame, new RegExp(ORIGIN));
-  assert.doesNotMatch(frame, /img-src[^;]*https:/);
-  assert.match(frame, /frame-ancestors 'self'/);
-  assert.ok(!tokens(buildCsp({ backendOrigin: ORIGIN }), "script-src").includes("'unsafe-eval'"));
+test("CSP: tidak ada izin CDN Pyodide dan tidak ada unsafe-eval di dokumen mana pun (E-3, 34.11)", () => {
+  for (const options of [{}, { allowRemoteImages: true }]) {
+    const csp = buildCsp({ backendOrigin: ORIGIN, ...options });
+    assert.doesNotMatch(csp, /jsdelivr|pyodide/i);
+    assert.ok(!tokens(csp, "script-src").includes("'unsafe-eval'"));
+  }
 });
 
 test("CSP: skrip inline hanya untuk dokumen webapp-frame (origin opak): tanpa jaringan, tanpa gambar web, tanpa navigasi/bingkai", () => {
@@ -72,21 +71,20 @@ test("berkas statis: path aman tetap di dalam akar", () => {
   const root = join(tmpdir(), "works-ui");
   assert.equal(resolveStaticPath(root, "/"), join(root, "index.html"));
   assert.equal(resolveStaticPath(root, "/assets/app.js"), join(root, "assets", "app.js"));
-  assert.equal(resolveStaticPath(root, "/pyodide/pyodide.asm.wasm"), join(root, "pyodide", "pyodide.asm.wasm"));
   for (const evil of ["/../secret", "/..%2Fsecret", "/%2e%2e/secret", "/assets/..\\..\\secret", "/a%00b", "/%E0%A4%A"]) {
     assert.equal(resolveStaticPath(root, evil), null, evil);
   }
 });
 
-test("berkas statis: MIME dan header (CSP hanya untuk HTML, ACAO hanya untuk /pyodide/)", () => {
+test("berkas statis: MIME dan header (CSP hanya untuk HTML, tanpa ACAO)", () => {
   assert.equal(mimeFor("x/pyodide.asm.wasm"), "application/wasm");
   assert.equal(mimeFor("a.MJS"), "text/javascript; charset=utf-8");
   assert.equal(mimeFor("a.unknown"), "application/octet-stream");
   const html = responseHeaders("/index.html", "text/html; charset=utf-8", "default-src 'none'");
   assert.equal(html["Content-Security-Policy"], "default-src 'none'");
   assert.equal(html["Access-Control-Allow-Origin"], undefined);
-  const wasm = responseHeaders("/pyodide/pyodide.asm.wasm", "application/wasm", "x");
-  assert.equal(wasm["Access-Control-Allow-Origin"], "*");
+  const wasm = responseHeaders("/assets/x.wasm", "application/wasm", "x");
+  assert.equal(wasm["Access-Control-Allow-Origin"], undefined);
   assert.equal(wasm["Content-Security-Policy"], undefined);
   assert.equal(wasm["X-Content-Type-Options"], "nosniff");
 });

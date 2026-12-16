@@ -2,12 +2,12 @@
  * Uji ujung-ke-ujung aplikasi desktop sungguhan: menyalakan Electron + backend Python, lalu memeriksa lewat CDP.
  *
  * Prasyarat: `npm run build` di apps/ui, Python backend (WORKS_PYTHON atau services/agent/.venv), dan binary Electron terpasang.
- * Jalankan: `npm run test:e2e` di apps/desktop. Tidak butuh internet (Python hanya menjalankan print dengan inti Pyodide lokal).
+ * Jalankan: `npm run test:e2e` di apps/desktop.
  */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import http from "node:http";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -158,15 +158,14 @@ try {
     const result = await page.evaluate(`(async () => {
       const response = await fetch('app://works/index.html');
       const traversal = await fetch('app://works/..%2f..%2fpackage.json');
-      const frame = await fetch('app://works/python-frame.html');
-      return { csp: response.headers.get('content-security-policy'), nosniff: response.headers.get('x-content-type-options'), traversal: traversal.status, frameCsp: frame.headers.get('content-security-policy') };
+      return { csp: response.headers.get('content-security-policy'), nosniff: response.headers.get('x-content-type-options'), traversal: traversal.status };
     })()`);
     const scriptSrc = result.csp.split("; ").find((directive) => directive.startsWith("script-src "));
     assert.equal(scriptSrc, "script-src 'self' 'wasm-unsafe-eval'"); // tanpa unsafe-eval dan unsafe-inline di dokumen aplikasi
-    assert.match(result.csp, /connect-src 'self' http:\/\/127\.0\.0\.1:\d+ /);
+    assert.match(result.csp, /connect-src 'self' http:\/\/127\.0\.0\.1:\d+;/);
     assert.equal(result.nosniff, "nosniff");
     assert.ok([403, 404].includes(result.traversal), `traversal ${result.traversal}`);
-    assert.match(result.frameCsp, /'unsafe-eval'/); // hanya dokumen sandbox Python
+    assert.doesNotMatch(result.csp, /jsdelivr|unsafe-eval/); // runner Pyodide dibuang di 34.11 (E-3)
   });
 
   await step("semua halaman utama tampil tanpa pelanggaran CSP atau galat skrip", async () => {
@@ -222,24 +221,6 @@ try {
     const changed = await page.evaluate(`window.works.desktop.setSettings({ notifyEvents: { missed: true } })`);
     assert.equal(changed.settings.notifyEvents.missed, true);
     await page.evaluate(`window.works.desktop.setSettings({ notifyEvents: { missed: false } })`);
-  });
-
-  await step("Python berjalan di iframe sandbox dengan inti Pyodide lokal (app://works/pyodide/)", async () => {
-    const chunk = readdirSync(join(uiDist, "assets")).find((file) => file.startsWith("python-runner-"));
-    assert.ok(chunk, "chunk python-runner tidak ditemukan");
-    await page.evaluate("location.reload()");
-    await sleep(4000);
-    const code = ["print(sum(range(10)))", "print('halo dari python')"].join(String.fromCharCode(10));
-    const outcome = await page.evaluate(`(async () => {
-      const mod = await import('app://works/assets/${chunk}');
-      const out = [];
-      const handle = mod.runPython(${JSON.stringify(code)}, (e) => { if (e.type === 'stdout') out.push(e.text.trim()); });
-      const result = await Promise.race([handle.result, new Promise((r) => setTimeout(() => r({ timeout: true }), 90000))]);
-      return { result, out, frame: [...document.querySelectorAll('iframe')].map((f) => f.src) };
-    })()`);
-    assert.equal(outcome.result.ok, true, JSON.stringify(outcome));
-    assert.deepEqual(outcome.out, ["45", "halo dari python"]);
-    assert.deepEqual(outcome.frame, ["app://works/python-frame.html"]);
   });
 
   await step("widget web-app: skrip inline jalan di iframe webapp-frame (origin opak), tinggi dilaporkan; induk, jaringan, gambar web, dan navigasi atas tetap gagal", async () => {

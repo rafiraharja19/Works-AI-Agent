@@ -60,6 +60,17 @@ export interface LocalApp {
   title: string;
   favicon: string | null;
 }
+/** Bahasa Run code block (34.11); interpreter dipetakan di proses utama. */
+export type RunLanguage = "python" | "javascript" | "powershell" | "bash" | "cmd";
+export interface RunPrepared {
+  token: string;
+  language: RunLanguage;
+  interpreter: string;
+  fileName: string;
+  sha256: string;
+  /** Always allow (E-8) sudah dicatat proses utama untuk percakapan + bahasa ini. */
+  preapproved: boolean;
+}
 export interface LocalAppsResult {
   supported: boolean;
   enabled: boolean;
@@ -119,6 +130,10 @@ export type DesktopBridge = {
     /** Jeda/lanjutkan pembacaan PTY (flow control xterm). */
     flow(id: string, paused: boolean): Promise<boolean>;
     kill(id: string): Promise<boolean>;
+    /** Run code block (34.11). `runPrepare` tidak menjalankan apa pun; `runStart` hanya setelah Allow di kartu (token sekali pakai); `runDeny` tidak menjalankan apa pun. */
+    runPrepare(request: { language: RunLanguage; code: string; conversation: string }): Promise<RunPrepared>;
+    runStart(request: { token: string; decision: "allow" | "always" | "preapproved"; cwd?: string | null; cols?: number; rows?: number }): Promise<{ id: string; shell: string; cols: number; rows: number }>;
+    runDeny(token: string): Promise<boolean>;
     onData(listener: (id: string, data: string) => void): () => void;
     onExit(listener: (id: string, exitCode: number | null, signal: number | null) => void): () => void;
     /** Status agent per pane (34.5b). Sumber: hook > osc (OSC 7501) > title (glyph judul); `source` null = unknown. Chip UI = 34.5c. */

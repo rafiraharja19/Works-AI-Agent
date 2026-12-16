@@ -150,6 +150,14 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
     agentHooks?.detach(id); // status agent dibersihkan + berkas settings sementara dihapus
     session.release();
   };
+  // Berkas sementara Run code block (34.11) dihapus SETELAH proses mati (Windows mengunci berkas/cwd yang masih dipakai).
+  const cleanup = (session) => {
+    try {
+      session.cleanup?.();
+    } catch {
+      /* pembersihan best-effort */
+    }
+  };
   const destroy = (id, session) => {
     forget(id, session);
     try {
@@ -158,6 +166,7 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       /* sudah keluar */
     }
     killTree(session.pid);
+    cleanup(session);
   };
   const destroyOwner = (owner) => {
     for (const [id, session] of [...sessions]) if (session.owner === owner) destroy(id, session);
@@ -196,7 +205,7 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       return agentCache.list;
     },
     /** @returns {{ id: string, shell: string, cols: number, rows: number }} */
-    open(event, request) {
+    open(event, request, launch = null) {
       const owner = trusted(event);
       if (request === null || typeof request !== "object" || Array.isArray(request)) throw new Error("argumen tidak valid");
       const { shell: shellId, agent: agentId, resume = false, cwd, cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = request;
@@ -204,7 +213,11 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       // Agent CLI (34.5c): renderer hanya mengirim id dari katalog; executable + argv dipetakan di sini, tidak pernah dari renderer.
       let agent = null;
       let shell;
-      if (agentId !== undefined) {
+      if (launch) {
+        // Run code block (34.11): `launch` hanya diberikan modul main (code-run.mjs), tidak pernah dari IPC; renderer tidak memilih file/argumen.
+        if (shellId !== undefined || agentId !== undefined) throw new Error("argumen tidak valid");
+        shell = { id: "run", file: launch.file, args: launch.args };
+      } else if (agentId !== undefined) {
         if (shellId !== undefined) throw new Error("argumen tidak valid");
         const entry = getAgent(agentId);
         const hit = detectAgentList({ env: env() }).find((item) => item.agent.id === entry.id);
@@ -229,7 +242,7 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       const id = randomUUID();
       let term;
       try {
-        const hookEnv = agentHooks?.attach(id, owner) ?? {};
+        const hookEnv = launch ? {} : (agentHooks?.attach(id, owner) ?? {});
         let file = shell.file;
         let args = shell.args;
         if (agent) {
@@ -240,9 +253,14 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       } catch (error) {
         agentHooks?.detach(id);
         release();
+        try {
+          launch?.cleanup?.();
+        } catch {
+          /* best-effort */
+        }
         throw new Error(`terminal gagal dibuka: ${error?.code ?? "spawn"}`); // pesan asli bisa memuat jalur; tidak diteruskan
       }
-      const session = { term, owner, release, pid: term.pid };
+      const session = { term, owner, release, pid: term.pid, cleanup: launch?.cleanup ?? null };
       sessions.set(id, session);
       wire(owner);
       term.onData((data) => {
@@ -258,11 +276,12 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       term.onExit(({ exitCode, signal }) => {
         if (sessions.get(id) !== session) return;
         forget(id, session);
+        cleanup(session);
         log(`terminal ${id} exit code=${exitCode ?? "?"}`);
         send(owner, "terminal:exit", id, exitCode ?? null, signal ?? null);
       });
-      log(`terminal ${id} open ${agent ? `agent=${agent.entry.id} resume=${resume}` : `shell=${shellId}`}`);
-      return { id, shell: agent ? shell.id : shellId, cols: c, rows: r };
+      log(`terminal ${id} open ${launch ? "run" : agent ? `agent=${agent.entry.id} resume=${resume}` : `shell=${shellId}`}`);
+      return { id, shell: agent || launch ? shell.id : shellId, cols: c, rows: r };
     },
     write(event, id, data) {
       const session = owned(event, id);

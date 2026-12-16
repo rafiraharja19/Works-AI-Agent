@@ -67,6 +67,10 @@ contextBridge.exposeInMainWorld("works", {
       resize: (id, cols, rows) => ipcRenderer.invoke("terminal:resize", id, cols, rows),
       flow: (id, paused) => ipcRenderer.invoke("terminal:flow", id, paused),
       kill: (id) => ipcRenderer.invoke("terminal:kill", id),
+      // Run code block (34.11): prepare tidak menjalankan apa pun; start hanya setelah Allow di kartu; deny tidak menjalankan apa pun.
+      runPrepare: (request) => ipcRenderer.invoke("terminal:run-prepare", request),
+      runStart: (request) => ipcRenderer.invoke("terminal:run-start", request),
+      runDeny: (token) => ipcRenderer.invoke("terminal:run-deny", token),
       onData: (listener) => {
         const handler = (_event, id, data) => listener(String(id), String(data));
         ipcRenderer.on("terminal:data", handler);
