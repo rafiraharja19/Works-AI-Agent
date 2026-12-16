@@ -73,16 +73,16 @@ import {
 import { ToolbarButton } from "@/components/toolbar-button";
 import { normalizeBoxBorders } from "@/lib/box-normalize";
 import { setChatPrefill } from "@/lib/chat-store";
-import { isStandalonePython } from "@/lib/python-standalone";
-// Panel Jalankan (beserta runner Pyodide) dimuat malas: tidak ikut chunk chat sampai pengguna menekan Jalankan.
+import { canRunCode, runLanguageFor } from "@/lib/terminal/run-code";
+// Kartu Run (xterm + PTY desktop, 34.11) dimuat malas: tidak ikut chunk chat sampai pengguna menekan Run.
 // Pratinjau HTML/SVG (Phase 211) juga dimuat malas.
 const CodePreviewPanel = lazy(() =>
   import("@/components/code-preview-panel").then((module) => ({
     default: module.CodePreviewPanel,
   })),
 );
-const CodeRunPanel = lazy(() =>
-  import("@/components/code-run-panel").then((module) => ({ default: module.CodeRunPanel })),
+const CodeRunCard = lazy(() =>
+  import("@/components/code-run-card").then((module) => ({ default: module.CodeRunCard })),
 );
 
 /** Font dan ukuran kode mengikuti Settings > Appearance (styles.css: --font-code, --code-font-size). */
@@ -191,11 +191,8 @@ function CodeBlockMenu({
   onLineNumbers,
   onExpand,
   onSearch,
-  onRun,
 }: CodeBlockActionsProps & {
   onExpand: (opener: HTMLElement) => void;
-  /** Ada = item "Jalankan" (Python yang tidak berdiri sendiri; yang berdiri sendiri punya tombol di header). */
-  onRun?: () => void;
   /** Buka dialog dengan kotak Cari langsung aktif (blok >= SEARCH_MIN_LINES). */
   onSearch: (opener: HTMLElement) => void;
 }) {
@@ -240,12 +237,6 @@ function CodeBlockMenu({
           <Maximize2 aria-hidden />
           Expand
         </DropdownMenuItem>
-        {onRun && (
-          <DropdownMenuItem onSelect={() => onRun()}>
-            <Play aria-hidden />
-            Run
-          </DropdownMenuItem>
-        )}
         {options.canSearch && (
           <DropdownMenuItem
             onSelect={() => {
@@ -959,9 +950,9 @@ export function CodeBlock({
   const viewLabel = viewTitle ?? viewBaseLabel;
   const shown = hints.tall ? previewCode(code) : code;
 
-  // Phase 208: Jalankan Python di browser (Pyodide). Kode berdiri sendiri = tombol terlihat; lainnya lewat menu.
-  const isPython = meta.language === "python";
-  const standalone = useMemo(() => isPython && isStandalonePython(code), [isPython, code]);
+  // 34.11: Run = kartu izin + terminal PTY (hanya desktop); tombol terlihat untuk bahasa yang didukung.
+  const runLanguage = runLanguageFor(meta.language);
+  const runnable = runLanguage !== null && canRunCode(meta.language);
   // Phase 211: pratinjau HTML lengkap / SVG, hanya atas klik.
   const previewKind = useMemo(() => previewKindFor(language, code), [language, code]);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -983,7 +974,7 @@ export function CodeBlock({
       <span className="hidden sm:inline">Preview</span>
     </ToolbarButton>
   ) : undefined;
-  const runButton = standalone ? (
+  const runButton = runnable ? (
     <ToolbarButton
       type="button"
       onClick={startRun}
@@ -1074,7 +1065,6 @@ export function CodeBlock({
                 overflowed={inlineOverflow}
                 onExpand={openFrom}
                 onSearch={openSearchFrom}
-                onRun={isPython && !standalone ? startRun : undefined}
               />
             ) : undefined
           }
@@ -1125,9 +1115,9 @@ export function CodeBlock({
             />
           </Suspense>
         )}
-        {runOpen && (
+        {runOpen && runLanguage && (
           <Suspense fallback={null}>
-            <CodeRunPanel code={code} runKey={runKey} onClose={() => setRunOpen(false)} />
+            <CodeRunCard language={runLanguage} code={code} runKey={runKey} onClose={() => setRunOpen(false)} />
           </Suspense>
         )}
       </div>

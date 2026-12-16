@@ -111,24 +111,24 @@ WEBAPP_FRAME_CSP = "; ".join(
 )
 
 
-def csp(*, sandbox_frame: bool, webapp_frame: bool = False) -> str:
+def csp(*, webapp_frame: bool = False) -> str:
     if webapp_frame:
         return WEBAPP_FRAME_CSP
     directives = {
         "default-src": "'none'",
-        "script-src": "'self' 'wasm-unsafe-eval'" + (" 'unsafe-eval'" if sandbox_frame else ""),
+        "script-src": "'self' 'wasm-unsafe-eval'",  # tanpa unsafe-eval: runner Pyodide dibuang di 34.11
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "media-src": "'self' blob: data:",
         "font-src": "'self' data:",
-        "connect-src": "'self' https://cdn.jsdelivr.net/pyodide/",
+        "connect-src": "'self'",
         "worker-src": "'self' blob: data:",
         "manifest-src": "'self'",
         "frame-src": "'self' blob: data: about:",
         "object-src": "'none'",
         "base-uri": "'self'",
         "form-action": "'none'",
-        "frame-ancestors": "'self'" if sandbox_frame else "'none'",
+        "frame-ancestors": "'none'",
     }
     return "; ".join(f"{name} {value}" for name, value in directives.items())
 
@@ -326,15 +326,13 @@ class RemoteGateway:
             target = self.ui_dir / "index.html"  # rute SPA
         headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"}
         if target.suffix.lower() in (".html", ".htm"):
-            headers["Content-Security-Policy"] = csp(sandbox_frame=target.name == "python-frame.html", webapp_frame=target.name == "webapp-frame.html")
+            headers["Content-Security-Policy"] = csp(webapp_frame=target.name == "webapp-frame.html")
             headers["Referrer-Policy"] = "no-referrer"
         if target.name == "manifest.webmanifest":  # mimetypes tidak mengenalnya di semua OS
             headers["Content-Type"] = "application/manifest+json"
         elif target.name == "sw.js":  # 32.3: service worker push; tidak butuh sumber daya apa pun
             headers["Content-Type"] = "text/javascript; charset=utf-8"
             headers["Content-Security-Policy"] = "default-src 'none'"
-        if relative.startswith("pyodide/"):
-            headers["Access-Control-Allow-Origin"] = "*"  # iframe sandbox beroigin opak memuat inti Pyodide
         await FileResponse(target, headers=headers)(scope, receive, send)
 
     @staticmethod

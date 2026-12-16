@@ -71,7 +71,7 @@ function token(name: string): string | undefined {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value || undefined;
 }
-function applyAppearance(term: Terminal) {
+export function applyAppearance(term: Terminal) {
   const size = Number.parseFloat(token("--code-font-size") ?? "");
   term.options.fontFamily = token("--font-code") ?? "monospace";
   if (Number.isFinite(size) && size > 0) term.options.fontSize = size;

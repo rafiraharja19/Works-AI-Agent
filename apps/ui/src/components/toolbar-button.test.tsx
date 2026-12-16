@@ -84,8 +84,8 @@ describe("single source of the code toolbar button", () => {
     expect(source).not.toContain("ACTION_CLASS");
   });
 
-  it("code-preview-panel.tsx and code-run-panel.tsx no longer keep their own copy", () => {
-    for (const file of ["code-preview-panel.tsx", "code-run-panel.tsx"]) expect(read(file), file).not.toContain("ACTION_CLASS");
+  it("code-preview-panel.tsx and code-run-card.tsx no longer keep their own copy", () => {
+    for (const file of ["code-preview-panel.tsx", "code-run-card.tsx"]) expect(read(file), file).not.toContain("ACTION_CLASS");
   });
 
   it("toolbar-button.tsx has no transition-all, arbitrary radius or ad-hoc icon size", () => {

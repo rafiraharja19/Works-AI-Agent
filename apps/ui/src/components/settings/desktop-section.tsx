@@ -159,7 +159,7 @@ function Tools({ bridge }: { bridge: DesktopBridge }) {
       </PaneBlock>
       {advanced ? (
         <PaneNote>
-          <Badge>Privacy</Badge> The app only talks to Works on this computer. Pages cannot load code or images from the internet, except Python packages from the official Pyodide CDN when your code imports them.
+          <Badge>Privacy</Badge> The app only talks to Works on this computer. Pages cannot load code or images from the internet.
         </PaneNote>
       ) : null}
     </PaneCard>

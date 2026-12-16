@@ -47,7 +47,7 @@ export function resolveStaticPath(root, urlPath) {
   return target;
 }
 
-/** Header tambahan per respons: CSP hanya untuk dokumen HTML; ACAO untuk /pyodide/ (iframe sandbox beroigin opak memuatnya). */
+/** Header tambahan per respons: CSP hanya untuk dokumen HTML. */
 export function responseHeaders(urlPath, contentType, csp) {
   const headers = {
     "Content-Type": contentType,
@@ -58,6 +58,5 @@ export function responseHeaders(urlPath, contentType, csp) {
     headers["Content-Security-Policy"] = csp;
     headers["Referrer-Policy"] = "no-referrer";
   }
-  if (urlPath.startsWith("/pyodide/")) headers["Access-Control-Allow-Origin"] = "*";
   return headers;
 }

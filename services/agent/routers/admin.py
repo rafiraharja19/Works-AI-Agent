@@ -129,6 +129,27 @@ async def post_desktop_action(body: DesktopActionRequest) -> dict:
     return {"id": entry_id}
 
 
+class CodeRunRequest(BaseModel):
+    """Catatan Run code block (34.11): hanya metadata. Isi kode TIDAK dikirim; hanya hash-nya. Field tak dikenal ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    language: Literal["python", "javascript", "powershell", "bash", "cmd"]
+    interpreter: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9._ -]+$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    result: Literal["allowed", "denied", "always_allowed", "failed"]
+
+
+@router.post("/api/audit/code-run")
+async def post_code_run(body: CodeRunRequest) -> dict:
+    """Satu baris audit untuk keputusan kartu izin Run code block (34.11). Hanya dari proses main desktop; bukan tool agent dan tidak ada di ``ALLOWED`` akses jarak jauh."""
+    entry_id = await asyncio.to_thread(
+        audit.record, "code_run", "admin", "denied" if body.result == "denied" else "executed",
+        summary=f"run {body.language} dengan {body.interpreter}: {body.result}",
+        detail={"language": body.language, "interpreter": body.interpreter, "sha256": body.sha256, "result": body.result}, actor="user",
+    )
+    return {"id": entry_id}
+
+
 @router.get("/api/mcp/servers")
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)
