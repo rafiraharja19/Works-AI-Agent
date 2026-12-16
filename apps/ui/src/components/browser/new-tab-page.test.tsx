@@ -38,6 +38,29 @@ describe("NewTabPage", () => {
     expect(onOpen).toHaveBeenCalledWith("https://example.com/docs");
   });
 
+  it("kartu Suggested: tanpa lencana untuk riwayat, × menghapus satu entri, label ARIA tanpa URL", async () => {
+    browser.history.mockImplementation(async (r: { action: string }) => (r.action === "list" ? [{ id: "h1", url: "https://example.com/docs?token=secret#frag", title: "Example docs", at: Date.now() }] : []));
+    const { container } = render(wrap(<NewTabPage tabId="t1" onOpen={vi.fn()} />));
+    await screen.findByText("Example docs");
+    expect(container.querySelector("[data-suggested-badge]")).toBeNull();
+    const x = screen.getByRole("button", { name: "Remove Example docs from history" });
+    expect(x.getAttribute("aria-label")).not.toMatch(/token|https?:/);
+    fireEvent.click(x);
+    expect(browser.history).toHaveBeenCalledWith({ action: "remove", id: "h1" });
+  });
+
+  it("judul riwayat dirender sebagai teks dan keadaan kosong tampil", async () => {
+    browser.history.mockResolvedValue([{ id: "h2", url: "https://evil.test/", title: "<img src=x onerror=alert(1)>", at: Date.now() }]);
+    const first = render(wrap(<NewTabPage tabId="t1" onOpen={vi.fn()} />));
+    await screen.findByText("<img src=x onerror=alert(1)>");
+    expect(first.container.querySelector("img[onerror]")).toBeNull();
+    first.unmount();
+    browser.history.mockResolvedValue([]);
+    render(wrap(<NewTabPage tabId="t2" onOpen={vi.fn()} />));
+    expect(await screen.findByText(/appear here/i)).toBeTruthy();
+    expect(screen.getAllByText("No working folder").length).toBeGreaterThan(0);
+  });
+
   it("Clear hanya mengirim pilihan yang dicentang dan menampilkan konfirmasi", async () => {
     render(wrap(<NewTabPage tabId="t1" onOpen={vi.fn()} />));
     const clear = screen.getByRole("button", { name: "Clear" });

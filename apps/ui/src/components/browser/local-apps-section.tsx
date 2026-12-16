@@ -67,19 +67,25 @@ export function LocalAppsList({ onOpen }: { onOpen: (url: string) => void }) {
       ) : (
         <ul className="space-y-1">
           {result.apps.map((app) => (
-            <li key={app.id} data-local-app={app.port} className="flex items-center gap-2">
+            <li key={app.id} data-local-app={app.port} className="flex items-center gap-2 rounded-lg hover:bg-surface-2">
               <UnstyledButton
                 type="button"
                 aria-label={`Open ${app.title || app.name} on port ${app.port}`}
-                className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-callout text-foreground hover:bg-surface-2"
+                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left"
                 onClick={() => onOpen(app.url)}
               >
-                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success" />
-                {app.favicon ? <img src={app.favicon} alt="" className="size-4 shrink-0" /> : <Globe className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />}
-                <span data-local-app-title="" className="min-w-0 flex-1 truncate">{app.title || app.name}</span>
-                <span className="shrink-0 text-caption text-muted-foreground">{app.url.replace(/^https?:\/\//, "")}</span>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-lg border-hairline bg-surface-2">
+                  {app.favicon ? <img src={app.favicon} alt="" className="size-6" /> : <Globe className="icon-md text-muted-foreground" aria-hidden="true" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span data-local-app-title="" className="min-w-0 truncate text-callout font-medium text-foreground">{app.title || app.name}</span>
+                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success" />
+                  </span>
+                  <span className="block truncate text-caption text-muted-foreground"><span>{app.url.replace(/^https?:\/\//, "")}</span> · {app.name}</span>
+                </span>
               </UnstyledButton>
-              <Button variant="destructive" size={24} aria-label={`Stop ${app.name} on port ${app.port}`} onClick={() => void stop(app.id)}>Stop</Button>
+              <Button variant="destructive" size={24} className="mr-2" aria-label={`Stop ${app.name} on port ${app.port}`} onClick={() => void stop(app.id)}>Stop</Button>
             </li>
           ))}
         </ul>
