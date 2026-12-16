@@ -9,6 +9,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
+import { getLinkTarget, setLinkTarget, type LinkTarget } from "@/lib/open-link";
 import { confirmAction } from "@/lib/confirm";
 import { browserApi, vaultApi, type BrowserMode } from "@/lib/settings-api";
 
@@ -336,10 +337,33 @@ function Named({ name, label }: { name: string; label: string }) {
   );
 }
 
+function LinksCard() {
+  const [target, setTarget] = useState<LinkTarget>(getLinkTarget);
+  return (
+    <PaneCard title="Links">
+      <Row label="Open links in" description="Where links from answers and sources open. Hold Ctrl (or Cmd), or middle-click, to use your system browser once.">
+        <SegmentedControl
+          label="Open links in"
+          value={target}
+          onChange={(next) => {
+            setLinkTarget(next);
+            setTarget(next);
+          }}
+          options={[
+            { value: "works", label: "Works browser" },
+            { value: "system", label: "System browser" },
+          ]}
+        />
+      </Row>
+    </PaneCard>
+  );
+}
+
 export function BrowserSection() {
   return (
     <div className="flex flex-col gap-3">
       <BrowserCard />
+      <LinksCard />
       <SitesCard />
       <VaultCard />
     </div>

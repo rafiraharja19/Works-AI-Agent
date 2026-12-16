@@ -7,6 +7,7 @@ import type { ChatMessage } from "@/lib/chat-store";
 import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource, useHighlightedSource, useSourceFocus } from "@/lib/source-highlight";
 import { isSelectableAnswer, setSelectedAnswer, useSelectedAnswer } from "@/lib/source-answer";
+import { openLink } from "@/lib/open-link";
 import { loadLocalFavicon } from "@/lib/favicon-cache";
 import { secretsApi } from "@/lib/settings-api";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -124,8 +125,16 @@ export function SourcesCard({ messages }: { messages: ChatMessage[] }) {
             <li key={item.url}>
               <a
                 href={item.url}
-                target="_blank"
                 rel="noopener noreferrer"
+                onClick={(event) => {
+                  event.preventDefault();
+                  void openLink(item.url, { source: "sources-card", click: event });
+                }}
+                onAuxClick={(event) => {
+                  if (event.button !== 1) return;
+                  event.preventDefault();
+                  void openLink(item.url, { source: "sources-card", click: event });
+                }}
                 data-source={item.url}
                 data-active={highlighted === item.url ? "" : undefined}
                 onMouseEnter={() => setHighlightedSource(item.url)}

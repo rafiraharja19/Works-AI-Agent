@@ -132,6 +132,7 @@ export type DesktopBridge = {
     openExternal(request: { tabId: string }): Promise<void>;
     history(request: { action: "list"; query?: string } | { action: "remove"; id: string } | { action: "clear" }): Promise<BrowserHistoryEntry[]>;
     clearData(request: BrowserClearRequest): Promise<Required<BrowserClearRequest>>;
+    check(request: { url: string }): Promise<{ ok: true } | { ok: false; reason: "invalid" | "blocked" | "limit" }>;
     onFind(listener: (tabId: string, result: { active: number; matches: number }) => void): () => void;
     /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
     onPopup(listener: (tabId: string, url: string) => void): () => void;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrowserSection } from "@/components/settings/browser-section";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -110,7 +110,7 @@ describe("Browser mode (your own browser)", () => {
     renderWithApp(<BrowserSection />);
     const group = await screen.findByRole("radiogroup", { name: "Browser to use" });
     expect(group).toBeTruthy();
-    expect((screen.getByRole("radio", { name: "Works browser" }) as HTMLInputElement).getAttribute("aria-checked")).toBe("true");
+    expect((screen.getAllByRole("radio", { name: "Works browser" })[0]! as HTMLInputElement).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText("Playwright Extension")).toBeNull();
     expect(screen.queryByLabelText(/^Extension token/)).toBeNull();
   });
@@ -199,5 +199,19 @@ describe("Browser mode (your own browser)", () => {
     fireEvent.change(vbox, { target: { value: "d3.org" } });
     expect(screen.getByText("e3")).toBeTruthy();
     expect(screen.queryByText("e4")).toBeNull();
+  });
+});
+
+describe("Open links in (34.8)", () => {
+  it("bawaan Works, ubah tersimpan, terpisah dari mode agent", async () => {
+    localStorage.clear();
+    stubBackend({ "GET /api/browser": status(), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    const group = await screen.findByRole("radiogroup", { name: "Open links in" });
+    const works = within(group).getByRole("radio", { name: "Works browser" });
+    expect(works.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(group).getByRole("radio", { name: "System browser" }));
+    expect(localStorage.getItem("works.linkTarget")).toBe("system");
+    expect((await screen.findAllByText("Browser to use")).length).toBeGreaterThan(0); // mode agent tidak berubah
   });
 });

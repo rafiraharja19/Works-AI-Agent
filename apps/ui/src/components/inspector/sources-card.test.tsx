@@ -9,8 +9,10 @@ import type { ChatMessage } from "@/lib/chat-store";
 import type { WebSource } from "@/lib/chat-sse";
 import { setHighlightedSource } from "@/lib/source-highlight";
 import { setSelectedAnswer } from "@/lib/source-answer";
+import { openLink } from "@/lib/open-link";
 
 const navigate = vi.fn();
+vi.mock("@/lib/open-link", () => ({ openLink: vi.fn() }));
 let tavilySource: "gui" | "env" | "none" = "gui";
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/api")>()), apiFetch }));
@@ -36,6 +38,20 @@ const source = (n: number, extra: Partial<WebSource> = {}): WebSource => ({
 });
 const bot = (id: string, webSources?: WebSource[]) => ({ id, role: "bot", text: "jawaban", webSources }) as unknown as ChatMessage;
 
+describe("SourcesCard tujuan tautan (34.8)", () => {
+  it("klik memanggil openLink dan tidak membawa target=_blank; Ctrl/tengah meneruskan opt-out", () => {
+    render(<SourcesCard messages={[bot("a", [source(1)])]} />);
+    const link = screen.getByRole("link", { name: /Judul 1/ });
+    expect(link.getAttribute("target")).toBeNull();
+    expect(fireEvent.click(link)).toBe(false); // default dicegah: tidak lewat navigasi bawaan
+    expect(openLink).toHaveBeenLastCalledWith("https://s1.example/a", expect.objectContaining({ source: "sources-card" }));
+    fireEvent.click(link, { ctrlKey: true });
+    expect(vi.mocked(openLink).mock.lastCall?.[1].click?.ctrlKey).toBe(true);
+    fireEvent(link, new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
+    expect(vi.mocked(openLink)).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe("SourcesCard (14b.5f)", () => {
   it("memakai jawaban terbaru secara bawaan; tautan aman", () => {
     render(<SourcesCard messages={[bot("a", [source(1)]), bot("b", [source(2), source(3)])]} />);
@@ -44,7 +60,7 @@ describe("SourcesCard (14b.5f)", () => {
     expect(screen.queryByText("Judul 1")).toBeNull();
     const link = screen.getByText("Judul 2").closest("a");
     expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(link?.getAttribute("target")).toBe("_blank");
+    expect(link?.getAttribute("target")).toBeNull(); // 34.8: lewat openLink
   });
 
   it("disembunyikan tanpa jawaban; jawaban tanpa sumber menampilkan keadaan kosong", () => {

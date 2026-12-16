@@ -664,7 +664,7 @@ Seluruh keputusan pemilik yang sudah final di PR #855 (`KS-1..KS-4`, `D-1..D-12`
 | 28.5, 28.6 | **34.4 🔒, 34.5** | Mesin terminal `node-pty` (E-1, E-2) + tab terminal `@xterm/xterm` |
 | *(baru 2026-12-09)* | **34.5b 🔒, 34.5c** | Server hook loopback + status agent di PTY (KO-2, KO-17) + Agent CLI di tab terminal |
 | 28.7, 28.7b | **34.6 🔒, 34.7** | Tab browser `WebContentsView` (E-4, E-6, E-7) + halaman tab baru, Suggested Web, menu ⋯ (D3) |
-| *(baru)* | **34.8 🔒** | Works Browser di tab untuk `browser_control.py` & klik `SourcesCard` (D4) |
+| *(baru)* | **34.8 🔒** | Works Browser di tab untuk `browser_control.py` & klik `SourcesCard` (D4). Status: tautan `SourcesCard` + pengaturan = PR dibuka (UI, `openLink`); navigasi agent = 34.9c |
 | 28.7c, 28.7e | **34.9 🔒, 34.10 🔒** | Grab element + Draw on screenshot; impor bookmark HTML (E-5, V-9..V-11) |
 | 28.8 | **34.11 🔒** | Run code block = terminal PTY di dalam kartu; buang Pyodide (E-3, E-8) |
 | 28.7d | **34.12 ⏸🔒** | Spike Picker Google Drive di tab browser Works |

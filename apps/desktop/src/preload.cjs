@@ -80,7 +80,7 @@ contextBridge.exposeInMainWorld("works", {
     },
     // Tab browser (34.6): hanya kontrol tab milik jendela Works (id tab, URL, bounds, boolean). Halaman web TIDAK punya jembatan ini (tanpa preload di view).
     browser: {
-      ...Object.fromEntries(["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData"].map((name) => [name, (request) => ipcRenderer.invoke(`browser:${name}`, request)])),
+      ...Object.fromEntries(["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check"].map((name) => [name, (request) => ipcRenderer.invoke(`browser:${name}`, request)])),
       onState: (listener) => {
         const handler = (_event, id, snapshot) => listener(String(id), snapshot);
         ipcRenderer.on("browser:state", handler);
