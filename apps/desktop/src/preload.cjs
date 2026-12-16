@@ -70,6 +70,12 @@ contextBridge.exposeInMainWorld("works", {
         ipcRenderer.on("terminal:exit", handler);
         return () => ipcRenderer.removeListener("terminal:exit", handler);
       },
+      // Status agent per pane (34.5b): hanya id, status dari set tetap, dan sumber; tanpa isi hook/terminal.
+      onAgentStatus: (listener) => {
+        const handler = (_event, id, status, source) => listener(String(id), String(status), source === null ? null : String(source));
+        ipcRenderer.on("terminal:agent-status", handler);
+        return () => ipcRenderer.removeListener("terminal:agent-status", handler);
+      },
     },
     // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
     onCommand: (listener) => {

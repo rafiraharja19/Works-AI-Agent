@@ -21,6 +21,7 @@ import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotific
 import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
+import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
@@ -268,7 +269,10 @@ const sideChatWindows = createSideChatWindows({ createWindow: createSideChatBrow
 const nodeRequire = createRequire(import.meta.url);
 let nodePty = null;
 const ptyLeases = createPtyLeases();
+// 34.5b: server hook loopback (malas, dimulai saat terminal pertama dibuka); log hanya id pane/nama event/status.
+const agentHooks = createAgentHooks({ dataDir: dataRoot, log: (line) => logLine(line) });
 const terminalPty = createTerminalPty({
+  agentHooks,
   pty: { spawn: (...args) => (nodePty ??= nodeRequire("node-pty")).spawn(...args) },
   leases: ptyLeases,
   assertTrusted: (event) => assertTrusted(event),
@@ -800,7 +804,11 @@ function registerIpc() {
   ipcMain.handle("side-chat:set-on-top", (event, onTop) => (assertTrusted(event), sideChatWindows.setOnTop(BrowserWindow.fromWebContents(event.sender), onTop)));
   // 34.4: terminal PTY. Semua handler memanggil assertTrusted + frame utama di terminal-pty.mjs; sesi hanya bisa dikendalikan webContents pemiliknya.
   ipcMain.handle("terminal:shells", (event) => terminalPty.shells(event));
-  ipcMain.handle("terminal:open", (event, request) => terminalPty.open(event, request));
+  ipcMain.handle("terminal:open", async (event, request) => {
+    assertTrusted(event); // jangan menyalakan server untuk pengirim tak dipercaya; open() memeriksa ulang
+    await agentHooks.ensure();
+    return terminalPty.open(event, request);
+  });
   ipcMain.handle("terminal:write", (event, id, data) => terminalPty.write(event, id, data));
   ipcMain.handle("terminal:resize", (event, id, cols, rows) => terminalPty.resize(event, id, cols, rows));
   ipcMain.handle("terminal:flow", (event, id, paused) => terminalPty.flow(event, id, paused));
@@ -871,9 +879,11 @@ if (!app.requestSingleInstanceLock()) {
     state.quitting = true;
     sideChatWindows.closeAll();
     terminalPty.dispose();
+    agentHooks.dispose();
   });
   app.on("will-quit", (event) => {
-    terminalPty.dispose(); // jaring kedua: sesi yang dibuka antara before-quit dan will-quit
+    terminalPty.dispose();
+    agentHooks.dispose(); // jaring kedua: sesi yang dibuka antara before-quit dan will-quit
     if (state.backend && !state.backend.exitInfo && !state.backendStopped) {
       event.preventDefault();
       state.backendStopped = true;

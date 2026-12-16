@@ -123,8 +123,9 @@ export function killProcessTree(pid) {
  * @param {(event: any) => void} deps.assertTrusted  melempar bila bukan jendela Works; frame non-utama ditolak lagi di sini
  * @param {(line: string) => void} [deps.log]  HANYA metadata (id sesi, kode keluar), tidak pernah isi terminal/cwd
  * @param {() => object} [deps.env]  env mentah proses utama (disaring di sini)
+ * @param {object|null} [deps.agentHooks]  server hook 34.5b (`attach`/`observe`/`detach`); env hook disuntik SETELAH filter E-1
  */
-export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree }) {
+export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, env = () => process.env, detect = detectShells, home = homedir, killTree = killProcessTree, agentHooks = null }) {
   const sessions = new Map(); // id -> { term, owner (webContents), release, pid }
   const wired = new WeakSet();
 
@@ -142,6 +143,7 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
 
   const forget = (id, session) => {
     if (sessions.get(id) === session) sessions.delete(id);
+    agentHooks?.detach(id); // status agent dibersihkan + berkas settings sementara dihapus
     session.release();
   };
   const destroy = (id, session) => {
@@ -197,19 +199,23 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
         dir = validatePath(home(), "dir"); // cwd tidak sah/tidak ada: folder home pemilik
       }
       const release = leases.acquire(); // melempar bila sudah 6
+      const id = randomUUID();
       let term;
       try {
-        term = pty.spawn(shell.file, shell.args, { name: "xterm-256color", cols: c, rows: r, cwd: dir, env: sanitizeEnv(env()), useConpty: true });
+        const hookEnv = agentHooks?.attach(id, owner) ?? {};
+        term = pty.spawn(shell.file, shell.args, { name: "xterm-256color", cols: c, rows: r, cwd: dir, env: { ...sanitizeEnv(env()), ...hookEnv }, useConpty: true });
       } catch (error) {
+        agentHooks?.detach(id);
         release();
         throw new Error(`terminal gagal dibuka: ${error?.code ?? "spawn"}`); // pesan asli bisa memuat jalur; tidak diteruskan
       }
-      const id = randomUUID();
       const session = { term, owner, release, pid: term.pid };
       sessions.set(id, session);
       wire(owner);
       term.onData((data) => {
-        if (sessions.get(id) === session) send(owner, "terminal:data", id, data); // isi tidak pernah dicatat
+        if (sessions.get(id) !== session) return;
+        agentHooks?.observe(id, data); // hanya OSC 7501/judul; keluaran tidak disimpan
+        send(owner, "terminal:data", id, data); // isi tidak pernah dicatat
       });
       term.onExit(({ exitCode, signal }) => {
         if (sessions.get(id) !== session) return;
