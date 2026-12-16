@@ -173,7 +173,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.5b 🔒 | Server hook + status agent di terminal (KO-2) (status: **PR dibuka, menunggu tinjauan keamanan**, [status/fase-34-5b-agent-hooks.md](../status/fase-34-5b-agent-hooks.md)) | baru 2026-12-09 | S-h |
 | 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) (status: **PR dibuka, menunggu persetujuan screenshot pemilik**, [status/fase-34-5c-agent-cli-terminal.md](../status/fase-34-5c-agent-cli-terminal.md)) | baru 2026-12-09 | S-m |
 | 34.6 🔒 | Tab browser `WebContentsView` (wajib sinkronisasi bounds/visibilitas `WebContentsView` terhadap overlay DOM: menu `+`, `TabContextMenu`, modal Settings) | lama 28.7 (status: **PR dibuka, menunggu persetujuan pemilik via screenshot + tinjauan keamanan**, [status/fase-34-6-browser-tab.md](../status/fase-34-6-browser-tab.md)) | S-h |
-| 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) | lama 28.7b | S-m |
+| 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) (status: **PR dibuka, menunggu persetujuan screenshot pemilik**, [status/fase-34-7-browser-new-tab.md](../status/fase-34-7-browser-new-tab.md)) | lama 28.7b | S-m |
 | 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`inspector/sources-card.tsx:125-128`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | baru | S-h |
 | 34.9 🔒 | Grab element + Draw on screenshot | lama 28.7c | S-h |
 | 34.10 🔒 | Impor bookmark (PR #855) | lama 28.7e | S-m |

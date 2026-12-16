@@ -23,6 +23,7 @@ import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
+import { createHistoryStore } from "./browser-history.mjs";
 import { BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
@@ -303,6 +304,7 @@ function browserTabs() {
   const tabs = createBrowserTabs({
     WebContentsView,
     session: partition,
+    history: createHistoryStore({ file: join(app.getPath("userData"), "browser", "history.json") }), // 34.7: berkas riwayat di folder data Works, bukan SQLite
     getWindow: (sender) => BrowserWindow.fromWebContents(sender),
     assertTrusted: (event) => assertTrusted(event),
     log: (line) => logLine(line),
@@ -863,8 +865,9 @@ function registerIpc() {
   ipcMain.handle("terminal:flow", (event, id, paused) => terminalPty.flow(event, id, paused));
   ipcMain.handle("terminal:kill", (event, id) => terminalPty.kill(event, id));
   // 34.6: tab browser. Semua handler memanggil assertTrusted + frame utama di browser-tab.mjs; tab hanya bisa dikendalikan webContents pemiliknya.
-  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state"]) {
-    ipcMain.handle(`browser:${name}`, (event, request) => (name === "open" || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
+  // 34.7: alat halaman (find/zoom/viewport/appearance/hardReload/devtools/openExternal) + riwayat + clearData. history/clearData juga valid sebelum tab pertama dibuka.
+  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData"]) {
+    ipcMain.handle(`browser:${name}`, (event, request) => (["open", "history", "clearData"].includes(name) || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
   }
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
