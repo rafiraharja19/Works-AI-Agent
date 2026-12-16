@@ -1,6 +1,27 @@
 # ADR: Impor data browser ke Works Browser (revisi E-5)
 
-Status: **draf menunggu keputusan pemilik (irisan 34.13 ⏸).** Dokumen ini analisa, bukan keputusan. Teks E-5 di [ARCHITECTURE.md](../ARCHITECTURE.md) §15.1.B **belum diubah** dan tidak boleh diubah sebelum pemilik memilih. Belum ada kode. Tanggal draf: 2026-12-16.
+Status: **diputuskan pemilik 2026-12-16** (jawaban item 169). Irisan implementasi di §7 hanya **USULAN**: bukan sub-fase resmi, tiap dispatch perlu persetujuan pemilik. E-5 di [ARCHITECTURE.md](../ARCHITECTURE.md) §15.1.B sudah direvisi mengikuti keputusan ini. Belum ada kode. Tanggal draf: 2026-12-16.
+
+## 0. Keputusan pemilik (2026-12-16)
+
+| # | Keputusan |
+|---|---|
+| 1 | Opsi dasar **C** (B + impor langsung dari profil: bookmark, riwayat, cookie Firefox; cookie dari berkas tetap termasuk). **D** (kata sandi) hanya lewat keputusan 4 |
+| 2 | Bookmark langsung dari profil Chrome/Edge/Firefox: **ya**, dengan syarat §3.4 dan §3.6 |
+| 3 | Cookie langsung dari Firefox: **ya**, irisan opsional setelah cookie dari berkas. Cookie Chrome/Edge langsung **ditolak karena teknis** (`v20` app-bound, §4) |
+| 4 | Kata sandi tersimpan: **irisan terpisah, ditunda** sampai vault Works punya UI kelola (bukan ditolak permanen) |
+| 5 | Riwayat: **diizinkan**; query string dan fragment dibuang; maks **2.000** entri |
+| 6 | Extensions dan Profile: **tetap ditolak** |
+
+Syarat yang berlaku untuk semua impor langsung (dan sebagian untuk berkas):
+- **Satu kategori per dialog**; persetujuan eksplisit per kategori, dan per domain untuk cookie (default kosong).
+- **Konfirmasi OS** (Windows Hello/UAC) sebelum membaca profil sumber (impor langsung); tidak untuk impor berkas pilihan pemilik.
+- **Snapshot lalu hapus**: baca hanya salinan di bawah `WORKS_DATA_DIR`, hapus segera di `finally`, bersihkan sisa saat start berikutnya; profil sumber tidak pernah ditulis.
+- **Batas entri**: bookmark 5 MB/5.000 entri (O-2), riwayat 2.000, cookie 5.000 cookie dan 200 domain per impor.
+- **Tanpa pratinjau nilai rahasia**; layar persetujuan hanya jenis, jumlah, domain.
+- **`audit_log` tanpa nilai**: aksi, kategori, jumlah, hasil; tanpa URL penuh atau nama profil.
+- **Agent tidak pernah membaca data impor**; tab agent memakai partisi terpisah (BT-3); tidak ke `works.db`, log, atau renderer.
+- **Hapus data impor** per kategori; Clear browsing data (34.7) tetap menghapus semuanya.
 
 ## 1. Konteks dan keputusan yang diminta
 
@@ -108,27 +129,37 @@ Pelajaran:
 4. **Kata sandi, Extensions, Profile, riwayat: tolak atau tunda.**
 5. Bila pemilik tetap memilih impor langsung (C/D): satu kategori per dialog, konfirmasi OS (Windows Hello/UAC) sebelum membaca, snapshot saja dan dihapus segera, nilai hapus dari memori setelah ditulis, tanpa kata sandi, dan tinjauan keamanan 🔒.
 
-## 7. Dampak ke rencana (tanpa membuat sub-fase resmi)
+## 7. Irisan implementasi (USULAN, urut kerja)
 
-| Opsi | Irisan yang diperlukan | Berkas utama | 🔒 |
-|---|---|---|---|
-| A | tidak ada; 34.13 selesai dengan ADR ini, 34.14 dibatalkan | `ARCHITECTURE.md` (E-5 tetap) | tidak |
-| B | 34.14 impor cookie dari berkas (format Netscape/JSON, seleksi domain, peringatan hapus berkas) | `apps/desktop/src/` impor cookie baru, `apps/ui/src/` dialog di halaman tab baru | ya |
-| C | (1) pemindai profil + snapshot (bookmark) ; (2) cookie Firefox (opsional); (3) riwayat (opsional) | modul main baru `browser-import/`, `main.mjs`, `preload.cjs`, `api.ts`, dialog UI | ya untuk (1)–(3) |
-| D | C + irisan sandi: dekripsi `v10`, penyimpanan vault, UI kelola | `services/agent` (vault), `apps/desktop`, UI | ya, tinjauan keamanan terpisah |
-| E | proyek terpisah (dukungan ekstensi Electron) | tidak diperkirakan | ya |
+Semua **USULAN**: penomoran `U-n` sementara, bukan sub-fase resmi. Pemilik menyetujui tiap dispatch dan menetapkan nomor resmi. Berkas utama berada di `apps/desktop/src/` (modul baru `browser-import/`), `main.mjs`, `preload.cjs`, `apps/ui/src/` (`api.ts`, dialog di halaman tab baru).
 
-Revisi E-5 di `ARCHITECTURE.md` baru dilakukan setelah pemilik memilih, lewat irisan docs terpisah.
+| Usulan | Isi | Berkas utama | 🔒 | Prasyarat |
+|---|---|---|---|---|
+| U-1 | Pemindai profil + snapshot: deteksi profil Chrome/Edge/Firefox milik akun ini, salin DB + `-wal`/`-shm` ke folder sementara, hapus di `finally`, konfirmasi OS, `audit_log` | `browser-import/profiles.mjs`, `snapshot.mjs`, `main.mjs`, `preload.cjs` | ya | ADR ini disetujui; tanpa UI bookmark |
+| U-2 | Bookmark langsung (JSON Chromium `Bookmarks`, `places.sqlite` Firefox), pilih per folder, batas O-2, hanya skema `http(s)` | `browser-import/bookmarks.mjs`, dialog UI | ya | U-1; 34.10 (penyimpanan bookmark) |
+| U-3 | Riwayat: query/fragment dibuang, maks 2.000, simpan di riwayat tab browser (bukan `works.db`) | `browser-import/history.mjs`, UI | ya | U-1 |
+| U-4 | Cookie dari berkas ekspor (= 34.14 pada rencana): format Netscape/JSON, seleksi domain, peringatan hapus berkas teks terang, tulis ke `persist:works-browser`, verifikasi jar | `browser-import/cookie-file.mjs`, UI | ya | ADR ini; E-7 aktif |
+| U-5 | Cookie Firefox langsung (`moz_cookies`, tanpa dekripsi) dengan seleksi domain; Chrome/Edge tidak | `browser-import/cookie-firefox.mjs`, UI | ya | U-1, U-4 (pemilih domain dan penulis cookie bersama) |
+| U-6 | Kata sandi tersimpan (`v10`/`v11`, tanpa `v20`), simpan hanya di vault Works, isi form lewat `vault_fill`, tanpa renderer/log/agent | `services/agent` (vault), `apps/desktop`, UI | ya, tinjauan keamanan terpisah | **Vault Works punya UI kelola**; U-1; keputusan pemilik ulang saat dispatch |
 
-## 8. Pertanyaan terbuka untuk pemilik
+Opsi lain: A membatalkan semuanya; E (Extensions) tidak direncanakan.
 
-1. **Opsi dasar:** A (tidak ada impor cookie), **B (cookie dari berkas; direkomendasikan)**, atau C/D/E?
-2. **Bookmark langsung dari profil Chrome/Edge/Firefox:** ya (dengan syarat §3.4) atau cukup berkas HTML (34.10)?
-3. **Cookie langsung dari Firefox** (satu-satunya yang layak secara teknis): tambahkan setelah B, atau tidak sama sekali?
-4. **Kata sandi tersimpan:** tolak (direkomendasikan), atau jadikan irisan terpisah setelah vault Works punya UI kelola?
-5. **Riwayat:** tolak/tunda (direkomendasikan), atau izinkan dengan pembersihan query string dan batas 2.000 entri?
+Kerangka dialog dan spesifikasi UI ada di §7.1.
 
-Extensions dan Profile: rekomendasi tolak dan tidak diajukan sebagai pertanyaan; ubah bila pemilik tidak setuju.
+### 7.1 Spesifikasi UI dialog impor (belum dibangun)
+
+Kerangka mirip dialog Orca "Import from your browser", tetapi **per kategori** dan sesuai syarat §0. Berada di halaman tab baru (selaras V-9..V-11), bukan sheet.
+
+1. **Langkah 1, Sumber:** daftar profil terdeteksi (Chrome, Edge, Firefox; ikon browser + nama tampilan profil, tidak disimpan/dicatat) dan tombol "Berkas…" untuk impor dari berkas (Cookie file, bookmark HTML).
+2. **Langkah 2, Kategori (satu pilihan, radio):** Bookmark, Riwayat, Cookie (Firefox atau berkas). Kata sandi tampil nonaktif berlabel "menunggu vault"; Extensions dan Profile tidak ada.
+3. **Langkah 3, Cakupan:** bookmark pilih per folder; cookie pilih per domain (daftar domain + jumlah, kosong secara default, tanpa "pilih semua" otomatis); riwayat menampilkan jumlah (maks 2.000) dan catatan "query dan fragment dibuang".
+4. **Langkah 4, Persetujuan:** ringkasan "Works akan membaca: [kategori], [N entri], [domain]"; tanpa nilai rahasia; tombol "Lanjut" memicu konfirmasi OS untuk impor langsung.
+5. **Langkah 5, Hasil:** kartu ringkas jumlah terimpor/dilewati/gagal (mis. cookie `v20`), tombol "Hapus data impor ini". Pembatalan di langkah mana pun tidak meninggalkan data parsial.
+6. Aksesibilitas dan token UI mengikuti `docs/contracts/ui-design.md`; semua teks lewat i18n.
+
+## 8. Pertanyaan terbuka
+
+Semua lima pertanyaan awal sudah dijawab pemilik (§0). Tersisa saat dispatch: nomor sub-fase resmi untuk U-1..U-6 dan urutan terhadap Fase 34.15; keputusan ulang U-6 setelah vault punya UI kelola.
 
 ## 9. Yang tidak dapat diverifikasi
 

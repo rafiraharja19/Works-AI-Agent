@@ -1,6 +1,6 @@
 # Fase 34.13 ⏸ — Draf ADR impor data browser (revisi E-5) — status
 
-Status: **draf ADR menunggu keputusan pemilik.** Hanya dokumen. PR tidak boleh di-merge sebelum pemilik memilih; `ARCHITECTURE.md` §15.1.B E-5 belum diubah.
+Status: **ADR diputuskan pemilik 2026-12-16.** Hanya dokumen; E-5 di `ARCHITECTURE.md` §15.1.B sudah direvisi. Irisan U-1..U-6 hanya USULAN. PR tidak boleh di-merge tanpa persetujuan pemilik.
 
 ## Hasil
 - ADR: [design/adr-impor-data-browser.md](../design/adr-impor-data-browser.md): opsi A–E, keputusan per kategori, model ancaman, referensi Orca, rekomendasi, dampak rencana, 5 pertanyaan terbuka.
