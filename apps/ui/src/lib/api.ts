@@ -42,6 +42,10 @@ export type DesktopSettingsView = {
 export type UpdateStatus = { upToDate?: boolean; phase: "idle" | "checking" | "downloading" | "ready" | "installing"; version?: string; percent?: number; transferred?: number; total?: number };
 
 /** Jembatan Electron (apps/desktop/src/preload.cjs); tidak ada di browser biasa. */
+/** Status agen di terminal (34.5b). */
+export type AgentStatus = "idle" | "working" | "waiting" | "done" | "error" | "unknown";
+export type AgentStatusSource = "hook" | "osc" | "title";
+
 export type DesktopBridge = {
   version: string;
   platform: string;
@@ -89,6 +93,8 @@ export type DesktopBridge = {
     kill(id: string): Promise<boolean>;
     onData(listener: (id: string, data: string) => void): () => void;
     onExit(listener: (id: string, exitCode: number | null, signal: number | null) => void): () => void;
+    /** Status agent per pane (34.5b). Sumber: hook > osc (OSC 7501) > title (glyph judul); `source` null = unknown. Chip UI = 34.5c. */
+    onAgentStatus?(listener: (id: string, status: AgentStatus, source: AgentStatusSource | null) => void): () => void;
   };
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;

@@ -170,7 +170,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.3 (UI selesai, PR dibuka, menunggu persetujuan pemilik via screenshot) | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
 | 34.4 🔒 (selesai, PR dibuka, menunggu tinjauan keamanan: [status](../status/fase-34-4-terminal-pty.md)) | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
 | 34.5 | Tab terminal xterm (status: **PR dibuka, menunggu persetujuan pemilik**, [status/fase-34-5-terminal-tab.md](../status/fase-34-5-terminal-tab.md)) | lama 28.6 | S-m |
-| 34.5b 🔒 | Server hook + status agent di terminal (KO-2) | baru 2026-12-09 | S-h |
+| 34.5b 🔒 | Server hook + status agent di terminal (KO-2) (status: **PR dibuka, menunggu tinjauan keamanan**, [status/fase-34-5b-agent-hooks.md](../status/fase-34-5b-agent-hooks.md)) | baru 2026-12-09 | S-h |
 | 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) | baru 2026-12-09 | S-m |
 | 34.6 🔒 | Tab browser `WebContentsView` (wajib sinkronisasi bounds/visibilitas `WebContentsView` terhadap overlay DOM: menu `+`, `TabContextMenu`, modal Settings) | lama 28.7 | S-h |
 | 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) | lama 28.7b | S-m |
