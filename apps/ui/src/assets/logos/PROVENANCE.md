@@ -24,6 +24,7 @@ Logo berwarna (anthropic, gemini, mistral) membawa warna merek di berkasnya; ini
 | deepseek | ikon generik `Bot` (lucide) | - (logo resmi tidak tersedia terunduh) | tidak ada logo dipakai; tinjau di rilis | - | - |
 | mistral | `mistral.png` (berwarna, 64x64) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/shared/agent-icons/mistral-vibe.png | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik penyedia | 2026-12-09 | salin, ganti nama (ikon agen Mistral Vibe) |
 | xai | `xai.svg` (monokrom currentColor) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/renderer/src/components/agent/icons/agent-icon-glyphs.tsx (`GrokIcon`) | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik penyedia | 2026-12-09 | path JSX -> berkas SVG, viewBox 0 0 35 33; tanda Grok dipakai untuk xAI |
+| antigravity | `antigravity.png` (berwarna, 64x64) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/shared/agent-icons/antigravity.png | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik penyedia | 2026-12-16 | salin apa adanya (ikon agen Antigravity `agy`, Fase 34.5c) |
 | lmstudio | `lmstudio.svg` (monokrom currentColor) | https://raw.githubusercontent.com/lobehub/lobe-icons/HEAD/packages/static-svg/icons/lmstudio.svg (lobe-icons `lmstudio`; situs resmi lmstudio.ai tidak menyediakan SVG logo yang dapat diunduh) | lobe-icons (MIT, Copyright (c) 2023 LobeHub); merek tetap milik LM Studio; RISIKO: tinjau ulang | 2026-12-10 | hapus `<title>`, `width`/`height`/`style`; dipakai di baris LM Studio (Fase 31.4a) |
 | cerebras | ikon generik `Bot` (lucide) | - (logo resmi tidak tersedia terunduh) | tidak ada logo dipakai; tinjau di rilis | - | - |
 | together | ikon generik `Bot` (lucide) | - (logo resmi tidak tersedia terunduh) | tidak ada logo dipakai; tinjau di rilis | - | - |
@@ -69,6 +70,7 @@ Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperb
 | Berkas | SHA-256 |
 |---|---|
 | `anthropic.svg` | 2312d4cf7a1f1ee4f71c495eb96200aa1fe19712405346cd0a61325f53299acc |
+| `antigravity.png` | 837e7b113fba39a6258cb43db6b69a5548688912ffeac1dccad213d9ff537db3 |
 | `brave.svg` | bf2b34b8272cdddbc0fa193ac603a62c8a2c18333602f6c1935414fa7d772e2a |
 | `caveman.svg` | 01ebd0a45c408ea1a3a81630ed1efe321b302f160c5c474b78afe75997240625 |
 | `docker.svg` | 6f9f4f8e3f9d3a8849bc6fd80df34bd1422eab183ade1ae09d0365793d114652 |

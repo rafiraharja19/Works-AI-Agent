@@ -48,11 +48,14 @@ return { terms, FakeTerm };
 vi.mock("@xterm/xterm", () => ({ Terminal: FakeTerm }));
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class { fit() {} } }));
 
+import type { AgentStatus, AgentStatusSource } from "@/lib/api";
 import { resetWorkspaceStore } from "@/lib/workspace";
+import { getAgentStatus } from "./agent-status";
 import {
   attachTerminal,
   createTerminalSession,
   getTerminalSession,
+  AGENT_MISSING_MESSAGE,
   PTY_LIMIT_MESSAGE,
   restartTerminalPty,
   startTerminalPty,
@@ -62,6 +65,7 @@ import {
 type Bridge = NonNullable<NonNullable<Window["works"]>["desktop"]>["terminal"];
 let dataListener: (id: string, d: string) => void = () => undefined;
 let exitListener: (id: string, code: number | null, signal: number | null) => void = () => undefined;
+let statusListener: (id: string, status: AgentStatus, source: AgentStatusSource | null) => void = () => undefined;
 let bridge: NonNullable<Bridge>;
 let n = 0;
 
@@ -70,13 +74,15 @@ beforeEach(() => {
   localStorage.clear();
   bridge = {
     shells: vi.fn(async () => []),
-    open: vi.fn(async (req) => ({ id: `pty-${++n}`, shell: req.shell, cols: 80, rows: 24 })),
+    agents: vi.fn(async () => []),
+    open: vi.fn(async (req) => ({ id: `pty-${++n}`, shell: "shell" in req ? req.shell : `agent:${req.agent}`, cols: 80, rows: 24 })),
     write: vi.fn(async () => true),
     resize: vi.fn(async () => true),
     flow: vi.fn(async () => true),
     kill: vi.fn(async () => true),
     onData: (l) => ((dataListener = l), () => undefined),
     onExit: (l) => ((exitListener = l), () => undefined),
+    onAgentStatus: (l) => ((statusListener = l), () => undefined),
   };
   window.works = { desktop: { terminal: bridge } as never };
 });
@@ -148,5 +154,46 @@ describe("sesi terminal", () => {
     expect(bridge.kill).toHaveBeenCalledWith(id);
     expect(getTerminalSession("t1")).toBeUndefined();
     expect(terms[0]!.disposed).toBe(true);
+  });
+
+  it("agent: membuka lewat id katalog (resume opsional), chip mengikuti event dan dibersihkan saat exit", async () => {
+    const s = createTerminalSession("t1", "agent-cli", "claude");
+    expect(await startTerminalPty(s, "D:\\work", true)).toBeNull();
+    expect(bridge.open).toHaveBeenCalledWith(expect.objectContaining({ agent: "claude", resume: true, cwd: "D:\\work" }));
+    expect(vi.mocked(bridge.open).mock.calls[0]![0]).not.toHaveProperty("shell");
+    expect(getAgentStatus("t1")).toEqual({ status: "unknown", source: null });
+    statusListener(s.ptyId!, "waiting", "hook");
+    expect(getAgentStatus("t1")).toEqual({ status: "waiting", source: "hook" });
+    statusListener("pty-lain", "done", "hook");
+    expect(getAgentStatus("t1")?.status).toBe("waiting");
+    exitListener(s.ptyId!, 0, null);
+    expect(getAgentStatus("t1")).toBeUndefined();
+  });
+
+  it("tab shell biasa tidak pernah punya chip", async () => {
+    const s = createTerminalSession("t1", "pwsh");
+    await startTerminalPty(s);
+    statusListener(s.ptyId!, "working", "osc");
+    expect(getAgentStatus("t1")).toBeUndefined();
+  });
+
+  it("agent: batas 6 PTY dan agent tidak terpasang memberi galat jelas tanpa sesi", async () => {
+    vi.mocked(bridge.open).mockRejectedValueOnce(new Error("terlalu banyak terminal (maks 6)"));
+    const a = createTerminalSession("t1", "agent-cli", "codex");
+    expect(await startTerminalPty(a)).toBe(PTY_LIMIT_MESSAGE);
+    expect(a.ptyId).toBeNull();
+    expect(getAgentStatus("t1")).toBeUndefined();
+    vi.mocked(bridge.open).mockRejectedValueOnce(new Error("agent tidak terpasang"));
+    const b = createTerminalSession("t2", "agent-cli", "codex");
+    expect(await startTerminalPty(b)).toBe(AGENT_MISSING_MESSAGE);
+  });
+
+  it("menutup tab agent membuang chip dan mematikan PTY", async () => {
+    const s = createTerminalSession("t1", "agent-cli", "claude");
+    await startTerminalPty(s);
+    const id = s.ptyId!;
+    stopTerminalSession("t1");
+    expect(bridge.kill).toHaveBeenCalledWith(id);
+    expect(getAgentStatus("t1")).toBeUndefined();
   });
 });

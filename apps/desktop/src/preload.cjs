@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld("works", {
     // Terminal PTY (34.4): argumen hanya id shell dari daftar tetap, cwd, ukuran, dan teks input; proses utama memvalidasi ulang dan memeriksa kepemilikan sesi.
     terminal: {
       shells: () => ipcRenderer.invoke("terminal:shells"),
+      agents: (refresh) => ipcRenderer.invoke("terminal:agents", refresh === true),
       open: (request) => ipcRenderer.invoke("terminal:open", request),
       write: (id, data) => ipcRenderer.invoke("terminal:write", id, data),
       resize: (id, cols, rows) => ipcRenderer.invoke("terminal:resize", id, cols, rows),

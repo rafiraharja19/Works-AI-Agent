@@ -32,6 +32,7 @@ import tavilySvg from "@/assets/logos/tavily.svg?raw";
 import telegramSvg from "@/assets/logos/telegram.svg?raw";
 import whatsappSvg from "@/assets/logos/whatsapp.svg?raw";
 import hermesPng from "@/assets/logos/hermes.png";
+import antigravityPng from "@/assets/logos/antigravity.png";
 import openclawPng from "@/assets/logos/openclaw.png";
 
 /** Nama tampilan grup provider untuk judul kelompok di menu model (25d.3, mockup D4). */
@@ -162,6 +163,7 @@ export const BRAND_LOGOS: Record<string, OfficialLogo> = {
   claude: { colored: true, svg: anthropicSvg },
   codex: { colored: false, svg: openaiSvg },
   gemini: { colored: true, src: geminiPng },
+  antigravity: { colored: true, src: antigravityPng },
   powershell: { colored: true, svg: powershellSvg },
   git: { colored: true, svg: gitSvg },
   wsl: { colored: true, svg: wslSvg },

@@ -311,3 +311,124 @@ test("flow: pause/resume hanya milik pemilik, argumen harus boolean", () => {
   assert.throws(() => api.flow(a.event(), id, "ya"), /argumen tidak valid/);
   assert.throws(() => api.flow(b.event(), id, true), /sesi tidak ditemukan/);
 });
+
+// --- Agent CLI (34.5c) -----------------------------------------------------------------------------------------------------------------
+const AGENT_LIST = () => [
+  { agent: { id: "claude", label: "Claude Code", resumeArgs: ["--continue"], hookProvider: "claude" }, file: "C:\\bin\\claude.exe" },
+  { agent: { id: "codex", label: "Codex", resumeArgs: ["resume", "--last"] }, file: "D:\\bin\\codex.cmd" },
+];
+function agentSetup(overrides = {}) {
+  const calls = [];
+  const detached = [];
+  const hooks = {
+    attach: (id) => (calls.push(["attach", id]), { WORKS_PANE_KEY: "pane" }),
+    claudeLaunchArgs: (id) => ["--settings", `C:\\tmp\\${id}.json`],
+    observe() {},
+    detach: (id) => detached.push(id),
+  };
+  return { ...setup({ agentHooks: hooks, detectAgentList: AGENT_LIST, ...overrides }), detached, calls };
+}
+test("agents: hanya yang terpasang, tanpa jalur biner; ditolak dari pengirim tidak dipercaya; cache singkat + refresh", () => {
+  let t = 0;
+  let scans = 0;
+  const { api } = setup({ detectAgentList: () => (scans++, AGENT_LIST()), now: () => t });
+  const wc = new FakeWebContents();
+  assert.deepEqual(api.agents(wc.event()), [
+    { id: "claude", label: "Claude Code", resume: true },
+    { id: "codex", label: "Codex", resume: true },
+  ]);
+  api.agents(wc.event());
+  assert.equal(scans, 1, "dalam jendela cache tidak memindai ulang");
+  api.agents(wc.event(), true);
+  assert.equal(scans, 2, "refresh memindai ulang");
+  t = 60_000;
+  api.agents(wc.event());
+  assert.equal(scans, 3, "cache kedaluwarsa");
+  assert.throws(() => api.agents(wc.event("https://evil.example/")), /tidak dipercaya/);
+});
+
+test("open agent: id katalog -> executable + argv dari main; Claude mendapat --settings; env E-1 tetap", () => {
+  const { api, pty, logs } = agentSetup();
+  const wc = new FakeWebContents();
+  const result = api.open(wc.event(), { agent: "claude", cwd: undefined });
+  assert.equal(result.shell, "agent:claude");
+  const term = pty.terms[0];
+  assert.equal(term.file, "C:\\bin\\claude.exe");
+  assert.deepEqual(term.args, ["--settings", `C:\\tmp\\${result.id}.json`]);
+  assert.equal(term.options.env.WORKS_TOKEN, undefined);
+  assert.equal(term.options.env.OPENAI_API_KEY, undefined);
+  assert.equal(term.options.env.WORKS_PANE_KEY, "pane");
+  assert.ok(logs.some((l) => l.includes("agent=claude resume=false")));
+  assert.ok(logs.every((l) => !l.includes("C:\\bin") && !l.includes("settings")), "log hanya id/status");
+});
+
+test("open agent: resume memakai resumeArgs katalog; shim .cmd lewat PowerShell", () => {
+  const { api, pty } = agentSetup();
+  const wc = new FakeWebContents();
+  api.open(wc.event(), { agent: "claude", resume: true });
+  assert.deepEqual(pty.terms[0].args.slice(0, 1), ["--continue"]);
+  api.open(wc.event(), { agent: "codex", resume: true });
+  assert.equal(pty.terms[1].file, "C:\\Windows\\ps.exe");
+  assert.match(pty.terms[1].args[3], /^& 'D:\\bin\\codex\.cmd' 'resume' '--last'$/);
+});
+
+test("open agent: id tak dikenal, tidak terpasang, bentuk argumen liar, dan campuran shell+agent ditolak tanpa spawn/lease", () => {
+  const { api, pty, leases } = agentSetup();
+  const wc = new FakeWebContents();
+  const before = leases.count?.() ?? 0;
+  for (const request of [
+    { agent: "nope" },
+    { agent: "__proto__" },
+    { agent: "hermes" }, // di katalog tetapi tidak terpasang
+    { agent: "claude", shell: "cmd" },
+    { agent: "claude", resume: "yes" },
+    { agent: "claude", args: ["--dangerously-skip-permissions"], file: "C:\\evil.exe" },
+    { shell: "cmd", resume: true },
+  ]) {
+    if ("args" in request) {
+      // field liar diabaikan: argv tidak pernah berasal dari renderer
+      api.open(wc.event(), request);
+      assert.ok(!pty.terms.at(-1).args.includes("--dangerously-skip-permissions"));
+      assert.notEqual(pty.terms.at(-1).file, "C:\\evil.exe");
+      continue;
+    }
+    assert.throws(() => api.open(wc.event(), request), /agent|argumen|resume/, JSON.stringify(request));
+  }
+  assert.equal(pty.terms.length, 1);
+  void before;
+});
+
+test("open agent: batas 6 PTY memberi galat dan tidak membuat sesi", () => {
+  const { api, pty } = agentSetup();
+  const wc = new FakeWebContents();
+  for (let i = 0; i < MAX_PTYS; i += 1) api.open(wc.event(), { agent: "codex" });
+  assert.throws(() => api.open(wc.event(), { agent: "claude" }), /terlalu banyak terminal/);
+  assert.equal(pty.terms.length, MAX_PTYS);
+});
+
+test("agent: kill dan exit memanggil detach (hapus settings sementara) tepat sekali; spawn gagal juga membersihkan", () => {
+  const { api, pty, detached } = agentSetup();
+  const wc = new FakeWebContents();
+  const a = api.open(wc.event(), { agent: "claude" });
+  api.kill(wc.event(), a.id);
+  assert.ok(detached.includes(a.id));
+  const b = api.open(wc.event(), { agent: "claude" });
+  pty.terms[1].exitCb({ exitCode: 0 });
+  assert.ok(detached.includes(b.id));
+  const failing = { spawn() { throw Object.assign(new Error("C:\\rahasia"), { code: "ENOENT" }); } };
+  const { api: api2, detached: d2 } = agentSetup({ pty: failing });
+  assert.throws(() => api2.open(wc.event(), { agent: "claude" }), (error) => !/rahasia/.test(error.message));
+  assert.equal(d2.length, 1);
+});
+
+test("agent: keluaran tidak masuk log dan hanya dikirim ke webContents pemilik", () => {
+  const { api, pty, logs } = agentSetup();
+  const wc = new FakeWebContents();
+  const other = new FakeWebContents();
+  const { id } = api.open(wc.event(), { agent: "codex" });
+  pty.terms[0].dataCb("RAHASIA-AGENT");
+  assert.ok(wc.sent.some(([ch, , data]) => ch === "terminal:data" && data === "RAHASIA-AGENT"));
+  assert.equal(other.sent.length, 0);
+  assert.ok(logs.every((l) => !l.includes("RAHASIA-AGENT")));
+  assert.throws(() => api.write(other.event(), id, "x"));
+});

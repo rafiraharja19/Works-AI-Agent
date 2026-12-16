@@ -804,6 +804,7 @@ function registerIpc() {
   ipcMain.handle("side-chat:set-on-top", (event, onTop) => (assertTrusted(event), sideChatWindows.setOnTop(BrowserWindow.fromWebContents(event.sender), onTop)));
   // 34.4: terminal PTY. Semua handler memanggil assertTrusted + frame utama di terminal-pty.mjs; sesi hanya bisa dikendalikan webContents pemiliknya.
   ipcMain.handle("terminal:shells", (event) => terminalPty.shells(event));
+  ipcMain.handle("terminal:agents", (event, refresh) => terminalPty.agents(event, refresh === true)); // 34.5c: agent CLI terpasang (id + label saja)
   ipcMain.handle("terminal:open", async (event, request) => {
     assertTrusted(event); // jangan menyalakan server untuk pengirim tak dipercaya; open() memeriksa ulang
     await agentHooks.ensure();

@@ -1,4 +1,6 @@
 import { MessageSquare, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { agentSupportsResume, markResume } from "@/lib/terminal/agents";
 import { SideChatTabPane } from "@/components/side-chat-tab-pane";
 import { TerminalTabPane } from "@/components/terminal-tab-pane";
 import { SHELL_LABELS } from "@/lib/terminal/session";
@@ -12,6 +14,57 @@ export type WorkspaceTabViewportProps = {
   onNewTab: () => void;
   onWakeTab: (tabId: string) => void;
 };
+
+function DormantTerminal({ tab, shellLabel, onWakeTab }: { tab: WorkspaceTab; shellLabel: string; onWakeTab: (tabId: string) => void }) {
+  const isAgent = tab.shellId === "agent-cli" && Boolean(tab.agentCliId);
+  const [canResume, setCanResume] = useState(false);
+  useEffect(() => {
+    if (!isAgent || !tab.agentCliId) return;
+    let live = true;
+    void agentSupportsResume(tab.agentCliId).then((value) => live && setCanResume(value));
+    return () => {
+      live = false;
+    };
+  }, [isAgent, tab.agentCliId]);
+  return (
+      <div
+        data-workspace-dormant="terminal"
+        data-tab-id={tab.id}
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center"
+      >
+        <div className="flex size-10 items-center justify-center rounded-xl border-[0.5px] border-border bg-surface text-muted-foreground">
+          <WorkspaceTabIcon
+            kind={tab.kind}
+            shellId={tab.shellId}
+            agentCliId={tab.agentCliId}
+            className="icon-lg"
+          />
+        </div>
+        <div className="space-y-1">
+          <p className="max-w-md text-callout text-muted-foreground">{`Session ended · Click to start ${shellLabel}`}</p>
+          {isAgent ? <p className="max-w-md text-footnote text-muted-foreground">Permission prompts appear in the CLI itself.</p> : null}
+        </div>
+        <div className="flex items-center gap-2">
+          {isAgent && canResume ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size={32}
+              onClick={() => {
+                markResume(tab.id);
+                onWakeTab(tab.id);
+              }}
+            >
+              Resume
+            </Button>
+          ) : null}
+          <Button type="button" variant="secondary" size={isAgent ? 32 : 28} onClick={() => onWakeTab(tab.id)}>
+            {isAgent ? "New session" : `Start ${shellLabel}`}
+          </Button>
+        </div>
+      </div>
+  );
+}
 
 /**
  * Permukaan konten aman untuk state kosong maupun tab non-chat (O-3).
@@ -47,28 +100,7 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
 
   if (tab.kind === "terminal") {
     const shellLabel = (tab.shellId && SHELL_LABELS[tab.shellId]) || tab.customTitle || tab.title;
-    return (
-      <div
-        data-workspace-dormant="terminal"
-        data-tab-id={tab.id}
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center"
-      >
-        <div className="flex size-10 items-center justify-center rounded-xl border-[0.5px] border-border bg-surface text-muted-foreground">
-          <WorkspaceTabIcon
-            kind={tab.kind}
-            shellId={tab.shellId}
-            agentCliId={tab.agentCliId}
-            className="icon-lg"
-          />
-        </div>
-        <div className="space-y-1">
-          <p className="max-w-md text-callout text-muted-foreground">{`Session ended · Click to start ${shellLabel}`}</p>
-        </div>
-        <Button type="button" variant="secondary" size={28} onClick={() => onWakeTab(tab.id)}>
-          {`Start ${shellLabel}`}
-        </Button>
-      </div>
-    );
+    return <DormantTerminal tab={tab} shellLabel={shellLabel} onWakeTab={onWakeTab} />;
   }
 
   if (tab.kind === "browser") {

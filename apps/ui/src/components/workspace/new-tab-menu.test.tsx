@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   CREATE_ROW_STORAGE_KEY,
   applyPreset,
@@ -10,6 +10,7 @@ import {
   openTab,
   resetWorkspaceStore,
 } from "@/lib/workspace";
+import { resetInstalledAgentsCache } from "@/lib/terminal/agents";
 import { WorkspaceTabBar } from "./workspace-tab-bar";
 
 beforeAll(() => {
@@ -21,7 +22,19 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => undefined;
 });
 
+const INSTALLED = [
+  { id: "claude", label: "Claude Code", resume: true },
+  { id: "codex", label: "Codex", resume: true },
+  { id: "gemini", label: "Gemini CLI", resume: true },
+  { id: "antigravity", label: "Antigravity", resume: true },
+];
+beforeEach(() => {
+  resetInstalledAgentsCache();
+  window.works = { desktop: { terminal: { shells: async () => ["powershell", "cmd", "git-bash", "wsl"].map((id) => ({ id, label: id })), agents: async () => INSTALLED } as never } } as never;
+});
+
 afterEach(() => {
+  delete window.works;
   cleanup();
   window.localStorage.clear();
   resetWorkspaceStore(createDefaultWorkspaceLayout());
@@ -183,15 +196,48 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     render(<WorkspaceTabBar />);
     fireEvent.click(screen.getByRole("button", { name: "New tab" }));
     const plainMenu = await waitFor(() => document.querySelector<HTMLElement>('[data-new-tab-menu="g0"]')!);
-    expect(within(plainMenu).getByText("Claude Code")).toBeTruthy();
-    expect(within(plainMenu).getByText("Codex")).toBeTruthy();
-    expect(within(plainMenu).getByText("Gemini CLI")).toBeTruthy();
+    const section = await waitFor(() => {
+      const el = plainMenu.querySelector<HTMLElement>("[data-new-tab-agents]");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(section.textContent).toContain("Agent (terminal)");
+    expect(section.querySelector('[data-provider-logo="antigravity"]')).not.toBeNull();
+    expect(within(section).getByText("Claude Code")).toBeTruthy();
+    expect(within(section).getByText("Codex")).toBeTruthy();
+    expect(within(section).getByText("Gemini CLI")).toBeTruthy();
 
-    fireEvent.click(within(plainMenu).getByText("Claude Code"));
+    fireEvent.click(section.querySelector<HTMLElement>('[data-new-tab-agent="claude"]')!);
     const cliTab = getActiveTab(getWorkspaceLayout());
     expect(cliTab?.kind).toBe("terminal");
     expect(cliTab?.shellId).toBe("agent-cli");
     expect(cliTab?.agentCliId).toBe("claude");
+    expect(cliTab?.title).toBe("Claude Code");
+    expect(cliTab?.dormant).toBe(false);
+  });
+
+  it("menu hanya menampilkan agent yang terpasang; tanpa agent terpasang bagian Agent disembunyikan", async () => {
+    resetInstalledAgentsCache();
+    window.works = { desktop: { terminal: { shells: async () => ["powershell", "cmd", "git-bash", "wsl"].map((id) => ({ id, label: id })), agents: async () => [{ id: "codex", label: "Codex", resume: true }] } as never } } as never;
+    resetWorkspaceStore(createDefaultWorkspaceLayout({ initialTab: { id: "c1", kind: "chat", title: "General" } }));
+    const first = render(<WorkspaceTabBar />);
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    const section = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>("[data-new-tab-agents]");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(section.querySelector('[data-new-tab-agent="codex"]')).not.toBeNull();
+    expect(section.querySelector('[data-new-tab-agent="claude"]')).toBeNull();
+    expect(section.querySelector('[data-new-tab-agent="gemini"]')).toBeNull();
+    first.unmount();
+
+    resetInstalledAgentsCache();
+    window.works = { desktop: { terminal: { shells: async () => ["powershell", "cmd", "git-bash", "wsl"].map((id) => ({ id, label: id })), agents: async () => [] } as never } } as never;
+    render(<WorkspaceTabBar />);
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    await waitFor(() => expect(document.querySelector("[data-new-tab-menu]")).not.toBeNull());
+    expect(document.querySelector("[data-new-tab-agents]")).toBeNull();
   });
 
   it("navigasi keyboard ArrowDown, ArrowUp, Enter, dan Escape bekerja di Omnibox", async () => {

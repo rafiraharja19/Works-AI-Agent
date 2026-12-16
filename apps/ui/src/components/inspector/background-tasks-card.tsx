@@ -2,10 +2,13 @@ import { Check, Loader2, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
+import { AgentStatusChip } from "@/components/agent-status-chip";
+import { WorkspaceTabIcon } from "@/components/workspace/tab-meta";
 import { InspectorCard } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { backgroundApi, type BackgroundProcess, type BackgroundRun } from "@/lib/bg-command";
+import { useWorkspaceLayout } from "@/lib/workspace";
 
 function formatSeconds(seconds: number): string {
   const clamped = Math.max(0, Math.floor(seconds));
@@ -81,10 +84,22 @@ export function BackgroundTasksCard({ conversationId, pending = false }: { conve
   }, [running]);
   const finished = all.filter((run) => run.status === "completed").length;
   const rows = all.filter((run) => run.status !== "completed").slice(0, 5);
-  if (!conversationId || (all.length === 0 && runningProcesses.length === 0)) return null;
+  // Tab agent CLI yang sedang hidup (34.5c): status memakai chip yang sama dengan pil tab, tanpa permukaan baru.
+  const layout = useWorkspaceLayout();
+  const agentTabs = Object.values(layout.groups).flatMap((group) =>
+    group.tabs.filter((tab) => tab.kind === "terminal" && tab.shellId === "agent-cli" && tab.agentCliId && tab.dormant !== true),
+  );
+  if (!conversationId || (all.length === 0 && runningProcesses.length === 0 && agentTabs.length === 0)) return null;
   return (
-    <InspectorCard title="Background tasks" icon={Play} summary={running > 0 ? `${running} running` : undefined}>
+    <InspectorCard title="Background tasks" icon={Play} defaultOpen={agentTabs.length > 0} summary={running > 0 ? `${running} running` : undefined}>
       <ul className="space-y-2">
+        {agentTabs.map((tab) => (
+          <li key={`agent-${tab.id}`} data-rail-agent={tab.id} className="flex min-h-8 items-center gap-2 text-footnote">
+            <WorkspaceTabIcon kind="terminal" shellId="agent-cli" agentCliId={tab.agentCliId} className="size-4" />
+            <span className="min-w-0 flex-1 truncate text-foreground">{tab.title}</span>
+            <AgentStatusChip tabId={tab.id} />
+          </li>
+        ))}
         {runningProcesses.map((proc) => (
           <li key={`proc-${proc.id}`} className="flex items-center gap-2 text-footnote">
             <Loader2 className="icon-sm shrink-0 text-muted-foreground motion-safe:animate-spin" aria-hidden="true" />
