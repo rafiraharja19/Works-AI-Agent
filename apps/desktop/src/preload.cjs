@@ -53,6 +53,12 @@ contextBridge.exposeInMainWorld("works", {
     // Jendela utama: tab kembali ke panel (jendela ditutup / "kembali ke chat utama"); listener hanya menerima id tab.
     onSideChatWindowClosed: (listener) => subscribe("side-chat:window-closed", listener),
     // Terminal PTY (34.4): argumen hanya id shell dari daftar tetap, cwd, ukuran, dan teks input; proses utama memvalidasi ulang dan memeriksa kepemilikan sesi.
+    // Aplikasi lokal (34.7b): hanya boolean setelan dan id entri yang dikeluarkan proses main; tidak ada PID/port/jalur dari renderer.
+    localApps: {
+      setEnabled: (value) => ipcRenderer.invoke("localApps:setEnabled", value),
+      list: () => ipcRenderer.invoke("localApps:list"),
+      stop: (id) => ipcRenderer.invoke("localApps:stop", id),
+    },
     terminal: {
       shells: () => ipcRenderer.invoke("terminal:shells"),
       agents: (refresh) => ipcRenderer.invoke("terminal:agents", refresh === true),

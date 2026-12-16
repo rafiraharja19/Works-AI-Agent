@@ -107,6 +107,28 @@ async def get_audit(limit: int = Query(default=100, ge=1, le=500), tool: Optiona
     return {"entries": await asyncio.to_thread(audit.recent, limit, tool)}
 
 
+class DesktopActionRequest(BaseModel):
+    """Catatan aksi desktop (34.7b): whitelist tetap, tanpa command line, tanpa judul halaman. Field tak dikenal ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    tool: Literal["local_app:stop"]
+    process: str = Field(min_length=1, max_length=64, pattern=r"^[^\x00-\x1f\x7f]+$")
+    port: int = Field(ge=1, le=65535)
+    result: Literal["stopped", "refused", "failed"]
+
+
+@router.post("/api/audit/desktop-action")
+async def post_desktop_action(body: DesktopActionRequest) -> dict:
+    """Satu baris audit untuk Stop aplikasi lokal (34.7b). Hanya dipanggil proses main desktop; tidak ada tool agent dan tidak ada di ``ALLOWED`` akses jarak jauh.
+    Siapa pun yang memegang token sesi lokal dapat menulis entri ini (pemalsuan entri audit): dicatat sebagai risiko di docs/status/fase-34-7b-local-apps.md."""
+    entry_id = await asyncio.to_thread(
+        audit.record, body.tool, "admin", "executed" if body.result == "stopped" else "denied",
+        summary=f"stop {body.process} di port {body.port}: {body.result}",
+        detail={"process": body.process, "port": body.port, "result": body.result}, actor="user",
+    )
+    return {"id": entry_id}
+
+
 @router.get("/api/mcp/servers")
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)

@@ -9,6 +9,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
+import { getLocalAppsEnabled, setLocalAppsEnabled } from "@/lib/local-apps";
 import { getLinkTarget, setLinkTarget, type LinkTarget } from "@/lib/open-link";
 import { confirmAction } from "@/lib/confirm";
 import { browserApi, vaultApi, type BrowserMode } from "@/lib/settings-api";
@@ -359,11 +360,30 @@ function LinksCard() {
   );
 }
 
+function LocalAppsCard() {
+  const [on, setOn] = useState(getLocalAppsEnabled);
+  if (!window.works?.desktop?.localApps) return null;
+  return (
+    <PaneCard title="Local apps">
+      <PaneSwitch
+        label="Show local apps on the new tab page"
+        description="Lists dev servers and other apps listening on this computer. Only running processes are read; their output and details are not stored."
+        checked={on}
+        onCheckedChange={(next) => {
+          setLocalAppsEnabled(next);
+          setOn(next);
+        }}
+      />
+    </PaneCard>
+  );
+}
+
 export function BrowserSection() {
   return (
     <div className="flex flex-col gap-3">
       <BrowserCard />
       <LinksCard />
+      <LocalAppsCard />
       <SitesCard />
       <VaultCard />
     </div>

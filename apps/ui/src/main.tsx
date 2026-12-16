@@ -12,9 +12,11 @@ import { applyAppearance, subscribeAppearanceStorage } from "@/lib/appearance";
 import { applyUiSize } from "@/lib/ui-size";
 import { initTheme } from "@/lib/theme";
 import { setupPwa } from "@/lib/web-push";
+import { syncLocalAppsSetting } from "@/lib/local-apps";
 
 initTheme();
 setupPwa();
+syncLocalAppsSetting();
 applyAppearance();
 applyUiSize();
 window.addEventListener("pagehide", subscribeAppearanceStorage(), { once: true });

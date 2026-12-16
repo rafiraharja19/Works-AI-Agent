@@ -3,6 +3,7 @@ import { Check, FolderOpen, Globe, Terminal } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LocalAppsList } from "@/components/browser/local-apps-section";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson, type BrowserClearRequest, type BrowserHistoryEntry } from "@/lib/api";
 import { buildSuggestions } from "@/lib/browser/suggest";
@@ -77,6 +78,7 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
               <span data-new-tab-counts="">{terminals} {terminals === 1 ? "terminal" : "terminals"} · {sideChats} side {sideChats === 1 ? "chat" : "chats"}</span>
             </li>
           </ul>
+          <LocalAppsList onOpen={onOpen} />
         </Section>
         <Section title="Suggested web">
           {sites.length === 0 ? (
