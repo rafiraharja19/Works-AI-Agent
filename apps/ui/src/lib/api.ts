@@ -48,7 +48,12 @@ export type AgentStatusSource = "hook" | "osc" | "title";
 
 export type BrowserBounds = { x: number; y: number; width: number; height: number };
 export type BrowserError = "blocked-scheme" | "blocked" | "load-failed" | "crashed";
-export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds };
+export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds; zoom?: number; viewport?: BrowserViewport; appearance?: BrowserAppearance };
+export type BrowserViewport = "responsive" | "desktop" | "tablet" | "mobile";
+export type BrowserAppearance = "system" | "light" | "dark";
+/** Entri riwayat browser (34.7): URL tanpa query/fragment; berkas milik proses main. */
+export type BrowserHistoryEntry = { id: string; url: string; title: string; at: number };
+export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean };
 
 export type DesktopBridge = {
   version: string;
@@ -116,6 +121,18 @@ export type DesktopBridge = {
     close(request: { tabId: string }): Promise<void>;
     state(request: { tabId: string }): Promise<BrowserState>;
     onState(listener: (tabId: string, state: BrowserState) => void): () => void;
+    // Alat halaman & data (34.7).
+    find(request: { tabId: string; text: string; forward?: boolean; findNext?: boolean }): Promise<void>;
+    stopFind(request: { tabId: string }): Promise<void>;
+    zoom(request: { tabId: string; factor: number }): Promise<number>;
+    viewport(request: { tabId: string; preset: BrowserViewport }): Promise<void>;
+    appearance(request: { tabId: string; mode: BrowserAppearance }): Promise<void>;
+    hardReload(request: { tabId: string }): Promise<void>;
+    devtools(request: { tabId: string }): Promise<void>;
+    openExternal(request: { tabId: string }): Promise<void>;
+    history(request: { action: "list"; query?: string } | { action: "remove"; id: string } | { action: "clear" }): Promise<BrowserHistoryEntry[]>;
+    clearData(request: BrowserClearRequest): Promise<Required<BrowserClearRequest>>;
+    onFind(listener: (tabId: string, result: { active: number; matches: number }) => void): () => void;
     /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
     onPopup(listener: (tabId: string, url: string) => void): () => void;
     /** Unduhan selesai disimpan (hanya nama berkas aman). */

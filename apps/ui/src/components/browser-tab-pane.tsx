@@ -1,5 +1,9 @@
 import { ArrowLeft, ArrowRight, Lock, RotateCw, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { BrowserMenu } from "@/components/browser/browser-menu";
+import { FindBar } from "@/components/browser/find-bar";
+import { HistoryPanel } from "@/components/browser/history-panel";
+import { NewTabPage } from "@/components/browser/new-tab-page";
 import { IconButton } from "@/components/icon-button";
 import type { BrowserBounds } from "@/lib/api";
 import { describeBrowserError, describeOpenFailure, normalizeAddress } from "@/lib/browser/address";
@@ -37,6 +41,10 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const tabId = tab.id;
+  const [findOpen, setFindOpen] = useState(false);
+  const [findText, setFindText] = useState("");
+  const [findResult, setFindResult] = useState({ active: 0, matches: 0 });
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const open = async (url: string) => {
     const host = hostRef.current;
@@ -95,6 +103,46 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open() hanya dipakai sekali saat dipasang
   }, [api, tabId]);
+
+  useEffect(() => api?.onFind((id, result) => id === tabId && setFindResult(result)), [api, tabId]);
+
+  const hasView = Boolean(state?.url) && isBrowserOpened(tabId);
+  const closeFind = () => {
+    setFindOpen(false);
+    setFindText("");
+    setFindResult({ active: 0, matches: 0 });
+    void api?.stopFind({ tabId }).catch(() => undefined);
+  };
+  const search = (text: string, forward = true, findNext = false) => {
+    setFindText(text);
+    if (!text) return (setFindResult({ active: 0, matches: 0 }), void api?.stopFind({ tabId }).catch(() => undefined));
+    void api?.find({ tabId, text, forward, findNext }).catch(() => undefined);
+  };
+  const visit = (url: string) => void (isBrowserOpened(tabId) ? api?.navigate({ tabId, url }).then((next) => setBrowserState(tabId, next)).catch((cause) => setProblem(describeOpenFailure(cause))) : open(url));
+
+  // Pintasan 34.7 (Ctrl+F/Ctrl+H/Ctrl+Shift+R/F12); dari view web diteruskan main sebagai Ctrl+tombol ke jendela Works. Esc menutup Find.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const ctrl = event.ctrlKey && !event.altKey && !event.metaKey;
+      if (ctrl && !event.shiftKey && key === "h") {
+        event.preventDefault();
+        setHistoryOpen(true);
+      } else if (ctrl && !event.shiftKey && key === "f" && hasView) {
+        event.preventDefault();
+        setFindOpen(true);
+      } else if (ctrl && event.shiftKey && key === "r" && hasView) {
+        event.preventDefault();
+        void api?.hardReload({ tabId });
+      } else if (event.key === "F12" && hasView && !event.ctrlKey && !event.shiftKey) {
+        event.preventDefault();
+        void api?.devtools({ tabId });
+      } else if (event.key === "Escape" && findOpen) closeFind();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeFind memakai tabId/api yang sama
+  }, [api, tabId, hasView, findOpen]);
 
   // Draft mengikuti URL halaman kecuali pengguna sedang mengetik.
   useEffect(() => {
@@ -160,15 +208,34 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             onChange={(event) => setDraft(event.target.value)}
           />
         </form>
+        {hasView ? (
+          <BrowserMenu
+            zoom={state?.zoom ?? 1}
+            viewport={state?.viewport ?? "responsive"}
+            appearance={state?.appearance ?? "system"}
+            actions={{
+              find: () => setFindOpen(true),
+              zoom: (factor) => void api.zoom({ tabId, factor }),
+              viewport: (preset) => void api.viewport({ tabId, preset }),
+              appearance: (mode) => void api.appearance({ tabId, mode }),
+              hardReload: () => void api.hardReload({ tabId }),
+              devtools: () => void api.devtools({ tabId }),
+              openExternal: () => void api.openExternal({ tabId }).catch(() => undefined),
+              history: () => setHistoryOpen(true),
+            }}
+          />
+        ) : null}
       </div>
+      {findOpen && hasView ? <FindBar text={findText} result={findResult} onText={(text) => search(text)} onStep={(forward) => search(findText, forward, true)} onClose={closeFind} /> : null}
       {message ? (
         <div role="alert" data-browser-error="" className="shrink-0 border-b-[0.5px] border-border bg-surface px-3 py-2 text-footnote text-destructive-text">
           {message}
         </div>
       ) : null}
       <div ref={hostRef} data-browser-host={tabId} className="flex min-h-0 flex-1 items-center justify-center bg-background">
-        {!url ? <p className="max-w-sm px-6 text-center text-callout text-muted-foreground">Enter a web address to start browsing.</p> : null}
+        {!url ? <NewTabPage tabId={tabId} onOpen={visit} /> : null}
       </div>
+      <HistoryPanel open={historyOpen} onOpenChange={setHistoryOpen} onVisit={visit} />
     </div>
   );
 }

@@ -3,10 +3,10 @@ import { EventEmitter } from "node:events";
 import test from "node:test";
 import {
   BROWSER_PARTITION,
-  MAX_HISTORY,
   configureBrowserSession,
   createBrowserTabs,
   isAppShortcut,
+  isDevToolsShortcut,
   isAllowedTopLevelUrl,
   parseBrowserUrl,
   safeHost,
@@ -322,11 +322,6 @@ test("state hanya ke pemilik; log hanya id tab + host; riwayat maks 500 di memor
   assert.equal(other.sent.length, 0);
   assert.deepEqual(logs, ["browser tab t1 host=example.com"]);
   for (const line of logs) assert.ok(!/secret|token|abc|tttt/.test(line));
-  for (let i = 0; i < MAX_HISTORY + 20; i++) {
-    wc.url = `https://example.com/${i}`;
-    wc.emit("did-navigate");
-  }
-  assert.equal(tabs.history().length, MAX_HISTORY);
 });
 
 test("setBounds/setVisible diterapkan ke view", () => {
@@ -391,4 +386,194 @@ test("unduhan dibatalkan di dialog: tidak ada berkas, sementara dihapus", async 
   assert.equal(item.cancelled, true);
   assert.equal(moves.length, 0);
   assert.equal(removed.length, 1);
+});
+
+// --- 34.7 -------------------------------------------------------------------------------------------------------------------------------
+
+import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { MAX_HISTORY, createHistoryStore, historyUrl } from "../src/browser-history.mjs";
+
+const fakeStore = () => {
+  const calls = [];
+  return { calls, add: async (...a) => calls.push(["add", ...a]), setTitle: async (...a) => calls.push(["setTitle", ...a]), list: async (q) => (calls.push(["list", q]), []), remove: async (id) => calls.push(["remove", id]), clear: async () => calls.push(["clear"]) };
+};
+const openOne = (overrides) => {
+  const ctx = setup(overrides);
+  ctx.tabs.open(ctx.owner.event(), { tabId: "t1", url: "https://example.com", bounds: BOUNDS });
+  ctx.wc = created[0].webContents;
+  return ctx;
+};
+
+test("historyUrl membuang query, fragment, kredensial; hanya http/https", () => {
+  assert.equal(historyUrl("https://u:p@example.com/a/b?token=abc#frag"), "https://example.com/a/b");
+  assert.equal(historyUrl("javascript:alert(1)"), null);
+  assert.equal(historyUrl("file:///C:/x"), null);
+  assert.equal(historyUrl("bukan url"), null);
+});
+
+test("riwayat: maks 500, atomik, berkas rusak -> kosong, hapus satu/semua, query dibuang", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "works-hist-"));
+  const file = join(dir, "browser", "history.json");
+  let t = 1;
+  const store = createHistoryStore({ file, now: () => t++ });
+  for (let i = 0; i < MAX_HISTORY + 20; i++) await store.add(`https://example.com/${i}?secret=1#x`, `Judul ${i}`);
+  const all = await store.list();
+  assert.equal(all.length, MAX_HISTORY);
+  assert.equal(all[0].url, `https://example.com/${MAX_HISTORY + 19}`); // terbaru dulu
+  const raw = await readFile(file, "utf8");
+  assert.ok(!raw.includes("secret") && !raw.includes("#x"));
+  assert.deepEqual((await readdir(join(dir, "browser"))).filter((n) => n.endsWith(".tmp")), []); // tulis atomik: tidak ada sisa sementara
+  assert.equal((await store.list("judul 519")).length, 1);
+  await store.remove(all[0].id);
+  assert.equal((await store.list()).length, MAX_HISTORY - 1);
+  // kunjungan beruntun ke URL yang sama digabung
+  await store.add("https://example.com/519?x=2", "baru");
+  await store.add("https://example.com/519?x=3", "baru");
+  assert.equal((await store.list()).filter((e) => e.url.endsWith("/519")).length, 1);
+  // dimuat ulang dari disk
+  await store.flush();
+  assert.equal((await createHistoryStore({ file }).list()).length, (await store.list()).length);
+  await store.clear();
+  assert.equal((await store.list()).length, 0);
+  // berkas rusak -> mulai kosong, tidak melempar
+  await writeFile(file, "{rusak");
+  const broken = createHistoryStore({ file });
+  assert.deepEqual(await broken.list(), []);
+  await broken.add("https://a.example/", "x");
+  assert.equal((await broken.list()).length, 1);
+});
+
+test("riwayat: galat tulis tidak melempar", async () => {
+  const store = createHistoryStore({ file: join(tmpdir(), "x", "h.json"), fs: { mkdir: async () => { throw new Error("EPERM"); }, readFile: async () => { throw new Error("ENOENT"); }, rename: async () => {}, rm: async () => {}, writeFile: async () => {} } });
+  await store.add("https://a.example/", "t");
+  assert.equal((await store.list()).length, 1);
+});
+
+test("did-navigate mencatat riwayat lewat store; log tetap hanya host", () => {
+  const history = fakeStore();
+  const { wc, logs } = openOne({ history });
+  wc.url = "https://example.com/p?token=abc";
+  wc.emit("did-navigate");
+  wc.emit("page-title-updated");
+  assert.deepEqual(history.calls.map((c) => c[0]), ["add", "setTitle"]);
+  assert.deepEqual(logs, ["browser tab t1 host=example.com"]);
+  assert.ok(!logs.join().includes("token"));
+});
+
+test("IPC history/clearData hanya dari jendela Works terpercaya dan frame utama", async () => {
+  const history = fakeStore();
+  const cleared = [];
+  const session = { clearStorageData: async (o) => cleared.push(["storage", o]), clearCache: async () => cleared.push(["cache"]) };
+  const { tabs, owner } = setup({ history, session });
+  const evil = owner.event("https://evil.example/");
+  const sub = owner.event(`${TRUSTED}index.html`, {});
+  for (const e of [evil, sub]) {
+    await assert.rejects(tabs.history(e, { action: "list" }));
+    await assert.rejects(tabs.clearData(e, { history: true }));
+  }
+  await tabs.history(owner.event(), { action: "remove", id: "abc" });
+  await tabs.history(owner.event(), { action: "clear" });
+  await assert.rejects(tabs.history(owner.event(), { action: "x" }));
+  assert.deepEqual(history.calls, [["remove", "abc"], ["clear"]]);
+});
+
+test("clearData hanya menyentuh sesi partisi browser + berkas riwayat", async () => {
+  const history = fakeStore();
+  const calls = [];
+  const browser = { clearStorageData: async (o) => calls.push(["browser.storage", o.storages]), clearCache: async () => calls.push(["browser.cache"]) };
+  const { tabs, owner } = setup({ history, session: browser });
+  await assert.rejects(tabs.clearData(owner.event(), {}));
+  await assert.rejects(tabs.clearData(owner.event(), { history: false, cookies: false, cache: false }));
+  await assert.rejects(tabs.clearData(owner.event(), { cookies: "ya" }));
+  assert.deepEqual(await tabs.clearData(owner.event(), { cookies: true }), { history: false, cookies: true, cache: false });
+  assert.deepEqual(calls.map((c) => c[0]), ["browser.storage"]);
+  assert.ok(calls[0][1].includes("cookies") && !calls[0][1].includes("cache"));
+  await tabs.clearData(owner.event(), { history: true, cache: true });
+  assert.deepEqual(history.calls, [["clear"]]);
+  assert.deepEqual(calls.map((c) => c[0]), ["browser.storage", "browser.cache"]);
+});
+
+test("find/zoom/viewport/hardReload/devtools/openExternal: pemilik tab, batas, validasi", async () => {
+  const opened = [];
+  const { tabs, owner, wc } = openOne({ openExternal: (u) => opened.push(u) });
+  const log = [];
+  wc.findInPage = (text, o) => log.push(["find", text, o.forward, o.findNext]);
+  wc.stopFindInPage = (a) => log.push(["stopFind", a]);
+  wc.setZoomFactor = (f) => log.push(["zoom", f]);
+  wc.reloadIgnoringCache = () => log.push(["hard"]);
+  wc.isDevToolsOpened = () => false;
+  wc.openDevTools = (o) => log.push(["devtools", o]);
+  wc.enableDeviceEmulation = (o) => log.push(["emu", o]);
+  wc.disableDeviceEmulation = () => log.push(["emu-off"]);
+  const ev = owner.event();
+  tabs.find(ev, { tabId: "t1", text: "halo", forward: false });
+  assert.throws(() => tabs.find(ev, { tabId: "t1", text: "" }));
+  assert.throws(() => tabs.find(ev, { tabId: "t1", text: "x".repeat(201) }));
+  tabs.stopFind(ev, { tabId: "t1" });
+  assert.equal(tabs.zoom(ev, { tabId: "t1", factor: 99 }), 5);
+  assert.equal(tabs.zoom(ev, { tabId: "t1", factor: 0.01 }), 0.25);
+  assert.equal(tabs.zoom(ev, { tabId: "t1", factor: 1 }), 1);
+  assert.throws(() => tabs.zoom(ev, { tabId: "t1", factor: "1" }));
+  tabs.viewport(ev, { tabId: "t1", preset: "mobile" });
+  assert.equal(log.find((l) => l[0] === "emu")[1].viewSize.width, 390);
+  assert.throws(() => tabs.viewport(ev, { tabId: "t1", preset: "__proto__" }));
+  tabs.viewport(ev, { tabId: "t1", preset: "responsive" });
+  assert.ok(log.some((l) => l[0] === "emu-off"));
+  tabs.hardReload(ev, { tabId: "t1" });
+  tabs.devtools(ev, { tabId: "t1" });
+  assert.deepEqual(log.find((l) => l[0] === "devtools")[1], { mode: "detach", activate: true });
+  wc.url = "https://example.com/halaman";
+  tabs.openExternal(ev, { tabId: "t1" });
+  wc.url = "file:///C:/rahasia";
+  assert.throws(() => tabs.openExternal(ev, { tabId: "t1" }));
+  assert.deepEqual(opened, ["https://example.com/halaman"]);
+  // pengirim lain / tidak tepercaya ditolak
+  for (const name of ["find", "stopFind", "zoom", "viewport", "hardReload", "devtools", "openExternal"]) {
+    const other = new FakeContents();
+    assert.throws(() => tabs[name](other.event(), { tabId: "t1", text: "a", factor: 1, preset: "tablet" }), /tab tidak ditemukan/, name);
+    assert.throws(() => tabs[name](owner.event("https://evil.example/"), { tabId: "t1", text: "a", factor: 1, preset: "tablet" }), /tidak dipercaya/, name);
+  }
+});
+
+test("found-in-page dikirim ke pemilik; DevTools aktif tapi hanya via IPC terpercaya", () => {
+  const { owner, wc } = openOne();
+  wc.emit("found-in-page", {}, { finalUpdate: true, activeMatchOrdinal: 2, matches: 5 });
+  wc.emit("found-in-page", {}, { finalUpdate: false, activeMatchOrdinal: 1, matches: 1 });
+  assert.deepEqual(owner.sent.filter(([c]) => c === "browser:find"), [["browser:find", "t1", { active: 2, matches: 5 }]]);
+  assert.equal(created[0].options.webPreferences.devTools, true);
+  assert.equal(created[0].options.webPreferences.preload, undefined);
+});
+
+test("appearance: satu perintah emulasi tetap, daftar tertutup; system melepas debugger", async () => {
+  const { tabs, owner, wc } = openOne();
+  const sent = [];
+  let attached = false;
+  wc.debugger = { isAttached: () => attached, attach: () => (attached = true), detach: () => (attached = false), sendCommand: async (m, p) => sent.push([m, p]) };
+  await tabs.appearance(owner.event(), { tabId: "t1", mode: "dark" });
+  assert.deepEqual(sent, [["Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] }]]);
+  await assert.rejects(async () => tabs.appearance(owner.event(), { tabId: "t1", mode: "sepia" }));
+  await tabs.appearance(owner.event(), { tabId: "t1", mode: "system" });
+  assert.equal(attached, false);
+});
+
+test("pintasan 34.7: Ctrl+F/H/Shift+R diteruskan ke Works; F12 dan Ctrl+Shift+I dicegat; F12 palsu dari halaman tidak ada", () => {
+  const key = (k, o = {}) => ({ type: "keyDown", key: k, control: true, ...o });
+  assert.equal(isAppShortcut(key("f")), true);
+  assert.equal(isAppShortcut(key("h")), true);
+  assert.equal(isAppShortcut(key("r", { shift: true })), true);
+  assert.equal(isAppShortcut(key("r")), false);
+  assert.equal(isDevToolsShortcut({ type: "keyDown", key: "F12" }), true);
+  assert.equal(isDevToolsShortcut(key("I", { shift: true })), true);
+  assert.equal(isDevToolsShortcut(key("f")), false);
+  const { wc } = openOne();
+  const log = [];
+  wc.isDevToolsOpened = () => false;
+  wc.openDevTools = (o) => log.push(o);
+  let prevented = 0;
+  wc.emit("before-input-event", { preventDefault: () => prevented++ }, { type: "keyDown", key: "F12" });
+  wc.emit("before-input-event", { preventDefault: () => prevented++ }, key("I", { shift: true }));
+  assert.equal(prevented, 2);
+  assert.equal(log.length, 1); // Ctrl+Shift+I dicegat tanpa membuka
 });
