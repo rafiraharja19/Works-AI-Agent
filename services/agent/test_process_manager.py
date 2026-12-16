@@ -22,6 +22,7 @@ def py(code: str) -> str:
 
 class BackgroundCase(unittest.TestCase):
     def setUp(self):
+        pm.reset()  # proses bocor dari berkas uji lain pada shard yang sama tidak boleh ikut terlihat
         db.reset(":memory:")
         self.addCleanup(db.close)
         self.tmp = tempfile.TemporaryDirectory()
