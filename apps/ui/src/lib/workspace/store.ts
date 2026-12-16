@@ -29,7 +29,7 @@ import {
   togglePinTab,
   wakeDormantTab,
 } from "./model";
-import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, pruneMissingTargets, saveWorkspaceLayout } from "./persistence";
+import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, pruneMissingTargets, sanitizeBrowserUrl, saveWorkspaceLayout } from "./persistence";
 import type {
   CloseTabOptions,
   ExistingWorkspaceTargets,
@@ -302,6 +302,8 @@ export function updateWorkspaceTabMeta(
     status?: WorkspaceTabStatus;
     providerId?: string;
     botAvatarUrl?: string;
+    /** Tab browser: URL halaman terakhir (disanitasi; hanya http/https). */
+    url?: string;
   },
 ): WorkspaceLayoutModel {
   const layout = getWorkspaceLayout();
@@ -320,12 +322,14 @@ export function updateWorkspaceTabMeta(
     const nextStatus = patch.status !== undefined ? patch.status : tab.status;
     const nextProviderId = patch.providerId !== undefined ? nextPatchedProvider : tab.providerId;
     const nextBotAvatarUrl = patch.botAvatarUrl !== undefined ? nextPatchedAvatar : tab.botAvatarUrl;
+    const nextUrl = patch.url !== undefined && tab.kind === "browser" ? sanitizeBrowserUrl(patch.url) : tab.url;
     if (
       nextConversationId === tab.conversationId &&
       nextTitle === tab.title &&
       nextStatus === tab.status &&
       nextProviderId === tab.providerId &&
-      nextBotAvatarUrl === tab.botAvatarUrl
+      nextBotAvatarUrl === tab.botAvatarUrl &&
+      nextUrl === tab.url
     ) {
       return tab;
     }
@@ -340,6 +344,7 @@ export function updateWorkspaceTabMeta(
     else delete updated.providerId;
     if (nextBotAvatarUrl) updated.botAvatarUrl = nextBotAvatarUrl;
     else delete updated.botAvatarUrl;
+    if (nextUrl !== undefined) updated.url = nextUrl;
     return updated;
   });
 

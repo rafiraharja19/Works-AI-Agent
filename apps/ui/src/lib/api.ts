@@ -46,6 +46,10 @@ export type UpdateStatus = { upToDate?: boolean; phase: "idle" | "checking" | "d
 export type AgentStatus = "idle" | "working" | "waiting" | "done" | "error" | "unknown";
 export type AgentStatusSource = "hook" | "osc" | "title";
 
+export type BrowserBounds = { x: number; y: number; width: number; height: number };
+export type BrowserError = "blocked-scheme" | "blocked" | "load-failed" | "crashed";
+export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds };
+
 export type DesktopBridge = {
   version: string;
   platform: string;
@@ -98,6 +102,24 @@ export type DesktopBridge = {
     onExit(listener: (id: string, exitCode: number | null, signal: number | null) => void): () => void;
     /** Status agent per pane (34.5b). Sumber: hook > osc (OSC 7501) > title (glyph judul); `source` null = unknown. Chip UI = 34.5c. */
     onAgentStatus?(listener: (id: string, status: AgentStatus, source: AgentStatusSource | null) => void): () => void;
+  };
+  /** Tab browser `WebContentsView` (34.6); tidak ada di web-remote. Halaman web tidak punya akses ke jembatan ini. Galat dilempar sebagai Error (mis. "tab-limit:8"). */
+  browser?: {
+    open(request: { tabId: string; url: string; bounds: BrowserBounds }): Promise<BrowserState>;
+    navigate(request: { tabId: string; url: string }): Promise<BrowserState>;
+    back(request: { tabId: string }): Promise<void>;
+    forward(request: { tabId: string }): Promise<void>;
+    reload(request: { tabId: string }): Promise<void>;
+    stop(request: { tabId: string }): Promise<void>;
+    setBounds(request: { tabId: string; bounds: BrowserBounds }): Promise<void>;
+    setVisible(request: { tabId: string; visible: boolean }): Promise<void>;
+    close(request: { tabId: string }): Promise<void>;
+    state(request: { tabId: string }): Promise<BrowserState>;
+    onState(listener: (tabId: string, state: BrowserState) => void): () => void;
+    /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
+    onPopup(listener: (tabId: string, url: string) => void): () => void;
+    /** Unduhan selesai disimpan (hanya nama berkas aman). */
+    onDownload(listener: (info: { name: string }) => void): () => void;
   };
   /** Perintah dari menu aplikasi; mengembalikan fungsi untuk berhenti mendengarkan. */
   onCommand(listener: (command: string) => void): () => void;

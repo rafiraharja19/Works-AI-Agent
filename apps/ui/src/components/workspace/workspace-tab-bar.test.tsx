@@ -369,7 +369,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
       />,
     );
     expect(screen.getByText("https://example.com/docs")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Load page" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Click to load" })).toBeTruthy();
   });
 
   it("merender slot actions di kanan WorkspaceTabBar di luar [role=tablist]", () => {

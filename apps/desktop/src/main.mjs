@@ -3,10 +3,10 @@
  * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
  */
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray, WebContentsView } from "electron";
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join } from "node:path";
@@ -23,6 +23,7 @@ import { exportPdf } from "./export-pdf.mjs";
 import { createSideChatWindows } from "./side-chat-window.mjs";
 import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
+import { BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -278,6 +279,53 @@ const terminalPty = createTerminalPty({
   assertTrusted: (event) => assertTrusted(event),
   log: (line) => logLine(line),
 });
+
+// 34.6: tab browser `WebContentsView` (halaman web tidak tepercaya). Sesi partisi dibuat malas saat tab browser pertama dibuka. Port Works yang diblok
+// dari partisi itu: backend, server hook 34.5b, dan dev UI; dihitung tiap permintaan karena hook/backend bisa berganti port.
+let browserTabsInstance = null;
+const browserBlockedPorts = () => {
+  const ports = new Set();
+  for (const origin of [state.backend?.origin, devUiUrl]) {
+    try {
+      if (origin) ports.add(Number(new URL(origin).port));
+    } catch {
+      /* origin belum ada */
+    }
+  }
+  if (agentHooks.port) ports.add(agentHooks.port);
+  ports.delete(0);
+  return ports;
+};
+const browserDownloadsTmp = () => join(app.getPath("userData"), "browser-downloads-tmp");
+function browserTabs() {
+  if (browserTabsInstance) return browserTabsInstance;
+  const partition = session.fromPartition(BROWSER_PARTITION);
+  const tabs = createBrowserTabs({
+    WebContentsView,
+    session: partition,
+    getWindow: (sender) => BrowserWindow.fromWebContents(sender),
+    assertTrusted: (event) => assertTrusted(event),
+    log: (line) => logLine(line),
+    openExternal: (url) => void shell.openExternal(url),
+    showSaveDialog: (options) => (app.isPackaged || process.env.WORKS_TEST_SAVE_DIALOG === undefined ? dialog.showSaveDialog(state.window ?? undefined, options) : Promise.resolve(process.env.WORKS_TEST_SAVE_DIALOG ? { canceled: false, filePath: join(process.env.WORKS_TEST_SAVE_DIALOG, options.defaultPath) } : { canceled: true })),
+    files: {
+      tempDir: browserDownloadsTmp(),
+      move: async (from, to) => {
+        try {
+          await rename(from, to);
+        } catch {
+          await copyFile(from, to); // lintas drive
+          await unlink(from);
+        }
+      },
+      remove: (path) => rm(path, { force: true }),
+      writeStream: (path, content) => writeFile(path, content),
+    },
+  });
+  void mkdir(browserDownloadsTmp(), { recursive: true }).then(() => readdir(browserDownloadsTmp())).then((names) => Promise.all(names.map((name) => rm(join(browserDownloadsTmp(), name), { force: true })))).catch(() => undefined); // sisa unduhan yang terputus
+  configureBrowserSession(partition, { blockedPorts: browserBlockedPorts, onDownload: (item, wc) => void tabs.handleDownload(item, wc).catch((error) => { logLine(`browser download gagal: ${error?.message ?? error}`); try { item.cancel(); } catch { /* selesai */ } }) });
+  return (browserTabsInstance = tabs);
+}
 
 function showWindow(hash) {
   const window = state.window ?? createWindow();
@@ -814,6 +862,10 @@ function registerIpc() {
   ipcMain.handle("terminal:resize", (event, id, cols, rows) => terminalPty.resize(event, id, cols, rows));
   ipcMain.handle("terminal:flow", (event, id, paused) => terminalPty.flow(event, id, paused));
   ipcMain.handle("terminal:kill", (event, id) => terminalPty.kill(event, id));
+  // 34.6: tab browser. Semua handler memanggil assertTrusted + frame utama di browser-tab.mjs; tab hanya bisa dikendalikan webContents pemiliknya.
+  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state"]) {
+    ipcMain.handle(`browser:${name}`, (event, request) => (name === "open" || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
+  }
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
@@ -880,6 +932,7 @@ if (!app.requestSingleInstanceLock()) {
     state.quitting = true;
     sideChatWindows.closeAll();
     terminalPty.dispose();
+    browserTabsInstance?.dispose();
     agentHooks.dispose();
   });
   app.on("will-quit", (event) => {

@@ -71,3 +71,6 @@ nsis:
   shortcutName: Works
   artifactName: Works-Setup-${version}.${ext}
   include: installer/installer.nsh # pesan uninstall: letak data pengguna
+# E-7 (fase 34.6): cookie di partisi browser dienkripsi di disk (DPAPI). Aman diaktifkan: cookie lama tetap terbaca; menonaktifkan lagi membuat cookie tak terbaca. Lihat docs/status/fase-34-6-browser-tab.md.
+electronFuses:
+  enableCookieEncryption: true

@@ -78,6 +78,25 @@ contextBridge.exposeInMainWorld("works", {
         return () => ipcRenderer.removeListener("terminal:agent-status", handler);
       },
     },
+    // Tab browser (34.6): hanya kontrol tab milik jendela Works (id tab, URL, bounds, boolean). Halaman web TIDAK punya jembatan ini (tanpa preload di view).
+    browser: {
+      ...Object.fromEntries(["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state"].map((name) => [name, (request) => ipcRenderer.invoke(`browser:${name}`, request)])),
+      onState: (listener) => {
+        const handler = (_event, id, snapshot) => listener(String(id), snapshot);
+        ipcRenderer.on("browser:state", handler);
+        return () => ipcRenderer.removeListener("browser:state", handler);
+      },
+      onPopup: (listener) => {
+        const handler = (_event, id, url) => listener(String(id), String(url));
+        ipcRenderer.on("browser:popup", handler);
+        return () => ipcRenderer.removeListener("browser:popup", handler);
+      },
+      onDownload: (listener) => {
+        const handler = (_event, info) => listener({ name: String(info?.name ?? "") });
+        ipcRenderer.on("browser:download", handler);
+        return () => ipcRenderer.removeListener("browser:download", handler);
+      },
+    },
     // Perintah dari menu aplikasi (new-chat, settings, toggle-sidebar); mengembalikan fungsi untuk berhenti mendengarkan.
     onCommand: (listener) => {
       const handler = (_event, command) => listener(command);
