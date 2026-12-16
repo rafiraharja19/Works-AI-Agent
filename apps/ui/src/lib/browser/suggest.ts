@@ -1,6 +1,6 @@
 import type { BrowserHistoryEntry } from "@/lib/api";
 
-export type SuggestedSite = { url: string; label: string; host: string; status: "open" | "visited" | "mentioned" };
+export type SuggestedSite = { url: string; label: string; host: string; status: "open" | "visited" | "mentioned"; historyId?: string };
 
 export const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5] as const;
 
@@ -47,7 +47,9 @@ export function buildSuggestions(input: { openUrls: string[]; history: BrowserHi
   for (const url of input.openUrls) add(url, undefined, "open");
   for (const entry of input.history) add(entry.url, entry.title, "visited");
   for (const item of input.mentioned) add(item.url, item.title, "mentioned");
-  return out.slice(0, limit);
+  // × di kartu menghapus entri riwayat yang sama (jalur 34.7); tanpa entri riwayat = tanpa ×.
+  const ids = new Map(input.history.map((h) => [keyOf(h.url), h.id]));
+  return out.slice(0, limit).map((site) => ({ ...site, historyId: ids.get(keyOf(site.url)) }));
 }
 
 /** Kelompokkan riwayat (terbaru dulu) per hari lokal: "Today", "Yesterday", lalu tanggal. */

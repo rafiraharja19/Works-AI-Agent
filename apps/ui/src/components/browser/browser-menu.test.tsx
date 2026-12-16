@@ -14,7 +14,7 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-const actions = (): BrowserMenuActions => ({ find: vi.fn(), zoom: vi.fn(), viewport: vi.fn(), appearance: vi.fn(), hardReload: vi.fn(), devtools: vi.fn(), openExternal: vi.fn(), history: vi.fn(), settings: vi.fn() });
+const actions = (): BrowserMenuActions => ({ find: vi.fn(), zoom: vi.fn(), viewport: vi.fn(), appearance: vi.fn(), hardReload: vi.fn(), devtools: vi.fn(), openExternal: vi.fn(), history: vi.fn(), clearData: vi.fn(), settings: vi.fn() });
 
 async function openMenu(hasView = true, a = actions(), zoom = 1) {
   render(<BrowserMenu zoom={zoom} viewport="responsive" appearance="system" hasView={hasView} actions={a} />);
@@ -28,7 +28,7 @@ describe("BrowserMenu (34.7d)", () => {
   it("urutan item mengikuti Orca, dengan pemisah di antara kelompok", async () => {
     await openMenu();
     const text = items().join("|");
-    const order = ["Import browser data…", "Profile", "Grab page element", "Draw on screenshot", "Find on page", "Zoom", "Fit to width", "Viewport size", "Appearance", "Hard reload", "Open browser devtools", "Open in default browser", "Extensions", "History", "Browser settings…"];
+    const order = ["Import browser data…", "Profile", "Grab page element", "Draw on screenshot", "Find on page", "Zoom", "Fit to width", "Viewport size", "Appearance", "Hard reload", "Open browser devtools", "Open in default browser", "Extensions", "History", "Clear browsing data…", "Browser settings…"];
     const positions = order.map((label) => text.indexOf(label));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);

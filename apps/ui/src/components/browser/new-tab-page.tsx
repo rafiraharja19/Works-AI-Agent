@@ -1,23 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, FolderOpen, Globe, Terminal } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+// Adapted from Orca (stablyai/orca, MIT, Copyright (c) 2026 Lovecast Inc.): browser-pane/new-tab/BrowserNewTabPage.tsx.
+// JSX structure and Tailwind classes follow the Orca source; Orca-only tokens are mapped to Works tokens (docs/status/fase-34-7c-new-tab-orca.md).
+import { Globe } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { LocalAppsList } from "@/components/browser/local-apps-section";
-import { UnstyledButton } from "@/components/ui/unstyled";
-import { apiJson, type BrowserClearRequest, type BrowserHistoryEntry } from "@/lib/api";
-import { buildSuggestions } from "@/lib/browser/suggest";
+import { SuggestedTile } from "@/components/browser/suggested-tile";
+import { notify } from "@/lib/notify";
+import { apiJson, type BrowserHistoryEntry } from "@/lib/api";
+import { buildSuggestions, type SuggestedSite } from "@/lib/browser/suggest";
 import { useChatStore } from "@/lib/chat-store";
 import { useWorkspaceLayout } from "@/lib/workspace";
-import { cn } from "@/lib/utils";
 
-const DOT: Record<string, string> = { open: "bg-success", visited: "bg-muted-foreground", mentioned: "bg-accent-link" };
-const STATUS_LABEL: Record<string, string> = { open: "Open in another tab", visited: "Visited before", mentioned: "Mentioned in this chat" };
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, detail, children }: { title: string; detail?: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2 rounded-lg border-hairline bg-surface p-3">
-      <h3 className="text-footnote font-semibold text-foreground">{title}</h3>
+    <section className="flex flex-col gap-2">
+      <h2 className="flex min-w-0 gap-1.5 px-2 text-micro text-muted-foreground">
+        <span className="shrink-0 font-semibold uppercase tracking-[0.05em]">{title}</span>
+        {detail ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span data-new-tab-detail="" className="truncate">{detail}</span>
+          </>
+        ) : null}
+      </h2>
       {children}
     </section>
   );
@@ -41,86 +46,45 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
   const openUrls = tabs.filter((t) => t.kind === "browser" && t.id !== tabId && t.url && /^https?:/i.test(t.url)).map((t) => t.url as string);
   const sites = buildSuggestions({ openUrls, history: history.data ?? [], mentioned });
 
-  const [choice, setChoice] = useState<Required<BrowserClearRequest>>({ history: true, cookies: false, cache: false });
-  const [done, setDone] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const clear = async () => {
-    if (!api) return;
-    setBusy(true);
-    setDone(null);
-    setFailed(null);
-    try {
-      const result = await api.clearData(choice);
-      const parts = [result.history && "history", result.cookies && "cookies and site data", result.cache && "cache"].filter(Boolean);
-      setDone(`Cleared ${parts.join(", ")}.`);
-      void history.refetch();
-    } catch {
-      setFailed("Could not clear browsing data.");
-    } finally {
-      setBusy(false);
-    }
+  const remove = async (site: SuggestedSite) => {
+    await api?.history({ action: "remove", id: site.historyId as string });
+    void history.refetch();
+    // Orca offers Undo here; the 34.7 history IPC has no add/restore, so Works only confirms (deviation recorded in the status doc).
+    notify.action(`Removed “${site.label}” from history`);
   };
-  const none = !choice.history && !choice.cookies && !choice.cache;
+  const folderName = folder.data?.work_folder?.split(/[\\/]/).filter(Boolean).pop();
 
   return (
-    <div data-new-tab-page={tabId} className="h-full w-full overflow-y-auto bg-background p-4">
-      <div className="mx-auto flex max-w-2xl flex-col gap-3">
-        <p className="text-footnote text-muted-foreground">Browser tabs run separately from your Works data.</p>
-        <Section title="This workspace">
-          <ul className="space-y-1 text-callout text-foreground">
-            <li className="flex items-center gap-2">
-              <FolderOpen className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span data-new-tab-folder="" className="min-w-0 truncate">{folder.data?.work_folder ?? "No working folder"}</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Terminal className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span data-new-tab-counts="">{terminals} {terminals === 1 ? "terminal" : "terminals"} · {sideChats} side {sideChats === 1 ? "chat" : "chats"}</span>
-            </li>
-          </ul>
+    <div data-new-tab-page={tabId} className="@container h-full w-full overflow-y-auto bg-background">
+      <div className="mx-auto flex max-w-[680px] flex-col gap-8 px-3 pb-12 pt-14 @xs:px-6">
+        <Section title="This workspace" detail={folderName ?? "No working folder"}>
+          <p data-new-tab-counts="" className="px-2 text-footnote text-muted-foreground">{terminals} {terminals === 1 ? "terminal" : "terminals"} · {sideChats} side {sideChats === 1 ? "chat" : "chats"}</p>
+          <span data-new-tab-folder="" className="sr-only">{folder.data?.work_folder ?? "No working folder"}</span>
           <LocalAppsList onOpen={onOpen} />
         </Section>
-        <Section title="Suggested web">
-          {sites.length === 0 ? (
-            <p className="text-callout text-muted-foreground">Pages you visit and links from this chat appear here.</p>
-          ) : (
-            <ul className="grid gap-1 sm:grid-cols-2">
-              {sites.map((site) => (
-                <li key={site.url}>
-                  <UnstyledButton
-                    type="button"
-                    data-suggested-site={site.host}
-                    aria-label={`Open ${site.label} (${STATUS_LABEL[site.status]})`}
-                    className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-callout text-foreground hover:bg-surface-2"
-                    onClick={() => onOpen(site.url)}
-                  >
-                    <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOT[site.status])} />
-                    <Globe className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{site.label}</span>
-                    <span className="shrink-0 text-caption text-muted-foreground">{site.host}</span>
-                  </UnstyledButton>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-        <Section title="Clear browsing data">
-          <div className="flex flex-col gap-1">
-            <Checkbox checked={choice.history} onChange={(v) => setChoice({ ...choice, history: v })} label="Browsing history" />
-            <Checkbox checked={choice.cookies} onChange={(v) => setChoice({ ...choice, cookies: v })} label="Cookies and site data" />
-            <Checkbox checked={choice.cache} onChange={(v) => setChoice({ ...choice, cache: v })} label="Cached files" />
+        {sites.length === 0 && !history.isPending && !history.isError ? (
+          <div data-suggested-empty="" className="flex flex-col items-center gap-2.5 px-4 pt-16 text-center">
+            <div className="mb-1.5 grid size-12 place-items-center rounded-full border border-border text-muted-foreground">
+              <Globe className="icon-lg" aria-hidden="true" />
+            </div>
+            <p className="text-headline font-semibold text-foreground">New tab</p>
+            <p className="max-w-sm text-body leading-relaxed text-muted-foreground">Enter an address above. Sites you visit, dev servers running in this workspace, and links from this chat will show up here.</p>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="secondary" size={32} disabled={busy || none} onClick={() => void clear()}>Clear</Button>
-            {done ? <span role="status" data-clear-done="" className="flex items-center gap-1 text-footnote text-status-success-text"><Check className="icon-sm" aria-hidden="true" />{done}</span> : null}
-            {failed ? <span role="alert" className="text-footnote text-destructive-text">{failed}</span> : null}
-          </div>
-          <p className="text-caption text-muted-foreground">Only the Works browser is affected. Works itself is not touched.</p>
-        </Section>
-        <Section title="Import browser data">
-          <Button variant="secondary" size={32} disabled aria-label="Import browser data, coming in Phase 34.10">Import browser data</Button>
-          <p className="text-caption text-muted-foreground">Soon (Phase 34.10)</p>
-        </Section>
+        ) : (
+          <Section title="Suggested">
+            {history.isError ? (
+              <p role="alert" className="text-callout text-destructive-text">Could not load your browsing history.</p>
+            ) : history.isPending && api ? (
+              <Spinner label="Loading history…" className="text-footnote" />
+            ) : (
+              <ul data-suggested-grid="" className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+                {sites.map((site) => (
+                  <SuggestedTile key={site.url} site={site} onOpen={onOpen} onRemove={(item) => void remove(item)} />
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
       </div>
     </div>
   );

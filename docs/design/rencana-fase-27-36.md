@@ -239,6 +239,8 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 28.8, 28.9 | 34.11, 34.15 |
 | Fase 29–34 | Fase 37–42 (nomor irisan sama, mis. 29.11 → 37.11) |
 
+**34.7c (halaman tab baru meniru Orca; UI saja, pecahan dari 34.7):** status dalam PR, menunggu persetujuan pemilik via screenshot. Lihat [status/fase-34-7c-new-tab-orca.md](../status/fase-34-7c-new-tab-orca.md).
+
 **34.7d (toolbar alamat + menu ⋯ meniru Orca; UI saja, pecahan dari 34.7):** status dalam PR, menunggu persetujuan pemilik via screenshot. Lihat [status/fase-34-7d-browser-toolbar-menu.md](../status/fase-34-7d-browser-toolbar-menu.md).
 
 Tidak diganti: dokumen di `docs/history/`, berkas status yang sudah ditutup, dan komentar kode di `services/` serta `apps/` yang menyebut nomor lama. Bacalah dengan peta ini. PR #854 (dulu 27.0, kini 32.0) dan #855 (dulu 28.0, kini 33.0) tetap di cabangnya.

@@ -15,6 +15,7 @@
     "test:fase-34-6-browser-tab": "node test/fase-34-6-browser-tab-interaksi.mjs",
     "test:fase-34-7b-local-apps": "node test/fase-34-7b-local-apps-interaksi.mjs",
     "test:fase-34-7-browser-new-tab": "node test/fase-34-7-browser-new-tab-interaksi.mjs",
+    "test:fase-34-7c-new-tab-orca": "node test/fase-34-7c-new-tab-orca-interaksi.mjs",
     "test:fase-34-7d-browser-toolbar-menu": "node test/fase-34-7d-browser-toolbar-menu-interaksi.mjs",
     "test:fase-34-8-browser-link-target": "node test/fase-34-8-browser-link-target-interaksi.mjs",
     "test:fase-34-5c-agent-cli-terminal": "node test/fase-34-5c-agent-cli-terminal-interaksi.mjs",
