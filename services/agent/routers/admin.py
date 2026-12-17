@@ -170,6 +170,28 @@ async def post_bookmark_import(body: BookmarkImportAuditRequest) -> dict:
     return {"id": entry_id}
 
 
+class CookieImportAuditRequest(BaseModel):
+    """Catatan impor cookie (34.14): hanya jumlah. Nilai, nama cookie, domain dan nama berkas TIDAK dikirim. Field tak dikenal ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["import", "delete", "cancel", "rejected"]
+    imported: int = Field(default=0, ge=0, le=5000)
+    skipped: int = Field(default=0, ge=0, le=1_000_000)
+    failed: int = Field(default=0, ge=0, le=5000)
+    domains: int = Field(default=0, ge=0, le=200)
+
+
+@router.post("/api/audit/cookie-import")
+async def post_cookie_import(body: CookieImportAuditRequest) -> dict:
+    """Satu baris audit untuk impor/hapus cookie (34.14). Hanya dari proses main desktop; bukan tool agent dan tidak ada di ``ALLOWED`` akses jarak jauh."""
+    entry_id = await asyncio.to_thread(
+        audit.record, "cookie_import", "admin", "denied" if body.action in ("cancel", "rejected") else "executed",
+        summary=f"cookie {body.action}: {body.imported} cookie, {body.domains} domain, {body.skipped} dilewati, {body.failed} gagal",
+        detail={"action": body.action, "imported": body.imported, "skipped": body.skipped, "failed": body.failed, "domains": body.domains}, actor="user",
+    )
+    return {"id": entry_id}
+
+
 @router.get("/api/mcp/servers")
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)

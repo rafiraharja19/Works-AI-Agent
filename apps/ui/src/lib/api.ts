@@ -93,6 +93,13 @@ export type BookmarkPickResult =
   | { status: "rejected"; reason: "too-large" | "empty" | "unreadable" }
   | { status: "preview"; token: string; fileName: string; size: number; total: number; skipped: number; truncated: boolean; folders: BookmarkPreviewFolder[] };
 export type BookmarkData = { folders: BookmarkFolder[]; items: { url: string; title: string; folder: string }[] };
+/** Impor cookie dari berkas ekspor (34.14). Renderer hanya melihat domain + jumlah; NILAI cookie tidak pernah melewati IPC. */
+export type CookiePreviewDomain = { domain: string; count: number };
+export type CookiePickResult =
+  | { status: "cancelled" }
+  | { status: "rejected"; reason: "too-large" | "empty" | "unreadable" | "format" }
+  | { status: "preview"; token: string; fileName: string; size: number; total: number; skipped: number; truncated: boolean; domainsTruncated: boolean; domains: CookiePreviewDomain[] };
+export type CookieImportResult = { imported: number; skipped: number; failed: number; domains: number };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean };
 
 export type DesktopBridge = {
@@ -153,6 +160,13 @@ export type DesktopBridge = {
     onAgentStatus?(listener: (id: string, status: AgentStatus, source: AgentStatusSource | null) => void): () => void;
   };
   /** Aplikasi lokal di halaman tab baru (34.7b; hanya Windows desktop). Renderer hanya mengirim setelan dan id entri dari `list`; judul adalah data tidak tepercaya (render sebagai teks). */
+  cookies?: {
+    pick(): Promise<CookiePickResult>;
+    commit(request: { token: string; domains: string[] }): Promise<CookieImportResult>;
+    cancel(): Promise<void>;
+    status(): Promise<{ count: number }>;
+    remove(): Promise<{ removed: number; failed: number }>;
+  };
   bookmarks?: {
     pick(): Promise<BookmarkPickResult>;
     commit(request: { token: string; folders: string[] }): Promise<{ imported: number; skipped: number }>;
