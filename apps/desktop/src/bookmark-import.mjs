@@ -189,8 +189,9 @@ export async function readTextLimited(fs, path, maxBytes) {
  * @param {ReturnType<typeof createBookmarkStore>} deps.store
  * @param {(entry: {action: string, imported?: number, skipped?: number}) => Promise<void>} deps.audit  jumlah saja
  */
-export function createBookmarkImport({ assertTrusted, showOpenDialog, store, audit = async () => {}, log = () => {}, fs = { open, stat }, maxBytes = MAX_BOOKMARK_BYTES }) {
+export function createBookmarkImport({ assertTrusted, showOpenDialog, store, audit = async () => {}, log = () => {}, fs = { open, stat }, maxBytes = MAX_BOOKMARK_BYTES, profileSource = null }) {
   let pending = null; // { token, parsed } : satu-satunya hasil parse yang menunggu konfirmasi
+  let generation = 0; // naik tiap pick/cancel: hasil baca profil yang terlambat (setelah batal) dibuang
   const record = (entry) => void Promise.resolve(audit(entry)).catch((error) => log(`audit bookmark gagal: ${error?.message ?? "?"}`));
 
   const readLimited = (path) => readTextLimited(fs, path, maxBytes);
@@ -199,6 +200,7 @@ export function createBookmarkImport({ assertTrusted, showOpenDialog, store, aud
     /** Dialog berkas OS + parse + pratinjau. Tidak menulis apa pun. */
     async pick(event) {
       assertTrusted(event);
+      generation += 1;
       pending = null;
       const chosen = await showOpenDialog({ title: "Import bookmarks", properties: ["openFile"], filters: [{ name: "Bookmarks (HTML)", extensions: ["html", "htm"] }] });
       if (chosen.canceled || !chosen.filePaths?.[0]) return { status: "cancelled" };
@@ -241,8 +243,42 @@ export function createBookmarkImport({ assertTrusted, showOpenDialog, store, aud
       record({ action: "import", ...result });
       return result;
     },
+    /** 34.14c: profil browser terdeteksi (id buram + nama; tanpa path). Kosong bila sumber tidak ada. */
+    async profiles(event) {
+      assertTrusted(event);
+      return profileSource ? profileSource.list() : [];
+    },
+    /** 34.14c: konfirmasi OS -> salinan profil -> parse -> hapus salinan -> pratinjau yang sama dengan impor berkas. Tidak menulis apa pun. */
+    async pickProfile(event, request) {
+      assertTrusted(event);
+      const id = request && typeof request === "object" && typeof request.id === "string" ? request.id.slice(0, 64) : "";
+      generation += 1;
+      const mine = generation;
+      pending = null;
+      if (!profileSource || !id) return { status: "error", reason: "unknown-profile" };
+      let read;
+      try {
+        read = await profileSource.read(id);
+      } catch (error) {
+        const reason = typeof error?.code === "string" ? error.code : "failed";
+        return { status: "error", reason };
+      }
+      if (mine !== generation) return { status: "cancelled" }; // dibatalkan saat menunggu konfirmasi OS
+      if (!read.parsed) {
+        record({ action: "rejected" });
+        return { status: "error", reason: "unreadable" };
+      }
+      if (read.parsed.items.length === 0) {
+        record({ action: "rejected" });
+        return { status: "error", reason: "empty" };
+      }
+      const { parsed } = read;
+      pending = { token: randomUUID(), parsed };
+      return { status: "preview", token: pending.token, fileName: read.profile, browser: read.browser, profile: read.profile, size: read.size, total: parsed.items.length, skipped: parsed.skipped, truncated: parsed.truncated, folders: previewOf(parsed) };
+    },
     cancel(event) {
       assertTrusted(event);
+      generation += 1;
       if (pending) record({ action: "cancel" });
       pending = null;
     },

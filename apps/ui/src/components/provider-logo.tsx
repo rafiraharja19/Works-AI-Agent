@@ -11,6 +11,7 @@ import xaiSvg from "@/assets/logos/xai.svg?raw";
 import braveSvg from "@/assets/logos/brave.svg?raw";
 import chromeSvg from "@/assets/logos/chrome.svg?raw";
 import edgeSvg from "@/assets/logos/edge.svg?raw";
+import firefoxSvg from "@/assets/logos/firefox.svg?raw";
 import githubSvg from "@/assets/logos/github.svg?raw";
 import gitlabSvg from "@/assets/logos/gitlab.svg?raw";
 import gmailSvg from "@/assets/logos/gmail.svg?raw";
@@ -158,6 +159,7 @@ export const BRAND_LOGOS: Record<string, OfficialLogo> = {
   playwright: { colored: true, svg: playwrightSvg },
   chrome: { colored: true, svg: chromeSvg },
   edge: { colored: true, svg: edgeSvg },
+  firefox: { colored: true, svg: firefoxSvg },
   hermes: { colored: true, src: hermesPng },
   openclaw: { colored: true, src: openclawPng },
   claude: { colored: true, svg: anthropicSvg },
@@ -189,6 +191,7 @@ const BRAND_ALIASES: Record<string, string> = {
   "google-drive": "google",
   "microsoft-edge": "edge",
   "google-chrome": "chrome",
+  "mozilla-firefox": "firefox",
 };
 
 function brandKey(name: string): string {

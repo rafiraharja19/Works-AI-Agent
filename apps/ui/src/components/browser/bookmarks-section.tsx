@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { BrandLogo } from "@/components/provider-logo";
+import { BookmarkSourceCard, BROWSER_NAME } from "./bookmark-source-card";
 import type { BookmarkData, BookmarkPickResult, BookmarkPreviewFolder } from "@/lib/api";
 
 type Preview = Extract<BookmarkPickResult, { status: "preview" }>;
@@ -56,8 +58,9 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
   };
   return (
     <div data-bookmark-preview="" className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <p className="text-footnote text-muted-foreground">
-        <span className="font-semibold text-foreground">{preview.fileName}</span> · {Math.max(1, Math.round(preview.size / 1024))} KB · {preview.total} {preview.total === 1 ? "bookmark" : "bookmarks"} in {preview.folders.length} {preview.folders.length === 1 ? "folder" : "folders"}
+      <p className="flex items-center gap-1.5 text-footnote text-muted-foreground">
+        {preview.browser ? <BrandLogo name={preview.browser} size="sm" /> : null}
+        <span className="font-semibold text-foreground">{preview.browser ? `${BROWSER_NAME[preview.browser] ?? preview.browser} · ${preview.profile ?? ""}` : preview.fileName}</span> <span>· {Math.max(1, Math.round(preview.size / 1024))} KB · {preview.total} {preview.total === 1 ? "bookmark" : "bookmarks"} in {preview.folders.length} {preview.folders.length === 1 ? "folder" : "folders"}</span>
       </p>
       <div className="flex flex-col rounded-md border border-border p-1" role="group" aria-label="Folders to import">
         {preview.folders.map((folder) => (
@@ -69,7 +72,7 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
       </div>
       {preview.skipped > 0 ? <p className="text-footnote text-muted-foreground">{preview.skipped} skipped: not http or https.</p> : null}
       {preview.truncated ? <p className="text-footnote text-muted-foreground">Only the first 5,000 entries are read.</p> : null}
-      <p className="text-footnote text-muted-foreground">Bookmark titles come from the file and are shown as plain text.</p>
+      <p className="text-footnote text-muted-foreground">{preview.browser ? "Web content is untrusted: titles show as plain text. The temporary copy was already deleted." : "Bookmark titles come from the file and are shown as plain text."}</p>
       <div className="flex justify-end gap-2">
         <Button size={24} variant="secondary" onClick={onCancel}>Cancel</Button>
         <Button size={24} variant="primary" disabled={busy || count === 0} onClick={() => void submit()}>Import {count} {count === 1 ? "bookmark" : "bookmarks"}</Button>
@@ -123,10 +126,17 @@ export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) 
   const queryClient = useQueryClient();
   const list = useQuery({ queryKey: ["browser-bookmarks"], queryFn: () => (api ? api.list() : Promise.resolve({ folders: [], items: [] } as BookmarkData)), staleTime: 0 });
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   if (!api) return null;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["browser-bookmarks"] });
+  const start = () => {
+    setMessage(null);
+    if (api.profiles && api.pickProfile) setChoosing(true);
+    else void pick();
+  };
   const pick = async () => {
+    setChoosing(false);
     setMessage(null);
     try {
       const result = await api.pick();
@@ -154,7 +164,9 @@ export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) 
   return (
     <section data-bookmarks="" className="flex flex-col gap-2">
       <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">Bookmarks</h2>
-      {preview ? (
+      {choosing ? (
+        <BookmarkSourceCard onFile={() => void pick()} onPreview={(r) => (setChoosing(false), setPreview(r))} onClose={() => setChoosing(false)} />
+      ) : preview ? (
         <PreviewCard
           preview={preview}
           onCancel={cancel}
@@ -163,7 +175,7 @@ export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) 
         />
       ) : (
         <div className="flex flex-wrap items-center gap-2 px-2">
-          <Button size={24} variant="secondary" data-bookmark-import="" onClick={() => void pick()}>
+          <Button size={24} variant="secondary" data-bookmark-import="" onClick={start}>
             <Download className="icon-sm" aria-hidden="true" />
             Import browser data
           </Button>

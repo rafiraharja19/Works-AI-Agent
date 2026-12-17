@@ -40,6 +40,7 @@ Logo untuk MCP, plugin, konektor, kartu Connect, dan layanan. Sanitasi seragam: 
 |---|---|---|---|---|---|
 | chrome | `chrome.svg` (berwarna) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/renderer/src/assets/browser-brands/chrome.svg | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam |
 | edge | `edge.svg` (berwarna) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/renderer/src/assets/browser-brands/edge.svg | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam |
+| firefox | `firefox.svg` (berwarna) | https://github.com/mozilla/protocol-assets/blob/916694f6f6d822289f0f66c3dd4684aee218497e/logos/firefox/browser/logo.svg (repo resmi Mozilla `mozilla/protocol-assets`, `logos/firefox/browser/logo.svg`) | Repo berlisensi MPL-2.0 (aset desain Mozilla), tetapi logo/nama Firefox adalah merek dagang Mozilla (kebijakan merek: https://www.mozilla.org/foundation/trademarks/policy/); dipakai referensial untuk menunjuk browser Firefox, hanya pemakaian pribadi (opsi B). RISIKO: tinjau ulang sebelum rilis publik | 2026-12-17 | hapus width/height; id internal diberi awalan `firefox-` (unik antar SVG inline) |
 | brave | `brave.svg` (berwarna) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/renderer/src/assets/browser-brands/brave.svg | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam |
 | gitlab | `gitlab.svg` (berwarna) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/renderer/src/assets/connector-brands/gitlab.svg | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam; <style> kelas diubah jadi atribut fill |
 | notion | `notion.svg` (berwarna) | https://github.com/stablyai/orca/blob/7189ec2b5e7b99a7bf9326b764ab99a8bd117c98/src/renderer/src/assets/connector-brands/notion.svg | Repo Orca (`stablyai/orca`) berlisensi MIT, Copyright (c) 2026 Lovecast Inc.; merek tetap milik pemiliknya | 2026-12-09 | sanitasi seragam |
@@ -76,6 +77,7 @@ Dijaga tes `provider-logo-provenance.test.ts`: berkas yang berubah tanpa memperb
 | `docker.svg` | 6f9f4f8e3f9d3a8849bc6fd80df34bd1422eab183ade1ae09d0365793d114652 |
 | `chrome.svg` | 2ec8efc9d79d4408eb462846de63abc2eaed93766cb6c3db6c002ce5eadf4a80 |
 | `edge.svg` | 257a926f020ab34007c81ef49ed905233246297d718bf3ede9953075f7951e0a |
+| `firefox.svg` | c65263e8bd6a0ca79c432efbefe7ff255283f08e47415daa97cfc8c13fac15cd |
 | `gemini.png` | 69ddb188bf3705889bd16c26f945efc878556cb5ae926a645fd33b3ec8e053ab |
 | `git.svg` | a9c42466568603e54aa238db3e49292ae35fa94d12f966989395b7a24b204f62 |
 | `github.svg` | d91e4793fea55165b9b125cf3ee7cc11e708e5accbc44409d5eb01a2403069bb |

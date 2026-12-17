@@ -100,3 +100,10 @@ Mockup `docs/design/mockup-health-checks.html`. Elemen yang menyebut produk piha
 | H5 | Baris "MCP pins", "Database", "Backups", "Disk space", "Role routes" | tanpa produk pihak ketiga | ikon generik lucide |
 
 Status 34.5c (2026-12-16): menu `+` > Agent (terminal) memakai logo Claude Code, Codex, Gemini CLI (BrandLogo yang sudah ada) dan Antigravity (PNG Orca ≤ 64 px, baris PROVENANCE). Agent lain di katalog tanpa logo terdaftar (mis. OpenCode, Copilot) memakai ikon Terminal generik sampai 37.11d.
+
+## Fase 34.14c: impor bookmark dari profil browser (2026-12-17)
+
+| # | Elemen | Logo | Berkas |
+|---|---|---|---|
+| I1 | Daftar profil di kartu impor bookmark (Chrome, Edge, Firefox) | chrome, edge, firefox lewat `BrandLogo` | `chrome.svg`, `edge.svg` (ada); `firefox.svg` (BARU, aset resmi Mozilla `mozilla/protocol-assets`, baris PROVENANCE) |
+| I2 | Judul pratinjau "Chrome · Default" | sama dengan I1 | ada |

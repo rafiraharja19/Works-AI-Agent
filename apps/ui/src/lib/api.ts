@@ -91,7 +91,11 @@ export type BookmarkPreviewFolder = BookmarkFolder & { count: number };
 export type BookmarkPickResult =
   | { status: "cancelled" }
   | { status: "rejected"; reason: "too-large" | "empty" | "unreadable" }
-  | { status: "preview"; token: string; fileName: string; size: number; total: number; skipped: number; truncated: boolean; folders: BookmarkPreviewFolder[] };
+  | { status: "preview"; token: string; fileName: string; size: number; total: number; skipped: number; truncated: boolean; folders: BookmarkPreviewFolder[]; browser?: string; profile?: string };
+/** Bookmark langsung dari profil browser (34.14c): id buram + nama tampilan; path absolut tidak pernah sampai ke renderer. */
+export type BrowserProfile = { id: string; browser: "chrome" | "edge" | "firefox"; name: string; categories: string[] };
+export type BookmarkProfileErrorReason = "os-denied" | "os-unavailable" | "locked" | "too-large" | "unsafe" | "busy" | "unknown-profile" | "unavailable-category" | "unreadable" | "empty" | "failed";
+export type BookmarkProfileResult = Exclude<BookmarkPickResult, { status: "rejected" }> | { status: "error"; reason: BookmarkProfileErrorReason };
 export type BookmarkData = { folders: BookmarkFolder[]; items: { url: string; title: string; folder: string }[] };
 /** Impor cookie dari berkas ekspor (34.14). Renderer hanya melihat domain + jumlah; NILAI cookie tidak pernah melewati IPC. */
 export type CookiePreviewDomain = { domain: string; count: number };
@@ -173,6 +177,8 @@ export type DesktopBridge = {
     cancel(): Promise<void>;
     list(): Promise<BookmarkData>;
     remove(): Promise<{ removed: number }>;
+    profiles?(): Promise<BrowserProfile[]>;
+    pickProfile?(request: { id: string }): Promise<BookmarkProfileResult>;
   };
   localApps?: {
     setEnabled(value: boolean): Promise<boolean>;
