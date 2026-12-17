@@ -2,13 +2,15 @@
  * Keadaan tab browser di renderer (34.6). View sebenarnya hidup di proses utama (`WebContentsView` terisolasi); modul ini hanya menyimpan
  * snapshot keadaan per tab dan menutup view saat tab ditutup atau dormant. Isi halaman tidak pernah lewat sini (hanya judul/URL/flag).
  */
-import type { BrowserState } from "@/lib/api";
+import type { AgentControlState, BrowserState } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { getWorkspaceLayout, openWorkspaceTab, subscribeWorkspaceLayout, updateWorkspaceTabMeta } from "@/lib/workspace";
 
 const states = new Map<string, BrowserState>();
 const listeners = new Set<() => void>();
 const opened = new Set<string>();
+const agentTabs = new Set<string>();
+const agentControl = new Map<string, AgentControlState>();
 let wired = false;
 let reaping = false;
 let version = 0;
@@ -22,6 +24,9 @@ const emit = () => {
 export const subscribeBrowser = (fn: () => void) => (listeners.add(fn), () => void listeners.delete(fn));
 export const browserVersion = () => version;
 export const getBrowserState = (tabId: string): BrowserState | undefined => states.get(tabId);
+export const isAgentTab = (tabId: string) => agentTabs.has(tabId);
+/** 34.9d: "running" (sewa aktif), "paused" (pemilik mengambil alih) atau "idle". Status hanya dari proses main. */
+export const getAgentControl = (tabId: string): AgentControlState => agentControl.get(tabId) ?? "idle";
 export const isBrowserOpened = (tabId: string) => opened.has(tabId);
 export const markBrowserOpened = (tabId: string) => void opened.add(tabId);
 export const unmarkBrowserOpened = (tabId: string) => void opened.delete(tabId);
@@ -40,21 +45,29 @@ function reap() {
     if (live.has(tabId)) continue;
     opened.delete(tabId);
     states.delete(tabId);
+    agentTabs.delete(tabId);
+    agentControl.delete(tabId);
     void bridge()?.close({ tabId }).catch(() => undefined);
   }
 }
 
 let agentWired = false;
-/** 34.9c: proses main membuka tab agen sendiri; di sini hanya ditampilkan sebagai tab browser (tanpa banner/Stop: 34.9d). Dipasang sekali saat aplikasi mulai. */
+/** 34.9c: proses main membuka tab agen sendiri; di sini ditampilkan sebagai tab browser. 34.9d: status kendali untuk banner. Dipasang sekali saat aplikasi mulai. */
 export function wireAgentTab() {
   const api = bridge();
   if (agentWired || !api?.onAgentTab) return;
   agentWired = true;
   api.onAgentTab((tabId, state) => {
+    agentTabs.add(tabId);
     opened.add(tabId); // sudah dibuat proses main: pane tidak boleh memanggil open()
     states.set(tabId, state);
     openWorkspaceTab({ id: tabId, kind: "browser", title: "Separate tab", url: state.url, dormant: false });
     wireBrowser();
+    emit();
+  });
+  api.onAgentControl?.((tabId, state) => {
+    if (!agentTabs.has(tabId)) return;
+    agentControl.set(tabId, state);
     emit();
   });
 }

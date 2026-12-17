@@ -23,6 +23,11 @@ const settle = async (wc) => {
   while (wc.isLoading?.() && Date.now() < end) await sleep(50);
 };
 
+/** 34.9d: jenis input tepercaya yang dianggap "pemilik mengambil alih" (gulir/gerak kursor tidak). */
+const TAKEOVER_INPUT = new Set(["mouseDown", "keyDown", "rawKeyDown", "char", "touchStart"]);
+export const PAUSED_ERROR = "dijeda pemilik";
+const AGENT_INPUT_GRACE_MS = 80;
+
 const TAB_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const LEASE_ID = /^[0-9a-f]{32}$/;
 const REF = /^@e[1-9][0-9]{0,4}$/;
@@ -75,6 +80,14 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
   let starting = null;
   let port = 0;
   const unsubscribe = tabs.onTabClosed((tabId) => release(byTab.get(tabId)));
+  // 34.9d: status kendali hanya di proses main; renderer pemilik menerima event, tidak pernah menentukan jeda.
+  const control = (tabId, state) => {
+    try {
+      tabs.sendAgentControl?.(tabId, state);
+    } catch {
+      /* jendela pemilik sudah hancur */
+    }
+  };
 
   const tokenOk = (value) => typeof value === "string" && timingSafeEqual(createHash("sha256").update(value).digest(), tokenDigest);
 
@@ -85,6 +98,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
     if (byTab.get(lease.tabId) === leaseId) byTab.delete(lease.tabId);
     try {
       lease.wc.removeListener("did-start-navigation", lease.onNav);
+      lease.wc.removeListener("input-event", lease.onInput);
       const dbg = lease.wc.debugger;
       if (dbg.isAttached()) dbg.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: false }).catch(() => undefined);
       // Emulasi tampilan (34.7) memakai debugger yang sama: jangan dilepas selama mode bukan "system".
@@ -93,6 +107,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
     } catch {
       /* webContents sudah hancur */
     }
+    control(lease.tabId, "idle");
     log(`agent-tab lease released tab=${lease.tabId}`);
     return true;
   }
@@ -108,6 +123,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
   const held = (leaseId) => {
     const lease = typeof leaseId === "string" && LEASE_ID.test(leaseId) ? leases.get(leaseId) : undefined;
     if (!lease || lease.wc.isDestroyed()) fail("sewa tidak valid");
+    if (lease.paused) fail(PAUSED_ERROR);
     lease.last = now();
     return lease;
   };
@@ -120,6 +136,24 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
       lease.weAttached = true;
     }
     return dbg.sendCommand(method, params);
+  };
+
+  /** Input CDP milik agen sendiri tidak boleh memicu jeda: tandai selama dikirim (+ jeda singkat untuk event yang terlambat tiba). */
+  const asAgent = async (lease, work) => {
+    lease.agentInput += 1;
+    try {
+      return await work();
+    } finally {
+      lease.quietUntil = now() + AGENT_INPUT_GRACE_MS;
+      lease.agentInput -= 1;
+    }
+  };
+
+  const pause = (lease) => {
+    if (lease.paused) return;
+    lease.paused = true;
+    control(lease.tabId, "paused");
+    log(`agent-tab paused by owner tab=${lease.tabId}`);
   };
 
   const resolveRef = (lease, ref) => {
@@ -177,17 +211,23 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
       }
       await send({ wc }, "Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => undefined); // halaman dianggap fokus walau jendela terhalang
       const leaseId = randomBytes(16).toString("hex");
-      const lease = { tabId, wc, weAttached, refs: new Map(), last: now(), onNav: null };
+      const lease = { tabId, wc, weAttached, refs: new Map(), last: now(), onNav: null, onInput: null, paused: false, agentInput: 0, quietUntil: 0 };
+      lease.onInput = (_event, input) => {
+        if (lease.agentInput > 0 || now() < lease.quietUntil) return;
+        if (TAKEOVER_INPUT.has(input?.type)) pause(lease);
+      };
+      wc.on("input-event", lease.onInput);
       lease.onNav = (_event, _url, inPlace, isMainFrame) => {
         if (isMainFrame && !inPlace) lease.refs = new Map(); // node lama tidak berlaku setelah navigasi
       };
       wc.on("did-start-navigation", lease.onNav);
       leases.set(leaseId, lease);
       byTab.set(tabId, leaseId);
+      control(tabId, "running");
       log(`agent-tab lease acquired tab=${tabId}`);
       return { leaseId };
     },
-    "lease.release": async ({ leaseId }) => ({ released: release(held(leaseId) && leaseId) }),
+    "lease.release": async ({ leaseId }) => ({ released: typeof leaseId === "string" && LEASE_ID.test(leaseId) && release(leaseId) }), // juga saat dijeda
 
     snapshot: async ({ leaseId }) => {
       const lease = held(leaseId);
@@ -240,9 +280,11 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
       if (!Array.isArray(q) || q.length < 8) fail("elemen tidak bisa diklik");
       const x = (q[0] + q[2] + q[4] + q[6]) / 4;
       const y = (q[1] + q[3] + q[5] + q[7]) / 4;
-      for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
-        await send(lease, "Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
-      }
+      await asAgent(lease, async () => {
+        for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+          await send(lease, "Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
+        }
+      });
       return { clicked: ref };
     },
 
@@ -255,7 +297,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
       const attrs = node?.attributes ?? [];
       for (let i = 0; i + 1 < attrs.length; i += 2) if (attrs[i] === "type" && String(attrs[i + 1]).toLowerCase() === "password") fail("kolom sandi ditolak");
       await send(lease, "DOM.focus", { backendNodeId }).catch(() => fail("elemen tidak bisa difokus"));
-      await send(lease, "Input.insertText", { text });
+      await asAgent(lease, () => send(lease, "Input.insertText", { text }));
       return { typed: text.length };
     },
 
@@ -314,7 +356,23 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
     });
   };
 
+  // 34.9d: Stop/Continue dari pemilik (lewat IPC `browser:agentStop`/`agentResume`, sudah diperiksa pemiliknya di browser-tab.mjs).
+  const controller = {
+    /** Stop: sewa dilepas; panggilan agen berikutnya "sewa tidak valid" (backend juga menghentikan sesi lewat /api/browser/stop). */
+    stop: (tabId) => (byTab.has(tabId) ? release(byTab.get(tabId)) : false),
+    resume(tabId) {
+      const lease = leases.get(byTab.get(tabId));
+      if (!lease?.paused) return false;
+      lease.paused = false;
+      lease.last = now();
+      control(tabId, "running");
+      return true;
+    },
+  };
+  tabs.setAgentController?.(controller);
+
   return {
+    ...controller,
     /** Mulai server (malas, sekali per proses); aman dipanggil berulang. */
     ensure() {
       if (server) return Promise.resolve();

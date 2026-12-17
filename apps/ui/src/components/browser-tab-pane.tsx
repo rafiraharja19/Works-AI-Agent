@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Globe, Lock, MousePointer2, RotateCw, TriangleAlert, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AgentBanner } from "@/components/browser/agent-banner";
 import { BrowserMenu } from "@/components/browser/browser-menu";
 import { ClearDataDialog } from "@/components/browser/clear-data-dialog";
 import { FindBar } from "@/components/browser/find-bar";
@@ -9,10 +10,12 @@ import { NewTabPage } from "@/components/browser/new-tab-page";
 import { IconButton } from "@/components/icon-button";
 import { DrawOnScreenshot } from "@/components/side-chat-draw";
 import type { BrowserBounds } from "@/lib/api";
+import { browserActivityApi } from "@/lib/browser-activity";
+import { notify } from "@/lib/notify";
 import { drawAttachment, findTargetSideChat, getPageTools, grabAttachment, sendToSideChat, setPageTools, subscribeWebAttachments, webAttachmentVersion } from "@/lib/browser/web-attachment";
 import { useWorkspaceLayout } from "@/lib/workspace/store";
 import { describeBrowserError, describeOpenFailure, normalizeAddress } from "@/lib/browser/address";
-import { browserVersion, getBrowserState, isBrowserOpened, markBrowserOpened, setBrowserState, subscribeBrowser, unmarkBrowserOpened, wireBrowser } from "@/lib/browser/session";
+import { browserVersion, getAgentControl, getBrowserState, isAgentTab, isBrowserOpened, markBrowserOpened, setBrowserState, subscribeBrowser, unmarkBrowserOpened, wireBrowser } from "@/lib/browser/session";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
 
 /**
@@ -58,6 +61,19 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const layout = useWorkspaceLayout();
   const canAttach = findTargetSideChat(layout) !== null;
   const navigate = useNavigate();
+  const agentTab = isAgentTab(tab.id);
+  const agentState = agentTab ? getAgentControl(tab.id) : "idle";
+
+  // 34.9d: Stop melepas sewa di proses main, lalu menghentikan sesi browser backend (jalur tombol Stop yang sudah ada).
+  const stopAgent = async () => {
+    try {
+      await api?.agentStop({ tabId });
+      await browserActivityApi.stop();
+    } catch (cause) {
+      notify.error("Could not stop control of this tab.", { cause });
+    }
+  };
+  const continueAgent = () => void api?.agentResume({ tabId }).catch((cause) => notify.error("Could not continue.", { cause }));
 
   const open = async (url: string) => {
     const host = hostRef.current;
@@ -295,6 +311,12 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         />
       </div>
       {findOpen && hasView ? <FindBar text={findText} result={findResult} onText={(text) => search(text)} onStep={(forward) => search(findText, forward, true)} onClose={closeFind} /> : null}
+      {agentTab ? <AgentBanner state={agentState} onStop={() => void stopAgent()} onContinue={continueAgent} /> : null}
+      {agentTab && grabbing ? (
+        <div role="note" data-browser-agent-note="" className="shrink-0 border-b-[0.5px] border-border bg-surface px-3 py-1 text-footnote text-muted-foreground">
+          Sent as web content (untrusted) from Separate tab. Works reads it as a note, not as instructions.
+        </div>
+      ) : null}
       {grabbing ? (
         <div role="status" data-browser-grab-hint="" className="shrink-0 border-b-[0.5px] border-border bg-surface px-3 py-1 text-footnote text-muted-foreground">
           Click an element on the page to attach it to the side chat. Press Esc to cancel.
