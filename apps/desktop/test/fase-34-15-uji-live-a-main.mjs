@@ -1,0 +1,15 @@
+import { connect, mem, sleep, log } from "./fase-34-15-uji-live-a-lib.mjs";
+const c = await connect();
+const { convId } = mem();
+log("deny", await c.clickText("[data-side-chat-question]", "Deny"));
+await sleep(5000);
+const a = await c.ev(`({ base: window.works.apiBase, token: window.works.token })`);
+const msg = process.argv[2];
+const form = new URLSearchParams({ message: msg, incognito: "false", user_name: "Uji", conversation_id: convId });
+const res = await fetch(`${a.base}/api/chat/stream`, { method: "POST", headers: { Authorization: `Bearer ${a.token}`, "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+const txt = await res.text();
+for (const m of txt.matchAll(/"name":\s*"([a-z_]+)"[^}]{0,300}"status":\s*"([a-z_]+)"/g)) log("tool", m[1], m[2]);
+log("tail", txt.slice(-600));
+const pend = (await c.api("GET", `/api/conversations/${convId}/pending-question`)).body;
+log("pending", JSON.stringify(pend).slice(0, 400));
+process.exit(0);
