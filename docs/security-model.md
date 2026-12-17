@@ -147,3 +147,14 @@ Satu kategori: riwayat. Memakai snapshot 34.14b (konfirmasi OS dulu, salinan sem
 * **Penyimpanan:** berkas riwayat tab browser (`userData/browser/history.json`, milik main), bukan `works.db`, bukan agen/model, bukan log. Entri impor ditandai `imported: true`; "Delete imported data" hanya menghapus entri bertanda itu. `MAX_HISTORY` naik 500→2.000 (keputusan pemilik, opsi A); entri impor disisipkan urut waktu kunjungan dan impor baru menggantikan himpunan impor sebelumnya.
 * **Audit:** `POST /api/audit/history-import` (`extra="forbid"`): aksi dan hitungan saja. Tanpa URL, judul, atau nama profil.
 * **Risiko sisa:** `history.json` ditulis ulang tiap navigasi (hingga sekitar 0,5 MB); kegagalan tulis ditelan `persist` sehingga hasil impor bisa dilaporkan berhasil padahal gagal simpan; riwayat tersimpan sebagai teks terang di profil data Works (sama seperti riwayat browser tab biasa).
+
+
+## 13. Cookie langsung dari profil Firefox (Fase 34.14e, ADR impor data browser §0 butir 3, §3.1, §7 U-5)
+
+Satu kategori: cookie, hanya Firefox. Chrome dan Edge TIDAK ditawarkan (cookie `v20` app-bound). Memakai snapshot 34.14b (konfirmasi OS dulu, salinan sementara, dihapus di `finally`). Modul `apps/desktop/src/browser-import/cookies.mjs` di main process membaca `moz_cookies` lewat `node:sqlite` `readOnly` pada salinan; validator, penolakan host lokal/privat, dan batas 5.000 cookie / 200 domain dipakai bersama impor berkas (`collectCookies` di `cookie-import.mjs`).
+
+* **Pratinjau:** hanya domain + jumlah; default kosong, tanpa "select all"; hanya domain terpilih ditulis ke sesi `persist:works-browser` (bukan partisi agen).
+* **Nilai cookie:** hanya di memori main; tidak ke renderer, log, audit, agen/model, atau berkas lain; manifest tanpa nilai; galat SQLite tidak diteruskan.
+* **Profil non-Firefox:** ditolak sebelum konfirmasi OS atau penyalinan.
+* **Pembatalan:** pembatalan saat menunggu Windows membuang hasil terlambat.
+* **Risiko sisa:** salinan sementara berisi cookie terang di disk selama pembacaan (izin pengguna saja); cookie yang diimpor adalah sesi login nyata. Tabel ancaman: [status/fase-34-14e-firefox-cookies.md](status/fase-34-14e-firefox-cookies.md) §B.

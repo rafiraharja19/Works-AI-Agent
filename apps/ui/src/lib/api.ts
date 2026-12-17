@@ -106,7 +106,9 @@ export type CookiePreviewDomain = { domain: string; count: number };
 export type CookiePickResult =
   | { status: "cancelled" }
   | { status: "rejected"; reason: "too-large" | "empty" | "unreadable" | "format" }
-  | { status: "preview"; token: string; fileName: string; size: number; total: number; skipped: number; truncated: boolean; domainsTruncated: boolean; domains: CookiePreviewDomain[] };
+  | { status: "preview"; token: string; fileName: string; /** Hanya dari profil Firefox (34.14e). */ browser?: string; profile?: string; size: number; total: number; skipped: number; truncated: boolean; domainsTruncated: boolean; domains: CookiePreviewDomain[] };
+/** Hasil memilih profil Firefox (34.14e): pratinjau yang sama dengan berkas, atau galat berkode. */
+export type CookieProfileResult = Exclude<CookiePickResult, { status: "rejected" }> | { status: "error"; reason: BookmarkProfileErrorReason };
 export type CookieImportResult = { imported: number; skipped: number; failed: number; domains: number };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean };
 
@@ -170,6 +172,9 @@ export type DesktopBridge = {
   /** Aplikasi lokal di halaman tab baru (34.7b; hanya Windows desktop). Renderer hanya mengirim setelan dan id entri dari `list`; judul adalah data tidak tepercaya (render sebagai teks). */
   cookies?: {
     pick(): Promise<CookiePickResult>;
+    /** Profil Firefox saja (34.14e). `pickProfile` memicu konfirmasi Windows di main sebelum ada yang dibaca. */
+    profiles?(): Promise<BrowserProfile[]>;
+    pickProfile?(request: { id: string }): Promise<CookieProfileResult>;
     commit(request: { token: string; domains: string[] }): Promise<CookieImportResult>;
     cancel(): Promise<void>;
     status(): Promise<{ count: number }>;

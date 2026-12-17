@@ -56,7 +56,7 @@ contextBridge.exposeInMainWorld("works", {
     // Aplikasi lokal (34.7b): hanya boolean setelan dan id entri yang dikeluarkan proses main; tidak ada PID/port/jalur dari renderer.
     bookmarks: Object.fromEntries(["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"].map((name) => [name, (request) => ipcRenderer.invoke(`bookmarks:${name}`, request)])),
     historyImport: Object.fromEntries(["commit", "cancel", "status", "remove", "profiles", "pickProfile"].map((name) => [name, (request) => ipcRenderer.invoke(`historyImport:${name}`, request)])),
-    cookies: Object.fromEntries(["pick", "commit", "cancel", "status", "remove"].map((name) => [name, (request) => ipcRenderer.invoke(`cookies:${name}`, request)])),
+    cookies: Object.fromEntries(["pick", "commit", "cancel", "status", "remove", "profiles", "pickProfile"].map((name) => [name, (request) => ipcRenderer.invoke(`cookies:${name}`, request)])),
     localApps: {
       setEnabled: (value) => ipcRenderer.invoke("localApps:setEnabled", value),
       list: () => ipcRenderer.invoke("localApps:list"),

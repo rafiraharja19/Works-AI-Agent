@@ -28,6 +28,7 @@ import { createBookmarkImport, createBookmarkStore } from "./bookmark-import.mjs
 import { createCookieImport, createCookieManifest } from "./cookie-import.mjs";
 import { createProfileBookmarkSource } from "./browser-import/bookmarks.mjs";
 import { createHistoryImport, createProfileHistorySource } from "./browser-import/history.mjs";
+import { createProfileCookieSource } from "./browser-import/cookies.mjs";
 import { createOsConfirm } from "./browser-import/os-confirm.mjs";
 import { detectProfiles } from "./browser-import/profiles.mjs";
 import { createProfileSnapshot } from "./browser-import/snapshot.mjs";
@@ -369,6 +370,7 @@ const cookieImport = createCookieImport({
   log: (line) => logLine(line),
   getSession: () => session.fromPartition(BROWSER_PARTITION),
   manifest: createCookieManifest({ file: join(app.getPath("userData"), "browser", "imported-cookies.json") }),
+  profileSource: createProfileCookieSource({ snapshot: profileSnapshot, detect: detectBrowserProfiles }), // 34.14e: cookie langsung HANYA dari profil Firefox (Chrome/Edge v20 app-bound)
   showOpenDialog: (options) => (app.isPackaged || process.env.WORKS_TEST_OPEN_DIALOG === undefined ? dialog.showOpenDialog(state.window ?? undefined, options) : Promise.resolve(process.env.WORKS_TEST_OPEN_DIALOG ? { canceled: false, filePaths: [process.env.WORKS_TEST_OPEN_DIALOG] } : { canceled: true, filePaths: [] })),
   audit: async (entry) => {
     const response = await backendFetch("/api/audit/cookie-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
@@ -1000,7 +1002,7 @@ function registerIpc() {
   ipcMain.handle("localApps:stop", (event, id) => localApps.stop(event, id));
   for (const name of ["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"]) ipcMain.handle(`bookmarks:${name}`, (event, request) => bookmarkImport[name](event, request));
   for (const name of ["commit", "cancel", "status", "remove", "profiles", "pickProfile"]) ipcMain.handle(`historyImport:${name}`, (event, request) => historyImport[name](event, request));
-  for (const name of ["pick", "commit", "cancel", "status", "remove"]) ipcMain.handle(`cookies:${name}`, (event, request) => cookieImport[name](event, request));
+  for (const name of ["pick", "commit", "cancel", "status", "remove", "profiles", "pickProfile"]) ipcMain.handle(`cookies:${name}`, (event, request) => cookieImport[name](event, request));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);

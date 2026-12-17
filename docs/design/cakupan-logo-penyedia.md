@@ -108,3 +108,4 @@ Status 34.5c (2026-12-16): menu `+` > Agent (terminal) memakai logo Claude Code,
 | I1 | Daftar profil di kartu impor bookmark (Chrome, Edge, Firefox) | chrome, edge, firefox lewat `BrandLogo` | `chrome.svg`, `edge.svg` (ada); `firefox.svg` (BARU, aset resmi Mozilla `mozilla/protocol-assets`, baris PROVENANCE) |
 | I2 | Judul pratinjau "Chrome · Default" | sama dengan I1 | ada |
 | I3 | Daftar profil dan judul pratinjau di kartu impor riwayat (34.14d) | chrome, edge, firefox lewat `BrandLogo` | ada (memakai ulang I1) |
+| I4 | Kartu sumber cookie, daftar profil, dan judul pratinjau impor cookie dari profil Firefox (34.14e) | firefox lewat `BrandLogo` | ada (memakai ulang I1) |

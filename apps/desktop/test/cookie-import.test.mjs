@@ -296,7 +296,7 @@ test("partisi: modul memakai sesi dari getSession saja; main.mjs memberi persist
   assert.match(block, /getSession: \(\) => session\.fromPartition\(BROWSER_PARTITION\)/);
   assert.doesNotMatch(block, /AGENT_PARTITION|works-agent-tab/);
   assert.doesNotMatch(mod.replace(/^\s*\/\/.*$/gm, ""), /fromPartition|works-agent-tab|works\.db|sqlite/i);
-  assert.match(preload, /cookies: Object\.fromEntries\(\["pick", "commit", "cancel", "status", "remove"\]/);
-  assert.match(main, /for \(const name of \["pick", "commit", "cancel", "status", "remove"\]\) ipcMain\.handle\(`cookies:\$\{name\}`/);
+  assert.match(preload, /cookies: Object\.fromEntries\(\["pick", "commit", "cancel", "status", "remove", "profiles", "pickProfile"\]/);
+  assert.match(main, /for \(const name of \["pick", "commit", "cancel", "status", "remove", "profiles", "pickProfile"\]\) ipcMain\.handle\(`cookies:\$\{name\}`/);
   assert.doesNotMatch(main, /cookies:pick.*filePath/);
 });

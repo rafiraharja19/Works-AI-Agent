@@ -110,6 +110,14 @@ export function parseCookieFile(text, { now = Math.floor(Date.now() / 1000), max
       return { cookies: [], skipped: 0, truncated: false, domainsTruncated: false, format: "unknown" };
     }
   } else rows = netscapeRows(body);
+  return collectCookies(rows, { now, maxCookies, maxDomains, format });
+}
+
+/**
+ * Validator + penghitung batas BERSAMA untuk semua sumber (berkas dan profil Firefox 34.14e): satu jalur, tidak ada validator kedua.
+ * `rows` = iterable rekaman mentah ({name, value, domain, path, secure, httpOnly, sameSite, expires, hostOnly}) atau null (rusak).
+ */
+export function collectCookies(rows, { now = Math.floor(Date.now() / 1000), maxCookies = MAX_COOKIES, maxDomains = MAX_COOKIE_DOMAINS, format = "netscape" } = {}) {
   const cookies = [];
   const domains = new Set();
   const seen = new Set();
@@ -192,8 +200,9 @@ export function createCookieManifest({ file, fs = { mkdir, readFile, rename, rm,
  * @param {ReturnType<typeof createCookieManifest>} deps.manifest
  * @param {(entry: {action: string, imported?: number, skipped?: number, domains?: number}) => Promise<void>} deps.audit  jumlah saja
  */
-export function createCookieImport({ assertTrusted, showOpenDialog, getSession, manifest, audit = async () => {}, log = () => {}, fs = { open, stat }, maxBytes = MAX_COOKIE_BYTES, now = () => Math.floor(Date.now() / 1000) }) {
+export function createCookieImport({ assertTrusted, showOpenDialog, getSession, manifest, profileSource = null, audit = async () => {}, log = () => {}, fs = { open, stat }, maxBytes = MAX_COOKIE_BYTES, now = () => Math.floor(Date.now() / 1000) }) {
   let pending = null; // { token, parsed }: satu-satunya hasil parse (dengan nilai) yang menunggu persetujuan
+  let generation = 0; // naik tiap pick/pickProfile/cancel: hasil terlambat (batal saat menunggu konfirmasi OS) dibuang
   const record = (entry) => void Promise.resolve(audit(entry)).catch(() => log("audit cookie gagal"));
 
   async function verify(session, cookie) {
@@ -205,6 +214,7 @@ export function createCookieImport({ assertTrusted, showOpenDialog, getSession, 
     /** Dialog berkas OS + parse + pratinjau (domain + jumlah). Tidak menulis apa pun. */
     async pick(event) {
       assertTrusted(event);
+      generation += 1;
       pending = null;
       const chosen = await showOpenDialog({ title: "Import cookies", properties: ["openFile"], filters: [{ name: "Cookie file (cookies.txt, JSON)", extensions: ["txt", "json"] }, { name: "All files", extensions: ["*"] }] });
       if (chosen.canceled || !chosen.filePaths?.[0]) return { status: "cancelled" };
@@ -227,6 +237,38 @@ export function createCookieImport({ assertTrusted, showOpenDialog, getSession, 
       }
       pending = { token: randomUUID(), parsed };
       return { status: "preview", token: pending.token, fileName: cleanText(basename(path), 120), size: file.size, total: parsed.cookies.length, skipped: parsed.skipped, truncated: parsed.truncated, domainsTruncated: parsed.domainsTruncated, domains: previewOf(parsed.cookies) };
+    },
+    /** Profil Firefox saja (34.14e); tanpa path. */
+    async profiles(event) {
+      assertTrusted(event);
+      return profileSource ? profileSource.list() : [];
+    },
+    /** Konfirmasi OS -> salinan -> baca `moz_cookies` -> hapus salinan -> pratinjau domain yang SAMA dengan impor berkas (default kosong). Tidak menulis apa pun. */
+    async pickProfile(event, request) {
+      assertTrusted(event);
+      const id = request && typeof request === "object" && typeof request.id === "string" ? request.id.slice(0, 64) : "";
+      generation += 1;
+      const mine = generation;
+      pending = null;
+      if (!profileSource || !id) return { status: "error", reason: "unknown-profile" };
+      let read;
+      try {
+        read = await profileSource.read(id);
+      } catch (error) {
+        return { status: "error", reason: typeof error?.code === "string" ? error.code : "failed" }; // pesan galat tidak diteruskan
+      }
+      if (mine !== generation) return { status: "cancelled" };
+      if (!read.parsed) {
+        record({ action: "rejected" });
+        return { status: "error", reason: "unreadable" };
+      }
+      if (read.parsed.cookies.length === 0) {
+        record({ action: "rejected" });
+        return { status: "error", reason: "empty" };
+      }
+      const { parsed } = read;
+      pending = { token: randomUUID(), parsed };
+      return { status: "preview", token: pending.token, fileName: "", browser: read.browser, profile: read.profile, size: read.size, total: parsed.cookies.length, skipped: parsed.skipped, truncated: parsed.truncated, domainsTruncated: parsed.domainsTruncated, domains: previewOf(parsed.cookies) };
     },
     /** Hanya domain terpilih ditulis; verifikasi jar; manifest ditulis setelahnya (gagal manifest = cookie yang baru ditulis dicabut). Nilai dilepas di akhir. */
     async commit(event, request) {
@@ -267,6 +309,7 @@ export function createCookieImport({ assertTrusted, showOpenDialog, getSession, 
     },
     cancel(event) {
       assertTrusted(event);
+      generation += 1;
       if (pending) record({ action: "cancel" });
       pending = null;
     },
