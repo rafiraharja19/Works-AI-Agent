@@ -6,5 +6,5 @@
 - Mockup: [mockup-tim-bot.html](../design/mockup-tim-bot.html)
 - Basis: `origin/main` `c6a0bbc4`
 - Langkah berikut: merge PR atas permintaan pemilik; lalu 35.0 ADR (Bot + Team + Boss) oleh Orchestrator
-- Menunggu dari pemilik: 10 foto templat profil sesuai spesifikasi §7 (boleh menyusul sebelum rilis)
+- Foto: 10 foto profil sudah ada di `apps/ui/src/assets/bot-avatars/` (WebP 512 + 128, `manifest.json`); pemilih foto = 35.6f
 - Kode tidak disentuh.
