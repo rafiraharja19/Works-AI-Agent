@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Download, ExternalLink, Loader2, Minus, Plus, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Loader2, Minus, MessageSquarePlus, Plus, X } from "lucide-react";
 import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
@@ -22,6 +22,9 @@ import { ChatArtifactTable } from "@/components/chat-artifact-table";
 import { ChatArtifactWebApp } from "@/components/chat-artifact-webapp";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatMarkdown } from "@/components/chat-markdown";
+import { ChatNotebookPreview } from "@/components/chat-notebook-preview";
+import { ChatTablePreview } from "@/components/chat-table-preview";
+import { CodeSelectionMenu } from "@/components/code-selection-menu";
 import { CodeView } from "@/components/code-view";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { FileTypeIcon } from "@/components/file-type-icon";
@@ -30,6 +33,7 @@ import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { artifactFallbackText } from "@/lib/chat-segments";
 import { useChatStore } from "@/lib/chat-store";
 import { normalizeCodeLanguage } from "@/lib/code-block-meta";
@@ -51,6 +55,7 @@ import { formatSize } from "@/lib/upload-limits";
 import { useShowLineNumbers } from "@/lib/use-code-theme";
 
 const MAX_TEXT_CHARS = 200_000;
+const MAX_TABLE_BYTES = 5 * 1024 * 1024;
 const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300] as const;
 const MARKDOWN_MODES = [
   { value: "preview", label: "Preview" },
@@ -447,7 +452,9 @@ function FilePreviewModal({
         const text =
           kind === "text" || kind === "markdown"
             ? (await typed.text()).slice(0, MAX_TEXT_CHARS)
-            : undefined;
+            : (kind === "csv" || kind === "notebook") && typed.size <= MAX_TABLE_BYTES
+              ? await typed.text()
+              : undefined;
         const pdfPages = kind === "pdf" ? await countPdfPages(typed) : undefined;
         if (cancelled) return;
         objectUrl = URL.createObjectURL(typed);
@@ -491,7 +498,7 @@ function FilePreviewModal({
   const subtitle = subtitleParts.join(" · ");
 
   const zoom = ZOOM_STEPS[zoomIndex] ?? 100;
-  const isOffice = kind === "docx" || kind === "xlsx" || kind === "csv" || kind === "pptx";
+  const isOffice = kind === "docx" || kind === "xlsx" || kind === "pptx";
 
   const downloadButton = (
     <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
@@ -555,6 +562,16 @@ function FilePreviewModal({
         <Button variant="secondary" size={24} disabled={!ready} onClick={handleOpenExternal}>
           <ExternalLink className="icon-sm" aria-hidden="true" />
           {appLabel}
+        </Button>
+      </>
+    );
+  } else if (kind === "csv") {
+    actions = (
+      <>
+        {downloadButton}
+        <Button variant="secondary" size={24} disabled={!ready} onClick={handleOpenExternal}>
+          <ExternalLink className="icon-sm" aria-hidden="true" />
+          {`Open in ${officeAppName(kind)}`}
         </Button>
       </>
     );
@@ -630,6 +647,26 @@ function FilePreviewModal({
           {copied ? "Copied" : "Copy"}
         </Button>
         {downloadButton}
+      </>
+    );
+  }
+
+  if (kind !== "unsupported") {
+    // Selalu dirender (disabled sebelum siap) agar struktur tombol tidak berubah saat berkas selesai dimuat.
+    const tooLarge = (ready?.blob.size ?? 0) > MAX_ADD_FILE;
+    actions = (
+      <>
+        <Button
+          variant="secondary"
+          size={24}
+          disabled={!ready || tooLarge}
+          title={tooLarge ? "Too large to attach (over 1 MB). Use Download." : undefined}
+          onClick={() => ready && addFileToChat(ready.blob, file.name)}
+        >
+          <MessageSquarePlus className="icon-sm" aria-hidden="true" />
+          Add to chat
+        </Button>
+        {actions}
       </>
     );
   }
@@ -737,7 +774,12 @@ function FilePreviewModal({
           />
         ))}
 
+      {ready && kind === "csv" && <ChatTablePreview text={ready.text} name={file.name} />}
+
+      {ready && kind === "notebook" && <ChatNotebookPreview text={ready.text} name={file.name} />}
+
       {ready && kind === "text" && (
+        <CodeSelectionMenu name={file.name}>
         <CodeView
           code={(ready.text ?? "").replace(/\n$/, "")}
           language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
@@ -746,6 +788,7 @@ function FilePreviewModal({
           label={file.name}
           className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
         />
+        </CodeSelectionMenu>
       )}
 
       {ready && isOffice && (
