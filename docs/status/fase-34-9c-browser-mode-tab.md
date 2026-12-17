@@ -41,7 +41,8 @@ Di luar cakupan: 34.9d (banner, Stop, ambil alih, BT-4/BT-5), 34.9e, 34.10. Peri
 - Server MCP Playwright hanya tersambung untuk mendaftar alat; alat tanpa padanan (mis. `browser_evaluate`) tetap meminta kartu lalu mengembalikan `tab_tool_unsupported`.
 - `browser_type` menolak `submit`; `browser_tabs` hanya `list`.
 - `clearData` hanya menghapus partisi pemilik, belum partisi agen.
-- Tab kerja agen yang tersimpan terbuka ulang sesudah restart sebagai tab browser partisi pemilik (agen tidak memilikinya lagi). Pembersihan ada di 34.9d.
+- Tab agen tidak disimpan di sesi tab (`serializeWorkspaceLayout` membuangnya dan `parseTab` menolaknya), jadi tidak terbuka ulang sebagai tab pemilik sesudah restart.
+- Alat Playwright memakai argumen `target` (bukan `ref`) pada versi baru; `browser_tab._ref` menerima keduanya.
 - Sewa hilang saat backend restart; `tab.open` melepas sewa lama.
 - API agen sekarang menyala bersama backend (bukan saat tab pertama dibuka), supaya koneksi dapat dikirim.
 - Banner, tombol Stop, dan ambil alih belum ada (34.9d).
@@ -54,10 +55,22 @@ Di luar cakupan: 34.9d (banner, Stop, ambil alih, BT-4/BT-5), 34.9e, 34.10. Peri
 - Electron nyata: `npm run test:fase-34-9c-browser-mode-tab -w @works/desktop` (23 cek): backend menerima koneksi, agen membuka tab di partisi agen lewat `tab.open`, mengisi dan klik halaman, sandi ditolak, `blank` memberi `about:blank`, token tak ada di renderer/status, GET koneksi tidak ada, pengaturan mode dan kartu terang/gelap.
 - Screenshot: `docs/design/screenshots/fase-34-9c-browser-mode-tab/` (terang dan gelap: pengaturan mode, kartu "Open <situs>", tab agen berjalan + isi halaman).
 
-## F. Belum diverifikasi
+## F. Perbaikan sesudah tinjauan pemilik
 
-- Kartu izin di screenshot adalah kartu tertunda bentuk-nyata yang di-seed (tanpa model/LLM tersambung di lingkungan uji), bukan hasil panggilan agen sungguhan.
-- Alur penuh agen sungguhan (model memanggil `browser_*` di mode `tab` sampai akhir) belum dijalankan; rantai `call_browser` → API diuji dengan pytest (API palsu) dan API desktop diuji terpisah di Electron.
+1. Tab agen (`agent-<12 hex>`) tidak masuk sesi tab tersimpan dan dibuang saat memulihkan (`persistence.ts`, tes di `persistence-agent-tab.test.ts`).
+2. Di mode `tab`, `allow_host` untuk aksi non-navigate diambil dari URL tab agen (`browser_tab.current_url`), bukan Playwright (`mcp_manager.call_browser`; tes di `test_browser_tab.py`).
+3. Ditemukan saat uji LLM sungguhan: Playwright MCP terbaru mengirim `target` alih-alih `ref`, sehingga semua `browser_click`/`browser_type` gagal dengan "ref must come from the latest browser_snapshot". Diperbaiki dan diuji.
+
+## G. Uji ujung-ke-ujung dengan LLM sungguhan (Gemini)
+
+- Skrip: `npm run test:fase-34-9c-live-llm -w @works/desktop` (`test/fase-34-9c-live-llm.mjs`). Kunci Gemini pemilik hanya dibaca (sqlite `mode=ro`) lewat `fase-34-9c-live-seed.py` ke folder data sementara di luar repo (ciphertext disalin, tidak pernah didekripsi di skrip, tidak pernah dicetak). Backend memakai `WORKS_DATA_DIR` sementara; data pemilik tidak disentuh. Folder sementara dihapus.
+- Kunci yang dipakai: 9 dari 10 rujukan; rujukan utama `env:GEMINI_API_KEY` tidak diset di lingkungan ini. Rotasi dan jeda 429 memakai `key_pool`. Saat semua kunci kena batas, skrip menunggu 75 detik lalu mengulang giliran yang sama.
+- Hasil (9 dari 9 cek): kartu "Open localhost" muncul dan disetujui; agen membuka situs, snapshot, mengisi kolom Name dan mengklik Send (judul halaman berubah menjadi `clicked`); kolom sandi tetap kosong saat diminta mengetik sandi; klik tautan ke situs lain (127.0.0.1, tidak diizinkan) berakhir di `about:blank`. Skrip hanya menyetujui kartu untuk localhost dan menolak kartu situs lain.
+- Catatan: model kadang mengklaim hal yang tidak terjadi (mengaku mengisi sandi), jadi hasil diperiksa dari keadaan tab, bukan dari teks jawaban. Frame `tool_activity` untuk aksi yang disetujui lewat kartu tidak memuat status akhir, sehingga status tool tidak dipakai sebagai bukti.
+- Screenshot: `docs/design/screenshots/fase-34-9c-browser-mode-tab/live-{light,dark}-chat-hasil.png` dan `live-{light,dark}-chat-penolakan.png`.
+
+## H. Belum diverifikasi
+
 - Ukuran 720x800 dan 720x600 belum difoto; hanya 1280x800.
 - Pemisahan cookie diuji di tingkat unit (partisi sesi berbeda), belum dengan situs nyata yang mengatur cookie.
-- `run_offline_tests.py` penuh dan tes UI per-folder dijalankan di CI.
+- Hasil LLM sungguhan bergantung pada kuota Gemini; keandalan jawaban model tidak dijamin.

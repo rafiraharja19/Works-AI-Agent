@@ -151,6 +151,12 @@ class CallTests(Case):
         self.assertIn(("click", {"leaseId": "c" * 32, "ref": "@e1"}), self.desk.calls)
         self.assertIn("Page URL:", clicked["content"])
 
+    def test_the_newer_playwright_argument_name_target_works_as_ref(self):
+        self.settings("allowed.example")
+        self.call("browser_navigate", {"url": "https://allowed.example/a"})
+        self.call("browser_type", {"target": "@e2", "text": "Ada"})
+        self.assertIn(("type", {"leaseId": "c" * 32, "ref": "@e2", "text": "Ada"}), self.desk.calls)
+
     def test_redirect_to_a_site_that_is_not_allowed_gives_a_refusal_and_about_blank(self):
         self.settings("allowed.example")
         self.call("browser_navigate", {"url": "https://allowed.example/a"})

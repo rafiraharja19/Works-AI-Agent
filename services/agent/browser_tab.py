@@ -132,7 +132,7 @@ def _page(url: str, body: str = "", title: str = "") -> dict[str, Any]:
 
 
 def _ref(arguments: dict[str, Any]) -> str:
-    ref = str(arguments.get("ref") or "").strip()
+    ref = str(arguments.get("ref") or arguments.get("target") or "").strip()  # Playwright MCP baru menamai argumen ini `target`
     if not REF_RE.match(ref):
         raise TabError("ref must come from the latest browser_snapshot, for example @e3.")
     return ref if ref.startswith("@") else f"@{ref}"

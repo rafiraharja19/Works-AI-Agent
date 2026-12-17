@@ -21,6 +21,7 @@
     "test:fase-34-9-grab-draw": "node test/fase-34-9-grab-draw-interaksi.mjs",
     "test:fase-34-9b-debugger-api": "node test/fase-34-9b-debugger-api-interaksi.mjs",
     "test:fase-34-9c-browser-mode-tab": "node test/fase-34-9c-browser-mode-tab-interaksi.mjs",
+    "test:fase-34-9c-live-llm": "node test/fase-34-9c-live-llm.mjs",
     "test:fase-34-5c-agent-cli-terminal": "node test/fase-34-5c-agent-cli-terminal-interaksi.mjs",
     "test:ui-sweep": "node test/ui-sweep.mjs",
     "test:kontrol-chat-interaksi": "node test/kontrol-chat-interaksi.mjs",
