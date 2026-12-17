@@ -104,6 +104,15 @@ test("sanitizeEnv: WORKS_*, kunci penyedia, token/rahasia dibuang; variabel lain
   assert.ok(isSecretEnvName("Anthropic_Api_Key"));
 });
 
+test("detectShells: Git Bash di folder pasang bebas lewat gitRoots (registri)", () => {
+  const env = { SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files" };
+  const bash = join("D:\\Git", "bin", "bash.exe");
+  const found = detectShells({ env, platform: "win32", exists: (file) => file === bash, gitRoots: ["D:\\Git"] });
+  assert.deepEqual(found.map((item) => item.id), ["git-bash"]);
+  assert.equal(found[0].file, bash);
+  assert.deepEqual(detectShells({ env, platform: "win32", exists: (file) => file === bash, gitRoots: [] }), []);
+});
+
 test("detectShells: hanya yang terpasang, jalur dari konstanta sistem bukan PATH", () => {
   const present = new Set(["C:\\Windows\\System32\\cmd.exe", "C:\\Program Files\\Git\\bin\\bash.exe"]);
   const found = detectShells({ env: { SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files" }, platform: "win32", exists: (p) => present.has(p) });

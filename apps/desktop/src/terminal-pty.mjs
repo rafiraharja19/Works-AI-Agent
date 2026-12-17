@@ -57,16 +57,33 @@ export function sanitizeEnv(env) {
 
 export const SHELL_IDS = ["powershell", "cmd", "git-bash", "wsl"];
 
+let cachedGitRoots;
+/** InstallPath Git for Windows dari registri (reg.exe sistem, jalur tetap; bukan PATH). Hasil di-cache; gagal = kosong. */
+function registeredGitRoots(sys32) {
+  if (cachedGitRoots) return cachedGitRoots;
+  cachedGitRoots = [];
+  for (const hive of ["HKLM", "HKCU"]) {
+    try {
+      const out = spawnSync(join(sys32, "reg.exe"), ["query", `${hive}\\SOFTWARE\\GitForWindows`, "/v", "InstallPath"], { encoding: "utf8", timeout: 3000, windowsHide: true }).stdout ?? "";
+      const root = /InstallPath\s+REG_SZ\s+(.+?)\s*$/m.exec(out)?.[1];
+      if (root && /^[A-Za-z]:\\/.test(root)) cachedGitRoots.push(root);
+    } catch { /* tanpa registri: hanya lokasi standar */ }
+  }
+  return cachedGitRoots;
+}
+
 /** Shell terpasang. Jalur berasal dari konstanta + variabel sistem (bukan PATH dan bukan renderer); hanya yang ada yang dikembalikan. */
-export function detectShells({ env = process.env, platform = process.platform, exists = existsSync } = {}) {
+export function detectShells({ env = process.env, platform = process.platform, exists = existsSync, gitRoots } = {}) {
   if (platform !== "win32") return [];
   const root = env.SystemRoot || env.windir || "C:\\Windows";
   const sys32 = join(root, "System32");
+  // Git for Windows bisa dipasang di folder bebas (mis. D:\\Git): ikut jalur terpasang dari registri (hanya untuk env nyata; uji menyuntik `gitRoots`).
+  const registered = gitRoots ?? (env === process.env ? registeredGitRoots(sys32) : []);
   const gitBases = [env.ProgramFiles, env["ProgramFiles(x86)"], env.LOCALAPPDATA && join(env.LOCALAPPDATA, "Programs")].filter(Boolean);
   const candidates = [
     { id: "powershell", label: "PowerShell", files: [join(sys32, "WindowsPowerShell", "v1.0", "powershell.exe")], args: ["-NoLogo"] },
     { id: "cmd", label: "Command Prompt", files: [join(sys32, "cmd.exe")], args: [] },
-    { id: "git-bash", label: "Git Bash", files: gitBases.map((base) => join(base, "Git", "bin", "bash.exe")), args: ["--login", "-i"] },
+    { id: "git-bash", label: "Git Bash", files: [...gitBases.map((base) => join(base, "Git", "bin", "bash.exe")), ...registered.map((root) => join(root, "bin", "bash.exe"))], args: ["--login", "-i"] },
     { id: "wsl", label: "WSL", files: [join(sys32, "wsl.exe")], args: [] },
   ];
   const found = [];
