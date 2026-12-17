@@ -169,6 +169,16 @@ class CallTests(Case):
         self.assertEqual(result["error"], "site_not_allowed")
         self.assertEqual(self.desk.url, "about:blank")
 
+    def test_card_for_a_non_navigate_action_frees_the_host_of_the_agent_tab_not_playwright(self):
+        self.settings("allowed.example")
+        self.call("browser_navigate", {"url": "https://card.example/form"}, approved=True)
+        # Playwright (tidak dipakai di mode tab) menunjuk situs lain; kartu harus membebaskan situs tab agen.
+        with mock.patch.object(bc, "current_url", return_value="https://stale-playwright.example/") as playwright:
+            clicked = self.call("browser_click", {"element": "Go", "ref": "@e1"}, approved=True)
+        self.assertNotIn("error", clicked)
+        self.assertIn("Page URL: https://card.example/form", clicked["content"])
+        playwright.assert_not_called()
+
     def test_screenshot_is_an_inline_image_and_unknown_tools_are_unsupported(self):
         self.settings("allowed.example")
         self.call("browser_navigate", {"url": "https://allowed.example/a"})

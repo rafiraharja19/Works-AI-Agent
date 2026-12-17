@@ -601,6 +601,8 @@ manager = McpManager()
 def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False) -> dict[str, Any]:
     """Panggil tool browser Works; tolak hasil yang berasal dari situs di luar daftar putih. ``approved`` = kartu persetujuan sudah dijawab Setujui.
     Kartu hanya membebaskan SATU panggilan ini (``allow_host``); izin berikutnya harus dari kartu lagi atau izin situs per percakapan (19.10a)."""
+    import browser_tab
+
     tab_mode = browser_control.get_settings()["mode"] == "tab"  # 34.9c: tool tetap bernama browser_*, tetapi dijalankan lewat API tab agen (bukan server Playwright)
     refused = browser_control.admit(tool, arguments, None if tab_mode else lambda: browser_control.count_tabs(manager.call(browser_control.SERVER_ID, "browser_tabs", {"action": "list"}, browser_control.ACTION_TIMEOUT_SECONDS)))
     if refused is not None:  # batas sesi (14b 10.2): tab, jumlah aksi, lama sesi; berlaku di semua mode
@@ -610,9 +612,8 @@ def call_browser(tool: str, arguments: dict[str, Any], *, approved: bool = False
         if tool in browser_control.NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("url")):
             allow_host = browser_control.host_of(str(arguments.get("url") or ""))
         else:
-            allow_host = browser_control.host_of(browser_control.current_url() or "")
+            allow_host = browser_control.host_of((browser_tab.current_url() if tab_mode else browser_control.current_url()) or "")  # tab: alamat tab agen, bukan Playwright
     if tab_mode:
-        import browser_tab
 
         result = browser_tab.call(tool, arguments)
         if "error" in result:

@@ -75,9 +75,13 @@ export function sanitizeBrowserUrl(rawUrl: unknown): string {
   return SAFE_NEW_TAB_URL;
 }
 
+/** 34.9c: id tab agen buatan proses main (`agent-<12 hex>`). Tab agen tidak pernah disimpan atau dipulihkan: tanpa ini ia terbuka lagi sebagai tab pemilik. */
+export const isAgentTabId = (id: string) => /^agent-[0-9a-f]{12}$/.test(id);
+
 function parseTab(raw: unknown): WorkspaceTab | null {
   if (!isPlainRecord(raw)) return null;
   if (typeof raw.id !== "string" || !raw.id.trim()) return null;
+  if (isAgentTabId(raw.id.trim())) return null;
   if (typeof raw.kind !== "string" || !VALID_KINDS.has(raw.kind)) return null;
   if (typeof raw.title !== "string" || !raw.title.trim()) return null;
 
@@ -212,7 +216,14 @@ function parseLayoutNode(
 }
 
 export function serializeWorkspaceLayout(model: WorkspaceLayoutModel): string {
-  return JSON.stringify(model);
+  const groups: Record<string, TabGroup> = {};
+  for (const [id, group] of Object.entries(model.groups)) {
+    const tabs = group.tabs.filter((tab) => !isAgentTabId(tab.id));
+    const recentTabIds = group.recentTabIds.filter((tabId) => !isAgentTabId(tabId));
+    const activeTabId = group.activeTabId && !isAgentTabId(group.activeTabId) ? group.activeTabId : (recentTabIds[recentTabIds.length - 1] ?? tabs[0]?.id ?? null);
+    groups[id] = { ...group, tabs, recentTabIds, activeTabId };
+  }
+  return JSON.stringify({ ...model, groups });
 }
 
 /**
