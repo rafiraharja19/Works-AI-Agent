@@ -192,6 +192,27 @@ async def post_cookie_import(body: CookieImportAuditRequest) -> dict:
     return {"id": entry_id}
 
 
+class BrowserProfileAuditRequest(BaseModel):
+    """Catatan pemindaian/snapshot profil browser (34.14b): hanya browser, kategori dan jumlah berkas. Path, nama profil dan isi TIDAK dikirim. Field tak dikenal ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["snapshot", "denied", "locked", "rejected", "failed"]
+    browser: Literal["chrome", "edge", "firefox"]
+    category: Literal["bookmarks", "history", "cookies"]
+    files: int = Field(default=0, ge=0, le=8)
+
+
+@router.post("/api/audit/browser-import")
+async def post_browser_import(body: BrowserProfileAuditRequest) -> dict:
+    """Satu baris audit untuk snapshot profil browser (34.14b). Hanya dari proses main desktop; bukan tool agent dan tidak ada di ``ALLOWED`` akses jarak jauh."""
+    entry_id = await asyncio.to_thread(
+        audit.record, "browser_import", "admin", "executed" if body.action == "snapshot" else "denied",
+        summary=f"profil {body.browser} {body.category} {body.action}: {body.files} berkas",
+        detail={"action": body.action, "browser": body.browser, "category": body.category, "files": body.files}, actor="user",
+    )
+    return {"id": entry_id}
+
+
 @router.get("/api/mcp/servers")
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)
