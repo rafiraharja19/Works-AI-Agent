@@ -1,0 +1,147 @@
+[
+ {
+  "name": "bookmark: daftar profil nyata",
+  "ok": true,
+  "detail": "edge,firefox"
+ },
+ {
+  "name": "bookmark: dialog konfirmasi Windows muncul (firefox)",
+  "ok": true,
+  "detail": "proses=CredentialUIBroker judul=\"Windows Security\" 570x448"
+ },
+ {
+  "name": "bookmark: selama dialog terbuka belum ada pratinjau/data",
+  "ok": true,
+  "detail": "tmp: folder belum dibuat"
+ },
+ {
+  "name": "bookmark: dialog dibatalkan (Escape)",
+  "ok": true,
+  "detail": "{\"proc\":\"CredentialUIBroker\",\"width\":570,\"escSent\":true,\"height\":448,\"title\":\"Windows Security\",\"ours\":true}"
+ },
+ {
+  "name": "bookmark: dialog menghilang sendiri setelah batas waktu",
+  "ok": true,
+  "detail": "sampel 16"
+ },
+ {
+  "name": "bookmark: pesan ditolak tampil (gagal tertutup)",
+  "ok": true,
+  "detail": "Windows did not confirm it's you. Nothing was read from your browser."
+ },
+ {
+  "name": "bookmark: tidak ada pratinjau",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "bookmark: tidak ada data tersimpan",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "bookmark: browser-import-tmp kosong",
+  "ok": true,
+  "detail": "folder belum dibuat"
+ },
+ {
+  "name": "riwayat: daftar profil nyata",
+  "ok": true,
+  "detail": "chrome,chrome,chrome,edge,edge,firefox"
+ },
+ {
+  "name": "riwayat: dialog konfirmasi Windows muncul (firefox)",
+  "ok": true,
+  "detail": "proses=CredentialUIBroker judul=\"Windows Security\" 570x448"
+ },
+ {
+  "name": "riwayat: selama dialog terbuka belum ada pratinjau/data",
+  "ok": true,
+  "detail": "tmp: folder belum dibuat"
+ },
+ {
+  "name": "riwayat: dialog dibatalkan (Escape)",
+  "ok": true,
+  "detail": "{\"proc\":\"CredentialUIBroker\",\"width\":570,\"escSent\":true,\"height\":448,\"title\":\"Windows Security\",\"ours\":true}"
+ },
+ {
+  "name": "riwayat: dialog menghilang sendiri setelah batas waktu",
+  "ok": true,
+  "detail": "sampel 17"
+ },
+ {
+  "name": "riwayat: pesan ditolak tampil (gagal tertutup)",
+  "ok": true,
+  "detail": "Firefox · default-release\n\nWindows did not confirm it's you. Nothing was read from your browser.\n\nBack\nTry again"
+ },
+ {
+  "name": "riwayat: tidak ada pratinjau",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "riwayat: tidak ada data tersimpan",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "riwayat: browser-import-tmp kosong",
+  "ok": true,
+  "detail": "folder belum dibuat"
+ },
+ {
+  "name": "cookie: daftar profil nyata",
+  "ok": true,
+  "detail": "firefox"
+ },
+ {
+  "name": "cookie: dialog konfirmasi Windows muncul (firefox)",
+  "ok": true,
+  "detail": "proses=CredentialUIBroker judul=\"Windows Security\" 570x448"
+ },
+ {
+  "name": "cookie: selama dialog terbuka belum ada pratinjau/data",
+  "ok": true,
+  "detail": "tmp: folder belum dibuat"
+ },
+ {
+  "name": "cookie: dialog dibatalkan (Escape)",
+  "ok": true,
+  "detail": "{\"proc\":\"CredentialUIBroker\",\"width\":570,\"escSent\":true,\"height\":448,\"title\":\"Windows Security\",\"ours\":true}"
+ },
+ {
+  "name": "cookie: dialog menghilang sendiri setelah batas waktu",
+  "ok": true,
+  "detail": "sampel 18"
+ },
+ {
+  "name": "cookie: pesan ditolak tampil (gagal tertutup)",
+  "ok": true,
+  "detail": "Windows did not confirm it's you. Nothing was read from your browser."
+ },
+ {
+  "name": "cookie: tidak ada pratinjau",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cookie: tidak ada data tersimpan",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "cookie: browser-import-tmp kosong",
+  "ok": true,
+  "detail": "folder belum dibuat"
+ },
+ {
+  "name": "proses firefox/chrome/msedge pemilik tidak berubah",
+  "ok": true,
+  "detail": "sama"
+ },
+ {
+  "name": "folder browser-import-tmp akhir",
+  "ok": true,
+  "detail": "folder belum dibuat"
+ }
+]
