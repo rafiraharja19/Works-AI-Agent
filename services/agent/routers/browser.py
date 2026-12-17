@@ -20,7 +20,7 @@ class BrowserSettings(BaseModel):
 
     enabled: Optional[bool] = None
     sites: Optional[list[str]] = None
-    mode: Optional[Literal["works", "personal"]] = None
+    mode: Optional[Literal["works", "personal", "tab"]] = None
     profile_dir_name: Optional[str] = Field(default=None, max_length=64)
 
 
@@ -35,6 +35,23 @@ def _apply(body: BrowserSettings) -> dict[str, Any]:
         return browser_control.apply_settings(enabled=body.enabled, sites=body.sites, mode=body.mode, profile_dir_name=body.profile_dir_name)
     except browser_control.BrowserError as exc:
         raise api_error(exc.status, exc.code, str(exc)) from None
+
+
+class TabAgentConnection(BaseModel):
+    """34.9c: alamat+token API tab agen dari proses main. Host SELALU 127.0.0.1 (tidak diterima dari payload); bidang lain ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    port: int = Field(ge=1, le=65535, strict=True)
+    token: str = Field(pattern=r"^[0-9a-f]{48}$")
+
+
+@router.post("/api/browser/tab-agent/connection")
+async def post_tab_agent_connection(body: TabAgentConnection) -> dict[str, bool]:
+    """Hanya tulis, hanya memori: tidak ada GET dan tidak ada respons yang memuat port/token; tidak dicatat di log/audit. Bukan bagian ``remote_access.ALLOWED``."""
+    import browser_tab
+
+    browser_tab.set_connection(body.port, body.token)
+    return {"ok": True}
 
 
 @router.get("/api/browser")

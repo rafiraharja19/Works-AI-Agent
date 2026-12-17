@@ -48,7 +48,7 @@ export type AgentStatusSource = "hook" | "osc" | "title";
 
 export type BrowserBounds = { x: number; y: number; width: number; height: number };
 export type BrowserError = "blocked-scheme" | "blocked" | "load-failed" | "crashed";
-export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds; zoom?: number; viewport?: BrowserViewport; appearance?: BrowserAppearance };
+export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds; zoom?: number; viewport?: BrowserViewport; appearance?: BrowserAppearance; agent?: boolean };
 export type BrowserViewport = "responsive" | "desktop" | "tablet" | "mobile";
 export type BrowserTabRequest = { tabId: string };
 /** Konten web TIDAK TEPERCAYA (34.9): selalu `untrusted: true`; URL diambil proses main dari view. */
@@ -182,6 +182,8 @@ export type DesktopBridge = {
     onFind(listener: (tabId: string, result: { active: number; matches: number }) => void): () => void;
     /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
     onPopup(listener: (tabId: string, url: string) => void): () => void;
+    /** 34.9c: proses main membuka tab agen (partisi terpisah); renderer hanya menampilkannya. */
+    onAgentTab(listener: (tabId: string, state: BrowserState) => void): () => void;
     /** Unduhan selesai disimpan (hanya nama berkas aman). */
     onDownload(listener: (info: { name: string }) => void): () => void;
   };

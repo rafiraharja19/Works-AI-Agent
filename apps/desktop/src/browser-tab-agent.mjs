@@ -15,6 +15,14 @@ export const MAX_SNAPSHOT_NODES = 400;
 export const MAX_NAME_LENGTH = 120;
 export const LEASE_IDLE_MS = 10 * 60 * 1000; // sewa menganggur selama ini boleh diambil pemegang baru (klien yang mati)
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const SETTLE_MS = 3000;
+/** Tunggu muat selesai (maks `SETTLE_MS`): URL yang dilaporkan setelah klik/navigasi harus URL akhir, bukan sebelum pengalihan. */
+const settle = async (wc) => {
+  const end = Date.now() + SETTLE_MS;
+  while (wc.isLoading?.() && Date.now() < end) await sleep(50);
+};
+
 const TAB_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const LEASE_ID = /^[0-9a-f]{32}$/;
 const REF = /^@e[1-9][0-9]{0,4}$/;
@@ -52,7 +60,7 @@ export function summarizeAxTree(nodes, { maxNodes = MAX_SNAPSHOT_NODES } = {}) {
 
 /**
  * @param {object} deps
- * @param {{ agentTarget(tabId: string): ({ wc: any, appearance: string } | null), onTabClosed(listener: (tabId: string) => void): () => void }} deps.tabs
+ * @param {{ agentTarget(tabId: string): ({ wc: any, appearance: string } | null), onTabClosed(listener: (tabId: string) => void): () => void, openAgent?(request: { tabId: string, url: string }): string, closeAgent?(tabId: string): boolean }} deps.tabs
  * @param {any} deps.session  sesi partisi browser: sasaran dengan sesi lain ditolak (pagar kedua)
  * @param {{ createFromBuffer(buffer: Buffer): any }} deps.nativeImage  Electron `nativeImage` (decode PNG dari CDP ke batas ukuran yang sama dengan 34.9)
  * @param {() => Set<number>} deps.blockedPorts
@@ -62,6 +70,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
   const tokenDigest = createHash("sha256").update(token).digest();
   const leases = new Map(); // leaseId -> { tabId, wc, weAttached, refs, last, onNav }
   const byTab = new Map(); // tabId -> leaseId
+  let agentTabId = null; // satu tab agen sekaligus (34.9c)
   let server = null;
   let starting = null;
   let port = 0;
@@ -120,7 +129,41 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
     return backendNodeId;
   };
 
+  const checkedUrl = (url) => {
+    let href;
+    try {
+      href = parseBrowserUrl(url);
+    } catch {
+      fail("URL tidak diizinkan");
+    }
+    if (shouldBlockRequest(href, blockedPorts())) fail("URL tidak diizinkan");
+    return href;
+  };
+
   const methods = {
+    // 34.9c: tab agen dibuat proses main (partisi `persist:works-agent-tab`); backend hanya meminta. Satu tab: dipakai ulang dan sewa lamanya dilepas.
+    "tab.open": async ({ url }) => {
+      const href = checkedUrl(url);
+      if (agentTabId && tabs.agentTarget(agentTabId)) {
+        release(byTab.get(agentTabId));
+        void tabs.agentTarget(agentTabId).wc.loadURL(href).catch(() => undefined);
+        return { tabId: agentTabId };
+      }
+      const tabId = `agent-${randomBytes(6).toString("hex")}`;
+      try {
+        tabs.openAgent({ tabId, url: href });
+      } catch (error) {
+        fail(String(error?.message).startsWith("tab-limit") ? "batas tab tercapai" : "tab tidak bisa dibuka");
+      }
+      agentTabId = tabId;
+      return { tabId };
+    },
+    "tab.close": async ({ tabId }) => {
+      target(tabId); // memastikan tab agen yang hidup
+      release(byTab.get(tabId));
+      if (agentTabId === tabId) agentTabId = null;
+      return { closed: tabs.closeAgent(tabId) };
+    },
     "lease.acquire": async ({ tabId }) => {
       const { wc } = target(tabId);
       const existing = leases.get(byTab.get(tabId));
@@ -148,6 +191,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
 
     snapshot: async ({ leaseId }) => {
       const lease = held(leaseId);
+      await settle(lease.wc);
       await send(lease, "Accessibility.enable");
       const { nodes } = await send(lease, "Accessibility.getFullAXTree");
       const tree = summarizeAxTree(nodes);
@@ -157,16 +201,34 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
 
     navigate: async ({ leaseId, url }) => {
       const lease = held(leaseId);
-      let href;
-      try {
-        href = parseBrowserUrl(url);
-      } catch {
-        fail("URL tidak diizinkan");
-      }
-      if (shouldBlockRequest(href, blockedPorts())) fail("URL tidak diizinkan");
+      const href = checkedUrl(url);
       lease.refs = new Map();
       await lease.wc.loadURL(href).catch(() => undefined); // galat muat dilaporkan lewat did-fail-load tab
       return { untrusted: true, url: lease.wc.getURL() };
+    },
+
+    back: async ({ leaseId }) => {
+      const lease = held(leaseId);
+      const history = lease.wc.navigationHistory;
+      if (history?.canGoBack()) history.goBack();
+      lease.refs = new Map();
+      await sleep(150);
+      await settle(lease.wc);
+      return { untrusted: true, url: lease.wc.getURL() };
+    },
+
+    blank: async ({ leaseId }) => {
+      const lease = held(leaseId);
+      lease.refs = new Map();
+      await lease.wc.loadURL("about:blank").catch(() => undefined);
+      return { url: lease.wc.getURL() };
+    },
+
+    url: async ({ leaseId }) => {
+      const lease = held(leaseId);
+      await sleep(150); // pengalihan yang dipicu klik baru mulai sesudah aksi
+      await settle(lease.wc);
+      return { untrusted: true, url: lease.wc.getURL(), title: String(lease.wc.getTitle() ?? "").slice(0, MAX_NAME_LENGTH) };
     },
 
     click: async ({ leaseId, ref }) => {
@@ -188,7 +250,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
       const lease = held(leaseId);
       if (typeof text !== "string" || text.length === 0 || text.length > MAX_TYPE_LENGTH) fail("teks tidak valid");
       const backendNodeId = resolveRef(lease, ref);
-      // Kolom sandi hanya lewat vault (34.9c); di sini ditolak sebagai pagar kedua.
+      // Kolom sandi hanya lewat vault (`vault_fill`); backend menolak lebih dulu, di sini ditolak sebagai pagar kedua.
       const { node } = await send(lease, "DOM.describeNode", { backendNodeId }).catch(() => fail("elemen tidak ditemukan"));
       const attrs = node?.attributes ?? [];
       for (let i = 0; i + 1 < attrs.length; i += 2) if (attrs[i] === "type" && String(attrs[i + 1]).toLowerCase() === "password") fail("kolom sandi ditolak");
@@ -199,6 +261,7 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
 
     screenshot: async ({ leaseId }) => {
       const lease = held(leaseId);
+      await settle(lease.wc);
       // CDP (bukan `capturePage`): tetap jalan saat jendela Works tertutup/terhalang (halaman `hidden`). Batas ukuran sama dengan 34.9.
       const { data } = await send(lease, "Page.captureScreenshot", { format: "png" });
       const image = encodePng(nativeImage.createFromBuffer(Buffer.from(String(data), "base64")));
@@ -274,12 +337,13 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
     get port() {
       return port;
     },
-    /** Hanya untuk kode di proses main (34.9c). Jangan dicatat atau dikirim ke renderer/PTY. */
+    /** Hanya untuk kode di proses main (34.9c: dikirim ke backend lewat POST berotentikasi). Jangan dicatat atau dikirim ke renderer/PTY. */
     connection: () => ({ port, token }),
     leaseCount: () => leases.size,
     dispose() {
       unsubscribe();
       for (const id of [...leases.keys()]) release(id);
+      agentTabId = null;
       server?.closeAllConnections?.();
       server?.close();
       server = null;

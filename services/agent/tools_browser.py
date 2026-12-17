@@ -34,7 +34,7 @@ BROWSER_MANAGE = FunctionDeclaration(
         "type": "OBJECT",
         "properties": {
             "action": {"type": "STRING", "description": "status | enable | disable | set_mode | allow_site | forget_site."},
-            "mode": {"type": "STRING", "description": "Untuk set_mode: works | personal."},
+            "mode": {"type": "STRING", "description": "Untuk set_mode: works | personal | tab."},
             "site": {"type": "STRING", "description": "Untuk allow_site dan forget_site: nama situs, mis. example.com (tanpa jalur)."},
         },
         "required": ["action"],
@@ -81,7 +81,7 @@ def _clean(args: dict[str, Any]) -> tuple[dict[str, Any], str]:
     clean: dict[str, Any] = {"action": action}
     if action == "set_mode":
         if args.get("mode") not in browser_control.MODES:
-            return {}, "mode must be works or personal."
+            return {}, "mode must be works, personal or tab."
         clean["mode"] = args["mode"]
     if action in ("allow_site", "forget_site"):
         site = args.get("site")
@@ -156,6 +156,8 @@ def _request(clean: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
                     "The Works browser window closes while this mode is on.",
                 )
             )
+        elif clean["mode"] == "tab":
+            preview = "A tab inside Works with its own sign-ins, apart from your Works browser tabs: sites on your allowed list open without a card; risky actions still ask."
         else:
             preview = "Back to the separate Works browser: sites on your allowed list open without a card; risky actions still ask."
     elif action == "allow_site":
