@@ -23,7 +23,7 @@ const ERRORS: Record<BookmarkProfileErrorReason, string> = {
 
 type View = { kind: "source" } | { kind: "profiles"; profiles: BrowserProfile[] } | { kind: "waiting"; profile: BrowserProfile } | { kind: "error"; profile: BrowserProfile; reason: BookmarkProfileErrorReason };
 
-function ProfileTitle({ profile }: { profile: BrowserProfile }) {
+export function ProfileTitle({ profile }: { profile: BrowserProfile }) {
   return (
     <span className="flex min-w-0 items-center gap-2 text-footnote">
       <BrandLogo name={profile.browser} size="sm" />

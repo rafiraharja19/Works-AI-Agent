@@ -27,6 +27,7 @@ import { createCodeRun } from "./code-run.mjs";
 import { createBookmarkImport, createBookmarkStore } from "./bookmark-import.mjs";
 import { createCookieImport, createCookieManifest } from "./cookie-import.mjs";
 import { createProfileBookmarkSource } from "./browser-import/bookmarks.mjs";
+import { createHistoryImport, createProfileHistorySource } from "./browser-import/history.mjs";
 import { createOsConfirm } from "./browser-import/os-confirm.mjs";
 import { detectProfiles } from "./browser-import/profiles.mjs";
 import { createProfileSnapshot } from "./browser-import/snapshot.mjs";
@@ -349,6 +350,19 @@ const bookmarkImport = createBookmarkImport({
   },
 });
 
+// 34.14d: riwayat tab browser (berkas JSON milik main, bukan SQLite) dipakai bersama tab dan impor riwayat dari profil; entri impor ditandai agar "Delete imported data" tidak menyentuh riwayat lain.
+const historyStore = createHistoryStore({ file: join(app.getPath("userData"), "browser", "history.json") });
+const historyImport = createHistoryImport({
+  assertTrusted: (event) => assertTrusted(event),
+  store: historyStore,
+  profileSource: createProfileHistorySource({ snapshot: profileSnapshot, detect: detectBrowserProfiles }),
+  log: (line) => logLine(line),
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/history-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!response.ok) logLine(`audit impor riwayat gagal: ${response.status}`);
+  },
+});
+
 // 34.14: impor cookie dari berkas ekspor. Nilai cookie hanya di memori main lalu ke sesi BROWSER_PARTITION (bukan partisi agen, bukan works.db); manifest tanpa nilai; audit hanya jumlah.
 const cookieImport = createCookieImport({
   assertTrusted: (event) => assertTrusted(event),
@@ -391,7 +405,7 @@ function browserTabs() {
     session: partition,
     agentSession: agentPartition,
     agentOwner: () => state.window?.webContents ?? null,
-    history: createHistoryStore({ file: join(app.getPath("userData"), "browser", "history.json") }), // 34.7: berkas riwayat di folder data Works, bukan SQLite
+    history: historyStore, // 34.7: berkas riwayat di folder data Works, bukan SQLite
     getWindow: (sender) => BrowserWindow.fromWebContents(sender),
     assertTrusted: (event) => assertTrusted(event),
     log: (line) => logLine(line),
@@ -985,6 +999,7 @@ function registerIpc() {
   ipcMain.handle("localApps:list", (event) => localApps.list(event));
   ipcMain.handle("localApps:stop", (event, id) => localApps.stop(event, id));
   for (const name of ["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"]) ipcMain.handle(`bookmarks:${name}`, (event, request) => bookmarkImport[name](event, request));
+  for (const name of ["commit", "cancel", "status", "remove", "profiles", "pickProfile"]) ipcMain.handle(`historyImport:${name}`, (event, request) => historyImport[name](event, request));
   for (const name of ["pick", "commit", "cancel", "status", "remove"]) ipcMain.handle(`cookies:${name}`, (event, request) => cookieImport[name](event, request));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {

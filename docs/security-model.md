@@ -136,3 +136,14 @@ Fondasi impor langsung (bookmark 34.14c, riwayat 34.14d, cookie Firefox 34.14e).
 * **Snapshot lalu hapus.** Hanya berkas yang diminta kategori (+ `-wal`/`-shm`) disalin ke `<WORKS_DATA_DIR>/browser-import-tmp/<uuid>`; sumber dibuka read-only (tidak pernah ditulis, dihapus, atau dikunci); batas ukuran per berkas (JSON 5 MB, SQLite 128 MB, cookie 32 MB) berlaku juga saat menyalin; folder dihapus di `finally`; sisa dibersihkan saat start (`sweep`). Berkas terkunci (browser berjalan) = galat jelas `locked`, proses browser tidak disentuh. Satu snapshot sekaligus.
 * **Audit:** `POST /api/audit/browser-import` (`extra="forbid"`): aksi, browser, kategori, jumlah berkas. Tanpa path, nama profil, atau isi.
 * **Risiko sisa:** salinan sementara berisi data terang di disk selama pembacaan (izin pengguna saja, `0700`); keluar paksa meninggalkan salinan sampai start berikutnya. Pemanggil snapshot (34.14c+) wajib membuka salinan `mode=ro` dan tidak menyimpan path salinan.
+
+## 12. Riwayat langsung dari profil browser (Fase 34.14d, ADR impor data browser §3.5)
+
+Satu kategori: riwayat. Memakai snapshot 34.14b (konfirmasi OS dulu, salinan sementara, dihapus di `finally`). Modul `apps/desktop/src/browser-import/history.mjs` di main process; renderer hanya menerima id buram, jenis browser, nama profil, dan JUMLAH.
+
+* **Baca:** `History` Chromium (`urls`) dan `places.sqlite` Firefox (`moz_places`) lewat `node:sqlite` `readOnly`, hanya pada salinan. Kolom waktu Chromium dibaca sebagai `CAST(last_visit_time / 1000 AS INTEGER)` karena `node:sqlite` melempar galat untuk bilangan di atas 2^53.
+* **Normalisasi:** hanya `http(s)`; kredensial, query string DAN fragment dibuang (sering memuat token); dedup per URL ternormalisasi; judul teks polos dan dipangkas; terbaru dulu; maksimum 2.000 entri; baris tersembunyi dan tanpa kunjungan dilewati.
+* **Pratinjau:** jumlah dan catatan "query and fragment removed". Tanpa daftar URL. Impor hanya setelah konfirmasi di pratinjau.
+* **Penyimpanan:** berkas riwayat tab browser (`userData/browser/history.json`, milik main), bukan `works.db`, bukan agen/model, bukan log. Entri impor ditandai `imported: true`; "Delete imported data" hanya menghapus entri bertanda itu. `MAX_HISTORY` naik 500→2.000 (keputusan pemilik, opsi A); entri impor disisipkan urut waktu kunjungan dan impor baru menggantikan himpunan impor sebelumnya.
+* **Audit:** `POST /api/audit/history-import` (`extra="forbid"`): aksi dan hitungan saja. Tanpa URL, judul, atau nama profil.
+* **Risiko sisa:** `history.json` ditulis ulang tiap navigasi (hingga sekitar 0,5 MB); kegagalan tulis ditelan `persist` sehingga hasil impor bisa dilaporkan berhasil padahal gagal simpan; riwayat tersimpan sebagai teks terang di profil data Works (sama seperti riwayat browser tab biasa).

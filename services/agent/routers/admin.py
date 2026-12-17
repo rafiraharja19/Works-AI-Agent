@@ -192,6 +192,26 @@ async def post_cookie_import(body: CookieImportAuditRequest) -> dict:
     return {"id": entry_id}
 
 
+class HistoryImportAuditRequest(BaseModel):
+    """Catatan impor riwayat dari profil browser (34.14d): hanya jumlah. URL, judul, nama profil tidak dikirim. Field tak dikenal ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["import", "delete", "cancel", "rejected"]
+    imported: int = Field(default=0, ge=0, le=2000)
+    skipped: int = Field(default=0, ge=0, le=1_000_000)
+
+
+@router.post("/api/audit/history-import")
+async def post_history_import(body: HistoryImportAuditRequest) -> dict:
+    """Satu baris audit untuk impor/hapus riwayat (34.14d). Hanya dari proses main desktop; bukan tool agent dan tidak ada di ``ALLOWED`` akses jarak jauh."""
+    entry_id = await asyncio.to_thread(
+        audit.record, "history_import", "admin", "denied" if body.action in ("cancel", "rejected") else "executed",
+        summary=f"riwayat {body.action}: {body.imported} terimpor, {body.skipped} dilewati",
+        detail={"action": body.action, "imported": body.imported, "skipped": body.skipped}, actor="user",
+    )
+    return {"id": entry_id}
+
+
 class BrowserProfileAuditRequest(BaseModel):
     """Catatan pemindaian/snapshot profil browser (34.14b): hanya browser, kategori dan jumlah berkas. Path, nama profil dan isi TIDAK dikirim. Field tak dikenal ditolak."""
 
