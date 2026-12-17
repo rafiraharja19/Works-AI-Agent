@@ -1,0 +1,112 @@
+[
+  {
+    "id": "bot-avatar-01-mochi",
+    "file512": "bot-avatar-01-mochi.webp",
+    "file128": "bot-avatar-01-mochi-128.webp",
+    "label": {
+      "id": "Mochi",
+      "en": "Mochi"
+    },
+    "tags": [],
+    "color": "#e7dacf"
+  },
+  {
+    "id": "bot-avatar-02-blue",
+    "file512": "bot-avatar-02-blue.webp",
+    "file128": "bot-avatar-02-blue-128.webp",
+    "label": {
+      "id": "Blue",
+      "en": "Blue"
+    },
+    "tags": [],
+    "color": "#cfe3f1"
+  },
+  {
+    "id": "bot-avatar-03-cloud",
+    "file512": "bot-avatar-03-cloud.webp",
+    "file128": "bot-avatar-03-cloud-128.webp",
+    "label": {
+      "id": "Cloud",
+      "en": "Cloud"
+    },
+    "tags": [],
+    "color": "#dcd5ed"
+  },
+  {
+    "id": "bot-avatar-04-bunny",
+    "file512": "bot-avatar-04-bunny.webp",
+    "file128": "bot-avatar-04-bunny-128.webp",
+    "label": {
+      "id": "Bunny",
+      "en": "Bunny"
+    },
+    "tags": [],
+    "color": "#f3e6c4"
+  },
+  {
+    "id": "bot-avatar-05-bear",
+    "file512": "bot-avatar-05-bear.webp",
+    "file128": "bot-avatar-05-bear-128.webp",
+    "label": {
+      "id": "Bear",
+      "en": "Bear"
+    },
+    "tags": [],
+    "color": "#f5ddcf"
+  },
+  {
+    "id": "bot-avatar-06-clover",
+    "file512": "bot-avatar-06-clover.webp",
+    "file128": "bot-avatar-06-clover-128.webp",
+    "label": {
+      "id": "Clover",
+      "en": "Clover"
+    },
+    "tags": [],
+    "color": "#ccd6ef"
+  },
+  {
+    "id": "bot-avatar-07-jelly",
+    "file512": "bot-avatar-07-jelly.webp",
+    "file128": "bot-avatar-07-jelly-128.webp",
+    "label": {
+      "id": "Jelly",
+      "en": "Jelly"
+    },
+    "tags": [],
+    "color": "#f5cfd8"
+  },
+  {
+    "id": "bot-avatar-08-sprout",
+    "file512": "bot-avatar-08-sprout.webp",
+    "file128": "bot-avatar-08-sprout-128.webp",
+    "label": {
+      "id": "Sprout",
+      "en": "Sprout"
+    },
+    "tags": [],
+    "color": "#cee4ce"
+  },
+  {
+    "id": "bot-avatar-09-drop",
+    "file512": "bot-avatar-09-drop.webp",
+    "file128": "bot-avatar-09-drop-128.webp",
+    "label": {
+      "id": "Drop",
+      "en": "Drop"
+    },
+    "tags": [],
+    "color": "#cbe5e9"
+  },
+  {
+    "id": "bot-avatar-10-cat",
+    "file512": "bot-avatar-10-cat.webp",
+    "file128": "bot-avatar-10-cat-128.webp",
+    "label": {
+      "id": "Cat",
+      "en": "Cat"
+    },
+    "tags": [],
+    "color": "#cbe6dc"
+  }
+]
