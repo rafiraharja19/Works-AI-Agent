@@ -390,7 +390,7 @@ test("unduhan dibatalkan di dialog: tidak ada berkas, sementara dihapus", async 
 
 // --- 34.7 -------------------------------------------------------------------------------------------------------------------------------
 
-import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MAX_HISTORY, createHistoryStore, historyUrl } from "../src/browser-history.mjs";
@@ -413,25 +413,28 @@ test("historyUrl membuang query, fragment, kredensial; hanya http/https", () => 
   assert.equal(historyUrl("bukan url"), null);
 });
 
-test("riwayat: maks 500, atomik, berkas rusak -> kosong, hapus satu/semua, query dibuang", async () => {
+test("riwayat: maks MAX_HISTORY (2.000), atomik, berkas rusak -> kosong, hapus satu/semua, query dibuang", async () => {
   const dir = await mkdtemp(join(tmpdir(), "works-hist-"));
   const file = join(dir, "browser", "history.json");
   let t = 1;
   const store = createHistoryStore({ file, now: () => t++ });
-  for (let i = 0; i < MAX_HISTORY + 20; i++) await store.add(`https://example.com/${i}?secret=1#x`, `Judul ${i}`);
+  await mkdir(join(dir, "browser"), { recursive: true }); // benih langsung ke berkas: 2.000 tulis atomik berurutan terlalu lambat untuk tes
+  await writeFile(file, JSON.stringify(Array.from({ length: MAX_HISTORY }, (_, i) => ({ id: `s${i}`, url: `https://example.com/${i}?secret=1#x`, title: `Judul ${i}`, at: i }))));
+  t = MAX_HISTORY + 1;
+  for (let i = MAX_HISTORY; i < MAX_HISTORY + 20; i++) await store.add(`https://example.com/${i}?secret=1#x`, `Judul ${i}`);
   const all = await store.list();
   assert.equal(all.length, MAX_HISTORY);
   assert.equal(all[0].url, `https://example.com/${MAX_HISTORY + 19}`); // terbaru dulu
   const raw = await readFile(file, "utf8");
   assert.ok(!raw.includes("secret") && !raw.includes("#x"));
   assert.deepEqual((await readdir(join(dir, "browser"))).filter((n) => n.endsWith(".tmp")), []); // tulis atomik: tidak ada sisa sementara
-  assert.equal((await store.list("judul 519")).length, 1);
+  assert.equal((await store.list(`judul ${MAX_HISTORY + 19}`)).length, 1);
   await store.remove(all[0].id);
   assert.equal((await store.list()).length, MAX_HISTORY - 1);
   // kunjungan beruntun ke URL yang sama digabung
-  await store.add("https://example.com/519?x=2", "baru");
-  await store.add("https://example.com/519?x=3", "baru");
-  assert.equal((await store.list()).filter((e) => e.url.endsWith("/519")).length, 1);
+  await store.add(`https://example.com/${MAX_HISTORY + 19}?x=2`, "baru");
+  await store.add(`https://example.com/${MAX_HISTORY + 19}?x=3`, "baru");
+  assert.equal((await store.list()).filter((e) => e.url.endsWith(`/${MAX_HISTORY + 19}`)).length, 1);
   // dimuat ulang dari disk
   await store.flush();
   assert.equal((await createHistoryStore({ file }).list()).length, (await store.list()).length);

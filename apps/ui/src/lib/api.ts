@@ -96,6 +96,10 @@ export type BookmarkPickResult =
 export type BrowserProfile = { id: string; browser: "chrome" | "edge" | "firefox"; name: string; categories: string[] };
 export type BookmarkProfileErrorReason = "os-denied" | "os-unavailable" | "locked" | "too-large" | "unsafe" | "busy" | "unknown-profile" | "unavailable-category" | "unreadable" | "empty" | "failed";
 export type BookmarkProfileResult = Exclude<BookmarkPickResult, { status: "rejected" }> | { status: "error"; reason: BookmarkProfileErrorReason };
+export type HistoryProfileResult =
+  | { status: "cancelled" }
+  | { status: "preview"; token: string; browser: string; profile: string; size: number; total: number; skipped: number; truncated: boolean; limit: number; stored: number }
+  | { status: "error"; reason: BookmarkProfileErrorReason };
 export type BookmarkData = { folders: BookmarkFolder[]; items: { url: string; title: string; folder: string }[] };
 /** Impor cookie dari berkas ekspor (34.14). Renderer hanya melihat domain + jumlah; NILAI cookie tidak pernah melewati IPC. */
 export type CookiePreviewDomain = { domain: string; count: number };
@@ -170,6 +174,15 @@ export type DesktopBridge = {
     cancel(): Promise<void>;
     status(): Promise<{ count: number }>;
     remove(): Promise<{ removed: number; failed: number }>;
+  };
+  /** Riwayat langsung dari profil browser (34.14d). Renderer hanya menerima jumlah; daftar URL tidak pernah keluar dari main. */
+  historyImport?: {
+    profiles(): Promise<BrowserProfile[]>;
+    pickProfile(request: { id: string }): Promise<HistoryProfileResult>;
+    commit(request: { token: string }): Promise<{ imported: number; skipped: number }>;
+    cancel(): Promise<void>;
+    status(): Promise<{ imported: boolean }>;
+    remove(): Promise<{ removed: number }>;
   };
   bookmarks?: {
     pick(): Promise<BookmarkPickResult>;

@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-export const MAX_HISTORY = 500;
+// 34.14d: naik dari 500 agar impor dari profil (maks 2.000) muat. Tulis atomik per perubahan = berkas JSON <= ~0,5 MB.
+export const MAX_HISTORY = 2000;
 export const MAX_HISTORY_TITLE = 200;
 export const MAX_HISTORY_QUERY = 200;
 
@@ -24,7 +25,7 @@ export function historyUrl(raw) {
   }
 }
 
-const cleanTitle = (title) => String(title ?? "").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").trim().slice(0, MAX_HISTORY_TITLE);
+export const cleanTitle = (title) => String(title ?? "").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").trim().slice(0, MAX_HISTORY_TITLE);
 
 function sanitizeEntries(data) {
   if (!Array.isArray(data)) return [];
@@ -32,7 +33,7 @@ function sanitizeEntries(data) {
   for (const item of data) {
     const url = historyUrl(item?.url);
     if (!url || typeof item.id !== "string" || !Number.isFinite(item.at)) continue;
-    out.push({ id: item.id.slice(0, 80), url, title: cleanTitle(item.title), at: item.at });
+    out.push({ id: item.id.slice(0, 80), url, title: cleanTitle(item.title), at: item.at, ...(item.imported === true ? { imported: true } : {}) });
   }
   return out.slice(-MAX_HISTORY);
 }
@@ -73,7 +74,7 @@ export function createHistoryStore({ file, now = Date.now, fs = { mkdir, readFil
       if (!url) return;
       const list = await load();
       const last = list.at(-1);
-      if (last?.url === url) {
+      if (last?.url === url && last.imported !== true) { // entri hasil impor tidak digabung dengan kunjungan nyata
         last.at = now();
         if (title) last.title = cleanTitle(title);
       } else {
@@ -87,7 +88,7 @@ export function createHistoryStore({ file, now = Date.now, fs = { mkdir, readFil
       const url = historyUrl(rawUrl);
       const list = await load();
       const last = list.at(-1);
-      if (!url || last?.url !== url) return;
+      if (!url || last?.url !== url || last.imported === true) return;
       const next = cleanTitle(title);
       if (next === last.title) return;
       last.title = next;
@@ -102,6 +103,35 @@ export function createHistoryStore({ file, now = Date.now, fs = { mkdir, readFil
         .slice(-MAX_HISTORY)
         .reverse()
         .map((e) => ({ ...e }));
+    },
+    /**
+     * 34.14d: ganti seluruh entri hasil impor sebelumnya dengan `items` ({url, title, at}); disisipkan menurut waktu kunjungan (`at`, tidak melebihi sekarang).
+     * URL dinormalisasi ulang di sini (batas kepercayaan). Hasil: jumlah entri impor yang tersimpan setelah batas MAX_HISTORY.
+     */
+    async importMany(items) {
+      const list = await load();
+      const limit = now();
+      const incoming = [];
+      for (const item of Array.isArray(items) ? items : []) {
+        const url = historyUrl(item?.url);
+        if (url && Number.isFinite(item.at)) incoming.push({ id: randomUUID(), url, title: cleanTitle(item.title), at: Math.min(item.at, limit), imported: true });
+      }
+      const merged = [...list.filter((e) => e.imported !== true), ...incoming].sort((a, b) => a.at - b.at).slice(-MAX_HISTORY); // sort stabil
+      entries = merged;
+      await persist();
+      return merged.filter((e) => e.imported === true).length;
+    },
+    /** 34.14d: hapus HANYA entri hasil impor; riwayat jelajah biasa tidak disentuh. */
+    async removeImported() {
+      const list = await load();
+      const kept = list.filter((e) => e.imported !== true);
+      const removed = list.length - kept.length;
+      entries = kept;
+      if (removed > 0) await persist();
+      return removed;
+    },
+    async hasImported() {
+      return (await load()).some((e) => e.imported === true);
     },
     async remove(id) {
       const list = await load();
