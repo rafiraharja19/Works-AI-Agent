@@ -1,0 +1,314 @@
+{
+  "checks": {
+    "light: data-theme aktif": {
+      "ok": true
+    },
+    "light/1280: buka notebook": {
+      "ok": true
+    },
+    "light/1280: notebook output HTML/JS/SVG disembunyikan": {
+      "ok": true,
+      "detail": {
+        "hidden": 3,
+        "scripts": 0
+      }
+    },
+    "light/1280: notebook gambar PNG data: tampil, error & stream tampil": {
+      "ok": true
+    },
+    "light/1280: window.__pwned tidak terset": {
+      "ok": true
+    },
+    "light/1280: notebook tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light/1280: tutup notebook": {
+      "ok": true
+    },
+    "light/1280: buka CSV": {
+      "ok": true
+    },
+    "light/1280: CSV dipotong dan ada catatan": {
+      "ok": true,
+      "detail": {
+        "rows": 200,
+        "cols": 50
+      }
+    },
+    "light/1280: CSV kutip & koma dalam sel utuh, formula tetap teks": {
+      "ok": true
+    },
+    "light/1280: CSV tanpa scroll horizontal halaman": {
+      "ok": true
+    },
+    "light/1280: tutup CSV": {
+      "ok": true
+    },
+    "light/1280: buka audio": {
+      "ok": true
+    },
+    "light/1280: audio dari blob: lokal": {
+      "ok": true,
+      "detail": "blob:app://works/da3ef78d-a04e-40b5-aea9-28785f522159"
+    },
+    "light/1280: klik Add to chat (header pratinjau)": {
+      "ok": true
+    },
+    "light/1280: chip muncul di composer": {
+      "ok": true
+    },
+    "light/1280: tidak ada pesan terkirim": {
+      "ok": true
+    },
+    "light/1280: buka app.py": {
+      "ok": true
+    },
+    "light/1280: menu klik kanan menampilkan Add to chat": {
+      "ok": true
+    },
+    "light/1280: seleksi kode menjadi chip": {
+      "ok": true
+    },
+    "light/720: buka notebook": {
+      "ok": true
+    },
+    "light/720: notebook output HTML/JS/SVG disembunyikan": {
+      "ok": true,
+      "detail": {
+        "hidden": 3,
+        "scripts": 0
+      }
+    },
+    "light/720: notebook gambar PNG data: tampil, error & stream tampil": {
+      "ok": true
+    },
+    "light/720: window.__pwned tidak terset": {
+      "ok": true
+    },
+    "light/720: notebook tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light/720: tutup notebook": {
+      "ok": true
+    },
+    "light/720: buka CSV": {
+      "ok": true
+    },
+    "light/720: CSV dipotong dan ada catatan": {
+      "ok": true,
+      "detail": {
+        "rows": 200,
+        "cols": 50
+      }
+    },
+    "light/720: CSV kutip & koma dalam sel utuh, formula tetap teks": {
+      "ok": true
+    },
+    "light/720: CSV tanpa scroll horizontal halaman": {
+      "ok": true
+    },
+    "light/720: tutup CSV": {
+      "ok": true
+    },
+    "light/720x600: buka notebook": {
+      "ok": true
+    },
+    "light/720x600: notebook output HTML/JS/SVG disembunyikan": {
+      "ok": true,
+      "detail": {
+        "hidden": 3,
+        "scripts": 0
+      }
+    },
+    "light/720x600: notebook gambar PNG data: tampil, error & stream tampil": {
+      "ok": true
+    },
+    "light/720x600: window.__pwned tidak terset": {
+      "ok": true
+    },
+    "light/720x600: notebook tanpa scroll horizontal": {
+      "ok": true
+    },
+    "light/720x600: tutup notebook": {
+      "ok": true
+    },
+    "light/720x600: buka CSV": {
+      "ok": true
+    },
+    "light/720x600: CSV dipotong dan ada catatan": {
+      "ok": true,
+      "detail": {
+        "rows": 200,
+        "cols": 50
+      }
+    },
+    "light/720x600: CSV kutip & koma dalam sel utuh, formula tetap teks": {
+      "ok": true
+    },
+    "light/720x600: CSV tanpa scroll horizontal halaman": {
+      "ok": true
+    },
+    "light/720x600: tutup CSV": {
+      "ok": true
+    },
+    "dark: data-theme aktif": {
+      "ok": true
+    },
+    "dark/1280: buka notebook": {
+      "ok": true
+    },
+    "dark/1280: notebook output HTML/JS/SVG disembunyikan": {
+      "ok": true,
+      "detail": {
+        "hidden": 3,
+        "scripts": 0
+      }
+    },
+    "dark/1280: notebook gambar PNG data: tampil, error & stream tampil": {
+      "ok": true
+    },
+    "dark/1280: window.__pwned tidak terset": {
+      "ok": true
+    },
+    "dark/1280: notebook tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark/1280: tutup notebook": {
+      "ok": true
+    },
+    "dark/1280: buka CSV": {
+      "ok": true
+    },
+    "dark/1280: CSV dipotong dan ada catatan": {
+      "ok": true,
+      "detail": {
+        "rows": 200,
+        "cols": 50
+      }
+    },
+    "dark/1280: CSV kutip & koma dalam sel utuh, formula tetap teks": {
+      "ok": true
+    },
+    "dark/1280: CSV tanpa scroll horizontal halaman": {
+      "ok": true
+    },
+    "dark/1280: tutup CSV": {
+      "ok": true
+    },
+    "dark/1280: buka audio": {
+      "ok": true
+    },
+    "dark/1280: audio dari blob: lokal": {
+      "ok": true,
+      "detail": "blob:app://works/cb542f6c-f23c-4785-870e-29e7cafe96be"
+    },
+    "dark/1280: klik Add to chat (header pratinjau)": {
+      "ok": true
+    },
+    "dark/1280: chip muncul di composer": {
+      "ok": true
+    },
+    "dark/1280: tidak ada pesan terkirim": {
+      "ok": true
+    },
+    "dark/1280: buka app.py": {
+      "ok": true
+    },
+    "dark/1280: menu klik kanan menampilkan Add to chat": {
+      "ok": true
+    },
+    "dark/1280: seleksi kode menjadi chip": {
+      "ok": true
+    },
+    "dark/720: buka notebook": {
+      "ok": true
+    },
+    "dark/720: notebook output HTML/JS/SVG disembunyikan": {
+      "ok": true,
+      "detail": {
+        "hidden": 3,
+        "scripts": 0
+      }
+    },
+    "dark/720: notebook gambar PNG data: tampil, error & stream tampil": {
+      "ok": true
+    },
+    "dark/720: window.__pwned tidak terset": {
+      "ok": true
+    },
+    "dark/720: notebook tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark/720: tutup notebook": {
+      "ok": true
+    },
+    "dark/720: buka CSV": {
+      "ok": true
+    },
+    "dark/720: CSV dipotong dan ada catatan": {
+      "ok": true,
+      "detail": {
+        "rows": 200,
+        "cols": 50
+      }
+    },
+    "dark/720: CSV kutip & koma dalam sel utuh, formula tetap teks": {
+      "ok": true
+    },
+    "dark/720: CSV tanpa scroll horizontal halaman": {
+      "ok": true
+    },
+    "dark/720: tutup CSV": {
+      "ok": true
+    },
+    "dark/720x600: buka notebook": {
+      "ok": true
+    },
+    "dark/720x600: notebook output HTML/JS/SVG disembunyikan": {
+      "ok": true,
+      "detail": {
+        "hidden": 3,
+        "scripts": 0
+      }
+    },
+    "dark/720x600: notebook gambar PNG data: tampil, error & stream tampil": {
+      "ok": true
+    },
+    "dark/720x600: window.__pwned tidak terset": {
+      "ok": true
+    },
+    "dark/720x600: notebook tanpa scroll horizontal": {
+      "ok": true
+    },
+    "dark/720x600: tutup notebook": {
+      "ok": true
+    },
+    "dark/720x600: buka CSV": {
+      "ok": true
+    },
+    "dark/720x600: CSV dipotong dan ada catatan": {
+      "ok": true,
+      "detail": {
+        "rows": 200,
+        "cols": 50
+      }
+    },
+    "dark/720x600: CSV kutip & koma dalam sel utuh, formula tetap teks": {
+      "ok": true
+    },
+    "dark/720x600: CSV tanpa scroll horizontal halaman": {
+      "ok": true
+    },
+    "dark/720x600: tutup CSV": {
+      "ok": true
+    },
+    "latar light berbeda dari dark": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    }
+  },
+  "failures": []
+}

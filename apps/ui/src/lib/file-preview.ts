@@ -16,6 +16,7 @@ export type PreviewKind =
   | "docx"
   | "xlsx"
   | "csv"
+  | "notebook"
   | "pptx"
   | "unsupported";
 
@@ -87,7 +88,9 @@ export function fileKindLabel(kind: PreviewKind, name: string): string {
     case "xlsx":
       return "Excel";
     case "csv":
-      return "CSV";
+      return name.toLowerCase().endsWith(".tsv") ? "TSV" : "CSV";
+    case "notebook":
+      return "Notebook";
     case "pptx":
       return "PowerPoint";
     case "markdown":
@@ -156,7 +159,8 @@ export function previewKind(name: string, mimeType?: string | null): PreviewKind
   ) {
     return "xlsx";
   }
-  if (ext === "csv" || mime === "text/csv") return "csv";
+  if (ext === "csv" || ext === "tsv" || mime === "text/csv" || mime === "text/tab-separated-values") return "csv";
+  if (ext === "ipynb" || mime === "application/x-ipynb+json") return "notebook";
   if (
     ext === "pptx" ||
     mime === "application/vnd.openxmlformats-officedocument.presentationml.presentation"

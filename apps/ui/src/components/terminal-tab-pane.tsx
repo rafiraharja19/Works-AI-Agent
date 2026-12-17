@@ -8,6 +8,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { addTextToChat } from "@/lib/add-to-chat";
 import { apiJson } from "@/lib/api";
 import { useChatStore } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
@@ -106,6 +107,12 @@ function LiveTerminal({ tab, shellId, agentId }: { tab: WorkspaceTab; shellId: N
             onSelect={() => void navigator.clipboard.writeText(session.term.getSelection()).catch(() => undefined)}
           >
             Copy
+          </ContextMenuItem>
+          <ContextMenuItem
+            disabled={!session.term.hasSelection()}
+            onSelect={() => addTextToChat("terminal", "Terminal output", session.term.getSelection(), `${session.term.getSelection().split("\n").length} lines`)}
+          >
+            Add to chat
           </ContextMenuItem>
           <ContextMenuItem onSelect={() => void pasteIntoTerminal(session)}>Paste</ContextMenuItem>
           <ContextMenuSeparator />
