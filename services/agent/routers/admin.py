@@ -150,6 +150,26 @@ async def post_code_run(body: CodeRunRequest) -> dict:
     return {"id": entry_id}
 
 
+class BookmarkImportAuditRequest(BaseModel):
+    """Catatan impor bookmark (34.10): hanya jumlah. URL, judul, nama folder dan nama berkas TIDAK dikirim. Field tak dikenal ditolak."""
+
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["import", "delete", "cancel", "rejected"]
+    imported: int = Field(default=0, ge=0, le=5000)
+    skipped: int = Field(default=0, ge=0, le=1_000_000)
+
+
+@router.post("/api/audit/bookmark-import")
+async def post_bookmark_import(body: BookmarkImportAuditRequest) -> dict:
+    """Satu baris audit untuk impor/hapus bookmark (34.10). Hanya dari proses main desktop; bukan tool agent dan tidak ada di ``ALLOWED`` akses jarak jauh."""
+    entry_id = await asyncio.to_thread(
+        audit.record, "bookmark_import", "admin", "denied" if body.action in ("cancel", "rejected") else "executed",
+        summary=f"bookmark {body.action}: {body.imported} terimpor, {body.skipped} dilewati",
+        detail={"action": body.action, "imported": body.imported, "skipped": body.skipped}, actor="user",
+    )
+    return {"id": entry_id}
+
+
 @router.get("/api/mcp/servers")
 async def list_mcp_servers() -> dict:
     servers = await asyncio.to_thread(mcp_store.list_servers)
