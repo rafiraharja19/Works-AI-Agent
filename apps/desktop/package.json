@@ -20,6 +20,8 @@
     "test:fase-34-8-browser-link-target": "node test/fase-34-8-browser-link-target-interaksi.mjs",
     "test:fase-34-9-grab-draw": "node test/fase-34-9-grab-draw-interaksi.mjs",
     "test:fase-34-10-bookmark-import": "node test/fase-34-10-bookmark-import-interaksi.mjs",
+    "test:fase-34-15-g4": "node test/fase-34-15-g4-cookie-nyata.mjs",
+    "test:fase-34-15-g7": "node test/fase-34-15-g7-terminal-nyata.mjs",
     "test:fase-34-14-cookie-import": "node test/fase-34-14-cookie-import-interaksi.mjs",
     "test:fase-34-9b-debugger-api": "node test/fase-34-9b-debugger-api-interaksi.mjs",
     "test:fase-34-9c-browser-mode-tab": "node test/fase-34-9c-browser-mode-tab-interaksi.mjs",
