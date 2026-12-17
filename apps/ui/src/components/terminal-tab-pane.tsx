@@ -1,5 +1,5 @@
 import "@xterm/xterm/css/xterm.css";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ContextMenu,
@@ -65,6 +65,13 @@ function LiveTerminal({ tab, shellId, agentId }: { tab: WorkspaceTab; shellId: N
 
   const session = (getTerminalSession(tab.id) ?? createTerminalSession(tab.id, shellId, agentId ?? null)) as TerminalSession;
   useSyncExternalStore(session.subscribe, () => session.version);
+  // Seleksi xterm bukan state React: tanpa ini item "Copy"/"Add to chat" tetap disabled sesuai render terakhir.
+  const [hasSelection, setHasSelection] = useState(() => session.term.hasSelection());
+  useEffect(() => {
+    setHasSelection(session.term.hasSelection());
+    const sub = session.term.onSelectionChange(() => setHasSelection(session.term.hasSelection()));
+    return () => sub.dispose();
+  }, [session]);
 
   const start = useCallback(async (restart: boolean) => {
     const cwd = await workFolder(conversationRef.current);
@@ -103,13 +110,13 @@ function LiveTerminal({ tab, shellId, agentId }: { tab: WorkspaceTab; shellId: N
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem
-            disabled={!session.term.hasSelection()}
+            disabled={!hasSelection}
             onSelect={() => void navigator.clipboard.writeText(session.term.getSelection()).catch(() => undefined)}
           >
             Copy
           </ContextMenuItem>
           <ContextMenuItem
-            disabled={!session.term.hasSelection()}
+            disabled={!hasSelection}
             onSelect={() => addTextToChat("terminal", "Terminal output", session.term.getSelection(), `${session.term.getSelection().split("\n").length} lines`)}
           >
             Add to chat
