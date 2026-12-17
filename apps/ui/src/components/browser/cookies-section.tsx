@@ -3,6 +3,8 @@ import { Cookie } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { BrandLogo } from "@/components/provider-logo";
+import { CookieSourceCard } from "./cookie-source-card";
 import type { CookieImportResult, CookiePickResult } from "@/lib/api";
 
 /** Menu ⋯ memicu alur yang sama dengan tombol di halaman tab baru. */
@@ -47,13 +49,23 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
   return (
     <div data-cookie-preview="" className="flex flex-col gap-2 rounded-lg border border-border p-3">
       <p className="text-footnote text-muted-foreground">
-        <span className="font-semibold text-foreground">{preview.fileName}</span> · {Math.max(1, Math.round(preview.size / 1024))} KB · {preview.total} {preview.total === 1 ? "cookie" : "cookies"} in {preview.domains.length} {preview.domains.length === 1 ? "site" : "sites"}
+        {preview.browser ? (
+          <span data-cookie-preview-profile="" className="inline-flex items-center gap-1.5 align-middle">
+            <BrandLogo name={preview.browser} size="sm" />
+            <span className="font-semibold text-foreground">{preview.browser}</span> · {preview.profile}
+          </span>
+        ) : (
+          <>
+            <span className="font-semibold text-foreground">{preview.fileName}</span> · {Math.max(1, Math.round(preview.size / 1024))} KB
+          </>
+        )}{" "}
+        · {preview.total} {preview.total === 1 ? "cookie" : "cookies"} in {preview.domains.length} {preview.domains.length === 1 ? "site" : "sites"}
       </p>
       <p role="note" data-cookie-warning="" className="rounded-control bg-status-warning-bg px-2.5 py-2 text-footnote text-status-warning-text">
         Cookies are login keys. No site is selected by default: pick only the sites you trust. Cookie values are never shown, logged, or sent to any model.
       </p>
       <div className="flex flex-col rounded-md border border-border" role="group" aria-label="Sites to import">
-        <p className="px-2 py-1.5 text-micro text-muted-foreground">Sites in this file</p>
+        <p className="px-2 py-1.5 text-micro text-muted-foreground">{preview.browser ? "Sites in this profile" : "Sites in this file"}</p>
         {preview.domains.map((d) => (
           <div key={d.domain} data-cookie-domain={d.domain} className="flex items-center gap-2 border-t border-border px-2 py-1">
             <Checkbox compact checked={chosen.has(d.domain)} onChange={(on) => toggle(d.domain, on)} label={<span className="truncate text-footnote">{d.domain}</span>} />
@@ -61,7 +73,7 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
           </div>
         ))}
       </div>
-      {preview.skipped > 0 ? <p className="text-footnote text-muted-foreground">{preview.skipped} skipped: expired, local, or invalid. Imported cookies stay in the Works Browser, not in separate tabs that Works controls.</p> : null}
+      {preview.skipped > 0 ? <p className="text-footnote text-muted-foreground">{preview.skipped} skipped: expired, local, or invalid. Imported cookies stay in the Works Browser, not in separate tabs that Works controls.{preview.browser ? " The temporary copy was already deleted." : ""}</p> : null}
       {preview.truncated ? <p className="text-footnote text-muted-foreground">Only the first 5,000 cookies are read.</p> : null}
       {preview.domainsTruncated ? <p className="text-footnote text-muted-foreground">Only the first 200 sites are listed.</p> : null}
       <div className="flex justify-end gap-2">
@@ -80,13 +92,19 @@ export function CookiesSection() {
   const queryClient = useQueryClient();
   const status = useQuery({ queryKey: ["browser-cookie-import"], queryFn: () => (api ? api.status() : Promise.resolve({ count: 0 })), staleTime: 0 });
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [result, setResult] = useState<CookieImportResult | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [result, setResult] = useState<(CookieImportResult & { fromProfile?: boolean }) | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["browser-cookie-import"] });
-  const pick = async () => {
+  const start = () => {
     if (!api) return;
     setMessage(null);
     setResult(null);
+    setChoosing(true);
+  };
+  const pick = async () => {
+    if (!api) return;
+    setChoosing(false);
     try {
       const picked = await api.pick();
       if (picked.status === "preview") setPreview(picked);
@@ -95,8 +113,8 @@ export function CookiesSection() {
       setMessage({ tone: "error", text: REJECTED.unreadable });
     }
   };
-  const pickRef = useRef(pick);
-  pickRef.current = pick;
+  const pickRef = useRef(start);
+  pickRef.current = start;
   useEffect(() => {
     const onEvent = () => void pickRef.current();
     window.addEventListener(COOKIE_IMPORT_EVENT, onEvent);
@@ -105,6 +123,7 @@ export function CookiesSection() {
   if (!api) return null;
   const cancel = () => {
     setPreview(null);
+    setChoosing(false);
     void api.cancel();
   };
   const remove = async () => {
@@ -120,17 +139,19 @@ export function CookiesSection() {
   const hasImported = (status.data?.count ?? 0) > 0;
   return (
     <section data-cookies="" className="flex flex-col gap-2">
-      <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">{preview ? "Import cookies" : "Cookies"}</h2>
-      {preview ? (
+      <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">{preview || choosing ? "Import cookies" : "Cookies"}</h2>
+      {choosing ? (
+        <CookieSourceCard onFile={() => void pick()} onPreview={(p) => (setChoosing(false), setPreview(p))} onClose={() => setChoosing(false)} />
+      ) : preview ? (
         <PreviewCard
           preview={preview}
           onCancel={cancel}
-          onDone={(r) => (setPreview(null), setResult(r), setMessage(null), refresh())}
+          onDone={(r) => (setResult({ ...r, fromProfile: Boolean(preview.browser) }), setPreview(null), setMessage(null), refresh())}
           onFailed={() => (setPreview(null), setMessage({ tone: "error", text: "Could not import the cookies. Nothing was imported." }))}
         />
       ) : (
         <div className="flex flex-wrap items-center gap-2 px-2">
-          <Button size={24} variant="secondary" data-cookie-import="" onClick={() => void pick()}>
+          <Button size={24} variant="secondary" data-cookie-import="" onClick={start}>
             <Cookie className="icon-sm" aria-hidden="true" />
             Import cookies
           </Button>
@@ -142,7 +163,7 @@ export function CookiesSection() {
           <p role="status" data-cookie-result="" className="rounded-control bg-status-success-bg px-2.5 py-2 text-footnote text-status-success-text">
             Imported {result.imported} {result.imported === 1 ? "cookie" : "cookies"} from {result.domains} {result.domains === 1 ? "site" : "sites"}, skipped {result.skipped}, failed {result.failed}.
           </p>
-          <p role="note" data-cookie-file-warning="" className="rounded-control bg-status-warning-bg px-2.5 py-2 text-footnote text-status-warning-text">{FILE_WARNING}</p>
+          {result.fromProfile ? null : <p role="note" data-cookie-file-warning="" className="rounded-control bg-status-warning-bg px-2.5 py-2 text-footnote text-status-warning-text">{FILE_WARNING}</p>}
         </>
       ) : null}
       {message ? (
