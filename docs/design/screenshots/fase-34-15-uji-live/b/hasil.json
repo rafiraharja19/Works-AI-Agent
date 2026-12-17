@@ -1,0 +1,152 @@
+[
+  {
+    "name": "persiapan: folder kerja uji dipasang ke percakapan",
+    "ok": true,
+    "detail": "status 200 {\"work_folder\":\"C:\\\\Users\\\\user\\\\AppData\\\\Local\\\\Temp\\\\orch\\\\uji-b\\\\kerja\",\"is_default\":false}"
+  },
+  {
+    "name": "8a PowerShell dari menu + terbuka dan berjalan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "8b pwd = folder kerja",
+    "ok": true,
+    "detail": "C:\\Users\\user\\AppData\\Local\\Temp\\orch\\uji-b\\kerja"
+  },
+  {
+    "name": "8c WORKS_DATA_DIR dan ANTHROPIC_API_KEY kosong",
+    "ok": true,
+    "detail": "R8E:wd=[];ak=[];db=[];gh=[];sec=[];sq=[sqlite:///x.db]"
+  },
+  {
+    "name": "8d G-7: DATABASE_URL (berkredensial), GITHUB_TOKEN, MY_SECRET_KEY_2 kosong; SQLITE_URL tanpa kredensial tetap ada",
+    "ok": true,
+    "detail": "R8E:wd=[];ak=[];db=[];gh=[];sec=[];sq=[sqlite:///x.db]"
+  },
+  {
+    "name": "8e daftar Env: PowerShell tanpa nama WORKS_/TOKEN/SECRET/DATABASE/ANTHROPIC",
+    "ok": true,
+    "detail": "WORKS_AGENT_HOOK_PORT,WORKS_AGENT_HOOK_TOKEN,WORKS_PANE_KEY"
+  },
+  {
+    "name": "8f TEMUAN keamanan: shell biasa tidak melihat WORKS_PANE_KEY/WORKS_AGENT_HOOK_*",
+    "ok": false,
+    "detail": "WORKS_AGENT_HOOK_PORT,WORKS_AGENT_HOOK_TOKEN,WORKS_PANE_KEY"
+  },
+  {
+    "name": "9a Command Prompt dari menu terbuka",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "9a2 hanya SATU xterm terlihat di panel setelah pindah tab terminal -> terminal",
+    "ok": true,
+    "detail": "jumlah elemen .xterm di panel: 1"
+  },
+  {
+    "name": "9b cmd: menerima input, cwd = folder kerja",
+    "ok": true,
+    "detail": "R9c-cwd:C:\\Users\\user\\AppData\\Local\\Temp\\orch\\uji-b\\kerja sq:sqlite:///x.db"
+  },
+  {
+    "name": "9c G-7 cmd: tak ada variabel DATABASE_URL/GITHUB_TOKEN/ANTHROPIC_/WORKS_/SECRET/TOKEN",
+    "ok": true,
+    "detail": "WORKS_PANE_KEY,WORKS_AGENT_HOOK_PORT,WORKS_AGENT_HOOK_TOKEN"
+  },
+  {
+    "name": "9d Git Bash dari menu terbuka",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "9e Git Bash: cwd = folder kerja",
+    "ok": true,
+    "detail": "R9b:/tmp/orch/uji-b/kerja;leak=0;works=WORKS_PANE_KEY,WORKS_AGENT_HOOK_PORT,WORKS_AGENT_HOOK_TOKEN,;sq=sqlite:///x.db;db=[];gh=[\n]"
+  },
+  {
+    "name": "9f G-7 Git Bash: DATABASE_URL, GITHUB_TOKEN, WORKS_/ANTHROPIC_ tidak terlihat (leak=0)",
+    "ok": true,
+    "detail": "R9b:/tmp/orch/uji-b/kerja;leak=0;works=WORKS_PANE_KEY,WORKS_AGENT_HOOK_PORT,WORKS_AGENT_HOOK_TOKEN,;sq=sqlite:///x.db;db=[];gh=[\n]"
+  },
+  {
+    "name": "9g WSL: entri ada di menu; mesin TANPA distribusi (tidak bisa diuji lebih jauh)",
+    "ok": true,
+    "detail": "pane=exited; layar: Windows Subsystem for Linux has no installed distributions. | You can resolve this by installing a distribution with the instructions below: | Use 'wsl.exe --list --online' to list available distributions"
+  },
+  {
+    "name": "9h TEMUAN: shell yang berakhir sendiri (WSL tanpa distro) tidak meninggalkan conhost.exe",
+    "ok": false,
+    "detail": "sisa: conhost.exe#2416<-8244 (bukan akibat close tab; akar: node-pty ConPTY)"
+  },
+  {
+    "name": "10a ada proses shell anak saat tab terbuka",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "10b semua tab terminal ditutup",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "10c tidak ada proses shell anak tertinggal setelah tab ditutup",
+    "ok": true,
+    "detail": "baseline 4, sekarang 4; baru: conhost.exe#2416<-8244"
+  },
+  {
+    "name": "11a setelah reload tab terminal dormant: \"Session ended · Click to start\"",
+    "ok": true,
+    "detail": "Session ended · Click to start PowerShellStart PowerShell"
+  },
+  {
+    "name": "11b tidak ada sesi jalan sendiri (proses shell kembali ke baseline)",
+    "ok": true,
+    "detail": "sebelum reload 8, sesudah 4"
+  },
+  {
+    "name": "12a 6 terminal pertama berjalan",
+    "ok": true,
+    "detail": "berjalan: 6"
+  },
+  {
+    "name": "12b terminal ke-7 ditolak dengan pesan batas",
+    "ok": true,
+    "detail": "Terminal limit reached (6 sessions)."
+  },
+  {
+    "name": "12c hanya 6 proses cmd.exe",
+    "ok": true,
+    "detail": "6"
+  },
+  {
+    "name": "13a menu + bagian Agent (terminal) menampilkan agent terpasang",
+    "ok": true,
+    "detail": "claude,codex,antigravity,gemini,hermes,opencode,copilot"
+  },
+  {
+    "name": "13b agent claude: sesi berjalan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "13c TUI agent menampilkan keluaran",
+    "ok": true,
+    "detail": "──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Accessing workspace: C:\\Users\\user\\AppData\\Local\\Temp\\orch\\uji-b\\kerja Quick safety check: Is this a project yo"
+  },
+  {
+    "name": "13d chip status tampil di tab",
+    "ok": true,
+    "detail": "unknown / Terminal agent status: Unknown"
+  },
+  {
+    "name": "13e tab agent ditutup bersih (tanpa proses sisa)",
+    "ok": true,
+    "detail": "conhost.exe#2416<-8244"
+  },
+  {
+    "name": "13f berkas --settings sementara terhapus",
+    "ok": true,
+    "detail": "selama sesi 1 berkas"
+  }
+]
