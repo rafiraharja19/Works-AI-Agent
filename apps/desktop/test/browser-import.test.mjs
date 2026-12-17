@@ -372,3 +372,89 @@ test("modul tidak menulis ke sumber: tidak ada API tulis/hapus pada jalur profil
   assert.ok(!/(writeFile|appendFile|truncate|unlink|rename|chmod)\b/.test(src[0]), "profiles.mjs hanya membaca");
   assert.ok(!/flags:\s*"(w|a|r\+)/.test(src[1].replace(/createReadStream[^\n]*"r"[^\n]*createWriteStream\(dest[^\n]*/, "")), "sumber hanya dibuka 'r'");
 });
+
+// --- 34.14b revisi: fallback kredensial Windows -----------------------------------------------------------------
+const CANARY = "hunter2-S3CR3T";
+const scriptOf = (call) => Buffer.from(call.args.at(-1), "base64").toString("utf16le");
+/** Spawn tiruan berurutan: tiap panggilan mengembalikan {out, code} atau "error"/"hang" berikutnya. */
+function sequenceRun(...steps) {
+  const calls = [];
+  const run = (cmd, args, options) => {
+    const step = steps[calls.length] ?? { out: "", code: 1 };
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.kill = () => void (child.killed = true);
+    calls.push({ cmd, args, options, child, kind: null });
+    if (step === "error") setImmediate(() => child.emit("error", new Error("spawn")));
+    else if (step !== "hang") setImmediate(() => {
+      child.stdout.emit("data", step.out);
+      child.emit("close", step.code ?? 0);
+    });
+    return child;
+  };
+  return { run, calls };
+}
+const kindOf = (call) => (scriptOf(call).includes("UserConsentVerifier") ? "hello" : scriptOf(call).includes("CredUIPromptForWindowsCredentials") ? "cred" : "?");
+
+test("urutan: Hello tersedia = satu spawn, tanpa dialog kredensial; Hello batal = denied tanpa fallback", async () => {
+  const hello = sequenceRun({ out: "Verified\n" });
+  assert.equal(await createOsConfirm({ platform: "win32", run: hello.run })(), "verified");
+  assert.deepEqual(hello.calls.map(kindOf), ["hello"]);
+  const cancelled = sequenceRun({ out: "Canceled\n" });
+  assert.equal(await createOsConfirm({ platform: "win32", run: cancelled.run })(), "denied");
+  assert.deepEqual(cancelled.calls.map(kindOf), ["hello"]);
+});
+
+test("urutan: Hello tidak tersedia (unavailable/NotConfiguredForUser/DisabledByPolicy/DeviceNotPresent) -> fallback kredensial: verified/denied/batal/galat/timeout", async () => {
+  for (const reason of ["unavailable", "NotConfiguredForUser", "DisabledByPolicy", "DeviceNotPresent"]) {
+    const seq = sequenceRun({ out: `${reason}\n` }, { out: "Verified\n" });
+    assert.equal(await createOsConfirm({ platform: "win32", run: seq.run })(), "verified", reason);
+    assert.deepEqual(seq.calls.map(kindOf), ["hello", "cred"]);
+  }
+  const cases = [
+    [{ out: "Denied\n" }, "denied"], // salah / batal (skrip memetakan ke Denied)
+    [{ out: "Verified\n", code: 1 }, "denied"], // exit non-nol
+    [{ out: "" , code: 1 }, "denied"], // galat skrip
+    [{ out: "verified\n" }, "denied"], // bukan token persis
+    [{ out: `Verified ${CANARY}\n` }, "denied"], // keluaran tak terduga tidak lolos
+    ["error", "unavailable"],
+  ];
+  for (const [step, expected] of cases) {
+    const seq = sequenceRun({ out: "unavailable\n" }, step);
+    assert.equal(await createOsConfirm({ platform: "win32", run: seq.run })(), expected);
+  }
+  const hung = sequenceRun({ out: "unavailable\n" }, "hang");
+  assert.equal(await createOsConfirm({ platform: "win32", run: hung.run, timeoutMs: 20 })(), "denied");
+  assert.equal(hung.calls[1].child.killed, true);
+});
+
+test("kata sandi tidak pernah di argv/env/stdout/log/audit: skrip statis + hasil hanya enum", async () => {
+  const seq = sequenceRun({ out: "unavailable\n" }, { out: `Verified\nIGNORED ${CANARY}` });
+  const verdict = await createOsConfirm({ platform: "win32", run: seq.run })();
+  assert.equal(verdict, "denied"); // baris terakhir bukan "Verified": keluaran liar ditolak, nilainya tidak diteruskan
+  for (const call of seq.calls) {
+    assert.ok(!JSON.stringify(call.args).includes(CANARY));
+    assert.deepEqual(Object.keys(call.options.env).filter((k) => k.startsWith("WORKS_") && !(k in process.env)).sort(), ["WORKS_CONSENT_CAPTION", "WORKS_CONSENT_MESSAGE"]);
+    assert.ok(!Object.values(call.options.env).some((v) => String(v).includes(CANARY)));
+    assert.deepEqual(call.options.stdio, ["ignore", "pipe", "ignore"]); // stdin tertutup, stderr dibuang
+  }
+  const cred = scriptOf(seq.calls[1]);
+  // Satu-satunya yang ditulis ke stdout: hasil Run() (literal "Verified"/"Denied"); kata sandi hanya di buffer native, dinolkan, tanpa string/SecureString/berkas.
+  assert.deepEqual(cred.match(/Write-(Output|Host)[^\n]*/g), ["Write-Output ([WorksCred]::Run($env:WORKS_CONSENT_CAPTION, $env:WORKS_CONSENT_MESSAGE))"]);
+  assert.ok(!/ConvertTo-SecureString|Out-File|Set-Content|Add-Content|\[Console\]|Write-Host|Write-Error|Marshal\.PtrToStringUni\(pass/.test(cred));
+  assert.match(cred, /Zero\(pass, PassChars \* 2\)/);
+  assert.ok(cred.includes("0x20 | 0x200"), "dialog hanya untuk akun yang sedang login");
+  assert.ok(/LogonUserW\(meUser, meDomain, pass/.test(cred), "verifikasi memakai identitas sendiri, bukan nama yang diketik");
+  // Audit/log di jalur snapshot: tidak ada kata sandi karena confirmOs hanya mengembalikan enum.
+  const audits = [];
+  const logs = [];
+  const svc = createProfileSnapshot({ dataDir: tmpdir(), confirmOs: async () => verdict, audit: async (e) => void audits.push(e), log: (l) => logs.push(l), detect: async () => [{ id: "p1", browser: "firefox", name: "n", categories: ["bookmarks"], dir: tmpdir() }] });
+  await assert.rejects(svc.withSnapshot("p1", "bookmarks", async () => 1), { code: "os-denied" });
+  assert.ok(!JSON.stringify([audits, logs]).includes(CANARY));
+});
+
+test("teks dialog dalam bahasa Inggris sesuai X-04 (Works, tanpa '...')", async () => {
+  const { CONSENT_MESSAGE, CONSENT_CAPTION } = await import("../src/browser-import/os-confirm.mjs");
+  assert.equal(CONSENT_MESSAGE, "Works wants to read data from your browser profile.");
+  for (const text of [CONSENT_MESSAGE, CONSENT_CAPTION]) assert.ok(!/\.\.\.|agent|assistant/i.test(text));
+});

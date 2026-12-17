@@ -16,7 +16,9 @@ Branch: `fase-34-14b-profile-snapshot` (base `main` @ `0d8638d9`). Status: **dii
 | Ancaman | Kontrol | Bukti |
 |---|---|---|
 | Baca profil tanpa persetujuan pengguna | `confirmOs()` sebelum berkas sumber dibuka; selain `verified` = galat, folder salinan tidak dibuat | tes "tanpa konfirmasi = tanpa baca" (denied/unavailable) |
-| Windows Hello tidak ada/tidak disiapkan | Gagal tertutup (`os-unavailable`), tanpa fallback | tes; mesin pengembang ini melaporkan `unavailable` |
+| Windows Hello tidak ada/tidak disiapkan | Fallback dialog kredensial Windows (`CredUIPromptForWindowsCredentials`, akun login saja, nama terkunci, verifikasi `LogonUser`); selain `Verified` = ditolak | tes urutan Hello/fallback; skrip nyata dijalankan sampai dialog tampil (timeout = denied) |
+| Kata sandi bocor (argv/env/stdout/log/audit/berkas) | Hanya di memori native proses anak, dinolkan di `finally`, tidak jadi string terkelola; keluaran skrip `Verified`/`Denied`; tak ada `SecureString`/`Out-File` | tes statis skrip + tes argv/env/hasil dengan kanari |
+| Menebak/mengganti akun lewat dialog | `IN_CRED_ONLY`+`ENUMERATE_CURRENT_USER`; nama yang kembali harus sama; `LogonUser` memakai identitas proses sendiri | tes statis (kode); belum diuji dengan input nyata |
 | Profil akun lain / jalur di luar folder pengguna | `LOCALAPPDATA`/`APPDATA` dan jalur absolut `profiles.ini` wajib di dalam realpath folder pengguna | tes deteksi |
 | Symlink/junction keluar folder | `realpath` harus di dalam akar; berkas sumber bukan symlink; jalur dicek ulang setelah konfirmasi | tes junction (akar, profil) dan symlink berkas |
 | Nama profil berisi `..` atau path | Hanya `Default`/`Profile N` | tes |
@@ -29,12 +31,13 @@ Branch: `fase-34-14b-profile-snapshot` (base `main` @ `0d8638d9`). Status: **dii
 
 ## C. Uji
 
-- Desktop `node --test` (seluruh suite `npm test -w @works/desktop`): 284 lulus, `browser-import.test.mjs` 18 lulus.
+- Desktop `node --test` (seluruh suite `npm test -w @works/desktop`): 288 lulus, `browser-import.test.mjs` 22 lulus (termasuk urutan Hello/fallback dan kata sandi tidak bocor).
 - Backend: `test_browser_import_audit.py`, `test_route_inventory.py`, `test_docs_sync.py` lulus; hasil `run_offline_tests.py` penuh dicatat di PR.
 
 ## D. Belum diverifikasi / keputusan sendiri
 
-- **Konfirmasi OS tidak diuji pada dialog Windows Hello nyata** (hanya `CheckAvailabilityAsync` dijalankan; hasil `unavailable` di mesin ini). Skrip `RequestVerificationAsync` diuji lewat spawn tiruan. Fallback bila Hello tidak ada (mis. UAC/CredUI) **belum dipilih**: perlu keputusan pemilik; sementara gagal tertutup.
+- **Konfirmasi OS tidak diuji dengan input nyata.** Hello: hanya `CheckAvailabilityAsync` (hasil `unavailable` di mesin ini). Fallback kredensial: skrip dijalankan nyata sampai dialog tampil lalu di-timeout (tanpa galat kompilasi), tapi kata sandi benar/salah tidak diketik; jalur `LogonUser` hanya ditinjau lewat kode. Akun Microsoft dengan PIN saja kemungkinan tidak bisa diverifikasi lewat `LogonUser` dan akan ditolak (tidak ada jalur ketiga); belum dikonfirmasi pada mesin nyata.
+- Teks dialog Inggris mengikuti X-04 ("Works", tanpa `...`); screenshot dialog OS tidak diambil.
 - Profil nyata tidak dibaca; semua tes memakai folder tiruan di `os.tmpdir()`.
 - Penguncian berkas Windows nyata (browser berjalan) tidak disimulasikan; hanya pemetaan kode galat (`EBUSY`/`EPERM`/`EACCES`).
 - `-journal` Chromium tidak disalin (ADR hanya `-wal`/`-shm`); History dalam mode journal yang sedang ditulis bisa tidak konsisten: pemanggil 34.14d harus menangani galat SQLite.
