@@ -198,6 +198,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
   const quiet = (promise) => void Promise.resolve(promise).catch(() => undefined);
   const wiredOwners = new WeakSet();
+  let agentController = null; // 34.9d
 
   const trusted = (event) => {
     assertTrusted(event);
@@ -619,6 +620,27 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       if (!tab?.agent) return false;
       destroy(tabId, tab);
       return true;
+    },
+    /** 34.9d: BUKAN IPC. Status kendali tab agen ("running" | "paused" | "idle") hanya ke webContents jendela pemilik. */
+    sendAgentControl(tabId, state) {
+      const tab = tabs.get(tabId);
+      if (tab?.agent) send(tab, "browser:agent-control", tabId, state);
+    },
+    /** 34.9d: pengendali (Stop/Continue) dipasang `createBrowserTabAgent`; hanya proses main yang memasang. */
+    setAgentController(controller) {
+      agentController = controller;
+    },
+    /** 34.9d IPC: pemilik menekan Stop di banner. Hanya jendela pemilik tab agen; melepas sewa di proses main. */
+    agentStop(event, request) {
+      const tab = owned(event, asRequest(request).tabId);
+      if (!tab.agent) throw new Error("tab tidak ditemukan");
+      return { stopped: agentController?.stop(request.tabId) === true };
+    },
+    /** 34.9d IPC: pemilik menekan Continue setelah jeda. */
+    agentResume(event, request) {
+      const tab = owned(event, asRequest(request).tabId);
+      if (!tab.agent) throw new Error("tab tidak ditemukan");
+      return { resumed: agentController?.resume(request.tabId) === true };
     },
     onTabClosed(listener) {
       closeListeners.add(listener);

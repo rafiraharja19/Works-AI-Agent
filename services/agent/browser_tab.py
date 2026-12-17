@@ -19,6 +19,8 @@ HOST = "127.0.0.1"  # tidak pernah diterima dari payload
 RPC_TIMEOUT_SECONDS = 30.0
 TOKEN_RE = re.compile(r"^[0-9a-f]{48}$")
 REF_RE = re.compile(r"^@?e\d{1,6}$")
+PAUSED_ERROR = "dijeda pemilik"  # galat API desktop saat pemilik mengklik/mengetik di tab (34.9d)
+PAUSED_MESSAGE = "The owner took over this tab by clicking or typing in it, so control is paused. Do not retry and do not look for another way to act on this tab. Tell the owner you are paused and wait for them to press Continue."
 RETRY_ERRORS = ("sewa tidak valid", "tab tidak ditemukan")
 
 _lock = threading.RLock()
@@ -172,6 +174,8 @@ def call(tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
     try:
         return _call(tool, arguments)
     except TabError as exc:
+        if str(exc) == PAUSED_ERROR:
+            return {"error": "tab_paused_by_owner", "message": PAUSED_MESSAGE}  # hasil tool yang jelas, bukan crash; matriks izin tidak berubah
         return {"error": "tab_call_failed", "message": str(exc)}
 
 

@@ -206,6 +206,34 @@ class CallTests(Case):
             self.call("browser_navigate", {"url": "https://allowed.example/a"})
             self.assertEqual(self.call("browser_snapshot", {})["error"], "browser_action_limit")
 
+    def test_owner_pause_is_a_clear_tool_result_not_a_crash_and_resumes_afterwards(self):
+        self.settings("allowed.example")
+        self.call("browser_navigate", {"url": "https://allowed.example/a"})
+        paused = {"on": True}
+        real = self.desk
+
+        def desk(method, params=None):
+            if paused["on"] and method != "lease.release":
+                raise bt.TabError("dijeda pemilik")
+            return real(method, params)
+
+        with mock.patch.object(bt, "rpc", desk):
+            for tool, args in (("browser_click", {"element": "Go", "ref": "@e1"}), ("browser_snapshot", {}), ("browser_type", {"ref": "@e1", "text": "x"}), ("browser_navigate", {"url": "https://allowed.example/b"})):
+                result = self.call(tool, args)
+                self.assertEqual(result["error"], "tab_paused_by_owner", tool)
+                self.assertIn("press Continue", result["message"])
+                self.assertNotIn("dijeda", result["message"])
+            paused["on"] = False
+            self.assertNotIn("error", self.call("browser_snapshot", {}))
+
+    def test_pause_does_not_change_the_permission_matrix(self):
+        self.settings("allowed.example")
+        self.call("browser_navigate", {"url": "https://allowed.example/a"})
+        plan = bc.plan("browser_navigate", {"url": "https://card.example/x"})
+        with mock.patch.object(bt, "rpc", side_effect=bt.TabError("dijeda pemilik")):
+            self.assertEqual(bt.call("browser_snapshot", {})["error"], "tab_paused_by_owner")
+        self.assertEqual(bc.plan("browser_navigate", {"url": "https://card.example/x"}), plan)
+
     def test_stop_releases_the_lease(self):
         self.settings("allowed.example")
         self.call("browser_navigate", {"url": "https://allowed.example/a"})

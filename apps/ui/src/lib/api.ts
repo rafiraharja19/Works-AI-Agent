@@ -46,6 +46,7 @@ export type UpdateStatus = { upToDate?: boolean; phase: "idle" | "checking" | "d
 export type AgentStatus = "idle" | "working" | "waiting" | "done" | "error" | "unknown";
 export type AgentStatusSource = "hook" | "osc" | "title";
 
+export type AgentControlState = "running" | "paused" | "idle";
 export type BrowserBounds = { x: number; y: number; width: number; height: number };
 export type BrowserError = "blocked-scheme" | "blocked" | "load-failed" | "crashed";
 export type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean; error: BrowserError | null; visible?: boolean; bounds?: BrowserBounds; zoom?: number; viewport?: BrowserViewport; appearance?: BrowserAppearance; agent?: boolean };
@@ -184,6 +185,11 @@ export type DesktopBridge = {
     onPopup(listener: (tabId: string, url: string) => void): () => void;
     /** 34.9c: proses main membuka tab agen (partisi terpisah); renderer hanya menampilkannya. */
     onAgentTab(listener: (tabId: string, state: BrowserState) => void): () => void;
+    /** 34.9d: status kendali tab agen; hanya dari proses main ke jendela pemilik. */
+    onAgentControl(listener: (tabId: string, state: AgentControlState) => void): () => void;
+    /** 34.9d: Stop di banner (melepas sewa di proses main) dan Continue sesudah jeda. */
+    agentStop(request: { tabId: string }): Promise<{ stopped: boolean }>;
+    agentResume(request: { tabId: string }): Promise<{ resumed: boolean }>;
     /** Unduhan selesai disimpan (hanya nama berkas aman). */
     onDownload(listener: (info: { name: string }) => void): () => void;
   };
