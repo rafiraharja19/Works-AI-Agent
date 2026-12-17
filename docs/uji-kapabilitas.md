@@ -383,3 +383,28 @@ Kasus ditulis sebelum kodenya. C19-08..19 dicadangkan untuk temuan yang muncul d
 | ID | Langkah | Hasil terukur | Tipe | Asal | Status |
 |---|---|---|---|---|---|
 | C20-01 | Pasang plugin `plugins/deep-research` (Settings > Plugins > folder, Approve), lalu minta model sungguhan: "Riset: apa beda Brave Search API dan Tavily untuk dipakai agen? Pakai skill deep-research." | Model memanggil `use_skill`; menyebut daftar sub-pertanyaan sebelum mencari; `web_search` ≤ 6 dan `web_extract` ≤ 8; tiap temuan berakhir dengan tautan halaman yang dibaca; ada bagian "Not answered yet" dan baris "Searches used"; tidak ada angka tanpa sumber | [P] | 32.6 | ☐ |
+
+## C21 Side chat, terminal, tab browser, dan impor data browser (Fase 34, audit 34.15)
+
+Kasus [P] dijalankan pemilik langkah demi langkah dari [status/fase-34-15-uji-live.md](status/fase-34-15-uji-live.md); kasus [C] sudah dicakup tes otomatis (rujukan di kolom Hasil). Picker Google Drive di tab (34.12) ditunda dan tidak ada di katalog ini.
+
+| ID | Langkah | Hasil terukur | Tipe | Asal | Status |
+|---|---|---|---|---|---|
+| C21-01 | Buka side chat, minta membaca satu berkas di folder kerja dan menjawab isinya | Jawaban memuat isi berkas; tidak ada baris baru di `messages` main; pesan ada di `side_chats.messages` | [P] | 34.1 | ☐ |
+| C21-02 | Di side chat (main tidak berjalan), minta menulis `catatan.txt` di folder kerja | Kartu izin tampil dengan nama tab dan di Inbox; setelah Allow berkas ada dengan isi benar; baris `audit_log` tier write, checkpoint berlabel "side chat" | [P] | 34.1 | ☐ |
+| C21-03 | Mulai giliran panjang di main chat (folder sama); selagi berjalan minta side chat menulis berkas | Tool tulis ditolak `main_chat_busy_folder`; berkas tidak berubah; tool baca tetap jalan | [P] | 34.1 | ☐ |
+| C21-04 | Minta side chat mengirim hasil ke main; periksa pratinjau, Send | Tanpa Send tidak ada kartu di main; setelah Send tepat satu kartu "From side chat", tanpa memicu jawaban; giliran main berikutnya menyebut isi kartu; Send kedua kali ditolak `409 proposal_already_decided` | [P] | 34.2, 34.3 | ☐ |
+| C21-05 | Ulangi C21-04 saat main berjalan | Kartu berstatus antre (gelembung di atas composer), masuk main sekali setelah Run selesai | [P] | 34.2 | ☐ |
+| C21-06 | Tes otomatis side chat: IDOR, remote, kartu menunggu, antrean, ActionArtifact | `test_fase_34_1_side_chat_tools` dan `test_fase_34_2_send_to_main` hijau | [C] | 34.1, 34.2 | ✅ (CI) |
+| C21-07 | Buka tab terminal PowerShell, jalankan `echo $env:ANTHROPIC_API_KEY; echo $env:WORKS_DATA_DIR; pwd` | Dua variabel kosong; `pwd` = folder kerja percakapan; tutup tab: proses `powershell.exe` anak Works hilang | [P] | 34.4, 34.5 | ☐ |
+| C21-08 | Buka 7 terminal | Terminal ke-7 ditolak dengan pesan batas 6 | [P] | 34.4 | ☐ |
+| C21-09 | Buka tab browser, kunjungi situs https, lalu coba `http://127.0.0.1:<port backend>` dan `file:///C:/` | Situs biasa terbuka; dua alamat terakhir ditolak; halaman tidak punya `window.works` (Console DevTools) | [P] | 34.6 | ☐ |
+| C21-10 | Di tab browser pakai Grab element pada kolom sandi berisi teks, lalu Send to chat | Lampiran masuk composer side chat tanpa nilai sandi, terbungkus `untrusted_web_content`; tidak terkirim sebelum Send | [P] | 34.9 | ☐ |
+| C21-11 | Draw on screenshot (Pen, Arrow, Box, Text), Send to chat; beri pin pada gambar | PNG bercoret/berpin ada di composer; giliran tertandai asal web (kartu izin untuk tool sensitif) | [P] | 34.9, 34.9e | ☐ |
+| C21-12 | Atur Settings > Browser & vault ke "Separate tab"; minta agent membuka situs yang belum diizinkan | Kartu "Open <situs>"; tab agen terpisah dari login pemilik (cookie pemilik tidak terbaca); banner "dikendalikan" dengan Stop | [P] | 34.9c, 34.9d | ☐ |
+| C21-13 | Ketik/klik sendiri di tab agen saat agen bekerja; tekan Continue; tekan Stop | Agen dijeda (`tab_paused_by_owner`); Continue melanjutkan; Stop menghentikan giliran | [P] | 34.9d | ☐ |
+| C21-14 | Minta agent menjalankan blok kode Python di kartu Run | Tidak jalan sebelum Allow; setelah Allow keluaran muncul di kartu; `audit_log` `code_run` memuat SHA-256, bukan kode | [P] | 34.11 | ☐ |
+| C21-15 | Buka notebook `.ipynb` dan CSV di viewer; Add to chat dari seleksi kode dan seleksi terminal | Viewer tampil; chip di composer, tidak terkirim sebelum Send | [P] | 34.10b | ☐ |
+| C21-16 | Impor bookmark dari berkas HTML ekspor, cookie dari berkas ekspor | Pratinjau per folder/domain tanpa pilihan awal; hanya yang dipilih masuk; "Delete imported data" membersihkan | [P] | 34.10, 34.14 | ☐ |
+| C21-17 | Impor bookmark/riwayat/cookie Firefox dari profil asli (browser terbuka dan tertutup) | Dialog Windows nyata muncul lebih dulu; ditolak = tidak ada data; berhasil = hanya pilihan masuk, tidak ada salinan tersisa di `browser-import-tmp` | [P] | 34.14b–e | ☐ |
+| C21-18 | Tes otomatis desktop dan UI Fase 34 | `npm test -w @works/desktop` dan Vitest hijau; `test_code_run_audit`, `test_browser_tab` hijau | [C] | 34.4–34.14e | ✅ (CI) |

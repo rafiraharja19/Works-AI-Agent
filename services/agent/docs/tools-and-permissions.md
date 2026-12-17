@@ -409,3 +409,21 @@ Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, d
 ## `send_to_main` (Fase 34.2)
 
 Tool `send_to_main` (argumen `title` maks 120, `content` maks 8000) hanya ditawarkan di tab side chat non-incognito. Tool ini **hanya mengusulkan**: server membuat baris `side_proposals` berstatus `proposed` dan pemilik melihat pratinjau yang bisa disunting. Main chat tidak berubah sampai pemilik menekan Send; Don't send menandai `declined`. Daftar berkas dihitung server dari checkpoint tab (maks 50, sisanya `+N more`). Bila tab memakai sumber luar, kartu membawa penanda tidak tepercaya dan teksnya melewati gerbang `untrusted`.
+
+## Side chat dengan tool penuh (Fase 34.1, audit 34.15)
+
+Giliran side chat memakai daftar tool dan matriks izin yang sama dengan main chat (`ask_user_question`, `caps.tools()`, tool tulis dan shell), dengan mode (Ask/Plan/Auto) dan `work_folder` percakapan induk. Perbedaan:
+
+* Kartu izin dan jawaban ask user terikat `side_chat_id` dan tampil di Inbox dengan judul `<percakapan> · side: <tab>`; "Allow for this session" berlaku per percakapan induk (lintas main dan semua side chat).
+* `tools_local.side_chat_busy_folder_guard`: tool tulis dan shell ditolak `main_chat_busy_folder` selama Run main hidup di folder yang sama (dicek juga saat `_execute_approved`); tool baca dan `ask_user_question` tetap jalan.
+* Rencana yang disetujui di side chat hanya berlaku untuk Run itu (tidak mengubah `mode` percakapan).
+* Tool `send_to_main` hanya ada di side chat (lihat bagian di bawah); tool `todo` dan `/goal` tidak mengikat ke status percakapan dari side chat.
+* Checkpoint berkas berlabel `side chat`; audit `audit_log` mencatat giliran. Kanal remote tidak melihat side chat.
+
+## `browser_control` mode `tab` (Fase 34.9c–34.9d, audit 34.15)
+
+Selain mode `works` dan `personal`, `browser_control` punya mode `tab`: agent mengendalikan tab di partisi `persist:works-agent-tab` lewat API loopback main Electron (token acak, koneksi dikirim tulis-saja ke `POST /api/browser/tab-agent/connection`). Matriks izin sama dengan `works`: situs belum diizinkan memunculkan kartu "Open <situs>" dan URL akhir diperiksa setelah panggilan (ditolak → `about:blank`); `evaluate`, `run_code`, dan unggah berkas selalu kartu dan di mode `tab` mengembalikan `tab_tool_unsupported`; kolom sandi hanya lewat `vault_fill`. Semua hasil bertanda tidak tepercaya. Batas aksi `admit()` (100 aksi, 600 dtk) berlaku. Pemilik bisa menjeda (input langsung di tab → galat `tab_paused_by_owner`, jangan diulang) atau menghentikan (`POST /api/browser/stop`).
+
+## Run code block (Fase 34.11, audit 34.15)
+
+Bukan tool model: kartu di chat menjalankan blok kode di PTY desktop setelah klik Allow/Always allow pemilik (per percakapan, sampai Works ditutup). `POST /api/audit/code-run` (`extra="forbid"`) mencatat `allowed|always_allowed|preapproved|denied|failed` dengan bahasa, label interpreter, dan SHA-256 kode, tanpa isi kode. Tanpa sandbox dan tanpa timeout otomatis. Rincian: [../../../docs/security-model.md](../../../docs/security-model.md) §17.
