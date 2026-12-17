@@ -490,12 +490,24 @@ test("clearData hanya menyentuh sesi partisi browser + berkas riwayat", async ()
   await assert.rejects(tabs.clearData(owner.event(), {}));
   await assert.rejects(tabs.clearData(owner.event(), { history: false, cookies: false, cache: false }));
   await assert.rejects(tabs.clearData(owner.event(), { cookies: "ya" }));
-  assert.deepEqual(await tabs.clearData(owner.event(), { cookies: true }), { history: false, cookies: true, cache: false });
+  assert.deepEqual(await tabs.clearData(owner.event(), { cookies: true }), { history: false, cookies: true, cache: false, bookmarks: false });
   assert.deepEqual(calls.map((c) => c[0]), ["browser.storage"]);
   assert.ok(calls[0][1].includes("cookies") && !calls[0][1].includes("cache"));
   await tabs.clearData(owner.event(), { history: true, cache: true });
   assert.deepEqual(history.calls, [["clear"]]);
   assert.deepEqual(calls.map((c) => c[0]), ["browser.storage", "browser.cache"]);
+});
+
+test("G-1 clearData: cookie/cache juga ke partisi agen (tab agen ditutup dulu) dan bookmark impor lewat fungsi hapus", async () => {
+  const calls = [];
+  const mk = (n) => ({ clearStorageData: async () => calls.push([`${n}.storage`]), clearCache: async () => calls.push([`${n}.cache`]) });
+  const { tabs, owner } = setup({ session: mk("owner"), agentSession: mk("agent"), agentOwner: () => owner, clearBookmarks: async () => calls.push(["bookmarks"]) });
+  tabs.openAgent({ tabId: "agent-1", url: "https://example.com/a" });
+  assert.equal(tabs.count(), 1);
+  assert.deepEqual(await tabs.clearData(owner.event(), { cookies: true, cache: true, bookmarks: true }), { history: false, cookies: true, cache: true, bookmarks: true });
+  assert.equal(tabs.count(), 0);
+  assert.deepEqual(calls.map((c) => c[0]), ["owner.storage", "agent.storage", "owner.cache", "agent.cache", "bookmarks"]);
+  await assert.rejects(tabs.clearData(owner.event(), { bookmarks: "ya" }));
 });
 
 test("find/zoom/viewport/hardReload/devtools/openExternal: pemilik tab, batas, validasi", async () => {

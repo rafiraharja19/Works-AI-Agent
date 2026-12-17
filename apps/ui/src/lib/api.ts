@@ -110,7 +110,7 @@ export type CookiePickResult =
 /** Hasil memilih profil Firefox (34.14e): pratinjau yang sama dengan berkas, atau galat berkode. */
 export type CookieProfileResult = Exclude<CookiePickResult, { status: "rejected" }> | { status: "error"; reason: BookmarkProfileErrorReason };
 export type CookieImportResult = { imported: number; skipped: number; failed: number; domains: number };
-export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean };
+export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean; bookmarks?: boolean };
 
 export type DesktopBridge = {
   version: string;

@@ -75,6 +75,18 @@ function setup(overrides = {}) {
   return { api, pty, leases, logs, killedTrees, home };
 }
 
+test("G-7 sanitizeEnv: URL/DSN/connection string hanya dibuang bila nilainya berkredensial; nama memuat kata rahasia dibuang", () => {
+  const out = sanitizeEnv({
+    DATABASE_URL: "postgres://u:p@h/db", REDIS_URI: "redis://:pw@h:6379", SENTRY_DSN: "https://key@o1.ingest.sentry.io/1", DB_CONNECTION_STRING: "Server=h;Password=x",
+    SAFE_URL: "sqlite:///x.db", HOMEPAGE_URL: "https://example.com/a", CONNECTION_STRING: "Server=h;Trusted_Connection=yes",
+    GITHUB_TOKEN_FOR_CI: "a", my_secret_key_2: "b", STRIPE_PASSWD: "c", SOME_PRIVATE_KEY_PATH: "d", AZURE_CREDENTIAL_X: "e",
+    PATH: "p", HOME: "h", USERPROFILE: "u", PSModulePath: "m", ProgramFiles: "pf", SystemRoot: "s", LANG: "en", EDITOR: "vim", NO_PROXY: "x",
+  });
+  for (const gone of ["DATABASE_URL", "REDIS_URI", "SENTRY_DSN", "DB_CONNECTION_STRING", "GITHUB_TOKEN_FOR_CI", "my_secret_key_2", "STRIPE_PASSWD", "SOME_PRIVATE_KEY_PATH", "AZURE_CREDENTIAL_X"]) assert.ok(!(gone in out), `${gone} harus dibuang`);
+  for (const kept of ["SAFE_URL", "HOMEPAGE_URL", "CONNECTION_STRING", "PATH", "HOME", "USERPROFILE", "PSModulePath", "ProgramFiles", "SystemRoot", "LANG", "EDITOR", "NO_PROXY"]) assert.ok(kept in out, `${kept} harus tetap`);
+  assert.equal(isSecretEnvName("DATABASE_URL"), false); // tanpa nilai: tidak ada bukti kredensial
+});
+
 test("sanitizeEnv: WORKS_*, kunci penyedia, token/rahasia dibuang; variabel lain tetap", () => {
   const out = sanitizeEnv({
     PATH: "p", Path: "p2", USERPROFILE: "u", TEMP: "t", NODE_ENV: "x", HF_HOME_NOT: "y",

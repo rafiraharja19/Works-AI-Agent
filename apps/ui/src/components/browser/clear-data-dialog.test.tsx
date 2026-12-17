@@ -18,12 +18,19 @@ afterEach(() => {
 const wrap = (node: React.ReactNode) => <QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>;
 
 describe("ClearDataDialog", () => {
-  it("menampilkan tiga pilihan dan hanya mengirim pilihan yang dicentang lewat clearData yang ada", async () => {
+  it("menampilkan empat pilihan dan hanya mengirim pilihan yang dicentang lewat clearData yang ada", async () => {
     render(wrap(<ClearDataDialog open onOpenChange={vi.fn()} />));
-    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(browser.clearData).toHaveBeenCalledWith({ history: true, cookies: false, cache: false });
+    expect(browser.clearData).toHaveBeenCalledWith({ history: true, cookies: false, cache: false, bookmarks: false });
     await waitFor(() => expect(screen.getByText(/cleared history/i)).toBeTruthy());
+  });
+
+  it("Imported bookmarks dikirim saat dicentang", async () => {
+    render(wrap(<ClearDataDialog open onOpenChange={vi.fn()} />));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Imported bookmarks" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(browser.clearData).toHaveBeenCalledWith({ history: true, cookies: false, cache: false, bookmarks: true });
   });
 
   it("Clear nonaktif tanpa pilihan, Cancel menutup tanpa menghapus", () => {
