@@ -14,7 +14,7 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-const actions = (): BrowserMenuActions => ({ find: vi.fn(), zoom: vi.fn(), viewport: vi.fn(), appearance: vi.fn(), hardReload: vi.fn(), devtools: vi.fn(), openExternal: vi.fn(), history: vi.fn(), clearData: vi.fn(), settings: vi.fn(), grab: vi.fn(), draw: vi.fn() });
+const actions = (): BrowserMenuActions => ({ find: vi.fn(), zoom: vi.fn(), viewport: vi.fn(), appearance: vi.fn(), hardReload: vi.fn(), devtools: vi.fn(), openExternal: vi.fn(), history: vi.fn(), clearData: vi.fn(), settings: vi.fn(), grab: vi.fn(), draw: vi.fn(), importCookies: vi.fn() });
 
 async function openMenu(hasView = true, a = actions(), zoom = 1) {
   render(<BrowserMenu zoom={zoom} viewport="responsive" appearance="system" hasView={hasView} actions={a} />);
@@ -39,7 +39,7 @@ describe("BrowserMenu (34.7d)", () => {
   it("urutan item mengikuti Orca, dengan pemisah di antara kelompok", async () => {
     await openMenu();
     const text = items().join("|");
-    const order = ["Import browser data…", "Profile", "Grab page element", "Draw on screenshot", "Find on page", "Zoom", "Fit to width", "Viewport size", "Appearance", "Hard reload", "Open browser devtools", "Open in default browser", "Extensions", "History", "Clear browsing data…", "Browser settings…"];
+    const order = ["Import cookies…", "Profile", "Grab page element", "Draw on screenshot", "Find on page", "Zoom", "Fit to width", "Viewport size", "Appearance", "Hard reload", "Open browser devtools", "Open in default browser", "Extensions", "History", "Clear browsing data…", "Browser settings…"];
     const positions = order.map((label) => text.indexOf(label));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -49,13 +49,21 @@ describe("BrowserMenu (34.7d)", () => {
   it("item belum ada fiturnya nonaktif, berlabel fase, dan tidak menjalankan apa pun", async () => {
     const a = await openMenu();
     const soon = Array.from(document.querySelectorAll("[data-browser-soon]"));
-    expect(soon.map((el) => el.getAttribute("data-browser-soon"))).toEqual(["Import browser data…", "Profile", "Fit to width", "Extensions"]);
+    expect(soon.map((el) => el.getAttribute("data-browser-soon"))).toEqual(["Profile", "Fit to width", "Extensions"]);
     for (const el of soon) {
       expect(el.getAttribute("aria-disabled")).toBe("true");
       expect(el.querySelector("[data-browser-soon-label]")?.textContent).toBeTruthy();
       fireEvent.click(el);
     }
     for (const fn of Object.values(a)) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("Import cookies… aktif dan memanggil importCookies (34.14)", async () => {
+    const a = await openMenu(false);
+    const item = screen.getByRole("menuitem", { name: /Import cookies/ });
+    expect(item.getAttribute("aria-disabled")).not.toBe("true");
+    fireEvent.click(item);
+    expect(a.importCookies).toHaveBeenCalledTimes(1);
   });
 
   it("item aktif memanggil handler yang benar dan pintasan tampil", async () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { AgentBanner } from "@/components/browser/agent-banner";
 import { BrowserMenu } from "@/components/browser/browser-menu";
 import { ClearDataDialog } from "@/components/browser/clear-data-dialog";
+import { COOKIE_IMPORT_EVENT } from "@/components/browser/cookies-section";
 import { FindBar } from "@/components/browser/find-bar";
 import { HistoryPanel } from "@/components/browser/history-panel";
 import { NewTabPage } from "@/components/browser/new-tab-page";
@@ -307,6 +308,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             openExternal: () => void api.openExternal({ tabId }).catch(() => undefined),
             history: () => setHistoryOpen(true),
             clearData: () => setClearOpen(true),
+            importCookies: () => (url ? setProblem("Open a new tab to import cookies.") : window.dispatchEvent(new Event(COOKIE_IMPORT_EVENT))),
             settings: () => void navigate({ to: "/settings", search: { section: "browser" } }),
           }}
         />

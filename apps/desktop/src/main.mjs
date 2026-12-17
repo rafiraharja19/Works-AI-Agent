@@ -25,6 +25,7 @@ import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { createCodeRun } from "./code-run.mjs";
 import { createBookmarkImport, createBookmarkStore } from "./bookmark-import.mjs";
+import { createCookieImport, createCookieManifest } from "./cookie-import.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
@@ -322,6 +323,19 @@ const bookmarkImport = createBookmarkImport({
   audit: async (entry) => {
     const response = await backendFetch("/api/audit/bookmark-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
     if (!response.ok) logLine(`audit bookmark gagal: ${response.status}`);
+  },
+});
+
+// 34.14: impor cookie dari berkas ekspor. Nilai cookie hanya di memori main lalu ke sesi BROWSER_PARTITION (bukan partisi agen, bukan works.db); manifest tanpa nilai; audit hanya jumlah.
+const cookieImport = createCookieImport({
+  assertTrusted: (event) => assertTrusted(event),
+  log: (line) => logLine(line),
+  getSession: () => session.fromPartition(BROWSER_PARTITION),
+  manifest: createCookieManifest({ file: join(app.getPath("userData"), "browser", "imported-cookies.json") }),
+  showOpenDialog: (options) => (app.isPackaged || process.env.WORKS_TEST_OPEN_DIALOG === undefined ? dialog.showOpenDialog(state.window ?? undefined, options) : Promise.resolve(process.env.WORKS_TEST_OPEN_DIALOG ? { canceled: false, filePaths: [process.env.WORKS_TEST_OPEN_DIALOG] } : { canceled: true, filePaths: [] })),
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/cookie-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!response.ok) logLine(`audit cookie gagal: ${response.status}`);
   },
 });
 
@@ -948,6 +962,7 @@ function registerIpc() {
   ipcMain.handle("localApps:list", (event) => localApps.list(event));
   ipcMain.handle("localApps:stop", (event, id) => localApps.stop(event, id));
   for (const name of ["pick", "commit", "cancel", "list", "remove"]) ipcMain.handle(`bookmarks:${name}`, (event, request) => bookmarkImport[name](event, request));
+  for (const name of ["pick", "commit", "cancel", "status", "remove"]) ipcMain.handle(`cookies:${name}`, (event, request) => cookieImport[name](event, request));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);

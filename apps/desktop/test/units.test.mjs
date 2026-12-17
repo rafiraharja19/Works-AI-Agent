@@ -1154,3 +1154,12 @@ test("bookmarks IPC (34.10): preload dan main.mjs sinkron, tanpa path dari rende
   assert.match(main, /for \(const name of \["pick", "commit", "cancel", "list", "remove"\]\) ipcMain\.handle\(`bookmarks:\$\{name\}`/);
   assert.doesNotMatch(main, /bookmarks:pick.*filePath/);
 });
+
+test("cookies IPC (34.14): preload dan main.mjs sinkron, tanpa path/nilai dari renderer, hanya partisi browser", () => {
+  const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
+  const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
+  assert.match(preload, /cookies: Object\.fromEntries\(\["pick", "commit", "cancel", "status", "remove"\]/);
+  assert.match(main, /for \(const name of \["pick", "commit", "cancel", "status", "remove"\]\) ipcMain\.handle\(`cookies:\$\{name\}`/);
+  assert.match(main, /getSession: \(\) => session\.fromPartition\(BROWSER_PARTITION\)/);
+  assert.doesNotMatch(main, /cookies:pick.*filePath/);
+});

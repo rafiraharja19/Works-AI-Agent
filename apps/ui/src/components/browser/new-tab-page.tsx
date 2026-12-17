@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Globe } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { BookmarksSection } from "@/components/browser/bookmarks-section";
+import { CookiesSection } from "@/components/browser/cookies-section";
 import { LocalAppsList } from "@/components/browser/local-apps-section";
 import { SuggestedTile } from "@/components/browser/suggested-tile";
 import { notify } from "@/lib/notify";
@@ -87,6 +88,7 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
           </Section>
         )}
         <BookmarksSection onOpen={onOpen} />
+        <CookiesSection />
       </div>
     </div>
   );

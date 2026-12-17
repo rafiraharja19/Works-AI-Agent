@@ -131,15 +131,15 @@ Pelajaran:
 
 ## 7. Irisan implementasi (USULAN, urut kerja)
 
-Semua **USULAN**: penomoran `U-n` sementara, bukan sub-fase resmi. Pemilik menyetujui tiap dispatch dan menetapkan nomor resmi. Berkas utama berada di `apps/desktop/src/` (modul baru `browser-import/`), `main.mjs`, `preload.cjs`, `apps/ui/src/` (`api.ts`, dialog di halaman tab baru).
+Nomor resmi (pemilik, 2026-12-17): U-1 = 34.14b, U-2 = 34.14c, U-3 = 34.14d, U-4 = 34.14, U-5 = 34.14e (semuanya 🔒, setelah 34.14 dan sebelum 34.15); U-6 tetap ditunda. Pemilik tetap menyetujui tiap dispatch. Berkas utama berada di `apps/desktop/src/` (modul baru `browser-import/`), `main.mjs`, `preload.cjs`, `apps/ui/src/` (`api.ts`, dialog di halaman tab baru).
 
 | Usulan | Isi | Berkas utama | 🔒 | Prasyarat |
 |---|---|---|---|---|
-| U-1 | Pemindai profil + snapshot: deteksi profil Chrome/Edge/Firefox milik akun ini, salin DB + `-wal`/`-shm` ke folder sementara, hapus di `finally`, konfirmasi OS, `audit_log` | `browser-import/profiles.mjs`, `snapshot.mjs`, `main.mjs`, `preload.cjs` | ya | ADR ini disetujui; tanpa UI bookmark |
-| U-2 | Bookmark langsung (JSON Chromium `Bookmarks`, `places.sqlite` Firefox), pilih per folder, batas O-2, hanya skema `http(s)` | `browser-import/bookmarks.mjs`, dialog UI | ya | U-1; 34.10 (penyimpanan bookmark) |
-| U-3 | Riwayat: query/fragment dibuang, maks 2.000, simpan di riwayat tab browser (bukan `works.db`) | `browser-import/history.mjs`, UI | ya | U-1 |
-| U-4 | Cookie dari berkas ekspor (= 34.14 pada rencana): format Netscape/JSON, seleksi domain, peringatan hapus berkas teks terang, tulis ke `persist:works-browser`, verifikasi jar | `browser-import/cookie-file.mjs`, UI | ya | ADR ini; E-7 aktif |
-| U-5 | Cookie Firefox langsung (`moz_cookies`, tanpa dekripsi) dengan seleksi domain; Chrome/Edge tidak | `browser-import/cookie-firefox.mjs`, UI | ya | U-1, U-4 (pemilih domain dan penulis cookie bersama) |
+| U-1 = 34.14b | Pemindai profil + snapshot: deteksi profil Chrome/Edge/Firefox milik akun ini, salin DB + `-wal`/`-shm` ke folder sementara, hapus di `finally`, konfirmasi OS, `audit_log` | `browser-import/profiles.mjs`, `snapshot.mjs`, `main.mjs`, `preload.cjs` | ya | ADR ini disetujui; tanpa UI bookmark |
+| U-2 = 34.14c | Bookmark langsung (JSON Chromium `Bookmarks`, `places.sqlite` Firefox), pilih per folder, batas O-2, hanya skema `http(s)` | `browser-import/bookmarks.mjs`, dialog UI | ya | U-1; 34.10 (penyimpanan bookmark) |
+| U-3 = 34.14d | Riwayat: query/fragment dibuang, maks 2.000, simpan di riwayat tab browser (bukan `works.db`) | `browser-import/history.mjs`, UI | ya | U-1 |
+| U-4 = 34.14 | Cookie dari berkas ekspor (= 34.14 pada rencana): format Netscape/JSON, seleksi domain, peringatan hapus berkas teks terang, tulis ke `persist:works-browser`, verifikasi jar | `browser-import/cookie-file.mjs`, UI | ya | ADR ini; E-7 aktif |
+| U-5 = 34.14e | Cookie Firefox langsung (`moz_cookies`, tanpa dekripsi) dengan seleksi domain; Chrome/Edge tidak | `browser-import/cookie-firefox.mjs`, UI | ya | U-1, U-4 (pemilih domain dan penulis cookie bersama) |
 | U-6 | Kata sandi tersimpan (`v10`/`v11`, tanpa `v20`), simpan hanya di vault Works, isi form lewat `vault_fill`, tanpa renderer/log/agent | `services/agent` (vault), `apps/desktop`, UI | ya, tinjauan keamanan terpisah | **Vault Works punya UI kelola**; U-1; keputusan pemilik ulang saat dispatch |
 
 Opsi lain: A membatalkan semuanya; E (Extensions) tidak direncanakan.
@@ -159,7 +159,7 @@ Kerangka mirip dialog Orca "Import from your browser", tetapi **per kategori** d
 
 ## 8. Pertanyaan terbuka
 
-Semua lima pertanyaan awal sudah dijawab pemilik (§0). Tersisa saat dispatch: nomor sub-fase resmi untuk U-1..U-6 dan urutan terhadap Fase 34.15; keputusan ulang U-6 setelah vault punya UI kelola.
+Semua lima pertanyaan awal sudah dijawab pemilik (§0). Nomor resmi U-1..U-5 sudah ditetapkan (lihat §7); tersisa saat dispatch: keputusan ulang U-6 setelah vault punya UI kelola.
 
 ## 9. Yang tidak dapat diverifikasi
 

@@ -113,3 +113,16 @@ Ringkasan batas keamanan, penyimpanan rahasia, enkripsi, permukaan renderer/remo
 * **R7 (ditutup di 31.10a):** `preview_hash` kini mengikat kandidat DAN basis (hash isi versi efektif saat pratinjau). Apply/reset yang terjadi di antara pratinjau dan apply menghasilkan `409 preview_changed`; pemilik meninjau ulang.
 * **R9 (batas diketahui, tanpa perubahan kode):** satu baris diff > 2000 karakter membuat `truncated=True` selamanya, sehingga pembaruan sah dengan satu paragraf sangat panjang tidak bisa diterapkan dari Works. Perilaku fail-safe yang disengaja.
 * **R4 (di luar model ancaman, dicatat saja):** TOCTOU antara `_pinned_binary` dan `subprocess.run` pada pembaruan agen eksternal: penyerang harus bisa menulis ke direktori biner sebagai pengguna yang sama, yang sudah setara kompromi akun.
+
+## 10. Impor cookie dari berkas ekspor (Fase 34.14, ADR impor data browser §3.1)
+
+Cookie adalah kunci login. Jalur impor berjalan sepenuhnya di main process Electron (`apps/desktop/src/cookie-import.mjs`).
+
+* **Nilai cookie tidak pernah keluar dari main process.** Berkas dibaca setelah dialog OS di main (renderer tidak memberi path), dipecah di memori, lalu nilainya hanya dipakai untuk `session.cookies.set` ke partisi `persist:works-browser`. Renderer hanya menerima domain dan jumlah. Nilai tidak masuk IPC, log, `audit_log`, manifest, `works.db`, agen, atau model. Ada tes eksplisit untuk ini.
+* **Partisi agen tidak disentuh.** Modul tidak memanggil `fromPartition`; partisi `persist:works-agent-tab` tidak bisa menerima cookie dari impor. Tes statis menjaga ini.
+* **Tanpa pilihan awal.** Pratinjau per domain dengan kotak centang kosong dan tanpa "pilih semua"; commit butuh token sekali pakai dan himpunan bagian domain yang dikenal dan tidak kosong.
+* **Batas dan validasi:** berkas maks 5 MB (baca terbatas), 5.000 cookie, 200 domain; domain, path, kedaluwarsa, secure, httpOnly, sameSite divalidasi; cookie kedaluwarsa dibuang; host lokal, loopback, jaringan privat, satu label, IPv6, dan host dengan port ditolak; karakter kontrol atau `;` di nilai ditolak.
+* **Jar terenkripsi (E-7):** fuse `enableCookieEncryption` aktif (`electron-builder.yml`, dibuktikan di status 34.6 §E). Setelah menulis, jar diverifikasi dengan `cookies.get`.
+* **Hapus data impor:** manifest `userData/browser/imported-cookies.json` hanya berisi domain, path, nama, secure (tanpa nilai); "Delete imported data" menghapus hanya cookie itu. Kegagalan simpan manifest membatalkan penulisan (rollback).
+* **Audit:** `POST /api/audit/cookie-import` (`extra="forbid"`) mencatat aksi dan hitungan saja.
+* **Risiko sisa yang diterima:** berkas ekspor berisi teks polos; UI memperingatkan pemilik untuk menghapusnya dan mengosongkan Recycle Bin. Cookie yang diimpor hidup di Works Browser dan bisa dipakai tab yang dibuka pemilik; ia bukan sesi yang dikendalikan agen.

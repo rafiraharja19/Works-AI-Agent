@@ -168,6 +168,20 @@ export function createBookmarkStore({ file, fs = { mkdir, readFile, rename, rm, 
   };
 }
 
+/** Baca berkas teks dengan batas ukuran: null bila bukan berkas biasa atau lebih besar dari `maxBytes` (tidak pernah membaca lebih dari maxBytes+1). Dipakai juga oleh impor cookie (34.14). */
+export async function readTextLimited(fs, path, maxBytes) {
+  const info = await fs.stat(path);
+  if (!info.isFile() || info.size > maxBytes) return null;
+  const handle = await fs.open(path, "r");
+  try {
+    const buffer = Buffer.alloc(maxBytes + 1);
+    const { bytesRead } = await handle.read(buffer, 0, maxBytes + 1, 0);
+    return bytesRead > maxBytes ? null : { text: buffer.subarray(0, bytesRead).toString("utf8"), size: bytesRead };
+  } finally {
+    await handle.close();
+  }
+}
+
 /**
  * @param {object} deps
  * @param {(event: object) => void} deps.assertTrusted   melempar bila pengirim bukan jendela Works
@@ -179,18 +193,7 @@ export function createBookmarkImport({ assertTrusted, showOpenDialog, store, aud
   let pending = null; // { token, parsed } : satu-satunya hasil parse yang menunggu konfirmasi
   const record = (entry) => void Promise.resolve(audit(entry)).catch((error) => log(`audit bookmark gagal: ${error?.message ?? "?"}`));
 
-  async function readLimited(path) {
-    const info = await fs.stat(path);
-    if (!info.isFile() || info.size > maxBytes) return null;
-    const handle = await fs.open(path, "r");
-    try {
-      const buffer = Buffer.alloc(maxBytes + 1);
-      const { bytesRead } = await handle.read(buffer, 0, maxBytes + 1, 0);
-      return bytesRead > maxBytes ? null : { text: buffer.subarray(0, bytesRead).toString("utf8"), size: bytesRead };
-    } finally {
-      await handle.close();
-    }
-  }
+  const readLimited = (path) => readTextLimited(fs, path, maxBytes);
 
   return {
     /** Dialog berkas OS + parse + pratinjau. Tidak menulis apa pun. */
