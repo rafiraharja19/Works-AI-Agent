@@ -126,3 +126,13 @@ Cookie adalah kunci login. Jalur impor berjalan sepenuhnya di main process Elect
 * **Hapus data impor:** manifest `userData/browser/imported-cookies.json` hanya berisi domain, path, nama, secure (tanpa nilai); "Delete imported data" menghapus hanya cookie itu. Kegagalan simpan manifest membatalkan penulisan (rollback).
 * **Audit:** `POST /api/audit/cookie-import` (`extra="forbid"`) mencatat aksi dan hitungan saja.
 * **Risiko sisa yang diterima:** berkas ekspor berisi teks polos; UI memperingatkan pemilik untuk menghapusnya dan mengosongkan Recycle Bin. Cookie yang diimpor hidup di Works Browser dan bisa dipakai tab yang dibuka pemilik; ia bukan sesi yang dikendalikan agen.
+
+## 11. Pemindai profil browser + snapshot (Fase 34.14b, ADR impor data browser §0, §3.4, §3.6)
+
+Fondasi impor langsung (bookmark 34.14c, riwayat 34.14d, cookie Firefox 34.14e). Modul `apps/desktop/src/browser-import/` (`profiles.mjs`, `snapshot.mjs`, `os-confirm.mjs`) hanya di main process; tidak ada IPC renderer dan tidak ada UI di irisan ini. Tabel ancaman lengkap: [status/fase-34-14b-profile-snapshot.md](status/fase-34-14b-profile-snapshot.md) §B.
+
+* **Deteksi tanpa membaca DB.** Chrome/Edge dari `%LOCALAPPDATA%` (`Local State`), Firefox dari `%APPDATA%` (`profiles.ini`); isi `Bookmarks`/`History`/`places.sqlite`/`cookies.sqlite` tidak dibuka (hanya `lstat`). Akar di luar folder pengguna (akun lain), symlink/junction yang keluar folder, dan nama folder profil bertanda path ditolak. Cookie Chrome/Edge tidak ditawarkan (`v20`).
+* **Konfirmasi OS dulu, gagal tertutup.** `UserConsentVerifier` (Windows Hello/PIN) lewat Windows PowerShell; hanya `Verified` yang lolos. Ditolak, tidak tersedia, timeout, atau bukan Windows = tidak ada berkas profil dibuka dan tidak ada folder salinan dibuat. Tidak ada fallback tanpa konfirmasi.
+* **Snapshot lalu hapus.** Hanya berkas yang diminta kategori (+ `-wal`/`-shm`) disalin ke `<WORKS_DATA_DIR>/browser-import-tmp/<uuid>`; sumber dibuka read-only (tidak pernah ditulis, dihapus, atau dikunci); batas ukuran per berkas (JSON 5 MB, SQLite 128 MB, cookie 32 MB) berlaku juga saat menyalin; folder dihapus di `finally`; sisa dibersihkan saat start (`sweep`). Berkas terkunci (browser berjalan) = galat jelas `locked`, proses browser tidak disentuh. Satu snapshot sekaligus.
+* **Audit:** `POST /api/audit/browser-import` (`extra="forbid"`): aksi, browser, kategori, jumlah berkas. Tanpa path, nama profil, atau isi.
+* **Risiko sisa:** salinan sementara berisi data terang di disk selama pembacaan (izin pengguna saja, `0700`); keluar paksa meninggalkan salinan sampai start berikutnya. Pemanggil snapshot (34.14c+) wajib membuka salinan `mode=ro` dan tidak menyimpan path salinan.

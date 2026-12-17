@@ -26,6 +26,8 @@ import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { createCodeRun } from "./code-run.mjs";
 import { createBookmarkImport, createBookmarkStore } from "./bookmark-import.mjs";
 import { createCookieImport, createCookieManifest } from "./cookie-import.mjs";
+import { createOsConfirm } from "./browser-import/os-confirm.mjs";
+import { createProfileSnapshot } from "./browser-import/snapshot.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
@@ -323,6 +325,17 @@ const bookmarkImport = createBookmarkImport({
   audit: async (entry) => {
     const response = await backendFetch("/api/audit/bookmark-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
     if (!response.ok) logLine(`audit bookmark gagal: ${response.status}`);
+  },
+});
+
+// 34.14b: pemindai profil + snapshot (fondasi impor langsung, ADR impor-data-browser). Hanya main: tidak ada IPC renderer, tidak ada UI. Salinan di bawah dataRoot dan dihapus di `finally`; audit metadata saja.
+const profileSnapshot = createProfileSnapshot({
+  dataDir: dataRoot,
+  confirmOs: createOsConfirm(),
+  log: (line) => logLine(line),
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/browser-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!response.ok) logLine(`audit impor profil gagal: ${response.status}`);
   },
 });
 
@@ -1059,6 +1072,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     nativeTheme.themeSource = nativeThemeSource(state.persisted.theme); // sebelum jendela dibuat: latar dan kontrol asli langsung sesuai pilihan
     registerIpc();
+    profileSnapshot.sweep().catch(() => logLine("sweep salinan profil gagal"));
     configureSession();
     buildTray();
     buildAppMenu();
