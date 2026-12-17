@@ -133,7 +133,7 @@ export function HistoryImportSection() {
           <p role="alert" data-history-error={view.reason} className="rounded-control bg-status-warning-bg px-2.5 py-2 text-footnote text-status-warning-text">{ERRORS[view.reason] ?? ERRORS.failed}</p>
           <div className="flex justify-end gap-2">
             <Button size={24} variant="secondary" onClick={() => void showProfiles()}>Back</Button>
-            {RETRY.has(view.reason) ? <Button size={24} variant="primary" onClick={() => void choose(view.profile)}>Try again</Button> : null}
+            {RETRY.has(view.reason) ? <Button size={24} variant="secondary" onClick={() => void choose(view.profile)}>Try again</Button> : null}
           </div>
         </div>
       ) : null}
