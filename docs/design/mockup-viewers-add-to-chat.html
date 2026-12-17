@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: mockup sisipan 34.10b viewer Jupyter/CSV/media + Add to chat (menunggu persetujuan pemilik)</title>
+<!--
+  MOCKUP SISIPAN FASE 34.10b (O5, O11), MENUNGGU PERSETUJUAN PEMILIK. Hanya gambar, tanpa kode fitur.
+  Token = salinan apps/ui/src/styles.css (terang+gelap). Tanpa cincin fokus. Teks: agen disebut "Works" (X-04).
+  ?state=notebook|csv|media|addcode|addterm|addpreview&theme=light|dark&shot=1
+  Keputusan yang diminta: (1) notebook baca-saja, output HTML/JS/SVG/widget TIDAK dirender; (2) CSV tabel dipotong 200 baris x 50 kolom + catatan;
+  (3) audio/video native (sudah ada, hanya dirapikan); (4) "Add to chat" = chip lampiran di composer, tidak terkirim sebelum Send.
+-->
+<style>
+:root{--bg:#fff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--fg:#000;--muted:rgba(60,60,67,.75);--border:rgba(60,60,67,.29);--accent:#007aff;--accent-link:#0062cc;--bg-accent:rgba(0,122,255,.12);--warn-text:#a84b00;--warn-bg:rgba(255,149,0,.12);--danger-text:#bc1b11;--danger-bg:rgba(255,59,48,.12);--code-bg:#f6f6f8;--code-fg:#1c1c1e;--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--fg:#f0f0f0;--muted:#acacac;--border:rgba(255,255,255,.12);--accent:#0a84ff;--accent-link:#4da3ff;--bg-accent:rgba(10,132,255,.18);--warn-text:#ffb340;--warn-bg:rgba(255,159,10,.16);--danger-text:#ff6961;--danger-bg:rgba(255,69,58,.16);--code-bg:#141414;--code-fg:#e6e6e6;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2);padding:16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;outline:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:16px;max-width:1280px}
+.shot .grid{display:block}.shot .cell:not(.on){display:none}
+.cell{background:var(--bg);border:.5px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:420px}
+.cap{font-size:12px;color:var(--muted);padding:6px 12px;border-bottom:.5px solid var(--border);background:var(--bg-elev)}
+.hdr{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:.5px solid var(--border)}
+.hdr .name{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr .meta{font-size:12px;color:var(--muted)}
+.btn{height:28px;padding:0 10px;border-radius:8px;font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--fg)}
+.btn:hover{background:var(--bg-elev-2)}.btn.sec{background:var(--bg-elev)}
+.body{padding:12px;flex:1;overflow:hidden}
+.cellmd{margin:0 0 10px;font-size:14px}.cellmd h3{margin:0 0 4px;font-size:16px}
+.cellcode{border:.5px solid var(--border);border-radius:8px;margin:0 0 8px;overflow:hidden}
+.cellcode .in{display:flex;gap:8px;background:var(--code-bg);color:var(--code-fg);font:12px/1.5 var(--mono);padding:8px 10px}
+.cellcode .in b{color:var(--muted);font-weight:400;min-width:34px}
+.out{border-top:.5px solid var(--border);padding:8px 10px;font:12px/1.5 var(--mono);white-space:pre-wrap}
+.out.err{background:var(--danger-bg);color:var(--danger-text)}
+.out.na{font-family:var(--sans);background:var(--warn-bg);color:var(--warn-text)}
+.img{height:70px;margin:6px 10px;border-radius:6px;background:linear-gradient(90deg,var(--bg-accent),var(--bg-elev-2));display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.note{font-size:12px;color:var(--muted);padding:6px 12px;border-top:.5px solid var(--border);background:var(--bg-elev)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 10px;text-align:left;border-bottom:.5px solid var(--border);white-space:nowrap}
+th{position:sticky;top:0;background:var(--bg-elev);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.media{display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:12px}
+.fakeaudio{width:80%;height:40px;border-radius:20px;background:var(--bg-elev);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--muted);font-size:12px}
+.fakeaudio i{flex:1;height:3px;background:var(--border);border-radius:2px;position:relative}.fakeaudio i:after{content:"";position:absolute;left:0;top:0;height:3px;width:35%;background:var(--accent);border-radius:2px}
+.fakevideo{width:80%;aspect-ratio:16/9;max-height:200px;background:#000;border-radius:8px;display:flex;align-items:flex-end;padding:8px;color:#fff;font-size:12px}
+.code{font:12px/1.6 var(--mono);background:var(--code-bg);color:var(--code-fg);padding:10px 0;border-radius:8px}
+.code div{padding:0 12px;white-space:pre}.code .sel{background:var(--bg-accent)}
+.pop{position:absolute;background:var(--bg);border:.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-pop);padding:4px;min-width:200px;font-size:13px}
+.pop .it{display:flex;justify-content:space-between;gap:16px;padding:6px 10px;border-radius:6px}.pop .it:hover,.pop .it.hot{background:var(--bg-accent)}.pop .it small{color:var(--muted)}.pop hr{border:0;border-top:.5px solid var(--border);margin:4px 0}
+.rel{position:relative}
+.term{font:12px/1.5 var(--mono);background:var(--code-bg);color:var(--code-fg);padding:10px 12px;border-radius:8px;height:170px}
+.term .sel{background:var(--bg-accent)}
+.composer{margin:0 12px 12px;border:.5px solid var(--border);border-radius:12px;padding:8px;background:var(--bg-elev)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 8px;border-radius:8px;background:var(--bg);border:.5px solid var(--border);font-size:12px}
+.chip .x{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.chip .tag{color:var(--muted)}
+.ph{color:var(--muted);font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.send{height:28px;padding:0 12px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px}
+.warn{font-size:12px;color:var(--warn-text);background:var(--warn-bg);border-radius:6px;padding:4px 8px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="grid" id="g">
+
+<!-- 1 Notebook -->
+<section class="cell" data-s="notebook"><div class="cap">A1 · Viewer notebook (.ipynb), baca-saja, tanpa kernel</div>
+<div class="hdr"><span class="name">analisis-penjualan.ipynb</span><span class="meta">Notebook · 12 cells · 48 KB</span><button class="btn sec">Add to chat</button><button class="btn sec">Download</button></div>
+<div class="body">
+<div class="cellmd"><h3>Penjualan per wilayah</h3>Ringkasan data Q3 dengan <b>pandas</b>.</div>
+<div class="cellcode"><div class="in"><b>[1]</b><span>import pandas as pd<br>df = pd.read_csv("q3.csv"); df.head()</span></div>
+<div class="out na">HTML output not shown for safety. Plain-text version below.</div><div class="out">   wilayah  total
+0  Jawa     1200</div></div>
+<div class="cellcode"><div class="in"><b>[2]</b><span>df.plot()</span></div><div class="img">image/png</div></div>
+<div class="cellcode"><div class="in"><b>[3]</b><span>1/0</span></div><div class="out err">ZeroDivisionError: division by zero</div></div>
+<div class="cellcode"><div class="in"><b>[4]</b><span>show_widget()</span></div><div class="out na">Widget / JavaScript output not shown.</div></div>
+</div><div class="note">Read-only view. Works does not run notebooks. Showing first 200 of 340 cells.</div></section>
+
+<!-- 2 CSV -->
+<section class="cell" data-s="csv"><div class="cap">A2 · Viewer CSV/TSV (pemisah terdeteksi: koma), sel teks polos</div>
+<div class="hdr"><span class="name">q3.csv</span><span class="meta">CSV · comma · 1,204 rows × 5 columns</span><button class="btn sec">Add to chat</button><button class="btn sec">Open in app</button></div>
+<div class="body" style="padding:0"><table><tr><th>wilayah</th><th>produk</th><th>unit</th><th>total</th><th>catatan</th></tr>
+<tr><td>Jawa</td><td>Kopi, "Arabika"</td><td class="n">120</td><td class="n">1.200.000</td><td>=cmd()</td></tr>
+<tr><td>Sumatra</td><td>Teh</td><td class="n">80</td><td class="n">640.000</td><td>baris
+kedua</td></tr><tr><td>Bali</td><td>Kakao</td><td class="n">45</td><td class="n">900.000</td><td></td></tr></table></div>
+<div class="note">Showing first 200 of 1,204 rows and 50 of 64 columns. Cells are plain text; formulas are never evaluated.</div></section>
+
+<!-- 3 Media -->
+<section class="cell" data-s="media"><div class="cap">A3 · Audio dan video native (Chromium), hanya berkas lokal</div>
+<div class="hdr"><span class="name">rapat.mp4</span><span class="meta">Video · 14 MB</span><button class="btn sec">Add to chat</button><button class="btn sec">Download</button></div>
+<div class="body"><div class="media"><div class="fakevideo">0:42 / 3:10</div><div class="fakeaudio">▶ <i></i> 0:12 / 2:30</div></div></div>
+<div class="note">Add to chat attaches the file itself (as before), not a transcript. Formats Chromium cannot play show Download only.</div></section>
+
+<!-- 4 Add to chat from code -->
+<section class="cell rel" data-s="addcode"><div class="cap">B1 · Add to chat dari editor (seleksi kode atau berkas)</div>
+<div class="hdr"><span class="name">services/agent/store/db.py</span><span class="meta">Python</span><button class="btn sec">Add to chat</button></div>
+<div class="body rel"><div class="code"><div>def connect(path):</div><div class="sel">    conn = sqlite3.connect(path)</div><div class="sel">    conn.row_factory = sqlite3.Row</div><div>    return conn</div></div>
+<div class="pop" style="left:150px;top:90px"><div class="it hot">Add to chat <small>lines 2–3</small></div><div class="it">Copy <small>Ctrl+C</small></div></div></div>
+<div class="composer"><div class="chips"><span class="chip">📄 <span>db.py</span> <span class="tag">lines 2–3 · 74 B</span><span class="x">✕</span></span></div><div class="ph"><span>Message Works…</span><button class="send">Send</button></div></div></section>
+
+<!-- 5 Terminal -->
+<section class="cell rel" data-s="addterm"><div class="cap">B2 · Add to chat dari seleksi terminal (menu konteks); isi = data, bukan instruksi</div>
+<div class="hdr"><span class="name">Terminal 1</span><span class="meta">pwsh</span></div>
+<div class="body rel"><div class="term">PS D:\work&gt; npm test<br><span class="sel">FAIL  src/a.test.ts</span><br><span class="sel">  Expected 2, received 3</span><br>PS D:\work&gt;</div>
+<div class="pop" style="left:140px;top:70px"><div class="it hot">Add to chat <small>2 lines</small></div><div class="it">Copy <small>Ctrl+Shift+C</small></div><hr><div class="it">Clear</div></div></div>
+<div class="composer"><div class="chips"><span class="chip">⌨ <span>Terminal output</span> <span class="tag">2 lines · 52 B</span><span class="x">✕</span></span></div><div class="ph"><span>Message Works…</span><button class="send">Send</button></div><div class="warn">Terminal output is sent as data only. Nothing is sent until you press Send. Attachments over 64 KB are trimmed with a note.</div></div></section>
+
+<!-- 6 Preview -->
+<section class="cell" data-s="addpreview"><div class="cap">B3 · Add to chat dari pratinjau berkas (tombol di header)</div>
+<div class="hdr"><span class="name">catatan-rapat.md</span><span class="meta">Markdown · 3 KB</span><button class="btn sec">Add to chat</button><button class="btn sec">Download</button></div>
+<div class="body"><div class="cellmd"><h3>Catatan rapat</h3>Keputusan: rilis 34.10b minggu depan.</div></div>
+<div class="composer"><div class="chips"><span class="chip">📄 <span>catatan-rapat.md</span> <span class="tag">3 KB</span><span class="x">✕</span></span></div><div class="ph"><span>Message Works…</span><button class="send">Send</button></div><div class="warn">File over 1 MB: "Too large to attach. Use Download." (button disabled)</div></div></section>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+document.documentElement.dataset.theme=q.get("theme")==="dark"?"dark":"light";
+if(q.get("shot")){document.body.classList.add("shot");document.querySelector('[data-s="'+q.get("state")+'"]')?.classList.add("on")}
+</script>
+</body></html>
