@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
  * Tetap `<input type="checkbox">` sungguhan yang disembunyikan secara visual (`sr-only`), jadi form, papan ketik (Spasi), dan pembaca layar
  * berperilaku seperti kotak centang biasa. Tanpa cincin atau penanda fokus (25c.2 / KC-1, keputusan pemilik 2026-11-27, T7 pilihan B).
  * `<label>` berposisi `relative` sebagai acuan input `sr-only` (absolute): tanpa itu acuannya akar aplikasi `h-dvh overflow-hidden` dan fokus saat klik menggulirnya (bug centang Notify, 2026-11-18).
- * `indeterminate` (campuran, mis. "pilih semua" sebagian): properti DOM `indeterminate` + ikon minus; `bare` = tanpa `<label>` pembungkus (dipakai di dalam label baris).
+ * `indeterminate` (campuran, mis. "pilih semua" sebagian): properti DOM `indeterminate` + ikon minus; `compact` = kotak 14 px untuk daftar padat; `bare` = tanpa `<label>` pembungkus (dipakai di dalam label baris).
  * Sejajar baris pertama label (`items-start`) supaya label berbaris banyak tidak menggeser kotaknya ke tengah.
  */
-export function Checkbox({ checked, onChange, label, disabled, name, id, indeterminate, bare, "aria-label": ariaLabel, "aria-describedby": describedBy }: { checked: boolean; onChange: (value: boolean) => void; label?: ReactNode; disabled?: boolean; name?: string; id?: string; indeterminate?: boolean; bare?: boolean; "aria-label"?: string; "aria-describedby"?: string }) {
+export function Checkbox({ checked, onChange, label, disabled, name, id, indeterminate, bare, compact, "aria-label": ariaLabel, "aria-describedby": describedBy }: { checked: boolean; onChange: (value: boolean) => void; label?: ReactNode; disabled?: boolean; name?: string; id?: string; indeterminate?: boolean; bare?: boolean; compact?: boolean; "aria-label"?: string; "aria-describedby"?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = !!indeterminate;
@@ -36,14 +36,15 @@ export function Checkbox({ checked, onChange, label, disabled, name, id, indeter
         aria-hidden="true"
         data-checkbox-box=""
         className={cn(
-          "mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-sm border text-primary-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+          compact ? "icon-sm" : "size-4",
+          "mt-0.5 inline-flex shrink-0 items-center justify-center rounded-sm border text-primary-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard)",
           on ? "border-primary bg-primary" : "border-border-strong bg-background",
         )}
       >
         {indeterminate ? (
           <Minus className="icon-sm" />
         ) : checked ? (
-          <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg viewBox="0 0 16 16" className={compact ? "icon-sm" : "size-4"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8.5l2.5 2.5L12 5.5" />
           </svg>
         ) : null}

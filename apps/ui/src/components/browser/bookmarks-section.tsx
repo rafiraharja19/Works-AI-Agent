@@ -62,7 +62,7 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
       <div className="flex flex-col rounded-md border border-border p-1" role="group" aria-label="Folders to import">
         {preview.folders.map((folder) => (
           <div key={folder.id} data-bookmark-folder={folder.id} className="flex items-center gap-2 px-2 py-1" style={{ paddingLeft: 8 + depthOf(folder, byId) * 18 }}>
-            <Checkbox checked={chosen.has(folder.id)} onChange={(on) => toggle(folder, on)} label={<span className="truncate">{FOLDER_LABEL(folder.name)}</span>} />
+            <Checkbox compact checked={chosen.has(folder.id)} onChange={(on) => toggle(folder, on)} label={<span className="truncate text-footnote">{FOLDER_LABEL(folder.name)}</span>} />
             <span className="ml-auto shrink-0 text-footnote text-muted-foreground">{folder.count}</span>
           </div>
         ))}
@@ -71,8 +71,8 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
       {preview.truncated ? <p className="text-footnote text-muted-foreground">Only the first 5,000 entries are read.</p> : null}
       <p className="text-footnote text-muted-foreground">Bookmark titles come from the file and are shown as plain text.</p>
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button variant="primary" disabled={busy || count === 0} onClick={() => void submit()}>Import {count} {count === 1 ? "bookmark" : "bookmarks"}</Button>
+        <Button size={24} variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button size={24} variant="primary" disabled={busy || count === 0} onClick={() => void submit()}>Import {count} {count === 1 ? "bookmark" : "bookmarks"}</Button>
       </div>
     </div>
   );
@@ -94,17 +94,17 @@ function BookmarkList({ data, onOpen }: { data: BookmarkData; onOpen: (url: stri
             <UnstyledButton
               aria-expanded={expanded}
               data-bookmark-folder-toggle={folder.id}
-              className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-footnote text-muted-foreground hover:bg-surface"
+              className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left text-footnote text-foreground hover:bg-surface"
               style={{ paddingLeft: 8 + depthOf(folder, byId) * 12 }}
               onClick={() => setOpen((prev) => (prev.has(folder.id) ? new Set([...prev].filter((id) => id !== folder.id)) : new Set(prev).add(folder.id)))}
             >
-              <Chevron className="icon-sm" aria-hidden="true" />
+              <Chevron className="icon-sm text-foreground" aria-hidden="true" />
               <span className="truncate">{FOLDER_LABEL(folder.name)}</span>
               <span>{byFolder.get(folder.id)?.length}</span>
             </UnstyledButton>
             {expanded
               ? (byFolder.get(folder.id) ?? []).map((item, i) => (
-                  <UnstyledButton key={`${item.url}-${i}`} data-bookmark-item="" title={item.url} className="flex w-full items-baseline gap-1.5 border-t border-border px-3 py-1.5 text-left text-callout hover:bg-surface" onClick={() => onOpen(item.url)}>
+                  <UnstyledButton key={`${item.url}-${i}`} data-bookmark-item="" title={item.url} className="flex w-full items-baseline gap-1.5 border-t border-border py-1.5 pr-3 text-left text-callout hover:bg-surface" style={{ paddingLeft: 28 + depthOf(folder, byId) * 12 }} onClick={() => onOpen(item.url)}>
                     <span className="truncate">{item.title}</span>
                     <span className="shrink-0 text-footnote text-muted-foreground">{host(item.url)}</span>
                   </UnstyledButton>
@@ -163,11 +163,11 @@ export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) 
         />
       ) : (
         <div className="flex flex-wrap items-center gap-2 px-2">
-          <Button variant="secondary" data-bookmark-import="" onClick={() => void pick()}>
+          <Button size={24} variant="secondary" data-bookmark-import="" onClick={() => void pick()}>
             <Download className="icon-sm" aria-hidden="true" />
             Import browser data
           </Button>
-          {hasItems ? <Button variant="secondary" data-bookmark-delete="" onClick={() => void remove()}>Delete imported data</Button> : null}
+          {hasItems ? <Button size={24} variant="secondary" data-bookmark-delete="" onClick={() => void remove()}>Delete imported data</Button> : null}
         </div>
       )}
       {message ? (
