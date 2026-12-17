@@ -9,10 +9,11 @@ import { HistoryPanel } from "@/components/browser/history-panel";
 import { NewTabPage } from "@/components/browser/new-tab-page";
 import { IconButton } from "@/components/icon-button";
 import { DrawOnScreenshot } from "@/components/side-chat-draw";
+import { pinsFromOps, setAnnotation } from "@/lib/image-pins";
 import type { BrowserBounds } from "@/lib/api";
 import { browserActivityApi } from "@/lib/browser-activity";
 import { notify } from "@/lib/notify";
-import { drawAttachment, findTargetSideChat, getPageTools, grabAttachment, sendToSideChat, setPageTools, subscribeWebAttachments, webAttachmentVersion } from "@/lib/browser/web-attachment";
+import { dataUrlToFile, drawAttachment, findTargetSideChat, getPageTools, grabAttachment, sendToSideChat, setPageTools, subscribeWebAttachments, webAttachmentVersion } from "@/lib/browser/web-attachment";
 import { useWorkspaceLayout } from "@/lib/workspace/store";
 import { describeBrowserError, describeOpenFailure, normalizeAddress } from "@/lib/browser/address";
 import { browserVersion, getAgentControl, getBrowserState, isAgentTab, isBrowserOpened, markBrowserOpened, setBrowserState, subscribeBrowser, unmarkBrowserOpened, wireBrowser } from "@/lib/browser/session";
@@ -336,7 +337,9 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
           imageUrl={drawing.dataUrl}
           disabledReason={canAttach ? undefined : "Open a side chat first"}
           onCancel={() => setDrawing(null)}
-          onSend={(png) => {
+          onSend={(png, ops) => {
+            const source = dataUrlToFile(drawing.dataUrl, "web-screenshot-source.png");
+            if (source && ops.some((op) => op.tool === "pin")) setAnnotation(png, { source, ops, pins: pinsFromOps(ops) });
             if (sendToSideChat(drawAttachment(drawing.url, png))) setDrawing(null);
           }}
         />

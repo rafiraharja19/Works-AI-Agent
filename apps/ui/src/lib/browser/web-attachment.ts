@@ -74,6 +74,12 @@ export function takeWebAttachments(sideChatId: string): File[] {
   return items.flatMap((item) => item.files);
 }
 
+/** Berkas turunan (mis. hasil anotasi pin) mewarisi tanda web dari berkas asalnya. */
+export function inheritWebOrigin(from: File | null | undefined, to: File) {
+  const url = from ? webFiles.get(from) : undefined;
+  if (url) webFiles.set(to, url);
+}
+
 /** `web_origin` untuk pengiriman: JSON daftar URL hanya bila ada berkas web terlampir; null bila tidak. */
 export function webOriginFor(files: readonly File[]): string | null {
   const urls = [...new Set(files.flatMap((file) => webFiles.get(file) ?? []))].slice(0, 5);

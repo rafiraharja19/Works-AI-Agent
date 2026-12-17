@@ -468,6 +468,7 @@ function t12(mode) {
 
 /* ---------- T13 tab terminal + browser ---------- */
 function t13(mode, st) {
+  if (mode === "new" && (st === "pins" || st === "pinned")) return pins13(st);
   st = st || "term";
   const term = st === "term";
   const ntp = st === "newtab";
@@ -510,6 +511,19 @@ function t13(mode, st) {
   if (st === "draw") over = `<div class="btool"><button class="ib on" title="Pen">✎</button><button class="ib" title="Arrow">↗</button><button class="ib" title="Box">▭</button><button class="ib" title="Text">T</button><span class="sep"></span><button class="ib" title="Undo">↶</button><button class="btn sm primary">Send to chat</button><button class="ib">✕</button></div>`;
   return wrap13(tabs + `<div class="bwrap">${addr}${bar}${page}${over}</div>`);
 }
+/* 34.9e: anotasi gambar dengan pin. Editor = komponen Draw yang sama (alat Pin ditambahkan). */
+function pins13(st) {
+  const dot = "background:#ff3b30;color:#fff;font:600 12px var(--sans);display:grid;place-items:center;border-radius:50%";
+  const pin = (n, x, y, on) => `<span style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);width:22px;height:22px;${dot};box-shadow:0 0 0 2px #fff${on ? ",0 0 0 4px var(--accent)" : ""}">${n}</span>`;
+  const shot = `<div style="position:relative;height:210px;background:var(--surface);border-radius:var(--r-control);border:.5px solid var(--border);padding:12px;overflow:hidden"><h3 style="margin:0 0 6px;font-size:15px">Python 3.13 documentation</h3><p style="margin:0 0 6px;font-size:12px">Welcome! This is the official documentation for Python 3.13.</p><p style="margin:0;font-size:12px">The Python Tutorial: start here.</p><div style="margin-top:14px;height:60px;border:.5px solid var(--border);border-radius:var(--r-control);background:var(--bg)"></div>${pin(1, 28, 30, st === "pins")}${pin(2, 62, 52)}${pin(3, 40, 78)}</div>`;
+  const note = (n, t, on) => `<div style="display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:var(--r-control);${on ? "background:var(--bg-accent)" : ""}"><span style="flex:none;width:18px;height:18px;${dot};font-size:11px">${n}</span>${on ? `<input class="input" style="flex:1" value="${t}">` : `<span style="flex:1;font-size:12px">${t}</span>`}<button class="ib" title="Delete pin">✕</button></div>`;
+  const tools = `<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><button class="btn sm">✎ Pen</button><button class="btn sm">↗ Arrow</button><button class="btn sm">▭ Box</button><button class="btn sm">T Text</button><button class="btn sm primary">⦿ Pin</button><button class="btn sm">↶ Undo</button><small style="margin-left:auto;color:var(--muted)">3 of 10 pins</small></div>`;
+  const sheet = `<div class="scrim"><div class="sheet" style="width:min(640px,94%)"><header><div><h3>Annotate image</h3><p>Click the image to drop a numbered pin and add a short note. Nothing is sent until you press Send in the chat.</p></div></header><div class="sb">${tools}${shot}${note(1, "This sentence is wrong", true)}${note(2, "Link broken")}${note(3, "Use the new heading")}</div><footer><button class="btn">Cancel</button><button class="btn primary">Done</button></footer></div></div>`;
+  const mini = (n, x, y) => `<span style="position:absolute;left:${x}%;top:${y}%;width:14px;height:14px;${dot};font-size:9px">${n}</span>`;
+  const tile = `<div style="display:flex;gap:8px;align-items:center;padding:6px 8px;border:.5px solid var(--border);border-radius:var(--r-control);background:var(--surface);width:fit-content"><div style="position:relative;width:44px;height:44px;border-radius:6px;background:var(--surface-2);border:.5px solid var(--border)">${mini(1, 30, 35)}${mini(2, 62, 60)}</div><div><b style="font-size:12px">web-drawing.png</b><br><small style="color:var(--muted)">3 pins</small></div><button class="ib" title="Annotate">✎</button><button class="ib" title="Remove">✕</button></div>`;
+  const comp = `<div class="composer" style="display:flex;flex-direction:column;gap:6px;align-items:stretch">${st === "pinned" ? tile : ""}<span>Reply…</span></div>`;
+  return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Buatkan kalkulator Python</div><div class="answer">Selesai, jalankan di terminal samping.</div></div></div>${comp}</div></div>${st === "pins" ? sheet : ""}</div>`;
+}
 function wrap13(side) {
   return `<div class="win">${TB("Works")}<div class="body"><div class="main"><div class="scroll"><div class="col"><div class="user">Buatkan kalkulator Python</div><div class="answer">Selesai, jalankan di terminal samping.</div></div></div></div>
     <aside class="side" style="width:${S.w === "720" ? 340 : 480}px">${side}</aside></div></div>`;
@@ -547,7 +561,7 @@ const VIEWS = {
   t11: { label: "T11 Ukuran kartu", r: t11, no: "No. 10", sl: "25b.0", states: [["small", "Small"], ["default", "Default"], ["large", "Large"]],
     note: "Settings › Appearance › Card size (Small / Default / Large) mengatur bingkai, padding, dan teks kartu chat. Code block tetap ikut Code font size. Sekarang = kartu besar tanpa setelan." },
   t12: { label: "T12 Side chat +", r: t12, no: "No. 15", sl: "28.6", note: "Tombol + membuka menu: New side chat, terminal (PowerShell, Command Prompt, Git Bash, WSL; hanya yang terpasang), Browser tab." },
-  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7 · 28.7b · 28.7c", states: [["term", "Terminal"], ["newtab", "Tab baru"], ["browser", "Halaman web"], ["menu", "Menu ⋯"], ["find", "Find on page"], ["grab", "Grab element"], ["draw", "Draw on screenshot"], ["agent", "Tab terpisah: dikendalikan (34.9d)"], ["paused", "Tab terpisah: dijeda pemilik (34.9d)"], ["anote", "Tab terpisah: catatan Grab ke chat (34.9d)"]],
+  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7 · 28.7b · 28.7c", states: [["term", "Terminal"], ["newtab", "Tab baru"], ["browser", "Halaman web"], ["menu", "Menu ⋯"], ["find", "Find on page"], ["grab", "Grab element"], ["draw", "Draw on screenshot"], ["agent", "Tab terpisah: dikendalikan (34.9d)"], ["paused", "Tab terpisah: dijeda pemilik (34.9d)"], ["anote", "Tab terpisah: catatan Grab ke chat (34.9d)"], ["pins", "Editor gambar: pin + catatan (34.9e)"], ["pinned", "Lampiran beranotasi di composer (34.9e)"]],
     note: "Tab terminal nyata (xterm) di side chat, cwd = folder kerja. Tab web Chromium dengan bilah alamat, sesi terpisah dari Works (28.7). Tambahan: halaman tab baru (folder kerja ini, tautan Suggested, Import browser data) dan menu ⋯. Alat halaman dan developer (Find, Zoom, Viewport size, Appearance, Hard reload, DevTools, Open in default browser, History) = 28.7b. Grab page element dan Draw on screenshot, hasilnya dikirim ke chat, = 28.7c 🔒. Import cookies, Profile, Extensions, Browser settings nonaktif sampai ADR 28.0 memutuskan (menyangkut cookie login)." },
   t14: { label: "T14 Run = terminal", r: t14, no: "No. 5", sl: "28.8", states: [["ask", "Kartu izin"], ["run", "Berjalan (input)"], ["done", "Selesai"]],
     note: "Run tidak lagi pakai Pyodide. Klik Run = kartu izin seperti run_shell, lalu terminal nyata di dalam kartu code block; input() bisa diketik, ada Stop dan Open in side terminal." },

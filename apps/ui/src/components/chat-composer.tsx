@@ -5,7 +5,7 @@ import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { consumePrefillAppend, removeChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
+import { consumePrefillAppend, removeChatAttachment, replaceChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
 import { attachChatFile } from "@/components/chat-dropzone";
 import {
   ComposerEditor,
@@ -43,6 +43,8 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { AttachmentAnnotator } from "@/components/chat-attachment-annotator";
+import { withPinNotes } from "@/lib/image-pins";
 
 export const VOICE_SETTINGS_STORAGE_KEY = "works.voiceSettings";
 const VOICE_SETTINGS_EVENT = "works:voice-settings-change";
@@ -182,6 +184,7 @@ export function ChatComposer({
   placeholder,
   onAttachFiles,
   onRemoveAttachment,
+  onReplaceAttachment,
   initialDraft,
   onDraftChange,
   onSideChat,
@@ -215,6 +218,8 @@ export function ChatComposer({
   /** Lampiran milik pemanggil (side chat); tanpa prop ini file masuk ke store chat. */
   onAttachFiles?: (files: File[]) => void;
   onRemoveAttachment?: (index: number) => void;
+  /** Ganti lampiran ke-`index` dengan gambar beranotasi pin (34.9e); tanpa ini composer utama memakai chat-store. */
+  onReplaceAttachment?: (index: number, file: File) => void;
   /** Draft awal dan pemberitahuan perubahan, agar pemanggil dapat menyimpan draft per tab. */
   initialDraft?: string;
   onDraftChange?: (value: string) => void;
@@ -242,6 +247,7 @@ export function ChatComposer({
   autoFocusKey?: string | null;
 }) {
   const [input, setInput] = useState(initialDraft ?? "");
+  const [annotating, setAnnotating] = useState<number | null>(null);
   const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [focused, setFocused] = useState(false);
@@ -529,7 +535,7 @@ export function ChatComposer({
       await onLearn(learnCommand.source);
       return true;
     }
-    await onSend(value);
+    await onSend(withPinNotes(value, attachments.map((attachment) => attachment.file)));
     return true;
   };
   const handleChange = ({ value, caret, typedSpace }: ComposerChange) => {
@@ -871,6 +877,17 @@ export function ChatComposer({
           : "relative w-full px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
       }
     >
+      {annotating !== null && attachments[annotating]?.file ? (
+        <AttachmentAnnotator
+          file={attachments[annotating].file as File}
+          onCancel={() => setAnnotating(null)}
+          onDone={(next) => {
+            if (onReplaceAttachment) onReplaceAttachment(annotating, next);
+            else replaceChatAttachment(annotating, next);
+            setAnnotating(null);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={Boolean(suggestion && suggestion.scope === draftScope)}
         onOpenChange={(open) => {
@@ -947,6 +964,7 @@ export function ChatComposer({
                           editorRef.current?.focus();
                         }}
                         removeLabel="Remove attachment"
+                        onAnnotate={() => setAnnotating(index)}
                         busyLabel="Compressing…"
                         compressionLabel={
                           attachment.file && attachment.originalSize

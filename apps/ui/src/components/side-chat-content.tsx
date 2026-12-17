@@ -142,6 +142,7 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
         onSend={send}
         onAttachFiles={attach}
         onRemoveAttachment={(index) => setFiles((current) => current.filter((_, i) => i !== index))}
+        onReplaceAttachment={(index, file) => setFiles((current) => current.map((item, i) => (i === index ? file : item)))}
         initialDraft={draft}
         onDraftChange={setDraft}
         placeholder="Reply in side chat…"
