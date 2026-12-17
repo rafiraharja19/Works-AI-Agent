@@ -28,8 +28,13 @@ vi.mock("@/lib/side-chat/store", async (importOriginal) => ({
 }));
 
 function CloseButton() {
-  const { closeTab } = useWorkspaceActions();
-  return <button onClick={() => closeTab("g0", "t-side")}>close side</button>;
+  const { closeTab, closeOtherTabs } = useWorkspaceActions();
+  return (
+    <>
+      <button onClick={() => closeTab("g0", "t-side")}>close side</button>
+      <button onClick={() => closeOtherTabs("g0", "t-main")}>close others</button>
+    </>
+  );
 }
 
 function mount() {
@@ -65,5 +70,13 @@ describe("closing a side chat tab (D-8, owner decision 2026-12-16: no confirmati
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(store.deleteSideChat).toHaveBeenCalledWith("sc-1");
+  });
+
+  it("G-9: close others deletes the server row of every side chat that goes away", async () => {
+    mount();
+    fireEvent.click(screen.getByText("close others"));
+    await waitFor(() => expect(store.deleteSideChat).toHaveBeenCalledWith("sc-1"));
+    expect(hasSide()).toBe(false);
+    expect(store.deleteSideChat).toHaveBeenCalledTimes(1);
   });
 });

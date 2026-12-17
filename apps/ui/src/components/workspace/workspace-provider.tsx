@@ -103,6 +103,15 @@ export function WorkspaceProvider({
     void deleteSideChat(sideChatId).catch(() => notify.error("Could not delete the side chat."));
   }, []);
 
+  // G-9: tutup massal menghapus baris server tiap side chat yang hilang, sama dengan tutup satu tab.
+  const closeOtherTabsAction = useCallback((groupId: string, keepTabId: string) => {
+    const idsIn = () => new Set(Object.values(getWorkspaceLayout().groups).flatMap((g) => g.tabs.flatMap((t) => (t.kind === "side-chat" && t.sideChatId ? [t.sideChatId] : []))));
+    const before = idsIn();
+    closeOtherWorkspaceTabs(groupId, keepTabId);
+    const after = idsIn();
+    for (const id of before) if (!after.has(id)) void deleteSideChat(id).catch(() => notify.error("Could not delete the side chat."));
+  }, []);
+
   const popOutSideChatTab = useCallback(async (groupId: string, tabId: string) => {
     const target = getWorkspaceLayout().groups[groupId]?.tabs.find((item) => item.id === tabId);
     if (!target) return false;
@@ -425,7 +434,7 @@ export function WorkspaceProvider({
       activateTab: activateWorkspaceTab,
       activateGroup: activateWorkspaceGroup,
       closeTab: closeTabAction,
-      closeOtherTabs: closeOtherWorkspaceTabs,
+      closeOtherTabs: closeOtherTabsAction,
       renameTab: renameWorkspaceTab,
       requestRenameTab,
       setTabColor: setWorkspaceTabColor,
@@ -444,7 +453,7 @@ export function WorkspaceProvider({
       resetProportions: resetWorkspaceProportions,
       wakeTab,
     }),
-    [closeTabAction, openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
+    [closeOtherTabsAction, closeTabAction, openNewChat, openOrFocus, openTabAction, popOutSideChatTab, requestRenameTab, wakeTab],
   );
 
   const renameTabTarget = renameTarget

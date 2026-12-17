@@ -29,16 +29,23 @@ export const SECRET_ENV_PREFIXES = [
 // Akhiran nama yang menandakan rahasia, untuk kunci penyedia lain yang tidak ada di daftar awalan.
 const SECRET_ENV_SUFFIX = /(^|_)(API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|SECRET(_?KEY)?|TOKEN|PASSWORD|PASSWD|CREDENTIALS?)$/;
 
-export const isSecretEnvName = (name) => {
+// G-7: nama yang MEMUAT kata rahasia (bukan hanya berakhiran), mis. GITHUB_TOKEN_FOR_CI, MY_SECRET_KEY_2.
+const SECRET_ENV_WORD = /SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|CREDENTIAL/;
+// G-7: variabel bertipe URL/DSN/connection string hanya dibuang bila NILAINYA memuat kredensial (user:pass@ atau password=); `sqlite:///x.db` tetap.
+const URLISH_ENV_NAME = /_(URL|URI|DSN)$|^(URL|URI|DSN)$|CONNECTION_?STRING/;
+const URL_CREDENTIALS = /:\/\/[^/\s@]*@|(^|;)\s*(password|pwd)\s*=/i;
+
+export const isSecretEnvName = (name, value) => {
   const upper = String(name).toUpperCase();
-  return SECRET_ENV_PREFIXES.some((prefix) => upper.startsWith(prefix)) || SECRET_ENV_SUFFIX.test(upper);
+  if (SECRET_ENV_PREFIXES.some((prefix) => upper.startsWith(prefix)) || SECRET_ENV_SUFFIX.test(upper) || SECRET_ENV_WORD.test(upper)) return true;
+  return typeof value === "string" && URLISH_ENV_NAME.test(upper) && URL_CREDENTIALS.test(value);
 };
 
 /** Env pengguna dikurangi variabel rahasia/Works (E-1); nilai bukan string dibuang. Rahasia di `secret_store` tidak pernah ada di env proses utama. */
 export function sanitizeEnv(env) {
   const out = {};
   for (const [name, value] of Object.entries(env ?? {})) {
-    if (typeof value !== "string" || isSecretEnvName(name)) continue;
+    if (typeof value !== "string" || isSecretEnvName(name, value)) continue;
     out[name] = value;
   }
   out.TERM = "xterm-256color";
