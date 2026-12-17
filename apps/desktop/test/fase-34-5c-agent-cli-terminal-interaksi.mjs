@@ -187,17 +187,18 @@ try {
   check("IPC agents hanya mengirim id/label/resume", agents.every((a) => Object.keys(a).sort().join() === "id,label,resume"));
 
   for (const theme of ["light", "dark"]) {
-    // (a) menu + dengan bagian Agent (terminal)
+    // (a) menu +: bagian Agent (terminal) sudah dihapus; agent tetap di daftar bawah
     await open({ theme, layout: layoutModel({ convId }) });
     await click(`document.querySelector('[aria-label="New tab"]')`);
-    await waitFor(() => has("[data-new-tab-agents]"), 5_000);
-    const offered = await ev(`[...document.querySelectorAll("[data-new-tab-agent]")].map((el) => el.getAttribute("data-new-tab-agent"))`);
+    await waitFor(() => has('[data-new-tab-item^="terminal:agent-"]'), 5_000);
+    check(`[${theme}] bagian Agent (terminal) tidak ada`, !(await has("[data-new-tab-agents]")) && !(await ev(`document.body.innerText.includes("Agent (terminal)")`)));
+    const offered = await ev(`[...document.querySelectorAll('[data-new-tab-item^="terminal:agent-"]')].map((el) => el.getAttribute("data-new-tab-item").slice("terminal:agent-".length))`);
     check(`[${theme}] menu + menampilkan hanya agent terpasang (${offered.join(", ")})`, offered.length === agentIds.length && agentIds.every((id) => offered.includes(id)));
-    check(`[${theme}] tiap agent punya ikon`, await ev(`[...document.querySelectorAll("[data-new-tab-agent]")].every((el) => !!el.querySelector("svg, img"))`));
+    check(`[${theme}] tiap agent punya ikon`, await ev(`[...document.querySelectorAll('[data-new-tab-item^="terminal:agent-"]')].every((el) => !!el.querySelector("svg, img"))`));
     await shot(`a-menu-agent-${theme}`);
 
     // klik Claude di menu: tab agent baru, hidup, chip muncul
-    await click(`document.querySelector('[data-new-tab-agent="claude"]')`);
+    await click(`document.querySelector('[data-new-tab-item="terminal:agent-claude"]')`);
     check(`[${theme}] tab agent Claude dibuat dan berjalan`, await waitFor(async () => (await paneStatus()) === "running", 20_000));
     check(`[${theme}] berkas --settings Claude ada selama sesi`, await waitFor(() => settingsFiles().length === 1, 8_000), JSON.stringify(settingsFiles()));
     check(`[${theme}] agent palsu melihat berkas --settings`, await waitFor(async () => /SETTINGS-EXISTS:true/.test(await screenText()), 10_000));
