@@ -27,7 +27,7 @@ import { createCodeRun } from "./code-run.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
-import { BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
+import { AGENT_PARTITION, BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -315,7 +315,7 @@ const localApps = createLocalApps({
 // 34.6: tab browser `WebContentsView` (halaman web tidak tepercaya). Sesi partisi dibuat malas saat tab browser pertama dibuka. Port Works yang diblok
 // dari partisi itu: backend, server hook 34.5b, dan dev UI; dihitung tiap permintaan karena hook/backend bisa berganti port.
 let browserTabsInstance = null;
-let browserTabAgent = null; // 34.9b: API loopback bertoken untuk agen; belum ada pemanggil (34.9c)
+let browserTabAgent = null; // 34.9b/c: API loopback bertoken untuk agen; backend menerima alamat+token lewat POST berotentikasi (pushTabAgentConnection)
 const browserBlockedPorts = () => {
   const ports = new Set();
   for (const origin of [state.backend?.origin, devUiUrl]) {
@@ -334,10 +334,13 @@ const browserDownloadsTmp = () => join(app.getPath("userData"), "browser-downloa
 function browserTabs() {
   if (browserTabsInstance) return browserTabsInstance;
   const partition = session.fromPartition(BROWSER_PARTITION);
+  const agentPartition = session.fromPartition(AGENT_PARTITION); // 34.9c: cookie/login terpisah dari tab pemilik
   const tabs = createBrowserTabs({
     blockedPorts: browserBlockedPorts,
     WebContentsView,
     session: partition,
+    agentSession: agentPartition,
+    agentOwner: () => state.window?.webContents ?? null,
     history: createHistoryStore({ file: join(app.getPath("userData"), "browser", "history.json") }), // 34.7: berkas riwayat di folder data Works, bukan SQLite
     getWindow: (sender) => BrowserWindow.fromWebContents(sender),
     assertTrusted: (event) => assertTrusted(event),
@@ -360,13 +363,27 @@ function browserTabs() {
   });
   void mkdir(browserDownloadsTmp(), { recursive: true }).then(() => readdir(browserDownloadsTmp())).then((names) => Promise.all(names.map((name) => rm(join(browserDownloadsTmp(), name), { force: true })))).catch(() => undefined); // sisa unduhan yang terputus
   configureBrowserSession(partition, { blockedPorts: browserBlockedPorts, onDownload: (item, wc) => void tabs.handleDownload(item, wc).catch((error) => { logLine(`browser download gagal: ${error?.message ?? error}`); try { item.cancel(); } catch { /* selesai */ } }) });
-  browserTabAgent = createBrowserTabAgent({ tabs, session: partition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line) });
+  configureBrowserSession(agentPartition, { blockedPorts: browserBlockedPorts, onDownload: (item) => { try { item.cancel(); } catch { /* selesai */ } } }); // tab agen: tanpa unduhan; blokir port Works/API, izin, dll. sama
+  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line) });
   void browserTabAgent.ensure().then(() => {
     // Hanya uji/pengembangan (tidak pernah di aplikasi terpasang): tulis alamat+token ke berkas yang ditunjuk penguji. Tidak ada jalur ke renderer/log/PTY.
     const file = !app.isPackaged && process.env.WORKS_TEST_AGENT_API_FILE;
     if (file) writeFileSync(file, JSON.stringify(browserTabAgent.connection()), { mode: 0o600 });
   }).catch((error) => logLine(`agent-tab server gagal: ${error?.code ?? "error"}`));
   return (browserTabsInstance = tabs);
+}
+
+/** 34.9c: kirim alamat+token API tab agen ke backend (hanya memori di sana). Lewat `backendFetch` (token backend), tidak lewat env/berkas/renderer/log/PTY. Diulang tiap backend (re)start. */
+async function pushTabAgentConnection() {
+  try {
+    browserTabs(); // membuat sesi + server API bila belum ada
+    await browserTabAgent.ensure();
+    const { port, token } = browserTabAgent.connection();
+    const response = await backendFetch("/api/browser/tab-agent/connection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ port, token }) });
+    if (!response.ok) logLine(`koneksi tab agen ke backend ditolak: ${response.status}`);
+  } catch (error) {
+    logLine(`koneksi tab agen ke backend gagal: ${error?.code ?? "error"}`); // pesan galat tidak dicatat penuh: bisa memuat isi permintaan
+  }
 }
 
 function showWindow(hash) {
@@ -406,6 +423,7 @@ async function startBackend() {
     void onBackendCrashed(info);
   });
   await backend.waitHealthy();
+  void pushTabAgentConnection();
 }
 
 /** Layar "Works stopped": Restart / Show log / Quit. Restart ditawarkan paling banyak 3 kali dalam 60 detik; tidak ada restart diam-diam. */

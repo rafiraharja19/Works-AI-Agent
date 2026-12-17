@@ -44,6 +44,21 @@ function reap() {
   }
 }
 
+let agentWired = false;
+/** 34.9c: proses main membuka tab agen sendiri; di sini hanya ditampilkan sebagai tab browser (tanpa banner/Stop: 34.9d). Dipasang sekali saat aplikasi mulai. */
+export function wireAgentTab() {
+  const api = bridge();
+  if (agentWired || !api?.onAgentTab) return;
+  agentWired = true;
+  api.onAgentTab((tabId, state) => {
+    opened.add(tabId); // sudah dibuat proses main: pane tidak boleh memanggil open()
+    states.set(tabId, state);
+    openWorkspaceTab({ id: tabId, kind: "browser", title: "Separate tab", url: state.url, dormant: false });
+    wireBrowser();
+    emit();
+  });
+}
+
 /** Dipasang sekali saat tab browser pertama tampil. */
 export function wireBrowser() {
   const api = bridge();

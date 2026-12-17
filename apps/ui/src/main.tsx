@@ -13,10 +13,12 @@ import { applyUiSize } from "@/lib/ui-size";
 import { initTheme } from "@/lib/theme";
 import { setupPwa } from "@/lib/web-push";
 import { syncLocalAppsSetting } from "@/lib/local-apps";
+import { wireAgentTab } from "@/lib/browser/session";
 
 initTheme();
 setupPwa();
 syncLocalAppsSetting();
+wireAgentTab();
 applyAppearance();
 applyUiSize();
 window.addEventListener("pagehide", subscribeAppearanceStorage(), { once: true });

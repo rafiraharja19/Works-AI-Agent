@@ -7,6 +7,7 @@ import { MAX_HISTORY } from "./browser-history.mjs";
 import { encodePng, GRAB_CANCEL_SCRIPT, GRAB_SCRIPT, GRAB_WORLD_ID, sanitizeGrabResult } from "./browser-grab.mjs";
 
 export const BROWSER_PARTITION = "persist:works-browser";
+export const AGENT_PARTITION = "persist:works-agent-tab"; // 34.9c: tab yang dikendalikan agen; cookie/login TIDAK dibagi dengan BROWSER_PARTITION milik pemilik
 export const MAX_BROWSER_TABS = 8;
 export const MAX_URL_LENGTH = 2048;
 export const MAX_TITLE_LENGTH = 200;
@@ -183,13 +184,15 @@ export function configureBrowserSession(ses, { blockedPorts, onDownload }) {
  * @param {object} deps
  * @param {new (options: object) => any} deps.WebContentsView
  * @param {any} deps.session  sesi partisi browser (sudah dikunci oleh configureBrowserSession)
+ * @param {any} [deps.agentSession]  34.9c: sesi partisi tab agen (dikunci configureBrowserSession yang sama)
+ * @param {() => any} [deps.agentOwner]  34.9c: webContents jendela Works pemilik tab agen
  * @param {(sender: any) => any} deps.getWindow  BrowserWindow pemilik `sender`
  * @param {(event: any) => void} deps.assertTrusted  melempar bila bukan jendela Works
  * @param {(url: string) => void} deps.openExternal  browser sistem (hanya http/https yang sudah divalidasi)
  * @param {(options: object) => Promise<{canceled: boolean, filePath?: string}>} deps.showSaveDialog
  * @param {object} deps.files  { tempDir, move(from,to), remove(path), writeStream(path,content) }
  */
-export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
+export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
   const tabs = new Map(); // tabId -> { view, owner, window, visible, state }
   // `history` = createHistoryStore (berkas milik proses main; tidak pernah ke SQLite/log/agent). Galatnya tidak boleh menjatuhkan tab.
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
@@ -225,6 +228,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       zoom: tab.zoom,
       viewport: tab.viewport,
       appearance: tab.appearance,
+      agent: tab.agent === true,
     };
   };
   const push = (tab, tabId) => send(tab, "browser:state", tabId, snapshot(tab));
@@ -303,10 +307,10 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
         if (name === "did-start-loading") tab.error = null;
         if (name === "did-navigate") {
           wc.setZoomFactor?.(tab.zoom); // zoom Chromium tersimpan per-origin; paksa ikut state tab (bukan sisa sesi lalu)
-          quiet(store.add(wc.getURL(), wc.getTitle()));
+          if (!tab.agent) quiet(store.add(wc.getURL(), wc.getTitle())); // riwayat milik pemilik, bukan sesi agen
           log(`browser tab ${tabId} host=${safeHost(wc.getURL())}`);
         }
-        if (name === "page-title-updated") quiet(store.setTitle(wc.getURL(), wc.getTitle()));
+        if (name === "page-title-updated" && !tab.agent) quiet(store.setTitle(wc.getURL(), wc.getTitle()));
         push(tab, tabId);
       });
     }
@@ -345,6 +349,11 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     if (!wc.isDestroyed() && !wc.isDevToolsOpened?.()) wc.openDevTools({ mode: "detach", activate: true });
   }
 
+  const newView = (ses) =>
+    new WebContentsView({
+      webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false, devTools: true, spellcheck: false, nodeIntegrationInSubFrames: false, webSecurity: true, allowRunningInsecureContent: false },
+    });
+
   const api = {
     /** 34.8: pra-cek tautan dari konten tidak tepercaya sebelum UI membuat tab. Tidak membuat apa pun; hasil tanpa URL. */
     check(event, request) {
@@ -368,15 +377,13 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       const href = parseBrowserUrl(url);
       const rect = validateBounds(bounds);
       let tab = tabs.get(id);
-      if (tab && tab.owner !== sender) throw new Error("tab tidak ditemukan");
+      if (tab && (tab.owner !== sender || tab.agent)) throw new Error("tab tidak ditemukan"); // tab agen tidak dimuat ulang dari renderer
       const created = !tab;
       if (!tab) {
         if (tabs.size >= max) throw new Error(`tab-limit:${max}`);
         const window = getWindow(sender);
         if (!window) throw new Error("jendela tidak ditemukan");
-        const view = new WebContentsView({
-          webPreferences: { session, sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false, devTools: true, spellcheck: false, nodeIntegrationInSubFrames: false, webSecurity: true, allowRunningInsecureContent: false },
-        });
+        const view = newView(session);
         tab = { view, owner: sender, window, visible: true, bounds: rect, error: null, zoom: 1, viewport: "responsive", appearance: "system" };
         tabs.set(id, tab);
         wireOwner(sender);
@@ -579,7 +586,39 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     // 34.9b: BUKAN IPC (tidak ada di daftar `browser:*` main.mjs). Hanya kode proses main (API loopback agen) yang memanggil; peta `tabs` hanya berisi view tab browser.
     agentTarget(tabId) {
       const tab = tabs.get(tabId);
-      return tab && !tab.view.webContents.isDestroyed() ? { wc: tab.view.webContents, appearance: tab.appearance } : null;
+      // Hanya tab agen (partisi `persist:works-agent-tab`): tab pemilik tidak pernah bisa disewa API agen.
+      return tab?.agent && !tab.view.webContents.isDestroyed() ? { wc: tab.view.webContents, appearance: tab.appearance } : null;
+    },
+    /** 34.9c: BUKAN IPC. Proses main membuat tab agen sendiri (partisi terpisah, dihitung dalam batas tab), lalu memberi tahu renderer pemilik agar menampilkannya. */
+    openAgent({ tabId, url }) {
+      const id = validateTabId(tabId);
+      const href = parseBrowserUrl(url);
+      if (shouldBlockRequest(href, blockedPorts())) throw new Error("URL tidak diizinkan");
+      if (!agentSession) throw new Error("sesi agen tidak tersedia");
+      if (tabs.has(id)) throw new Error("tab sudah ada");
+      if (tabs.size >= max) throw new Error(`tab-limit:${max}`);
+      const owner = agentOwner();
+      const window = owner && !owner.isDestroyed() ? getWindow(owner) : null;
+      if (!window) throw new Error("jendela tidak ditemukan");
+      const view = newView(agentSession);
+      const tab = { view, owner, window, visible: true, bounds: { x: 0, y: 0, width: 0, height: 0 }, error: null, zoom: 1, viewport: "responsive", appearance: "system", agent: true };
+      tabs.set(id, tab);
+      wireOwner(owner);
+      guardNavigation(id, tab);
+      window.contentView.addChildView(view);
+      view.setBounds(tab.bounds); // renderer memberi ukuran sebenarnya lewat setBounds begitu tab tampil
+      void view.webContents.loadURL(href).catch(() => undefined);
+      const back = () => void (!owner.isDestroyed() && owner.focus());
+      back();
+      view.webContents.once("dom-ready", back);
+      send(tab, "browser:agent-tab", id, snapshot(tab)); // hanya ke webContents jendela Works pemilik
+      return id;
+    },
+    closeAgent(tabId) {
+      const tab = tabs.get(tabId);
+      if (!tab?.agent) return false;
+      destroy(tabId, tab);
+      return true;
     },
     onTabClosed(listener) {
       closeListeners.add(listener);

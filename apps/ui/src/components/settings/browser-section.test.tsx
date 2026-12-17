@@ -127,6 +127,23 @@ describe("Browser mode (your own browser)", () => {
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ mode: "personal" }));
   });
 
+  it("offers the separate tab as a third mode, sends it without a confirm, and hides the Edge row", async () => {
+    const confirm = vi.fn();
+    vi.stubGlobal("confirm", confirm);
+    const calls = stubBackend({ "GET /api/browser": status({ enabled: true }), "PUT /api/browser": status({ enabled: true, mode: "tab" }), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Separate tab" }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ mode: "tab" }));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("in the separate tab mode the browser-found row is hidden and the description names the separate sign-ins", async () => {
+    stubBackend({ "GET /api/browser": status({ enabled: true, mode: "tab", installed: false }), "GET /api/vault": { entries: [], limit: 50 } });
+    renderWithApp(<BrowserSection />);
+    expect(await screen.findByText(/with its own sign-ins, apart from your Works browser tabs/)).toBeTruthy();
+    expect(screen.queryByText("Not found")).toBeNull();
+  });
+
   it("shows the extension state with a link to get it and explains what is missing", async () => {
     stubBackend({ "GET /api/browser": personal({ extension: "missing", extension_help: "Install the extension and try again." }), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);

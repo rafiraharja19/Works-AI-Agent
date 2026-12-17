@@ -951,7 +951,7 @@ export const agentRunsApi = {
 
 // --- browser dan brankas (15.7) ---------------------------------------------------------------------------------------------
 
-export type BrowserMode = "works" | "personal";
+export type BrowserMode = "works" | "personal" | "tab";
 export type BrowserExtensionState = "not_used" | "unknown" | "connected" | "missing";
 
 export type BrowserStatus = {

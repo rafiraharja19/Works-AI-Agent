@@ -111,6 +111,11 @@ contextBridge.exposeInMainWorld("works", {
         ipcRenderer.on("browser:popup", handler);
         return () => ipcRenderer.removeListener("browser:popup", handler);
       },
+      onAgentTab: (listener) => {
+        const handler = (_event, id, state) => listener(String(id), state);
+        ipcRenderer.on("browser:agent-tab", handler);
+        return () => ipcRenderer.removeListener("browser:agent-tab", handler);
+      },
       onDownload: (listener) => {
         const handler = (_event, info) => listener({ name: String(info?.name ?? "") });
         ipcRenderer.on("browser:download", handler);

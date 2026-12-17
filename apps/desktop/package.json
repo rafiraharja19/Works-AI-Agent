@@ -7,7 +7,7 @@
   "main": "src/main.mjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/units.test.mjs test/open-path.test.mjs test/export-pdf.test.mjs test/drive-picker.test.mjs test/tray-tooltip.test.mjs test/terminal-pty.test.mjs test/agent-hooks.test.mjs test/agent-catalog.test.mjs test/browser-tab.test.mjs test/browser-tab-agent.test.mjs test/local-apps.test.mjs test/code-run.test.mjs",
+    "test": "node --test test/units.test.mjs test/open-path.test.mjs test/export-pdf.test.mjs test/drive-picker.test.mjs test/tray-tooltip.test.mjs test/terminal-pty.test.mjs test/agent-hooks.test.mjs test/agent-catalog.test.mjs test/browser-tab.test.mjs test/browser-tab-agent.test.mjs test/browser-tab-agent-mode.test.mjs test/local-apps.test.mjs test/code-run.test.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:terminal-pty-interaksi": "node test/terminal-pty-interaksi.mjs",
     "test:agent-hooks-interaksi": "node test/agent-hooks-interaksi.mjs",
@@ -20,6 +20,7 @@
     "test:fase-34-8-browser-link-target": "node test/fase-34-8-browser-link-target-interaksi.mjs",
     "test:fase-34-9-grab-draw": "node test/fase-34-9-grab-draw-interaksi.mjs",
     "test:fase-34-9b-debugger-api": "node test/fase-34-9b-debugger-api-interaksi.mjs",
+    "test:fase-34-9c-browser-mode-tab": "node test/fase-34-9c-browser-mode-tab-interaksi.mjs",
     "test:fase-34-5c-agent-cli-terminal": "node test/fase-34-5c-agent-cli-terminal-interaksi.mjs",
     "test:ui-sweep": "node test/ui-sweep.mjs",
     "test:kontrol-chat-interaksi": "node test/kontrol-chat-interaksi.mjs",

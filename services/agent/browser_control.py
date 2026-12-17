@@ -40,7 +40,7 @@ SERVER_ID = "playwright-browser"
 SETTING_KEY = "browser"
 DEFAULT_PORT = 9333
 MAX_SITES = 50
-MODES = ("works", "personal")
+MODES = ("works", "personal", "tab")  # ``tab`` (34.9c): tab agen di dalam Works, partisi terpisah; aturan izin sama dengan ``works``
 DEFAULT_MODE = "works"
 PERSONAL_AVAILABLE = True  # mode ``personal``: profil harian lewat Playwright Extension (19.10b)
 PERSONAL_CHANNELS = frozenset({"desktop", "telegram"})  # web-remote, webhook, dan jadwal tidak boleh memakai profil harian
@@ -160,7 +160,7 @@ def update_settings(*, enabled: Optional[bool] = None, sites: Optional[list[str]
         current["sites"] = sorted({vault.normalize_domain(site) for site in sites})
     if mode is not None:
         if mode not in MODES:
-            raise vault.VaultError("bad_mode", "mode must be 'works' or 'personal'")
+            raise vault.VaultError("bad_mode", "mode must be 'works', 'personal' or 'tab'")
         current["mode"] = mode
     if profile_dir_name is not None:
         if profile_dir_name and not PROFILE_RE.match(profile_dir_name):
@@ -182,6 +182,9 @@ def reset_session() -> None:
         _current_url = None
         _extension_state = "unknown"
         _session_started, _actions, _session_ended, _stopped_by_user, _tabs = None, 0, False, False, None
+    import browser_tab
+
+    browser_tab.forget()  # sewa debugger tab agen dilupakan di sini (proses main melepasnya saat tab ditutup)
     import approval_policy
 
     approval_policy.clear_browser_grants()
@@ -336,6 +339,9 @@ def trail(conversation_id: Optional[str], limit: int = MAX_ACTIONS) -> list[dict
 def stop_control() -> None:
     """Tombol Stop di banner: tutup browser, putus server MCP (aksi yang berjalan gagal), tolak aksi berikutnya. Mulai lagi = matikan lalu nyalakan browser."""
     global _session_ended, _stopped_by_user
+    import browser_tab
+
+    browser_tab.release()  # mode ``tab``: lepas sewa debugger dulu (reset_session sesudahnya hanya melupakan)
     stop()  # juga mengosongkan keadaan sesi; tandai berakhir sesudahnya
     with _lock:
         _session_ended, _stopped_by_user = True, True
@@ -393,6 +399,8 @@ def _is_navigation(tool: str, arguments: dict[str, Any]) -> bool:
 
 
 def mode_label(mode: str) -> str:
+    if mode == "tab":
+        return "Works agent tab (separate sign-ins)"
     return "Your browser (daily profile)" if mode == "personal" else "Works browser (separate profile)"
 
 
@@ -742,7 +750,7 @@ def extra_args(args: list[str]) -> list[str]:
         if settings["profile_dir_name"]:
             extra += ["--profile-dir-name", settings["profile_dir_name"]]
         return extra
-    if not running():
+    if not running():  # termasuk mode ``tab``: server MCP hanya dipakai untuk daftar tool; panggilan tool tidak lewat Playwright (browser_tab.call)
         return list(args)
     kept = [arg for arg in args if arg not in ("--headless", "--isolated")]
     return [*kept, "--cdp-endpoint", endpoint()]
@@ -756,8 +764,11 @@ def status() -> dict[str, Any]:
 
     connected = any(item["id"] == SERVER_ID and item["connected"] for item in manager.status())
     personal = settings["mode"] == "personal"
+    import browser_tab
+
     return {
         **settings,
+        "tab_connected": browser_tab.connected(),
         "running": running(),
         "installed": find_browser() is not None,
         "plugin_connected": connected,
@@ -900,6 +911,8 @@ def show() -> dict[str, Any]:
     settings = get_settings()
     if not settings["enabled"]:
         raise BrowserError(409, "browser_disabled", "The browser is turned off. Turn it on in Settings first.")
+    if settings["mode"] == "tab":
+        raise BrowserError(409, "browser_tab_mode", "The agent tab mode has no separate window; the tab shows inside Works when the agent opens a page.")
     if settings["mode"] != "works":
         raise BrowserError(409, "browser_personal_mode", "The daily-profile mode uses your own browser; there is no Works window to show.")
     started = not running()
@@ -948,7 +961,7 @@ def apply_settings(
     if mode == "personal" and not PERSONAL_AVAILABLE:
         raise BrowserError(409, "personal_mode_unavailable", "The daily-profile mode is not available in this version.")
     if mode is not None and mode not in MODES:
-        raise BrowserError(400, "bad_mode", "mode must be 'works' or 'personal'")
+        raise BrowserError(400, "bad_mode", "mode must be 'works', 'personal' or 'tab'")
     final_sites = sites
     if add_sites or remove_sites:
         try:
@@ -960,7 +973,7 @@ def apply_settings(
     target_mode = mode or current["mode"]
     now_enabled = was if enabled is None else enabled
     needs_works_browser = now_enabled and target_mode == "works"
-    if enabled is True and not was and find_browser() is None:
+    if enabled is True and not was and target_mode == "works" and find_browser() is None:
         raise BrowserError(409, "browser_not_found", "Microsoft Edge or Google Chrome was not found on this computer.")
     mode_changed = mode is not None and mode != current["mode"]
     if mode_changed and now_enabled and target_mode == "works" and find_browser() is None:
@@ -980,8 +993,8 @@ def apply_settings(
         stop()
         _reconnect(False)
     elif mode_changed and now_enabled:
-        if target_mode == "personal":
-            stop()  # browser Works ditutup; browser harian tidak disentuh
+        if target_mode in ("personal", "tab"):
+            stop()  # browser Works ditutup; browser harian tidak disentuh, mode ``tab`` tidak butuh Edge/Chrome
         elif not start() or not wait_ready():
             update_settings(mode=current["mode"])
             raise BrowserError(409, "browser_start_failed", "The Works browser could not be started, so the mode was not changed.")

@@ -45,6 +45,7 @@ function BrowserCard() {
   const [profile, setProfile] = useState<string | null>(null);
   const data = query.data;
   const personal = data?.mode === "personal";
+  const agentTab = data?.mode === "tab";
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["browser"] });
 
   async function chooseMode(next: BrowserMode) {
@@ -56,7 +57,7 @@ function BrowserCard() {
       );
       if (!ok) return;
     }
-    if (await run(() => browserApi.setMode(next), next === "personal" ? "Using your browser" : "Using the Works browser")) await refresh();
+    if (await run(() => browserApi.setMode(next), next === "personal" ? "Using your browser" : next === "tab" ? "Using a separate tab" : "Using the Works browser")) await refresh();
   }
 
   async function saveToken() {
@@ -85,10 +86,10 @@ function BrowserCard() {
               : "Off by default. Turning it on opens the Works browser window; turning it off closes it and forgets the sites you allowed for conversations."
           }
           checked={data?.enabled ?? false}
-          disabled={busy || (!data?.installed && !data?.enabled)}
+          disabled={busy || (!data?.installed && !data?.enabled && !agentTab)}
           onCheckedChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
         />
-        <Row label="Browser to use" description={personal ? <>Your daily <Named name="edge" label="Edge" /> or <Named name="chrome" label="Chrome" /> profile. Only from this app or Telegram.</> : "A separate window with its own profile. Also used by scheduled tasks."}>
+        <Row label="Browser to use" description={personal ? <>Your daily <Named name="edge" label="Edge" /> or <Named name="chrome" label="Chrome" /> profile. Only from this app or Telegram.</> : agentTab ? "A tab inside Works with its own sign-ins, apart from your Works browser tabs. Same site rules as the Works browser." : "A separate window with its own profile. Also used by scheduled tasks."}>
           <SegmentedControl
             label="Browser to use"
             value={data?.mode ?? "works"}
@@ -96,13 +97,14 @@ function BrowserCard() {
             options={[
               { value: "works", label: "Works browser" },
               { value: "personal", label: "Your browser" },
+              { value: "tab", label: "Separate tab" },
             ]}
           />
         </Row>
-        <Row label="Browser" description={!data?.installed ? <>Install <Named name="edge" label="Microsoft Edge" /> or <Named name="chrome" label="Google Chrome" />.</> : undefined}>
+        {agentTab ? null : <Row label="Browser" description={!data?.installed ? <>Install <Named name="edge" label="Microsoft Edge" /> or <Named name="chrome" label="Google Chrome" />.</> : undefined}>
           {data?.installed ? <Badge tone="good">Found</Badge> : <Badge tone="bad">Not found</Badge>}
           {personal ? <Badge tone="neutral">Uses your browser</Badge> : data?.running ? <Badge tone="good">Running</Badge> : <Badge tone="neutral">Closed</Badge>}
-        </Row>
+        </Row>}
         <Row
           label="Browser tools"
           description={
