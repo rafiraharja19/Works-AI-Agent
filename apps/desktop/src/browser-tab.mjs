@@ -229,8 +229,16 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
   };
   const push = (tab, tabId) => send(tab, "browser:state", tabId, snapshot(tab));
 
+  const closeListeners = new Set(); // 34.9b: sewa debugger agen dilepas saat tab ditutup
   const destroy = (tabId, tab) => {
     if (tabs.get(tabId) === tab) tabs.delete(tabId);
+    for (const listener of closeListeners) {
+      try {
+        listener(tabId);
+      } catch {
+        /* pendengar tidak boleh menggagalkan penutupan tab */
+      }
+    }
     try {
       if (tab.view.webContents.debugger?.isAttached()) tab.view.webContents.debugger.detach();
       tab.view.webContents.closeDevTools?.();
@@ -568,6 +576,15 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     },
 
     count: () => tabs.size,
+    // 34.9b: BUKAN IPC (tidak ada di daftar `browser:*` main.mjs). Hanya kode proses main (API loopback agen) yang memanggil; peta `tabs` hanya berisi view tab browser.
+    agentTarget(tabId) {
+      const tab = tabs.get(tabId);
+      return tab && !tab.view.webContents.isDestroyed() ? { wc: tab.view.webContents, appearance: tab.appearance } : null;
+    },
+    onTabClosed(listener) {
+      closeListeners.add(listener);
+      return () => closeListeners.delete(listener);
+    },
     dispose() {
       for (const [id, tab] of [...tabs]) destroy(id, tab);
     },
