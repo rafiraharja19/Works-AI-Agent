@@ -1403,6 +1403,14 @@ function rollbackRejectedUpload(
   notify.error(error instanceof ChatBusyError ? error.message : uploadErrorMessages[error.code]);
 }
 
+/** Ganti berkas lampiran (hasil anotasi pin 34.9e); status masalah/kompresi dihitung ulang oleh pemakai bila perlu. */
+export function replaceChatAttachment(index: number, file: File) {
+  setState({
+    ...state,
+    attachments: state.attachments.map((attachment, i) => (i === index ? { file, url: null, name: file.name } : attachment)),
+  });
+}
+
 export function removeChatAttachment(index: number) {
   setState({
     ...state,

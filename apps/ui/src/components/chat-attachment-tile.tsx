@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import { openFilePreview } from "@/lib/file-preview";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { readTextPreview } from "@/lib/files/preview";
 import type { ChatAttachment, MessageAttachment } from "@/lib/chat-store";
+import { getAnnotation } from "@/lib/image-pins";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 /** Tile lampiran ramping (Fase 30.4 B9, revisi): h-8 selebar isi (ikon/foto 24 px + nama terpotong, maks w-52);
@@ -19,6 +20,9 @@ function AttachmentSquare({
   busy,
   note,
   onOpen,
+  onAnnotate,
+  annotateLabel,
+  pinCount,
 }: {
   name: string;
   mimeType?: string | null;
@@ -31,6 +35,10 @@ function AttachmentSquare({
   /** Catatan netral (hasil kompresi, file tidak disimpan) yang hanya muncul di tooltip. */
   note?: string;
   onOpen?: () => void;
+  /** 34.9e: tombol pensil membuka editor pin untuk gambar di composer. */
+  onAnnotate?: () => void;
+  annotateLabel?: string;
+  pinCount?: number;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(previewUrl) && !imageFailed;
@@ -65,6 +73,7 @@ function AttachmentSquare({
         )}
       </div>
       <span className="min-w-0 truncate text-footnote">{name}</span>
+      {pinCount ? <span data-pin-count="" className="shrink-0 text-caption text-muted-foreground">{pinCount === 1 ? "1 pin" : `${pinCount} pins`}</span> : null}
       {error ? (
         <span className="shrink-0 truncate rounded-sm bg-destructive px-1 text-caption font-semibold text-destructive-foreground">{error}</span>
       ) : busy ? (
@@ -72,6 +81,20 @@ function AttachmentSquare({
           {busy}
         </span>
       ) : null}
+      {onAnnotate && (
+        <UnstyledButton
+          type="button"
+          data-attachment-annotate=""
+          onClick={(event) => {
+            event.stopPropagation();
+            onAnnotate();
+          }}
+          aria-label={`${annotateLabel ?? "Annotate image"}: ${name}`}
+          className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground"
+        >
+          <Pencil className="icon-sm" aria-hidden />
+        </UnstyledButton>
+      )}
       {onRemove && (
         <UnstyledButton
           type="button"
@@ -114,6 +137,7 @@ export function ComposerAttachmentTile({
   errorLabel,
   busyLabel,
   compressionLabel,
+  onAnnotate,
 }: {
   attachment: ChatAttachment;
   onRemove: () => void;
@@ -121,6 +145,7 @@ export function ComposerAttachmentTile({
   errorLabel?: string;
   busyLabel?: string;
   compressionLabel?: string;
+  onAnnotate?: () => void;
 }) {
   const file = attachment.file;
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(undefined);
@@ -156,6 +181,8 @@ export function ComposerAttachmentTile({
       error={errorLabel}
       busy={attachment.compressing ? busyLabel : undefined}
       note={compressionLabel}
+      onAnnotate={file && file.type.startsWith("image/") && !attachment.compressing && !attachment.issue ? onAnnotate : undefined}
+      pinCount={getAnnotation(file)?.pins.length}
     />
   );
 }
