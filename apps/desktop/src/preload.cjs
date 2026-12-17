@@ -54,7 +54,7 @@ contextBridge.exposeInMainWorld("works", {
     onSideChatWindowClosed: (listener) => subscribe("side-chat:window-closed", listener),
     // Terminal PTY (34.4): argumen hanya id shell dari daftar tetap, cwd, ukuran, dan teks input; proses utama memvalidasi ulang dan memeriksa kepemilikan sesi.
     // Aplikasi lokal (34.7b): hanya boolean setelan dan id entri yang dikeluarkan proses main; tidak ada PID/port/jalur dari renderer.
-    bookmarks: Object.fromEntries(["pick", "commit", "cancel", "list", "remove"].map((name) => [name, (request) => ipcRenderer.invoke(`bookmarks:${name}`, request)])),
+    bookmarks: Object.fromEntries(["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"].map((name) => [name, (request) => ipcRenderer.invoke(`bookmarks:${name}`, request)])),
     cookies: Object.fromEntries(["pick", "commit", "cancel", "status", "remove"].map((name) => [name, (request) => ipcRenderer.invoke(`cookies:${name}`, request)])),
     localApps: {
       setEnabled: (value) => ipcRenderer.invoke("localApps:setEnabled", value),

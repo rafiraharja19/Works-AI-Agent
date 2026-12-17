@@ -26,7 +26,9 @@ import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { createCodeRun } from "./code-run.mjs";
 import { createBookmarkImport, createBookmarkStore } from "./bookmark-import.mjs";
 import { createCookieImport, createCookieManifest } from "./cookie-import.mjs";
+import { createProfileBookmarkSource } from "./browser-import/bookmarks.mjs";
 import { createOsConfirm } from "./browser-import/os-confirm.mjs";
+import { detectProfiles } from "./browser-import/profiles.mjs";
 import { createProfileSnapshot } from "./browser-import/snapshot.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
@@ -316,26 +318,34 @@ const localApps = createLocalApps({
   log: (line) => logLine(line),
 });
 
+// 34.14b: pemindai profil + snapshot (fondasi impor langsung, ADR impor-data-browser). Hanya main: tidak ada IPC renderer, tidak ada UI. Salinan di bawah dataRoot dan dihapus di `finally`; audit metadata saja.
+// Mode uji (hanya aplikasi tak terpasang): home tiruan untuk deteksi profil dan hasil konfirmasi OS di-stub; aplikasi terpasang selalu memakai profil akun dan konfirmasi Windows nyata.
+const testProfileHome = app.isPackaged ? undefined : process.env.WORKS_TEST_PROFILE_HOME || undefined;
+const testOsConfirm = app.isPackaged ? undefined : ["verified", "denied", "unavailable"].find((v) => v === process.env.WORKS_TEST_OS_CONFIRM);
+const detectBrowserProfiles = testProfileHome
+  ? () => detectProfiles({ env: { LOCALAPPDATA: join(testProfileHome, "AppData", "Local"), APPDATA: join(testProfileHome, "AppData", "Roaming") }, home: testProfileHome })
+  : () => detectProfiles();
+const profileSnapshot = createProfileSnapshot({
+  dataDir: dataRoot,
+  detect: detectBrowserProfiles,
+  confirmOs: testOsConfirm ? async () => testOsConfirm : createOsConfirm(),
+  log: (line) => logLine(line),
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/browser-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!response.ok) logLine(`audit impor profil gagal: ${response.status}`);
+  },
+});
+
 // 34.10: impor bookmark dari berkas HTML. Dialog berkas OS di proses main; berkas JSON di folder data Works (bukan SQLite); audit hanya jumlah.
 const bookmarkImport = createBookmarkImport({
   assertTrusted: (event) => assertTrusted(event),
+  profileSource: createProfileBookmarkSource({ snapshot: profileSnapshot, detect: detectBrowserProfiles }), // 34.14c: bookmark langsung dari profil browser
   log: (line) => logLine(line),
   store: createBookmarkStore({ file: join(app.getPath("userData"), "browser", "bookmarks.json") }),
   showOpenDialog: (options) => (app.isPackaged || process.env.WORKS_TEST_OPEN_DIALOG === undefined ? dialog.showOpenDialog(state.window ?? undefined, options) : Promise.resolve(process.env.WORKS_TEST_OPEN_DIALOG ? { canceled: false, filePaths: [process.env.WORKS_TEST_OPEN_DIALOG] } : { canceled: true, filePaths: [] })),
   audit: async (entry) => {
     const response = await backendFetch("/api/audit/bookmark-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
     if (!response.ok) logLine(`audit bookmark gagal: ${response.status}`);
-  },
-});
-
-// 34.14b: pemindai profil + snapshot (fondasi impor langsung, ADR impor-data-browser). Hanya main: tidak ada IPC renderer, tidak ada UI. Salinan di bawah dataRoot dan dihapus di `finally`; audit metadata saja.
-const profileSnapshot = createProfileSnapshot({
-  dataDir: dataRoot,
-  confirmOs: createOsConfirm(),
-  log: (line) => logLine(line),
-  audit: async (entry) => {
-    const response = await backendFetch("/api/audit/browser-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
-    if (!response.ok) logLine(`audit impor profil gagal: ${response.status}`);
   },
 });
 
@@ -974,7 +984,7 @@ function registerIpc() {
   ipcMain.handle("localApps:setEnabled", (event, value) => localApps.setEnabled(event, value));
   ipcMain.handle("localApps:list", (event) => localApps.list(event));
   ipcMain.handle("localApps:stop", (event, id) => localApps.stop(event, id));
-  for (const name of ["pick", "commit", "cancel", "list", "remove"]) ipcMain.handle(`bookmarks:${name}`, (event, request) => bookmarkImport[name](event, request));
+  for (const name of ["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"]) ipcMain.handle(`bookmarks:${name}`, (event, request) => bookmarkImport[name](event, request));
   for (const name of ["pick", "commit", "cancel", "status", "remove"]) ipcMain.handle(`cookies:${name}`, (event, request) => cookieImport[name](event, request));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {

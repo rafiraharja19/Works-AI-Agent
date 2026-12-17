@@ -1150,9 +1150,10 @@ test("system fonts IPC: preload dan main.mjs sinkron tanpa meneruskan argumen", 
 test("bookmarks IPC (34.10): preload dan main.mjs sinkron, tanpa path dari renderer", () => {
   const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
   const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
-  assert.match(preload, /bookmarks: Object\.fromEntries\(\["pick", "commit", "cancel", "list", "remove"\]/);
-  assert.match(main, /for \(const name of \["pick", "commit", "cancel", "list", "remove"\]\) ipcMain\.handle\(`bookmarks:\$\{name\}`/);
+  assert.match(preload, /bookmarks: Object\.fromEntries\(\["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"\]/);
+  assert.match(main, /for \(const name of \["pick", "commit", "cancel", "list", "remove", "profiles", "pickProfile"\]\) ipcMain\.handle\(`bookmarks:\$\{name\}`/);
   assert.doesNotMatch(main, /bookmarks:pick.*filePath/);
+  assert.doesNotMatch(main, /bookmarks:pickProfile.*(dir|path)/i);
 });
 
 test("cookies IPC (34.14): preload dan main.mjs sinkron, tanpa path/nilai dari renderer, hanya partisi browser", () => {
