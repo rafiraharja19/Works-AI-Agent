@@ -5,7 +5,7 @@
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray, WebContentsView } from "electron";
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
@@ -26,6 +26,7 @@ import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { createCodeRun } from "./code-run.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
+import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
 import { BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
@@ -314,6 +315,7 @@ const localApps = createLocalApps({
 // 34.6: tab browser `WebContentsView` (halaman web tidak tepercaya). Sesi partisi dibuat malas saat tab browser pertama dibuka. Port Works yang diblok
 // dari partisi itu: backend, server hook 34.5b, dan dev UI; dihitung tiap permintaan karena hook/backend bisa berganti port.
 let browserTabsInstance = null;
+let browserTabAgent = null; // 34.9b: API loopback bertoken untuk agen; belum ada pemanggil (34.9c)
 const browserBlockedPorts = () => {
   const ports = new Set();
   for (const origin of [state.backend?.origin, devUiUrl]) {
@@ -324,6 +326,7 @@ const browserBlockedPorts = () => {
     }
   }
   if (agentHooks.port) ports.add(agentHooks.port);
+  if (browserTabAgent?.port) ports.add(browserTabAgent.port); // halaman web tidak boleh menjangkau API agen
   ports.delete(0);
   return ports;
 };
@@ -357,6 +360,12 @@ function browserTabs() {
   });
   void mkdir(browserDownloadsTmp(), { recursive: true }).then(() => readdir(browserDownloadsTmp())).then((names) => Promise.all(names.map((name) => rm(join(browserDownloadsTmp(), name), { force: true })))).catch(() => undefined); // sisa unduhan yang terputus
   configureBrowserSession(partition, { blockedPorts: browserBlockedPorts, onDownload: (item, wc) => void tabs.handleDownload(item, wc).catch((error) => { logLine(`browser download gagal: ${error?.message ?? error}`); try { item.cancel(); } catch { /* selesai */ } }) });
+  browserTabAgent = createBrowserTabAgent({ tabs, session: partition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line) });
+  void browserTabAgent.ensure().then(() => {
+    // Hanya uji/pengembangan (tidak pernah di aplikasi terpasang): tulis alamat+token ke berkas yang ditunjuk penguji. Tidak ada jalur ke renderer/log/PTY.
+    const file = !app.isPackaged && process.env.WORKS_TEST_AGENT_API_FILE;
+    if (file) writeFileSync(file, JSON.stringify(browserTabAgent.connection()), { mode: 0o600 });
+  }).catch((error) => logLine(`agent-tab server gagal: ${error?.code ?? "error"}`));
   return (browserTabsInstance = tabs);
 }
 
@@ -973,6 +982,7 @@ if (!app.requestSingleInstanceLock()) {
     state.quitting = true;
     sideChatWindows.closeAll();
     terminalPty.dispose();
+    browserTabAgent?.dispose();
     browserTabsInstance?.dispose();
     agentHooks.dispose();
   });
