@@ -38,7 +38,7 @@ Di luar cakupan: U-1..U-6 (membaca profil browser, riwayat, cookie, kata sandi).
 
 ## D. Belum diverifikasi / keputusan sendiri
 
-- **Mockup belum disetujui pemilik.** Dialog/tampilan bookmark tidak ada di mockup; state baru ditambahkan di T13 (`docs/design/mockup-fase-25c.html`). Pertanyaan ke koordinator tidak dijawab, jadi saya memutuskan sendiri. Perlu persetujuan sebelum merge.
+- **Mockup disetujui pemilik** (state T13 `bmpreview`/`bmresult` di `docs/design/mockup-fase-25c.html`) beserta tiga asumsi: tombol impor hanya di halaman tab baru (menu ⋯ tetap, Import cookies nonaktif), klik bookmark membuka di tab itu, hapus data impor tanpa dialog konfirmasi tambahan. Screenshot hasil implementasi masih menunggu persetujuan pemilik sebelum merge.
 - Tombol impor hanya di halaman tab baru; item menu ⋯ "Import browser data…" tetap "soon". Tanpa dialog konfirmasi tambahan untuk "Delete imported data".
 - **Celah:** "Clear browsing data" (34.7) belum ikut menghapus bookmark (ADR §0 meminta semuanya terhapus). Dicatat sebagai tindak lanjut; saat ini hapus lewat "Delete imported data".
 - Judul berbahaya di Electron: berkas uji menyuntikkan judul berbahaya, tetapi pratinjau Electron tidak menampilkannya terpisah; cakupan utama ada di uji unit dan Vitest.
