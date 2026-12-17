@@ -42,3 +42,6 @@ graphify-out/
 
 # Data sementara tes worktree Orca
 .tmp-works-data/
+
+# Vitest JSON report artifacts (local paths)
+apps/ui/.vitest/
