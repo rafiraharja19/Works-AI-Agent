@@ -68,7 +68,7 @@ export function CookieSourceCard({ onFile, onPreview, onClose }: { onFile: () =>
             <Button size={24} variant="secondary" data-cookie-source-file="" onClick={onFile}>Choose file</Button>
           </div>
           <div className={ROW}>
-            <span className="flex-1 text-footnote"><span className="font-semibold text-foreground">From Firefox</span> <span className="text-muted-foreground">· a Firefox profile on this computer</span></span>
+            <span className="flex-1 text-footnote"><span className="font-semibold text-foreground">From a Firefox profile</span> <span className="text-muted-foreground">· on this computer</span></span>
             <Button size={24} variant="secondary" data-cookie-source-firefox="" onClick={() => void showProfiles()}>Choose profile</Button>
           </div>
           <p data-cookie-source-note="" className="text-footnote text-muted-foreground">Chrome and Edge are not offered: they lock their cookies to the browser, so Works cannot read them. Export a cookies file from them instead.</p>
