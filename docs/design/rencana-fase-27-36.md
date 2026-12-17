@@ -183,20 +183,32 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.14 🔒 | Impor cookie (PR #855) | lama 28.7g | S-h |
 | 34.15 | Audit + dokumen + uji live + rilis 1.13.1 | lama 28.9 | S-m |
 
-### Fase 35 Bot inti (rilis ditentukan pemilik)
+### Fase 35 Bot inti + Tim Bot (rilis ditentukan pemilik)
+
+*(Revisi 2026-12-17, Tim Bot: Bot dikelompokkan per Team dengan Boss sebagai orchestrator, setelan dan layout per Team, sinyal lintas Team, isi otomatis, galeri foto. Keputusan TB-1 sampai TB-15 dan alasannya di [rencana-tim-bot.md](rencana-tim-bot.md); mockup [mockup-tim-bot.html](mockup-tim-bot.html). Tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, 35.8 tetap di [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md) dan kini berlingkup per Team.)*
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
-| 35.0 ⏸ | **ADR Bot + skema.** 3 lapis (KP-6), audit 8 pilar Bot Orca (F1), skema `bots`, `bot_docs`, `bot_doc_versions` | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
-| 35.1 🔒 | **Migrasi `0081_bots`** + avatar store | `store/migrations/0081_bots.sql`, `store/bots.py` *(baru)* | Migrasi naik/turun | `test_migration_upgrade.py` | S-m |
-| 35.2 🔒 | **`bot_policy` ditegakkan** (`inherit_global=0`, whitelist tool/skill/MCP, preset izin) di pipeline chat | `bot_policy.py` *(baru)*, `chat_pipeline/` | Bot tidak bisa memakai tool di luar whitelist | Test kebijakan, injeksi | S-h |
-| 35.3 🔒 | **API CRUD**, SOUL/MEMORY hibrida (DB + `.md`), ekspor/impor `.md`, impor `~/.orca/bots` | `routers/bots.py` *(baru)* | CRUD dan impor berfungsi | Test API, path traversal impor | S-h |
-| 35.4 🔒 | **`bot_id` di jobs, webhooks, workflows** + filter Inbox | store terkait, `routers/inbox.py` | Pekerjaan tercatat per Bot | Test | S-m |
-| 35.5 | **Accordion Bots** *(2026-12-10, Logo provider lewat `BrandLogo` (37.11d) untuk semua agent)* *(2026-12-10, Logo provider lewat `BrandLogo` (37.11d) untuk semua agent)* + avatar + chip status `[Status][Logo Provider]` | `components/app-sidebar.tsx` | Sesuai mockup | Vitest | S-m |
-| 35.6 | **`CreateBotModal` + `BotFirstScreen`** (H4) | `components/bots/*` *(baru)* | Sesuai mockup | Vitest | S-m |
-| 35.7 | **Settings > Bots + tab ⚙ Bot** vertikal; Duplicate Bot (Cadangan A8) | `components/settings/bots-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
-| 35.8 | **Popover Usage · all agents** *(2026-12-10, Pemakaian per agent hanya bila ada sumbernya (Claude, Codex, Gemini); agent lain "tidak tersedia")* *(2026-12-10, Pemakaian per agent hanya bila ada sumbernya (Claude, Codex, Gemini); agent lain "tidak tersedia")* (F6) | `components/usage-popover.tsx`, `routers/usage.py` (pakai) | Sesuai mockup | Vitest | S-m |
-| 35.9 | **Audit fase.** Audit `securitymaxxing:llm` untuk kebijakan Bot | dokumen | — | — | S-m |
+| 35.0 ⏸ | ADR Bot + Tim: skema `bot_teams`, `bot_team_docs`, `bots.team_id`, `conversations.team_id`, pewarisan, memori tiga lapis, layout per tim, sinyal lintas tim, penomoran migrasi | `docs/ARCHITECTURE.md` | Pemilik menyetujui ADR + mockup | — | S-m |
+| 35.1 🔒 | Migrasi `0085_bots_teams` (atau nomor kosong berikutnya) (menggantikan `0081_bots`): tim, bot, dokumen, avatar store; isi tim Umum; backfill `team_id` | `store/migrations/0085_bots_teams.sql`, `store/bots.py`, `store/bot_teams.py` | Naik/turun; data lama masuk Umum | `test_migration_upgrade.py` | S-m |
+| 35.2 🔒 | `bot_policy` dengan pewarisan global → tim → bot (izin, folder, whitelist, mesin, gaya, budget) | `bot_policy.py`, `chat_pipeline/` | Bot tidak bisa melebihi batas timnya | Test kebijakan, injeksi | S-h |
+| 35.3 🔒 | API CRUD tim + bot, Duplikat/Pindah, ekspor/impor templat tim `.md`, impor `~/.orca/bots` ke tim yang dipilih | `routers/bots.py`, `routers/bot_teams.py` | CRUD dan impor berfungsi | Test API, path traversal | S-h |
+| 35.3b 🔒 | Prompt bot memuat memori tiga lapis; catatan tim dikutip sebagai catatan (pola 31c) | `prompt_builder.py`, `memory_*.py` | Isolasi antar tim terbukti | Test: tim A tidak membaca catatan tim B | S-m |
+| 35.3c 🔒 | Profil **Boss** per Team (TB-12–TB-14): dibuat otomatis bersama Team, tidak bisa dihapus, Soul bawaan orchestrator, tanda `is_boss`, tidak bisa mengubah anggota atau memanggil Boss lain | `store/bot_teams.py`, `routers/bot_teams.py`, `bot_policy.py` | Tiap Team (termasuk Umum) punya tepat satu Boss | Test: hapus Boss ditolak; Boss tidak bisa menyentuh Team lain | S-m |
+| 35.4 🔒 | `bot_id` + `team_id` di jobs/webhooks/workflows/Inbox; budget per tim di `budget_guard`; bisu/jam tenang dan kanal per tim; `/tim` di kanal | store terkait, `routers/inbox.py`, `budget_guard.py`, gateway kanal | Pekerjaan tercatat per tim; budget tim menahan run | Test budget tim, routing kanal | S-h |
+| 35.4b | Layout per tim: kunci `works.workspaceLayout.v1:<teamId>`; kunci lama dipindah ke Umum; ganti tim memulihkan layout tanpa mematikan tab latar | `lib/workspace/persistence.ts`, `lib/workspace/model.ts` | Grid pulih per tim; terminal tim lain tetap hidup | Vitest persistence + migrasi kunci | S-m |
+| 35.5 | Daftar Team di sidebar (avatar, nama, waktu, pesan terakhir, titik belum dibaca; pin/unpin, urutan, rail 64px) + accordion bot di bawah Team; klik Team = ganti Team aktif dan layout | `components/app-sidebar.tsx`, `components/bots/team-list.tsx` *(baru)*  `components/app-sidebar.tsx`, `components/bots/team-switcher.tsx` *(baru)* | Sesuai mockup layar 1 | Vitest | S-m |
+| 35.5d | Sinyal lintas tim: titik cahaya di avatar bot dan di avatar Team saat terlipat (`attention > unread > working`); toast "Tim X · Bot Y butuh tinjauan" + tombol Buka. *(revisi 2, 2026-12-17)* Worker tampil di bawah bot (lencana agent: Claude Code, Codex, Gemini CLI, Works; menit berjalan; menunggu izin = oranye), baris Team menampilkan jumlah yang bekerja, popover **Activity** berisi semua worker lintas tim dengan Stop/Approve tanpa pindah tim. Data worker dari store orkestrasi 39.1a; sebelum 39 merge hanya status bot yang tampil | `components/bots/*`, toast yang ada | Sesuai mockup layar 1 (Simulate) | Vitest event tim tidak aktif | S-m |
+| 35.6 | `CreateTeamModal` + `CreateBotModal` (pilih tim) + `BotFirstScreen` | `components/bots/*` | Sesuai mockup layar 1 (tombol +) | Vitest | S-m |
+| 35.6f 🔒 | Galeri foto profil ([rencana-tim-bot.md](rencana-tim-bot.md) §7): 10 templat + manifest, pemilih foto, unggah + crop, encode ulang WebP di renderer; *(TB-15)* GIF/WebP animasi/MP4/WebM maks 5 detik, 2 MB, tanpa suara, dengan poster frame pertama | `apps/ui/src/assets/bot-avatars/*` *(baru)*, `components/bots/avatar-picker.tsx` *(baru)*, `routers/bots.py` | Sesuai mockup layar 7; SVG/berkas palsu ditolak | Vitest picker; test API magic bytes, ukuran | S-m |
+| 35.6d 🔒 | Isi dari deskripsi: `POST /bot-teams/draft`, JSON tervalidasi, layar tinjau + Simpan sekali; foto dipilih sesuai tag peran | `routers/bot_teams.py`, `bot_team_drafter.py` *(baru)*, `components/bots/team-draft-review.tsx` *(baru)* | Sesuai mockup layar 4; Full access tidak pernah muncul | Test draf: tool tak terpasang ditolak, izin > Auto diturunkan, folder terproteksi ditolak | S-h |
+| 35.6e 🔒 | Wawancara chat pertama: kickoff bot baru + tool `propose_bot_config` → kartu diff | `bot_kickoff.py` *(baru)*, `tool_registry.py`, kartu chat | Sesuai mockup layar 6 | Test: tanpa persetujuan tidak ada perubahan | S-m |
+| 35.7 | Settings > Tim & Bot: halaman tim (identitas, bawaan, izin, folder, budget, notifikasi, kanal, templat) + tab bot dengan tanda diwarisi/ditimpa + Reset | `components/settings/bots-section.tsx`, `team-section.tsx` *(baru)* | Sesuai mockup layar 2–3 | Vitest | S-m |
+| 35.8b *(diperluas)* | Katalog templat tim + bot berbentuk paket; disalin sekali | `bot_templates/` *(baru)*, `components/bots/template-gallery.tsx` *(baru)* | Sesuai mockup layar 5 | Test salin sekali; jadwal mati | S-m |
+| 35.8c 🔒 | Bot mengusulkan bot: tool `propose_bot` → kartu Create, batas usulan per hari | `tool_registry.py`, kartu chat, `routers/bots.py` | Sesuai mockup layar 6 | Test: tanpa klik Create tidak ada bot | S-m |
+| 35.9 | Audit fase `securitymaxxing:llm`: pewarisan, isolasi memori, Full access per tim, draf AI, `propose_*` | dokumen | — | — | S-m |
+| 35.10 ⏸ | ADR ruang tim (Orca Bot group: `replyMode` bot/all/mentions, thread, batas oper Bot↔Bot selaras Fase 39) | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
+| 35.11 🔒 | Ruang tim: satu chat tim, balasan sesuai `replyMode`, Stop per bot | `routers/bot_teams.py`, `components/bots/team-room.tsx` *(baru)* | Narator → video → auditor saling oper di satu ruang | Test replyMode, Stop | S-h |
 
 ### Fase 36 Settings pendukung (rilis ditentukan pemilik)
 
