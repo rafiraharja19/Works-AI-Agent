@@ -406,6 +406,7 @@ function browserTabs() {
     WebContentsView,
     session: partition,
     agentSession: agentPartition,
+    clearBookmarks: (event) => bookmarkImport.remove(event), // G-1
     agentOwner: () => state.window?.webContents ?? null,
     history: historyStore, // 34.7: berkas riwayat di folder data Works, bukan SQLite
     getWindow: (sender) => BrowserWindow.fromWebContents(sender),

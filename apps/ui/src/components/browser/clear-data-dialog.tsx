@@ -10,11 +10,11 @@ import type { BrowserClearRequest } from "@/lib/api";
 export function ClearDataDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const api = window.works?.desktop?.browser;
   const queryClient = useQueryClient();
-  const [choice, setChoice] = useState<Required<BrowserClearRequest>>({ history: true, cookies: false, cache: false });
+  const [choice, setChoice] = useState<Required<BrowserClearRequest>>({ history: true, cookies: false, cache: false, bookmarks: false });
   const [done, setDone] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const none = !choice.history && !choice.cookies && !choice.cache;
+  const none = !choice.history && !choice.cookies && !choice.cache && !choice.bookmarks;
   const change = (next: Required<BrowserClearRequest>) => (setChoice(next), setDone(null), setFailed(false));
   const clear = async () => {
     if (!api) return;
@@ -23,9 +23,10 @@ export function ClearDataDialog({ open, onOpenChange }: { open: boolean; onOpenC
     setFailed(false);
     try {
       const result = await api.clearData(choice);
-      const parts = [result.history && "history", result.cookies && "cookies and site data", result.cache && "cache"].filter(Boolean);
+      const parts = [result.history && "history", result.cookies && "cookies and site data", result.cache && "cache", result.bookmarks && "imported bookmarks"].filter(Boolean);
       setDone(`Cleared ${parts.join(", ")}.`);
       void queryClient.invalidateQueries({ queryKey: ["browser-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["browser-bookmarks"] });
     } catch {
       setFailed(true);
     } finally {
@@ -41,6 +42,7 @@ export function ClearDataDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <Checkbox checked={choice.history} onChange={(v) => change({ ...choice, history: v })} label="Browsing history" />
           <Checkbox checked={choice.cookies} onChange={(v) => change({ ...choice, cookies: v })} label="Cookies and site data" />
           <Checkbox checked={choice.cache} onChange={(v) => change({ ...choice, cache: v })} label="Cached files" />
+          <Checkbox checked={choice.bookmarks} onChange={(v) => change({ ...choice, bookmarks: v })} label="Imported bookmarks" />
         </div>
         {done ? (
           <span role="status" data-clear-done="" className="flex items-center gap-1 text-footnote text-status-success-text">

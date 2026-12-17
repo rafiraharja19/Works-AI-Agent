@@ -185,6 +185,7 @@ export function configureBrowserSession(ses, { blockedPorts, onDownload }) {
  * @param {new (options: object) => any} deps.WebContentsView
  * @param {any} deps.session  sesi partisi browser (sudah dikunci oleh configureBrowserSession)
  * @param {any} [deps.agentSession]  34.9c: sesi partisi tab agen (dikunci configureBrowserSession yang sama)
+ * @param {(event: any) => Promise<unknown>} [deps.clearBookmarks]  G-1: hapus bookmark hasil impor (fungsi "Delete imported data" 34.10)
  * @param {() => any} [deps.agentOwner]  34.9c: webContents jendela Works pemilik tab agen
  * @param {(sender: any) => any} deps.getWindow  BrowserWindow pemilik `sender`
  * @param {(event: any) => void} deps.assertTrusted  melempar bila bukan jendela Works
@@ -192,7 +193,7 @@ export function configureBrowserSession(ses, { blockedPorts, onDownload }) {
  * @param {(options: object) => Promise<{canceled: boolean, filePath?: string}>} deps.showSaveDialog
  * @param {object} deps.files  { tempDir, move(from,to), remove(path), writeStream(path,content) }
  */
-export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
+export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, clearBookmarks = async () => {}, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
   const tabs = new Map(); // tabId -> { view, owner, window, visible, state }
   // `history` = createHistoryStore (berkas milik proses main; tidak pernah ke SQLite/log/agent). Galatnya tidak boleh menjatuhkan tab.
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
@@ -538,15 +539,24 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       else throw new Error("aksi tidak valid");
       return [];
     },
-    /** Hanya partisi browser Works (`session` injeksi) dan berkas riwayat; sesi/data Works tidak pernah disentuh. */
+    /** Hanya partisi browser Works + partisi tab agen (`agentSession`) dan berkas milik Works; sesi/data Works lain tidak pernah disentuh. G-1: cookie/cache ikut ke partisi agen (tab agen ditutup dulu), bookmark impor lewat fungsi hapus 34.10. */
     async clearData(event, request) {
       trusted(event);
-      const { history: h, cookies, cache } = asRequest(request);
-      if (![h, cookies, cache].every((v) => v === undefined || typeof v === "boolean") || ![h, cookies, cache].some(Boolean)) throw new Error("pilih data yang dihapus");
-      if (h) await store.clear();
-      if (cookies) await session.clearStorageData({ storages: CLEAR_STORAGES });
-      if (cache) await session.clearCache();
-      return { history: h === true, cookies: cookies === true, cache: cache === true };
+      const { history: h, cookies, cache, bookmarks } = asRequest(request);
+      const flags = [h, cookies, cache, bookmarks];
+      if (!flags.every((v) => v === undefined || typeof v === "boolean") || !flags.some(Boolean)) throw new Error("pilih data yang dihapus");
+      if (h) await store.clear(); // termasuk riwayat hasil impor 34.14d
+      if (cookies || cache) for (const [id, tab] of [...tabs]) if (tab.agent) destroy(id, tab); // lepas sewa + tutup tab agen sebelum datanya dihapus
+      if (cookies) {
+        await session.clearStorageData({ storages: CLEAR_STORAGES });
+        await agentSession?.clearStorageData({ storages: CLEAR_STORAGES });
+      }
+      if (cache) {
+        await session.clearCache();
+        await agentSession?.clearCache();
+      }
+      if (bookmarks) await clearBookmarks(event);
+      return { history: h === true, cookies: cookies === true, cache: cache === true, bookmarks: bookmarks === true };
     },
 
     // --- Unduhan: selalu dialog simpan, nama disanitasi, tidak pernah dibuka otomatis, Mark-of-the-Web ----------------------------------

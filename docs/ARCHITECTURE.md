@@ -643,7 +643,7 @@ Seluruh keputusan pemilik yang sudah final di PR #855 (`KS-1..KS-4`, `D-1..D-12`
 #### B. Keputusan Terminal, Browser & Data Browser (`E-1..E-8`, `V-9..V-11`, diputuskan 2026-12-03)
 | ID | Hal | Keputusan final (tetap) | Irisan Fase 34 |
 |---|---|---|---|
-| E-1 | Env terminal | Env pengguna dikurangi variabel `WORKS_*` dan nama kunci penyedia; rahasia Works di `secret_store` tidak pernah masuk env PTY | 34.4 🔒 |
+| E-1 | Env terminal | Env pengguna dikurangi variabel `WORKS_*`, nama kunci penyedia, nama yang memuat kata rahasia, dan `*_URL`/`*_URI`/`*_DSN` berkredensial (34.15 G-7); rahasia Works di `secret_store` tidak pernah masuk env PTY | 34.4 🔒 |
 | E-2 | Batas proses PTY | Paling banyak 6 proses PTY serentak (termasuk kartu Run code block); seluruh PTY dibersihkan saat tab, jendela, atau aplikasi ditutup | 34.4 🔒, 34.11 🔒 |
 | E-3 | Pyodide | Dibuang saat 34.11 (hapus `code-run-panel.tsx`, `lib/python-runner.ts`, `lib/python-frame.js`, tesnya, dan izin CSP `https://cdn.jsdelivr.net/pyodide/`); Run code block memakai PTY lokal lewat kartu izin | 34.11 🔒 |
 | E-4 | Partisi tab browser | Satu partisi persisten bersama, terpisah dari sesi Works, tanpa preload Works, tanpa IPC Works, `sandbox` & `contextIsolation` aktif | 34.6 🔒 |
@@ -906,13 +906,13 @@ Bagian ini mencatat apa yang **sudah ada di kode `main`** (34.1–34.14e) dan me
 
 | # | Celah | Sumber |
 |---|---|---|
-| G-1 | "Clear browsing data" (`browser-tab.mjs` `clearData`) hanya menghapus riwayat, cookie/storage, dan cache partisi pemilik; bookmark impor tidak ikut terhapus. Hapus lewat "Delete imported data". Partisi agen juga belum disentuh `clearData`. | status 34.10, 34.9c |
+| G-1 | ✅ **Diperbaiki 34.15 (PR dibuat di cabang `fase-34-15-celah`)**: `clearData` kini juga menghapus cookie/storage/cache partisi agen `persist:works-agent-tab` (tab agen yang terbuka ditutup dan sewanya dilepas dulu), riwayat hasil impor ikut hilang bersama riwayat, dan centang baru "Imported bookmarks" memanggil fungsi hapus bookmark impor 34.10. | status 34.10, 34.9c, 34.15 |
 | G-2 | Dialog konfirmasi OS Windows (Hello/PIN dan dialog kredensial) dan profil nyata dengan browser terbuka/tertutup baru diuji dengan mode uji (`WORKS_TEST_OS_CONFIRM`, `WORKS_TEST_PROFILE_HOME`) dan berkas buatan; belum dengan dialog dan profil asli. | status 34.14b–e |
-| G-3 | Logo Firefox (`firefox.svg`) bermerek dagang Mozilla; dipakai referensial untuk penggunaan pribadi. Tinjau ketentuan merek sebelum rilis publik. | status 34.14c |
+| G-3 | Logo Firefox (`firefox.svg`) bermerek dagang Mozilla. **Keputusan pemilik 2026-12-17: logo resmi tetap dipakai untuk 1.13.1 (diterima).** Tinjau ketentuan merek sebelum rilis publik. | status 34.14c |
 | G-4 | Isi jar cookie Chromium terenkripsi tidak dibaca dari Electron nyata; tulis-dan-baca cookie impor hanya diuji dengan sesi tiruan dan berkas buatan. Pemisahan cookie partisi agen diuji tingkat unit, belum dengan situs nyata. | status 34.14, 34.9c |
 | G-5 | Fuse cookie dibuktikan pada salinan profil; keadaan fuse pada build terpasang dan dialog simpan Windows nyata belum diperiksa. Mematikan fuse di rilis berikutnya menghapus semua cookie browser. | status 34.6 §E |
 | G-6 | Klik/ketik OS asli pada `WebContentsView` (ambil alih tab agen) diuji lewat klien CDP kedua, belum dengan tangan. Hook `PermissionRequest`/`Notification` Claude belum dipicu di sesi nyata; status `error` hanya dari OSC 7501. | status 34.9d, 34.5b |
-| G-7 | Terminal: Git Bash dan WSL nyata belum dijalankan; keluar paksa proses main (orphan) belum diuji; filter env berbasis deny-list tidak mengenal rahasia bernama bebas (mis. `DATABASE_URL`). Run code: hanya Python dijalankan nyata di Electron, bahasa lain lewat PTY tiruan. | status 34.4, 34.5, 34.11 |
-| G-8 | Penjaga sibuk hanya per folder kerja: side chat di folder berbeda dari Run main tidak ditolak (sesuai rancangan). Kartu antrean muncul di transkrip main lewat polling 3 dtk. | status 34.1, 34.3 |
-| G-9 | Hapus tab side chat massal (`closeOtherTabs`) tidak menghapus baris server; undo tab side chat yang ditutup tidak ada. | status 34.3 |
+| G-7 | Terminal: Git Bash dan WSL nyata belum dijalankan; keluar paksa proses main (orphan) belum diuji. ✅ **Filter env diperbaiki 34.15**: selain deny-list, nama yang memuat `SECRET`/`TOKEN`/`PASSWORD`/`PASSWD`/`API_KEY`/`PRIVATE_KEY`/`CREDENTIAL` dibuang, dan variabel `*_URL`/`*_URI`/`*_DSN`/`CONNECTION_STRING` dibuang bila nilainya memuat kredensial (`user:pass@`, `password=`). Run code: hanya Python dijalankan nyata di Electron, bahasa lain lewat PTY tiruan. | status 34.4, 34.5, 34.11, 34.15 |
+| G-8 | Penjaga sibuk hanya per folder kerja: side chat di folder berbeda dari Run main tidak ditolak. **Keputusan pemilik 2026-12-17: sesuai rancangan, bukan celah (diterima).** Kartu antrean muncul di transkrip main lewat polling 3 dtk. | status 34.1, 34.3 |
+| G-9 | ✅ **Diperbaiki 34.15**: tutup massal (`closeOtherTabs`) kini menghapus baris server tiap side chat yang tertutup, sama dengan tutup satu tab. **Undo tab side chat yang ditutup tetap celah; ditunda setelah 1.13.1 (keputusan pemilik 2026-12-17).** | status 34.3, 34.15 |
 | G-10 | Lebar 720 px belum difoto untuk banyak irisan UI 34.x. | status 34.5–34.9e |
