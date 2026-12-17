@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 // JSX structure and Tailwind classes follow the Orca source; Orca-only tokens are mapped to Works tokens (docs/status/fase-34-7c-new-tab-orca.md).
 import { Globe } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
+import { BookmarksSection } from "@/components/browser/bookmarks-section";
 import { LocalAppsList } from "@/components/browser/local-apps-section";
 import { SuggestedTile } from "@/components/browser/suggested-tile";
 import { notify } from "@/lib/notify";
@@ -85,6 +86,7 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
             )}
           </Section>
         )}
+        <BookmarksSection onOpen={onOpen} />
       </div>
     </div>
   );

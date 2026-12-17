@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
  * dan hanya di berkas yang terdaftar di bawah. Menambah berkas ke daftar harus disertai alasan dan persetujuan tinjauan.
  */
 const CHECKBOX_ALLOWED: Record<string, string> = {
+  "browser/bookmarks-section.tsx": "pilihan folder di kartu pratinjau impor bookmark (34.10; aksi lewat tombol Import, bukan sakelar)",
   "browser/clear-data-dialog.tsx": "pilihan data yang dihapus di formulir Clear browsing data (aksi lewat tombol Clear, bukan sakelar)",
   "chat-artifact-options-card.tsx": "daftar poin yang dicentang di kartu opsi (rencana-fase-25-34 25b.3, mockup komponen chat #options; bukan sakelar)",
   "settings/subagents-section.tsx":"pilihan alat/model di dalam formulir profil",

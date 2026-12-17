@@ -85,6 +85,14 @@ export interface LocalAppsResult {
 
 /** Entri riwayat browser (34.7): URL tanpa query/fragment; berkas milik proses main. */
 export type BrowserHistoryEntry = { id: string; url: string; title: string; at: number };
+/** Impor bookmark HTML (34.10). Pratinjau hanya memuat nama folder + jumlah; URL/judul baru datang lewat `list` setelah impor. Semua teks tidak tepercaya (render sebagai teks). */
+export type BookmarkFolder = { id: string; name: string; parent: string | null };
+export type BookmarkPreviewFolder = BookmarkFolder & { count: number };
+export type BookmarkPickResult =
+  | { status: "cancelled" }
+  | { status: "rejected"; reason: "too-large" | "empty" | "unreadable" }
+  | { status: "preview"; token: string; fileName: string; size: number; total: number; skipped: number; truncated: boolean; folders: BookmarkPreviewFolder[] };
+export type BookmarkData = { folders: BookmarkFolder[]; items: { url: string; title: string; folder: string }[] };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean };
 
 export type DesktopBridge = {
@@ -145,6 +153,13 @@ export type DesktopBridge = {
     onAgentStatus?(listener: (id: string, status: AgentStatus, source: AgentStatusSource | null) => void): () => void;
   };
   /** Aplikasi lokal di halaman tab baru (34.7b; hanya Windows desktop). Renderer hanya mengirim setelan dan id entri dari `list`; judul adalah data tidak tepercaya (render sebagai teks). */
+  bookmarks?: {
+    pick(): Promise<BookmarkPickResult>;
+    commit(request: { token: string; folders: string[] }): Promise<{ imported: number; skipped: number }>;
+    cancel(): Promise<void>;
+    list(): Promise<BookmarkData>;
+    remove(): Promise<{ removed: number }>;
+  };
   localApps?: {
     setEnabled(value: boolean): Promise<boolean>;
     list(): Promise<LocalAppsResult>;

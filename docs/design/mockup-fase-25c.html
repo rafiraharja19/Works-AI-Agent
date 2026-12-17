@@ -466,12 +466,26 @@ function t12(mode) {
     <aside class="side">${sideHead("", menu)}<div class="scroll">${mode === "now" ? `<p class="hint">Klik + langsung membuat tab Side chat baru.</p>` : ""}</div><div class="composer">Ask…</div></aside></div></div>`;
 }
 
+/* 34.10: impor bookmark HTML di halaman tab baru (V-9..V-11): pratinjau per folder, hasil + daftar bookmark. Judul = teks polos (tidak tepercaya). */
+function bmPreview13() {
+  const row = (d, on, n, t) => `<label style="display:flex;align-items:center;gap:8px;padding:5px 8px 5px ${8 + d * 18}px;font-size:12px"><span class="cb${on ? " on" : ""}">${on ? "✓" : ""}</span><span style="flex:1">▸ ${t}</span><small style="color:var(--muted)">${n}</small></label>`;
+  return `<h5>Import bookmarks</h5><div class="card" style="padding:12px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:12px"><b>bookmarks.html</b> <small style="color:var(--muted)">· 214 KB · 142 bookmarks in 5 folders</small></div>
+    <div style="border:.5px solid var(--border);border-radius:var(--r-control)">${row(0, true, 38, "Bookmarks bar")}${row(1, true, 12, "Python")}${row(1, false, 9, "Berita")}${row(0, true, 64, "Other bookmarks")}${row(1, true, 19, "Referensi")}</div>
+    <small style="color:var(--muted)">9 skipped: not http or https (javascript:, file:, data:). Web content is untrusted: titles show as plain text.</small>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn">Cancel</button><button class="btn primary">Import 133 bookmarks</button></div></div>`;
+}
+function bmResult13() {
+  const item = (t, u) => `<div style="display:flex;gap:8px;align-items:center;padding:5px 8px;font-size:12px;border-top:.5px solid var(--border)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t} <small style="color:var(--muted)">· ${u}</small></span></div>`;
+  return `<div class="callout good" style="margin-bottom:14px;display:flex;align-items:center;gap:8px"><span style="flex:1">Imported 133 bookmarks, skipped 9.</span><button class="btn sm">Delete imported data</button></div>
+    <h5>Bookmarks</h5><div class="card" style="margin-bottom:14px"><div style="padding:6px 8px;font-size:11px;color:var(--muted)">▾ Bookmarks bar <small>38</small></div>${item("Python 3.13 documentation", "docs.python.org")}${item("Pull requests · Works", "github.com")}<div style="padding:6px 8px;font-size:11px;color:var(--muted);border-top:.5px solid var(--border)">▸ Python <small>12</small></div><div style="padding:6px 8px;font-size:11px;color:var(--muted);border-top:.5px solid var(--border)">▸ Other bookmarks <small>83</small></div></div>`;
+}
 /* ---------- T13 tab terminal + browser ---------- */
 function t13(mode, st) {
   if (mode === "new" && (st === "pins" || st === "pinned")) return pins13(st);
   st = st || "term";
   const term = st === "term";
-  const ntp = st === "newtab";
+  const ntp = st === "newtab" || st === "bmpreview" || st === "bmresult";
   const sep = st === "agent" || st === "paused" || st === "anote";
   const tabName = ntp ? "New tab" : sep ? "Separate tab" : "Python docs";
   const tabs = `<div class="sh"><span class="stab">💬 Side chat</span><span class="stab ${term ? "on" : ""}">▸ PowerShell <span class="x">✕</span></span><span class="stab ${term ? "" : "on"}">🌐 ${tabName} <span class="x">✕</span></span><span class="spacer"></span><button class="ib">＋</button><button class="ib">⧉</button></div>`;
@@ -488,7 +502,7 @@ function t13(mode, st) {
   let page = ntp
     ? `<div class="ntp"><h5>This workspace</h5><div class="ws">D:\\Proyek\\kalkulator <small>· 1 terminal, 1 side chat</small></div>
        <h5>Suggested</h5><div class="tiles">${[["🐙", "Pull requests · Works", ""], ["🐙", "All workflows", ""], ["🐍", "Python docs", ""], ["🐙", "Merge pull request #771", "#2da44e"], ["🐙", "25c.7: chip berkas", "#d4a72c"], ["📄", "localhost:5173", ""]].map(([i, t, c]) => `<div class="tile"><i>${i}${c ? `<b style="background:${c}"></b>` : ""}</i><span>${t}</span></div>`).join("")}</div>
-       <div style="text-align:center"><button class="btn">⇩ Import browser data</button></div></div>`
+       ${st === "bmpreview" ? bmPreview13() : st === "bmresult" ? bmResult13() : `<div style="text-align:center"><button class="btn">⇩ Import browser data</button></div>`}</div>`
     : `<div class="web"><h3 style="margin:0 0 8px">${hl("Python 3.13 documentation")}</h3><p>${hl("Welcome! This is the official documentation for Python 3.13.")}</p>
        <p ${(st === "grab" || st === "anote") ? `class="grab"` : ""}>${(st === "grab" || st === "anote") ? `<span class="grab-tag">p.intro · 412 × 38</span>` : ""}${hl("The Python Tutorial: start here. Library Reference: keep this under your pillow.")}</p>
        ${st === "draw" ? `<svg viewBox="0 0 300 80" style="width:100%;height:80px"><ellipse cx="120" cy="30" rx="90" ry="22" fill="none" stroke="#e5484d" stroke-width="3"/><path d="M220 60 L265 40 M255 38 L265 40 L260 50" fill="none" stroke="#e5484d" stroke-width="3"/></svg>` : ""}</div>`;
@@ -561,7 +575,7 @@ const VIEWS = {
   t11: { label: "T11 Ukuran kartu", r: t11, no: "No. 10", sl: "25b.0", states: [["small", "Small"], ["default", "Default"], ["large", "Large"]],
     note: "Settings › Appearance › Card size (Small / Default / Large) mengatur bingkai, padding, dan teks kartu chat. Code block tetap ikut Code font size. Sekarang = kartu besar tanpa setelan." },
   t12: { label: "T12 Side chat +", r: t12, no: "No. 15", sl: "28.6", note: "Tombol + membuka menu: New side chat, terminal (PowerShell, Command Prompt, Git Bash, WSL; hanya yang terpasang), Browser tab." },
-  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7 · 28.7b · 28.7c", states: [["term", "Terminal"], ["newtab", "Tab baru"], ["browser", "Halaman web"], ["menu", "Menu ⋯"], ["find", "Find on page"], ["grab", "Grab element"], ["draw", "Draw on screenshot"], ["agent", "Tab terpisah: dikendalikan (34.9d)"], ["paused", "Tab terpisah: dijeda pemilik (34.9d)"], ["anote", "Tab terpisah: catatan Grab ke chat (34.9d)"], ["pins", "Editor gambar: pin + catatan (34.9e)"], ["pinned", "Lampiran beranotasi di composer (34.9e)"]],
+  t13: { label: "T13 Tab terminal + web", r: t13, no: "No. 15", sl: "28.6 · 28.7 · 28.7b · 28.7c", states: [["term", "Terminal"], ["newtab", "Tab baru"], ["browser", "Halaman web"], ["menu", "Menu ⋯"], ["find", "Find on page"], ["grab", "Grab element"], ["draw", "Draw on screenshot"], ["agent", "Tab terpisah: dikendalikan (34.9d)"], ["paused", "Tab terpisah: dijeda pemilik (34.9d)"], ["anote", "Tab terpisah: catatan Grab ke chat (34.9d)"], ["pins", "Editor gambar: pin + catatan (34.9e)"], ["pinned", "Lampiran beranotasi di composer (34.9e)"], ["bmpreview", "Tab baru: pratinjau impor bookmark (34.10)"], ["bmresult", "Tab baru: hasil impor + daftar bookmark (34.10)"]],
     note: "Tab terminal nyata (xterm) di side chat, cwd = folder kerja. Tab web Chromium dengan bilah alamat, sesi terpisah dari Works (28.7). Tambahan: halaman tab baru (folder kerja ini, tautan Suggested, Import browser data) dan menu ⋯. Alat halaman dan developer (Find, Zoom, Viewport size, Appearance, Hard reload, DevTools, Open in default browser, History) = 28.7b. Grab page element dan Draw on screenshot, hasilnya dikirim ke chat, = 28.7c 🔒. Import cookies, Profile, Extensions, Browser settings nonaktif sampai ADR 28.0 memutuskan (menyangkut cookie login)." },
   t14: { label: "T14 Run = terminal", r: t14, no: "No. 5", sl: "28.8", states: [["ask", "Kartu izin"], ["run", "Berjalan (input)"], ["done", "Selesai"]],
     note: "Run tidak lagi pakai Pyodide. Klik Run = kartu izin seperti run_shell, lalu terminal nyata di dalam kartu code block; input() bisa diketik, ada Stop dan Open in side terminal." },

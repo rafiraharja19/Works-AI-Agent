@@ -24,6 +24,7 @@ import { createSideChatWindows } from "./side-chat-window.mjs";
 import { createAgentHooks } from "./agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "./terminal-pty.mjs";
 import { createCodeRun } from "./code-run.mjs";
+import { createBookmarkImport, createBookmarkStore } from "./bookmark-import.mjs";
 import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
@@ -310,6 +311,18 @@ const localApps = createLocalApps({
     if (!response.ok) logLine(`audit stop aplikasi lokal gagal: ${response.status}`);
   },
   log: (line) => logLine(line),
+});
+
+// 34.10: impor bookmark dari berkas HTML. Dialog berkas OS di proses main; berkas JSON di folder data Works (bukan SQLite); audit hanya jumlah.
+const bookmarkImport = createBookmarkImport({
+  assertTrusted: (event) => assertTrusted(event),
+  log: (line) => logLine(line),
+  store: createBookmarkStore({ file: join(app.getPath("userData"), "browser", "bookmarks.json") }),
+  showOpenDialog: (options) => (app.isPackaged || process.env.WORKS_TEST_OPEN_DIALOG === undefined ? dialog.showOpenDialog(state.window ?? undefined, options) : Promise.resolve(process.env.WORKS_TEST_OPEN_DIALOG ? { canceled: false, filePaths: [process.env.WORKS_TEST_OPEN_DIALOG] } : { canceled: true, filePaths: [] })),
+  audit: async (entry) => {
+    const response = await backendFetch("/api/audit/bookmark-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    if (!response.ok) logLine(`audit bookmark gagal: ${response.status}`);
+  },
 });
 
 // 34.6: tab browser `WebContentsView` (halaman web tidak tepercaya). Sesi partisi dibuat malas saat tab browser pertama dibuka. Port Works yang diblok
@@ -934,6 +947,7 @@ function registerIpc() {
   ipcMain.handle("localApps:setEnabled", (event, value) => localApps.setEnabled(event, value));
   ipcMain.handle("localApps:list", (event) => localApps.list(event));
   ipcMain.handle("localApps:stop", (event, id) => localApps.stop(event, id));
+  for (const name of ["pick", "commit", "cancel", "list", "remove"]) ipcMain.handle(`bookmarks:${name}`, (event, request) => bookmarkImport[name](event, request));
   ipcMain.handle("desktop:quit", (event) => (assertTrusted(event), requestQuit()));
   ipcMain.handle("desktop:open-folder", async (event, which) => {
     assertTrusted(event);
