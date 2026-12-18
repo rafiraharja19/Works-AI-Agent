@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { AgentBanner } from "@/components/browser/agent-banner";
 import { BrowserMenu } from "@/components/browser/browser-menu";
 import { ClearDataDialog } from "@/components/browser/clear-data-dialog";
-import { COOKIE_IMPORT_EVENT } from "@/components/browser/cookies-section";
+import { ImportDataDialog } from "@/components/browser/import-data-dialog";
 import { FindBar } from "@/components/browser/find-bar";
 import { HistoryPanel } from "@/components/browser/history-panel";
 import { NewTabPage } from "@/components/browser/new-tab-page";
@@ -56,6 +56,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const [findResult, setFindResult] = useState({ active: 0, matches: 0 });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   useSyncExternalStore(subscribeWebAttachments, webAttachmentVersion);
   const { grabbing, drawing } = getPageTools(tab.id);
   const setGrabbing = useCallback((value: boolean) => setPageTools(tab.id, { grabbing: value }), [tab.id]);
@@ -308,7 +309,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             openExternal: () => void api.openExternal({ tabId }).catch(() => undefined),
             history: () => setHistoryOpen(true),
             clearData: () => setClearOpen(true),
-            importCookies: () => (url ? setProblem("Open a new tab to import cookies.") : window.dispatchEvent(new Event(COOKIE_IMPORT_EVENT))),
+            importData: () => setImportOpen(true),
             settings: () => void navigate({ to: "/settings", search: { section: "browser" } }),
           }}
         />
@@ -347,6 +348,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         />
       ) : null}
       {clearOpen ? <ClearDataDialog open onOpenChange={setClearOpen} /> : null}
+      {importOpen ? <ImportDataDialog onOpenChange={setImportOpen} /> : null}
     </div>
   );
 }

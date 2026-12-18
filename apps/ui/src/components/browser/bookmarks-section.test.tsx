@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BookmarksSection } from "./bookmarks-section";
+import { BookmarksImport, BookmarksSection } from "./bookmarks-section";
 
 const bookmarks = { pick: vi.fn(), commit: vi.fn(), cancel: vi.fn(), list: vi.fn(), remove: vi.fn() };
 const PREVIEW = {
@@ -19,7 +19,7 @@ const PREVIEW = {
     { id: "f3", name: "Berita", parent: null, count: 1 },
   ],
 };
-const wrap = (onOpen = vi.fn()) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><BookmarksSection onOpen={onOpen} /></QueryClientProvider>);
+const wrap = (onOpen = vi.fn()) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><><BookmarksImport /><BookmarksSection onOpen={onOpen} /></></QueryClientProvider>);
 
 beforeEach(() => {
   Object.values(bookmarks).forEach((fn) => fn.mockReset());
@@ -43,7 +43,7 @@ describe("BookmarksSection", () => {
     bookmarks.pick.mockResolvedValue(PREVIEW);
     bookmarks.commit.mockResolvedValue({ imported: 3, skipped: 3 });
     wrap();
-    fireEvent.click(await screen.findByRole("button", { name: /Import browser data/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import…" }));
     expect(await screen.findByRole("button", { name: "Import 6 bookmarks" })).toBeTruthy();
     expect(screen.getByText("2 skipped: not http or https.")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Bar" })); // induk menyeret anak
@@ -56,7 +56,7 @@ describe("BookmarksSection", () => {
   it("batal: memanggil cancel, tidak commit, kartu hilang", async () => {
     bookmarks.pick.mockResolvedValue(PREVIEW);
     wrap();
-    fireEvent.click(await screen.findByRole("button", { name: /Import browser data/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import…" }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(bookmarks.cancel).toHaveBeenCalled());
     expect(bookmarks.commit).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe("BookmarksSection", () => {
   it("berkas ditolak: pesan galat, tanpa pratinjau", async () => {
     bookmarks.pick.mockResolvedValue({ status: "rejected", reason: "too-large" });
     wrap();
-    fireEvent.click(await screen.findByRole("button", { name: /Import browser data/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import…" }));
     expect((await screen.findByRole("alert")).textContent).toContain("larger than 5 MB");
   });
 
@@ -74,7 +74,7 @@ describe("BookmarksSection", () => {
     bookmarks.pick.mockResolvedValue(PREVIEW);
     bookmarks.commit.mockRejectedValue(new Error("x"));
     wrap();
-    fireEvent.click(await screen.findByRole("button", { name: /Import browser data/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import…" }));
     fireEvent.click(await screen.findByRole("button", { name: "Import 6 bookmarks" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Nothing was imported");
   });
@@ -90,7 +90,7 @@ describe("BookmarksSection", () => {
     fireEvent.click(item);
     expect(onOpen).toHaveBeenCalledWith("https://docs.python.org/3/");
     bookmarks.list.mockResolvedValue({ folders: [], items: [] });
-    fireEvent.click(screen.getByRole("button", { name: "Delete imported data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete imported" }));
     await waitFor(() => expect(bookmarks.remove).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText(evil)).toBeNull());
   });

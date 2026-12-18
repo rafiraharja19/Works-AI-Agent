@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, Download } from "lucide-react";
+import { ChevronDown, ChevronRight, Globe } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { BrandLogo } from "@/components/provider-logo";
+import { SiteFavicon } from "./site-favicon";
 import { BookmarkSourceCard, BROWSER_NAME } from "./bookmark-source-card";
+import { ImportRow } from "./import-row";
 import type { BookmarkData, BookmarkPickResult, BookmarkPreviewFolder } from "@/lib/api";
 
 type Preview = Extract<BookmarkPickResult, { status: "preview" }>;
@@ -107,7 +109,8 @@ function BookmarkList({ data, onOpen }: { data: BookmarkData; onOpen: (url: stri
             </UnstyledButton>
             {expanded
               ? (byFolder.get(folder.id) ?? []).map((item, i) => (
-                  <UnstyledButton key={`${item.url}-${i}`} data-bookmark-item="" title={item.url} className="flex w-full items-baseline gap-1.5 border-t border-border py-1.5 pr-3 text-left text-callout hover:bg-surface" style={{ paddingLeft: 28 + depthOf(folder, byId) * 12 }} onClick={() => onOpen(item.url)}>
+                  <UnstyledButton key={`${item.url}-${i}`} data-bookmark-item="" title={item.url} className="flex w-full items-baseline gap-1.5 border-t border-border py-1.5 pr-3 text-left text-callout hover:bg-surface" style={{ paddingLeft: 12 + depthOf(folder, byId) * 12 }} onClick={() => onOpen(item.url)}>
+                    <SiteFavicon url={item.url} className="size-4 shrink-0 self-center rounded-sm" fallback={<Globe className="icon-sm shrink-0 self-center text-muted-foreground" aria-hidden="true" />} />
                     <span className="truncate">{item.title}</span>
                     <span className="shrink-0 text-footnote text-muted-foreground">{host(item.url)}</span>
                   </UnstyledButton>
@@ -120,8 +123,22 @@ function BookmarkList({ data, onOpen }: { data: BookmarkData; onOpen: (url: stri
   );
 }
 
-/** Impor bookmark HTML + daftar bookmark di halaman tab baru (34.10). Tidak tampil bila bridge desktop tidak ada. */
+/** Daftar bookmark di halaman tab baru (hasil saja). Impor ada di dialog menu ⋯ (BookmarksImport). */
 export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) {
+  const api = window.works?.desktop?.bookmarks;
+  const list = useQuery({ queryKey: ["browser-bookmarks"], queryFn: () => (api ? api.list() : Promise.resolve({ folders: [], items: [] } as BookmarkData)), staleTime: 0 });
+  const data = list.data;
+  if (!api || !data || data.items.length === 0) return null;
+  return (
+    <section data-bookmarks="" className="flex flex-col gap-2">
+      <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">Bookmarks</h2>
+      <BookmarkList data={data} onOpen={onOpen} />
+    </section>
+  );
+}
+
+/** Impor bookmark (34.10, dipindah ke dialog menu ⋯). Tidak tampil bila bridge desktop tidak ada. */
+export function BookmarksImport() {
   const api = window.works?.desktop?.bookmarks;
   const queryClient = useQueryClient();
   const list = useQuery({ queryKey: ["browser-bookmarks"], queryFn: () => (api ? api.list() : Promise.resolve({ folders: [], items: [] } as BookmarkData)), staleTime: 0 });
@@ -159,11 +176,9 @@ export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) 
       setMessage({ tone: "error", text: "Could not delete imported bookmarks." });
     }
   };
-  const data = list.data;
-  const hasItems = (data?.items.length ?? 0) > 0;
+  const count = list.data?.items.length ?? 0;
   return (
-    <section data-bookmarks="" className="flex flex-col gap-2">
-      <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">Bookmarks</h2>
+    <section data-bookmarks-import="" className="flex flex-col gap-2">
       {choosing ? (
         <BookmarkSourceCard onFile={() => void pick()} onPreview={(r) => (setChoosing(false), setPreview(r))} onClose={() => setChoosing(false)} />
       ) : preview ? (
@@ -174,20 +189,13 @@ export function BookmarksSection({ onOpen }: { onOpen: (url: string) => void }) 
           onFailed={() => (setPreview(null), setMessage({ tone: "error", text: "Could not save the bookmarks. Nothing was imported." }))}
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-2 px-2">
-          <Button size={24} variant="secondary" data-bookmark-import="" onClick={start}>
-            <Download className="icon-sm" aria-hidden="true" />
-            Import browser data
-          </Button>
-          {hasItems ? <Button size={24} variant="secondary" data-bookmark-delete="" onClick={() => void remove()}>Delete imported data</Button> : null}
-        </div>
+        <ImportRow title="Bookmarks" detail={`From an HTML file or a browser profile${count > 0 ? ` · ${count} imported` : ""}`} onImport={start} onDelete={count > 0 ? () => void remove() : undefined} attr="bookmark" />
       )}
       {message ? (
         <p role={message.tone === "error" ? "alert" : "status"} data-bookmark-message="" className={message.tone === "error" ? "px-2 text-footnote text-destructive-text" : "px-2 text-footnote text-status-success-text"}>
           {message.text}
         </p>
       ) : null}
-      {hasItems && data ? <BookmarkList data={data} onOpen={onOpen} /> : null}
     </section>
   );
 }

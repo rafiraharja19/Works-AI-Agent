@@ -1,14 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cookie } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BrandLogo } from "@/components/provider-logo";
+import { ImportRow } from "./import-row";
 import { CookieSourceCard } from "./cookie-source-card";
 import type { CookieImportResult, CookiePickResult } from "@/lib/api";
-
-/** Menu ⋯ memicu alur yang sama dengan tombol di halaman tab baru. */
-export const COOKIE_IMPORT_EVENT = "works:import-cookies";
 
 type Preview = Extract<CookiePickResult, { status: "preview" }>;
 const REJECTED: Record<string, string> = {
@@ -86,7 +83,7 @@ function PreviewCard({ preview, onCancel, onDone, onFailed }: { preview: Preview
   );
 }
 
-/** Impor cookie dari berkas ekspor di halaman tab baru (34.14). Tidak tampil bila bridge desktop tidak ada. */
+/** Impor cookie (34.14, dipindah ke dialog menu ⋯). Tidak tampil bila bridge desktop tidak ada. */
 export function CookiesSection() {
   const api = window.works?.desktop?.cookies;
   const queryClient = useQueryClient();
@@ -113,13 +110,6 @@ export function CookiesSection() {
       setMessage({ tone: "error", text: REJECTED.unreadable });
     }
   };
-  const pickRef = useRef(start);
-  pickRef.current = start;
-  useEffect(() => {
-    const onEvent = () => void pickRef.current();
-    window.addEventListener(COOKIE_IMPORT_EVENT, onEvent);
-    return () => window.removeEventListener(COOKIE_IMPORT_EVENT, onEvent);
-  }, []);
   if (!api) return null;
   const cancel = () => {
     setPreview(null);
@@ -139,7 +129,6 @@ export function CookiesSection() {
   const hasImported = (status.data?.count ?? 0) > 0;
   return (
     <section data-cookies="" className="flex flex-col gap-2">
-      <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">{preview || choosing ? "Import cookies" : "Cookies"}</h2>
       {choosing ? (
         <CookieSourceCard onFile={() => void pick()} onPreview={(p) => (setChoosing(false), setPreview(p))} onClose={() => setChoosing(false)} />
       ) : preview ? (
@@ -150,13 +139,7 @@ export function CookiesSection() {
           onFailed={() => (setPreview(null), setMessage({ tone: "error", text: "Could not import the cookies. Nothing was imported." }))}
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-2 px-2">
-          <Button size={24} variant="secondary" data-cookie-import="" onClick={start}>
-            <Cookie className="icon-sm" aria-hidden="true" />
-            Import cookies
-          </Button>
-          {hasImported ? <Button size={24} variant="secondary" data-cookie-delete="" onClick={() => void remove()}>Delete imported data</Button> : null}
-        </div>
+        <ImportRow title="Cookies" detail="From a file or a Firefox profile · login keys" onImport={start} onDelete={hasImported ? () => void remove() : undefined} attr="cookie" />
       )}
       {result ? (
         <>

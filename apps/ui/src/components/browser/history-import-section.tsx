@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ImportRow } from "./import-row";
 import { BrandLogo } from "@/components/provider-logo";
 import { BROWSER_NAME, ProfileTitle } from "./bookmark-source-card";
 import type { BookmarkProfileErrorReason, BrowserProfile, HistoryProfileResult } from "@/lib/api";
@@ -93,15 +93,8 @@ export function HistoryImportSection() {
   const CARD = "flex flex-col gap-2 rounded-lg border border-border p-3";
   return (
     <section data-history-import="" className="flex flex-col gap-2">
-      <h2 className="px-2 text-micro font-semibold uppercase tracking-[0.05em] text-muted-foreground">History</h2>
       {view.kind === "idle" ? (
-        <div className="flex flex-wrap items-center gap-2 px-2">
-          <Button size={24} variant="secondary" data-history-import-start="" onClick={() => void showProfiles()}>
-            <Download className="icon-sm" aria-hidden="true" />
-            Import history from a browser
-          </Button>
-          {status.data?.imported ? <Button size={24} variant="secondary" data-history-import-delete="" onClick={() => void remove()}>Delete imported data</Button> : null}
-        </div>
+        <ImportRow title="History" detail="From a browser profile · browsing history only" onImport={() => void showProfiles()} onDelete={status.data?.imported ? () => void remove() : undefined} attr="history" />
       ) : null}
       {view.kind === "profiles" ? (
         <div data-history-import-card="profiles" className={CARD}>

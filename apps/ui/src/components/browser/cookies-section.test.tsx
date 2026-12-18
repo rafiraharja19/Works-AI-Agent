@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COOKIE_IMPORT_EVENT, CookiesSection } from "./cookies-section";
+import { CookiesSection } from "./cookies-section";
 
 const cookies = { pick: vi.fn(), commit: vi.fn(), cancel: vi.fn(), status: vi.fn(), remove: vi.fn(), profiles: vi.fn(), pickProfile: vi.fn() };
 const PREVIEW = {
@@ -17,7 +17,7 @@ const PREVIEW = {
   domains: [{ domain: "github.com", count: 12 }, { domain: "docs.python.org", count: 3 }, { domain: "bank.example.org", count: 7 }],
 };
 /** "Import cookies" membuka kartu sumber (34.14e); lalu pilih sumber. */
-const openSource = async () => fireEvent.click(await screen.findByRole("button", { name: /Import cookies/ }));
+const openSource = async () => fireEvent.click(await screen.findByRole("button", { name: "Import…" }));
 const chooseFile = async () => {
   await openSource();
   fireEvent.click(await screen.findByRole("button", { name: "Choose file" }));
@@ -88,18 +88,11 @@ describe("CookiesSection (34.14)", () => {
     cookies.status.mockResolvedValue({ count: 3 });
     cookies.remove.mockResolvedValue({ removed: 3, failed: 0 });
     wrap();
-    fireEvent.click(await screen.findByRole("button", { name: "Delete imported data" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete imported" }));
     await waitFor(() => expect(cookies.remove).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Imported cookies deleted.")).toBeTruthy();
   });
 
-  it("event dari menu ⋯ membuka kartu sumber yang sama (tidak langsung dialog berkas)", async () => {
-    wrap();
-    await screen.findByRole("button", { name: /Import cookies/ });
-    window.dispatchEvent(new Event(COOKIE_IMPORT_EVENT));
-    expect(await screen.findByText("Where are the cookies?")).toBeTruthy();
-    expect(cookies.pick).not.toHaveBeenCalled();
-  });
 });
 
 describe("CookiesSection dari profil Firefox (34.14e)", () => {
