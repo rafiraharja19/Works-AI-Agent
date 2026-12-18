@@ -9,6 +9,7 @@ import {
   activateGroup,
   activateTab,
   applyPreset,
+  closeGroup,
   closeOtherTabs,
   closeTab,
   collectLeafGroupIds,
@@ -397,5 +398,33 @@ describe("WorkspaceLayoutModel murni (Fase 33.1)", () => {
     // isPinnedHome tidak boleh ter-unpin oleh togglePinWorkspaceTab
     togglePinWorkspaceTab("g0", "home");
     expect(getWorkspaceLayout().groups.g0?.tabs.find((t) => t.id === "home")?.isPinned).toBe(true);
+  });
+});
+
+describe("closeGroup (Fase 34.17d)", () => {
+  const build = () => {
+    let m = createDefaultWorkspaceLayout();
+    m = splitGroup(m, "g0", "horizontal", { newGroupId: "g1", initialTab: { kind: "chat", title: "B", conversationId: "cb" } });
+    m = splitGroup(m, "g1", "horizontal", { newGroupId: "g2", initialTab: { kind: "chat", title: "C", conversationId: "cc" } });
+    return m;
+  };
+
+  it("memindahkan semua tab ke pane pertama dan merapatkan layout", () => {
+    const m = closeGroup(build(), "g1");
+    expect(collectLeafGroupIds(m.root)).toEqual(["g0", "g2"]);
+    expect(m.groups.g1).toBeUndefined();
+    expect(m.groups.g0!.tabs.some((t) => t.conversationId === "cb")).toBe(true);
+    expect(m.activeGroupId).toBe("g0");
+  });
+
+  it("menutup pane pertama memindahkan tab ke pane pertama yang tersisa", () => {
+    const m = closeGroup(build(), "g0");
+    expect(collectLeafGroupIds(m.root)).toEqual(["g1", "g2"]);
+    expect(m.groups.g1!.tabs.length).toBeGreaterThan(1);
+  });
+
+  it("pane tunggal tidak bisa ditutup", () => {
+    const single = createDefaultWorkspaceLayout();
+    expect(closeGroup(single, "g0")).toBe(single);
   });
 });

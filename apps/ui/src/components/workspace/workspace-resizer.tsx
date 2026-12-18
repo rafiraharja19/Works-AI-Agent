@@ -153,7 +153,7 @@ export function WorkspaceResizer({
       onKeyDown={handleKeyDown}
       onDoubleClick={handleDoubleClick}
       className={cn(
-        "group relative z-(--z-raised) shrink-0 touch-none bg-border select-none",
+        "group relative z-(--z-raised) shrink-0 touch-none bg-foreground/12 select-none",
         isHorizontalSplit ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
       )}
     >

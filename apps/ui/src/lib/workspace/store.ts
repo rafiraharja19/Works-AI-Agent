@@ -26,6 +26,7 @@ import {
   splitGroup,
   swapGroups,
   toggleFillGroup,
+  closeGroup,
   togglePinTab,
   wakeDormantTab,
 } from "./model";
@@ -284,6 +285,10 @@ export function swapWorkspaceGroups(groupIdA: string, groupIdB: string): Workspa
 
 export function toggleWorkspaceFillGroup(groupId: string): WorkspaceLayoutModel {
   return commitModel(toggleFillGroup(getWorkspaceLayout(), groupId));
+}
+
+export function closeWorkspaceGroup(groupId: string): WorkspaceLayoutModel {
+  return commitModel(closeGroup(getWorkspaceLayout(), groupId));
 }
 
 export function applyWorkspacePreset(preset: WorkspaceBuiltInPreset): WorkspaceLayoutModel {
