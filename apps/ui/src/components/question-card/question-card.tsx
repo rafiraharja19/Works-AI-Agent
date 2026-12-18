@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ALWAYS_ID, RulePanel, ruleOptions, useCardRule } from "@/components/question-card/rule-panel";
 import type { CardRule } from "@/lib/settings-api";
-import { ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FolderOpen, ListOrdered, Terminal } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleCheck, CircleX, Clock, ClockAlert, Copy, FileDiff, FolderOpen, ListOrdered, Terminal, TriangleAlert } from "lucide-react";
 import { CodeView } from "@/components/code-view";
 import type { AskUserQuestionAnswerInput, AskUserQuestionItem, AskUserQuestionOption } from "@/lib/chat-sse";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { IconButton } from "@/components/icon-button";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { CommandBlock, DiffBlock } from "@/components/question-card/approval-blocks";
 import { cn } from "@/lib/utils";
-import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, type CardKind } from "@/components/question-card/card-utils";
+import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, taintLabel, type CardKind } from "@/components/question-card/card-utils";
 import { InlineCode } from "@/components/inline-code";
 import { answerErrorStale, answerErrorText } from "@/lib/chat/answer-retry";
 
@@ -334,6 +334,12 @@ export function QuestionCard({
   const body =
     toolApproval ? (
       <>
+        {taintLabel(question.tainted_by) ? (
+          <p data-testid="taint-badge" className="mt-1 mb-2 inline-flex max-w-full items-center gap-1.5 rounded-md bg-warning-bg px-2 py-1 text-footnote text-warning-text">
+            <TriangleAlert className="icon-sm shrink-0" aria-hidden="true" />
+            <span className="truncate">{taintLabel(question.tainted_by)}</span>
+          </p>
+        ) : null}
         {question.reason ? <p className="mb-2 mt-1 text-callout text-muted-foreground">{question.reason}</p> : null}
         <div className={question.reason ? undefined : "mt-2"}>
           <ApprovalDetail question={question} />

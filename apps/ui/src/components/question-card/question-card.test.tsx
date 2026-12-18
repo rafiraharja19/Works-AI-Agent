@@ -277,3 +277,21 @@ describe("QuestionAnswered dan helper", () => {
     expect(screen.getByRole("alert").textContent).toContain("Couldn't send your answer.");
   });
 });
+
+describe("penanda taint web di kartu izin", () => {
+  it("tampil dengan origin bila giliran bertaint web", () => {
+    render(<QuestionCard questions={[approval({ tainted_by: "web:example.com" })]} onSubmit={submitter()} />);
+    expect(screen.getByTestId("taint-badge").textContent).toBe("From untrusted web content · example.com");
+  });
+  it("tanpa origin untuk lampiran web", () => {
+    render(<QuestionCard questions={[approval({ tainted_by: "web:attachment" })]} onSubmit={submitter()} />);
+    expect(screen.getByTestId("taint-badge").textContent).toBe("From untrusted web content");
+  });
+  it("tidak tampil tanpa taint", () => {
+    render(<QuestionCard questions={[approval()]} onSubmit={submitter()} />);
+    expect(screen.queryByTestId("taint-badge")).toBeNull();
+  });
+  it("sanitizer meneruskan tainted_by", () => {
+    expect(sanitizeAskUserQuestions([approval({ tainted_by: "web_search" })])[0]?.tainted_by).toBe("web_search");
+  });
+});

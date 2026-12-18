@@ -23,6 +23,16 @@ def card(tool, args, summary="Do it", preview="", diff=None, tier="exec"):
     return tools_local.approval_question({**approval, "diff": diff} if diff else approval)["questions"][0]
 
 
+class TaintBadgeTests(unittest.TestCase):
+    def test_card_carries_taint_only_when_turn_is_tainted(self):
+        import run_context
+        token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="t1", conversation_id="c1"))
+        self.addCleanup(run_context._current.reset, token)
+        self.assertNotIn("tainted_by", card("write_file", {"path": "a.txt"}))
+        run_context.mark_tainted("web:example.com")
+        self.assertEqual(card("write_file", {"path": "a.txt"})["tainted_by"], "web:example.com")
+
+
 class DenialNoteTests(unittest.TestCase):
     """14b.16d: teks yang diketik pengguna saat menolak diteruskan ke model."""
 
