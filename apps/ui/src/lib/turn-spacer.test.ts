@@ -30,6 +30,13 @@ describe("settleTurnMinHeight", () => {
   });
 });
 
+describe("settleTurnMinHeight: spacer basi", () => {
+  it("riwayat dimuat dengan spacer sisa: isi sudah sampai bawah layar -> spacer dihapus", () => {
+    const i = { naturalHeight: 89787, scrollTop: 89092.8, clientHeight: 694, contentOffsetTop: 0 };
+    expect(settleTurnMinHeight({ ...i, naturalHeight: viewBottomOf(i) })).toBeUndefined();
+  });
+});
+
 describe("shouldDropTurnSpacer", () => {
   it("menggulir ke atas sampai bawah layar di atas isi asli", () => {
     const base = { naturalHeight: 800, clientHeight: 600, contentOffsetTop: 0 };
