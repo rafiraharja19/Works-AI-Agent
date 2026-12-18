@@ -730,6 +730,16 @@ test("capture: PNG dalam batas ukuran, bertanda untrusted, URL dari view", async
   await assert.rejects(tabs.capture(owner.event(), { tabId: "t1" }), /terlalu besar/);
 });
 
+test("freeze: data URL PNG untuk pane; null bila bukan halaman web; hanya pemilik", async () => {
+  const { tabs, owner, wc } = grabSetup();
+  wc.capturePage = async () => fakeImage(800, 100);
+  const shot = await tabs.freeze(owner.event(), { tabId: "t1" });
+  assert.match(shot, /^data:image\/png;base64,/);
+  wc.url = "about:blank";
+  assert.equal(await tabs.freeze(owner.event(), { tabId: "t1" }), null);
+  await assert.rejects(async () => tabs.freeze(owner.event("https://evil.example/"), { tabId: "t1" }), /dipercaya/);
+});
+
 test("sanitizeGrabResult: potong HTML 20.000, tolak bentuk salah, buang kunci asing", () => {
   const big = sanitizeGrabResult({ ...grabbed, html: "x".repeat(MAX_GRAB_HTML + 50), extra: "<script>", selector: "s".repeat(999) });
   assert.equal(big.html.length, MAX_GRAB_HTML);

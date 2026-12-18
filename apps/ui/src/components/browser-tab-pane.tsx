@@ -23,7 +23,7 @@ import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
 
 /**
  * Overlay Works yang bisa menutupi pane browser. `WebContentsView` adalah view native di atas DOM, jadi selama salah satunya terbuka
- * view disembunyikan (risiko §15.5 no. 9). Tooltip diabaikan agar halaman tidak berkedip tiap kursor lewat.
+ * view disembunyikan (risiko §15.5 no. 9) dan diganti cuplikan beku halaman (34.17b). Tooltip diabaikan agar halaman tidak berkedip tiap kursor lewat.
  */
 export const OVERLAY_SELECTOR = [
   '[role="menu"]',
@@ -62,6 +62,8 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // 34.17b: cuplikan beku halaman yang tampil di bawah pop up selama view native disembunyikan (hanya di memori, tidak ke disk/backend).
+  const [frozen, setFrozen] = useState<string | null>(null);
   useSyncExternalStore(subscribeWebAttachments, webAttachmentVersion);
   const { grabbing, drawing } = getPageTools(tab.id);
   const setGrabbing = useCallback((value: boolean) => setPageTools(tab.id, { grabbing: value }), [tab.id]);
@@ -119,10 +121,32 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     let raf = 0;
     let last: BrowserBounds | null = null;
     let shown: boolean | null = null;
+    let seq = 0;
+    const nextPaint = () => new Promise<void>((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
+    // Gambar dipasang dan dicat dulu, baru view native disembunyikan, agar tidak berkedip. `seq` membatalkan bila overlay hilang di tengah jalan.
+    const hide = async (freeze: boolean) => {
+      const mine = ++seq;
+      if (freeze) {
+        const shot = await api.freeze({ tabId }).catch(() => null);
+        if (mine !== seq) return;
+        if (shot) {
+          setFrozen(shot);
+          await nextPaint();
+          if (mine !== seq) return;
+        }
+      }
+      void api.setVisible({ tabId, visible: false }).catch(() => undefined);
+    };
+    const reveal = () => {
+      seq++;
+      void api.setVisible({ tabId, visible: true }).catch(() => undefined);
+      setFrozen(null);
+    };
     const tick = () => {
       const host = hostRef.current;
       if (host && isBrowserOpened(tabId)) {
-        const visible = !document.querySelector(OVERLAY_SELECTOR) && !atHomeRef.current;
+        const overlay = Boolean(document.querySelector(OVERLAY_SELECTOR));
+        const visible = !overlay && !atHomeRef.current;
         const bounds = measure(host);
         if (!same(last, bounds)) {
           last = bounds;
@@ -130,13 +154,15 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         }
         if (shown !== visible) {
           shown = visible;
-          void api.setVisible({ tabId, visible }).catch(() => undefined);
+          if (visible) reveal();
+          else void hide(overlay);
         }
       }
       raf = window.requestAnimationFrame(tick);
     };
     raf = window.requestAnimationFrame(tick);
     return () => {
+      seq++;
       window.cancelAnimationFrame(raf);
       if (isBrowserOpened(tabId)) void api.setVisible({ tabId, visible: false }).catch(() => undefined);
     };
@@ -382,7 +408,8 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
           {message}
         </div>
       ) : null}
-      <div ref={hostRef} data-browser-host={tabId} className="flex min-h-0 flex-1 items-center justify-center bg-background">
+      <div ref={hostRef} data-browser-host={tabId} className="relative flex min-h-0 flex-1 items-center justify-center bg-background">
+        {frozen ? <img src={frozen} alt="" aria-hidden="true" data-browser-frozen="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-fill" /> : null}
         {!url || home.atHome ? <NewTabPage tabId={tabId} onOpen={visit} /> : null}
       </div>
       <HistoryPanel open={historyOpen} onOpenChange={setHistoryOpen} onVisit={visit} />

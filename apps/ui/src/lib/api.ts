@@ -232,6 +232,8 @@ export type DesktopBridge = {
     grabStart(request: BrowserTabRequest): Promise<void>;
     grabCancel(request: BrowserTabRequest): Promise<void>;
     capture(request: BrowserTabRequest): Promise<BrowserCapture>;
+    /** 34.17b: cuplikan halaman (data URL PNG) untuk ditampilkan di bawah pop up; null bila tidak ada halaman. Tidak disimpan/dikirim ke backend. */
+    freeze(request: BrowserTabRequest): Promise<string | null>;
     onGrab(listener: (tabId: string, result: BrowserGrabResult) => void): () => void;
     onFind(listener: (tabId: string, result: { active: number; matches: number }) => void): () => void;
     /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
