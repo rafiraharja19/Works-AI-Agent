@@ -482,6 +482,8 @@ function BotPage() {
   // Keputusan produk 2026-10-01: saat jawaban digenerate layar TIDAK mengikuti teks baru. Giliran baru
   // menyelaraskan pesan user ke atas layar (awal jawaban langsung terlihat di bawahnya); sesudah itu tidak ada
   // scroll otomatis, sehingga jawaban panjang tidak perlu digulir naik-turun dua kali (HP & desktop).
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
   const alignTurnStart = useCallback(
     (userMessageId: string) => {
       window.requestAnimationFrame(() => {
@@ -489,6 +491,11 @@ function BotPage() {
         const content = contentRef.current;
         const anchor = document.getElementById(`msg-${userMessageId}`);
         if (!container || !content || !anchor) return;
+        // Giliran sudah selesai sebelum frame ini (jawaban pendek/cepat): tak ada yang menyusutkan spacer lagi, jadi jangan memasangnya.
+        if (!pendingRef.current) {
+          setTurnMinHeight(undefined);
+          return;
+        }
         const anchorTop = anchor.getBoundingClientRect().top - content.getBoundingClientRect().top;
         setTurnMinHeight(anchorTop + container.clientHeight);
         window.requestAnimationFrame(() => {
@@ -603,15 +610,15 @@ function BotPage() {
       content.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
     return { naturalHeight, scrollTop: container.scrollTop, clientHeight: container.clientHeight, contentOffsetTop };
   }, []);
-  // Giliran selesai: kecilkan spacer sampai ruang kosong di bawah jawaban terakhir hilang, tanpa menggeser pandangan.
-  const prevPendingRef = useRef(pending);
+  // Giliran selesai (atau spacer tersisa di luar giliran, mis. riwayat dimuat/tinggi pesan terukur ulang): kecilkan spacer
+  // sampai ruang kosong di bawah jawaban terakhir hilang, tanpa menggeser pandangan.
   useEffect(() => {
-    const wasPending = prevPendingRef.current;
-    prevPendingRef.current = pending;
-    if (!wasPending || pending) return;
+    if (pending || turnMinHeight === undefined) return;
     const m = measureTurnSpacer();
-    if (m) setTurnMinHeight(settleTurnMinHeight(m));
-  }, [pending, measureTurnSpacer]);
+    if (!m) return;
+    const next = settleTurnMinHeight(m);
+    if (next === undefined || Math.abs(next - turnMinHeight) > 1) setTurnMinHeight(next);
+  }, [pending, turnMinHeight, messages, measureTurnSpacer]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -827,7 +834,7 @@ function BotPage() {
                     <ChatMessageViewport
                       messageId={m.id}
                       virtualize={messages.length > VIRTUALIZE_AFTER}
-                      active={Boolean(m.streaming || index === messages.length - 1)}
+                      active={Boolean(m.streaming || index >= messages.length - 2)}
                     >
                       {m.sideCard ? (
                         <FromSideChatCard card={m.sideCard} conversationId={incognito ? null : conversationId} />

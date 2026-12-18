@@ -7,6 +7,7 @@ import {
   type SplitEdge,
   type TabGroupLayoutNode,
   type WorkspaceTab,
+  openOrFocusWorkspaceTab,
 } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { useWorkspaceActions } from "./workspace-context";
@@ -105,6 +106,7 @@ export function WorkspaceSplitView({
     edge: SplitEdge;
   } | null>(null);
   const [swapTargetGroupId, setSwapTargetGroupId] = useState<string | null>(null);
+  const [hoverGroupId, setHoverGroupId] = useState<string | null>(null);
 
   const visibleGroupIds = collectLeafGroupIds(layout.root);
   const visiblePanes = visibleGroupIds.length;
@@ -119,6 +121,7 @@ export function WorkspaceSplitView({
   const clearDragVisuals = () => {
     setSplitDropPreview(null);
     setSwapTargetGroupId(null);
+    setHoverGroupId(null);
   };
 
   const handlePaneSwapDragStart = (groupId: string) => {
@@ -140,6 +143,12 @@ export function WorkspaceSplitView({
       if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
       setSplitDropPreview(null);
       setSwapTargetGroupId((current) => (current === groupId ? current : groupId));
+      return;
+    }
+
+    if (drag.kind === "chat") {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
       return;
     }
 
@@ -172,11 +181,20 @@ export function WorkspaceSplitView({
     }
   };
 
+  // Capture agar jalan juga saat strip tab menghentikan propagasi dragover; menandai pane tujuan untuk blur.
+  const handlePaneDragOverCapture = (event: DragEvent<HTMLDivElement>, groupId: string) => {
+    const drag = readWorkspaceDrag(event);
+    if (!drag || drag.kind === "pane-swap") return;
+    if (drag.kind === "tab" && drag.sourceGroupId === groupId) return;
+    setHoverGroupId((current) => (current === groupId ? current : groupId));
+  };
+
   const handlePaneDragLeave = (event: DragEvent<HTMLDivElement>, groupId: string) => {
     const related = event.relatedTarget;
     if (related instanceof Node && event.currentTarget.contains(related)) return;
     setSplitDropPreview((current) => (current?.groupId === groupId ? null : current));
     setSwapTargetGroupId((current) => (current === groupId ? null : current));
+    setHoverGroupId((current) => (current === groupId ? null : current));
   };
 
   const handlePaneDrop = (event: DragEvent<HTMLDivElement>, groupId: string) => {
@@ -190,6 +208,16 @@ export function WorkspaceSplitView({
       if (drag.sourceGroupId !== groupId) {
         actions.swapGroups(drag.sourceGroupId, groupId);
       }
+      return;
+    }
+
+    if (drag.kind === "chat") {
+      event.preventDefault();
+      openOrFocusWorkspaceTab(
+        { kind: "chat", conversationId: drag.conversationId, title: drag.title },
+        { groupId },
+      );
+      actions.activateGroup(groupId);
       return;
     }
 
@@ -244,6 +272,8 @@ export function WorkspaceSplitView({
         data-pane-swap-target={isSwapTarget ? "true" : undefined}
         style={style}
         onClick={(event) => handlePaneClick(event, groupId, isActive)}
+        onDragOverCapture={(event) => handlePaneDragOverCapture(event, groupId)}
+        onDropCapture={() => setHoverGroupId(null)}
         onDragOver={(event) => handlePaneDragOver(event, groupId)}
         onDragLeave={(event) => handlePaneDragLeave(event, groupId)}
         onDrop={(event) => handlePaneDrop(event, groupId)}
@@ -262,6 +292,7 @@ export function WorkspaceSplitView({
           showPaneControls={isMultiPane}
           isFilled={isFilled}
           onToggleFill={() => actions.toggleFillGroup(groupId)}
+          onClosePane={() => actions.closeGroup(groupId)}
           onPaneSwapDragStart={handlePaneSwapDragStart}
           onPaneDragEnd={handlePaneDragEnd}
           actions={renderPaneActions?.({
@@ -283,6 +314,14 @@ export function WorkspaceSplitView({
         ) : (
           <WorkspaceInactiveChatPane groupId={groupId} tab={activeTab} />
         )}
+
+        {hoverGroupId === groupId && !splitEdge ? (
+          <div
+            aria-hidden="true"
+            data-pane-drop-blur=""
+            className="pointer-events-none absolute inset-0 z-(--z-raised) bg-primary/10 backdrop-blur-sm ring-2 ring-inset ring-primary"
+          />
+        ) : null}
 
         {splitEdge ? (
           <div

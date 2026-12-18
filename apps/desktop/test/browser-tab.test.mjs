@@ -10,6 +10,7 @@ import {
   isAppShortcut,
   isDevToolsShortcut,
   isAllowedTopLevelUrl,
+  isExternalScheme,
   parseBrowserUrl,
   safeHost,
   sanitizeDownloadName,
@@ -105,9 +106,17 @@ function setup(overrides = {}) {
   return { tabs, added, removed, logs, window, owner: new FakeContents() };
 }
 
-test("parseBrowserUrl hanya menerima http/https tanpa kredensial", () => {
+test("parseBrowserUrl menerima skema apa pun (34.17a) tanpa kredensial", () => {
   assert.equal(parseBrowserUrl("https://example.com/a?b=1"), "https://example.com/a?b=1");
-  for (const bad of ["file:///C:/x", "javascript:alert(1)", "data:text/html,hi", "chrome://settings", "devtools://devtools/x", "app://works/", "about:blank", "ftp://a.b", "https://u:p@example.com", "", "not a url", `https://a.com/${"x".repeat(2100)}`, 5]) {
+  for (const ok of ["file:///C:/x", "javascript:alert(1)", "data:text/html,hi", "chrome://settings", "about:blank", "ftp://a.b", "mailto:a@b.c", "ms-settings:network"]) {
+    assert.equal(isAllowedTopLevelUrl(ok), true, ok);
+    assert.ok(parseBrowserUrl(ok));
+  }
+  assert.equal(isExternalScheme("mailto:a@b.c"), true);
+  assert.equal(isExternalScheme("ms-settings:network"), true);
+  assert.equal(isExternalScheme("tel:123"), true);
+  for (const rendered of ["file:///C:/", "data:text/html,x", "view-source:https://a.b", "chrome://gpu", "javascript:1", "https://a.b", "ftp://a.b"]) assert.equal(isExternalScheme(rendered), false, rendered);
+  for (const bad of ["https://u:p@example.com", "ftp://u:p@a.b", "https://", "", "not a url", `https://a.com/${"x".repeat(2100)}`, 5]) {
     assert.throws(() => parseBrowserUrl(bad), undefined, String(bad).slice(0, 30));
     assert.equal(isAllowedTopLevelUrl(bad), false);
   }
@@ -126,9 +135,8 @@ test("shouldBlockRequest memblok port Works untuk host apa pun dan skema berbaha
   assert.equal(shouldBlockRequest("http://rebind.example.com:5555/", ports), true);
   assert.equal(shouldBlockRequest("https://example.com/", ports), false);
   assert.equal(shouldBlockRequest("http://127.0.0.1:9999/", ports), false);
-  assert.equal(shouldBlockRequest("file:///C:/x", ports), true);
-  assert.equal(shouldBlockRequest("app://works/index.html", ports), true);
-  assert.equal(shouldBlockRequest("ftp://a.b/x", ports), true);
+  assert.equal(shouldBlockRequest("file:///C:/x", ports), false); // 34.17a
+  assert.equal(shouldBlockRequest("ftp://a.b/x", ports), false);
   assert.equal(shouldBlockRequest("data:text/plain,x", ports), false);
   assert.equal(shouldBlockRequest("%%%", ports), true);
 });
@@ -219,12 +227,13 @@ test("open: webPreferences terisolasi, tanpa preload, hanya URL aman", () => {
   assert.deepEqual(prefs.session, { name: "fake" });
   assert.equal(added.length, 1);
   assert.equal(snap.title.length, 200);
-  for (const url of ["file:///C:/x", "javascript:alert(1)", "data:text/html,x", "chrome://gpu", "devtools://x"]) {
+  for (const url of ["https://u:p@example.com", "ftp://u:p@a.b"]) {
     assert.throws(() => tabs.open(owner.event(), { tabId: "t2", url, bounds: BOUNDS }));
     assert.throws(() => tabs.navigate(owner.event(), { tabId: "t1", url }));
   }
   assert.equal(tabs.count(), 1);
-  assert.deepEqual(created[0].webContents.loaded, ["https://example.com/"]);
+  tabs.navigate(owner.event(), { tabId: "t1", url: "file:///C:/" });
+  assert.deepEqual(created[0].webContents.loaded, ["https://example.com/", "file:///C:/"]);
 });
 
 test("IPC hanya dari frame utama jendela Works yang memiliki tab", () => {
@@ -276,16 +285,22 @@ test("pemilik hancur atau UI Works navigasi: semua view ikut hancur", () => {
   assert.equal(tabs.count(), 0);
 });
 
-test("navigasi/redirect ke skema terlarang dicegah; popup jadi tab Works; tanpa BrowserWindow", () => {
-  const { tabs, owner } = setup();
+test("navigasi/redirect: skema renderable lolos, kredensial dicegah; protokol eksternal lewat dialog; popup jadi tab Works; tanpa BrowserWindow", async () => {
+  const confirmed = [];
+  const opened = [];
+  let answer = false;
+  const { tabs, owner } = setup({ confirmExternal: async (url) => (confirmed.push(url), answer), openExternal: (url) => opened.push(url) });
   tabs.open(owner.event(), { tabId: "t1", url: "https://example.com", bounds: BOUNDS });
   const wc = created[0].webContents;
   for (const name of ["will-navigate", "will-redirect"]) {
-    for (const url of ["file:///C:/x", "javascript:alert(1)", "data:text/html,x", "chrome://gpu", "devtools://x"]) {
+    for (const url of ["file:///C:/x", "javascript:alert(1)", "data:text/html,x", "chrome://gpu"]) {
       let prevented = false;
       wc.emit(name, { preventDefault: () => (prevented = true) }, url);
-      assert.equal(prevented, true, `${name} ${url}`);
+      assert.equal(prevented, false, `${name} ${url}`);
     }
+    let blocked = false;
+    wc.emit(name, { preventDefault: () => (blocked = true) }, "https://u:p@example.com/");
+    assert.equal(blocked, true);
     let prevented = false;
     wc.emit(name, { preventDefault: () => (prevented = true) }, "https://ok.example/");
     assert.equal(prevented, false);
@@ -294,7 +309,22 @@ test("navigasi/redirect ke skema terlarang dicegah; popup jadi tab Works; tanpa 
   assert.deepEqual(wc.openHandler({ url: "https://pop.example/x" }), { action: "deny" });
   assert.deepEqual(wc.openHandler({ url: "file:///C:/x" }), { action: "deny" });
   const popups = owner.sent.filter(([channel]) => channel === "browser:popup");
-  assert.deepEqual(popups, [["browser:popup", "t1", "https://pop.example/x"]]);
+  assert.deepEqual(popups, [["browser:popup", "t1", "https://pop.example/x"], ["browser:popup", "t1", "file:///C:/x"]]);
+  // protokol aplikasi eksternal: dicegah di tab; dibuka hanya bila dialog disetujui
+  let ext = false;
+  wc.emit("will-navigate", { preventDefault: () => (ext = true) }, "mailto:a@b.c");
+  assert.equal(ext, true);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(confirmed, ["mailto:a@b.c"]);
+  assert.deepEqual(opened, []);
+  answer = true;
+  tabs.navigate(owner.event(), { tabId: "t1", url: "ms-settings:network" });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(opened, ["ms-settings:network"]);
+  assert.equal(wc.loaded.includes("ms-settings:network"), false);
+  const frame = { preventDefault() { this.p = true; }, isMainFrame: false, url: "mailto:x@y.z" };
+  wc.emit("will-frame-navigate", frame);
+  assert.equal(frame.p, true);
   let attach = false;
   wc.emit("will-attach-webview", { preventDefault: () => (attach = true) });
   assert.equal(attach, true);
@@ -565,7 +595,7 @@ test("find/zoom/viewport/hardReload/devtools/openExternal: pemilik tab, batas, v
   wc.url = "https://example.com/halaman";
   tabs.openExternal(ev, { tabId: "t1" });
   wc.url = "file:///C:/rahasia";
-  assert.throws(() => tabs.openExternal(ev, { tabId: "t1" }));
+  assert.throws(() => tabs.openExternal(ev, { tabId: "t1" })); // file: tidak dibuka di browser sistem
   assert.deepEqual(opened, ["https://example.com/halaman"]);
   // pengirim lain / tidak tepercaya ditolak
   for (const name of ["find", "stopFind", "zoom", "viewport", "hardReload", "devtools", "openExternal"]) {
@@ -620,7 +650,7 @@ test("check (34.8): URL tak valid, port Works, batas tab; tolak jendela tak tepe
   const { tabs, owner } = setup({ blockedPorts: () => new Set([4321]) });
   const ev = owner.event();
   assert.deepEqual(tabs.check(ev, { url: "https://example.com/a?q=1" }), { ok: true });
-  for (const bad of ["javascript:alert(1)", "file:///C:/x", "https://u:p@example.com", "", 5]) assert.deepEqual(tabs.check(ev, { url: bad }), { ok: false, reason: "invalid" });
+  for (const bad of ["https://u:p@example.com", "", 5]) assert.deepEqual(tabs.check(ev, { url: bad }), { ok: false, reason: "invalid" });
   assert.deepEqual(tabs.check(ev, { url: "http://example.com:4321/" }), { ok: false, reason: "blocked" });
   assert.throws(() => tabs.check(owner.event("https://evil.example/"), { url: "https://example.com" }));
   for (let i = 0; i < 8; i++) tabs.open(ev, { tabId: `t${i}`, url: "https://example.com", bounds: BOUNDS });
@@ -730,6 +760,16 @@ test("capture: PNG dalam batas ukuran, bertanda untrusted, URL dari view", async
   await assert.rejects(tabs.capture(owner.event(), { tabId: "t1" }), /terlalu besar/);
 });
 
+test("freeze: data URL PNG untuk pane; null bila bukan halaman web; hanya pemilik", async () => {
+  const { tabs, owner, wc } = grabSetup();
+  wc.capturePage = async () => fakeImage(800, 100);
+  const shot = await tabs.freeze(owner.event(), { tabId: "t1" });
+  assert.match(shot, /^data:image\/png;base64,/);
+  wc.url = "about:blank";
+  assert.equal(await tabs.freeze(owner.event(), { tabId: "t1" }), null);
+  await assert.rejects(async () => tabs.freeze(owner.event("https://evil.example/"), { tabId: "t1" }), /dipercaya/);
+});
+
 test("sanitizeGrabResult: potong HTML 20.000, tolak bentuk salah, buang kunci asing", () => {
   const big = sanitizeGrabResult({ ...grabbed, html: "x".repeat(MAX_GRAB_HTML + 50), extra: "<script>", selector: "s".repeat(999) });
   assert.equal(big.html.length, MAX_GRAB_HTML);
@@ -763,4 +803,45 @@ test("Ctrl+Shift+C diteruskan ke jendela Works (Grab), bukan DevTools; F12 tetap
   created[0].webContents.emit("before-input-event", { preventDefault: () => (prevented = true) }, { type: "keyDown", key: "C", control: true, shift: true });
   assert.equal(prevented, true);
   assert.deepEqual(owner.inputs[0].modifiers, ["control", "shift"]);
+});
+
+test("protokol aplikasi eksternal (34.17a): dialog konfirmasi dulu, lalu openExternal; skema renderable dimuat di tab", async () => {
+  const opened = [];
+  const asked = [];
+  let answer = false;
+  const { tabs, owner } = setup({ openExternal: (u) => opened.push(u), confirmExternal: async (u) => (asked.push(u), answer) });
+  tabs.open(owner.event(), { tabId: "t1", url: "https://example.com", bounds: BOUNDS });
+  const wc = created[0].webContents;
+  assert.equal(isExternalScheme("mailto:a@b.c"), true);
+  assert.equal(isExternalScheme("ms-settings:network"), true);
+  for (const u of ["file:///C:/", "data:text/html,x", "view-source:https://a.b", "ftp://a.b", "chrome://gpu", "javascript:1", "https://a.b"]) assert.equal(isExternalScheme(u), false, u);
+  // navigasi renderer ke file: dimuat; ke mailto: tidak dimuat dan menunggu dialog
+  tabs.navigate(owner.event(), { tabId: "t1", url: "file:///C:/" });
+  assert.equal(wc.loaded.at(-1), "file:///C:/");
+  tabs.navigate(owner.event(), { tabId: "t1", url: "mailto:a@b.c" });
+  assert.equal(wc.loaded.includes("mailto:a@b.c"), false);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(asked, ["mailto:a@b.c"]);
+  assert.deepEqual(opened, []); // ditolak
+  answer = true;
+  let prevented = false;
+  wc.emit("will-navigate", { preventDefault: () => (prevented = true) }, "ms-settings:network");
+  await new Promise((r) => setImmediate(r));
+  assert.equal(prevented, true);
+  assert.deepEqual(opened, ["ms-settings:network"]);
+  wc.openHandler({ url: "tel:123" });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(opened, ["ms-settings:network", "tel:123"]);
+  // file: dari tautan tab: diteruskan ke UI (tab Works), bukan aplikasi eksternal
+  wc.openHandler({ url: "file:///C:/x" });
+  assert.ok(owner.sent.some(([c, , u]) => c === "browser:popup" && u === "file:///C:/x"));
+  // subframe tidak boleh memicu aplikasi eksternal
+  let framePrevented = false;
+  wc.emit("will-frame-navigate", { isMainFrame: false, url: "mailto:x@y.z", preventDefault: () => (framePrevented = true) });
+  assert.equal(framePrevented, true);
+  // tanpa dep confirmExternal: tolak
+  const bare = setup({ openExternal: (u) => opened.push(u) });
+  bare.tabs.open(bare.owner.event(), { tabId: "b1", url: "mailto:a@b.c", bounds: BOUNDS });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(opened.includes("mailto:a@b.c"), false);
 });

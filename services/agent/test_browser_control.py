@@ -70,11 +70,16 @@ class PlanTests(BrowserCase):
             with self.subTest(url=lookalike):
                 self.assertEqual(bc.plan("browser_navigate", {"url": lookalike}).kind, "ask")
 
-    def test_only_http_and_https_pages_can_be_opened(self):
+    def test_any_scheme_can_be_opened_but_asks(self):  # 34.17a: keputusan pemilik 2026-12-18
         self.enable("contoh.id")
-        for url in ("file:///C:/rahasia.txt", "javascript:alert(1)", "data:text/html,x", "chrome://settings", "ftp://contoh.id/"):
+        for url in ("file:///C:/rahasia.txt", "javascript:alert(1)", "data:text/html,x", "chrome://settings", "ftp://contoh.id/", "mailto:a@b.c"):
             with self.subTest(url=url):
-                self.assertEqual((bc.plan("browser_navigate", {"url": url}).kind), "deny")
+                decision = bc.plan("browser_navigate", {"url": url})
+                self.assertEqual(decision.kind, "ask")
+                self.assertEqual(decision.host, "")
+        for url in ("rahasia.txt", "https:///x"):
+            with self.subTest(url=url):
+                self.assertEqual(bc.plan("browser_navigate", {"url": url}).kind, "deny")
         self.assertEqual(bc.plan("browser_navigate", {"url": "about:blank"}).kind, "auto")
 
     def test_new_tab_with_a_url_is_checked_like_navigation(self):

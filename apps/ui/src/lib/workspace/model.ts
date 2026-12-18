@@ -1046,6 +1046,36 @@ export function toggleFillGroup(model: WorkspaceLayoutModel, groupId: string): W
   };
 }
 
+function removeLeaf(node: TabGroupLayoutNode, groupId: string): TabGroupLayoutNode | null {
+  if (node.type === "leaf") return node.groupId === groupId ? null : node;
+  const children: TabGroupLayoutNode[] = [];
+  const ratios: number[] = [];
+  node.children.forEach((child, idx) => {
+    const next = removeLeaf(child, groupId);
+    if (!next) return;
+    children.push(next);
+    ratios.push(node.ratios[idx] ?? 1 / node.children.length);
+  });
+  if (children.length === 0) return null;
+  if (children.length === 1) return children[0]!;
+  return { type: "split", direction: node.direction, ratios: normalizeSplitRatios(ratios, node.direction), children };
+}
+
+/** Menutup pane: semua tab pindah ke pane pertama (kiri atas) yang tersisa, layout dirapatkan. Pane tunggal tidak bisa ditutup. */
+export function closeGroup(model: WorkspaceLayoutModel, groupId: string): WorkspaceLayoutModel {
+  const visible = collectLeafGroupIds(model.root);
+  if (visible.length <= 1 || !visible.includes(groupId)) return model;
+  const root = removeLeaf(model.root, groupId);
+  if (!root) return model;
+  const destId = collectLeafGroupIds(root)[0]!;
+  let next: WorkspaceLayoutModel = model;
+  for (const tab of model.groups[groupId]?.tabs ?? []) {
+    next = moveTabToGroup(next, groupId, tab.id, destId);
+  }
+  const { [groupId]: _closed, ...groups } = next.groups;
+  return { ...next, root, groups, activeGroupId: destId, preset: "custom", filledGroupId: null };
+}
+
 function presetPaneCount(preset: WorkspaceBuiltInPreset): number {
   switch (preset) {
     case "1":

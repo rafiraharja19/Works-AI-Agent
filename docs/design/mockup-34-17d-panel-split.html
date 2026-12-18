@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Mockup 34.17d: UX panel split</title>
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--bd:#e3e3e8;--s2:#f2f2f5;--pop:#fff;--ac:#0a66d6;--acs:rgba(10,102,214,.12);--sep:rgba(0,0,0,.2)}
+.dark{--bg:#1c1c1e;--fg:#f5f5f7;--mut:#a1a1a6;--bd:#3a3a3d;--s2:#2c2c2e;--pop:#2a2a2d;--ac:#4c9bff;--acs:rgba(76,155,255,.16);--sep:rgba(255,255,255,.2)}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 "Segoe UI",system-ui,sans-serif;background:#888;color:#222;padding:16px}
+h1{font-size:16px;margin:0 0 12px;color:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.cap{grid-column:1/-1;color:#fff;font-weight:600;margin:4px 0 -8px}
+.win{position:relative;height:300px;overflow:hidden;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;display:flex}
+.side{width:150px;border-right:1px solid var(--bd);padding:8px;background:var(--s2);font-size:12px}
+.side b{display:block;font-size:10px;text-transform:uppercase;color:var(--mut);margin:4px 0}
+.rec{padding:5px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec.drag{background:var(--pop);border:1px dashed var(--ac);box-shadow:0 4px 12px rgba(0,0,0,.25);position:relative;z-index:5}
+.main{flex:1;display:grid;position:relative;min-width:0}
+.pane{position:relative;min-width:0;display:flex;flex-direction:column;border-color:var(--sep)}
+.pane.r{border-right:1px solid var(--sep)}.pane.b{border-bottom:1px solid var(--sep)}
+.tb{height:32px;display:flex;align-items:center;gap:4px;padding:0 6px;border-bottom:1px solid var(--bd)}
+.tab{padding:2px 8px;border-radius:6px;background:var(--s2);font-size:12px;white-space:nowrap}.tab.on{background:var(--acs);color:var(--ac)}
+.sp{flex:1}.kb{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;font-weight:700;font-size:15px;line-height:1}.kb.on{background:var(--s2)}
+.body{flex:1;padding:10px;color:var(--mut);font-size:12px}
+.menu{position:absolute;top:30px;right:4px;z-index:9;width:130px;background:var(--pop);border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px}
+.menu div{padding:5px 8px;border-radius:5px;display:flex;gap:8px}.menu div:first-child{background:var(--s2)}
+.drop{position:absolute;inset:0;z-index:6;backdrop-filter:blur(3px);background:var(--acs);outline:2px solid var(--ac);outline-offset:-2px;display:grid;place-items:center;color:var(--ac);font-weight:600}
+.ghost{position:absolute;z-index:8;padding:2px 8px;border-radius:6px;background:var(--pop);border:1px solid var(--ac);box-shadow:0 4px 12px rgba(0,0,0,.3);font-size:12px}
+.note{grid-column:1/-1;color:#fff;font-size:12px}
+</style></head><body>
+<h1>34.17d — UX panel split (terang kiri, gelap kanan)</h1>
+<div id="root"></div>
+<template id="s1"><div class="win"><div class="main" style="grid-template-columns:1fr 1fr">
+<div class="pane r"><div class="tb"><span class="tab on">Chat A</span><span class="tab">notes.md</span><span class="sp"></span><span class="kb">⋮</span></div><div class="body">Panel 1</div></div>
+<div class="pane"><div class="tb"><span class="tab on">Chat B</span><span class="sp"></span><span class="kb on">⋮</span></div><div class="body">Panel 2</div>
+<div class="menu"><div>⤢ Fill panel</div><div>✕ Close panel</div></div></div></div></div></template>
+<template id="s2a"><div class="win"><div class="main" style="grid-template-columns:1fr 1fr 1fr">
+<div class="pane r"><div class="tb"><span class="tab on">Chat A</span></div><div class="body">Panel 1 (pertama)</div></div>
+<div class="pane r"><div class="tb"><span class="tab on">Chat B</span><span class="tab">log.txt</span></div><div class="body">Panel 2 — ditutup</div></div>
+<div class="pane"><div class="tb"><span class="tab on">Chat C</span></div><div class="body">Panel 3</div></div></div></div></template>
+<template id="s2b"><div class="win"><div class="main" style="grid-template-columns:1fr 1fr">
+<div class="pane r"><div class="tb"><span class="tab">Chat A</span><span class="tab on">Chat B</span><span class="tab">log.txt</span></div><div class="body">Panel 1 menampung tab panel 2</div></div>
+<div class="pane"><div class="tb"><span class="tab on">Chat C</span></div><div class="body">Panel 3 (layout dirapatkan)</div></div></div></div></template>
+<template id="s3"><div class="win"><div class="main" style="grid-template-columns:1fr 1fr">
+<div class="pane r"><div class="tb"><span class="tab on">Chat A</span></div><div class="body">Panel 1</div></div>
+<div class="pane"><div class="tb"><span class="tab on">Chat B</span></div><div class="body">Panel 2: teks di bawah blur<br>isi chat…</div><div class="drop">Lepas di sini</div></div>
+<div class="ghost" style="left:62%;top:150px">⠿ notes.md</div></div></div></template>
+<template id="s4"><div class="win"><div class="main" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+<div class="pane r b"><div class="tb"><span class="tab on">A</span></div><div class="body">garis 1px, opasitas 20%</div></div>
+<div class="pane b"><div class="tb"><span class="tab on">B</span></div></div>
+<div class="pane r"><div class="tb"><span class="tab on">C</span></div></div>
+<div class="pane"><div class="tb"><span class="tab on">D</span></div></div></div></div></template>
+<template id="s5"><div class="win"><div class="side"><b>Recents</b><div class="rec">Riset harga</div><div class="rec drag">⠿ Bug login</div><div class="rec">Rencana rilis</div><div class="rec" style="color:var(--mut)">Open parallel: tetap di menu ⋮ baris</div></div>
+<div class="main" style="grid-template-columns:1fr 1fr">
+<div class="pane r"><div class="tb"><span class="tab on">Chat A</span></div><div class="body">Panel 1</div></div>
+<div class="pane"><div class="tb"><span class="tab on">Chat B</span></div><div class="body">Panel 2: chat “Bug login” akan dibuka di sini</div><div class="drop">Buka chat di panel ini</div></div></div></div></template>
+<script>
+const S=[["1. Tombol ⋮ (titik tiga vertikal) menggantikan Full panel; menu: Fill panel, Close panel",["s1"]],
+["2. Close panel (panel 2 ditutup): tab pindah ke panel pertama, layout dirapatkan — sebelum / sesudah",["s2a","s2b"]],
+["3. Drop tab di seluruh panel; panel tujuan buram + sorotan selama drag",["s3"]],
+["4. Garis pemisah tipis 1px, putih (gelap) / hitam (terang), opasitas 20%",["s4"]],
+["5. Drag baris Recents ke panel membuka chat di panel itu",["s5"]]];
+const r=document.getElementById("root");
+for(const [t,ids] of S)for(const id of ids){
+ r.insertAdjacentHTML("beforeend",`<div class="row"><div class="cap">${t}${ids.length>1?" ("+(id.endsWith("a")?"sebelum":"sesudah")+")":""}</div>`+
+ ["","dark"].map(c=>`<div class="${c}">${document.getElementById(id).innerHTML}</div>`).join("")+"</div>");}
+</script></body></html>

@@ -23,6 +23,7 @@ import {
   swapWorkspaceGroups,
   togglePinWorkspaceTab,
   toggleWorkspaceFillGroup,
+  closeWorkspaceGroup,
   wakeDormantWorkspaceTab,
   type OpenTabInput,
   type OpenTabOptions,
@@ -56,6 +57,7 @@ export type WorkspaceActions = {
   resizeSplitDivider: (path: readonly number[], dividerIndex: number, deltaFraction: number) => void;
   swapGroups: (groupIdA: string, groupIdB: string) => void;
   toggleFillGroup: (groupId: string) => void;
+  closeGroup: (groupId: string) => void;
   applyPreset: (preset: WorkspaceBuiltInPreset) => void;
   resetProportions: () => void;
   wakeTab: (groupId: string, tabId: string) => void;
@@ -94,6 +96,7 @@ const DEFAULT_ACTIONS: WorkspaceActions = {
   resizeSplitDivider: resizeWorkspaceSplitDivider,
   swapGroups: swapWorkspaceGroups,
   toggleFillGroup: toggleWorkspaceFillGroup,
+  closeGroup: closeWorkspaceGroup,
   applyPreset: applyWorkspacePreset,
   resetProportions: resetWorkspaceProportions,
   wakeTab: (groupId, tabId) => wakeDormantWorkspaceTab(groupId, tabId, { activate: true }),
