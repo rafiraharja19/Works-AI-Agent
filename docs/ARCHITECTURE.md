@@ -916,3 +916,78 @@ Bagian ini mencatat apa yang **sudah ada di kode `main`** (34.1–34.14e) dan me
 | G-8 | Penjaga sibuk hanya per folder kerja: side chat di folder berbeda dari Run main tidak ditolak. **Keputusan pemilik 2026-12-17: sesuai rancangan, bukan celah (diterima).** Kartu antrean muncul di transkrip main lewat polling 3 dtk. | status 34.1, 34.3 |
 | G-9 | ✅ **Diperbaiki 34.15**: tutup massal (`closeOtherTabs`) kini menghapus baris server tiap side chat yang tertutup, sama dengan tutup satu tab. **Undo tab side chat yang ditutup tetap celah; ditunda setelah 1.13.1 (keputusan pemilik 2026-12-17).** | status 34.3, 34.15 |
 | G-10 | **Sebagian (34.15):** 720 px terang/gelap kini ada untuk 34.5, 34.5c, 34.6 (sebagian), 34.7b, 34.7c, 34.7d (sebagian), 34.8 (sebagian), 34.9 (sebagian) dan 34.9c di `docs/design/screenshots/fase-34-15-720/`. Sisa celah: isi halaman web (`WebContentsView`) tidak ikut `Page.captureScreenshot`, dan skrip lama yang memakai tangkapan layar OS (menu browser, viewport, tab baru 34.7, sorot grab) memotret desktop pemilik; dibuang dan perlu difoto pemilik. Banner agen *paused* (34.9d) di 720 px belum difoto. | status 34.5–34.9e, 34.15 verifikasi |
+
+## 17. ADR Fase 34.17e: chat penuh di setiap pane split
+
+Status: **DISETUJUI pemilik 2026-12-18 (lihat 17.8).** Dokumen saja; tidak ada kode produk yang berubah. Implementasi dimulai setelah PR UX panel split 34.17d (#1029) merge dan ADR ini disetujui.
+
+### 17.1 Keputusan pemilik (revisi 3)
+
+Mode "Read-only preview" dihapus. Di split, kolase, dan grid, setiap pane chat penuh: composer, lampiran, pemilih model/mode, dan streaming sendiri. Beberapa pane boleh streaming bersamaan.
+
+### 17.2 Kondisi sekarang
+
+* `WorkspaceSplitView` (`workspace-split-view.tsx`) hanya merender chat penuh di pane **aktif** (`renderActivePaneBody`). Pane chat tidak aktif memakai `WorkspaceInactiveChatPane`, pratinjau baca-saja 4 pesan terakhir, "agar `ChatComposer` tetap tunggal".
+* Alasan composer tunggal (hasil baca kode `main`):
+  * **State chat global.** `lib/chat-store.ts` memegang satu `state` modul (`activeConversation`, `tree`, `incognito`, `prefill`, `attachments`, `liveConversationIds`) yang dibaca lewat `useChatStore()`. Route `/chat` (`routes/chat.tsx`, `BotPage`) mengikat satu percakapan ke URL (`c`, `q`).
+  * **Draft, lampiran, prefill adalah satu slot.** `setChatPrefill` dan `attachments` di store tidak punya kunci percakapan; jalur Add to chat, Grab/Draw, dan "Send to main" menulis ke slot itu.
+  * **Fokus dan hotkey.** `focusComposer` mencari `document.querySelector("[data-composer-input]")` (elemen pertama di dokumen) dan `useShortcut("/")` mengikat satu composer. Dengan dua composer, fokus dan hotkey ambigu.
+  * **Pemilih model/mode** hidup di composer dan pengaturan percakapan aktif, bukan per pane.
+* Side chat sudah memecahkan sebagian masalah ini: `SideChatContent` (`components/side-chat-content.tsx`) memakai `ChatComposer` sendiri dengan state lokal (`files`, `draft`), store per tab (`lib/side-chat/store.ts`, `useSideChatTab(id)`, `sendSideChat`), kartu izin/pertanyaan sendiri, dan lampiran web (`takeWebAttachments(sideChatId)`). Beberapa tab side chat di split sudah aktif serentak.
+
+### 17.3 Desain
+
+1. **Runtime chat per pane.** Ekstrak dari `chat-store.ts` dan `routes/chat.tsx` satu *runtime chat per percakapan* (transkrip/tree, run + `AbortController`, pertanyaan menunggu, kartu izin, antrean steer) dengan antarmuka yang sama bentuknya dengan `lib/side-chat/store.ts`: `useConversationRuntime(conversationId)`, `sendMessage(conversationId, …)`. Komponen isi `ChatPaneContent({ conversationId })` meniru `SideChatContent`. Store global lama menjadi pembungkus tipis untuk "percakapan aktif" (sidebar, Inbox, daftar riwayat) agar pemanggil lama tidak pecah. Yang dipakai ulang dari side chat (34.1) adalah pola, bukan kode: side chat tidak punya tree/fork, ringkasan, sumber, atau kanal remote.
+2. **State composer per pane.** Kunci `paneKey = groupId:tabId` (atau `conversationId`; satu percakapan di dua pane = satu runtime, lihat 17.6): draft, lampiran, prefill, model, mode (Ask/Plan/Auto), incognito. Draft dan lampiran tinggal di runtime/pane, bukan slot global. Model dan mode memakai pengaturan percakapan yang sudah ada di server; composer pane membaca/menulisnya per `conversationId`.
+3. **Fokus dan hotkey mengikuti pane aktif.** Pane aktif tetap `layout.activeGroupId`. Klik/fokus di dalam pane menjadikannya aktif. `focusComposer` dan `/` mencari `[data-composer-input]` **di dalam pane aktif** (`data-pane-group`), bukan `document`. Hotkey global (`Ctrl+N`, `Ctrl+\`, `Ctrl+1..4`) tidak berubah.
+4. **Streaming serentak.**
+   * Backend: `run_manager` menyimpan `runs` per Run; larangan hanya per percakapan (`active_for(conversation_id)` di `routers/chat_stream.py`, 409) dan per tab side chat (`active_for_side_chat`). Tidak ditemukan batas serentak global di `run_manager.py` (satu `ThreadPoolExecutor(max_workers=1)` hanya untuk I/O flush, bukan Run). Jadi beberapa percakapan berbeda boleh jalan serentak; satu percakapan tetap satu giliran.
+   * **Belum diverifikasi, wajib dibuktikan di tahap 1:** batas koneksi SSE per origin di Chromium (HTTP/1.1: 6 per host, dibagi dengan polling, side chat, Realtime), batas rate/konkurensi penyedia model, dan beban SQLite tulis serentak. Batas awal usulan: **4 pane = maksimum 4 stream chat** (sesuai O-4) ditambah side chat; bila SSE penuh, pane menampilkan "Waiting for a free connection" dan antre, bukan gagal.
+   * Penjaga KS-4 (`main_busy_in_folder`) tetap: dua main chat di folder kerja sama yang keduanya menulis diatur oleh penjaga folder yang ada hari ini? **Tidak**: penjaga hanya melindungi main vs side. Dua main serentak di satu folder bisa saling menimpa berkas. Keputusan terbuka O-A di 17.8.
+
+### 17.4 Dampak
+
+| Area | Dampak |
+|---|---|
+| Route `/chat/$id` (kini `/chat?c=`) | Tetap menunjuk pane/percakapan **aktif**. Pane lain tidak mengubah URL. Mengubah pane aktif memperbarui `c` (replace, bukan push). Deep link membuka percakapan di pane aktif. |
+| Pop out | Pop out mengambil runtime satu percakapan ke jendela baru; pane asal menjadi dormant dengan tautan "Open in window". Runtime berada di renderer, jadi pop out tetap jendela tersendiri seperti side chat (`window-bridge.ts`); satu percakapan tidak boleh streaming dari dua renderer (`active_for` menolak dengan 409; UI menampilkan kondisi sibuk). |
+| Kartu izin | Kartu muncul di pane pemilik Run (`pending_tool_calls.conversation_id`). Pane tak aktif yang menunggu izin menampilkan lencana dan Inbox tetap menjadi jalur cadangan. Satu menunggu per percakapan (indeks unik parsial) tidak berubah. Tidak ada kartu yang tampil di pane yang salah. |
+| `ActionArtifact` | Dirender di transkrip pane pemiliknya; keputusan (`side_action_decisions`) tetap per tab/percakapan, jadi tidak ada perubahan skema. |
+| `send_to_main` | "Main" berarti **percakapan induk side chat**, bukan "pane aktif". Kartu `queued` menunggu Run induk di pane mana pun selesai (sudah berbasis `conversation_id`, polling 3 dtk). Bila induk tidak terbuka di pane mana pun, perilaku sekarang dipertahankan. |
+| Add to chat, Grab/Draw | Target = composer pane aktif (kunci pane), bukan slot global. |
+| `WorkspaceInactiveChatPane` | Dihapus beserta tes dan gaya. |
+| Side chat | Tidak berubah; tetap runtime sendiri dan tetap dibatasi `409 side_chat_busy`. |
+
+### 17.5 Risiko
+
+1. **Refaktor besar `chat-store.ts` (±2.700 baris) dan `routes/chat.tsx` (±1.070 baris).** Risiko regresi tertinggi: tree/fork, retry, steer, pemulihan pertanyaan, lampu sidebar (`liveConversationIds`).
+2. **Satu percakapan di dua pane.** Dua runtime untuk id yang sama akan berebut stream. Aturan: runtime di-key `conversationId` (singleton); pane kedua memakai runtime sama (cermin baca-tulis), atau ditolak saat drag. Rekomendasi: cermin.
+3. **Batas koneksi dan beban:** lihat 17.3 poin 4.
+4. **Dua main chat menulis folder yang sama** (celah G-8 melebar).
+5. **Fokus/hotkey dan aksesibilitas:** `aria-live` ganda, urutan Tab antar pane.
+6. **Memori renderer:** transkrip beberapa percakapan panjang sekaligus.
+7. **`WebContentsView` (browser) bertumpuk dengan overlay** (§15.5 butir 9) tidak berubah, tetapi popover composer di pane harus ikut `OVERLAY_SELECTOR`.
+
+### 17.6 Rencana tes
+
+* Unit (Vitest): runtime per percakapan (dua runtime independen; send/abort/error terisolasi), state composer per pane (draft/lampiran/model/mode tidak bocor antar pane), target Add to chat, resolusi fokus per pane.
+* Komponen: `WorkspaceSplitView` 2/3/4 pane merender `ChatComposer` per pane; tidak ada `WorkspaceInactiveChatPane`.
+* Backend (pytest offline): dua `chat/stream` percakapan berbeda serentak lolos; percakapan sama kedua 409; kartu izin tersaring per `conversation_id`.
+* Electron nyata (satu skenario per jendela, data terisolasi): dua pane streaming bersamaan, izin di pane tak aktif, hotkey `/`, pop out, restart (dormant), 1280x800 dan 720x800, terang/gelap.
+* Beban: 4 pane streaming + 2 side chat; ukur koneksi SSE dan latensi.
+
+### 17.7 Langkah implementasi bertahap (masing-masing satu PR)
+
+1. **Spike batas:** buktikan serentak di backend dan SSE di Electron (tanpa ubah UI). Hasil memutuskan batas stream (17.3).
+2. **Runtime per percakapan:** ekstrak dari `chat-store.ts` di balik antarmuka yang sama; perilaku satu pane tidak berubah; seluruh tes lama hijau.
+3. **`ChatPaneContent` + composer per pane**, hanya untuk pane aktif; state composer per pane.
+4. **Pane tak aktif penuh:** hapus `WorkspaceInactiveChatPane`; fokus/hotkey per pane; kartu izin dan lencana per pane.
+5. **Pop out, `/chat?c=`, `send_to_main`:** selaraskan; tes Electron dan foto 720 px terang/gelap untuk persetujuan pemilik.
+
+### 17.8 Keputusan pemilik (2026-12-18)
+
+ADR disetujui pemilik dengan keputusan berikut:
+
+* **O-A:** main chat kedua ditolak menulis di folder kerja yang sama selama main chat pertama sibuk. KS-4 (`main_busy_in_folder`, `main_chat_busy_folder`) diperluas dari main-vs-side menjadi juga main-vs-main.
+* **O-B:** satu percakapan boleh dibuka di dua pane; keduanya mencerminkan runtime yang sama (satu run, satu transkrip).
+* **O-C:** batas 4 stream serentak sampai spike tahap 1 selesai.
