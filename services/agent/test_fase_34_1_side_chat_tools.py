@@ -515,6 +515,31 @@ class BusyFolderGuardKS4Tests(unittest.TestCase):
         finally:
             run_context._current.reset(tok_main)
 
+    def test_o_a_second_main_chat_rejected_in_same_folder_only_while_first_busy(self):
+        # 34.17e O-A: main chat kedua (mulai belakangan) ditolak menulis di folder yang sama; yang pertama tidak.
+        cid_a2 = db.insert("conversations", {"title": "A2", "work_folder": self.dir_a})["id"]
+        first = run_manager.Run(id="run-first", kind="chat", conversation_id=self.cid_a, persistent=True)
+        second = run_manager.Run(id="run-second", kind="chat", conversation_id=cid_a2, persistent=True)
+        run_manager.manager.runs[first.id] = first
+        run_manager.manager.runs[second.id] = second
+        target = {"path": os.path.join(self.dir_a, "x.txt"), "content": "x"}
+        tok = run_context.set_current(run_context.RunContext(conversation_id=cid_a2, is_side_chat=False))
+        try:
+            res, _ = tools_local.dispatch_local_tool_call("write_file", target)
+            self.assertEqual(res["error"], "main_chat_busy_folder")
+            res_read, _ = tools_local.dispatch_local_tool_call("read_file", {"path": os.path.join(self.dir_a, "read.txt")})
+            self.assertIn("hello", res_read.get("content", ""))
+        finally:
+            run_context._current.reset(tok)
+        tok = run_context.set_current(run_context.RunContext(conversation_id=self.cid_a, is_side_chat=False))
+        try:
+            res, _ = tools_local.dispatch_local_tool_call("write_file", target)
+            self.assertNotEqual(res.get("error"), "main_chat_busy_folder")
+        finally:
+            run_context._current.reset(tok)
+        first.status = "done"  # selesai -> main chat kedua bebas menulis
+        self.assertFalse(run_manager.manager.main_busy_in_folder(self.dir_a, earlier_than=cid_a2))
+
 
 class PlanModePerRunAndD8D9D11Tests(unittest.TestCase):
     def setUp(self):
