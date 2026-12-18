@@ -458,6 +458,8 @@ def _numbered(text: str, first_line: int) -> str:
 
 def _read_file(args: dict) -> dict:
     path = resolve_path(str(args.get("path") or ""), "read")
+    if not path.exists():
+        return _error("not_found", "The path does not exist.")
     if not path.is_file():
         return _error("not_a_file", "The path is not a file.")
     paged = args.get("offset") is not None or args.get("limit") is not None
