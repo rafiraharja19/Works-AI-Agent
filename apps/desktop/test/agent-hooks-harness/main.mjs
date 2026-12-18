@@ -32,6 +32,8 @@ const terminalPty = createTerminalPty({
   agentHooks,
   pty: createRequire(import.meta.url)("node-pty"),
   leases,
+  // agen palsu = cmd.exe: env hook hanya disuntik ke tab agen (shell biasa tidak menerimanya)
+  detectAgentList: () => [{ agent: { id: "claude" }, file: "C:\\Windows\\System32\\cmd.exe" }],
   assertTrusted: (event) => {
     if (!(event.senderFrame?.url ?? "").startsWith(`${origin}/`)) throw new Error("pengirim tidak dipercaya");
   },
@@ -67,7 +69,7 @@ app.whenReady().then(async () => {
   };
   try {
     await run(`window.__out = {}; window.__st = []; window.works.desktop.terminal.onData((id, d) => { window.__out[id] = (window.__out[id] ?? "") + d; }); window.works.desktop.terminal.onAgentStatus((id, s, src) => window.__st.push([id, s, src]));`);
-    const a = await run(`return await window.works.desktop.terminal.open({ shell: "cmd", cwd: ${JSON.stringify(tmpdir())} })`);
+    const a = await run(`return await window.works.desktop.terminal.open({ agent: "claude", cwd: ${JSON.stringify(tmpdir())} })`);
     const write = (text) => run(`await window.works.desktop.terminal.write(${JSON.stringify(a.id)}, ${JSON.stringify(text + "\r")})`);
     const out = (re) => waitFor(`return new RegExp(${JSON.stringify(re)}).test(window.__out[${JSON.stringify(a.id)}] ?? "")`);
     const post = (event, token) => `curl.exe -s -m 3 -w "[code:%{http_code}]" -X POST -H "Content-Type: application/json" ${token ? '-H "X-Works-Token: %WORKS_AGENT_HOOK_TOKEN%"' : ""} -H "X-Works-Pane: %WORKS_PANE_KEY%" -d "{}" "http://127.0.0.1:%WORKS_AGENT_HOOK_PORT%/hook/claude/${event}"`;
@@ -98,7 +100,7 @@ app.whenReady().then(async () => {
     await sleep(1000);
     check("tutup tab: berkas settings terhapus, status pane dibersihkan, tidak ada proses yatim", settingsFiles().length === 0 && agentHooks.status(a.id).status === "unknown" && terminalPty.active === 0, `hidup=${descendants().filter((p) => before.includes(p))}`);
 
-    const b = await run(`return await window.works.desktop.terminal.open({ shell: "cmd" })`);
+    const b = await run(`return await window.works.desktop.terminal.open({ agent: "claude" })`);
     agentHooks.claudeLaunchArgs(b.id);
     const live = descendants();
     win.destroy();
