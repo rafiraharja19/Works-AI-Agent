@@ -994,7 +994,7 @@ function registerIpc() {
   ipcMain.handle("terminal:run-deny", (event, token) => codeRun.deny(event, token));
   // 34.6: tab browser. Semua handler memanggil assertTrusted + frame utama di browser-tab.mjs; tab hanya bisa dikendalikan webContents pemiliknya.
   // 34.7: alat halaman (find/zoom/viewport/appearance/hardReload/devtools/openExternal) + riwayat + clearData. history/clearData juga valid sebelum tab pertama dibuka.
-  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check", "grabStart", "grabCancel", "capture", "agentStop", "agentResume"]) {
+  for (const name of ["open", "navigate", "back", "forward", "reload", "stop", "setBounds", "setVisible", "close", "state", "find", "stopFind", "zoom", "viewport", "appearance", "hardReload", "devtools", "openExternal", "history", "clearData", "check", "grabStart", "grabCancel", "capture", "freeze", "agentStop", "agentResume"]) {
     ipcMain.handle(`browser:${name}`, (event, request) => (["open", "history", "clearData", "check"].includes(name) || browserTabsInstance ? browserTabs()[name](event, request) : (assertTrusted(event), undefined)));
   }
   // 34.7b: aplikasi lokal. `list` memindai hanya bila setelan aktif dan halaman terlihat (UI yang menjadwalkan); `stop` hanya menerima id entri dari `list`.

@@ -547,6 +547,12 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       if (!image) throw new Error("screenshot terlalu besar");
       return { kind: "draw", untrusted: true, source: "web", url: wc.getURL(), ...image };
     },
+    /** 34.17b: cuplikan beku untuk pane saat pop up Works menutupi view. Hanya di memori renderer pemilik; null bila tak ada halaman/terlalu besar. */
+    async freeze(event, request) {
+      const wc = owned(event, asRequest(request).tabId).view.webContents;
+      if (wc.isDestroyed() || !isAllowedTopLevelUrl(wc.getURL())) return null;
+      return encodePng(await wc.capturePage())?.dataUrl ?? null;
+    },
     hardReload: (event, request) => (owned(event, asRequest(request).tabId).view.webContents.reloadIgnoringCache(), undefined),
     devtools: (event, request) => (openDevTools(owned(event, asRequest(request).tabId)), undefined),
     openExternal(event, request) {
