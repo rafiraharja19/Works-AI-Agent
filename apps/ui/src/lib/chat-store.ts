@@ -385,6 +385,56 @@ function pickSlice(source: ChatState): ConvSlice {
   };
 }
 
+/** O-C (ADR 17.8): batas stream chat serentak (satu per percakapan; side chat dihitung terpisah). */
+export const MAX_CONCURRENT_STREAMS = 4;
+
+/** Jumlah stream chat yang masih menjawab (belum final), tampil maupun di latar. */
+export function liveStreamCount(): number {
+  let count = 0;
+  for (const run of runs.values()) if (!run.finalized) count += 1;
+  return count;
+}
+
+/** Runtime satu percakapan: slice-nya (transkrip, giliran, pertanyaan, tree) ditambah apakah streamnya hidup. */
+export type ConversationRuntime = ConvSlice & { live: boolean; shown: boolean };
+
+const EMPTY_RUNTIME: ConversationRuntime = {
+  conversationId: null, messages: [], pending: false, activeQuestion: null, lastRequest: null, fileReferences: [], tree: null, live: false, shown: false,
+};
+const runtimeViews = new WeakMap<object, ConversationRuntime>();
+
+/**
+ * Pandangan runtime untuk percakapan mana pun: yang sedang tampil membaca `state`, yang streamnya terlepas membaca
+ * `run.slice`. Referensi stabil selama sumbernya tidak berubah (aman untuk useSyncExternalStore).
+ */
+export function getConversationRuntime(conversationId: string | null): ConversationRuntime {
+  if (!conversationId) return EMPTY_RUNTIME;
+  let source: object;
+  let shown = false;
+  let slice: ConvSlice;
+  if (state.conversationId === conversationId) {
+    source = state;
+    shown = true;
+    slice = pickSlice(state);
+  } else {
+    const run = detachedRunFor(conversationId);
+    if (!run?.slice) return EMPTY_RUNTIME;
+    source = run.slice;
+    slice = run.slice;
+  }
+  const cached = runtimeViews.get(source);
+  if (cached) return cached;
+  const live = liveRunFor(conversationId) !== undefined;
+  const view = { ...slice, live, shown };
+  runtimeViews.set(source, view);
+  return view;
+}
+
+function liveRunFor(conversationId: string): ChatRun | undefined {
+  for (const run of runs.values()) if (!run.finalized && sliceOfConversationId(run) === conversationId) return run;
+  return undefined;
+}
+
 function sliceOf(run: ChatRun): ConvSlice {
   return run.attached || !run.slice ? pickSlice(state) : run.slice;
 }
@@ -406,7 +456,11 @@ function applySlice(run: ChatRun, patch: Partial<ConvSlice>) {
     referenceScopes = writeReferences(referenceScopes, run.referenceScope, patch.fileReferences);
   }
   if (run.attached || !run.slice) setState({ ...state, ...patch });
-  else run.slice = { ...run.slice, ...patch };
+  else {
+    run.slice = { ...run.slice, ...patch };
+    // Pembaca runtime percakapan lain (useConversationRuntime) perlu tahu; snapshot useChatStore tidak berubah, jadi tanpa render ulang.
+    listeners.forEach((listener) => listener());
+  }
 }
 
 function patchRunMessage(run: ChatRun, id: string, patch: Partial<ChatMessage>) {
@@ -595,6 +649,15 @@ const serverSnapshot: ChatState = { ...state };
 export function __devSeedChatState(partial: Partial<ChatState>) {
   if (!import.meta.env.DEV) return;
   setState({ ...state, ...partial });
+}
+
+/** Runtime per percakapan (ADR 17.3): komponen pane membaca percakapannya sendiri, bukan hanya yang aktif. */
+export function useConversationRuntime(conversationId: string | null): ConversationRuntime {
+  return useSyncExternalStore(
+    subscribe,
+    () => getConversationRuntime(conversationId),
+    () => EMPTY_RUNTIME,
+  );
 }
 
 export function useChatStore() {
@@ -1983,6 +2046,10 @@ export async function sendChatMessage(options: {
   if (state.attachments.some((attachment) => attachment.issue || attachment.compressing) || chatAttachmentBytes() > MAX_UPLOAD_REQUEST_BYTES)
     return false;
   abortFinalizedRuns();
+  if (liveStreamCount() >= MAX_CONCURRENT_STREAMS) {
+    notify.error(`Up to ${MAX_CONCURRENT_STREAMS} answers can run at once. Wait for one to finish.`);
+    return false;
+  }
   ++sessionEpoch; // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   const ticket = sessionTicket();
   if (state.activeQuestion?.pinned) {
