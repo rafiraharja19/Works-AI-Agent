@@ -3,6 +3,7 @@
  * snapshot keadaan per tab dan menutup view saat tab ditutup atau dormant. Isi halaman tidak pernah lewat sini (hanya judul/URL/flag).
  */
 import type { AgentControlState, BrowserState } from "@/lib/api";
+import type { HomeNav } from "@/lib/browser/nav";
 import { notify } from "@/lib/notify";
 import { getWorkspaceLayout, openWorkspaceTab, subscribeWorkspaceLayout, updateWorkspaceTabMeta } from "@/lib/workspace";
 
@@ -31,6 +32,15 @@ export const isBrowserOpened = (tabId: string) => opened.has(tabId);
 export const markBrowserOpened = (tabId: string) => void opened.add(tabId);
 export const unmarkBrowserOpened = (tabId: string) => void opened.delete(tabId);
 
+const homes = new Map<string, HomeNav>();
+const NO_HOME: HomeNav = { homeOrigin: false, atHome: false };
+/** Halaman awal sebagai entri riwayat pertama (lihat nav.ts); disimpan di sini agar selamat dari pane yang dilepas/dipasang. */
+export const getHomeNav = (tabId: string): HomeNav => homes.get(tabId) ?? NO_HOME;
+export function setHomeNav(tabId: string, patch: Partial<HomeNav>) {
+  homes.set(tabId, { ...getHomeNav(tabId), ...patch });
+  emit();
+}
+
 export function setBrowserState(tabId: string, state: BrowserState) {
   states.set(tabId, state);
   emit();
@@ -45,6 +55,7 @@ function reap() {
     if (live.has(tabId)) continue;
     opened.delete(tabId);
     states.delete(tabId);
+    homes.delete(tabId);
     agentTabs.delete(tabId);
     agentControl.delete(tabId);
     void bridge()?.close({ tabId }).catch(() => undefined);

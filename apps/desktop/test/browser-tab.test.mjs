@@ -3,6 +3,8 @@ import { EventEmitter } from "node:events";
 import test from "node:test";
 import {
   BROWSER_PARTITION,
+  altArrowDirection,
+  appCommandDirection,
   configureBrowserSession,
   createBrowserTabs,
   isAppShortcut,
@@ -88,7 +90,7 @@ function setup(overrides = {}) {
   const added = [];
   const removed = [];
   const logs = [];
-  const window = { contentView: { addChildView: (v) => added.push(v), removeChildView: (v) => removed.push(v) } };
+  const window = Object.assign(new EventEmitter(), { contentView: { addChildView: (v) => added.push(v), removeChildView: (v) => removed.push(v) } });
   const tabs = createBrowserTabs({
     WebContentsView: FakeView,
     session: { name: "fake" },
@@ -100,7 +102,7 @@ function setup(overrides = {}) {
     log: (line) => logs.push(line),
     ...overrides,
   });
-  return { tabs, added, removed, logs, owner: new FakeContents() };
+  return { tabs, added, removed, logs, window, owner: new FakeContents() };
 }
 
 test("parseBrowserUrl hanya menerima http/https tanpa kredensial", () => {
@@ -309,6 +311,27 @@ test("pintasan aplikasi dari view diteruskan ke jendela Works; tombol biasa tida
   prevented = false;
   wc.emit("before-input-event", { preventDefault: () => (prevented = true) }, { type: "keyDown", key: "c", control: true });
   assert.equal(prevented, false);
+});
+
+test("mouse 4/5 (app-command) dan Alt+←/→ dari view menjadi browser:nav ke jendela Works", () => {
+  const { tabs, owner, window } = setup();
+  tabs.open(owner.event(), { tabId: "t1", url: "https://example.com", bounds: BOUNDS });
+  tabs.open(owner.event(), { tabId: "t2", url: "https://example.org", bounds: BOUNDS });
+  assert.equal(window.listenerCount("app-command"), 1); // satu pendengar per jendela, bukan per tab
+  window.emit("app-command", {}, "browser-backward");
+  window.emit("app-command", {}, "browser-forward");
+  window.emit("app-command", {}, "media-play"); // perintah lain diabaikan
+  assert.deepEqual(owner.sent.filter(([c]) => c === "browser:nav"), [["browser:nav", null, "back"], ["browser:nav", null, "forward"]]);
+  owner.sent.length = 0;
+  let prevented = false;
+  const wc = created[0].webContents;
+  wc.emit("before-input-event", { preventDefault: () => (prevented = true) }, { type: "keyDown", key: "ArrowLeft", alt: true });
+  wc.emit("before-input-event", { preventDefault() {} }, { type: "keyDown", key: "ArrowRight", alt: true });
+  assert.equal(prevented, true);
+  assert.deepEqual(owner.sent.filter(([c]) => c === "browser:nav"), [["browser:nav", "t1", "back"], ["browser:nav", "t1", "forward"]]);
+  assert.equal(altArrowDirection({ type: "keyDown", key: "ArrowLeft", alt: true, control: true }), null);
+  assert.equal(altArrowDirection({ type: "keyDown", key: "ArrowLeft" }), null);
+  assert.equal(appCommandDirection("browser-backward"), "back");
 });
 
 test("state hanya ke pemilik; log hanya id tab + host; riwayat maks 500 di memori", () => {
