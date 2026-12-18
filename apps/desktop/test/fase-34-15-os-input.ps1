@@ -1,10 +1,14 @@
 # Fase 34.15 / G-6: input OS asli (SendInput) HANYA ke jendela utama proses -ProcId (Electron uji milik skrip). Berhenti (exit 3/4) bila jendela itu bukan foreground / bukan di bawah kursor,
 # supaya input tidak pernah mendarat di jendela lain milik pengguna.
-param([Parameter(Mandatory)][ValidateSet('info','click','type')][string]$Mode, [Parameter(Mandatory)][int]$ProcId, [int]$X = 0, [int]$Y = 0, [string]$Text = '')
+param([Parameter(Mandatory)][ValidateSet('info','click','appcommand','type')][string]$Mode, [Parameter(Mandatory)][int]$ProcId, [int]$X = 0, [int]$Y = 0, [string]$Text = '')
 Add-Type @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Text; using System.Runtime.InteropServices;
 public static class W {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, EnumProc cb, IntPtr l);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -31,6 +35,18 @@ $owner = { param($hwnd) $p = 0; [void][W]::GetWindowThreadProcessId($hwnd, [ref]
 if ($Mode -eq 'info') {
   $pt = New-Object W+POINT; [void][W]::ClientToScreen($h, [ref]$pt)
   @{ hwnd = $h.ToInt64(); cx = $pt.X; cy = $pt.Y } | ConvertTo-Json -Compress; exit 0
+}
+# appcommand: WM_APPCOMMAND (0x0319) persis seperti yang dikirim Windows untuk tombol mouse samping (-Text 1 = BROWSER_BACKWARD, 2 = BROWSER_FORWARD).
+# -X 0: ke jendela utama; -X 1: ke setiap HWND render Chromium (kursor di atas halaman web). Tanpa fokus/kursor, jadi tidak mengganggu pemilik mesin; hanya ke proses -ProcId.
+if ($Mode -eq 'appcommand') {
+  $targets = New-Object Collections.ArrayList; [void]$targets.Add($h)
+  if ($X -eq 1) {
+    $targets.Clear()
+    $cb = [W+EnumProc]{ param($c, $l) $sb = New-Object Text.StringBuilder 64; [void][W]::GetClassName($c, $sb, 64); if ($sb.ToString() -eq 'Chrome_RenderWidgetHostHWND') { [void]$targets.Add($c) }; $true }
+    [void][W]::EnumChildWindows($h, $cb, [IntPtr]::Zero)
+  }
+  foreach ($t in $targets) { if ((& $owner $t) -ne $ProcId) { continue }; [void][W]::SendMessage($t, 0x0319, $h, [IntPtr]([int64](([int]$Text -shl 16) -bor 0x8000))) }
+  "sent:$($targets.Count)"; exit 0
 }
 [void][W]::ShowWindow($h, 9)
 [W]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [W]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero) # Alt: izinkan SetForegroundWindow
