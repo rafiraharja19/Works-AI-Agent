@@ -965,7 +965,10 @@ svg.lucide {
   container-type: inline-size;
   container-name: composer;
   padding: 5px 6px;
-  transition: padding var(--duration-composer) var(--ease-standard);
+  /* 34.17f: lebar ringkas 70% / penuh diatur kelas max-w di chat-composer.tsx lewat data-compact. */
+  transition:
+    padding var(--duration-composer) var(--ease-standard),
+    max-width var(--duration-composer) var(--ease-standard);
 }
 @container composer (max-width: 350px) {
   [data-composer-controls] [data-model-picker] {

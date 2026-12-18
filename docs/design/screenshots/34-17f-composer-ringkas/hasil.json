@@ -1,0 +1,115 @@
+{
+  "themes": {},
+  "states": {},
+  "checks": {
+    "light: idle ringkas ~70%": {
+      "ok": true,
+      "detail": {
+        "compact": "true",
+        "w": 538,
+        "col": 768
+      }
+    },
+    "light: fokus melebar ke 100%": {
+      "ok": true,
+      "detail": {
+        "compact": "false",
+        "w": 768,
+        "col": 768
+      }
+    },
+    "light: pop up model terbuka tetap lebar": {
+      "ok": true,
+      "detail": {
+        "compact": "false",
+        "w": 768,
+        "col": 768
+      }
+    },
+    "light: blur kosong kembali ringkas": {
+      "ok": true,
+      "detail": {
+        "compact": "true",
+        "w": 538,
+        "col": 768
+      }
+    },
+    "light: blur berisi tetap lebar": {
+      "ok": true,
+      "detail": {
+        "compact": "false",
+        "w": 768,
+        "col": 768
+      }
+    },
+    "giliran berjalan ringkas walau fokus": {
+      "ok": true,
+      "detail": {
+        "compact": "true"
+      }
+    },
+    "side chat idle ringkas": {
+      "ok": true,
+      "detail": {
+        "compact": "true",
+        "w": 538,
+        "col": 768
+      }
+    },
+    "side chat fokus melebar": {
+      "ok": true,
+      "detail": {
+        "si": {
+          "compact": "true",
+          "w": 538,
+          "col": 768
+        },
+        "so": {
+          "compact": "false",
+          "w": 768,
+          "col": 768
+        }
+      }
+    },
+    "dark: idle ringkas ~70%": {
+      "ok": true,
+      "detail": {
+        "compact": "true",
+        "w": 538,
+        "col": 768
+      }
+    },
+    "dark: fokus melebar ke 100%": {
+      "ok": true,
+      "detail": {
+        "compact": "false",
+        "w": 768,
+        "col": 768
+      }
+    },
+    "dark: pop up model terbuka tetap lebar": {
+      "ok": true,
+      "detail": {
+        "compact": "false",
+        "w": 768,
+        "col": 768
+      }
+    },
+    "dark: blur kosong kembali ringkas": {
+      "ok": true,
+      "detail": {
+        "compact": "true",
+        "w": 538,
+        "col": 768
+      }
+    },
+    "dark: blur berisi tetap lebar": {
+      "ok": true,
+      "detail": {
+        "compact": "false",
+        "w": 768,
+        "col": 768
+      }
+    }
+  }
+}
