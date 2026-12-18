@@ -413,6 +413,20 @@ function browserTabs() {
     assertTrusted: (event) => assertTrusted(event),
     log: (line) => logLine(line),
     openExternal: (url) => void shell.openExternal(url),
+    // 34.17a: protokol aplikasi eksternal (mailto:, ms-settings:, ...) hanya dibuka setelah pemilik menyetujui dialog ini.
+    confirmExternal: async (url, window) => {
+      const { response } = await dialog.showMessageBox(window ?? state.window ?? undefined, {
+        type: "question",
+        buttons: ["Cancel", "Open"],
+        defaultId: 0,
+        cancelId: 0,
+        title: "Open external application?",
+        message: "A page wants to open an external application.",
+        detail: url.length > 300 ? `${url.slice(0, 300)}…` : url,
+        noLink: true,
+      });
+      return response === 1;
+    },
     showSaveDialog: (options) => (app.isPackaged || process.env.WORKS_TEST_SAVE_DIALOG === undefined ? dialog.showSaveDialog(state.window ?? undefined, options) : Promise.resolve(process.env.WORKS_TEST_SAVE_DIALOG ? { canceled: false, filePath: join(process.env.WORKS_TEST_SAVE_DIALOG, options.defaultPath) } : { canceled: true })),
     files: {
       tempDir: browserDownloadsTmp(),

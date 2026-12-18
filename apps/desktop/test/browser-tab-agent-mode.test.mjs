@@ -126,7 +126,7 @@ test("partisi tab agen berbeda dari partisi tab pemilik (tanpa cookie/login bers
 test("openAgent: hanya ke webContents pemilik, bertanda agent, tanpa riwayat pemilik, URL diperiksa", () => {
   const { tabs, owner, history } = setup();
   assert.throws(() => tabs.openAgent({ tabId: "agent-1", url: "http://127.0.0.1:4000/x" }), /tidak diizinkan/);
-  assert.throws(() => tabs.openAgent({ tabId: "agent-1", url: "file:///C:/x" }));
+  assert.throws(() => tabs.openAgent({ tabId: "agent-1", url: "https://u:p@example.com/" })); // kredensial tetap ditolak (34.17a)
   assert.equal(created.length, 0);
   tabs.openAgent({ tabId: "agent-1", url: "https://example.com/a" });
   assert.deepEqual(created[0].webContents.loaded, ["https://example.com/a"]);
@@ -184,7 +184,7 @@ test("API: tab.open membuat tab agen, URL diperiksa, tab dipakai ulang, sewa lam
   const ctx = await api();
   try {
     assert.match((await ctx.call("tab.open", { url: "http://127.0.0.1:4000/" })).error, /URL tidak diizinkan/);
-    assert.match((await ctx.call("tab.open", { url: "javascript:alert(1)" })).error, /URL tidak diizinkan/);
+    assert.match((await ctx.call("tab.open", { url: "https://u:p@example.com/" })).error, /URL tidak diizinkan/); // 34.17a: javascript: lolos validasi, kredensial tidak
     assert.equal(created.length, 0);
     const { result } = await ctx.call("tab.open", { url: "https://example.com/a" });
     assert.match(result.tabId, /^agent-[0-9a-f]{12}$/);

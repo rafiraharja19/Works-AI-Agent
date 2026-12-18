@@ -24,7 +24,7 @@ const LOOPBACK = /^(localhost|.*\.localhost|0\.0\.0\.0|\[?::1?\]?|127(\.\d{1,3})
 
 // --- URL ---------------------------------------------------------------------------------------------------------------------------
 
-/** URL tingkat atas yang boleh dimuat: hanya http/https, tanpa kredensial, panjang terbatas. Melempar bila tidak. */
+/** URL tingkat atas yang boleh dimuat: skema apa pun (34.17a, keputusan pemilik 2026-12-18), tanpa kredensial, panjang terbatas. Melempar bila tidak. */
 export function parseBrowserUrl(raw) {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_URL_LENGTH) throw new Error("URL tidak valid");
   let url;
@@ -33,11 +33,21 @@ export function parseBrowserUrl(raw) {
   } catch {
     throw new Error("URL tidak valid");
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("skema tidak diizinkan");
   if (url.username || url.password) throw new Error("URL dengan kredensial tidak diizinkan");
-  if (!url.hostname) throw new Error("URL tidak valid");
+  if (isHttpUrl(url.href) && !url.hostname) throw new Error("URL tidak valid");
   return url.href;
 }
+
+/** Skema yang dirender Chromium di dalam tab. Selain ini = protokol aplikasi eksternal (dialog konfirmasi + `shell.openExternal`). */
+const RENDERABLE = new Set(["http:", "https:", "file:", "data:", "blob:", "view-source:", "ftp:", "chrome:", "about:", "javascript:"]);
+export const isExternalScheme = (raw) => {
+  try {
+    return !RENDERABLE.has(new URL(raw).protocol);
+  } catch {
+    return false;
+  }
+};
+export const isHttpUrl = (raw) => /^https?:\/\//i.test(String(raw));
 
 export const isAllowedTopLevelUrl = (raw) => {
   try {
@@ -58,7 +68,7 @@ export function safeHost(raw) {
 }
 
 /**
- * Keputusan `onBeforeRequest` untuk partisi browser. Skema subresource: http/https/ws/wss/data/blob saja (file:, app:, chrome:, ftp: dll ditolak).
+ * Keputusan `onBeforeRequest` untuk partisi browser. Hanya port Works yang diblokir (http/https/ws/wss); skema lain lolos (34.17a).
  * Port yang dipakai Works (backend, server hook, dev UI) ditolak untuk HOST APA PUN: rebinding DNS (host publik yang menunjuk ke 127.0.0.1) tidak
  * bisa lolos lewat nama host. Konsekuensi: situs nyata yang memakai nomor port yang sama dengan port acak Works juga ikut terblokir (sangat jarang).
  */
@@ -69,8 +79,7 @@ export function shouldBlockRequest(rawUrl, blockedPorts) {
   } catch {
     return true;
   }
-  if (url.protocol === "data:" || url.protocol === "blob:") return false;
-  if (!["http:", "https:", "ws:", "wss:"].includes(url.protocol)) return true;
+  if (!["http:", "https:", "ws:", "wss:"].includes(url.protocol)) return false; // 34.17a: skema lain tidak ditolak (hanya port Works yang diblokir)
   const port = Number(url.port || (url.protocol === "https:" || url.protocol === "wss:" ? 443 : 80));
   return blockedPorts.has(port);
 }
@@ -199,10 +208,11 @@ export function configureBrowserSession(ses, { blockedPorts, onDownload }) {
  * @param {(sender: any) => any} deps.getWindow  BrowserWindow pemilik `sender`
  * @param {(event: any) => void} deps.assertTrusted  melempar bila bukan jendela Works
  * @param {(url: string) => void} deps.openExternal  browser sistem (hanya http/https yang sudah divalidasi)
+ * @param {(url: string, window: any) => Promise<boolean>} [deps.confirmExternal]  34.17a: dialog konfirmasi sebelum protokol aplikasi eksternal dibuka (default: tolak)
  * @param {(options: object) => Promise<{canceled: boolean, filePath?: string}>} deps.showSaveDialog
  * @param {object} deps.files  { tempDir, move(from,to), remove(path), writeStream(path,content) }
  */
-export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, clearBookmarks = async () => {}, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
+export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, confirmExternal = async () => false, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, clearBookmarks = async () => {}, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
   const tabs = new Map(); // tabId -> { view, owner, window, visible, state }
   // `history` = createHistoryStore (berkas milik proses main; tidak pernah ke SQLite/log/agent). Galatnya tidak boleh menjatuhkan tab.
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
@@ -290,6 +300,19 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     });
   };
 
+  /** Protokol aplikasi eksternal (mailto:, ms-settings:, ...): dialog konfirmasi dulu; satu dialog per tab pada satu waktu. */
+  const openExternalApp = async (tab, href) => {
+    if (tab.externalPending) return;
+    tab.externalPending = true;
+    try {
+      if (await confirmExternal(href, tab.window)) openExternal(href);
+    } catch {
+      // dialog gagal = tidak dibuka
+    } finally {
+      tab.externalPending = false;
+    }
+  };
+
   const guardNavigation = (tabId, tab) => {
     const wc = tab.view.webContents;
     const check = (event, url) => {
@@ -297,17 +320,21 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
         event.preventDefault();
         tab.error = "blocked-scheme";
         push(tab, tabId);
+      } else if (isExternalScheme(url)) {
+        event.preventDefault();
+        void openExternalApp(tab, url);
       }
     };
     wc.on("will-navigate", (event, url) => check(event, url));
     wc.on("will-redirect", (event, url) => check(event, url));
     wc.on("will-frame-navigate", (event) => {
       if (event.isMainFrame) return;
-      if (!/^(https?:|about:blank$|data:|blob:)/i.test(event.url)) event.preventDefault();
+      if (isExternalScheme(event.url)) event.preventDefault(); // 34.17a: subframe tidak memicu aplikasi eksternal
     });
     wc.on("will-attach-webview", (event) => event.preventDefault());
     wc.setWindowOpenHandler(({ url }) => {
-      if (isAllowedTopLevelUrl(url)) send(tab, "browser:popup", tabId, parseBrowserUrl(url)); // tab browser baru milik Works; tidak ada BrowserWindow
+      if (isAllowedTopLevelUrl(url) && isExternalScheme(url)) void openExternalApp(tab, url);
+      else if (isAllowedTopLevelUrl(url)) send(tab, "browser:popup", tabId, parseBrowserUrl(url)); // tab browser baru milik Works; tidak ada BrowserWindow
       return { action: "deny" };
     });
     wc.on("before-input-event", (event, input) => {
@@ -423,7 +450,8 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       tab.view.setVisible(true);
       tab.visible = true;
       tab.error = null;
-      void tab.view.webContents.loadURL(href).catch(() => undefined); // galat muat dilaporkan lewat did-fail-load
+      if (isExternalScheme(href)) void openExternalApp(tab, href);
+      else void tab.view.webContents.loadURL(href).catch(() => undefined); // galat muat dilaporkan lewat did-fail-load
       if (created) {
         // 34.8: view baru tidak mencuri fokus papan ketik dari composer Works (pemuatan halaman memindahkan fokus ke view; kembalikan sekali).
         const back = () => void (!sender.isDestroyed() && sender.focus());
@@ -437,7 +465,8 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       const tab = owned(event, tabId);
       const href = parseBrowserUrl(url);
       tab.error = null;
-      void tab.view.webContents.loadURL(href).catch(() => undefined);
+      if (isExternalScheme(href)) void openExternalApp(tab, href);
+      else void tab.view.webContents.loadURL(href).catch(() => undefined);
       return snapshot(tab);
     },
     back: (event, request) => (owned(event, asRequest(request).tabId).view.webContents.navigationHistory.goBack(), undefined),
@@ -510,7 +539,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       const tab = owned(event, asRequest(request).tabId);
       const tabId = asRequest(request).tabId;
       const wc = tab.view.webContents;
-      if (!isAllowedTopLevelUrl(wc.getURL())) throw new Error("tidak ada halaman web");
+      if (!isHttpUrl(wc.getURL())) throw new Error("tidak ada halaman web");
       const seq = (tab.grabSeq = (tab.grabSeq ?? 0) + 1);
       const done = (payload) => tab.grabSeq === seq && send(tab, "browser:grab", tabId, payload);
       void wc
@@ -542,7 +571,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     async capture(event, request) {
       const tab = owned(event, asRequest(request).tabId);
       const wc = tab.view.webContents;
-      if (!isAllowedTopLevelUrl(wc.getURL())) throw new Error("tidak ada halaman web");
+      if (!isHttpUrl(wc.getURL())) throw new Error("tidak ada halaman web");
       const image = encodePng(await wc.capturePage());
       if (!image) throw new Error("screenshot terlalu besar");
       return { kind: "draw", untrusted: true, source: "web", url: wc.getURL(), ...image };
@@ -551,7 +580,9 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     devtools: (event, request) => (openDevTools(owned(event, asRequest(request).tabId)), undefined),
     openExternal(event, request) {
       const tab = owned(event, asRequest(request).tabId);
-      openExternal(parseBrowserUrl(tab.view.webContents.getURL())); // URL diambil dari view (bukan dari renderer) dan divalidasi ulang
+      const current = tab.view.webContents.getURL();
+      if (!isHttpUrl(current)) throw new Error("tidak ada halaman web"); // 34.17a: "buka di browser sistem" tetap http/https saja
+      openExternal(parseBrowserUrl(current)); // URL diambil dari view (bukan dari renderer) dan divalidasi ulang
     },
 
     // --- Riwayat & hapus data (hanya jendela Works terpercaya, frame utama) ------------------------------------------------------------
