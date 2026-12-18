@@ -141,7 +141,12 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
     expect(resizers.filter((r) => r.className.includes("h-px"))).toHaveLength(1);
 
     // Fill pane g2 via ⤢ -> mewarisi top-drag & titlebar clearance sementara
-    fireEvent.click(container.querySelector<HTMLButtonElement>('[data-pane-fill-toggle="g2"]')!);
+    fireEvent.keyDown(container.querySelector<HTMLButtonElement>('[data-pane-menu="g2"]')!, { key: "Enter" });
+    fireEvent.click(await waitFor(() => {
+      const item = document.querySelector<HTMLElement>('[data-pane-fill-toggle="g2"]');
+      expect(item).not.toBeNull();
+      return item!;
+    }));
     expect(getWorkspaceLayout().filledGroupId).toBe("g2");
     expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(1);
     const filledBar = container.querySelector<HTMLElement>('[data-workspace-pane="g2"] [data-workspace-tab-bar]')!;
@@ -709,4 +714,64 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
       expect(document.querySelector('[data-tab-id="t-custom"]')?.textContent).toContain("My pinned custom tab");
     });
   }, 30_000);
+});
+
+describe("Panel menu, drop seluruh panel & drag Recents (Fase 34.17d)", () => {
+  const setup = () => {
+    let model = applyPreset(
+      createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", title: "Pane 0" } }),
+      "2x1",
+    );
+    model = openTab(model, { id: "t1", kind: "terminal", shellId: "pwsh", title: "Shell 1" }, { groupId: "g1" });
+    resetWorkspaceStore(model);
+    return renderWithApp(
+      <AppShellProvider>
+        <div className="flex h-full flex-col">
+          <WorkspaceSplitView renderActivePaneBody={({ groupId }) => <div>Active {groupId}</div>} />
+        </div>
+      </AppShellProvider>,
+      "/chat",
+    );
+  };
+
+  it("Close panel memindahkan tab ke panel pertama", async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(2));
+    fireEvent.keyDown(container.querySelector<HTMLElement>('[data-pane-menu="g1"]')!, { key: "Enter" });
+    fireEvent.click(await waitFor(() => {
+      const item = document.querySelector<HTMLElement>('[data-pane-close="g1"]');
+      expect(item).not.toBeNull();
+      return item!;
+    }));
+    const layout = getWorkspaceLayout();
+    expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(1);
+    expect(layout.groups.g0!.tabs.map((t) => t.id)).toContain("t1");
+  });
+
+  it("drag tab di atas badan panel tujuan memburamkan panel sampai drop memindahkan tab", async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(2));
+    const dt = { getData: (k: string) => ({ "application/x-works-tab-id": "t1", "application/x-works-tab-group-id": "g1" })[k] ?? "", dropEffect: "" };
+    const pane = container.querySelector<HTMLElement>('[data-workspace-pane="g0"]')!;
+    const over = new Event("dragover", { bubbles: true, cancelable: true });
+    Object.assign(over, { dataTransfer: dt, clientX: 100, clientY: 100 });
+    fireEvent(pane, over);
+    await waitFor(() => expect(pane.querySelector("[data-pane-drop-blur]")).not.toBeNull());
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.assign(drop, { dataTransfer: dt, clientX: 100, clientY: 100 });
+    fireEvent(pane, drop);
+    expect(pane.querySelector("[data-pane-drop-blur]")).toBeNull();
+    expect(getWorkspaceLayout().groups.g0!.tabs.map((t) => t.id)).toContain("t1");
+  });
+
+  it("drop baris Recents membuka chat di panel tujuan", async () => {
+    const { container } = setup();
+    await waitFor(() => expect(container.querySelectorAll("[data-workspace-pane]")).toHaveLength(2));
+    const dt = { getData: (k: string) => (k === "application/x-works-chat-id" ? "conv-x" : "Chat X"), dropEffect: "" };
+    const pane = container.querySelector<HTMLElement>('[data-workspace-pane="g1"]')!;
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.assign(drop, { dataTransfer: dt, clientX: 100, clientY: 100 });
+    fireEvent(pane, drop);
+    expect(getWorkspaceLayout().groups.g1!.tabs.some((t) => t.conversationId === "conv-x")).toBe(true);
+  });
 });

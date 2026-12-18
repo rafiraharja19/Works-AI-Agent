@@ -54,6 +54,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { openOrFocusWorkspaceTab } from "@/lib/workspace";
+import {
+  CHAT_DRAG_MIME,
+  clearActiveWorkspaceDrag,
+  setActiveWorkspaceDrag,
+} from "@/components/workspace/workspace-drag";
 
 function groupLabel(dateIso: string | null): string {
   if (!dateIso) return "Older";
@@ -231,6 +236,16 @@ export function SidebarRecents() {
     return (
       <div
         key={conversation.id}
+        draggable={editingId !== conversation.id}
+        data-recent-chat={conversation.id}
+        onDragStart={(event) => {
+          const title = conversation.title || "New chat";
+          setActiveWorkspaceDrag({ kind: "chat", conversationId: conversation.id, title });
+          event.dataTransfer.effectAllowed = "copyMove";
+          event.dataTransfer.setData(CHAT_DRAG_MIME, conversation.id);
+          event.dataTransfer.setData("text/plain", title);
+        }}
+        onDragEnd={clearActiveWorkspaceDrag}
         className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-control ${indent ? "pl-7 pr-2.5" : "px-2.5"} py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
       >
         {editingId === conversation.id ? (

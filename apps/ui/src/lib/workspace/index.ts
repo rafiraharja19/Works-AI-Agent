@@ -61,6 +61,7 @@ export {
   splitGroup,
   swapGroups,
   toggleFillGroup,
+  closeGroup,
   togglePinTab,
   wakeDormantTab,
 } from "./model";
@@ -109,6 +110,7 @@ export {
   swapWorkspaceGroups,
   togglePinWorkspaceTab,
   toggleWorkspaceFillGroup,
+  closeWorkspaceGroup,
   updateWorkspaceTabMeta,
   useWorkspaceLayout,
   wakeDormantWorkspaceTab,

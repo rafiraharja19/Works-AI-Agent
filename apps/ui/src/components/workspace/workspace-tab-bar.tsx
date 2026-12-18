@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
-import { GripVertical, Maximize2, Minimize2, PanelLeftOpen, Plus } from "lucide-react";
+import { GripVertical, Maximize2, Minimize2, MoreVertical, PanelLeftOpen, Plus, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useAppShell } from "@/lib/app-shell";
@@ -36,6 +42,7 @@ export type WorkspaceTabBarProps = {
   showPaneControls?: boolean;
   isFilled?: boolean;
   onToggleFill?: () => void;
+  onClosePane?: () => void;
   onPaneSwapDragStart?: (groupId: string, event: DragEvent<HTMLElement>) => void;
   onPaneDragEnd?: () => void;
   onNewTab?: () => void;
@@ -55,6 +62,7 @@ export function WorkspaceTabBar({
   showPaneControls = false,
   isFilled = false,
   onToggleFill,
+  onClosePane,
   onPaneSwapDragStart,
   onPaneDragEnd,
   onNewTab,
@@ -420,25 +428,31 @@ export function WorkspaceTabBar({
         <div data-workspace-tab-actions="" className="flex shrink-0 items-center gap-0.5 pl-1">
           {actions}
           {showPaneControls ? (
-            <UnstyledButton
-              type="button"
-              aria-label={isFilled ? "Restore split layout" : "Fill pane"}
-              aria-pressed={isFilled}
-              title={isFilled ? "Restore split layout" : "Fill pane"}
-              data-pane-fill-toggle={targetGroupId}
-              data-no-drag=""
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleFill?.();
-              }}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
-            >
-              {isFilled ? (
-                <Minimize2 className="icon-sm" aria-hidden="true" />
-              ) : (
-                <Maximize2 className="icon-sm" aria-hidden="true" />
-              )}
-            </UnstyledButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <UnstyledButton
+                  type="button"
+                  aria-label="Panel menu"
+                  title="Panel menu"
+                  data-pane-menu={targetGroupId}
+                  data-no-drag=""
+                  onClick={(event) => event.stopPropagation()}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer transition-colors hover:bg-surface-2 hover:text-foreground"
+                >
+                  <MoreVertical className="icon-sm" aria-hidden="true" />
+                </UnstyledButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem data-pane-fill-toggle={targetGroupId} onClick={() => onToggleFill?.()}>
+                  {isFilled ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+                  {isFilled ? "Restore split layout" : "Fill panel"}
+                </DropdownMenuItem>
+                <DropdownMenuItem data-pane-close={targetGroupId} onClick={() => onClosePane?.()}>
+                  <X aria-hidden="true" />
+                  Close panel
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
         </div>
       ) : null}
