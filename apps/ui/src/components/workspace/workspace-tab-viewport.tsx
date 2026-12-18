@@ -97,7 +97,8 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
 
   if (tab.kind === "side-chat") return <SideChatTabPane tab={tab} />;
 
-  if (tab.kind === "terminal" && tab.dormant === false) return <TerminalTabPane tab={tab} />;
+  // key: tanpa ini pindah tab terminal -> terminal memakai ulang host xterm, dan xterm tab lama tetap tertempel di atas yang baru.
+  if (tab.kind === "terminal" && tab.dormant === false) return <TerminalTabPane key={tab.id} tab={tab} />;
 
   if (tab.kind === "terminal") {
     const shellLabel = (tab.shellId && SHELL_LABELS[tab.shellId]) || tab.customTitle || tab.title;
