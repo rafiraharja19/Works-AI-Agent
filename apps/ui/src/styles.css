@@ -965,7 +965,14 @@ svg.lucide {
   container-type: inline-size;
   container-name: composer;
   padding: 5px 6px;
-  transition: padding var(--duration-composer) var(--ease-standard);
+  /* 34.17f: ringkas 70% dari lebar kolom; melebar penuh saat fokus/berisi (data-compact="false"). */
+  max-width: calc(var(--chat-column-width) * 0.7);
+  transition:
+    padding var(--duration-composer) var(--ease-standard),
+    max-width var(--duration-composer) var(--ease-standard);
+}
+.composer-shell[data-compact="false"] {
+  max-width: var(--chat-column-width);
 }
 @container composer (max-width: 350px) {
   [data-composer-controls] [data-model-picker] {

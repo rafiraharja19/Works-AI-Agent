@@ -44,7 +44,7 @@ describe("ChatComposer variant=side (R6, N14b-47/55)", () => {
     await screen.findByRole("textbox");
     const shell = container.querySelector("[data-side-composer]") as HTMLElement;
     expect(shell.className).toContain("composer-shell");
-    expect(shell.className).toContain("max-w-(--chat-column-width)");
+    expect(shell.getAttribute("data-compact")).toBe("true");
     expect((container.querySelector("[data-chat-composer]") as HTMLElement).className).toContain("px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2");
     expect(screen.queryByRole("button", { name: /model/i })).toBeNull();
   });

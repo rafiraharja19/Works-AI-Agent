@@ -816,6 +816,8 @@ export function ChatComposer({
     artifactHint ||
     Boolean(suggestion && suggestion.scope === draftScope);
   const collapsed = !hasContent && (!focused || justSent);
+  // 34.17f: lebar ringkas kecuali fokus/berisi; giliran berjalan selalu ringkas.
+  const compact = streaming || (!focused && input.length === 0 && attachments.length === 0);
   const placeholderText =
     placeholder ??
     (answerTarget
@@ -847,6 +849,8 @@ export function ChatComposer({
   };
   const handleShellBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    // Pop up (pemilih model/mode/lampiran) memindahkan fokus ke portal: jangan menciut.
+    if (event.currentTarget.querySelector('[aria-expanded="true"]')) return;
     setFocused(false);
     setJustSent(false);
   };
@@ -905,13 +909,14 @@ export function ChatComposer({
       <div
         data-side-composer={variant === "side" ? "" : undefined}
         data-composer-state={collapsed ? "collapsed" : "open"}
+        data-compact={compact ? "true" : "false"}
         onMouseDown={handleShellMouseDown}
         onFocus={handleShellFocus}
         onBlur={handleShellBlur}
         onPaste={expandAndFocus}
         onDragOver={handleShellDragOver}
         onDrop={handleShellDrop}
-        className="max-w-(--chat-column-width) composer-shell @container/composer relative mx-auto w-full rounded-2xl border-hairline-strong bg-composer text-composer-foreground"
+        className="composer-shell @container/composer relative mx-auto w-full rounded-2xl border-hairline-strong bg-composer text-composer-foreground"
       >
         {showSlashMenu && (
           <div
