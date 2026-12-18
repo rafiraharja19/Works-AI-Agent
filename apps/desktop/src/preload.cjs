@@ -114,6 +114,13 @@ contextBridge.exposeInMainWorld("works", {
         ipcRenderer.on("browser:popup", handler);
         return () => ipcRenderer.removeListener("browser:popup", handler);
       },
+      onNav: (listener) => {
+        const handler = (_event, id, direction) => {
+          if (direction === "back" || direction === "forward") listener(id === null ? null : String(id), direction);
+        };
+        ipcRenderer.on("browser:nav", handler);
+        return () => ipcRenderer.removeListener("browser:nav", handler);
+      },
       onAgentTab: (listener) => {
         const handler = (_event, id, state) => listener(String(id), state);
         ipcRenderer.on("browser:agent-tab", handler);

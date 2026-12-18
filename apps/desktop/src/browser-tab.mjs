@@ -138,6 +138,15 @@ export function isAppShortcut(input) {
   return ["w", "\\", ";", "/", "b", "n", "k", ",", "1", "2", "3", "4", "f", "h"].includes(key); // Ctrl+F = Find, Ctrl+H = History (34.7)
 }
 
+/** Alt+← / Alt+→ polos = back / forward; selain itu null. */
+export function altArrowDirection(input) {
+  if (input.type !== "keyDown" || !input.alt || input.control || input.shift || input.meta) return null;
+  return input.key === "ArrowLeft" ? "back" : input.key === "ArrowRight" ? "forward" : null;
+}
+
+/** `app-command` Windows (tombol mouse samping 4/5, tombol Back/Forward papan ketik) -> arah; selain itu null. */
+export const appCommandDirection = (command) => (command === "browser-backward" ? "back" : command === "browser-forward" ? "forward" : null);
+
 /** F12 polos atau Ctrl+Shift+I/J (Ctrl+Shift+C = Grab, lihat isAppShortcut): DevTools hanya dibuka oleh kita (aksi pengguna), tidak oleh pintasan bawaan Chromium. */
 export const isDevToolsShortcut = (input) =>
   input.type === "keyDown" && !input.alt && !input.meta && (input.key === "F12" ? !input.control && !input.shift : Boolean(input.control && input.shift && ["i", "j"].includes(String(input.key).toLowerCase())));
@@ -199,6 +208,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
   const quiet = (promise) => void Promise.resolve(promise).catch(() => undefined);
   const wiredOwners = new WeakSet();
+  const wiredWindows = new WeakSet();
   let agentController = null; // 34.9d
 
   const trusted = (event) => {
@@ -270,6 +280,16 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     });
   };
 
+  // Mouse 4/5 di atas halaman web maupun UI tiba sebagai app-command pada jendela Works; UI memilih pane browser yang sedang tampil.
+  const wireWindow = (window, owner) => {
+    if (!window?.on || wiredWindows.has(window)) return;
+    wiredWindows.add(window);
+    window.on("app-command", (_event, command) => {
+      const direction = appCommandDirection(command);
+      if (direction && !owner.isDestroyed()) owner.send("browser:nav", null, direction);
+    });
+  };
+
   const guardNavigation = (tabId, tab) => {
     const wc = tab.view.webContents;
     const check = (event, url) => {
@@ -294,6 +314,12 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       if (isDevToolsShortcut(input)) {
         event.preventDefault();
         if (input.key === "F12") openDevTools(tab); // input.key dari event input asli browser process; skrip halaman tidak bisa memalsukannya
+        return;
+      }
+      const direction = altArrowDirection(input);
+      if (direction) {
+        event.preventDefault(); // Alt+←/→ dari halaman web: UI Works memutuskan (halaman awal adalah entri pertama riwayat)
+        send(tab, "browser:nav", tabId, direction);
         return;
       }
       if (!isAppShortcut(input)) return;
@@ -389,6 +415,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
         tab = { view, owner: sender, window, visible: true, bounds: rect, error: null, zoom: 1, viewport: "responsive", appearance: "system" };
         tabs.set(id, tab);
         wireOwner(sender);
+        wireWindow(window, sender);
         guardNavigation(id, tab);
         window.contentView.addChildView(view);
       }

@@ -236,6 +236,8 @@ export type DesktopBridge = {
     onFind(listener: (tabId: string, result: { active: number; matches: number }) => void): () => void;
     /** Halaman memanggil window.open / target=_blank: UI membuka tab browser baru. */
     onPopup(listener: (tabId: string, url: string) => void): () => void;
+    /** Back/forward dari mouse 4/5 (`app-command` Windows; tabId null = tab yang sedang tampil) atau Alt+←/→ di dalam view web. */
+    onNav?(listener: (tabId: string | null, direction: "back" | "forward") => void): () => void;
     /** 34.9c: proses main membuka tab agen (partisi terpisah); renderer hanya menampilkannya. */
     onAgentTab(listener: (tabId: string, state: BrowserState) => void): () => void;
     /** 34.9d: status kendali tab agen; hanya dari proses main ke jendela pemilik. */

@@ -17,7 +17,8 @@ import { notify } from "@/lib/notify";
 import { dataUrlToFile, drawAttachment, findTargetSideChat, getPageTools, grabAttachment, sendToSideChat, setPageTools, subscribeWebAttachments, webAttachmentVersion } from "@/lib/browser/web-attachment";
 import { useWorkspaceLayout } from "@/lib/workspace/store";
 import { describeBrowserError, describeOpenFailure, normalizeAddress } from "@/lib/browser/address";
-import { browserVersion, getAgentControl, getBrowserState, isAgentTab, isBrowserOpened, markBrowserOpened, setBrowserState, subscribeBrowser, unmarkBrowserOpened, wireBrowser } from "@/lib/browser/session";
+import { canNavBack, canNavForward, planNav, type NavDirection } from "@/lib/browser/nav";
+import { browserVersion, getAgentControl, getBrowserState, getHomeNav, isAgentTab, isBrowserOpened, markBrowserOpened, setBrowserState, setHomeNav, subscribeBrowser, unmarkBrowserOpened, wireBrowser } from "@/lib/browser/session";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
 
 /**
@@ -47,6 +48,10 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   const hostRef = useRef<HTMLDivElement>(null);
   useSyncExternalStore(subscribeBrowser, browserVersion);
   const state = getBrowserState(tab.id);
+  const home = getHomeNav(tab.id);
+  const atHomeRef = useRef(false);
+  atHomeRef.current = home.atHome;
+  const lastNav = useRef({ at: 0, direction: "" });
   const [draft, setDraft] = useState(tab.url && tab.url !== SAFE_NEW_TAB_URL ? tab.url : "");
   const [editing, setEditing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -77,13 +82,14 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
   };
   const continueAgent = () => void api?.agentResume({ tabId }).catch((cause) => notify.error("Could not continue.", { cause }));
 
-  const open = async (url: string) => {
+  const open = async (url: string, fromHome = false) => {
     const host = hostRef.current;
     if (!api || !host) return;
     setProblem(null);
     try {
       markBrowserOpened(tabId);
       setBrowserState(tabId, await api.open({ tabId, url, bounds: measure(host) }));
+      if (fromHome) setHomeNav(tabId, { homeOrigin: true, atHome: false });
     } catch (cause) {
       unmarkBrowserOpened(tabId);
       setProblem(describeOpenFailure(cause));
@@ -95,7 +101,8 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     if (!parsed.ok) return setProblem(parsed.error);
     setProblem(null);
     if (!api) return;
-    if (!isBrowserOpened(tabId)) return open(parsed.url);
+    if (!isBrowserOpened(tabId)) return open(parsed.url, true);
+    if (atHomeRef.current) setHomeNav(tabId, { atHome: false });
     try {
       setBrowserState(tabId, await api.navigate({ tabId, url: parsed.url }));
     } catch (cause) {
@@ -114,7 +121,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     const tick = () => {
       const host = hostRef.current;
       if (host && isBrowserOpened(tabId)) {
-        const visible = !document.querySelector(OVERLAY_SELECTOR);
+        const visible = !document.querySelector(OVERLAY_SELECTOR) && !atHomeRef.current;
         const bounds = measure(host);
         if (!same(last, bounds)) {
           last = bounds;
@@ -167,9 +174,26 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     }
   };
 
+  // Mouse 4/5 dan app-command (Windows) dari jendela Works; hanya pane yang sedang tampil yang bereaksi, tab lain tidak terpengaruh.
+  useEffect(() => {
+    if (!api) return;
+    const visible = () => Boolean(hostRef.current?.offsetParent);
+    const onMouse = (event: MouseEvent) => {
+      if ((event.button !== 3 && event.button !== 4) || !visible()) return;
+      event.preventDefault();
+      stepRef.current(event.button === 3 ? "back" : "forward");
+    };
+    window.addEventListener("mouseup", onMouse);
+    const off = api.onNav?.((id, direction) => (id === tabId || (id === null && visible())) && stepRef.current(direction));
+    return () => {
+      window.removeEventListener("mouseup", onMouse);
+      off?.();
+    };
+  }, [api, tabId]);
+
   useEffect(() => api?.onFind((id, result) => id === tabId && setFindResult(result)), [api, tabId]);
 
-  const hasView = Boolean(state?.url) && isBrowserOpened(tabId);
+  const hasView = Boolean(state?.url) && isBrowserOpened(tabId) && !home.atHome;
   const closeFind = () => {
     setFindOpen(false);
     setFindText("");
@@ -181,14 +205,40 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     if (!text) return (setFindResult({ active: 0, matches: 0 }), void api?.stopFind({ tabId }).catch(() => undefined));
     void api?.find({ tabId, text, forward, findNext }).catch(() => undefined);
   };
-  const visit = (url: string) => void (isBrowserOpened(tabId) ? api?.navigate({ tabId, url }).then((next) => setBrowserState(tabId, next)).catch((cause) => setProblem(describeOpenFailure(cause))) : open(url));
+  const visit = (url: string) => {
+    if (!isBrowserOpened(tabId)) return void open(url, true);
+    setHomeNav(tabId, { atHome: false });
+    void api?.navigate({ tabId, url }).then((next) => setBrowserState(tabId, next)).catch((cause) => setProblem(describeOpenFailure(cause)));
+  };
+
+  // Back/forward (tombol, Alt+←/→, mouse 4/5): halaman awal = entri pertama riwayat (lihat lib/browser/nav.ts).
+  const step = (direction: NavDirection) => {
+    if (!api || !isBrowserOpened(tabId)) return;
+    const action = planNav(direction, getHomeNav(tabId), { canGoBack: Boolean(state?.canGoBack), canGoForward: Boolean(state?.canGoForward) });
+    if (action === "history-back") void api.back({ tabId });
+    else if (action === "history-forward") void api.forward({ tabId });
+    else if (action === "show-home") setHomeNav(tabId, { atHome: true });
+    else if (action === "leave-home") setHomeNav(tabId, { atHome: false });
+  };
+  // Mouse samping bisa tiba lewat dua jalur (mouseup DOM dan app-command Windows); satu tekan = satu langkah.
+  const stepOnce = (direction: NavDirection, dedupe = true) => {
+    const now = Date.now();
+    if (dedupe && lastNav.current.direction === direction && now - lastNav.current.at < 250) return;
+    lastNav.current = { at: now, direction };
+    step(direction);
+  };
+  const stepRef = useRef(stepOnce);
+  stepRef.current = stepOnce;
 
   // Pintasan 34.7 (Ctrl+F/Ctrl+H/Ctrl+Shift+R/F12); dari view web diteruskan main sebagai Ctrl+tombol ke jendela Works. Esc menutup Find.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       const ctrl = event.ctrlKey && !event.altKey && !event.metaKey;
-      if (ctrl && !event.shiftKey && key === "h") {
+      if (event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && (event.key === "ArrowLeft" || event.key === "ArrowRight") && hostRef.current?.offsetParent) {
+        event.preventDefault();
+        stepRef.current(event.key === "ArrowLeft" ? "back" : "forward", false);
+      } else if (ctrl && !event.shiftKey && key === "h") {
         event.preventDefault();
         setHistoryOpen(true);
       } else if (ctrl && !event.shiftKey && key === "f" && hasView) {
@@ -226,6 +276,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     );
   }
 
+  const view = { canGoBack: Boolean(state?.canGoBack), canGoForward: Boolean(state?.canGoForward) };
   const url = state?.url || (isWebUrl(tab.url) ? (tab.url as string) : "");
   const secure = url.startsWith("https://");
   const pageError = describeBrowserError(state?.error);
@@ -234,10 +285,10 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
     <div data-browser-pane={tabId} className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
       {/* Toolbar meniru Orca (stablyai/orca, MIT, Lovecast Inc.): nav ghost kecil, kolom alamat pil dengan globe, Grab, menu ⋯. */}
       <div data-browser-toolbar="" className="flex shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-surface px-2 py-1">
-        <IconButton label="Back" size={28} variant="plain" disabled={!state?.canGoBack} onClick={() => void api.back({ tabId })}>
+        <IconButton label="Back" size={28} variant="plain" disabled={!canNavBack(home, view)} onClick={() => step("back")}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
-        <IconButton label="Forward" size={28} variant="plain" disabled={!state?.canGoForward} onClick={() => void api.forward({ tabId })}>
+        <IconButton label="Forward" size={28} variant="plain" disabled={!canNavForward(home, view)} onClick={() => step("forward")}>
           <ArrowRight aria-hidden="true" />
         </IconButton>
         {state?.loading ? (
@@ -245,7 +296,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
             <X aria-hidden="true" />
           </IconButton>
         ) : (
-          <IconButton label="Reload" size={28} variant="plain" disabled={!url} onClick={() => void api.reload({ tabId })}>
+          <IconButton label="Reload" size={28} variant="plain" disabled={!url || home.atHome} onClick={() => void api.reload({ tabId })}>
             <RotateCw aria-hidden="true" />
           </IconButton>
         )}
@@ -331,7 +382,7 @@ export function BrowserTabPane({ tab }: { tab: WorkspaceTab }) {
         </div>
       ) : null}
       <div ref={hostRef} data-browser-host={tabId} className="flex min-h-0 flex-1 items-center justify-center bg-background">
-        {!url ? <NewTabPage tabId={tabId} onOpen={visit} /> : null}
+        {!url || home.atHome ? <NewTabPage tabId={tabId} onOpen={visit} /> : null}
       </div>
       <HistoryPanel open={historyOpen} onOpenChange={setHistoryOpen} onVisit={visit} />
       {drawing ? (
