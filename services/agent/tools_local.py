@@ -891,9 +891,11 @@ def _side_chat_target_folders(tool: str, args: dict[str, Any], conversation_id: 
 
 
 def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]]:
-    """Penjaga satu arah KS-4 (Fase 34.1 D-5): tolak tool tulis/shell side chat bila main chat aktif di folder kerja sama."""
+    """Penjaga KS-4 (Fase 34.1 D-5, 34.17e O-A): tolak tool tulis/shell side chat bila main chat aktif di folder kerja sama;
+    main chat ditolak bila main chat LAIN yang mulai lebih dulu masih sibuk di folder itu."""
     ctx = run_context.current()
-    if not (ctx.is_side_chat or ctx.side_chat_id):
+    is_side = bool(ctx.is_side_chat or ctx.side_chat_id)
+    if not is_side and not ctx.conversation_id:
         return None
     if not isinstance(args, dict):
         args = {}
@@ -909,11 +911,14 @@ def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]
     import run_manager
 
     folders = _side_chat_target_folders(tool, args, ctx.conversation_id)
-    if any(run_manager.manager.main_busy_in_folder(folder) for folder in folders):
-        audit_event(tool, "blocked", "main_chat_busy_folder", {"side_chat_id": ctx.side_chat_id})
+    earlier = None if is_side else ctx.conversation_id
+    if any(run_manager.manager.main_busy_in_folder(folder, earlier_than=earlier) for folder in folders):
+        audit_event(tool, "blocked", "main_chat_busy_folder", {"side_chat_id": ctx.side_chat_id, "conversation_id": ctx.conversation_id})
         return _error(
             "main_chat_busy_folder",
-            "Main chat is currently active in this working folder; write or shell actions from side chat are blocked until it finishes.",
+            "Another main chat is currently active in this working folder; write or shell actions are blocked until it finishes."
+            if not is_side
+            else "Main chat is currently active in this working folder; write or shell actions from side chat are blocked until it finishes.",
         )
     return None
 
