@@ -7,6 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { MAX_BODY_BYTES, RATE_LIMIT_PER_SEC, claudeSettings, createAgentHooks, createOscScanner, statusFromTitle } from "../src/agent-hooks.mjs";
 import { createPtyLeases, createTerminalPty } from "../src/terminal-pty.mjs";
+import { getAgent } from "../src/agent-catalog.mjs";
 
 const PANE = "11111111-2222-3333-4444-555555555555";
 
@@ -239,6 +240,7 @@ test("integrasi terminal-pty: env hook disuntik SETELAH filter E-1, WORKS_* lain
     leases: createPtyLeases(),
     assertTrusted: () => {},
     agentHooks: hooks,
+    detectAgentList: () => [{ agent: getAgent("claude"), file: "claude.exe" }],
     detect: () => [{ id: "cmd", label: "cmd", file: "cmd.exe", args: [] }],
     env: () => ({ PATH: "x", WORKS_TOKEN: "bocor", WORKS_PANE_KEY: "palsu", OPENAI_API_KEY: "k" }),
     killTree: () => {},
@@ -246,18 +248,21 @@ test("integrasi terminal-pty: env hook disuntik SETELAH filter E-1, WORKS_* lain
   });
   try {
     const event = { sender: owner, senderFrame: { url: "app://works/", parent: null } };
-    const { id } = api.open(event, { shell: "cmd", cwd: tmpdir() });
-    const env = spawned[0].env;
+    api.open(event, { shell: "cmd", cwd: tmpdir() });
+    assert.equal(spawned[0].env.WORKS_AGENT_HOOK_TOKEN, undefined, "shell biasa tanpa env hook");
+    assert.equal(spawned[0].env.WORKS_PANE_KEY, undefined);
+    const { id } = api.open(event, { agent: "claude", cwd: tmpdir() });
+    const env = spawned[1].env;
     assert.equal(env.WORKS_PANE_KEY, id);
     assert.equal(env.WORKS_AGENT_HOOK_PORT, String(hooks.port));
     assert.match(env.WORKS_AGENT_HOOK_TOKEN, /^[0-9a-f]{48}$/);
     assert.equal(env.WORKS_TOKEN, undefined);
     assert.equal(env.OPENAI_API_KEY, undefined);
-    terms[0].handlers.data("\x1b]7501;working\x07");
+    terms[1].handlers.data("\x1b]7501;working\x07");
     assert.equal(hooks.status(id).status, "working");
     assert.deepEqual(owner.sent.at(-1), ["terminal:data", id, "\x1b]7501;working\x07"]);
     const [, file] = hooks.claudeLaunchArgs(id);
-    terms[0].handlers.exit({ exitCode: 0 });
+    terms[1].handlers.exit({ exitCode: 0 });
     assert.deepEqual(hooks.status(id), { status: "unknown", source: null });
     assert.equal(existsSync(file), false);
   } finally {

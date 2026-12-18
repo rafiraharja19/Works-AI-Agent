@@ -266,7 +266,8 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       const id = randomUUID();
       let term;
       try {
-        const hookEnv = launch ? {} : (agentHooks?.attach(id, owner) ?? {});
+        // Env hook (token) hanya untuk tab agen CLI; shell biasa & run block tidak boleh memegang token (bisa memalsukan status).
+        const hookEnv = agent ? (agentHooks?.attach(id, owner) ?? {}) : {};
         let file = shell.file;
         let args = shell.args;
         if (agent) {

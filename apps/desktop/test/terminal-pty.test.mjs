@@ -383,6 +383,20 @@ test("open agent: id katalog -> executable + argv dari main; Claude mendapat --s
   assert.ok(logs.every((l) => !l.includes("C:\\bin") && !l.includes("settings")), "log hanya id/status");
 });
 
+test("open shell biasa: tanpa env hook & tanpa attach; tab agen: dengan env hook", () => {
+  const { api, pty, calls } = agentSetup();
+  const wc = new FakeWebContents();
+  const { id } = api.open(wc.event(), { shell: "cmd" });
+  const env = pty.terms[0].options.env;
+  assert.equal(env.WORKS_PANE_KEY, undefined);
+  assert.equal(env.WORKS_AGENT_HOOK_PORT, undefined);
+  assert.equal(env.WORKS_AGENT_HOOK_TOKEN, undefined);
+  assert.ok(!calls.some(([, attached]) => attached === id), "shell biasa tidak didaftarkan ke hook");
+  const agent = api.open(wc.event(), { agent: "claude" });
+  assert.equal(pty.terms[1].options.env.WORKS_PANE_KEY, "pane");
+  assert.ok(calls.some(([, attached]) => attached === agent.id));
+});
+
 test("open agent: resume memakai resumeArgs katalog; shim .cmd lewat PowerShell", () => {
   const { api, pty } = agentSetup();
   const wc = new FakeWebContents();
