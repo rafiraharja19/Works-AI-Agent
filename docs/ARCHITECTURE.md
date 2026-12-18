@@ -919,7 +919,7 @@ Bagian ini mencatat apa yang **sudah ada di kode `main`** (34.1–34.14e) dan me
 
 ## 17. ADR Fase 34.17e: chat penuh di setiap pane split
 
-Status: **USULAN, menunggu persetujuan pemilik.** Dokumen saja; tidak ada kode produk yang berubah. Implementasi dimulai setelah PR UX panel split 34.17d (#1029) merge dan ADR ini disetujui.
+Status: **DISETUJUI pemilik 2026-12-18 (lihat 17.8).** Dokumen saja; tidak ada kode produk yang berubah. Implementasi dimulai setelah PR UX panel split 34.17d (#1029) merge dan ADR ini disetujui.
 
 ### 17.1 Keputusan pemilik (revisi 3)
 
@@ -984,8 +984,10 @@ Mode "Read-only preview" dihapus. Di split, kolase, dan grid, setiap pane chat p
 4. **Pane tak aktif penuh:** hapus `WorkspaceInactiveChatPane`; fokus/hotkey per pane; kartu izin dan lencana per pane.
 5. **Pop out, `/chat?c=`, `send_to_main`:** selaraskan; tes Electron dan foto 720 px terang/gelap untuk persetujuan pemilik.
 
-### 17.8 Keputusan terbuka untuk pemilik
+### 17.8 Keputusan pemilik (2026-12-18)
 
-* **O-A:** dua main chat serentak di folder kerja yang sama: (a) izinkan seperti sekarang untuk side-vs-main di folder berbeda, (b) tolak tulis dengan `main_chat_busy_folder` antar main (rekomendasi, perluas KS-4).
-* **O-B:** satu percakapan di dua pane: (a) cermin satu runtime (rekomendasi), (b) larang.
-* **O-C:** batas stream serentak: tetap 4 (sama dengan batas pane) sampai spike 1 selesai.
+ADR disetujui pemilik dengan keputusan berikut:
+
+* **O-A:** main chat kedua ditolak menulis di folder kerja yang sama selama main chat pertama sibuk. KS-4 (`main_busy_in_folder`, `main_chat_busy_folder`) diperluas dari main-vs-side menjadi juga main-vs-main.
+* **O-B:** satu percakapan boleh dibuka di dua pane; keduanya mencerminkan runtime yang sama (satu run, satu transkrip).
+* **O-C:** batas 4 stream serentak sampai spike tahap 1 selesai.
