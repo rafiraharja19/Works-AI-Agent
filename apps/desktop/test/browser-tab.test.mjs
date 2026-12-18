@@ -765,6 +765,8 @@ test("freeze: data URL PNG untuk pane; null bila bukan halaman web; hanya pemili
   wc.capturePage = async () => fakeImage(800, 100);
   const shot = await tabs.freeze(owner.event(), { tabId: "t1" });
   assert.match(shot, /^data:image\/png;base64,/);
+  wc.url = "file:///C:/a.html";
+  assert.match(await tabs.freeze(owner.event(), { tabId: "t1" }), /^data:image\/png/);
   wc.url = "about:blank";
   assert.equal(await tabs.freeze(owner.event(), { tabId: "t1" }), null);
   await assert.rejects(async () => tabs.freeze(owner.event("https://evil.example/"), { tabId: "t1" }), /dipercaya/);

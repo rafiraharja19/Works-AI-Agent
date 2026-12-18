@@ -579,7 +579,8 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     /** 34.17b: cuplikan beku untuk pane saat pop up Works menutupi view. Hanya di memori renderer pemilik; null bila tak ada halaman/terlalu besar. */
     async freeze(event, request) {
       const wc = owned(event, asRequest(request).tabId).view.webContents;
-      if (wc.isDestroyed() || !isAllowedTopLevelUrl(wc.getURL())) return null;
+      const url = wc.isDestroyed() ? "" : wc.getURL();
+      if (!url || url === "about:blank" || !isAllowedTopLevelUrl(url)) return null; // 34.17a: skema bebas (file:, view-source:) boleh dibekukan; halaman awal/kosong tidak
       return encodePng(await wc.capturePage())?.dataUrl ?? null;
     },
     hardReload: (event, request) => (owned(event, asRequest(request).tabId).view.webContents.reloadIgnoringCache(), undefined),
