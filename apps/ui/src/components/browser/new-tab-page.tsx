@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Globe } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { BookmarksSection } from "@/components/browser/bookmarks-section";
-import { CookiesSection } from "@/components/browser/cookies-section";
-import { HistoryImportSection } from "@/components/browser/history-import-section";
+import { SiteFavicon } from "@/components/browser/site-favicon";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { LocalAppsList } from "@/components/browser/local-apps-section";
 import { SuggestedTile } from "@/components/browser/suggested-tile";
 import { notify } from "@/lib/notify";
@@ -13,6 +13,15 @@ import { apiJson, type BrowserHistoryEntry } from "@/lib/api";
 import { buildSuggestions, type SuggestedSite } from "@/lib/browser/suggest";
 import { useChatStore } from "@/lib/chat-store";
 import { useWorkspaceLayout } from "@/lib/workspace";
+
+const RECENT_LIMIT = 8;
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+};
 
 function Section({ title, detail, children }: { title: string; detail?: string; children: React.ReactNode }) {
   return (
@@ -55,6 +64,8 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
     // Orca offers Undo here; the 34.7 history IPC has no add/restore, so Works only confirms (deviation recorded in the status doc).
     notify.action(`Removed “${site.label}” from history`);
   };
+  const suggestedUrls = new Set(sites.map((s) => s.url)); // riwayat yang sudah jadi tile Suggested tidak diulang
+  const recent = (history.data ?? []).filter((e) => /^https?:/i.test(e.url) && !suggestedUrls.has(e.url)).slice(0, RECENT_LIMIT);
   const folderName = folder.data?.work_folder?.split(/[\\/]/).filter(Boolean).pop();
 
   return (
@@ -72,6 +83,7 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
             </div>
             <p className="text-headline font-semibold text-foreground">New tab</p>
             <p className="max-w-sm text-body leading-relaxed text-muted-foreground">Enter an address above. Sites you visit, dev servers running in this workspace, and links from this chat will show up here.</p>
+            <p data-new-tab-import-hint="" className="max-w-sm text-footnote text-muted-foreground">To bring in bookmarks, history, or cookies from another browser, open the ⋯ menu and choose Import browser data.</p>
           </div>
         ) : (
           <Section title="Suggested">
@@ -89,8 +101,21 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
           </Section>
         )}
         <BookmarksSection onOpen={onOpen} />
-        <HistoryImportSection />
-        <CookiesSection />
+        {recent.length > 0 ? (
+          <Section title="History">
+            <ul data-new-tab-history="" className="flex flex-col rounded-lg border border-border dark:border-foreground/20">
+              {recent.map((entry, index) => (
+                <li key={entry.id} className={index === 0 ? "" : "border-t border-border dark:border-foreground/20"}>
+                  <UnstyledButton data-history-item="" title={entry.url} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-callout hover:bg-surface" onClick={() => onOpen(entry.url)}>
+                    <SiteFavicon url={entry.url} className="size-4 shrink-0 rounded-sm" fallback={<Globe className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />} />
+                    <span className="truncate">{entry.title || hostOf(entry.url)}</span>
+                    <span className="shrink-0 text-footnote text-muted-foreground">{hostOf(entry.url)}</span>
+                  </UnstyledButton>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
       </div>
     </div>
   );

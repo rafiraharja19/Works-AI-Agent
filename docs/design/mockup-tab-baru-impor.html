@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mockup: New tab revision (favicon + import in the ... menu)</title>
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--bd:#e3e3e8;--s2:#f2f2f5;--pop:#fff;--ac:#0a66d6;--ok:#e6f4ea;--okt:#1b6e35;--warn:#fff4e0;--warnt:#8a5300;--ov:rgba(0,0,0,.28)}
+.dark{--bg:#1c1c1e;--fg:#f5f5f7;--mut:#a1a1a6;--bd:#3a3a3d;--s2:#2c2c2e;--pop:#2a2a2d;--ac:#4c9bff;--ok:#16301d;--okt:#6fd08a;--warn:#3a2c10;--warnt:#f0b95b;--ov:rgba(0,0,0,.55)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+.win{width:1100px;height:720px;position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--bd)}
+.tabs{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--bd)}
+.tab{padding:5px 12px;border-radius:8px;background:var(--s2);border:1px solid var(--bd)}
+.bar{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--bd)}
+.addr{flex:1;height:30px;border:1px solid var(--bd);border-radius:15px;padding:0 14px;display:flex;align-items:center;color:var(--mut)}
+.dots{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-weight:700}.dots.on{background:var(--s2)}
+.page{max-width:680px;margin:0 auto;padding:36px 24px;display:flex;flex-direction:column;gap:26px}
+h2{margin:0 0 8px;padding:0 8px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:16px}
+.tile span.l{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
+.ico{width:32px;height:32px;border-radius:8px;background:var(--s2);display:grid;place-items:center;font-weight:600;color:var(--mut)}
+.fav{width:20px;height:20px;border-radius:4px;display:inline-grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.ico .fav{width:22px;height:22px}
+.list{border:1px solid var(--bd);border-radius:10px}.row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
+.row small{color:var(--mut)}.row .fav{margin-left:0}
+.menu{position:absolute;right:10px;top:84px;width:288px;background:var(--pop);border:1px solid var(--bd);border-radius:10px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.mi{padding:6px 10px;border-radius:6px;display:flex;gap:8px}.mi.hi{background:var(--s2)}.mi small{margin-left:auto;color:var(--mut)}.sep{height:1px;background:var(--bd);margin:5px 0}
+.ov{position:absolute;inset:0;background:var(--ov);display:grid;place-items:center}
+.dlg{width:520px;background:var(--pop);border:1px solid var(--bd);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.dlg h3{margin:0;font-size:17px}.dlg p{margin:0;color:var(--mut);font-size:12px}
+.item{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px}.item b{display:block}.item div{flex:1}
+.btn{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:8px;padding:4px 12px;font:inherit;font-size:13px}.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.foot{display:flex;justify-content:flex-end;gap:8px}
+.note{background:var(--warn);color:var(--warnt);border-radius:8px;padding:8px 10px;font-size:12px}
+.empty{text-align:center;padding-top:70px;display:flex;flex-direction:column;align-items:center;gap:8px}.empty .g{width:48px;height:48px;border:1px solid var(--bd);border-radius:50%;display:grid;place-items:center;color:var(--mut)}.empty p{max-width:380px;color:var(--mut);margin:0}
+.badge{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mut)}
+.fb{width:22px;height:22px;border-radius:5px;background:var(--s2);display:inline-grid;place-items:center;color:var(--mut);font-size:11px}
+</style></head><body>
+<script>
+const C={tavily:"#e8590c",ngrok:"#1f1f1f",google:"#4285f4",github:"#6e40c9",chatgpt:"#10a37f",render:"#46e3b7",resend:"#111",cf:"#f38020"};
+const fav=(c,t)=>`<span class="fav" style="background:${c}">${t}</span>`;
+const chrome=(menu,inner,dlg,on)=>`<div class="win"><div class="tabs"><span class="tab">New chat</span><span class="tab">Works browser</span></div>
+<div class="bar"><span>←</span><span>→</span><span>⟳</span><div class="addr">Enter a web address</div><div class="dots ${on?"on":""}">···</div></div>${inner}${menu||""}${dlg||""}</div>`;
+const MENU=`<div class="menu"><div class="mi hi">⭳ Import browser data…</div><div class="mi">Profile<small>Phase 34.13</small></div><div class="sep"></div><div class="mi">Grab page element<small>Ctrl+Shift+C</small></div><div class="mi">Draw on screenshot</div><div class="sep"></div><div class="mi">Find on page<small>Ctrl+F</small></div><div class="mi">Zoom<small>100%</small></div><div class="sep"></div><div class="mi">History<small>Ctrl+H</small></div><div class="mi">Clear browsing data…</div><div class="mi">Browser settings…</div></div>`;
+const DLG=`<div class="ov"><div class="dlg"><h3>Import browser data</h3><p>Bring bookmarks, history, or cookies from another browser. Each import asks you to confirm before anything is saved.</p>
+<div class="item"><div><b>Bookmarks</b><p>From an HTML file or a browser profile · 23 imported</p></div><button class="btn">Delete imported</button><button class="btn">Import…</button></div>
+<div class="item"><div><b>History</b><p>From a browser profile · browsing history only</p></div><button class="btn">Import…</button></div>
+<div class="item"><div><b>Cookies</b><p>From a file or a Firefox profile · login keys</p></div><button class="btn">Import…</button></div>
+<p>Chrome and Edge cookies are not offered: they lock their cookies to the browser. Export a cookies file instead.</p><div class="foot"><button class="btn">Close</button></div></div></div>`;
+const DLG2=`<div class="ov"><div class="dlg"><h3>Import cookies</h3><p>cookies.txt · 12 KB · 48 cookies in 3 sites</p><div class="note">Cookies are login keys. No site is selected by default: pick only the sites you trust. Cookie values are never shown, logged, or sent to any model.</div>
+<div class="list"><div class="row"><small>Sites in this file</small></div><div class="row">☐ github.com<small style="margin-left:auto">20 cookies</small></div><div class="row">☑ render.com<small style="margin-left:auto">18 cookies</small></div><div class="row">☐ resend.com<small style="margin-left:auto">10 cookies</small></div></div>
+<div class="foot"><button class="btn">Back</button><button class="btn p">Import 18 cookies from 1 site</button></div></div></div>`;
+const FILLED=`<div class="page"><div><h2>Suggested</h2><div class="grid">
+<div class="tile"><span class="ico">${fav(C.tavily,"T")}</span><span class="l">Log in | Tavily</span></div>
+<div class="tile"><span class="ico">${fav(C.tavily,"T")}</span><span class="l">Tavily API Platform</span></div>
+<div class="tile"><span class="ico"><span class="fb">R</span></span><span class="l">Local notes (favicon failed → letter)</span></div></div></div>
+<div><h2>Bookmarks</h2><div class="list"><div class="row">⌄ TasKU <small>23</small></div>
+<div class="row">${fav(C.ngrok,"n")} NGROK <small>dashboard.ngrok.com</small></div>
+<div class="row">${fav(C.google,"G")} Google AI Studio (Gemini API) <small>aistudio.google.com</small></div>
+<div class="row">${fav(C.github,"g")} GitHub TasKU Backend AI <small>github.com</small></div>
+<div class="row">${fav(C.render,"R")} Render Dashboard <small>dashboard.render.com</small></div>
+<div class="row"><span class="fb">🌐</span> Unreachable site (globe fallback) <small>intranet.local</small></div></div></div>
+<div><h2>History</h2><div class="list"><div class="row">${fav(C.cf,"C")} Cloudflare <small>dash.cloudflare.com</small></div></div></div></div>`;
+const EMPTY=`<div class="page"><div class="empty"><div class="g">🌐</div><b style="font-size:17px">New tab</b><p>Enter an address above. Sites you visit, dev servers running in this workspace, and links from this chat will show up here.</p><p>To bring in bookmarks, history, or cookies from another browser, open the <b>···</b> menu → Import browser data.</p></div></div>`;
+const S={
+ "1-newtab":["New tab with favicons (Suggested + Bookmarks); no import buttons or panels",chrome("",FILLED,"",false)],
+ "2-menu":["Menu ··· with new item “Import browser data…” (replaces “Import cookies…”)",chrome(MENU,FILLED,"",true)],
+ "3-dialog":["Dialog “Import browser data”: Bookmarks / History / Cookies, import + delete imported",chrome("",FILLED,DLG,false)],
+ "4-dialog-cookies":["Dialog sub-step (existing cookie preview moved into the dialog; same for profile pickers)",chrome("",FILLED,DLG2,false)],
+ "5-empty":["Empty state keeps a short hint to the ··· menu",chrome("",EMPTY,"",false)]};
+const q=new URLSearchParams(location.search);const k=q.get("s");
+if(q.get("t")==="dark")document.documentElement.className="dark";
+if(k){document.body.innerHTML=S[k][1]}else document.body.innerHTML=Object.entries(S).map(([a,[t,h]])=>`<p style="padding:6px 12px"><b>${a}</b> ${t}</p>${h}`).join("");
+</script></body></html>

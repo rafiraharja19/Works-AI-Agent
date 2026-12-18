@@ -25,7 +25,7 @@ afterEach(() => {
 
 const openProfiles = async () => {
   wrap();
-  fireEvent.click(await screen.findByText("Import history from a browser"));
+  fireEvent.click(await screen.findByText("Import…"));
   await screen.findByText("Profiles on this Windows account");
 };
 
@@ -88,7 +88,7 @@ describe("HistoryImportSection (34.14d)", () => {
     api.status.mockResolvedValue({ imported: true });
     api.remove.mockResolvedValue({ removed: 5 });
     wrap();
-    fireEvent.click(await screen.findByText("Delete imported data"));
+    fireEvent.click(await screen.findByText("Delete imported"));
     await waitFor(() => expect(api.remove).toHaveBeenCalled());
     expect(await screen.findByText("Imported history deleted.")).toBeTruthy();
   });
@@ -96,7 +96,7 @@ describe("HistoryImportSection (34.14d)", () => {
   it("tanpa profil terdeteksi: pesan kosong", async () => {
     api.profiles.mockResolvedValue([]);
     wrap();
-    fireEvent.click(await screen.findByText("Import history from a browser"));
+    fireEvent.click(await screen.findByText("Import…"));
     expect(await screen.findByText(/No browser profiles with history were found/)).toBeTruthy();
   });
 });

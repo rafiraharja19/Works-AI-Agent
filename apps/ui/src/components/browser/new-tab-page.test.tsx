@@ -75,4 +75,14 @@ describe("HistoryPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Remove .*Example docs/i }));
     expect(browser.history).toHaveBeenCalledWith({ action: "remove", id: "h1" });
   });
+  it("impor dipindah ke menu ⋯: tanpa tombol/panel impor, hanya hasil + petunjuk di keadaan kosong, History memakai favicon", async () => {
+    (window as unknown as { works: unknown }).works = { desktop: { browser, bookmarks: { list: vi.fn().mockResolvedValue({ folders: [], items: [] }) }, cookies: { status: vi.fn() }, historyImport: { status: vi.fn() } } };
+    browser.history.mockResolvedValue([]);
+    const { unmount } = render(wrap(<NewTabPage tabId="t1" onOpen={vi.fn()} />));
+    await screen.findByText("New tab");
+    expect(screen.getByText(/open the ⋯ menu and choose Import browser data/)).toBeTruthy();
+    for (const label of [/Import browser data$/, /Import history/, /Import cookies/, /Delete imported/]) expect(screen.queryByRole("button", { name: label })).toBeNull();
+    expect(screen.queryByText("IMPORT COOKIES")).toBeNull();
+    unmount();
+  });
 });

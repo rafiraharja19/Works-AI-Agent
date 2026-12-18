@@ -34,7 +34,7 @@ export type BrowserMenuActions = {
   settings(): void;
   grab(): void;
   draw(): void;
-  importCookies(): void;
+  importData(): void;
 };
 
 const VIEWPORTS: { value: BrowserViewport; label: string }[] = [
@@ -86,9 +86,9 @@ export function BrowserMenu({ zoom, viewport, appearance, hasView, canAttach = t
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72" aria-label="Page tools">
-        <DropdownMenuItem data-browser-menu-import-cookies="" onSelect={actions.importCookies}>
+        <DropdownMenuItem data-browser-menu-import-data="" onSelect={actions.importData}>
           <Download aria-hidden />
-          <span>Import cookies…</span>
+          <span>Import browser data…</span>
         </DropdownMenuItem>
         <SoonItem icon={<User aria-hidden />} label="Profile" soon="Phase 34.13" sub />
         <DropdownMenuSeparator />

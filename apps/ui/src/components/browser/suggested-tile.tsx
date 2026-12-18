@@ -3,11 +3,12 @@
 import { Check, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { SiteFavicon } from "@/components/browser/site-favicon";
 import type { SuggestedSite } from "@/lib/browser/suggest";
 
 const STATUS_LABEL: Record<SuggestedSite["status"], string> = { open: "Open in another tab", visited: "Visited before", mentioned: "Mentioned in this chat" };
 
-/** Site icon = host initial (no outgoing favicon request; Works stores no favicons). Badge only for real signals: open tab (check) and chat link (dot). */
+/** Site icon = favicon from the local backend (no cookies, no agent partition), host initial as fallback. Badge only for real signals: open tab (check) and chat link (dot). */
 export function SuggestedTile({ site, onOpen, onRemove }: { site: SuggestedSite; onOpen: (url: string) => void; onRemove?: (site: SuggestedSite) => void }) {
   const initial = (site.host || site.label).charAt(0).toUpperCase() || "?";
   return (
@@ -23,7 +24,7 @@ export function SuggestedTile({ site, onOpen, onRemove }: { site: SuggestedSite;
             onClick={() => onOpen(site.url)}
           >
             <span aria-hidden="true" className="relative grid size-8 place-items-center rounded-lg bg-surface-2 text-body font-semibold text-muted-foreground group-hover/tile:bg-background">
-              {initial}
+              <SiteFavicon url={site.url} className="size-5 rounded-sm" fallback={initial} />
               {site.status === "open" ? (
                 <span data-suggested-badge="open" className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-success text-background"><Check className="icon-sm" /></span>
               ) : null}
