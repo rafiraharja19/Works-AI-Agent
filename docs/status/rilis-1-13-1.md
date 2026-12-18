@@ -1,20 +1,29 @@
-# Rilis 1.13.1 (persiapan: versi, catatan rilis; belum build, belum tag, belum terbit)
+# Rilis 1.13.1 (terbit)
 
-- Status: PR persiapan rilis. **Belum** build, **belum** tag, **belum** terbit ke R2.
-- Diperbarui: 2026-12-18
-- Branch/worktree: `rilis-1-13-1`, `D:\Works-AI-Agent\nerite`
-- Dasar: `origin/main` @ `21109978` (PR #1025 merge); tag terakhir `v1.13.0`
-- Migrasi dalam rentang: 0083, 0084
+- Status: **terbit ke R2** 2026-12-18; `latest.yml` publik identik dengan build lokal.
+- Dasar: merge PR #1027 `63e9d63af5871c2e2aeaf096ff362ea53bc65f1e` di `main`.
+- Tag: `v1.13.1` (beranotasi) → `63e9d63af5871c2e2aeaf096ff362ea53bc65f1e`, sudah di-push.
+- Worktree build: `D:\Works-AI-Agent\rilis-1-13-1-build` (detached).
 
-## Isi PR ini
-- `apps/desktop/package.json` dan `package-lock.json` (entri `apps/desktop`): 1.13.0 menjadi 1.13.1.
-- `docs/releases/1.13.1.md`: catatan rilis.
-- `docs/PLAN.md`: baris Fase 34 diperbarui.
+## Build
+`npm run build -w @works/ui`, `npm run bundle:python -w @works/desktop`, `npm run dist -w @works/desktop`: exit 0 semua; 0 pesan `file source doesn't exist`; `build/python` ada.
 
-## Langkah terbit yang tersisa
-1. Merge PR ini (koordinator), `ci-ok` hijau.
-2. Tag beranotasi `v1.13.1` pada merge commit, dorong tag (jangan hapus/pindah tag).
-3. Worktree rilis dari `origin/main`, build installer dari `apps/desktop` sesuai [../contracts/git-ci-release.md](../contracts/git-ci-release.md).
-4. `test:packaged` dan `test:update-feed` dengan `WORKS_APP_EXE`; **jangan** `test:installed`.
-5. Terbit ke R2 (`publish-update.mjs`), verifikasi `latest.yml` publik cocok dengan build lokal.
-6. Catat SHA tag, hasil smoke, dan verifikasi di dokumen ini lewat PR dokumen kecil.
+## Smoke (`WORKS_APP_EXE` = `win-unpacked\Works.exe`)
+* `test:packaged`: exit 0, semua `ok`.
+* `test:update-feed`: exit 0, semua `ok`.
+* `test:installed`: tidak dijalankan (sesuai kontrak).
+
+## Artefak
+| Berkas | Ukuran | SHA-256 |
+|---|---:|---|
+| `Works-Setup-1.13.1.exe` | 230908809 | `edfec2fa0bc3e0f47c33ebafb9405c3958ebbc4b2088d9feb47acbdbd5259bde` |
+| `Works-Setup-1.13.1.exe.blockmap` | 237241 | (tidak dicatat) |
+| `latest.yml` | 342 | (tidak dicatat) |
+
+`latest.yml` lokal: `version: 1.13.1`, sha512 `onC2mMeM5re5jDSX629grPOB8uciodEgrCqdUTwvlPxrWE0tPCGzZluz4Tu2H0LZTiL6o460veXQfR1N9ZcGsg==`.
+
+## Terbit
+`node scripts/publish-update.mjs --bucket works-updates --url https://updates.test48957390457093.sbs/`: `OK latest.yml` terverifikasi; `diff` `latest.yml` publik vs lokal kosong; installer publik HTTP 200, `Content-Length` 230908809.
+
+## Sisa
+Tidak ada. Worktree build dihapus setelah PR ini.
