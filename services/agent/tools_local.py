@@ -797,6 +797,9 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         "reason": approval_card.reason_for(approval.get("tier")),
         "expires_at": approval_card.expires_at(approval.get("asked_at"), approval_policy.timeout_seconds()),
     }
+    tainted = run_context.tainted_by()
+    if tainted:
+        item["tainted_by"] = tainted  # UI menandai kartu dari giliran tercemar konten web (34.15)
     target = approval_card.target_for(tool, args)
     if target:
         item["target"] = target

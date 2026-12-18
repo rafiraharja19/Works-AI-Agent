@@ -20,6 +20,13 @@ export function approvalTitle(tool?: string): string {
   return (tool && TOOL_TITLES[tool]) || "Allow this action?";
 }
 
+/** Teks penanda kartu izin dari giliran bertaint web; `null` bila tidak bertaint. Origin hanya untuk sumber `web:<host>`. */
+export function taintLabel(source?: string): string | null {
+  if (!source || source.startsWith("channel_screen:")) return null;
+  const host = source.startsWith("web:") && source !== "web:attachment" ? source.slice(4) : "";
+  return `From untrusted web content${host ? ` · ${host}` : ""}`;
+}
+
 export type ParsedPlan = { goal: string; steps: Array<{ text: string; paths: string[]; commands: string[] }>; risks: string[]; rollback: string };
 
 /** Membaca teks rencana dari backend (`tools_plan.render`): Goal / Steps / Risks / Rollback. `null` bila bentuknya tak dikenali (kartu lalu tampil sebagai teks biasa). */
