@@ -335,19 +335,26 @@ class RunManager:
                 return True
         return False
 
-    def main_busy_in_folder(self, folder: str) -> bool:
-        """Penjaga satu arah KS-4 (Fase 34.1 D-5): cek hanya Run main chat (bukan side chat) yang belum finished."""
+    def main_busy_in_folder(self, folder: str, *, earlier_than: Optional[str] = None) -> bool:
+        """Penjaga KS-4 (Fase 34.1 D-5): cek hanya Run main chat (bukan side chat) yang belum finished.
+
+        ``earlier_than`` (34.17e O-A): main chat ``cid`` hanya ditolak oleh main chat LAIN yang mulai lebih dulu
+        (urutan ``runs`` = urutan mulai), jadi dua main chat tidak saling menolak.
+        """
         if not folder or not str(folder).strip():
             return False
         import permissions
         from store import audit, chat_data
 
         target = audit.normalize(str(folder))
-        live = {
-            run.conversation_id
-            for run in self.runs.values()
-            if run.conversation_id and not run.finished and not run.is_side_chat and run.side_chat_id is None
-        }
+        live: set[str] = set()
+        for run in self.runs.values():
+            if run.is_side_chat or run.side_chat_id is not None:
+                continue
+            if earlier_than is not None and run.conversation_id == earlier_than and not run.finished:
+                break
+            if run.conversation_id and not run.finished and run.conversation_id != earlier_than:
+                live.add(run.conversation_id)
         for cid in live:
             other = chat_data.get_work_folder(cid)
             if not other:

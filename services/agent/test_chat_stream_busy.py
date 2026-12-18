@@ -46,6 +46,17 @@ class ChatStreamBusyTests(unittest.TestCase):
             self.assertIsInstance(exc, RuntimeError, form)
             prepare.assert_called_once()
 
+    def test_busy_is_per_conversation_so_two_conversations_stream_together(self):
+        # 34.17e tahap 1: larangan hanya per percakapan; percakapan lain tetap boleh streaming serentak (batas 4 = batas UI, O-C).
+        import run_manager
+
+        mgr = run_manager.RunManager()
+        mgr.runs["r1"] = run_manager.Run(id="r1", kind="chat", conversation_id="c1", persistent=True)
+        mgr.runs["r2"] = run_manager.Run(id="r2", kind="chat", conversation_id="c2", persistent=True)
+        self.assertTrue(mgr.active_for("c1"))
+        self.assertTrue(mgr.active_for("c2"))
+        self.assertFalse(mgr.active_for("c3"))
+
 
 if __name__ == "__main__":
     unittest.main()
