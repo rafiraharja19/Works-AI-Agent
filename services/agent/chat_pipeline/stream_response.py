@@ -196,6 +196,16 @@ def _git_context_line(conversation_id: str) -> str:
     except Exception:  # noqa: BLE001 - info git hanya membantu
         return ""
 
+def _work_folder_line(conversation_id: str) -> str:
+    """Folder kerja percakapan untuk model agar jalur relatif ("a.txt") tidak ditebak; '' bila tidak ada."""
+    try:
+        from store import chat_data
+
+        folder = chat_data.get_work_folder(conversation_id)
+        return f"Folder kerja percakapan ini: {folder}. Nama berkas tanpa jalur (mis. a.txt) dicari di folder ini, bukan di Downloads atau Home." if folder else ""
+    except Exception:  # noqa: BLE001 - info ini hanya membantu
+        return ""
+
 async def _stream_chat_response(
     message: str,
     conversation: dict,
@@ -376,6 +386,9 @@ async def _stream_chat_response(
             git_line = await asyncio.to_thread(_git_context_line, effective_conv_id)
             if git_line:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + git_line)
+            folder_line = await asyncio.to_thread(_work_folder_line, effective_conv_id)
+            if folder_line:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + folder_line)
         if caps.local_tools:
             # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))

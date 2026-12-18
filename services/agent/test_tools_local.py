@@ -67,6 +67,9 @@ class ReadToolTests(LocalToolCase):
             self.assertEqual(response["error"], "permission_denied")
         self.assertEqual(self.audit_rows("read_file"), [("read_file", "blocked")] * 2)
 
+    def test_read_missing_path_is_not_found(self):
+        self.assertEqual(tl.dispatch_local_tool_call("read_file", {"path": str(self.work / "tidak_ada.txt")})[0]["error"], "not_found")
+
     def test_read_limits_and_binary(self):
         (self.work / "besar.txt").write_text("a" * 100, encoding="utf-8")
         response, _ = tl.dispatch_local_tool_call("read_file", {"path": str(self.work / "besar.txt"), "max_chars": 10})

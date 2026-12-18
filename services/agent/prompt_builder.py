@@ -1474,6 +1474,8 @@ def _format_file_context(
             f"File type: {_file_data(file_context.mime_type, 100)}"
         )
 
+    lines.append("The attached file content is already provided to you in this message; use it directly. Do not call read_file or list_dir to find an attached file on disk, and do not guess its original path.")
+
     if file_context.instruction:
         lines.append(
             f"File instruction: "

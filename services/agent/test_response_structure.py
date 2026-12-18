@@ -158,6 +158,7 @@ class ResponseStructureTests(unittest.TestCase):
         )
         self.assertIn("without any message", empty)
         self.assertIn("File instruction: ringkas", filled)
+        self.assertIn("Do not call read_file", filled)
 
     def test_web_search_image_rules_are_preserved(self) -> None:
         system = _build("Berita AI terbaru").system_instruction
