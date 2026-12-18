@@ -103,9 +103,9 @@ export function NewTabPage({ tabId, onOpen }: { tabId: string; onOpen: (url: str
         <BookmarksSection onOpen={onOpen} />
         {recent.length > 0 ? (
           <Section title="History">
-            <ul data-new-tab-history="" className="flex flex-col rounded-lg border border-border dark:border-foreground">
+            <ul data-new-tab-history="" className="flex flex-col rounded-lg border border-border dark:border-foreground/20">
               {recent.map((entry, index) => (
-                <li key={entry.id} className={index === 0 ? "" : "border-t border-border dark:border-foreground"}>
+                <li key={entry.id} className={index === 0 ? "" : "border-t border-border dark:border-foreground/20"}>
                   <UnstyledButton data-history-item="" title={entry.url} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-callout hover:bg-surface" onClick={() => onOpen(entry.url)}>
                     <SiteFavicon url={entry.url} className="size-4 shrink-0 rounded-sm" fallback={<Globe className="icon-sm shrink-0 text-muted-foreground" aria-hidden="true" />} />
                     <span className="truncate">{entry.title || hostOf(entry.url)}</span>

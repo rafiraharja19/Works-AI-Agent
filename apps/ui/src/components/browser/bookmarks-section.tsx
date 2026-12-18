@@ -90,12 +90,12 @@ function BookmarkList({ data, onOpen }: { data: BookmarkData; onOpen: (url: stri
   const byId = new Map(data.folders.map((f) => [f.id, f]));
   const shown = data.folders.filter((f) => byFolder.has(f.id));
   return (
-    <div data-bookmark-list="" className="flex flex-col rounded-lg border border-border dark:border-foreground">
+    <div data-bookmark-list="" className="flex flex-col rounded-lg border border-border dark:border-foreground/20">
       {shown.map((folder, index) => {
         const expanded = open.has(folder.id);
         const Chevron = expanded ? ChevronDown : ChevronRight;
         return (
-          <div key={folder.id} className={index === 0 ? "" : "border-t border-border dark:border-foreground"}>
+          <div key={folder.id} className={index === 0 ? "" : "border-t border-border dark:border-foreground/20"}>
             <UnstyledButton
               aria-expanded={expanded}
               data-bookmark-folder-toggle={folder.id}
@@ -109,7 +109,7 @@ function BookmarkList({ data, onOpen }: { data: BookmarkData; onOpen: (url: stri
             </UnstyledButton>
             {expanded
               ? (byFolder.get(folder.id) ?? []).map((item, i) => (
-                  <UnstyledButton key={`${item.url}-${i}`} data-bookmark-item="" title={item.url} className="flex w-full items-baseline gap-1.5 border-t border-border dark:border-foreground py-1.5 pr-3 text-left text-callout hover:bg-surface" style={{ paddingLeft: 12 + depthOf(folder, byId) * 12 }} onClick={() => onOpen(item.url)}>
+                  <UnstyledButton key={`${item.url}-${i}`} data-bookmark-item="" title={item.url} className="flex w-full items-baseline gap-1.5 border-t border-border dark:border-foreground/20 py-1.5 pr-3 text-left text-callout hover:bg-surface" style={{ paddingLeft: 12 + depthOf(folder, byId) * 12 }} onClick={() => onOpen(item.url)}>
                     <SiteFavicon url={item.url} className="size-4 shrink-0 self-center rounded-sm" fallback={<Globe className="icon-sm shrink-0 self-center text-muted-foreground" aria-hidden="true" />} />
                     <span className="truncate">{item.title}</span>
                     <span className="shrink-0 text-footnote text-muted-foreground">{host(item.url)}</span>
