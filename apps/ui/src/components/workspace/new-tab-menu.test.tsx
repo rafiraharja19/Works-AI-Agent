@@ -196,18 +196,11 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     render(<WorkspaceTabBar />);
     fireEvent.click(screen.getByRole("button", { name: "New tab" }));
     const plainMenu = await waitFor(() => document.querySelector<HTMLElement>('[data-new-tab-menu="g0"]')!);
-    const section = await waitFor(() => {
-      const el = plainMenu.querySelector<HTMLElement>("[data-new-tab-agents]");
-      expect(el).not.toBeNull();
-      return el!;
-    });
-    expect(section.textContent).toContain("Agent (terminal)");
-    expect(section.querySelector('[data-provider-logo="antigravity"]')).not.toBeNull();
-    expect(within(section).getByText("Claude Code")).toBeTruthy();
-    expect(within(section).getByText("Codex")).toBeTruthy();
-    expect(within(section).getByText("Gemini CLI")).toBeTruthy();
-
-    fireEvent.click(section.querySelector<HTMLElement>('[data-new-tab-agent="claude"]')!);
+    // Bagian "Agent (terminal)" dihapus; agen CLI tetap lewat daftar bawah.
+    expect(plainMenu.querySelector("[data-new-tab-agents]")).toBeNull();
+    expect(plainMenu.textContent).not.toContain("Agent (terminal)");
+    expect(plainMenu.querySelector('[data-new-tab-item="terminal:agent-claude"]')).not.toBeNull();
+    fireEvent.click(plainMenu.querySelector<HTMLElement>('[data-new-tab-item="terminal:agent-claude"]')!);
     const cliTab = getActiveTab(getWorkspaceLayout());
     expect(cliTab?.kind).toBe("terminal");
     expect(cliTab?.shellId).toBe("agent-cli");
@@ -216,28 +209,16 @@ describe("NewTabMenu 3 lapis (Fase 33.4)", () => {
     expect(cliTab?.dormant).toBe(false);
   });
 
-  it("menu hanya menampilkan agent yang terpasang; tanpa agent terpasang bagian Agent disembunyikan", async () => {
+  it("menu hanya menampilkan agent terpasang di daftar bawah; bagian Agent (terminal) tidak ada", async () => {
     resetInstalledAgentsCache();
     window.works = { desktop: { terminal: { shells: async () => ["powershell", "cmd", "git-bash", "wsl"].map((id) => ({ id, label: id })), agents: async () => [{ id: "codex", label: "Codex", resume: true }] } as never } } as never;
     resetWorkspaceStore(createDefaultWorkspaceLayout({ initialTab: { id: "c1", kind: "chat", title: "General" } }));
-    const first = render(<WorkspaceTabBar />);
-    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
-    const section = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>("[data-new-tab-agents]");
-      expect(el).not.toBeNull();
-      return el!;
-    });
-    expect(section.querySelector('[data-new-tab-agent="codex"]')).not.toBeNull();
-    expect(section.querySelector('[data-new-tab-agent="claude"]')).toBeNull();
-    expect(section.querySelector('[data-new-tab-agent="gemini"]')).toBeNull();
-    first.unmount();
-
-    resetInstalledAgentsCache();
-    window.works = { desktop: { terminal: { shells: async () => ["powershell", "cmd", "git-bash", "wsl"].map((id) => ({ id, label: id })), agents: async () => [] } as never } } as never;
     render(<WorkspaceTabBar />);
     fireEvent.click(screen.getByRole("button", { name: "New tab" }));
-    await waitFor(() => expect(document.querySelector("[data-new-tab-menu]")).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-new-tab-item="terminal:agent-codex"]')).not.toBeNull());
+    expect(document.querySelector('[data-new-tab-item="terminal:agent-claude"]')).toBeNull();
     expect(document.querySelector("[data-new-tab-agents]")).toBeNull();
+    expect(document.querySelector("[data-new-tab-menu]")?.textContent).not.toContain("Agent (terminal)");
   });
 
   it("navigasi keyboard ArrowDown, ArrowUp, Enter, dan Escape bekerja di Omnibox", async () => {

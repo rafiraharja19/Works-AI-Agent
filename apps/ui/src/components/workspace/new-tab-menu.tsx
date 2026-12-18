@@ -879,32 +879,6 @@ export function NewTabMenu({
           </div>
         ) : null}
 
-        {!filePickMode && agentCliEntries.length > 0 ? (
-          <div data-new-tab-agents="" className="space-y-1.5">
-            <div className="px-1 text-micro uppercase tracking-[0.04em] text-muted-foreground">Agent (terminal)</div>
-            <div className="max-h-36 space-y-0.5 overflow-y-auto">
-              {agentCliEntries.map((cli) => (
-                <UnstyledButton
-                  key={cli.id}
-                  type="button"
-                  data-new-tab-agent={cli.agentCliId}
-                  onClick={() => {
-                    actions.openTab(cli.createDefault(), { groupId });
-                    closeMenu();
-                  }}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-footnote text-foreground cursor-pointer transition-colors hover:bg-pop-hl"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <WorkspaceTabIcon kind="terminal" shellId="agent-cli" agentCliId={cli.agentCliId} className="size-4" />
-                    <span className="truncate">{cli.label}</span>
-                  </span>
-                  <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 text-caption text-muted-foreground">CLI</span>
-                </UnstyledButton>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
         <div className="-mx-2 h-px bg-border-strong" />
 
         {/* Lapis 3: Daftar dinamis & peluncur konteks Bot */}

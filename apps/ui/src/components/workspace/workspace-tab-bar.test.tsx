@@ -72,7 +72,7 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     const bar = container.querySelector<HTMLElement>("[data-workspace-tab-bar]")!;
     expect(bar.className).toContain("h-12");
     expect(bar.className).toContain("bg-background");
-    expect(bar.className).toContain("border-b-[0.5px]");
+    expect(bar.className).not.toContain("border-b");
 
     const strip = container.querySelector<HTMLElement>("[data-workspace-tab-strip]")!;
     expect(strip.className).toContain("overflow-x-auto");

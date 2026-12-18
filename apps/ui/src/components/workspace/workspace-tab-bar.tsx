@@ -52,7 +52,6 @@ export function WorkspaceTabBar({
   isTopRow = false,
   isLeftEdge = false,
   isRightEdge = false,
-  isActivePane = false,
   showPaneControls = false,
   isFilled = false,
   onToggleFill,
@@ -302,10 +301,9 @@ export function WorkspaceTabBar({
         onDragOver={handleDragOverStrip}
         onDrop={handleDropOnStrip}
         className={cn(
-          "workspace-tab-bar flex h-12 shrink-0 items-center gap-1 border-b-[0.5px] border-border bg-background px-1.5",
+          "workspace-tab-bar flex h-12 shrink-0 items-center gap-1 bg-background px-1.5",
           isTopRow && "workspace-top-drag",
           isTopRow && isRightEdge && "workspace-titlebar-clearance",
-          showPaneControls && isActivePane && "workspace-tab-bar-active",
           className,
         )}
       >
