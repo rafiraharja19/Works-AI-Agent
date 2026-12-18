@@ -916,7 +916,7 @@ export function ChatComposer({
         onPaste={expandAndFocus}
         onDragOver={handleShellDragOver}
         onDrop={handleShellDrop}
-        className="composer-shell @container/composer relative mx-auto w-full rounded-2xl border-hairline-strong bg-composer text-composer-foreground"
+        className="max-w-[calc(var(--chat-column-width)*0.7)] data-[compact=false]:max-w-(--chat-column-width) composer-shell @container/composer relative mx-auto w-full rounded-2xl border-hairline-strong bg-composer text-composer-foreground"
       >
         {showSlashMenu && (
           <div
