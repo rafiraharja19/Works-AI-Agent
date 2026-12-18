@@ -136,7 +136,7 @@ def _copy_card_metadata(item: dict, question: dict) -> None:
     """Metadata kartu 14b.B2a yang ikut pulih saat dimuat ulang: ``kind``, teks pendek, ``detail`` dan ``diff`` utuh (N14b-1)."""
     if item.get("kind") in approval_card.KINDS:
         question["kind"] = item["kind"]
-    for key, limit in _CARD_TEXT_LIMITS:
+    for key, limit in _CARD_TEXT_LIMITS + (("tainted_by", 200),):  # badge "untrusted" (34.15) bertahan setelah muat ulang
         if isinstance(item.get(key), str) and item[key].strip():
             question[key] = item[key].strip()[:limit]
     detail = item.get("detail")
