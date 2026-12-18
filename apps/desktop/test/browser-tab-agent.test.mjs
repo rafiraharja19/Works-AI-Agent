@@ -189,10 +189,12 @@ test("navigate: skema terlarang, kredensial, dan port Works ditolak; URL sah dim
   const { agent, call, wcs } = await setup();
   try {
     const { leaseId } = (await call("lease.acquire", { tabId: "tab1" })).result;
-    for (const url of ["file:///C:/Windows/win.ini", "javascript:alert(1)", "app://works/index.html", "chrome://gpu", "https://u:p@example.com/", "http://127.0.0.1:4000/", "https://example.com:4000/", "bukan url", "", 5])
+    for (const url of ["https://u:p@example.com/", "http://127.0.0.1:4000/", "https://example.com:4000/", "bukan url", "", 5])
       assert.equal((await call("navigate", { leaseId, url })).error, "URL tidak diizinkan", String(url));
     assert.equal(wcs.get("tab1").loaded.length, 0);
     assert.equal((await call("navigate", { leaseId, url: "https://example.org/x" })).result.url, "https://example.org/x");
+    // 34.17a: skema apa pun lolos validasi (termasuk file:)
+    assert.equal((await call("navigate", { leaseId, url: "file:///C:/Windows/win.ini" })).error, undefined);
   } finally {
     agent.dispose();
   }

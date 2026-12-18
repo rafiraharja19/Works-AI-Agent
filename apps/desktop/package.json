@@ -12,6 +12,7 @@
     "test:terminal-pty-interaksi": "node test/terminal-pty-interaksi.mjs",
     "test:agent-hooks-interaksi": "node test/agent-hooks-interaksi.mjs",
     "test:fase-34-5-terminal-tab": "node test/fase-34-5-terminal-tab-interaksi.mjs",
+    "test:fase-34-17a-skema-bebas": "node test/fase-34-17a-skema-bebas-interaksi.mjs",
     "test:fase-34-6-browser-tab": "node test/fase-34-6-browser-tab-interaksi.mjs",
     "test:fase-34-7b-local-apps": "node test/fase-34-7b-local-apps-interaksi.mjs",
     "test:fase-34-7-browser-new-tab": "node test/fase-34-7-browser-new-tab-interaksi.mjs",

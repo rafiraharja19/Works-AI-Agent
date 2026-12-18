@@ -520,10 +520,15 @@ def plan(tool: str, arguments: dict[str, Any]) -> Decision:
     if _is_navigation(tool, arguments):
         url = str(arguments.get("url") or "")
         parts = urlsplit(url)
-        if parts.scheme not in ("http", "https") or not parts.hostname:
+        if parts.scheme in ("http", "https") and not parts.hostname:
+            return Decision("deny", code="bad_url", message="This address is not valid.")
+        if not parts.scheme:
+            return Decision("deny", code="bad_url", message="This address needs a scheme such as https:// or file:///.")
+        if parts.scheme not in ("http", "https"):  # 34.17a (keputusan pemilik 2026-12-18): skema apa pun, tetap lewat kartu izin; about:blank otomatis
             if url.strip().lower() == BLANK:
                 return Decision("auto", host="")
-            return Decision("deny", code="bad_url", message="Only http and https pages can be opened in the Works browser.")
+            where = "your browser" if personal else "the Works browser"
+            return Decision("ask", host="", summary=f"Open a {parts.scheme}: address in {where}", message=f"This {parts.scheme}: address is not a website, so it is never on the allowed sites list. Local files and scripts can expose private data.\n" + describe(tool, arguments, "", mode))
         host = parts.hostname.lower()
         known = site_allowed(host)
         if known and not personal:

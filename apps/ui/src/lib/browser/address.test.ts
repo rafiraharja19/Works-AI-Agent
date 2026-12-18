@@ -8,12 +8,17 @@ describe("normalizeAddress", () => {
     expect(normalizeAddress("http://example.com")).toEqual({ ok: true, url: "http://example.com/" });
   });
 
-  it.each(["file:///C:/Windows/win.ini", "javascript:alert(1)", "data:text/html,hi", "chrome://gpu", "devtools://devtools/bundled/inspector.html", "ftp://example.com"])(
-    "rejects scheme %s",
+  it.each(["file:///C:/Windows/win.ini", "javascript:alert(1)", "data:text/html,hi", "chrome://gpu", "ftp://example.com", "mailto:a@example.com"])(
+    "accepts any scheme (34.17a) %s",
     (raw) => {
-      expect(normalizeAddress(raw).ok).toBe(false);
+      expect(normalizeAddress(raw).ok).toBe(true);
     },
   );
+
+  it("still rejects credentials in the URL", () => {
+    expect(normalizeAddress("https://user:pw@example.com").ok).toBe(false);
+    expect(normalizeAddress("ftp://user:pw@example.com").ok).toBe(false);
+  });
 
   it("does not turn free text into a search", () => {
     for (const raw of ["", "   ", "hello world how are you", "best pizza"]) {
@@ -25,7 +30,7 @@ describe("normalizeAddress", () => {
 
 describe("browser error copy", () => {
   it("describes known codes only", () => {
-    expect(describeBrowserError("blocked-scheme")).toContain("http and https");
+    expect(describeBrowserError("blocked-scheme")).toContain("could not be opened");
     expect(describeBrowserError("load-failed")).toContain("could not be loaded");
     expect(describeBrowserError(null)).toBeNull();
     expect(describeBrowserError("unknown")).toBeNull();
