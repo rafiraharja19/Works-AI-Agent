@@ -32,6 +32,13 @@ class TaintBadgeTests(unittest.TestCase):
         run_context.mark_tainted("web:example.com")
         self.assertEqual(card("write_file", {"path": "a.txt"})["tainted_by"], "web:example.com")
 
+    def test_restored_card_keeps_taint_and_model_cannot_forge_it(self):
+        restored = {}
+        pending._copy_card_metadata({"kind": "approval", "tainted_by": " web:example.com "}, restored)
+        self.assertEqual(restored["tainted_by"], "web:example.com")
+        forged = ask_user_args.sanitize_model_ask_args({"questions": [{"question": "Lanjut?", "tainted_by": "web:x"}]})
+        self.assertNotIn("tainted_by", forged["questions"][0])
+
 
 class DenialNoteTests(unittest.TestCase):
     """14b.16d: teks yang diketik pengguna saat menolak diteruskan ke model."""
