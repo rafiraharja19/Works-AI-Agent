@@ -273,30 +273,63 @@ def _fts_or(text: str) -> Optional[str]:
     return " OR ".join(f'"{token}"' for token in tokens) if tokens else None
 
 
-def _lexical(query: str, limit: int) -> list[int]:
+def _lexical(query: str, limit: int, *, scope: Optional[tuple[str, Optional[str]]] = None) -> list[int]:
     match = _fts_or(query)
     if match is None:
         return []
+    if scope is None:
+        rows = db.rows(
+            "SELECT rowid FROM agent_memories_fts WHERE agent_memories_fts MATCH ? ORDER BY bm25(agent_memories_fts) LIMIT ?",
+            (match, limit),
+        )
+        return [int(row["rowid"]) for row in rows]
+    import bot_memory
+
+    scope_sql, scope_params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
     rows = db.rows(
-        "SELECT rowid FROM agent_memories_fts WHERE agent_memories_fts MATCH ? ORDER BY bm25(agent_memories_fts) LIMIT ?",
-        (match, limit),
+        "SELECT m.rowid FROM agent_memories_fts "
+        "JOIN agent_memories m ON m.rowid = agent_memories_fts.rowid "
+        "LEFT JOIN conversations c ON c.id = m.source_conversation_id "
+        f"WHERE agent_memories_fts MATCH ? AND m.state != 'archived' AND {scope_sql} "
+        "ORDER BY bm25(agent_memories_fts) LIMIT ?",
+        (match, *scope_params, limit),
     )
     return [int(row["rowid"]) for row in rows]
 
 
-def _semantic(query: str, limit: int, embedder: Embedder) -> list[int]:
+def _filter_rowids_by_scope(rowids: list[int], scope: Optional[tuple[str, Optional[str]]], limit: int) -> list[int]:
+    if not rowids or scope is None:
+        return rowids[:limit]
+    import bot_memory
+
+    scope_sql, scope_params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
+    placeholders = ",".join("?" for _ in rowids)
+    allowed = {
+        int(row["rowid"])
+        for row in db.rows(
+            f"SELECT m.rowid FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
+            f"WHERE m.rowid IN ({placeholders}) AND m.state != 'archived' AND {scope_sql}",
+            (*rowids, *scope_params),
+        )
+    }
+    return [rid for rid in rowids if rid in allowed][:limit]
+
+
+def _semantic(query: str, limit: int, embedder: Embedder, *, scope: Optional[tuple[str, Optional[str]]] = None) -> list[int]:
     if not _ensure_vec() or not db.scalar("SELECT 1 FROM agent_memories WHERE embedded = 1 LIMIT 1"):
         return []
     try:
         import sqlite_vec
 
         vector = embedder([query])[0]
+        fetch_k = limit * 4 if scope is not None else limit
         rows = db.rows(
             "SELECT rowid, distance FROM agent_memory_vec WHERE embedding MATCH ? AND k = ? ORDER BY distance",
-            (sqlite_vec.serialize_float32(vector), limit),
+            (sqlite_vec.serialize_float32(vector), fetch_k),
         )
         threshold = max_distance()
-        return [int(row["rowid"]) for row in rows if threshold is None or row["distance"] <= threshold]
+        candidates = [int(row["rowid"]) for row in rows if threshold is None or row["distance"] <= threshold]
+        return _filter_rowids_by_scope(candidates, scope, limit)
     except Exception as exc:  # noqa: BLE001 - pencarian tetap jalan dengan FTS
         logger.warning("pencarian semantik dilewati: %s", type(exc).__name__)
         return []
@@ -322,7 +355,16 @@ STALE_WEIGHT = 0.5
 IMPORTANCE_WEIGHT = 0.15  # tiap tingkat importance menambah 15% pada skor (agresif)
 
 
-def recall_block(query: str, *, embedder: Optional[Embedder] = None, context: str = "", aggressive: bool = False) -> str:
+def recall_block(
+    query: str,
+    *,
+    embedder: Optional[Embedder] = None,
+    context: str = "",
+    aggressive: bool = False,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+    enforce_scope: bool = True,
+) -> str:
     """Blok memori yang relevan untuk disisipkan ke prompt giliran ini, atau "" bila tidak ada yang cukup relevan.
 
     Relevan = berbagi minimal ``RECALL_MIN_SHARED_TOKENS`` kata bermakna dengan pesan, atau lolos ambang jarak vektor
@@ -335,7 +377,16 @@ def recall_block(query: str, *, embedder: Optional[Embedder] = None, context: st
     # dan memori `stale` berbobot lebih rendah. Mode standar tetap memakai pesan sekarang saja.
     search_text = (normalize(context)[-900:] + " " + query).strip() if aggressive and context else query
     try:
-        hits = search(search_text, k=RECALL_K * 2, embedder=embedder, semantic=max_distance() is not None, touch=False)
+        hits = search(
+            search_text,
+            k=RECALL_K * 2,
+            embedder=embedder,
+            semantic=max_distance() is not None,
+            touch=False,
+            team_id=team_id,
+            bot_id=bot_id,
+            enforce_scope=enforce_scope,
+        )
     except Exception as exc:  # noqa: BLE001 - memori tidak boleh menggagalkan jawaban
         logger.warning("recall memori dilewati: %s", type(exc).__name__)
         return ""
@@ -349,11 +400,14 @@ def recall_block(query: str, *, embedder: Optional[Embedder] = None, context: st
     lines: list[str] = []
     used = 0
     chosen: list[str] = []
+    import bot_memory
+
     for hit in hits:
         shared = len(wanted & _significant(hit["content"]))
         if shared < RECALL_MIN_SHARED_TOKENS and "vector" not in hit["via"]:
             continue
-        line = "- " + " ".join(hit["content"].split())[:500]
+        safe_content, _ = bot_memory.sanitize_prompt_data(" ".join(hit["content"].split()))
+        line = "- " + safe_content[:500]
         if used + len(line) > RECALL_MAX_CHARS or len(lines) >= RECALL_K:
             break
         lines.append(line)
@@ -371,13 +425,26 @@ def recall_block(query: str, *, embedder: Optional[Embedder] = None, context: st
     )
 
 
-def search(query: str, k: int = 5, *, embedder: Optional[Embedder] = None, semantic: bool = True, touch: bool = True) -> list[dict[str, Any]]:
+def search(
+    query: str,
+    k: int = 5,
+    *,
+    embedder: Optional[Embedder] = None,
+    semantic: bool = True,
+    touch: bool = True,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+    enforce_scope: bool = False,
+) -> list[dict[str, Any]]:
     """Memori paling relevan (FTS + vektor digabung RRF). ``touch`` menaikkan ``use_count`` hasil yang dikembalikan."""
+    import bot_memory
+
+    scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=enforce_scope)
     if not normalize(query):
         return []
     k = min(max(int(k), 1), 20)
-    lexical = _lexical(query, CANDIDATES)
-    vector = _semantic(query, CANDIDATES, embedder or _default_embedder) if semantic else []
+    lexical = _lexical(query, CANDIDATES, scope=scope)
+    vector = _semantic(query, CANDIDATES, embedder or _default_embedder, scope=scope) if semantic else []
     scores: dict[int, float] = {}
     via: dict[int, list[str]] = {}
     for name, ranking in (("fts", lexical), ("vector", vector)):
@@ -386,7 +453,15 @@ def search(query: str, k: int = 5, *, embedder: Optional[Embedder] = None, seman
             via.setdefault(rowid, []).append(name)
     results: list[dict[str, Any]] = []
     for rowid in sorted(scores, key=lambda r: scores[r], reverse=True)[:k]:
-        row = db.row("SELECT * FROM agent_memories WHERE rowid = ? AND state != 'archived'", (rowid,))  # arsip curator tidak ikut (15.4-c)
+        if scope is None:
+            row = db.row("SELECT * FROM agent_memories WHERE rowid = ? AND state != 'archived'", (rowid,))  # arsip curator tidak ikut (15.4-c)
+        else:
+            scope_sql, scope_params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
+            row = db.row(
+                f"SELECT m.* FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
+                f"WHERE m.rowid = ? AND m.state != 'archived' AND {scope_sql}",
+                (rowid, *scope_params),
+            )
         if row is not None:
             results.append({**row, "score": round(scores[rowid], 6), "via": via[rowid]})
     if touch and results:

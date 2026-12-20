@@ -41,16 +41,34 @@ def _summary_snippet(summary: str, tokens: list[str]) -> str:
     return _clip(("…" if start else "") + piece)
 
 
-def search(query: Optional[str], limit: int = DEFAULT_RESULTS, *, exclude_conversation_id: Optional[str] = None) -> list[dict[str, Any]]:
+def search(
+    query: Optional[str],
+    limit: int = DEFAULT_RESULTS,
+    *,
+    exclude_conversation_id: Optional[str] = None,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+    enforce_scope: bool = False,
+) -> list[dict[str, Any]]:
     """Percakapan yang cocok (pesan dulu menurut peringkat, lalu yang hanya cocok di ringkasan). Tiap entri:
     ``conversation_id, title, archived, matches[{message_id, role, created_at, snippet}], summary_snippet``."""
+    import bot_memory
+
+    scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=enforce_scope)
     tokens = [token.lower() for token in _TOKEN.findall(query or "")][:MAX_TOKENS]
     if not tokens:
         return []
     limit = min(max(int(limit), 1), MAX_RESULTS)
     entries: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
 
-    for row in search_messages(query or "", limit=min(limit * 6, 100)):
+    msg_rows = search_messages(
+        query or "",
+        limit=min(limit * 6, 100),
+        team_id=scope[0] if scope is not None else None,
+        bot_id=scope[1] if scope is not None else None,
+        enforce_scope=scope is not None,
+    )
+    for row in msg_rows:
         cid = row["conversation_id"]
         if cid == exclude_conversation_id:
             continue
@@ -58,13 +76,17 @@ def search(query: Optional[str], limit: int = DEFAULT_RESULTS, *, exclude_conver
         if len(entry["matches"]) < MATCHES_PER_CONVERSATION:
             entry["matches"].append({"message_id": row["message_id"], "role": row.get("role"), "created_at": row.get("created_at"), "snippet": _clip(row.get("snippet") or row.get("content") or "")})
 
-    clauses = " AND ".join("LOWER(running_summary) LIKE ? ESCAPE '\\'" for _ in tokens)
-    sql = f"SELECT id, title, archived, running_summary FROM conversations WHERE running_summary IS NOT NULL AND {clauses}"
+    clauses = " AND ".join("LOWER(c.running_summary) LIKE ? ESCAPE '\\'" for _ in tokens)
+    sql = f"SELECT c.id, c.title, c.archived, c.running_summary FROM conversations c WHERE c.running_summary IS NOT NULL AND {clauses}"
     params: list[Any] = [f"%{_like_escape(token)}%" for token in tokens]
+    if scope is not None:
+        scope_clause, scope_params = bot_memory.session_scope_sql(scope, conv_alias="c")
+        sql += f" AND {scope_clause}"
+        params.extend(scope_params)
     if exclude_conversation_id:
-        sql += " AND id != ?"
+        sql += " AND c.id != ?"
         params.append(exclude_conversation_id)
-    for row in db.rows(sql + " ORDER BY updated_at DESC LIMIT ?", (*params, MAX_RESULTS)):
+    for row in db.rows(sql + " ORDER BY c.updated_at DESC LIMIT ?", (*params, MAX_RESULTS)):
         entry = entries.setdefault(row["id"], {"conversation_id": row["id"], "title": _clip(row.get("title") or ""), "archived": bool(row.get("archived")), "matches": [], "summary_snippet": None})
         entry["summary_snippet"] = _summary_snippet(row["running_summary"], tokens)
 

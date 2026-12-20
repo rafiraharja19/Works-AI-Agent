@@ -120,23 +120,71 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
     args = args if isinstance(args, dict) else {}
     try:
         if name == "memory_search":
+            import bot_memory
+
             query = str(args.get("query") or "").strip()
             if not query:
                 return _error("invalid_arguments", "query is empty."), None
-            results = agent_memory.search(query, int(args.get("k") or 5))
-            _audit("memory_search", "read", "allowed", f"{len(results)} hasil")
-            items = [{"id": r["id"], "kind": r["kind"], "content": r["content"], "importance": r["importance"], "created_at": r["created_at"]} for r in results]
+            try:
+                scope = bot_memory.resolve_memory_scope(
+                    args.get("team_id") if "team_id" in args else None,
+                    args.get("bot_id") if "bot_id" in args else None,
+                    default_normal_chat=True,
+                )
+            except ValueError as exc:
+                _audit("memory_search", "read", "blocked", str(exc))
+                return _error("cross_team_forbidden", "Cross-team or cross-bot memory access is forbidden."), None
+            assert scope is not None
+            scope_team_id, scope_bot_id = scope
+            k = int(args.get("k") or 5)
+            results = agent_memory.search(
+                query,
+                k,
+                team_id=scope_team_id,
+                bot_id=scope_bot_id,
+                enforce_scope=True,
+            )
+            doc_hits = bot_memory.search_scoped_docs(
+                query,
+                team_id=scope_team_id,
+                bot_id=scope_bot_id,
+                limit=min(max(k, 1), 3),
+            )
+            items = [{"id": r["id"], "kind": r["kind"], "content": redact_secrets(r["content"]), "importance": r["importance"], "created_at": r["created_at"]} for r in results]
+            items.extend(doc_hits)
+            detail = {"team_id": scope_team_id, "bot_id": scope_bot_id} if scope_bot_id is not None else None
+            _audit("memory_search", "read", "allowed", f"{len(items)} hasil", detail=detail)
             return untrusted.mark({"memories": items}, "memory"), None
         if name == "session_search":
+            import bot_memory
             import session_search
 
             query = args.get("query")
             if not isinstance(query, str) or not query.strip() or len(query) > session_search.MAX_QUERY_CHARS:
                 return _error("invalid_arguments", f"query must be 1 to {session_search.MAX_QUERY_CHARS} characters."), None
+            try:
+                scope = bot_memory.resolve_memory_scope(
+                    args.get("team_id") if "team_id" in args else None,
+                    args.get("bot_id") if "bot_id" in args else None,
+                    default_normal_chat=True,
+                )
+            except ValueError as exc:
+                _audit("session_search", "read", "blocked", str(exc))
+                return _error("cross_team_forbidden", "Cross-team or cross-bot session access is forbidden."), None
+            assert scope is not None
+            scope_team_id, scope_bot_id = scope
             limit = int(args.get("limit") or session_search.DEFAULT_RESULTS)
             exclude = None if args.get("include_current") is True else run_context.current().conversation_id
-            sessions = session_search.search(query, limit, exclude_conversation_id=exclude)
-            _audit("session_search", "read", "allowed", f"{len(sessions)} percakapan")
+            sessions = session_search.search(
+                query,
+                limit,
+                exclude_conversation_id=exclude,
+                team_id=scope_team_id,
+                bot_id=scope_bot_id,
+                enforce_scope=True,
+            )
+            detail = {"team_id": scope_team_id, "bot_id": scope_bot_id} if scope_bot_id is not None else None
+            _audit("session_search", "read", "allowed", f"{len(sessions)} percakapan", detail=detail)
             return untrusted.mark({"sessions": sessions}, "sessions"), None
         if name in ("about_me_update", "memory_save") and run_context.current_origin() != run_context.ORIGIN_OWNER:
             _audit(name, "write", "blocked", "origin channel is not trusted")  # AB-07-01
