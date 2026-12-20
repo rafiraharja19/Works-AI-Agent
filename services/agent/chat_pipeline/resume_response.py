@@ -175,6 +175,24 @@ async def _stream_ask_user_response(
         side_chat_mode = bool(side_chat_id or resumable_state.get("side_chat_mode"))
         status_conversation_id = None if side_chat_mode else conversation_id
         effective_work_mode = resumable_state.get("work_mode") if isinstance(resumable_state.get("work_mode"), str) else None
+        import bot_policy as bot_policy_mod
+
+        conv_row = await asyncio.to_thread(db.row, "SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,))
+        policy = None
+        policy_ctx_token = None
+        if conv_row and conv_row.get("bot_id") is not None:
+            try:
+                policy = await asyncio.to_thread(bot_policy_mod.resolve_for_conversation, conv_row, run_context.current().channel)
+            except bot_policy_mod.BotPolicyError as exc:
+                yield _sse({"type": error_type, "message": exc.message, "code": exc.code})
+                return
+            policy_ctx_token = run_context.set_current(dataclasses.replace(
+                run_context.current(),
+                conversation_id=conversation_id,
+                team_id=policy.team_id,
+                bot_id=policy.bot_id,
+                bot_policy=policy,
+            ))
         if status_conversation_id:
             await asyncio.to_thread(goals.turn_started, status_conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
         begin_provider_call_count()  # Phase 284 M2
@@ -250,7 +268,7 @@ async def _stream_ask_user_response(
             CALCULATOR_TOOL,
             ASK_USER_QUESTION_TOOL,
         ]
-        agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True)).tools())
+        agentic_tools.extend((await asyncio.to_thread(capabilities.gather, "", True, bot_policy=policy)).tools())
         # Paritas dengan giliran asal (21.7-10, AB-02-02): berkas tersimpan tetap bisa dibuka dan rumus interaktif tetap ditawarkan.
         if await asyncio.to_thread(list_conversation_files, conversation_id):
             agentic_tools.append(OPEN_FILE_TOOL)
@@ -261,6 +279,8 @@ async def _stream_ask_user_response(
         agentic_tools = plan_mode.filter_tools(agentic_tools, conversation_id)  # Plan: lanjutan giliran juga tanpa tool berefek samping (Fase 18.2)
         if plan_mode.is_active(conversation_id):
             agentic_tools.append(tools_plan.PLAN_TOOL)  # Revise: agent boleh mengajukan rencana lagi (18.3)
+        if policy is not None:
+            agentic_tools = bot_policy_mod.filter_tool_objects(agentic_tools, policy)
         plan_summary = resumable_state.get("plan_summary")
         if artifact_tools_enabled() and isinstance(plan_summary, dict):
             render_tool = render_tool_for(plan_summary.get("artifact_hint") or ())
@@ -555,6 +575,8 @@ async def _stream_ask_user_response(
         })
 
     finally:
+        if locals().get("policy_ctx_token") is not None:
+            run_context._current.reset(locals()["policy_ctx_token"])
         if heartbeat is not None:
             heartbeat.cancel()
         if "finalizer" in locals():

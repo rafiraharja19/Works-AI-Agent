@@ -96,6 +96,7 @@ def tool_has_own_approval(name: str, args: dict) -> bool:
 
 
 def _dispatch_any_tool_call(name: str, args: dict):
+    import bot_policy
     import plan_mode
     import tools_local
 
@@ -106,6 +107,15 @@ def _dispatch_any_tool_call(name: str, args: dict):
         except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
             pass
         return denied, None
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        policy_denied = bot_policy.check_tool_dispatch(name, args, policy)
+        if policy_denied is not None:
+            try:
+                audit.record(name, "write", "blocked", summary="bot_policy", detail={"bot_id": policy.bot_id, "team_id": policy.team_id}, channel=run_context.current().channel, task_id=run_context.current().task_id, conversation_id=run_context.current().conversation_id)
+            except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
+                pass
+            return policy_denied, None
     busy = tools_local.side_chat_busy_folder_guard(name, args)
     if busy is not None:
         return busy, None

@@ -22,7 +22,7 @@ def get_or_create_conversation(
     """Ambil percakapan milik user atau buat percakapan baru."""
 
     if conversation_id:
-        fields = "id, running_summary, summary_upto, compact_upto, model_override, title, archived"
+        fields = "id, running_summary, summary_upto, compact_upto, model_override, title, archived, team_id, bot_id"
         from tree_mode import enabled as tree_enabled
         if tree_enabled():
             fields += ", active_leaf_id, summary_leaf_id"

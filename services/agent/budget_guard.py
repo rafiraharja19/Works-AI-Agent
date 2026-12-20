@@ -50,16 +50,44 @@ def exceeded(now: Optional[datetime] = None) -> bool:
     return status(now)["state"] == "over"
 
 
-def block_reason(trigger: str, *, respect_pause: bool = True, now: Optional[datetime] = None) -> Optional[str]:
+def block_reason(
+    trigger: str,
+    *,
+    respect_pause: bool = True,
+    now: Optional[datetime] = None,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+) -> Optional[str]:
     """Alasan pemicu otomatis ``trigger`` tidak boleh memulai giliran: ``paused``, ``budget_exceeded``, atau None.
 
     Pemeriksaan jeda tidak ditelan galatnya (perilaku 22.6-b tetap: galat membuat pemicu gagal, bukan lolos). Pemeriksaan batas gagal-terbuka:
     galat membaca biaya hanya dicatat, supaya kerusakan tabel biaya tidak mematikan semua otomasi."""
     import automation_pause
+    import bot_policy
 
     paused = respect_pause and automation_pause.paused()
     try:
-        over = exceeded(now)
+        policy = bot_policy.active_policy()
+        if bot_id is not None or team_id is not None:
+            if bot_id is not None:
+                policy = bot_policy.resolve(team_id, bot_id)
+                over = bot_policy.check_budget(policy, trigger=trigger, now=now).exceeded
+            else:
+                over = exceeded(now)
+                if not over and team_id is not None:
+                    from store import bot_teams
+
+                    team = bot_teams.get_team(team_id)
+                    limit = team.get("max_usd_per_month") if team else None
+                    if isinstance(limit, (int, float)) and not isinstance(limit, bool) and limit > 0:
+                        spent = usage_calls.team_month_cost(team_id, f"{_month(now)}-01")
+                        over = spent >= float(limit)
+        elif policy is not None:
+            over = bot_policy.check_budget(policy, trigger=trigger, now=now).exceeded
+        else:
+            over = exceeded(now)
+    except bot_policy.BotPolicyError:
+        raise
     except Exception:  # noqa: BLE001
         logger.warning("budget_guard: pembacaan biaya gagal", exc_info=True)
         over = False
