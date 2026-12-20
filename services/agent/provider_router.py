@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Optional
 
 from providers.base import DecisionResult, Delta, GenerateResult, ProviderAdapter, TurnRequest
-from providers.errors import ProviderError
+from providers.errors import ProviderError, classify_error
 from store import db
 
 DEFAULT_PROVIDER_ID = "gemini"
@@ -277,9 +277,7 @@ def set_extra_keys(provider_id: str, refs: list[str]) -> None:
         import key_pool
 
         keep = key_pool.refs_for(row)
-        for stale in [ref for ref in key_pool.states(provider_id) if ref not in keep]:
-            db.execute("DELETE FROM provider_key_state WHERE provider_id = ? AND ref = ?", (provider_id, stale))
-        key_pool.prune_memory(provider_id, set(keep))
+        key_pool.prune_provider(provider_id, set(keep))
     prune_gemini_clients()
 
 
@@ -429,9 +427,13 @@ class QuotaGuardedAdapter(ProviderAdapter):
             key_pool.record_error(self.provider_id, self._single_key_ref, status)
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
+        import model_health
+
         tools_asked: list[str] = []  # 14c-3: tool yang diminta jawaban panggilan ini
         last_usage = None  # usage tiap potongan bersifat kumulatif (Gemini) atau tunggal di akhir: catat nilai terakhir SEKALI per giliran (21.7-1, A-L3-04)
         counted = False
+        completed = False
+        failed = False
         prepared = self._prepare(request)
         if self._single_key_ref:
             import key_pool
@@ -446,10 +448,16 @@ class QuotaGuardedAdapter(ProviderAdapter):
                     last_usage = delta.raw
                 tools_asked.extend(part["name"] for part in delta.parts if part.get("type") == "tool_call" and part.get("name"))
                 yield delta
+            completed = True
+            model_health.record_success(request.model)
         except Exception as exc:  # noqa: BLE001
+            failed = True
             self._record_single_error(exc)
+            model_health.record_failure(request.model, exc)
             raise
         finally:
+            if not completed and not failed:
+                model_health.release_probe(request.model)
             if last_usage is not None:
                 _record_tokens(self.provider_id, last_usage, request.model, ",".join(tools_asked) or None)
                 if self._single_key_ref:
@@ -458,6 +466,8 @@ class QuotaGuardedAdapter(ProviderAdapter):
                     key_pool.record_tokens(self.provider_id, self._single_key_ref, _raw_tokens(last_usage))
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
+        import model_health
+
         prepared = self._prepare(TurnRequest(model=model, messages=[]))
         if self._single_key_ref:
             import key_pool
@@ -467,11 +477,15 @@ class QuotaGuardedAdapter(ProviderAdapter):
             vectors = self.inner.embed(prepared.model, texts, dimensions)
         except Exception as exc:  # noqa: BLE001
             self._record_single_error(exc)
+            model_health.record_failure(model, exc)
             raise
+        model_health.record_success(model)
         self._count(model)
         return vectors
 
     def generate(self, request: TurnRequest) -> GenerateResult:
+        import model_health
+
         prepared = self._prepare(request)
         if self._single_key_ref:
             import key_pool
@@ -481,7 +495,9 @@ class QuotaGuardedAdapter(ProviderAdapter):
             result = self.inner.generate(prepared)
         except Exception as exc:  # noqa: BLE001
             self._record_single_error(exc)
+            model_health.record_failure(request.model, exc)
             raise
+        model_health.record_success(request.model)
         self._count(request.model)
         _record_tokens(self.provider_id, result.raw, request.model, ",".join(c["name"] for c in result.tool_calls if c.get("name")) or None)
         if self._single_key_ref:
@@ -491,6 +507,8 @@ class QuotaGuardedAdapter(ProviderAdapter):
         return result
 
     def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
+        import model_health
+
         prepared = self._prepare(TurnRequest(model=model, messages=[]))
         if self._single_key_ref:
             import key_pool
@@ -500,7 +518,9 @@ class QuotaGuardedAdapter(ProviderAdapter):
             result = self.inner.decide(prepared.model, input, questions)
         except Exception as exc:  # noqa: BLE001
             self._record_single_error(exc)
+            model_health.record_failure(model, exc)
             raise
+        model_health.record_success(model)
         self._count(model)
         _record_tokens(self.provider_id, result.raw, model)
         if self._single_key_ref:
@@ -617,11 +637,13 @@ class KeyPoolAdapter(ProviderAdapter):
             return GeminiAdapter(lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref))
         return _build({**self.row, "api_key_ref": ref}, self._getter)
 
-    def _plan(self) -> list[str]:
+    def _plan(self, model_id: Optional[str] = None) -> list[str]:
         import key_pool
 
         refs = key_pool.refs_for(self.row)
-        ordered, wait, all_disabled = key_pool.candidates(self.provider_id, refs, key_pool.strategy_of(self.row))
+        ordered, wait, all_disabled = key_pool.candidates(
+            self.provider_id, refs, key_pool.strategy_of(self.row), model_id=model_id
+        )
         if not ordered:
             raise self._exhausted(wait, all_disabled)
         with_value = [ref for ref in ordered if resolve_secret(ref)]
@@ -629,57 +651,87 @@ class KeyPoolAdapter(ProviderAdapter):
 
     def _exhausted(self, wait: Optional[float], all_disabled: bool) -> ProviderError:
         if all_disabled:
-            return ProviderError(f"all API keys of provider {self.provider_id} are disabled; fix or replace them in Settings > Models & keys", status=401, kind="permanent")
+            return ProviderError(
+                f"all API keys of provider {self.provider_id} are disabled; fix or replace them in Settings > Models & keys",
+                status=401,
+                kind="auth",
+            )
         seconds = int(wait) if wait else 0
-        return ProviderError(f"all API keys of provider {self.provider_id} are rate limited; the next one is ready in {seconds}s", status=429, kind="quota", retry_after=wait)
+        return ProviderError(
+            f"all API keys of provider {self.provider_id} are rate limited; the next one is ready in {seconds}s",
+            status=429,
+            kind="quota",
+            retry_after=wait,
+        )
 
-    def _failover(self, ref: str, exc: BaseException) -> bool:
+    def _failover(self, ref: str, exc: BaseException, *, model_id: Optional[str] = None) -> bool:
         import key_pool
 
         status = _failure_status(exc)
-        text = str(exc).lower()
-        if status == 400 and "api key" in text and ("not valid" in text or "invalid" in text or "expired" in text):
-            status = 401  # Gemini menjawab kunci salah/kedaluwarsa dengan 400 INVALID_ARGUMENT, bukan 401
-        if status is not None:
-            key_pool.record_error(self.provider_id, ref, status)
-        if status == 429:
-            key_pool.cooldown(self.provider_id, ref, getattr(exc, "retry_after", None))
+        kind = classify_error(exc)
+        if kind == "quota":
+            code = status or 429
+            key_pool.record_error(self.provider_id, ref, code)
+            key_pool.cooldown(
+                self.provider_id,
+                ref,
+                getattr(exc, "retry_after", None),
+                reason="rate_limited",
+                error_code=code,
+                model_id=model_id,
+            )
             return True
-        if status in key_pool.DISABLE_STATUSES:
-            key_pool.disable(self.provider_id, ref, f"http_{status}")
+        if kind == "auth":
+            reason_status = 401 if status == 400 else (status or 401)
+            code = status or 401
+            key_pool.record_error(self.provider_id, ref, code)
+            key_pool.disable(self.provider_id, ref, f"http_{reason_status}", error_code=code)
             try:
                 from store import audit
 
-                audit.record("providers", "admin", "blocked", summary=f"kunci {ref} dinonaktifkan (HTTP {status})", detail={"provider": self.provider_id, "ref": ref, "status": status}, actor="system")
+                audit.record(
+                    "providers",
+                    "admin",
+                    "blocked",
+                    summary=f"kunci {ref} dinonaktifkan (HTTP {reason_status})",
+                    detail={"provider": self.provider_id, "ref": ref, "status": reason_status},
+                    actor="system",
+                )
             except Exception:  # noqa: BLE001 - audit gagal tidak boleh mengganggu panggilan
                 pass
             return True
+        if status is not None:
+            key_pool.record_error(self.provider_id, ref, status)
         return False
 
-    def _exhausted_now(self) -> ProviderError:
+    def _exhausted_now(self, model_id: Optional[str] = None) -> ProviderError:
         import key_pool
 
-        _, wait, all_disabled = key_pool.candidates(self.provider_id, key_pool.refs_for(self.row), key_pool.strategy_of(self.row))
+        _, wait, all_disabled = key_pool.candidates(
+            self.provider_id, key_pool.refs_for(self.row), key_pool.strategy_of(self.row), model_id=model_id
+        )
         return self._exhausted(wait, all_disabled)
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         import key_pool
 
-        for ref in self._plan():
+        plan = self._plan(request.model)
+        for ref in plan:
             key_pool.record_call(self.provider_id, ref)
             try:
                 result = self._adapter(ref).generate(request)
                 key_pool.record_tokens(self.provider_id, ref, _raw_tokens(result.raw))
                 return result
             except Exception as exc:  # noqa: BLE001
-                if not self._failover(ref, exc):
+                if not self._failover(ref, exc, model_id=request.model) or len(plan) == 1:
                     raise
-        raise self._exhausted_now()
+        raise self._exhausted_now(request.model)
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
         import key_pool
 
-        for ref in self._plan():
+        plan = self._plan(request.model)
+        for ref in plan:
             started = False
             last_usage = None  # usage kumulatif/akhir: catat nilai terakhir sekali per percobaan (sama dengan QuotaGuardedAdapter)
             key_pool.record_call(self.provider_id, ref)
@@ -691,38 +743,40 @@ class KeyPoolAdapter(ProviderAdapter):
                     yield delta
                 return
             except Exception as exc:  # noqa: BLE001
-                if started or not self._failover(ref, exc):
+                if started or not self._failover(ref, exc, model_id=request.model) or len(plan) == 1:
                     raise
             finally:
                 if last_usage is not None:
                     key_pool.record_tokens(self.provider_id, ref, _raw_tokens(last_usage))
-        raise self._exhausted_now()
+        raise self._exhausted_now(request.model)
 
     def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
         import key_pool
 
-        for ref in self._plan():
+        plan = self._plan(model)
+        for ref in plan:
             key_pool.record_call(self.provider_id, ref)
             try:
                 result = self._adapter(ref).decide(model, input, questions)
                 key_pool.record_tokens(self.provider_id, ref, _raw_tokens(result.raw))
                 return result
             except Exception as exc:  # noqa: BLE001
-                if not self._failover(ref, exc):
+                if not self._failover(ref, exc, model_id=model) or len(plan) == 1:
                     raise
-        raise self._exhausted_now()
+        raise self._exhausted_now(model)
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         import key_pool
 
-        for ref in self._plan():
+        plan = self._plan(model)
+        for ref in plan:
             key_pool.record_call(self.provider_id, ref)
             try:
                 return self._adapter(ref).embed(model, texts, dimensions)
             except Exception as exc:  # noqa: BLE001
-                if not self._failover(ref, exc):
+                if not self._failover(ref, exc, model_id=model) or len(plan) == 1:
                     raise
-        raise self._exhausted_now()
+        raise self._exhausted_now(model)
 
 
 ClientGetter = Callable[[], Any]
@@ -762,9 +816,10 @@ def _adapter_for_provider(provider_id: str, gemini_client_getter: Optional[Clien
         raise ProviderError(f"provider {provider_id} is turned off", kind="permanent")
     import key_pool
 
-    has_pool = key_pool.has_pool(row)
-    inner = KeyPoolAdapter(row, gemini_client_getter) if has_pool else _build(row, gemini_client_getter)
-    return QuotaGuardedAdapter(inner, provider_id, row.get("daily_request_limit"), single_key_ref=None if has_pool else row.get("api_key_ref"))
+    refs = key_pool.refs_for(row)
+    uses_pool = len(refs) >= 1
+    inner = KeyPoolAdapter(row, gemini_client_getter) if uses_pool else _build(row, gemini_client_getter)
+    return QuotaGuardedAdapter(inner, provider_id, row.get("daily_request_limit"), single_key_ref=None)
 
 
 def adapter_for_model(model_id: str, gemini_client_getter: Optional[ClientGetter] = None) -> ProviderAdapter:

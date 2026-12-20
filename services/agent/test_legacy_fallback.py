@@ -22,7 +22,10 @@ from unittest import mock
 from google.genai.errors import ClientError, ServerError
 
 import gemini_client
+import key_pool
+import model_health
 import model_registry as reg
+from providers.errors import ProviderError
 import rollout
 from router import classify_message
 from schemas import RouteResult
@@ -171,9 +174,13 @@ class LegacyRouteFallbackTests(unittest.TestCase):
 class LegacyStreamRecoveryTests(unittest.TestCase):
     def setUp(self) -> None:
         self.original_client: Any = gemini_client.client
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def tearDown(self) -> None:
         gemini_client.client = self.original_client
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def run_stream(self, route: RouteResult, script: StreamScript) -> tuple[FakeModels, str, Optional[Exception]]:
         fake = FakeModels(script)
@@ -229,8 +236,8 @@ class LegacyStreamRecoveryTests(unittest.TestCase):
         failure = quota_error()
         route = dataclasses.replace(legacy_route(), fallback_model=None)
         fake, text, error = self.run_stream(route, {reg.MODEL_31: [failure]})
-        self.assertIsInstance(error, ClientError)
-        self.assertIs(error, failure)
+        self.assertIsInstance(error, ProviderError)
+        self.assertIs(error.__cause__, failure)
         self.assertEqual(text, "")
         self.assertEqual(fake.calls, [reg.MODEL_31])
 
@@ -241,16 +248,16 @@ class LegacyStreamRecoveryTests(unittest.TestCase):
             reg.MODEL_31: [broken_after([text_chunk(partial)], failure)],
             reg.MODEL_35: [[text_chunk("Tidak boleh terkirim.")]],
         })
-        self.assertIsInstance(error, ClientError)
-        self.assertIs(error, failure)
+        self.assertIsInstance(error, ProviderError)
+        self.assertIs(error.__cause__, failure)
         self.assertEqual(text, partial)
         self.assertEqual(fake.calls, [reg.MODEL_31])
 
     def test_permanent_400_does_not_switch_model(self) -> None:
         failure = permanent_error()
         fake, text, error = self.run_stream(legacy_route(), {reg.MODEL_31: [failure]})
-        self.assertIsInstance(error, ClientError)
-        self.assertIs(error, failure)
+        self.assertIsInstance(error, ProviderError)
+        self.assertIs(error.__cause__, failure)
         self.assertEqual(text, "")
         self.assertEqual(fake.calls, [reg.MODEL_31])
 
@@ -260,8 +267,8 @@ class LegacyStreamRecoveryTests(unittest.TestCase):
             reg.MODEL_31: [quota_error()],
             reg.MODEL_35: [fallback_failure],
         })
-        self.assertIsInstance(error, ClientError)
-        self.assertIs(error, fallback_failure)
+        self.assertIsInstance(error, ProviderError)
+        self.assertIs(error.__cause__, fallback_failure)
         self.assertEqual(text, "")
         self.assertEqual(fake.calls, [reg.MODEL_31, reg.MODEL_35])
 
@@ -271,9 +278,13 @@ class LegacyHttpStreamTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.original_client: Any = gemini_client.client
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def tearDown(self) -> None:
         gemini_client.client = self.original_client
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def request(self, *, disable_fallback: bool = False) -> tuple[int, list[dict[str, Any]], str, FakeModels]:
         import main

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import email.utils
 import json
+import math
+import re
 import threading
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, Iterator, Optional
 
@@ -13,6 +17,21 @@ from providers.errors import ProviderError
 from providers.messages import Message
 
 DEFAULT_TIMEOUT_SECONDS = 120.0
+RETRY_AFTER_MIN_SECONDS = 1.0
+RETRY_AFTER_MAX_SECONDS = 86400.0
+
+_DURATION_FULL_RE = re.compile(r"^(?:\d+(?:\.\d+)?(?:ms|us|µs|ns|d|h|m|s))+$")
+_DURATION_PART_RE = re.compile(r"(\d+(?:\.\d+)?)(ms|us|µs|ns|d|h|m|s)")
+_DURATION_UNITS = {
+    "d": 86400.0,
+    "h": 3600.0,
+    "m": 60.0,
+    "s": 1.0,
+    "ms": 0.001,
+    "us": 1e-6,
+    "µs": 1e-6,
+    "ns": 1e-9,
+}
 
 # finish_reason provider -> nama gaya Gemini yang dipahami ``ResponseTelemetry``.
 _FINISH_MAP = {
@@ -70,22 +89,82 @@ def telemetry_chunk(
     return SimpleNamespace(model_version=model, usage_metadata=usage, candidates=candidates)
 
 
+def parse_retry_after(
+    value: Any,
+    *,
+    now: Optional[datetime] = None,
+    clamp: bool = True,
+) -> Optional[float]:
+    """Parse ``Retry-After`` / ``retryDelay`` dari 3 format: angka detik, Go/protobuf duration (``6m0s``, ``42s``, ``500ms``),
+    atau HTTP-date RFC 7231. Nilai negatif, nol, atau tak terbaca -> ``None``. Bila ``clamp=True``, dijepit ke ``[1s, 86400s]``."""
+    if value is None or isinstance(value, bool):
+        return None
+    seconds: Optional[float] = None
+    if isinstance(value, (int, float)):
+        seconds = float(value) if math.isfinite(value) else None
+    elif isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        try:
+            parsed = float(raw)
+        except ValueError:
+            parsed = None
+        if parsed is not None:
+            seconds = parsed if math.isfinite(parsed) else None
+        else:
+            lower = raw.lower()
+            if _DURATION_FULL_RE.fullmatch(lower):
+                total = sum(float(num) * _DURATION_UNITS[unit] for num, unit in _DURATION_PART_RE.findall(lower))
+                seconds = total if math.isfinite(total) else None
+            else:
+                try:
+                    dt = email.utils.parsedate_to_datetime(raw)
+                except (TypeError, ValueError, OverflowError):
+                    dt = None
+                if dt is not None:
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    ref_now = now if now is not None else datetime.now(timezone.utc)
+                    seconds = (dt - ref_now).total_seconds()
+    if seconds is None or not math.isfinite(seconds) or seconds <= 0:
+        return None
+    if clamp:
+        return min(max(seconds, RETRY_AFTER_MIN_SECONDS), RETRY_AFTER_MAX_SECONDS)
+    return seconds
+
+
 def raise_for_status(response: httpx.Response) -> None:
     if response.status_code < 400:
         return
     response.read()
+    error_code: Optional[str] = None
+    error_type: Optional[str] = None
+    upstream_status: Optional[str] = None
     try:
         detail = response.json()
         detail = (detail.get("error") or detail) if isinstance(detail, dict) else detail
-        message = detail.get("message") if isinstance(detail, dict) else str(detail)
+        if isinstance(detail, dict):
+            message = detail.get("message") if detail.get("message") is not None else str(detail)
+            if isinstance(detail.get("code"), str):
+                error_code = detail["code"]
+            if isinstance(detail.get("type"), str):
+                error_type = detail["type"]
+            if isinstance(detail.get("status"), str):
+                upstream_status = detail["status"]
+        else:
+            message = str(detail)
     except ValueError:
         message = response.text
-    retry_after: Optional[float] = None
-    try:
-        retry_after = float(response.headers.get("retry-after", ""))
-    except ValueError:
-        pass  # bentuk tanggal HTTP diabaikan; pemanggil memakai cooldown bawaan
-    raise ProviderError(f"HTTP {response.status_code}: {str(message)[:300]}", status=response.status_code, retry_after=retry_after)
+    retry_after = parse_retry_after(response.headers.get("retry-after"))
+    raise ProviderError(
+        f"HTTP {response.status_code}: {str(message)[:300]}",
+        status=response.status_code,
+        retry_after=retry_after,
+        upstream_status=upstream_status,
+        error_code=error_code,
+        error_type=error_type,
+    )
 
 
 def map_transport_error(exc: Exception) -> ProviderError:

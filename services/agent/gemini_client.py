@@ -327,6 +327,15 @@ class GeminiUnavailableError(RuntimeError):
     """Semua percobaan model gagal dan pemanggil meminta exception (raise_on_failure=True), bukan teks maaf."""
 
 
+def _ordered_healthy_candidates(candidates: list[str]) -> list[str]:
+    """Lewati model dengan circuit breaker ``open`` bila ada cadangan sehat; bila semua ``open``, pertahankan urutan awal."""
+    import model_health
+
+    unique = list(dict.fromkeys(c for c in candidates if c))
+    healthy = [c for c in unique if not model_health.is_open(c)]
+    return healthy or unique
+
+
 def generate(
     contents: list,
     model: str,
@@ -362,8 +371,26 @@ def generate(
     if not contents:
         return ""
 
-    try:
+    import model_health
 
+    fallback_list = FALLBACK_MODELS if fallback_models is None else fallback_models
+    healthy_fallbacks = [c for c in fallback_list if c != model and not model_health.is_open(c)]
+    if model_health.is_open(model) and healthy_fallbacks:
+        logger.warning(f"Primary model circuit breaker open ({model}); skipping to healthy fallback")
+        return generate_with_fallback(
+            contents=contents,
+            failed_model=model,
+            system_instruction=system_instruction,
+            file_refs=file_refs,
+            temperature=temperature,
+            telemetry=telemetry,
+            max_output_tokens=max_output_tokens,
+            fallback_models=healthy_fallbacks,
+            raise_on_failure=raise_on_failure,
+        )
+
+    allowed, is_probe = model_health.try_acquire(model)
+    try:
         return _generate_once(
             contents=contents,
             model=model,
@@ -373,9 +400,9 @@ def generate(
             telemetry=telemetry,
             max_output_tokens=max_output_tokens,
         )
-
     except Exception as exc:
-
+        if is_probe:
+            model_health.release_probe(model)
         logger.warning(f"Primary model failed ({model}): {type(exc).__name__}")
 
         return generate_with_fallback(
@@ -413,13 +440,17 @@ def generate_with_fallback(
     registry) menggantikan daftar lama ``FALLBACK_MODELS``; ``[]`` berarti tanpa fallback.
     """
 
-    candidates = FALLBACK_MODELS if fallback_models is None else fallback_models
+    candidates = _ordered_healthy_candidates([
+        candidate
+        for candidate in (FALLBACK_MODELS if fallback_models is None else fallback_models)
+        if candidate != failed_model
+    ])
+
+    import model_health
 
     for fallback_model in candidates:
 
-        if fallback_model == failed_model:
-            continue
-
+        _, is_probe = model_health.try_acquire(fallback_model)
         try:
 
             logger.info(f"Trying fallback model: {fallback_model}")
@@ -436,7 +467,8 @@ def generate_with_fallback(
             )
 
         except Exception as exc:
-
+            if is_probe:
+                model_health.release_probe(fallback_model)
             logger.warning(f"Fallback failed ({fallback_model}): {type(exc).__name__}")
 
     if raise_on_failure:
@@ -461,11 +493,13 @@ def generate_stream(
     if not contents:
         return
 
-    models_to_try = [model] + [
+    models_to_try = _ordered_healthy_candidates([model] + [
         candidate
         for candidate in FALLBACK_MODELS
         if candidate != model
-    ]
+    ])
+
+    import model_health
 
     for candidate in models_to_try:
         messages = _build_contents(
@@ -473,6 +507,7 @@ def generate_stream(
             file_refs=[file_ref] if file_ref is not None else None,
         )
         yielded_any = False
+        _, is_probe = model_health.try_acquire(candidate)
         attempt_id = (
             telemetry.start_generation_attempt(
                 model=candidate,
@@ -485,7 +520,8 @@ def generate_stream(
 
         try:
             record_provider_call("stream")
-            stream = _adapter(candidate).stream(
+            adapter = _adapter(candidate)
+            stream = adapter.stream(
                 TurnRequest(model=candidate, messages=messages, system_instruction=system_instruction, temperature=temperature)
             )
 
@@ -504,6 +540,8 @@ def generate_stream(
             return
 
         except Exception as exc:
+            if is_probe:
+                model_health.release_probe(candidate)
             if telemetry and attempt_id is not None:
                 telemetry.fail_generation_attempt(
                     attempt_id,
@@ -599,7 +637,15 @@ def _stream_with_recovery(
 
     ``request_factory(model)`` membangun ``TurnRequest`` untuk model yang sedang dipakai (berubah saat fallback)."""
 
+    import model_health
+
     while True:
+        allowed, is_probe = model_health.try_acquire(state.model)
+        if not allowed and state.fallback_model and not state.fallback_used and not model_health.is_open(state.fallback_model):
+            logger.warning(f"{state.model} circuit breaker terbuka; pindah ke {state.fallback_model}")
+            state.model = state.fallback_model
+            state.fallback_used = True
+            continue
         state.attempt_id = (
             telemetry.start_generation_attempt(
                 model=state.model,
@@ -610,13 +656,24 @@ def _stream_with_recovery(
             else None
         )
         delivered = False
+        completed = False
+        failed = False
+        current_model = state.model
+        adapter = _adapter(current_model)
+        handled_by_quota = isinstance(adapter, provider_router.QuotaGuardedAdapter)
         try:
             record_provider_call("agentic_stream")
-            for delta in _adapter(state.model).stream(request_factory(state.model)):
+            for delta in adapter.stream(request_factory(current_model)):
                 delivered = True
                 yield delta
+            completed = True
+            if not handled_by_quota:
+                model_health.record_success(current_model)
             return
         except Exception as exc:
+            failed = True
+            if not handled_by_quota:
+                model_health.record_failure(current_model, exc)
             if telemetry and state.attempt_id is not None:
                 telemetry.fail_generation_attempt(state.attempt_id, exc, partial_output=delivered)
             if delivered:
@@ -653,12 +710,15 @@ def _stream_with_recovery(
                 logger.warning(f"{state.model} transien ({type(exc).__name__}); ulangi sekali")
                 sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                 continue
-            if state.fallback_model and not state.fallback_used and (kind in {"transient", "quota"} or model_unfit(exc)):
+            if state.fallback_model and not state.fallback_used and (kind in {"transient", "quota", "model_unavailable", "auth"} or model_unfit(exc)):
                 logger.warning(f"{state.model} gagal ({kind}); pindah ke {state.fallback_model}")
                 state.model = state.fallback_model
                 state.fallback_used = True
                 continue
             raise
+        finally:
+            if is_probe and not completed and not failed:
+                model_health.release_probe(current_model)
 
 
 PAUSE_TOOL_NAMES = {"ask_user_question"}

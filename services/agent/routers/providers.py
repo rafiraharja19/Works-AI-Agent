@@ -229,7 +229,7 @@ async def put_provider(provider_id: str, body: ProviderBody) -> dict:
 
 @router.post("/api/providers/{provider_id}/keys/reset")
 async def reset_provider_keys(provider_id: str) -> dict:
-    """Aktifkan lagi kunci yang dinonaktifkan (401/402) atau sedang cooldown setelah pemilik memperbaikinya (15.3-e)."""
+    """Aktifkan lagi kunci yang dinonaktifkan (401/402/403-key) atau sedang cooldown, serta tutup circuit breaker model milik provider (15.3-e, 31b.1)."""
     provider = await _run(provider_admin.reset_keys, provider_id)
     await asyncio.to_thread(_audit, f"aktifkan ulang kunci {provider_id}", provider=provider_id)
     return {"provider": provider}
@@ -276,6 +276,14 @@ async def list_models() -> dict:
 
     # `selectable`: model yang boleh dipilih untuk percakapan (sama dengan `/model`); dipakai pemilih di halaman awal tanpa percakapan.
     return {"models": await asyncio.to_thread(provider_admin.list_models), "selectable": await asyncio.to_thread(provider_router.selectable_models)}
+
+
+@router.post("/api/models/{model_id:path}/health/reset")
+async def reset_model_health(model_id: str) -> dict:
+    """Reset manual circuit breaker satu model ke ``closed`` (31b.1). Tidak ada di daftar putih remote."""
+    health = await _run(provider_admin.reset_model_health, model_id)
+    await asyncio.to_thread(_audit, f"reset circuit breaker model {model_id}", model=model_id)
+    return {"model_id": model_id, "health": health}
 
 
 @router.put("/api/models/{model_id:path}")
