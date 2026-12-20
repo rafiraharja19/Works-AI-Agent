@@ -58,7 +58,7 @@ describe("steer-store (14c-6)", () => {
     const heard = vi.fn();
     store.onSteerUnused(heard);
     store.emitSteerUnused(texts);
-    expect(heard).toHaveBeenCalledWith(["Use 2026"]);
+    expect(heard).toHaveBeenCalledWith(["Use 2026"], null);
   });
 
   it("Remove: DELETE ke server, daftar bersih; 404 (sudah disisipkan) = false", async () => {

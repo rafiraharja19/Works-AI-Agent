@@ -89,7 +89,7 @@ function BotPage() {
   // Deep link ?c=<id>: muat ke pane aktif; bila tak dikenal bersihkan parameter c (replace).
   useEffect(() => {
     const c = search.c;
-    if (!c || c === conversationId) return;
+    if (!c || (c === conversationId && getConversationRuntime(c).loaded)) return;
     const unknown = async () => !(await getConversation(c)) && (await listMessages(c).then((m) => m.length === 0, () => true));
     void unknown().then(
       (gone) => (gone ? navigate({ to: "/chat", search: (prev) => ({ ...prev, c: undefined }), replace: true }) : loadConversation(c)),
