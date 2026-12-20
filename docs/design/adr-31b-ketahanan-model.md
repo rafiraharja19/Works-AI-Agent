@@ -1,6 +1,6 @@
 # ADR Fase 31b: Ketahanan Model, Circuit Breaker, Rate-Limit, dan Auto-Continue
 
-Status: **menunggu persetujuan pemilik (gerbang `31b.0 ⏸`)** · Tanggal: 2026-12-20.  
+Status: **DISETUJUI pemilik 2026-12-20** (gerbang 31b.0 selesai; seluruh keputusan K31b-1..K31b-5 = Opsi A)  
 Sumber keputusan & rencana: [audit-orca-menyeluruh-2026-12-15.md](audit-orca-menyeluruh-2026-12-15.md) (butir B1, B2, C1, C5, C6) dan [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md) (§Fase 31b).  
 Mockup pasangan: [mockup-31b-ketahanan-model.html](mockup-31b-ketahanan-model.html) (screenshot terang & gelap di `docs/design/screenshots/31b-0-ketahanan-model/`).  
 Urutan implementasi: `31b.0 ⏸ → 31b.1 🔒 → 31b.2 → 31b.3 → 31b.4 ∥ 31b.5 → 31b.6 🔒 → 31b.9`.
@@ -484,3 +484,12 @@ Mohon persetujuan pemilik atas 5 keputusan berikut (dan persetujuan visual mocku
 5. **K31b-5 — Penampilan chip `Switched to <model>` di transkrip chat (`31b.3` & `38.2e`):**
    - **Opsi A (Disarankan):** Baris chip ringkas tepat di atas jawaban asisten (`[logo] Switched to Claude Sonnet 4.5 · Rate limited ▸`), terlipat secara bawaan dan dapat diklik untuk membuka detail (`From` → `To`, alasan, waktu) — tenang sesuai prinsip `works-design.md §1`.
    - **Opsi B:** Tampilkan langsung 2 baris terbuka (asal → tujuan + kalimat alasan lengkap) tanpa lipatan.
+
+### Keputusan Final Pemilik (2026-12-20)
+
+- **K31b-1:** Opsi A — simpan checkpoint `resume_loop` bila kuota habis di iterasi tool > 0, lanjutkan tepat pada panggilan model berikutnya tanpa mengulang tool berefek samping.
+- **K31b-2:** Opsi A — `/model` hanya menimpa model utama; sisa rantai cadangan peran tetap aktif.
+- **K31b-3:** Opsi A — `budget_exceeded` pada banner composer bersifat peringatan non-blokir (otomasi dijeda, chat manual tetap bisa kirim).
+- **K31b-4:** Opsi A — circuit breaker buka setelah 3x gagal `transient` (backoff `60s -> 180s -> 600s`, maks `15 mnt`) dan buka langsung `15 mnt` pada `model_unavailable`, `half_open` 1 probe.
+- **K31b-5:** Opsi A — chip `Switched to <model>` tampil ringkas 1 baris terlipat di atas jawaban, klik untuk melihat detail.
+- **Mockup:** `docs/design/mockup-31b-ketahanan-model.html` disetujui pemilik.
