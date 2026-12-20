@@ -67,6 +67,9 @@ class BotMemoryBaseCase(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"WORKS_MEMORY_MAX_DISTANCE": "off", "WORKS_MEMORY_AUTOINJECT": "on"})
         env.start()
         self.addCleanup(env.stop)
+        embedder_patch = mock.patch.object(agent_memory, "_default_embedder", fake_embedder)
+        embedder_patch.start()
+        self.addCleanup(embedder_patch.stop)
 
         self.team_a = bot_teams.create_team("tim-alpha", "Tim Alpha")
         self.team_b = bot_teams.create_team("tim-beta", "Tim Beta")
