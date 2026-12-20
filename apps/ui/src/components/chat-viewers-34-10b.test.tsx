@@ -58,7 +58,7 @@ describe("viewers 34.10b", () => {
     render(<ChatFilePreviewPanel file={{ fileId: "f", name: "q.csv", mimeType: "text/csv" }} onClose={() => {}} loader={async () => ({ blob: new Blob(["a,b\n1,2"], { type: "text/csv" }) })} />);
     await waitFor(() => expect(document.querySelector("[data-table-preview]")).not.toBeNull());
     screen.getByRole("button", { name: /Add to chat/ }).click();
-    expect(addFile).toHaveBeenCalledWith(expect.any(Blob), "q.csv");
+    expect(addFile).toHaveBeenCalledWith(expect.any(Blob), "q.csv", undefined);
   });
 
   it("panel: media stays on the local blob url", async () => {

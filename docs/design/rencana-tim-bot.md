@@ -1,6 +1,6 @@
 # Rencana Tim Bot: profil bot per tim (revisi Fase 35)
 
-- Status: **draf, menunggu persetujuan pemilik** (rencana + [mockup](mockup-tim-bot.html)). `docs/PLAN.md` belum diubah.
+- Status: **draf, menunggu persetujuan pemilik** (rencana + [mockup](mockup-tim-bot.html) + ADR Fase 35.0 di [docs/ARCHITECTURE.md §18](../ARCHITECTURE.md#18-adr-fase-350-bot-inti-dan-tim-bot), menunggu keputusan `O-35-1`–`O-35-6` sebelum `35.1 🔒`). `docs/PLAN.md` belum diubah.
 - Tanggal: 2026-12-17 (Works Planner). Basis: Works `origin/main` `0d8638d9`; Orca `stablyai/orca` HEAD 2026-12-17, dibaca lewat `gh api`.
 - Kode produk tidak disentuh.
 

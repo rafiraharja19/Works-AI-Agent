@@ -96,15 +96,13 @@ function BotPage() {
   const prevSearchCRef = useRef<string | undefined>(search.c);
   const prevActivePaneKeyRef = useRef<string>(activePaneKey);
   useEffect(() => {
-    const searchChanged = prevSearchCRef.current !== search.c;
     const activeChanged = prevActivePaneKeyRef.current !== activePaneKey;
     prevSearchCRef.current = search.c;
     prevActivePaneKeyRef.current = activePaneKey;
-    // Deep link eksternal baru saja mengubah ?c=: tunggu workspace-provider membuka/mengaktifkan tab dulu.
-    if (searchChanged && !activeChanged) return;
+    // Hanya sinkronkan URL saat pane/percakapan aktif benar-benar berubah;
+    // saat mount awal, deep link eksternal, atau pembersihan ?c= tak dikenal, biarkan URL menang.
+    if (!activeChanged) return;
     if (activeConvId === search.c) return;
-    // Saat mount awal dengan ?c=<id> sementara tab default masih kosong, biarkan deep link menang.
-    if (!activeChanged && search.c && !activeConvId) return;
     prevSearchCRef.current = activeConvId;
     void navigate({ to: "/chat", search: (prev) => ({ ...prev, c: activeConvId }), replace: true });
   }, [activeConvId, activePaneKey, navigate, search.c]);
@@ -112,7 +110,7 @@ function BotPage() {
   // Deep link ?c=<id>: muat ke pane aktif; bila tak dikenal bersihkan parameter c (replace).
   useEffect(() => {
     const c = search.c;
-    if (!c || c === conversationId) return;
+    if (!c || (c === conversationId && getConversationRuntime(c).loaded)) return;
     const unknown = async () => !(await getConversation(c)) && (await listMessages(c).then((m) => m.length === 0, () => true));
     void unknown().then(
       (gone) => {

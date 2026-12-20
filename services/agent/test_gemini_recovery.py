@@ -15,6 +15,8 @@ config_module.GEMINI_API_KEY = "test-gemini-key"
 from google.genai import types  # noqa: E402
 
 from response_telemetry import ResponseTelemetry  # noqa: E402
+import key_pool  # noqa: E402
+import model_health  # noqa: E402
 
 # Konfigurasi palsu hanya berlaku selama impor modul yang diuji.
 with patch.dict(sys.modules, {"config": config_module}):
@@ -87,10 +89,14 @@ class RecoveryTests(unittest.TestCase):
         self.original_sleep = gemini_client.TRANSIENT_RETRY_DELAY_SECONDS
         gemini_client.TRANSIENT_RETRY_DELAY_SECONDS = 0
         self.dispatched = []
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def tearDown(self):
         gemini_client.client = self.original_client
         gemini_client.TRANSIENT_RETRY_DELAY_SECONDS = self.original_sleep
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def run_stream(self, script, *, fallback=ALT, retries=1, tools=None, telemetry=None, patient=0.0, items_out=None):
         fake = FakeModels(script)
@@ -151,6 +157,7 @@ class RecoveryTests(unittest.TestCase):
             self.assertIsNone(error)
             self.assertEqual(text, "alt")
             self.assertEqual(fake.calls, [PRIMARY, ALT])
+        model_health.reset(PRIMARY)
         fake, _text, error = self.run_stream({PRIMARY: [StatusError(400)], ALT: [[text_chunk("alt")]]})
         self.assertIsNotNone(error)
         self.assertEqual(fake.calls, [PRIMARY])
@@ -240,10 +247,14 @@ class PatientRetryTests(unittest.TestCase):
         self.original_interval = gemini_client.PATIENT_RETRY_INTERVAL_SECONDS
         gemini_client.PATIENT_RETRY_INTERVAL_SECONDS = 0.01
         self.dispatched = []
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def tearDown(self):
         gemini_client.client = self.original_client
         gemini_client.PATIENT_RETRY_INTERVAL_SECONDS = self.original_interval
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     run_stream = RecoveryTests.run_stream
 
@@ -299,9 +310,13 @@ class PatientRetryTests(unittest.TestCase):
 class NonStreamFallbackTests(unittest.TestCase):
     def setUp(self):
         self.original_client = gemini_client.client
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def tearDown(self):
         gemini_client.client = self.original_client
+        key_pool.reset("gemini")
+        model_health.reset_for_provider("gemini")
 
     def test_explicit_single_alternative_replaces_legacy_list(self):
         calls = []

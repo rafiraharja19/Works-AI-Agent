@@ -160,17 +160,23 @@ def resolve_profile(profile_id: Optional[str]) -> Optional[dict[str, Any]]:
     return next(iter(store.list_enabled_profiles()), None)
 
 
-def choose_models(profile: dict[str, Any]) -> tuple[str, Optional[str]]:
-    """(model utama, model fallback): model profil, atau peran ``subagent`` lalu ``light`` dari ``role_routes``, atau bawaan."""
+def choose_model_chain(profile: dict[str, Any]) -> tuple[str, tuple[str, ...]]:
+    """(model utama, rantai fallback lengkap): model profil, atau peran ``subagent`` lalu ``light`` dari ``role_routes``, atau bawaan."""
     import provider_router
 
     if profile.get("model"):
-        return profile["model"], None
+        return profile["model"], ()
     for role in ("subagent", "light"):
-        models = provider_router.models_for_role(role)
+        models = list(dict.fromkeys(m for m in provider_router.models_for_role(role) if m))
         if models:
-            return models[0], models[1] if len(models) > 1 else None
-    return DEFAULT_MODEL, None
+            return models[0], tuple(models[1:])
+    return DEFAULT_MODEL, ()
+
+
+def choose_models(profile: dict[str, Any]) -> tuple[str, Optional[str]]:
+    """(model utama, model fallback): model profil, atau peran ``subagent`` lalu ``light`` dari ``role_routes``, atau bawaan."""
+    model, fallbacks = choose_model_chain(profile)
+    return model, fallbacks[0] if fallbacks else None
 
 
 # --- tool delegate -------------------------------------------------------------------------------------------------
@@ -611,7 +617,8 @@ def run_subagent(
     Status ``needs_connection`` disimpan di DB sebagai ``needs_approval`` dengan ``error='needs_connection'`` (CHECK ``subagent_runs.status``).
     """
     tool_names = effective_tools(profile)
-    model, fallback = choose_models(profile)
+    model, fallbacks = choose_model_chain(profile)
+    fallback = fallbacks[0] if fallbacks else None
     row = run_row or prepare_run(profile, instruction, parent)
     deadline = time.monotonic() + profile["max_seconds"]
     context = run_context.RunContext(
@@ -653,6 +660,7 @@ def run_subagent(
             tools=tools,
             temperature=0.3,
             fallback_model=fallback,
+            fallback_models=fallbacks,
             transient_retries=1,
             telemetry=telemetry,
         )

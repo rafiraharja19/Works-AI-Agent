@@ -5,6 +5,7 @@ from typing import Any
 
 import model_registry
 import approval_policy
+import provider_admin
 import provider_router
 
 
@@ -43,6 +44,17 @@ def validate_resumable_state(state: Any) -> dict:
     fallback_model = state.get("fallback_model")
     if fallback_model is not None and (
         not isinstance(fallback_model, str) or not (fallback_model in model_registry.MODELS or provider_router.is_registered_model(fallback_model))
+    ):
+        raise ValueError(invalid_message)
+
+    fallback_models = state.get("fallback_models")
+    if fallback_models is not None and (
+        not isinstance(fallback_models, list)
+        or len(fallback_models) > provider_admin.MAX_ROLE_MODELS
+        or not all(
+            isinstance(item, str) and (item in model_registry.MODELS or provider_router.is_registered_model(item))
+            for item in fallback_models
+        )
     ):
         raise ValueError(invalid_message)
 

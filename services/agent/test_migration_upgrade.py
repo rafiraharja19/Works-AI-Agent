@@ -356,6 +356,56 @@ class Migration0082PushSubscriptionsTests(unittest.TestCase):
                 db.execute("INSERT INTO push_subscriptions (id, device_id, endpoint, p256dh, auth, created_at) VALUES ('s2', 'tidak-ada', 'https://e', 'p', 'a', 't')")
 
 
+class Migration0085KeyCooldownAndModelHealthTests(unittest.TestCase):
+    """31b.1: rebuild provider_key_state mempertahankan baris nonaktif lama, menambah kolom cooldown + CHECK ref, dan membuat model_health."""
+
+    def test_upgrade_from_0084_preserves_disabled_keys_enforces_checks_and_creates_model_health(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0084"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 84:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            conn.execute("PRAGMA foreign_keys = ON")
+            self.assertEqual(migrate.migrate(conn, subset), 84)
+            conn.execute(
+                "INSERT INTO provider_key_state (provider_id, ref, disabled_reason, disabled_at) "
+                "VALUES ('gemini', 'env:GEMINI_API_KEY', 'http_401', '2026-12-01T00:00:00.000000+00:00')"
+            )
+            conn.close()
+            self.addCleanup(db.close)
+
+            db.reset(str(path))
+            cols = [row[1] for row in db.connection().execute("PRAGMA table_info(provider_key_state)")]
+            for col in ("cooldown_until", "cooldown_reason", "cooldown_model", "last_error_code", "updated_at"):
+                self.assertIn(col, cols)
+
+            # Baris disabled lama utuh setelah rebuild
+            old = db.row("SELECT * FROM provider_key_state WHERE provider_id = 'gemini' AND ref = 'env:GEMINI_API_KEY'")
+            self.assertEqual((old["disabled_reason"], old["disabled_at"], old["updated_at"]), ("http_401", "2026-12-01T00:00:00.000000+00:00", "2026-12-01T00:00:00.000000+00:00"))
+
+            # Baris cooldown tanpa disabled_reason/disabled_at sah
+            db.execute(
+                "INSERT INTO provider_key_state (provider_id, ref, cooldown_until, cooldown_reason, cooldown_model, last_error_code) "
+                "VALUES ('gemini', 'secret:cadangan', '2099-01-01T00:00:00+00:00', 'rate_limited', 'gemini-3.5-flash', 429)"
+            )
+            # CHECK menolak ref di luar env:*/secret:*
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("INSERT INTO provider_key_state (provider_id, ref) VALUES ('gemini', 'AIzaRawKey123456')")
+
+            # Tabel model_health & CHECK
+            db.execute("INSERT INTO model_health (model_id, state, consecutive_failures, trip_count) VALUES ('m1', 'open', 3, 1)")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("INSERT INTO model_health (model_id, state) VALUES ('m2', 'bogus')")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("INSERT INTO model_health (model_id, last_error_kind) VALUES ('m3', 'bogus')")
+
+
 class DatabaseNewerThanAppTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

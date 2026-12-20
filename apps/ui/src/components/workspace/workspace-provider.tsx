@@ -158,6 +158,9 @@ export function WorkspaceProvider({
     if (chatStore.conversationId && !existingIds.includes(chatStore.conversationId)) {
       existingIds.push(chatStore.conversationId);
     }
+    if (queryConvId && !existingIds.includes(queryConvId)) {
+      existingIds.push(queryConvId);
+    }
     pruneWorkspaceMissingTargets({ conversationIds: existingIds });
     // Side chat tabs survive a restart only while the server still has their row.
     const parents = new Set(Object.values(getWorkspaceLayout().groups).flatMap((group) => group.tabs.filter((tab) => tab.kind === "side-chat" && tab.conversationId).map((tab) => tab.conversationId!)));
@@ -166,7 +169,7 @@ export function WorkspaceProvider({
         if (parents.size > 0) pruneWorkspaceMissingTargets({ sideChatIds: lists.flat() });
       })
       .catch(() => undefined);
-  }, [chatStore.conversationId, chatStore.conversations, chatStore.conversationsComplete, chatStore.conversationsLoaded]);
+  }, [chatStore.conversationId, chatStore.conversations, chatStore.conversationsComplete, chatStore.conversationsLoaded, queryConvId]);
 
   const activeTab = getActiveTab(layout);
 

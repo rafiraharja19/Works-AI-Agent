@@ -23,7 +23,7 @@ import re
 import time
 import uuid
 import wave
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from google import genai
 from google.genai import types
@@ -327,6 +327,71 @@ class GeminiUnavailableError(RuntimeError):
     """Semua percobaan model gagal dan pemanggil meminta exception (raise_on_failure=True), bukan teks maaf."""
 
 
+def _clamp_max_output_tokens(model_name: str, max_output_tokens: Optional[int]) -> Optional[int]:
+    """Jepit ulang ``max_output_tokens`` ke batas model aktif agar hop lintas provider tidak ditolak HTTP 400."""
+    if not isinstance(max_output_tokens, int) or isinstance(max_output_tokens, bool):
+        return max_output_tokens
+    cap = provider_router.model_capabilities(model_name).get("max_output_tokens")
+    if not isinstance(cap, int) or isinstance(cap, bool) or cap <= 0:
+        import model_registry
+
+        spec = model_registry.MODELS.get(model_name)
+        cap = spec.max_output_tokens if spec is not None else None
+    if isinstance(cap, int) and not isinstance(cap, bool) and cap > 0 and max_output_tokens > cap:
+        return cap
+    return max_output_tokens
+
+
+def _default_fallback_models(model: str, explicit: Optional[Sequence[str]], *, routing_mode: Optional[str] = None) -> list[str]:
+    """Pakai ``FALLBACK_MODELS`` Gemini hanya pada jalur legacy atau pemanggil Gemini bawaan tanpa ``role_routes``."""
+    if explicit is not None:
+        return list(explicit)
+    if routing_mode == "legacy":
+        return list(FALLBACK_MODELS)
+    if routing_mode is not None:
+        return []
+    if provider_router.models_for_role(provider_router.AGENT_STEP_ROLE):
+        return []
+    row = provider_router.db.row(
+        "SELECT p.kind FROM provider_models m JOIN providers p ON p.id = m.provider_id WHERE m.model_id = ?",
+        (model,),
+    )
+    if row is not None and row["kind"] != "gemini":
+        return []
+    return list(FALLBACK_MODELS)
+
+
+def _model_keys_exhausted(model_id: str) -> bool:
+    """True bila provider terdaftar untuk ``model_id`` punya kunci namun seluruhnya cooldown/nonaktif."""
+    try:
+        row = provider_router.db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
+        if row is None:
+            return False
+        prov = provider_router.db.row("SELECT * FROM providers WHERE id = ?", (row["provider_id"],))
+        if prov is None or not prov.get("enabled", 1):
+            return False
+        import key_pool
+
+        refs = key_pool.refs_for(prov)
+        if not refs:
+            return False
+        ordered, _wait, _all_disabled = key_pool.candidates(
+            prov["id"], refs, key_pool.strategy_of(prov), model_id=model_id
+        )
+        return not ordered
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _ordered_healthy_candidates(candidates: list[str]) -> list[str]:
+    """Lewati model dengan circuit breaker ``open`` bila ada cadangan sehat; bila semua ``open``, pertahankan urutan awal."""
+    import model_health
+
+    unique = list(dict.fromkeys(c for c in candidates if c))
+    healthy = [c for c in unique if not model_health.is_open(c)]
+    return healthy or unique
+
+
 def generate(
     contents: list,
     model: str,
@@ -337,6 +402,7 @@ def generate(
     max_output_tokens: Optional[int] = None,
     fallback_models: Optional[list] = None,
     raise_on_failure: bool = False,
+    routing_mode: Optional[str] = None,
 ) -> str:
     """
     Generate a Gemini response.
@@ -362,8 +428,26 @@ def generate(
     if not contents:
         return ""
 
-    try:
+    import model_health
 
+    fallback_list = _default_fallback_models(model, fallback_models, routing_mode=routing_mode)
+    healthy_fallbacks = [c for c in fallback_list if c != model and not model_health.is_open(c)]
+    if model_health.is_open(model) and healthy_fallbacks:
+        logger.warning(f"Primary model circuit breaker open ({model}); skipping to healthy fallback")
+        return generate_with_fallback(
+            contents=contents,
+            failed_model=model,
+            system_instruction=system_instruction,
+            file_refs=file_refs,
+            temperature=temperature,
+            telemetry=telemetry,
+            max_output_tokens=max_output_tokens,
+            fallback_models=healthy_fallbacks,
+            raise_on_failure=raise_on_failure,
+        )
+
+    allowed, is_probe = model_health.try_acquire(model)
+    try:
         return _generate_once(
             contents=contents,
             model=model,
@@ -371,11 +455,11 @@ def generate(
             file_refs=file_refs,
             temperature=temperature,
             telemetry=telemetry,
-            max_output_tokens=max_output_tokens,
+            max_output_tokens=_clamp_max_output_tokens(model, max_output_tokens),
         )
-
     except Exception as exc:
-
+        if is_probe:
+            model_health.release_probe(model)
         logger.warning(f"Primary model failed ({model}): {type(exc).__name__}")
 
         return generate_with_fallback(
@@ -386,7 +470,7 @@ def generate(
             temperature=temperature,
             telemetry=telemetry,
             max_output_tokens=max_output_tokens,
-            fallback_models=fallback_models,
+            fallback_models=fallback_list,
             raise_on_failure=raise_on_failure,
         )
 
@@ -405,6 +489,7 @@ def generate_with_fallback(
     max_output_tokens: Optional[int] = None,
     fallback_models: Optional[list] = None,
     raise_on_failure: bool = False,
+    routing_mode: Optional[str] = None,
 ) -> str:
     """
     Try fallback Gemini models.
@@ -413,13 +498,18 @@ def generate_with_fallback(
     registry) menggantikan daftar lama ``FALLBACK_MODELS``; ``[]`` berarti tanpa fallback.
     """
 
-    candidates = FALLBACK_MODELS if fallback_models is None else fallback_models
+    source = _default_fallback_models(failed_model or "", fallback_models, routing_mode=routing_mode)
+    candidates = _ordered_healthy_candidates([
+        candidate
+        for candidate in source
+        if candidate != failed_model
+    ])
+
+    import model_health
 
     for fallback_model in candidates:
 
-        if fallback_model == failed_model:
-            continue
-
+        _, is_probe = model_health.try_acquire(fallback_model)
         try:
 
             logger.info(f"Trying fallback model: {fallback_model}")
@@ -432,11 +522,12 @@ def generate_with_fallback(
                 temperature=temperature,
                 telemetry=telemetry,
                 fallback=True,
-                max_output_tokens=max_output_tokens,
+                max_output_tokens=_clamp_max_output_tokens(fallback_model, max_output_tokens),
             )
 
         except Exception as exc:
-
+            if is_probe:
+                model_health.release_probe(fallback_model)
             logger.warning(f"Fallback failed ({fallback_model}): {type(exc).__name__}")
 
     if raise_on_failure:
@@ -455,17 +546,22 @@ def generate_stream(
     file_ref: Optional[Any] = None,
     temperature: float = 0.7,
     telemetry: Optional[ResponseTelemetry] = None,
+    fallback_models: Optional[Sequence[str]] = None,
+    routing_mode: Optional[str] = None,
 ):
     """Yield potongan teks Gemini sambil fallback sebelum teks pertama."""
 
     if not contents:
         return
 
-    models_to_try = [model] + [
+    fallback_list = _default_fallback_models(model, fallback_models, routing_mode=routing_mode)
+    models_to_try = _ordered_healthy_candidates([model] + [
         candidate
-        for candidate in FALLBACK_MODELS
+        for candidate in fallback_list
         if candidate != model
-    ]
+    ])
+
+    import model_health
 
     for candidate in models_to_try:
         messages = _build_contents(
@@ -473,6 +569,7 @@ def generate_stream(
             file_refs=[file_ref] if file_ref is not None else None,
         )
         yielded_any = False
+        _, is_probe = model_health.try_acquire(candidate)
         attempt_id = (
             telemetry.start_generation_attempt(
                 model=candidate,
@@ -485,7 +582,8 @@ def generate_stream(
 
         try:
             record_provider_call("stream")
-            stream = _adapter(candidate).stream(
+            adapter = _adapter(candidate)
+            stream = adapter.stream(
                 TurnRequest(model=candidate, messages=messages, system_instruction=system_instruction, temperature=temperature)
             )
 
@@ -504,6 +602,8 @@ def generate_stream(
             return
 
         except Exception as exc:
+            if is_probe:
+                model_health.release_probe(candidate)
             if telemetry and attempt_id is not None:
                 telemetry.fail_generation_attempt(
                     attempt_id,
@@ -562,14 +662,25 @@ class RecoveryState:
     def __init__(
         self,
         model: str,
-        fallback_model: Optional[str],
-        transient_retries: int,
+        fallback_model: Optional[str] = None,
+        transient_retries: int = 0,
         patient_window_seconds: float = 0.0,
         patient_interval_seconds: Optional[float] = None,
+        fallback_models: Sequence[str] = (),
+        primary_role_model: Optional[str] = None,
     ) -> None:
         self.model = model
         self.primary_model = model
-        self.fallback_model = fallback_model if fallback_model and fallback_model != model else None
+        self.primary_role_model = primary_role_model
+        raw_fallbacks: list[str] = []
+        if fallback_models:
+            raw_fallbacks.extend(m for m in fallback_models if isinstance(m, str) and m)
+        elif fallback_model:
+            raw_fallbacks.append(fallback_model)
+        self._chain: list[str] = list(dict.fromkeys([model, *raw_fallbacks]))
+        self._index = 0
+        self._tried: set[str] = set()
+        self._all_open_forced = False
         self.transient_retries = max(0, int(transient_retries))
         self.retries_left = self.transient_retries
         self.fallback_used = False
@@ -581,11 +692,58 @@ class RecoveryState:
         self.patient_failures = 0
         self.patient_attempts = 0
 
+    def remaining_fallbacks(self) -> tuple[str, ...]:
+        """Sisa kandidat cadangan sesudah model aktif saat ini."""
+        return tuple(m for m in self._chain[self._index + 1:] if m != self.model and m not in self._tried)
+
+    @property
+    def fallback_model(self) -> Optional[str]:
+        rem = self.remaining_fallbacks()
+        return rem[0] if rem else None
+
+    @property
+    def fallback_models(self) -> tuple[str, ...]:
+        return self.remaining_fallbacks()
+
+    def advance_to(self, next_model: str) -> None:
+        """Pindah ke ``next_model`` pada rantai dan reset penghitung retry untuk hop baru."""
+        self._tried.add(self.model)
+        self._index = self._chain.index(next_model)
+        self.model = next_model
+        self.fallback_used = self.model != self.primary_model
+        self.retries_left = self.transient_retries
+        self.patient_deadline = None
+        self.patient_failures = 0
+        self.patient_attempts = 0
+
     def new_call(self) -> None:
         self.retries_left = self.transient_retries
         self.patient_deadline = None
         self.patient_failures = 0
         self.patient_attempts = 0
+
+
+def _next_healthy_candidate(state: RecoveryState) -> Optional[str]:
+    import model_health
+
+    for candidate in state.remaining_fallbacks():
+        if not model_health.is_open(candidate) and not _model_keys_exhausted(candidate):
+            return candidate
+    return None
+
+
+def _earliest_open_candidate(state: RecoveryState) -> Optional[str]:
+    import model_health
+
+    candidates = [m for m in state._chain if m not in state._tried]
+    if not candidates:
+        return None
+
+    def key(model_id: str) -> tuple[float, int]:
+        epoch = model_health.open_until_epoch(model_id)
+        return (epoch if epoch is not None else float("inf"), state._chain.index(model_id))
+
+    return min(candidates, key=key)
 
 
 def _stream_with_recovery(
@@ -599,7 +757,31 @@ def _stream_with_recovery(
 
     ``request_factory(model)`` membangun ``TurnRequest`` untuk model yang sedang dipakai (berubah saat fallback)."""
 
+    import model_health
+
     while True:
+        keys_exhausted = _model_keys_exhausted(state.model)
+        if keys_exhausted:
+            next_healthy = _next_healthy_candidate(state)
+            if next_healthy is not None:
+                logger.warning(f"{state.model} semua kunci cooldown/nonaktif; pindah ke {next_healthy}")
+                state.advance_to(next_healthy)
+                continue
+        allowed, is_probe = model_health.try_acquire(state.model)
+        if not allowed and not state._all_open_forced:
+            next_healthy = _next_healthy_candidate(state)
+            if next_healthy is not None:
+                logger.warning(f"{state.model} circuit breaker terbuka; pindah ke {next_healthy}")
+                state.advance_to(next_healthy)
+                continue
+            if not state._tried:
+                earliest = _earliest_open_candidate(state)
+                if earliest is not None:
+                    logger.warning(f"Semua circuit breaker dalam rantai terbuka; mencoba 1x kandidat tercepat {earliest}")
+                    state._all_open_forced = True
+                    if earliest != state.model:
+                        state.advance_to(earliest)
+                    allowed = True
         state.attempt_id = (
             telemetry.start_generation_attempt(
                 model=state.model,
@@ -610,16 +792,30 @@ def _stream_with_recovery(
             else None
         )
         delivered = False
+        completed = False
+        failed = False
+        current_model = state.model
+        adapter = _adapter(current_model)
+        handled_by_quota = isinstance(adapter, provider_router.QuotaGuardedAdapter)
         try:
             record_provider_call("agentic_stream")
-            for delta in _adapter(state.model).stream(request_factory(state.model)):
+            for delta in adapter.stream(request_factory(current_model)):
                 delivered = True
                 yield delta
+            completed = True
+            if not handled_by_quota:
+                model_health.record_success(current_model)
             return
         except Exception as exc:
+            failed = True
+            if not handled_by_quota:
+                model_health.record_failure(current_model, exc)
             if telemetry and state.attempt_id is not None:
                 telemetry.fail_generation_attempt(state.attempt_id, exc, partial_output=delivered)
+            # INVARIAN WAJIB: setelah delta pertama (teks/thought/tool_call) diserahkan, dilarang keras retry/fallback.
             if delivered:
+                raise
+            if state._all_open_forced:
                 raise
             kind = classify_error(exc)
             if kind == "transient" and state.patient_window > 0:
@@ -627,15 +823,10 @@ def _stream_with_recovery(
                 if state.patient_deadline is None:
                     state.patient_deadline = now + state.patient_window
                 state.patient_failures += 1
-                if (
-                    state.fallback_model
-                    and not state.fallback_used
-                    and state.patient_failures >= PATIENT_FALLBACK_AFTER
-                ):
-                    logger.warning(f"{state.model} gagal berturut-turut ({type(exc).__name__}); pindah ke {state.fallback_model}")
-                    state.model = state.fallback_model
-                    state.fallback_used = True
-                    state.patient_failures = 0
+                next_healthy = _next_healthy_candidate(state)
+                if next_healthy is not None and state.patient_failures >= PATIENT_FALLBACK_AFTER:
+                    logger.warning(f"{state.model} gagal berturut-turut ({type(exc).__name__}); pindah ke {next_healthy}")
+                    state.advance_to(next_healthy)
                     continue
                 if now + state.patient_interval < state.patient_deadline:
                     state.patient_attempts += 1
@@ -653,12 +844,16 @@ def _stream_with_recovery(
                 logger.warning(f"{state.model} transien ({type(exc).__name__}); ulangi sekali")
                 sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                 continue
-            if state.fallback_model and not state.fallback_used and (kind in {"transient", "quota"} or model_unfit(exc)):
-                logger.warning(f"{state.model} gagal ({kind}); pindah ke {state.fallback_model}")
-                state.model = state.fallback_model
-                state.fallback_used = True
-                continue
+            if kind in {"transient", "quota", "model_unavailable", "auth"} or model_unfit(exc):
+                next_healthy = _next_healthy_candidate(state)
+                if next_healthy is not None:
+                    logger.warning(f"{state.model} gagal ({kind}); pindah ke {next_healthy}")
+                    state.advance_to(next_healthy)
+                    continue
             raise
+        finally:
+            if is_probe and not completed and not failed:
+                model_health.release_probe(current_model)
 
 
 PAUSE_TOOL_NAMES = {"ask_user_question"}
@@ -699,7 +894,7 @@ def _forced_final_answer(
         messages=list(messages) + [message("user", [text_part(FORCED_FINAL_ANSWER_NUDGE)])],
         system_instruction=system_instruction,
         temperature=temperature,
-        max_output_tokens=max_output_tokens,
+        max_output_tokens=_clamp_max_output_tokens(model, max_output_tokens),
         tools=tools or None,
         tool_mode=TOOL_MODE_NONE if tools else "auto",
     )
@@ -761,6 +956,8 @@ def _run_agentic_loop(
     transient_retries: int = 0,
     patient_window_seconds: float = 0.0,
     force_first_tool: Optional[str] = None,
+    fallback_models: Optional[Sequence[str]] = None,
+    primary_role_model: Optional[str] = None,
 ):
     """Loop bersama dipakai `generate_agentic_stream` (mulai baru) dan
     `resume_agentic_stream` (lanjut dari state tersimpan). Mutasi
@@ -788,7 +985,14 @@ def _run_agentic_loop(
     sini) lewat penyaringan `tools` sebelum loop ini dipanggil.
     """
 
-    recovery = RecoveryState(model, fallback_model, transient_retries, patient_window_seconds)
+    recovery = RecoveryState(
+        model,
+        fallback_model,
+        transient_retries,
+        patient_window_seconds,
+        fallback_models=fallback_models or (),
+        primary_role_model=primary_role_model,
+    )
     render_failures: dict[str, int] = {}
 
     for iteration in range(max_tool_iterations()):
@@ -820,7 +1024,7 @@ def _run_agentic_loop(
                 system_instruction=system_instruction,
                 temperature=temperature,
                 tools=tools,
-                max_output_tokens=max_output_tokens,
+                max_output_tokens=_clamp_max_output_tokens(model_name, max_output_tokens),
                 tool_mode=TOOL_MODE_ANY if forced else "auto",
                 allowed_tools=[force_first_tool] if forced else None,
                 include_thoughts=reasoning_enabled(),
@@ -917,6 +1121,7 @@ def _run_agentic_loop(
                     )
                 )
                 continue
+            remaining_fallbacks = list(recovery.remaining_fallbacks())
             resumable_state = {
                 "tool_name": pause_call["name"],
                 "contents": _json_safe(messages),
@@ -924,7 +1129,8 @@ def _run_agentic_loop(
                 "system_instruction": system_instruction,
                 "ask_round": ask_round + 1,
                 "max_output_tokens": max_output_tokens,
-                "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
+                "fallback_models": remaining_fallbacks,
+                "fallback_model": remaining_fallbacks[0] if remaining_fallbacks else None,
             }
             yield (
                 "__paused__",
@@ -1040,6 +1246,7 @@ def _run_agentic_loop(
                 for later in function_calls[call_index + 1:]:
                     response_parts.append(tool_result_part(later["name"], {"error": "deferred", "message": "Deferred: waiting for approval of the previous action. Call it again if it is still needed."}))
                 paused_question = approval.pop("question")
+                remaining_fallbacks = list(recovery.remaining_fallbacks())
                 resumable_state = {
                     "tool_name": "ask_user_question",
                     "contents": _json_safe(messages),
@@ -1047,7 +1254,8 @@ def _run_agentic_loop(
                     "system_instruction": system_instruction,
                     "ask_round": ask_round,
                     "max_output_tokens": max_output_tokens,
-                    "fallback_model": recovery.fallback_model if not recovery.fallback_used else None,
+                    "fallback_models": remaining_fallbacks,
+                    "fallback_model": remaining_fallbacks[0] if remaining_fallbacks else None,
                     "approval": {**approval, "call_id": call_id, "slot": slot, "results": _json_safe(response_parts), "image_parts": _json_safe(image_parts)},
                 }
                 yield ("__tool_waiting__", name, call_id)
@@ -1110,6 +1318,8 @@ def generate_agentic_stream(
     transient_retries: int = 0,
     patient_window_seconds: float = 0.0,
     force_first_tool: Optional[str] = None,
+    fallback_models: Optional[Sequence[str]] = None,
+    primary_role_model: Optional[str] = None,
 ):
     """Streaming generation dengan native function-calling Gemini.
 
@@ -1151,6 +1361,8 @@ def generate_agentic_stream(
         transient_retries=transient_retries,
         patient_window_seconds=patient_window_seconds,
         force_first_tool=force_first_tool,
+        fallback_models=fallback_models,
+        primary_role_model=primary_role_model,
     )
 
 
@@ -1166,6 +1378,7 @@ def resume_agentic_stream(
     transient_retries: int = 0,
     patient_window_seconds: float = 0.0,
     pending_id: Optional[str] = None,
+    fallback_models: Optional[Sequence[str]] = None,
 ):
     """Lanjutkan generation yang dijeda `generate_agentic_stream` tepat di
     titik tool call yang di-pause (mis. ask_user_question).
@@ -1279,6 +1492,19 @@ def resume_agentic_stream(
             "belum terjawab, lalu berikan hasil akhir/aksi konkret sekarang."
         )
 
+    if fallback_models is not None:
+        effective_fallback_models: Optional[list[str]] = list(fallback_models)
+        effective_fallback_model: Optional[str] = effective_fallback_models[0] if effective_fallback_models else None
+    elif fallback_model is not None:
+        effective_fallback_models = [fallback_model]
+        effective_fallback_model = fallback_model
+    elif resumable_state.get("fallback_models") is not None:
+        effective_fallback_models = list(resumable_state["fallback_models"])
+        effective_fallback_model = effective_fallback_models[0] if effective_fallback_models else None
+    else:
+        effective_fallback_model = resumable_state.get("fallback_model")
+        effective_fallback_models = [effective_fallback_model] if effective_fallback_model else None
+
     yield from _run_agentic_loop(
         messages=messages,
         model=resumable_state["model"],
@@ -1290,9 +1516,8 @@ def resume_agentic_stream(
         ask_round=ask_round,
         telemetry=telemetry,
         max_output_tokens=effective_max_output_tokens,
-        fallback_model=(
-            fallback_model if fallback_model is not None else resumable_state.get("fallback_model")
-        ),
+        fallback_model=effective_fallback_model,
+        fallback_models=effective_fallback_models,
         transient_retries=transient_retries,
         patient_window_seconds=patient_window_seconds,
     )
