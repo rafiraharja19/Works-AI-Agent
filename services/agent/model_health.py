@@ -140,6 +140,16 @@ def all_states() -> list[dict[str, Any]]:
     return [_format_row(row) for row in db.rows("SELECT * FROM model_health ORDER BY model_id")]
 
 
+def open_until_epoch(model_id: str) -> Optional[float]:
+    """Epoch UTC ``open_until`` bila model sedang ``open`` (``None`` bila bukan ``open`` atau timestamp rusak)."""
+    if not model_id:
+        return None
+    row = db.row("SELECT state, open_until FROM model_health WHERE model_id = ?", (model_id,))
+    if row is None or row["state"] != "open":
+        return None
+    return _iso_to_epoch(row.get("open_until"))
+
+
 def is_open(model_id: str) -> bool:
     """True bila model sedang ``open`` (belum melewati ``open_until``) atau ``half_open`` dengan probe aktif di proses ini.
     Fail-closed bila ``state`` tidak dikenal atau ``open_until`` korup saat ``open``."""

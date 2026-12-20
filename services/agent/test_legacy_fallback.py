@@ -234,7 +234,7 @@ class LegacyStreamRecoveryTests(unittest.TestCase):
 
     def test_explicit_none_preserves_error_without_fallback(self) -> None:
         failure = quota_error()
-        route = dataclasses.replace(legacy_route(), fallback_model=None)
+        route = dataclasses.replace(legacy_route(), fallback_model=None, fallback_models=())
         fake, text, error = self.run_stream(route, {reg.MODEL_31: [failure]})
         self.assertIsInstance(error, ProviderError)
         self.assertIs(error.__cause__, failure)
@@ -298,7 +298,7 @@ class LegacyHttpStreamTests(unittest.TestCase):
         original_classify = router_module.classify_message
 
         def forced(*args: Any, **kwargs: Any) -> RouteResult:
-            return dataclasses.replace(original_classify(*args, **kwargs), fallback_model=None)
+            return dataclasses.replace(original_classify(*args, **kwargs), fallback_model=None, fallback_models=())
 
         def perform_request() -> tuple[int, list[dict[str, Any]], str, FakeModels]:
             try:
