@@ -996,7 +996,7 @@ ADR disetujui pemilik dengan keputusan berikut:
 
 ## 18. ADR Fase 35.0: Bot Inti dan Tim Bot
 
-Status: **USULAN — menunggu persetujuan pemilik sebelum `35.1 🔒` dimulai** (keputusan terbuka `O-35-1`–`O-35-6` di §18.13). Dokumen saja; tidak ada kode produk yang berubah. Acuan utama: [rencana-tim-bot.md](design/rencana-tim-bot.md) (§1–§10, TB-1..TB-15), [rencana-fase-27-36.md](design/rencana-fase-27-36.md) (§Fase 35), [rencana-fase-31b-31d.md](design/rencana-fase-31b-31d.md) (tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, 35.8b), [mockup-tim-bot.html](design/mockup-tim-bot.html), dan pola Orca di [audit-orca-orkestrasi-2026-12-09.md](design/audit-orca-orkestrasi-2026-12-09.md).
+Status: **DISETUJUI pemilik 2026-12-20** (gerbang 35.0 selesai; seluruh keputusan O-35-1..O-35-6 = Rekomendasi A). Dokumen saja; tidak ada kode produk yang berubah. Acuan utama: [rencana-tim-bot.md](design/rencana-tim-bot.md) (§1–§10, TB-1..TB-15), [rencana-fase-27-36.md](design/rencana-fase-27-36.md) (§Fase 35), [rencana-fase-31b-31d.md](design/rencana-fase-31b-31d.md) (tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, 35.8b), [mockup-tim-bot.html](design/mockup-tim-bot.html), dan pola Orca di [audit-orca-orkestrasi-2026-12-09.md](design/audit-orca-orkestrasi-2026-12-09.md).
 
 ### 18.1 Keputusan pemilik yang terkunci
 
@@ -1052,7 +1052,7 @@ Hasil pemeriksaan langsung terhadap kode eksisting sebelum desain skema dan kont
 * `main` saat ini berakhir di `0084_side_proposals.sql`.
 * Fase 31b berjalan paralel dengan Fase 35 dan juga menambah migrasi (`provider_key_state`, `model_health`, antrean auto-continue).
 * Karena `store/migrate.py:39-40` melempar `RuntimeError("nomor migrasi store ganda")` bila dua cabang memilih angka sama, tetapi mendukung pengisian celah (`store/migrate.py:98-105`), ADR ini mengunci aturan:
-  1. Migrasi `35.1` memakai **`0085+` — nomor kosong berikutnya di `main` tepat pada saat cabang `35.1` dibuka** (mis. `0085_bots_teams.sql` bila 31b belum merge, atau `0087_bots_teams.sql` bila 31b mengambil `0085`–`0086`).
+  1. Migrasi `35.1` memakai **`0085+` — nomor kosong berikutnya di `main` tepat pada saat cabang `35.1` dibuka** (karena `31b.1 🔒` berjalan paralel memakai slot `0085`, migrasi `35.1 🔒` memakai slot **`0086_bots_teams.sql`**).
   2. Jika 31b merge saat PR `35.1` terbuka dan mengambil angka yang sama, PR `35.1` menomori ulang berkas migrasi dan memperbarui `services/agent/docs/database.md` sebelum merge.
   3. Seluruh perubahan skema ditulis sebagai berkas `store/migrations/NNNN_*.sql`, tidak pernah memodifikasi `store/schema.sql`.
 
@@ -1421,3 +1421,11 @@ Audit terhadap 7 layar di [mockup-tim-bot.html](design/mockup-tim-bot.html) terh
 | **O-35-4** | **Suplemen mockup untuk tempelan audit (`35.5b`, `35.6b`, `35.6c`, `35.7b`)** | **(a) Rekomendasi:** mulai backend `35.1`–`35.4` dan UI inti (`35.4b`–`35.6f`, `35.7` dasar, `35.8b`, `35.8c`) memakai 7 layar `mockup-tim-bot.html` sekarang, lalu buat 1 suplemen mockup HTML untuk 4 tempelan audit sebelum UI `35.5b`/`35.6b` dikerjakan. **(b)** Tahan seluruh Fase 35 hingga suplemen mockup selesai dulu. |
 | **O-35-5** | **Nama tampilan Tim bawaan (`id='umum'`) sebelum i18n `36.0b`** | **(a) Rekomendasi:** kunci `id='umum'` (stabil di DB & kunci `localStorage`), nama tampilan awal `"General"` mengikuti bahasa UI English saat ini (selaras `mockup-tim-bot.html`, dan nanti ikut kamus `"Umum"` di i18n `36.0b`; tetap dapat diubah namanya oleh pemilik, tidak dapat dihapus). **(b)** Langsung tampil `"Umum"` di UI English. |
 | **O-35-6** | **Lingkup memori chat biasa (`bot_id IS NULL`) di Tim `"Umum"`** | **(a) Rekomendasi:** chat biasa (`bot_id IS NULL`) membaca memori global Works + catatan Tim `"Umum"` saja (tidak membaca catatan Tim lain maupun MEMORY bot khusus), menjaga 100% kompatibilitas pengguna lama sambil menegakkan isolasi TB-3. **(b)** Chat biasa hanya membaca memori global tanpa catatan Tim `"Umum"`. |
+
+**Keputusan final pemilik (2026-12-20, seluruhnya = Rekomendasi A):**
+- **O-35-1:** Pertahankan nav atas (`New chat`, `Search`, `Inbox`, `Knowledge`, `Tasks`) dan `Recents` terfilter per Team, ganti accordion `Bots` dengan daftar Team ter-pin + accordion bot, lebar bawaan `245 px` (tarik `190–360 px`).
+- **O-35-2:** Tabel `bot_items` + `bot_item_queue` dibuat di migrasi terpisah saat `35.5b` dibuka (hanya `bots.stale_after_hours` yang masuk migrasi `35.1`).
+- **O-35-3:** Validasi foto profil bergerak TB-15 memakai parser biner murni Python (tolak berkas bersuara/terlalu besar) + poster frame pertama dari canvas renderer, tanpa menambah `ffmpeg`.
+- **O-35-4:** Mulai backend `35.1`–`35.4` dan UI inti memakai 7 layar `mockup-tim-bot.html` sekarang; buat 1 suplemen mockup HTML sebelum UI `35.5b`/`35.6b`/`35.6c`/`35.7b`.
+- **O-35-5:** `id='umum'`, nama tampilan awal `"General"` mengikuti UI Inggris saat ini (hingga i18n `36.0b`).
+- **O-35-6:** Chat biasa (`bot_id IS NULL`) membaca memori global Works + catatan Tim `"Umum"` saja.
