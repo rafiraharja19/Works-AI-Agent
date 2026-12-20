@@ -112,6 +112,8 @@ from routers.side_chat import router as side_chat_router
 from routers.ui_settings import router as ui_settings_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
+from routers.bot_teams import router as bot_teams_router
+from routers.bots import router as bots_router
 from routers.secrets import router as secrets_router
 from routers.search_memory import router as search_memory_router
 from routers.skills import router as skills_router
@@ -477,6 +479,8 @@ app.include_router(prompt_rules_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
 app.include_router(subagents_router)
+app.include_router(bot_teams_router)
+app.include_router(bots_router)
 app.include_router(secrets_router)
 app.include_router(search_memory_router)
 app.include_router(skills_router)
