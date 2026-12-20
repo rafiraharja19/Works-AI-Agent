@@ -54,7 +54,7 @@ from pending_tool_calls import (
 )
 from quality_gate import GateDecision, gated_agentic_stream
 from request_context import begin_provider_call_count, begin_usage_context
-from response_telemetry import ResponseTelemetry
+from response_telemetry import MAX_MODEL_SWITCHES, ResponseTelemetry, sanitize_model_switch
 from response_outline import enabled as outline_enabled, validate_outline
 from resume_guard import validate_resumable_state
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
@@ -172,6 +172,12 @@ async def _stream_ask_user_response(
         from stream_runtime import aiter_in_thread
 
         resumable_state = pending["state"]
+        earlier_switches = [
+            clean for entry in (resumable_state.get("model_switches") or [])
+            if (clean := sanitize_model_switch(entry)) is not None
+        ][:MAX_MODEL_SWITCHES]
+        if earlier_switches:
+            telemetry.model_switches = list(earlier_switches)
         side_chat_mode = bool(side_chat_id or resumable_state.get("side_chat_mode"))
         status_conversation_id = None if side_chat_mode else conversation_id
         effective_work_mode = resumable_state.get("work_mode") if isinstance(resumable_state.get("work_mode"), str) else None
@@ -364,6 +370,9 @@ async def _stream_ask_user_response(
                     ] + finalizer.serialized_artifacts()
                     if carried_artifacts:
                         new_resumable_state["earlier_artifacts"] = carried_artifacts[:50]
+                    carried_switches = (earlier_switches + list(finalizer.model_switches))[:MAX_MODEL_SWITCHES]
+                    if carried_switches:
+                        new_resumable_state["model_switches"] = carried_switches
                     # RPC mengunci conversation→checkpoint, merotasi id, lalu
                     # menjadikan checkpoint baru pending dalam satu transaksi.
                     new_pending_id = await asyncio.to_thread(save_pending_tool_call,
@@ -440,12 +449,16 @@ async def _stream_ask_user_response(
         canonical_receipt = None
 
         try:
+            usage_summary = telemetry.message_usage()
+            actual_model = usage_summary.get("actual_model") or resumable_state.get("model")
+            combined_switches = usage_summary.get("model_switches") or None
+            fallback_from = usage_summary.get("fallback_from")
             receipt = {
                 **({"segments": persist_segments,
                     "artifacts": [item.model_dump(mode="json") for item in artifacts_list] if artifacts_list else None} if v2 else {}),
                 "conversation_id": conversation_id,
                 **({"side_chat_id": side_chat_id} if side_chat_id else {}),
-                "model": resumable_state.get("model"),
+                "model": actual_model,
                 "route": "ask_user_question_resume",
                 "sources": None,
                 "web_sources": web_sources,
@@ -461,7 +474,7 @@ async def _stream_ask_user_response(
                 resumable_state.get("tree_expected_leaf_id"),
                 {
                     "content": clean_message,
-                    "model": resumable_state.get("model"),
+                    "model": actual_model,
                     "route": "ask_user_question_resume",
                     "stages": stages,
                     "artifacts": [item.model_dump() for item in artifacts_list] if artifacts_list else None,
@@ -471,6 +484,8 @@ async def _stream_ask_user_response(
                     "tool_activity": finalizer.activity.items or None,
                     "reasoning": db.pack_reasoning(finalizer.reasoning, finalizer.reasoning_duration_ms, finalizer.reasoning_offset),
                     "duration_ms": turn_duration,
+                    "fallback_from": fallback_from,
+                    "model_switches": combined_switches,
                     "response_protocol_version": 2 if v2 else None,
                     "parent_id": resumable_state.get("tree_parent_id"),
                 },
@@ -547,7 +562,7 @@ async def _stream_ask_user_response(
         if "finalizer" in locals() and pending_id and attempt_id and not checkpoint_resolved:
             # 14c-6: Stop pada giliran yang dilanjutkan = giliran selesai (dihentikan), bukan izin yang kembali menunggu: perintah sudah sempat
             # berjalan, jadi kartu yang muncul lagi akan menjalankannya dua kali. Aktivitas dan teks parsial disimpan, status kembali idle.
-            _schedule_stopped_finalize(conversation_id, pending_id, attempt_id, resumable_state, finalizer, stages, v2, side_chat_id=side_chat_id)
+            _schedule_stopped_finalize(conversation_id, pending_id, attempt_id, resumable_state, finalizer, stages, v2, side_chat_id=side_chat_id, telemetry=telemetry)
             checkpoint_resolved = True
             status_settled = True
         raise
@@ -588,7 +603,7 @@ async def _stream_ask_user_response(
         telemetry.emit()
 
 
-def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id: str, resumable_state: dict, finalizer: Any, stages: list, v2: bool, *, side_chat_id: Optional[str] = None) -> None:
+def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id: str, resumable_state: dict, finalizer: Any, stages: list, v2: bool, *, side_chat_id: Optional[str] = None, telemetry: Any = None) -> None:
     """Tutup checkpoint sebagai giliran yang dihentikan pengguna (Stop): simpan teks/aktivitas parsial, hapus checkpoint, status idle tanpa unread."""
     text = finalizer.accumulated.strip()
     earlier_text = resumable_state.get("partial_text")
@@ -598,15 +613,22 @@ def _schedule_stopped_finalize(conversation_id: str, pending_id: str, attempt_id
     finalizer.activity.clamp_offsets(len(text))
     earlier_activity = [item for item in (resumable_state.get("tool_activity") or []) if isinstance(item, dict) and item.get("status") not in ("running", "waiting_approval")]
     activity = earlier_activity + list(finalizer.activity.items)
+    usage_summary = telemetry.message_usage() if telemetry is not None else {}
+    actual_model = usage_summary.get("actual_model") or resumable_state.get("model")
+    switches = usage_summary.get("model_switches") or (
+        [c for e in (resumable_state.get("model_switches") or []) if (c := sanitize_model_switch(e)) is not None][:MAX_MODEL_SWITCHES] or None
+    )
+    fallback_from = usage_summary.get("fallback_from") or (switches[0]["from_model"] if switches else None)
     message = {
-        "content": text, "model": resumable_state.get("model"), "route": "ask_user_question_resume", "stages": list(stages),
+        "content": text, "model": actual_model, "route": "ask_user_question_resume", "stages": list(stages),
         "tool_activity": activity or None, "final_status": "stopped", "response_protocol_version": 2 if v2 else None,
+        "fallback_from": fallback_from, "model_switches": switches,
         "parent_id": resumable_state.get("tree_parent_id"),
     }
     receipt = {
         "conversation_id": conversation_id,
         **({"side_chat_id": side_chat_id} if side_chat_id else {}),
-        "model": resumable_state.get("model"),
+        "model": actual_model,
         "route": "ask_user_question_resume",
         "message": text,
         "save_failed": False,

@@ -26,6 +26,57 @@ logger = logging.getLogger(__name__)
 
 UNKNOWN = "unknown"
 
+MAX_MODEL_SWITCHES = 8
+MODEL_SWITCH_REASONS = frozenset({
+    "quota",
+    "transient",
+    "model_unavailable",
+    "auth",
+    "circuit_open",
+    "payload_too_large",
+})
+MODEL_SWITCH_DETAILS = {
+    "quota": "Rate limit reached; switched to next available model.",
+    "transient": "Temporarily unavailable; switched to next available model.",
+    "model_unavailable": "Model unavailable; switched to next available model.",
+    "auth": "Provider key issue; switched to next available model.",
+    "circuit_open": "Circuit breaker open; skipped to next healthy model.",
+    "payload_too_large": "Request too large for this model; switched to next available model.",
+}
+
+
+def sanitize_model_switch(payload: Any) -> Optional[dict[str, str]]:
+    """Normalisasi satu entri ``model_switch`` untuk DB/telemetry (tanpa galat mentah atau kunci API)."""
+    if not isinstance(payload, dict):
+        return None
+    from_model = str(payload.get("from_model") or "").strip()[:128]
+    to_model = str(payload.get("to_model") or "").strip()[:128]
+    if not from_model or not to_model:
+        return None
+    raw_reason = str(payload.get("reason") or "").strip().lower()
+    reason = raw_reason if raw_reason in MODEL_SWITCH_REASONS else "transient"
+    from_provider = str(payload.get("from_provider") or UNKNOWN).strip()[:64] or UNKNOWN
+    to_provider = str(payload.get("to_provider") or UNKNOWN).strip()[:64] or UNKNOWN
+    at = str(payload.get("at") or "").strip()[:40]
+    return {
+        "from_model": from_model,
+        "from_provider": from_provider,
+        "to_model": to_model,
+        "to_provider": to_provider,
+        "reason": reason,
+        "detail": MODEL_SWITCH_DETAILS[reason],
+        "at": at,
+    }
+
+
+def sanitize_model_switch_frame(payload: Any) -> Optional[dict[str, Any]]:
+    """Bentuk frame SSE ``model_switch`` aman (menyertakan ``type`` dan ``attempt``)."""
+    clean = sanitize_model_switch(payload)
+    if clean is None:
+        return None
+    attempt = _safe_int(payload.get("attempt")) if isinstance(payload, dict) else None
+    return {"type": "model_switch", **clean, "attempt": max(1, attempt or 2)}
+
 
 class ResponseLifecycleStatus(str, Enum):
     """Status terminal/non-terminal satu request respons AI."""
@@ -244,6 +295,7 @@ class ResponseTelemetry:
         self.file_count = 0
         self.tree: dict[str, Any] = {"mode": False, "operation": "none", "path_len": 0}
         self.attempts: list[GenerationAttempt] = []
+        self.model_switches: list[dict[str, str]] = []
         self.tool_calls: list[str] = []
         self.tool_results = 0
         self.artifact_parse = {
@@ -488,6 +540,14 @@ class ResponseTelemetry:
         attempt.error_type = type(exc).__name__
         attempt.finish()
 
+    def record_model_switch(self, payload: Any) -> Optional[dict[str, str]]:
+        """Catat satu peralihan model (metadata-only, maks ``MAX_MODEL_SWITCHES`` item)."""
+        clean = sanitize_model_switch(payload)
+        if clean is None or len(self.model_switches) >= MAX_MODEL_SWITCHES:
+            return None
+        self.model_switches.append(clean)
+        return clean
+
     def record_tool_call(self, name: str) -> None:
         safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", str(name))[:80]
         self.tool_calls.append(safe_name or UNKNOWN)
@@ -596,16 +656,21 @@ class ResponseTelemetry:
         output_tokens = self._sum_known(self.attempts, "output_tokens")
         durations = [attempt.duration_ms for attempt in self.attempts if attempt.duration_ms is not None]
         last = self.attempts[-1] if self.attempts else None
-        fallback_from = None
+        switches = list(self.model_switches[:MAX_MODEL_SWITCHES])
         first = self.attempts[0] if self.attempts else None
-        if last is not None and first is not None and last.fallback and first.requested_model not in (UNKNOWN, "", last.actual_model):
+        if switches:
+            fallback_from = switches[0]["from_model"]
+        elif last is not None and first is not None and last.fallback and first.requested_model not in (UNKNOWN, "", last.actual_model):
             fallback_from = first.requested_model  # model yang diminta sebelum jatuh ke cadangan
+        else:
+            fallback_from = None
         return {
             "input_tokens": input_tokens if isinstance(input_tokens, int) else None,
             "output_tokens": output_tokens if isinstance(output_tokens, int) else None,
             "duration_ms": sum(durations) if durations else None,
             "fallback_from": fallback_from,
             "actual_model": last.actual_model if last is not None and last.actual_model != UNKNOWN else None,
+            "model_switches": switches or None,
         }
 
     def turn_tokens(self) -> int:
@@ -660,6 +725,7 @@ class ResponseTelemetry:
             },
             "artifact_parse": self.artifact_parse,
             "attempts": [attempt.as_dict() for attempt in self.attempts],
+            "model_switches": list(self.model_switches[:MAX_MODEL_SWITCHES]),
             "duration_ms": max(0, round((time.perf_counter() - self.started_at) * 1000)),
             "output_chars": self.output_chars,
             "interrupted": self.interrupted,

@@ -22,7 +22,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/chat_actions.py` | Endpoint `POST /api/chat/action-response`: setujui/tolak operasi artifact `action`, idempoten per `(message_id, op_id)` | [architecture.md](architecture.md) |
 | `chat_pipeline/files.py` | Persiapan chat: parser riwayat incognito, berkas sementara (suffix aman), unggah ke Gemini (`prepare_file_contexts`), resolusi referensi berkas | [file-processing.md](file-processing.md) |
 | `chat_pipeline/sse.py` | `_sse`: format frame `data: {json}` | [architecture.md](architecture.md) |
-| `chat_pipeline/finalize.py` | Finalizer bersama normal/resume: item generator, segmen v2 atau v1, artifact/action, persistensi, dan terminal kompatibel | [architecture.md](architecture.md), [response-segments.md](response-segments.md) |
+| `chat_pipeline/finalize.py` | Finalizer bersama normal/resume: item generator, event `model_switch` (disanitasi, maks 8, Fase 31b.3), segmen v2 atau v1, artifact/action, persistensi, dan terminal kompatibel | [architecture.md](architecture.md), [response-segments.md](response-segments.md) |
 | `chat_pipeline/helpers.py` | Dispatcher tool agentik (web search, kalkulator, buka berkas, room, reminder), sumber RAG untuk UI, judul otomatis | [architecture.md](architecture.md) |
 | `chat_pipeline/stream_response.py` | Alur chat SSE: `_prepare_chat_stream` (persiapan di thread), generator `_stream_chat_response` (routing, konteks, Gemini agentik, simpan, `done`), penutup status `_schedule_stream_idle` | [architecture.md](architecture.md) |
 | `routers/chat_stream.py` | Endpoint `POST /api/chat/stream` (SSE): menerima form, menjalankan persiapan, mengembalikan `StreamingResponse` | [architecture.md](architecture.md) |
@@ -303,7 +303,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `artifact_tools.py` | Phase 287: tool `render_*` (table, chart, quiz, diagram, comparison, options, steps) dengan skema dari model Pydantic artifact, validasi argumen, teks pengganti prompt; flag `AI_ARTIFACT_TOOLS` (default off) |
 | `prompt_rules.py` | Katalog aturan prompt (31.3c): cek versi upstream Ponytail/Caveman (hardcode https, commit pinned), transform + validasi unduhan tak dipercaya, override atomik di `<WORKS_DATA_DIR>/prompt-rules/`, loader dengan fallback ke katalog bawaan, `run_update`/`run_reset` diaudit | - |
 | `prompt_modules.py` | Phase 286: pecah instruksi dinamis rich menjadi modul bernama (lossless) dan pilih yang relevan per giliran + blok RENCANA GILIRAN INI | [prompt-engineering.md](prompt-engineering.md) |
-| `gemini_client.py` | Klien Gemini: streaming agentik, fallback rantai N model lintas provider (skip breaker/kunci, clamp `max_output_tokens` per hop, invarian pasca-delta, Fase 31b.2), tool loop, jeda | [gemini-client.md](gemini-client.md) |
+| `gemini_client.py` | Klien Gemini: streaming agentik, fallback rantai N model lintas provider (skip breaker/kunci, clamp `max_output_tokens` per hop, invarian pasca-delta, Fase 31b.2), event `model_switch` dan retry 1x model utama peran pada `model_unavailable` (Fase 31b.3), tool loop, jeda | [gemini-client.md](gemini-client.md) |
 | `model_registry.py` | Registry model per kelas tugas, anggaran keluaran, rollback | [gemini-client.md](gemini-client.md) |
 | `response_habit.py` | Kebiasaan ringkas per pengguna; ambang rich lebih tinggi, tidak menghitung bahasa sederhana, cache terpisah kebijakan | [response-guidance.md](response-guidance.md) |
 | `explain_notes.py` | Catatan Explain (kartu samping paragraf kompleks): pass kedua best-effort, validasi, simpan ke `message_explain_notes`; kill switch `AI_EXPLAIN_NOTES=off` | [database.md](database.md) |
@@ -324,7 +324,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `text_visual_check.py` | Pemeriksa visual teks (hitungan saja) | [quality-gate.md](quality-gate.md) |
 | `safe_math.py` | Validasi ekspresi matematika dari model | [quality-gate.md](quality-gate.md) |
 | `secret_redaction.py` | Redaksi kunci/kredensial di input sebelum ke model | [security-model.md](security-model.md) |
-| `response_telemetry.py` | Telemetri respons tanpa isi pengguna, termasuk ID kebutuhan kedalaman yang hilang dengan allowlist | [architecture.md](architecture.md), [quality-gate.md](quality-gate.md) |
+| `response_telemetry.py` | Telemetri respons tanpa isi pengguna, termasuk ID kebutuhan kedalaman yang hilang dengan allowlist serta sanitasi/pencatatan `model_switches` (maks 8 item, Fase 31b.3) | [architecture.md](architecture.md), [quality-gate.md](quality-gate.md) |
 
 ## Tools (function calling)
 | Modul | Peran | Dokumen |

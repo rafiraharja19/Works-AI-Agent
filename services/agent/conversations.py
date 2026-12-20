@@ -12,7 +12,7 @@ from store import db, rpc
 
 _MESSAGE_FIELDS = (
     "id, conversation_id, parent_id, role, content, artifacts, segments, web_sources, "
-    "response_protocol_version, created_at, attachments, model, route, stages, images, sources"
+    "response_protocol_version, created_at, attachments, model, route, stages, images, sources, model_switches"
 )
 
 
@@ -144,7 +144,7 @@ def get_owned_message(
     return message
 
 
-USAGE_COLUMNS = ("input_tokens", "output_tokens", "cost_usd", "fallback_from", "duration_ms", "final_status", "error_code")
+USAGE_COLUMNS = ("input_tokens", "output_tokens", "cost_usd", "fallback_from", "duration_ms", "final_status", "error_code", "model_switches")
 
 
 def insert_message(

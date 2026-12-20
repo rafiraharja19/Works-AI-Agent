@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from artifacts import JSON_MODEL_BY_TYPE, RAW_ARTIFACT_TYPES, parse_artifacts
 from schemas import ActionArtifact, ImageArtifact, RawArtifact, TERMINAL_ARTIFACT_TYPES
 from response_segments import SegmentStreamer, validate_persistable
+from response_telemetry import MAX_MODEL_SWITCHES, sanitize_model_switch, sanitize_model_switch_frame
 from stream_filter import ArtifactStreamFilter
 from tool_activity import ActivityTracker
 from store import tool_checkpoints
@@ -71,6 +72,7 @@ class ResponseFinalizer:
         self.repair_tool_types: list[Any] = []
         self.collected_web_sources: list[dict[str, Any]] = []
         self.collected_images: list[dict[str, Any]] = []
+        self.model_switches: list[dict[str, str]] = []
         self.auto_run_announced = False
         self.reasoning = ""  # 14b.B4c: ringkasan pikiran model giliran ini (dibatasi)
         self._clock = clock
@@ -152,6 +154,17 @@ class ResponseFinalizer:
         if isinstance(item, tuple) and item[0] == "__staged__":
             self.pending_operations = item[1]
             return []
+        if isinstance(item, tuple) and item[0] == "__model_switch__":
+            frame = sanitize_model_switch_frame(item[1] if len(item) > 1 else None)
+            if frame is None:
+                return []
+            db_entry = sanitize_model_switch(frame)
+            if db_entry is not None and len(self.model_switches) < MAX_MODEL_SWITCHES:
+                self.model_switches.append(db_entry)
+            recorder = getattr(self.telemetry, "record_model_switch", None)
+            if recorder is not None:
+                recorder(frame)
+            return [frame]
         if isinstance(item, tuple) and item[0] == "__artifact__":
             return self.accept_artifact(item[1], tool_artifact=True)
         if isinstance(item, tuple) and item[0] == "__reasoning__":
