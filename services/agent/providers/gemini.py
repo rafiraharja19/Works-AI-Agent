@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import base64
+import re
+from datetime import datetime
 from typing import Any, Callable, Iterator, Optional
 
 from google.genai import types
+from google.genai.errors import APIError
 
 from providers.base import (
     TOOL_MODE_ANY,
@@ -16,8 +19,8 @@ from providers.base import (
     ProviderAdapter,
     TurnRequest,
 )
-from providers.common import strip_cache_boundary, telemetry_chunk
-from providers.errors import DECISION_BLOCK_CODES, DecisionBlocked, ProviderError
+from providers.common import parse_retry_after, strip_cache_boundary, telemetry_chunk
+from providers.errors import DECISION_BLOCK_CODES, DecisionBlocked, ProviderError, _upstream_tokens
 from providers.messages import Message, Part, local_replacement, normalize_role, text_part, tool_call_part, tool_result_part, unavailable_file_text
 from providers.tools import Tool
 
@@ -108,6 +111,74 @@ def part_to_neutral(part: Any) -> Part:
     return text_part(getattr(part, "text", None) or "", provider_data=raw)
 
 
+_SENSITIVE_KEY_RE = re.compile(
+    r"(?:AIza[0-9A-Za-z_-]{10,}|AQ\.[0-9A-Za-z_-]{10,}|sk-[0-9A-Za-z_-]{10,}|Bearer\s+[A-Za-z0-9._~+/=-]{8,})",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_api_message(raw: Any) -> str:
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    return _SENSITIVE_KEY_RE.sub("[redacted]", text)[:300]
+
+
+def _extract_gemini_retry_after(exc: APIError, *, now: Optional[datetime] = None) -> Optional[float]:
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    if headers is not None:
+        from_header = parse_retry_after(headers.get("retry-after"), now=now)
+        if from_header is not None:
+            return from_header
+    details = getattr(exc, "details", None)
+    if isinstance(details, dict):
+        err = details.get("error") if isinstance(details.get("error"), dict) else details
+        items = err.get("details") if isinstance(err, dict) else None
+    elif isinstance(details, list):
+        items = details
+    else:
+        items = None
+    if isinstance(items, list):
+        fallback_delay: Optional[float] = None
+        for item in items:
+            if not isinstance(item, dict) or "retryDelay" not in item:
+                continue
+            parsed = parse_retry_after(item.get("retryDelay"), now=now)
+            if parsed is None:
+                continue
+            item_type = str(item.get("@type") or "")
+            if item_type.endswith("RetryInfo"):
+                return parsed
+            if fallback_delay is None:
+                fallback_delay = parsed
+        return fallback_delay
+    return None
+
+
+def map_api_error(exc: APIError, *, now: Optional[datetime] = None) -> ProviderError:
+    """Normalisasi ``google.genai.errors.APIError`` menjadi ``ProviderError`` terklasifikasi tanpa membocorkan kunci/body sensitif."""
+    code = getattr(exc, "code", None)
+    if not isinstance(code, int) or isinstance(code, bool):
+        resp_code = getattr(getattr(exc, "response", None), "status_code", None)
+        code = resp_code if isinstance(resp_code, int) and not isinstance(resp_code, bool) else None
+    upstream_status, upstream_reason = _upstream_tokens(exc)
+    retry_after = _extract_gemini_retry_after(exc, now=now)
+    safe_msg = _sanitize_api_message(getattr(exc, "message", None))
+    if code is not None and safe_msg:
+        message = f"HTTP {code}: {safe_msg}"
+    elif code is not None:
+        message = f"HTTP {code}"
+    else:
+        message = safe_msg or "Gemini API error"
+    return ProviderError(
+        message,
+        status=code,
+        retry_after=retry_after,
+        upstream_status=upstream_status,
+        upstream_reason=upstream_reason,
+    )
+
+
 def _decision_error(exc: Exception) -> Optional[ProviderError]:
     """Galat HTTP Decision API (hirarki SDK sendiri, tanpa ``retry_after``) -> galat netral; None bila bukan galat berstatus."""
     status = getattr(exc, "status_code", None)
@@ -121,10 +192,7 @@ def _decision_error(exc: Exception) -> Optional[ProviderError]:
             if code in DECISION_BLOCK_CODES:
                 return DecisionBlocked(code)
     headers = getattr(getattr(exc, "response", None), "headers", None)
-    try:
-        retry_after = float(headers.get("retry-after")) if headers is not None else None
-    except (TypeError, ValueError):
-        retry_after = None
+    retry_after = parse_retry_after(headers.get("retry-after")) if headers is not None else None
     return ProviderError(str(exc), status=status, retry_after=retry_after)
 
 
@@ -164,22 +232,25 @@ class GeminiAdapter(ProviderAdapter):
         return types.GenerateContentConfig(**kwargs)
 
     def stream(self, request: TurnRequest) -> Iterator[Delta]:
-        response = self.client.models.generate_content_stream(
-            model=request.model,
-            contents=to_sdk_contents(request.messages),
-            config=self._config(request),
-        )
-        for chunk in response:
-            parts: list[Part] = []
-            thoughts: list[str] = []
-            candidates = getattr(chunk, "candidates", None)
-            if candidates and candidates[0].content:
-                for part in candidates[0].content.parts or []:
-                    if getattr(part, "thought", None) is True:  # ringkasan pikiran: dilaporkan terpisah, tidak masuk jawaban atau riwayat
-                        thoughts.append(getattr(part, "text", None) or "")
-                    elif not is_empty_text_part(part):
-                        parts.append(part_to_neutral(part))
-            yield Delta(text=getattr(chunk, "text", None), parts=parts, raw=chunk, thought="".join(thoughts) or None)
+        try:
+            response = self.client.models.generate_content_stream(
+                model=request.model,
+                contents=to_sdk_contents(request.messages),
+                config=self._config(request),
+            )
+            for chunk in response:
+                parts: list[Part] = []
+                thoughts: list[str] = []
+                candidates = getattr(chunk, "candidates", None)
+                if candidates and candidates[0].content:
+                    for part in candidates[0].content.parts or []:
+                        if getattr(part, "thought", None) is True:  # ringkasan pikiran: dilaporkan terpisah, tidak masuk jawaban atau riwayat
+                            thoughts.append(getattr(part, "text", None) or "")
+                        elif not is_empty_text_part(part):
+                            parts.append(part_to_neutral(part))
+                yield Delta(text=getattr(chunk, "text", None), parts=parts, raw=chunk, thought="".join(thoughts) or None)
+        except APIError as exc:
+            raise map_api_error(exc) from exc
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         response = self.client.models.embed_content(model=model, contents=texts, config=types.EmbedContentConfig(output_dimensionality=dimensions))
@@ -201,11 +272,14 @@ class GeminiAdapter(ProviderAdapter):
         return DecisionResult(answers=answers, raw=telemetry_chunk(model, tokens if isinstance(tokens, int) else 0, 0))
 
     def generate(self, request: TurnRequest) -> GenerateResult:
-        response = self.client.models.generate_content(
-            model=request.model,
-            contents=to_sdk_contents(request.messages),
-            config=self._config(request),
-        )
+        try:
+            response = self.client.models.generate_content(
+                model=request.model,
+                contents=to_sdk_contents(request.messages),
+                config=self._config(request),
+            )
+        except APIError as exc:
+            raise map_api_error(exc) from exc
         calls: list[Part] = []
         for candidate in getattr(response, "candidates", None) or []:
             for part in getattr(getattr(candidate, "content", None), "parts", None) or []:

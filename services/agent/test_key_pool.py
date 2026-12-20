@@ -71,14 +71,15 @@ class RotationTests(PoolCase):
             self.call()
         self.assertEqual([self.name_of(k) for k in self.calls], ["KEY_A", "KEY_B", "KEY_A", "KEY_B"])
 
-    def test_a_single_key_provider_is_unchanged(self):  # C13-07
+    def test_a_single_key_provider_uses_key_pool_adapter_and_persists_cooldown(self):  # C13-07, 31b.1
         provider_router.set_extra_keys("pool", [])
         self.script[KEYS["KEY_A"]] = [httpx.Response(429, json={"error": {"message": "slow down"}})]
         with self.assertRaises(ProviderError):
             self.call()
         self.assertEqual(len(self.calls), 1)
-        self.assertEqual(key_pool.states("pool"), {})  # tanpa pool tidak ada status yang disimpan
-        self.assertEqual(type(self.adapter().inner).__name__, "OpenAICompatAdapter")
+        self.assertEqual(key_pool.states("pool"), {})  # 429 = cooldown, bukan nonaktif permanen
+        self.assertGreater(key_pool.cooldown_remaining("pool", "env:KEY_A"), 0)
+        self.assertEqual(type(self.adapter().inner).__name__, "KeyPoolAdapter")
 
 
 class PriorityStrategyTests(PoolCase):
@@ -159,6 +160,7 @@ class RateLimitTests(PoolCase):
         self.call()
         self.assertEqual(key_pool.cooldown_remaining("pool", "env:KEY_A"), 60)
         self.script[KEYS["KEY_B"]] = [httpx.Response(429, headers={"Retry-After": "999999"}, json={})]
+        key_pool.reset("pool")
         key_pool.reset_memory()
         self.calls.clear()
         self.script[KEYS["KEY_A"]] = [httpx.Response(200, json=REPLY)]
@@ -215,12 +217,12 @@ class DisableTests(PoolCase):
                 self.call()
         self.assertEqual(key_pool.states("pool"), {})  # 400 biasa bukan masalah kunci
 
-    def test_all_keys_disabled_gives_a_clear_permanent_error_without_http_calls(self):  # C13-07
+    def test_all_keys_disabled_gives_a_clear_auth_error_without_http_calls(self):  # C13-07, 31b.1
         key_pool.disable("pool", "env:KEY_A", "http_401")
         key_pool.disable("pool", "env:KEY_B", "http_402")
         with self.assertRaises(ProviderError) as caught:
             self.call()
-        self.assertEqual(caught.exception.kind, "permanent")
+        self.assertEqual(caught.exception.kind, "auth")
         self.assertIn("disabled", str(caught.exception))
         self.assertEqual(self.calls, [])
 

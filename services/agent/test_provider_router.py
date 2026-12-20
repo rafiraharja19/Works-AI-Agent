@@ -76,7 +76,8 @@ class AdapterSelectionTests(RouterTestCase):
         seen = []
         with mock.patch("providers.openai_compat.build_client", lambda client, timeout: groq_transport(seen)), mock.patch.dict("os.environ", {"GROQ_KEY": "k"}):
             adapter = provider_router.adapter_for_model("groq-gpt", lambda: gemini_client.client)
-            self.assertIsInstance(adapter.inner, OpenAICompatAdapter)
+            self.assertIsInstance(adapter.inner, provider_router.KeyPoolAdapter)
+            self.assertIsInstance(adapter.inner._adapter("env:GROQ_KEY"), OpenAICompatAdapter)
             self.assertEqual(adapter.generate(self.request("groq-gpt")).text, "dari groq")
         self.assertEqual(seen, ["openai/gpt-oss-120b"])
         self.assertEqual(provider_router.usage_today("groq"), {"requests": 1, "input_tokens": 10, "output_tokens": 4})

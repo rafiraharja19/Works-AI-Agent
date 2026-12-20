@@ -219,6 +219,17 @@ class ProviderErrorFromEvent:
     def build(error: dict[str, Any]):
         from providers.errors import ProviderError
 
-        kind = error.get("type", "")
-        status = {"overloaded_error": 529, "rate_limit_error": 429, "api_error": 500}.get(kind)
-        return ProviderError(f"{kind}: {str(error.get('message', ''))[:200]}", status=status, kind="transient" if status in (500, 529) else None)
+        err_type = str(error.get("type") or "")
+        status = {
+            "overloaded_error": 529,
+            "rate_limit_error": 429,
+            "api_error": 500,
+            "authentication_error": 401,
+            "billing_error": 402,
+            "not_found_error": 404,
+        }.get(err_type)
+        return ProviderError(
+            f"{err_type}: {str(error.get('message', ''))[:200]}",
+            status=status,
+            error_type=err_type or None,
+        )
