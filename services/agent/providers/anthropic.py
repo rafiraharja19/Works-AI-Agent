@@ -17,10 +17,13 @@ from providers.base import (
 )
 from providers.common import (
     DEFAULT_TIMEOUT_SECONDS,
+    RateLimitCallback,
     build_client,
+    emit_rate_limit,
     iter_sse,
     map_transport_error,
     pair_tool_ids,
+    parse_rate_limit_headers,
     parse_structured,
     raise_for_status,
     schema_dict,
@@ -90,11 +93,14 @@ class AnthropicAdapter(ProviderAdapter):
         base_url: str = "https://api.anthropic.com",
         client: Optional[httpx.Client] = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        *,
+        on_rate_limit: Optional[RateLimitCallback] = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._api_key_getter = api_key_getter
         self._client = client
         self._timeout = timeout
+        self._on_rate_limit = on_rate_limit
 
     def _headers(self) -> dict[str, str]:
         return {"content-type": "application/json", "anthropic-version": API_VERSION, "x-api-key": self._api_key_getter() or ""}
@@ -142,7 +148,12 @@ class AnthropicAdapter(ProviderAdapter):
             response = client.post(f"{self.base_url}/v1/messages", json=self._body(request, stream=False), headers=self._headers())
         except httpx.HTTPError as exc:
             raise map_transport_error(exc) from exc
-        raise_for_status(response)
+        raise_for_status(response, on_rate_limit=self._on_rate_limit, provider_hint="anthropic")
+        if self._on_rate_limit is not None:
+            emit_rate_limit(
+                self._on_rate_limit,
+                parse_rate_limit_headers(response.headers, provider_hint="anthropic", status_code=response.status_code),
+            )
         data = response.json()
         texts: list[str] = []
         calls: list[Part] = []
@@ -167,7 +178,12 @@ class AnthropicAdapter(ProviderAdapter):
         stop_reason: Optional[str] = None
         try:
             with client.stream("POST", f"{self.base_url}/v1/messages", json=self._body(request, stream=True), headers=self._headers()) as response:
-                raise_for_status(response)
+                raise_for_status(response, on_rate_limit=self._on_rate_limit, provider_hint="anthropic")
+                if self._on_rate_limit is not None:
+                    emit_rate_limit(
+                        self._on_rate_limit,
+                        parse_rate_limit_headers(response.headers, provider_hint="anthropic", status_code=response.status_code),
+                    )
                 for event_name, data in iter_sse(response):
                     event = json.loads(data)
                     kind = event.get("type") or event_name
