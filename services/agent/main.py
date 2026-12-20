@@ -56,6 +56,7 @@ import workflows
 import side_proposals
 from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
+from store import bot_teams as bot_teams_store
 from store import subagents as subagent_store
 from store import recovery as db_recovery
 from store.migrate import SchemaTooNew
@@ -332,6 +333,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _guarded_thread("process_manager.reap_orphans", process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await _guarded_thread("workflows.recover", workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
         await _guarded_thread("side_proposals.recover_queue", side_proposals.recover_queue)  # 34.2 D-6: antrean "From side chat" yang tertunda saat backend mati
+        await _guarded_thread("bot_teams.ensure_all_team_bosses", bot_teams_store.ensure_all_team_bosses)  # 35.3c: pastikan tiap Team aktif punya tepat satu Boss
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
         await _guarded_thread("secret_store.warm", secret_store.warm)
         await _guarded_thread("gemini_client.refresh_client", gemini_client.refresh_client)
