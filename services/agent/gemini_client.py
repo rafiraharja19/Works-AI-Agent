@@ -23,6 +23,7 @@ import re
 import time
 import uuid
 import wave
+from datetime import datetime, timezone
 from typing import Any, Optional, Sequence
 
 from google import genai
@@ -43,7 +44,12 @@ from request_context import record_provider_call
 from compaction import prune_tool_results
 from artifact_tools import RENDER_TOOL_NAMES, build_tool_artifacts, validate_call as validate_render_call
 from config import GEMINI_API_KEY
-from response_telemetry import ResponseTelemetry, ResponseTerminationCause
+from response_telemetry import (
+    MODEL_SWITCH_DETAILS,
+    MODEL_SWITCH_REASONS,
+    ResponseTelemetry,
+    ResponseTerminationCause,
+)
 
 import logging
 
@@ -361,26 +367,33 @@ def _default_fallback_models(model: str, explicit: Optional[Sequence[str]], *, r
     return list(FALLBACK_MODELS)
 
 
-def _model_keys_exhausted(model_id: str) -> bool:
-    """True bila provider terdaftar untuk ``model_id`` punya kunci namun seluruhnya cooldown/nonaktif."""
+def _model_keys_exhausted_reason(model_id: str) -> Optional[str]:
+    """Kembalikan ``"auth"``/``"quota"`` bila seluruh kunci provider model nonaktif/cooldown; ``None`` bila masih ada kunci siap."""
     try:
         row = provider_router.db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
         if row is None:
-            return False
+            return None
         prov = provider_router.db.row("SELECT * FROM providers WHERE id = ?", (row["provider_id"],))
         if prov is None or not prov.get("enabled", 1):
-            return False
+            return None
         import key_pool
 
         refs = key_pool.refs_for(prov)
         if not refs:
-            return False
-        ordered, _wait, _all_disabled = key_pool.candidates(
+            return None
+        ordered, _wait, all_disabled = key_pool.candidates(
             prov["id"], refs, key_pool.strategy_of(prov), model_id=model_id
         )
-        return not ordered
+        if ordered:
+            return None
+        return "auth" if all_disabled else "quota"
     except Exception:  # noqa: BLE001
-        return False
+        return None
+
+
+def _model_keys_exhausted(model_id: str) -> bool:
+    """True bila provider terdaftar untuk ``model_id`` punya kunci namun seluruhnya cooldown/nonaktif."""
+    return _model_keys_exhausted_reason(model_id) is not None
 
 
 def _ordered_healthy_candidates(candidates: list[str]) -> list[str]:
@@ -681,6 +694,8 @@ class RecoveryState:
         self._index = 0
         self._tried: set[str] = set()
         self._all_open_forced = False
+        self.unavailable_default_retried = False
+        self.switch_count = 0
         self.transient_retries = max(0, int(transient_retries))
         self.retries_left = self.transient_retries
         self.fallback_used = False
@@ -708,13 +723,40 @@ class RecoveryState:
     def advance_to(self, next_model: str) -> None:
         """Pindah ke ``next_model`` pada rantai dan reset penghitung retry untuk hop baru."""
         self._tried.add(self.model)
+        if next_model not in self._chain:
+            self._chain.insert(self._index + 1, next_model)
         self._index = self._chain.index(next_model)
         self.model = next_model
+        self.switch_count += 1
         self.fallback_used = self.model != self.primary_model
         self.retries_left = self.transient_retries
         self.patient_deadline = None
         self.patient_failures = 0
         self.patient_attempts = 0
+
+    def try_queue_primary_role_model(self) -> Optional[str]:
+        """Sisipkan ``primary_role_model`` tepat sekali di depan antrean saat ``model_unavailable`` (pola Orca)."""
+        import model_health
+
+        candidate = self.primary_role_model
+        if (
+            not candidate
+            or self.unavailable_default_retried
+            or candidate == self.model
+            or candidate in self._tried
+            or model_health.is_open(candidate)
+            or _model_keys_exhausted(candidate)
+        ):
+            return None
+        self.unavailable_default_retried = True
+        if candidate in self._chain:
+            idx = self._chain.index(candidate)
+            if idx > self._index + 1:
+                self._chain.pop(idx)
+                self._chain.insert(self._index + 1, candidate)
+        else:
+            self._chain.insert(self._index + 1, candidate)
+        return candidate
 
     def new_call(self) -> None:
         self.retries_left = self.transient_retries
@@ -746,6 +788,40 @@ def _earliest_open_candidate(state: RecoveryState) -> Optional[str]:
     return min(candidates, key=key)
 
 
+def _switch_reason_for_error(exc: BaseException, kind: str) -> str:
+    if kind in {"quota", "transient", "model_unavailable", "auth"}:
+        return kind
+    code = getattr(exc, "status_code", None)
+    if code is None:
+        code = getattr(exc, "code", None)
+    text = str(exc).lower()
+    if code == 413 or "request too large" in text or "payload too large" in text:
+        return "payload_too_large"
+    if model_unfit(exc):
+        return "model_unavailable"
+    return "transient"
+
+
+def _build_model_switch_payload(
+    from_model: str,
+    to_model: str,
+    reason: str,
+    attempt: int,
+) -> dict[str, Any]:
+    safe_reason = reason if reason in MODEL_SWITCH_REASONS else "transient"
+    return {
+        "type": "model_switch",
+        "from_model": from_model,
+        "from_provider": provider_router.provider_id_for_model(from_model),
+        "to_model": to_model,
+        "to_provider": provider_router.provider_id_for_model(to_model),
+        "reason": safe_reason,
+        "detail": MODEL_SWITCH_DETAILS[safe_reason],
+        "attempt": max(1, int(attempt)),
+        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+
 def _stream_with_recovery(
     state: RecoveryState,
     request_factory,
@@ -760,19 +836,23 @@ def _stream_with_recovery(
     import model_health
 
     while True:
-        keys_exhausted = _model_keys_exhausted(state.model)
-        if keys_exhausted:
+        keys_reason = _model_keys_exhausted_reason(state.model)
+        if keys_reason is not None:
             next_healthy = _next_healthy_candidate(state)
             if next_healthy is not None:
-                logger.warning(f"{state.model} semua kunci cooldown/nonaktif; pindah ke {next_healthy}")
+                from_model = state.model
+                logger.warning(f"{from_model} semua kunci cooldown/nonaktif; pindah ke {next_healthy}")
                 state.advance_to(next_healthy)
+                yield ("__model_switch__", _build_model_switch_payload(from_model, next_healthy, keys_reason, state.switch_count + 1))
                 continue
         allowed, is_probe = model_health.try_acquire(state.model)
         if not allowed and not state._all_open_forced:
             next_healthy = _next_healthy_candidate(state)
             if next_healthy is not None:
-                logger.warning(f"{state.model} circuit breaker terbuka; pindah ke {next_healthy}")
+                from_model = state.model
+                logger.warning(f"{from_model} circuit breaker terbuka; pindah ke {next_healthy}")
                 state.advance_to(next_healthy)
+                yield ("__model_switch__", _build_model_switch_payload(from_model, next_healthy, "circuit_open", state.switch_count + 1))
                 continue
             if not state._tried:
                 earliest = _earliest_open_candidate(state)
@@ -780,7 +860,9 @@ def _stream_with_recovery(
                     logger.warning(f"Semua circuit breaker dalam rantai terbuka; mencoba 1x kandidat tercepat {earliest}")
                     state._all_open_forced = True
                     if earliest != state.model:
+                        from_model = state.model
                         state.advance_to(earliest)
+                        yield ("__model_switch__", _build_model_switch_payload(from_model, earliest, "circuit_open", state.switch_count + 1))
                     allowed = True
         state.attempt_id = (
             telemetry.start_generation_attempt(
@@ -825,8 +907,10 @@ def _stream_with_recovery(
                 state.patient_failures += 1
                 next_healthy = _next_healthy_candidate(state)
                 if next_healthy is not None and state.patient_failures >= PATIENT_FALLBACK_AFTER:
-                    logger.warning(f"{state.model} gagal berturut-turut ({type(exc).__name__}); pindah ke {next_healthy}")
+                    from_model = state.model
+                    logger.warning(f"{from_model} gagal berturut-turut ({type(exc).__name__}); pindah ke {next_healthy}")
                     state.advance_to(next_healthy)
+                    yield ("__model_switch__", _build_model_switch_payload(from_model, next_healthy, "transient", state.switch_count + 1))
                     continue
                 if now + state.patient_interval < state.patient_deadline:
                     state.patient_attempts += 1
@@ -844,11 +928,22 @@ def _stream_with_recovery(
                 logger.warning(f"{state.model} transien ({type(exc).__name__}); ulangi sekali")
                 sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                 continue
+            if kind == "model_unavailable":
+                default_retry = state.try_queue_primary_role_model()
+                if default_retry is not None:
+                    from_model = state.model
+                    logger.warning(f"{from_model} tidak tersedia; ulangi 1x di model utama peran {default_retry}")
+                    state.advance_to(default_retry)
+                    yield ("__model_switch__", _build_model_switch_payload(from_model, default_retry, "model_unavailable", state.switch_count + 1))
+                    continue
             if kind in {"transient", "quota", "model_unavailable", "auth"} or model_unfit(exc):
                 next_healthy = _next_healthy_candidate(state)
                 if next_healthy is not None:
-                    logger.warning(f"{state.model} gagal ({kind}); pindah ke {next_healthy}")
+                    reason = _switch_reason_for_error(exc, kind)
+                    from_model = state.model
+                    logger.warning(f"{from_model} gagal ({reason}); pindah ke {next_healthy}")
                     state.advance_to(next_healthy)
+                    yield ("__model_switch__", _build_model_switch_payload(from_model, next_healthy, reason, state.switch_count + 1))
                     continue
             raise
         finally:
@@ -1036,6 +1131,9 @@ def _run_agentic_loop(
             if isinstance(delta, RetryWait):
                 # Pemanggil (async) menunggu tanpa memblokir event loop, lalu stream dilanjutkan.
                 yield ("__retry_wait__", delta.delay, delta.attempt)
+                continue
+            if isinstance(delta, tuple) and delta[0] == "__model_switch__":
+                yield delta
                 continue
             attempt_id = recovery.attempt_id
             text = delta.text

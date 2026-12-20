@@ -140,6 +140,27 @@ def is_registered_model(model_id: Any) -> bool:
     return isinstance(model_id, str) and db.row("SELECT 1 AS ok FROM provider_models WHERE model_id = ?", (model_id,)) is not None
 
 
+def provider_id_for_model(model_id: Optional[str]) -> str:
+    """ID provider pemilik ``model_id`` dari ``provider_models``; fallback ke ``gemini`` bila tidak terdaftar."""
+    if not model_id:
+        return DEFAULT_PROVIDER_ID
+    try:
+        row = db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
+    except Exception:  # noqa: BLE001 - metadata switch tidak boleh memutus recovery
+        return DEFAULT_PROVIDER_ID
+    return str(row["provider_id"]) if row and row.get("provider_id") else DEFAULT_PROVIDER_ID
+
+
+def primary_role_model(has_image: bool = False) -> Optional[str]:
+    """Model utama peran aktif giliran (``vision`` bila bergambar & ada rute, selainnya ``agent_step``)."""
+    if has_image:
+        vision = models_for_role(VISION_ROLE)
+        if vision:
+            return vision[0]
+    agent = models_for_role(AGENT_STEP_ROLE)
+    return agent[0] if agent else None
+
+
 AGENT_STEP_ROLE = "agent_step"
 VISION_ROLE = "vision"
 

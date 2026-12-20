@@ -92,7 +92,7 @@ from capability_repair import (
     report as capability_repair_report,
     timeout_seconds as capability_repair_timeout,
 )
-from response_telemetry import ResponseTelemetry
+from response_telemetry import MAX_MODEL_SWITCHES, ResponseTelemetry
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from router import classify_message
 from schemas import FileContext, ImageArtifact
@@ -122,12 +122,13 @@ def _message_usage(telemetry: ResponseTelemetry, requested_model: Optional[str])
     """Pemakaian giliran yang disimpan bersama pesan asisten (14b.B3g). Tidak pernah melempar: gagal = tanpa pemakaian."""
     try:
         usage = telemetry.message_usage()
-        actual = usage.pop("actual_model", None) or requested_model
+        actual = usage.get("actual_model") or requested_model
+        usage["actual_model"] = actual
         usage["cost_usd"] = provider_router.cost_usd(actual, usage.get("input_tokens"), usage.get("output_tokens"))
         usage["final_status"] = "done"
         return usage
     except Exception:  # noqa: BLE001 - pemakaian hanya tambahan; jawaban tetap disimpan
-        return {"final_status": "done"}
+        return {"final_status": "done", "actual_model": requested_model}
 
 
 def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: ResponseTelemetry, *, status: str, error_code: Optional[str],
@@ -141,11 +142,12 @@ def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: Res
         if not text and not finalizer.activity.items:
             return None
         usage = {**_message_usage(telemetry, getattr(route, "model", None)), "final_status": status}
+        actual_model = usage.pop("actual_model", None) or getattr(route, "model", None)
         if error_code:
             usage["error_code"] = error_code[:60]
         tree = tree_mode_enabled()
         message = insert_message(
-            conversation_id=conversation["id"], role="assistant", content=text, model=getattr(route, "model", None), route=getattr(route, "intent", None),
+            conversation_id=conversation["id"], role="assistant", content=text, model=actual_model, route=getattr(route, "intent", None),
             parent_id=parent_id if tree else None, usage=usage, tool_activity=finalizer.activity.items or None,
             reasoning=finalizer.reasoning or None, reasoning_duration_ms=finalizer.reasoning_duration_ms, reasoning_text_offset=finalizer.reasoning_offset,
         )
@@ -282,8 +284,10 @@ async def _stream_chat_response(
                 route = dataclasses.replace(route, task_kind="IMAGE_GEN")
         if route.task_kind == "TTS":  # kata kunci TTS ("bacakan") tidak punya jalur sendiri: giliran ini teks biasa, jadi /model dan peran tetap berlaku (21.7-8, AB-03-17)
             route = dataclasses.replace(route, task_kind="TEXT")
+        primary_role_model = None
         if route.task_kind == "TEXT":
             turn_has_image = provider_router.turn_has_image(file_refs)
+            primary_role_model = await asyncio.to_thread(provider_router.primary_role_model, turn_has_image)
             # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.
             overridden = await asyncio.to_thread(provider_router.apply_conversation_model, route, conversation.get("model_override"), turn_has_image)
             if overridden is not route:
@@ -597,6 +601,7 @@ async def _stream_chat_response(
                     max_output_tokens=route.max_output_tokens,
                     fallback_model=route.fallback_model,
                     fallback_models=route.fallback_models,
+                    primary_role_model=primary_role_model,
                     transient_retries=1 if route.routing_mode != "legacy" else 0,
                     patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
                     # Calc v2: soal berangka wajib mendefinisikan rumus dulu (uji live: model kecil sering mengabaikan tool opsional).
@@ -701,6 +706,8 @@ async def _stream_chat_response(
                         earlier_artifacts = finalizer.serialized_artifacts()
                         if earlier_artifacts:
                             resumable_state["earlier_artifacts"] = earlier_artifacts
+                        if finalizer.model_switches:
+                            resumable_state["model_switches"] = list(finalizer.model_switches[:MAX_MODEL_SWITCHES])
                         pending_id = await asyncio.to_thread(save_pending_tool_call,
                             # Stage diagram live is closed before the pause card is emitted.
                             conversation_id=conversation["id"],
@@ -845,6 +852,7 @@ async def _stream_chat_response(
         assistant_created_at = None
         save_failed = False
         turn_usage = _message_usage(telemetry, route.model)  # R4a: angka yang sama dipersist dan dikirim di frame penutup
+        actual_model = turn_usage.pop("actual_model", None) or route.model
 
         # Konten (teks + artifact) sudah sukses dikirim ke klien di atas.
         # Kegagalan menyimpan ke database di titik ini TIDAK BOLEH ditampilkan
@@ -865,7 +873,7 @@ async def _stream_chat_response(
                             "tool_activity": finalizer.activity.items or None,
                             "artifacts": [item.model_dump() for item in artifacts_list] if artifacts_list else None,
                             "web_sources": web_sources,
-                            "model": route.model,
+                            "model": actual_model,
                             "final_status": "completed",
                         },
                     )
@@ -880,7 +888,7 @@ async def _stream_chat_response(
                     conversation_id=conversation["id"],
                     role="assistant",
                     content=clean_message,
-                    model=route.model,
+                    model=actual_model,
                     route=route.intent,
                     stages=stages,
                     artifacts=[item.model_dump() for item in artifacts_list] if artifacts_list else None,
@@ -925,7 +933,7 @@ async def _stream_chat_response(
             **({"side_chat_id": side_chat_id} if side_chat_id else {}),
             "message_id": assistant_message_id,
             "created_at": assistant_created_at,
-            "model": route.model,
+            "model": actual_model,
             "route": route.intent,
             "memory_used": memory_used,
             "sources": sources,

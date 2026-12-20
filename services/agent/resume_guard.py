@@ -92,6 +92,25 @@ def validate_resumable_state(state: Any) -> dict:
     ):
         raise ValueError(invalid_message)
 
+    model_switches = state.get("model_switches")
+    if model_switches is not None:
+        from response_telemetry import MAX_MODEL_SWITCHES, MODEL_SWITCH_REASONS
+
+        if not (
+            isinstance(model_switches, list)
+            and len(model_switches) <= MAX_MODEL_SWITCHES
+            and all(
+                isinstance(item, dict)
+                and isinstance(item.get("from_model"), str)
+                and bool(item.get("from_model"))
+                and isinstance(item.get("to_model"), str)
+                and bool(item.get("to_model"))
+                and item.get("reason") in MODEL_SWITCH_REASONS
+                for item in model_switches
+            )
+        ):
+            raise ValueError(invalid_message)
+
     validated_state = deepcopy(state)
     validated_state["ask_round"] = ask_round
     return validated_state
