@@ -27,6 +27,7 @@ class RouteResult:
     response_profile: str = "standard"
     max_output_tokens: Optional[int] = None
     fallback_model: Optional[str] = None
+    fallback_models: tuple[str, ...] = ()
     fallback_verified: bool = False
     # Phase 6 (quality gate adaptif)
     gate_level: str = "direct"
@@ -36,6 +37,17 @@ class RouteResult:
     currentness: str = "stable_or_unspecified"
     # Phase 144: kebiasaan ringkas terpelajar (Phase 145); default semua pengguna = jawaban lengkap berlapis.
     prefers_brief: bool = False
+
+    def __post_init__(self) -> None:
+        if self.fallback_models:
+            normalized = tuple(dict.fromkeys(m for m in self.fallback_models if m and m != self.model))
+            self.fallback_models = normalized
+            self.fallback_model = normalized[0] if normalized else None
+        elif self.fallback_model and self.fallback_model != self.model:
+            self.fallback_models = (self.fallback_model,)
+        else:
+            self.fallback_model = None
+            self.fallback_models = ()
 
 
 @dataclass

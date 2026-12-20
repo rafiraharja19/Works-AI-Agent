@@ -271,6 +271,7 @@ class ResponseTelemetry:
             "response_profile": str(getattr(route, "response_profile", UNKNOWN) or UNKNOWN),
             "max_output_tokens": getattr(route, "max_output_tokens", None),
             "fallback_model": getattr(route, "fallback_model", None),
+            "fallback_models": list(getattr(route, "fallback_models", ()) or ()),
             "fallback_verified": bool(getattr(route, "fallback_verified", False)),
         }
 

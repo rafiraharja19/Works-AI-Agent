@@ -14,7 +14,7 @@ import os
 import threading
 import time
 from datetime import datetime, timezone
-from typing import Any, Callable, Iterator, Optional
+from typing import Any, Callable, Iterator, Optional, Sequence
 
 from providers.base import DecisionResult, Delta, GenerateResult, ProviderAdapter, TurnRequest
 from providers.errors import ProviderError, classify_error
@@ -167,20 +167,44 @@ def is_selectable(model_id: Any) -> bool:
     return isinstance(model_id, str) and any(item["id"] == model_id for item in selectable_models())
 
 
-def apply_conversation_model(route: Any, model_override: Any, has_image: bool = False) -> Any:
-    """Model pilihan pengguna untuk percakapan ini (``/model``, 15.3-d) menggantikan model rute; tanpa fallback lama (milik model lain).
+def apply_conversation_model(
+    route: Any,
+    model_override: Any,
+    has_image: bool = False,
+    role_models: Optional[Sequence[str]] = None,
+) -> Any:
+    """Model pilihan pengguna untuk percakapan ini (``/model``, 15.3-d; K31b-2 Opsi A).
 
-    Diabaikan (rute dikembalikan apa adanya) bila kosong, tidak terdaftar/provider dimatikan, atau giliran bergambar dan kapabilitas model
-    menyatakan ``vision: false`` (peran ``vision`` lalu tetap berlaku). Mengganti model mereset cache prompt model sebelumnya.
+    Menggantikan model utama rute sementara sisa rantai peran (``role_models`` bila diberikan, atau rute aktif
+    ``vision``/``agent_step``) tetap disimpan sebagai ``fallback_models`` (difilter ``vision != False`` bila ``has_image=True``).
+    Diabaikan (rute dikembalikan apa adanya) bila kosong, tidak terdaftar/provider dimatikan, atau giliran bergambar dan
+    kapabilitas model menyatakan ``vision: false`` (peran ``vision`` lalu tetap berlaku).
     """
     if not isinstance(model_override, str) or not model_override or not is_selectable(model_override):
         return route
     capabilities = model_capabilities(model_override)
     if has_image and capabilities.get("vision") is False:
         return route
+    if role_models is None:
+        candidates: list[str] = models_for_role(VISION_ROLE) if has_image else []
+        if not candidates:
+            candidates = models_for_role(AGENT_STEP_ROLE)
+    else:
+        candidates = list(role_models)
+    fallbacks: list[str] = []
+    seen: set[str] = {model_override}
+    for candidate in candidates:
+        if not isinstance(candidate, str) or not candidate or candidate in seen:
+            continue
+        if has_image and model_capabilities(candidate).get("vision") is False:
+            continue
+        seen.add(candidate)
+        fallbacks.append(candidate)
+    fallback_tuple = tuple(fallbacks)
     changes: dict[str, Any] = {
         "model": model_override,
-        "fallback_model": None,
+        "fallback_models": fallback_tuple,
+        "fallback_model": fallback_tuple[0] if fallback_tuple else None,
         "fallback_verified": False,
         "route_reason": f"{getattr(route, 'route_reason', '')} [model:override]".strip(),
     }
@@ -219,15 +243,18 @@ async def apply_turn_role_async(route: Any, has_image: bool) -> Any:
 
 
 def _override(route: Any, role: str, models: list[str]) -> Any:
-    if not models:
+    unique = list(dict.fromkeys(m for m in models if m))
+    if not unique:
         return route
+    fallbacks = tuple(unique[1:])
     changes: dict[str, Any] = {
-        "model": models[0],
-        "fallback_model": models[1] if len(models) > 1 else None,
+        "model": unique[0],
+        "fallback_models": fallbacks,
+        "fallback_model": fallbacks[0] if fallbacks else None,
         "fallback_verified": False,
         "route_reason": f"{getattr(route, 'route_reason', '')} [role:{role}]".strip(),
     }
-    cap = model_capabilities(models[0]).get("max_output_tokens")
+    cap = model_capabilities(unique[0]).get("max_output_tokens")
     current = getattr(route, "max_output_tokens", None)
     if isinstance(cap, int) and isinstance(current, int) and current > cap:
         changes["max_output_tokens"] = cap

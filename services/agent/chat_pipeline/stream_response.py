@@ -596,6 +596,7 @@ async def _stream_chat_response(
                     telemetry=telemetry,
                     max_output_tokens=route.max_output_tokens,
                     fallback_model=route.fallback_model,
+                    fallback_models=route.fallback_models,
                     transient_retries=1 if route.routing_mode != "legacy" else 0,
                     patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
                     # Calc v2: soal berangka wajib mendefinisikan rumus dulu (uji live: model kecil sering mengabaikan tool opsional).

@@ -285,7 +285,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/web_images.py` | `GET /api/web-images?u=` (31.11 B) | [api-endpoints.md](api-endpoints.md) |
 | `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
 | `routers/tool_steps.py` | `POST /api/conversations/{id}/tool-steps/{call_id}/retry`: Retry satu langkah tool yang galat (14c-5) | [api-endpoints.md](api-endpoints.md) |
-| `resume_guard.py` | Validasi state jeda sebelum dilanjutkan | [conversation.md](conversation.md) |
+| `resume_guard.py` | Validasi state jeda sebelum dilanjutkan (termasuk `fallback_models` maks `MAX_ROLE_MODELS`, Fase 31b.2) | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
 | `approval_card.py` | Kontrak kartu keputusan 14b.B2 (murni): `kind`, id/tone opsi, `detail` terstruktur, `target`, `reason`, `expires_at`, penanda perintah destruktif; dipakai `tools_local.approval_question`, `tools_plan`, `ask_user_args`, `pending_tool_calls` | [api-endpoints.md](api-endpoints.md) |
 
@@ -302,7 +302,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `artifact_tools.py` | Phase 287: tool `render_*` (table, chart, quiz, diagram, comparison, options, steps) dengan skema dari model Pydantic artifact, validasi argumen, teks pengganti prompt; flag `AI_ARTIFACT_TOOLS` (default off) |
 | `prompt_rules.py` | Katalog aturan prompt (31.3c): cek versi upstream Ponytail/Caveman (hardcode https, commit pinned), transform + validasi unduhan tak dipercaya, override atomik di `<WORKS_DATA_DIR>/prompt-rules/`, loader dengan fallback ke katalog bawaan, `run_update`/`run_reset` diaudit | - |
 | `prompt_modules.py` | Phase 286: pecah instruksi dinamis rich menjadi modul bernama (lossless) dan pilih yang relevan per giliran + blok RENCANA GILIRAN INI | [prompt-engineering.md](prompt-engineering.md) |
-| `gemini_client.py` | Klien Gemini: streaming agentik, fallback, tool loop, jeda | [gemini-client.md](gemini-client.md) |
+| `gemini_client.py` | Klien Gemini: streaming agentik, fallback rantai N model lintas provider (skip breaker/kunci, clamp `max_output_tokens` per hop, invarian pasca-delta, Fase 31b.2), tool loop, jeda | [gemini-client.md](gemini-client.md) |
 | `model_registry.py` | Registry model per kelas tugas, anggaran keluaran, rollback | [gemini-client.md](gemini-client.md) |
 | `response_habit.py` | Kebiasaan ringkas per pengguna; ambang rich lebih tinggi, tidak menghitung bahasa sederhana, cache terpisah kebijakan | [response-guidance.md](response-guidance.md) |
 | `explain_notes.py` | Catatan Explain (kartu samping paragraf kompleks): pass kedua best-effort, validasi, simpan ke `message_explain_notes`; kill switch `AI_EXPLAIN_NOTES=off` | [database.md](database.md) |
@@ -351,7 +351,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `chat_file_memory.py` | Ingatan berkas per percakapan, buka berkas lama | [file-processing.md](file-processing.md) |
 | `file_uri_tokens.py` | Token HMAC untuk referensi berkas Gemini terikat pengguna (Phase 276; opt-in `FILE_URI_SIGNING_SECRET`) | [security-model.md](security-model.md), [environment.md](environment.md) |
 | `local_access.py` | Kunci akses backend lokal (Fase 1b): `LocalAccessMiddleware` memeriksa `Host` loopback, `Origin` terdaftar, dan token Bearer `WORKS_API_TOKEN` (kecuali `/health`); gagal tertutup | [security-model.md](security-model.md) |
-| `provider_router.py` | Provider sebagai data (tabel `providers`, `provider_models`, `role_routes`, `provider_usage`): adapter per model, `KeyPoolAdapter` (`len(refs) >= 1`), `QuotaGuardedAdapter` (batas harian + pencatatan pemakaian + `model_health`), urutan model per peran | [providers.md](providers.md) |
+| `provider_router.py` | Provider sebagai data (tabel `providers`, `provider_models`, `role_routes`, `provider_usage`): adapter per model, `KeyPoolAdapter` (`len(refs) >= 1`), `QuotaGuardedAdapter` (batas harian + pencatatan pemakaian + `model_health`), urutan rantai N model per peran & `/model` override K31b-2 Opsi A (Fase 31b.2) | [providers.md](providers.md) |
 | `model_health.py` | Circuit breaker per model persisten di SQLite (`model_health`, Fase 31b.1 K31b-4 Opsi A): state `closed`/`open`/`half_open` (1 probe lock), 3x `transient` buka dengan backoff `60s->180s->600s` (maks `900s`), `model_unavailable` buka segera `900s`, reset per model/provider | [providers.md](providers.md), [database.md](database.md) |
 | `request_context.py` | Id request untuk korelasi log (Phase 272): `RequestIdMiddleware` (header `X-Request-ID`, ContextVar) + `LogRecord.request_id`; penghitung panggilan provider per giliran `begin_provider_call_count`/`record_provider_call`/`provider_call_purpose` -> telemetry `provider_calls` (Phase 284) | [error-handling.md](error-handling.md), [architecture.md](architecture.md) |
 | `url_fetch.py` | Unduh `file_url` dengan daftar host diizinkan | [file-processing.md](file-processing.md) |
