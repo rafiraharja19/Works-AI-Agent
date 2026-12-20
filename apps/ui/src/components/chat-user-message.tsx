@@ -13,6 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 type ChatUserMessageProps = {
   message: ChatMessage;
+  runtimeKey?: string | null;
   leadingAction?: ReactNode;
   canEdit?: boolean;
   editBlockedReason?: "unrestorable_attachments" | null;
@@ -23,13 +24,14 @@ type ChatUserMessageProps = {
 /** Bubble pesan user beserta aksi salin dan alur edit-kirim ulang. */
 export function ChatUserMessage({
   message,
+  runtimeKey,
   leadingAction,
   canEdit: canEditOverride,
   editBlockedReason: editBlockedReasonOverride,
   initialEditing = false,
   onEditAndResend,
 }: ChatUserMessageProps) {
-  const worksChat = useWorksChat();
+  const worksChat = useWorksChat({ runtimeKey, skipInit: Boolean(runtimeKey) });
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(message.text);
   const [copied, setCopied] = useState(false);

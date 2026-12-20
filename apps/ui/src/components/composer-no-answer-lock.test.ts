@@ -10,7 +10,7 @@ describe("composer tanpa kunci kartu", () => {
   });
 
   it("halaman chat menandai composer 'streaming' saat kartu menunggu sehingga pesan diantre", () => {
-    const chat = files.find(([file]) => file.endsWith("routes/chat.tsx"))?.[1] ?? "";
+    const chat = files.find(([file]) => file.endsWith("/chat-pane-content.tsx"))?.[1] ?? "";
     expect(chat).toMatch(/streaming=\{pending \|\| \(Boolean\(activeQuestion\) && answerTarget === null\)\}/);
   });
 });

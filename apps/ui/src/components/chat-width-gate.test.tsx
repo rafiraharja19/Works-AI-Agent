@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(src(path), "utf8");
 /** N14b-43 dan N14b-47/55 (R6): satu token lebar, satu composer. */
 describe("gerbang lebar kolom chat (R6)", () => {
   const files = [
-    "routes/chat.tsx",
+    "components/chat-pane-content.tsx",
     "components/chat-dock.tsx",
     "components/chat-goal-bar.tsx",
     "components/chat-todo-progress.tsx",

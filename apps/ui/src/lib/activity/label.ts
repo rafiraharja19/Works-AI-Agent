@@ -119,5 +119,6 @@ export function turnSummaryLabel(summary: GroupSummary): string {
 export function failureText(item: { exit_code?: number | null; error_code?: string | null }): string {
   if (typeof item.exit_code === "number" && item.exit_code !== 0) return `exit ${item.exit_code}`;
   if (item.error_code === "approval_expired") return "Expired. The action was not run.";
+  if (item.error_code === "main_chat_busy_folder") return "Folder is in use by another chat";
   return `Failed (${item.error_code ?? "error"})`;
 }

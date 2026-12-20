@@ -661,9 +661,6 @@ svg.lucide {
     padding-block: 1.5rem;
     padding-inline: 0.75rem;
   }
-  [data-inactive-chat-pane] [data-inactive-chat-landing] {
-    padding-inline: 0;
-  }
   :is([data-workspace-landing-frame], [data-chat-landing]) [data-landing-greeting] {
     font-size: var(--text-title);
     line-height: var(--text-title--line-height);
@@ -676,9 +673,6 @@ svg.lucide {
   [data-chat-composer]:not(:has([data-side-composer])) {
     padding-inline: 0.5rem;
   }
-  [data-inactive-chat-pane] {
-    padding: 0.5rem;
-  }
   [data-workspace-landing-frame],
   [data-chat-landing] {
     gap: 0.75rem;
@@ -687,9 +681,6 @@ svg.lucide {
   }
   [data-workspace-landing-frame] [data-chat-composer],
   [data-chat-landing] [data-chat-composer] {
-    padding-inline: 0;
-  }
-  [data-inactive-chat-pane] [data-inactive-chat-landing] {
     padding-inline: 0;
   }
   :is([data-workspace-landing-frame], [data-chat-landing]) [data-landing-greeting] {

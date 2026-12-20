@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson } from "@/lib/api";
+import { setRuntimePendingModel, useConversationRuntime } from "@/lib/chat-store";
 import { getConversationModel, setConversationModel, type SelectableModel } from "@/lib/model-command";
 import { peekPendingModel, setPendingModel, subscribePendingModel } from "@/lib/pending-model";
 
@@ -49,23 +50,37 @@ function groupModelsByProvider(available: SelectableModel[]): ProviderModelGroup
  * di kiri nama model, area daftar maks. 300 px lalu gulir, dan "Manage models…" tetap terlihat di bawah.
  * Memakai endpoint `/conversations/{id}/model` yang sama dengan `/model`.
  */
-export function ModelPicker({ conversationId, disabled }: { conversationId: string | null | undefined; disabled?: boolean }) {
+export function ModelPicker({
+  conversationId,
+  runtimeKey,
+  disabled,
+}: {
+  conversationId: string | null | undefined;
+  runtimeKey?: string | null;
+  disabled?: boolean;
+}) {
   const queryClient = useQueryClient();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const key = ["conversation-model", conversationId];
   const state = useQuery({ queryKey: key, queryFn: () => getConversationModel(conversationId!), enabled: Boolean(conversationId), staleTime: 30_000, retry: false });
-  // Halaman awal (belum ada percakapan): pilihan ditahan sementara dan dikirim bersama pesan pertama.
+  // Halaman awal (belum ada percakapan): pilihan ditahan per runtime (atau fallback global bila tanpa runtimeKey).
   const draft = conversationId === null;
+  const runtime = useConversationRuntime(draft && runtimeKey ? runtimeKey : null);
   const pending = useSyncExternalStore(subscribePendingModel, peekPendingModel);
   const selectable = useQuery({ queryKey: ["selectable-models"], queryFn: () => apiJson<{ selectable?: SelectableModel[] }>("/api/models"), enabled: draft, staleTime: 30_000, retry: false });
   const available = draft ? (selectable.data?.selectable ?? []) : (state.data?.available ?? []);
   const groups = groupModelsByProvider(available);
-  const current = draft ? pending : (state.data?.model ?? null);
+  const current = draft ? (runtimeKey ? runtime.pendingModel : pending) : (state.data?.model ?? null);
   const auto = "Auto";
   const label = current ?? auto;
   const currentProvider = current === null ? undefined : available.find((item) => item.id === current)?.provider_id;
   const choose = async (next: string | null) => {
-    if (draft) return setPendingModel(next);
+    if (draft) {
+      if (runtimeKey) setRuntimePendingModel(runtimeKey, next);
+      else setPendingModel(next);
+      return;
+    }
     if (!conversationId || busy || next === current) return;
     setBusy(true);
     try {
@@ -81,6 +96,7 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <UnstyledButton
+          ref={triggerRef}
           type="button"
           data-hit
           data-model-picker=""
@@ -98,8 +114,9 @@ export function ModelPicker({ conversationId, disabled }: { conversationId: stri
         side="top"
         className="w-72 max-w-[90vw] overflow-hidden"
         onCloseAutoFocus={(event) => {
-          // Setelah memilih, kembali mengetik: fokus ke area tulis, bukan ke tombol pemilih.
-          const editor = document.querySelector<HTMLElement>("[data-composer-input]");
+          // Setelah memilih, kembali mengetik di composer pane ini, bukan pane pertama di dokumen.
+          const scope = triggerRef.current?.closest("[data-pane-group], [data-chat-composer]") ?? document;
+          const editor = scope.querySelector<HTMLElement>("[data-composer-input]");
           if (editor) {
             event.preventDefault();
             editor.focus();

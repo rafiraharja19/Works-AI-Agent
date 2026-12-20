@@ -47,6 +47,11 @@ export const WorkspaceLandingFrame = forwardRef<HTMLDivElement, HTMLAttributes<H
 );
 
 export type ChatLandingStateProps = {
+  runtimeKey?: string | null;
+  groupId?: string;
+  tabId?: string;
+  isActivePane?: boolean;
+  onConversationCreated?: (conversationId: string) => void;
   onMode?: (mode: WorkMode) => Promise<void>;
   onModel?: (arg?: string) => Promise<void>;
   onLearn?: (source?: string) => Promise<void>;
@@ -60,6 +65,11 @@ export type ChatLandingStateProps = {
 };
 
 export function ChatLandingState({
+  runtimeKey,
+  groupId,
+  tabId,
+  isActivePane = true,
+  onConversationCreated,
   onMode,
   onModel,
   onLearn,
@@ -74,18 +84,25 @@ export function ChatLandingState({
   const rootRef = useRef<HTMLDivElement>(null);
   const greetingRef = useRef<HTMLHeadingElement>(null);
   const workspaceLayout = useWorkspaceLayout();
-  const activeWorkspaceTab = getActiveTab(workspaceLayout);
+  const activeWorkspaceTab = getActiveTab(workspaceLayout, groupId);
+  const effectiveTabId = tabId ?? activeWorkspaceTab?.id;
+  const effectiveGroupId = groupId ?? workspaceLayout.activeGroupId;
   const autoFocusKey =
-    activeWorkspaceTab?.kind === "chat" && !activeWorkspaceTab.conversationId
-      ? `${workspaceLayout.activeGroupId}:${activeWorkspaceTab.id}`
+    isActivePane && activeWorkspaceTab?.kind === "chat" && !activeWorkspaceTab.conversationId && effectiveTabId
+      ? `${effectiveGroupId}:${effectiveTabId}`
       : null;
   const {
     send,
     pending,
     attachments,
     prefill,
+    draft,
     incognito,
-  } = useWorksChat();
+  } = useWorksChat({
+    runtimeKey,
+    skipInit: Boolean(runtimeKey),
+    onConversationCreated,
+  });
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const animatedPlaceholders = [
     "Remind me to pay the bill on Friday…",
@@ -142,7 +159,10 @@ export function ChatLandingState({
         {slashHint ? <DockHint icon={Info} text={slashHint} /> : null}
         <ChatComposer
           variant="landing"
+          runtimeKey={runtimeKey}
+          isActivePane={isActivePane}
           autoFocusKey={autoFocusKey}
+          initialDraft={draft}
           modelConversationId={incognito ? undefined : null}
           modeConversationId={incognito ? undefined : null}
           pending={pending}
@@ -163,7 +183,7 @@ export function ChatLandingState({
       </div>
       <div data-landing-chips="" role="group" aria-label="Examples" className="flex flex-wrap justify-center gap-2">
         {LANDING_CHIPS.map((chip) => (
-          <Button key={chip.label} variant="secondary" size={24} className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt)}>
+          <Button key={chip.label} variant="secondary" size={24} className="rounded-full font-normal text-muted-foreground hover:text-foreground" onClick={() => setChatPrefill(chip.prompt, { runtimeKey })}>
             {chip.label}
           </Button>
         ))}

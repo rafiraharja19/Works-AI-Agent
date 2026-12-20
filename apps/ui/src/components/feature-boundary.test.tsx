@@ -49,7 +49,7 @@ describe("FeatureBoundary", () => {
     const read = (path: string) => readFileSync(new NodeURL(path, import.meta.url), "utf8");
     expect(read("./chat-artifact-block.tsx")).toContain("<FeatureBoundary");
     expect(read("./chat-file-preview-panel.tsx")).toContain("<FeatureBoundary");
-    expect(read("../routes/chat.tsx")).toContain("<FeatureBoundary");
+    expect(read("./chat-pane-content.tsx")).toContain("<FeatureBoundary");
     const root = read("../routes/__root.tsx");
     expect(root).toContain("errorComponent");
     expect(root).toContain("notFoundComponent");
