@@ -1,13 +1,14 @@
-import { Fragment, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type DragEvent, type FocusEvent, type MouseEvent, type ReactNode } from "react";
 import {
   MAX_WORKSPACE_PANES,
+  activateWorkspaceTab,
   collectLeafGroupIds,
   getActiveTab,
+  openWorkspaceTab,
   useWorkspaceLayout,
   type SplitEdge,
   type TabGroupLayoutNode,
   type WorkspaceTab,
-  openOrFocusWorkspaceTab,
 } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { useWorkspaceActions } from "./workspace-context";
@@ -16,7 +17,6 @@ import {
   readWorkspaceDrag,
   setActiveWorkspaceDrag,
 } from "./workspace-drag";
-import { WorkspaceInactiveChatPane } from "./workspace-inactive-chat-pane";
 import { WorkspaceResizer } from "./workspace-resizer";
 import { WorkspaceTabBar } from "./workspace-tab-bar";
 import { WorkspaceTabViewport } from "./workspace-tab-viewport";
@@ -84,18 +84,30 @@ export type WorkspaceSplitViewProps = {
     isActive: boolean;
     visiblePanes: number;
     isFilled: boolean;
+    activeTab: WorkspaceTab | null;
   }) => ReactNode;
-  renderActivePaneBody: (ctx: {
+  /** Render badan penuh untuk setiap pane (aktif maupun tidak aktif; 34.17e menghapus Read-only preview). */
+  renderPaneBody?: (ctx: {
     groupId: string;
     activeTab: WorkspaceTab | null;
+    isActive: boolean;
+    visiblePanes: number;
+    isFilled: boolean;
+  }) => ReactNode;
+  /** Alias kompatibilitas untuk tes lama: dipanggil untuk setiap pane chat bila `renderPaneBody` tidak diberikan. */
+  renderActivePaneBody?: (ctx: {
+    groupId: string;
+    activeTab: WorkspaceTab | null;
+    isActive: boolean;
   }) => ReactNode;
 };
 
 /**
- * Merender pohon split pane 1–4 grup rekursif beserta resizer, swap ⋮⋮, Fill ⤢/⤡, dan drag-to-split tepi (Fase 33.3).
+ * Merender pohon split pane 1–4 grup rekursif beserta resizer, swap ⋮⋮, Fill ⤢/⤡, dan drag-to-split tepi (Fase 33.3 & 34.17e).
  */
 export function WorkspaceSplitView({
   renderPaneActions,
+  renderPaneBody,
   renderActivePaneBody,
 }: WorkspaceSplitViewProps) {
   const layout = useWorkspaceLayout();
@@ -213,10 +225,18 @@ export function WorkspaceSplitView({
 
     if (drag.kind === "chat") {
       event.preventDefault();
-      openOrFocusWorkspaceTab(
-        { kind: "chat", conversationId: drag.conversationId, title: drag.title },
-        { groupId },
+      // O-B: izinkan percakapan yang sama dibuka di dua pane berbeda; dedupe hanya di dalam pane tujuan.
+      const existingInTarget = layout.groups[groupId]?.tabs.find(
+        (tab) => tab.kind === "chat" && tab.conversationId === drag.conversationId,
       );
+      if (existingInTarget) {
+        activateWorkspaceTab(groupId, existingInTarget.id);
+      } else {
+        openWorkspaceTab(
+          { kind: "chat", conversationId: drag.conversationId, title: drag.title },
+          { groupId },
+        );
+      }
       actions.activateGroup(groupId);
       return;
     }
@@ -242,15 +262,19 @@ export function WorkspaceSplitView({
     }
   };
 
+  const shouldIgnorePaneActivation = (target: EventTarget | null) =>
+    target instanceof Element &&
+    Boolean(
+      target.closest("[data-pane-swap-handle], [data-pane-fill-toggle], [data-pane-menu], [data-tab-id], [aria-label='New tab']"),
+    );
+
   const handlePaneClick = (event: MouseEvent<HTMLDivElement>, groupId: string, isActive: boolean) => {
-    if (isActive) return;
-    const target = event.target;
-    if (
-      target instanceof Element &&
-      target.closest("[data-pane-swap-handle], [data-pane-fill-toggle], [data-tab-id], [aria-label='New tab']")
-    ) {
-      return;
-    }
+    if (isActive || shouldIgnorePaneActivation(event.target)) return;
+    actions.activateGroup(groupId);
+  };
+
+  const handlePaneFocusCapture = (event: FocusEvent<HTMLDivElement>, groupId: string, isActive: boolean) => {
+    if (isActive || shouldIgnorePaneActivation(event.target)) return;
     actions.activateGroup(groupId);
   };
 
@@ -265,6 +289,7 @@ export function WorkspaceSplitView({
       <div
         key={groupId}
         data-workspace-pane={groupId}
+        data-pane-group={groupId}
         data-active-pane={isActive ? "true" : "false"}
         data-pane-top-row={placement.isTopRow ? "true" : "false"}
         data-pane-left-edge={placement.isLeftEdge ? "true" : "false"}
@@ -272,6 +297,7 @@ export function WorkspaceSplitView({
         data-pane-swap-target={isSwapTarget ? "true" : undefined}
         style={style}
         onClick={(event) => handlePaneClick(event, groupId, isActive)}
+        onFocusCapture={(event) => handlePaneFocusCapture(event, groupId, isActive)}
         onDragOverCapture={(event) => handlePaneDragOverCapture(event, groupId)}
         onDropCapture={() => setHoverGroupId(null)}
         onDragOver={(event) => handlePaneDragOver(event, groupId)}
@@ -300,19 +326,24 @@ export function WorkspaceSplitView({
             isActive,
             visiblePanes,
             isFilled,
+            activeTab,
           })}
         />
 
-        {isActive ? (
-          renderActivePaneBody({ groupId, activeTab })
+        {renderPaneBody ? (
+          renderPaneBody({ groupId, activeTab, isActive, visiblePanes, isFilled })
         ) : !activeTab || activeTab.kind !== "chat" ? (
-          <WorkspaceTabViewport
-            tab={activeTab}
-            onNewTab={() => actions.openNewChat(groupId)}
-            onWakeTab={(tabId) => actions.wakeTab(groupId, tabId)}
-          />
+          isActive && renderActivePaneBody ? (
+            renderActivePaneBody({ groupId, activeTab, isActive })
+          ) : (
+            <WorkspaceTabViewport
+              tab={activeTab}
+              onNewTab={() => actions.openNewChat(groupId)}
+              onWakeTab={(tabId) => actions.wakeTab(groupId, tabId)}
+            />
+          )
         ) : (
-          <WorkspaceInactiveChatPane groupId={groupId} tab={activeTab} />
+          renderActivePaneBody?.({ groupId, activeTab, isActive }) ?? null
         )}
 
         {hoverGroupId === groupId && !splitEdge ? (

@@ -8,31 +8,33 @@ import { MAX_FILES_PER_MESSAGE, MAX_RAW_FILE_BYTES, MAX_UPLOAD_REQUEST_BYTES, MB
  * Di atas batas mentah (50 MB) atau melebihi jumlah file per pesan: ditolak dengan toast (dulu gagal
  * senyap hanya lewat console.error). Gambar/PDF dikompres otomatis di latar; file yang tetap > 10 MB disorot di composer.
  */
-export function attachChatFile(file: File): boolean {
+export function attachChatFile(file: File, runtimeKey?: string | null): boolean {
   if (file.size > MAX_RAW_FILE_BYTES) {
     notify.error(`File is over ${MAX_RAW_FILE_BYTES / MB} MB and cannot be attached.`);
     return false;
   }
-  if (chatAttachmentCount() >= MAX_FILES_PER_MESSAGE) {
+  if (chatAttachmentCount(runtimeKey) >= MAX_FILES_PER_MESSAGE) {
     notify.error(`At most ${MAX_FILES_PER_MESSAGE} files per message.`);
     return false;
   }
   // Gambar dan PDF dikompres setelah dilampirkan: totalnya dicek lagi di composer dan saat kirim.
   const compressible = file.type.startsWith("image/") || file.type === "application/pdf";
-  if (!compressible && chatAttachmentBytes() + file.size > MAX_UPLOAD_REQUEST_BYTES) {
+  if (!compressible && chatAttachmentBytes(runtimeKey) + file.size > MAX_UPLOAD_REQUEST_BYTES) {
     notify.error(`Attachments are limited to ${MAX_UPLOAD_REQUEST_BYTES / MB} MB in total per message.`);
     return false;
   }
-  addCompressedChatAttachment(file);
+  addCompressedChatAttachment(file, runtimeKey);
   return true;
 }
 
 /** Wraps the whole chat surface (messages + composer) so files can be dropped anywhere. */
 export function ChatDropZone({
   className,
+  runtimeKey,
   children,
 }: {
   className?: string;
+  runtimeKey?: string | null;
   children: React.ReactNode;
 }) {
   const [dragging, setDragging] = useState(false);
@@ -60,7 +62,7 @@ export function ChatDropZone({
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
     reset();
-    Array.from(e.dataTransfer.files ?? []).forEach((file) => attachChatFile(file));
+    Array.from(e.dataTransfer.files ?? []).forEach((file) => attachChatFile(file, runtimeKey));
   };
 
   return (

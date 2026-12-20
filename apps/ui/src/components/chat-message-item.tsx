@@ -16,7 +16,8 @@ import { ChatSuggestionChips } from "@/components/chat-suggestions";
 import { ChatUserMessage } from "@/components/chat-user-message";
 import { ChatBranchControls, ChatForkButton } from "./chat-branch-controls";
 import { forkPlacement } from "@/lib/chat/fork-placement";
-import { useChatStore, selectConversationBranch, forkConversationAt } from "@/lib/chat-store";
+import { useChatStore, useConversationRuntime, selectConversationBranch, forkConversationAt } from "@/lib/chat-store";
+import { MAIN_CHAT_BUSY_FOLDER } from "@/lib/side-chat/model";
 import type { ActionDecisionInput } from "@/lib/chat-sse";
 import type { ChatMessage } from "@/lib/chat-store";
 import { splitByTextOffset } from "@/lib/activity/model";
@@ -28,6 +29,7 @@ import { isFinalMessage, type ResponseVersion } from "@/lib/stream-status";
 
 export function ChatMessageItem({
   message: m,
+  runtimeKey,
   pending,
   lastRequestMessageId,
   isLast,
@@ -41,6 +43,7 @@ export function ChatMessageItem({
   onRespondToAction,
 }: {
   message: ChatMessage;
+  runtimeKey?: string | null;
   pending: boolean;
   lastRequestMessageId?: string;
   /** Pesan terakhir di percakapan: hanya jawaban ini yang boleh diregenerasi di tempat. */
@@ -59,7 +62,15 @@ export function ChatMessageItem({
     decisions: ActionDecisionInput[],
   ) => Promise<{ ok: boolean; results?: Array<{ id: string; status: string; detail?: string }> }>;
 }) {
-  const { tree, treeBusy, treeStale, activeQuestion, conversationId, incognito } = useChatStore();
+  const store = useChatStore();
+  const runtime = useConversationRuntime(runtimeKey ?? null);
+  const scoped = Boolean(runtimeKey);
+  const tree = scoped ? runtime.tree : store.tree;
+  const treeBusy = scoped ? runtime.treeBusy : store.treeBusy;
+  const treeStale = scoped ? runtime.treeStale : store.treeStale;
+  const activeQuestion = scoped ? runtime.activeQuestion : store.activeQuestion;
+  const conversationId = scoped ? runtime.conversationId : store.conversationId;
+  const incognito = scoped ? runtime.incognito : store.incognito;
   const [displayedBotText, setDisplayedBotText] = useState(m.text);
   const handleDisplayedVersionChange = useCallback((version: ResponseVersion) => {
     setDisplayedBotText(version.text);
@@ -113,7 +124,7 @@ export function ChatMessageItem({
   const forkDisabled = pending || treeBusy || treeStale || Boolean(activeQuestion);
   const forkButton =
     placement === "none" ? undefined : (
-      <ChatForkButton messageId={m.id} disabled={forkDisabled} onFork={forkConversationAt} />
+      <ChatForkButton messageId={m.id} disabled={forkDisabled} onFork={(id) => forkConversationAt(id, runtimeKey)} />
     );
   const canRetry =
     !pending &&
@@ -141,6 +152,10 @@ export function ChatMessageItem({
       }
     : {};
   const canRepairDiagram = Boolean(onRepairDiagram) && Boolean(isLast) && final && !pending;
+  const busyFolder =
+    m.role === "bot" &&
+    (m.errorCode === MAIN_CHAT_BUSY_FOLDER ||
+      Boolean(m.toolActivity?.some((item) => item.error_code === MAIN_CHAT_BUSY_FOLDER)));
   return (
     <div
       id={`msg-${m.id}`}
@@ -185,9 +200,15 @@ export function ChatMessageItem({
           onDisplayedVersionChange={handleDisplayedVersionChange}
         />
       )}
+      {busyFolder ? (
+        <p role="status" data-chat-busy-folder="" className="text-footnote text-muted-foreground">
+          Another chat is currently working in this folder, so file and command changes were blocked. Try again when it finishes.
+        </p>
+      ) : null}
       {m.role === "user" && userHasText && (
         <ChatUserMessage
           message={m}
+          runtimeKey={runtimeKey}
           leadingAction={placement === "user-row" ? forkButton : undefined}
         />
       )}
@@ -199,7 +220,7 @@ export function ChatMessageItem({
           tree={tree}
           messageId={m.id}
           disabled={forkDisabled}
-          onSelect={selectConversationBranch}
+          onSelect={(id) => selectConversationBranch(id, runtimeKey)}
         />
       )}
       {m.role === "bot" && (final || m.streamStatus === "cancelled") && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
@@ -215,7 +236,7 @@ export function ChatMessageItem({
           text={displayedBotText}
           canRetry={canRetry}
           onRetry={() => onRetry(m.id)}
-          onFork={placement === "action-bar" ? () => void forkConversationAt(m.id) : undefined}
+          onFork={placement === "action-bar" ? () => void forkConversationAt(m.id, runtimeKey) : undefined}
           forkDisabled={forkDisabled}
           model={m.model}
           inputTokens={m.inputTokens}

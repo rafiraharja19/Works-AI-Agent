@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { describeError } from "@/lib/describe-error";
+import { setRuntimePendingMode, useConversationRuntime } from "@/lib/chat-store";
 import { Check, ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -11,11 +12,20 @@ import { autoWarningSeen, markAutoWarningSeen, MODE_HINT, MODE_LABEL, workModeAp
 
 /**
  * Pemilih mode pengerjaan (Fase 18.6; dipindah ke baris kontrol composer di 14b.10a-R): Manual / Plan / Auto per percakapan. Label mode selalu terlihat di tombol, juga saat Auto diwarisi.
- * Percakapan baru (belum ada id) mengatur mode untuk percakapan berikutnya (mode terakhir). Saat giliran berjalan, mode di-poll agar perubahan oleh kartu Rencana
+ * Percakapan baru (belum ada id) menyimpan pilihan per runtime pane (tidak bocor antar pane). Saat giliran berjalan, mode di-poll agar perubahan oleh kartu Rencana
  * (Run in Manual / Run in Auto) langsung tampil.
  */
-export function ChatModePicker({ conversationId, streaming }: { conversationId: string | null; streaming: boolean }) {
+export function ChatModePicker({
+  conversationId,
+  runtimeKey,
+  streaming,
+}: {
+  conversationId: string | null;
+  runtimeKey?: string | null;
+  streaming: boolean;
+}) {
   const queryClient = useQueryClient();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const key = ["work-mode", conversationId ?? "new"] as const;
   const query = useQuery({
     queryKey: key,
@@ -23,8 +33,9 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
     refetchInterval: streaming ? 2000 : false,
     retry: false,
   });
+  const runtime = useConversationRuntime(!conversationId && runtimeKey ? runtimeKey : null);
   const [confirmAuto, setConfirmAuto] = useState(false);
-  const mode = query.data ?? "manual";
+  const mode = !conversationId && runtimeKey && runtime.pendingMode ? runtime.pendingMode : (query.data ?? "manual");
 
   useEffect(() => {
     if (!streaming) void queryClient.invalidateQueries({ queryKey: key });
@@ -33,9 +44,15 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
 
   const apply = async (next: WorkMode) => {
     try {
-      if (conversationId) await workModeApi.set(conversationId, next);
-      else await workModeApi.setLastMode(next);
-      queryClient.setQueryData(key, next);
+      if (conversationId) {
+        await workModeApi.set(conversationId, next);
+        queryClient.setQueryData(key, next);
+      } else if (runtimeKey) {
+        setRuntimePendingMode(runtimeKey, next);
+      } else {
+        await workModeApi.setLastMode(next);
+        queryClient.setQueryData(key, next);
+      }
     } catch (error) {
       notify.error(describeError(error).title || "Could not change the mode.");
     }
@@ -55,6 +72,7 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <UnstyledButton
+            ref={triggerRef}
             type="button"
             data-hit
             data-mode-picker=""
@@ -70,8 +88,9 @@ export function ChatModePicker({ conversationId, streaming }: { conversationId: 
           </UnstyledButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top" className="w-[236px] max-w-[90vw]" onCloseAutoFocus={(event) => {
-          // Setelah memilih, kembali mengetik: fokus ke area tulis, bukan ke tombol pemilih.
-          const editor = document.querySelector<HTMLElement>("[data-composer-input]");
+          // Setelah memilih, kembali mengetik di composer pane ini, bukan pane pertama di dokumen.
+          const scope = triggerRef.current?.closest("[data-pane-group], [data-chat-composer]") ?? document;
+          const editor = scope.querySelector<HTMLElement>("[data-composer-input]");
           if (editor) {
             event.preventDefault();
             editor.focus();

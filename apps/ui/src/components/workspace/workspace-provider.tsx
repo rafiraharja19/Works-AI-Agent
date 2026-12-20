@@ -2,7 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { loadConversation, startNewConversation, useChatStore } from "@/lib/chat-store";
+import {
+  activateConversationRuntime,
+  activateDraftRuntime,
+  draftRuntimeKey,
+  getConversationRuntime,
+  loadConversation,
+  startNewConversation,
+  useChatStore,
+  useRuntimeVersion,
+} from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
 import { deleteSideChat, serverSideChatIds } from "@/lib/side-chat/store";
 import { popOutWorkspaceSideChat, restorePoppedOutWorkspaceSideChat } from "@/lib/side-chat/window-bridge";
@@ -69,6 +78,7 @@ export function WorkspaceProvider({
 }) {
   const layout = useWorkspaceLayout();
   const chatStore = useChatStore();
+  const runtimeVersion = useRuntimeVersion();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const searchC = useRouterState({
@@ -186,7 +196,7 @@ export function WorkspaceProvider({
         } else if (hadSavedWorkspaceLayout()) {
           // Layout tersimpan sengaja meninggalkan tab kosong aktif: batalkan initChat agar tidak menimpa tab baru.
           pendingSwitchRef.current = { tabId: activeTab.id, targetConversationId: null };
-          startNewConversation();
+          startNewConversation(activeTab.id);
         }
       }
       return;
@@ -199,15 +209,18 @@ export function WorkspaceProvider({
     if (!activeTab || activeTab.kind !== "chat") return;
 
     if (activeTab.conversationId) {
+      pendingSwitchRef.current = { tabId: activeTab.id, targetConversationId: activeTab.conversationId };
       if (chatStore.conversationId !== activeTab.conversationId) {
-        pendingSwitchRef.current = { tabId: activeTab.id, targetConversationId: activeTab.conversationId };
-        if (chatStore.openingConversationId !== activeTab.conversationId) {
+        const existingRuntime = getConversationRuntime(activeTab.conversationId);
+        if (existingRuntime.loaded || existingRuntime.live) {
+          activateConversationRuntime(activeTab.conversationId);
+        } else if (chatStore.openingConversationId !== activeTab.conversationId) {
           void loadConversation(activeTab.conversationId);
         }
       }
-    } else if (chatStore.conversationId !== null || chatStore.messages.length > 0 || chatStore.incognito) {
+    } else {
       pendingSwitchRef.current = { tabId: activeTab.id, targetConversationId: null };
-      startNewConversation();
+      activateDraftRuntime(activeTab.id);
     }
   }, [
     activeTab,
@@ -293,22 +306,26 @@ export function WorkspaceProvider({
     pathname,
   ]);
 
-  // Sinkronkan perubahan judul dari daftar `conversations` (mis. Rename di SidebarRecents) ke tab `chat` terkait.
+  // Sinkronkan status (working/waiting/idle) & judul dari SEMUA runtime chat ke semua tab chat (termasuk pane tidak aktif, 34.17e).
   useEffect(() => {
-    if (chatStore.conversations.length === 0) return;
-    const byId = new Map(chatStore.conversations.map((c) => [c.id, c]));
     const snapshot = getWorkspaceLayout();
+    const byId = new Map(chatStore.conversations.map((c) => [c.id, c]));
     for (const group of Object.values(snapshot.groups)) {
       for (const tab of group.tabs) {
-        if (tab.kind !== "chat" || !tab.conversationId) continue;
-        const row = byId.get(tab.conversationId);
-        const title = row?.title?.trim();
-        if (title && title !== tab.title) {
-          updateWorkspaceTabMeta(tab.id, { title });
-        }
+        if (tab.kind !== "chat") continue;
+        const runtime = getConversationRuntime(tab.conversationId ?? draftRuntimeKey(tab.id));
+        const nextStatus = runtime.pending ? "working" : runtime.activeQuestion ? "waiting" : "idle";
+        const row = tab.conversationId ? byId.get(tab.conversationId) : undefined;
+        const runtimeTitle =
+          runtime.conversation?.title?.trim() ||
+          row?.title?.trim();
+        updateWorkspaceTabMeta(tab.id, {
+          ...(runtimeTitle && runtimeTitle !== tab.title ? { title: runtimeTitle } : {}),
+          status: nextStatus,
+        });
       }
     }
-  }, [chatStore.conversations]);
+  }, [chatStore.conversations, runtimeVersion]);
 
   const splitActiveTabRight = useCallback(() => {
     if (pathname !== "/chat") return;
@@ -400,8 +417,8 @@ export function WorkspaceProvider({
 
   const openNewChat = useCallback(
     (groupId?: string) => {
-      openNewChatWorkspaceTab(groupId ? { groupId } : undefined);
-      startNewConversation();
+      const { tabId } = openNewChatWorkspaceTab(groupId ? { groupId } : undefined);
+      startNewConversation(tabId ?? undefined);
       if (pathname !== "/chat") void navigate({ to: "/chat" });
     },
     [navigate, pathname],

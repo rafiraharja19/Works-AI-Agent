@@ -1,7 +1,7 @@
 import { useContext, useMemo, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientContext, useQuery } from "@tanstack/react-query";
 import { apiJson } from "@/lib/api";
-import { useChatStore } from "@/lib/chat-store";
+import { draftRuntimeKey, useConversationRuntime } from "@/lib/chat-store";
 import { listMessages } from "@/lib/conversations";
 import { getConversationModel, type SelectableModel } from "@/lib/model-command";
 import { peekPendingModel, subscribePendingModel } from "@/lib/pending-model";
@@ -101,7 +101,8 @@ export function useWorkspaceTabProviderId(
   const queryClient = existingClient ?? FALLBACK_QUERY_CLIENT;
   const queryEnabled = Boolean(existingClient) && tab.kind === "chat";
 
-  const chatStore = useChatStore();
+  const runtimeKey = tab.kind === "chat" ? (tab.conversationId ?? draftRuntimeKey(tab.id)) : null;
+  const runtime = useConversationRuntime(runtimeKey);
   const pendingModel = useSyncExternalStore(subscribePendingModel, peekPendingModel);
 
   const convModelQuery = useQuery(
@@ -118,7 +119,7 @@ export function useWorkspaceTabProviderId(
   const usingLiveStoreMessages = Boolean(
     tab.kind === "chat" &&
       tab.conversationId &&
-      chatStore.conversationId === tab.conversationId,
+      runtime.messages.length > 0,
   );
 
   const previewMessagesQuery = useQuery(
@@ -163,22 +164,25 @@ export function useWorkspaceTabProviderId(
       ...(catalogQuery.data?.models ?? []),
     ];
 
-    // 1. Model eksplisit percakapan / pending draft model
+    // 1. Model eksplisit percakapan / pending draft model per runtime
     if (tab.conversationId) {
       const explicitModel = convModelQuery.data?.model;
       const fromExplicit = inferProviderIdFromModel(explicitModel, mergedCatalog);
       if (fromExplicit) return fromExplicit;
-    } else if (isActiveTab && pendingModel) {
-      const fromPending = inferProviderIdFromModel(pendingModel, mergedCatalog);
-      if (fromPending) return fromPending;
+    } else {
+      const draftModel = runtime.pendingModel ?? (isActiveTab ? pendingModel : null);
+      if (draftModel) {
+        const fromPending = inferProviderIdFromModel(draftModel, mergedCatalog);
+        if (fromPending) return fromPending;
+      }
     }
 
     // 2. Model dari pesan assistant terakhir
     if (tab.conversationId) {
       let lastAssistantModel: string | null | undefined;
       if (usingLiveStoreMessages) {
-        for (let i = chatStore.messages.length - 1; i >= 0; i -= 1) {
-          const msg = chatStore.messages[i]!;
+        for (let i = runtime.messages.length - 1; i >= 0; i -= 1) {
+          const msg = runtime.messages[i]!;
           if (msg.role === "bot" && msg.model?.trim()) {
             lastAssistantModel = msg.model;
             break;
@@ -206,12 +210,13 @@ export function useWorkspaceTabProviderId(
     return sanitizeProviderId(tab.providerId);
   }, [
     catalogQuery.data,
-    chatStore.messages,
     convModelQuery.data,
     isActiveTab,
     pendingModel,
     previewMessagesQuery.data,
     rolesQuery.data,
+    runtime.messages,
+    runtime.pendingModel,
     tab.conversationId,
     tab.kind,
     tab.providerId,

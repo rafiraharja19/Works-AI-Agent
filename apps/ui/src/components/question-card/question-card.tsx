@@ -219,12 +219,14 @@ export function QuestionCard({
   const lastPayload = useRef<AskUserQuestionAnswerInput[] | null | undefined>(failedRule ? null : retryAnswers);
   const questionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  // Muncul: gulir ke tampilan dan fokus ke opsi pertama, kecuali pengguna sedang mengetik di composer (16c/16d).
+  // Muncul: gulir ke tampilan dan fokus ke opsi pertama, kecuali pengguna sedang mengetik di composer (16c/16d) atau kartu berada di pane tidak aktif (34.17e).
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     root.scrollIntoView?.({ block: "nearest" }); // jsdom tidak punya scrollIntoView
-    const composerInput = document.querySelector<HTMLElement>("[data-composer-input]");
+    const pane = root.closest<HTMLElement>("[data-pane-group]");
+    if (pane?.dataset.activePane === "false") return;
+    const composerInput = (pane ?? document).querySelector<HTMLElement>("[data-composer-input]");
     const typing = document.activeElement === composerInput && Boolean(composerInput?.textContent?.trim());
     if (!typing) root.querySelector<HTMLElement>("[data-option]")?.focus({ preventScroll: true });
   }, []);

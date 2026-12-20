@@ -1,11 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { changeLevel, continueList, indentOnDetect, type ListEdit } from "@/lib/composer-list";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, Mic, Plus, Square } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { ChatModePicker } from "@/components/chat-mode-picker";
 import { useShortcut } from "@/hooks/use-shortcut";
-import { consumePrefillAppend, removeChatAttachment, replaceChatAttachment, setChatPrefill, type ChatAttachment } from "@/lib/chat-store";
+import {
+  consumePrefillAppend,
+  getChatDraftScope,
+  removeChatAttachment,
+  replaceChatAttachment,
+  setChatDraft,
+  setChatPrefill,
+  useChatStore,
+  useConversationRuntime,
+  type ChatAttachment,
+} from "@/lib/chat-store";
 import { attachChatFile } from "@/components/chat-dropzone";
 import {
   ComposerEditor,
@@ -20,7 +30,6 @@ import {
   subscribeArtifactDraft,
   type ArtifactDraft,
 } from "@/lib/chat-foundation/artifact-draft";
-import { getChatDraftScope, useChatStore } from "@/lib/chat-store";
 import { parseCompactCommand } from "@/lib/compact-command";
 import { parseModelCommand } from "@/lib/model-command";
 import { ModelPicker } from "@/components/model-picker";
@@ -198,6 +207,8 @@ export function ChatComposer({
   onMode,
   pluginCommands,
   autoFocusKey,
+  runtimeKey,
+  isActivePane = true,
 }: {
   pending?: boolean;
   streaming?: boolean;
@@ -245,8 +256,16 @@ export function ChatComposer({
   pluginCommands?: Array<{ command: string; description: string }>;
   /** Kunci fokus otomatis lembut saat tab landing baru aktif; tetap lipat saat idle (KD-2). */
   autoFocusKey?: string | null;
+  /** Kunci runtime per pane/percakapan (34.17e); tanpa ini jatuh ke runtime aktif global. */
+  runtimeKey?: string | null;
+  /** Hanya pane aktif yang merespons pintasan global Escape dan auto-focus saat mount. */
+  isActivePane?: boolean;
 }) {
-  const [input, setInput] = useState(initialDraft ?? "");
+  const uniqueId = useId();
+  const slashMenuId = `slash-commands-${uniqueId}`;
+  const attachmentHelpId = `attachment-help-${uniqueId}`;
+  const runtime = useConversationRuntime(runtimeKey ?? null);
+  const [input, setInput] = useState(initialDraft ?? (runtimeKey ? runtime.draft : ""));
   const [annotating, setAnnotating] = useState<number | null>(null);
   const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -283,10 +302,30 @@ export function ChatComposer({
   const recordingTimerRef = useRef<number | null>(null);
   const sttAbortRef = useRef<AbortController | null>(null);
   const unmountedRef = useRef(false);
-  useChatStore(); // Rerender saat lingkup store berubah; draft tetap lokal di composer.
-  const draftScope = getChatDraftScope();
+  useChatStore(); // Rerender saat lingkup store berubah.
+  const draftScope = getChatDraftScope(runtimeKey);
   const inputRef = useRef(input);
   inputRef.current = input;
+  const lastRuntimeKeyRef = useRef(runtimeKey);
+  // Sinkronkan draft bila berganti tab/percakapan di pane ini, atau bila cermin O-B mengubah draft runtime yang sama.
+  useEffect(() => {
+    if (!runtimeKey) return;
+    if (lastRuntimeKeyRef.current !== runtimeKey) {
+      lastRuntimeKeyRef.current = runtimeKey;
+      inputRef.current = runtime.draft;
+      setInput(runtime.draft);
+      return;
+    }
+    if (runtime.draft !== inputRef.current) {
+      inputRef.current = runtime.draft;
+      setInput(runtime.draft);
+    }
+  }, [runtimeKey, runtime.draft]);
+  const updateInput = (next: string) => {
+    inputRef.current = next;
+    setInput(next);
+    if (runtimeKey) setChatDraft(next, runtimeKey);
+  };
   const draftNotifyRef = useRef(onDraftChange);
   draftNotifyRef.current = onDraftChange;
   useEffect(() => draftNotifyRef.current?.(input), [input]);
@@ -294,10 +333,9 @@ export function ChatComposer({
   const [artifactHint, setArtifactHint] = useState(false);
   const insertedArtifactDraft = useRef<ArtifactDraft | null>(null);
   const applyArtifactDraft = (draft: ArtifactDraft) => {
-    if (draft.scope !== getChatDraftScope()) return;
-    inputRef.current = draft.text;
+    if (draft.scope !== getChatDraftScope(runtimeKey)) return;
     insertedArtifactDraft.current = draft;
-    setInput(draft.text);
+    updateInput(draft.text);
     setShowSlashMenu(false);
     setArtifactHint(true);
     window.setTimeout(() => editorRef.current?.focus(), 0);
@@ -306,40 +344,39 @@ export function ChatComposer({
     () =>
       subscribeArtifactDraft((draft) => {
         if (variant === "side") return; // draft artifact milik main chat
-        if (draft.scope !== getChatDraftScope()) return;
+        if (draft.scope !== getChatDraftScope(runtimeKey)) return;
         if (artifactDraftAction(inputRef.current) === "confirm") setSuggestion(draft);
         else {
-          inputRef.current = draft.text;
           insertedArtifactDraft.current = draft;
-          setInput(draft.text);
+          updateInput(draft.text);
           setShowSlashMenu(false);
           setArtifactHint(true);
           window.setTimeout(() => editorRef.current?.focus(), 0);
         }
       }),
-    [variant],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runtimeKey ditautkan ke scope
+    [variant, runtimeKey],
   );
   useEffect(() => {
     const inserted = insertedArtifactDraft.current;
     if (inserted && inserted.scope !== draftScope && inputRef.current === inserted.text) {
-      inputRef.current = "";
-      setInput("");
+      updateInput("");
     }
     insertedArtifactDraft.current = null;
     setSuggestion(null);
     setArtifactHint(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat scope berubah
   }, [draftScope]);
   useEffect(() => {
     if (!prefill) return;
-    const append = consumePrefillAppend();
+    const append = consumePrefillAppend(runtimeKey);
     const current = inputRef.current;
     const next = append && current.trim() ? `${current.replace(/\s+$/, "")}\n\n${prefill}` : prefill;
     const unchanged = next === current;
-    inputRef.current = next;
     pendingCaretRef.current = next.length;
-    setInput(next);
-    setChatPrefill(null);
-    if (!window.matchMedia("(pointer: coarse)").matches) {
+    updateInput(next);
+    setChatPrefill(null, { runtimeKey });
+    if (isActivePane && !window.matchMedia("(pointer: coarse)").matches) {
       silentFocusRef.current = false;
       setFocused(true);
       setJustSent(false);
@@ -349,7 +386,8 @@ export function ChatComposer({
         editorRef.current?.setCaret(next.length);
       }
     }
-  }, [prefill]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat prefill masuk
+  }, [prefill, runtimeKey]);
   const pendingCaretRef = useRef<number | null>(null);
   useLayoutEffect(() => {
     const caret = pendingCaretRef.current;
@@ -390,6 +428,7 @@ export function ChatComposer({
       autoFocusKey !== null &&
       autoFocusKey !== lastAutoFocusKeyRef.current;
     if (autoFocusKey !== undefined) lastAutoFocusKeyRef.current = autoFocusKey;
+    if (!isActivePane) return;
     if (!isMount && !keyChanged) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
 
@@ -422,9 +461,9 @@ export function ChatComposer({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [autoFocusKey]);
+  }, [autoFocusKey, isActivePane]);
   useShortcut("escape", () => onStop?.(), {
-    enabled: canStop && !showSlashMenu,
+    enabled: isActivePane && canStop && !showSlashMenu,
     allowInInput: true,
     description: "Stop answer",
   });
@@ -454,13 +493,12 @@ export function ChatComposer({
     if (!command) return;
     if (command.run) {
       // Perintah nyata (bukan teks sisipan): jalankan dan kosongkan komposer.
-      setInput("");
-      inputRef.current = "";
+      updateInput("");
       setShowSlashMenu(false);
       command.run();
       return;
     }
-    setInput(command.insertText ?? "");
+    updateInput(command.insertText ?? "");
     setShowSlashMenu(false);
     editorRef.current?.focus();
   };
@@ -476,8 +514,7 @@ export function ChatComposer({
   const submitMessage = async (overrideText?: string): Promise<boolean> => {
     const value = (overrideText ?? inputRef.current).trim();
     if (answerTarget && value) {
-      setInput("");
-      inputRef.current = "";
+      updateInput("");
       setShowSlashMenu(false);
       await answerTarget.onAnswer(value);
       return true;
@@ -493,15 +530,13 @@ export function ChatComposer({
       // Agent masih bekerja (AS-32): teks biasa diantre dan terkirim setelah giliran selesai; perintah dan lampiran menunggu.
       if (onQueue && value && !value.startsWith("/") && !attachments.length) {
         onQueue(value);
-        setInput("");
-        inputRef.current = "";
+        updateInput("");
         setShowSlashMenu(false);
         return true;
       }
       return false;
     }
-    setInput("");
-    inputRef.current = "";
+    updateInput("");
     insertedArtifactDraft.current = null;
     setArtifactHint(false);
     setShowSlashMenu(false);
@@ -542,7 +577,7 @@ export function ChatComposer({
     const detected = typedSpace ? indentOnDetect(value, caret) : null;
     if (detected) pendingCaretRef.current = detected.caret;
     const next = detected?.value ?? value;
-    setInput(next);
+    updateInput(next);
     if (next.length > 0) {
       setFocused(true);
       setJustSent(false);
@@ -585,7 +620,7 @@ export function ChatComposer({
       if (edit) {
         event.preventDefault();
         pendingCaretRef.current = edit.caret;
-        setInput(edit.value);
+        updateInput(edit.value);
         return;
       }
     }
@@ -600,7 +635,7 @@ export function ChatComposer({
     event.preventDefault();
     void submit();
   };
-  const addFiles = (files: File[]) => (onAttachFiles ? onAttachFiles(files) : files.forEach((file) => attachChatFile(file)));
+  const addFiles = (files: File[]) => (onAttachFiles ? onAttachFiles(files) : files.forEach((file) => attachChatFile(file, runtimeKey)));
   const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
     setFocused(true);
     setJustSent(false);
@@ -781,8 +816,7 @@ export function ChatComposer({
             return;
           }
         }
-        inputRef.current = nextText;
-        setInput(nextText);
+        updateInput(nextText);
         setFocused(true);
         setJustSent(false);
         window.setTimeout(() => editorRef.current?.focus(), 0);
@@ -887,7 +921,7 @@ export function ChatComposer({
           onCancel={() => setAnnotating(null)}
           onDone={(next) => {
             if (onReplaceAttachment) onReplaceAttachment(annotating, next);
-            else replaceChatAttachment(annotating, next);
+            else replaceChatAttachment(annotating, next, runtimeKey);
             setAnnotating(null);
           }}
         />
@@ -920,17 +954,17 @@ export function ChatComposer({
       >
         {showSlashMenu && (
           <div
-            id="slash-commands"
+            id={slashMenuId}
             role="listbox"
             aria-label="Type / for quick commands"
             aria-activedescendant={
-              filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
+              filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
             }
             className="absolute bottom-full left-0 mb-2 w-full rounded-xl border-hairline bg-surface p-1.5 shadow-popover"
           >
             {filtered.map((command, index) => (
               <UnstyledButton
-                id={`slash-command-${index}`}
+                id={`${slashMenuId}-option-${index}`}
                 key={command.label}
                 type="button"
                 role="option"
@@ -965,7 +999,7 @@ export function ChatComposer({
                         attachment={attachment}
                         onRemove={() => {
                           if (onRemoveAttachment) onRemoveAttachment(index);
-                          else removeChatAttachment(index);
+                          else removeChatAttachment(index, runtimeKey);
                           editorRef.current?.focus();
                         }}
                         removeLabel="Remove attachment"
@@ -1031,10 +1065,10 @@ export function ChatComposer({
                   placeholder={placeholderText}
                   linkHint="Ctrl+click (Cmd+click on Mac) to open the link"
                   aria-label={variant === "side" && placeholder ? placeholder : answerTarget ? answerTarget.placeholder : streaming && onQueue ? (steering ? "Add a note to the current task…" : "Queue a message for after this turn") : "Reply to Works…"}
-                  aria-controls={showSlashMenu ? "slash-commands" : undefined}
+                  aria-controls={showSlashMenu ? slashMenuId : undefined}
                   aria-expanded={showSlashMenu}
                   aria-activedescendant={
-                    showSlashMenu && filtered[activeSlash] ? `slash-command-${activeSlash}` : undefined
+                    showSlashMenu && filtered[activeSlash] ? `${slashMenuId}-option-${activeSlash}` : undefined
                   }
                   className="composer-input min-w-0 overflow-y-auto bg-transparent py-1.5 pl-1 text-left"
                   style={{ minHeight: 36, maxHeight: 200, caretColor: "inherit", fontSize: "var(--chat-body-size, 1rem)", lineHeight: 1.5 }}
@@ -1048,14 +1082,14 @@ export function ChatComposer({
               accept={CHAT_ATTACHMENT_ACCEPT}
               maxFiles={Math.max(0, MAX_FILES_PER_MESSAGE - attachments.length)}
               label={variant === "side" ? "Attach file" : "Attach a file"}
-              describedBy="attachment-help"
+              describedBy={attachmentHelpId}
               modeSectionLabel="Mode"
               title={`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
               className={iconButton}
             >
               <Plus className="size-4" aria-hidden />
             </AttachMenu>
-            <span id="attachment-help" className="sr-only">
+            <span id={attachmentHelpId} className="sr-only">
               {`Supported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to ${MAX_PROCESS_FILE_BYTES / MB} MB after compression per file (25 MB for audio and video), with ${MAX_FILES_PER_MESSAGE} files per message.`}
             </span>
             <span
@@ -1070,8 +1104,8 @@ export function ChatComposer({
             >
               {placeholderText}
             </span>
-            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} streaming={streaming} /> : null}
-            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} /> : null}
+            {modeConversationId !== undefined ? <ChatModePicker conversationId={modeConversationId} runtimeKey={runtimeKey} streaming={streaming} /> : null}
+            {modelConversationId !== undefined ? <ModelPicker conversationId={modelConversationId} runtimeKey={runtimeKey} /> : null}
             {showMic ? (
               <UnstyledButton
                 type="button"

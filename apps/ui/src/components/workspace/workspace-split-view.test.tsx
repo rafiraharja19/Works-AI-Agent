@@ -173,33 +173,7 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
     expect(getWorkspaceLayout().groups.g3?.tabs.map((t) => t.id)).toEqual(["t3"]);
   });
 
-  it("klik pane tidak aktif mengaktifkan pane tersebut dan WorkspaceInactiveChatPane memuat pratinjau pesan", async () => {
-    const now = "2026-12-13T00:00:00Z";
-    stubBackend({
-      "GET /api/conversations/conv-a/messages": {
-        messages: [
-          {
-            id: "m1",
-            conversation_id: "conv-a",
-            role: "user",
-            content: "Check split pane preview",
-            artifacts: null,
-            attachments: null,
-            images: null,
-            image_url: null,
-            model: null,
-            response_protocol_version: 1,
-            route: null,
-            segments: null,
-            sources: null,
-            stages: null,
-            web_sources: null,
-            created_at: now,
-          },
-        ],
-      },
-    });
-
+  it("semua pane chat (2/3/4 pane) merender konten penuh tanpa WorkspaceInactiveChatPane dan klik pane mengaktifkannya", async () => {
     let model = applyPreset(
       createDefaultWorkspaceLayout({ initialTab: { id: "t0", kind: "chat", conversationId: "conv-a", title: "Thread A" } }),
       "2x1",
@@ -209,27 +183,27 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
 
     const { container } = renderWithApp(
       <WorkspaceSplitView
-        renderActivePaneBody={({ groupId }) => (
-          <div data-testid={`active-body-${groupId}`}>Active {groupId}</div>
+        renderPaneBody={({ groupId, isActive }) => (
+          <div data-testid={`chat-body-${groupId}`} data-is-active={String(isActive)}>
+            Chat {groupId}
+          </div>
         )}
       />,
       "/chat",
     );
 
-    expect(await screen.findByText("Check split pane preview")).toBeTruthy();
-    expect(container.querySelector('[data-inactive-chat-pane="g0"]')).toBeTruthy();
+    expect(await screen.findByTestId("chat-body-g0")).toBeTruthy();
+    expect(screen.getByTestId("chat-body-g1")).toBeTruthy();
+    expect(container.querySelector("[data-inactive-chat-pane]")).toBeNull();
+    expect(screen.queryByText(/Read-only preview/i)).toBeNull();
+    expect(screen.queryByText(/Click pane to focus/i)).toBeNull();
+    expect(container.querySelector('[data-pane-group="g0"]')).toBeTruthy();
+    expect(container.querySelector('[data-pane-group="g1"]')).toBeTruthy();
 
-    fireEvent.click(container.querySelector('[data-inactive-chat-pane="g0"]')!);
+    fireEvent.click(screen.getByTestId("chat-body-g0"));
     expect(getWorkspaceLayout().activeGroupId).toBe("g0");
-    expect(screen.getByTestId("active-body-g0")).toBeTruthy();
-    const inactiveG1 = container.querySelector<HTMLElement>('[data-inactive-chat-pane="g1"]')!;
-    expect(inactiveG1).toBeTruthy();
-    expect(inactiveG1.querySelector("[data-inactive-chat-landing]")).toBeTruthy();
-    expect(inactiveG1.querySelector("[data-workspace-landing-frame]")).toBeTruthy();
-    expect(inactiveG1.querySelector("[data-chat-composer]")).toBeNull();
-    expect(within(inactiveG1).getByText("Hi there! What can I help with?")).toBeTruthy();
-    expect(within(inactiveG1).getByText("Click pane to start chatting")).toBeTruthy();
-    expect(within(inactiveG1).queryByText("Thread B")).toBeNull();
+    expect(screen.getByTestId("chat-body-g0").getAttribute("data-is-active")).toBe("true");
+    expect(screen.getByTestId("chat-body-g1").getAttribute("data-is-active")).toBe("false");
   });
 
   it("WorkspaceResizer mendukung pointer drag (dengan batas 190 px), keyboard Arrow, dan double-click reset", () => {
@@ -507,17 +481,19 @@ describe("WorkspaceSplitView, WorkspaceResizer & WorkspaceTabContextMenu (Fase 3
       </QueryClientProvider>,
     );
 
-    const inactiveG0 = await waitFor(
+    const paneG0 = await waitFor(
       () => {
-        const el = document.querySelector<HTMLElement>('[data-inactive-chat-pane="g0"]');
+        const el = document.querySelector<HTMLElement>('[data-pane-group="g0"] [data-chat-pane="g0"]');
         expect(el).toBeTruthy();
         return el!;
       },
       { timeout: 15_000 },
     );
-    expect(inactiveG0).toBeTruthy();
+    expect(paneG0).toBeTruthy();
+    expect(document.querySelector("[data-inactive-chat-pane]")).toBeNull();
+    expect(document.querySelectorAll("[data-chat-composer]").length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.click(inactiveG0!);
+    fireEvent.click(paneG0);
     await waitFor(() => {
       expect(getWorkspaceLayout().activeGroupId).toBe("g0");
       expect(calls.some((c) => c.key === "GET /api/conversations/conv-a")).toBe(true);

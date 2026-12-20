@@ -77,16 +77,31 @@ export function clearSteer(conversationId: string | null) {
   if (conversationId && (notes[conversationId] ?? EMPTY).length > 0) set(conversationId, EMPTY);
 }
 
-/** Pendengar `steer_unused`: chat.tsx memasukkan teksnya ke antrean kirim-sesudah-giliran (AS-32). */
-let unusedListener: ((texts: string[]) => void) | null = null;
-export function onSteerUnused(listener: ((texts: string[]) => void) | null) {
-  unusedListener = listener;
+/** Pendengar `steer_unused`: tiap pane chat memasukkan teks milik percakapannya ke antrean kirim-sesudah-giliran (AS-32). */
+type SteerUnusedListener = (texts: string[], conversationId: string | null) => void;
+const unusedListeners = new Set<SteerUnusedListener>();
+let legacyUnusedListener: SteerUnusedListener | null = null;
+
+export function subscribeSteerUnused(listener: SteerUnusedListener): () => void {
+  unusedListeners.add(listener);
+  return () => {
+    unusedListeners.delete(listener);
+  };
 }
-export function emitSteerUnused(texts: string[]) {
-  if (texts.length > 0) unusedListener?.(texts);
+
+export function onSteerUnused(listener: SteerUnusedListener | null) {
+  if (legacyUnusedListener) unusedListeners.delete(legacyUnusedListener);
+  legacyUnusedListener = listener;
+  if (listener) unusedListeners.add(listener);
+}
+
+export function emitSteerUnused(texts: string[], conversationId: string | null = null) {
+  if (texts.length === 0) return;
+  for (const listener of unusedListeners) listener(texts, conversationId);
 }
 
 export function resetSteerForTests() {
   notes = {};
-  unusedListener = null;
+  unusedListeners.clear();
+  legacyUnusedListener = null;
 }

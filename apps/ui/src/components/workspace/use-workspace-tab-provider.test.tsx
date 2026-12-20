@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setPendingModel } from "@/lib/pending-model";
 import { createDefaultWorkspaceLayout, resetWorkspaceStore, type WorkspaceTab } from "@/lib/workspace";
 import { renderWithApp, stubBackend } from "@/test/render";
-import { WorkspaceInactiveChatPane } from "./workspace-inactive-chat-pane";
 import { WorkspaceTabPill } from "./workspace-tab-pill";
 import { WorkspaceTabViewport } from "./workspace-tab-viewport";
 
@@ -208,31 +207,6 @@ describe("Provider logo & bot avatar di chip tab (Poin 3 / 2A)", () => {
 });
 
 describe("Tanpa pengulangan judul tab di badan pane & viewport (Poin 2)", () => {
-  it("WorkspaceInactiveChatPane tidak mengulang judul tab di atas pratinjau pesan", async () => {
-    stubBackend({
-      "GET /api/conversations/conv-p/messages": {
-        messages: [
-          {
-            id: "m1",
-            conversation_id: "conv-p",
-            role: "assistant",
-            content: "Preview body text",
-            model: null,
-            created_at: "2026-12-13T00:00:00Z",
-          },
-        ],
-      },
-    });
-    renderWithApp(
-      <WorkspaceInactiveChatPane
-        groupId="g1"
-        tab={makeTab({ id: "t-p", title: "Unique Inactive Title", conversationId: "conv-p", status: "working" })}
-      />,
-    );
-    expect(await screen.findByText("Preview body text")).toBeTruthy();
-    expect(screen.queryByText("Unique Inactive Title")).toBeNull();
-  });
-
   it("WorkspaceTabViewport tidak merender <h2>{title}</h2> untuk terminal, browser, maupun placeholder", () => {
     const { container, rerender } = render(
       <WorkspaceTabViewport

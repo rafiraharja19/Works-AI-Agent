@@ -152,7 +152,7 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   too_many_attempts: ["Too many attempts", "Wait a moment, then try again."],
   too_many_side_chats: ["Too many side chats", "Close one first."],
   side_chat_busy: ["Side chat is busy", "Wait for the current reply to finish, then try again."],
-  main_chat_busy_folder: ["Folder is in use", "The main chat is working in this folder. Try again when it finishes."],
+  main_chat_busy_folder: ["Folder is in use", "Another chat is working in this folder. Try again when it finishes."],
   tool_candidate_not_found: ["Tool not found", "It may have been removed."],
   tool_unavailable: ["Tool unavailable", "Enable the tool first."],
   tree_disabled: ["Branching is off", "Turn it on in Settings."],

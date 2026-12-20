@@ -9,7 +9,6 @@ export {
   type WorkspaceTabIconProps,
 } from "./tab-meta";
 export { WorkspaceActionsContext, useWorkspaceActions, type WorkspaceActions } from "./workspace-context";
-export { WorkspaceInactiveChatPane } from "./workspace-inactive-chat-pane";
 export {
   WORKSPACE_PRESET_ITEMS,
   applyPresetWithSidebarSync,
