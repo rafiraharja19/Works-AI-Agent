@@ -78,7 +78,15 @@ def set_outside_access(enabled: bool) -> None:
 
 # --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------
 
-UI_DEFAULTS: dict[str, Any] = {"developer_mode": False, "auto_mode_warning_ack": False, "tool_activity_view": "collapsed", "notify_telegram": True, "automation_paused": False, "coding_rules": "off"}
+UI_DEFAULTS: dict[str, Any] = {
+    "developer_mode": False,
+    "auto_mode_warning_ack": False,
+    "tool_activity_view": "collapsed",
+    "notify_telegram": True,
+    "automation_paused": False,
+    "coding_rules": "off",
+    "auto_continue_on_quota": True,
+}
 UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")
 UI_CODING_RULES = ("off", "lite", "full", "ultra")
 _UI_PREFIX = "ui."
@@ -144,3 +152,8 @@ def automation_paused_since() -> Optional[str]:
 def telegram_notifications_enabled() -> bool:
     """Saklar global notifikasi Telegram (14b.21k); bawaan nyala. Pilihan kanal per tugas tetap, saklar ini hanya membisukan kanal ``telegram``."""
     return bool(get_ui_settings()["notify_telegram"])
+
+
+def auto_continue_on_quota_enabled() -> bool:
+    """Sakelar auto-continue saat kuota habis <= 24 jam (31b.6); bawaan aktif."""
+    return bool(get_ui_settings()["auto_continue_on_quota"])

@@ -24,11 +24,14 @@ def _valid_approval(approval: Any) -> bool:
     )
 
 
-def validate_resumable_state(state: Any) -> dict:
-    """Kembalikan salinan state sah; tolak state lain dengan pesan generik."""
-
-    invalid_message = "Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu."
-    if not isinstance(state, dict) or state.get("tool_name") != "ask_user_question":
+def _validate_state(
+    state: Any,
+    *,
+    allowed_tool_names: frozenset[str],
+    invalid_message: str,
+    allow_approval: bool = True,
+) -> dict:
+    if not isinstance(state, dict) or state.get("tool_name") not in allowed_tool_names:
         raise ValueError(invalid_message)
 
     contents = state.get("contents")
@@ -83,7 +86,7 @@ def validate_resumable_state(state: Any) -> dict:
             raise ValueError(invalid_message)
 
     approval = state.get("approval")
-    if approval is not None and not _valid_approval(approval):
+    if approval is not None and (not allow_approval or not _valid_approval(approval)):
         raise ValueError(invalid_message)
 
     earlier_artifacts = state.get("earlier_artifacts")
@@ -111,6 +114,47 @@ def validate_resumable_state(state: Any) -> dict:
         ):
             raise ValueError(invalid_message)
 
+    work_mode_value = state.get("work_mode")
+    if work_mode_value is not None:
+        import work_mode as work_mode_mod
+
+        if not work_mode_mod.valid(work_mode_value):
+            raise ValueError(invalid_message)
+
+    iteration = state.get("iteration")
+    if iteration is not None and (isinstance(iteration, bool) or not isinstance(iteration, int) or iteration < 0):
+        raise ValueError(invalid_message)
+
+    partial_text = state.get("partial_text")
+    if partial_text is not None and not isinstance(partial_text, str):
+        raise ValueError(invalid_message)
+
+    tool_activity = state.get("tool_activity")
+    if tool_activity is not None and not (
+        isinstance(tool_activity, list) and len(tool_activity) <= 100 and all(isinstance(item, dict) for item in tool_activity)
+    ):
+        raise ValueError(invalid_message)
+
     validated_state = deepcopy(state)
     validated_state["ask_round"] = ask_round
     return validated_state
+
+
+def validate_resumable_state(state: Any) -> dict:
+    """Kembalikan salinan state sah untuk ``ask_user_question``; tolak state lain dengan pesan generik."""
+    return _validate_state(
+        state,
+        allowed_tool_names=frozenset({"ask_user_question"}),
+        invalid_message="Pertanyaan ini sudah tidak valid. Kirim ulang pertanyaanmu.",
+        allow_approval=True,
+    )
+
+
+def validate_auto_continue_state(state: Any) -> dict:
+    """Kembalikan salinan state sah untuk checkpoint ``auto_continue`` (``resume_loop``); menolak ``approval`` dan state tak valid."""
+    return _validate_state(
+        state,
+        allowed_tool_names=frozenset({"auto_continue"}),
+        invalid_message="Auto-continue checkpoint is no longer valid.",
+        allow_approval=False,
+    )
