@@ -184,7 +184,15 @@ def _note_artifact_source(skill: str, row: Optional[dict[str, Any]]) -> None:
 
 
 def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
+    import bot_policy
+
     args = args if isinstance(args, dict) else {}
+    policy = bot_policy.active_policy()
+    if policy is not None and name in ("use_skill", "run_skill_script"):
+        skill_req = str(args.get("name") or "").strip()
+        if not skill_req or not policy.allows_skill(skill_req):
+            _audit(name, "read", "blocked", f"bot_policy:{skill_req[:60]}")
+            return _error("bot_policy_denied", f"Skill '{skill_req}' is not allowed for this bot."), None
     try:
         if name == "use_skill":
             skill = str(args.get("name") or "")
@@ -225,7 +233,7 @@ def dispatch_skill_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
                 limit = 5
             import agent_memory  # embedding yang sama dengan prompt skill; lambat dimuat agar tidak melingkar
 
-            found = skills_store.search(query, limit, embedder=agent_memory._default_embedder)
+            found = skills_store.search(query, limit, embedder=agent_memory._default_embedder, allowed_names=policy.allowed_skills if policy is not None else None)
             _audit("find_skill", "read", "allowed", query[:80])
             return {"skills": found, "hint": "Use use_skill(name) to load one. Nothing was installed or enabled."}, None
         if name == "run_skill_script":

@@ -701,7 +701,15 @@ def _args_sha(tool: Any, args: Any) -> str:
 
 def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
+    import bot_policy
+
     context = run_context.current()
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        denied = bot_policy.check_tool_dispatch(tool, args, policy)
+        if denied is not None:
+            audit_event(tool, "blocked", "bot_policy", {"channel": context.channel, "bot_id": policy.bot_id})
+            return denied
     decision = decide(TIERS[tool], context.channel)
     if decision.action == ACTION_DENY and context.channel == "telegram" and approval_policy.is_browser_call(tool, args) and browser_control.telegram_allowed():
         decision = permissions_module.Decision(ACTION_ASK, "Browser harian dari Telegram: setiap aksi tetap lewat kartu.")  # keputusan pemilik 2026-10-29 (19.10b)
@@ -744,6 +752,10 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         if passed:
             audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
             return _mark_auto(_execute_approved(tool, args), "mode_auto")
+    if policy is not None and policy.is_full_access and not subagent and not tainted and not _card_only(context.channel, tool) and not args.get("secrets") and not tool_hooks.forced():
+        # Full access eksplisit pemilik di desktop (31d + TB-10): blocklist/deny/protected/allowed_folders tetap sudah ditegakkan di atas dan di _execute_approved.
+        audit_event(tool, "approved", summary, {"source": "bot_full_access", "bot_id": policy.bot_id, "team_id": policy.team_id}, actor="system")
+        return _mark_auto(_execute_approved(tool, args), "bot_full_access")
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
@@ -925,8 +937,15 @@ def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]
 
 def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     """Jalankan tool yang sudah disetujui (oleh pengguna, aturan, atau izin sesi). Larangan diperiksa ulang di sini dan tidak pernah melempar."""
+    import bot_policy
     import plan_mode
 
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        policy_denied = bot_policy.check_tool_dispatch(tool, args, policy)
+        if policy_denied is not None:
+            audit_event(tool, "blocked", "bot_policy", {"bot_id": policy.bot_id})
+            return policy_denied
     denied = plan_mode.blocked(tool, args)  # kartu yang dibuat di Manual tidak boleh jalan setelah mode diganti ke Plan
     if denied is not None:
         audit_event(tool, "blocked", "plan_mode")

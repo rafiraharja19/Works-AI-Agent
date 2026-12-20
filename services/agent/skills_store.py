@@ -22,7 +22,7 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence
+from typing import AbstractSet, Any, Callable, Optional, Sequence
 
 import skill_format
 import skill_requirements
@@ -579,13 +579,18 @@ def _semantic_scores(rows: list[dict[str, Any]], user_message: str, embedder: Ca
         return None
 
 
-def prompt_block(user_message: str = "", embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> str:
+def prompt_block(
+    user_message: str = "",
+    embedder: Optional[Callable[[list[str]], list[list[float]]]] = None,
+    *,
+    allowed_names: Optional[AbstractSet[str]] = None,
+) -> str:
     """Daftar nama + deskripsi skill aktif untuk prompt (tingkat 1 progressive disclosure). Kosong bila tidak ada skill.
 
     Bila skill melebihi batas daftar, yang masuk dipilih menurut relevansi: kecocokan kata, ditambah kemiripan makna (embedding)
     bila `embedder` diberikan dan berhasil. Gagal embedding = hanya kecocokan kata.
     """
-    rows = model_visible_skills()
+    rows = model_visible_skills(allowed_names=allowed_names)
     if not rows:
         return ""
     hidden = 0
@@ -613,12 +618,14 @@ def requirements_status(row: dict[str, Any]) -> dict[str, Any]:
     return skill_requirements.status(spec, key=(name, row.get("content_hash") or ""), env_lookup=lambda variable: skill_secrets.is_set(name, variable))
 
 
-def model_visible_skills() -> list[dict[str, Any]]:
+def model_visible_skills(*, allowed_names: Optional[AbstractSet[str]] = None) -> list[dict[str, Any]]:
     """Skill yang boleh ditawarkan ke model: aktif, tidak berubah di luar persetujuan, tidak ``disable-model-invocation``, dan prasyaratnya terpenuhi di komputer ini (19.3).
 
     Skill yang HANYA kurang connector MCP tetap ikut, dengan ``needs_connect`` = nama connectornya (26c.4)."""
     visible: list[dict[str, Any]] = []
     for row in list_skills():
+        if allowed_names is not None and row["name"] not in allowed_names:
+            continue
         if not row["enabled"] or row["tampered"] or row.get("disable_model_invocation"):
             continue
         needs = requirements_status(row)
@@ -641,9 +648,15 @@ def rank(rows: list[dict[str, Any]], message: str, embedder: Optional[Callable[[
     return sorted(((relevance(row), row) for row in rows), key=lambda pair: (-pair[0], pair[1]["name"]))
 
 
-def search(query: str, limit: int = 5, embedder: Optional[Callable[[list[str]], list[list[float]]]] = None) -> list[dict[str, Any]]:
+def search(
+    query: str,
+    limit: int = 5,
+    embedder: Optional[Callable[[list[str]], list[list[float]]]] = None,
+    *,
+    allowed_names: Optional[AbstractSet[str]] = None,
+) -> list[dict[str, Any]]:
     """Cari di SEMUA skill yang boleh ditawarkan ke model (bukan hanya 40 teratas di prompt). Hanya yang punya sinyal (kata atau makna yang cocok)."""
-    rows = model_visible_skills()
+    rows = model_visible_skills(allowed_names=allowed_names)
     if not rows or not (query or "").strip():
         return []
     ranked = [(score, row) for score, row in rank(rows, query, embedder) if score > 0]

@@ -62,6 +62,7 @@ class Capabilities:
     personal_block: str = ""  # About me + Persona (15.4-e)
     project_block: str = ""  # AGENTS.md / CLAUDE.md dari folder yang dinyalakan (15.4-f)
     environment_block: str = ""  # OS dan jalur folder pengguna bila tool berkas ditawarkan (T16-20)
+    bot_policy: Optional[object] = None  # EffectiveBotPolicy aktif (Fase 35.2); None = chat biasa
 
     def tools(self) -> list[Tool]:
         """Tool tambahan menurut urutan tetap."""
@@ -100,17 +101,22 @@ class Capabilities:
             extra.append(tools_local.LOCAL_TOOL)
         if self.mcp_tool is not None:
             extra.append(self.mcp_tool)
+        if self.bot_policy is not None:
+            import bot_policy as bot_policy_mod
+
+            return bot_policy_mod.filter_tool_objects(extra, self.bot_policy)  # type: ignore[arg-type]
         return extra
 
 
-def _environment_block(local_tools: bool) -> str:
+def _environment_block(local_tools: bool, allowed_folders: Optional[tuple[str, ...]] = None) -> str:
     if not local_tools:
         return ""
     try:
         import environment_info
         from store import audit
 
-        return environment_info.block([folder["path"] for folder in audit.list_folders()])
+        folders = list(allowed_folders) if allowed_folders is not None else [folder["path"] for folder in audit.list_folders()]
+        return environment_info.block(folders)
     except Exception:  # noqa: BLE001 - blok ini hanya membantu; tidak boleh menggagalkan chat
         return ""
 
@@ -127,32 +133,72 @@ def _aggressive_learning() -> bool:
 NONE = Capabilities()
 
 
-def gather(message: str = "", enabled: bool = True, history_text: str = "") -> Capabilities:
+def gather(message: str = "", enabled: bool = True, history_text: str = "", *, bot_policy: Optional[object] = None) -> Capabilities:
     """``enabled=False`` (incognito/side chat) -> tidak ada kemampuan tambahan."""
     if not enabled:
         return NONE
+    import bot_policy as bot_policy_mod
+
+    policy = bot_policy if isinstance(bot_policy, bot_policy_mod.EffectiveBotPolicy) else bot_policy_mod.active_policy()
     skill_tools = tools_skills.skill_tools_enabled()
+    if policy is None:
+        return Capabilities(
+            local_tools=tools_local.main_local_tools_available(),
+            memory_tools=tools_memory.memory_tools_enabled(),
+            skill_tools=skill_tools,
+            mcp_tool=mcp_manager.manager.tool(),
+            delegate_tool=subagents.delegate_tool(),
+            todo=True,
+            schedule=True,
+            send=True,
+            secret_request=True,
+            connect_request=True,
+            coding_agent=tools_coding_agent.available(),
+            vault=tools_vault.available(),
+            execute_code=tools_execute_code.available(),
+            plugins=tools_plugins.available(),
+            propose_profile=tools_subagent_profiles.available(),
+            capabilities_overview=tools_capabilities.available(),
+            browser_manage=tools_browser.available(),
+            skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
+            memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning()) if message else "",
+            personal_block=personal.prompt_block(),
+            project_block=project_instructions.prompt_block(),
+            environment_block=_environment_block(tools_local.main_local_tools_available()),
+        )
+
+    # KP-6 (inherit_global = 0): bot hanya menerima irisan global ∩ Team ∩ bot.
+    local_on = (
+        bool(policy.allowed_folders)
+        and any(policy.allows_tool(name) for name in tools_local.LOCAL_TOOL_NAMES)
+        and tools_local.local_tools_available()
+    )
+    memory_on = tools_memory.memory_tools_enabled() and any(policy.allows_tool(name) for name in tools_memory.MEMORY_TOOL_NAMES)
+    skill_on = skill_tools and any(policy.allows_tool(name) for name in tools_skills.SKILL_TOOL_NAMES)
+    allowed_skills = policy.allowed_skills if skill_on else frozenset()
+    delegate_on = policy.allows_tool("delegate")
     return Capabilities(
-        local_tools=tools_local.main_local_tools_available(),
-        memory_tools=tools_memory.memory_tools_enabled(),
-        skill_tools=skill_tools,
-        mcp_tool=mcp_manager.manager.tool(),
-        delegate_tool=subagents.delegate_tool(),
-        todo=True,
-        schedule=True,
-        send=True,
-        secret_request=True,
-        connect_request=True,
-        coding_agent=tools_coding_agent.available(),
-        vault=tools_vault.available(),
-        execute_code=tools_execute_code.available(),
-        plugins=tools_plugins.available(),
-        propose_profile=tools_subagent_profiles.available(),
-        capabilities_overview=tools_capabilities.available(),
-        browser_manage=tools_browser.available(),
-        skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
+        local_tools=local_on,
+        memory_tools=memory_on,
+        skill_tools=skill_on,
+        mcp_tool=mcp_manager.manager.tool(allowed_mcp=policy.allowed_mcp),
+        delegate_tool=subagents.delegate_tool() if delegate_on else None,
+        todo=policy.allows_tool("todo"),
+        schedule=policy.allows_tool("schedule_manage"),
+        send=policy.allows_tool("send_message"),
+        secret_request=policy.allows_tool("request_secret"),
+        connect_request=policy.allows_tool("request_connection"),
+        coding_agent=tools_coding_agent.available() and any(policy.allows_tool(n) for n in tools_coding_agent.CODING_AGENT_TOOL_NAMES),
+        vault=tools_vault.available() and any(policy.allows_tool(n) for n in tools_vault.VAULT_TOOL_NAMES),
+        execute_code=tools_execute_code.available() and any(policy.allows_tool(n) for n in tools_execute_code.EXECUTE_CODE_TOOL_NAMES),
+        plugins=tools_plugins.available() and any(policy.allows_tool(n) for n in tools_plugins.PLUGINS_TOOL_NAMES),
+        propose_profile=tools_subagent_profiles.available() and any(policy.allows_tool(n) for n in tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES),
+        capabilities_overview=tools_capabilities.available() and any(policy.allows_tool(n) for n in tools_capabilities.CAPABILITIES_TOOL_NAMES),
+        browser_manage=tools_browser.available() and any(policy.allows_tool(n) for n in tools_browser.BROWSER_TOOL_NAMES),
+        skills_block=skills_store.prompt_block(message, embedder=_skill_embedder, allowed_names=allowed_skills) if allowed_skills else "",
         memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning()) if message else "",
         personal_block=personal.prompt_block(),
         project_block=project_instructions.prompt_block(),
-        environment_block=_environment_block(tools_local.main_local_tools_available()),
+        environment_block=_environment_block(local_on, allowed_folders=policy.allowed_folders),
+        bot_policy=policy,
     )

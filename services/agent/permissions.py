@@ -230,6 +230,11 @@ def inside_allowed(path: str, access: str = "read", conversation_id: Optional[st
     """
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
         return False
+    import bot_policy
+
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        return policy.allows_path(path, access)[0]
     canonical = audit.normalize(path)
     if _in_work_folder(canonical, conversation_id) and forbidden_reason(canonical) is None and not (access == "readwrite" and is_protected(canonical)):
         return True
@@ -256,6 +261,11 @@ def resolve_path(path: str, access: str = "read") -> Path:
     """
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
         raise PermissionDenied("Path tidak valid.")
+    import bot_policy
+
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        return policy.resolve_path(path, access)
     canonical = audit.normalize(path)
     for folder in audit.list_folders():
         if not _is_within(canonical, folder["path"]):

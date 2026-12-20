@@ -63,3 +63,23 @@ def by_tool(first_day: str, last_day: str) -> list[dict]:
 def month_cost(first_day: str) -> float:
     """Biaya mesin works sejak ``first_day`` (dipakai 22.6-d). Panggilan tanpa harga tidak menambah."""
     return float(db.row("SELECT COALESCE(SUM(cost_usd), 0) AS c FROM usage_calls WHERE engine = 'works' AND day >= ?", (first_day,))["c"])
+
+
+def team_month_cost(team_id: str, first_day: str) -> float:
+    """Biaya bulanan mesin works untuk satu Tim Bot sejak ``first_day`` (Fase 35.2)."""
+    return float(
+        db.row(
+            "SELECT COALESCE(SUM(cost_usd), 0) AS c FROM usage_calls WHERE engine = 'works' AND team_id = ? AND day >= ?",
+            (team_id, first_day),
+        )["c"]
+    )
+
+
+def bot_month_cost(bot_id: str, first_day: str) -> float:
+    """Biaya bulanan mesin works untuk satu Bot sejak ``first_day`` (Fase 35.2)."""
+    return float(
+        db.row(
+            "SELECT COALESCE(SUM(cost_usd), 0) AS c FROM usage_calls WHERE engine = 'works' AND bot_id = ? AND day >= ?",
+            (bot_id, first_day),
+        )["c"]
+    )

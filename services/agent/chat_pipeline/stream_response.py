@@ -226,6 +226,7 @@ async def _stream_chat_response(
     skip_user_persist: bool = False,
     side_chat_mode: bool = False,
     side_chat_id: Optional[str] = None,
+    active_bot_policy: Any = None,
 ):
     """
     side_chat_mode=True (Fase 34.1 KS-1): memakai konteks induk sampai anchor + riwayat tab side chat, mewarisi mode & folder kerja
@@ -256,6 +257,26 @@ async def _stream_chat_response(
 
     try:
         await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_GENERATING, unread=False)
+        import bot_policy as bot_policy_mod
+
+        policy = active_bot_policy
+        policy_ctx_token = None
+        if policy is None and not incognito and conversation.get("bot_id") is not None:
+            try:
+                policy = await asyncio.to_thread(bot_policy_mod.resolve_for_conversation, conversation, run_context.current().channel)
+            except bot_policy_mod.BotPolicyError as exc:
+                raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from None
+        if policy is not None:
+            cur_ctx = run_context.current()
+            policy_ctx_token = run_context.set_current(dataclasses.replace(
+                cur_ctx,
+                conversation_id=effective_conv_id or cur_ctx.conversation_id,
+                side_chat_id=side_chat_id,
+                is_side_chat=side_chat_mode,
+                team_id=policy.team_id,
+                bot_id=policy.bot_id,
+                bot_policy=policy,
+            ))
         # id percakapan sejak frame pertama: klien perlu tahu id percakapan BARU sebelum stream selesai
         # (stream yang ditinggalkan pengguna harus bisa dipasang kembali). Incognito tidak punya id.
         yield _sse(
@@ -288,6 +309,12 @@ async def _stream_chat_response(
             overridden = await asyncio.to_thread(provider_router.apply_conversation_model, route, conversation.get("model_override"), turn_has_image)
             if overridden is not route:
                 route = overridden
+            elif policy is not None and policy.model is not None:
+                bot_overridden = await asyncio.to_thread(provider_router.apply_conversation_model, route, policy.model, turn_has_image)
+                if bot_overridden is not route:
+                    route = bot_overridden
+                else:
+                    route = await provider_router.apply_turn_role_async(route, turn_has_image)
             else:
                 # opt-in: hanya bila `role_routes` berisi peran agent_step; giliran bergambar lebih dulu memakai peran vision bila ada
                 route = await provider_router.apply_turn_role_async(route, turn_has_image)
@@ -348,7 +375,7 @@ async def _stream_chat_response(
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
         recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
-        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text)
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text, bot_policy=policy)
         cur_ctx = run_context.current()
         if (effective_conv_id and cur_ctx.conversation_id != effective_conv_id) or cur_ctx.is_side_chat != side_chat_mode or cur_ctx.side_chat_id != side_chat_id:
             run_context.set_current(dataclasses.replace(cur_ctx, conversation_id=effective_conv_id or cur_ctx.conversation_id, side_chat_id=side_chat_id, is_side_chat=side_chat_mode))
@@ -580,6 +607,9 @@ async def _stream_chat_response(
             if plan_active:
                 agentic_tools = plan_mode.filter_tools(agentic_tools, effective_conv_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
             readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if calc_tool_mode else [])
+            if policy is not None:
+                agentic_tools = bot_policy_mod.filter_tool_objects(agentic_tools, policy)
+                readonly_tools = bot_policy_mod.filter_tool_objects(readonly_tools, policy)
             force_calc = calc_tool_mode and calc_tool.should_force(message, route)
 
             def _main_stream(extra_system: str = "", only_readonly_tools: bool = False):
@@ -1043,6 +1073,8 @@ async def _stream_chat_response(
         })
 
     finally:
+        if locals().get("policy_ctx_token") is not None:
+            run_context._current.reset(locals()["policy_ctx_token"])
         if "finalizer" in locals():
             finalizer.close_diagram()
         pending_explain = locals().get("explain_task")
@@ -1180,6 +1212,15 @@ def _prepare_chat_stream(
                 conversation_id=conversation_id,
             )
 
+    active_bot_policy = None
+    if not is_incognito and conversation.get("bot_id") is not None:
+        import bot_policy as bot_policy_mod
+
+        try:
+            active_bot_policy = bot_policy_mod.resolve_for_conversation(conversation, run_context.current().channel)
+        except bot_policy_mod.BotPolicyError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from None
+
     tree_requested = bool(regenerate_of or edit_of)
     if tree_requested and not conversation_id:
         raise HTTPException(status_code=400, detail={"code": "invalid_branch_target", "message": "conversation_id is required for branch operations."})
@@ -1293,6 +1334,7 @@ def _prepare_chat_stream(
             skip_user_persist=skip_user_persist,
             side_chat_mode=side_chat_mode,
             side_chat_id=side_chat_id,
+            active_bot_policy=active_bot_policy,
         )
     except BaseException:
         for path in temporary_file_paths:

@@ -17,7 +17,7 @@ import os
 import re
 import threading
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import AbstractSet, Any, Optional
 
 import approval_policy
 import browser_control
@@ -442,15 +442,42 @@ class McpManager:
         with self._lock:
             return len(self._registry) > self.lazy_threshold()
 
-    def tool(self) -> Optional[Tool]:
+    def tool(self, *, allowed_mcp: Optional[AbstractSet[str]] = None) -> Optional[Tool]:
         """Yang ditawarkan ke model: semua tool server (``full_tool``), atau tiga tool katalog bila terlalu banyak (``lazy``)."""
+        if allowed_mcp is not None:
+            return self.tool_for_policy(allowed_mcp)
         return META_TOOL if self.lazy() else self.full_tool()
 
+    def tool_for_policy(self, allowed_mcp: AbstractSet[str]) -> Optional[Tool]:
+        """``Tool`` MCP yang disaring ketat oleh ``EffectiveBotPolicy.allowed_mcp`` (server ID atau nama deklarasi)."""
+        if not allowed_mcp:
+            return None
+        with self._lock:
+            declarations = []
+            for declared, (server_id, tool_name) in self._registry.items():
+                if server_id not in allowed_mcp and declared not in allowed_mcp:
+                    continue
+                connection = self._connections[server_id]
+                original = next((t for t in connection.tools if t.name == tool_name), None)
+                if original is None:
+                    continue
+                description = f"[MCP:{server_id}] {(getattr(original, 'description', None) or '')}".strip()
+                schema = getattr(original, "input_schema", None) or {"type": "object", "properties": {}}
+                declarations.append(FunctionDeclaration(name=declared, description=description[:1000], parameters=schema))
+        if not declarations:
+            return None
+        return META_TOOL if len(declarations) > self.lazy_threshold() else Tool(function_declarations=declarations)
+
     def search_tools(self, query: str, limit: int = 8) -> list[dict[str, str]]:
+        import bot_policy
+
+        policy = bot_policy.active_policy()
         tokens = expand_search_tokens(re.findall(r"\w+", str(query or "").lower()))
         with self._lock:
             entries = []
             for declared, (server_id, tool_name) in self._registry.items():
+                if policy is not None and not policy.allows_mcp(server_id=server_id, declared_name=declared):
+                    continue
                 original = next((t for t in self._connections[server_id].tools if t.name == tool_name), None)
                 text = f"{declared} {getattr(original, 'description', '') or ''}".lower()
                 score = sum(text.count(token) for token in tokens)
@@ -461,11 +488,16 @@ class McpManager:
         return [{"name": name, "server": server, "description": " ".join(description.split())[:200]} for _, name, server, description in entries[:top]]
 
     def describe_tool(self, declared: str) -> Optional[dict[str, Any]]:
+        import bot_policy
+
+        policy = bot_policy.active_policy()
         with self._lock:
             target = self._registry.get(declared)
             if target is None:
                 return None
             server_id, tool_name = target
+            if policy is not None and not policy.allows_mcp(server_id=server_id, declared_name=declared):
+                return None
             original = next((t for t in self._connections[server_id].tools if t.name == tool_name), None)
             if original is None:
                 return None
@@ -676,6 +708,7 @@ def _dispatch_meta(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], Non
 
 def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     """Dispatcher loop agent untuk tool MCP: hanya-baca tepercaya langsung jalan, selainnya minta persetujuan."""
+    import bot_policy
     import tools_local
 
     if declared_name in META_TOOL_NAMES:
@@ -684,6 +717,10 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
     info = manager.classify(declared_name)
     if info is None:
         return {"error": "unknown_tool", "message": f"Tool MCP tidak dikenal: {declared_name}"}, None
+    policy = bot_policy.active_policy()
+    if policy is not None and not policy.allows_mcp(server_id=info["server"], declared_name=declared_name):
+        tools_local.audit_event("mcp_call", "blocked", f"bot_policy:{info['server']}:{info['tool']}")
+        return {"error": "bot_policy_denied", "message": f"MCP tool '{declared_name}' is not allowed for this bot."}, None
     arguments = args if isinstance(args, dict) else {}
     if info["server"] == browser_control.SERVER_ID:  # browser Works: izin per situs dan tool berbahaya (15.7-a)
         decision = browser_control.plan(info["tool"], arguments)

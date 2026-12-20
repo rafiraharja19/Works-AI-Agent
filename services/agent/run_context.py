@@ -27,6 +27,9 @@ class RunContext:
     artifact_sources: list = field(default_factory=list)  # (type, nama) skill/plugin yang dimuat di run ini; artifact web-app berikutnya membawanya sebagai `source` (14b.B3f)
     side_chat_id: Optional[str] = None  # id tab side_chats aktif bila giliran berjalan di side chat (Fase 34.1 D-1)
     is_side_chat: bool = False  # True untuk semua run side chat (bertahan walau incognito / tanpa tab id)
+    team_id: Optional[str] = None  # id Tim Bot aktif (Fase 35.2); None = chat biasa
+    bot_id: Optional[str] = None  # id Bot aktif (Fase 35.2); None = chat biasa (jalur kebijakan global)
+    bot_policy: object = None  # bot_policy.EffectiveBotPolicy aktif; None = chat biasa
 
 
 TURN_MESSAGE_KEY = "turn_user_message_id"

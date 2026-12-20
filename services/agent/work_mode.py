@@ -62,7 +62,13 @@ def allowed_for_channel(mode: str, channel: str) -> bool:
 
 def get(conversation_id: Optional[str]) -> str:
     """Mode percakapan ini. Tanpa id (incognito, percakapan belum ada) atau nilai tak dikenal = manual. ``run_context.work_mode`` (jadwal) menimpa."""
-    override = run_context.current().work_mode
+    import bot_policy
+
+    policy = bot_policy.active_policy()
+    current = run_context.current()
+    if policy is not None and (conversation_id is None or conversation_id == current.conversation_id):
+        return policy.work_mode
+    override = current.work_mode
     if valid(override):
         return override  # type: ignore[return-value]
     if not conversation_id:
