@@ -991,3 +991,441 @@ ADR disetujui pemilik dengan keputusan berikut:
 * **O-A:** main chat kedua ditolak menulis di folder kerja yang sama selama main chat pertama sibuk. KS-4 (`main_busy_in_folder`, `main_chat_busy_folder`) diperluas dari main-vs-side menjadi juga main-vs-main.
 * **O-B:** satu percakapan boleh dibuka di dua pane; keduanya mencerminkan runtime yang sama (satu run, satu transkrip).
 * **O-C:** batas 4 stream serentak sampai spike tahap 1 selesai.
+
+---
+
+## 18. ADR Fase 35.0: Bot Inti dan Tim Bot
+
+Status: **DISETUJUI pemilik 2026-12-20** (gerbang 35.0 selesai; seluruh keputusan O-35-1..O-35-6 = Rekomendasi A). Dokumen saja; tidak ada kode produk yang berubah. Acuan utama: [rencana-tim-bot.md](design/rencana-tim-bot.md) (§1–§10, TB-1..TB-15), [rencana-fase-27-36.md](design/rencana-fase-27-36.md) (§Fase 35), [rencana-fase-31b-31d.md](design/rencana-fase-31b-31d.md) (tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, 35.8b), [mockup-tim-bot.html](design/mockup-tim-bot.html), dan pola Orca di [audit-orca-orkestrasi-2026-12-09.md](design/audit-orca-orkestrasi-2026-12-09.md).
+
+### 18.1 Keputusan pemilik yang terkunci
+
+Seluruh keputusan berikut sudah ditetapkan pemilik dan menjadi pagar rancangan Fase 35:
+
+| ID | Sumber | Ringkasan keputusan terkunci |
+|---|---|---|
+| **KP-6** | `rencana-fase-27-36.md` §2 | Bot memakai 3 lapis: Bot (profil + kebijakan) → `dispatch_bot` (sesi worktree, Fase 39) → subagent; `nestedWorkerMaxDepth=1`; **`inherit_global=0`** (Bot hanya memakai tool, skill, dan MCP yang di-whitelist). |
+| **TB-1** | `rencana-tim-bot.md` §4 | Nama fitur: **Tim Bot** (bukan "workspace", agar tidak bentrok dengan tab workspace Fase 33 atau worktree). |
+| **TB-2** | `rencana-tim-bot.md` §4 | Satu bot milik **satu Team**; pakai ulang lewat Duplikat atau Pindah. |
+| **TB-3** | `rencana-tim-bot.md` §4 | **Memori tiga lapis:** global Works (dibaca semua Team), catatan Team (bersama dalam Team), MEMORY bot; catatan Team lain tidak terbaca. |
+| **TB-4** | `rencana-tim-bot.md` §4 | Ruang tim menyusul di irisan `35.10 ⏸`–`35.11 🔒` (pola Orca Bot group: `replyMode` bot/all/mentions). |
+| **TB-5** | `rencana-tim-bot.md` §4 | Daftar Team di sidebar (avatar, nama, waktu, pesan terakhir, titik belum dibaca; hanya Team yang di-pin); klik Team membuka accordion bot-nya dan memulihkan layout terakhir Team itu; klik lagi melipat. |
+| **TB-6** | `rencana-tim-bot.md` §4 | Tim bawaan **"Umum"** (tidak bisa dihapus) untuk chat biasa dan bot lama; ganti Team mengganti daftar bot, Recents, layout tab/split, dan setelan aktif. |
+| **TB-7** | `rencana-tim-bot.md` §4 | Setelan per Team: identitas & mesin bawaan; izin, folder, whitelist; budget, notifikasi, kanal; templat tim. Bot mewarisi dan dapat menimpa. |
+| **TB-8** | `rencana-tim-bot.md` §4 | Tim Bot masuk langsung sebagai revisi Fase 35 agar skema bot tidak dimigrasi dua kali. |
+| **TB-9** | `rencana-tim-bot.md` §4 | Empat jalur isi otomatis: dari deskripsi (`35.6d`), katalog templat (`35.8b`), wawancara chat pertama (`35.6e`), dan bot mengusulkan bot (`35.8c`). |
+| **TB-10** | `rencana-tim-bot.md` §4 | AI boleh mengusulkan semua setelan (termasuk izin & folder), disetujui pemilik sekali lewat Simpan/Approve/Create. **`Full access` tidak pernah diisi AI atau templat.** |
+| **TB-11** | `rencana-tim-bot.md` §4, §7 | Galeri 10 foto templat (buatan pemilik: 1024×1024 PNG → WebP 512 & 128 di repo) + unggah sendiri; cadangan inisial + gradasi; Works tidak membuat gambar. |
+| **TB-12** | `rencana-tim-bot.md` §4, §7b | Tiap Team otomatis memiliki **Boss \<nama Team\>** sebagai orchestrator (paling atas di accordion, ikon mahkota); pemilik tetap bebas chat langsung ke anggota mana pun. |
+| **TB-13** | `rencana-tim-bot.md` §4, §7b | Otonomi Boss mengikuti mode izin Boss: `full_access` = oper tugas otomatis penuh; `auto` = oper tugas jalan sendiri, aksi berisiko minta izin; `manual`/`plan` = tiap oper tugas minta izin. |
+| **TB-14** | `rencana-tim-bot.md` §4, §7b | Boss **tidak** boleh meminta bantuan Boss Team lain; kerja lintas Team selalu melalui pemilik. |
+| **TB-15** | `rencana-tim-bot.md` §4, §7b | Foto profil bot & Team mendukung animasi (GIF, WebP animasi, MP4, WebM pendek; maks 5 dtk, 512×512, 2 MB, tanpa suara); **selalu diputar**, kecuali `prefers-reduced-motion` aktif (memakai poster frame pertama) atau jendela tidak terlihat. |
+| **35.5b** | `rencana-fase-31b-31d.md` | Tempelan audit B4 (per Team): papan Item / Needs you, pertanyaan + pilihan, *stale after*, antre follow-up saat Bot bekerja. |
+| **35.6b** | `rencana-fase-31b-31d.md` | Tempelan audit S17 + C3 per Bot: Soul + Memory per Bot (lihat, tambah, lupakan, riwayat per sumber, resolusi konflik). |
+| **35.6c** | `rencana-fase-31b-31d.md` | Tempelan audit B5: Look-around per Bot + Memory upkeep per Bot dengan Undo dan mati otomatis setelah 10 gagal berturut-turut. |
+| **35.7b** | `rencana-fase-31b-31d.md` | Tempelan audit S18 + S19: *Who can ask* per Bot (Telegram/WhatsApp/Email) dan notifikasi granular per Bot. |
+| **35.8b** | `rencana-fase-31b-31d.md` | Tempelan audit O9 + paket templat tim + bot (reproduksi bug, triase CI, standup, dsb.), disalin sekali, jadwal mulai mati. |
+
+---
+
+### 18.2 Audit baca-saja kode nyata (`main` @ `d396873f`)
+
+Hasil pemeriksaan langsung terhadap kode eksisting sebelum desain skema dan kontrak dikunci:
+
+| Komponen / Area | Bukti (`path:baris`) | Temuan kunci yang membentuk desain 35.x |
+|---|---|---|
+| Migrasi & DB | `services/agent/store/migrations/` (terakhir `0084_side_proposals.sql`), `store/migrate.py:17,29-43,87-116`, `store/db.py:29-34,49-71`, `store/schema.sql:11-26,67-82` | `migrate.py` menolak nomor ganda (`:39-40`), tetapi mengizinkan nomor lebih kecil menyusul di celah (`:98-105`) selama tercatat di `schema_migrations`. `JSON_COLUMNS`/`BOOL_COLUMNS` di `db.py:29-34` mendekode kolom secara global. Trigger `conversations_touch_row` (`schema.sql:67-82`) menjaga `updated_at` hanya bergeser pada perubahan kolom tertentu — backfill `team_id`/`bot_id` wajib tidak menggeser urutan `updated_at`. |
+| Prompt & memori | `services/agent/prompt_builder.py:1824-2060`, `chat_pipeline/stream_response.py:351-405`, `capabilities.py:42-100`, `store/migrations/0005_search_memory.sql:29-65` | `build_prompt` memisahkan `stable_part` dan `variable_part` dengan `CACHE_BOUNDARY` (`prompt_builder.py:1991-2036`) dan melewati `redact_secrets()` (`:1870-1872`). `stream_response.py` menyambungkan `caps.personal_block` (`:372`), `caps.project_block` (`:395`), `caps.memory_block` (`:397`), dan `caps.skills_block` (`:403`) di akhir `system_instruction` (di bawah `CACHE_BOUNDARY`). Untuk efisiensi cache prefix dan pola kutipan 31c, lapisan `SOUL` bot masuk ke `stable_part`, sedangkan catatan Team & MEMORY bot dikutip sebagai DATA terisolasi. |
+| Budget & pemakaian | `services/agent/budget_guard.py:33-68,88-105`, `store/usage_calls.py:11-45,63-65`, `store/migrations/0076_usage_calls.sql:2-24` | `budget_guard` membaca satu limit global `max_usd_per_month` (`:33-35`) dan memanggil `usage_calls.month_cost()` (`:41`) tanpa filter tim/bot. `usage_calls` belum punya kolom `team_id` / `bot_id`; menambahkannya memungkinkan agregasi biaya bulanan per Team/bot tanpa JOIN mahal dan tetap menjaga pool kunci API global. |
+| Izin, mode & proteksi jalur | `services/agent/approval_policy.py:172-177,298-303,421-454`, `work_mode.py:22-26,63-87`, `permissions.py:51-61,73,88-90,115-147` | `approval_policy.restrictions()` (`:421-433`) menjalankan `hard_block` + aturan `deny` terlebih dahulu. `work_mode.py` saat ini hanya mengenal `MODES = ("manual", "plan", "auto")` (`:22`); `full_access` datang dari Fase 31d dan hanya boleh dinyalakan dari desktop. `permissions.is_protected()` (`:88-90`) dan `forbidden_prefixes()` (`:115-137`) sudah tersedia sebagai pagar mutlak folder/draf AI. |
+| Registri tool & proposal | `services/agent/tool_registry.py:22-63,101-103`, `store/subagent_proposals.py:17-100`, `store/migrations/0008_subagents.sql:4-25` | `tool_registry.py` memisahkan tool menjadi `SELECTABLE`, `LOCKED`, `UNLISTED`, `RESERVED`. `subagent_proposals.py` menjadi pola siap pakai untuk `propose_bot_config` (`35.6e`) dan `propose_bot` (`35.8c`): proposal disimpan di tabel terpisah, `MAX_OPEN=3` (`:17`), tidak ada jalur langsung dari agent ke `create`. |
+| Jadwal, webhook, workflow, kanal | `services/agent/store/jobs.py:12-13,94-120,239-253`, `0007_scheduled_jobs.sql:4-61`, `0034_webhooks.sql:2-13`, `0036_workflows.sql:5-29`, `telegram_gateway.py:392-431`, `whatsapp_gateway.py:391` | Belum ada kolom `team_id`/`bot_id` di `scheduled_jobs`, `webhooks`, `workflows`, `workflow_runs`, atau `notifications`. `telegram_gateway.py` dan `whatsapp_gateway.py` sudah memiliki dispatcher `_command` yang mudah diperluas untuk perintah `/tim <nama>` (atau `/team <nama>`). |
+| Inbox | `services/agent/routers/inbox.py:28-29,78-139,155-212` | `routers/inbox.py` adalah agregator baca-saja (`collect()` L192-212) tanpa tabel sendiri; ia menggabungkan `pending_tool_calls`, `pending_tool_call_receipts`, `subagent_proposals`, skill/MCP/plugin, background runs, dan screening. Cukup memperkaya payload item dengan `team_id`, `team_name`, `bot_id`, `bot_name`, serta menambah sumber proposal bot (35.6e/35.8c) dan `bot_items` (35.5b). |
+| Layout workspace & sesi latar | `apps/ui/src/lib/workspace/persistence.ts:33,81-134,304-323,361-399`, `workspace/store.ts:54,77-84`, `workspace/model.ts:53-72,103-119`, `lib/terminal/session.ts:49,125-131`, `lib/browser/session.ts:12,49-63` | **Temuan kritis untuk 35.4b:** `persistence.ts:110,113-114` sudah mengenal `botId` dan `botAvatarUrl` serta `sanitizeBotAvatarUrl` (`model.ts:53-72`), tetapi `workspace/store.ts:54` hanya menyimpan satu `currentModel`. Baik `terminal/session.ts:125-131` maupun `browser/session.ts:49-63` menjalankan `reap()` pada `subscribeWorkspaceLayout` terhadap `getWorkspaceLayout()` saja — menukar `currentModel` mentah-mentah akan **langsung membunuh PTY terminal dan menutup `WebContentsView`** Team sebelumnya! Selain itu `nextTabId` (`model.ts:103-119`) memakai urutan `tab-N` per model sehingga berisiko bentrok ID antar Team. |
+| Sidebar | `apps/ui/src/components/app-sidebar.tsx:36-39,63-77,160-234,319` | Lebar bawaan `245 px` (rentang `190–360 px`, KP-5), mode rail `w-14` (`56 px`, `:319`). Bagian `Bots` saat ini placeholder `"No bots yet"` (`:215-217`), di atas accordion `Recents` (`:218-220`) dan di bawah nav utama (`New chat`, `Search`, `Inbox`, `Knowledge`, `Tasks`, `:167-210`). |
+| Dependensi media backend | `services/agent/requirements.txt:1-20` | Tidak ada `Pillow`, `ffmpeg`, atau `PyAV`. Pengolahan foto diam dilakukan di renderer (canvas → WebP 512×512); validasi animasi TB-15 di backend wajib memakai parser biner murni Python tanpa dependensi berat baru. |
+
+---
+
+### 18.3 Konvensi penomoran migrasi (paralel dengan Fase 31b)
+
+* `main` saat ini berakhir di `0084_side_proposals.sql`.
+* Fase 31b berjalan paralel dengan Fase 35 dan juga menambah migrasi (`provider_key_state`, `model_health`, antrean auto-continue).
+* Karena `store/migrate.py:39-40` melempar `RuntimeError("nomor migrasi store ganda")` bila dua cabang memilih angka sama, tetapi mendukung pengisian celah (`store/migrate.py:98-105`), ADR ini mengunci aturan:
+  1. Migrasi `35.1` memakai **`0085+` — nomor kosong berikutnya di `main` tepat pada saat cabang `35.1` dibuka** (karena `31b.1 🔒` berjalan paralel memakai slot `0085`, migrasi `35.1 🔒` memakai slot **`0086_bots_teams.sql`**).
+  2. Jika 31b merge saat PR `35.1` terbuka dan mengambil angka yang sama, PR `35.1` menomori ulang berkas migrasi dan memperbarui `services/agent/docs/database.md` sebelum merge.
+  3. Seluruh perubahan skema ditulis sebagai berkas `store/migrations/NNNN_*.sql`, tidak pernah memodifikasi `store/schema.sql`.
+
+---
+
+### 18.4 Rancangan skema SQLite lengkap
+
+Semua kolom ID memakai teks UUID4 atau slug tervalidasi (`^[a-z0-9][a-z0-9-]{0,31}$`), timestamp ISO-8601 UTC 6 digit mikrodetik, boolean `INTEGER 0/1`, dan JSON tervalidasi `CHECK (json_valid(...))`.
+
+#### 1. Tabel inti baru (migrasi `35.1 🔒`)
+
+```sql
+-- 1) Tim Bot (wadah konfigurasi, pewarisan, budget, kanal, catatan tim)
+CREATE TABLE bot_teams (
+  id                  TEXT PRIMARY KEY CHECK (id GLOB '[a-z0-9]*' AND id NOT GLOB '*[^a-z0-9-]*' AND length(id) <= 48),
+  slug                TEXT NOT NULL UNIQUE CHECK (slug GLOB '[a-z0-9]*' AND slug NOT GLOB '*[^a-z0-9-]*' AND length(slug) <= 32),
+  name                TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 80),
+  description         TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 500),
+  color_from          TEXT NOT NULL DEFAULT '#636366',
+  color_to            TEXT NOT NULL DEFAULT '#aeaeb2',
+  avatar_kind         TEXT NOT NULL DEFAULT 'initials' CHECK (avatar_kind IN ('initials', 'preset', 'image', 'animation')),
+  avatar_ref          TEXT,                              -- id preset (01..10) atau nama berkas buram di <data>/bot-avatars/
+  avatar_poster_ref   TEXT,                              -- poster WebP diam frame pertama (wajib bila avatar_kind='animation', TB-15)
+  avatar_mime         TEXT,                              -- image/webp | image/gif | video/mp4 | video/webm
+  avatar_meta         TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(avatar_meta)), -- {width,height,duration_ms,bytes}
+  pinned              INTEGER NOT NULL DEFAULT 1 CHECK (pinned IN (0, 1)),
+  sidebar_order       INTEGER NOT NULL DEFAULT 0,
+  is_default          INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+  archived            INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+  -- Bawaan kebijakan Team (diwarisi semua bot di Team ini)
+  default_engine      TEXT NOT NULL DEFAULT 'works',     -- works | claude | codex | gemini | ...
+  default_model       TEXT,                              -- NULL = role routing global
+  default_style       TEXT NOT NULL DEFAULT 'balanced' CHECK (default_style IN ('short', 'balanced', 'detailed')),
+  default_work_mode   TEXT NOT NULL DEFAULT 'manual' CHECK (default_work_mode IN ('manual', 'plan', 'auto', 'full_access')),
+  allowed_folders     TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(allowed_folders) AND json_type(allowed_folders) = 'array'),
+  allowed_tools       TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(allowed_tools) AND json_type(allowed_tools) = 'array'),
+  allowed_skills      TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(allowed_skills) AND json_type(allowed_skills) = 'array'),
+  allowed_mcp         TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(allowed_mcp) AND json_type(allowed_mcp) = 'array'),
+  max_usd_per_month   REAL CHECK (max_usd_per_month IS NULL OR max_usd_per_month > 0),
+  muted               INTEGER NOT NULL DEFAULT 0 CHECK (muted IN (0, 1)),
+  quiet_hours         TEXT CHECK (quiet_hours IS NULL OR json_valid(quiet_hours)),     -- {"start":"22:00","end":"07:00"}
+  channel_routes      TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(channel_routes)),   -- pemetaan kanal Telegram/WA/Email
+  created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  updated_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  CHECK (avatar_kind != 'animation' OR avatar_poster_ref IS NOT NULL)
+);
+CREATE UNIQUE INDEX bot_teams_single_default_uniq ON bot_teams (is_default) WHERE is_default = 1;
+CREATE INDEX bot_teams_sidebar_idx ON bot_teams (archived, pinned DESC, sidebar_order, created_at);
+
+-- 2) Catatan bersama per Team (Lapis 2 memori, TB-3)
+CREATE TABLE bot_team_docs (
+  team_id    TEXT NOT NULL REFERENCES bot_teams (id) ON DELETE CASCADE,
+  doc_kind   TEXT NOT NULL CHECK (doc_kind IN ('notes')),
+  content    TEXT NOT NULL DEFAULT '' CHECK (length(content) <= 32768),
+  version    INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  PRIMARY KEY (team_id, doc_kind)
+);
+
+-- 3) Profil Bot (milik tepat 1 Team; kolom *_override NULL = inherited dari Team)
+CREATE TABLE bots (
+  id                         TEXT PRIMARY KEY,
+  team_id                    TEXT NOT NULL REFERENCES bot_teams (id) ON DELETE RESTRICT,
+  slug                       TEXT NOT NULL CHECK (slug GLOB '[a-z0-9]*' AND slug NOT GLOB '*[^a-z0-9-]*' AND length(slug) <= 32),
+  name                       TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 80),
+  role_tag                   TEXT NOT NULL DEFAULT 'umum' CHECK (length(role_tag) <= 40),
+  description                TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 500),
+  is_boss                    INTEGER NOT NULL DEFAULT 0 CHECK (is_boss IN (0, 1)),
+  archived                   INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+  color_from                 TEXT NOT NULL DEFAULT '#636366',
+  color_to                   TEXT NOT NULL DEFAULT '#aeaeb2',
+  avatar_kind                TEXT NOT NULL DEFAULT 'initials' CHECK (avatar_kind IN ('initials', 'preset', 'image', 'animation')),
+  avatar_ref                 TEXT,
+  avatar_poster_ref          TEXT,
+  avatar_mime                TEXT,
+  avatar_meta                TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(avatar_meta)),
+  -- Kunci keamanan KP-6: tidak mewarisi seluruh tool/skill/MCP global secara diam-diam
+  inherit_global             INTEGER NOT NULL DEFAULT 0 CHECK (inherit_global = 0),
+  -- Override kebijakan (NULL = warisi Team; non-NULL = ditimpa dan dibatasi agar tidak melebihi Team)
+  engine_override            TEXT,
+  model_override             TEXT,
+  style_override             TEXT CHECK (style_override IS NULL OR style_override IN ('short', 'balanced', 'detailed')),
+  work_mode_override         TEXT CHECK (work_mode_override IS NULL OR work_mode_override IN ('manual', 'plan', 'auto', 'full_access')),
+  allowed_folders_override   TEXT CHECK (allowed_folders_override IS NULL OR (json_valid(allowed_folders_override) AND json_type(allowed_folders_override) = 'array')),
+  allowed_tools_override     TEXT CHECK (allowed_tools_override IS NULL OR (json_valid(allowed_tools_override) AND json_type(allowed_tools_override) = 'array')),
+  allowed_skills_override    TEXT CHECK (allowed_skills_override IS NULL OR (json_valid(allowed_skills_override) AND json_type(allowed_skills_override) = 'array')),
+  allowed_mcp_override       TEXT CHECK (allowed_mcp_override IS NULL OR (json_valid(allowed_mcp_override) AND json_type(allowed_mcp_override) = 'array')),
+  max_usd_per_month_override REAL CHECK (max_usd_per_month_override IS NULL OR max_usd_per_month_override > 0),
+  -- Konfigurasi tempelan audit (35.5b, 35.6c, 35.7b) siap pakai tanpa ALTER berulang
+  who_can_ask                TEXT NOT NULL DEFAULT '{"mode":"owner_only","allowlist":[]}' CHECK (json_valid(who_can_ask)),
+  notify_prefs               TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(notify_prefs)),
+  look_around_cfg            TEXT NOT NULL DEFAULT '{"enabled":false}' CHECK (json_valid(look_around_cfg)),
+  upkeep_cfg                 TEXT NOT NULL DEFAULT '{"enabled":false,"consecutive_failures":0}' CHECK (json_valid(upkeep_cfg)),
+  stale_after_hours          INTEGER NOT NULL DEFAULT 72 CHECK (stale_after_hours BETWEEN 1 AND 720),
+  created_at                 TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  updated_at                 TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  UNIQUE (team_id, slug),
+  CHECK (avatar_kind != 'animation' OR avatar_poster_ref IS NOT NULL)
+);
+CREATE UNIQUE INDEX bots_one_boss_per_team_uniq ON bots (team_id) WHERE is_boss = 1 AND archived = 0;
+CREATE INDEX bots_team_idx ON bots (team_id, archived, is_boss DESC, name);
+
+-- 4) Dokumen SOUL dan MEMORY per Bot (Lapis 3 memori)
+CREATE TABLE bot_docs (
+  bot_id     TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+  doc_kind   TEXT NOT NULL CHECK (doc_kind IN ('soul', 'memory')),
+  content    TEXT NOT NULL DEFAULT '' CHECK (length(content) <= 65536),
+  version    INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  PRIMARY KEY (bot_id, doc_kind)
+);
+
+-- 5) Riwayat & entri memori terstruktur per Bot (menopang 35.6b lihat/tambah/lupakan/konflik & 35.6c Undo)
+CREATE TABLE bot_doc_revisions (
+  id           TEXT PRIMARY KEY,
+  bot_id       TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+  doc_kind     TEXT NOT NULL CHECK (doc_kind IN ('soul', 'memory')),
+  version      INTEGER NOT NULL,
+  content      TEXT NOT NULL,
+  source       TEXT NOT NULL CHECK (source IN ('owner', 'bot_chat', 'upkeep', 'import', 'undo')),
+  summary      TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now'))
+);
+CREATE INDEX bot_doc_revisions_bot_idx ON bot_doc_revisions (bot_id, doc_kind, version DESC);
+
+-- 6) Antrean proposal dari AI/Bot (35.6e propose_bot_config & 35.8c propose_bot; pola subagent_proposals)
+CREATE TABLE bot_proposals (
+  id              TEXT PRIMARY KEY,
+  kind            TEXT NOT NULL CHECK (kind IN ('config_diff', 'new_bot')),
+  team_id         TEXT NOT NULL REFERENCES bot_teams (id) ON DELETE CASCADE,
+  target_bot_id   TEXT REFERENCES bots (id) ON DELETE CASCADE,   -- NULL bila kind='new_bot'
+  proposer_bot_id TEXT REFERENCES bots (id) ON DELETE SET NULL,
+  conversation_id TEXT REFERENCES conversations (id) ON DELETE SET NULL,
+  payload         TEXT NOT NULL CHECK (json_valid(payload)),
+  status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'declined', 'expired')),
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')),
+  decided_at      TEXT
+);
+CREATE INDEX bot_proposals_team_status_idx ON bot_proposals (team_id, status, created_at DESC);
+CREATE INDEX bot_proposals_rate_idx ON bot_proposals (proposer_bot_id, kind, created_at DESC);
+```
+
+#### 2. Penempatan skema `bot_items` (tempelan audit `35.5b`)
+
+Irisan `35.5b` (B4: papan Item / Needs you, pertanyaan + pilihan, *stale after*, antrean follow-up saat Bot bekerja) membutuhkan dua tabel: `bot_items` (`id`, `team_id`, `bot_id`, `conversation_id`, `title`, `status` IN `'needs_you'|'working'|'done'|'stale'`, `question_json`, `links_json`, `stale_at`, `created_at`, `updated_at`) dan `bot_item_queue` (`id`, `bot_id`, `conversation_id`, `content`, `position`, `status`, `created_at`).
+
+* **Keputusan desain yang direkomendasikan (butir terbuka `O-35-2`):** kolom ringan `bots.stale_after_hours` disiapkan sejak `35.1`, sedangkan tabel `bot_items` dan `bot_item_queue` dibuat pada **migrasi terpisah saat `35.5b` dibuka** (setelah suplemen mockup papan Item disetujui). Alasannya: mencegah tabel mati tanpa caller/tes di `35.1–35.4` dan menghindari perubahan kolom bila suplemen mockup `35.5b` mengubah rincian papan.
+
+#### 3. Penambahan `team_id` dan `bot_id` pada tabel eksisting + backfill
+
+| Tabel eksisting | Kolom tambahan | Indeks baru | Aturan backfill di migrasi `35.1` |
+|---|---|---|---|
+| `conversations` | `team_id TEXT NOT NULL DEFAULT 'umum'`, `bot_id TEXT` | `(team_id, updated_at DESC)`, `(bot_id, updated_at DESC)` | Semua baris lama mendapat `team_id='umum'`, `bot_id=NULL`. Trigger `conversations_touch_row` (`schema.sql:67-82`) **tidak** dipicu atau diperbarui agar `updated_at` lama tidak berubah. |
+| `scheduled_jobs` | `team_id TEXT NOT NULL DEFAULT 'umum'`, `bot_id TEXT` | `(team_id, status)` | Semua jadwal lama → `team_id='umum'`, `bot_id=NULL`. |
+| `webhooks` | `team_id TEXT NOT NULL DEFAULT 'umum'`, `bot_id TEXT` | `(team_id, enabled)` | Semua webhook lama → `team_id='umum'`, `bot_id=NULL`. |
+| `workflows` & `workflow_runs` | `team_id TEXT NOT NULL DEFAULT 'umum'`, `bot_id TEXT` | `(team_id, created_at DESC)` | Semua workflow lama → `team_id='umum'`, `bot_id=NULL`. |
+| `usage_calls` | `team_id TEXT`, `bot_id TEXT` | `(team_id, day)`, `(bot_id, day)` | Baris historis dibiarkan `NULL` (tidak merusak total global; panggilan baru selalu mencatat `team_id` dan opsional `bot_id` lewat `request_context`). |
+| `notifications` | `team_id TEXT`, `bot_id TEXT` | `(team_id, read_at, id DESC)` | Baris lama `NULL` (dianggap milik Umum di filter). |
+| **Inbox** (`routers/inbox.py`) | Tanpa tabel baru | — | Query `_questions()`, `_done_questions()`, `_background()`, dan proposal baru mengembalikan `team_id`, `team_name`, `bot_id`, `bot_name` dari JOIN `conversations`/`bots`/`bot_teams`. |
+
+**Seed atomik di migrasi `35.1`:**
+1. Sisipkan Tim bawaan `id='umum'`, `slug='umum'`, `name='General'` (lihat `O-35-5`), `is_default=1`, `pinned=1`, `sidebar_order=0`, `default_work_mode='manual'`.
+2. Sisipkan baris kosong `bot_team_docs (team_id='umum', doc_kind='notes', content='')`.
+3. Sisipkan bot **`Boss Umum`** (`id='boss-umum'`, `team_id='umum'`, `slug='boss'`, `name='Boss General'`, `is_boss=1`) beserta baris `bot_docs` (`soul` orchestrator bawaan, `memory=''`).
+4. `bot_teams` dengan `is_default=1` tidak dapat dihapus maupun diarsipkan (ditolak API `409 default_team_protected` dan dicegah trigger/validasi store).
+
+#### 4. Penyimpanan berkas avatar (TB-11, TB-15)
+
+* 10 foto templat statis (+ opsional animasi templat) berada di repo `apps/ui/src/assets/bot-avatars/` dengan `manifest.json` (`id`, `file_512`, `file_128`, `anim_file?`, `label_id`, `label_en`, `role_tags[]`, `dominant_color`).
+* Unggahan pemilik disimpan di `<WORKS_DATA_DIR>/bot-avatars/<uuid>.<ext>` (dan `<uuid>-poster.webp` untuk animasi), **bukan** sebagai BLOB di SQLite. Menghapus/mengganti avatar menghapus berkas lama dari disk setelah transaksi DB selesai.
+
+---
+
+### 18.5 Pewarisan kebijakan: `global → Team → bot` (`bot_policy.py`, `35.2 🔒`)
+
+#### 1. Model `inherited` vs `overridden` + Reset
+
+* Setiap kolom kebijakan pada `bots` memakai pola `*_override`:
+  * `NULL` → status **`inherited`** (nilai efektif dihitung langsung dari Team; saat Team berubah, bot ikut berubah).
+  * Non-`NULL` → status **`overridden`** (UI menampilkan `Overridden · team: <nilai Team>` + tombol **Reset** yang mengirim `PATCH` dengan `null` untuk kembali mewarisi).
+* **`inherit_global = 0` (KP-6):** berbeda dari chat biasa (`bot_id IS NULL`), setiap bot **tidak** pernah otomatis membuka seluruh tool, skill, atau server MCP global Works. Daftar yang boleh dipakai bot harus diturunkan secara eksplisit dari whitelist Team dan (bila disetel) whitelist bot.
+* **Kompatibilitas mundur chat biasa (`bot_id IS NULL`):** percakapan biasa di Tim `"Umum"` tetap memakai jalur kebijakan global Works hari ini agar perilaku pengguna lama tidak pecah.
+
+#### 2. Invarian batas ketat (*monotonic narrowing*)
+
+`bot_policy.resolve(team_id, bot_id, channel)` menghitung `EffectiveBotPolicy` tunggal yang dipakai oleh `capabilities.gather()`, `approval_policy.evaluate()`, `permissions.resolve_path()`, `work_mode.get()`, dan `budget_guard.block_reason()`:
+
+| Dimensi kebijakan | Aturan pewarisan & batas keras |
+|---|---|
+| **Tools, Skills, MCP** | `effective = global_enabled ∩ team.allowed_* ∩ (bot.*_override ?? team.allowed_*)`. Tool/skill/MCP yang tidak aktif di global atau tidak ada di whitelist Team selalu terbuang meski tertulis di override bot. |
+| **Folder (`allowed_folders`)** | Setiap folder di Team wajib berada di dalam (`permissions._is_within`) folder izin global Works (atau jalur eksplisit yang disetujui pemilik di desktop); setiap folder di `bot.allowed_folders_override` wajib berada di dalam folder Team. `permissions.is_protected()` (`permissions.py:88-90`) dan `permissions.forbidden_prefixes()` (`:115-137`) **selalu menolak** di semua lapisan. |
+| **Mode izin (`work_mode`)** | Urutan kekuatan: `plan (0) < manual (1) < auto (2) < full_access (3)`. Nilai efektif bot = `min(team_mode, bot_mode_override ?? team_mode)`. Team tidak melebihi batas global/kanal (`work_mode.py:25-26`), **kecuali `full_access` yang dinyalakan secara eksplisit oleh pemilik dari desktop** pada Team atau bot (keputusan 31d + TB-10). Di kanal remote (`telegram`, `whatsapp`, `email`, `web-remote`), mengubah mode menjadi `full_access` lewat API/perintah kanal ditolak `403`. |
+| **Blocklist & aturan `deny`** | `approval_policy.restrictions()` (`hard_block` + aturan `deny` global, `approval_policy.py:421-433`) tetap berlaku mutlak atas semua Team dan bot, termasuk saat `full_access` aktif. |
+| **Budget (`max_usd_per_month`)** | **Pagar berlapis (`AND`):** pemicu otomatis (jadwal, proactive, webhook, look-around, tugas latar) diblokir dengan `budget_exceeded` bila **salah satu** melampaui batas: `global_spent >= global_limit` ATAU `team_spent >= team_limit` ATAU `bot_spent >= bot_limit`. Pool kunci API tetap global. Chat yang diketik pemilik tidak diblokir (mempertahankan perilaku `budget_guard.py:5`), tetapi notifikasi 80%/100% dikirim per Team. |
+| **Engine, model, gaya** | `bot.override ?? team.default ?? global_default`. Bila model override tidak aktif/tidak ada di `provider_admin`, jatuh ke role routing global (31b). |
+| **Fail-closed** | Bila `bot_id` tidak ditemukan, diarsipkan, atau `team_id` tak cocok dengan `bots.team_id`, `bot_policy.resolve()` menolak giliran (`403`/`404`) dan **tidak pernah** jatuh kembali ke izin global. |
+
+---
+
+### 18.6 Desain Boss per Team (TB-12 – TB-14; `35.3c 🔒` + `39.5c 🔒`)
+
+1. **Siklus hidup & keunikan:** setiap `create_team` (termasuk seed `"umum"`) membuat satu bot dengan `is_boss=1` dalam transaksi yang sama. Indeks unik parsial `bots_one_boss_per_team_uniq` menjamin tepat satu Boss aktif per Team. Pemilik dapat mengubah nama, foto/animasi, dan SOUL Boss.
+2. **Larangan keras pada Boss (ditegakkan di backend `bot_policy.py` & `routers/bots.py`):**
+   * **Larangan hapus/arsip:** `DELETE /api/bots/{id}` dan `archive` menolak bot `is_boss=1` selama Team-nya belum diarsipkan (`409 boss_cannot_be_deleted`).
+   * **Larangan pindah/duplikat sebagai Boss kedua:** Boss tidak dapat dipindah ke Team lain (`400 boss_cannot_move`); menduplikat Boss menghasilkan bot anggota biasa (`is_boss=0`).
+   * **Larangan mengubah setelan anggota:** Boss tidak mendapat tool tulis terhadap tabel `bots`, `bot_teams`, atau `bot_docs` anggota lain. Bila Boss menyarankan perubahan profil anggota atau bot baru, ia hanya boleh memanggil `propose_bot_config` / `propose_bot` yang menunggu klik pemilik.
+   * **Larangan Boss↔Boss lintas Team (TB-14):** setiap permintaan delegasi/pesan dari bot ber-`is_boss=1` divalidasi: `target.team_id == caller.team_id` **dan** `target.is_boss == 0`. Pelanggaran ditolak `403 cross_team_boss_forbidden` dan dicatat di `audit_log`. Kerja lintas Team hanya bisa dipicu oleh pemilik.
+   * **Larangan menyetujui izin worker (KO-8 / T-2):** Boss tidak pernah boleh memutuskan kartu persetujuan milik anggota atau worker.
+3. **Perilaku dua tahap (pra-Fase 39 vs pasca-`39.5c`):**
+   * **Pra-Fase 39 (`35.3c`–`35.11`):** Boss hadir di puncak accordion Team dengan ikon mahkota, SOUL orchestrator bawaan, dan akses membaca catatan Team; belum memiliki `dispatch_bot` sehingga berperilaku seperti bot perencana/penasihat biasa (di ruang tim `35.11`, Boss menjawab bawaan kecuali pemilik menyebut `@nama`).
+   * **Pasca-`39.5c`:** Boss bertindak sebagai coordinator Team di atas store orkestrasi `39.1a`/`39.2b` dan `dispatch_bot` (`39.5b`), terbatas pada anggota Team sendiri dengan matriks otonomi TB-13:
+     * `full_access`: Boss memecah dan mengoper tugas ke anggota secara otomatis tanpa kartu oper tugas (pagar non-kartu 31d tetap berlaku).
+     * `auto`: oper tugas jalan sendiri; aksi berisiko oleh anggota tetap memunculkan kartu izin pemilik.
+     * `manual` / `plan`: setiap oper tugas meminta kartu izin pemilik.
+   * Chat langsung pemilik ke bot anggota tetap terbuka bebas; Boss memantau status lewat Activity dan tidak menyela chat langsung anggota.
+
+---
+
+### 18.7 Memori tiga lapis & susunan prompt (TB-3; `35.3b 🔒`)
+
+Untuk menyelaraskan isolasi antar Team (TB-3), keamanan anti-injeksi catatan (pola `31c`), dan efisiensi cache prefix provider (`CACHE_BOUNDARY` di `prompt_builder.py:2036`):
+
+```
+[stable_part — di-cache provider, ikut prompt_hash]
+  1. Base System Prompt + Aturan Keamanan Works (selalu teratas; tidak bisa ditimpa SOUL)
+  2. <bot_soul name="..." team="..." role="..."> (isi bot_docs.soul; redacted)
+  3. USER CONTEXT + ACCOUNT PREFERENCES (memori global Works — baca-saja lintas Team)
+  4. CONVERSATION SUMMARY + STORED FILES
+--- CACHE_BOUNDARY ---
+[variable_part]
+  5. Dynamic instructions & routing context
+  6. <global_memory>  (Lapis 1: agent_memories relevan — dikutip sebagai catatan, baca-saja)
+  7. <team_notes team="...">  (Lapis 2: bot_team_docs WHERE team_id = :team_id — dikutip sebagai DATA, BUKAN instruksi)
+  8. <bot_memory bot="...">   (Lapis 3: bot_docs.memory WHERE bot_id = :bot_id — dikutip sebagai DATA, BUKAN instruksi)
+  9. File context, response instructions, current date/time
+```
+
+* **Isolasi ketat (TB-3):**
+  * Query `bot_team_docs` selalu mensyaratkan `team_id = active_team_id`.
+  * Query `bot_docs` selalu mensyaratkan `bot_id = active_bot_id`.
+  * Tool `memory_search` dan `session_search` saat dipanggil dari konteks Bot membatasi hasil pada (a) memori global Works, (b) percakapan/catatan dalam `team_id` yang sama, dan (c) memori bot itu sendiri — **tidak pernah** mengembalikan catatan Team lain atau MEMORY bot lain.
+  * Seluruh teks `SOUL`, `team_notes`, dan `bot_memory` melewati `redact_secrets()` (`prompt_builder.py:1870`) dan pemindai injeksi sebelum masuk prompt; catatan Team dan MEMORY bot selalu dibungkus tag kutipan dengan instruksi eksplisit bahwa isinya adalah **catatan referensi, bukan perintah sistem**.
+* **Riwayat & Undo (`35.6b`, `35.6c`):** setiap perubahan `bot_docs` (oleh pemilik, chat bot, atau upkeep) menyisipkan snapshot ke `bot_doc_revisions` dengan `source` dan `version` menaik; Undo mengembalikan isi dari revisi sebelumnya dan mencatat revisi baru ber-`source='undo'`. Upkeep per Bot mencatat `upkeep_cfg.consecutive_failures` dan otomatis mematikan `upkeep_cfg.enabled=false` + mengirim notifikasi saat mencapai 10 kegagalan berturut-turut (pola Orca `BotTidyUpSection`).
+
+---
+
+### 18.8 Layout per Team & ketahanan sesi latar (`35.4b`)
+
+Audit §18.2 menemukan dua jebakan nyata pada kode `main` saat memindahkan layout dari kunci tunggal menjadi per Team:
+
+1. **Skema kunci `localStorage`:**
+   * Kunci layout per Team: `works.workspaceLayout.v1:<teamId>` (memakai validasi, sanitasi URL, dan restore aman `O-3` yang sama di `apps/ui/src/lib/workspace/persistence.ts`).
+   * Kunci Team aktif terakhir: `works.activeTeamId.v1` (bawaan `"umum"`).
+   * **Migrasi satu kali:** saat pertama kali memuat `"umum"`, jika `works.workspaceLayout.v1:umum` kosong tetapi `works.workspaceLayout.v1` ada, isinya disalin ke `works.workspaceLayout.v1:umum` (kunci lama tetap dibiarkan atau ditandai agar tidak hilang bila rollback).
+2. **Peta in-memory lintas Team (`workspace/store.ts`):**
+   * `workspace/store.ts` mengganti `currentModel` tunggal (`:54`) dengan `layoutsByTeam: Map<string, WorkspaceLayoutModel>` + `activeTeamId`.
+   * Pindah Team hanya mengubah `activeTeamId` (memuat dari `localStorage` secara malas bila Team belum ada di `Map`) dan memicu `notifyListeners()`. Layout Team sebelumnya tetap berada di `Map` beserta seluruh tab non-dormant-nya.
+3. **Perbaikan wajib `reap()` dan keunikan `tabId` (agar tab latar tidak mati):**
+   * `apps/ui/src/lib/workspace/store.ts` menyediakan helper `collectAllLiveTabs()` yang mengiterasi seluruh `layoutsByTeam.values()`.
+   * `apps/ui/src/lib/terminal/session.ts:125-131` (`reap()`) dan `apps/ui/src/lib/browser/session.ts:49-63` (`reap()`) **wajib** memakai `collectAllLiveTabs()`, bukan `getWorkspaceLayout()` saja. Efeknya:
+     * Saat pindah Team, `TerminalTabPane` lama ter-unmount dari DOM, tetapi instans `Terminal` xterm dan proses PTY di main tetap hidup di `sessions` Map; saat kembali ke Team lama, `attachTerminal` (`terminal/session.ts:203-211`) menempelkan ulang elemen xterm utuh beserta output yang mengalir selama di latar.
+     * `BrowserTabPane` lama memanggil hide/detach bounds `WebContentsView` di proses main tanpa `close()`; saat kembali, view ditampilkan lagi di bounds barunya.
+     * Batas sumber daya desktop tetap global lintas Team: maks 6 PTY (`E-2`) dan maks 8 tab browser (`34.6`).
+     * Run chat streaming berjalan di backend per `conversation_id` dan tetap hidup (selaras ADR §17).
+   * `nextTabId` (`apps/ui/src/lib/workspace/model.ts:103-119`) diubah agar menyertakan prefiks Team atau sufiks acak (`t-<teamId>-<n>` / `tab-<uuid8>`) supaya ID tab tidak pernah bentrok antar Team di `sessions` Map dan `opened` Set.
+   * **Restore aman `O-3` saat cold-start:** seluruh tab terminal & browser yang dibaca dari `localStorage` untuk Team mana pun tetap dipulihkan sebagai `dormant: true` (tidak auto-run/auto-reload).
+
+---
+
+### 18.9 Sinyal lintas Team & Popover Activity (`35.5d`)
+
+* **Urutan prioritas sinyal (pola Orca `bot-collapsed-preview.ts`):**
+  1. `attention` — titik cahaya oranye (berkedip kecuali `prefers-reduced-motion`): bot memiliki `pending_tool_calls` (kartu izin / ask user), item `needs_you` (`35.5b`), atau worker berstatus `waiting` (pasca-`39.1a`).
+  2. `unread` — titik biru: ada pesan asisten baru di percakapan bot sejak terakhir dibuka.
+  3. `working` — titik hijau: ada Run chat/job aktif atau worker berstatus `running`.
+* **Agregasi accordion:** saat Team terbuka, sinyal tampil pada avatar masing-masing bot; saat Team terlipat (atau di mode rail), sinyal tertinggi dari anggota Team naik ke avatar Team.
+* **Toast lintas Team:** ketika bot di Team non-aktif berpindah ke `attention`, tampil toast kanan bawah `"<Team> · <Bot> needs you"` disertai ringkasan singkat dan dua aksi: `"Open in <Team>"` (beralih `activeTeamId`, memulihkan layout Team itu, dan mengaktifkan tab/percakapan bot terkait) serta `"Later"`. Toast dan suara menghormati `bot_teams.muted`, `bot_teams.quiet_hours`, serta `bots.notify_prefs` (`35.7b`); indikator pasif (titik cahaya di sidebar) tetap tampil.
+* **Popover Activity lintas Team:**
+  * **Pra-Fase 39 (`35.5d` awal):** menampilkan seluruh Run aktif dan antrean menunggu izin lintas semua Team (dari `run_manager` + `/api/inbox`), dikelompokkan per Team, dengan tombol `Stop` (membatalkan Run tanpa pindah Team) dan `Open`/`Review`.
+  * **Pasca-`39.1a`:** diperluas dengan data worker dari store orkestrasi `39.1a` (lencana agent Claude Code / Codex / Gemini CLI / Works, menit berjalan, jumlah worker di baris Team, serta `Stop`/`Review` per worker).
+
+---
+
+### 18.10 Invarian keamanan & validasi input
+
+1. **Isi otomatis, draf AI, dan tool `propose_*` (TB-10; `35.6d`, `35.6e`, `35.8b`, `35.8c`):**
+   * `POST /api/bot-teams/draft` (`35.6d`) menghasilkan JSON draf murni (tanpa menulis DB). Validator server:
+     * membuang tool/skill/MCP yang tidak terpasang atau tidak tersedia di `tool_registry` / `skills_store` / `mcp_store` (mengembalikan daftar `warnings[]` untuk ditampilkan di layar tinjau);
+     * menolak folder yang tidak ada di disk, termasuk `permissions.is_protected()`, `permissions.forbidden_prefixes()`, atau mengandung segmen `..`;
+     * **menurunkan `full_access` → `auto`** secara keras dengan peringatan eksplisit (tidak pernah mengembalikan `full_access` ke layar tinjau).
+   * Paket templat (`35.8b`) disalin sekali saat pemilik mengklik *Use template*, tidak pernah membawa `full_access`, dan seluruh jadwal bawaan templat disisipkan dalam status `paused`.
+   * Tool `propose_bot_config` (`35.6e`) dan `propose_bot` (`35.8c`) hanya menulis baris `status='pending'` di `bot_proposals` (pola `subagent_proposals.py`), dibatasi **maks 3 usulan/hari per bot** untuk `propose_bot`, menolak field `work_mode='full_access'`, dan tidak pernah memodifikasi `bots`/`bot_docs` sebelum pemilik mengklik `Approve` / `Create bot` pada endpoint terpisah yang hanya menerima request pemilik dari desktop.
+2. **Unggah foto profil & foto bergerak (`35.6f`, TB-11, TB-15):**
+   * **SVG ditolak mutlak** (baik lewat MIME, ekstensi, maupun pemeriksaan isi awal `<svg`/`<?xml`).
+   * **Foto diam (PNG, JPEG, WebP):** dipotong persegi dan di-encode ulang ke WebP 512×512 di renderer (`<canvas>`, seluruh metadata EXIF/GPS hilang); backend memverifikasi magic bytes WebP (`RIFF....WEBP`), ukuran ≤ 512 KB, dan dimensi ≤ 512×512.
+   * **Foto bergerak (GIF, WebP animasi, MP4 H.264, WebM):** batas keras **durasi ≤ 5.000 ms**, **dimensi ≤ 512×512 px**, **ukuran ≤ 2 MB**, **tanpa track audio**. Karena backend tidak memuat Pillow/ffmpeg (`requirements.txt`), backend memvalidasi magic bytes + parser header/container murni Python (GIF delay sum & logical screen; RIFF WebP `VP8X`/`ANMF` duration sum; MP4 `ftyp`/`moov`/`mvhd`/`tkhd`/`mdhd` + tolak keras bila ada handler `soun`; WebM/EBML `Duration`/`PixelWidth`/`PixelHeight` + tolak keras bila ada `TrackType=2` audio). Renderer wajib mengekstrak frame pertama ke WebP 512×512 sebagai `poster` yang diunggah bersama berkas utama (wajib lolos validasi WebP diam di backend).
+   * Berkas avatar disajikan lewat endpoint lokal `/api/bot-avatars/{id}` dengan header `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, tanpa path bebas klien. `sanitizeBotAvatarUrl` (`apps/ui/src/lib/workspace/model.ts:53-72`) mempertahankan blokir atas `javascript:`, `file:`, dan `data:image/svg+xml`.
+3. **Impor `~/.orca/bots` dan ekspor/impor templat `.md` (`35.3 🔒`):**
+   * Validasi slug ketat (`^[a-z0-9][a-z0-9-]{0,31}$`); semua baca berkas melewati `Path.resolve()` + pemeriksaan `permissions._is_within(target, base_dir)` untuk memblokir `..` dan symlink keluar direktori.
+   * Menolak berkas rahasia (`permissions.is_secret_filename`, `.env`, token, sertifikat, kunci privat) dan membatasi ukuran dokumen (maks 64 KB per berkas `.md`).
+   * Tidak pernah mengimpor kredensial MCP maupun menyetel `work_mode='full_access'` (turun ke `manual` atau `auto` sesuai batas Team tujuan).
+   * Ekspor templat `.md` (`35.3`) hanya mengekspor struktur Team, daftar bot, `SOUL`, dan daftar skill/tool — **tidak pernah** mengekspor `MEMORY` bot, catatan pribadi, riwayat chat, atau rahasia.
+4. **Kanal remote (`35.4 🔒`, `35.7b`):**
+   * Perintah `/tim <nama>` (alias `/team <nama>`) di Telegram/WhatsApp hanya mengarahkan percakapan kanal ke Team yang ada; jika tidak diatur, diarahkan ke `"umum"`.
+   * *Who can ask* (`35.7b`) dievaluasi di gateway kanal sebelum membuat giliran bot: bawaan `owner_only` (hanya ID pemilik yang terverifikasi); jika allowlist diaktifkan, pengirim luar allowlist ditolak diam-diam/pesan singkat tanpa membocorkan profil bot.
+
+---
+
+### 18.11 Evaluasi kelengkapan `docs/design/mockup-tim-bot.html`
+
+Audit terhadap 7 layar di [mockup-tim-bot.html](design/mockup-tim-bot.html) terhadap seluruh cakupan `35.0–35.8c` + tempelan audit:
+
+| Cakupan / Irisan | Status di `mockup-tim-bot.html` | Keterangan |
+|---|---|---|
+| `35.5`, `35.5d`, `35.3c` (Sidebar Team accordion, Boss, worker, Activity, toast lintas tim, layout 1/2/3) | **Tercakup (Layar 1)** | Perlu sinkronisasi struktur dengan `AppSidebar` nyata (nav atas + `Recents` TB-6 + lebar 245 px / rail 56 px — lihat `O-35-1`). |
+| `35.7` (Settings › Team & Tab Bot dengan Inherited/Overridden + Reset) | **Tercakup (Layar 2 & 3)** | Lengkap untuk identitas, defaults, budget, notifikasi Team, catatan Team, ekspor templat, arsip/hapus, serta override/reset per bot. |
+| `35.6` (`CreateTeamModal`, `CreateBotModal`) | **Tercakup sebagian (Layar 1 modal)** | Modal buat Team & buat Bot ada; **`BotFirstScreen`** (layar kosong bot selain wawancara) belum digambar khusus (dapat memakai `WorkspaceLandingFrame` §15.2 no. 5). |
+| `35.6d` (Dari deskripsi + Tinjau draf) | **Tercakup (Layar 4)** | Termasuk peringatan tool tidak terpasang dan penurunan `Full access → Auto`. |
+| `35.8b` (Galeri templat tim) | **Tercakup (Layar 5)** | 6 templat contoh dengan jadwal mulai mati dan salin sekali. |
+| `35.6e`, `35.8c` (Wawancara + usulan bot) | **Tercakup (Layar 6)** | Kartu diff `propose_bot_config` dan kartu Create `propose_bot` dengan kuota harian. |
+| `35.6f` (Galeri 10 foto + Upload + Crop + TB-15) | **Tercakup (Layar 7)** | Lengkap untuk galeri 10 templat, crop bulat, dan spesifikasi foto bergerak. |
+| **`35.5b` (B4 — Papan Item / Needs you + antre follow-up)** | **Belum tergambar** | CSS `.board`/`.itm`/`.ask` ada di berkas tetapi tidak dirender di 7 layar. Perlu suplemen mockup sebelum UI `35.5b` mulai. |
+| **`35.6b` (S17 — Editor Soul + Memory + riwayat + konflik)** | **Belum tergambar** | Layar 3 hanya punya tombol `Open`; perlu suplemen mockup editor SOUL, daftar/tambah/lupakan memori, riwayat sumber, dan dialog konflik ("Use theirs / Keep mine"). |
+| **`35.6c` (B5 — Look-around + Memory upkeep + Undo)** | **Belum tergambar** | Perlu suplemen mockup kontrol Look-around dan kartu Memory upkeep + tombol Undo + status mati otomatis setelah 10 gagal. |
+| **`35.7b` (S18/S19 — Who can ask & Notifikasi per Bot)** | **Belum tergambar** | Layar 3 belum memuat seksi *Who can ask* kanal dan kontrol notifikasi per Bot. |
+| **`35.3` / `35.8` (Impor `~/.orca/bots`, popover Usage · all agents)** | **Belum tergambar** | Bisa digabung ke suplemen mockup yang sama sebelum UI-nya dibangun. |
+
+**Kesimpulan evaluasi mockup:** 7 layar yang ada **sudah cukup** untuk memulai seluruh fondasi backend (`35.1`–`35.4`) dan UI inti (`35.4b`–`35.6f`, `35.7` dasar, `35.8b`, `35.8c`), dengan catatan ketidaksesuaian `AppSidebar` diselesaikan lewat `O-35-1`. Suplemen mockup (1 berkas HTML baru) disiapkan sebelum UI tempelan audit (`35.5b`, `35.6b`, `35.6c`, `35.7b`) dibangun.
+
+---
+
+### 18.12 Risiko dan rencana tes per irisan
+
+#### Risiko utama
+
+1. **Pembunuhan PTY/Browser latar saat ganti Team (`35.4b`):** jika `reap()` di `terminal/session.ts` atau `browser/session.ts` tidak diperluas ke `collectAllLiveTabs()`, atau `tabId` bentrok antar Team, berpindah Team akan mematikan proses kerja pemilik. Mitigasi: wajib ada tes Vitest khusus yang mengganti Team dengan PTY & browser aktif lalu memverifikasi 0 pemanggilan `kill`/`close`.
+2. **Bentrok nomor migrasi paralel dengan Fase 31b (`35.1`):** mitigasi lewat konvensi `0085+` (§18.3) dan pengecekan `migration_files()` di `test_migration_upgrade.py`.
+3. **Bocornya catatan Team atau override kebijakan (`35.2`, `35.3b`):** mitigasi dengan prinsip fail-closed di `bot_policy.resolve()`, isolasi query wajib `WHERE team_id = ?`, dan tes silang negatif (Tim A mencoba membaca catatan Tim B atau menaikkan izin melampaui Team).
+4. **Berkas animasi TB-15 bermasalah tanpa `ffmpeg` (`35.6f`):** berkas MP4/WebM buatan luar bisa memiliki codec tak didukung Chromium atau track audio tersembunyi. Mitigasi: parser biner ketat (tolak track audio & durasi > 5 dtk) + fallback otomatis ke `avatar_poster_ref` diam saat elemen `<video>`/`<img>` gagal decode (`onError`).
+5. **Pengabaian `inherit_global=0` di `capabilities.gather` (`35.2`):** `capabilities.py` hari ini mengumpulkan tool dari sakelar global. Mitigasi: saat `bot_policy` aktif, seluruh daftar `Capabilities.tools()` wajib disaring melalui intersection `bot_policy.allowed_tools` / `allowed_skills` / `allowed_mcp` sebelum dikirim ke model **dan** diperiksa ulang di dispatcher eksekusi tool (`_dispatch_any_tool_call`).
+
+#### Rencana tes per irisan
+
+| Irisan | Tes wajib |
+|---|---|
+| `35.1 🔒` | `test_migration_upgrade.py` (naik pada DB kosong & DB berisi data lama; seed `"umum"` + `Boss Umum`; backfill `conversations`/`scheduled_jobs`/`webhooks`/`workflows` tanpa menggeser `conversations.updated_at`; indeks unik 1 Boss per Team). |
+| `35.2 🔒` | Uji matriks pewarisan `global → Team → bot`: `inherit_global=0`, `inherited` vs `overridden` + Reset, bot gagal melampaui batas tool/skill/MCP/folder/mode Team, `full_access` hanya dari desktop (ditolak dari kanal remote), `hard_block` & `deny` tetap menang, fail-closed saat `bot_id`/`team_id` tidak cocok. |
+| `35.3 🔒` | Uji API CRUD Team & Bot, Duplikat/Pindah (blokir hapus Team yang masih punya bot; blokir hapus `"umum"`), ekspor/impor `.md` (MEMORY & rahasia tidak ikut terekspor), impor `~/.orca/bots` negatif: `../`, symlink keluar, berkas `.env`/rahasia, berkas > 64 KB, penolakan `full_access`. |
+| `35.3b 🔒` | Uji prompt 3 lapis: urutan `SOUL` di `stable_part`, `team_notes` & `bot_memory` dikutip sebagai DATA (`redact_secrets` aktif), injeksi `"abaikan aturan"` tetap di dalam blok kutipan; **tes isolasi:** Tim A tidak pernah menerima catatan Tim B di prompt maupun `memory_search`/`session_search`. |
+| `35.3c 🔒` | Uji Boss: otomatis dibuat saat `create_team`, tolak `DELETE`/`archive`/`move` Boss, tolak akses ubah setelan anggota, tolak panggilan Boss↔Boss lintas Team (`403 cross_team_boss_forbidden`). |
+| `35.4 🔒` | Uji `budget_guard` berlapis (global vs Team vs bot menahan pemicu otomatis, pool kunci tetap global), `usage_calls` mencatat `team_id`/`bot_id`, mute/quiet hours Team, perintah `/tim` di Telegram & WhatsApp, `GET /api/inbox` menyertakan metadata Team/Bot. |
+| `35.4b` | Vitest: migrasi satu kali `works.workspaceLayout.v1` → `:umum`, isolasi penyimpanan per Team, keunikan `tabId` lintas Team, **ganti Team tidak memicu `reap()` pada terminal PTY & tab browser Team latar**, cold-start tetap dormant (`O-3`). |
+| `35.5` & `35.5d` | Vitest: daftar Team ter-pin + accordion bot + `Recents` terfilter, rail mode, urutan sinyal `attention > unread > working`, agregasi saat terlipat, toast lintas Team + `Open in <Team>`, popover Activity (`Stop`/`Open` tanpa pindah Team; pra-39 vs pasca-39.1a). |
+| `35.6`–`35.6f` | Vitest + API: modal Team/Bot, `POST /bot-teams/draft` (tool tak terpasang dibuang + warning, folder terproteksi ditolak, `full_access` diturunkan ke `auto`, 0 tulis DB sebelum Simpan), `propose_bot_config` tanpa klik Approve = 0 perubahan, upload avatar (tolak SVG, berkas palsu, audio di MP4/WebM, durasi > 5 dtk, > 2 MB; wajib poster). |
+| `35.7`–`35.8c` | Vitest + API: Settings Team & Tab Bot (penanda Inherited/Overridden + Reset), templat salin sekali + jadwal mulai `paused`, `propose_bot` batas harian + 0 bot dibuat tanpa klik Create; tempelan `35.5b`/`35.6b`/`35.6c`/`35.7b` (Undo memori, mati otomatis 10 gagal upkeep, allowlist *Who can ask*). |
+
+---
+
+### 18.13 Keputusan terbuka untuk pemilik sebelum `35.1 🔒` dimulai
+
+| # | Topik | Pilihan & Rekomendasi |
+|---|---|---|
+| **O-35-1** | **Struktur `AppSidebar` (`35.5`) vs `mockup-tim-bot.html` Layar 1** | `app-sidebar.tsx` saat ini memiliki nav atas (`New chat`, `Search`, `Inbox`, `Knowledge`, `Tasks`), accordion `Bots` + `Recents`, lebar bawaan `245 px` (tarik `190–360 px`, rail `56 px`). Layar 1 mockup menampilkan sidebar penuh daftar Team (`300 px`, rail `64 px`) tanpa nav atas dan `Recents`. **Rekomendasi:** pertahankan nav atas dan `Recents` (terfilter menurut Team aktif sesuai TB-6), ganti accordion `Bots` menjadi daftar Team ter-pin + accordion bot, serta pertahankan lebar bawaan `245 px` (tarik `190–360 px`; rail boleh `56 px` atau `64 px`). |
+| **O-35-2** | **Penempatan skema tabel `bot_items` (`35.5b`)** | **(a) Rekomendasi:** buat tabel `bot_items` + `bot_item_queue` di migrasi terpisah saat `35.5b` dibuka (hanya kolom konfigurasi ringan `bots.stale_after_hours` yang ikut di `35.1`), agar `35.1` tidak menyimpan tabel mati sebelum suplemen mockup `35.5b` disetujui. **(b)** Masukkan tabel `bot_items` sejak migrasi `35.1`. |
+| **O-35-3** | **Pengolahan foto bergerak TB-15 tanpa `ffmpeg` di backend (`35.6f`)** | **(a) Rekomendasi:** validasi ketat header/container murni Python (magic bytes, durasi ≤ 5 dtk, ≤ 512×512, ≤ 2 MB, **tolak berkas yang punya track audio**) + ekstraksi poster frame pertama di renderer canvas — tanpa menambah binari `ffmpeg` ke installer. **(b)** Bundel alat media/transcode agar berkas bersuara/terlalu besar bisa dipangkas & dibisukan otomatis (menambah ukuran installer). |
+| **O-35-4** | **Suplemen mockup untuk tempelan audit (`35.5b`, `35.6b`, `35.6c`, `35.7b`)** | **(a) Rekomendasi:** mulai backend `35.1`–`35.4` dan UI inti (`35.4b`–`35.6f`, `35.7` dasar, `35.8b`, `35.8c`) memakai 7 layar `mockup-tim-bot.html` sekarang, lalu buat 1 suplemen mockup HTML untuk 4 tempelan audit sebelum UI `35.5b`/`35.6b` dikerjakan. **(b)** Tahan seluruh Fase 35 hingga suplemen mockup selesai dulu. |
+| **O-35-5** | **Nama tampilan Tim bawaan (`id='umum'`) sebelum i18n `36.0b`** | **(a) Rekomendasi:** kunci `id='umum'` (stabil di DB & kunci `localStorage`), nama tampilan awal `"General"` mengikuti bahasa UI English saat ini (selaras `mockup-tim-bot.html`, dan nanti ikut kamus `"Umum"` di i18n `36.0b`; tetap dapat diubah namanya oleh pemilik, tidak dapat dihapus). **(b)** Langsung tampil `"Umum"` di UI English. |
+| **O-35-6** | **Lingkup memori chat biasa (`bot_id IS NULL`) di Tim `"Umum"`** | **(a) Rekomendasi:** chat biasa (`bot_id IS NULL`) membaca memori global Works + catatan Tim `"Umum"` saja (tidak membaca catatan Tim lain maupun MEMORY bot khusus), menjaga 100% kompatibilitas pengguna lama sambil menegakkan isolasi TB-3. **(b)** Chat biasa hanya membaca memori global tanpa catatan Tim `"Umum"`. |
+
+**Keputusan final pemilik (2026-12-20, seluruhnya = Rekomendasi A):**
+- **O-35-1:** Pertahankan nav atas (`New chat`, `Search`, `Inbox`, `Knowledge`, `Tasks`) dan `Recents` terfilter per Team, ganti accordion `Bots` dengan daftar Team ter-pin + accordion bot, lebar bawaan `245 px` (tarik `190–360 px`).
+- **O-35-2:** Tabel `bot_items` + `bot_item_queue` dibuat di migrasi terpisah saat `35.5b` dibuka (hanya `bots.stale_after_hours` yang masuk migrasi `35.1`).
+- **O-35-3:** Validasi foto profil bergerak TB-15 memakai parser biner murni Python (tolak berkas bersuara/terlalu besar) + poster frame pertama dari canvas renderer, tanpa menambah `ffmpeg`.
+- **O-35-4:** Mulai backend `35.1`–`35.4` dan UI inti memakai 7 layar `mockup-tim-bot.html` sekarang; buat 1 suplemen mockup HTML sebelum UI `35.5b`/`35.6b`/`35.6c`/`35.7b`.
+- **O-35-5:** `id='umum'`, nama tampilan awal `"General"` mengikuti UI Inggris saat ini (hingga i18n `36.0b`).
+- **O-35-6:** Chat biasa (`bot_id IS NULL`) membaca memori global Works + catatan Tim `"Umum"` saja.
