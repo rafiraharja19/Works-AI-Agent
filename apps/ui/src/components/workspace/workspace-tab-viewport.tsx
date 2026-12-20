@@ -1,9 +1,10 @@
-import { MessageSquare, Plus } from "lucide-react";
+import { AppWindow, MessageSquare, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { agentSupportsResume, markResume } from "@/lib/terminal/agents";
 import { SideChatTabPane } from "@/components/side-chat-tab-pane";
 import { BrowserTabPane } from "@/components/browser-tab-pane";
 import { TerminalTabPane } from "@/components/terminal-tab-pane";
+import { focusPoppedOutChatWindow } from "@/lib/side-chat/window-bridge";
 import { SHELL_LABELS } from "@/lib/terminal/session";
 import { Button } from "@/components/ui/button";
 import { SAFE_NEW_TAB_URL, type WorkspaceTab } from "@/lib/workspace";
@@ -91,6 +92,34 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
           <Plus className="icon-md" aria-hidden="true" />
           New tab
         </Button>
+      </div>
+    );
+  }
+
+  if (tab.kind === "chat" && tab.dormant === true) {
+    return (
+      <div
+        data-workspace-dormant="chat"
+        data-tab-id={tab.id}
+        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-background p-6 text-center"
+      >
+        <div className="flex size-10 items-center justify-center rounded-xl border-[0.5px] border-border bg-surface text-muted-foreground">
+          <AppWindow className="icon-lg" aria-hidden="true" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-headline font-semibold text-foreground">{tab.customTitle || tab.title}</p>
+          <p className="max-w-md text-callout text-muted-foreground">
+            This chat is open in a separate window. Close that window or focus it below.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="secondary" size={28} onClick={() => void focusPoppedOutChatWindow(tab)}>
+            Open in window
+          </Button>
+          <Button type="button" variant="plain" size={28} onClick={() => onWakeTab(tab.id)}>
+            Return here
+          </Button>
+        </div>
       </div>
     );
   }

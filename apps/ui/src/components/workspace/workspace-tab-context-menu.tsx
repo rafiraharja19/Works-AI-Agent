@@ -113,7 +113,7 @@ export function WorkspaceTabContextMenu({
   const closeDisabled = !tab || tab.isPinned || Boolean(tab.isPinnedHome);
   const canPopOutSideChat = Boolean(
     tab &&
-      tab.kind === "side-chat" &&
+      (tab.kind === "side-chat" || (tab.kind === "chat" && Boolean(tab.conversationId) && !tab.dormant)) &&
       typeof window !== "undefined" &&
       window.works?.desktop?.openSideChatWindow,
   );

@@ -34,5 +34,14 @@ describe("web-attachment (34.9)", () => {
     } as never;
     expect(findTargetSideChat(model)?.tab.sideChatId).toBe("s2");
     expect(findTargetSideChat({ activeGroupId: "g1", groups: { g1: { id: "g1", tabs: [tab("c", "browser")], recentTabIds: [] } } } as never)).toBeNull();
+    // Active group wins even when an inactive group has more recent tabs.
+    const split = {
+      activeGroupId: "g0",
+      groups: {
+        g0: { id: "g0", tabs: [tab("s-active", "side-chat", "side-active")], recentTabIds: ["s-active"] },
+        g1: { id: "g1", tabs: [tab("x", "browser"), tab("y", "browser"), tab("s-other", "side-chat", "side-other")], recentTabIds: ["x", "y", "s-other"] },
+      },
+    } as never;
+    expect(findTargetSideChat(split)?.tab.sideChatId).toBe("side-active");
   });
 });

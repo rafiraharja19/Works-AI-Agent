@@ -497,6 +497,7 @@ async function throwForFailedResponse(res: Response): Promise<never> {
   if (detail && typeof detail === "object") {
     const d = detail as { code?: unknown; message?: unknown; filename?: unknown };
     if (d.code === "conversation_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "The previous answer is still running.");
+    if (d.code === "side_chat_busy") throw new ChatBusyError(typeof d.message === "string" ? d.message : "This side chat is already running a response. Wait for it to finish, or stop it, before sending another message.");
     if (typeof d.code === "string" && UPLOAD_ERROR_CODES.includes(d.code)) {
       throw new ChatUploadError(
         d.code as UploadErrorCode,

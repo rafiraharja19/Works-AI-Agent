@@ -40,6 +40,8 @@ export type SideChatTab = {
   loaded: boolean;
   /** True when the server no longer has this tab (deleted elsewhere). */
   missing?: boolean;
+  /** Set when a send fails with 409 `side_chat_busy` (e.g. streaming in another window). */
+  busyError?: string | null;
   question: SideChatQuestion | null;
 };
 

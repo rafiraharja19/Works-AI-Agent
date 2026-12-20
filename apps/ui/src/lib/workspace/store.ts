@@ -22,6 +22,7 @@ import {
   sanitizeBotAvatarUrl,
   sanitizeProviderId,
   setTabColor,
+  setTabDormant,
   setTabStatus,
   splitGroup,
   swapGroups,
@@ -216,6 +217,14 @@ export function setWorkspaceTabStatus(
   status: WorkspaceTabStatus,
 ): WorkspaceLayoutModel {
   return commitModel(setTabStatus(getWorkspaceLayout(), groupId, tabId, status));
+}
+
+export function setWorkspaceTabDormant(
+  groupId: string,
+  tabId: string,
+  dormant: boolean,
+): WorkspaceLayoutModel {
+  return commitModel(setTabDormant(getWorkspaceLayout(), groupId, tabId, dormant));
 }
 
 export function wakeDormantWorkspaceTab(

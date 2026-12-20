@@ -1,6 +1,7 @@
-import { addCompressedChatAttachment } from "@/lib/chat-store";
+import { addCompressedChatAttachment, draftRuntimeKey } from "@/lib/chat-store";
 import { findTargetSideChat, queueLocalAttachment } from "@/lib/browser/web-attachment";
-import { activateWorkspaceTab } from "@/lib/workspace/store";
+import { activateWorkspaceTab, getWorkspaceLayout } from "@/lib/workspace/store";
+import type { WorkspaceLayoutModel, WorkspaceTab } from "@/lib/workspace/types";
 import { notify } from "@/lib/notify";
 
 /**
@@ -50,33 +51,83 @@ export function fileAttachment(blob: Blob, name: string): File | null {
   return blob.size > MAX_ADD_FILE ? null : new File([blob], name, { type: blob.type });
 }
 
-/** Composer tujuan: tab side chat terbaru dipakai (pola 34.9) bila ada; bila tidak, composer chat utama. */
-export function deliverToChat(files: File[]): "side" | "main" {
-  const target = findTargetSideChat();
+function chatTabRuntimeKey(tab: WorkspaceTab): string {
+  return tab.conversationId ?? draftRuntimeKey(tab.id);
+}
+
+/** Kunci runtime chat di pane aktif (MRU non-dormant di grup aktif, lalu grup lain). */
+export function findActiveChatRuntimeKey(model: WorkspaceLayoutModel | undefined = getWorkspaceLayout()): string | undefined {
+  if (!model?.groups) return undefined;
+  const pickFromGroup = (groupId: string): string | undefined => {
+    const group = model.groups[groupId];
+    if (!group) return undefined;
+    const active = group.activeTabId ? group.tabs.find((tab) => tab.id === group.activeTabId) : group.tabs[0];
+    if (active?.kind === "chat" && active.dormant !== true) return chatTabRuntimeKey(active);
+    for (let i = group.recentTabIds.length - 1; i >= 0; i -= 1) {
+      const candidate = group.tabs.find((tab) => tab.id === group.recentTabIds[i]);
+      if (candidate?.kind === "chat" && candidate.dormant !== true) return chatTabRuntimeKey(candidate);
+    }
+    const fallback = group.tabs.find((tab) => tab.kind === "chat" && tab.dormant !== true);
+    return fallback ? chatTabRuntimeKey(fallback) : undefined;
+  };
+  const inActive = pickFromGroup(model.activeGroupId);
+  if (inActive) return inActive;
+  for (const groupId of Object.keys(model.groups)) {
+    if (groupId === model.activeGroupId) continue;
+    const found = pickFromGroup(groupId);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** Composer tujuan: kunci eksplisit -> pane aktif (`chat` atau `side-chat`) -> side chat MRU -> chat pane MRU. */
+export function deliverToChat(files: File[], runtimeKey?: string): "side" | "main" {
+  if (runtimeKey) {
+    files.forEach((file) => addCompressedChatAttachment(file, runtimeKey));
+    return "main";
+  }
+  const layout = getWorkspaceLayout();
+  if (layout?.groups) {
+    const activeGroup = layout.groups[layout.activeGroupId];
+    const activeTab = activeGroup?.activeTabId
+      ? activeGroup.tabs.find((tab) => tab.id === activeGroup.activeTabId)
+      : activeGroup?.tabs[0];
+    if (activeTab?.kind === "chat" && activeTab.dormant !== true) {
+      const key = chatTabRuntimeKey(activeTab);
+      files.forEach((file) => addCompressedChatAttachment(file, key));
+      return "main";
+    }
+    if (activeTab?.kind === "side-chat" && activeTab.sideChatId) {
+      queueLocalAttachment(activeTab.sideChatId, files);
+      return "side";
+    }
+  }
+  const target = findTargetSideChat(layout);
   if (target) {
     queueLocalAttachment(target.tab.sideChatId, files);
     activateWorkspaceTab(target.groupId, target.tab.id);
     return "side";
   }
-  files.forEach((file) => addCompressedChatAttachment(file));
+  const targetKey = findActiveChatRuntimeKey(layout);
+  files.forEach((file) => addCompressedChatAttachment(file, targetKey));
   return "main";
 }
 
-export function addTextToChat(source: AddSource, label: string, body: string, detail = ""): boolean {
+export function addTextToChat(source: AddSource, label: string, body: string, detail = "", runtimeKey?: string): boolean {
   const made = textAttachment(source, label, body, detail);
   if (!made) return false;
-  deliverToChat([made.file]);
+  deliverToChat([made.file], runtimeKey);
   notify.action(made.trimmed ? "Added to chat (trimmed to 64 KB)." : "Added to chat.");
   return true;
 }
 
-export function addFileToChat(blob: Blob, name: string): boolean {
+export function addFileToChat(blob: Blob, name: string, runtimeKey?: string): boolean {
   const file = fileAttachment(blob, name);
   if (!file) {
     notify.error("This file is larger than 1 MB. Download it instead.");
     return false;
   }
-  deliverToChat([file]);
+  deliverToChat([file], runtimeKey);
   notify.action("Added to chat.");
   return true;
 }

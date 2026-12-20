@@ -784,6 +784,17 @@ export function wakeDormantTab(
   return options.activate ? activateTab(updated, groupId, tabId) : updated;
 }
 
+export function setTabDormant(
+  model: WorkspaceLayoutModel,
+  groupId: string,
+  tabId: string,
+  dormant: boolean,
+): WorkspaceLayoutModel {
+  return updateTabInGroup(model, groupId, tabId, (tab) =>
+    tab.dormant === dormant ? tab : { ...tab, dormant },
+  );
+}
+
 function insertSplitLeaf(
   node: TabGroupLayoutNode,
   targetGroupId: string,

@@ -92,14 +92,21 @@ export function webOriginFor(files: readonly File[]): string | null {
   return urls.length > 0 ? JSON.stringify(urls) : null;
 }
 
-/** Side chat tujuan: tab side chat paling baru dipakai (MRU) di workspace; grup aktif menang saat seri. */
+/** Side chat tujuan: tab side chat paling baru dipakai (MRU) di grup aktif dulu; grup lain hanya bila grup aktif tak punya. */
 export function findTargetSideChat(model: WorkspaceLayoutModel = getWorkspaceLayout()): { groupId: string; tab: WorkspaceTab & { sideChatId: string } } | null {
-  let best: { groupId: string; tab: WorkspaceTab & { sideChatId: string }; score: number } | null = null;
+  let best: { groupId: string; tab: WorkspaceTab & { sideChatId: string }; inActive: boolean; recency: number } | null = null;
   for (const group of Object.values(model.groups)) {
+    const inActive = group.id === model.activeGroupId;
     for (const tab of group.tabs) {
       if (tab.kind !== "side-chat" || !tab.sideChatId) continue;
-      const score = group.recentTabIds.indexOf(tab.id) + (group.id === model.activeGroupId ? 0.5 : 0);
-      if (!best || score > best.score) best = { groupId: group.id, tab: tab as WorkspaceTab & { sideChatId: string }, score };
+      const recency = group.recentTabIds.indexOf(tab.id);
+      if (
+        !best ||
+        (inActive && !best.inActive) ||
+        (inActive === best.inActive && recency > best.recency)
+      ) {
+        best = { groupId: group.id, tab: tab as WorkspaceTab & { sideChatId: string }, inActive, recency };
+      }
     }
   }
   return best && { groupId: best.groupId, tab: best.tab };

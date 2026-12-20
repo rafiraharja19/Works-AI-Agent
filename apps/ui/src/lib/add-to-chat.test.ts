@@ -5,9 +5,13 @@ const notifyAction = vi.fn();
 const notifyError = vi.fn();
 let target: { groupId: string; tab: { id: string; sideChatId: string } } | null = null;
 const queueLocal = vi.fn();
-vi.mock("@/lib/chat-store", () => ({ addCompressedChatAttachment: (f: File) => addCompressed(f) }));
+vi.mock("@/lib/chat-store", () => ({
+  addCompressedChatAttachment: (f: File, k?: string) => addCompressed(f, k),
+  draftRuntimeKey: (tabId: string) => `draft:${tabId}`,
+}));
+let mockLayout: unknown = undefined;
 vi.mock("@/lib/notify", () => ({ notify: { action: (m: string) => notifyAction(m), error: (m: string) => notifyError(m) } }));
-vi.mock("@/lib/workspace/store", () => ({ activateWorkspaceTab: vi.fn(), getWorkspaceLayout: vi.fn() }));
+vi.mock("@/lib/workspace/store", () => ({ activateWorkspaceTab: vi.fn(), getWorkspaceLayout: () => mockLayout }));
 vi.mock("@/lib/browser/web-attachment", () => ({ findTargetSideChat: () => target, queueLocalAttachment: (...a: unknown[]) => queueLocal(...a) }));
 
 import { addFileToChat, addTextToChat, MAX_ADD_FILE, MAX_ADD_TEXT, textAttachment, wrapAttachedText } from "@/lib/add-to-chat";
@@ -15,6 +19,7 @@ import { addFileToChat, addTextToChat, MAX_ADD_FILE, MAX_ADD_TEXT, textAttachmen
 beforeEach(() => {
   vi.clearAllMocks();
   target = null;
+  mockLayout = undefined;
 });
 
 describe("Add to chat", () => {
@@ -55,5 +60,47 @@ describe("Add to chat", () => {
     expect(notifyError).toHaveBeenCalled();
     expect(addFileToChat(new Blob(["hi"], { type: "text/plain" }), "a.txt")).toBe(true);
     expect(addCompressed.mock.calls[0][0].name).toBe("a.txt");
+  });
+
+  it("targets active chat pane runtimeKey instead of inactive side chat or global slot", () => {
+    target = { groupId: "g1", tab: { id: "t-side", sideChatId: "sc-inactive" } };
+    mockLayout = {
+      activeGroupId: "g0",
+      groups: {
+        g0: {
+          id: "g0",
+          tabs: [{ id: "t-chat-a", kind: "chat", conversationId: "conv-active" }],
+          activeTabId: "t-chat-a",
+          recentTabIds: ["t-chat-a"],
+        },
+        g1: {
+          id: "g1",
+          tabs: [{ id: "t-side", kind: "side-chat", sideChatId: "sc-inactive" }],
+          activeTabId: "t-side",
+          recentTabIds: ["t-side"],
+        },
+      },
+    };
+    expect(addTextToChat("code", "app.ts", "const x = 1")).toBe(true);
+    expect(addCompressed).toHaveBeenCalledWith(expect.any(File), "conv-active");
+    expect(queueLocal).not.toHaveBeenCalled();
+  });
+
+  it("targets draft runtimeKey for an unsaved active chat tab and honors explicit runtimeKey", () => {
+    mockLayout = {
+      activeGroupId: "g0",
+      groups: {
+        g0: {
+          id: "g0",
+          tabs: [{ id: "t-draft", kind: "chat" }],
+          activeTabId: "t-draft",
+          recentTabIds: ["t-draft"],
+        },
+      },
+    };
+    addTextToChat("terminal", "Terminal output", "ok");
+    expect(addCompressed).toHaveBeenLastCalledWith(expect.any(File), "draft:t-draft");
+    addFileToChat(new Blob(["data"], { type: "text/plain" }), "note.txt", "conv-explicit");
+    expect(addCompressed).toHaveBeenLastCalledWith(expect.any(File), "conv-explicit");
   });
 });

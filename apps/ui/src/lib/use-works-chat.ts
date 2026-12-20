@@ -3,6 +3,7 @@ import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { MAX_FILES_PER_MESSAGE } from "@/lib/upload-limits";
 import {
   cancelStream,
+  clearConversationBusyError,
   closeActiveQuestion,
   editAndResend,
   initChat,
@@ -45,6 +46,7 @@ export function useWorksChat(options?: {
   const lastRequest = scoped ? runtime.lastRequest : store.lastRequest;
   const incognito = scoped ? runtime.incognito : store.incognito;
   const activeQuestion = scoped ? runtime.activeQuestion : store.activeQuestion;
+  const busyError = scoped ? runtime.busyError : null;
   const openingConversation = scoped ? runtime.opening : store.openingConversationId !== null;
   const conversations = store.conversations;
   const pending = streamingPending || treeBusy || treeStale;
@@ -147,6 +149,8 @@ export function useWorksChat(options?: {
     respondToAction: (opts: { messageId: string; decisions: Parameters<typeof respondToAction>[0]["decisions"] }) =>
       respondToAction({ ...opts, runtimeKey }),
     activeQuestion,
+    busyError,
+    clearBusyError: () => clearConversationBusyError(runtimeKey),
     respondToAskUserQuestion: (
       answers: Parameters<typeof respondToAskUserQuestion>[0],
       rule?: Parameters<typeof respondToAskUserQuestion>[1],

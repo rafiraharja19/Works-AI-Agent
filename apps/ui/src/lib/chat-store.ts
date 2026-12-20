@@ -143,6 +143,7 @@ type ConvRuntimeRecord = {
   prefillAppend: boolean;
   pendingModel: string | null;
   pendingMode: WorkMode | null;
+  busyError: string | null;
 };
 
 function makeEmptyRecord(key: string, conversationId: string | null = null): ConvRuntimeRecord {
@@ -169,6 +170,7 @@ function makeEmptyRecord(key: string, conversationId: string | null = null): Con
     prefillAppend: false,
     pendingModel: null,
     pendingMode: null,
+    busyError: null,
   };
 }
 
@@ -662,6 +664,7 @@ export type ConversationRuntime = ConvSlice & {
   prefill: string | null;
   pendingModel: string | null;
   pendingMode: WorkMode | null;
+  busyError: string | null;
   live: boolean;
   shown: boolean;
 };
@@ -688,6 +691,7 @@ const EMPTY_RUNTIME: ConversationRuntime = {
   prefill: null,
   pendingModel: null,
   pendingMode: null,
+  busyError: null,
   live: false,
   shown: false,
 };
@@ -729,6 +733,7 @@ export function getConversationRuntime(key: string | null): ConversationRuntime 
     prefill: record.prefill,
     pendingModel: record.pendingModel,
     pendingMode: record.pendingMode,
+    busyError: record.busyError,
     live,
     shown,
   };
@@ -1903,8 +1908,19 @@ function rollbackRejectedUpload(
   });
   // Pulihkan lampiran dan teks langsung ke runtime pemilik run ini (bukan hanya pane aktif).
   if (run.revoked) return;
-  patchRuntime(run.runtimeKey, { attachments: restored, prefill: params.text || null, prefillAppend: false });
+  patchRuntime(run.runtimeKey, {
+    attachments: restored,
+    prefill: params.text || null,
+    prefillAppend: false,
+    ...(error instanceof ChatBusyError ? { busyError: error.message } : {}),
+  });
   notify.error(error instanceof ChatBusyError ? error.message : uploadErrorMessages[error.code]);
+}
+
+export function clearConversationBusyError(runtimeKey?: string | null) {
+  const k = resolveRuntimeKey(runtimeKey);
+  if (ensureRecord(k).busyError === null) return;
+  patchRuntime(k, { busyError: null });
 }
 
 /** Ganti berkas lampiran (hasil anotasi pin 34.9e); status masalah/kompresi dihitung ulang oleh pemakai bila perlu. */
@@ -2583,6 +2599,7 @@ export async function sendChatMessage(options: {
       },
     ],
     pending: true,
+    busyError: null,
     // Komposer bersih sejak pesan dikirim; konteks file tetap lewat fileReferences.
     attachments: [],
     draft: "",
