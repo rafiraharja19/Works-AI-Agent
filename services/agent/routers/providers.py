@@ -3,7 +3,7 @@
 import asyncio
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -124,6 +124,15 @@ async def _run(func, *args, **kwargs):
         return await asyncio.to_thread(func, *args, **kwargs)
     except (provider_admin.AdminError, provider_admin.NotFound, provider_admin.InUse, provider_admin.Conflict) as exc:
         raise _translate(exc) from None
+
+
+@router.get("/api/readiness")
+async def get_readiness(
+    conversation_id: Optional[str] = Query(default=None, max_length=128),
+    role: Optional[str] = Query(default=None, max_length=32),
+) -> dict:
+    """Status kesiapan lokal per peran dan percakapan (31b.4). Murni DB + cache memori, 0 panggilan jaringan keluar, tidak ada di daftar putih remote."""
+    return await _run(provider_admin.readiness, conversation_id=conversation_id, role=role)
 
 
 @router.get("/api/providers")

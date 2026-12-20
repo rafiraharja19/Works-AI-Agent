@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import secrets
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import urlsplit
 
@@ -585,3 +587,277 @@ def quick_add(*, preset_id: Optional[str], provider_id: Optional[str], kind: Opt
         raise AdminError(str(exc)) from None
     provider_router.invalidate_role_cache()
     return {"provider": get_provider(provider_id), "models": [get_model(model_id) for model_id in ids]}
+
+
+# --- kesiapan lokal (31b.4) ----------------------------------------------------------------------------------------
+
+READINESS_ROLES = ("agent_step", "vision", "decide")
+_STATUS_RANK = {"ready": 0, "degraded": 1, "blocked": 2}
+
+
+def _is_local_provider(row: dict[str, Any]) -> bool:
+    """Provider lokal (tanpa wajib kunci): selain ``gemini`` bawaan, ber-URL HTTP(S) loopback."""
+    if row.get("kind") == "gemini":
+        return False
+    url = row.get("base_url")
+    if not isinstance(url, str) or not url.strip():
+        return False
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and (parts.hostname or "").lower() in LOCAL_HOSTS
+
+
+def _epoch_to_iso_z(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _next_utc_midnight_epoch(now_epoch: float) -> float:
+    now_dt = datetime.fromtimestamp(now_epoch, tz=timezone.utc)
+    midnight = (now_dt + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight.timestamp()
+
+
+def _check_candidate(model_id: str, provider_row: dict[str, Any], *, model_health_mod: Any) -> Optional[dict[str, Any]]:
+    """Periksa kesiapan satu kandidat ``(model_id, provider_row)`` murni dari state lokal (tanpa mutasi, tanpa jaringan).
+    Mengembalikan dict issue jika tidak siap, atau ``None`` jika siap."""
+    provider_id = provider_row["id"]
+    base_issue: dict[str, Any] = {
+        "provider_id": provider_id,
+        "provider_name": provider_row.get("name") or provider_id,
+        "model_id": model_id,
+    }
+    if not bool(provider_row.get("enabled")):
+        return {"code": "provider_disabled", **base_issue}
+
+    if not _is_local_provider(provider_row):
+        refs = key_pool.refs_for(provider_row)
+        refs_with_key = [ref for ref in refs if bool(provider_router.resolve_secret(ref))]
+        if not refs_with_key:
+            return {"code": "no_key", **base_issue}
+        disabled = key_pool.states(provider_id)
+        usable = [ref for ref in refs_with_key if ref not in disabled]
+        if not usable:
+            return {"code": "all_keys_disabled", **base_issue}
+        cooling: list[float] = []
+        has_ready_key = False
+        for ref in usable:
+            remaining = key_pool.cooldown_remaining(provider_id, ref)
+            cd_model = key_pool.cooldown_model(provider_id, ref) if remaining > 0 else None
+            if remaining > 0 and (cd_model is None or cd_model == model_id):
+                cooling.append(remaining)
+            else:
+                has_ready_key = True
+                break
+        if not has_ready_key and cooling:
+            min_remaining = min(cooling)
+            until_epoch = key_pool._now() + min_remaining
+            return {
+                "code": "all_keys_cooldown",
+                **base_issue,
+                "ready_in_seconds": max(1, math.ceil(min_remaining)),
+                "next_ready_at": _epoch_to_iso_z(until_epoch),
+            }
+
+    limit = provider_row.get("daily_request_limit")
+    if limit is not None and provider_router.usage_today(provider_id)["requests"] >= int(limit):
+        now_epoch = time.time()
+        reset_epoch = _next_utc_midnight_epoch(now_epoch)
+        return {
+            "code": "daily_limit_reached",
+            **base_issue,
+            "ready_in_seconds": max(1, math.ceil(reset_epoch - now_epoch)),
+            "next_ready_at": _epoch_to_iso_z(reset_epoch),
+        }
+
+    if model_health_mod.is_open(model_id):
+        until_epoch = model_health_mod.open_until_epoch(model_id)
+        issue: dict[str, Any] = {"code": "circuit_open", **base_issue}
+        if until_epoch is not None:
+            iso_z = _epoch_to_iso_z(until_epoch)
+            diff = until_epoch - model_health_mod._now()
+            issue["open_until"] = iso_z
+            issue["next_ready_at"] = iso_z
+            issue["ready_in_seconds"] = max(0, math.ceil(diff))
+        return issue
+
+    return None
+
+
+def _evaluate_chain(chain: list[tuple[str, dict[str, Any]]], *, model_health_mod: Any) -> dict[str, Any]:
+    """Evaluasi rantai ``[(model_id, provider_row), ...]`` menjadi ringkasan kesiapan peran/percakapan."""
+    if not chain:
+        return {
+            "status": "blocked",
+            "primary_model": None,
+            "primary_provider": None,
+            "primary_issue": "no_models_configured",
+            "ready_model": None,
+            "ready_provider": None,
+            "next_ready_at": None,
+            "ready_in_seconds": None,
+            "issues": [],
+        }
+    primary_model, primary_prov = chain[0]
+    issues: list[dict[str, Any]] = []
+    ready_pair: Optional[tuple[str, str]] = None
+    for model_id, prov_row in chain:
+        issue = _check_candidate(model_id, prov_row, model_health_mod=model_health_mod)
+        if issue is None:
+            ready_pair = (model_id, prov_row["id"])
+            break
+        issues.append(issue)
+
+    if ready_pair is not None and not issues:
+        status = "ready"
+    elif ready_pair is not None:
+        status = "degraded"
+    else:
+        status = "blocked"
+
+    severity = "error" if status == "blocked" else "warning"
+    for item in issues:
+        item["severity"] = severity
+
+    earliest_at: Optional[str] = None
+    earliest_secs: Optional[int] = None
+    for item in issues:
+        secs = item.get("ready_in_seconds")
+        at = item.get("next_ready_at")
+        if isinstance(secs, int) and isinstance(at, str) and (earliest_secs is None or secs < earliest_secs):
+            earliest_secs = secs
+            earliest_at = at
+
+    return {
+        "status": status,
+        "primary_model": primary_model,
+        "primary_provider": primary_prov["id"],
+        "primary_issue": issues[0]["code"] if issues else None,
+        "ready_model": ready_pair[0] if ready_pair else None,
+        "ready_provider": ready_pair[1] if ready_pair else None,
+        "next_ready_at": earliest_at,
+        "ready_in_seconds": earliest_secs,
+        "issues": issues,
+    }
+
+
+def _dedupe_chain(chain: list[tuple[str, dict[str, Any]]]) -> list[tuple[str, dict[str, Any]]]:
+    seen: set[str] = set()
+    out: list[tuple[str, dict[str, Any]]] = []
+    for model_id, prov_row in chain:
+        if not model_id or model_id in seen:
+            continue
+        seen.add(model_id)
+        out.append((model_id, prov_row))
+    return out
+
+
+def readiness(conversation_id: Optional[str] = None, role: Optional[str] = None) -> dict[str, Any]:
+    """Agregasi kesiapan lokal semua peran (atau satu ``role``) dan override ``/model`` percakapan (31b.4).
+
+    Murni dari SQLite + cache memori (``key_pool``, ``model_health``, ``provider_usage``, ``budget_guard``):
+    0 panggilan jaringan keluar dan tidak pernah mengembalikan nilai kunci API.
+    """
+    import budget_guard
+    import model_health
+    import model_registry
+
+    if role is not None and not ROLE_PATTERN.match(role):
+        raise AdminError("Role name: lowercase letters, digits or _, starting with a letter, at most 32 characters.")
+
+    providers_by_id = {row["id"]: row for row in db.rows("SELECT * FROM providers")}
+    models_to_provider = {row["model_id"]: row["provider_id"] for row in db.rows("SELECT model_id, provider_id FROM provider_models")}
+    configured_routes: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    for row in db.rows("SELECT role, model_id FROM role_routes ORDER BY role, position"):
+        prov_id = models_to_provider.get(row["model_id"])
+        prov = providers_by_id.get(prov_id) if prov_id else None
+        if prov is not None:
+            configured_routes.setdefault(row["role"], []).append((row["model_id"], prov))
+
+    default_gemini = providers_by_id.get(BUILTIN_PROVIDER_ID)
+
+    def _chain_for(name: str) -> list[tuple[str, dict[str, Any]]]:
+        explicit = configured_routes.get(name)
+        if explicit:
+            return _dedupe_chain(explicit)
+        if name == provider_router.AGENT_STEP_ROLE:
+            if default_gemini is not None:
+                default_model = model_registry.decide(model_registry.DEFAULT_TASK_CLASS).model
+                return [(default_model, default_gemini)]
+            return []
+        if name == provider_router.VISION_ROLE:
+            return _chain_for(provider_router.AGENT_STEP_ROLE)
+        if name == provider_router.DECIDE_ROLE:
+            if default_gemini is not None:
+                return [(provider_router.DECIDE_DEFAULT_MODEL, default_gemini)]
+            return []
+        return []
+
+    if role is not None:
+        target_roles = [role]
+    else:
+        extras = sorted(name for name in configured_routes if name not in READINESS_ROLES)
+        target_roles = [*READINESS_ROLES, *extras]
+
+    roles_out: dict[str, dict[str, Any]] = {
+        name: _evaluate_chain(_chain_for(name), model_health_mod=model_health)
+        for name in target_roles
+    }
+
+    conversation_out: Optional[dict[str, Any]] = None
+    if conversation_id:
+        conv_row = db.row("SELECT id, model_override FROM conversations WHERE id = ?", (conversation_id,))
+        if conv_row is not None:
+            override = conv_row.get("model_override")
+            if isinstance(override, str) and override.strip():
+                override = override.strip()
+                prov_id = models_to_provider.get(override, BUILTIN_PROVIDER_ID)
+                prov = providers_by_id.get(prov_id)
+                base_chain = _dedupe_chain(configured_routes.get(provider_router.AGENT_STEP_ROLE, []))
+                conv_chain = [(override, prov)] if prov is not None else []
+                conv_chain.extend(item for item in base_chain if item[0] != override)
+                conv_eval = _evaluate_chain(_dedupe_chain(conv_chain), model_health_mod=model_health)
+                conversation_out = {"id": conv_row["id"], "model_override": override, **conv_eval}
+            else:
+                agent_eval = roles_out.get(provider_router.AGENT_STEP_ROLE) or _evaluate_chain(
+                    _chain_for(provider_router.AGENT_STEP_ROLE),
+                    model_health_mod=model_health,
+                )
+                conversation_out = {"id": conv_row["id"], "model_override": None, **agent_eval}
+
+    statuses = [entry["status"] for entry in roles_out.values()]
+    if conversation_out is not None:
+        statuses.append(conversation_out["status"])
+    overall = max(statuses, key=lambda s: _STATUS_RANK[s]) if statuses else "blocked"
+
+    raw_budget = budget_guard.status()
+    budget_over = raw_budget.get("state") == "over"
+    budget_out = {
+        "month": raw_budget.get("month"),
+        "state": raw_budget.get("state"),
+        "spent_usd": raw_budget.get("spent_usd"),
+        "limit_usd": raw_budget.get("limit_usd"),
+        "pct": raw_budget.get("pct"),
+        "affects_chat": False,
+        "affects_automation": budget_over,
+    }
+    warnings: list[dict[str, Any]] = []
+    if budget_over:
+        warnings.append({
+            "code": "budget_exceeded",
+            "severity": "warning",
+            "affects_chat": False,
+            "affects_automation": True,
+            "spent_usd": budget_out["spent_usd"],
+            "limit_usd": budget_out["limit_usd"],
+            "pct": budget_out["pct"],
+        })
+
+    return {
+        "overall": overall,
+        "budget": budget_out,
+        "warnings": warnings,
+        "roles": roles_out,
+        "conversation": conversation_out,
+    }
