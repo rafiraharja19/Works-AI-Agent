@@ -23,7 +23,15 @@ def fts_query(text: str) -> Optional[str]:
     return " AND ".join(parts)
 
 
-def search_messages(query: str, limit: int = 20, conversation_id: Optional[str] = None) -> list[dict[str, Any]]:
+def search_messages(
+    query: str,
+    limit: int = 20,
+    conversation_id: Optional[str] = None,
+    *,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+    enforce_scope: bool = False,
+) -> list[dict[str, Any]]:
     """Pesan yang cocok, terbaik dulu. Bentuk baris sama dengan RPC lama: conversation_id, message_id, title, content, rank, created_at
     (+ ``snippet`` dengan sorotan ``[`` ``]``, ``role``)."""
     match = fts_query(query)
@@ -40,6 +48,13 @@ def search_messages(query: str, limit: int = 20, conversation_id: Optional[str] 
     if conversation_id:
         sql += " AND m.conversation_id = ?"
         params.append(conversation_id)
+    if enforce_scope or team_id is not None:
+        import bot_memory
+
+        effective_team = team_id if team_id is not None else "umum"
+        clause, scope_params = bot_memory.session_scope_sql((effective_team, bot_id), conv_alias="c")
+        sql += f" AND {clause}"
+        params.extend(scope_params)
     sql += " ORDER BY rank DESC, m.created_at DESC LIMIT ?"
     params.append(limit)
     return db.rows(sql, params)

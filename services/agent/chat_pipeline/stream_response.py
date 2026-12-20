@@ -259,6 +259,7 @@ async def _stream_chat_response(
 
     try:
         await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_GENERATING, unread=False)
+        import bot_memory
         import bot_policy as bot_policy_mod
 
         policy = active_bot_policy
@@ -388,6 +389,15 @@ async def _stream_chat_response(
         rules_applied = bool(caps.local_tools)
         terse_text = "" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message)
         await asyncio.to_thread(style_stats.note_turn, terse_text=terse_text, rules_applied=rules_applied)  # 25.7: level gaya untuk usage_call_style
+        try:
+            bot_prompt_ctx = await asyncio.to_thread(
+                bot_memory.load_prompt_context,
+                team_id=policy.team_id if policy is not None else None,
+                bot_id=policy.bot_id if policy is not None else None,
+                incognito=incognito,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail={"code": "bot_memory_forbidden", "message": str(exc)}) from None
         prompt = build_prompt(
             message=message,
             route=route,
@@ -399,6 +409,8 @@ async def _stream_chat_response(
             web_search_available=web_search_configured(),
             coding_rules_text=coding_rules.block() if rules_applied else "",
             terse_text=terse_text,
+            bot_context=bot_prompt_ctx,
+            global_memory_text=caps.memory_block,
         )
         if caps.personal_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
@@ -425,8 +437,6 @@ async def _stream_chat_response(
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
         if caps.project_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
-        if caps.memory_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.memory_block)
         if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
             guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
             if guidance:
