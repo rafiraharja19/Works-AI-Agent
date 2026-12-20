@@ -482,9 +482,13 @@ class KeyMissingPoolAndProviderErrorTests(SttTestCase):
             (ConnectionError("reset"), 503, "stt_network_error"),
             (RuntimeError("unexpected upstream boom SECRET-KEY-XYZ"), 502, "stt_provider_error"),
         ]
+        import model_health
+
         audio = make_webm()
         for exc, expected_status, expected_code in cases:
             with self.subTest(expected_code=expected_code):
+                key_pool.reset("gemini")
+                model_health.reset_for_provider("gemini")
                 self.fake_gemini._error = exc
                 resp = self.client.post("/api/stt", files={"audio": ("a.webm", audio, "audio/webm")})
                 self.assertEqual(resp.status_code, expected_status)

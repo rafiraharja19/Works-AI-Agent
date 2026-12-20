@@ -38,9 +38,7 @@ class MigrationOrderTests(unittest.TestCase):
         numbers = [number for number, _ in migrate.migration_files()]
         self.assertEqual(numbers, sorted(numbers))
         self.assertEqual(len(numbers), len(set(numbers)))
-        missing = set(range(2, migrate.latest_version() + 1)) - set(numbers)
-        # Slot 0085 dicadangkan sementara untuk cabang paralel Fase 31b.1; tetap tolak celah tak terduga lain.
-        self.assertTrue(missing <= {85}, f"celah migrasi tak terduga: {sorted(missing)}")
+        self.assertEqual(numbers, list(range(2, migrate.latest_version() + 1)))
 
     def test_a_database_that_missed_a_lower_migration_still_gets_it(self):
         import sqlite3

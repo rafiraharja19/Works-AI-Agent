@@ -125,7 +125,11 @@ class FakeProviderEndToEndTests(unittest.TestCase):
                 ("429", "rate_limited", "http=429 status=RESOURCE_EXHAUSTED"),
                 ("500", "provider_unavailable", "http=500 status=INTERNAL"),
             ]
+            import model_health
+
             for mode, code, diag in expected:
+                key_pool.reset("gemini")
+                model_health.reset_for_provider("gemini")
                 self.server.mode = mode
                 with self.assertRaises(Exception) as ctx:
                     self._stream_once()

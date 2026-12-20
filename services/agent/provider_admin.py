@@ -135,11 +135,31 @@ def put_provider(provider_id: str, *, kind: str, name: str, base_url: Optional[s
 
 
 def reset_keys(provider_id: str) -> dict[str, Any]:
-    """Aktifkan lagi semua kunci provider (nonaktif dan cooldown) setelah pemilik memperbaikinya."""
+    """Aktifkan lagi semua kunci provider (nonaktif dan cooldown) dan tutup circuit breaker model miliknya."""
     if get_provider(provider_id) is None:
         raise NotFound(provider_id)
+    import model_health
+
     key_pool.reset(provider_id)
+    model_health.reset_for_provider(provider_id)
     return get_provider(provider_id)  # type: ignore[return-value]
+
+
+def reset_model_health(model_id: str) -> dict[str, Any]:
+    """Reset manual circuit breaker satu model ke ``closed`` (31b.1)."""
+    import model_health
+    import model_registry
+
+    if not model_health.is_valid_model_id(model_id):
+        raise AdminError("model_id is not valid (letters, digits, . _ : / @ + -; at most 128, no '..').")
+    known = (
+        db.row("SELECT 1 AS ok FROM provider_models WHERE model_id = ?", (model_id,)) is not None
+        or model_id in model_registry.MODELS
+        or db.row("SELECT 1 AS ok FROM model_health WHERE model_id = ?", (model_id,)) is not None
+    )
+    if not known:
+        raise NotFound(model_id)
+    return model_health.reset(model_id)
 
 
 # Pola kunci per kind (25.6). Gemini dan Anthropic punya awalan resmi (Anthropic dibatasi <= 4096 huruf sesuai secret_store.MAX_VALUE_CHARS).
