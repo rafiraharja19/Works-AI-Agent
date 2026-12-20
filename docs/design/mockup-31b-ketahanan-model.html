@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works: Mockup Fase 31b.0 — Model Resilience (38.2c &amp; 38.2e)</title>
+<!--
+  MOCKUP SISIPAN FASE 31b.0 (butir B1, C1, C5, C6), MENUNGGU PERSETUJUAN PEMILIK.
+  Dokumen & mockup saja; tidak ada kode fitur. Implementasi backend (31b.1–31b.6) dan penempelan UI (38.2c, 38.2e) menunggu persetujuan pemilik.
+  Acuan: docs/design/works-design.md (§2 & §2.1 Orca Dark + Light), docs/design/adr-31b-ketahanan-model.md, apps/ui/src/styles.css.
+  Logo penyedia: aset resmi lokal dari apps/ui/src/assets/logos/ (gemini.png, anthropic.svg, openai.svg, openrouter.svg).
+  Query params untuk screenshot deterministik: ?theme=dark|light&view=overview|chat&banner=cooldown|no_key|budget|breaker&shot=1
+-->
+<style>
+:root,
+:root[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --bg-elev: #171717;
+  --bg-elev-2: #262626;
+  --card: #171717;
+  --selected: #353535;
+  --fg: #f0f0f0;
+  --muted: #acacac;
+  --tertiary: rgba(240, 240, 240, 0.67);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-emphasis: #737373;
+  --accent: #e5e5e5;
+  --accent-link: #e5e5e5;
+  --accent-soft-bg: rgba(255, 255, 255, 0.12);
+  --primary: #e5e5e5;
+  --primary-fg: #171717;
+  --destructive: #ff6568;
+  --destructive-fg: #450a0a;
+  --destructive-text: #ff7a72;
+  --status-success: #30d158;
+  --status-success-text: #30d158;
+  --status-success-bg: rgba(48, 209, 88, 0.18);
+  --status-warning: #ff9f0a;
+  --status-warning-text: #ff9f0a;
+  --status-warning-bg: rgba(255, 159, 10, 0.18);
+  --status-danger: #ff453a;
+  --status-danger-text: #ff7a72;
+  --status-danger-bg: rgba(255, 69, 58, 0.18);
+  --status-info: #0a84ff;
+  --status-info-text: #5aaaff;
+  --status-info-bg: rgba(10, 132, 255, 0.18);
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.5);
+  --link-deco: underline;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-elev: #f2f2f7;
+  --bg-elev-2: #e5e5ea;
+  --card: #f2f2f7;
+  --selected: #e5e5ea;
+  --fg: #000000;
+  --muted: rgba(60, 60, 67, 0.75);
+  --tertiary: rgba(60, 60, 67, 0.55);
+  --border: rgba(60, 60, 67, 0.22);
+  --border-strong: rgba(60, 60, 67, 0.36);
+  --border-emphasis: #8e8e93;
+  --accent: #007aff;
+  --accent-link: #0062cc;
+  --accent-soft-bg: rgba(0, 122, 255, 0.12);
+  --primary: #0066d6;
+  --primary-fg: #ffffff;
+  --destructive: #d70015;
+  --destructive-fg: #ffffff;
+  --destructive-text: #ab170e;
+  --status-success: #34c759;
+  --status-success-text: #187034;
+  --status-success-bg: rgba(52, 199, 89, 0.14);
+  --status-warning: #ff9500;
+  --status-warning-text: #a84b00;
+  --status-warning-bg: rgba(255, 149, 0, 0.14);
+  --status-danger: #ff3b30;
+  --status-danger-text: #bc1b11;
+  --status-danger-bg: rgba(255, 59, 48, 0.12);
+  --status-info: #007aff;
+  --status-info-text: #005ab8;
+  --status-info-bg: rgba(0, 122, 255, 0.12);
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.16);
+  --link-deco: none;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 14px/1.5 "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  button:active { transform: none; }
+  .pulse { animation: none !important; }
+}
+code, .mono {
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* Mockup toolbar (di luar komponen produk) */
+.mk-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 20px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border-strong);
+}
+.mk-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mk-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  border: 0.5px solid var(--status-warning);
+}
+.mk-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mk-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-elev-2);
+  border: 0.5px solid var(--border);
+  gap: 2px;
+}
+.mk-seg button {
+  border: 0;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mk-seg button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.mk-main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px;
+}
+body.shot .mk-bar { display: none; }
+body.shot .mk-main { padding: 18px 20px; }
+
+.mk-header-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-elev);
+  border: 0.5px solid var(--border-strong);
+  font-size: 12px;
+  color: var(--muted);
+}
+.mk-header-note strong { color: var(--fg); font-weight: 600; }
+
+/* Grid layout: overview = 2 columns (Chat Transcript + States Matrix) */
+.layout-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+.layout-chat {
+  max-width: 720px;
+  margin: 0 auto;
+}
+@media (max-width: 980px) {
+  .layout-overview { grid-template-columns: 1fr; }
+}
+
+.section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0 0 8px 2px;
+  letter-spacing: 0.02em;
+}
+.section-label span.tag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-elev-2);
+  color: var(--muted);
+}
+
+/* ========================================================
+   WORKS CHAT SURFACE (680px column, tokens works-design.md)
+   ======================================================== */
+.chat-shell {
+  background: var(--bg);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.chat-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 0.5px solid var(--border);
+  background: var(--bg-elev);
+  font-size: 13px;
+}
+.chat-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.chat-topbar-meta {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-body {
+  padding: 18px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* User bubble */
+.user-bubble {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--bg-elev);
+  border: 0.5px solid var(--border);
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--fg);
+}
+
+/* Assistant block */
+.assistant-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.assistant-prose {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-size: 15.5px;
+  line-height: 1.62;
+  color: var(--fg);
+}
+.assistant-prose p { margin: 0 0 8px; }
+.assistant-prose p:last-child { margin-bottom: 0; }
+.assistant-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Provider Logo (16px / 14px, official assets) */
+.plogo {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.plogo.sm { width: 13px; height: 13px; }
+.plogo img, .plogo svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Lucide-style icons */
+svg.ic {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+svg.ic.sm { width: 13px; height: 13px; }
+
+/* ========================================================
+   (A) MODEL SWITCH CHIP IN TRANSCRIPT (Fase 38.2e / 31b.3)
+   ======================================================== */
+.switch-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.switch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 0.5px solid var(--border-strong);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--fg);
+  transition: background 150ms cubic-bezier(.2,0,0,1), border-color 150ms cubic-bezier(.2,0,0,1);
+}
+.switch-chip:hover { background: var(--bg-elev-2); }
+.switch-chip .dot-sep { color: var(--muted); }
+.switch-chip .reason-pill {
+  color: var(--status-warning-text);
+  font-weight: 500;
+}
+.switch-chip .reason-pill.info {
+  color: var(--status-info-text);
+}
+.switch-chip .chev {
+  color: var(--muted);
+  transition: transform 150ms cubic-bezier(.2,0,0,1);
+}
+.switch-chip[aria-expanded="true"] .chev {
+  transform: rotate(90deg);
+}
+
+.switch-detail {
+  width: 100%;
+  max-width: 520px;
+  background: var(--card);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.switch-detail[hidden] { display: none; }
+.switch-hop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--fg);
+}
+.model-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg-elev-2);
+  border: 0.5px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+}
+.switch-meta {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.switch-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding-top: 4px;
+  border-top: 0.5px solid var(--border);
+}
+
+/* ========================================================
+   (C) AUTO-CONTINUE NOTICE (Fase 38.2c / 31b.6)
+   ======================================================== */
+.ac-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--status-info-bg);
+  border: 0.5px solid var(--status-info);
+  font-size: 13px;
+}
+.ac-card.cancelled {
+  background: var(--bg-elev);
+  border-color: var(--border-strong);
+}
+.ac-card.blocked {
+  background: var(--status-warning-bg);
+  border-color: var(--status-warning);
+}
+.ac-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.ac-icon {
+  margin-top: 2px;
+  color: var(--status-info-text);
+}
+.ac-card.cancelled .ac-icon { color: var(--muted); }
+.ac-card.blocked .ac-icon { color: var(--status-warning-text); }
+.ac-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  line-height: 1.35;
+}
+.ac-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.42;
+}
+.ac-sub strong {
+  color: var(--fg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ac-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* ========================================================
+   (B) READINESS BANNER ABOVE COMPOSER (Fase 38.2e / 31b.4)
+   ======================================================== */
+.composer-dock {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.readiness-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  border: 0.5px solid transparent;
+}
+.readiness-banner.warn {
+  background: var(--status-warning-bg);
+  border-color: var(--status-warning);
+}
+.readiness-banner.danger {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger);
+}
+.rb-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.rb-ic { margin-top: 2px; flex: none; }
+.readiness-banner.warn .rb-ic { color: var(--status-warning-text); }
+.readiness-banner.danger .rb-ic { color: var(--status-danger-text); }
+.rb-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rb-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rb-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* Buttons (works-design.md §4: 28px height, radius 8px, secondary & plain) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 0.5px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+  transition: background 150ms cubic-bezier(.2,0,0,1);
+}
+.btn:hover { background: var(--bg-elev-2); }
+.btn.plain {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-link);
+  text-decoration: var(--link-deco);
+  text-underline-offset: 2px;
+  padding: 0 6px;
+}
+.btn.plain:hover { background: var(--accent-soft-bg); }
+.btn.primary {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* Composer box (radius 16px per works-design.md §4) */
+.composer {
+  background: var(--bg-elev);
+  border: 0.5px solid var(--border-emphasis);
+  border-radius: 16px;
+  padding: 10px 12px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.composer-input {
+  font-size: 13.5px;
+  color: var(--muted);
+  min-height: 22px;
+}
+.composer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.composer-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cmp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--bg-elev-2);
+  border: 0.5px solid var(--border);
+  font-size: 12px;
+  color: var(--fg);
+}
+.send-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.send-hint {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Right column: State Matrix Cards */
+.matrix-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.spec-card {
+  background: var(--bg-elev);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.spec-card h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.spec-card h2 small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.state-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.state-caption {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.state-caption code {
+  font-size: 11px;
+  color: var(--fg);
+  background: var(--bg-elev-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.pulse {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--status-info);
+  animation: pulseAnim 1.2s ease-in-out infinite;
+}
+@keyframes pulseAnim { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+</style>
+</head>
+<body>
+  <div class="mk-bar" id="mk-bar">
+    <div class="mk-title">
+      <span>Works · Mockup 31b.0 — Model Resilience</span>
+      <span class="mk-badge">Awaiting owner approval</span>
+    </div>
+    <div class="mk-controls">
+      <div class="mk-seg" role="group" aria-label="Theme">
+        <button type="button" id="btn-dark" aria-pressed="true" onclick="setTheme('dark')">Orca Dark</button>
+        <button type="button" id="btn-light" aria-pressed="false" onclick="setTheme('light')">Light</button>
+      </div>
+      <div class="mk-seg" role="group" aria-label="View">
+        <button type="button" id="btn-overview" aria-pressed="true" onclick="setView('overview')">Overview (all states)</button>
+        <button type="button" id="btn-chat" aria-pressed="false" onclick="setView('chat')">Chat column focus</button>
+      </div>
+      <div class="mk-seg" role="group" aria-label="Composer banner state">
+        <button type="button" data-banner="cooldown" aria-pressed="true" onclick="setBanner('cooldown')">Cooldown</button>
+        <button type="button" data-banner="no_key" aria-pressed="false" onclick="setBanner('no_key')">No key</button>
+        <button type="button" data-banner="budget" aria-pressed="false" onclick="setBanner('budget')">Budget</button>
+        <button type="button" data-banner="breaker" aria-pressed="false" onclick="setBanner('breaker')">Breaker</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="mk-main">
+    <div class="mk-header-note" id="mk-note">
+      <div><strong>Fase 31b.0 Mockup:</strong> (a) Transcript chip <code>Switched to &lt;model&gt;</code> (38.2e), (b) Composer readiness banner from <code>GET /api/readiness</code> without disabling Send (38.2e), (c) Auto-continue notice + <code>Don't continue</code> (38.2c).</div>
+      <div class="mono" id="theme-indicator">theme: dark</div>
+    </div>
+
+    <div id="stage" class="layout-overview">
+      <!-- LEFT COLUMN: IN-CONTEXT CHAT TRANSCRIPT + AUTO-CONTINUE + READINESS BANNER + COMPOSER -->
+      <div>
+        <div class="section-label">
+          <span>In-context chat column (680 px)</span>
+          <span class="tag">38.2c + 38.2e</span>
+        </div>
+
+        <section class="chat-shell" aria-label="Chat transcript preview">
+          <header class="chat-topbar">
+            <div class="chat-topbar-left">
+              <span>Refactor provider fallback chain</span>
+            </div>
+            <div class="chat-topbar-meta">
+              <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+              <span>Agent role · 3 models</span>
+            </div>
+          </header>
+
+          <div class="chat-body">
+            <!-- Turn 1: User -->
+            <div class="user-bubble">
+              Check why the third fallback model in Settings &gt; Models is never reached during a 429 spike and summarize the fix.
+            </div>
+
+            <!-- Turn 1: Assistant with (a) Switched to <model> chip -->
+            <div class="assistant-turn">
+              <div class="switch-wrap">
+                <button type="button" class="switch-chip" id="chip-main" aria-expanded="true" aria-controls="detail-main" onclick="toggleChip('chip-main','detail-main')">
+                  <span class="plogo sm" data-logo="anthropic" aria-hidden="true"></span>
+                  <span>Switched to <strong>Claude Sonnet 4.5</strong></span>
+                  <span class="dot-sep">·</span>
+                  <span class="reason-pill">Rate limited</span>
+                  <svg class="ic sm chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+
+                <div class="switch-detail" id="detail-main">
+                  <div class="switch-hop">
+                    <span class="model-tag">
+                      <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+                      <span class="mono">gemini-3.5-flash-lite</span>
+                    </span>
+                    <svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--muted)"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                    <span class="model-tag">
+                      <span class="plogo sm" data-logo="anthropic" aria-hidden="true"></span>
+                      <span class="mono">claude-sonnet-4-5</span>
+                    </span>
+                  </div>
+                  <div class="switch-meta">
+                    Google Gemini reached its rate limit (HTTP 429). Switched before the first token to the next healthy model in the Agent role chain.
+                  </div>
+                  <div class="switch-meta-row">
+                    <span>Reason: <code class="mono">quota</code> · Hop 2 of 3</span>
+                    <span class="mono">11:12:03</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="assistant-prose">
+                <p><code>provider_router._override()</code> only forwards <code>models[1]</code> into a single <code>fallback_model</code> field, dropping models 3 through 8 configured in <code>role_routes</code>. Extending <code>RouteResult</code> with <code>fallback_models</code> lets <code>RecoveryState</code> walk the entire cross-provider chain while skipping open circuit breakers.</p>
+              </div>
+
+              <div class="assistant-footer">
+                <span style="display:inline-flex;align-items:center;gap:4px;">
+                  <span class="plogo sm" data-logo="anthropic" aria-hidden="true"></span>
+                  <span>Claude Sonnet 4.5</span>
+                </span>
+                <span>·</span>
+                <span>1,420 tokens</span>
+                <span>·</span>
+                <span>2.1s</span>
+              </div>
+            </div>
+
+            <!-- Turn 2: User -->
+            <div class="user-bubble">
+              Draft the SQLite migration and run the full verification checklist for all 6 slices.
+            </div>
+
+            <!-- Turn 2: (c) Auto-continue notice when entire chain hits quota <= 24h -->
+            <div class="ac-card" id="ac-live">
+              <div class="ac-left">
+                <div class="ac-icon" aria-hidden="true">
+                  <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div>
+                  <div class="ac-title">
+                    <span class="pulse" aria-hidden="true"></span>
+                    <span>Auto-continue scheduled after</span>
+                    <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+                    <span>Google Gemini quota resets</span>
+                  </div>
+                  <div class="ac-sub" id="ac-live-sub">
+                    Resumes automatically in <strong>14m 22s</strong> (at <strong>11:35</strong>). Safe to continue without duplicating your message or re-running completed tools.
+                  </div>
+                </div>
+              </div>
+              <div class="ac-actions" id="ac-live-actions">
+                <button type="button" class="btn" onclick="cancelAutoContinue()">Don't continue</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- (b) Readiness Banner + Composer Dock -->
+          <div class="composer-dock">
+            <div id="live-banner-slot"></div>
+
+            <div class="composer">
+              <div class="composer-input">Ask Works anything, or type / for commands…</div>
+              <div class="composer-row">
+                <div class="composer-pills">
+                  <span class="cmp-pill">
+                    <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+                    <span>Agent · Gemini 3.5 Flash Lite</span>
+                  </span>
+                  <span class="cmp-pill">Auto</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="send-hint">Send stays enabled</span>
+                  <button type="button" class="send-btn">
+                    <span>Send</span>
+                    <svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: COMPLETE STATE GALLERY FOR OWNER SIGN-OFF -->
+      <div class="matrix-col" id="matrix-col">
+        <!-- Matrix 1: Readiness Banner (4 mandatory states) -->
+        <section class="spec-card">
+          <h2>
+            <span>(b) Readiness banners above composer</span>
+            <small>GET /api/readiness · 38.2e</small>
+          </h2>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>1. Missing API key (blocked)</span>
+              <code>no_key</code>
+            </div>
+            <div class="readiness-banner danger">
+              <div class="rb-left">
+                <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <div>
+                  <div class="rb-title">
+                    <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+                    <span>Google Gemini has no API key</span>
+                  </div>
+                  <div class="rb-desc">No fallback model is ready in the Agent role. Add a key or pick another model.</div>
+                </div>
+              </div>
+              <div class="rb-actions">
+                <button type="button" class="btn">Models &amp; keys</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>2. All keys in cooldown (degraded with fallback)</span>
+              <code>all_keys_cooldown</code>
+            </div>
+            <div class="readiness-banner warn">
+              <div class="rb-left">
+                <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div>
+                  <div class="rb-title">
+                    <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+                    <span>All Google Gemini keys are rate limited</span>
+                  </div>
+                  <div class="rb-desc">
+                    <span>Next key ready in 42s · Falling back to</span>
+                    <span class="plogo sm" data-logo="anthropic" aria-hidden="true"></span>
+                    <span>Claude Sonnet 4.5</span>
+                  </div>
+                </div>
+              </div>
+              <div class="rb-actions">
+                <button type="button" class="btn">Keys</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>3. Monthly budget exhausted</span>
+              <code>budget_exceeded</code>
+            </div>
+            <div class="readiness-banner warn">
+              <div class="rb-left">
+                <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                <div>
+                  <div class="rb-title">Monthly budget limit reached ($20.00 / $20.00)</div>
+                  <div class="rb-desc">Scheduled jobs and auto-continue are paused; manual chats still work.</div>
+                </div>
+              </div>
+              <div class="rb-actions">
+                <button type="button" class="btn">Usage &amp; budget</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>4. Circuit breaker open</span>
+              <code>circuit_open</code>
+            </div>
+            <div class="readiness-banner warn">
+              <div class="rb-left">
+                <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <div>
+                  <div class="rb-title">
+                    <span class="plogo sm" data-logo="openai" aria-hidden="true"></span>
+                    <span>OpenAI GPT-4.1 circuit breaker is open</span>
+                  </div>
+                  <div class="rb-desc">
+                    <span>3 consecutive errors · Skipping for 4m 18s (using</span>
+                    <span class="plogo sm" data-logo="openrouter" aria-hidden="true"></span>
+                    <span>OpenRouter)</span>
+                  </div>
+                </div>
+              </div>
+              <div class="rb-actions">
+                <button type="button" class="btn">Reset</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Matrix 2: Model Switch Chip Variants -->
+        <section class="spec-card">
+          <h2>
+            <span>(a) Transcript chip variants</span>
+            <small>SSE model_switch · 38.2e</small>
+          </h2>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>Collapsed default (compact, quiet)</span>
+              <code>reason: quota</code>
+            </div>
+            <button type="button" class="switch-chip" aria-expanded="false">
+              <span class="plogo sm" data-logo="anthropic" aria-hidden="true"></span>
+              <span>Switched to <strong>Claude Sonnet 4.5</strong></span>
+              <span class="dot-sep">·</span>
+              <span class="reason-pill">Rate limited</span>
+              <svg class="ic sm chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>Unavailable model → 1× retry on role default</span>
+              <code>reason: model_unavailable</code>
+            </div>
+            <button type="button" class="switch-chip" aria-expanded="false">
+              <span class="plogo sm" data-logo="openai" aria-hidden="true"></span>
+              <span>Switched to <strong>GPT-4.1 mini</strong></span>
+              <span class="dot-sep">·</span>
+              <span class="reason-pill info">Model unavailable</span>
+              <svg class="ic sm chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Matrix 3: Auto-Continue States -->
+        <section class="spec-card">
+          <h2>
+            <span>(c) Auto-continue states</span>
+            <small>31b.6 + 38.2c</small>
+          </h2>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>Cancelled by user via "Don't continue"</span>
+              <code>status: cancelled</code>
+            </div>
+            <div class="ac-card cancelled">
+              <div class="ac-left">
+                <div class="ac-icon" aria-hidden="true">
+                  <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+                <div>
+                  <div class="ac-title">Auto-continue cancelled</div>
+                  <div class="ac-sub">Works will not resume this turn automatically. Send a message whenever you're ready.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="state-item">
+            <div class="state-caption">
+              <span>Reset &gt; 24 hours (not scheduled)</span>
+              <code>reset &gt; 24h</code>
+            </div>
+            <div class="ac-card blocked">
+              <div class="ac-left">
+                <div class="ac-icon" aria-hidden="true">
+                  <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                  <div class="ac-title">
+                    <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+                    <span>Google Gemini quota exhausted</span>
+                  </div>
+                  <div class="ac-sub">Next reset is more than 24 hours away, so auto-continue was not scheduled.</div>
+                </div>
+              </div>
+              <div class="ac-actions">
+                <button type="button" class="btn">Switch model</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+<script>
+// Official provider logos embedded directly from apps/ui/src/assets/logos/ (PROVENANCE.md)
+const LOGOS = {
+  gemini: '<img alt="" draggable="false" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAABp1BMVEVHcEwks4M2ltktu2/sxyHkVmPkbFyGymJeieuhzlE7if00kO3qXVo7ifxKkez0uhzzqh4St3FLwWsxhv9Fhvj3vBj2R0gxhv8zh//KyTsrvWf6RUMUuWj0VkjxqCTwXU7zXEbsT1f4vRfb0THC1UOtcqnuZE3CaZH1nCCb1FnxSlAxhv+a01klrpoxhv85oc/wgjL4RkWDgdT2SEn6Q0FtyWW91UUxhv8yhv8yh/82h/43ivo+iPw5jfY6kPBHifg8nNNSifI8lOnsUVc8oMf2vhhLr5wUuWeTfMBqhuRJqqo7mNzyS053x2pDpblpw3KEgc1VtY/4RkXWYHZhvns0pLszqKutdKU7luPdW2y10EbCao7MZYOieLHYyi9fuYQetnbqkTLooitgk93nfka4bpmS0Fzysxx3hNlTnsxEunsqr5LTuDJLwG6Ku2aovU9kpLA/tIsxrJ29wT/Tf2q2hY+aiLBMl+GMlq1xmsLRcXjRjVuUrXPlvSW/eY6CjMfPnEvK0TrIrENxjdewqV6skouzm3GQn5R2uHZ2rotqqpoAshpHcEw3yyA9AAAAjXRSTlMA/hL+/v7+/v7+vlT91P0v/S1JLUaB3N7yEtwqgRJMvVNB3dpVSdTa2sV9fdPaha+w8rCFhbCv/////////////////////////////////////////////////////////////////////////////////////////////////////////////////wC9sE0CAAADIElEQVRYhc2V+1vSUBjHj1GghTM1byipaaV2v8LGRUVj3hCdSmVFJmaCoCKi4B0UsP7q3nO24eaVnT1PT9/fP5993/dsZwj972lu1skLgj7DW0F4o0tQLwj1enirIIyNWXUIekAw0KND8AoKDNyi59sJ/7mdWlBP+KnH1AWAx4KvD6kLiPwXygptMv/zI12FU/7bEA3fquAnXmvn2xT80MTSPa28Vc0PD9/QKDCbzVNKvrxcG//oLN/fX6mFbzUbjdvbKr6/97aG5xsxv7+P9y/xvZCSDRfzTqeztCmsxoWFjY2N/WRyc3PiYAnWJ/NOrrGEs2hbIHwS8wcHRxJPcJw71/Evgd/Z2UnmcoQ/KvKcGPvVi7j/AwJ8PpdLpVLAh9S8HefyElVdmD88PMznc4VUKp0OhcoZBW8XY2uovfjpXfM4wB/n84UC4UMM0+sivJ3jWLtssFWe+zSsdXdJ5uez2ezx8W6hsJZOh0NbDONykefbWZaVcZzGJ4oDqap78EtMNBol/O7vP2tr4fDWFuN2ORwceboosJ2m4bk0StUHKXt7YEhkV4GXBR4scMgC29nUqgR7kGgisbq6snICgvFwuA8LXJLAxrKXCPAIN0mCwWBRMDIyHu4b9ZAKHF4ACNSG4gg4TXUEDyYyouD7pHdkfLBv9BOpwJ03qJYoHWNHMJjJJGYrKkySABs87mIFWAHLipLzxyiO0pHJzIJgxXcyrazgkCrIiobLL8hOIjCZfNMXVJDfg6u/p/dgWDT5/NPqLYgG7Lj2VukEwaLP58cCpUFSXPs5w4FUKCsMikeJDbCJUi4UyNNFYpj0FoeQDCVfzN2nFWYUBg3XcreigmRwuzTwMIVcIQAVsMHj1vRjQcjkwxXi3oBsYLTxqAlXiMS964EZ0aD154pqiCC+LhlKOP+zeeePRSLx5fUANrzQziPkj8Wggmig4VENCCJly9hAMQCOJRYxlGHDMzoeKhgMc9hQTSlAFhCAgbYAVMCCubIaagEy8DwI6HnUwoOhRYfgBgh4zS+xMhaet+jh8Qx6JkComuepXwLJoJP/B/kLRT9a7+Axo0UAAAAASUVORK5CYII=">',
+  anthropic: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#D97757" fill-rule="nonzero" d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></svg>',
+  openai: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>',
+  openrouter: '<svg viewBox="0 0 1024 730" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M795.893 0C915.776 0 1012.95 97.9963 1012.95 218.88C1012.95 339.764 915.776 437.76 795.893 437.76L1011.2 654.869C1038.55 682.447 1019.18 729.6 980.504 729.6H361.77C161.97 729.6 0 566.273 0 364.8C0 163.327 161.97 0 361.77 0L795.893 0ZM361.77 145.92C241.89 145.92 144.708 243.916 144.708 364.8C144.708 485.684 241.89 583.68 361.77 583.68C481.649 583.68 578.831 485.684 578.831 364.8C578.831 243.916 481.649 145.92 361.77 145.92Z" fill="currentColor"/></svg>'
+};
+
+const BANNERS = {
+  cooldown: `
+    <div class="readiness-banner warn">
+      <div class="rb-left">
+        <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div>
+          <div class="rb-title">
+            <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+            <span>All Google Gemini keys are rate limited</span>
+          </div>
+          <div class="rb-desc">
+            <span>Next key ready in 42s · Replies will fall back to</span>
+            <span class="plogo sm" data-logo="anthropic" aria-hidden="true"></span>
+            <span>Claude Sonnet 4.5 until then.</span>
+          </div>
+        </div>
+      </div>
+      <div class="rb-actions">
+        <button type="button" class="btn">Models &amp; keys</button>
+      </div>
+    </div>`,
+  no_key: `
+    <div class="readiness-banner danger">
+      <div class="rb-left">
+        <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div>
+          <div class="rb-title">
+            <span class="plogo sm" data-logo="gemini" aria-hidden="true"></span>
+            <span>Google Gemini has no API key</span>
+          </div>
+          <div class="rb-desc">No fallback model is ready in the Agent role. Add a key or switch models before sending.</div>
+        </div>
+      </div>
+      <div class="rb-actions">
+        <button type="button" class="btn">Models &amp; keys</button>
+      </div>
+    </div>`,
+  budget: `
+    <div class="readiness-banner warn">
+      <div class="rb-left">
+        <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+        <div>
+          <div class="rb-title">Monthly budget limit reached ($20.00 / $20.00)</div>
+          <div class="rb-desc">Scheduled jobs and auto-continue are paused; manual chats still work.</div>
+        </div>
+      </div>
+      <div class="rb-actions">
+        <button type="button" class="btn">Usage &amp; budget</button>
+      </div>
+    </div>`,
+  breaker: `
+    <div class="readiness-banner warn">
+      <div class="rb-left">
+        <svg class="ic rb-ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div>
+          <div class="rb-title">
+            <span class="plogo sm" data-logo="openai" aria-hidden="true"></span>
+            <span>OpenAI GPT-4.1 circuit breaker is open</span>
+          </div>
+          <div class="rb-desc">
+            <span>3 consecutive server errors · Skipping for 4m 18s (falling back to</span>
+            <span class="plogo sm" data-logo="openrouter" aria-hidden="true"></span>
+            <span>OpenRouter).</span>
+          </div>
+        </div>
+      </div>
+      <div class="rb-actions">
+        <button type="button" class="btn">Reset breaker</button>
+      </div>
+    </div>`
+};
+
+function hydrateLogos(root = document) {
+  root.querySelectorAll('[data-logo]').forEach((el) => {
+    const key = el.getAttribute('data-logo');
+    if (LOGOS[key]) el.innerHTML = LOGOS[key];
+  });
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('btn-dark').setAttribute('aria-pressed', String(theme === 'dark'));
+  document.getElementById('btn-light').setAttribute('aria-pressed', String(theme === 'light'));
+  const ind = document.getElementById('theme-indicator');
+  if (ind) ind.textContent = `theme: ${theme}`;
+}
+
+function setView(view) {
+  const stage = document.getElementById('stage');
+  const matrix = document.getElementById('matrix-col');
+  const isChat = view === 'chat';
+  stage.className = isChat ? 'layout-chat' : 'layout-overview';
+  matrix.style.display = isChat ? 'none' : '';
+  document.getElementById('btn-overview').setAttribute('aria-pressed', String(!isChat));
+  document.getElementById('btn-chat').setAttribute('aria-pressed', String(isChat));
+}
+
+function setBanner(kind) {
+  const slot = document.getElementById('live-banner-slot');
+  slot.innerHTML = BANNERS[kind] || BANNERS.cooldown;
+  hydrateLogos(slot);
+  document.querySelectorAll('[data-banner]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.getAttribute('data-banner') === kind));
+  });
+}
+
+function toggleChip(btnId, detailId) {
+  const btn = document.getElementById(btnId);
+  const det = document.getElementById(detailId);
+  const next = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(next));
+  det.hidden = !next;
+}
+
+function cancelAutoContinue() {
+  const card = document.getElementById('ac-live');
+  card.classList.add('cancelled');
+  card.innerHTML = `
+    <div class="ac-left">
+      <div class="ac-icon" aria-hidden="true">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+      <div>
+        <div class="ac-title">Auto-continue cancelled</div>
+        <div class="ac-sub">Works will not resume this turn automatically. Send a message whenever you're ready.</div>
+      </div>
+    </div>
+    <div class="ac-actions">
+      <button type="button" class="btn plain" onclick="location.reload()">Reset preview</button>
+    </div>`;
+}
+
+// Initial state + URL params for deterministic screenshots
+const params = new URLSearchParams(location.search);
+hydrateLogos(document);
+setTheme(params.get('theme') === 'light' ? 'light' : 'dark');
+setView(params.get('view') === 'chat' ? 'chat' : 'overview');
+setBanner(params.get('banner') || 'cooldown');
+if (params.get('shot') === '1') {
+  document.body.classList.add('shot');
+}
+</script>
+</body>
+</html>
