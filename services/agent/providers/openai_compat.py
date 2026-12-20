@@ -17,10 +17,13 @@ from providers.base import (
 )
 from providers.common import (
     DEFAULT_TIMEOUT_SECONDS,
+    RateLimitCallback,
     build_client,
+    emit_rate_limit,
     iter_sse,
     map_transport_error,
     pair_tool_ids,
+    parse_rate_limit_headers,
     parse_structured,
     raise_for_status,
     prompt_cache_enabled,
@@ -92,12 +95,15 @@ class OpenAICompatAdapter(ProviderAdapter):
         client: Optional[httpx.Client] = None,
         extra_headers: Optional[dict[str, str]] = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        *,
+        on_rate_limit: Optional[RateLimitCallback] = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._api_key_getter = api_key_getter
         self._client = client
         self._extra_headers = extra_headers or {}
         self._timeout = timeout
+        self._on_rate_limit = on_rate_limit
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json", **self._extra_headers}
@@ -136,7 +142,9 @@ class OpenAICompatAdapter(ProviderAdapter):
 
     def generate(self, request: TurnRequest) -> GenerateResult:
         _, response = self._post(self._body(request, stream=False), stream=False)
-        raise_for_status(response)
+        raise_for_status(response, on_rate_limit=self._on_rate_limit)
+        if self._on_rate_limit is not None:
+            emit_rate_limit(self._on_rate_limit, parse_rate_limit_headers(response.headers, status_code=response.status_code))
         data = response.json()
         choice = (data.get("choices") or [{}])[0]
         message = choice.get("message") or {}
@@ -169,7 +177,9 @@ class OpenAICompatAdapter(ProviderAdapter):
         model: Optional[str] = None
         try:
             with context as response:
-                raise_for_status(response)
+                raise_for_status(response, on_rate_limit=self._on_rate_limit)
+                if self._on_rate_limit is not None:
+                    emit_rate_limit(self._on_rate_limit, parse_rate_limit_headers(response.headers, status_code=response.status_code))
                 for _event, data in iter_sse(response):
                     if data.strip() == "[DONE]":
                         break

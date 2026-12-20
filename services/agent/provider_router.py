@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 import os
 import threading
 import time
@@ -17,8 +18,11 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Optional, Sequence
 
 from providers.base import DecisionResult, Delta, GenerateResult, ProviderAdapter, TurnRequest
+from providers.common import RateLimitCallback
 from providers.errors import ProviderError, classify_error
 from store import db
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_PROVIDER_ID = "gemini"
 
@@ -678,12 +682,16 @@ class KeyPoolAdapter(ProviderAdapter):
         self._getter = gemini_client_getter
 
     def _adapter(self, ref: str) -> ProviderAdapter:
+        hook = _make_rate_limit_hook(self.provider_id, ref)
         if self.row["kind"] == "gemini" and ref != self.row.get("api_key_ref"):
             from providers.gemini import GeminiAdapter
 
             base_url = self.row.get("base_url")
-            return GeminiAdapter(lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref))
-        return _build({**self.row, "api_key_ref": ref}, self._getter)
+            return GeminiAdapter(
+                lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref),
+                on_rate_limit=hook,
+            )
+        return _build({**self.row, "api_key_ref": ref}, self._getter, on_rate_limit=hook)
 
     def _plan(self, model_id: Optional[str] = None) -> list[str]:
         import key_pool
@@ -830,7 +838,27 @@ class KeyPoolAdapter(ProviderAdapter):
 ClientGetter = Callable[[], Any]
 
 
-def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderAdapter:
+def _make_rate_limit_hook(provider_id: str, key_ref: Optional[str]) -> RateLimitCallback:
+    """Hook fail-safe untuk mencatat snapshot rate-limit ke SQLite tanpa pernah mengganggu stream/membocorkan rahasia."""
+    from store import rate_limits
+
+    safe_ref = key_ref if rate_limits.is_valid_key_ref(key_ref) else rate_limits.DEFAULT_KEY_REF
+
+    def _record(snapshot: Any) -> None:
+        try:
+            rate_limits.upsert_rate_limit_snapshot(provider_id, safe_ref, snapshot)
+        except Exception as exc:  # noqa: BLE001 - pencatatan rate-limit tidak boleh memutus respons provider
+            logger.debug("rate_limit_persist_failed provider=%s type=%s", provider_id, type(exc).__name__)
+
+    return _record
+
+
+def _build(
+    row: dict,
+    gemini_client_getter: Optional[ClientGetter],
+    *,
+    on_rate_limit: Optional[RateLimitCallback] = None,
+) -> ProviderAdapter:
     kind = row["kind"]
     key_getter = lambda ref=row.get("api_key_ref"): resolve_secret(ref)  # noqa: E731 - dibaca saat panggilan
     if kind == "gemini":
@@ -842,16 +870,19 @@ def _build(row: dict, gemini_client_getter: Optional[ClientGetter]) -> ProviderA
         base_url = row.get("base_url")
         uses_default_key = ref in (None, "env:GEMINI_API_KEY", "secret:gemini_api_key")
         if (row.get("id") != DEFAULT_PROVIDER_ID or not uses_default_key or base_url) and ref:
-            return GeminiAdapter(lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref))
-        return GeminiAdapter(gemini_client_getter)
+            return GeminiAdapter(
+                lambda ref=ref, base_url=base_url: _gemini_client_for(ref, base_url=base_url) if base_url else _gemini_client_for(ref),
+                on_rate_limit=on_rate_limit,
+            )
+        return GeminiAdapter(gemini_client_getter, on_rate_limit=on_rate_limit)
     if kind == "openai_compat":
         from providers.openai_compat import OpenAICompatAdapter
 
-        return OpenAICompatAdapter(row["base_url"] or "", key_getter)
+        return OpenAICompatAdapter(row["base_url"] or "", key_getter, on_rate_limit=on_rate_limit)
     if kind == "anthropic":
         from providers.anthropic import AnthropicAdapter
 
-        return AnthropicAdapter(key_getter, row["base_url"] or "https://api.anthropic.com")
+        return AnthropicAdapter(key_getter, row["base_url"] or "https://api.anthropic.com", on_rate_limit=on_rate_limit)
     raise ValueError(f"unknown provider kind: {kind}")
 
 
@@ -866,7 +897,11 @@ def _adapter_for_provider(provider_id: str, gemini_client_getter: Optional[Clien
 
     refs = key_pool.refs_for(row)
     uses_pool = len(refs) >= 1
-    inner = KeyPoolAdapter(row, gemini_client_getter) if uses_pool else _build(row, gemini_client_getter)
+    inner = (
+        KeyPoolAdapter(row, gemini_client_getter)
+        if uses_pool
+        else _build(row, gemini_client_getter, on_rate_limit=_make_rate_limit_hook(provider_id, None))
+    )
     return QuotaGuardedAdapter(inner, provider_id, row.get("daily_request_limit"), single_key_ref=None)
 
 

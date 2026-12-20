@@ -19,7 +19,19 @@ from providers.base import (
     ProviderAdapter,
     TurnRequest,
 )
-from providers.common import parse_retry_after, strip_cache_boundary, telemetry_chunk
+from providers.common import (
+    RateLimitCallback,
+    RateLimitSnapshot,
+    RateLimitWindow,
+    _parse_nonneg_int,
+    emit_rate_limit,
+    parse_rate_limit_headers,
+    parse_reset_time,
+    parse_retry_after,
+    strip_cache_boundary,
+    telemetry_chunk,
+    unknown_rate_limit_snapshot,
+)
 from providers.errors import DECISION_BLOCK_CODES, DecisionBlocked, ProviderError, _upstream_tokens
 from providers.messages import Message, Part, local_replacement, normalize_role, text_part, tool_call_part, tool_result_part, unavailable_file_text
 from providers.tools import Tool
@@ -124,12 +136,7 @@ def _sanitize_api_message(raw: Any) -> str:
     return _SENSITIVE_KEY_RE.sub("[redacted]", text)[:300]
 
 
-def _extract_gemini_retry_after(exc: APIError, *, now: Optional[datetime] = None) -> Optional[float]:
-    headers = getattr(getattr(exc, "response", None), "headers", None)
-    if headers is not None:
-        from_header = parse_retry_after(headers.get("retry-after"), now=now)
-        if from_header is not None:
-            return from_header
+def _gemini_detail_items(exc: Any) -> list[dict[str, Any]]:
     details = getattr(exc, "details", None)
     if isinstance(details, dict):
         err = details.get("error") if isinstance(details.get("error"), dict) else details
@@ -138,21 +145,106 @@ def _extract_gemini_retry_after(exc: APIError, *, now: Optional[datetime] = None
         items = details
     else:
         items = None
-    if isinstance(items, list):
-        fallback_delay: Optional[float] = None
-        for item in items:
-            if not isinstance(item, dict) or "retryDelay" not in item:
-                continue
-            parsed = parse_retry_after(item.get("retryDelay"), now=now)
-            if parsed is None:
-                continue
-            item_type = str(item.get("@type") or "")
-            if item_type.endswith("RetryInfo"):
-                return parsed
-            if fallback_delay is None:
-                fallback_delay = parsed
-        return fallback_delay
-    return None
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _gemini_quota_window(quota_id: str) -> str:
+    lower = quota_id.lower()
+    is_day = "perday" in lower or "rpd" in lower or "daily" in lower
+    is_token = "token" in lower or "tpm" in lower
+    if is_day:
+        return "tokens_tpd" if is_token else "requests_rpd"
+    if is_token:
+        return "tokens_tpm"
+    return "requests_rpm"
+
+
+def parse_gemini_rate_limit_error(exc: APIError, *, now: Optional[datetime] = None) -> RateLimitSnapshot:
+    """Ekstrak snapshot rate-limit dari galat 429 Gemini: header (bila ada), ``RetryInfo.retryDelay``, dan ``QuotaFailure.violations``."""
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    retry_reset: Optional[str] = None
+    if headers is not None:
+        retry_reset = parse_reset_time(headers.get("retry-after"), now=now)
+    items = _gemini_detail_items(exc)
+    fallback_reset: Optional[str] = None
+    quota_entries: list[tuple[str, Optional[int]]] = []
+    for item in items:
+        item_type = str(item.get("@type") or "")
+        if "retryDelay" in item:
+            parsed_reset = parse_reset_time(item.get("retryDelay"), now=now)
+            if parsed_reset is not None:
+                if item_type.endswith("RetryInfo"):
+                    retry_reset = parsed_reset
+                elif fallback_reset is None:
+                    fallback_reset = parsed_reset
+        if item_type.endswith("QuotaFailure") or "violations" in item:
+            violations = item.get("violations")
+            if isinstance(violations, list):
+                for violation in violations:
+                    if not isinstance(violation, dict):
+                        continue
+                    quota_id = str(violation.get("quotaId") or violation.get("quotaMetric") or "")
+                    window_kind = _gemini_quota_window(quota_id) if quota_id else "requests_rpm"
+                    limit_val = _parse_nonneg_int(violation.get("quotaValue"))
+                    quota_entries.append((window_kind, limit_val))
+    effective_reset = retry_reset or fallback_reset
+    if quota_entries:
+        deduped: dict[str, Optional[int]] = {}
+        for kind, limit_val in quota_entries:
+            if kind not in deduped or (deduped[kind] is None and limit_val is not None):
+                deduped[kind] = limit_val
+        windows = tuple(
+            RateLimitWindow(
+                window=kind,
+                status="known",
+                limit=limit_val,
+                remaining=0,
+                reset_at=effective_reset,
+                source="error_body",
+            )
+            for kind, limit_val in deduped.items()
+        )
+        return RateLimitSnapshot(windows=windows, source="error_body")
+    if effective_reset is not None:
+        return RateLimitSnapshot(
+            windows=(
+                RateLimitWindow(
+                    window="requests_rpm",
+                    status="known",
+                    limit=None,
+                    remaining=0,
+                    reset_at=effective_reset,
+                    source="error_body",
+                ),
+            ),
+            source="error_body",
+        )
+    if headers is not None:
+        return parse_rate_limit_headers(headers, provider_hint="gemini", status_code=429, now=now)
+    return unknown_rate_limit_snapshot("requests_rpm")
+
+
+def _extract_gemini_retry_after(exc: APIError, *, now: Optional[datetime] = None) -> Optional[float]:
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    if headers is not None:
+        from_header = parse_retry_after(headers.get("retry-after"), now=now)
+        if from_header is not None:
+            return from_header
+    fallback_delay: Optional[float] = None
+    for item in _gemini_detail_items(exc):
+        if "retryDelay" not in item:
+            continue
+        parsed = parse_retry_after(item.get("retryDelay"), now=now)
+        if parsed is None:
+            continue
+        item_type = str(item.get("@type") or "")
+        if item_type.endswith("RetryInfo"):
+            return parsed
+        if fallback_delay is None:
+            fallback_delay = parsed
+    return fallback_delay
 
 
 def map_api_error(exc: APIError, *, now: Optional[datetime] = None) -> ProviderError:
@@ -196,12 +288,26 @@ def _decision_error(exc: Exception) -> Optional[ProviderError]:
     return ProviderError(str(exc), status=status, retry_after=retry_after)
 
 
+def _response_headers(response: Any) -> Any:
+    for owner in (response, getattr(response, "sdk_http_response", None), getattr(response, "http_response", None)):
+        headers = getattr(owner, "headers", None)
+        if headers:
+            return headers
+    return None
+
+
 class GeminiAdapter(ProviderAdapter):
     name = "gemini"
 
-    def __init__(self, client_getter: Callable[[], Any]) -> None:
+    def __init__(
+        self,
+        client_getter: Callable[[], Any],
+        *,
+        on_rate_limit: Optional[RateLimitCallback] = None,
+    ) -> None:
         # Getter, bukan klien: test mengganti klien modul pemakai dan harus tetap terbaca saat panggilan.
         self._client_getter = client_getter
+        self._on_rate_limit = on_rate_limit
 
     @property
     def client(self) -> Any:
@@ -238,7 +344,17 @@ class GeminiAdapter(ProviderAdapter):
                 contents=to_sdk_contents(request.messages),
                 config=self._config(request),
             )
+            emitted = False
             for chunk in response:
+                if not emitted and self._on_rate_limit is not None:
+                    emitted = True
+                    headers = _response_headers(chunk) or _response_headers(response)
+                    emit_rate_limit(
+                        self._on_rate_limit,
+                        parse_rate_limit_headers(headers, provider_hint="gemini", status_code=200)
+                        if headers
+                        else unknown_rate_limit_snapshot("requests_rpm"),
+                    )
                 parts: list[Part] = []
                 thoughts: list[str] = []
                 candidates = getattr(chunk, "candidates", None)
@@ -250,7 +366,10 @@ class GeminiAdapter(ProviderAdapter):
                             parts.append(part_to_neutral(part))
                 yield Delta(text=getattr(chunk, "text", None), parts=parts, raw=chunk, thought="".join(thoughts) or None)
         except APIError as exc:
-            raise map_api_error(exc) from exc
+            mapped = map_api_error(exc)
+            if self._on_rate_limit is not None and mapped.kind == "quota":
+                emit_rate_limit(self._on_rate_limit, parse_gemini_rate_limit_error(exc))
+            raise mapped from exc
 
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         response = self.client.models.embed_content(model=model, contents=texts, config=types.EmbedContentConfig(output_dimensionality=dimensions))
@@ -279,7 +398,18 @@ class GeminiAdapter(ProviderAdapter):
                 config=self._config(request),
             )
         except APIError as exc:
-            raise map_api_error(exc) from exc
+            mapped = map_api_error(exc)
+            if self._on_rate_limit is not None and mapped.kind == "quota":
+                emit_rate_limit(self._on_rate_limit, parse_gemini_rate_limit_error(exc))
+            raise mapped from exc
+        if self._on_rate_limit is not None:
+            headers = _response_headers(response)
+            emit_rate_limit(
+                self._on_rate_limit,
+                parse_rate_limit_headers(headers, provider_hint="gemini", status_code=200)
+                if headers
+                else unknown_rate_limit_snapshot("requests_rpm"),
+            )
         calls: list[Part] = []
         for candidate in getattr(response, "candidates", None) or []:
             for part in getattr(getattr(candidate, "content", None), "parts", None) or []:

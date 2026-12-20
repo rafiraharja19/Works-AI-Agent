@@ -216,6 +216,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `store/checkpoints.py` | Checkpoint berkas tanpa git (15.1-d): `snapshot` menyalin berkas target ke blob ber-hash sebelum `write_file`/`edit`/`apply_patch`/`run_shell`; `prune` (30 hari atau 2 GB) | [tools-and-permissions.md](tools-and-permissions.md) |
 | `store/retention.py` | Retensi otomatis: pangkas tabel log/riwayat menurut umur (audit_log lewat pencopotan pemicu dalam satu transaksi), backup lama, berkas sementara `works-*`; dijalankan saat start dan harian | [database.md](database.md) |
 | `store/usage_calls.py` | Biaya per panggilan provider (14c-3, KI-2): satu baris per panggilan di `usage_calls` (konteks origin/run/percakapan dari `request_context`), agregat per tool, rincian giliran, biaya bulan berjalan untuk 22.6-d; menulis baris `usage_call_style` (migrasi 0078) di transaksi yang sama | [database.md](database.md) |
+| `store/rate_limits.py` | Snapshot jendela rate-limit persisten (`provider_rate_limits`, migrasi 0088, Fase 31b.5): `upsert_rate_limit_snapshot` (tidak menimpa `known` dengan `unknown`, menolak key_ref selain `__default__`/`env:*`/`secret:*`), `list_rate_limits` | [database.md](database.md), [providers.md](providers.md) |
 | `style_stats.py` | Statistik gaya (25.7, asal 22.3-d): `note_turn` menaruh level Answer/Coding giliran ke konteks biaya; `stats(conversation_id)` = rata-rata token keluaran per giliran per level (percakapan ini dan 7 hari UTC, hanya `level_known=1`), perkiraan hemat `estimated` (Terse via `catalog/style_ratio.json`, Coding rules terhadap `off`) dan biaya hemat; dipakai `GET /api/usage/style` | [database.md](database.md) |
 | `store/tool_checkpoints.py` | Checkpoint langkah tool lokal yang galat (14c-5, AS-41, migrasi 0077): nama, argumen penuh tanpa `secrets`, tingkat, izin dipakai, taint; klaim atomik `failed` -> `retrying` -> `done`, retensi 7 hari; `RETRYABLE` menolak mesin CLI/MCP | [database.md](database.md) |
 | `store/bundle.py` | Backup lengkap ZIP (`works.db` + `files/`, tanpa kompresi) dan pemulihannya; nama entri ZIP divalidasi | [database.md](database.md) |
@@ -225,7 +226,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `providers/schema.py` | `to_json_schema`: skema tool gaya Gemini (`OBJECT`) -> JSON Schema | [providers.md](providers.md) |
 | `providers/errors.py` | `ProviderError` dan `classify_error` (quota/transient/permanent) | [providers.md](providers.md) |
 | `providers/gemini.py` | `GeminiAdapter`: satu-satunya penerjemah pesan/tool netral <-> tipe SDK Gemini | [providers.md](providers.md) |
-| `providers/common.py` | Bagian bersama adapter HTTP: SSE, pemetaan galat HTTP/transport ke `ProviderError`, bentuk telemetri, pasangan id tool, skema terstruktur | [providers.md](providers.md) |
+| `providers/common.py` | Bagian bersama adapter HTTP: SSE, pemetaan galat HTTP/transport ke `ProviderError`, parser `retry-after`/`parse_reset_time`/`parse_rate_limit_headers` & `RateLimitSnapshot` (Fase 31b.5), bentuk telemetri, pasangan id tool, skema terstruktur | [providers.md](providers.md) |
 | `providers/openai_compat.py` | `OpenAICompatAdapter` (Chat Completions): Groq, OpenRouter, Ollama, LM Studio, vLLM | [providers.md](providers.md) |
 | `providers/anthropic.py` | `AnthropicAdapter` (Messages API): streaming SSE, tool use, keluaran terstruktur lewat tool paksa | [providers.md](providers.md) |
 | `conversation_status.py` | Lampu status sidebar (idle/generating/awaiting/unread) + penyapu status basi | [conversation.md](conversation.md) |
@@ -284,7 +285,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/favicon.py` | `GET /api/favicon?domain=` (11.2w) | [api-endpoints.md](api-endpoints.md) |
 | `web_images.py` | Proxy foto `web_search` (31.11 B): registri URL per percakapan, fetch SSRF-aman lewat `favicon._request`, batas 5 MB/8 dtk/3 paralel, cache disk | [api-endpoints.md](api-endpoints.md) |
 | `routers/web_images.py` | `GET /api/web-images?u=` (31.11 B) | [api-endpoints.md](api-endpoints.md) |
-| `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f) | [api-endpoints.md](api-endpoints.md) |
+| `routers/usage.py` | `GET /api/usage`: pemakaian per hari dan model untuk pane Usage (15.3-f), serta `GET /api/usage/limits` (Fase 31b.5): snapshot jendela rate-limit, waktu reset, dan status cooldown/kunci | [api-endpoints.md](api-endpoints.md) |
 | `routers/tool_steps.py` | `POST /api/conversations/{id}/tool-steps/{call_id}/retry`: Retry satu langkah tool yang galat (14c-5) | [api-endpoints.md](api-endpoints.md) |
 | `resume_guard.py` | Validasi state jeda sebelum dilanjutkan (termasuk `fallback_models` maks `MAX_ROLE_MODELS`, Fase 31b.2) | [conversation.md](conversation.md) |
 | `ask_user_args.py` | Sanitasi argumen tool `ask_user_question` | [conversation.md](conversation.md) |
