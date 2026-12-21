@@ -111,7 +111,8 @@ async function open({ theme, layout, width = 1280 }) {
     window.works.desktop.setTheme(${JSON.stringify(theme)}),
     localStorage.setItem("works.uiSize", "default"),
     localStorage.setItem("works.sidebarCollapsed", "0"),
-    localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(layout))}),
+    localStorage.setItem("works.activeTeamId.v1", "umum"),
+    localStorage.setItem("works.workspaceLayout.v1:umum", ${JSON.stringify(JSON.stringify(layout))}),
     (window.__worksReloading = true, location.hash = "#/chat")
   )`);
   await page.send("Page.reload");
