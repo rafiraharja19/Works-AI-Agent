@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { refreshActiveConversationMessages } from "@/lib/chat-store";
 import { describeError } from "@/lib/describe-error";
 import { notify } from "@/lib/notify";
 import { declineProposal, PROPOSAL_LIMITS, sendProposal, sideQueueKey, type SideProposal } from "@/lib/side-chat/api";
@@ -30,6 +31,7 @@ export function SideProposalCard({ proposal, conversationId, onDone }: { proposa
     try {
       const result = await sendProposal(conversationId, proposal.side_chat_id, proposal.id, { title: title.trim(), content, files });
       notify.action(result.delivered ? "Sent to the main chat." : "Queued. It will be sent when the main chat is free.");
+      if (result.delivered) void refreshActiveConversationMessages(conversationId);
       await client.invalidateQueries({ queryKey: sideQueueKey(conversationId) });
       onDone();
     } catch (cause) {

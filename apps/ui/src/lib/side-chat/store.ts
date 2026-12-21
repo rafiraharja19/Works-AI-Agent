@@ -5,7 +5,7 @@
  */
 
 import { useSyncExternalStore } from "react";
-import { AnswerRequestError, streamAskUserResponse, streamChat, type AskUserQuestionAnswerInput, type SseFrame } from "@/lib/chat-sse";
+import { AnswerRequestError, ChatBusyError, streamAskUserResponse, streamChat, type AskUserQuestionAnswerInput, type SseFrame } from "@/lib/chat-sse";
 import type { CardRule } from "@/lib/settings-api";
 import { createSideChatTab, deleteSideChatTab, getSideChatPendingQuestion, listSideChatTabs, SideChatApiError } from "./api";
 import { appendTurn, applyDraftFrame, emptyDraft, emptyTab, fromServerTab, patchAssistant, tabTitle, type SideChatTab } from "./model";
@@ -121,7 +121,7 @@ export async function refreshSideChat(id: string): Promise<void> {
   const rows = await listSideChatTabs(tab.conversationId);
   const fresh = rows.map((row) => fromServerTab(row, tab.conversationId)).find((candidate) => candidate?.id === id);
   const question = await getSideChatPendingQuestion(tab.conversationId, id);
-  patch(id, (current) => (fresh ? { ...fresh, question, pending: current.pending } : { ...current, missing: true }));
+  patch(id, (current) => (fresh ? { ...fresh, question, pending: current.pending, busyError: current.busyError } : { ...current, missing: true }));
 }
 
 async function consume(id: string, source: AsyncIterable<SseFrame>, assistantId: string, abort: AbortController): Promise<{ failed?: string; sendFailed?: boolean }> {
@@ -146,7 +146,12 @@ async function consume(id: string, source: AsyncIterable<SseFrame>, assistantId:
   } catch (error) {
     if (abort.signal.aborted) return {};
     if (error instanceof AnswerRequestError) return { failed: error.code, sendFailed: true };
-    failed = error instanceof SideChatApiError ? error.code : error instanceof Error ? error.message : "Failed";
+    if (error instanceof ChatBusyError) {
+      patch(id, (tab) => ({ ...tab, busyError: error.message }));
+      failed = error.message;
+    } else {
+      failed = error instanceof SideChatApiError ? error.code : error instanceof Error ? error.message : "Failed";
+    }
   }
   patch(id, (tab) => ({
     ...patchAssistant(tab, assistantId, { streaming: false, durationMs: Date.now() - startedAt, ...(failed ? { error: true } : {}) }),
@@ -173,7 +178,7 @@ export async function sendSideChat(id: string, text: string, options: { userName
   const tab = tabs.get(id);
   if (!tab || tab.pending || tab.question || (!trimmed && !options.files?.length)) return;
   const assistantId = uid();
-  put(appendTurn(tab, { id: uid(), text: trimmed }, assistantId, new Date().toISOString()));
+  put(appendTurn({ ...tab, busyError: null }, { id: uid(), text: trimmed }, assistantId, new Date().toISOString()));
   await run(id, assistantId, (signal) =>
     streamChat({
       message: trimmed,

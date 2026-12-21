@@ -148,7 +148,7 @@ export function ChatPaneContent({
   const runtimeKey = paneRuntimeKey(tab);
   const shouldReduceMotion = useReducedMotion();
   const workspaceActions = useWorkspaceActions();
-  const navigate = useNavigate({ from: "/chat" });
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const onConversationCreated = useCallback(
@@ -184,6 +184,8 @@ export function ChatPaneContent({
     incognito,
     respondToAction,
     activeQuestion,
+    busyError,
+    clearBusyError,
     chatStreaming,
     openingConversation,
     respondToAskUserQuestion,
@@ -979,6 +981,22 @@ export function ChatPaneContent({
                 {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
                 {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
                 {!incognito ? <SideQueueBubbles conversationId={conversationId} onDelivered={() => conversationId && void refreshActiveConversationMessages(conversationId)} /> : null}
+                {busyError ? (
+                  <div
+                    role="alert"
+                    data-conversation-busy=""
+                    className="mb-1 flex items-center gap-2 rounded-xl border-[0.5px] border-border bg-surface px-3 py-2 text-footnote text-destructive-text"
+                  >
+                    <span className="min-w-0 flex-1">{busyError}</span>
+                    <UnstyledButton
+                      type="button"
+                      className={buttonVariants({ variant: "plain", size: 24 })}
+                      onClick={clearBusyError}
+                    >
+                      Dismiss
+                    </UnstyledButton>
+                  </div>
+                ) : null}
                 <ChatComposer
                   runtimeKey={runtimeKey}
                   isActivePane={isActive}
@@ -1060,6 +1078,7 @@ export function ChatPaneContent({
         {isActive && previewFile && (
           <ChatFilePreviewPanel
             file={previewFile}
+            runtimeKey={runtimeKey}
             onClose={closeFilePreview}
             onReupload={reuploadFile}
             onSend={handlePreviewSend}

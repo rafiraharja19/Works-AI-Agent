@@ -134,6 +134,11 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
           {queued === 1 ? "1 message waits to be sent to the main chat" : `${queued} messages wait to be sent to the main chat`}
         </p>
       ) : null}
+      {tab.busyError ? (
+        <p role="alert" data-side-chat-busy="" className="mx-4 mb-1 rounded-lg border-[0.5px] border-border bg-surface px-3 py-2 text-footnote text-destructive-text">
+          {tab.busyError}
+        </p>
+      ) : null}
       <ChatComposer
         variant="side"
         pending={tab.pending || Boolean(tab.question)}

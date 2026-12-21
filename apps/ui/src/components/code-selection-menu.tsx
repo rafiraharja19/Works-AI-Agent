@@ -25,7 +25,7 @@ export function pickSelection(root: HTMLElement | null): Picked | null {
 }
 
 /** Menu klik-kanan pada kode (34.10b): "Add to chat" membawa seleksi (dengan rentang baris) ke composer; tidak terkirim sebelum Send. */
-export function CodeSelectionMenu({ name, children }: { name: string; children: ReactNode }) {
+export function CodeSelectionMenu({ name, runtimeKey, children }: { name: string; runtimeKey?: string; children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   return (
@@ -41,7 +41,7 @@ export function CodeSelectionMenu({ name, children }: { name: string; children: 
           onSelect={() => {
             if (!picked) return;
             const detail = picked.from === null ? "" : picked.from === picked.to ? `line ${picked.from}` : `lines ${picked.from}-${picked.to}`;
-            addTextToChat("code", name, picked.text, detail);
+            addTextToChat("code", name, picked.text, detail, runtimeKey);
           }}
         >
           Add to chat
