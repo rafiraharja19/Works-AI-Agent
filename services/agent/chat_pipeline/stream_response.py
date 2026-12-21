@@ -25,7 +25,7 @@ import logging
 from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
-from store import audit, db
+from store import audit, auto_continue as auto_continue_store, db
 from gemini_client import client
 from chat_file_memory import (
     OPEN_FILE_TOOL,
@@ -77,6 +77,7 @@ from gemini_client import (
     generate_agentic_stream,
     generate_image,
 )
+from resume_guard import validate_auto_continue_state
 from pending_tool_calls import save_pending_tool_call
 from prompt_builder import build_prompt, build_repair_block, parse_repair_hint
 from response_outline import enabled as outline_enabled, validate_outline
@@ -163,6 +164,170 @@ def _save_partial(conversation: dict, finalizer: Any, route: Any, telemetry: Res
         return None
 
 
+def _current_leaf_id(conversation_id: str) -> Optional[str]:
+    """Leaf aktif percakapan (``active_leaf_id`` bila tree_mode aktif, selain itu id pesan terakhir)."""
+    row = db.row("SELECT active_leaf_id FROM conversations WHERE id = ?", (conversation_id,))
+    if row is None:
+        return None
+    if tree_mode_enabled() and row.get("active_leaf_id"):
+        return str(row["active_leaf_id"])
+    last = db.row(
+        "SELECT id FROM messages WHERE conversation_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        (conversation_id,),
+    )
+    return str(last["id"]) if last and last.get("id") else None
+
+
+def _maybe_schedule_auto_continue(
+    *,
+    conversation: dict,
+    incognito: bool,
+    side_chat_mode: bool,
+    checkpoint_sink: dict[str, Any],
+    user_message_id: Optional[str],
+    expected_leaf_id: Optional[str],
+    attempt: int,
+    finalizer: Any = None,
+    route: Any = None,
+    response_outline: Any = None,
+    calc_tool_mode: bool = False,
+    file_info: Any = None,
+    tree_parent_id: Optional[str] = None,
+    tree_expected_leaf_id: Optional[str] = None,
+    prompt: Any = None,
+    earlier_partial: Optional[str] = None,
+    earlier_activity: Optional[list] = None,
+    earlier_artifacts: Optional[list] = None,
+    earlier_switches: Optional[list] = None,
+    current_task_id: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """Jadwalkan auto-continue bila seluruh syarat ADR §31b.6 terpenuhi. Mengembalikan frame SSE atau ``None``."""
+    from datetime import datetime, timedelta, timezone
+    from store import app_settings
+
+    try:
+        conversation_id = conversation.get("id") if isinstance(conversation, dict) else None
+        if incognito or side_chat_mode or not conversation_id:
+            return None
+        if not app_settings.auto_continue_on_quota_enabled():
+            return None
+        if attempt >= auto_continue_store.MAX_AUTO_CONTINUE_ATTEMPTS:
+            return None
+        if not checkpoint_sink.get("all_quota") or checkpoint_sink.get("delivered"):
+            return None
+        raw_wait = checkpoint_sink.get("raw_wait_seconds")
+        if (
+            raw_wait is None
+            or isinstance(raw_wait, bool)
+            or not isinstance(raw_wait, (int, float))
+            or raw_wait <= 0
+            or raw_wait > auto_continue_store.MAX_WAIT_SECONDS
+        ):
+            return None
+        eff_user_msg_id = user_message_id
+        eff_expected_leaf = expected_leaf_id or _current_leaf_id(conversation_id) or eff_user_msg_id
+        if not eff_user_msg_id or not eff_expected_leaf:
+            return None
+
+        raw_resume_state = checkpoint_sink.get("resume_state")
+        if isinstance(raw_resume_state, dict):
+            mode = "resume_loop"
+            state = dict(raw_resume_state)
+            state["tool_name"] = "auto_continue"
+            state["work_mode"] = run_context.current().work_mode or work_mode.get(conversation_id)
+            combined_partial = ""
+            if isinstance(earlier_partial, str) and earlier_partial.strip():
+                combined_partial = earlier_partial.strip()
+            if finalizer is not None and finalizer.accumulated.strip():
+                combined_partial = "\n\n".join(p for p in (combined_partial, finalizer.accumulated.strip()) if p)
+            if combined_partial:
+                state["partial_text"] = combined_partial[:20000]
+            activity_items: list[dict[str, Any]] = []
+            if earlier_activity:
+                activity_items.extend(it for it in earlier_activity if isinstance(it, dict))
+            if finalizer is not None:
+                activity_items.extend(it for it in finalizer.activity.items if isinstance(it, dict))
+            if activity_items:
+                state["tool_activity"] = activity_items[:100]
+            if route is not None:
+                state["quality_gate"] = {
+                    "level": route.gate_level,
+                    "reasons": list(route.gate_reasons),
+                    "task_class": route.task_class,
+                    "risk": route.task_risk,
+                    "calculation": route.needs_calculation,
+                    "currentness": route.currentness,
+                    "web_expected": web_search_configured(),
+                    "file_info": file_info,
+                }
+            state["calc_tool_mode"] = bool(calc_tool_mode)
+            if response_outline is not None:
+                state["response_outline"] = response_outline
+            response_plan = getattr(prompt, "response_plan", None) if prompt is not None else None
+            if response_plan is not None:
+                state["plan_summary"] = {
+                    "response_intent": response_plan.response_intent,
+                    "visual_aid": response_plan.visual_aid,
+                    "code_example": response_plan.code_example,
+                    "artifact_hint": tuple(response_plan.artifact_hint),
+                    "length_profile": response_plan.length_profile,
+                    "clarify_policy": "never",
+                    "explicit_limits": dict(response_plan.explicit_limits) if isinstance(getattr(response_plan, "explicit_limits", None), dict) else None,
+                    "completion_checks": list(getattr(response_plan, "completion_checks", ()) or ()),
+                }
+            if tree_parent_id:
+                state["tree_parent_id"] = tree_parent_id
+            if tree_expected_leaf_id:
+                state["tree_expected_leaf_id"] = tree_expected_leaf_id
+            artifacts = list(earlier_artifacts or [])
+            if finalizer is not None:
+                artifacts.extend(finalizer.serialized_artifacts())
+            if artifacts:
+                state["earlier_artifacts"] = artifacts[:50]
+            switches = list(earlier_switches or [])
+            if finalizer is not None and finalizer.model_switches:
+                switches.extend(finalizer.model_switches)
+            if switches:
+                state["model_switches"] = switches[:MAX_MODEL_SWITCHES]
+            state.pop("approval", None)
+            resume_state = validate_auto_continue_state(state)
+        else:
+            mode = "retry_turn"
+            resume_state = None
+
+        now_utc = datetime.now(timezone.utc)
+        resume_at = now_utc + timedelta(seconds=float(raw_wait))
+        if current_task_id:
+            auto_continue_store.mark_failed(current_task_id, error_code="quota_retry", now=now_utc)
+        scheduled = auto_continue_store.schedule_task(
+            conversation_id=conversation_id,
+            user_message_id=eff_user_msg_id,
+            expected_leaf_id=eff_expected_leaf,
+            mode=mode,
+            provider_id=str(checkpoint_sink.get("provider_id") or "unknown"),
+            model_id=str(checkpoint_sink.get("model_id") or getattr(route, "model", None) or "unknown"),
+            resume_at=resume_at,
+            attempt=attempt + 1,
+            resume_state=resume_state,
+            now=now_utc,
+        )
+        if scheduled is None:
+            return None
+        return {
+            "type": "auto_continue_scheduled",
+            "task_id": scheduled["id"],
+            "conversation_id": conversation_id,
+            "resume_at": auto_continue_store.sse_iso(scheduled["resume_at"]),
+            "wait_seconds": int(max(1, round(float(raw_wait)))),
+            "provider_id": scheduled["provider_id"],
+            "model_id": scheduled["model_id"],
+            "reason": "quota",
+        }
+    except Exception as exc:  # noqa: BLE001 - gagal menjadwalkan tidak boleh menyembunyikan galat utama
+        logger.warning("penjadwalan auto-continue dilewati: %s", type(exc).__name__)
+        return None
+
+
 def _partial_ready(scope: dict, incognito: bool) -> bool:
     """True bila giliran berhenti sebelum jawaban disimpan dan ada yang layak disimpan (teks atau aktivitas tool)."""
     return (
@@ -229,6 +394,9 @@ async def _stream_chat_response(
     side_chat_mode: bool = False,
     side_chat_id: Optional[str] = None,
     active_bot_policy: Any = None,
+    auto_continue_attempt: int = 0,
+    auto_continue_user_message_id: Optional[str] = None,
+    auto_continue_task_id: Optional[str] = None,
 ):
     """
     side_chat_mode=True (Fase 34.1 KS-1): memakai konteks induk sampai anchor + riwayat tab side chat, mewarisi mode & folder kerja
@@ -256,6 +424,8 @@ async def _stream_chat_response(
     # Lampu status sidebar: side chat maupun incognito tidak menyentuh status percakapan induk.
     status_conversation_id = None if (incognito or side_chat_mode) else conversation["id"]
     status_settled = False
+    checkpoint_sink: dict[str, Any] = {}
+    user_message = None
 
     try:
         await asyncio.to_thread(set_ai_status, status_conversation_id, STATUS_GENERATING, unread=False)
@@ -646,6 +816,7 @@ async def _stream_chat_response(
                     patient_window_seconds=PATIENT_RETRY_WINDOW_SECONDS,
                     # Calc v2: soal berangka wajib mendefinisikan rumus dulu (uji live: model kecil sering mengabaikan tool opsional).
                     force_first_tool=calc_tool.CALC_TOOL_NAME if (force_calc and not only_readonly_tools) else None,
+                    checkpoint_sink=checkpoint_sink,
                 )
 
             gate = GateDecision(route.gate_level, tuple(route.gate_reasons))
@@ -1079,12 +1250,34 @@ async def _stream_chat_response(
         diag = upstream_diagnostic(exc)
         logger.error("CHAT-STREAM ERROR: %s%s", type(exc).__name__, f" ({diag})" if diag else "")
         _log_exception_frames()
-        if _partial_ready(locals(), incognito):
+        ac_user_msg_id = (user_message["id"] if isinstance(user_message, dict) else None) or auto_continue_user_message_id
+        ac_frame = await asyncio.to_thread(
+            _maybe_schedule_auto_continue,
+            conversation=conversation,
+            incognito=incognito,
+            side_chat_mode=side_chat_mode,
+            checkpoint_sink=checkpoint_sink,
+            user_message_id=ac_user_msg_id,
+            expected_leaf_id=locals().get("tree_expected_leaf_id"),
+            attempt=auto_continue_attempt,
+            finalizer=locals().get("finalizer"),
+            route=locals().get("route"),
+            response_outline=locals().get("response_outline"),
+            calc_tool_mode=bool(locals().get("calc_tool_mode", False)),
+            file_info=locals().get("file_info"),
+            tree_parent_id=locals().get("tree_parent_id"),
+            tree_expected_leaf_id=locals().get("tree_expected_leaf_id"),
+            prompt=locals().get("prompt"),
+            current_task_id=auto_continue_task_id,
+        )
+        if ac_frame is None and _partial_ready(locals(), incognito):
             _save_partial(conversation, finalizer, route, telemetry, status="failed", error_code=type(exc).__name__,
                           parent_id=locals().get("tree_parent_id"), expected_leaf=locals().get("tree_expected_leaf_id"))
         if "finalizer" in locals():
             for event in finalizer.close_diagram():
                 yield _sse(event)
+        if ac_frame is not None:
+            yield _sse(ac_frame)
         yield _sse({
             "type": error_type,
             "message": with_reason("Sorry, something went wrong while processing your message.", exc),

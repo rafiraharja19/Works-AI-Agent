@@ -22,6 +22,7 @@ class UiSettingsUpdate(BaseModel):
     notify_telegram: Optional[bool] = None
     automation_paused: Optional[bool] = None
     coding_rules: Optional[Literal["off", "lite", "full", "ultra"]] = None
+    auto_continue_on_quota: Optional[bool] = None
 
 
 @router.get("/api/ui-settings")
