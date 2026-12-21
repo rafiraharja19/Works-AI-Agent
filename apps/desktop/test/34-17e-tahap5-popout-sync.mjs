@@ -341,6 +341,19 @@ function makeSplit2x1(leftConv, leftTitle, rightConv, rightTitle, activeGroupId 
   };
 }
 
+async function reloadWithLayout(layout, hash = "#/chat") {
+  await ev(`(() => {
+    window.__worksReloading = true;
+    localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(layout))});
+    location.hash = ${JSON.stringify(hash)};
+    location.reload();
+  })()`);
+  await waitFor(
+    () => ev(`!window.__worksReloading && document.readyState === "complete" && typeof window.works === "object" && !!window.works.apiBase`),
+    60_000,
+  );
+}
+
 try {
   page = await waitForPage(port, { timeout: 90_000 });
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
@@ -352,13 +365,9 @@ try {
   console.log("\n== A: /chat?c= sync (replace) & deep link ==");
   await setTheme("light");
   const startUrl = await ev(`location.href`);
-  await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(makeSplit2x1(ids.a, "Parent Alpha", ids.b, "Other Beta", "g0")))})`);
-  console.log("  A startUrl:", startUrl, "storedKeys:", await ev(`Object.keys(JSON.parse(localStorage.getItem("works.workspaceLayout.v1") || "{}").groups || {})`));
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
-  await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  await reloadWithLayout(makeSplit2x1(ids.a, "Parent Alpha", ids.b, "Other Beta", "g0"), "#/chat");
   const twoPanes = await waitFor(() => ev(`document.querySelectorAll('[data-pane-group] [data-composer-input]').length === 2`), 30_000);
-  console.log("  A afterReload url:", await ev(`location.href`), "twoPanes:", Boolean(twoPanes), "groups:", await ev(`Object.keys(JSON.parse(localStorage.getItem("works.workspaceLayout.v1") || "{}").groups || {})`));
+  console.log("  A startUrl:", startUrl, "afterReload url:", await ev(`location.href`), "twoPanes:", Boolean(twoPanes), "groups:", await ev(`Object.keys(JSON.parse(localStorage.getItem("works.workspaceLayout.v1") || "{}").groups || {})`));
   await waitFor(() => ev(`location.hash.includes(${JSON.stringify(ids.a)})`), 15_000);
   const histBefore = await ev(`history.length`);
 
@@ -391,9 +400,7 @@ try {
 
   // ==== B. Pop out chat tab -> dormant "Open in window" + 409 busy ====
   console.log("\n== B: Pop out chat tab + dormant + 409 busy ==");
-  await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(makeSplit2x1(ids.a, "Parent Alpha", ids.b, "Other Beta", "g0")))})`);
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
+  await reloadWithLayout(makeSplit2x1(ids.a, "Parent Alpha", ids.b, "Other Beta", "g0"), "#/chat");
   await waitFor(() => ev(`document.querySelectorAll('[data-pane-group] [data-composer-input]').length === 2`), 30_000);
 
   // Klik kanan tab g0 -> Pop out to window
@@ -540,9 +547,7 @@ try {
 
   await setViewport(1280, 800);
   await setTheme("light");
-  await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(splitWithSide))})`);
-  await ev(`location.hash = "#/chat"`);
-  await page.send("Page.reload");
+  await reloadWithLayout(splitWithSide, "#/chat");
   await waitFor(() => ev(`Boolean(document.querySelector('[data-pane-group="g0"] [data-composer-input]')) && Boolean(document.querySelector('[data-side-chat-tab-pane]'))`), 30_000);
 
   // Buat proposal manual lalu tekan Send di SideProposalCard
