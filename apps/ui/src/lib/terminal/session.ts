@@ -5,7 +5,7 @@
  */
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
-import { getWorkspaceLayout, subscribeWorkspaceLayout, type WorkspaceShellId } from "@/lib/workspace";
+import { collectAllLiveTabs, subscribeWorkspaceLayout, type WorkspaceShellId } from "@/lib/workspace";
 import { clearAgentStatus, setAgentStatus } from "./agent-status";
 import { createFlowControl } from "./flow";
 import { terminalKeyAction } from "./keys";
@@ -121,11 +121,11 @@ function wire() {
 }
 
 let reaping = false;
-/** Tab ditutup atau dormant -> matikan PTY-nya (tanpa proses yatim). */
+/** Tab ditutup atau dormant -> matikan PTY-nya (tanpa proses yatim), menjaga tab Team latar tetap hidup (35.4b). */
 function reap() {
   const live = new Set<string>();
-  for (const group of Object.values(getWorkspaceLayout().groups)) {
-    for (const tab of group.tabs) if (tab.kind === "terminal" && tab.dormant !== true) live.add(tab.id);
+  for (const tab of collectAllLiveTabs()) {
+    if (tab.kind === "terminal") live.add(tab.id);
   }
   for (const tabId of [...sessions.keys()]) if (!live.has(tabId)) stopTerminalSession(tabId);
 }

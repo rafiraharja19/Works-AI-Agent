@@ -31,7 +31,19 @@ import {
 } from "./types";
 
 export const WORKSPACE_LAYOUT_STORAGE_KEY = "works.workspaceLayout.v1";
+export const ACTIVE_TEAM_STORAGE_KEY = "works.activeTeamId.v1";
+export const DEFAULT_TEAM_ID = "umum";
 export const SAFE_NEW_TAB_URL = "works://new-tab";
+
+export function normalizeTeamId(teamId?: string | null): string {
+  if (typeof teamId !== "string") return DEFAULT_TEAM_ID;
+  const trimmed = teamId.trim();
+  return trimmed || DEFAULT_TEAM_ID;
+}
+
+export function workspaceLayoutStorageKey(teamId?: string | null): string {
+  return `${WORKSPACE_LAYOUT_STORAGE_KEY}:${normalizeTeamId(teamId)}`;
+}
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
@@ -301,21 +313,61 @@ function resolveDefaultStorage(): StorageLike | null {
   return null;
 }
 
-export function loadWorkspaceLayout(storage?: StorageLike): WorkspaceLayoutModel {
+export function loadActiveTeamId(storage?: StorageLike): string {
+  const store = storage ?? resolveDefaultStorage();
+  if (!store) return DEFAULT_TEAM_ID;
+  try {
+    return normalizeTeamId(store.getItem(ACTIVE_TEAM_STORAGE_KEY));
+  } catch {
+    return DEFAULT_TEAM_ID;
+  }
+}
+
+export function saveActiveTeamId(teamId: string, storage?: StorageLike): boolean {
+  const store = storage ?? resolveDefaultStorage();
+  if (!store) return false;
+  try {
+    store.setItem(ACTIVE_TEAM_STORAGE_KEY, normalizeTeamId(teamId));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadWorkspaceLayout(storage?: StorageLike, teamId?: string): WorkspaceLayoutModel {
   const store = storage ?? resolveDefaultStorage();
   if (!store) return createDefaultWorkspaceLayout();
+  const normalizedTeamId = normalizeTeamId(teamId);
+  const key = workspaceLayoutStorageKey(normalizedTeamId);
   try {
-    return deserializeWorkspaceLayout(store.getItem(WORKSPACE_LAYOUT_STORAGE_KEY));
+    let raw = store.getItem(key);
+    // Migrasi satu kali: salin kunci lama ke Team bawaan "umum", biarkan kunci lama utuh sebagai cadangan rollback.
+    if ((!raw || !raw.trim()) && normalizedTeamId === DEFAULT_TEAM_ID) {
+      const legacyRaw = store.getItem(WORKSPACE_LAYOUT_STORAGE_KEY);
+      if (legacyRaw && legacyRaw.trim()) {
+        raw = legacyRaw;
+        try {
+          store.setItem(key, legacyRaw);
+        } catch {
+          // Storage read-only/penuh: tetap pulihkan dari nilai legacy di memori.
+        }
+      }
+    }
+    return deserializeWorkspaceLayout(raw);
   } catch {
     return createDefaultWorkspaceLayout();
   }
 }
 
-export function saveWorkspaceLayout(model: WorkspaceLayoutModel, storage?: StorageLike): boolean {
+export function saveWorkspaceLayout(
+  model: WorkspaceLayoutModel,
+  storage?: StorageLike,
+  teamId?: string,
+): boolean {
   const store = storage ?? resolveDefaultStorage();
   if (!store) return false;
   try {
-    store.setItem(WORKSPACE_LAYOUT_STORAGE_KEY, serializeWorkspaceLayout(model));
+    store.setItem(workspaceLayoutStorageKey(teamId), serializeWorkspaceLayout(model));
     return true;
   } catch {
     return false;

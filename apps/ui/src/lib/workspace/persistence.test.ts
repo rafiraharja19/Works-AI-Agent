@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_TEAM_ID,
   SAFE_NEW_TAB_URL,
-  WORKSPACE_LAYOUT_STORAGE_KEY,
   applyPreset,
   createDefaultWorkspaceLayout,
   deserializeWorkspaceLayout,
@@ -14,6 +14,7 @@ import {
   saveWorkspaceLayout,
   serializeWorkspaceLayout,
   wakeDormantTab,
+  workspaceLayoutStorageKey,
   type StorageLike,
 } from "./index";
 
@@ -40,7 +41,7 @@ describe("WorkspaceLayoutModel persistence & restore aman (O-3, O-5)", () => {
     m = openTab(m, { id: "f1", kind: "file-preview", filePath: "README.md", color: "blue" }, { groupId: "g1" });
 
     expect(saveWorkspaceLayout(m, storage)).toBe(true);
-    expect(storage.store.has(WORKSPACE_LAYOUT_STORAGE_KEY)).toBe(true);
+    expect(storage.store.has(workspaceLayoutStorageKey(DEFAULT_TEAM_ID))).toBe(true);
 
     const loaded = loadWorkspaceLayout(storage);
     expect(loaded).toEqual(m);
