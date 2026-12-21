@@ -574,7 +574,7 @@ export function computeCrossTeamSignals(input: {
               : st.status === "error"
                 ? "Terminal agent reported an error"
                 : st.status === "working"
-                  ? "Agent working in terminal"
+                  ? "Working in terminal"
                   : "Terminal agent finished",
           reason: st.status === "waiting" ? "approval" : null,
           createdAt: null,

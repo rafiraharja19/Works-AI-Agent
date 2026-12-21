@@ -1789,10 +1789,10 @@ button:not(:disabled):active {
 }
 .cross-team-dot--attention {
   box-shadow: 0 0 0 2px var(--status-warning-bg);
-  animation: cross-team-attention-glow 1.6s ease-in-out infinite;
+  animation: cross-team-attention-glow var(--duration-lamp) ease-in-out infinite;
 }
 .cross-team-dot--working {
-  animation: cross-team-working-pulse 1.8s ease-in-out infinite;
+  animation: cross-team-working-pulse var(--duration-pulse) ease-in-out infinite;
 }
 :root[data-motion="reduced"] .cross-team-dot--attention,
 :root[data-motion="reduced"] .cross-team-dot--working {
