@@ -61,6 +61,7 @@ from store import subagents as subagent_store
 from store import recovery as db_recovery
 from store.migrate import SchemaTooNew
 from store import agent_runs as agent_run_store
+from store import auto_continue as auto_continue_store
 from store import tasks as task_store
 from store import retention as retention_store
 from store.maintenance import sweep_orphan_blobs
@@ -330,6 +331,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _guarded_thread("subagent_store.mark_interrupted_runs", subagent_store.mark_interrupted_runs)
         await _guarded_thread("background.mark_interrupted", background.mark_interrupted)  # 15.5-f
         await _guarded_thread("agent_run_store.mark_interrupted", agent_run_store.mark_interrupted)  # 15.12-c
+        await _guarded_thread("auto_continue_store.mark_orphaned_running_failed", auto_continue_store.mark_orphaned_running_failed)  # 31b.9b S-2
         await _guarded_thread("process_manager.reap_orphans", process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await _guarded_thread("workflows.recover", workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
         await _guarded_thread("side_proposals.recover_queue", side_proposals.recover_queue)  # 34.2 D-6: antrean "From side chat" yang tertunda saat backend mati

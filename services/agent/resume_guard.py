@@ -86,6 +86,12 @@ def _validate_state(
         if value is not None and (not isinstance(value, str) or not value):
             raise ValueError(invalid_message)
 
+    tainted_by = state.get("tainted_by")
+    if tainted_by is not None and (
+        not isinstance(tainted_by, str) or not tainted_by.strip() or len(tainted_by) > 80
+    ):
+        raise ValueError(invalid_message)
+
     approval = state.get("approval")
     if approval is not None and (not allow_approval or not _valid_approval(approval)):
         raise ValueError(invalid_message)

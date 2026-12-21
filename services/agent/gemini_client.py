@@ -1019,7 +1019,7 @@ def _stream_with_recovery(
                     continue
             raise
         finally:
-            if is_probe and not completed and not failed:
+            if is_probe and not completed:
                 model_health.release_probe(current_model)
 
 

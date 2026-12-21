@@ -850,6 +850,7 @@ async def _stream_auto_continue_loop(task: dict, protocol_version: int = 2):
     error_type = "response_error" if protocol_version >= 2 else "error"
     checkpoint_sink: dict[str, Any] = {}
     policy_ctx_token = None
+    run_ctx_token = None
 
     try:
         raw_state = json.loads(task.get("resume_state_json") or "{}")
@@ -878,13 +879,24 @@ async def _stream_auto_continue_loop(task: dict, protocol_version: int = 2):
             ))
 
         # Selalu ikuti work_mode aktual percakapan (tidak pernah menaikkan hak izin).
+        raw_tainted = resumable_state.get("tainted_by")
+        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None
         actual_mode = await asyncio.to_thread(work_mode_mod.get, conversation_id)
         if not work_mode_mod.allowed_for_channel(actual_mode, run_context.current().channel):
             actual_mode = work_mode_mod.DEFAULT_MODE
-        run_context.set_current(dataclasses.replace(
-            run_context.current(),
+        ctx_now = run_context.current()
+        if tainted_by and ctx_now.task_id:
+            run_context.mark_tainted(tainted_by)
+        merged_outcome = ctx_now.outcome if ctx_now.task_id else (
+            {**ctx_now.outcome, run_context.TAINT_KEY: tainted_by}
+            if tainted_by and not ctx_now.outcome.get(run_context.TAINT_KEY)
+            else ctx_now.outcome
+        )
+        run_ctx_token = run_context.set_current(dataclasses.replace(
+            ctx_now,
             conversation_id=conversation_id,
             work_mode=actual_mode,
+            outcome=merged_outcome,
         ))
 
         begin_provider_call_count()
@@ -1157,6 +1169,8 @@ async def _stream_auto_continue_loop(task: dict, protocol_version: int = 2):
             "code": await asyncio.to_thread(error_frame_code, exc),
         })
     finally:
+        if run_ctx_token is not None:
+            run_context._current.reset(run_ctx_token)
         if policy_ctx_token is not None:
             run_context._current.reset(policy_ctx_token)
         if "finalizer" in locals():

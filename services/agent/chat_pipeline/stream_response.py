@@ -230,11 +230,17 @@ def _maybe_schedule_auto_continue(
             return None
 
         raw_resume_state = checkpoint_sink.get("resume_state")
+        raw_tainted = run_context.tainted_by()
+        if not raw_tainted and isinstance(raw_resume_state, dict):
+            raw_tainted = raw_resume_state.get("tainted_by")
+        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None
         if isinstance(raw_resume_state, dict):
             mode = "resume_loop"
             state = dict(raw_resume_state)
             state["tool_name"] = "auto_continue"
             state["work_mode"] = run_context.current().work_mode or work_mode.get(conversation_id)
+            if tainted_by:
+                state["tainted_by"] = tainted_by
             combined_partial = ""
             if isinstance(earlier_partial, str) and earlier_partial.strip():
                 combined_partial = earlier_partial.strip()
@@ -293,7 +299,7 @@ def _maybe_schedule_auto_continue(
             resume_state = validate_auto_continue_state(state)
         else:
             mode = "retry_turn"
-            resume_state = None
+            resume_state = {"tainted_by": tainted_by} if tainted_by else None
 
         now_utc = datetime.now(timezone.utc)
         resume_at = now_utc + timedelta(seconds=float(raw_wait))

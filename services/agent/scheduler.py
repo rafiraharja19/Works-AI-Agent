@@ -101,9 +101,11 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
     """
     from channels import layer
     import run_context
+    import untrusted
     import work_mode as work_mode_mod
     from chat_pipeline.stream_response import _prepare_chat_stream
     from chat_pipeline.resume_response import _stream_auto_continue_loop
+    from resume_guard import validate_auto_continue_state
     from tree_mode import enabled as tree_mode_enabled
 
     conversation_id = task["conversation_id"]
@@ -112,7 +114,13 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
     if not work_mode_mod.allowed_for_channel(actual_mode, principal.channel):
         actual_mode = work_mode_mod.DEFAULT_MODE
 
+    raw_state_json = task.get("resume_state_json")
+    tainted_by: Optional[str] = None
     if task["mode"] == "resume_loop":
+        raw_state = json.loads(raw_state_json or "{}")
+        validated_state = validate_auto_continue_state(raw_state)
+        raw_tainted = validated_state.get("tainted_by")
+        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None
         return await layer.runs.start(
             "resume",
             _stream_auto_continue_loop(task, protocol_version=2),
@@ -121,9 +129,20 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
             channel=principal.channel,
             route=principal.id,
             work_mode=actual_mode,
+            tainted_by=tainted_by,
         )
 
     # mode == 'retry_turn': jangan pernah menulis ulang pesan user.
+    if raw_state_json:
+        raw_state = json.loads(raw_state_json)
+        if not isinstance(raw_state, dict):
+            raise ValueError("auto_continue metadata invalid")
+        raw_tainted = raw_state.get("tainted_by")
+        if raw_tainted is not None and (
+            not isinstance(raw_tainted, str) or not raw_tainted.strip() or len(raw_tainted) > 80
+        ):
+            raise ValueError("auto_continue tainted_by invalid")
+        tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) else None
     user_row = await asyncio.to_thread(
         db.row,
         "SELECT id, content, parent_id FROM messages WHERE id = ? AND conversation_id = ?",
@@ -131,6 +150,7 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
     )
     if user_row is None:
         raise ValueError("auto_continue user_message missing")
+    tainted_by = tainted_by or untrusted.web_attachment_taint(None, user_row.get("content"))
     prepared = await asyncio.to_thread(
         run_context.run_in_channel,
         principal.channel,
@@ -155,7 +175,7 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
         prepared["tree_expected_leaf_id"] = task["expected_leaf_id"]
         prepared["tree_context_leaf_id"] = user_row.get("parent_id")
         prepared["tree_context_explicit"] = True
-    return await layer.start_chat(principal, prepared, work_mode=actual_mode)
+    return await layer.start_chat(principal, prepared, work_mode=actual_mode, tainted_by=tainted_by)
 
 
 class Scheduler:
@@ -187,6 +207,7 @@ class Scheduler:
     async def loop(self) -> None:
         self._loop = asyncio.get_running_loop()
         await asyncio.to_thread(job_store.mark_interrupted_runs)
+        await asyncio.to_thread(auto_continue_store.mark_orphaned_running_failed)
         while True:
             try:
                 await self.tick()

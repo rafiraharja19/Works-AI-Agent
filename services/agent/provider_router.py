@@ -487,6 +487,16 @@ class QuotaGuardedAdapter(ProviderAdapter):
             return request
         return TurnRequest(**{**request.__dict__, "model": row["remote_name"]})
 
+    def _prepare_or_release(self, request: TurnRequest) -> TurnRequest:
+        """Lepas slot probe ``half_open`` bila ``_prepare()`` gagal agar model tidak terjebak (31b.9b S-1)."""
+        import model_health
+
+        try:
+            return self._prepare(request)
+        except BaseException:
+            model_health.release_probe(request.model)
+            raise
+
     def _record_single_error(self, exc: BaseException) -> None:
         if not self._single_key_ref:
             return
@@ -504,7 +514,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
         counted = False
         completed = False
         failed = False
-        prepared = self._prepare(request)
+        prepared = self._prepare_or_release(request)
         if self._single_key_ref:
             import key_pool
 
@@ -538,7 +548,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
     def embed(self, model: str, texts: list[str], dimensions: int) -> list[list[float]]:
         import model_health
 
-        prepared = self._prepare(TurnRequest(model=model, messages=[]))
+        prepared = self._prepare_or_release(TurnRequest(model=model, messages=[]))
         if self._single_key_ref:
             import key_pool
 
@@ -556,7 +566,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
     def generate(self, request: TurnRequest) -> GenerateResult:
         import model_health
 
-        prepared = self._prepare(request)
+        prepared = self._prepare_or_release(request)
         if self._single_key_ref:
             import key_pool
 
@@ -579,7 +589,7 @@ class QuotaGuardedAdapter(ProviderAdapter):
     def decide(self, model: str, input: Any, questions: dict[str, Any]) -> DecisionResult:
         import model_health
 
-        prepared = self._prepare(TurnRequest(model=model, messages=[]))
+        prepared = self._prepare_or_release(TurnRequest(model=model, messages=[]))
         if self._single_key_ref:
             import key_pool
 

@@ -9,12 +9,12 @@ Cakupan commit: `31b.0` (`2b51e577`, #1039), `31b.1 🔒` (`31ee96ce`, #1041), `
 
 ## Ringkasan & Verdict
 
-- **Verdict:** **BUTUH PERBAIKAN**
-- **Temuan:** **1 Blocker (Tinggi)**, **2 Sedang**, **8 Ringan / Catatan Lanjut**
+- **Verdict:** **LULUS AUDIT 31b.9** (seluruh temuan Blocker & Sedang ditutup oleh `31b.9b`)
+- **Temuan awal `31b.9`:** **1 Blocker (Tinggi)**, **2 Sedang**, **8 Ringan / Catatan Lanjut** → **0 Blocker / 0 Sedang tersisa**
 - **Pengujian terfokus (`--strict-network`):** **12/12 modul lulus** (**149 tes**, `failure=0`, `error=0`, `skip=0`, **0 upaya koneksi keluar**).
-- **Kepatuhan cakupan:** Audit baca-saja; tidak ada berkas di `services/` atau `apps/` yang diubah.
+- **Kepatuhan cakupan:** Audit `31b.9` baca-saja; perbaikan `31b.9b` hanya menyentuh backend (`services/agent/`) dan pembaruan status dokumen ini tanpa migrasi SQLite baru.
 
-Karena ditemukan **1 Blocker (Tinggi)** pada jalur keamanan `31b.6 🔒` (kehilangan penanda taint `tainted_by` saat auto-continue), status **LULUS AUDIT 31b.9** belum dapat diberikan hingga **B-1** diperbaiki dan diuji regresi.
+*(Lihat bagian [4. Status Perbaikan `31b.9b`](#4-status-perbaikan-31b9b) di bawah untuk bukti penutupan `B-1`, `S-1`, dan `S-2`.)*
 
 ---
 
@@ -100,3 +100,18 @@ Dijalankan dari `services/agent/` memakai `.venv/Scripts/python.exe run_offline_
 | **Total (12 modul)** | **149** | **0** | **0** | **0** | **116.65** | **0** |
 
 *Catatan:* Total waktu dinding eksekusi loop termasuk overhead startup Python: 4m45s.
+
+---
+
+## 4. Status Perbaikan `31b.9b`
+
+Cabang perbaikan: `fase-31b-9b-audit-fixes` (basis `main` @ `4624fa14`, #1054)  
+Migrasi SQLite baru: **tidak ada** (`tainted_by` untuk `retry_turn` disimpan di kolom `auto_continue_tasks.resume_state_json` yang sudah ada dan tetap disaring `public_task()`).
+
+| ID | Status | Ringkasan Perbaikan & Berkas | Bukti Tes Regresi |
+|---|---|---|---|
+| **B-1** (Tinggi) | **TERTUTUP** | `resume_guard.py`: validasi `tainted_by` (non-empty `str <= 80` bila ada). `store/auto_continue.py`: `schedule_task()` menyimpan `resume_state` JSON saat diberikan pada `retry_turn`. `chat_pipeline/stream_response.py`: `_maybe_schedule_auto_continue()` menyalin `tainted_by` ke `resume_state` untuk `resume_loop` dan `retry_turn`. `scheduler.py`: `default_start_auto_continue()` memvalidasi & meneruskan `tainted_by` ke `layer.runs.start(...)` dan `layer.start_chat(...)` (plus fallback `untrusted.web_attachment_taint()` untuk `retry_turn` dan fail-closed pada metadata korup). `chat_pipeline/resume_response.py`: `_stream_auto_continue_loop()` memulihkan `tainted_by` ke `run_context` dan mereset `run_ctx_token`/`policy_ctx_token` secara simetris (LIFO) di `finally`. | `test_auto_continue.py`: `test_tainted_by_survives_resume_loop_and_enforces_guards_in_auto_mode`, `test_tainted_by_survives_retry_turn_and_rejects_corrupt_metadata` |
+| **S-1** (Sedang) | **TERTUTUP** | `provider_router.py`: `QuotaGuardedAdapter._prepare_or_release()` membungkus `_prepare()` dan melepas slot probe `half_open` lewat `model_health.release_probe(request.model)` sebelum melempar ulang (tanpa menghukum cooldown kunci tunggal atau breaker model pada kuota lokal); dipakai di `stream`, `embed`, `generate`, dan `decide`. `gemini_client.py`: blok `finally` memanggil `model_health.release_probe(current_model)` bila `is_probe and not completed` (idempoten). | `test_model_health.py`: `test_half_open_probe_released_when_quota_guarded_prepare_fails` |
+| **S-2** (Sedang) | **TERTUTUP** | `store/auto_continue.py`: `mark_orphaned_running_failed()` menandai baris `running` yatim pasca-crash sebagai `failed` dengan `error_code = 'interrupted_restart'` agar `UNIQUE` partial index `auto_continue_one_active_per_conv` tidak mengunci percakapan. Dipanggil di `main.py` startup (`_guarded_thread`) dan `scheduler.py` (`Scheduler.loop()`). | `test_auto_continue.py`: `test_orphaned_running_task_marked_failed_on_startup_unlocks_conversation` |
+
+**Verdict akhir:** **LULUS AUDIT 31b.9**

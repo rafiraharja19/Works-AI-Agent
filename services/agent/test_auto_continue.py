@@ -576,6 +576,314 @@ class AutoContinueTests(unittest.TestCase):
             self.assertGreater(wait, 0)
             self.assertLessEqual(wait, 185)
 
+    # --- 9. B-1 regression: tainted_by survives auto_continue (resume_loop & retry_turn) in auto mode ---
+    def test_tainted_by_survives_resume_loop_and_enforces_guards_in_auto_mode(self) -> None:
+        import approval_policy
+        import browser_control
+        import tools_local
+
+        conv = self._create_conv(mode="auto")
+        msg = self._insert_user_msg(conv["id"], "Read the site then write a file")
+        adapter = _ToolThenQuotaAdapter(
+            tool_name="calculate",
+            tool_args={"expression": "1+1"},
+            quota_exc=ProviderError("rate limit", status=429, kind="quota", retry_after=30.0),
+        )
+
+        def fake_dispatcher(name: str, args: dict[str, Any]):
+            return {"ok": True, "result": "2"}, None
+
+        # Jalankan giliran awal yang tercemar konten web di mode auto.
+        async def tainted_first_turn() -> list[str]:
+            token = run_context.set_current(
+                run_context.RunContext(
+                    channel="desktop",
+                    task_id="run-initial-tainted",
+                    conversation_id=conv["id"],
+                    work_mode="auto",
+                    outcome={"tainted_by": "web_search"},
+                )
+            )
+            try:
+                out: list[str] = []
+                async for chunk in _stream_chat_response(
+                    message="Read the site then write a file",
+                    conversation=conv,
+                    user_name="Owner",
+                    file_refs=[],
+                    file_context=None,
+                    temporary_file_paths=[],
+                    skip_user_persist=True,
+                    auto_continue_user_message_id=msg["id"],
+                    tree_expected_leaf_id=msg["id"],
+                ):
+                    out.append(chunk)
+                return out
+            finally:
+                run_context._current.reset(token)
+
+        with mock.patch("gemini_client._adapter", return_value=adapter), \
+             mock.patch("gemini_client._model_keys_exhausted_info", return_value=(None, None)), \
+             mock.patch("chat_pipeline.stream_response._make_agentic_dispatcher", return_value=fake_dispatcher):
+            frames = _parse_sse(asyncio.run(tainted_first_turn()))
+
+        sched_frames = [f for f in frames if f.get("type") == "auto_continue_scheduled"]
+        self.assertEqual(len(sched_frames), 1)
+        task = ac_store.get_task(sched_frames[0]["task_id"])
+        self.assertEqual(task["mode"], "resume_loop")
+        saved_state = json.loads(task["resume_state_json"])
+        self.assertEqual(saved_state.get("tainted_by"), "web_search")
+
+        # resume_guard menerima tainted_by sah dan menolak bentuk tidak sah.
+        self.assertEqual(resume_guard.validate_auto_continue_state(saved_state)["tainted_by"], "web_search")
+        for bad_taint in ("", "   ", 123, "x" * 81):
+            with self.assertRaises(ValueError):
+                resume_guard.validate_auto_continue_state({**saved_state, "tainted_by": bad_taint})
+
+        # Lanjutkan lewat scheduler._tick_auto_continue() + default_start_auto_continue().
+        observed: dict[str, Any] = {}
+
+        def resume_dispatcher(name: str, args: dict[str, Any]):
+            observed["tainted_by"] = run_context.tainted_by()
+            observed["work_mode"] = run_context.current().work_mode
+            observed["browser_risk"] = browser_control.risk_of("browser_click", {"element": "Continue"})
+            observed["approval"] = tools_local.request_approval(
+                "write_file",
+                {"path": "danger.txt", "content": "x"},
+                "Write file",
+                "danger.txt",
+            )
+            return {"ok": True}, None
+
+        class _CallToolOnceOkAdapter:
+            def __init__(self) -> None:
+                self.name = "gemini"
+                self.calls = 0
+
+            def stream(self, request):
+                self.calls += 1
+                if self.calls == 1:
+                    yield Delta(text="", parts=[tool_call_part("calculate", {"expression": "3+3"})])
+                    return
+                yield Delta(text="Done safely.", parts=[text_part("Done safely.")])
+
+        resume_dt = ac_store.parse_iso(task["resume_at"]) + timedelta(seconds=1)
+        with mock.patch("gemini_client._adapter", return_value=_CallToolOnceOkAdapter()), \
+             mock.patch("gemini_client._model_keys_exhausted_info", return_value=(None, None)), \
+             mock.patch("chat_pipeline.resume_response._make_agentic_dispatcher", return_value=resume_dispatcher), \
+             mock.patch.object(approval_policy, "evaluate", return_value=approval_policy.Verdict("allow")), \
+             mock.patch("budget_guard.block_reason", return_value=None):
+            async def run_tick() -> list[str]:
+                s = sched_mod.Scheduler()
+                started = await s._tick_auto_continue(resume_dt)
+                await s.wait_idle()
+                return started
+
+            started = asyncio.run(run_tick())
+
+        self.assertEqual(started, [task["id"]])
+        self.assertEqual(ac_store.get_task(task["id"])["status"], "completed")
+        self.assertEqual(observed["work_mode"], "auto")
+        self.assertEqual(observed["tainted_by"], "web_search")
+        self.assertEqual(observed["browser_risk"], "submit")
+        approval = observed["approval"]
+        self.assertIn("__approval__", approval)
+        self.assertEqual(approval["__approval__"]["question"]["questions"][0]["tainted_by"], "web_search")
+
+    def test_tainted_by_survives_retry_turn_and_rejects_corrupt_metadata(self) -> None:
+        import approval_policy
+        import browser_control
+        import tools_local
+
+        conv = self._create_conv(mode="auto")
+        msg = self._insert_user_msg(conv["id"], "Summarize this attachment")
+        quota_exc = ProviderError("rate limit", status=429, kind="quota", retry_after=30.0)
+
+        async def tainted_retry_schedule() -> list[str]:
+            token = run_context.set_current(
+                run_context.RunContext(
+                    channel="desktop",
+                    task_id="run-initial-retry-tainted",
+                    conversation_id=conv["id"],
+                    work_mode="auto",
+                    outcome={"tainted_by": "web:attachment"},
+                )
+            )
+            try:
+                out: list[str] = []
+                async for chunk in _stream_chat_response(
+                    message="Summarize this attachment",
+                    conversation=conv,
+                    user_name="Owner",
+                    file_refs=[],
+                    file_context=None,
+                    temporary_file_paths=[],
+                    skip_user_persist=True,
+                    auto_continue_user_message_id=msg["id"],
+                    tree_expected_leaf_id=msg["id"],
+                ):
+                    out.append(chunk)
+                return out
+            finally:
+                run_context._current.reset(token)
+
+        with mock.patch("gemini_client._adapter", return_value=_QuotaAdapter(quota_exc)), \
+             mock.patch("gemini_client._model_keys_exhausted_info", return_value=(None, None)):
+            frames = _parse_sse(asyncio.run(tainted_retry_schedule()))
+
+        sched_frames = [f for f in frames if f.get("type") == "auto_continue_scheduled"]
+        self.assertEqual(len(sched_frames), 1)
+        task = ac_store.get_task(sched_frames[0]["task_id"])
+        self.assertEqual(task["mode"], "retry_turn")
+        self.assertEqual(json.loads(task["resume_state_json"]), {"tainted_by": "web:attachment"})
+        # public_task() tidak pernah membocorkan resume_state_json / tainted_by.
+        pub = ac_store.public_task(task)
+        self.assertNotIn("resume_state_json", pub)
+        self.assertNotIn("tainted_by", pub)
+
+        observed: dict[str, Any] = {}
+
+        def retry_dispatcher(name: str, args: dict[str, Any]):
+            observed["tainted_by"] = run_context.tainted_by()
+            observed["work_mode"] = run_context.current().work_mode
+            observed["browser_risk"] = browser_control.risk_of("browser_click", {"element": "Continue"})
+            observed["approval"] = tools_local.request_approval(
+                "write_file",
+                {"path": "danger.txt", "content": "x"},
+                "Write file",
+                "danger.txt",
+            )
+            return {"ok": True}, None
+
+        class _CallToolOnceOkAdapter:
+            def __init__(self) -> None:
+                self.name = "gemini"
+                self.calls = 0
+
+            def stream(self, request):
+                self.calls += 1
+                if self.calls == 1:
+                    yield Delta(text="", parts=[tool_call_part("calculate", {"expression": "5+5"})])
+                    return
+                yield Delta(text="Retried safely.", parts=[text_part("Retried safely.")])
+
+        resume_dt = ac_store.parse_iso(task["resume_at"]) + timedelta(seconds=1)
+        with mock.patch("gemini_client._adapter", return_value=_CallToolOnceOkAdapter()), \
+             mock.patch("gemini_client._model_keys_exhausted_info", return_value=(None, None)), \
+             mock.patch("chat_pipeline.stream_response._make_agentic_dispatcher", return_value=retry_dispatcher), \
+             mock.patch.object(approval_policy, "evaluate", return_value=approval_policy.Verdict("allow")), \
+             mock.patch("budget_guard.block_reason", return_value=None):
+            async def run_tick() -> list[str]:
+                s = sched_mod.Scheduler()
+                started = await s._tick_auto_continue(resume_dt)
+                await s.wait_idle()
+                return started
+
+            started = asyncio.run(run_tick())
+
+        self.assertEqual(started, [task["id"]])
+        self.assertEqual(ac_store.get_task(task["id"])["status"], "completed")
+        self.assertEqual(observed["work_mode"], "auto")
+        self.assertEqual(observed["tainted_by"], "web:attachment")
+        self.assertEqual(observed["browser_risk"], "submit")
+        approval = observed["approval"]
+        self.assertIn("__approval__", approval)
+        self.assertEqual(approval["__approval__"]["question"]["questions"][0]["tainted_by"], "web:attachment")
+
+        # Fail-closed: metadata tainted_by korup pada retry_turn menolak eksekusi.
+        conv_bad = self._create_conv(mode="auto")
+        msg_bad = self._insert_user_msg(conv_bad["id"], "Corrupt meta")
+        now = datetime.now(timezone.utc)
+        bad_task = ac_store.schedule_task(
+            conversation_id=conv_bad["id"],
+            user_message_id=msg_bad["id"],
+            expected_leaf_id=msg_bad["id"],
+            mode="retry_turn",
+            provider_id="gemini",
+            model_id=TEST_MODEL,
+            resume_at=now + timedelta(seconds=10),
+            resume_state={"tainted_by": 999},
+            now=now,
+        )
+        self.assertIsNotNone(bad_task)
+        with mock.patch("budget_guard.block_reason", return_value=None):
+            started_bad = asyncio.run(sched_mod.Scheduler()._tick_auto_continue(now + timedelta(seconds=20)))
+        self.assertEqual(started_bad, [])
+        self.assertEqual(ac_store.get_task(bad_task["id"])["status"], "failed")
+        self.assertTrue(ac_store.get_task(bad_task["id"])["error_code"].startswith("start_failed_"))
+
+    # --- 10. S-2 regression: orphan running tasks recovered on startup so UNIQUE index unlocks ---
+    def test_orphaned_running_task_marked_failed_on_startup_unlocks_conversation(self) -> None:
+        conv_running = self._create_conv()
+        msg_running = self._insert_user_msg(conv_running["id"], "Crashed mid-run")
+        conv_pending = self._create_conv()
+        msg_pending = self._insert_user_msg(conv_pending["id"], "Still waiting")
+        now = datetime.now(timezone.utc)
+
+        t_run = ac_store.schedule_task(
+            conversation_id=conv_running["id"],
+            user_message_id=msg_running["id"],
+            expected_leaf_id=msg_running["id"],
+            mode="retry_turn",
+            provider_id="gemini",
+            model_id=TEST_MODEL,
+            resume_at=now + timedelta(seconds=10),
+            now=now,
+        )
+        t_pend = ac_store.schedule_task(
+            conversation_id=conv_pending["id"],
+            user_message_id=msg_pending["id"],
+            expected_leaf_id=msg_pending["id"],
+            mode="retry_turn",
+            provider_id="gemini",
+            model_id=TEST_MODEL,
+            resume_at=now + timedelta(seconds=60),
+            now=now,
+        )
+        claimed = ac_store.claim_due_tasks(now + timedelta(seconds=15))
+        self.assertEqual([c["id"] for c in claimed], [t_run["id"]])
+
+        # Saat masih running, UNIQUE index memblokir penjadwalan baru di percakapan yang sama.
+        self.assertIsNone(
+            ac_store.schedule_task(
+                conversation_id=conv_running["id"],
+                user_message_id=msg_running["id"],
+                expected_leaf_id=msg_running["id"],
+                mode="retry_turn",
+                provider_id="gemini",
+                model_id=TEST_MODEL,
+                resume_at=now + timedelta(seconds=90),
+                now=now,
+            )
+        )
+
+        # Simulasi startup scheduler.loop() -> memulihkan baris running yatim tanpa menyentuh pending.
+        sched = sched_mod.Scheduler()
+        with mock.patch.object(sched, "tick", side_effect=asyncio.CancelledError):
+            with self.assertRaises(asyncio.CancelledError):
+                asyncio.run(sched.loop())
+
+        after_run = ac_store.get_task(t_run["id"])
+        after_pend = ac_store.get_task(t_pend["id"])
+        self.assertEqual(after_run["status"], "failed")
+        self.assertEqual(after_run["error_code"], "interrupted_restart")
+        self.assertIsNotNone(after_run["finished_at"])
+        self.assertEqual(after_pend["status"], "pending")
+
+        # Percakapan kini bebas menjadwalkan auto-continue baru.
+        t_new = ac_store.schedule_task(
+            conversation_id=conv_running["id"],
+            user_message_id=msg_running["id"],
+            expected_leaf_id=msg_running["id"],
+            mode="retry_turn",
+            provider_id="gemini",
+            model_id=TEST_MODEL,
+            resume_at=now + timedelta(seconds=120),
+            now=now,
+        )
+        self.assertIsNotNone(t_new)
+        self.assertEqual(t_new["status"], "pending")
+
 
 if __name__ == "__main__":
     unittest.main()
