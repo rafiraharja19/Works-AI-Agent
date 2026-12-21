@@ -82,6 +82,18 @@ def run_in_channel(channel: str, fn, /, *args, **kwargs):
     return fn(*args, **kwargs)
 
 
+def run_in_scope(channel: str, fn, /, *args, team_id: Optional[str] = None, bot_id: Optional[str] = None, **kwargs):
+    """Jalankan ``fn`` dengan ``channel``, ``team_id``, dan ``bot_id`` pada konteks thread (Fase 35.4)."""
+    cur = current()
+    set_current(replace(
+        cur,
+        channel=channel,
+        team_id=team_id if team_id is not None else cur.team_id,
+        bot_id=bot_id if bot_id is not None else cur.bot_id,
+    ))
+    return fn(*args, **kwargs)
+
+
 # Taint per giliran (14b 10.1, 15.7c): hasil browser/web menandai run ini "tercemar"; selama itu aksi tulis/exec/kirim selalu kartu.
 # Disimpan di `outcome` run (satu RunContext per giliran, jadi reset sendiri di giliran berikutnya). Tanpa task_id (konteks bawaan bersama) tidak dicatat.
 TAINT_KEY = "tainted_by"

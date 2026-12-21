@@ -11,13 +11,15 @@ logger = logging.getLogger(__name__)
 def record(
     *, day: str, provider_id: Optional[str], model_id: Optional[str], input_tokens: Optional[int], output_tokens: Optional[int],
     cached: int, written: int, cost_usd: Optional[float], tool: Optional[str] = None, engine: str = "works", turns: int = 1,
-    price_source: str = "none",
+    price_source: str = "none", team_id: Optional[str] = None, bot_id: Optional[str] = None,
 ) -> None:
-    """Tulis satu baris. Konteks (origin, run, percakapan) dari ``request_context``; ``call_no`` naik per panggilan dalam run. Tidak pernah melempar."""
+    """Tulis satu baris. Konteks (origin, run, percakapan, team_id, bot_id) dari ``request_context``/``run_context``; ``call_no`` naik per panggilan dalam run. Tidak pernah melempar."""
     from request_context import next_usage_call
 
     try:
         ctx = next_usage_call()
+        eff_team_id = team_id if team_id is not None else ctx.get("team_id")
+        eff_bot_id = bot_id if bot_id is not None else ctx.get("bot_id")
         turn_no = None
         if ctx["conversation_id"]:
             turn_no = int(db.row("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND role = 'user' AND COALESCE(stages, '') NOT LIKE '%\"steer\"%'", (ctx["conversation_id"],))["n"]) or None
@@ -25,9 +27,10 @@ def record(
         with db.transaction():
             cur = db.execute(
                 "INSERT INTO usage_calls (created_at, day, engine, origin, run_id, conversation_id, turn_no, call_no, tool, provider_id, model_id, turns, "
-                "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd, price_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost_usd, price_source, team_id, bot_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (db.now_iso(), day, engine, ctx["origin"], ctx["run_id"], ctx["conversation_id"], turn_no, ctx["call_no"], tool, provider_id, model_id, turns,
-                 input_tokens, output_tokens, cached, written, cost_usd, price_source),
+                 input_tokens, output_tokens, cached, written, cost_usd, price_source, eff_team_id, eff_bot_id),
             )
             # 25.7: tiap panggilan punya satu baris gaya; tanpa level yang diketahui (di luar jalur chat) level_known=0 dan tidak dihitung.
             known = style is not None

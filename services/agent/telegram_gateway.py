@@ -37,6 +37,7 @@ import automation_pause
 import channel_screening
 import mcp_oauth
 import secret_store
+import team_runtime
 import upload_limits
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
 from channels import CHANNEL_TELEGRAM, Principal, layer as default_layer
@@ -65,7 +66,7 @@ VOICE_MAX_CHARS = 1200  # jawaban lebih panjang tidak dibacakan (hemat kuota TTS
 VOICE_MIN_CHARS = 5
 FFMPEG_TIMEOUT_SECONDS = 20
 UNSUPPORTED_TEXT = "I can read text, voice notes, audio, photos and documents. Send one of those."
-HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks\n/mode - show or change the work mode (plan, manual or auto)"
+HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/status - what is running\n/tasks - recent tasks\n/tim <name> - switch active team\n/mode - show or change the work mode (plan, manual or auto)"
 AUTO_WARNING = (
     "Turn on Auto mode for this conversation?\n\nIn Auto, Works runs safe file and command actions without asking, inside your allowed folders, and keeps a copy so you can roll back. "
     "It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. Send /mode manual or /stop to take control back."
@@ -412,6 +413,13 @@ class TelegramGateway:
             await self._send(chat_id, "\n".join(lines) or "No tasks yet.")
         elif command == "/mode":
             await self._mode_command(chat_id, text)
+        elif command in ("/tim", "/team"):
+            arg = team_runtime.parse_team_command(text) or ""
+            result = await asyncio.to_thread(team_runtime.switch_channel_team, CHANNEL_TELEGRAM, chat_id, arg)
+            if result.get("ok") and result.get("changed"):
+                await asyncio.to_thread(remote.set_chat_conversation, chat_id, None)
+                self._mode_prompts.pop(chat_id, None)
+            await self._send(chat_id, str(result["message"]))
         else:
             await self._send(chat_id, "Unknown command.\n" + HELP_TEXT)
 
@@ -428,10 +436,15 @@ class TelegramGateway:
             await self._send(chat_id, f"Work mode: {current.capitalize()}. Use /mode plan, /mode manual or /mode auto to change it.")
             return
         if wanted not in ("plan", "manual", "auto"):
+            if wanted == "full_access":
+                await asyncio.to_thread(self._audit, "mode", "denied", "tolak full_access dari Telegram", conversation_id)
+                await self._send(chat_id, "full_access cannot be enabled from a remote channel. Use the desktop app.")
+                return
             await self._send(chat_id, "Use /mode plan, /mode manual or /mode auto.")
             return
         if not conversation_id:  # belum ada percakapan: buat sekarang supaya mode berlaku untuk pesan berikutnya
-            conversation_id = (await asyncio.to_thread(db.insert, "conversations", {"origin_channel": CHANNEL_TELEGRAM}))["id"]
+            team_id = await asyncio.to_thread(team_runtime.resolve_channel_team, CHANNEL_TELEGRAM, chat_id)
+            conversation_id = (await asyncio.to_thread(db.insert, "conversations", {"origin_channel": CHANNEL_TELEGRAM, "team_id": team_id}))["id"]
             await asyncio.to_thread(remote.set_chat_conversation, chat_id, conversation_id)
         if wanted == "auto":
             if await asyncio.to_thread(work_mode.get, conversation_id) == "auto":
@@ -460,14 +473,18 @@ class TelegramGateway:
 
     async def _chat_claimed(self, chat_id: int, text: str, files: Optional[list[Any]] = None, *, from_voice: bool = False, screen_text: Optional[str] = None) -> None:
         principal = Principal(CHANNEL_TELEGRAM, str(chat_id))
+        team_id = await asyncio.to_thread(team_runtime.resolve_channel_team, CHANNEL_TELEGRAM, chat_id)
         conversation_id = await asyncio.to_thread(remote.get_chat_conversation, chat_id)
+        conversation_id = await asyncio.to_thread(team_runtime.scoped_conversation_id, conversation_id, team_id)
         to_screen = text if screen_text is None else screen_text
         screening: Optional[channel_screening.ScreeningResult] = None
         if to_screen and await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_TELEGRAM):
             screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_TELEGRAM, sender=str(chat_id), text=to_screen)
             decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
             await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening), conversation_id)
-        extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
+        extra: dict[str, Any] = {"team_id": team_id}
+        if screening and screening.taint_source:
+            extra["tainted_by"] = screening.taint_source
         await self.client.call("sendChatAction", chat_id=chat_id, action="typing")
         try:
             if files:
@@ -694,6 +711,8 @@ class TelegramGateway:
             if age > NOTIFICATION_MAX_AGE_SECONDS:
                 await asyncio.to_thread(job_store.mark_delivered, row["id"])
                 continue
+            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram") != "send":
+                continue  # Team sedang dibisukan atau dalam jam tenang; tahan pengiriman sampai selesai
             text = split_text(f"{row['title']}\n{row['body']}".strip(), max_parts=1)[0]
             delivered = False
             for chat_id in allowed:

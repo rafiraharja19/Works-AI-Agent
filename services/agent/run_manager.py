@@ -102,6 +102,8 @@ class Run:
     unflushed: list[tuple[int, str]] = field(default_factory=list)
     side_chat_id: Optional[str] = None  # id tab side_chats aktif bila giliran side chat (Fase 34.1 D-1)
     is_side_chat: bool = False
+    team_id: Optional[str] = None  # id Tim Bot aktif (Fase 35.4)
+    bot_id: Optional[str] = None  # id Bot aktif (Fase 35.4)
 
     @property
     def finished(self) -> bool:
@@ -139,6 +141,8 @@ class RunManager:
         tainted_by: Optional[str] = None,
         side_chat_id: Optional[str] = None,
         is_side_chat: bool = False,
+        team_id: Optional[str] = None,
+        bot_id: Optional[str] = None,
     ) -> Run:
         run = Run(
             id=str(uuid.uuid4()),
@@ -154,6 +158,8 @@ class RunManager:
             tainted_by=tainted_by,
             side_chat_id=side_chat_id,
             is_side_chat=is_side_chat or bool(side_chat_id),
+            team_id=team_id,
+            bot_id=bot_id,
         )
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
@@ -208,7 +214,7 @@ class RunManager:
         status, error = "completed", None
         saw_error = False
         budget = None
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat, team_id=run.team_id, bot_id=run.bot_id))
         if run.tainted_by:
             untrusted.mark_tainted(run.tainted_by)
         try:

@@ -18,6 +18,9 @@ _MESSAGE_FIELDS = (
 
 def get_or_create_conversation(
     conversation_id: Optional[str],
+    *,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
 ) -> dict:
     """Ambil percakapan milik user atau buat percakapan baru."""
 
@@ -39,7 +42,13 @@ def get_or_create_conversation(
     try:
         import run_context
 
-        created = db.insert("conversations", {"origin_channel": run_context.current_origin_channel()})  # kanal yang membuka percakapan (14b.B1b)
+        rc = run_context.current()
+        resolved_team = team_id or rc.team_id or "umum"
+        resolved_bot = bot_id if bot_id is not None else rc.bot_id
+        payload: dict[str, Any] = {"origin_channel": run_context.current_origin_channel(), "team_id": resolved_team}
+        if resolved_bot is not None:
+            payload["bot_id"] = resolved_bot
+        created = db.insert("conversations", payload)  # kanal & tim yang membuka percakapan (14b.B1b, 35.4)
         try:
             import work_mode
 

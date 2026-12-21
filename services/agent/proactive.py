@@ -256,7 +256,7 @@ def run(now: Optional[datetime] = None, *, manual: bool = False, generate: Optio
             _remember(now, "not_worth_it", digest)
             return {"result": "not_worth_it", "notified": False}
         for channel in CHANNELS:
-            job_store.add_notification(channel, EVENT, title, body)
+            job_store.add_notification(channel, EVENT, title, body, team_id="umum")
         _remember(now, "notified", digest)
         return {"result": "notified", "notified": True, "title": title}
     except Exception as exc:  # noqa: BLE001 - pemeriksaan latar tidak boleh mengganggu aplikasi

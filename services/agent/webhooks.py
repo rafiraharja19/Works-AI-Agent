@@ -70,6 +70,8 @@ def _public(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
         "name": row["name"],
         "instruction": row["instruction"],
         "enabled": bool(row["enabled"]),
+        "team_id": row.get("team_id") or "umum",
+        "bot_id": row.get("bot_id"),
         "created_at": row["created_at"],
         "last_triggered_at": row["last_triggered_at"],
         "last_status": row["last_status"],
@@ -78,8 +80,17 @@ def _public(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     }
 
 
-def list_hooks() -> list[dict[str, Any]]:
-    return [_public(row) for row in db.rows("SELECT * FROM webhooks ORDER BY created_at, id")]  # type: ignore[misc]
+def list_hooks(*, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if team_id:
+        clauses.append("team_id = ?")
+        params.append(team_id)
+    if bot_id:
+        clauses.append("bot_id = ?")
+        params.append(bot_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    return [_public(row) for row in db.rows(f"SELECT * FROM webhooks {where} ORDER BY created_at, id", tuple(params))]  # type: ignore[misc]
 
 
 def get(hook_id: str) -> Optional[dict[str, Any]]:
@@ -100,17 +111,31 @@ def _clean_instruction(value: Any) -> str:
     return text
 
 
-def create(name: str, instruction: str) -> dict[str, Any]:
+def create(
+    name: str,
+    instruction: str,
+    *,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+) -> dict[str, Any]:
     """Buat hook; hasilnya memuat ``token`` SEKALI ini saja."""
+    import team_runtime
+
     clean_name, clean_instruction = _clean_name(name), _clean_instruction(instruction)
+    try:
+        resolved_team, resolved_bot = team_runtime.normalize_scope(team_id, bot_id)
+    except ValueError as exc:
+        code = str(exc)
+        status = 404 if code.endswith("_not_found") else 400
+        raise HookError(status, code, code.replace("_", " ").capitalize() + ".") from None
     if int(db.scalar("SELECT COUNT(*) FROM webhooks") or 0) >= MAX_HOOKS:
         raise HookError(409, "too_many_hooks", f"At most {MAX_HOOKS} webhooks.")
     token = secrets.token_urlsafe(32)
     hook_id = secrets.token_urlsafe(9)
     now = db.now_iso()
     db.execute(
-        "INSERT INTO webhooks (id, name, instruction, token_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (hook_id, clean_name, clean_instruction, _hash(token), now, now),
+        "INSERT INTO webhooks (id, name, instruction, token_hash, team_id, bot_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (hook_id, clean_name, clean_instruction, _hash(token), resolved_team, resolved_bot, now, now),
     )
     return {**_public(get(hook_id)), "token": token}  # type: ignore[dict-item]
 
@@ -126,6 +151,21 @@ def update(hook_id: str, changes: dict[str, Any]) -> dict[str, Any]:
         fields["instruction"] = _clean_instruction(changes["instruction"])
     if "enabled" in changes:
         fields["enabled"] = int(bool(changes["enabled"]))
+    if "team_id" in changes or "bot_id" in changes:
+        import team_runtime
+
+        target_team = changes.get("team_id", row.get("team_id"))
+        target_bot = changes.get("bot_id", row.get("bot_id"))
+        if "team_id" in changes and "bot_id" not in changes and changes["team_id"] != row.get("team_id"):
+            target_bot = None
+        try:
+            resolved_team, resolved_bot = team_runtime.normalize_scope(target_team, target_bot)
+        except ValueError as exc:
+            code = str(exc)
+            status = 404 if code.endswith("_not_found") else 400
+            raise HookError(status, code, code.replace("_", " ").capitalize() + ".") from None
+        fields["team_id"] = resolved_team
+        fields["bot_id"] = resolved_bot
     if fields:
         fields["updated_at"] = db.now_iso()
         db.execute(f"UPDATE webhooks SET {', '.join(f'{k} = ?' for k in fields)} WHERE id = ?", (*fields.values(), hook_id))
@@ -175,7 +215,16 @@ async def default_start_run(row: dict[str, Any], text: str) -> Any:
     from channels import Principal, layer
     from conversations import set_conversation_title
 
-    run = await layer.receive_message(Principal("webhook", row["id"]), text, user_name="Webhook", protocol="1", seconds=float(MAX_SECONDS), max_steps=MAX_STEPS)
+    run = await layer.receive_message(
+        Principal("webhook", row["id"]),
+        text,
+        user_name="Webhook",
+        protocol="1",
+        seconds=float(MAX_SECONDS),
+        max_steps=MAX_STEPS,
+        team_id=row.get("team_id") or "umum",
+        bot_id=row.get("bot_id"),
+    )
     if run.conversation_id:
         try:
             await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Webhook: {row['name']}"[:200])
@@ -186,7 +235,7 @@ async def default_start_run(row: dict[str, Any], text: str) -> Any:
 
 async def fire(row: dict[str, Any], body: bytes, *, start_run: Any = None) -> str:
     """Mulai satu run untuk hook ini dan kembalikan id run-nya. ``HookError`` 409 bila hook masih berjalan."""
-    reason = budget_guard.block_reason("webhook")  # bacaan kecil, sinkron: tidak menambah titik tunda sebelum ``_running`` diisi
+    reason = budget_guard.block_reason("webhook", team_id=row.get("team_id"), bot_id=row.get("bot_id"))  # bacaan kecil, sinkron: tidak menambah titik tunda sebelum ``_running`` diisi
     if reason == "paused":
         raise HookError(503, "paused", "Works is paused.")  # henti darurat (22.6-b); dicek setelah autentikasi, jadi penelepon asing tetap 401
     if reason:
@@ -229,7 +278,10 @@ async def _watch(row: dict[str, Any], run: Any) -> None:
     try:
         await asyncio.to_thread(db.execute, "UPDATE webhooks SET last_status = ? WHERE id = ?", (event, row["id"]))
         for channel in NOTIFY_CHANNELS:
-            await asyncio.to_thread(job_store.add_notification, channel, event, title, redact_secrets(body)[:900])
+            await asyncio.to_thread(
+                job_store.add_notification, channel, event, title, redact_secrets(body)[:900],
+                team_id=row.get("team_id"), bot_id=row.get("bot_id"),
+            )
     except Exception as exc:  # noqa: BLE001
         logger.warning("notifikasi webhook gagal: %s", type(exc).__name__)
 

@@ -85,6 +85,8 @@ async def default_start_run(job: dict[str, Any]) -> Run:
         max_steps=int(job["max_steps"]),
         work_mode=job.get("mode") or "manual",
         envelope=job_envelope.load_for_run(job),  # izin di depan (18.5b): None bila belum disetujui atau isi job berubah
+        team_id=job.get("team_id") or "umum",
+        bot_id=job.get("bot_id"),
     )
     if run.conversation_id:
         try:
@@ -233,9 +235,15 @@ class Scheduler:
         """Proses semua tugas yang jatuh tempo. Mengembalikan id ``job_runs`` yang dibuat."""
         moment = now or datetime.now(timezone.utc)
         created: list[str] = []
-        if not await asyncio.to_thread(budget_guard.block_reason, "schedule"):
+        if not await asyncio.to_thread(budget_guard.block_reason, "schedule", now=moment):
             due = await asyncio.to_thread(job_store.due_jobs, schedule.iso(moment))
             for job in due:
+                if job.get("team_id") or job.get("bot_id"):
+                    blocked = await asyncio.to_thread(
+                        budget_guard.block_reason, "schedule", now=moment, team_id=job.get("team_id"), bot_id=job.get("bot_id"),
+                    )
+                    if blocked:
+                        continue  # batas belanja Team/Bot ini habis: tahan job ini tanpa menahan Team lain (35.4)
                 run_id = await self._fire(job, moment)
                 if run_id:
                     created.append(run_id)

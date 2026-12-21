@@ -116,28 +116,64 @@ def get_workflow(workflow_id: str) -> Optional[dict[str, Any]]:
     return _decode(db.row("SELECT * FROM workflows WHERE id = ?", (workflow_id,)), "steps")
 
 
-def list_workflows() -> list[dict[str, Any]]:
-    return [_decode(row, "steps") for row in db.rows("SELECT * FROM workflows ORDER BY name COLLATE NOCASE, id")]  # type: ignore[misc]
+def list_workflows(*, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if team_id:
+        clauses.append("team_id = ?")
+        params.append(team_id)
+    if bot_id:
+        clauses.append("bot_id = ?")
+        params.append(bot_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    return [_decode(row, "steps") for row in db.rows(f"SELECT * FROM workflows {where} ORDER BY name COLLATE NOCASE, id", tuple(params))]  # type: ignore[misc]
 
 
-def create_workflow(name: Any, steps: Any) -> dict[str, Any]:
+def create_workflow(name: Any, steps: Any, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> dict[str, Any]:
+    import team_runtime
+
     clean_name, clean_steps = _name(name), validate_steps(steps)
+    try:
+        resolved_team, resolved_bot = team_runtime.normalize_scope(team_id, bot_id)
+    except ValueError as exc:
+        code = str(exc)
+        status = 404 if code.endswith("_not_found") else 400
+        raise WorkflowError(status, code, code.replace("_", " ").capitalize() + ".") from None
     workflow_id, now = str(uuid.uuid4()), db.now_iso()
     with db.transaction():  # cek batas + INSERT satu transaksi (21.6-6d, D2-36)
         if int(db.scalar("SELECT COUNT(*) FROM workflows") or 0) >= 50:
             raise WorkflowError(409, "too_many_workflows", "At most 50 workflows.")
-        db.execute("INSERT INTO workflows (id, name, steps, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", (workflow_id, clean_name, json.dumps(clean_steps), now, now))
+        db.execute(
+            "INSERT INTO workflows (id, name, steps, team_id, bot_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (workflow_id, clean_name, json.dumps(clean_steps), resolved_team, resolved_bot, now, now),
+        )
     return get_workflow(workflow_id)  # type: ignore[return-value]
 
 
-def update_workflow(workflow_id: str, name: Any = None, steps: Any = None) -> dict[str, Any]:
-    if get_workflow(workflow_id) is None:
+def update_workflow(workflow_id: str, name: Any = None, steps: Any = None, *, team_id: Any = ..., bot_id: Any = ...) -> dict[str, Any]:
+    current = get_workflow(workflow_id)
+    if current is None:
         raise WorkflowError(404, "workflow_not_found", "Workflow not found.")
     fields: dict[str, Any] = {}
     if name is not None:
         fields["name"] = _name(name)
     if steps is not None:
         fields["steps"] = json.dumps(validate_steps(steps))
+    if team_id is not ... or bot_id is not ...:
+        import team_runtime
+
+        target_team = current.get("team_id") if team_id is ... else team_id
+        target_bot = current.get("bot_id") if bot_id is ... else bot_id
+        if team_id is not ... and bot_id is ... and team_id != current.get("team_id"):
+            target_bot = None
+        try:
+            resolved_team, resolved_bot = team_runtime.normalize_scope(target_team, target_bot)
+        except ValueError as exc:
+            code = str(exc)
+            status = 404 if code.endswith("_not_found") else 400
+            raise WorkflowError(status, code, code.replace("_", " ").capitalize() + ".") from None
+        fields["team_id"] = resolved_team
+        fields["bot_id"] = resolved_bot
     if fields:
         fields["updated_at"] = db.now_iso()
         db.execute(f"UPDATE workflows SET {', '.join(f'{k} = ?' for k in fields)} WHERE id = ?", (*fields.values(), workflow_id))
@@ -155,8 +191,17 @@ def get_run(run_id: str) -> Optional[dict[str, Any]]:
     return _decode(db.row("SELECT * FROM workflow_runs WHERE id = ?", (run_id,)), "steps", "results")
 
 
-def list_runs(limit: int = 30) -> list[dict[str, Any]]:
-    rows = db.rows("SELECT * FROM workflow_runs ORDER BY created_at DESC, id DESC LIMIT ?", (max(1, min(limit, 100)),))
+def list_runs(limit: int = 30, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if team_id:
+        clauses.append("team_id = ?")
+        params.append(team_id)
+    if bot_id:
+        clauses.append("bot_id = ?")
+        params.append(bot_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = db.rows(f"SELECT * FROM workflow_runs {where} ORDER BY created_at DESC, id DESC LIMIT ?", (*params, max(1, min(limit, 100))))
     return [_decode(row, "steps", "results") for row in rows]  # type: ignore[misc]
 
 
@@ -177,7 +222,11 @@ def _notify(run: dict[str, Any], event: str, body: str = "") -> None:
     title = {"completed": f"Workflow finished: {run['name']}", "needs_approval": f"Workflow waiting for you: {run['name']}"}.get(event, f"Workflow stopped: {run['name']}")
     for channel in NOTIFY_CHANNELS:
         try:
-            job_store.add_notification(channel, event, title, redact_secrets(body)[:900], dedupe_key=run_status.dedupe_key("workflow_run", run["id"], event, run.get("current_step")))
+            job_store.add_notification(
+                channel, event, title, redact_secrets(body)[:900],
+                dedupe_key=run_status.dedupe_key("workflow_run", run["id"], event, run.get("current_step")),
+                team_id=run.get("team_id"), bot_id=run.get("bot_id"),
+            )
         except Exception as exc:  # noqa: BLE001
             logger.warning("notifikasi workflow gagal: %s", type(exc).__name__)
 
@@ -191,9 +240,15 @@ def _finish(run_id: str, status: str, *, error: Optional[str] = None, event: str
 
 def start(workflow_id: str, input_text: str = "") -> dict[str, Any]:
     """Mulai satu run dari definisi saat ini (disalin sebagai snapshot) dan jalankan drivernya di loop yang sedang berjalan."""
+    import budget_guard
+
     workflow = get_workflow(workflow_id)
     if workflow is None:
         raise WorkflowError(404, "workflow_not_found", "Workflow not found.")
+    wf_team = workflow.get("team_id") or "umum"
+    wf_bot = workflow.get("bot_id")
+    if budget_guard.block_reason("workflow", respect_pause=False, team_id=wf_team, bot_id=wf_bot):
+        raise WorkflowError(503, "budget_exceeded", "The monthly budget is reached.")
     text = redact_secrets(input_text or "").strip()
     if len(text) > MAX_INPUT:
         raise WorkflowError(422, "input_too_long", f"The input can be at most {MAX_INPUT} characters.")
@@ -201,8 +256,8 @@ def start(workflow_id: str, input_text: str = "") -> dict[str, Any]:
         raise WorkflowError(409, "too_many_active", f"At most {MAX_ACTIVE} workflows can run at once.")
     run_id, now = str(uuid.uuid4()), db.now_iso()
     db.execute(
-        "INSERT INTO workflow_runs (id, workflow_id, name, steps, input, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (run_id, workflow_id, workflow["name"], json.dumps(workflow["steps"]), text, now, now),
+        "INSERT INTO workflow_runs (id, workflow_id, name, steps, input, team_id, bot_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (run_id, workflow_id, workflow["name"], json.dumps(workflow["steps"]), text, wf_team, wf_bot, now, now),
     )
     ensure_driver(run_id)
     return get_run(run_id)  # type: ignore[return-value]
@@ -318,7 +373,13 @@ async def _run_agent_step(text: str, conversation_id: Optional[str], run_id: str
     from conversations import set_conversation_title
     from scheduler import summarize
 
-    run = await layer.receive_message(DESKTOP, text, conversation_id=conversation_id, user_name="Pengguna", protocol="1", seconds=STEP_SECONDS, max_steps=STEP_MAX_STEPS)
+    wf_run = await asyncio.to_thread(get_run, run_id)
+    wf_team = (wf_run.get("team_id") if wf_run else None) or "umum"
+    wf_bot = wf_run.get("bot_id") if wf_run else None
+    run = await layer.receive_message(
+        DESKTOP, text, conversation_id=conversation_id, user_name="Pengguna", protocol="1",
+        seconds=STEP_SECONDS, max_steps=STEP_MAX_STEPS, team_id=wf_team, bot_id=wf_bot,
+    )
     _agent_runs[run_id] = run
     current = await asyncio.to_thread(get_run, run_id)
     if current is None or current["status"] != "running":  # dibatalkan selagi agent run dimulai, sebelum terdaftar: hentikan sekarang (21.6-6d, D2-35)

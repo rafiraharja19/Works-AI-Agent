@@ -32,6 +32,7 @@ import automation_pause
 import channel_screening
 import mcp_oauth
 import secret_store
+import team_runtime
 import whatsapp_install
 from channel_progress import ProgressBubble, ProgressState, render as render_progress
 from channels import CHANNEL_WHATSAPP, Principal, layer as default_layer
@@ -58,7 +59,7 @@ PLAIN_NAME = "session.sqlite3"
 DM_SERVERS = frozenset({"s.whatsapp.net", "lid"})
 REPLY_PATTERN = re.compile(r"^\s*([1-4])\s*$")
 APPROVAL_TTL_SECONDS = 120  # angka hanya berlaku sebentar; setelah itu kartu kedaluwarsa dan tidak dijawab diam-diam (21.8, 27.2)
-HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task"
+HELP_TEXT = "Works is ready. Send a message to chat with the agent.\n/new - start a new conversation\n/stop - stop the running task\n/tim <name> - switch active team"
 DESKTOP_ONLY = "This question needs the desktop app."
 
 
@@ -298,7 +299,7 @@ class WhatsAppGateway:
         if command == "/stop" and number in self.active:
             await self._command(number, text)
             return
-        if number in self.pending and command not in ("/pause", "/resume", "/new"):  # 27 R1: perintah kontrol tidak terhalang kartu izin
+        if number in self.pending and command not in ("/pause", "/resume", "/new", "/tim", "/team"):  # 27 R1, 35.4: perintah kontrol tidak terhalang kartu izin
             await self._answer_pending(number, text)
             return
         reply = await asyncio.to_thread(automation_pause.command, command, CHANNEL_WHATSAPP)  # hanya setelah lolos daftar izin (22.6-b)
@@ -403,6 +404,19 @@ class WhatsAppGateway:
                 await self._send(number, "Stopped.")
             else:
                 await self._send(number, "Nothing is running.")
+        elif command in ("/tim", "/team"):
+            arg = team_runtime.parse_team_command(text) or ""
+            result = await asyncio.to_thread(team_runtime.switch_channel_team, CHANNEL_WHATSAPP, number, arg)
+            if result.get("ok") and result.get("changed"):
+                self.pending.pop(number, None)
+                await asyncio.to_thread(wa_store.set_conversation, number, None)
+            await self._send(number, str(result["message"]))
+        elif command == "/mode":
+            if "full_access" in text.lower() or "full-access" in text.lower():
+                await asyncio.to_thread(self._audit, "mode", "denied", "tolak full_access dari WhatsApp")
+                await self._send(number, "full_access cannot be enabled from a remote channel. Use the desktop app.")
+            else:
+                await self._send(number, HELP_TEXT)
         else:
             await self._send(number, HELP_TEXT)
 
@@ -413,13 +427,17 @@ class WhatsAppGateway:
         self._starting.add(number)
         try:
             principal = Principal(CHANNEL_WHATSAPP, number)
+            team_id = await asyncio.to_thread(team_runtime.resolve_channel_team, CHANNEL_WHATSAPP, number)
             conversation_id = await asyncio.to_thread(wa_store.get_conversation, number)
+            conversation_id = await asyncio.to_thread(team_runtime.scoped_conversation_id, conversation_id, team_id)
             screening: Optional[channel_screening.ScreeningResult] = None
             if await asyncio.to_thread(channel_screening.is_enabled, CHANNEL_WHATSAPP):
                 screening = await asyncio.to_thread(channel_screening.screen_message, CHANNEL_WHATSAPP, sender=number, text=text)
                 decision = "failed" if screening.status == channel_screening.STATUS_UNRATED else ("asked" if screening.tainted else "allowed")
                 await asyncio.to_thread(self._audit, "screening", decision, channel_screening.audit_summary(screening), conversation_id)
-            extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
+            extra: dict[str, Any] = {"team_id": team_id}
+            if screening and screening.taint_source:
+                extra["tainted_by"] = screening.taint_source
             run = await self.layer.receive_message(principal, text, conversation_id=conversation_id, protocol="1", **extra)
             if run.conversation_id:
                 await asyncio.to_thread(wa_store.set_conversation, number, run.conversation_id)

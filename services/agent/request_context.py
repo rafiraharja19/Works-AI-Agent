@@ -121,9 +121,33 @@ class RequestIdMiddleware:
 _usage_ctx: ContextVar[Optional[dict]] = ContextVar("usage_ctx", default=None)
 
 
-def begin_usage_context(origin: str, conversation_id: Optional[str] = None, run_id: Optional[str] = None) -> None:
+def begin_usage_context(
+    origin: str,
+    conversation_id: Optional[str] = None,
+    run_id: Optional[str] = None,
+    *,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+) -> None:
     """Mulai konteks biaya untuk giliran/run ini; ``call_no`` mulai dari 1."""
-    _usage_ctx.set({"origin": origin, "conversation_id": conversation_id, "run_id": run_id or current_request_id(), "call_no": 0})
+    _usage_ctx.set({
+        "origin": origin,
+        "conversation_id": conversation_id,
+        "run_id": run_id or current_request_id(),
+        "call_no": 0,
+        "team_id": team_id,
+        "bot_id": bot_id,
+    })
+
+
+def set_usage_scope(team_id: Optional[str] = None, bot_id: Optional[str] = None) -> None:
+    """Perbarui ``team_id``/``bot_id`` pada konteks biaya aktif (Fase 35.4)."""
+    ctx = _usage_ctx.get()
+    if ctx is not None:
+        if team_id is not None:
+            ctx["team_id"] = team_id
+        if bot_id is not None:
+            ctx["bot_id"] = bot_id
 
 
 def set_usage_style(style: dict) -> None:
@@ -135,8 +159,23 @@ def set_usage_style(style: dict) -> None:
 
 def next_usage_call() -> dict:
     """Konteks untuk panggilan berikut (call_no naik). Tanpa konteks: origin 'lainnya'."""
+    import run_context
+
+    rc = run_context.current()
     ctx = _usage_ctx.get()
     if ctx is None:
-        return {"origin": _call_purpose.get() or "lainnya", "conversation_id": None, "run_id": current_request_id(), "call_no": 1}
+        return {
+            "origin": _call_purpose.get() or "lainnya",
+            "conversation_id": rc.conversation_id,
+            "run_id": current_request_id(),
+            "call_no": 1,
+            "team_id": rc.team_id,
+            "bot_id": rc.bot_id,
+        }
     ctx["call_no"] += 1
-    return {**ctx, "origin": _call_purpose.get() or ctx["origin"]}
+    return {
+        **ctx,
+        "origin": _call_purpose.get() or ctx["origin"],
+        "team_id": ctx.get("team_id") if ctx.get("team_id") is not None else rc.team_id,
+        "bot_id": ctx.get("bot_id") if ctx.get("bot_id") is not None else rc.bot_id,
+    }
