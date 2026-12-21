@@ -417,6 +417,8 @@ def update_bot(
         target_archived = bot_teams.validate_bool(payload["archived"], "archived")
         if target_archived:
             _check_boss_deletable(current)
+        elif current["is_boss"] and current["archived"] and get_team_boss(current["team_id"]) is not None:
+            raise ValueError("boss_already_exists")
         updates["archived"] = int(target_archived)
     if "color_from" in payload:
         updates["color_from"] = bot_teams.validate_short_text(payload["color_from"], "color_from", 32)

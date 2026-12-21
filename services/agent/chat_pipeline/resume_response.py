@@ -727,6 +727,13 @@ def _prepare_ask_user_response(
     Phase 284 M1 (AUD-001): validasi terjadi SEBELUM klaim, dan klaim tidak lagi menghapus baris (lihat
     `pending_tool_calls.claim_pending_tool_call`), sehingga kegagalan di mana pun tidak menghilangkan kartu pertanyaan.
     """
+    import bot_policy as bot_policy_mod
+
+    try:
+        bot_policy_mod.assert_can_decide_approval("user", approval_id=body.pending_id, channel=run_context.current().channel)
+    except bot_policy_mod.BotPolicyError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from None
+
     pending = load_pending_tool_call(body.pending_id)
 
     if pending is None:

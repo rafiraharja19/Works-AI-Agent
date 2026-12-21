@@ -36,6 +36,7 @@ MAX_IMPORT_BOTS = 32
 _NOT_FOUND_CODES = frozenset({
     "team_not_found",
     "bot_not_found",
+    "boss_not_found",
     "target_bot_not_found",
     "proposer_bot_not_found",
     "orca_bots_not_found",
@@ -61,6 +62,9 @@ _FORBIDDEN_CODES = frozenset({
     "full_access_forbidden_in_proposal",
     "remote_full_access_forbidden",
     "path_traversal_forbidden",
+    "cross_team_boss_forbidden",
+    "boss_approval_forbidden",
+    "bot_approval_forbidden",
 })
 _BOT_SECTION_RE = re.compile(r"^##\s+Bot:\s*(\S+)\s*$")
 _FENCE_OPEN_RE = re.compile(r"^(`{3,})(.*)$")
@@ -739,6 +743,40 @@ async def get_bot_team(team_id: str) -> dict[str, Any]:
             "team": _team_summary(team, include_archived_bots=True),
             "docs": {"notes": notes},
             "bots": team_bots,
+        }
+
+    try:
+        return await asyncio.to_thread(work)
+    except Exception as exc:  # noqa: BLE001
+        raise_store_error(exc)
+
+
+@router.get("/api/bot-teams/{team_id}/boss")
+async def get_bot_team_boss(request: Request, team_id: str) -> dict[str, Any]:
+    channel = request_channel(request)
+
+    def work() -> dict[str, Any]:
+        team = bot_teams.get_team(team_id)
+        if team is None:
+            raise ValueError("team_not_found")
+        boss = bots.get_team_boss(team_id)
+        if boss is None:
+            raise ValueError("boss_not_found")
+        policy_meta: Optional[dict[str, Any]] = None
+        effective: Optional[bot_policy.EffectiveBotPolicy] = None
+        if not team["archived"]:
+            try:
+                effective = bot_policy.resolve(team_id, boss["id"], channel=channel)
+                if effective is not None:
+                    policy_meta = effective.to_metadata()
+            except bot_policy.BotPolicyError:
+                policy_meta = None
+        autonomy = bot_policy.boss_autonomy_mode(effective).to_dict()
+        return {
+            "boss": boss,
+            "policy": policy_meta,
+            "autonomy": autonomy,
+            "docs": {"soul": bots.get_bot_doc(boss["id"], "soul")},
         }
 
     try:

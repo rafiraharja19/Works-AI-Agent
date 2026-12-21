@@ -30,6 +30,7 @@ def _validate_state(
     allowed_tool_names: frozenset[str],
     invalid_message: str,
     allow_approval: bool = True,
+    strict_partial_text: bool = False,
 ) -> dict:
     if not isinstance(state, dict) or state.get("tool_name") not in allowed_tool_names:
         raise ValueError(invalid_message)
@@ -126,7 +127,7 @@ def _validate_state(
         raise ValueError(invalid_message)
 
     partial_text = state.get("partial_text")
-    if partial_text is not None and not isinstance(partial_text, str):
+    if strict_partial_text and partial_text is not None and not isinstance(partial_text, str):
         raise ValueError(invalid_message)
 
     tool_activity = state.get("tool_activity")
@@ -157,4 +158,5 @@ def validate_auto_continue_state(state: Any) -> dict:
         allowed_tool_names=frozenset({"auto_continue"}),
         invalid_message="Auto-continue checkpoint is no longer valid.",
         allow_approval=False,
+        strict_partial_text=True,
     )
