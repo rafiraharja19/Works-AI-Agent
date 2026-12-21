@@ -4,6 +4,7 @@
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -29,6 +30,76 @@ const seedScript = join(repoRoot, "services", "agent", "scripts", "manual", "see
 if (existsSync(seedScript)) {
   execFileSync(python, ["-I", seedScript, "--data-dir", dataDir], { stdio: "pipe" });
 }
+
+// Server openai_compat lokal agar giliran berjalan deterministik tanpa API key nyata atau jaringan luar.
+let releaseHold = null;
+const mockLlm = createServer(async (req, res) => {
+  if (req.method === "GET" && (req.url ?? "").includes("/models")) {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ object: "list", data: [{ id: "qwen-local-3417f", object: "model" }] }));
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  let body = {};
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    body = {};
+  }
+  const model = body.model || "qwen-local-3417f";
+  if (!body.stream) {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({
+      id: "chatcmpl-nonstream",
+      object: "chat.completion",
+      model,
+      choices: [{ index: 0, message: { role: "assistant", content: "OK" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 4, completion_tokens: 1 },
+    }));
+    return;
+  }
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+  });
+  res.write(`data: ${JSON.stringify({ id: "chatcmpl-3417f", object: "chat.completion.chunk", model, choices: [{ index: 0, delta: { content: "Working..." }, finish_reason: null }] })}\n\n`);
+  await new Promise((resolve) => {
+    releaseHold = resolve;
+    const timer = setTimeout(resolve, 10_000);
+    res.once("close", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+  releaseHold = null;
+  if (!res.destroyed && !res.writableEnded) {
+    res.write(`data: ${JSON.stringify({ id: "chatcmpl-3417f", object: "chat.completion.chunk", model, choices: [{ index: 0, delta: { content: " Done." }, finish_reason: "stop" }], usage: { prompt_tokens: 4, completion_tokens: 4 } })}\n\n`);
+    res.write("data: [DONE]\n\n");
+    res.end();
+  }
+});
+await new Promise((resolve) => mockLlm.listen(0, "127.0.0.1", resolve));
+const mockPort = mockLlm.address().port;
+
+execFileSync(
+  python,
+  ["-c", `
+import os, sys
+sys.path.insert(0, ${JSON.stringify(join(repoRoot, "services", "agent"))})
+from store import db
+import provider_router
+db.reset()
+db.execute("UPDATE providers SET enabled = 0")
+provider_router.upsert_provider("ollama", "openai_compat", "Ollama", f"http://127.0.0.1:${mockPort}/v1", None, True)
+provider_router.upsert_model("qwen-local-3417f", "ollama", "qwen-local-3417f", {"tools": True})
+for role in ("agent_step", "light", "balanced", "deep", "vision", "subagent", "default"):
+    provider_router.set_role_route(role, ["qwen-local-3417f"])
+db.close()
+`],
+  { stdio: "pipe", env: { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,localhost" } },
+);
 
 const port = await freePort();
 const env = {
@@ -76,19 +147,18 @@ async function openWorkspace({ theme, width, height, model, hash = "#/chat", sid
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await ev(`(
-    localStorage.setItem("works.theme", ${JSON.stringify(theme)}),
-    window.works.desktop.setTheme(${JSON.stringify(theme)}),
-    localStorage.setItem("works.uiSize", "default"),
-    localStorage.setItem("works.sidebarRail", ${JSON.stringify(sidebarRail)}),
-    localStorage.setItem("works.sidebarCollapsed", "0"),
-    localStorage.setItem("works.sidebarWidth", ${JSON.stringify(sidebarWidth)})
-  )`);
-  if (model) {
-    await ev(`localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))})`);
-  }
-  await ev(`(window.__worksReloading = true, location.hash = ${JSON.stringify(hash)})`);
-  await page.send("Page.reload");
+  await ev(`(() => {
+    window.__worksReloading = true;
+    localStorage.setItem("works.theme", ${JSON.stringify(theme)});
+    window.works.desktop.setTheme(${JSON.stringify(theme)});
+    localStorage.setItem("works.uiSize", "default");
+    localStorage.setItem("works.sidebarRail", ${JSON.stringify(sidebarRail)});
+    localStorage.setItem("works.sidebarCollapsed", "0");
+    localStorage.setItem("works.sidebarWidth", ${JSON.stringify(sidebarWidth)});
+    ${model ? `localStorage.setItem("works.workspaceLayout.v1", ${JSON.stringify(JSON.stringify(model))});` : ""}
+    location.hash = ${JSON.stringify(hash)};
+    location.reload();
+  })()`);
   if (hash.startsWith("#/chat")) {
     await waitFor(
       () => ev(`!window.__worksReloading && document.readyState === "complete" && !!document.querySelector('[data-workspace-tab-bar]')`),
@@ -163,8 +233,9 @@ try {
     check(`${theme}: split dua pane ringkas`, s0?.compact === "true", JSON.stringify(s0));
     await click(ph("g0"));
     const f0 = await measure(sh("g0"));
-    const inactive = await ev(`!!document.querySelector('[data-workspace-pane="g1"] [data-inactive-chat-pane]') || !document.querySelector('${sh("g1")}')`);
-    check(`${theme}: split pane fokus lebar, pane tidak aktif tanpa composer`, f0?.compact === "false" && f0.w > s0.w && inactive, JSON.stringify({ s0, f0, inactive }));
+    const g1 = await measure(sh("g1"));
+    const g1InteractiveCompact = g1?.compact === "true";
+    check(`${theme}: split pane fokus lebar, pane tidak aktif tetap interaktif & ringkas`, f0?.compact === "false" && f0.w > s0.w && g1InteractiveCompact, JSON.stringify({ s0, f0, g1 }));
     await shot(`${theme}-10-split-satu-fokus`);
 
     // 3. giliran berjalan + side chat (satu pane)
@@ -182,7 +253,8 @@ try {
     }, 8000);
     if (running) check(`${theme}: giliran berjalan ringkas walau fokus`, running.compact === "true", JSON.stringify(running));
     else check(`${theme}: giliran berjalan tertangkap`, false, "Stop tidak muncul");
-    await sleep(2000);
+    releaseHold?.();
+    await sleep(600);
     await blur();
     await key(";", "Semicolon", 186, 2);
     if (await waitFor(() => ev(`!!document.querySelector("[data-side-composer]")`), 6000)) {
@@ -199,6 +271,8 @@ try {
   console.error(error);
   check("skrip tidak galat", false, String(error));
 } finally {
+  releaseHold?.();
+  mockLlm.close();
   try { page?.close?.(); } catch {}
   killProcessTree(electron);
   try { rmSync(dataDir, { recursive: true, force: true }); } catch {}
