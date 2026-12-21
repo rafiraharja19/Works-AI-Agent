@@ -9,7 +9,7 @@ from typing import Any, Optional
 import schedule
 from store import app_settings, db
 
-JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode")
+JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode", "team_id", "bot_id")
 JOB_MODES = ("manual", "plan", "auto")
 
 NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop", "telegram")  # telegram: dikirim gateway ke ID yang diizinkan (Fase 12.5)
@@ -102,8 +102,16 @@ def create_job(
     max_steps: int = 4,
     notify: Optional[dict[str, Any]] = None,
     mode: str = "manual",
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
     now: Optional[datetime] = None,
 ) -> dict[str, Any]:
+    import team_runtime
+
+    try:
+        resolved_team, resolved_bot = team_runtime.normalize_scope(team_id, bot_id)
+    except ValueError as exc:
+        raise JobError(str(exc)) from None
     values = _validated({"name": name, "instruction": instruction, "catch_up": catch_up, "max_seconds": max_seconds, "max_steps": max_steps, "notify": notify, "mode": mode})
     try:
         spec = schedule.validate(schedule_kind, schedule_spec)
@@ -115,7 +123,15 @@ def create_job(
         raise JobError("The scheduled time has already passed.")
     row = db.insert(
         "scheduled_jobs",
-        {**values, "notify": json.dumps(values["notify"]), "schedule_kind": schedule_kind, "schedule_spec": json.dumps(spec), "next_run_at": next_run_at},
+        {
+            **values,
+            "notify": json.dumps(values["notify"]),
+            "schedule_kind": schedule_kind,
+            "schedule_spec": json.dumps(spec),
+            "next_run_at": next_run_at,
+            "team_id": resolved_team,
+            "bot_id": resolved_bot,
+        },
     )
     return get_job(row["id"])  # type: ignore[return-value]
 
@@ -124,11 +140,20 @@ def get_job(job_id: str) -> Optional[dict[str, Any]]:
     return _decode(db.row("SELECT * FROM scheduled_jobs WHERE id = ?", (job_id,)))
 
 
-def list_jobs(status: Optional[str] = None) -> list[dict[str, Any]]:
+def list_jobs(status: Optional[str] = None, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
     if status:
-        rows = db.rows("SELECT * FROM scheduled_jobs WHERE status = ? ORDER BY created_at, id", (status,))
-    else:
-        rows = db.rows("SELECT * FROM scheduled_jobs ORDER BY created_at, id")
+        clauses.append("status = ?")
+        params.append(status)
+    if team_id:
+        clauses.append("team_id = ?")
+        params.append(team_id)
+    if bot_id:
+        clauses.append("bot_id = ?")
+        params.append(bot_id)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = db.rows(f"SELECT * FROM scheduled_jobs {where} ORDER BY created_at, id", tuple(params))
     return [_decode(row) for row in rows]  # type: ignore[misc]
 
 
@@ -140,8 +165,21 @@ def update_job(job_id: str, changes: dict[str, Any], now: Optional[datetime] = N
     unknown = set(changes) - set(JOB_FIELDS)
     if unknown:
         raise JobError(f"Unknown fields: {', '.join(sorted(unknown))}")
-    values = _validated({k: v for k, v in changes.items() if k not in ("schedule_kind", "schedule_spec")})
+    values = _validated({k: v for k, v in changes.items() if k not in ("schedule_kind", "schedule_spec", "team_id", "bot_id")})
     sets: dict[str, Any] = dict(values)
+    if "team_id" in changes or "bot_id" in changes:
+        import team_runtime
+
+        target_team = changes.get("team_id", job.get("team_id"))
+        target_bot = changes.get("bot_id", job.get("bot_id"))
+        if "team_id" in changes and "bot_id" not in changes and changes["team_id"] != job.get("team_id"):
+            target_bot = None
+        try:
+            resolved_team, resolved_bot = team_runtime.normalize_scope(target_team, target_bot)
+        except ValueError as exc:
+            raise JobError(str(exc)) from None
+        sets["team_id"] = resolved_team
+        sets["bot_id"] = resolved_bot
     if "notify" in sets:
         sets["notify"] = json.dumps(sets["notify"])
     if "schedule_kind" in changes or "schedule_spec" in changes:
@@ -236,24 +274,51 @@ def mark_interrupted_runs() -> int:
 # --- notifikasi ----------------------------------------------------------------------------------------------------
 
 
-def add_notification(channel: str, event: str, title: str, body: str, job_id: Optional[str] = None, run_id: Optional[str] = None, dedupe_key: Optional[str] = None) -> int:
+def add_notification(
+    channel: str,
+    event: str,
+    title: str,
+    body: str,
+    job_id: Optional[str] = None,
+    run_id: Optional[str] = None,
+    dedupe_key: Optional[str] = None,
+    *,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+    now: Optional[datetime] = None,
+) -> int:
     """Tulis satu notifikasi. Dengan ``dedupe_key`` (lihat ``run_status.dedupe_key``) kunci yang sama pada kanal yang sama tidak ditulis dua kali dan hasilnya 0.
-    Kanal ``telegram`` dilewati (hasil 0) bila saklar global Telegram mati (14b.21k); pilihan per tugas tidak berubah."""
+    Kanal ``telegram`` dilewati (hasil 0) bila saklar global Telegram mati (14b.21k); pilihan per tugas tidak berubah.
+    Setelan ``muted`` / ``quiet_hours`` per Team menahan push latar/proaktif/ringkasan kecuali eskalasi penting (Fase 35.4)."""
     if channel == "telegram" and not app_settings.telegram_notifications_enabled():
         return 0
+    import team_runtime
+
+    disposition = team_runtime.notification_disposition(team_id, event, channel, now=now)
+    if disposition == "suppress":
+        return 0
+    delivered_at = db.now_iso() if disposition == "quiet" else None
     cursor = db.execute(
-        "INSERT INTO notifications (job_id, run_id, event, channel, title, body, dedupe_key) VALUES (?, ?, ?, ?, ?, ?, ?) "
+        "INSERT INTO notifications (job_id, run_id, event, channel, title, body, dedupe_key, delivered_at, team_id, bot_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (dedupe_key, channel) WHERE dedupe_key IS NOT NULL DO NOTHING",  # hanya bentrok kunci yang diabaikan; pelanggaran lain tetap galat
-        (job_id, run_id, event, channel, title[:200], body[:1000], dedupe_key),
+        (job_id, run_id, event, channel, title[:200], body[:1000], dedupe_key, delivered_at, team_id, bot_id),
     )
     if not cursor.rowcount:
         return 0
-    import push_web  # impor lambat: push_web memakai store.remote dan secret_store
-    push_web.notify_event(channel, event, dedupe_key)
+    if disposition == "send":
+        import push_web  # impor lambat: push_web memakai store.remote dan secret_store
+        push_web.notify_event(channel, event, dedupe_key)
     return int(cursor.lastrowid)
 
 
-def list_notifications(channel: Optional[str] = None, unread_only: bool = False, limit: int = 100) -> list[dict[str, Any]]:
+def list_notifications(
+    channel: Optional[str] = None,
+    unread_only: bool = False,
+    limit: int = 100,
+    *,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+) -> list[dict[str, Any]]:
     # conversation_id (dari eksekusi terkait) memungkinkan UI menautkan notifikasi ke percakapan hasilnya
     sql, params = "SELECT n.*, r.conversation_id AS conversation_id FROM notifications n LEFT JOIN job_runs r ON r.id = n.run_id WHERE 1 = 1", []
     if channel:
@@ -261,6 +326,12 @@ def list_notifications(channel: Optional[str] = None, unread_only: bool = False,
         params.append(channel)
     if unread_only:
         sql += " AND n.read_at IS NULL"
+    if team_id:
+        sql += " AND n.team_id = ?"
+        params.append(team_id)
+    if bot_id:
+        sql += " AND n.bot_id = ?"
+        params.append(bot_id)
     return db.rows(sql + " ORDER BY n.id DESC LIMIT ?", (*params, limit))
 
 

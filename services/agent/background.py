@@ -87,9 +87,21 @@ def _finish(run_id: str, status: str, *, conversation_id: Optional[str] = None, 
     )
     event = {"completed": "completed", "needs_approval": "needs_approval"}.get(status, "failed")
     title = {"completed": f"Background task finished: {row['title']}", "needs_approval": f"Background task needs approval: {row['title']}"}.get(event, f"Background task {status}: {row['title']}")
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
+    conv_id = conversation_id or row.get("source_conversation_id")
+    if conv_id:
+        conv = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (conv_id,))
+        if conv:
+            team_id = conv.get("team_id")
+            bot_id = conv.get("bot_id")
     for channel in NOTIFY_CHANNELS:
         try:
-            job_store.add_notification(channel, event, title, redact_secrets(notify_body)[:900], dedupe_key=run_status.dedupe_key("background_run", run_id, event))
+            job_store.add_notification(
+                channel, event, title, redact_secrets(notify_body)[:900],
+                dedupe_key=run_status.dedupe_key("background_run", run_id, event),
+                team_id=team_id, bot_id=bot_id,
+            )
         except Exception as exc:  # noqa: BLE001
             logger.warning("notifikasi tugas latar gagal: %s", type(exc).__name__)
     _cancel_events.pop(run_id, None)
@@ -102,7 +114,8 @@ def _check_budget() -> None:
     """22.6-d: tugas latar baru tidak dimulai saat batas belanja bulanan tercapai (``adopt`` memindahkan giliran yang sudah berjalan, jadi tidak diperiksa)."""
     import budget_guard
 
-    if budget_guard.block_reason("background", respect_pause=False):
+    ctx = run_context.current()
+    if budget_guard.block_reason("background", respect_pause=False, team_id=ctx.team_id, bot_id=ctx.bot_id):
         raise BackgroundError(409, "budget_exceeded", "The monthly budget is reached. Raise the limit in Settings › Usage & budget to start background tasks.")
 
 

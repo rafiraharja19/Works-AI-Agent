@@ -6,7 +6,7 @@ import asyncio
 
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 import budget_guard
@@ -28,8 +28,10 @@ async def get_budget() -> dict:
 
 
 @router.get("/api/settings/budget/status")
-async def get_budget_status() -> dict:
-    """Belanja bulan ini (UTC, dari ``usage_calls``) terhadap batas: ``state`` = none | under | near | over."""
+async def get_budget_status(team_id: Optional[str] = Query(default=None)) -> dict:
+    """Belanja bulan ini (UTC, dari ``usage_calls``) terhadap batas global atau per Team: ``state`` = none | under | near | over."""
+    if team_id:
+        return await asyncio.to_thread(budget_guard.team_status, team_id)
     return await asyncio.to_thread(budget_guard.status)
 
 

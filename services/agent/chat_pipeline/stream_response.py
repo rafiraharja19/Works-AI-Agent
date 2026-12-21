@@ -244,7 +244,15 @@ async def _stream_chat_response(
     # Phase 284 M2: hitung semua panggilan provider giliran ini (observasi; masuk telemetry `provider_calls`).
     begin_provider_call_count()
     effective_conv_id = None if incognito else conversation["id"]
-    begin_usage_context("chat", effective_conv_id)  # 14c-3
+    initial_team_id = (
+        active_bot_policy.team_id if active_bot_policy is not None
+        else (None if incognito else (conversation.get("team_id") or run_context.current().team_id))
+    )
+    initial_bot_id = (
+        active_bot_policy.bot_id if active_bot_policy is not None
+        else (None if incognito else (conversation.get("bot_id") or run_context.current().bot_id))
+    )
+    begin_usage_context("chat", effective_conv_id, team_id=initial_team_id, bot_id=initial_bot_id)  # 14c-3, 35.4
     telemetry = ResponseTelemetry()
     telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=0)
     telemetry.record_files(len(file_refs))
@@ -270,6 +278,9 @@ async def _stream_chat_response(
             except bot_policy_mod.BotPolicyError as exc:
                 raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from None
         if policy is not None:
+            from request_context import set_usage_scope
+
+            set_usage_scope(policy.team_id, policy.bot_id)
             cur_ctx = run_context.current()
             policy_ctx_token = run_context.set_current(dataclasses.replace(
                 cur_ctx,
@@ -280,6 +291,14 @@ async def _stream_chat_response(
                 bot_id=policy.bot_id,
                 bot_policy=policy,
             ))
+        elif initial_team_id is not None:
+            cur_ctx = run_context.current()
+            if cur_ctx.team_id != initial_team_id:
+                policy_ctx_token = run_context.set_current(dataclasses.replace(
+                    cur_ctx,
+                    conversation_id=effective_conv_id or cur_ctx.conversation_id,
+                    team_id=initial_team_id,
+                ))
         # id percakapan sejak frame pertama: klien perlu tahu id percakapan BARU sebelum stream selesai
         # (stream yang ditinggalkan pengguna harus bisa dipasang kembali). Incognito tidak punya id.
         yield _sse(
@@ -1136,6 +1155,8 @@ def _prepare_chat_stream(
     side_history: Optional[str] = None,
     model: Optional[str] = None,
     side_chat_id: Optional[str] = None,
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
 ) -> dict:
     """Siapkan chat secara sinkron; galat sebelum SSE tetap membersihkan berkas."""
 
@@ -1324,7 +1345,16 @@ def _prepare_chat_stream(
             # Percakapan baru hanya dibuat setelah seluruh berkas siap dibaca.
             conversation = get_or_create_conversation(
                 conversation_id=None,
+                team_id=team_id,
+                bot_id=bot_id,
             )
+            if active_bot_policy is None and conversation.get("bot_id") is not None:
+                import bot_policy as bot_policy_mod
+
+                try:
+                    active_bot_policy = bot_policy_mod.resolve_for_conversation(conversation, run_context.current().channel)
+                except bot_policy_mod.BotPolicyError as exc:
+                    raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message}) from None
             if model and provider_router.is_selectable(model):
                 # Model pilihan di halaman awal (14b.10a-R): berlaku untuk percakapan baru ini saja, seperti `/model`.
                 set_model_override(conversation["id"], model)

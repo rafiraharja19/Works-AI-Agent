@@ -202,7 +202,8 @@ async def _stream_ask_user_response(
         if status_conversation_id:
             await asyncio.to_thread(goals.turn_started, status_conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu
         begin_provider_call_count()  # Phase 284 M2
-        begin_usage_context("chat", conversation_id)  # 14c-3
+        resume_ctx = run_context.current()
+        begin_usage_context("chat", conversation_id, team_id=resume_ctx.team_id, bot_id=resume_ctx.bot_id)  # 14c-3, 35.4
         telemetry.record_route_values(
             route="ask_user_question_resume",
             model=resumable_state.get("model"),

@@ -3,7 +3,7 @@
 import asyncio
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -20,6 +20,8 @@ class HookCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=80)
     instruction: str = Field(min_length=1, max_length=4000)
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
 
 
 class HookUpdate(BaseModel):
@@ -28,6 +30,8 @@ class HookUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=80)
     instruction: Optional[str] = Field(default=None, min_length=1, max_length=4000)
     enabled: Optional[bool] = None
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
 
 
 def _audit(summary: str, **detail: Any) -> None:
@@ -46,14 +50,20 @@ async def _call(func, *args):
 
 
 @router.get("/api/hooks")
-async def list_hooks() -> dict:
-    return {"hooks": await asyncio.to_thread(webhooks.list_hooks), "rate_limit_per_minute": webhooks.RATE_LIMIT_PER_MINUTE}
+async def list_hooks(
+    team_id: Optional[str] = Query(default=None),
+    bot_id: Optional[str] = Query(default=None),
+) -> dict:
+    return {"hooks": await asyncio.to_thread(lambda: webhooks.list_hooks(team_id=team_id, bot_id=bot_id)), "rate_limit_per_minute": webhooks.RATE_LIMIT_PER_MINUTE}
 
 
 @router.post("/api/hooks", status_code=201)
 async def create_hook(body: HookCreate) -> dict:
-    hook = await _call(webhooks.create, body.name, body.instruction)
-    await asyncio.to_thread(_audit, "buat webhook", hook=hook["id"], name=hook["name"])
+    try:
+        hook = await asyncio.to_thread(webhooks.create, body.name, body.instruction, team_id=body.team_id, bot_id=body.bot_id)
+    except webhooks.HookError as exc:
+        raise _error(exc) from None
+    await asyncio.to_thread(_audit, "buat webhook", hook=hook["id"], name=hook["name"], team_id=hook["team_id"], bot_id=hook["bot_id"])
     return hook
 
 

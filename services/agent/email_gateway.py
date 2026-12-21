@@ -29,6 +29,7 @@ import channel_screening
 import google_oauth
 import injection_scan
 import mcp_oauth
+import team_runtime
 from channels import CHANNEL_EMAIL, Principal, layer as default_layer
 from gmail_client import GmailClient, GmailError, HistoryExpired
 from store import audit, remote
@@ -334,6 +335,13 @@ class EmailGateway:
             await asyncio.to_thread(remote.set_email_conversation, sender, None)
             await self._reply(message, sender, "New conversation started.")
             return
+        team_arg = team_runtime.parse_team_command(instruction.splitlines()[0])
+        if team_arg is not None:
+            result = await asyncio.to_thread(team_runtime.switch_channel_team, CHANNEL_EMAIL, sender, team_arg)
+            if result.get("ok") and result.get("changed"):
+                await asyncio.to_thread(remote.set_email_conversation, sender, None)
+            await self._reply(message, sender, str(result["message"]))
+            return
         if sender in self.active or sender in self._starting:  # 26b efisiensi: sibuk dicek sebelum penyaring supaya tidak membuang panggilan Decision
             await self._reply(message, sender, "Still working on your previous email. I will answer it first.")
             return
@@ -384,8 +392,12 @@ class EmailGateway:
         self._starting.add(sender)  # dipegang sejak sebelum receive_message sampai `active` terisi (C-F11)
         try:
             principal = Principal(CHANNEL_EMAIL, sender)
+            team_id = await asyncio.to_thread(team_runtime.resolve_channel_team, CHANNEL_EMAIL, sender)
             conversation_id = await asyncio.to_thread(remote.get_email_conversation, sender)
-            extra = {"tainted_by": screening.taint_source} if screening and screening.taint_source else {}
+            conversation_id = await asyncio.to_thread(team_runtime.scoped_conversation_id, conversation_id, team_id)
+            extra: dict[str, Any] = {"team_id": team_id}
+            if screening and screening.taint_source:
+                extra["tainted_by"] = screening.taint_source
             run = await self.layer.receive_message(principal, instruction, conversation_id=conversation_id, protocol="1", **extra)
             if run.conversation_id:
                 await asyncio.to_thread(remote.set_email_conversation, sender, run.conversation_id)

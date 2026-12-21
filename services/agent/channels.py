@@ -61,14 +61,17 @@ class ChannelLayer:
 
     # --- memulai tugas ---------------------------------------------------------------------------------------------
 
-    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None, work_mode: Optional[str] = None, envelope: object = None, tainted_by: Optional[str] = None) -> Run:
+    async def start_chat(self, principal: Principal, prepared: dict[str, Any], *, seconds: Optional[float] = None, max_steps: Optional[int] = None, work_mode: Optional[str] = None, envelope: object = None, tainted_by: Optional[str] = None, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> Run:
         """Mulai giliran chat dari hasil ``_prepare_chat_stream``. Incognito/side chat tidak pernah disimpan."""
         from chat_pipeline.stream_response import _stream_chat_response
 
+        conv = prepared.get("conversation") or {}
+        eff_team = team_id or conv.get("team_id")
+        eff_bot = bot_id if bot_id is not None else conv.get("bot_id")
         return await self.runs.start(
             "chat",
             _stream_chat_response(**prepared),
-            conversation_id=(prepared.get("conversation") or {}).get("id"),
+            conversation_id=conv.get("id"),
             persistent=not (prepared.get("incognito") or prepared.get("side_chat_mode")),
             channel=principal.channel,
             seconds=seconds,
@@ -79,6 +82,8 @@ class ChannelLayer:
             tainted_by=tainted_by,
             side_chat_id=prepared.get("side_chat_id"),
             is_side_chat=bool(prepared.get("side_chat_mode")),
+            team_id=eff_team,
+            bot_id=eff_bot,
         )
 
     async def receive_message(
@@ -96,12 +101,14 @@ class ChannelLayer:
         work_mode: Optional[str] = None,
         envelope: object = None,
         tainted_by: Optional[str] = None,
+        team_id: Optional[str] = None,
+        bot_id: Optional[str] = None,
     ) -> Run:
         """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
         from chat_pipeline.stream_response import _prepare_chat_stream
 
         prepared = await asyncio.to_thread(
-            run_context.run_in_channel,
+            run_context.run_in_scope,
             principal.channel,
             _prepare_chat_stream,
             message=text,
@@ -114,13 +121,15 @@ class ChannelLayer:
             user_name=user_name,
             repair_hint=None,
             x_response_protocol=protocol,
+            team_id=team_id,
+            bot_id=bot_id,
         )
         new_id = (prepared.get("conversation") or {}).get("id")
         if new_id and not conversation_id and not incognito:  # percakapan baru dari kanal ini: kebijakan mode per kanal (Fase 18.5)
             import work_mode as work_mode_module
 
             await asyncio.to_thread(work_mode_module.apply_channel_policy, new_id, principal.channel, work_mode)
-        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode, envelope=envelope, tainted_by=tainted_by)
+        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode, envelope=envelope, tainted_by=tainted_by, team_id=team_id, bot_id=bot_id)
 
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response
@@ -144,6 +153,8 @@ class ChannelLayer:
             tainted_by=tainted_by,
             side_chat_id=side_chat_id,
             is_side_chat=is_side_chat,
+            team_id=state.get("team_id") if isinstance(state.get("team_id"), str) else None,
+            bot_id=state.get("bot_id") if isinstance(state.get("bot_id"), str) else None,
         )
 
     # --- mengikuti dan menghentikan --------------------------------------------------------------------------------

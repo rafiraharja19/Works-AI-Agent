@@ -34,6 +34,8 @@ class JobCreate(BaseModel):
     max_steps: int = Field(default=4, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
     mode: Literal["manual", "plan", "auto"] = "manual"  # Fase 18.5: Plan = meneliti lalu menyimpan rencana; Auto hanya dari desktop (pemilik membuat/mengubah job)
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
 
 
 class JobUpdate(BaseModel):
@@ -48,6 +50,8 @@ class JobUpdate(BaseModel):
     max_steps: Optional[int] = Field(default=None, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
     mode: Optional[Literal["manual", "plan", "auto"]] = None
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
 
 
 class PreviewRequest(BaseModel):
@@ -76,8 +80,12 @@ def _job_or_404(job_id: str) -> dict[str, Any]:
 
 
 @router.get("/api/schedule/jobs")
-async def list_jobs(status: Optional[Literal["active", "paused", "done"]] = Query(default=None)) -> dict:
-    return {"jobs": await asyncio.to_thread(job_store.list_jobs, status)}
+async def list_jobs(
+    status: Optional[Literal["active", "paused", "done"]] = Query(default=None),
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+) -> dict:
+    return {"jobs": await asyncio.to_thread(lambda: job_store.list_jobs(status, team_id=team_id, bot_id=bot_id))}
 
 
 @router.post("/api/schedule/jobs", status_code=201)
@@ -86,6 +94,7 @@ async def create_job(body: JobCreate) -> dict:
         return await asyncio.to_thread(
             job_store.create_job, body.name, body.instruction, body.schedule_kind, body.schedule_spec,
             catch_up=body.catch_up, max_seconds=body.max_seconds, max_steps=body.max_steps, notify=body.notify, mode=body.mode,
+            team_id=body.team_id, bot_id=body.bot_id,
         )
     except job_store.JobError as exc:
         raise _bad(exc) from None
@@ -246,8 +255,14 @@ async def notification_channels() -> dict:
 
 
 @router.get("/api/notifications")
-async def list_notifications(channel: Optional[str] = Query(default=None), unread: bool = Query(default=False), limit: int = Query(default=100, ge=1, le=500)) -> dict:
-    return {"notifications": await asyncio.to_thread(job_store.list_notifications, channel, unread, limit)}
+async def list_notifications(
+    channel: Optional[str] = Query(default=None),
+    unread: bool = Query(default=False),
+    limit: int = Query(default=100, ge=1, le=500),
+    team_id: Optional[str] = None,
+    bot_id: Optional[str] = None,
+) -> dict:
+    return {"notifications": await asyncio.to_thread(lambda: job_store.list_notifications(channel, unread, limit, team_id=team_id, bot_id=bot_id))}
 
 
 @router.post("/api/notifications/read")

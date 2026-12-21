@@ -17,6 +17,8 @@ class WorkflowBody(BaseModel):
 
     name: str = Field(min_length=1, max_length=workflows.MAX_NAME)
     steps: list[dict[str, Any]] = Field(min_length=1, max_length=workflows.MAX_STEPS)
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
 
 
 class WorkflowPatch(BaseModel):
@@ -24,6 +26,8 @@ class WorkflowPatch(BaseModel):
 
     name: Optional[str] = Field(default=None, min_length=1, max_length=workflows.MAX_NAME)
     steps: Optional[list[dict[str, Any]]] = Field(default=None, min_length=1, max_length=workflows.MAX_STEPS)
+    team_id: Optional[str] = None
+    bot_id: Optional[str] = None
 
 
 class RunBody(BaseModel):
@@ -49,27 +53,39 @@ async def _call(func, *args, **kwargs):
 
 def _run_public(run: dict[str, Any]) -> dict[str, Any]:
     return {key: run[key] for key in ("id", "workflow_id", "name", "status", "current_step", "conversation_id", "error", "created_at", "updated_at", "finished_at")} | {
+        "team_id": run.get("team_id") or "umum",
+        "bot_id": run.get("bot_id"),
         "steps": run["steps"],
         "results": run["results"],
     }
 
 
 @router.get("/api/workflows")
-async def list_workflows() -> dict:
-    return {"workflows": await asyncio.to_thread(workflows.list_workflows), "max_steps": workflows.MAX_STEPS}
+async def list_workflows(
+    team_id: Optional[str] = Query(default=None),
+    bot_id: Optional[str] = Query(default=None),
+) -> dict:
+    return {"workflows": await asyncio.to_thread(lambda: workflows.list_workflows(team_id=team_id, bot_id=bot_id)), "max_steps": workflows.MAX_STEPS}
 
 
 @router.post("/api/workflows", status_code=201)
 async def create_workflow(body: WorkflowBody) -> dict:
-    workflow = await _call(workflows.create_workflow, body.name, body.steps)
-    await asyncio.to_thread(_audit, "buat workflow", workflow=workflow["id"], steps=len(workflow["steps"]))
+    try:
+        workflow = await asyncio.to_thread(workflows.create_workflow, body.name, body.steps, team_id=body.team_id, bot_id=body.bot_id)
+    except workflows.WorkflowError as exc:
+        raise _raise(exc) from None
+    await asyncio.to_thread(_audit, "buat workflow", workflow=workflow["id"], steps=len(workflow["steps"]), team_id=workflow["team_id"], bot_id=workflow["bot_id"])
     return workflow
 
 
 # Rute tetap `runs` didaftarkan sebelum rute ber-parameter.
 @router.get("/api/workflows/runs")
-async def list_runs(limit: int = Query(default=30, ge=1, le=100)) -> dict:
-    return {"runs": [_run_public(run) for run in await asyncio.to_thread(workflows.list_runs, limit)]}
+async def list_runs(
+    limit: int = Query(default=30, ge=1, le=100),
+    team_id: Optional[str] = Query(default=None),
+    bot_id: Optional[str] = Query(default=None),
+) -> dict:
+    return {"runs": [_run_public(run) for run in await asyncio.to_thread(lambda: workflows.list_runs(limit, team_id=team_id, bot_id=bot_id))]}
 
 
 @router.get("/api/workflows/runs/{run_id}")
@@ -116,7 +132,12 @@ async def cancel_run(run_id: str) -> dict:
 @router.put("/api/workflows/{workflow_id}")
 async def update_workflow(workflow_id: str, body: WorkflowPatch) -> dict:
     changes = body.model_dump(exclude_unset=True)
-    workflow = await _call(workflows.update_workflow, workflow_id, changes.get("name"), changes.get("steps"))
+    kwargs: dict[str, Any] = {}
+    if "team_id" in changes:
+        kwargs["team_id"] = changes["team_id"]
+    if "bot_id" in changes:
+        kwargs["bot_id"] = changes["bot_id"]
+    workflow = await _call(workflows.update_workflow, workflow_id, changes.get("name"), changes.get("steps"), **kwargs)
     await asyncio.to_thread(_audit, "ubah workflow", workflow=workflow_id, fields=sorted(changes))
     return workflow
 

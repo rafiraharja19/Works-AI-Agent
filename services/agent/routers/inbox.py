@@ -7,16 +7,17 @@ persetujuan yang menunggu di percakapan) beserta tautan ke tempat memutuskannya.
 import asyncio
 import json
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 import background
 import channel_screening
 import executor
 import plugin_store
 import skills_store
+import team_runtime
 from store import audit, db, mcp as mcp_store, skill_requests, subagent_proposals
 
 router = APIRouter()
@@ -75,9 +76,27 @@ def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, 
     }
 
 
-def _questions() -> list[dict[str, Any]]:
+def _attach_scope(
+    item: dict[str, Any],
+    team_id: Optional[str],
+    bot_id: Optional[str],
+    team_names: dict[str, str],
+    bot_names: dict[str, str],
+) -> dict[str, Any]:
+    if team_id:
+        item["team_id"] = team_id
+        if team_id in team_names:
+            item["team_name"] = team_names[team_id]
+    if bot_id:
+        item["bot_id"] = bot_id
+        if bot_id in bot_names:
+            item["bot_name"] = bot_names[bot_id]
+    return item
+
+
+def _questions(team_names: dict[str, str], bot_names: dict[str, str]) -> list[dict[str, Any]]:
     rows = db.rows(
-        "SELECT p.id, p.conversation_id, p.side_chat_id, p.tool_name, p.questions, p.created_at, c.title, s.title AS side_title, "
+        "SELECT p.id, p.conversation_id, p.side_chat_id, p.tool_name, p.questions, p.created_at, c.title, c.team_id, c.bot_id, s.title AS side_title, "
         f"{JOB_NAME_SQL.format(c='p.conversation_id')} AS job_name, {JOB_ID_SQL.format(c='p.conversation_id')} AS job_id "
         "FROM pending_tool_calls p JOIN conversations c ON c.id = p.conversation_id "
         "LEFT JOIN side_chats s ON s.id = p.side_chat_id "
@@ -95,6 +114,7 @@ def _questions() -> list[dict[str, Any]]:
         side_id = row.get("side_chat_id")
         link_extra = {"side_chat_id": side_id} if side_id else {}
         item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"], side_id, row.get("side_title")), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"], **link_extra)
+        _attach_scope(item, row.get("team_id") or "umum", row.get("bot_id"), team_names, bot_names)
         if side_id:
             item["side_chat_id"] = side_id
         decision = _decision(row["id"], first, None if side_id else row.get("job_id")) if len(questions) == 1 else None
@@ -109,11 +129,11 @@ def _questions() -> list[dict[str, Any]]:
     return items
 
 
-def _done_questions() -> list[dict[str, Any]]:
+def _done_questions(team_names: dict[str, str], bot_names: dict[str, str]) -> list[dict[str, Any]]:
     """Kartu yang sudah dijawab (dari chat atau Inbox): struk finalisasi 24 jam terakhir. Teks pertanyaannya sudah dihapus bersama kartu."""
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=DONE_WINDOW_HOURS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
     rows = db.rows(
-        "SELECT t.pending_id, t.conversation_id, t.side_chat_id, t.created_at, t.response, c.title, s.title AS side_title, "
+        "SELECT t.pending_id, t.conversation_id, t.side_chat_id, t.created_at, t.response, c.title, c.team_id, c.bot_id, s.title AS side_title, "
         f"{JOB_NAME_SQL.format(c='t.conversation_id')} AS job_name "  # alias luar bukan `r`: bentrok dengan `r` di dalam JOB_NAME_SQL
         "FROM pending_tool_call_receipts t JOIN conversations c ON c.id = t.conversation_id "
         "LEFT JOIN side_chats s ON s.id = t.side_chat_id "
@@ -132,6 +152,7 @@ def _done_questions() -> list[dict[str, Any]]:
         side_id = row.get("side_chat_id")
         link_extra = {"side_chat_id": side_id} if side_id else {}
         item = _item("question", row["pending_id"], _question_title(row.get("job_name"), row["title"], side_id, row.get("side_title")), "Expired; the action was not run." if expired else "You decided; the agent continued.", created_at=row["created_at"], actionable=False, route="chat", conversation=row["conversation_id"], **link_extra)
+        _attach_scope(item, row.get("team_id") or "umum", row.get("bot_id"), team_names, bot_names)
         if side_id:
             item["side_chat_id"] = side_id
         item["done"] = True
@@ -152,10 +173,11 @@ def _rejected_requests() -> list[dict[str, Any]]:
     return items
 
 
-def _background() -> list[dict[str, Any]]:
+def _background(team_names: dict[str, str], bot_names: dict[str, str]) -> list[dict[str, Any]]:
     """Tugas latar (15.5-f): yang sedang jalan, dan yang selesai/gagal/menunggu dalam 3 hari terakhir sampai ditandai dibaca."""
     cutoff = (datetime.now(timezone.utc) - timedelta(days=background.RECENT_DAYS)).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
     items = []
+    conv_scopes: dict[str, tuple[Optional[str], Optional[str]]] = {}
     for row in background.list_runs(MAX_PER_KIND):
         running = row["status"] == "running"
         if not running and (row["seen_at"] or row["created_at"] < cutoff):
@@ -163,12 +185,34 @@ def _background() -> list[dict[str, Any]]:
         label = {"running": "Running", "completed": "Finished", "needs_approval": "Needs your approval", "cancelled": "Cancelled"}.get(row["status"], "Failed")
         link = {"route": "chat", "conversation": row["conversation_id"]} if row["conversation_id"] else {"route": "tasks", "tab": "activity"}
         item = _item("background", row["id"], f"Background task: {row['title']}", label, created_at=row["created_at"], actionable=not running, **link)
+        cid = row.get("conversation_id")
+        if cid:
+            if cid not in conv_scopes:
+                conv = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (cid,))
+                conv_scopes[cid] = ((conv.get("team_id") or "umum", conv.get("bot_id")) if conv else ("umum", None))
+            _attach_scope(item, conv_scopes[cid][0], conv_scopes[cid][1], team_names, bot_names)
         item["background_id"] = row["id"]
         items.append(item)
     return items
 
 
-def _screening_items() -> list[dict[str, Any]]:
+def _budget_alerts(team_names: dict[str, str], bot_names: dict[str, str]) -> list[dict[str, Any]]:
+    """Notifikasi ambang budget 80%/100% yang belum dibaca (Fase 35.4; ``actionable=False`` agar tidak menaikkan lencana kartu izin)."""
+    rows = db.rows(
+        "SELECT id, created_at, title, body, team_id, bot_id FROM notifications "
+        "WHERE channel = 'history' AND event = 'budget' AND read_at IS NULL "
+        "ORDER BY id DESC LIMIT ?",
+        (MAX_PER_KIND,),
+    )
+    items = []
+    for row in rows:
+        item = _item("budget", str(row["id"]), str(row["title"]), str(row.get("body") or ""), created_at=str(row.get("created_at") or ""), actionable=False, route="settings", section="usage")
+        _attach_scope(item, row.get("team_id"), row.get("bot_id"), team_names, bot_names)
+        items.append(item)
+    return items
+
+
+def _screening_items(team_names: dict[str, str], bot_names: dict[str, str]) -> list[dict[str, Any]]:
     """Item Inbox untuk pesan kanal yang ditandai penyaring (26b.3). ``actionable=False`` agar tidak menaikkan jumlah kartu izin."""
     channel_names = {"email": "Gmail", "telegram": "Telegram", "whatsapp": "WhatsApp"}
     items = []
@@ -184,12 +228,18 @@ def _screening_items() -> list[dict[str, Any]]:
         conversation_id = entry.get("conversation_id")
         link = {"route": "chat", "conversation": conversation_id} if conversation_id else {"route": "tasks", "tab": "activity"}
         item = _item("screening", str(entry.get("id") or ""), f"{channel_title} message flagged: {label}", detail, created_at=str(entry.get("created_at") or ""), actionable=False, **link)
+        if conversation_id:
+            conv = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,))
+            if conv:
+                _attach_scope(item, conv.get("team_id") or "umum", conv.get("bot_id"), team_names, bot_names)
         item["screening"] = {k: entry[k] for k in ("channel", "status", "label", "urgency", "injection_score", "regex_hits", "tainted") if k in entry}
         items.append(item)
     return items
 
 
-def collect() -> dict[str, Any]:
+def collect(*, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> dict[str, Any]:
+    team_names = team_runtime.team_label_map()
+    bot_names = team_runtime.bot_label_map()
     items: list[dict[str, Any]] = []
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("skill", proposal["name"], f"Supervisor suggests a new skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="skills"))
@@ -203,18 +253,26 @@ def collect() -> dict[str, Any]:
             items.append(_item("mcp", f"{server['id']}:changed", f"MCP server changed: {server['id']}", "Its command or tools changed since you approved it. It stays off until you approve it again.", created_at=server.get("approved_at") or "", route="settings", section="access"))
     for plugin in plugin_store.list_proposals()[:MAX_PER_KIND]:
         items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="settings", section="plugins"))
-    items += _questions()
-    items += _done_questions()
+    items += _questions(team_names, bot_names)
+    items += _done_questions(team_names, bot_names)
     items += _rejected_requests()
-    items += _background()
-    items += _screening_items()
+    items += _background(team_names, bot_names)
+    items += _budget_alerts(team_names, bot_names)
+    items += _screening_items(team_names, bot_names)
+    if team_id:
+        items = [item for item in items if item.get("team_id") == team_id]
+    if bot_id:
+        items = [item for item in items if item.get("bot_id") == bot_id]
     items.sort(key=lambda item: item["created_at"], reverse=True)
     return {"count": sum(1 for item in items if item["actionable"]), "items": items}
 
 
 @router.get("/api/inbox")
-async def get_inbox() -> dict:
-    return await asyncio.to_thread(collect)
+async def get_inbox(
+    team_id: Optional[str] = Query(default=None),
+    bot_id: Optional[str] = Query(default=None),
+) -> dict:
+    return await asyncio.to_thread(lambda: collect(team_id=team_id, bot_id=bot_id))
 
 
 def _is_local_provider(item: dict[str, Any], local_hosts: tuple[str, ...]) -> bool:
