@@ -52,11 +52,11 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
   document.body.style.pointerEvents = "";
-  window.localStorage.clear();
   resetPoppedOutWorkspaceSideChats();
   __devSeedSideChats([]);
   delete (window as { works?: unknown }).works;
   resetWorkspaceStore(createDefaultWorkspaceLayout());
+  window.localStorage.clear();
 });
 
 function renderWithChatRouter(ui: ReactNode) {

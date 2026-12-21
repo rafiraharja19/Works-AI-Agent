@@ -49,8 +49,8 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
-  window.localStorage.clear();
   resetWorkspaceStore(createDefaultWorkspaceLayout());
+  window.localStorage.clear();
 });
 
 function ShellSidebarProbe() {
