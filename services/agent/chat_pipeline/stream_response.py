@@ -1536,10 +1536,14 @@ def _prepare_chat_stream(
 
         if not is_incognito and not side_chat_mode and not conversation_id:
             # Percakapan baru hanya dibuat setelah seluruh berkas siap dibaca.
+            conv_scope: dict[str, Any] = {}
+            if team_id is not None:
+                conv_scope["team_id"] = team_id
+            if bot_id is not None:
+                conv_scope["bot_id"] = bot_id
             conversation = get_or_create_conversation(
                 conversation_id=None,
-                team_id=team_id,
-                bot_id=bot_id,
+                **conv_scope,
             )
             if active_bot_policy is None and conversation.get("bot_id") is not None:
                 import bot_policy as bot_policy_mod

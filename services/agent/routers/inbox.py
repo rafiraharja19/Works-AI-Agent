@@ -212,7 +212,7 @@ def _budget_alerts(team_names: dict[str, str], bot_names: dict[str, str]) -> lis
     return items
 
 
-def _screening_items(team_names: dict[str, str], bot_names: dict[str, str]) -> list[dict[str, Any]]:
+def _screening_items(team_names: Optional[dict[str, str]] = None, bot_names: Optional[dict[str, str]] = None) -> list[dict[str, Any]]:
     """Item Inbox untuk pesan kanal yang ditandai penyaring (26b.3). ``actionable=False`` agar tidak menaikkan jumlah kartu izin."""
     channel_names = {"email": "Gmail", "telegram": "Telegram", "whatsapp": "WhatsApp"}
     items = []
@@ -231,7 +231,7 @@ def _screening_items(team_names: dict[str, str], bot_names: dict[str, str]) -> l
         if conversation_id:
             conv = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,))
             if conv:
-                _attach_scope(item, conv.get("team_id") or "umum", conv.get("bot_id"), team_names, bot_names)
+                _attach_scope(item, conv.get("team_id") or "umum", conv.get("bot_id"), team_names or {}, bot_names or {})
         item["screening"] = {k: entry[k] for k in ("channel", "status", "label", "urgency", "injection_score", "regex_hits", "tainted") if k in entry}
         items.append(item)
     return items
