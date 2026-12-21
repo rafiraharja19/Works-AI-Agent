@@ -18,12 +18,17 @@ export type InboxDecision = {
 };
 export type InboxItem = {
   id: string;
-  kind: "skill" | "tool" | "mcp" | "plugin" | "profile" | "question" | "request" | "background";
+  kind: "skill" | "tool" | "mcp" | "plugin" | "profile" | "question" | "request" | "background" | "budget" | "screening";
   title: string;
   detail: string;
   created_at: string;
   actionable: boolean;
   link: InboxLink;
+  /** Cakupan Team/Bot opsional dari backend (Fase 35.4). */
+  team_id?: string | null;
+  team_name?: string | null;
+  bot_id?: string | null;
+  bot_name?: string | null;
   /** Hanya untuk kind `background` (15.5-f). */
   background_id?: string;
   /** Hanya kartu izin yang menunggu (kind `question`). */
@@ -73,6 +78,8 @@ export const KIND_LABEL: Record<InboxItem["kind"], string> = {
   question: "Question",
   request: "Works request",
   background: "Background task",
+  budget: "Budget alert",
+  screening: "Channel alert",
 };
 
 /** "Not now" pada kartu skill: hanya sembunyi di UI (localStorage per usulan); usulan tetap ada di Skills dan muncul lagi di perangkat lain. */

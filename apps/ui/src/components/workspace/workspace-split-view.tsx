@@ -85,6 +85,8 @@ export type WorkspaceSplitViewProps = {
     visiblePanes: number;
     isFilled: boolean;
     activeTab: WorkspaceTab | null;
+    isTopRow: boolean;
+    isRightEdge: boolean;
   }) => ReactNode;
   /** Render badan penuh untuk setiap pane (aktif maupun tidak aktif; 34.17e menghapus Read-only preview). */
   renderPaneBody?: (ctx: {
@@ -327,6 +329,8 @@ export function WorkspaceSplitView({
             visiblePanes,
             isFilled,
             activeTab,
+            isTopRow: placement.isTopRow,
+            isRightEdge: placement.isRightEdge,
           })}
         />
 

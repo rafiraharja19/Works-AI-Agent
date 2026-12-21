@@ -93,6 +93,7 @@ export {
   closeOtherWorkspaceTabs,
   closeWorkspaceTab,
   collectAllLiveTabs,
+  collectLiveTabsByTeam,
   commitWorkspaceTabMru,
   cycleWorkspaceTabMru,
   dragWorkspaceTabToSplit,

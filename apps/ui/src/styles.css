@@ -1767,3 +1767,40 @@ button:not(:disabled):active {
     left: 100%;
   }
 }
+
+/* Sinyal lintas Team (Fase 35.5d, mockup-tim-bot.html): perhatian oranye berkedip lembut, bekerja hijau halus. */
+@keyframes cross-team-attention-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--status-warning-bg), 0 0 6px var(--status-warning);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--status-warning-bg), 0 0 11px var(--status-warning);
+  }
+}
+@keyframes cross-team-working-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.cross-team-dot--attention {
+  box-shadow: 0 0 0 2px var(--status-warning-bg);
+  animation: cross-team-attention-glow var(--duration-lamp) ease-in-out infinite;
+}
+.cross-team-dot--working {
+  animation: cross-team-working-pulse var(--duration-pulse) ease-in-out infinite;
+}
+:root[data-motion="reduced"] .cross-team-dot--attention,
+:root[data-motion="reduced"] .cross-team-dot--working {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .cross-team-dot--attention,
+  :root:not([data-motion="full"]) .cross-team-dot--working {
+    animation: none;
+  }
+}

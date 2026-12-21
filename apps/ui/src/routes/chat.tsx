@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
+import { CrossTeamActivityPopover } from "@/components/bots/cross-team-activity-popover";
 import { ChatPaneContent, ChatPaneToolbarActions, focusActiveComposer, paneRuntimeKey } from "@/components/chat-pane-content";
 import { readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
 import { RouteError } from "@/components/route-pages";
@@ -182,17 +183,24 @@ function BotPage() {
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
         <WorkspaceSplitView
-          renderPaneActions={({ groupId, isActive, activeTab }) => {
-            if (!activeTab || activeTab.kind !== "chat" || activeTab.dormant === true) return undefined;
+          renderPaneActions={({ groupId, isActive, activeTab, isTopRow, isRightEdge }) => {
+            const showActivity = isTopRow && isRightEdge;
+            const showChatActions = Boolean(activeTab && activeTab.kind === "chat" && activeTab.dormant !== true);
+            if (!showActivity && !showChatActions) return undefined;
             return (
-              <ChatPaneToolbarActions
-                tab={activeTab}
-                railOpen={isRailOpenFor(groupId, isActive)}
-                hasChapters={Boolean(hasChaptersByGroup[groupId])}
-                onToggleRail={() => toggleRailFor(groupId, isActive)}
-                onOpenRail={() => openRailFor(groupId, isActive)}
-                onOpenChapters={() => openChaptersFor(groupId)}
-              />
+              <>
+                {showChatActions && activeTab ? (
+                  <ChatPaneToolbarActions
+                    tab={activeTab}
+                    railOpen={isRailOpenFor(groupId, isActive)}
+                    hasChapters={Boolean(hasChaptersByGroup[groupId])}
+                    onToggleRail={() => toggleRailFor(groupId, isActive)}
+                    onOpenRail={() => openRailFor(groupId, isActive)}
+                    onOpenChapters={() => openChaptersFor(groupId)}
+                  />
+                ) : null}
+                {showActivity ? <CrossTeamActivityPopover /> : null}
+              </>
             );
           }}
           renderPaneBody={({ groupId, activeTab, isActive, visiblePanes, isFilled }) => {

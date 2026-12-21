@@ -29,10 +29,23 @@ export const notify = {
     };
     return toast.error(code ? `${message} (${code})` : message, Object.keys(extra).length ? extra : undefined);
   },
-  /** Toast informasi dengan satu aksi opsional (mis. Open setelah menyimpan ke Drive). */
-  action(message: string, options?: { label?: string; onClick?: () => void }) {
+  /** Toast informasi dengan satu aksi opsional (mis. Open setelah menyimpan ke Drive, Switch ke Team lain). */
+  action(
+    message: string,
+    options?: {
+      label?: string;
+      onClick?: () => void;
+      description?: string;
+      duration?: number;
+      id?: string | number;
+      onDismiss?: () => void;
+    },
+  ) {
     return toast(message, {
-      duration: TOAST_DURATION.undo,
+      duration: options?.duration ?? TOAST_DURATION.undo,
+      ...(options?.id !== undefined ? { id: options.id } : {}),
+      ...(options?.description ? { description: options.description } : {}),
+      ...(options?.onDismiss ? { onDismiss: options.onDismiss } : {}),
       ...(options?.label && options.onClick ? { action: { label: options.label, onClick: options.onClick } } : {}),
     });
   },

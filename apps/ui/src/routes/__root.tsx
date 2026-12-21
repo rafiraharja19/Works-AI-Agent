@@ -1,5 +1,6 @@
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRouter, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
 import { AppToaster } from "@/components/ui/app-toaster";
+import { CrossTeamSignalBridge } from "@/components/bots/cross-team-signal-bridge";
 import { MotionConfig } from "framer-motion";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -89,6 +90,7 @@ function Shell() {
         <ChatHistorySearchModal open={searchOpen} onOpenChange={setSearchOpen} />
         <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
         <ConfirmHost />
+        <CrossTeamSignalBridge />
         <AppToaster />
       </div>
     </WorkspaceProvider>

@@ -13,7 +13,12 @@ import {
   type BotSummary,
   type BotTeamSummary,
 } from "@/lib/bot-teams-api";
-import { loadConversation, useChatStore } from "@/lib/chat-store";
+import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
+import {
+  SIGNAL_LABEL,
+  useCrossTeamSignals,
+  type TeamSignal,
+} from "@/lib/cross-team-signals";
 import type { ConversationRow } from "@/lib/conversations";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -51,18 +56,53 @@ function writeOpenTeams(next: Record<string, boolean>) {
   }
 }
 
+function SignalDot({
+  signal,
+  dataAttr,
+}: {
+  signal: TeamSignal;
+  dataAttr: "team" | "bot";
+}) {
+  if (signal === "idle") return null;
+  const label = SIGNAL_LABEL[signal];
+  const colorClass =
+    signal === "attention"
+      ? "cross-team-dot--attention bg-status-warning"
+      : signal === "unread"
+        ? "bg-status-info-text"
+        : "cross-team-dot--working bg-status-success";
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      {...(dataAttr === "team"
+        ? { "data-team-signal-dot": signal }
+        : { "data-bot-signal-dot": signal })}
+      className={cn(
+        "pointer-events-none absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface",
+        colorClass,
+      )}
+    />
+  );
+}
+
 function TeamAvatar({
   name,
   colorFrom,
   colorTo,
   size = "md",
   active = false,
+  signal = "idle",
+  signalTarget = "team",
 }: {
   name: string;
   colorFrom: string;
   colorTo: string;
   size?: "sm" | "md" | "rail";
   active?: boolean;
+  signal?: TeamSignal;
+  signalTarget?: "team" | "bot";
 }) {
   const styleInfo = avatarStyle(colorFrom, colorTo);
   const initials = getTeamInitials(name);
@@ -73,22 +113,25 @@ function TeamAvatar({
         ? "size-9 rounded-lg text-footnote"
         : "size-8 rounded-lg text-caption";
   return (
-    <span
-      aria-hidden="true"
-      style={styleInfo.hasGradient ? { background: styleInfo.background } : undefined}
-      className={cn(
-        "relative flex shrink-0 items-center justify-center font-semibold select-none",
-        sizeClass,
-        styleInfo.hasGradient
-          ? styleInfo.isLight
-            ? "text-foreground"
-            : "text-white"
-          : active
-            ? "border-[0.5px] border-border-strong bg-selected text-foreground"
-            : "border-[0.5px] border-border-strong bg-surface-2 text-foreground",
-      )}
-    >
-      {initials}
+    <span className="relative flex shrink-0">
+      <span
+        aria-hidden="true"
+        style={styleInfo.hasGradient ? { background: styleInfo.background } : undefined}
+        className={cn(
+          "flex shrink-0 items-center justify-center font-semibold select-none",
+          sizeClass,
+          styleInfo.hasGradient
+            ? styleInfo.isLight
+              ? "text-foreground"
+              : "text-white"
+            : active
+              ? "border-[0.5px] border-border-strong bg-selected text-foreground"
+              : "border-[0.5px] border-border-strong bg-surface-2 text-foreground",
+        )}
+      >
+        {initials}
+      </span>
+      <SignalDot signal={signal} dataAttr={signalTarget} />
     </span>
   );
 }
@@ -110,14 +153,15 @@ function conversationTimestamp(c: ConversationRow): number {
 }
 
 /**
- * Daftar Team & accordion Bot di AppSidebar (Fase 35.5, ADR §18.1 O-35-1 & O-35-5).
- * Sinyal lintas-Team (35.5d) dan modal pembuatan (35.6) berada di irisan terpisah.
+ * Daftar Team & accordion Bot di AppSidebar (Fase 35.5 + sinyal lintas-Team 35.5d, ADR §18.9).
+ * Modal pembuatan (35.6) berada di irisan terpisah.
  */
 export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) {
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
   const { teams, isFallback, togglePin } = useBotTeams();
   const { conversations } = useChatStore();
+  const { byTeam: signalsByTeam } = useCrossTeamSignals();
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpenTeams);
 
   useEffect(() => {
@@ -173,10 +217,12 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   const handleSelectTeam = useCallback(
     (team: BotTeamSummary) => {
       if (activeTeamId === team.id) {
+        markTeamConversationsRead(team.id);
         setTeamOpen(team.id, !isTeamExpanded(team.id));
         return;
       }
       switchTeam(team.id);
+      markTeamConversationsRead(team.id);
       setTeamOpen(team.id, true);
     },
     [activeTeamId, isTeamExpanded, setTeamOpen],
@@ -194,6 +240,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
       if (activeTeamId !== team.id) {
         switchTeam(team.id);
       }
+      markTeamConversationsRead(team.id);
       setTeamOpen(team.id, true);
       const latest = latestByBot.get(`${team.id}:${bot.id}`);
       if (latest) {
@@ -233,23 +280,34 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
         {teams.map((team) => {
           const name = teamDisplayName(team);
           const isActive = team.id === activeTeamId;
+          const signal = signalsByTeam.get(team.id)?.signal ?? "idle";
+          const ariaLabel = signal !== "idle" ? `${name} (${SIGNAL_LABEL[signal]})` : name;
           return (
             <UnstyledButton
               key={team.id}
               type="button"
               data-team-rail-item={team.id}
-              aria-label={name}
+              data-team-signal={signal !== "idle" ? signal : undefined}
+              aria-label={ariaLabel}
               aria-current={isActive ? "true" : undefined}
-              title={name}
+              title={ariaLabel}
               onClick={() => {
                 if (team.id !== activeTeamId) switchTeam(team.id);
+                markTeamConversationsRead(team.id);
               }}
               className={cn(
                 "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors duration-(--duration-fast) ease-(--ease-standard)",
                 isActive ? "border-border-strong bg-selected" : "border-transparent hover:bg-surface-2",
               )}
             >
-              <TeamAvatar name={name} colorFrom={team.color_from} colorTo={team.color_to} size="rail" active={isActive} />
+              <TeamAvatar
+                name={name}
+                colorFrom={team.color_from}
+                colorTo={team.color_to}
+                size="rail"
+                active={isActive}
+                signal={signal}
+              />
             </UnstyledButton>
           );
         })}
@@ -276,6 +334,9 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           ? latestTitle
           : team.description.trim() || (latest ? "Recent chat" : "No chats yet");
     const teamBots = sortBotsBossFirst(team.bots);
+    const snap = signalsByTeam.get(team.id);
+    const teamSignal: TeamSignal = snap?.signal ?? "idle";
+    const workingCount = snap?.workingCount ?? 0;
     const accordionId = `team-bots-${team.id}`;
     const Chevron = expanded ? ChevronDown : ChevronRight;
 
@@ -284,6 +345,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
         <div
           data-team-row={team.id}
           data-team-active={isActive ? "true" : undefined}
+          data-team-signal={teamSignal !== "idle" ? teamSignal : undefined}
           className={cn(
             "group/team-row flex items-center gap-0.5 rounded-control px-1 py-1 transition-colors duration-(--duration-fast) ease-(--ease-standard)",
             isActive ? "bg-selected text-foreground" : "text-foreground hover:bg-surface-2",
@@ -296,7 +358,13 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
             onClick={() => handleSelectTeam(team)}
             className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-0.5 text-left"
           >
-            <TeamAvatar name={name} colorFrom={team.color_from} colorTo={team.color_to} active={isActive} />
+            <TeamAvatar
+              name={name}
+              colorFrom={team.color_from}
+              colorTo={team.color_to}
+              active={isActive}
+              signal={teamSignal}
+            />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
                 <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">
@@ -315,7 +383,14 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   </span>
                 ) : null}
               </span>
-              <span className="truncate text-caption text-muted-foreground">{preview}</span>
+              <span className="truncate text-caption text-muted-foreground">
+                {workingCount > 0 ? (
+                  <span className="mr-1 font-medium text-status-success-text">
+                    {`${workingCount} working`}
+                  </span>
+                ) : null}
+                {preview}
+              </span>
             </span>
           </UnstyledButton>
           <div className="flex shrink-0 items-center">
@@ -361,16 +436,25 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                 const latestBotChat = latestByBot.get(`${team.id}:${bot.id}`);
                 const botSub =
                   latestBotChat?.title?.trim() || (bot.is_boss ? "Orchestrator" : formatRoleTag(bot.role_tag));
+                const botSignal: TeamSignal = snap?.byBot.get(bot.id) ?? "idle";
                 return (
                   <UnstyledButton
                     key={bot.id}
                     type="button"
                     data-bot-row={bot.id}
                     data-bot-boss={bot.is_boss ? "true" : undefined}
+                    data-bot-signal={botSignal !== "idle" ? botSignal : undefined}
                     onClick={() => handleSelectBot(team, bot)}
                     className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 py-1 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2"
                   >
-                    <TeamAvatar name={bot.name} colorFrom={bot.color_from} colorTo={bot.color_to} size="sm" />
+                    <TeamAvatar
+                      name={bot.name}
+                      colorFrom={bot.color_from}
+                      colorTo={bot.color_to}
+                      size="sm"
+                      signal={botSignal}
+                      signalTarget="bot"
+                    />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-1 text-footnote font-medium text-foreground">
                         {bot.is_boss ? (
