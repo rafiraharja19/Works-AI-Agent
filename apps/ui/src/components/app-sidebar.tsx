@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ChevronDown, ChevronRight, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { TeamList } from "@/components/bots/team-list";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
@@ -60,15 +61,20 @@ function writeStorage(key: string, value: string) {
   }
 }
 
-type SectionId = "bots" | "recents";
-const SECTION_DEFAULTS: Record<SectionId, boolean> = { bots: true, recents: true };
+type SectionId = "teams" | "recents";
+const SECTION_DEFAULTS: Record<SectionId, boolean> = { teams: true, recents: true };
 
 function readSections(): Record<SectionId, boolean> {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(SIDEBAR_SECTIONS_KEY) ?? "{}");
-    const obj = (typeof parsed === "object" && parsed !== null ? parsed : {}) as Partial<Record<SectionId, unknown>>;
+    const obj = (typeof parsed === "object" && parsed !== null ? parsed : {}) as Record<string, unknown>;
     return {
-      bots: typeof obj.bots === "boolean" ? obj.bots : SECTION_DEFAULTS.bots,
+      teams:
+        typeof obj.teams === "boolean"
+          ? obj.teams
+          : typeof obj.bots === "boolean"
+            ? obj.bots
+            : SECTION_DEFAULTS.teams,
       recents: typeof obj.recents === "boolean" ? obj.recents : SECTION_DEFAULTS.recents,
     };
   } catch {
@@ -209,11 +215,13 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         </Link>
       </nav>
       {rail ? (
-        <div className="flex-1" />
+        <TeamList rail onNavigate={onNavigate} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          <SidebarSection id="bots" title="Bots" open={sections.bots} onToggle={toggleSection}>
-            <p className="px-2.5 pb-2 text-footnote text-muted-foreground">No bots yet</p>
+          <SidebarSection id="teams" title="Teams" open={sections.teams} onToggle={toggleSection}>
+            <div className="max-h-[420px] min-h-0 flex flex-col">
+              <TeamList onNavigate={onNavigate} />
+            </div>
           </SidebarSection>
           <SidebarSection id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow>
             <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>
@@ -316,7 +324,7 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
         className={cn(
           "relative hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-surface px-2 py-2.5",
           !dragging && "transition-[width] duration-(--duration-base) ease-(--ease-standard)",
-          rail && "w-14",
+          rail && "w-16",
           !collapsed && "min-[900px]:flex",
         )}
       >

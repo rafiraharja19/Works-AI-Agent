@@ -126,6 +126,7 @@ export {
   toggleWorkspaceFillGroup,
   closeWorkspaceGroup,
   updateWorkspaceTabMeta,
+  useActiveTeamId,
   useWorkspaceLayout,
   wakeDormantWorkspaceTab,
 } from "./store";

@@ -117,6 +117,10 @@ export function getActiveTeamId(): string {
   return activeTeamId;
 }
 
+export function useActiveTeamId(): string {
+  return useSyncExternalStore(subscribeWorkspaceLayout, getActiveTeamId, () => DEFAULT_TEAM_ID);
+}
+
 export function getTeamLayout(teamId: string): WorkspaceLayoutModel {
   ensureInitialized();
   return ensureTeamLoaded(teamId);

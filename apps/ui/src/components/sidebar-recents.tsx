@@ -53,7 +53,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { openOrFocusWorkspaceTab } from "@/lib/workspace";
+import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, useActiveTeamId } from "@/lib/workspace";
 import {
   CHAT_DRAG_MIME,
   clearActiveWorkspaceDrag,
@@ -102,7 +102,11 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
 
 export function SidebarRecents() {
   const navigate = useNavigate();
+  const activeTeamId = useActiveTeamId();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
+  const teamConversations = conversations.filter(
+    (conversation) => (conversation.team_id || DEFAULT_TEAM_ID) === activeTeamId,
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(
@@ -164,7 +168,7 @@ export function SidebarRecents() {
   const [collapsed, setCollapsed] = useState<ChannelGroup[]>(
     readCollapsedChannels,
   );
-  const channels = groupByChannel(conversations);
+  const channels = groupByChannel(teamConversations);
   // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
   const multiChannel = channels.length > 1;
   // Chip hanya bila lebih dari satu kanal yang punya chip (Automations tidak punya chip).
@@ -176,8 +180,8 @@ export function SidebarRecents() {
   const activeFilter = showFilter ? filter : "all";
   const visible =
     activeFilter === "all"
-      ? conversations
-      : conversations.filter(
+      ? teamConversations
+      : teamConversations.filter(
           (conversation) => channelGroupOf(conversation) === activeFilter,
         );
   const pinnedConversations = visible.filter(
@@ -401,13 +405,13 @@ export function SidebarRecents() {
       </div>
       <OverlayScroll
         className="space-y-0.5 px-3 pb-4"
-        deps={conversations.length}
+        deps={`${activeTeamId}:${teamConversations.length}`}
       >
         {conversations.length === 0 && !conversationsLoaded ? (
           <RecentsSkeleton />
-        ) : conversations.length === 0 ? (
+        ) : teamConversations.length === 0 ? (
           <p className="py-6 text-center text-footnote text-muted-foreground">
-            No conversations yet.
+            {conversations.length === 0 ? "No conversations yet." : "No conversations in this team yet."}
           </p>
         ) : (
           <>
