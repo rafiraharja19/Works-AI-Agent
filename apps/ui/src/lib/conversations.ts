@@ -18,6 +18,8 @@ export type ConversationRow = {
   active_leaf_id?: string | null;
   forked_from_id?: string | null;
   forked_from_title?: string | null;
+  team_id?: string | null;
+  bot_id?: string | null;
   origin_channel?: "desktop" | "web-remote" | "telegram" | "whatsapp" | "email" | "scheduler" | "webhook";
 };
 

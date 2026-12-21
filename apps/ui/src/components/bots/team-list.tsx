@@ -1,0 +1,417 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronDown, ChevronRight, Crown, Pin, PinOff, Plus, Zap } from "lucide-react";
+import { IconButton } from "@/components/icon-button";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import {
+  avatarStyle,
+  formatTeamTime,
+  getTeamInitials,
+  sortBotsBossFirst,
+  teamDisplayName,
+  useBotTeams,
+  type BotSummary,
+  type BotTeamSummary,
+} from "@/lib/bot-teams-api";
+import { loadConversation, useChatStore } from "@/lib/chat-store";
+import type { ConversationRow } from "@/lib/conversations";
+import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
+import { cn } from "@/lib/utils";
+
+const OPEN_TEAMS_KEY = "works.sidebarOpenTeams";
+
+type TeamListProps = {
+  /** Mode rail 64 px: hanya avatar Team terpusat tanpa teks. */
+  rail?: boolean;
+  /** Dipanggil setelah navigasi/pilih bot (mis. menutup overlay sidebar sempit). */
+  onNavigate?: () => void;
+  /** Callback opsional untuk Fase 35.6 (modal CreateBotModal). */
+  onNewBot?: (teamId: string) => void;
+};
+
+function readOpenTeams(): Record<string, boolean> {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(OPEN_TEAMS_KEY) ?? "{}");
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "boolean") out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeOpenTeams(next: Record<string, boolean>) {
+  try {
+    window.localStorage.setItem(OPEN_TEAMS_KEY, JSON.stringify(next));
+  } catch {
+    // penyimpanan diblokir: pilihan tetap berlaku di sesi ini
+  }
+}
+
+function TeamAvatar({
+  name,
+  colorFrom,
+  colorTo,
+  size = "md",
+  active = false,
+}: {
+  name: string;
+  colorFrom: string;
+  colorTo: string;
+  size?: "sm" | "md" | "rail";
+  active?: boolean;
+}) {
+  const styleInfo = avatarStyle(colorFrom, colorTo);
+  const initials = getTeamInitials(name);
+  const sizeClass =
+    size === "sm"
+      ? "size-6 rounded-full text-caption"
+      : size === "rail"
+        ? "size-9 rounded-lg text-footnote"
+        : "size-8 rounded-lg text-caption";
+  return (
+    <span
+      aria-hidden="true"
+      style={styleInfo.hasGradient ? { background: styleInfo.background } : undefined}
+      className={cn(
+        "relative flex shrink-0 items-center justify-center font-semibold select-none",
+        sizeClass,
+        styleInfo.hasGradient
+          ? styleInfo.isLight
+            ? "text-foreground"
+            : "text-white"
+          : active
+            ? "border-[0.5px] border-border-strong bg-selected text-foreground"
+            : "border-[0.5px] border-border-strong bg-surface-2 text-foreground",
+      )}
+    >
+      {initials}
+    </span>
+  );
+}
+
+function formatRoleTag(roleTag: string): string {
+  const clean = roleTag.trim();
+  if (!clean) return "Bot";
+  return clean
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => (part.length <= 2 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
+    .join(" ");
+}
+
+function conversationTimestamp(c: ConversationRow): number {
+  const raw = c.last_message_at ?? c.updated_at;
+  const ms = raw ? Date.parse(raw) : 0;
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/**
+ * Daftar Team & accordion Bot di AppSidebar (Fase 35.5, ADR §18.1 O-35-1 & O-35-5).
+ * Sinyal lintas-Team (35.5d) dan modal pembuatan (35.6) berada di irisan terpisah.
+ */
+export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) {
+  const navigate = useNavigate();
+  const activeTeamId = useActiveTeamId();
+  const { teams, isFallback, togglePin } = useBotTeams();
+  const { conversations } = useChatStore();
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpenTeams);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === OPEN_TEAMS_KEY) setOpenMap(readOpenTeams());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const latestByTeam = useMemo(() => {
+    const map = new Map<string, ConversationRow>();
+    for (const c of conversations) {
+      if (c.archived) continue;
+      const tid = c.team_id || DEFAULT_TEAM_ID;
+      const existing = map.get(tid);
+      if (!existing || conversationTimestamp(c) > conversationTimestamp(existing)) {
+        map.set(tid, c);
+      }
+    }
+    return map;
+  }, [conversations]);
+
+  const latestByBot = useMemo(() => {
+    const map = new Map<string, ConversationRow>();
+    for (const c of conversations) {
+      if (c.archived || !c.bot_id) continue;
+      const key = `${c.team_id || DEFAULT_TEAM_ID}:${c.bot_id}`;
+      const existing = map.get(key);
+      if (!existing || conversationTimestamp(c) > conversationTimestamp(existing)) {
+        map.set(key, c);
+      }
+    }
+    return map;
+  }, [conversations]);
+
+  const setTeamOpen = useCallback((teamId: string, open: boolean) => {
+    setOpenMap((current) => {
+      const next = { ...current, [teamId]: open };
+      writeOpenTeams(next);
+      return next;
+    });
+  }, []);
+
+  const isTeamExpanded = useCallback(
+    (teamId: string) => {
+      if (teamId in openMap) return Boolean(openMap[teamId]);
+      return teamId === activeTeamId;
+    },
+    [activeTeamId, openMap],
+  );
+
+  const handleSelectTeam = useCallback(
+    (team: BotTeamSummary) => {
+      if (activeTeamId === team.id) {
+        setTeamOpen(team.id, !isTeamExpanded(team.id));
+        return;
+      }
+      switchTeam(team.id);
+      setTeamOpen(team.id, true);
+    },
+    [activeTeamId, isTeamExpanded, setTeamOpen],
+  );
+
+  const handleToggleAccordion = useCallback(
+    (teamId: string) => {
+      setTeamOpen(teamId, !isTeamExpanded(teamId));
+    },
+    [isTeamExpanded, setTeamOpen],
+  );
+
+  const handleSelectBot = useCallback(
+    (team: BotTeamSummary, bot: BotSummary) => {
+      if (activeTeamId !== team.id) {
+        switchTeam(team.id);
+      }
+      setTeamOpen(team.id, true);
+      const latest = latestByBot.get(`${team.id}:${bot.id}`);
+      if (latest) {
+        openOrFocusWorkspaceTab(
+          {
+            kind: "chat",
+            conversationId: latest.id,
+            botId: bot.id,
+            title: latest.title || bot.name,
+          },
+          { teamId: team.id },
+        );
+        void navigate({ to: "/chat" });
+        void loadConversation(latest.id);
+      } else {
+        openOrFocusWorkspaceTab(
+          {
+            kind: "bot-chat",
+            botId: bot.id,
+            title: bot.name,
+          },
+          { teamId: team.id },
+        );
+        void navigate({ to: "/chat" });
+      }
+      onNavigate?.();
+    },
+    [activeTeamId, latestByBot, navigate, onNavigate, setTeamOpen],
+  );
+
+  if (rail) {
+    return (
+      <div
+        data-team-list="rail"
+        className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto py-2"
+      >
+        {teams.map((team) => {
+          const name = teamDisplayName(team);
+          const isActive = team.id === activeTeamId;
+          return (
+            <UnstyledButton
+              key={team.id}
+              type="button"
+              data-team-rail-item={team.id}
+              aria-label={name}
+              aria-current={isActive ? "true" : undefined}
+              title={name}
+              onClick={() => {
+                if (team.id !== activeTeamId) switchTeam(team.id);
+              }}
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+                isActive ? "border-border-strong bg-selected" : "border-transparent hover:bg-surface-2",
+              )}
+            >
+              <TeamAvatar name={name} colorFrom={team.color_from} colorTo={team.color_to} size="rail" active={isActive} />
+            </UnstyledButton>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const pinnedTeams = teams.filter((team) => team.pinned);
+  const unpinnedTeams = teams.filter((team) => !team.pinned);
+  const showUnpinnedHeader = pinnedTeams.length > 0 && unpinnedTeams.length > 0;
+
+  const renderTeamItem = (team: BotTeamSummary) => {
+    const name = teamDisplayName(team);
+    const isActive = team.id === activeTeamId;
+    const expanded = isTeamExpanded(team.id);
+    const latest = latestByTeam.get(team.id);
+    const timeLabel = formatTeamTime(latest?.last_message_at ?? latest?.updated_at);
+    const latestBot = latest?.bot_id ? team.bots.find((b) => b.id === latest.bot_id) : undefined;
+    const latestTitle = latest?.title?.trim() ?? "";
+    const preview =
+      latestBot && latestTitle
+        ? `${latestBot.name}: ${latestTitle}`
+        : !isActive && latestTitle
+          ? latestTitle
+          : team.description.trim() || (latest ? "Recent chat" : "No chats yet");
+    const teamBots = sortBotsBossFirst(team.bots);
+    const accordionId = `team-bots-${team.id}`;
+    const Chevron = expanded ? ChevronDown : ChevronRight;
+
+    return (
+      <div key={team.id} data-team-item={team.id} data-team-pinned={team.pinned ? "true" : "false"} className="flex flex-col">
+        <div
+          data-team-row={team.id}
+          data-team-active={isActive ? "true" : undefined}
+          className={cn(
+            "group/team-row flex items-center gap-0.5 rounded-control px-1 py-1 transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+            isActive ? "bg-selected text-foreground" : "text-foreground hover:bg-surface-2",
+          )}
+        >
+          <UnstyledButton
+            type="button"
+            data-team-select={team.id}
+            aria-current={isActive ? "true" : undefined}
+            onClick={() => handleSelectTeam(team)}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-0.5 text-left"
+          >
+            <TeamAvatar name={name} colorFrom={team.color_from} colorTo={team.color_to} active={isActive} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex items-baseline gap-1">
+                <span className="min-w-0 flex-1 truncate text-callout font-medium text-foreground">
+                  {name}
+                </span>
+                {team.default_work_mode === "full_access" ? (
+                  <Zap
+                    className="icon-sm shrink-0 self-center text-destructive-text"
+                    strokeWidth={1.75}
+                    aria-label="Full access"
+                  />
+                ) : null}
+                {timeLabel ? (
+                  <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
+                    {timeLabel}
+                  </span>
+                ) : null}
+              </span>
+              <span className="truncate text-caption text-muted-foreground">{preview}</span>
+            </span>
+          </UnstyledButton>
+          <div className="flex shrink-0 items-center">
+            {isFallback ? null : (
+              <div className="flex shrink-0 overflow-hidden transition-[width,opacity] duration-(--duration-fast) ease-(--ease-standard) [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/team-row:pointer-events-auto group-hover/team-row:w-6 group-hover/team-row:opacity-100 group-focus-within/team-row:pointer-events-auto group-focus-within/team-row:w-6 group-focus-within/team-row:opacity-100">
+                <IconButton
+                  data-team-pin={team.id}
+                  label={team.pinned ? `Unpin ${name}` : `Pin ${name}`}
+                  pressed={team.pinned}
+                  size={24}
+                  onClick={() => togglePin(team.id, !team.pinned)}
+                >
+                  {team.pinned ? (
+                    <PinOff className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Pin className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </IconButton>
+              </div>
+            )}
+            <IconButton
+              data-team-toggle={team.id}
+              label={expanded ? `Collapse bots for ${name}` : `Expand bots for ${name}`}
+              aria-expanded={expanded}
+              aria-controls={accordionId}
+              size={24}
+              onClick={() => handleToggleAccordion(team.id)}
+            >
+              <Chevron className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          </div>
+        </div>
+        {expanded ? (
+          <div
+            id={accordionId}
+            data-team-bots={team.id}
+            className="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-border-strong pl-2.5 pb-1"
+          >
+            {teamBots.length === 0 ? (
+              <p className="px-2 py-1 text-caption text-muted-foreground">No bots yet</p>
+            ) : (
+              teamBots.map((bot) => {
+                const latestBotChat = latestByBot.get(`${team.id}:${bot.id}`);
+                const botSub =
+                  latestBotChat?.title?.trim() || (bot.is_boss ? "Orchestrator" : formatRoleTag(bot.role_tag));
+                return (
+                  <UnstyledButton
+                    key={bot.id}
+                    type="button"
+                    data-bot-row={bot.id}
+                    data-bot-boss={bot.is_boss ? "true" : undefined}
+                    onClick={() => handleSelectBot(team, bot)}
+                    className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 py-1 text-left transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2"
+                  >
+                    <TeamAvatar name={bot.name} colorFrom={bot.color_from} colorTo={bot.color_to} size="sm" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex items-center gap-1 text-footnote font-medium text-foreground">
+                        {bot.is_boss ? (
+                          <Crown
+                            className="icon-sm shrink-0 text-status-warning-text"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <span className="min-w-0 truncate">{bot.name}</span>
+                      </span>
+                      <span className="truncate text-caption text-muted-foreground">{botSub}</span>
+                    </span>
+                  </UnstyledButton>
+                );
+              })
+            )}
+            {onNewBot ? (
+              <UnstyledButton
+                type="button"
+                data-team-new-bot={team.id}
+                onClick={() => onNewBot(team.id)}
+                className="flex min-h-7 w-full items-center gap-1.5 rounded-control px-1.5 py-1 text-left text-caption text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground"
+              >
+                <Plus className="icon-sm shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                New bot
+              </UnstyledButton>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <div data-team-list="expanded" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto px-0.5 pb-1">
+      {pinnedTeams.map(renderTeamItem)}
+      {showUnpinnedHeader ? (
+        <p className="px-2 pb-0.5 pt-2 text-caption text-muted-foreground">Unpinned</p>
+      ) : null}
+      {unpinnedTeams.map(renderTeamItem)}
+    </div>
+  );
+}

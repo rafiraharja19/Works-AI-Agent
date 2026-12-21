@@ -150,16 +150,17 @@ describe("AppSidebar container (5.1)", () => {
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
   });
 
-  it("rail: 56px, expand button instead of collapse, badge pinned to the icon corner", async () => {
+  it("rail: 64px, expand button instead of collapse, badge pinned to the icon corner", async () => {
     renderWithApp(<AppSidebar {...base} mode="rail" pending={3} />, "/chat");
     const badge = await screen.findByLabelText("3 waiting");
     expect(badge.className).toContain("absolute");
     expect(badge.className).toContain("top-0.5");
     const aside = screen.getByRole("navigation", { name: "Main" }).closest("aside")!;
-    expect(aside.className).toContain("w-14");
+    expect(aside.className).toContain("w-16");
     expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
     expect(aside.querySelector("[data-sidebar-recents]")).toBeNull();
+    expect(aside.querySelector("[data-team-list='rail']")).not.toBeNull();
     expect(screen.queryByText("Ctrl K")).toBeNull();
   });
 });
@@ -212,17 +213,17 @@ describe("AppSidebar resize and accordions (30.6, KP-5)", () => {
     expect(screen.queryByRole("separator")).toBeNull();
   });
 
-  it("opens Bots and Recents by default, shows the empty Bots note, and saves the toggles", async () => {
+  it("opens Teams and Recents by default, falls back to General team, and saves the toggles", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
-    const bots = await screen.findByRole("button", { name: "Bots" });
+    const teams = await screen.findByRole("button", { name: "Teams" });
     const recents = screen.getByRole("button", { name: "Recents" });
-    expect(bots.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("No bots yet")).toBeTruthy();
+    expect(teams.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("General")).toBeTruthy();
     expect(recents.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(bots);
-    expect(screen.queryByText("No bots yet")).toBeNull();
+    fireEvent.click(teams);
+    expect(screen.queryByText("General")).toBeNull();
     fireEvent.click(recents);
     expect(recents.getAttribute("aria-expanded")).toBe("false");
-    expect(JSON.parse(window.localStorage.getItem("works.sidebarSections")!)).toEqual({ bots: false, recents: false });
+    expect(JSON.parse(window.localStorage.getItem("works.sidebarSections")!)).toEqual({ teams: false, recents: false });
   });
 });
