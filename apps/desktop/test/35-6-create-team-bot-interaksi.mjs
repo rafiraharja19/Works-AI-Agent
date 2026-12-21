@@ -205,8 +205,8 @@ try {
   const botModalOpen = Boolean(await waitFor(() => ev(`!!document.querySelector('[data-create-bot-modal]')`), 5000));
   check("CreateBotModal opens", botModalOpen);
 
-  await setInputValue('[data-create-bot-modal] input[placeholder="e.g. Narrator"]', "Narrator");
-  await setInputValue('[data-create-bot-modal] input[placeholder="e.g. Script writer"]', "Narrator");
+  await setInputValue('[data-create-bot-modal] input[placeholder="Narrator"]', "Narrator");
+  await setInputValue('[data-create-bot-modal] input[placeholder="Script writer"]', "Narrator");
   await setInputValue('[data-create-bot-modal] textarea', "Drafts engaging outlines, hooks, and episode scripts.");
   await clickSelector('[data-create-bot-modal] [data-color-swatch="violet"]');
   await sleep(250);

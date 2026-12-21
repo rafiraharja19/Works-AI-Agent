@@ -282,7 +282,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
                   setName(event.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="e.g. Narrator"
+                placeholder="Narrator"
                 className="h-8 w-full rounded-control border-[0.5px] border-emphasis bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground"
               />
             </div>
@@ -296,7 +296,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
                 maxLength={40}
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
-                placeholder="e.g. Script writer"
+                placeholder="Script writer"
                 className="h-8 w-full rounded-control border-[0.5px] border-emphasis bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground"
               />
             </div>

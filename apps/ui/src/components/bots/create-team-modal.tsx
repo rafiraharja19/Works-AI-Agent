@@ -210,7 +210,7 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
                 setName(event.target.value);
                 if (error) setError(null);
               }}
-              placeholder="e.g. Podcast studio"
+              placeholder="Podcast studio"
               className="h-8 w-full rounded-control border-[0.5px] border-emphasis bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground"
             />
             {trimmedName ? (
