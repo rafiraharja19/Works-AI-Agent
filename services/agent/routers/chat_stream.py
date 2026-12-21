@@ -61,7 +61,8 @@ async def chat_stream(
         raise api_error(409, "side_chat_busy", "This side chat is already running a response. Wait for it to finish, or stop it, before sending another message.")
 
     # Giliran kedua di percakapan tersimpan yang gilirannya masih hidup (mis. dilepas ke latar) ditolak sebelum pesan ditulis. Kanal lain (Telegram/WhatsApp/email) menjaga dirinya sendiri dan tidak lewat sini.
-    if conversation_id and not clean_side_chat_of and not clean_side_chat_id and incognito.strip().lower() not in ("true", "1", "yes") and layer.runs.active_for(conversation_id):
+    is_incognito_req = incognito.strip().lower() in ("true", "1", "yes")
+    if conversation_id and not clean_side_chat_of and not clean_side_chat_id and not is_incognito_req and layer.runs.active_for(conversation_id):
         raise api_error(409, "conversation_busy", "The previous answer in this conversation is still running. Wait for it to finish, or stop it, before sending another message.")
 
     # Menunggu notifikasi hasil menjaga task persiapan tetap hidup saat request dibatalkan.
@@ -92,6 +93,15 @@ async def chat_stream(
     try:
         await preparation_ready.wait()
         prepared = preparation.result()
+        prepared_conv_id = (prepared.get("conversation") or {}).get("id")
+        if prepared_conv_id and not prepared.get("incognito") and not prepared.get("side_chat_mode"):
+            from store import auto_continue as auto_continue_store
+
+            await asyncio.to_thread(
+                auto_continue_store.supersede_for_conversation,
+                prepared_conv_id,
+                error_code="user_message",
+            )
         # Tugas berjalan di Run Manager (lepas dari koneksi ini); respons hanya berlangganan log event-nya.
         # Generator mengambil alih berkas sementara. Incognito/side chat tidak pernah disimpan.
         run = await layer.start_chat(principal, prepared, tainted_by=untrusted.web_attachment_taint(web_origin, message, getattr(prepared.get("file_context"), "web_tagged", False)))

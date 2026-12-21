@@ -8,6 +8,9 @@ import { writeWindowHandoff } from "@/lib/side-chat/window-bridge";
 vi.mock("@/components/side-chat-content", () => ({
   SideChatContent: ({ conversationId, sideChatId }: { conversationId: string; sideChatId: string }) => <p>content {conversationId}/{sideChatId}</p>,
 }));
+vi.mock("@/components/chat-pane-content", () => ({
+  ChatPaneContent: ({ tab }: { tab: { conversationId?: string } }) => <p>chat-pane {tab.conversationId}</p>,
+}));
 import { SideChatWindow } from "@/components/side-chat-window";
 
 beforeEach(() => {
@@ -33,4 +36,12 @@ test("renders the shared content for the handed-off conversation with the new he
 test("without a handoff the window says the side chat is unavailable", () => {
   render(<SideChatWindow tabId="tab-9" />);
   expect(screen.getByText("This side chat is not available.")).toBeTruthy();
+});
+
+test("renders ChatPaneContent when handoff kind is chat", () => {
+  writeWindowHandoff("chat-c-main", { conversationId: "c-main", kind: "chat", title: "Alpha chat" });
+  render(<SideChatWindow tabId="chat-c-main" />);
+  expect(screen.getByText("chat-pane c-main")).toBeTruthy();
+  expect(screen.getByText("Alpha chat")).toBeTruthy();
+  expect(screen.getByText(/returns this chat to the workspace/)).toBeTruthy();
 });

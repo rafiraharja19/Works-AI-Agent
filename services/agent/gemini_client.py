@@ -367,26 +367,58 @@ def _default_fallback_models(model: str, explicit: Optional[Sequence[str]], *, r
     return list(FALLBACK_MODELS)
 
 
-def _model_keys_exhausted_reason(model_id: str) -> Optional[str]:
-    """Kembalikan ``"auth"``/``"quota"`` bila seluruh kunci provider model nonaktif/cooldown; ``None`` bila masih ada kunci siap."""
+def _model_keys_exhausted_info(model_id: str) -> tuple[Optional[str], Optional[float]]:
+    """Kembalikan ``(reason, wait_seconds)`` bila seluruh kunci provider model nonaktif/cooldown; ``(None, None)`` bila siap."""
     try:
         row = provider_router.db.row("SELECT provider_id FROM provider_models WHERE model_id = ?", (model_id,))
         if row is None:
-            return None
+            return None, None
         prov = provider_router.db.row("SELECT * FROM providers WHERE id = ?", (row["provider_id"],))
         if prov is None or not prov.get("enabled", 1):
-            return None
+            return None, None
         import key_pool
 
         refs = key_pool.refs_for(prov)
         if not refs:
-            return None
-        ordered, _wait, all_disabled = key_pool.candidates(
+            return None, None
+        ordered, wait, all_disabled = key_pool.candidates(
             prov["id"], refs, key_pool.strategy_of(prov), model_id=model_id
         )
         if ordered:
-            return None
-        return "auth" if all_disabled else "quota"
+            return None, None
+        return ("auth" if all_disabled else "quota"), (float(wait) if wait is not None else None)
+    except Exception:  # noqa: BLE001
+        return None, None
+
+
+def _model_keys_exhausted_reason(model_id: str) -> Optional[str]:
+    """Kembalikan ``"auth"``/``"quota"`` bila seluruh kunci provider model nonaktif/cooldown; ``None`` bila masih ada kunci siap."""
+    return _model_keys_exhausted_info(model_id)[0]
+
+
+def _rate_limit_wait_seconds(provider_id: Optional[str]) -> Optional[float]:
+    """Ambil ``wait_seconds`` positif paling awal dari ``provider_rate_limits`` (status ``known``) bila ada."""
+    if not provider_id:
+        return None
+    try:
+        from store import rate_limits
+
+        now = datetime.now(timezone.utc)
+        waits: list[float] = []
+        for row in rate_limits.list_rate_limits(provider_id):
+            if row.get("status") != "known" or not row.get("reset_at"):
+                continue
+            raw = str(row["reset_at"]).strip().replace("Z", "+00:00")
+            try:
+                reset_dt = datetime.fromisoformat(raw)
+            except ValueError:
+                continue
+            if reset_dt.tzinfo is None:
+                reset_dt = reset_dt.replace(tzinfo=timezone.utc)
+            delta = (reset_dt.astimezone(timezone.utc) - now).total_seconds()
+            if delta > 0:
+                waits.append(delta)
+        return min(waits) if waits else None
     except Exception:  # noqa: BLE001
         return None
 
@@ -706,6 +738,37 @@ class RecoveryState:
         self.patient_deadline: Optional[float] = None
         self.patient_failures = 0
         self.patient_attempts = 0
+        self.attempt_errors: list[dict[str, Any]] = []
+        self.last_delivered = False
+
+    def record_attempt_error(self, model_id: str, kind: str, retry_after: Optional[float] = None) -> None:
+        provider_id = provider_router.provider_id_for_model(model_id)
+        wait: Optional[float] = None
+        if isinstance(retry_after, (int, float)) and not isinstance(retry_after, bool) and retry_after > 0:
+            wait = float(retry_after)
+        elif kind == "quota":
+            wait = _rate_limit_wait_seconds(provider_id)
+        self.attempt_errors.append({
+            "model": model_id,
+            "provider_id": provider_id,
+            "kind": kind,
+            "retry_after": wait,
+        })
+
+    def all_failed_quota(self) -> bool:
+        return bool(self.attempt_errors) and all(entry["kind"] == "quota" for entry in self.attempt_errors)
+
+    def earliest_quota_wait(self) -> tuple[Optional[float], Optional[str], Optional[str]]:
+        """Kembalikan ``(wait_seconds, provider_id, model_id)`` terpendek dari percobaan ``quota``."""
+        with_wait = [entry for entry in self.attempt_errors if entry["kind"] == "quota" and entry.get("retry_after") is not None]
+        if with_wait:
+            best = min(with_wait, key=lambda entry: float(entry["retry_after"]))
+            return float(best["retry_after"]), best.get("provider_id"), best.get("model")
+        quota_entries = [entry for entry in self.attempt_errors if entry["kind"] == "quota"]
+        if quota_entries:
+            last = quota_entries[-1]
+            return None, last.get("provider_id"), last.get("model")
+        return None, None, None
 
     def remaining_fallbacks(self) -> tuple[str, ...]:
         """Sisa kandidat cadangan sesudah model aktif saat ini."""
@@ -763,6 +826,8 @@ class RecoveryState:
         self.patient_deadline = None
         self.patient_failures = 0
         self.patient_attempts = 0
+        self.attempt_errors.clear()
+        self.last_delivered = False
 
 
 def _next_healthy_candidate(state: RecoveryState) -> Optional[str]:
@@ -841,6 +906,8 @@ def _stream_with_recovery(
             next_healthy = _next_healthy_candidate(state)
             if next_healthy is not None:
                 from_model = state.model
+                keys_wait = _model_keys_exhausted_info(from_model)[1] if keys_reason == "quota" else None
+                state.record_attempt_error(from_model, keys_reason, keys_wait)
                 logger.warning(f"{from_model} semua kunci cooldown/nonaktif; pindah ke {next_healthy}")
                 state.advance_to(next_healthy)
                 yield ("__model_switch__", _build_model_switch_payload(from_model, next_healthy, keys_reason, state.switch_count + 1))
@@ -850,6 +917,7 @@ def _stream_with_recovery(
             next_healthy = _next_healthy_candidate(state)
             if next_healthy is not None:
                 from_model = state.model
+                state.record_attempt_error(from_model, "circuit_open")
                 logger.warning(f"{from_model} circuit breaker terbuka; pindah ke {next_healthy}")
                 state.advance_to(next_healthy)
                 yield ("__model_switch__", _build_model_switch_payload(from_model, next_healthy, "circuit_open", state.switch_count + 1))
@@ -861,6 +929,7 @@ def _stream_with_recovery(
                     state._all_open_forced = True
                     if earliest != state.model:
                         from_model = state.model
+                        state.record_attempt_error(from_model, "circuit_open")
                         state.advance_to(earliest)
                         yield ("__model_switch__", _build_model_switch_payload(from_model, earliest, "circuit_open", state.switch_count + 1))
                     allowed = True
@@ -874,6 +943,7 @@ def _stream_with_recovery(
             else None
         )
         delivered = False
+        state.last_delivered = False
         completed = False
         failed = False
         current_model = state.model
@@ -883,6 +953,7 @@ def _stream_with_recovery(
             record_provider_call("agentic_stream")
             for delta in adapter.stream(request_factory(current_model)):
                 delivered = True
+                state.last_delivered = True
                 yield delta
             completed = True
             if not handled_by_quota:
@@ -897,9 +968,10 @@ def _stream_with_recovery(
             # INVARIAN WAJIB: setelah delta pertama (teks/thought/tool_call) diserahkan, dilarang keras retry/fallback.
             if delivered:
                 raise
+            kind = classify_error(exc)
+            state.record_attempt_error(current_model, kind, getattr(exc, "retry_after", None))
             if state._all_open_forced:
                 raise
-            kind = classify_error(exc)
             if kind == "transient" and state.patient_window > 0:
                 now = time.monotonic()
                 if state.patient_deadline is None:
@@ -1053,6 +1125,8 @@ def _run_agentic_loop(
     force_first_tool: Optional[str] = None,
     fallback_models: Optional[Sequence[str]] = None,
     primary_role_model: Optional[str] = None,
+    checkpoint_sink: Optional[dict[str, Any]] = None,
+    start_iteration: int = 0,
 ):
     """Loop bersama dipakai `generate_agentic_stream` (mulai baru) dan
     `resume_agentic_stream` (lanjut dari state tersimpan). Mutasi
@@ -1089,8 +1163,9 @@ def _run_agentic_loop(
         primary_role_model=primary_role_model,
     )
     render_failures: dict[str, int] = {}
+    tools_executed = 0
 
-    for iteration in range(max_tool_iterations()):
+    for iteration in range(start_iteration, max_tool_iterations()):
         if iteration > 0 and token_budget_exceeded(telemetry):
             logger.info("anggaran token per tugas tercapai; loop tool dihentikan")
             yield TOKEN_BUDGET_NOTICE
@@ -1127,31 +1202,59 @@ def _run_agentic_loop(
 
         # Kegagalan di tengah keluaran tetap dilempar (interrupted); recovery hanya
         # sebelum delta pertama (lihat `_stream_with_recovery`).
-        for delta in _stream_with_recovery(recovery, request_factory, telemetry, "agentic_stream"):
-            if isinstance(delta, RetryWait):
-                # Pemanggil (async) menunggu tanpa memblokir event loop, lalu stream dilanjutkan.
-                yield ("__retry_wait__", delta.delay, delta.attempt)
-                continue
-            if isinstance(delta, tuple) and delta[0] == "__model_switch__":
-                yield delta
-                continue
-            attempt_id = recovery.attempt_id
-            text = delta.text
+        try:
+            for delta in _stream_with_recovery(recovery, request_factory, telemetry, "agentic_stream"):
+                if isinstance(delta, RetryWait):
+                    # Pemanggil (async) menunggu tanpa memblokir event loop, lalu stream dilanjutkan.
+                    yield ("__retry_wait__", delta.delay, delta.attempt)
+                    continue
+                if isinstance(delta, tuple) and delta[0] == "__model_switch__":
+                    yield delta
+                    continue
+                attempt_id = recovery.attempt_id
+                text = delta.text
 
-            if telemetry and attempt_id is not None:
-                telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
+                if telemetry and attempt_id is not None:
+                    telemetry.observe_generation_chunk(attempt_id, delta.raw, text=text)
 
-            if getattr(delta, "thought", None):
-                yield ("__reasoning__", delta.thought)  # 14b.B4c
+                if getattr(delta, "thought", None):
+                    yield ("__reasoning__", delta.thought)  # 14b.B4c
 
-            if text:
-                turn_text_chars += len(text)
-                yield text
+                if text:
+                    turn_text_chars += len(text)
+                    yield text
 
-            for part in delta.parts:
-                model_parts.append(part)
-                if part.get("type") == "tool_call":
-                    function_calls.append(part)
+                for part in delta.parts:
+                    model_parts.append(part)
+                    if part.get("type") == "tool_call":
+                        function_calls.append(part)
+        except Exception:
+            if checkpoint_sink is not None:
+                all_quota = (not recovery.last_delivered) and recovery.all_failed_quota()
+                raw_wait, q_provider, q_model = recovery.earliest_quota_wait()
+                checkpoint_sink.clear()
+                checkpoint_sink.update({
+                    "all_quota": all_quota,
+                    "delivered": bool(recovery.last_delivered),
+                    "iteration": iteration,
+                    "tools_executed": tools_executed,
+                    "raw_wait_seconds": raw_wait,
+                    "provider_id": q_provider or provider_router.provider_id_for_model(recovery.model),
+                    "model_id": q_model or recovery.model,
+                })
+                if all_quota and not recovery.last_delivered and (tools_executed > 0 or start_iteration > 0):
+                    checkpoint_sink["resume_state"] = _json_safe({
+                        "tool_name": "auto_continue",
+                        "contents": messages,
+                        "model": recovery.primary_model,
+                        "system_instruction": system_instruction,
+                        "ask_round": ask_round,
+                        "max_output_tokens": max_output_tokens,
+                        "fallback_models": list(recovery._chain[1:]) if len(recovery._chain) > 1 else [],
+                        "fallback_model": recovery._chain[1] if len(recovery._chain) > 1 else None,
+                        "iteration": iteration,
+                    })
+            raise
 
         model = recovery.model
         attempt_id = recovery.attempt_id
@@ -1334,6 +1437,7 @@ def _run_agentic_loop(
             call_started = time.monotonic()
             yield ("__tool_call__", name, call_args, call_id)  # 14b.B4a: argumen dan id ikut, konsumen lama hanya membaca item[1]
 
+            tools_executed += 1
             function_response, staged = yield from tool_output.call(name, call_id, tool_dispatcher, name, call_args)  # 14c-2: run_shell mengalirkan keluarannya
             approval = function_response.pop("__approval__", None) if isinstance(function_response, dict) else None
             if approval is not None:
@@ -1418,6 +1522,7 @@ def generate_agentic_stream(
     force_first_tool: Optional[str] = None,
     fallback_models: Optional[Sequence[str]] = None,
     primary_role_model: Optional[str] = None,
+    checkpoint_sink: Optional[dict[str, Any]] = None,
 ):
     """Streaming generation dengan native function-calling Gemini.
 
@@ -1461,6 +1566,7 @@ def generate_agentic_stream(
         force_first_tool=force_first_tool,
         fallback_models=fallback_models,
         primary_role_model=primary_role_model,
+        checkpoint_sink=checkpoint_sink,
     )
 
 
@@ -1477,6 +1583,7 @@ def resume_agentic_stream(
     patient_window_seconds: float = 0.0,
     pending_id: Optional[str] = None,
     fallback_models: Optional[Sequence[str]] = None,
+    checkpoint_sink: Optional[dict[str, Any]] = None,
 ):
     """Lanjutkan generation yang dijeda `generate_agentic_stream` tepat di
     titik tool call yang di-pause (mis. ask_user_question).
@@ -1618,6 +1725,59 @@ def resume_agentic_stream(
         fallback_models=effective_fallback_models,
         transient_retries=transient_retries,
         patient_window_seconds=patient_window_seconds,
+        checkpoint_sink=checkpoint_sink,
+    )
+
+
+def continue_agentic_loop(
+    resumable_state: dict,
+    tool_dispatcher,
+    tools: Optional[list] = None,
+    temperature: float = 0.7,
+    telemetry: Optional[ResponseTelemetry] = None,
+    max_output_tokens: Optional[int] = None,
+    fallback_models: Optional[Sequence[str]] = None,
+    transient_retries: int = 0,
+    patient_window_seconds: float = 0.0,
+    checkpoint_sink: Optional[dict[str, Any]] = None,
+):
+    """Lanjutkan ``_run_agentic_loop`` dari checkpoint ``auto_continue`` (``resume_loop``).
+
+    Berbeda dari ``resume_agentic_stream``: tidak menyisipkan ``tool_result`` baru karena seluruh hasil tool yang sudah
+    selesai telah tersimpan di ``resumable_state["contents"]``. Tidak pernah menjalankan ulang tool sebelumnya.
+    """
+    messages = legacy_contents_to_neutral(resumable_state["contents"])
+    effective_fallbacks = (
+        list(fallback_models)
+        if fallback_models is not None
+        else list(resumable_state.get("fallback_models") or [])
+    )
+    effective_fallback_model = effective_fallbacks[0] if effective_fallbacks else resumable_state.get("fallback_model")
+    effective_max_tokens = (
+        max_output_tokens
+        if max_output_tokens is not None
+        else resumable_state.get("max_output_tokens")
+    )
+    start_iteration = int(resumable_state.get("iteration") or 0)
+    if start_iteration >= max_tool_iterations():
+        start_iteration = max(0, max_tool_iterations() - 1)
+    yield from _run_agentic_loop(
+        messages=messages,
+        model=resumable_state["model"],
+        tools=tools,
+        tool_dispatcher=tool_dispatcher,
+        system_instruction=resumable_state["system_instruction"],
+        temperature=temperature,
+        staged_operations=[],
+        ask_round=int(resumable_state.get("ask_round") or 0),
+        telemetry=telemetry,
+        max_output_tokens=effective_max_tokens,
+        fallback_model=effective_fallback_model,
+        fallback_models=effective_fallbacks,
+        transient_retries=transient_retries,
+        patient_window_seconds=patient_window_seconds,
+        checkpoint_sink=checkpoint_sink,
+        start_iteration=start_iteration,
     )
 
 

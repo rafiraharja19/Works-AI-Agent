@@ -28,7 +28,7 @@ import schedule
 from conversations import set_conversation_title
 from channels import Principal
 from run_manager import Run
-from store import jobs as job_store
+from store import auto_continue as auto_continue_store, db, jobs as job_store
 import job_envelope
 
 logger = logging.getLogger(__name__)
@@ -43,6 +43,7 @@ def enabled() -> bool:
 
 
 StartRun = Callable[[dict[str, Any]], Awaitable[Run]]
+StartAutoContinue = Callable[[dict[str, Any]], Awaitable[Run]]
 
 
 def _frames(run: Run) -> list[dict[str, Any]]:
@@ -95,9 +96,80 @@ async def default_start_run(job: dict[str, Any]) -> Run:
     return run
 
 
+async def default_start_auto_continue(task: dict[str, Any]) -> Run:
+    """Lanjutkan percakapan yang dijadwalkan ``auto_continue_tasks`` (``retry_turn`` atau ``resume_loop``).
+
+    Selalu memakai ``work_mode`` aktual percakapan (tidak pernah menaikkan hak izin) dan tunduk pada ``approval_policy``.
+    """
+    from channels import layer
+    import run_context
+    import work_mode as work_mode_mod
+    from chat_pipeline.stream_response import _prepare_chat_stream
+    from chat_pipeline.resume_response import _stream_auto_continue_loop
+    from tree_mode import enabled as tree_mode_enabled
+
+    conversation_id = task["conversation_id"]
+    principal = Principal("scheduler", task["id"])
+    actual_mode = await asyncio.to_thread(work_mode_mod.get, conversation_id)
+    if not work_mode_mod.allowed_for_channel(actual_mode, principal.channel):
+        actual_mode = work_mode_mod.DEFAULT_MODE
+
+    if task["mode"] == "resume_loop":
+        return await layer.runs.start(
+            "resume",
+            _stream_auto_continue_loop(task, protocol_version=2),
+            conversation_id=conversation_id,
+            persistent=True,
+            channel=principal.channel,
+            route=principal.id,
+            work_mode=actual_mode,
+        )
+
+    # mode == 'retry_turn': jangan pernah menulis ulang pesan user.
+    user_row = await asyncio.to_thread(
+        db.row,
+        "SELECT id, content, parent_id FROM messages WHERE id = ? AND conversation_id = ?",
+        (task["user_message_id"], conversation_id),
+    )
+    if user_row is None:
+        raise ValueError("auto_continue user_message missing")
+    prepared = await asyncio.to_thread(
+        run_context.run_in_channel,
+        principal.channel,
+        _prepare_chat_stream,
+        message=str(user_row.get("content") or ""),
+        conversation_id=conversation_id,
+        incognito="false",
+        history="[]",
+        files=[],
+        file_url=None,
+        file_references=None,
+        user_name="Pengguna",
+        repair_hint=None,
+        x_response_protocol="2",
+    )
+    prepared["skip_user_persist"] = True
+    prepared["auto_continue_attempt"] = int(task.get("attempt") or 1)
+    prepared["auto_continue_user_message_id"] = task["user_message_id"]
+    prepared["auto_continue_task_id"] = task["id"]
+    if tree_mode_enabled():
+        prepared["tree_parent_id"] = task["user_message_id"]
+        prepared["tree_expected_leaf_id"] = task["expected_leaf_id"]
+        prepared["tree_context_leaf_id"] = user_row.get("parent_id")
+        prepared["tree_context_explicit"] = True
+    return await layer.start_chat(principal, prepared, work_mode=actual_mode)
+
+
 class Scheduler:
-    def __init__(self, start_run: Optional[StartRun] = None, tick_seconds: float = TICK_SECONDS, grace_seconds: float = LATE_GRACE_SECONDS) -> None:
+    def __init__(
+        self,
+        start_run: Optional[StartRun] = None,
+        tick_seconds: float = TICK_SECONDS,
+        grace_seconds: float = LATE_GRACE_SECONDS,
+        start_auto_continue: Optional[StartAutoContinue] = None,
+    ) -> None:
         self._start_run = start_run or default_start_run
+        self._start_auto_continue = start_auto_continue or default_start_auto_continue
         self.tick_seconds = tick_seconds
         self.grace_seconds = grace_seconds
         self._watchers: set[asyncio.Task] = set()
@@ -141,21 +213,86 @@ class Scheduler:
     async def tick(self, now: Optional[datetime] = None) -> list[str]:
         """Proses semua tugas yang jatuh tempo. Mengembalikan id ``job_runs`` yang dibuat."""
         moment = now or datetime.now(timezone.utc)
-        if await asyncio.to_thread(budget_guard.block_reason, "schedule", now=moment):
-            return []  # henti darurat (22.6-b) atau batas belanja global (22.6-d): tetap jatuh tempo
-        due = await asyncio.to_thread(job_store.due_jobs, schedule.iso(moment))
         created: list[str] = []
-        for job in due:
-            if job.get("team_id") or job.get("bot_id"):
-                blocked = await asyncio.to_thread(
-                    budget_guard.block_reason, "schedule", now=moment, team_id=job.get("team_id"), bot_id=job.get("bot_id"),
-                )
-                if blocked:
-                    continue  # batas belanja Team/Bot ini habis: tahan job ini tanpa menahan Team lain (35.4)
-            run_id = await self._fire(job, moment)
-            if run_id:
-                created.append(run_id)
+        if not await asyncio.to_thread(budget_guard.block_reason, "schedule", now=moment):
+            due = await asyncio.to_thread(job_store.due_jobs, schedule.iso(moment))
+            for job in due:
+                if job.get("team_id") or job.get("bot_id"):
+                    blocked = await asyncio.to_thread(
+                        budget_guard.block_reason, "schedule", now=moment, team_id=job.get("team_id"), bot_id=job.get("bot_id"),
+                    )
+                    if blocked:
+                        continue  # batas belanja Team/Bot ini habis: tahan job ini tanpa menahan Team lain (35.4)
+                run_id = await self._fire(job, moment)
+                if run_id:
+                    created.append(run_id)
+        await self._tick_auto_continue(moment)
         return created
+
+    async def _tick_auto_continue(self, moment: datetime) -> list[str]:
+        """Proses tugas ``auto_continue_tasks`` yang sudah jatuh tempo (Fase 31b.6)."""
+        from channels import layer
+        from chat_pipeline.stream_response import _current_leaf_id
+
+        await asyncio.to_thread(auto_continue_store.expire_stale, moment)
+        if await asyncio.to_thread(budget_guard.block_reason, "auto_continue"):
+            return []
+        claimed = await asyncio.to_thread(auto_continue_store.claim_due_tasks, moment)
+        started: list[str] = []
+        for task in claimed:
+            task_id = task["id"]
+            conv_id = task["conversation_id"]
+            if layer.runs.active_for(conv_id):
+                await asyncio.to_thread(auto_continue_store.release_to_pending, task_id)
+                continue
+            conv = await asyncio.to_thread(
+                db.row,
+                "SELECT id, archived FROM conversations WHERE id = ?",
+                (conv_id,),
+            )
+            if conv is None or conv.get("archived"):
+                await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code="conversation_archived", now=moment)
+                continue
+            current_leaf = await asyncio.to_thread(_current_leaf_id, conv_id)
+            if current_leaf != task["expected_leaf_id"]:
+                await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code="conversation_changed", now=moment)
+                continue
+            try:
+                run = await self._start_auto_continue(task)
+            except Exception as exc:  # noqa: BLE001 - satu tugas gagal tidak mematikan scheduler
+                logger.warning("auto-continue gagal dimulai: %s", type(exc).__name__)
+                await asyncio.to_thread(
+                    auto_continue_store.mark_failed,
+                    task_id,
+                    error_code=f"start_failed_{type(exc).__name__.lower()}"[:64],
+                    now=moment,
+                )
+                continue
+            await asyncio.to_thread(auto_continue_store.attach_run_id, task_id, run.id)
+            watcher = asyncio.create_task(self._watch_auto_continue(task_id, run))
+            self._watchers.add(watcher)
+            watcher.add_done_callback(self._watchers.discard)
+            started.append(task_id)
+        return started
+
+    async def _watch_auto_continue(self, task_id: str, run: Run) -> None:
+        try:
+            if run.task is not None:
+                await asyncio.shield(run.task)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            pass
+        status, _text, error = summarize(run)
+        if status in ("completed", "needs_approval"):
+            await asyncio.to_thread(auto_continue_store.mark_completed, task_id, run_id=run.id)
+        else:
+            await asyncio.to_thread(
+                auto_continue_store.mark_failed,
+                task_id,
+                error_code=error or status,
+                run_id=run.id,
+            )
 
     async def _fire(self, job: dict[str, Any], now: datetime) -> Optional[str]:
         scheduled_for = job["next_run_at"]

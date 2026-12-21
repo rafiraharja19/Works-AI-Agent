@@ -173,13 +173,25 @@ export function WorkspaceProvider({
 
   const activeTab = getActiveTab(layout);
 
-  // Sinkronkan deep link `/chat?c=<id>` ke tab aktif pada grup aktif.
+  // Sinkronkan deep link `/chat?c=<id>` ke pane aktif tanpa mengubah atau merusak pane lain (O-B, 34.17e).
   useEffect(() => {
     if (pathname !== "/chat" || !queryConvId) return;
-    const currentActive = getActiveTab(getWorkspaceLayout());
+    const currentLayout = getWorkspaceLayout();
+    const activeGroup = currentLayout.groups[currentLayout.activeGroupId];
+    const currentActive = getActiveTab(currentLayout);
     if (currentActive?.kind === "chat" && currentActive.conversationId === queryConvId) return;
     pendingSwitchRef.current = { tabId: "query", targetConversationId: queryConvId };
-    openOrFocusWorkspaceTab({ kind: "chat", conversationId: queryConvId });
+    const existingInActive = activeGroup?.tabs.find(
+      (tab) => tab.kind === "chat" && tab.conversationId === queryConvId,
+    );
+    if (existingInActive) {
+      activateWorkspaceTab(currentLayout.activeGroupId, existingInActive.id);
+      return;
+    }
+    openWorkspaceTab(
+      { kind: "chat", conversationId: queryConvId },
+      { groupId: currentLayout.activeGroupId, activate: true },
+    );
   }, [pathname, queryConvId]);
 
   // Saat tab `chat` aktif berubah (klik tab, Ctrl+Tab, atau tutup tab fallback MRU), muat percakapan atau kosongkan ke New chat.
@@ -209,7 +221,7 @@ export function WorkspaceProvider({
     if (nextTabId === lastActiveTabIdRef.current) return;
     lastActiveTabIdRef.current = nextTabId;
 
-    if (!activeTab || activeTab.kind !== "chat") return;
+    if (!activeTab || activeTab.kind !== "chat" || activeTab.dormant === true) return;
 
     if (activeTab.conversationId) {
       pendingSwitchRef.current = { tabId: activeTab.id, targetConversationId: activeTab.conversationId };
@@ -315,7 +327,7 @@ export function WorkspaceProvider({
     const byId = new Map(chatStore.conversations.map((c) => [c.id, c]));
     for (const group of Object.values(snapshot.groups)) {
       for (const tab of group.tabs) {
-        if (tab.kind !== "chat") continue;
+        if (tab.kind !== "chat" || tab.dormant === true) continue;
         const runtime = getConversationRuntime(tab.conversationId ?? draftRuntimeKey(tab.id));
         const nextStatus = runtime.pending ? "working" : runtime.activeQuestion ? "waiting" : "idle";
         const row = tab.conversationId ? byId.get(tab.conversationId) : undefined;

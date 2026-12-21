@@ -344,11 +344,24 @@ def cache_usage_today(provider_id: str) -> dict[str, int]:
     return {"cached_tokens": 0, "cache_write_tokens": 0} if row is None else {k: int(row[k]) for k in ("cached_tokens", "cache_write_tokens")}
 
 
+def _seconds_until_utc_midnight() -> float:
+    from datetime import timedelta
+
+    now = datetime.now(timezone.utc)
+    nxt = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return min(max((nxt - now).total_seconds(), 1.0), 86400.0)
+
+
 def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
     """Catat satu permintaan, atau lempar galat kuota bila batas harian sudah tercapai (atomik)."""
     with db.transaction():
         if limit is not None and usage_today(provider_id)["requests"] >= limit:
-            raise ProviderError(f"the daily quota of provider {provider_id} is used up ({limit} requests)", status=429, kind="quota")
+            raise ProviderError(
+                f"the daily quota of provider {provider_id} is used up ({limit} requests)",
+                status=429,
+                kind="quota",
+                retry_after=_seconds_until_utc_midnight(),
+            )
         db.execute(
             "INSERT INTO provider_usage (provider_id, day, requests) VALUES (?, ?, 1) "
             "ON CONFLICT (provider_id, day) DO UPDATE SET requests = requests + 1",
@@ -359,7 +372,12 @@ def _reserve_request(provider_id: str, limit: Optional[int]) -> None:
 def _check_quota(provider_id: str, limit: Optional[int]) -> None:
     """Tolak bila batas harian sudah tercapai, tanpa mencatat apa pun. Giliran paralel yang sedang berjalan boleh melewati batas paling banyak sejumlah giliran itu."""
     if limit is not None and usage_today(provider_id)["requests"] >= limit:
-        raise ProviderError(f"the daily quota of provider {provider_id} is used up ({limit} requests)", status=429, kind="quota")
+        raise ProviderError(
+            f"the daily quota of provider {provider_id} is used up ({limit} requests)",
+            status=429,
+            kind="quota",
+            retry_after=_seconds_until_utc_midnight(),
+        )
 
 
 def _count_model_request(provider_id: str, model_id: str) -> None:

@@ -395,11 +395,13 @@ const DiffPreviewModal = memo(function DiffPreviewModal({
 
 function FilePreviewModal({
   file,
+  runtimeKey,
   onClose,
   onReupload,
   loader = downloadChatFile,
 }: {
   file: FilePreviewTarget;
+  runtimeKey?: string;
   onClose: () => void;
   onReupload?: () => void;
   loader?: (fileId: string) => Promise<ChatFileDownloadResult>;
@@ -661,7 +663,7 @@ function FilePreviewModal({
           size={24}
           disabled={!ready || tooLarge}
           title={tooLarge ? "Too large to attach (over 1 MB). Use Download." : undefined}
-          onClick={() => ready && addFileToChat(ready.blob, file.name)}
+          onClick={() => ready && addFileToChat(ready.blob, file.name, runtimeKey)}
         >
           <MessageSquarePlus className="icon-sm" aria-hidden="true" />
           Add to chat
@@ -841,12 +843,14 @@ function FilePreviewModal({
  */
 export function ChatFilePreviewPanel({
   file,
+  runtimeKey,
   onClose,
   onReupload,
   onSend,
   loader = downloadChatFile,
 }: {
   file: PreviewTarget;
+  runtimeKey?: string;
   onClose: () => void;
   onReupload?: () => void;
   onSend?: (text: string) => void;
@@ -859,5 +863,5 @@ export function ChatFilePreviewPanel({
   if (isDiffPreview(file)) {
     return <DiffPreviewModal target={file} onClose={onClose} />;
   }
-  return <FilePreviewModal file={file} onClose={onClose} onReupload={onReupload} loader={loader} />;
+  return <FilePreviewModal file={file} runtimeKey={runtimeKey} onClose={onClose} onReupload={onReupload} loader={loader} />;
 }

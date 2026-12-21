@@ -516,3 +516,33 @@ async def delete_chapter(message_id: str) -> dict:
     if not await asyncio.to_thread(chapters_store.remove, message_id):
         raise api_error(404, "chapter_not_found", "Chapter not found.")
     return {"deleted": True}
+
+
+@router.get("/api/conversations/{conversation_id}/auto-continue")
+async def get_conversation_auto_continue(conversation_id: str) -> dict:
+    """Tugas auto-continue ``pending`` aktif untuk percakapan ini (31b.6), atau ``{"task": null}``."""
+    from store import auto_continue as auto_continue_store
+
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    task = await asyncio.to_thread(auto_continue_store.get_pending_for_conversation, conversation_id)
+    return {"task": task}
+
+
+@router.delete("/api/conversations/{conversation_id}/auto-continue")
+async def delete_conversation_auto_continue(conversation_id: str) -> dict:
+    """Batalkan tugas auto-continue ``pending`` untuk percakapan ini (tombol Don't continue, 31b.6)."""
+    from store import auto_continue as auto_continue_store
+
+    _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))
+    cancelled = await asyncio.to_thread(auto_continue_store.cancel_for_conversation, conversation_id)
+    if cancelled is not None:
+        await asyncio.to_thread(
+            audit.record,
+            "auto_continue",
+            "admin",
+            "approved",
+            summary="auto-continue dibatalkan",
+            detail={"conversation_id": conversation_id, "task_id": cancelled["id"]},
+            actor="user",
+        )
+    return {"cancelled": cancelled is not None, "task": cancelled}

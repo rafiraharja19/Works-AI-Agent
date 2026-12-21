@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { ChatPaneContent, ChatPaneToolbarActions, focusActiveComposer, paneRuntimeKey } from "@/components/chat-pane-content";
 import { readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
@@ -52,7 +52,12 @@ function BotPage() {
   const workspaceLayout = useWorkspaceLayout();
   const workspaceActions = useWorkspaceActions();
   const activeWorkspaceTab = getActiveTab(workspaceLayout);
-  const isChatTab = activeWorkspaceTab?.kind === "chat";
+  const isChatTab = activeWorkspaceTab?.kind === "chat" && activeWorkspaceTab.dormant !== true;
+  const activeConvId =
+    activeWorkspaceTab?.kind === "chat" && activeWorkspaceTab.conversationId
+      ? activeWorkspaceTab.conversationId
+      : undefined;
+  const activePaneKey = `${workspaceLayout.activeGroupId}:${activeWorkspaceTab?.id ?? ""}:${activeWorkspaceTab?.kind ?? ""}:${activeConvId ?? ""}`;
   const { conversationId } = useChatStore();
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [railOpenByGroup, setRailOpenByGroup] = useState<Record<string, boolean>>(() => ({
@@ -86,13 +91,33 @@ function BotPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat dipasang
   }, []);
 
+  // Sinkronisasi /chat?c= dengan percakapan pada pane aktif memakai replace (bukan push).
+  // Aktivitas atau perubahan pada pane tidak aktif tidak mengubah activePaneKey sehingga URL tidak berubah.
+  const prevSearchCRef = useRef<string | undefined>(search.c);
+  const prevActivePaneKeyRef = useRef<string>(activePaneKey);
+  useEffect(() => {
+    const activeChanged = prevActivePaneKeyRef.current !== activePaneKey;
+    prevSearchCRef.current = search.c;
+    prevActivePaneKeyRef.current = activePaneKey;
+    // Hanya sinkronkan URL saat pane/percakapan aktif benar-benar berubah;
+    // saat mount awal, deep link eksternal, atau pembersihan ?c= tak dikenal, biarkan URL menang.
+    if (!activeChanged) return;
+    if (activeConvId === search.c) return;
+    prevSearchCRef.current = activeConvId;
+    void navigate({ to: "/chat", search: (prev) => ({ ...prev, c: activeConvId }), replace: true });
+  }, [activeConvId, activePaneKey, navigate, search.c]);
+
   // Deep link ?c=<id>: muat ke pane aktif; bila tak dikenal bersihkan parameter c (replace).
   useEffect(() => {
     const c = search.c;
     if (!c || (c === conversationId && getConversationRuntime(c).loaded)) return;
     const unknown = async () => !(await getConversation(c)) && (await listMessages(c).then((m) => m.length === 0, () => true));
     void unknown().then(
-      (gone) => (gone ? navigate({ to: "/chat", search: (prev) => ({ ...prev, c: undefined }), replace: true }) : loadConversation(c)),
+      (gone) => {
+        if (!gone) return loadConversation(c);
+        prevSearchCRef.current = undefined;
+        return navigate({ to: "/chat", search: (prev) => ({ ...prev, c: undefined }), replace: true });
+      },
       () => loadConversation(c),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat parameter ?c= berubah
@@ -158,7 +183,7 @@ function BotPage() {
       <div className="flex h-full min-h-0 w-full flex-col">
         <WorkspaceSplitView
           renderPaneActions={({ groupId, isActive, activeTab }) => {
-            if (!activeTab || activeTab.kind !== "chat") return undefined;
+            if (!activeTab || activeTab.kind !== "chat" || activeTab.dormant === true) return undefined;
             return (
               <ChatPaneToolbarActions
                 tab={activeTab}
@@ -171,7 +196,7 @@ function BotPage() {
             );
           }}
           renderPaneBody={({ groupId, activeTab, isActive, visiblePanes, isFilled }) => {
-            if (!activeTab || activeTab.kind !== "chat") {
+            if (!activeTab || activeTab.kind !== "chat" || activeTab.dormant === true) {
               return (
                 <WorkspaceTabViewport
                   tab={activeTab}

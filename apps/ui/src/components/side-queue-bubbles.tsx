@@ -18,6 +18,12 @@ export function SideQueueBubbles({ conversationId, onDelivered }: { conversation
   const queued = (query.data ?? []).filter((item) => item.status === "queued");
   const seen = useRef<Set<string>>(new Set());
   const removed = useRef<Set<string>>(new Set()); // removed by the user: not a delivery
+  const seenForRef = useRef<string | null>(conversationId);
+  if (seenForRef.current !== conversationId) {
+    seenForRef.current = conversationId;
+    seen.current = new Set();
+    removed.current = new Set();
+  }
   useEffect(() => {
     if (!query.isSuccess) return;
     const now = new Set(queued.map((item) => item.id));
