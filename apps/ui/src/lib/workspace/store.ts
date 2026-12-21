@@ -31,7 +31,18 @@ import {
   togglePinTab,
   wakeDormantTab,
 } from "./model";
-import { WORKSPACE_LAYOUT_STORAGE_KEY, loadWorkspaceLayout, pruneMissingTargets, sanitizeBrowserUrl, saveWorkspaceLayout } from "./persistence";
+import {
+  DEFAULT_TEAM_ID,
+  WORKSPACE_LAYOUT_STORAGE_KEY,
+  loadActiveTeamId,
+  loadWorkspaceLayout,
+  normalizeTeamId,
+  pruneMissingTargets,
+  sanitizeBrowserUrl,
+  saveActiveTeamId,
+  saveWorkspaceLayout,
+  workspaceLayoutStorageKey,
+} from "./persistence";
 import type {
   CloseTabOptions,
   ExistingWorkspaceTargets,
@@ -43,6 +54,7 @@ import type {
   WakeDormantOptions,
   WorkspaceBuiltInPreset,
   WorkspaceLayoutModel,
+  WorkspaceTab,
   WorkspaceTabColor,
   WorkspaceTabStatus,
 } from "./types";
@@ -51,47 +63,102 @@ const listeners = new Set<() => void>();
 const SERVER_SNAPSHOT: WorkspaceLayoutModel = createDefaultWorkspaceLayout();
 
 let initialized = false;
-let restoredFromStorage = false;
-let currentModel: WorkspaceLayoutModel = SERVER_SNAPSHOT;
+let activeTeamId: string = DEFAULT_TEAM_ID;
+const layoutsByTeam = new Map<string, WorkspaceLayoutModel>();
+const savedTeams = new Set<string>();
 
-function detectSavedLayout(): boolean {
+function detectSavedLayout(teamId: string): boolean {
   try {
-    return typeof globalThis !== "undefined" && "localStorage" in globalThis && globalThis.localStorage !== null
-      ? Boolean(globalThis.localStorage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY))
-      : false;
+    if (typeof globalThis === "undefined" || !("localStorage" in globalThis) || globalThis.localStorage === null) {
+      return false;
+    }
+    if (globalThis.localStorage.getItem(workspaceLayoutStorageKey(teamId))) return true;
+    return teamId === DEFAULT_TEAM_ID && Boolean(globalThis.localStorage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY));
   } catch {
     return false;
   }
 }
 
+function ensureTeamLoaded(teamId: string): WorkspaceLayoutModel {
+  const id = normalizeTeamId(teamId);
+  const existing = layoutsByTeam.get(id);
+  if (existing) return existing;
+  if (detectSavedLayout(id)) savedTeams.add(id);
+  else savedTeams.delete(id);
+  const loaded = loadWorkspaceLayout(undefined, id);
+  layoutsByTeam.set(id, loaded);
+  return loaded;
+}
+
 function ensureInitialized(): void {
   if (initialized) return;
   initialized = true;
-  restoredFromStorage = detectSavedLayout();
-  currentModel = loadWorkspaceLayout();
+  activeTeamId = loadActiveTeamId();
+  ensureTeamLoaded(activeTeamId);
 }
 
 function notifyListeners(): void {
   for (const listener of listeners) listener();
 }
 
-function commitModel(next: WorkspaceLayoutModel, persist = true): WorkspaceLayoutModel {
+function commitModel(next: WorkspaceLayoutModel, persist = true, teamId = activeTeamId): WorkspaceLayoutModel {
   ensureInitialized();
-  if (next === currentModel) return currentModel;
-  currentModel = next;
-  if (persist) saveWorkspaceLayout(next);
+  const id = normalizeTeamId(teamId);
+  const prev = ensureTeamLoaded(id);
+  if (next === prev) return prev;
+  layoutsByTeam.set(id, next);
+  if (persist) saveWorkspaceLayout(next, undefined, id);
   notifyListeners();
-  return currentModel;
+  return next;
+}
+
+export function getActiveTeamId(): string {
+  ensureInitialized();
+  return activeTeamId;
+}
+
+export function getTeamLayout(teamId: string): WorkspaceLayoutModel {
+  ensureInitialized();
+  return ensureTeamLoaded(teamId);
+}
+
+export function switchTeam(teamId: string): WorkspaceLayoutModel {
+  ensureInitialized();
+  const nextTeamId = normalizeTeamId(teamId);
+  const nextModel = ensureTeamLoaded(nextTeamId);
+  if (nextTeamId === activeTeamId) return nextModel;
+  activeTeamId = nextTeamId;
+  saveActiveTeamId(nextTeamId);
+  notifyListeners();
+  return nextModel;
+}
+
+export function setActiveTeamId(teamId: string): WorkspaceLayoutModel {
+  return switchTeam(teamId);
+}
+
+/** Mengumpulkan seluruh tab non-dormant dari Team aktif maupun Team latar (untuk reap() sesi desktop). */
+export function collectAllLiveTabs(): WorkspaceTab[] {
+  ensureInitialized();
+  const tabs: WorkspaceTab[] = [];
+  for (const model of layoutsByTeam.values()) {
+    for (const group of Object.values(model.groups)) {
+      for (const tab of group.tabs) {
+        if (tab.dormant !== true) tabs.push(tab);
+      }
+    }
+  }
+  return tabs;
 }
 
 export function getWorkspaceLayout(): WorkspaceLayoutModel {
   ensureInitialized();
-  return currentModel;
+  return ensureTeamLoaded(activeTeamId);
 }
 
 export function hadSavedWorkspaceLayout(): boolean {
   ensureInitialized();
-  return restoredFromStorage;
+  return savedTeams.has(activeTeamId);
 }
 
 export function subscribeWorkspaceLayout(listener: () => void): () => void {
@@ -105,10 +172,12 @@ export function useWorkspaceLayout(): WorkspaceLayoutModel {
 
 export function reloadWorkspaceLayoutFromStorage(): WorkspaceLayoutModel {
   initialized = true;
-  restoredFromStorage = detectSavedLayout();
-  currentModel = loadWorkspaceLayout();
+  activeTeamId = loadActiveTeamId();
+  layoutsByTeam.clear();
+  savedTeams.clear();
+  const loaded = ensureTeamLoaded(activeTeamId);
   notifyListeners();
-  return currentModel;
+  return loaded;
 }
 
 export function pruneWorkspaceMissingTargets(existing: ExistingWorkspaceTargets): WorkspaceLayoutModel {
@@ -118,11 +187,13 @@ export function pruneWorkspaceMissingTargets(existing: ExistingWorkspaceTargets)
 export function resetWorkspaceStore(model?: WorkspaceLayoutModel): WorkspaceLayoutModel {
   if (model) {
     initialized = true;
-    restoredFromStorage = false;
-    currentModel = model;
-    saveWorkspaceLayout(model);
+    activeTeamId = DEFAULT_TEAM_ID;
+    layoutsByTeam.clear();
+    savedTeams.clear();
+    layoutsByTeam.set(activeTeamId, model);
+    saveWorkspaceLayout(model, undefined, activeTeamId);
     notifyListeners();
-    return currentModel;
+    return model;
   }
   return reloadWorkspaceLayoutFromStorage();
 }
@@ -132,22 +203,25 @@ export function replaceWorkspaceLayout(model: WorkspaceLayoutModel): WorkspaceLa
 }
 
 export function openWorkspaceTab(input: OpenTabInput, options?: OpenTabOptions): WorkspaceLayoutModel {
-  return commitModel(openTab(getWorkspaceLayout(), input, options));
+  const teamId = options?.teamId ?? getActiveTeamId();
+  return commitModel(openTab(getTeamLayout(teamId), input, { ...options, teamId }), true, teamId);
 }
 
 export function openOrFocusWorkspaceTab(
   input: OpenTabInput,
   options?: Omit<OpenTabOptions, "dedupe">,
 ): WorkspaceLayoutModel {
-  return commitModel(openOrFocusTab(getWorkspaceLayout(), input, options));
+  const teamId = options?.teamId ?? getActiveTeamId();
+  return commitModel(openOrFocusTab(getTeamLayout(teamId), input, { ...options, teamId }), true, teamId);
 }
 
 export function openNewChatWorkspaceTab(
   options?: Omit<OpenTabOptions, "dedupe">,
 ): { model: WorkspaceLayoutModel; tabId: string | null } {
-  const prev = getWorkspaceLayout();
-  const next = openTab(prev, { kind: "chat", title: "New chat" }, options);
-  const committed = commitModel(next);
+  const teamId = options?.teamId ?? getActiveTeamId();
+  const prev = getTeamLayout(teamId);
+  const next = openTab(prev, { kind: "chat", title: "New chat" }, { ...options, teamId });
+  const committed = commitModel(next, true, teamId);
   const active = getActiveTab(committed, options?.groupId);
   return { model: committed, tabId: active?.id ?? null };
 }
@@ -320,9 +394,23 @@ export function updateWorkspaceTabMeta(
     url?: string;
   },
 ): WorkspaceLayoutModel {
-  const layout = getWorkspaceLayout();
-  const groupId = findGroupIdForTab(layout, tabId);
-  if (!groupId) return layout;
+  ensureInitialized();
+  let targetTeamId = activeTeamId;
+  let layout = ensureTeamLoaded(activeTeamId);
+  let groupId = findGroupIdForTab(layout, tabId);
+  if (!groupId) {
+    for (const [id, candidate] of layoutsByTeam.entries()) {
+      if (id === activeTeamId) continue;
+      const found = findGroupIdForTab(candidate, tabId);
+      if (found) {
+        targetTeamId = id;
+        layout = candidate;
+        groupId = found;
+        break;
+      }
+    }
+  }
+  if (!groupId) return getWorkspaceLayout();
   const group = layout.groups[groupId];
   if (!group) return layout;
 
@@ -363,11 +451,15 @@ export function updateWorkspaceTabMeta(
   });
 
   if (!changed) return layout;
-  return commitModel({
-    ...layout,
-    groups: {
-      ...layout.groups,
-      [groupId]: { ...group, tabs },
+  return commitModel(
+    {
+      ...layout,
+      groups: {
+        ...layout.groups,
+        [groupId]: { ...group, tabs },
+      },
     },
-  });
+    true,
+    targetTeamId,
+  );
 }

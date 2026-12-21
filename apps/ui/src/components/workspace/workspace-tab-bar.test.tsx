@@ -39,8 +39,8 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
-  window.localStorage.clear();
   resetWorkspaceStore(createDefaultWorkspaceLayout());
+  window.localStorage.clear();
 });
 
 async function renderAppAt(url: string, backend: Parameters<typeof stubBackend>[0] = {}) {

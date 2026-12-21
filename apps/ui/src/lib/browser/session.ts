@@ -5,7 +5,7 @@
 import type { AgentControlState, BrowserState } from "@/lib/api";
 import type { HomeNav } from "@/lib/browser/nav";
 import { notify } from "@/lib/notify";
-import { getWorkspaceLayout, openWorkspaceTab, subscribeWorkspaceLayout, updateWorkspaceTabMeta } from "@/lib/workspace";
+import { collectAllLiveTabs, openWorkspaceTab, subscribeWorkspaceLayout, updateWorkspaceTabMeta } from "@/lib/workspace";
 
 const states = new Map<string, BrowserState>();
 const listeners = new Set<() => void>();
@@ -48,8 +48,8 @@ export function setBrowserState(tabId: string, state: BrowserState) {
 
 function reap() {
   const live = new Set<string>();
-  for (const group of Object.values(getWorkspaceLayout().groups)) {
-    for (const tab of group.tabs) if (tab.kind === "browser" && tab.dormant !== true) live.add(tab.id);
+  for (const tab of collectAllLiveTabs()) {
+    if (tab.kind === "browser") live.add(tab.id);
   }
   for (const tabId of [...opened]) {
     if (live.has(tabId)) continue;

@@ -122,6 +122,7 @@ export interface OpenTabOptions {
   openParallel?: boolean;
   activate?: boolean;
   dedupe?: boolean;
+  teamId?: string;
 }
 
 export interface SplitGroupOptions {

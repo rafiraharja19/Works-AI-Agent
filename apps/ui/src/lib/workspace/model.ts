@@ -100,22 +100,35 @@ function defaultTitleForTab(input: OpenTabInput): string {
   }
 }
 
-function nextTabId(model: WorkspaceLayoutModel): string {
-  const used = new Set<string>();
-  let maxNum = 0;
-  for (const group of Object.values(model.groups)) {
-    for (const tab of group.tabs) {
-      used.add(tab.id);
-      const match = /^tab-(\d+)$/.exec(tab.id);
-      if (match) {
-        const n = Number(match[1]);
-        if (n > maxNum) maxNum = n;
-      }
-    }
+function generateTabSuffix(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 8);
   }
-  let candidate = maxNum + 1;
-  while (used.has(`tab-${candidate}`)) candidate += 1;
-  return `tab-${candidate}`;
+  return Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+}
+
+function sanitizeTabTeamPrefix(teamId?: string): string | null {
+  if (typeof teamId !== "string") return null;
+  const slug = teamId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || null;
+}
+
+export function nextTabId(model: WorkspaceLayoutModel, teamId?: string): string {
+  const used = new Set<string>();
+  for (const group of Object.values(model.groups)) {
+    for (const tab of group.tabs) used.add(tab.id);
+  }
+  const prefix = sanitizeTabTeamPrefix(teamId);
+  let candidate = "";
+  do {
+    const suffix = generateTabSuffix();
+    candidate = prefix ? `t-${prefix}-${suffix}` : `tab-${suffix}`;
+  } while (used.has(candidate));
+  return candidate;
 }
 
 function nextGroupId(model: WorkspaceLayoutModel): string {
@@ -450,7 +463,7 @@ export function openTab(
   const targetGroup = nextModel.groups[targetGroupId];
   if (!targetGroup) return nextModel;
 
-  const id = input.id?.trim() || nextTabId(nextModel);
+  const id = input.id?.trim() || nextTabId(nextModel, options.teamId);
   const newTab = buildTab(id, input);
   const updatedGroup = insertTabIntoGroup(targetGroup, newTab, activate);
 
