@@ -99,6 +99,26 @@ class BudgetCheck:
 
 
 @dataclass(frozen=True)
+class BossAutonomy:
+    """Matriks otonomi oper tugas Boss per mode izin efektif (TB-13, siap Fase 39.5c)."""
+
+    work_mode: str
+    mode: str  # "auto_dispatch_full" | "auto_dispatch_guarded" | "approval_per_dispatch"
+    auto_dispatch: bool
+    require_dispatch_approval: bool
+    require_risky_action_approval: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "work_mode": self.work_mode,
+            "mode": self.mode,
+            "auto_dispatch": self.auto_dispatch,
+            "require_dispatch_approval": self.require_dispatch_approval,
+            "require_risky_action_approval": self.require_risky_action_approval,
+        }
+
+
+@dataclass(frozen=True)
 class EffectiveBotPolicy:
     """Hasil resolusi kebijakan final untuk satu giliran bot."""
 
@@ -970,4 +990,219 @@ def check_budget(
         exceeded=exceeded,
         reason=budget_guard.BUDGET_EXCEEDED if exceeded else None,
         layers=tuple(layers),
+    )
+
+
+# --- guard kanonik Boss (ADR §18.6, TB-12 – TB-14, KO-8 / T-2) ------------------------------------------------------
+
+
+def _record_boss_denial(
+    action: str,
+    summary: str,
+    detail: dict[str, Any],
+    *,
+    channel: Optional[str] = None,
+    conversation_id: Optional[str] = None,
+) -> None:
+    """Catat penolakan kebijakan Boss ke ``audit_log`` (metadata-only, tanpa isi SOUL/MEMORY/prompt)."""
+    audit.record_quietly(
+        action,
+        "admin",
+        "denied",
+        summary=summary,
+        detail=detail,
+        channel=_normalize_channel(channel),
+        conversation_id=conversation_id,
+        actor="agent",
+    )
+
+
+def assert_boss_can_target(
+    caller_bot: Optional[Mapping[str, Any]],
+    target_bot: Optional[Mapping[str, Any]],
+    *,
+    channel: Optional[str] = None,
+    conversation_id: Optional[str] = None,
+) -> None:
+    """Validasi TB-14: target delegasi Boss wajib ``target.team_id == caller.team_id`` DAN ``target.is_boss == 0``."""
+    if not isinstance(caller_bot, Mapping) or not caller_bot.get("id") or not caller_bot.get("team_id"):
+        raise BotPolicyError("bot_not_found", "Caller bot not found.", status_code=404)
+    if not isinstance(target_bot, Mapping) or not target_bot.get("id") or not target_bot.get("team_id"):
+        raise BotPolicyError("bot_not_found", "Target bot not found.", status_code=404)
+    if caller_bot.get("archived") or target_bot.get("archived"):
+        raise BotPolicyError("bot_archived", "Archived bots cannot participate in delegation.", status_code=403)
+
+    caller_team = str(caller_bot["team_id"])
+    target_team = str(target_bot["team_id"])
+    target_is_boss = bool(target_bot.get("is_boss"))
+    caller_is_boss = bool(caller_bot.get("is_boss"))
+    same_team = target_team == caller_team
+
+    if same_team and not target_is_boss:
+        return
+
+    if not same_team:
+        reason = "cross_team"
+        message = "Boss cannot target a bot in another team."
+    elif str(caller_bot["id"]) == str(target_bot["id"]):
+        reason = "self_target"
+        message = "Boss cannot delegate to itself."
+    else:
+        reason = "boss_to_boss"
+        message = "Boss cannot target another boss."
+
+    _record_boss_denial(
+        "bot_boss:delegation",
+        "tolak delegasi boss lintas team atau ke boss",
+        {
+            "reason": reason,
+            "caller_bot_id": str(caller_bot["id"]),
+            "caller_team_id": caller_team,
+            "caller_is_boss": caller_is_boss,
+            "target_bot_id": str(target_bot["id"]),
+            "target_team_id": target_team,
+            "target_is_boss": target_is_boss,
+        },
+        channel=channel,
+        conversation_id=conversation_id,
+    )
+    raise BotPolicyError("cross_team_boss_forbidden", message, status_code=403)
+
+
+def validate_boss_delegation(
+    caller_bot_id: str,
+    target_bot_id: str,
+    *,
+    channel: Optional[str] = None,
+    conversation_id: Optional[str] = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Muat kedua bot dari store, pastikan aktif beserta Team-nya, lalu jalankan ``assert_boss_can_target``."""
+    caller = bots.get_bot(caller_bot_id)
+    if caller is None:
+        raise BotPolicyError("bot_not_found", "Caller bot not found.", status_code=404)
+    target = bots.get_bot(target_bot_id)
+    if target is None:
+        raise BotPolicyError("bot_not_found", "Target bot not found.", status_code=404)
+    if caller.get("archived") or target.get("archived"):
+        raise BotPolicyError("bot_archived", "Archived bots cannot participate in delegation.", status_code=403)
+
+    caller_team = bot_teams.get_team(caller["team_id"])
+    target_team = bot_teams.get_team(target["team_id"])
+    if caller_team is None or target_team is None:
+        raise BotPolicyError("team_not_found", "Team not found.", status_code=404)
+    if caller_team.get("archived") or target_team.get("archived"):
+        raise BotPolicyError("team_archived", "Archived teams cannot participate in delegation.", status_code=403)
+
+    assert_boss_can_target(caller, target, channel=channel, conversation_id=conversation_id)
+    return caller, target
+
+
+def assert_can_decide_approval(
+    actor: str = "user",
+    *,
+    actor_bot: Optional[Mapping[str, Any]] = None,
+    policy: Optional[EffectiveBotPolicy] = None,
+    approval_id: Optional[str] = None,
+    target_bot_id: Optional[str] = None,
+    channel: Optional[str] = None,
+    conversation_id: Optional[str] = None,
+) -> None:
+    """Guard KO-8 / T-2: Boss dan bot tidak pernah boleh menyetujui/memutuskan kartu izin anggota atau worker."""
+    current_policy = policy if policy is not None else active_policy()
+    actor_norm = (actor or "").strip().lower()
+    is_owner = actor_norm in ("user", "owner")
+    has_bot_context = actor_bot is not None or current_policy is not None
+    if is_owner and not has_bot_context:
+        return
+
+    is_boss_actor = bool(
+        (isinstance(actor_bot, Mapping) and actor_bot.get("is_boss"))
+        or (current_policy is not None and current_policy.is_boss)
+        or actor_norm == "boss"
+    )
+    code = "boss_approval_forbidden" if is_boss_actor else "bot_approval_forbidden"
+    message = (
+        "A team boss cannot approve or decide permission cards."
+        if is_boss_actor
+        else "Bots cannot approve or decide permission cards."
+    )
+    actor_bot_id = (
+        str(actor_bot["id"])
+        if isinstance(actor_bot, Mapping) and actor_bot.get("id")
+        else current_policy.bot_id
+        if current_policy is not None
+        else None
+    )
+    actor_team_id = (
+        str(actor_bot["team_id"])
+        if isinstance(actor_bot, Mapping) and actor_bot.get("team_id")
+        else current_policy.team_id
+        if current_policy is not None
+        else None
+    )
+    _record_boss_denial(
+        "bot_boss:approval_decision",
+        "tolak keputusan izin oleh boss atau bot",
+        {
+            "reason": code,
+            "actor": actor_norm or "unknown",
+            "actor_bot_id": actor_bot_id,
+            "actor_team_id": actor_team_id,
+            "actor_is_boss": is_boss_actor,
+            "approval_id": approval_id,
+            "target_bot_id": target_bot_id,
+        },
+        channel=channel,
+        conversation_id=conversation_id,
+    )
+    raise BotPolicyError(code, message, status_code=403)
+
+
+def boss_autonomy_mode(effective_policy: Optional[EffectiveBotPolicy]) -> BossAutonomy:
+    """Matriks otonomi Boss (TB-13): ``full_access`` (desktop saja) / ``auto`` / ``manual`` / ``plan``.
+
+    Gagal tertutup ke ``approval_per_dispatch`` bila ``effective_policy`` kosong atau ``full_access`` muncul di kanal remote.
+    """
+    if effective_policy is None:
+        return BossAutonomy(
+            work_mode="manual",
+            mode="approval_per_dispatch",
+            auto_dispatch=False,
+            require_dispatch_approval=True,
+            require_risky_action_approval=True,
+        )
+    mode = effective_policy.work_mode
+    if mode not in WORK_MODE_ORDER:
+        raise BotPolicyError("invalid_work_mode", f"Unknown work mode: {mode!r}.", status_code=400)
+    if mode == "full_access":
+        if effective_policy.is_full_access:
+            return BossAutonomy(
+                work_mode="full_access",
+                mode="auto_dispatch_full",
+                auto_dispatch=True,
+                require_dispatch_approval=False,
+                require_risky_action_approval=False,
+            )
+        # Kanal remote tidak pernah mendapat otonomi penuh.
+        return BossAutonomy(
+            work_mode="manual",
+            mode="approval_per_dispatch",
+            auto_dispatch=False,
+            require_dispatch_approval=True,
+            require_risky_action_approval=True,
+        )
+    if mode == "auto":
+        return BossAutonomy(
+            work_mode="auto",
+            mode="auto_dispatch_guarded",
+            auto_dispatch=True,
+            require_dispatch_approval=False,
+            require_risky_action_approval=True,
+        )
+    return BossAutonomy(
+        work_mode=mode,
+        mode="approval_per_dispatch",
+        auto_dispatch=False,
+        require_dispatch_approval=True,
+        require_risky_action_approval=True,
     )

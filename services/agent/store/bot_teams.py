@@ -66,10 +66,13 @@ def default_boss_soul(team_name: str) -> str:
     """SOUL orchestrator bawaan untuk Boss sebuah Team (TB-12 – TB-14)."""
     clean = team_name.strip() or "Team"
     return (
-        f"You are Boss {clean}, the orchestrator for the {clean} team. "
-        "Help the owner plan work, coordinate tasks within this team, and suggest clear next steps. "
-        "Never modify other bots' settings directly and never contact bosses of other teams; "
-        "propose changes only when appropriate and wait for owner approval."
+        f"You are Boss {clean}, the planner, advisor, and orchestrator for the {clean} team. "
+        "Read this team's shared notes as reference data to help the owner plan work, "
+        "break down goals, and suggest clear next steps for members of this team. "
+        "Do not interrupt direct owner conversations with team members. "
+        "Never modify other bots' settings directly, never approve permission cards for members or workers, "
+        "and never contact bosses or members of other teams; "
+        "propose configuration changes only for owner approval."
     )
 
 
@@ -420,6 +423,74 @@ def create_team(
         )
 
     return get_team(clean_id)  # type: ignore[return-value]
+
+
+def ensure_team_boss(team_id: str) -> dict[str, Any]:
+    """Pastikan satu Team aktif memiliki tepat satu bot Boss (``is_boss=1``); buat otomatis bila hilang."""
+    from store import bots
+
+    team = get_team(team_id)
+    if team is None:
+        raise ValueError("team_not_found")
+    if team["archived"]:
+        raise ValueError("team_archived")
+
+    with db.transaction():
+        existing = bots.get_team_boss(team_id)
+        if existing is not None:
+            return existing
+        now = db.now_iso()
+        boss_id = db.new_id()
+        slug = "boss"
+        if db.scalar("SELECT 1 FROM bots WHERE team_id = ? AND slug = ?", (team_id, slug)) is not None:
+            slug = f"boss-{boss_id[:8]}"
+        boss_name = f"Boss {team['name']}"[:NAME_MAX_CHARS]
+        boss_desc = f"Orchestrator for {team['name']}."[:DESCRIPTION_MAX_CHARS]
+        soul_text = default_boss_soul(team["name"])
+        db.execute(
+            """
+            INSERT INTO bots (
+              id, team_id, slug, name, role_tag, description, is_boss, archived,
+              inherit_global, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, 'boss', ?, 1, 0, 0, ?, ?)
+            """,
+            (boss_id, team_id, slug, boss_name, boss_desc, now, now),
+        )
+        db.execute(
+            "INSERT INTO bot_docs (bot_id, doc_kind, content, version, updated_at) VALUES (?, 'soul', ?, 1, ?)",
+            (boss_id, soul_text, now),
+        )
+        db.execute(
+            "INSERT INTO bot_docs (bot_id, doc_kind, content, version, updated_at) VALUES (?, 'memory', '', 1, ?)",
+            (boss_id, now),
+        )
+        db.execute(
+            """
+            INSERT INTO bot_doc_revisions (id, bot_id, doc_kind, version, content, source, summary, created_at)
+            VALUES (?, ?, 'soul', 1, ?, 'owner', 'ensure_boss', ?)
+            """,
+            (db.new_id(), boss_id, soul_text, now),
+        )
+        db.execute(
+            """
+            INSERT INTO bot_doc_revisions (id, bot_id, doc_kind, version, content, source, summary, created_at)
+            VALUES (?, ?, 'memory', 1, '', 'owner', 'ensure_boss', ?)
+            """,
+            (db.new_id(), boss_id, now),
+        )
+    return bots.get_bot(boss_id)  # type: ignore[return-value]
+
+
+def ensure_all_team_bosses() -> list[str]:
+    """Pemeriksaan startup: pastikan setiap Team aktif memiliki satu Boss; kembalikan ID Boss yang baru dibuat."""
+    from store import bots
+
+    created_ids: list[str] = []
+    for team in list_teams(include_archived=False):
+        if bots.get_team_boss(team["id"]) is None:
+            boss = ensure_team_boss(team["id"])
+            created_ids.append(boss["id"])
+    return created_ids
 
 
 def _count_active_non_boss_bots(team_id: str) -> int:
