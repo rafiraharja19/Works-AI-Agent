@@ -222,6 +222,76 @@ class ModelHealthIntegrationAndApiTests(unittest.TestCase):
         # Model milik provider lain tidak tersentuh
         self.assertTrue(model_health.is_open("gemini-3.5-flash-lite"))
 
+    def test_half_open_probe_released_when_quota_guarded_prepare_fails(self) -> None:
+        clock = [datetime(2026, 12, 20, 12, 0, 0, tzinfo=timezone.utc).timestamp()]
+        m = "probe-prepare-fail"
+        provider_router.upsert_provider("p_lim", "openai_compat", "Limited", base_url="https://lim.test/v1", api_key_ref="env:LIM_KEY")
+        provider_router.upsert_model(m, "p_lim")
+
+        class _NeverCalledInner:
+            name = "limited"
+
+            def stream(self, request):
+                raise AssertionError("inner.stream must not run when _prepare fails")
+
+            def embed(self, model, texts, dimensions):
+                raise AssertionError("inner.embed must not run when _prepare fails")
+
+            def generate(self, request):
+                raise AssertionError("inner.generate must not run when _prepare fails")
+
+            def decide(self, model, input, questions):
+                raise AssertionError("inner.decide must not run when _prepare fails")
+
+        guarded = provider_router.QuotaGuardedAdapter(
+            _NeverCalledInner(),
+            "p_lim",
+            daily_request_limit=0,
+            single_key_ref="env:LIM_KEY",
+        )
+        req = provider_router.TurnRequest(model=m, messages=[])
+
+        with mock.patch.object(model_health, "_now", lambda: clock[0]):
+            # Trip breaker -> open 60s -> advance -> half_open probe acquired.
+            for _ in range(3):
+                model_health.record_failure(m, ProviderError("unavailable", status=503))
+            clock[0] += 61.0
+
+            calls = (
+                lambda: list(guarded.stream(req)),
+                lambda: guarded.embed(m, ["hi"], 8),
+                lambda: guarded.generate(req),
+                lambda: guarded.decide(m, "hi", {}),
+            )
+            for call in calls:
+                self.assertEqual(model_health.try_acquire(m), (True, True))
+                self.assertEqual(model_health.get(m)["state"], "half_open")
+                self.assertTrue(model_health.is_open(m))
+                with self.assertRaises(ProviderError) as ctx:
+                    call()
+                self.assertEqual(ctx.exception.status_code, 429)
+                # Slot probe dilepas kembali ke open; tidak nyangkut di half_open.
+                self.assertEqual(model_health.get(m)["state"], "open")
+                self.assertFalse(model_health.is_open(m))
+                # Kuota lokal tidak menghukum cooldown kunci tunggal.
+                self.assertEqual(key_pool.cooldown_remaining("p_lim", "env:LIM_KEY"), 0.0)
+
+            # Jalur gemini_client: bila request_factory gagal sebelum masuk adapter, probe juga dilepas.
+            self.assertEqual(model_health.try_acquire(m), (True, True))
+            model_health.release_probe(m)
+            with mock.patch("gemini_client._adapter", return_value=guarded), \
+                 mock.patch("gemini_client._model_keys_exhausted_info", return_value=(None, None)):
+                with self.assertRaises(ProviderError):
+                    list(
+                        gemini_client.generate_agentic_stream(
+                            contents=[{"role": "user", "text": "hai"}],
+                            model=m,
+                            tool_dispatcher=lambda *a: ({}, None),
+                        )
+                    )
+            self.assertEqual(model_health.get(m)["state"], "open")
+            self.assertEqual(model_health.try_acquire(m), (True, True))
+
 
 if __name__ == "__main__":
     unittest.main()

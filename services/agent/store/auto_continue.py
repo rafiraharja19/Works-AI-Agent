@@ -128,6 +128,10 @@ def schedule_task(
         state_json = json.dumps(resume_state, ensure_ascii=False, separators=(",", ":"))
         if len(state_json.encode("utf-8")) > MAX_RESUME_STATE_BYTES:
             return None
+    elif isinstance(resume_state, dict) and resume_state:
+        state_json = json.dumps(resume_state, ensure_ascii=False, separators=(",", ":"))
+        if len(state_json.encode("utf-8")) > MAX_RESUME_STATE_BYTES:
+            return None
     tid = task_id or new_id()
     created_iso = db_iso(moment)
     resume_iso = db_iso(resume_utc)
@@ -295,3 +299,19 @@ def attach_run_id(task_id: str, run_id: str) -> bool:
         (run_id, task_id),
     )
     return cur.rowcount == 1
+
+
+def mark_orphaned_running_failed(
+    *,
+    error_code: str = "interrupted_restart",
+    now: Optional[datetime] = None,
+) -> int:
+    """Saat backend mulai: tandai baris ``running`` yatim dari proses lama sebagai ``failed`` agar UNIQUE index tidak terkunci."""
+    moment = (now or utc_now()).astimezone(timezone.utc)
+    code = sanitize_error_code(error_code)
+    cur = db.execute(
+        "UPDATE auto_continue_tasks SET status = 'failed', finished_at = ?, error_code = COALESCE(?, error_code) "
+        "WHERE status = 'running'",
+        (db_iso(moment), code),
+    )
+    return int(cur.rowcount or 0)
