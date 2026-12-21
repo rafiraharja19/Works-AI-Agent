@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, QueryState, useAction } from "@/components/kit";
-import { Bell, CalendarClock, CircleCheck, Hand, Loader2, MessageCircleQuestion, Plug, Puzzle, Sparkles, Users, Wrench, type LucideIcon } from "lucide-react";
+import { Bell, CalendarClock, CircleCheck, Hand, Loader2, MessageCircleQuestion, Plug, Puzzle, ShieldAlert, Sparkles, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppToolbar } from "@/components/app-toolbar";
 import { hideInboxItem, inboxApi, isInboxHidden, type InboxItem, type InboxLink } from "@/lib/inbox-api";
@@ -33,7 +33,7 @@ const ORIGIN: Record<InboxLink["route"], string> = { chat: "Chat", knowledge: "S
 
 function iconFor(item: InboxItem): LucideIcon {
   if (item.decision?.job_id) return CalendarClock;
-  return { skill: Sparkles, tool: Wrench, plugin: Puzzle, mcp: Plug, profile: Users, question: MessageCircleQuestion, request: Hand, background: item.actionable ? CircleCheck : Loader2 }[item.kind];
+  return { skill: Sparkles, tool: Wrench, plugin: Puzzle, mcp: Plug, profile: Users, question: MessageCircleQuestion, request: Hand, background: item.actionable ? CircleCheck : Loader2, budget: Wallet, screening: ShieldAlert }[item.kind];
 }
 
 type Verdict = { label: string; run: () => Promise<unknown>; primary?: boolean };

@@ -141,16 +141,28 @@ export function setActiveTeamId(teamId: string): WorkspaceLayoutModel {
   return switchTeam(teamId);
 }
 
-/** Mengumpulkan seluruh tab non-dormant dari Team aktif maupun Team latar (untuk reap() sesi desktop). */
-export function collectAllLiveTabs(): WorkspaceTab[] {
+/** Mengumpulkan seluruh tab non-dormant per Team (untuk reap() sesi desktop dan sinyal lintas Team). */
+export function collectLiveTabsByTeam(): Map<string, WorkspaceTab[]> {
   ensureInitialized();
-  const tabs: WorkspaceTab[] = [];
-  for (const model of layoutsByTeam.values()) {
+  const byTeam = new Map<string, WorkspaceTab[]>();
+  for (const [teamId, model] of layoutsByTeam.entries()) {
+    const tabs: WorkspaceTab[] = [];
     for (const group of Object.values(model.groups)) {
       for (const tab of group.tabs) {
         if (tab.dormant !== true) tabs.push(tab);
       }
     }
+    byTeam.set(teamId, tabs);
+  }
+  return byTeam;
+}
+
+/** Mengumpulkan seluruh tab non-dormant dari Team aktif maupun Team latar (untuk reap() sesi desktop). */
+export function collectAllLiveTabs(): WorkspaceTab[] {
+  ensureInitialized();
+  const tabs: WorkspaceTab[] = [];
+  for (const list of collectLiveTabsByTeam().values()) {
+    tabs.push(...list);
   }
   return tabs;
 }

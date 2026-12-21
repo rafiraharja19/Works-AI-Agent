@@ -22,8 +22,12 @@ export const AGENT_SOURCE_LABEL: Record<AgentStatusSource, string> = {
 };
 
 const entries = new Map<string, AgentStatusEntry>(); // tabId -> status; objek diganti saat berubah (snapshot stabil)
+let snapshotVersion = 0;
 const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((fn) => fn());
+const notify = () => {
+  snapshotVersion += 1;
+  listeners.forEach((fn) => fn());
+};
 
 export function setAgentStatus(tabId: string, entry: AgentStatusEntry): void {
   const current = entries.get(tabId);
@@ -37,6 +41,9 @@ export function clearAgentStatus(tabId: string): void {
 export function getAgentStatus(tabId: string): AgentStatusEntry | undefined {
   return entries.get(tabId);
 }
+export function getAllAgentStatuses(): Map<string, AgentStatusEntry> {
+  return new Map(entries);
+}
 export function agentStatusTitle(entry: AgentStatusEntry): string {
   return entry.source ? `${AGENT_STATUS_LABEL[entry.status]} (from ${AGENT_SOURCE_LABEL[entry.source]})` : `${AGENT_STATUS_LABEL[entry.status]} (no signal from the CLI)`;
 }
@@ -47,4 +54,7 @@ const subscribe = (fn: () => void) => {
 };
 export function useAgentStatus(tabId: string): AgentStatusEntry | undefined {
   return useSyncExternalStore(subscribe, () => entries.get(tabId));
+}
+export function useAgentStatusVersion(): number {
+  return useSyncExternalStore(subscribe, () => snapshotVersion, () => 0);
 }

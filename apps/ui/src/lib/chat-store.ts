@@ -601,6 +601,31 @@ function maybeMarkViewedRead() {
     .finally(() => markingRead.delete(id));
 }
 
+/** Bersihkan penanda belum dibaca untuk seluruh percakapan dalam satu Team (dipanggil saat pindah ke Team itu). */
+export function markTeamConversationsRead(teamId: string): number {
+  const target = teamId || "umum";
+  const ids = state.conversations
+    .filter((conversation) => !conversation.archived && (conversation.team_id || "umum") === target && conversation.unread && !markingRead.has(conversation.id))
+    .map((conversation) => conversation.id);
+  if (ids.length === 0) return 0;
+  for (const id of ids) markingRead.add(id);
+  const idSet = new Set(ids);
+  setState({
+    ...state,
+    conversations: state.conversations.map((conversation) =>
+      idSet.has(conversation.id) ? { ...conversation, unread: false } : conversation,
+    ),
+  });
+  for (const id of ids) {
+    void setConversationUnread(id, false)
+      .catch(() => {
+        // Gagal menulis: lampu tetap dianggap dibaca di sesi ini; sinkron berikutnya memperbaikinya.
+      })
+      .finally(() => markingRead.delete(id));
+  }
+  return ids.length;
+}
+
 /**
  * Bagian state yang milik SATU percakapan. Stream (run) menulis ke sini lewat `applySlice`:
  * bila percakapannya sedang tampil (attached) ditulis ke `state`; bila pengguna sudah pindah ke percakapan lain

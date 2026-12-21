@@ -7,6 +7,12 @@ import { DEFAULT_TEAM_ID } from "@/lib/workspace/persistence";
 
 export type BotAvatarKind = "initials" | "preset" | "image" | "animation";
 export type BotWorkMode = "manual" | "plan" | "auto" | "full_access";
+export type TeamQuietHours = {
+  enabled?: boolean;
+  start?: string;
+  end?: string;
+  timezone?: string;
+};
 
 export type BotSummary = {
   id: string;
@@ -49,6 +55,8 @@ export type BotTeamSummary = {
   default_style: string;
   default_work_mode: BotWorkMode;
   muted: boolean;
+  muted_until?: string | null;
+  quiet_hours?: TeamQuietHours | null;
   created_at: string;
   updated_at: string;
   boss_id: string | null;
