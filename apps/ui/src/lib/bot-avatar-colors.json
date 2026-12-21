@@ -1,0 +1,10 @@
+[
+  { "id": "slate", "label": "Slate", "from": "#636366", "to": "#aeaeb2" },
+  { "id": "blue", "label": "Blue", "from": "#0066d6", "to": "#5aaaff" },
+  { "id": "green", "label": "Green", "from": "#187034", "to": "#34c759" },
+  { "id": "violet", "label": "Violet", "from": "#7c3aed", "to": "#c084fc" },
+  { "id": "orange", "label": "Orange", "from": "#c2410c", "to": "#fb923c" },
+  { "id": "rose", "label": "Rose", "from": "#be123c", "to": "#fb7185" },
+  { "id": "cyan", "label": "Cyan", "from": "#0e7490", "to": "#22d3ee" },
+  { "id": "amber", "label": "Amber", "from": "#a16207", "to": "#facc15" }
+]

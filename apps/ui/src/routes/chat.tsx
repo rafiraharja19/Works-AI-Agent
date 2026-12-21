@@ -208,6 +208,7 @@ function BotPage() {
               return (
                 <WorkspaceTabViewport
                   tab={activeTab}
+                  isActive={isActive}
                   onNewTab={() => workspaceActions.openNewChat(groupId)}
                   onWakeTab={(tabId) => workspaceActions.wakeTab(groupId, tabId)}
                 />

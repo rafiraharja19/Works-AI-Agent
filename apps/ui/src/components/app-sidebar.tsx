@@ -3,7 +3,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ChevronDown, ChevronRight, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
-import { TeamList } from "@/components/bots/team-list";
+import { CreateBotModal } from "@/components/bots/create-bot-modal";
+import { CreateTeamModal } from "@/components/bots/create-team-modal";
+import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
@@ -102,20 +104,23 @@ function useSidebarSections() {
 }
 
 /** Judul accordion (mockup 14b `.grp`: chevron + judul, `aria-expanded`); isi hanya dirender saat terbuka. */
-function SidebarSection({ id, title, open, onToggle, grow = false, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; children: React.ReactNode }) {
+function SidebarSection({ id, title, open, onToggle, grow = false, action, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; action?: React.ReactNode; children: React.ReactNode }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <section data-sidebar-section={id} className={cn("flex min-h-0 flex-col", grow && open && "flex-1")}>
-      <UnstyledButton
-        type="button"
-        aria-expanded={open}
-        aria-controls={`sidebar-section-${id}`}
-        className="flex w-full items-center gap-1.5 rounded-control px-2.5 pb-1 pt-2.5 text-left text-footnote text-muted-foreground hover:text-foreground"
-        onClick={() => onToggle(id)}
-      >
-        <Chevron className="icon-sm shrink-0" aria-hidden="true" />
-        {title}
-      </UnstyledButton>
+      <div className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
+        <UnstyledButton
+          type="button"
+          aria-expanded={open}
+          aria-controls={`sidebar-section-${id}`}
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 py-0.5 text-left text-footnote text-muted-foreground hover:text-foreground"
+          onClick={() => onToggle(id)}
+        >
+          <Chevron className="icon-sm shrink-0" aria-hidden="true" />
+          <span className="truncate">{title}</span>
+        </UnstyledButton>
+        {action}
+      </div>
       {open ? (
         <div id={`sidebar-section-${id}`} className={cn("flex min-h-0 flex-col", grow && "flex-1")}>
           {children}
@@ -167,6 +172,8 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
   const [sections, toggleSection] = useSidebarSections();
+  const [createTeamOpen, setCreateTeamOpen] = useState(false);
+  const [createBotTeamId, setCreateBotTeamId] = useState<string | null>(null);
   const railClass = rail ? "items-center [&_a]:relative [&_a]:size-9 [&_a]:min-h-9 [&_button]:size-9 [&_button]:min-h-9 [&_a]:justify-center [&_button]:justify-center [&_a]:p-0 [&_button]:p-0 [&_.nav-label]:sr-only" : "";
   return (
     <>
@@ -218,9 +225,24 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         <TeamList rail onNavigate={onNavigate} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          <SidebarSection id="teams" title="Teams" open={sections.teams} onToggle={toggleSection}>
+          <SidebarSection
+            id="teams"
+            title="Teams"
+            open={sections.teams}
+            onToggle={toggleSection}
+            action={
+              <IconButton
+                data-new-team=""
+                label="New team"
+                size={24}
+                onClick={() => setCreateTeamOpen(true)}
+              >
+                <Plus className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+            }
+          >
             <div className="max-h-[420px] min-h-0 flex flex-col">
-              <TeamList onNavigate={onNavigate} />
+              <TeamList onNavigate={onNavigate} onNewBot={(teamId) => setCreateBotTeamId(teamId)} />
             </div>
           </SidebarSection>
           <SidebarSection id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow>
@@ -228,6 +250,29 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           </SidebarSection>
           {sections.recents ? null : <div className="flex-1" />}
         </div>
+      )}
+      {rail ? null : (
+        <>
+          <CreateTeamModal
+            open={createTeamOpen}
+            onOpenChange={setCreateTeamOpen}
+            onCreated={(team) => {
+              setSidebarTeamOpen(team.id, true);
+              onNavigate?.();
+            }}
+          />
+          <CreateBotModal
+            open={createBotTeamId !== null}
+            onOpenChange={(next) => {
+              if (!next) setCreateBotTeamId(null);
+            }}
+            initialTeamId={createBotTeamId ?? undefined}
+            onCreated={(_bot, teamId) => {
+              setSidebarTeamOpen(teamId, true);
+              onNavigate?.();
+            }}
+          />
+        </>
       )}
       {showSettings ? (
         <div className={cn("border-t-[0.5px] border-border pt-2", rail && "flex justify-center [&_.nav-label]:sr-only")}>
