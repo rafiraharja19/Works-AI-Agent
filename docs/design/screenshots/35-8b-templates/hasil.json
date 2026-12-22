@@ -1,0 +1,115 @@
+{
+  "checks": {
+    "gallery lists 6 team templates": {
+      "ok": true
+    },
+    "theme changes the background": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "preview shows schedule as off": {
+      "ok": true
+    },
+    "preview saves nothing": {
+      "ok": true
+    },
+    "preview has no horizontal scroll 720x800": {
+      "ok": true
+    },
+    "preview has no horizontal scroll 720x600": {
+      "ok": true
+    },
+    "gallery has no horizontal scroll 720x600": {
+      "ok": true
+    },
+    "dialog closes after create": {
+      "ok": true
+    },
+    "team created from template": {
+      "ok": true,
+      "detail": {
+        "bots": 3,
+        "mode": "manual"
+      }
+    },
+    "template schedules are off": {
+      "ok": true,
+      "detail": [
+        [
+          "Weekly upload reminder",
+          "paused"
+        ]
+      ]
+    },
+    "bot added from template": {
+      "ok": true
+    },
+    "bot count grew by one": {
+      "ok": true,
+      "detail": 4
+    },
+    "settings cards are spaced (light)": {
+      "ok": true,
+      "detail": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ]
+    },
+    "settings cards are spaced (dark)": {
+      "ok": true,
+      "detail": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ]
+    },
+    "active tab visible after narrowing to 720": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "label": "Teams & bots",
+        "left": 554,
+        "right": 687,
+        "box": [
+          25,
+          695
+        ]
+      }
+    },
+    "active tab visible when opened at 720": {
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "label": "Teams & bots",
+        "left": 554,
+        "right": 687,
+        "box": [
+          25,
+          695
+        ]
+      }
+    },
+    "settings no horizontal scroll 720x800": {
+      "ok": true
+    },
+    "settings no horizontal scroll 720x600": {
+      "ok": true
+    },
+    "settings no horizontal scroll 1280x800": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
