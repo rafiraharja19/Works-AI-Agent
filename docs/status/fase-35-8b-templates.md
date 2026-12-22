@@ -1,6 +1,6 @@
 # Status 35.8b: katalog templat Team dan Bot
 
-Berhenti karena batas 2 kali compact. Cabang `fase-35-8b-templates`, PR **belum dibuka**.
+Cabang `fase-35-8b-templates`, PR ke `main` dibuka.
 
 ## Selesai
 - Backend (commit `11c468ba`): katalog `bot_templates/`, `GET /api/bot-templates`, `POST /api/bot-templates/{id}/use`, jadwal dibuat mati, validasi ulang di server.
@@ -14,14 +14,12 @@ Berhenti karena batas 2 kali compact. Cabang `fase-35-8b-templates`, PR **belum 
 - Screenshot `docs/design/screenshots/35-8b-templates/` sudah dilihat; tata letak tidak bermasalah.
 - Tombol Export tidak diklik di Electron (membuka dialog simpan native); dicakup tes unit dan tes privasi backend.
 
-## Perlu keputusan main chat / pemilik
-- Tanpa folder yang diizinkan, templat membuang `read_file`, `list_dir`, `search_files`, `write_file`, `edit`, `web_extract` (semua `LOCAL_TOOL_NAMES`). Pratinjau menulis "is not installed", dan karena salin sekali, Bot tidak mendapat tool itu setelah folder ditambahkan. Perilaku ini berasal dari validasi 35.3; belum diubah.
-- Persetujuan screenshot oleh pemilik wajib sebelum merge.
+## Keputusan pemilik (tool file lokal)
+- Tanpa folder yang diizinkan, tool lokal tetap dibuang; validasi tidak diubah. Pratinjau kini menyebut alasannya (kode `needs_folder`) dan cara menambahkannya lagi di Settings.
+- Verifikasi sesudahnya: backend 119 tes lulus, Electron 20/20. Satu cek "tab aktif saat dibuka di 720" sempat gagal karena skrip mengukur sebelum timer 300 ms jalan di jendela uji tersembunyi; skrip kini menunggu.
 
 ## Sisa pekerjaan
-1. Buka PR ke `main` (jangan merge), dengan ceklis `works-design.md` §13 dan ringkasan banding mockup.
-2. Kawal sampai `ci-ok` hijau; bila konflik, merge `origin/main`, tanpa force push.
-3. Kirim `worker_done`.
+- CI PR sampai `ci-ok` hijau. Jangan merge; screenshot menunggu persetujuan pemilik.
 
 ## Simpangan dari mockup (cantumkan di PR)
 - "Use template" (tombol sekunder) membuka pratinjau; tidak ada tombol "Preview" terpisah (aturan satu tombol primer).

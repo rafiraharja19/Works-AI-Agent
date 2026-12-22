@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import bot_policy
 import permissions
 import secret_patterns
+import tools_local
 from store import audit, bot_teams, bots, db
 
 logger = logging.getLogger(__name__)
@@ -128,13 +129,23 @@ def sanitize(draft: Draft) -> tuple[dict[str, Any], list[dict[str, Any]], list[d
 
         for key, label in (("tools", "Tool"), ("skills", "Skill"), ("mcp", "MCP entry")):
             kept: list[str] = []
+            needs_folder: list[str] = []
             for item in bot[key]:
                 if item in available[key]:
                     if item not in kept:
                         kept.append(item)
+                elif key == "tools" and item in tools_local.LOCAL_TOOL_NAMES and not tools_local.local_tools_available():
+                    needs_folder.append(f'"{item}"')
                 else:
                     warn(dropped, "not_installed", f'{label} "{_short(item)}" is not installed, so it was left out.')
             bot[key] = kept
+            if needs_folder:
+                warn(
+                    dropped,
+                    "needs_folder",
+                    f"These tools need an allowed folder, so they were left out: {', '.join(needs_folder)}. To use them, choose "
+                    "a folder in Settings > Access, then add them to the team and this bot in Settings > Teams & bots.",
+                )
 
         folders: list[str] = []
         for raw in bot["folders"]:

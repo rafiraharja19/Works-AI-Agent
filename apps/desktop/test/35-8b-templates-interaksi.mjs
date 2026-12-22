@@ -187,7 +187,9 @@ try {
   await ev(`location.hash = "#/chat"`);
   await sleep(500);
   await openPane("teams");
-  const opened = await tabVisible();
+  // Jendela uji tersembunyi menahan timer (gulir ulang 300 ms): tunggu sampai terjadi, jangan ukur sekali.
+  let opened = await tabVisible();
+  for (let i = 0; i < 20 && !opened?.ok; i++) { await frame(); await sleep(200); opened = await tabVisible(); }
   check("active tab visible when opened at 720", opened?.ok, opened);
   await shot("settings-light-720");
   for (const [w, h] of [[720, 800], [720, 600], [1280, 800]]) {

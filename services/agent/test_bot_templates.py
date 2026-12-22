@@ -78,6 +78,20 @@ class BotTemplateTests(unittest.TestCase):
         self.assertEqual(second.status_code, 201, second.text)
         self.assertNotEqual(second.json()["team"]["id"], team_id)
 
+    def test_missing_folder_is_not_reported_as_not_installed(self) -> None:
+        for available, code, phrase in ((False, "needs_folder", "need an allowed folder"), (True, "not_installed", "is not installed")):
+            with mock.patch.object(drafter.tools_local, "local_tools_available", return_value=available), mock.patch.object(
+                drafter, "installed_capabilities", return_value={**CAPS, "tools": frozenset()}
+            ):
+                coding = next(t for t in self.client.get("/api/bot-templates").json()["teams"] if t["id"] == "coding")
+            found = [w for w in coding["warnings"] if '"read_file"' in w["message"]]
+            self.assertTrue(found)
+            self.assertEqual({w["code"] for w in found}, {code})
+            self.assertIn(phrase, found[0]["message"])
+            if not available:
+                self.assertIn("Settings > Access", found[0]["message"])
+                self.assertNotIn("installed", found[0]["message"])
+
     def test_full_access_in_a_template_is_lowered(self) -> None:
         changed = copy.deepcopy(catalog.TEAMS)
         changed[0]["bots"][0]["work_mode"] = "full_access"
