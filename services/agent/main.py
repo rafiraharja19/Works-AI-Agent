@@ -58,6 +58,7 @@ from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import bot_teams as bot_teams_store
 from store import subagents as subagent_store
+from store import bot_items as bot_items_store
 from store import recovery as db_recovery
 from store.migrate import SchemaTooNew
 from store import agent_runs as agent_run_store
@@ -115,6 +116,7 @@ from routers.ui_settings import router as ui_settings_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
 from routers.bot_avatars import router as bot_avatars_router
+from routers.bot_items import router as bot_items_router
 from routers.bot_teams import router as bot_teams_router
 from routers.bots import router as bots_router
 from routers.secrets import router as secrets_router
@@ -335,6 +337,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _guarded_thread("auto_continue_store.mark_orphaned_running_failed", auto_continue_store.mark_orphaned_running_failed)  # 31b.9b S-2
         await _guarded_thread("process_manager.reap_orphans", process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await _guarded_thread("workflows.recover", workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
+        await _guarded_thread("bot_items.recover_queue", bot_items_store.recover_queue)  # 35.5b: antrean ditahan setelah restart, tanpa kirim ganda
         await _guarded_thread("side_proposals.recover_queue", side_proposals.recover_queue)  # 34.2 D-6: antrean "From side chat" yang tertunda saat backend mati
         await _guarded_thread("bot_teams.ensure_all_team_bosses", bot_teams_store.ensure_all_team_bosses)  # 35.3c: pastikan tiap Team aktif punya tepat satu Boss
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
@@ -487,6 +490,7 @@ app.include_router(subagents_router)
 app.include_router(bot_teams_router)
 app.include_router(bots_router)
 app.include_router(bot_avatars_router)
+app.include_router(bot_items_router)
 app.include_router(secrets_router)
 app.include_router(search_memory_router)
 app.include_router(skills_router)

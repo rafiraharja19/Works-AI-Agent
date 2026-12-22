@@ -11,6 +11,7 @@ import unittest
 
 import artifact_tools
 import bot_kickoff
+import tools_bot_items
 import calc_tool
 import mcp_manager
 import chat_file_memory
@@ -46,7 +47,7 @@ def declared_names() -> set[str]:
     tools = [
         tools_local.LOCAL_TOOL, tools_memory.MEMORY_TOOL, tools_skills.SKILL_TOOL, tools_todo.TODO_TOOL, tools_schedule.SCHEDULE_TOOL, tools_send.SEND_TOOL,
         tools_web_search.WEB_SEARCH_TOOL, tools_calculator.CALCULATOR_TOOL, tools_ask_user_question.ASK_USER_QUESTION_TOOL, chat_file_memory.OPEN_FILE_TOOL,
-        calc_tool.CALC_TOOL, tools_reminders.PERSONAL_REMINDERS_TOOL, tools_coding_agent.CODING_AGENT_TOOL, tools_vault.VAULT_TOOL, tools_browser.BROWSER_TOOL, bot_kickoff.PROPOSE_BOT_CONFIG_TOOL, mcp_manager.META_TOOL, tools_execute_code.EXECUTE_CODE_TOOL, tools_plugins.PLUGINS_TOOL, tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL, tools_capabilities.CAPABILITIES_TOOL,
+        calc_tool.CALC_TOOL, tools_reminders.PERSONAL_REMINDERS_TOOL, tools_coding_agent.CODING_AGENT_TOOL, tools_vault.VAULT_TOOL, tools_browser.BROWSER_TOOL, bot_kickoff.PROPOSE_BOT_CONFIG_TOOL, tools_bot_items.BOT_ITEM_TOOL, mcp_manager.META_TOOL, tools_execute_code.EXECUTE_CODE_TOOL, tools_plugins.PLUGINS_TOOL, tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL, tools_capabilities.CAPABILITIES_TOOL,
     ]
     names = {declaration.name for tool in tools for declaration in tool.function_declarations}
     names.add(subagents.DELEGATE_DECL_BASE.name)

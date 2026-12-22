@@ -118,6 +118,16 @@ Galeri **10 foto templat** dibuat pemilik di layanan AI lain, plus unggah foto s
 - Diputar selalu (keputusan pemilik), berhenti saat jendela Works tidak terlihat untuk menghemat CPU.
 - Templat bergerak opsional dari pemilik: MP4/WebM 512×512, loop 2–4 detik, maks 1 MB, tanpa suara, plus PNG 1024×1024 sebagai poster.
 
+## 7c. Keputusan suplemen mockup (2026-12-22)
+
+Pemilik menyetujui K1–K14 di [mockup-tim-bot-suplemen.html](mockup-tim-bot-suplemen.html) sesuai rekomendasi:
+
+- K1 tab "Items" di samping "Chat" dengan filter per bot. K2 dua kolom, satu kolom di 720 px. K3 "stale after" per bot, bawaan 72 jam. K4 antrean FIFO, maks 10, bisa diubah/dihapus, ditahan bila gagal atau Stop.
+- K5 satu baris = satu entri memori. K6 konflik per dokumen. K7 empat frekuensi look-around + Weekdays only, bawaan mati. K8 "Start chat" dan "Dismiss". K9 Undo hanya proses terakhir.
+- K10 identitas pengirim persis (ID Telegram, nomor, alamat; Email perlu verifikasi). K11 pengirim di luar daftar diabaikan. K12 tiga notifikasi menyala, Mute per bot menang. K13 impor Orca pakai nama folder. K14 tombol Usage di kaki sidebar.
+
+**Tool `bot_item` (35.5b, opsi A).** Satu tool baru khusus percakapan Bot, tanpa kartu izin: `create` (Working), `ask` (Needs you, pertanyaan + maks 4 pilihan), `done`, tautan `https`. Jawaban pemilik masuk sebagai pesan biasa ke percakapan asal lewat antrean yang sama. Bot, Team, dan percakapan diambil dari konteks run di server, bukan dari argumen model. Bot hanya bisa mengubah item miliknya sendiri. Field asing dan tautan selain https ditolak; panjang teks dan jumlah item terbuka per Bot dibatasi. Teks model dirender sebagai teks biasa. Tool tidak bisa menjawab Needs you atas nama pemilik dan tidak mengubah izin apa pun.
+
 ## 8. Irisan Fase 35 (revisi)
 
 Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 35.3c 🔒 → 35.4 🔒 → 35.4b ∥ 35.5 → 35.5d → 35.6 → 35.6f 🔒 → 35.6d 🔒 ∥ 35.6e 🔒 → 35.7 → (35.5b, 35.6b, 35.6c, 35.7b, 35.8, 35.8b) → 35.8c 🔒 → 35.9 → 35.10 ⏸ → 35.11 🔒` · Fase 39: 39.5b 🔒 → 39.5c 🔒

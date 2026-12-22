@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mockup Tim Bot · suplemen 35.5b / 35.6b / 35.6c / 35.7b</title>
 <!--
-  SUPLEMEN MOCKUP (keputusan pemilik O-35-4), MENUNGGU PERSETUJUAN PEMILIK. Hanya gambar; tidak ada kode fitur.
+  SUPLEMEN MOCKUP (keputusan pemilik O-35-4), DISETUJUI PEMILIK (2026-12-22, K1–K14 sesuai rekomendasi). Hanya gambar; tidak ada kode fitur.
   Sumber: rencana-tim-bot.md §8, ARCHITECTURE.md §18 (O-35-1, O-35-2, §18.11), mockup-tim-bot.html,
   audit-orca-menyeluruh-2026-12-15.md B4/B5/G6, vault mockup-works-unified.html (popover Usage),
   Orca stablyai/orca (MobileBotLookAround, MobileBotTidyUp, bot-look-around-every-label).
@@ -176,7 +176,7 @@ textarea.ed{width:100%;min-height:128px;font:12px/1.5 var(--mono);resize:vertica
   <div class="mk-grp" id="g-w"><span>Lebar</span></div>
 </div>
 <div class="mk-wrap">
-  <div class="mk-flag">MENUNGGU PERSETUJUAN PEMILIK. Suplemen untuk mockup-tim-bot.html (O-35-4). Belum ada kode fitur. Semua nama, angka, nomor, dan alamat adalah contoh fiktif. Label <span class="k">K1</span> di catatan menunjuk daftar "Perlu keputusan pemilik".</div>
+  <div class="mk-flag">DISETUJUI PEMILIK (2026-12-22). Suplemen untuk mockup-tim-bot.html (O-35-4). Belum ada kode fitur. Semua nama, angka, nomor, dan alamat adalah contoh fiktif. Label <span class="k">K1</span> di catatan menunjuk daftar "Keputusan pemilik".</div>
   <div class="app" id="app"></div>
   <div class="mk-doc" id="doc"></div>
 </div>
@@ -351,7 +351,7 @@ const K=[
  ['Pemilih impor Orca','Kolom nama folder, sesuai API sekarang.','Daftar folder (butuh endpoint GET baru)'],
  ['Pintu masuk Usage','Tombol di kaki sidebar, kanan (vault); tetap ada di rail 56 px.','Di baris nav atas']
 ];
-document.getElementById('doc').innerHTML=NOTES+`<section><h2>Perlu keputusan pemilik</h2><table><thead><tr><th>#</th><th>Pilihan yang tidak dijawab sumber</th><th>Rekomendasi (digambar)</th><th>Alternatif</th></tr></thead><tbody>${K.map((r,i)=>`<tr><td><span class="k">K${i+1}</span></td><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></section>`;
+document.getElementById('doc').innerHTML=NOTES+`<section><h2>Keputusan pemilik (disetujui 2026-12-22, sesuai rekomendasi)</h2><table><thead><tr><th>#</th><th>Pilihan yang tidak dijawab sumber</th><th>Rekomendasi (digambar)</th><th>Alternatif</th></tr></thead><tbody>${K.map((r,i)=>`<tr><td><span class="k">K${i+1}</span></td><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></section>`;
 
 function chips(id,list,key){const g=document.getElementById(id);g.querySelectorAll('button').forEach(b=>b.remove());list.forEach(([v,l])=>{const b=document.createElement('button');b.className='mk-chip';b.textContent=l;b.setAttribute('aria-pressed',S[key]===v);b.onclick=()=>{S[key]=v;if(key==='screen')S.st='base';render();};g.appendChild(b);});}
 function render(){

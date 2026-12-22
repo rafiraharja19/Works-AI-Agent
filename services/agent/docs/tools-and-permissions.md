@@ -408,6 +408,8 @@ Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, d
 
 **Usulan setelan Bot (35.6e, TB-10).** `propose_bot_config` hanya ditawarkan di chat desktop milik Bot non-Boss (bukan subagen, run jadwal, kanal jauh, atau mode Plan) dan hanya menulis usulan `pending` (maks 3) untuk Bot percakapan itu; target diambil dari konteks run. Full access tidak bisa diusulkan; tool, skill, MCP, dan folder dibatasi pemasangan dan Team. Perubahan hanya terjadi lewat `POST /api/bot-proposals/{id}/approve` milik pemilik desktop, yang memvalidasi ulang dan menolak usulan basi. Mode izin apa pun tidak menyetujui.
 
+**Item papan Bot (35.5b).** `bot_item` hanya ditawarkan di chat desktop milik Bot (termasuk Boss; bukan subagen, run jadwal, kanal jauh, atau mode kerja) tanpa kartu izin. Aksi: `create` (Working), `ask` (Needs you, maks 4 pilihan), `done`. Bot, Team, dan percakapan diambil dari konteks run; Bot hanya mengubah item miliknya; field asing dan tautan non-`https` ditolak; panjang teks dan jumlah item terbuka dibatasi. Tool tidak bisa menjawab Needs you dan tidak mengubah izin.
+
 ## `send_to_main` (Fase 34.2)
 
 Tool `send_to_main` (argumen `title` maks 120, `content` maks 8000) hanya ditawarkan di tab side chat non-incognito. Tool ini **hanya mengusulkan**: server membuat baris `side_proposals` berstatus `proposed` dan pemilik melihat pratinjau yang bisa disunting. Main chat tidak berubah sampai pemilik menekan Send; Don't send menandai `declined`. Daftar berkas dihitung server dari checkpoint tab (maks 50, sisanya `+N more`). Bila tab memakai sumber luar, kartu membawa penanda tidak tepercaya dan teksnya melewati gerbang `untrusted`.
