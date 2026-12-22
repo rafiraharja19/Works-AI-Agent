@@ -409,6 +409,11 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/bots/{bot_id}/move` | Bearer (desktop saja) | Pindah bot ke tim tujuan; tolak Boss (`400 boss_cannot_move`) | 400 (`boss_cannot_move`), 401, 404, 409 (`target_team_archived`, `bot_slug_exists`), 422 |
 | `GET /api/bots/{bot_id}/docs/{kind}` | Bearer (desktop saja) | Baca dokumen bot (`kind=soul` atau `memory`) | 400 (`invalid_doc_kind`), 401, 404 |
 | `PUT /api/bots/{bot_id}/docs/{kind}` | Bearer (desktop saja) | Simpan dokumen bot (`soul`/`memory`, maks 64 KB, berversi); audit tanpa isi | 400, 401, 404, 422 |
+| `POST /api/bots/{bot_id}/kickoff/start` | Bearer (desktop saja) | Mulai wawancara chat pertama sekali (35.6e); `conversation_id` null bila Bot tidak menunggu | 401, 403 (`desktop_only`) |
+| `POST /api/bots/{bot_id}/kickoff/skip` | Bearer (desktop saja) | Lewati wawancara | 401, 403 (`desktop_only`) |
+| `GET /api/bot-proposals` | Bearer (desktop saja) | Kartu usulan setelan Bot satu percakapan (`?conversation_id=`) + status wawancara | 401, 403 (`desktop_only`), 422 |
+| `POST /api/bot-proposals/{proposal_id}/approve` | Bearer (desktop saja) | Setujui: validasi ulang lalu terapkan atomik | 401, 403 (`desktop_only`), 404, 409 (`proposal_already_decided`, `proposal_stale`, `policy_widening_forbidden`, `folder_not_allowed`) |
+| `POST /api/bot-proposals/{proposal_id}/decline` | Bearer (desktop saja) | Tolak usulan | 401, 403 (`desktop_only`), 404, 409 |
 | `POST /api/bot-avatars` | Bearer (desktop saja) | Unggah foto profil Bot (35.6f): JSON `{data, poster?}` base64; diperiksa dari magic bytes (WebP, GIF, MP4, WebM; maks 2 MB, 512×512, 5 detik, tanpa audio; foto bergerak wajib poster WebP); nama berkas dibuat server | 400 (`avatar_unsupported`, `avatar_corrupt`, `avatar_too_long`, `avatar_duration_unknown`, `avatar_dimensions`, `avatar_has_audio`, `avatar_poster_required`, `avatar_poster_invalid`, `avatar_invalid_request`), 401, 413 (`avatar_too_large`) |
 | `GET /api/bot-avatars/{name}` | Bearer (desktop saja) | Sajikan berkas avatar dengan Content-Type tetap, `nosniff`, CSP sandbox | 401, 404 (`avatar_not_found`) |
 | `GET /api/secrets` | Bearer | Status semua rahasia/API key (sumber `gui`/`env`/`none`, 4 karakter terakhir); nilai tidak pernah dikembalikan | 401 |
