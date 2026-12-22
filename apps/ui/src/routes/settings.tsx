@@ -167,7 +167,9 @@ function SettingsPage() {
     reveal();
     // Dialog baru muncul dengan animasi skala: ukur ulang sesudahnya, kalau tidak pane aktif di tepi kanan tetap terpotong.
     const timer = setTimeout(reveal, 300);
-    return () => clearTimeout(timer);
+    // Jendela yang dipersempit mengubah daftar kolom menjadi baris: ukur ulang supaya tab aktif tidak keluar layar.
+    window.addEventListener("resize", reveal);
+    return () => { clearTimeout(timer); window.removeEventListener("resize", reveal); };
   }, [active.id, panes]);
   const choose = (entry: SettingsEntry) => {
     setQuery("");

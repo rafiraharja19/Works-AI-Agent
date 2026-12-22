@@ -23,6 +23,8 @@ PROPOSAL_STATUSES = ("pending", "approved", "declined", "expired")
 DECISION_STATUSES = ("approved", "declined", "expired")
 
 BOT_DOC_MAX_CHARS = 65536
+MEMORY_MAX_ENTRIES = 500
+MEMORY_ENTRY_MAX_CHARS = 1000
 ROLE_TAG_MAX_CHARS = 40
 SUMMARY_MAX_CHARS = 500
 STALE_AFTER_MIN_HOURS = 1
@@ -597,7 +599,9 @@ def set_bot_doc(
     content: str,
     source: str = "owner",
     summary: str = "",
+    expected_version: Optional[int] = None,
 ) -> dict[str, Any]:
+    """``expected_version`` menolak penulis yang berangkat dari versi lama (``doc_version_conflict``, K6)."""
     if kind not in DOC_KINDS:
         raise ValueError("invalid_doc_kind")
     if source not in DOC_SOURCES:
@@ -611,7 +615,11 @@ def set_bot_doc(
     now = db.now_iso()
 
     with db.transaction():
-        existing = db.row("SELECT version FROM bot_docs WHERE bot_id = ? AND doc_kind = ?", (bot_id, kind))
+        existing = db.row("SELECT version, content FROM bot_docs WHERE bot_id = ? AND doc_kind = ?", (bot_id, kind))
+        if expected_version is not None and expected_version != (int(existing["version"]) if existing else 0):
+            raise ValueError("doc_version_conflict")
+        if kind == "memory":
+            _check_memory_limits(clean_content, existing["content"] if existing else "")
         if existing is None:
             next_version = 1
             db.execute(
@@ -633,6 +641,78 @@ def set_bot_doc(
         )
 
     return get_bot_doc(bot_id, kind)  # type: ignore[return-value]
+
+
+def _check_memory_limits(content: str, previous: str) -> None:
+    """Hanya menolak yang baru melewati batas, agar memori lama yang terlanjur besar masih bisa dirapikan (Forget)."""
+    before = [line for line in previous.split("\n") if line.strip()]
+    after = [line for line in content.split("\n") if line.strip()]
+    if len(after) > max(MEMORY_MAX_ENTRIES, len(before)):
+        raise ValueError("memory_too_many_entries")
+    known = set(before)
+    if any(len(line) > MEMORY_ENTRY_MAX_CHARS and line not in known for line in after):
+        raise ValueError("memory_entry_too_long")
+
+
+def keep_current_doc(bot_id: str, kind: str, mine: str, expected_version: int) -> dict[str, Any]:
+    """"Use theirs": editan yang kalah dicatat di riwayat, lalu isi tersimpan diberlakukan lagi, dalam satu transaksi."""
+    with db.transaction():
+        theirs = get_bot_doc(bot_id, kind)
+        if theirs is None:
+            raise ValueError("bot_not_found")
+        source = db.row(
+            "SELECT source FROM bot_doc_revisions WHERE bot_id = ? AND doc_kind = ? AND version = ?",
+            (bot_id, kind, theirs["version"]),
+        )
+        set_bot_doc(bot_id, kind, mine, summary="Your edit, not kept", expected_version=expected_version)
+        return set_bot_doc(
+            bot_id, kind, theirs["content"],
+            source=source["source"] if source else "owner", summary="Kept over your edit",
+        )
+
+
+def restore_bot_doc(bot_id: str, kind: str, version: int, expected_version: int) -> dict[str, Any]:
+    """Isi revisi lama menjadi revisi baru; riwayat tidak dihapus."""
+    if kind not in DOC_KINDS:
+        raise ValueError("invalid_doc_kind")
+    with db.transaction():
+        revision = db.row(
+            "SELECT content FROM bot_doc_revisions WHERE bot_id = ? AND doc_kind = ? AND version = ?",
+            (bot_id, kind, version),
+        )
+        if revision is None:
+            raise ValueError("revision_not_found")
+        return set_bot_doc(
+            bot_id, kind, revision["content"],
+            source="undo", summary=f"Restored version {version}", expected_version=expected_version,
+        )
+
+
+def bot_doc_history(bot_id: str) -> dict[str, Any]:
+    """Metadata revisi kedua dokumen (tanpa isi) dan asal tiap baris memori yang sekarang tersimpan."""
+    if get_bot(bot_id) is None:
+        raise ValueError("bot_not_found")
+    revisions: list[dict[str, Any]] = []
+    origins: dict[str, dict[str, Any]] = {}
+    for kind in DOC_KINDS:
+        # shortcut: 200 revisi terakhir per dokumen; baris yang lebih tua tercatat pada revisi tertua yang terbaca.
+        rows = list_bot_doc_revisions(bot_id, kind, limit=200)
+        if kind == "memory":
+            for row in reversed(rows):
+                lines = {line for line in row["content"].split("\n") if line.strip()}
+                origins = {
+                    line: origins.get(line) or {"source": row["source"], "created_at": row["created_at"]}
+                    for line in lines
+                }
+        revisions.extend({key: row[key] for key in ("doc_kind", "version", "source", "summary", "created_at")} for row in rows)
+    revisions.sort(key=lambda row: (row["created_at"], row["version"]), reverse=True)
+    current = get_bot_doc(bot_id, "memory")
+    entries = [
+        {"text": line, **origins.get(line, {"source": "owner", "created_at": None})}
+        for line in (current["content"] if current else "").split("\n")
+        if line.strip()
+    ]
+    return {"revisions": revisions, "entries": entries}
 
 
 def list_bot_doc_revisions(bot_id: str, kind: str, limit: int = 50) -> list[dict[str, Any]]:
