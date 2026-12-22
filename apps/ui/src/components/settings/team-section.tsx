@@ -10,6 +10,7 @@ import { BotsSection } from "@/components/settings/bots-section";
 import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS, connectorLogo } from "@/components/settings/team-controls";
+import { TimeField } from "@/components/ui/date-time-field";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -224,9 +225,9 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
         <PaneSwitch label="Quiet hours" checked={quietOn} onCheckedChange={(enabled) => void saveQuiet({ enabled })} />
         {quietOn ? (
           <PaneBlock className="flex items-center justify-end gap-2">
-            <DraftText type="time" aria-label="Quiet hours start" className="w-28" value={quiet?.start ?? ""} onCommit={(start) => saveQuiet({ start })} />
+            <TimeField aria-label="Quiet hours start" className="w-28" value={quiet?.start ?? ""} onChange={(start) => start !== quiet?.start && void saveQuiet({ start })} />
             <span aria-hidden="true">–</span>
-            <DraftText type="time" aria-label="Quiet hours end" className="w-28" value={quiet?.end ?? ""} onCommit={(end) => saveQuiet({ end })} />
+            <TimeField aria-label="Quiet hours end" className="w-28" value={quiet?.end ?? ""} onChange={(end) => end !== quiet?.end && void saveQuiet({ end })} />
           </PaneBlock>
         ) : null}
         <SaveError message={errors.quiet} />
