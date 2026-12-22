@@ -180,7 +180,26 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 | K-23 jauh dari pemakaian individual biasa; akun bisa dibatasi | KUTIP | Mati bawaan, batas harian |
 | Format protokol berubah antar versi | DUGA | Versi minimum + test kontrak |
 
-Efek samping spike di mesin pemilik: transkrip sesi uji di folder data ketiga CLI, dan `~/.gemini/antigravity-cli/mcp/works_spike/`. Folder kerja sementara `D:\works-spike-tmp` sudah dihapus.
+Efek samping spike di mesin pemilik: transkrip sesi uji di folder data ketiga CLI. Sisa `~/.gemini/antigravity-cli/mcp/works_spike/` sudah dihapus atas izin pemilik; folder kerja sementara `D:\works-spike-tmp` juga sudah dihapus.
+
+## Studi perilaku Orca
+
+Diminta pemilik ("Tiru perilaku Orca"; "pelajari perilaku dan kode Orca"). Sumber: `stablyai/orca` commit `89eeb2ef8f542d3bdc1219fc737ceb898e4d9c7a` (2026-12-22, versi 1.4.214), MIT "Copyright (c) 2026 Lovecast Inc.", clone dangkal di luar repo. Path relatif `src/`. **[KODE]** dibaca di kode Orca, **tidak dijalankan**; **[UJI]** dan **[DUGA]** seperti di atas. Tidak ada butir Orca yang diuji. Perilaku Orca **bukan** bukti bahwa penyedia mengizinkannya.
+
+### 1. Masuk akun **[KODE]**
+
+| | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Yang dijalankan | Biner `claude` pengguna lewat Agent SDK (`main/claude/claude-stream-json-connection.ts:39,123`) | `codex app-server` milik pengguna (`main/codex/structured/launch/codex-structured-launch-resolution.ts:292`) | `agy` / `agy acp` milik pengguna |
+| Login bawaan | "System default" = login CLI yang ada | `CODEX_HOME` sistem (`~/.codex`), baris 194 | Login Google milik `agy` |
+| Cara masuk | `claude auth login --claudeai` | RPC `account/login/start` `type: chatgpt` (`main/codex-accounts/login/codex-copy-login.ts:56`) | `agy login --no-browser` atau `agy acp --login`; Orca menampilkan tautan dan menerima kode (`main/antigravity/antigravity-chat-sign-in.ts:1-4`) |
+| Metode lain | Kunci API / gateway dari lingkungan pengguna | Kunci API dari lingkungan (`codex-account-identity.ts`, komentar `ENOENT`) | Kunci API Gemini yang ditempel, **disimpan Orca** tersegel keyring OS (`antigravity-chat-api-key-store.ts:1`); Vertex/ADC |
+| Deteksi status | **Membaca berkas kredensial** (`main/claude-accounts/selection/claude-system-default-sign-in.ts` ~100–215) | **Membaca `auth.json`** (`codex-account-identity.ts:67,112`); juga RPC `account/read` | Memeriksa keberadaan login di keyring/berkas tanpa membuka kunci (`agy-credential-presence.ts`) |
+| Belum masuk | Giliran gagal; hanya 401 penyedia resmi atau "not logged in" lokal yang menjadi ajakan masuk (`claude/structured/journal/claude-auth-error-classification.ts:123-160`) | Tidak ada `auth.json` dianggap bisa jadi kunci API, bukan "belum masuk" | Metode masuk dipilih di UI (`detectAntigravityChatAuth`) |
+| Banyak akun | Akun kelola = `CLAUDE_CONFIG_DIR` per akun; ganti otomatis saat kuota (`main/providers/accounts/automatic-account-switch.ts`) | Akun kelola = `CODEX_HOME` per akun | Akun tersimpan Orca, hanya untuk login Google |
+
+- Lingkungan anak Claude: hanya `CLAUDE_CODE_OAUTH_TOKEN` warisan yang dibuang (`main/claude-accounts/runtime-auth/environment.ts:92-105`).
+- Orca memakai token OAuth pengguna untuk menanyakan kuota ke `api.anthropic.com/api/oauth/usage` (`main/rate-limits/providers/claude/claude-oauth-usage-request.ts:25,92`). Baca kredensial, endpoint kuota, dan multi-akun **tidak ditiru**: bentrok dengan K-4 dan larangan "collect, store, or intermediate".
 
 ## Keputusan yang diminta
 
