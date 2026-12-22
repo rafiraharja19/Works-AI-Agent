@@ -21,6 +21,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 import run_context
 from store import audit, bot_teams, bots, usage_calls
+from work_mode import REMOTE_CHANNELS
 
 WORK_MODE_ORDER: dict[str, int] = {
     "plan": 0,
@@ -28,7 +29,6 @@ WORK_MODE_ORDER: dict[str, int] = {
     "auto": 2,
     "full_access": 3,
 }
-REMOTE_CHANNELS = frozenset({"telegram", "whatsapp", "email", "web-remote"})
 OWNER_CHAT_TRIGGERS = frozenset({"chat", "owner_chat"})
 MCP_META_TOOLS = frozenset({"tool_search", "tool_describe", "dispatch_action"})
 SKILL_SCOPED_TOOLS = frozenset({"use_skill", "run_skill_script"})
@@ -147,7 +147,8 @@ class EffectiveBotPolicy:
 
     @property
     def is_full_access(self) -> bool:
-        return self.work_mode == "full_access" and self.channel not in REMOTE_CHANNELS
+        # Giliran webhook yang dilanjutkan dari kartu berjalan di kanal ``desktop``: taint-nya tetap menutup Full access.
+        return self.work_mode == "full_access" and self.channel not in REMOTE_CHANNELS and run_context.tainted_by() != run_context.WEBHOOK_TAINT
 
     def allows_tool(self, name: str) -> bool:
         # propose_bot_config hanya menulis usulan pending untuk bot ini sendiri (35.6e): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff.available()
