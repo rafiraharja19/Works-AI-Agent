@@ -1,6 +1,6 @@
 # ADR: Claude Code, Codex, dan Antigravity sebagai mesin chat Works
 
-Status: **arah disetujui pemilik 2026-11-17 (K-20..K-30) dan 2026-12-09 (KM-7). Spike Fase 37.0 dijalankan 2026-12-22. Menunggu keputusan pemilik di bagian [Keputusan yang diminta](#keputusan-yang-diminta).** Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Belum ada kode aplikasi.
+Status: **arah disetujui pemilik 2026-11-17 (K-20..K-30) dan 2026-12-09 (KM-7). Spike Fase 37.0 dijalankan 2026-12-22. [Studi Orca](#studi-perilaku-orca) ditambahkan 2026-12-22. Menunggu keputusan pemilik di bagian [Keputusan yang diminta](#keputusan-yang-diminta).** Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Belum ada kode aplikasi.
 
 Tanda bukti di dokumen ini: **[UJI]** dijalankan di laptop pemilik 2026-12-22 · **[KUTIP]** dari dokumen resmi, diakses 2026-12-22 · **[DUGA]** kesimpulan yang belum diuji.
 
@@ -12,7 +12,7 @@ Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --
 ## Rekomendasi singkat
 1. Tiga CLI bisa dipakai lewat antarmuka terprogram resmi, dengan server MCP luar dan jalur izin ke Works **[UJI]**. Syarat BERHENTI untuk `agy` tidak terpenuhi: `agy acp` ada dan memakai MCP luar.
 2. Jalur izin tiap CLI **tidak cukup sendirian**. Tiap CLI punya celah berbeda (tabel Risiko). Works harus menutupnya, bukan mengandalkan setelan bawaan.
-3. Lanjut ke 37.1 hanya setelah keputusan 1, 2, dan 3 dijawab.
+3. Lanjut ke 37.1 hanya setelah keputusan 1, 2, 3, dan 11 dijawab.
 
 ## Keputusan yang sudah ada
 
@@ -257,17 +257,65 @@ Hook status aktif bawaan (`agentStatusHooksEnabled: true`, `default-global-setti
 - **Worker orkestrasi:** mewarisi izin chat koordinator bila mesinnya berbeda dan pengguna tidak mengetik izin sendiri; selain itu seperti chat baru (`orchestration/worker/start/worker-chat-permission.ts`).
 - Batas run harian dan henti darurat: belum dibaca. Rancangan Works (keputusan 6) tidak berubah.
 
+### 7. Pemilih mesin dan model **[KODE]**
+
+- Satu popup berpencarian: daftar agent, lalu per agent daftar model, kolom effort, pilihan izin, dan "Open in" Chat atau Terminal; model lama terlipat ("Legacy"); agent yang belum terpasang mendapat tawaran "Install" (`renderer/src/components/agent/AgentLaunchPicker*.tsx`, `AgentLaunchSetupPanel.tsx`, `AgentLaunchOpenIn.tsx`; data `shared/agent-launch/picker/`).
+- Pola ini tidak mengubah mockup Engine modes: Works sudah punya status per baris dan pemilih model, tanpa permukaan Terminal. Mockup tidak diubah.
+
+### Beda terhadap audit 2026-12-09
+
+Audit membaca Orca `d2a80c2`. Masih sama: dua permukaan terpisah, Agent SDK / app-server / ACP, `--dangerously-skip-permissions` pada full access `agy`, versi minimum `agy` 1.5.5. **Tidak dicatat audit** (belum tentu baru): bawaan lewati izin, pra-tandai folder tepercaya, ganti mesin di tengah chat, mode `accept-edits`/`auto`.
+
+## Perbandingan per keputusan
+
+| # | Perilaku Orca **[KODE]** | Rekomendasi lama | Rekomendasi baru | Alasan |
+|---|---|---|---|---|
+| 1 | Agent SDK + `claude` pengguna + login yang ada; tombol masuk; membaca kredensial; multi-akun | Agent SDK, login sendiri, pribadi | **Seperti Orca** tanpa baca kredensial, kuota, multi-akun (rancangan di bawah) | Permintaan pemilik; bagian yang dibuang melanggar K-4 |
+| 2 | Bawaan lewati izin; mode `ask` mengikuti bawaan CLI | `PreToolUse` | **Tetap**; "seperti Orca" jadi pilihan pemilik | Orca lebih longgar |
+| 3 | Menambahkan folder kerja ke daftar tepercaya CLI | Tolak sesi di folder tepercaya | **Tetap**; pilihan pemilik | Orca lebih longgar dan menulis konfigurasi global |
+| 4 | Konfigurasi pengguna ikut; Orca juga menulis hook sendiri | Terima dan tampilkan | **Tetap**; Works tidak menulis hook | Sama untuk konfigurasi pengguna |
+| 5 | Login `~/.codex` yang ada; `account/login/start` bila perlu | Login ChatGPT yang ada | **Tetap**; metode tak dikenal dibalas galat | Sama |
+| 6 | Otomasi memakai login langganan; run bot hanya-baca atau tanpa tool | Mati bawaan | **Tetap**; tambah: run yang dipicu orang lain hanya-baca | Pola hanya-baca Orca lebih ketat |
+| 7 | Sesi dan jurnal di SQLite sendiri (skema tidak dipelajari) | Tabel `conversation_engine_sessions` | **Tetap** | Tidak ada alasan berubah |
+| 8 | Tidak ditemukan padanannya | Kunci API untuk penilai | **Tetap** | — |
+| 9 | SDK TypeScript sendiri; `agy` minimum 1.5.5 | Versi yang diuji | **Tetap** | Works tidak menguji 1.5.5 |
+| 10 | Popup berpencarian, effort, izin, Chat/Terminal | Satu kolom | **Tetap** | Terminal tidak diusulkan |
+
+Serah-terima: Orca memberi 36.000 karakter; Works tetap 12.000 (KM-3, sudah diputuskan).
+
+## Rancangan keputusan 1: masuk Claude seperti Orca
+
+1. `claude-agent-sdk` dengan `cli_path` = `claude.exe` milik pemilik; `canUseTool` selalu dipasang.
+2. Login = login CLI yang ada ("System default"). Works tidak mengatur `CLAUDE_CONFIG_DIR`, tidak membaca berkas kredensial, tidak menyimpan token. `CLAUDE_CODE_OAUTH_TOKEN` dan `ANTHROPIC_API_KEY` warisan dibuang (Orca hanya membuang yang pertama).
+3. `setting_sources` = `user`, `project`, `local`.
+4. Belum masuk: tombol "Sign in" menjalankan `claude auth login --claudeai`; browser dan token diurus CLI.
+5. Status masuk: perintah `claude auth status`, bukan berkas kredensial **[DUGA, uji di 37.2]**. Ajakan masuk hanya untuk galat autentikasi pihak pertama.
+6. Tanpa endpoint kuota dan tanpa multi-akun.
+
+**Risiko terhadap aturan Anthropic:** pemakaian Agent SDK dengan langganan sama dengan rekomendasi lama, tetap "tidak jelas". Satu tambahan: tombol "Sign in" bisa dibaca sebagai "offer claude.ai login" yang dilarang untuk pengembang pihak ketiga, meski yang masuk adalah biner asli. Risiko lebih kecil bila Works hanya menampilkan instruksi "Run `claude auth login` in a terminal". Perilaku Orca bukan bukti izin Anthropic.
+
+## Kode Orca yang layak disalin
+
+Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberitahuan itu. Belum ada yang disalin.
+
+| Berkas (`src/`) | Guna | Fase |
+|---|---|---|
+| `shared/agent-accounts/antigravity/antigravity-quota-words.ts`, `main/acp/acp-dialects/antigravity-quota-notice.ts` | Pola teks kuota `agy` (port ke Python) | Adapter ACP |
+| `main/codex/structured/prompts/codex-server-request-disposition.ts` | Balasan aman tiap permintaan app-server | 37.6 |
+| `main/claude/structured/journal/claude-auth-error-classification.ts` | Membedakan "belum masuk" dari galat penyedia | 37.2 |
+| `shared/native-chat/transcript/agent-session-handoff-context.ts` | Anggaran dan pemotongan paket serah-terima | 37 serah-terima |
+
 ## Keputusan yang diminta
 
 1. **Dasar masuk Claude.** Aturan Anthropic untuk Agent SDK dengan langganan tidak jelas.
-   Rekomendasi: tetap Agent SDK dengan `claude.exe` dan login Anda sendiri, hanya untuk pemakaian pribadi; risikonya akun bisa dibatasi.
-   Alternatif: pakai kunci API (berbayar, aturannya jelas), atau minta persetujuan tertulis Anthropic dulu.
+   Rekomendasi: [rancangan seperti Orca](#rancangan-keputusan-1-masuk-claude-seperti-orca), hanya untuk pemakaian pribadi, dengan tombol "Sign in"; risikonya akun bisa dibatasi.
+   Alternatif: tanpa tombol (instruksi teks saja), kunci API (berbayar, aturannya jelas), atau minta persetujuan tertulis Anthropic dulu.
 2. **Perintah baca tanpa kartu (Claude).**
    Rekomendasi: Works memasang pemeriksaan sebelum tool (`PreToolUse`) agar semua perintah shell dan baca berkas di luar folder kerja lewat aturan Works. Hook ini belum diuji; bila tidak bisa, kembali bertanya.
-   Alternatif: terima perilaku bawaan Claude dan tulis di UI bahwa perintah baca jalan tanpa kartu.
+   Alternatif: seperti mode `ask` Orca, terima perilaku bawaan Claude dan tulis di UI bahwa perintah baca jalan tanpa kartu.
 3. **Folder tepercaya Antigravity.**
    Rekomendasi: Works menolak membuka sesi `agy` bila folder kerja berada di bawah folder tepercaya, dan menjelaskan cara mencabutnya. Works tidak mengubah setelan Anda.
-   Alternatif: cukup peringatan lalu lanjut.
+   Alternatif: cukup peringatan lalu lanjut; atau seperti Orca, Works menandai folder sebagai tepercaya (menulis konfigurasi global CLI, penulisan berkas lalu jalan tanpa kartu).
 4. **Hook, plugin, dan aturan global Anda di sesi CLI.**
    Rekomendasi: terima dan tampilkan "Your CLI settings also apply".
    Alternatif: isolasi dengan folder konfigurasi terpisah per CLI; Anda harus masuk ulang dan hasilnya belum diuji.
@@ -289,6 +337,9 @@ Hook status aktif bawaan (`agentStatusHooksEnabled: true`, `default-global-setti
 10. **Pilihan tampilan di mockup Engine modes.**
     Rekomendasi: pemilih satu kolom dengan status per baris; "More agents" terlipat; pembatas satu baris yang bisa dibuka.
     Alternatif: pemilih dua kolom (mode kiri, model kanan).
+11. **Mode izin bawaan chat CLI.** Orca bawaannya melewati izin.
+    Rekomendasi: bawaan "Manual" (setiap tindakan lewat kartu), tanpa mode lewati izin.
+    Alternatif: seperti Orca, sediakan atau jadikan bawaan full access. Akibatnya CLI menulis dan menjalankan perintah di laptop Anda tanpa kartu, termasuk karena instruksi dari isi web; kerusakan bisa tidak dapat dikembalikan.
 
 ## Status butir baris 37.0
 
