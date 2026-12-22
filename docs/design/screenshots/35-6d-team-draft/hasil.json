@@ -1,0 +1,91 @@
+{
+  "checks": {
+    "New team dialog opens": {
+      "ok": true
+    },
+    "description mode shows the goal box": {
+      "ok": true
+    },
+    "description light 1280 no overflow": {
+      "ok": true
+    },
+    "model failure shows a friendly error": {
+      "ok": true,
+      "detail": "The model is not available right now. Try again."
+    },
+    "description survives the error": {
+      "ok": true
+    },
+    "loading state can be stopped": {
+      "ok": true
+    },
+    "stop returns to the description": {
+      "ok": true
+    },
+    "review opens": {
+      "ok": true
+    },
+    "three bots drafted": {
+      "ok": true
+    },
+    "missing tool warning is visible": {
+      "ok": true,
+      "detail": [
+        "Tool \"premiere_mcp\" is not installed, so it was left out.",
+        "The draft asked for more access than a draft can set, so this bot starts in Auto."
+      ]
+    },
+    "Full access is lowered with a warning": {
+      "ok": true,
+      "detail": [
+        "Tool \"premiere_mcp\" is not installed, so it was left out.",
+        "The draft asked for more access than a draft can set, so this bot starts in Auto."
+      ]
+    },
+    "review never offers Full access": {
+      "ok": true
+    },
+    "nothing is saved before Save": {
+      "ok": true
+    },
+    "review light 1280 no overflow": {
+      "ok": true
+    },
+    "review dark 1280 no overflow": {
+      "ok": true
+    },
+    "review light 720x800 no overflow": {
+      "ok": true
+    },
+    "review 720x600 fits, no overflow": {
+      "ok": true
+    },
+    "bot fields open": {
+      "ok": true
+    },
+    "edit form no overflow": {
+      "ok": true
+    },
+    "dialog closes after Save": {
+      "ok": true
+    },
+    "exactly one new team": {
+      "ok": true,
+      "detail": [
+        "General",
+        "Science Videos"
+      ]
+    },
+    "Save does not call the model": {
+      "ok": true
+    },
+    "sidebar shows the new team": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
