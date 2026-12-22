@@ -164,11 +164,30 @@ def _is_key_rejected_403(exc: BaseException, text: str) -> bool:
     return True
 
 
+_CONTEXT_OVERFLOW_MARKERS = (
+    "context_length_exceeded",
+    "maximum context length",  # OpenAI-compatible
+    "prompt is too long",  # Anthropic
+    "exceeds the maximum number of tokens",  # Gemini
+    "exceeds the context window",
+    "exceed_context_size",
+    "available context size",  # llama.cpp / LM Studio
+)
+
+
+def context_overflow(exc: BaseException) -> bool:
+    """Provider menolak karena percakapan terlalu panjang untuk jendela model (31c.1, K-4)."""
+    if _http_status(exc) not in (None, 400, 413, 422):
+        return False
+    text = f"{getattr(exc, 'error_code', None) or ''} {exc}".lower()
+    return any(marker in text for marker in _CONTEXT_OVERFLOW_MARKERS)
+
+
 def model_unfit(exc: BaseException) -> bool:
     """413 (permintaan terlalu besar untuk paket) atau 404/model_unavailable: model cadangan layak dicoba, mengulang di model yang sama tidak."""
     code = _http_status(exc)
     text = str(exc).lower()
-    if code in MODEL_UNFIT_STATUS or "model_not_found" in text or "request too large" in text:
+    if code in MODEL_UNFIT_STATUS or "model_not_found" in text or "request too large" in text or context_overflow(exc):
         return True
     return classify_error(exc) == "model_unavailable"
 
@@ -196,6 +215,8 @@ def user_reason(exc: BaseException) -> str | None:
         return "the provider denied access for this project or region"
     if status == 400 and "location is not supported" in text:
         return "the provider is not available in your region"
+    if context_overflow(exc):
+        return "the conversation is too long for this model"
     if model_unfit(exc) and status not in _REASONS:
         return _REASONS[404]
     if status in _REASONS:
