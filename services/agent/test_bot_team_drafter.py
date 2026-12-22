@@ -90,7 +90,9 @@ class TeamDraftTests(unittest.TestCase):
             subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(self.data_dir)], check=True, capture_output=True)
         else:
             os.symlink(self.data_dir, link)
-        bad = [str(self.data_dir), str(link), str(self.videos / "missing"), f"{self.videos}{os.sep}..{os.sep}other", "\\\\server\\share", "relative/dir"]
+        plain_file = self.videos / "notes.txt"
+        plain_file.write_text("x", encoding="utf-8")
+        bad = [str(plain_file), str(self.data_dir), str(link), str(self.videos / "missing"), f"{self.videos}{os.sep}..{os.sep}other", "\\\\server\\share", "relative/dir"]
         res = self._ask(self._draft(self._bot(folders=bad)))
         self.assertEqual(res.status_code, 200, res.text)
         self.assertEqual(res.json()["draft"]["bots"][0]["folders"], [])
@@ -152,6 +154,8 @@ class TeamDraftTests(unittest.TestCase):
         ):
             res = self._save(self._draft(bad))
             self.assertEqual(res.status_code, 400, res.text)
+        for draft in (self._draft(*[self._bot(name=f"B{i}") for i in range(9)]), self._draft(sidebar_order=1)):
+            self.assertEqual(self._save(draft).status_code, 400)
         self.assertEqual(self._counts(), before)
 
     def test_save_is_atomic_and_a_second_save_adds_nothing(self) -> None:
