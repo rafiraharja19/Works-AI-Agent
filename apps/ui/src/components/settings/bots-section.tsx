@@ -5,7 +5,7 @@ import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
 import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
-import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl } from "@/components/settings/team-controls";
+import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -40,7 +40,7 @@ export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
         {bots.map((bot) => (
           <Row key={bot.id} label={bot.name} description={formatRoleTag(bot.role_tag)} icon={<EntityAvatar entity={bot} name={bot.name} />}>
             {bot.is_boss ? <Badge>Boss</Badge> : null}
-            <Button size={28} aria-label={`Open ${bot.name}`} onClick={() => setBotId(bot.id)}>
+            <Button size={24} variant="secondary" aria-label={`Open ${bot.name}`} onClick={() => setBotId(bot.id)}>
               Open
             </Button>
           </Row>
@@ -52,7 +52,7 @@ export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
   return (
     <>
       <div className="mb-3 flex items-center gap-2">
-        <Button size={28} variant="plain" onClick={() => setBotId(null)}>
+        <Button size={24} variant="plain" onClick={() => setBotId(null)}>
           Back to bots
         </Button>
         <h2 className="text-headline font-semibold">{open.name}</h2>
@@ -120,7 +120,7 @@ function BotSettings({
   }
   const reset = (field: PolicyField<unknown>, key: string, label: string, changes: BotUpdateInput) =>
     field.source === "overridden" ? (
-      <Button size={28} variant="plain" disabled={busy} aria-label={`Reset ${label}`} onClick={() => void patch(key, changes)}>
+      <Button size={24} variant="plain" disabled={busy} aria-label={`Reset ${label}`} onMouseDown={(event) => event.preventDefault()} onClick={() => void patch(key, changes)}>
         Reset
       </Button>
     ) : null;
@@ -131,7 +131,7 @@ function BotSettings({
     <>
       <PaneCard title="Bot">
         <Row label="Photo" icon={<EntityAvatar entity={bot} name={bot.name} />}>
-          <Button size={28} aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
+          <Button size={24} variant="secondary" aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
             Change
           </Button>
         </Row>
@@ -200,6 +200,7 @@ function BotSettings({
             <ListSetting
               key={key}
               label={label}
+              icon={key === "mcp" ? connectorLogo : undefined}
               description={origin(fields[field], count)}
               selected={fields[field].value}
               options={fields[field].team_value}
@@ -221,6 +222,8 @@ function BotSettings({
           >
             {reset(fields.max_usd_per_month, "budget", "budget", { max_usd_per_month_override: null })}
             <DraftText
+              // Buang draf yang ditolak begitu nilai server berubah (Reset).
+              key={String(fields.max_usd_per_month.bot_override)}
               id="bot-budget"
               className="w-28 text-right"
               inputMode="decimal"
@@ -246,12 +249,12 @@ function BotSettings({
           <Badge>Read only</Badge>
         </Row>
         <Row label="Team notes" description={`${teamName} notes, quoted as notes.`}>
-          <Button size={28} aria-label="Open team notes" onClick={onOpenTeam}>
+          <Button size={24} variant="secondary" aria-label="Open team notes" onClick={onOpenTeam}>
             Open
           </Button>
         </Row>
         <Row label="This bot's memory" description={`${notes} ${notes === 1 ? "note" : "notes"}`}>
-          <Button size={28} aria-label="Open this bot's memory" aria-expanded={memoryOpen} onClick={() => setMemoryOpen((value) => !value)}>
+          <Button size={24} variant="secondary" aria-label="Open this bot's memory" aria-expanded={memoryOpen} onClick={() => setMemoryOpen((value) => !value)}>
             {memoryOpen ? "Close" : "Open"}
           </Button>
         </Row>
@@ -266,7 +269,7 @@ function BotSettings({
       {bot.is_boss ? null : (
         <PaneCard title="Archive">
           <Row label="Archive bot" description="Chat history stays.">
-            <Button size={28} variant="destructive" disabled={busy} onClick={() => void archive()}>
+            <Button size={24} variant="destructive" disabled={busy} onClick={() => void archive()}>
               Archive bot
             </Button>
           </Row>

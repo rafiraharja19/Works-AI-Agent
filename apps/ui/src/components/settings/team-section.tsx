@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
+import { BrandLogo } from "@/components/provider-logo";
 import { BotsSection } from "@/components/settings/bots-section";
 import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
-import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS } from "@/components/settings/team-controls";
+import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -27,9 +29,9 @@ import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 
 const CHANNELS = [
-  ["telegram", "Telegram"],
-  ["whatsapp", "WhatsApp"],
-  ["email", "Email"],
+  ["telegram", "Telegram", <BrandLogo name="telegram" />],
+  ["whatsapp", "WhatsApp", <BrandLogo name="whatsapp" />],
+  ["email", "Email", <Mail aria-hidden="true" className="size-4 text-muted-foreground" />],
 ] as const;
 
 export function TeamSection() {
@@ -92,11 +94,9 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
     patch("quiet", { quiet_hours: { start: "22:00", end: "07:00", ...quiet, enabled: true, ...changes } });
 
   async function remove(hard: boolean) {
-    const ok = await confirmAction(hard ? "The team, its Boss and its notes are removed. Chat history stays." : "The team is hidden from the sidebar. Chat history stays.", {
-      title: hard ? `Delete ${name}?` : `Archive ${name}?`,
-      confirmLabel: hard ? "Delete team" : "Archive team",
-      destructive: true,
-    });
+    const ok = hard
+      ? await confirmAction("The team, its Boss and its notes are removed. Chat history stays.", { title: `Delete ${name}?`, confirmLabel: "Delete team", destructive: true })
+      : await confirmAction("The team is hidden from the sidebar. Chat history stays.", { title: `Archive ${name}?`, confirmLabel: "Archive team", destructive: true });
     if (ok) await save("remove", () => botTeamsApi.removeTeam(team.id, hard));
   }
 
@@ -125,7 +125,7 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
               );
             })}
           </div>
-          <Button size={28} aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
+          <Button size={24} variant="secondary" aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
             Change
           </Button>
         </Row>
@@ -188,6 +188,7 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
         />
         <ListSetting
           label="Connectors"
+          icon={connectorLogo}
           description={listCount("allowed_mcp", options.data?.mcp)}
           selected={team.allowed_mcp ?? []}
           options={options.data?.mcp}
@@ -229,13 +230,14 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
           </PaneBlock>
         ) : null}
         <SaveError message={errors.quiet} />
-        {CHANNELS.map(([key, label]) => {
+        {CHANNELS.map(([key, label, icon]) => {
           const entry = routes[key];
           // Daftar pengirim khusus (diisi lewat API) tidak ditimpa sakelar ini.
           const custom = entry !== undefined && typeof entry !== "boolean";
           return (
             <PaneSwitch
               key={key}
+              icon={icon}
               label={`Default team for ${label}`}
               description={custom ? "Uses a custom sender list." : `Send /team ${team.slug} on ${label} to switch here at any time.`}
               checked={custom || entry === true}
@@ -276,10 +278,10 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
                 : "Chat history stays."
           }
         >
-          <Button size={28} disabled={locked || busy} onClick={() => void remove(false)}>
+          <Button size={24} variant="secondary" disabled={locked || busy} onClick={() => void remove(false)}>
             Archive
           </Button>
-          <Button size={28} variant="destructive" disabled={locked || busy} onClick={() => void remove(true)}>
+          <Button size={24} variant="destructive" disabled={locked || busy} onClick={() => void remove(true)}>
             Delete team
           </Button>
         </Row>

@@ -101,6 +101,7 @@ export function ListSetting({
   busy,
   error,
   reset,
+  icon,
   onSave,
 }: {
   label: string;
@@ -112,6 +113,8 @@ export function ListSetting({
   busy: boolean;
   error?: string;
   reset?: ReactNode;
+  /** Logo di kiri nama pilihan (ui-design butir 6), mis. server MCP. */
+  icon?: (name: string) => ReactNode;
   onSave: (next: string[]) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -133,7 +136,7 @@ export function ListSetting({
       <Row label={label} description={description}>
         {reset}
         <Button
-          size={28}
+          size={24} variant="secondary"
           aria-label={`Edit ${label.toLowerCase()}`}
           aria-expanded={open}
           onClick={() => {
@@ -162,7 +165,12 @@ export function ListSetting({
               {all.map((name) => (
                 <Checkbox
                   key={name}
-                  label={<span className="min-w-0 break-all">{name}</span>}
+                  label={
+                    <span className="flex min-w-0 items-center gap-1.5 break-all">
+                      {icon?.(name)}
+                      {name}
+                    </span>
+                  }
                   checked={checked?.includes(name) ?? false}
                   onChange={(on) => setChecked((current) => (on ? [...(current ?? []), name] : (current ?? []).filter((item) => item !== name)))}
                 />
@@ -170,7 +178,7 @@ export function ListSetting({
             </div>
           )}
           <div className="mt-2 flex justify-end">
-            <Button size={28} disabled={busy} onClick={() => void submit()}>
+            <Button size={24} variant="secondary" disabled={busy} onClick={() => void submit()}>
               Save {label.toLowerCase()}
             </Button>
           </div>

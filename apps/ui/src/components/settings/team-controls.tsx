@@ -1,6 +1,8 @@
 /** Kontrol yang dipakai halaman Tim dan Bot (35.7). */
 
 import { useQuery } from "@tanstack/react-query";
+import { Plug } from "lucide-react";
+import { BrandLogo } from "@/components/provider-logo";
 import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
 import { PANE_SELECT } from "@/components/settings/pane-form";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -62,3 +64,5 @@ export function EntityAvatar({ entity, name }: { entity: AvatarFields & { color_
     </span>
   );
 }
+
+export const connectorLogo = (name: string) => <BrandLogo name={name} size="sm" fallback={<Plug aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />} />;
