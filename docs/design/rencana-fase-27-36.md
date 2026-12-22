@@ -212,14 +212,24 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 
 ### Fase 36 Settings pendukung (rilis ditentukan pemilik)
 
+> **Revisi 2026-12-22 (disetujui pemilik):** set up awal (36.0b, 36.0c, 36.6–36.6h) dikerjakan pertama, langsung setelah Fase 35. Checklist pindah dari Diagnostics ke sidebar dan Settings › Mulai di sini. Rincian: [rencana-setup-awal.md](rencana-setup-awal.md); mockup: [mockup-setup-awal.html](mockup-setup-awal.html). 36.0b ada di [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md).
+
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
+| 36.0c *(baru)* | Terjemahan sidebar, chat, dan Settings (SA-2); boleh dipecah per area | Komponen area itu | Tidak ada teks English tersisa di tiga area saat bahasa Indonesia | Vitest + pemeriksaan teks lepas | S-l |
 | 36.1 | **Settings > Terminal** + Quick Commands (I1) | `components/settings/terminal-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
 | 36.2 🔒 | **Settings > Shortcuts:** registry, remap, deteksi konflik (I1) | `lib/shortcuts/*` *(baru)*, pane baru | Remap berlaku; konflik ditolak | Vitest | S-m |
 | 36.3 | **Perluasan 5 pane (I2):** Appearance (Workspace & Tabs, sidebar nav, Editor & Diff KP-7), Chat, Bots, Browser & vault, Desktop | pane terkait | Sesuai mockup | Vitest | S-m |
 | 36.4 | **Galeri Artifacts di Knowledge (I3)** | `routes/knowledge.tsx` | Artifact lintas chat tampil | Vitest | S-m |
 | 36.5 | **Stats / Activity Insights** di Usage & budget (I4) | pane Usage | Sesuai mockup | Vitest | S-m |
-| 36.6 | **Setup checklist** di Diagnostics (I4; butuh 32.4) | pane Diagnostics | Sesuai mockup | Vitest | S-m |
+| 36.6 *(diperluas)* | Status set up di `app_settings` + API; checklist di sidebar dan Settings › Mulai di sini | `store/app_settings.py`, `routers/inbox.py`, `components/setup-guide/*` *(baru)* | Centang cocok dengan §5; sembunyi/tampil tersimpan | Python + Vitest | S-m |
+| 36.6c 🔒 *(baru)* | Kerangka wizard + langkah 1–2: buka/lanjut/lewati, pengguna lama, kunci API | `components/onboarding/*` *(baru)* | Sesuai mockup; kunci tidak masuk log atau status set up | Vitest + Python | S-l |
+| 36.6c2 🔒 *(baru)* | Bagian agen eksternal di langkah 2 (§4b) + lima logo provider | `components/onboarding/*`, `external_agents.py`, `assets/logos/*`, `provider-logo.tsx` | Tiga keadaan agen benar; setiap provider dan agen yang tampil punya logo; tidak ada token agen yang dibaca | Vitest (provenance) + Python + Electron | S-m |
+| 36.6d *(baru)* | Langkah 3, 4, dan 6 | `components/onboarding/*` | Pilihan sama dengan nilai di Settings | Vitest + Electron | S-m |
+| 36.6e *(baru)* | Langkah 5: templat dan draf tim | `components/onboarding/*`, `components/bots/*` | Draf ditinjau sebelum disimpan | Vitest | S-m |
+| 36.6f *(baru)* | Tur: mesin panel + lima tur §6 | `components/tours/*` *(baru)* | Aturan sekali per tur dan satu per sesi terpenuhi | Vitest + Electron | S-m |
+| 36.6g 🔒 *(baru)* | Pulihkan dari berkas cadangan luar: dialog di main process, salin ke `backups/`, lalu `restore_bundle` | `apps/desktop/src/*`, `routers/backups.py` | Berkas rusak ditolak; renderer tidak mengirim path bebas | Python + Electron | S-m |
+| 36.6h *(baru)* | Uji pemasangan bersih: komputer baru, tutup di tengah, pengguna lama, dua bahasa, 720 px | Dokumen | Semua skenario tercatat | Electron oleh worker | S-m |
 | 36.7 🔒 | **Privacy & Security Guard** di Approvals & safety (I4) | pane Approvals & safety | Sesuai mockup | Vitest | S-m |
 | 36.9 | **Audit fase.** | dokumen | — | — | S-l |
 
