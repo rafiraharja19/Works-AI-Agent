@@ -34,3 +34,27 @@ Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; 
 - Header Chat/Items hanya muncul untuk Team yang punya tampilan Team; nama Team `h2` (penjaga tes melarang `h1`).
 - Lampiran di composer menjeda pengurasan antrean.
 - Item Bot tidak masuk Inbox (di luar cakupan).
+
+## Serah terima (batas 2 kali compact, 2026-12-22)
+
+Koordinator menjawab msg_d716a67335d6 dengan **A (disetujui)**: chat pertama ke Bot tanpa wawancara harus membuat percakapan ber-`bot_id` (cacat diperbaiki dalam 35.5b). Menggantikan catatan "menunggu jawaban" di atas. Belum ada kode untuk ini.
+
+Syarat koordinator:
+- Berlaku untuk semua Bot tanpa wawancara: Boss, templat, impor, draf AI. Wawancara yang masih menunggu tetap lewat `bot_kickoff`.
+- `team_id`/`bot_id` diambil server dari baris Bot. Tolak Bot atau Team diarsipkan/tidak ada. Autentikasi dan gerbang desktop sama dengan rute Bot lain; kanal jarak jauh tidak bisa memanggil.
+- Tidak boleh ada percakapan kosong bila pemilik hanya membuka layar: buat saat pesan pertama dikirim; klik ganda/kirim ulang tidak membuat dua.
+- Bila pembuatan gagal, pesan TIDAK dikirim sebagai chat biasa; tampilkan galat, simpan teks.
+- Tes: pesan pertama ke Boss memakai SOUL, catatan Team, `bot_policy` sejak giliran pertama; tool di luar izin ditolak; New chat tetap tanpa `bot_id`.
+- Percakapan lama tanpa `bot_id` tidak diubah. Periksa cara lain chat Bot jatuh jadi chat biasa (mis. tab dipulihkan) dan laporkan.
+- Perbarui `docs/api-endpoints.md`, inventaris rute, catat cacat ini di PR.
+
+Temuan untuk penerus:
+- Rute baru `POST /api/bots/{bot_id}/conversation` di `services/agent/routers/bots.py` (dekat rute kickoff ~baris 480, gerbang `_owner_desktop`); buat lewat `get_or_create_conversation(None, team_id=..., bot_id=...)` seperti `bot_kickoff.start`, dalam `db.transaction()`.
+- UI: `components/bots/bot-first-screen.tsx` mengirim pesan pertama via `useWorksChat(skipInit)` sehingga percakapan tanpa `bot_id` (lihat juga `lib/conversations.ts` `createConversation`). Server membaca `bot_id` dari baris percakapan.
+- v3 butir 3: `team-list.tsx` `handleSelectTeam` + rail; `team-section.tsx` + `routes/settings.tsx` `validateSearch` perlu param `team`. Butir 5: `lib/workspace/store.ts` New chat memakai `getActiveTeamId()`, harus selalu Works biasa. Butir 6/7: hapus SegmentedControl di `routes/chat.tsx`, pakai ulang `inspector/session-rail.tsx` di `chat-pane-content.tsx`, ubah `bot-items-board.tsx` jadi daftar ringkas.
+- Skrip Electron pemakai klik Team: 35-6, 35-6e, 35-6f, 35-8b (periksa juga 35.5, 35.5d, 35.6d). Skrip 35-5b bagian papan sudah usang, tulis ulang.
+
+Risiko terbuka:
+- "Stop holds the queue"/"Send again" gagal di 2 dari ~5 run Electron: pesan antrean tidak terkirim tetapi status "paused" tidak muncul. Belum didiagnosis (dugaan: `cancelStream` tidak memanggil `holdBotQueue`, atau modal menutupi tombol Stop). Perilaku Stop JANGAN dianggap terverifikasi.
+- Modal "Create bot" kadang tetap terbuka >8 dtk di skrip.
+- Belum dijalankan setelah merge v3: build UI, typecheck, lint, Vitest penuh. PR belum dibuka.
