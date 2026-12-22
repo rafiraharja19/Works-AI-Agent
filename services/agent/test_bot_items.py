@@ -189,6 +189,11 @@ class ToolTests(ItemBase):
         for override in ({"channel": "telegram"}, {"subagent": True}, {"bot_id": None}, {"work_mode": "coding"}):
             self.assertEqual(self.item({"action": "create", "title": "x"}, **override)["error"], "not_available", override)
 
+    def test_declaration_serializes_for_every_provider(self) -> None:
+        # openai_compat dan anthropic membaca json_schema; tipe google.genai tidak punya atribut itu.
+        schema = tools_bot_items.BOT_ITEM_TOOL.function_declarations[0].json_schema
+        self.assertEqual(schema["type"], "object")
+
     def test_needs_no_permission_card(self) -> None:
         policy = bot_policy.resolve(self.team_id, self.bot_id, channel="desktop")
         self.assertTrue(policy.allows_tool("bot_item"))

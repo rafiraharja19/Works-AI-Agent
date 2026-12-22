@@ -8,10 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from google.genai.types import FunctionDeclaration, Tool
-
 import channels
 import run_context
+from providers.tools import FunctionDeclaration, Tool
 from store import audit, bot_items, bots
 
 TOOL_NAME = "bot_item"

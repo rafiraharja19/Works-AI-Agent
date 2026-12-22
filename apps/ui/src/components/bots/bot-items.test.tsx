@@ -49,7 +49,7 @@ describe("BotItemsBoard", () => {
     fireEvent.click(north);
     fireEvent.click(north);
     await waitFor(() => expect(calls.filter((call) => call.key.startsWith("POST"))).toHaveLength(1));
-    expect(calls.find((call) => call.key.startsWith("POST"))?.body).toEqual({ question_id: "q1", option: "North" });
+    expect(calls.find((call) => call.key.startsWith("POST"))?.body).toEqual({ question_id: "q1", option: 0 });
   });
 
   it("sends a typed answer and offers Resume and Mark done on stale items", async () => {

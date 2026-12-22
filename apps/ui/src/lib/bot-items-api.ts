@@ -24,7 +24,7 @@ const post = <T>(path: string, json?: unknown) => apiJson<T>(path, { method: "PO
 export const botItemsApi = {
   list: (teamId: string, botId?: string) =>
     apiJson<{ items: BotItem[] }>(`${team(teamId)}${botId ? `?bot_id=${encodeURIComponent(botId)}` : ""}`),
-  answer: (teamId: string, itemId: string, body: { question_id: string; option?: string; text?: string }) =>
+  answer: (teamId: string, itemId: string, body: { question_id: string; option?: number; text?: string }) =>
     post(`${team(teamId)}/${encodeURIComponent(itemId)}/answer`, body),
   resume: (teamId: string, itemId: string) => post(`${team(teamId)}/${encodeURIComponent(itemId)}/resume`),
   done: (teamId: string, itemId: string) => post(`${team(teamId)}/${encodeURIComponent(itemId)}/done`),

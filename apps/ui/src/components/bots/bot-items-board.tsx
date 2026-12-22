@@ -80,7 +80,7 @@ function Card({ item, teamId, bot, onChanged }: { item: BotItem; teamId: string;
     }
   };
   const question = item.status === "needs_you" ? item.question : null;
-  const answer = (body: { option?: string; text?: string }) =>
+  const answer = (body: { option?: number; text?: string }) =>
     void act(() => botItemsApi.answer(teamId, item.id, { question_id: question!.id, ...body }));
   const when = question ? `asked ${ago(question.asked_at)}` : `updated ${ago(item.active_at)}`;
   return (
@@ -95,8 +95,8 @@ function Card({ item, teamId, bot, onChanged }: { item: BotItem; teamId: string;
       {question ? (
         <div className="flex flex-col gap-2">
           <p className="whitespace-pre-wrap break-words text-body text-foreground">{question.text}</p>
-          {question.options.map((option) => (
-            <Button key={option} type="button" variant="secondary" size={28} disabled={busy} onClick={() => answer({ option })}>
+          {question.options.map((option, index) => (
+            <Button key={option} type="button" variant="secondary" size={28} disabled={busy} onClick={() => answer({ option: index })}>
               <span className="truncate">{option}</span>
             </Button>
           ))}
