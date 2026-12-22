@@ -140,10 +140,11 @@ class ActivityTracker:
     def _frame(self, item: dict[str, Any]) -> dict[str, Any]:
         return {"type": "tool_activity", **item}
 
-    def call(self, name: str, args: dict[str, Any], call_id: str) -> Optional[dict[str, Any]]:
+    def call(self, name: str, args: dict[str, Any], call_id: str, kind: Optional[str] = None) -> Optional[dict[str, Any]]:
+        """``kind`` diisi mesin CLI (37.1): nama tool-nya tidak ada di ``_KIND_BY_NAME``."""
         if len(self.items) >= MAX_ACTIVITIES:
             return None
-        kind = kind_for(name)
+        kind = kind or kind_for(name)
         args = args if isinstance(args, dict) else {}
         item: dict[str, Any] = {
             "id": call_id, "name": name, "kind": kind, "summary": summary_for(name, kind, args),
