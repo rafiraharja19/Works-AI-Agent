@@ -77,6 +77,9 @@ class KickoffTests(Base):
         conversation_id = self.start()
         self.assertTrue(conversation_id)
         self.assertIsNone(self.start())
+        db.close()  # restart aplikasi: keadaan "sudah diwawancarai" ada di disk
+        db.reset(str(self.root / "data" / "works.db"))
+        self.assertIsNone(self.start())
         messages = db.rows("SELECT role, content FROM messages WHERE conversation_id = ?", (conversation_id,))
         self.assertEqual([m["role"] for m in messages], ["assistant"])
         self.assertIn("Auditor", messages[0]["content"])
