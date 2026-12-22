@@ -212,10 +212,13 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 
 ### Fase 36 Settings pendukung (rilis ditentukan pemilik)
 
+> **Permintaan pemilik 2026-12-22 (Settings layar penuh):** 36.0a mengganti dialog Settings dengan halaman penuh. Ini mencabut keputusan "modal layar penuh" di `ARCHITECTURE.md` §15.2. Urutannya sebelum 36.0b, 36.0c, 36.3, dan 36.6 karena semuanya menyentuh halaman Settings. Acuan perilaku: Orca `e356bd35`, `components/settings/navigation/SettingsSidebar.tsx`, `use-settings-keyboard-navigation.ts`, dan `components/settings/page/settings-page-renderer.tsx`.
+
 > **Revisi 2026-12-22 (disetujui pemilik):** set up awal (36.0b, 36.0c, 36.6–36.6h) dikerjakan pertama, langsung setelah Fase 35. Checklist pindah dari Diagnostics ke sidebar dan Settings › Mulai di sini. Rincian: [rencana-setup-awal.md](rencana-setup-awal.md); mockup: [mockup-setup-awal.html](mockup-setup-awal.html). 36.0b ada di [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md).
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
+| 36.0a ⏸ *(baru)* | **Settings layar penuh (pola Orca).** Mockup dulu, BERHENTI sampai disetujui. Settings menjadi halaman yang mengisi seluruh jendela di bawah strip kontrol dan menggantikan `AppSidebar` selama terbuka. Hapus sudut membulat, garis tepi, bayangan, jarak 16 px, overlay, `SettingsBackdrop`, dan tombol X. Sidebar Settings mendapat header 48 px dengan tombol "Back to app". Esc mengosongkan pencarian dulu, lalu kembali ke halaman sebelumnya; Esc tidak menutup Settings saat menu atau dialog di atasnya terbuka. Chat, terminal, dan tab browser yang berjalan tetap hidup. Tautan `?section=` dan `?seg=`, fokus kembali ke pemicu, dan tampilan 720 px tetap berfungsi | `routes/settings.tsx`, `routes/__root.tsx`, `styles.css`; perbarui `ARCHITECTURE.md` §15.2 dan `works-design.md`; tes Electron yang mencari dialog Settings | Sesuai mockup; tidak ada bagian halaman lain yang terlihat di belakang Settings | Vitest + Electron (terang/gelap, 720 dan 1280, terminal tetap hidup) | S-m |
 | 36.0c *(baru)* | Terjemahan sidebar, chat, dan Settings (SA-2); boleh dipecah per area | Komponen area itu | Tidak ada teks English tersisa di tiga area saat bahasa Indonesia | Vitest + pemeriksaan teks lepas | S-l |
 | 36.1 | **Settings > Terminal** + Quick Commands (I1) | `components/settings/terminal-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
 | 36.2 🔒 | **Settings > Shortcuts:** registry, remap, deteksi konflik (I1) | `lib/shortcuts/*` *(baru)*, pane baru | Remap berlaku; konflik ditolak | Vitest | S-m |

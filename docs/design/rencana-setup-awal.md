@@ -102,7 +102,7 @@ Tur tidak pernah menutupi tombol Allow/Deny dan tidak mengubah fokus dari kartu 
 
 ## 7. Irisan
 
-Urutan: `36.0b → 36.0c → 36.6 → 36.6c 🔒 → 36.6c2 🔒 → 36.6d → 36.6e → 36.6f ∥ 36.6g 🔒 → 36.6h`, setelah Fase 35 dan sebelum 36.1. Temuan keamanan masuk audit 36.9.
+Urutan (setelah 36.0a, Settings layar penuh): `36.0b → 36.0c → 36.6 → 36.6c 🔒 → 36.6c2 🔒 → 36.6d → 36.6e → 36.6f ∥ 36.6g 🔒 → 36.6h`, setelah Fase 35 dan sebelum 36.1. Temuan keamanan masuk audit 36.9.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Uji |
 |---|---|---|---|---|
