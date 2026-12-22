@@ -99,6 +99,7 @@ import type {
   LastRequest,
 } from "./chat/types";
 import { mapRow } from "./chat/persistence";
+import { botQueueApi } from "./bot-items-api";
 import { emitSteerUnused, markSteerStopped, settleSteer, takeUnusedSteer } from "./steer-store";
 import { withLoadRetry } from "./chat/load-retry";
 import {
@@ -1464,6 +1465,13 @@ export async function refreshActiveConversationMessages(conversationId: string) 
   }
 }
 
+/** Giliran gagal atau di-Stop: antrean lanjutan Bot ditahan, tidak dibuang dan tidak dikirim (35.5b). */
+function holdBotQueue(conversationId: string | null) {
+  if (!conversationId) return;
+  const meta = runtimes.get(conversationId)?.conversation ?? state.conversations.find((row) => row.id === conversationId);
+  if (meta?.bot_id) void botQueueApi.hold(conversationId).catch(() => undefined);
+}
+
 export async function loadConversation(conversationId: string, focusMessageId?: string) {
   if (leaveGuard && !leaveGuard(conversationId, () => void loadConversation(conversationId, focusMessageId))) return;
   ++sessionEpoch;
@@ -2383,6 +2391,7 @@ async function runStream(params: {
             : "interrupted",
       });
       applySlice(run, { pending: false });
+      holdBotQueue(run.conversationId);
       return false;
     }
     completeEffects();
@@ -2419,6 +2428,8 @@ async function runStream(params: {
       );
     }
     applySlice(run, { pending: false });
+    // Abort tanpa Stop (pindah halaman) tidak menghentikan tugas di backend; Stop ditangani cancelStream.
+    if (!wasAborted) holdBotQueue(run.conversationId);
     return false;
   } finally {
     finishTail(run);
@@ -2466,6 +2477,7 @@ export function cancelStream(runtimeKey?: string | null) {
   // Run Manager melepas tugas dari koneksi HTTP: memutus fetch saja tidak menghentikan pekerjaan di backend.
   if (run.taskId) void stopTask(run.taskId);
   run.controller.abort();
+  holdBotQueue(sliceOfConversationId(run));
 }
 
 const MOVED_TO_BACKGROUND_TEXT = "Moved to background";
@@ -3409,6 +3421,8 @@ async function runResumeStream(params: {
       });
     }
     applySlice(run, { pending: false });
+    // Abort tanpa Stop (pindah halaman) tidak menghentikan tugas di backend; Stop ditangani cancelStream.
+    if (!wasAborted) holdBotQueue(run.conversationId);
     return false;
   } finally {
     finishTail(run);

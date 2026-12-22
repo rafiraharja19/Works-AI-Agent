@@ -4,9 +4,12 @@ import { ChatArchiveDialog } from "@/components/chat-archive-dialog";
 import { CrossTeamActivityPopover } from "@/components/bots/cross-team-activity-popover";
 import { ChatPaneContent, ChatPaneToolbarActions, focusActiveComposer, paneRuntimeKey } from "@/components/chat-pane-content";
 import { readRailOpen, writeRailOpen } from "@/components/inspector/session-rail";
+import { BotItemsBoard, useBotItems } from "@/components/bots/bot-items-board";
 import { RouteError } from "@/components/route-pages";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { WorkspaceSplitView, WorkspaceTabViewport, useWorkspaceActions } from "@/components/workspace";
 import { useShortcut } from "@/hooks/use-shortcut";
+import { teamDisplayName, useBotTeams } from "@/lib/bot-teams-api";
 import {
   abortDetachedRuns,
   getConversationRuntime,
@@ -20,7 +23,7 @@ import { useAppCommandEvent } from "@/lib/desktop-commands";
 import { notify } from "@/lib/notify";
 import { pluginCommandsApi } from "@/lib/plugin-commands-api";
 import { openSideChatMessage, openSideChatTab } from "@/lib/side-chat/open";
-import { getActiveTab, useWorkspaceLayout } from "@/lib/workspace";
+import { getActiveTab, useActiveTeamId, useWorkspaceLayout } from "@/lib/workspace";
 
 type ViewportMode = "mobile" | "medium" | "wide";
 
@@ -66,6 +69,14 @@ function BotPage() {
   }));
   const [tocSignalByGroup, setTocSignalByGroup] = useState<Record<string, number>>({});
   const [hasChaptersByGroup, setHasChaptersByGroup] = useState<Record<string, boolean>>({});
+  const teamId = useActiveTeamId();
+  const { teams } = useBotTeams();
+  const team = teams.find((entry) => entry.id === teamId);
+  const items = useBotItems(teamId, Boolean(team?.bots.length)).data;
+  const hasTeamView = Boolean(team && (team.non_boss_count > 0 || items?.length));
+  const [view, setView] = useState<{ teamId: string; value: "chat" | "items" }>({ teamId, value: "chat" });
+  const showItems = hasTeamView && view.teamId === teamId && view.value === "items";
+  const needsYou = items?.filter((item) => item.status === "needs_you").length ?? 0;
   const search = useSearch({ from: "/chat" });
   const navigate = useNavigate({ from: "/chat" });
 
@@ -182,6 +193,23 @@ function BotPage() {
     <>
       <ChatArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} />
       <div className="flex h-full min-h-0 w-full flex-col">
+        {hasTeamView && team ? (
+          <div className="flex shrink-0 items-center gap-3 border-b-[0.5px] border-border bg-background px-4 py-1">
+            <h2 className="min-w-0 truncate text-callout font-semibold text-foreground">{teamDisplayName(team)}</h2>
+            <SegmentedControl
+              label="Team view"
+              value={showItems ? "items" : "chat"}
+              onChange={(value) => setView({ teamId, value })}
+              options={[
+                { value: "chat", label: "Chat" },
+                { value: "items", label: needsYou ? `Items · ${needsYou} need you` : "Items" },
+              ]}
+            />
+          </div>
+        ) : null}
+        {showItems && team ? <BotItemsBoard key={team.id} team={team} onOpenChat={() => setView({ teamId, value: "chat" })} /> : null}
+        {/* Disembunyikan, bukan dilepas, supaya pane chat dan streamnya tetap hidup. */}
+        <div className={showItems ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
         <WorkspaceSplitView
           renderPaneActions={({ groupId, isActive, activeTab, isTopRow, isRightEdge }) => {
             const showActivity = isTopRow && isRightEdge;
@@ -233,6 +261,7 @@ function BotPage() {
             );
           }}
         />
+        </div>
       </div>
     </>
   );

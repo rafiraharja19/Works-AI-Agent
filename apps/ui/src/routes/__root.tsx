@@ -1,5 +1,6 @@
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRouter, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
 import { AppToaster } from "@/components/ui/app-toaster";
+import { BotQueueBridge } from "@/components/bots/bot-queue-bridge";
 import { CrossTeamSignalBridge } from "@/components/bots/cross-team-signal-bridge";
 import { MotionConfig } from "framer-motion";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -91,6 +92,7 @@ function Shell() {
         <ShortcutHelpDialog open={shortcutHelpOpen} onOpenChange={setShortcutHelpOpen} />
         <ConfirmHost />
         <CrossTeamSignalBridge />
+        <BotQueueBridge />
         <AppToaster />
       </div>
     </WorkspaceProvider>
