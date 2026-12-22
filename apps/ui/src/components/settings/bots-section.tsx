@@ -1,9 +1,10 @@
-/** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset, memori. */
+/** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; tab Soul & memory (35.6b). */
 
 import { useState, type ReactNode } from "react";
+import { BotDocs } from "@/components/settings/bot-docs";
 import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
-import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,11 @@ import {
   type PolicyField,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
+
+const BOT_TABS: { value: "profile" | "docs"; label: string }[] = [
+  { value: "profile", label: "Profile" },
+  { value: "docs", label: "Soul & memory" },
+];
 
 type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void };
 
@@ -91,7 +97,7 @@ function BotSettings({
   const { teams } = useBotTeams();
   const { busy, errors, save, fail } = useSaver();
   const [avatarOpen, setAvatarOpen] = useState(false);
-  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [tab, setTab] = useState<"profile" | "docs">("profile");
   const memory = data.docs?.memory?.content ?? "";
   const patch = (key: string, changes: BotUpdateInput) => save(key, () => botTeamsApi.updateBot(bot.id, changes));
   const teamName = teamDisplayName(team);
@@ -127,8 +133,23 @@ function BotSettings({
   const count = (value: string[]) => `${value.length} allowed`;
   const usd = (value: number | null) => (value == null ? "no limit" : `$${value}`);
 
+  const tabs = (
+    <div className="mb-3">
+      <SegmentedControl variant="pane" label="Bot page" value={tab} options={BOT_TABS} onChange={setTab} />
+    </div>
+  );
+  if (tab === "docs") {
+    return (
+      <>
+        {tabs}
+        <BotDocs bot={bot} docs={data.docs} />
+      </>
+    );
+  }
+
   return (
     <>
+      {tabs}
       <PaneCard title="Bot">
         <Row label="Photo" icon={<EntityAvatar entity={bot} name={bot.name} />}>
           <Button size={24} variant="secondary" aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
@@ -254,16 +275,10 @@ function BotSettings({
           </Button>
         </Row>
         <Row label="This bot's memory" description={`${notes} ${notes === 1 ? "note" : "notes"}`}>
-          <Button size={24} variant="secondary" aria-label="Open this bot's memory" aria-expanded={memoryOpen} onClick={() => setMemoryOpen((value) => !value)}>
-            {memoryOpen ? "Close" : "Open"}
+          <Button size={24} variant="secondary" aria-label="Open this bot's memory" onClick={() => setTab("docs")}>
+            Open
           </Button>
         </Row>
-        {memoryOpen ? (
-          <PaneBlock>
-            <DraftText multiline aria-label="This bot's memory" value={memory} onCommit={(content) => save("memory", () => botTeamsApi.saveBotMemory(bot.id, content))} />
-          </PaneBlock>
-        ) : null}
-        <SaveError message={errors.memory} />
       </PaneCard>
 
       {bot.is_boss ? null : (

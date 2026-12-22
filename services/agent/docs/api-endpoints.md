@@ -412,7 +412,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/bots/{bot_id}/duplicate` | Bearer (desktop saja; tolak `full_access` remote) | Duplikat bot ke tim tujuan; selalu reset `is_boss=0` dan tidak menyalin `MEMORY` | 400, 401, 403 (`remote_full_access_forbidden`), 404, 409 (`target_team_archived`, `bot_slug_exists`), 422 |
 | `POST /api/bots/{bot_id}/move` | Bearer (desktop saja) | Pindah bot ke tim tujuan; tolak Boss (`400 boss_cannot_move`) | 400 (`boss_cannot_move`), 401, 404, 409 (`target_team_archived`, `bot_slug_exists`), 422 |
 | `GET /api/bots/{bot_id}/docs/{kind}` | Bearer (desktop saja) | Baca dokumen bot (`kind=soul` atau `memory`) | 400 (`invalid_doc_kind`), 401, 404 |
-| `PUT /api/bots/{bot_id}/docs/{kind}` | Bearer (desktop saja) | Simpan dokumen bot (`soul`/`memory`, maks 64 KB, berversi); audit tanpa isi | 400, 401, 404, 422 |
+| `PUT /api/bots/{bot_id}/docs/{kind}` | Bearer (desktop saja) | Simpan dokumen bot (`soul`/`memory`, maks 64 KB, berversi; `expected_version` wajib; `keep_current` mencatat editan yang kalah lalu memberlakukan lagi versi tersimpan; memory maks 500 entri @ 1000 karakter); audit tanpa isi | 400, 401, 403 (`desktop_only`), 404, 409 (`doc_version_conflict`), 422 |
+| `POST /api/bots/{bot_id}/docs/{kind}/restore` | Bearer (desktop saja) | Isi revisi lama menjadi revisi baru ber-`source=undo`; riwayat tidak dihapus | 401, 403, 404 (`bot_not_found`, `revision_not_found`), 409 (`doc_version_conflict`), 422 |
+| `GET /api/bots/{bot_id}/history` | Bearer (desktop saja) | Metadata revisi `soul` + `memory` (tanpa isi) dan asal tiap entri memori | 401, 403, 404 |
 | `POST /api/bots/{bot_id}/kickoff/start` | Bearer (desktop saja) | Mulai wawancara chat pertama sekali (35.6e); `conversation_id` null bila Bot tidak menunggu | 401, 403 (`desktop_only`) |
 | `POST /api/bots/{bot_id}/kickoff/skip` | Bearer (desktop saja) | Lewati wawancara | 401, 403 (`desktop_only`) |
 | `GET /api/bot-proposals` | Bearer (desktop saja) | Kartu usulan setelan Bot satu percakapan (`?conversation_id=`) + status wawancara | 401, 403 (`desktop_only`), 422 |
