@@ -1,0 +1,236 @@
+"""Satu sesi mesin per percakapan: batas konkurensi, diam → berhenti, resume, batal, dan penegakan izin.
+
+Semua yang keluar dari sini sudah dibatasi dan disensor. Kegagalan apa pun menutup sesi (mematikan pohon prosesnya).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from dataclasses import dataclass, field, replace
+from typing import Any, AsyncIterator, Optional
+
+from cli_engine import auth_env, permissions
+from cli_engine.base import EngineError, EngineSession, SessionSpec
+from cli_engine.events import EngineEvent
+from cli_engine.registry import Registry, registry as default_registry
+from secret_redaction import redact_secrets, redact_values
+
+logger = logging.getLogger(__name__)
+
+MAX_SESSIONS = 4
+MAX_EVENTS_PER_TURN = 20_000
+MAX_FIELD_CHARS = 200_000
+MAX_DEPTH = 16
+MAX_ITEMS = 500
+READ_KINDS = ("read", "search")  # satu-satunya jenis izin yang masih diteruskan ke penangan pada giliran hanya-baca
+
+
+@dataclass(frozen=True)
+class Limits:
+    start_seconds: float = 60.0
+    turn_seconds: float = 1800.0  # tidak menghitung waktu menunggu keputusan izin
+    permission_seconds: float = 300.0
+    idle_seconds: float = 600.0
+    stop_seconds: float = 3.0
+
+
+@dataclass
+class _Entry:
+    key: tuple
+    session: Optional[EngineSession] = None
+    busy: bool = True
+    used_at: float = field(default_factory=time.monotonic)
+    cancelled: asyncio.Event = field(default_factory=asyncio.Event)
+    idle_timer: Optional[asyncio.TimerHandle] = None
+
+
+def _clean(value: Any, secrets: list[str], depth: int = 0) -> Any:
+    if isinstance(value, str):
+        return redact_values(redact_secrets(value), secrets)[:MAX_FIELD_CHARS]
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if depth >= MAX_DEPTH:
+        return None
+    if isinstance(value, dict):
+        return {str(key)[:100]: _clean(item, secrets, depth + 1) for key, item in list(value.items())[:MAX_ITEMS]}
+    if isinstance(value, (list, tuple)):
+        return [_clean(item, secrets, depth + 1) for item in value[:MAX_ITEMS]]
+    return None
+
+
+class SessionManager:
+    def __init__(self, registry: Registry = default_registry, limits: Limits = Limits()) -> None:
+        self.registry = registry
+        self.limits = limits
+        self._entries: dict[str, _Entry] = {}
+        self._resume: dict[tuple[str, str], str] = {}  # (percakapan, mesin) → id sesi; persisten mulai 37.2
+        self._closing: set[asyncio.Task] = set()
+
+    async def run_turn(self, conversation_id: str, engine_id: str, spec: SessionSpec, text: str,
+                       handler: Optional[permissions.PermissionHandler]) -> AsyncIterator[EngineEvent]:
+        """Event satu giliran, selalu diakhiri ``turn_done``. ``EngineError`` bila giliran tidak bisa dimulai."""
+        if not self.registry.is_enabled(engine_id):
+            raise EngineError("engine_disabled")
+        entry = await self._claim(conversation_id, engine_id, spec)
+        finished = False
+        failure: Optional[str] = None
+        try:
+            session = entry.session
+            if session is None:
+                session = await self._start(conversation_id, engine_id, spec, entry)
+            deadline = time.monotonic() + self.limits.turn_seconds
+            await asyncio.wait_for(session.send(text), self.limits.turn_seconds)
+            stream = session.events().__aiter__()
+            secrets = auth_env.secret_values()
+            count = 0
+            while not finished and failure is None:
+                try:
+                    event = await asyncio.wait_for(stream.__anext__(), max(deadline - time.monotonic(), 0.001))
+                except StopAsyncIteration:
+                    failure = "engine_exited"
+                    break
+                count += 1
+                if count > MAX_EVENTS_PER_TURN:
+                    failure = "too_many_events"
+                    break
+                if not isinstance(event, EngineEvent):
+                    failure = "invalid_event"
+                    break
+                data = _clean(event.data, secrets)
+                if event.type == "error":
+                    data = {"code": str(data.get("code") or "engine_error")[:60]}  # detail mentah tidak diteruskan
+                event = EngineEvent(event.type, data)
+                finished = event.type == "turn_done"
+                yield event
+                if event.type == "permission_request":
+                    waited = time.monotonic()
+                    failure = await self._permission(entry, event, handler, spec.read_only)
+                    deadline += time.monotonic() - waited
+        except asyncio.TimeoutError:
+            failure = "turn_timeout"
+        except EngineError as exc:
+            failure = exc.code
+        except Exception as exc:  # noqa: BLE001 - adapter rusak tidak boleh menjatuhkan backend
+            logger.warning("giliran mesin %s gagal: %s", engine_id, type(exc).__name__)
+            failure = "engine_error"
+        finally:
+            if finished and failure is None and not entry.cancelled.is_set():
+                self._release(conversation_id, engine_id, entry)
+            else:  # galat, batal, atau pemanggil berhenti membaca
+                await self._discard(conversation_id, entry)
+        if entry.cancelled.is_set() and not finished:
+            yield EngineEvent("turn_done", {"reason": "interrupted"})
+        elif failure is not None:
+            yield EngineEvent("error", {"code": failure})
+            if not finished:
+                yield EngineEvent("turn_done", {"reason": "error"})
+
+    async def _claim(self, conversation_id: str, engine_id: str, spec: SessionSpec) -> _Entry:
+        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions)
+        entry = self._entries.get(conversation_id)
+        if entry is not None:
+            if entry.busy:
+                raise EngineError("busy")
+            if entry.key == key:
+                entry.busy = True
+                if entry.idle_timer:
+                    entry.idle_timer.cancel()
+                return entry
+            stale = entry
+        else:
+            stale = None
+            if len(self._entries) >= MAX_SESSIONS:
+                idle = [(item.used_at, name) for name, item in self._entries.items() if not item.busy]
+                if not idle:
+                    raise EngineError("too_many_sessions")
+                stale = self._entries.pop(min(idle)[1])
+        fresh = _Entry(key=key)
+        self._entries[conversation_id] = fresh  # dipesan sebelum await pertama
+        if stale is not None:
+            await self._close_session(stale)
+        return fresh
+
+    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry) -> EngineSession:
+        engine = self.registry.get(engine_id)
+        resume_id = spec.resume_id or self._resume.get((conversation_id, engine_id))
+        if resume_id and engine.capabilities.resume:
+            spec = replace(spec, resume_id=resume_id)
+        session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
+        entry.session = session
+        if self._entries.get(conversation_id) is not entry:  # dibatalkan atau aplikasi ditutup selagi start
+            entry.cancelled.set()
+            raise EngineError("cancelled")
+        return session
+
+    async def _permission(self, entry: _Entry, event: EngineEvent, handler: Optional[permissions.PermissionHandler], read_only: bool) -> Optional[str]:
+        request_id = event.data.get("request_id")
+        if not isinstance(request_id, str) or not request_id:
+            return "invalid_permission_request"
+        if read_only and event.data.get("kind") not in READ_KINDS:
+            decision, failure = permissions.DENY, None  # ditolak tanpa kartu; giliran tetap jalan
+        else:
+            decision, failure = await permissions.decide(handler, event, self.limits.permission_seconds, entry.cancelled)
+        assert entry.session is not None
+        try:
+            await asyncio.wait_for(entry.session.answer_permission(request_id, decision), self.limits.stop_seconds)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("balasan izin ke mesin gagal: %s", type(exc).__name__)
+            return failure or "permission_reply_failed"
+        return failure
+
+    def _release(self, conversation_id: str, engine_id: str, entry: _Entry) -> None:
+        if self._entries.get(conversation_id) is not entry:
+            return
+        entry.busy = False
+        entry.used_at = time.monotonic()
+        if entry.session and entry.session.session_id:
+            self._resume[(conversation_id, engine_id)] = entry.session.session_id
+        entry.idle_timer = asyncio.get_running_loop().call_later(self.limits.idle_seconds, self._expire, conversation_id, entry)
+
+    def _expire(self, conversation_id: str, entry: _Entry) -> None:
+        if self._entries.get(conversation_id) is entry and not entry.busy:
+            task = asyncio.ensure_future(self._discard(conversation_id, entry))
+            self._closing.add(task)
+            task.add_done_callback(self._closing.discard)
+
+    async def _discard(self, conversation_id: str, entry: _Entry) -> None:
+        if self._entries.get(conversation_id) is entry:
+            del self._entries[conversation_id]
+        if entry.session and entry.session.session_id:
+            self._resume[(conversation_id, entry.key[0])] = entry.session.session_id
+        await self._close_session(entry)
+
+    async def _close_session(self, entry: _Entry) -> None:
+        if entry.idle_timer:
+            entry.idle_timer.cancel()
+        if entry.session is None:
+            return
+        try:
+            await asyncio.shield(entry.session.close())  # pembatalan pemanggil tidak boleh menyisakan proses
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("sesi mesin gagal ditutup: %s", type(exc).__name__)
+
+    async def cancel(self, conversation_id: str) -> None:
+        """Stop: minta ``interrupt``, lalu SELALU tutup sesi (perintah anak bisa tetap hidup sesudah interrupt)."""
+        entry = self._entries.get(conversation_id)
+        if entry is None:
+            return
+        entry.cancelled.set()
+        if entry.session is not None:
+            try:
+                await asyncio.wait_for(entry.session.interrupt(), self.limits.stop_seconds)
+            except Exception as exc:  # noqa: BLE001
+                logger.info("interrupt mesin tidak berhasil: %s", type(exc).__name__)
+        await self._discard(conversation_id, entry)
+
+    async def stop_all(self) -> None:
+        """Penutupan aplikasi: semua sesi, termasuk yang sedang start (``_start`` menutupnya sendiri)."""
+        entries, self._entries = list(self._entries.values()), {}
+        for entry in entries:
+            entry.cancelled.set()
+        await asyncio.gather(*(self._close_session(entry) for entry in entries), *self._closing, return_exceptions=True)
+
+
+sessions = SessionManager()
