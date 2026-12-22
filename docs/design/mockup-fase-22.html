@@ -320,10 +320,11 @@ const S = {
   paused: false, budget: "under", diag: "never", learn: "pending",
   chatCase: "budget", osv: "warn", phone: "paired", phoneView: false, tg: "pause", tgProgress: "detail", waProgress: "detail",
   steer: "typing", steerEng: "Works", cli: "picker", engine: { n: "Claude Code", m: "Sonnet" }, folder: null, cliChat: true, cliAuto: false,
+  md: "picker", mdw: "1280", mdSel: "works", mdMore: false, mdPack: false, mdBusy: false, mdLayout: "one", mdFilter: "all",
 };
 
 const VIEWS = [
-  ["settings", "Settings"], ["chat", "Chat"], ["steer", "Steer (14c)"], ["cli", "CLI di chat"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
+  ["settings", "Settings"], ["chat", "Chat"], ["steer", "Steer (14c)"], ["cli", "CLI di chat"], ["modes", "Engine modes"], ["desktop", "Tray dan notifikasi"], ["phone", "Web-remote (HP)"], ["telegram", "Telegram / WhatsApp"],
 ];
 const PANES = [
   ["General", [["chat", "Chat", 1], ["appearance", "Appearance"], ["notifications", "Notifications"], ["personal", "Personal", 1]]],
@@ -341,6 +342,7 @@ const NOTES = {
   automations: "<b>22.6-b.</b> Sakelar Pause automations di puncak pane (K-V5). Cakupan: jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh (K-14).",
   agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
   view_steer: "<b>14c-0, AS-42 Steer (KI-3).</b> Composer tetap bisa diketik saat giliran berjalan; tombol kirim menjadi primary saat ada teks. Catatan tampil di transkrip dengan label Steer. Works dan Codex menyisipkannya setelah langkah berikutnya; Claude Code mengantre ke giliran berikut. Catatan yang menunggu bisa diubah atau dihapus. Stop membatalkan catatan yang belum terkirim.",
+  view_modes: "<b>37.0 (23M-0), disetujui 2026-12-22.</b> Pemilih tujuh mode (KM-1, KM-7) + More agents (KM-8), pembatas serah-terima (KM-3), Models &amp; keys per mode (KM-4), Subagents (KM-5), dan katalog Agents. Ikon huruf hanya pengganti; status dan angka adalah contoh. Rancangan: adr-cli-di-chat.md bagian Mode mesin dan serah-terima.",
   view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
   remote: "<b>14c-7a (KI-4):</b> kartu Telegram dengan kontrol <b>Progress updates</b> (Off / Summary / Detailed, bawaan Detailed) dan pratinjau pesan di bawahnya; <b>14c-7b:</b> kartu WhatsApp memakai baris Progress updates yang sama (pratinjau identik; WhatsApp menyunting maksimal tiap 3 detik dan hanya 15 menit pertama, lalu gelembung dihapus). <b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
@@ -837,7 +839,7 @@ function cliView() {
     <pre>Reminder  Send the Acme invoice
 When      Friday 09:00</pre>
     <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`;
-  const err = { notsigned: `${e.n} is not signed in. Open a terminal, run <code>${cl ? "claude" : "codex login"}</code>, and sign in. Works stores no token.`,
+  const err = { notsigned: `${e.n} is not signed in. Open a terminal, run <code>${cl ? "claude auth login" : "codex login"}</code>, and sign in. Works stores no token.`,
     missing: `${e.n} is not installed. Install it and make sure the <code>${cl ? "claude" : "codex"}</code> command works in a terminal.`,
     quota: `You have reached your ${cl ? "Claude" : "ChatGPT"} plan limit. Pick a Works model to keep going, or try again after the limit resets.` }[S.cli];
   if (err) mid += `<div class="user">Summarize the open pull requests</div><p class="callout bad" style="margin:0">${err}</p>`;
@@ -845,7 +847,7 @@ When      Friday 09:00</pre>
   const chip = (t, act, label) => `<button class="btn" data-act="${act}" aria-label="${label}" style="border-radius:999px">${t} ▾</button>`;
   return `<div class="win chat" style="position:relative"><div class="tb">Invoice export</div><div class="scroll"><div class="col">${mid}</div></div>
     <div class="dock"><div class="col">${notice}<div class="composer" style="display:flex;flex-direction:column;gap:10px"><span>Reply to Works…</span>
-    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button>${chip("Manual", "noop", "Mode")}${chip(S.folder ? S.folder.split("\\").pop() : "No folder", "set:cli:folder", "Working folder")}<span class="spacer"></span>${chip(e.n === "Works" ? "Auto" : e.n + " · " + e.m, "set:cli:picker", "Model")}<button class="btn" aria-label="Send">↑</button></div></div></div></div>
+    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button>${chip(S.cli === "approval" || S.cli === "worksTool" ? "Manual" : "Full access", "noop", "Mode")}${chip(S.folder ? S.folder.split("\\").pop() : "No folder", "set:cli:folder", "Working folder")}<span class="spacer"></span>${chip(e.n === "Works" ? "Auto" : e.n + " · " + e.m, "set:cli:picker", "Model")}<button class="btn" aria-label="Send">↑</button></div></div></div></div>
     ${S.cli === "picker" ? picker : ""}${S.cli === "folder" ? folders : ""}</div>`;
 }
 
@@ -898,6 +900,67 @@ function telegramView() {
   return `<div class="stage"><div><h5>Percakapan Telegram (WhatsApp sama)</h5><div class="phone" style="height:420px"><div class="ph-h">Works bot</div><div class="ph-b">${b.map(([w, t]) => `<div class="bubble ${w}">${esc(t)}</div>`).join("")}</div></div></div></div>`;
 }
 
+// ---------- Engine modes (37.0 / 23M-0) ----------
+const MODES = [
+  ["works", "Works (Cloud)", "W", "Cloud", "ready", "Claude Sonnet", ""],
+  ["claude", "Claude Code", "CC", "CLI", "ready", "sonnet", ""],
+  ["codex", "Codex", "CX", "CLI", "signin", "", "Sign in with the Codex CLI"],
+  ["agy", "Antigravity", "AG", "CLI", "quota", "gemini-4-neon", "Quota reached. Resets in 104h"],
+  ["hermes", "Hermes", "H", "Cloud", "missing", "", "Not installed"],
+  ["openclaw", "OpenClaw", "OC", "Local", "unsupported", "", "This version is not supported. Update required"],
+  ["ollama", "Ollama (Local)", "O", "Local", "ready", "qwen3-coder:30b", ""],
+];
+const MORE = [["opencode", "OpenCode", "OP", "ACP", "ready", "default", ""], ["goose", "Goose", "G", "ACP", "signin", "", "Sign in with the Goose CLI"]];
+const MST = { ready: ["good", "Ready"], missing: ["", "Not installed"], signin: ["warn", "Sign in needed"], quota: ["bad", "Quota reached"], unsupported: ["warn", "Unsupported"] };
+const mIcon = (t) => `<span class="badge" aria-hidden="true" style="min-width:28px;text-align:center">${t}</span>`;
+const mBadge = (st) => `<span class="badge ${MST[st][0]}">${MST[st][1]}</span>`;
+function modeRow([id, n, ic, kind, st, model, why]) {
+  const off = st !== "ready";
+  const sel = S.mdSel === id;
+  return `<button class="row" style="width:100%;border-width:.5px 0 0;background:${sel ? "var(--bg-accent)" : "none"};text-align:left" ${off ? 'aria-disabled="true"' : `data-act="set:mdSel:${id}"`} aria-pressed="${sel}">${mIcon(ic)}<span class="l"><b>${n}</b><small>${off ? why : "Model: " + model}</small></span><span class="badge info">${kind}</span>${mBadge(st)}</button>`;
+}
+function modePicker() {
+  const more = `<button class="row" style="width:100%;border-width:.5px 0 0;background:none;text-align:left" data-act="set:mdMore:${!S.mdMore}" aria-expanded="${S.mdMore}"><span class="l"><b>More agents</b><small>Other ACP agents you turned on in Settings &gt; Agents</small></span><span aria-hidden="true">${S.mdMore ? "▾" : "▸"}</span></button>${S.mdMore ? MORE.map(modeRow).join("") : ""}`;
+  const busy = S.mdBusy ? '<p class="callout warn" style="margin-top:12px">Wait for the reply to finish or stop it before you switch modes.</p>' : "";
+  const list = `<fieldset ${S.mdBusy ? "disabled" : ""} style="border:0;margin:0;padding:0;min-width:0">${MODES.map(modeRow).join("")}${more}</fieldset>`;
+  if (S.mdLayout === "two") {
+    const all = MODES.concat(MORE), cur = all.find((m) => m[0] === S.mdSel) || MODES[0];
+    return `<section class="card" style="max-width:640px"><header><h3>Mode and model</h3></header>${busy}<div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)"><div>${list}</div><div style="border-left:.5px solid var(--border);border-top:.5px solid var(--border)"><p class="pnote" style="border:0">${cur[1]} models</p><div class="row"><span class="l"><b>${cur[5] || "Not available"}</b><small>Reported by the engine</small></span></div></div></div></section>`;
+  }
+  return `<section class="card" style="max-width:420px"><header><h3>Mode</h3></header>${busy}${list}<p class="pnote">Models are listed by each engine. Pick a mode, then a model.</p></section>`;
+}
+function modeSwitch() {
+  const pack = [["Summary", "Refactoring the login form; validation moved to a hook."], ["Last messages", "10 messages"], ["Changed files", "src/login.tsx, src/use-login.ts"], ["Commands", "npm test (passed)"], ["Work folder", "D:\\Projects\\shop"], ["Todo and goal", "2 open items"], ["Memory", "3 relevant notes"]];
+  return `<div class="win" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="align-self:flex-end;background:var(--surface);border-radius:var(--r-card);padding:8px 12px">Move the validation into a hook.</div>
+<div>Done. Validation now lives in <code>use-login.ts</code>.</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)"><hr style="flex:1;border:0;border-top:.5px solid var(--border)"><span>Switched to Codex · context passed</span><button class="btn plain" data-act="set:mdPack:${!S.mdPack}" aria-expanded="${S.mdPack}">${S.mdPack ? "Hide" : "Show"}</button><hr style="flex:1;border:0;border-top:.5px solid var(--border)"></div>
+${S.mdPack ? `<section class="card">${pack.map(([k, v]) => `<div class="row"><span class="l"><b>${k}</b><small>${v}</small></span></div>`).join("")}<p class="pnote">Web pages and tool output in this package stay marked as untrusted.</p></section>` : ""}
+<div>I will add a test for the hook next.</div>
+<p class="hint">Some Works features are not used with Codex.</p></div>`;
+}
+function modeModels() {
+  return `<div class="pane-in" style="max-width:600px"><h2 style="margin:0">Models &amp; keys</h2>${MODES.map(([id, n, ic, , st, model, why]) => {
+    const local = id === "works" || id === "ollama";
+    const link = local ? "Manage providers" : "Open in Agents";
+    return `<section class="card"><header>${mIcon(ic)}<h3>${n}</h3><span class="spacer"></span>${mBadge(st)}</header><div class="row"><span class="l"><b>${model || why}</b><small>${local ? (id === "ollama" ? "Local providers only" : "Cloud providers") : "Sign-in is handled by the CLI. Works does not store a token."}</small></span><button class="btn">${link}</button></div></section>`;
+  }).join("")}</div>`;
+}
+function modeSubagents() {
+  const prof = [["Researcher", "Works"], ["Code reviewer", "Claude Code"], ["Writer", "Works"]];
+  const built = [["Claude Code", "Can start its own subagents. Permissions go through Works."], ["Codex", "Can start its own subagents. Permissions go through Works."], ["Antigravity", "Not verified. Treated as not covered."]];
+  return `<div class="pane-in"><h2 style="margin:0">Subagents</h2><section class="card"><header><h3>Profiles</h3></header>${prof.map(([n, e]) => `<div class="row"><span class="l"><b>${n}</b></span><select class="input" style="width:auto" aria-label="Engine for ${n}">${["Works", "Claude Code", "Codex"].map((o) => `<option${o === e ? " selected" : ""}>${o}</option>`).join("")}</select></div>`).join("")}</section>
+<section class="card"><header><h3>Built-in subagents</h3><span class="note">Read only</span></header>${built.map(([n, d]) => `<details class="row" style="display:block"><summary>${n}</summary><small class="hint">${d}</small></details>`).join("")}</section></div>`;
+}
+function modeCatalog() {
+  const rows = [["OpenCode", "installed", "Ready"], ["Goose", "installed", "Sign in needed"], ["Qwen Code", "available", "Not installed"], ["Example Registry agent", "registry", "Not installed"], ["Aider", "available", "Terminal only"]];
+  const shown = rows.filter((r) => S.mdFilter === "all" || r[1] === S.mdFilter);
+  return `<div class="pane-in"><h2 style="margin:0">Agents</h2><input class="input" placeholder="Search agents" aria-label="Search agents"><div class="seg" role="radiogroup" aria-label="Filter">${[["all", "All"], ["installed", "Installed"], ["available", "Available"], ["registry", "Registry"]].map(([v, l]) => `<button role="radio" aria-checked="${S.mdFilter === v}" data-act="set:mdFilter:${v}">${l}</button>`).join("")}</div><section class="card">${shown.map(([n, src, st]) => `<div class="row"><span class="l"><b>${n}</b><small>${src === "registry" ? "From the ACP Registry" : st === "Terminal only" ? "No permission path, so it is not offered in Chat" : "Built-in catalog"}</small></span><span class="badge ${st === "Ready" ? "good" : st === "Terminal only" ? "warn" : ""}">${st}</span></div>`).join("")}</section></div>`;
+}
+function modesView() {
+  return ({ picker: modePicker, switched: modeSwitch, models: modeModels, subagents: modeSubagents, catalog: modeCatalog })[S.md]();
+}
+
 // ---------- kontrol keadaan per tampilan ----------
 const chips = (key, opts) => opts.map(([v, l]) => `<button class="mk-chip" aria-pressed="${(key === "styLv" ? (S.rules !== "off" ? "both" : S.len === "terse" ? "one" : "off") : S[key]) === v}" data-act="set:${key}:${v}">${l}</button>`).join("");
 function states() {
@@ -907,6 +970,7 @@ function states() {
   if (S.view === "desktop") return chips("paused", [[false, "Berjalan"], [true, "Dijeda"]]) + "<span>·</span>" + budget;
   if (S.view === "phone") return chips("phone", [["paired", "Baru berpasangan"], ["on", "Notifikasi nyala"], ["blocked", "Diblokir browser"], ["ios", "iPhone belum dipasang"]]) + "<span>·</span>" + chips("phoneView", [[false, "Boleh menyetujui"], [true, "View only"]]);
   if (S.view === "cli") return chips("cli", [["picker", "Pemilih model"], ["folder", "Pilih folder"], ["folder-switched", "Folder diganti di tengah sesi"], ["approval", "Izin perintah dari CLI"], ["worksTool", "CLI memakai tool Works"], ["notsigned", "Belum masuk"], ["missing", "Belum terpasang"], ["quota", "Kuota habis"]]);
+  if (S.view === "modes") return chips("md", [["picker", "Pemilih mode"], ["switched", "Serah-terima"], ["models", "Models & keys"], ["subagents", "Subagents"], ["catalog", "Katalog Agents"]]) + "<span>·</span>" + chips("mdw", [["720", "Lebar 720"], ["1280", "Lebar 1280"], ["1920", "Lebar 1920"]]) + (S.md === "picker" ? "<span>·</span>" + chips("mdLayout", [["one", "Satu kolom"], ["two", "Dua kolom"]]) + "<span>·</span>" + chips("mdBusy", [[false, "Diam"], [true, "Giliran berjalan"]]) : "");
   if (S.view === "steer") return chips("steer", [["typing", "Mengetik saat berjalan"], ["waiting", "Menunggu"], ["added", "Sudah disisipkan"], ["stopped", "Dibatalkan oleh Stop"]]) + "<span>·</span>" + chips("steerEng", [["Works", "Works"], ["Codex", "Codex"], ["Claude Code", "Claude Code (antre)"]]);
   if (S.view === "telegram") return chips("tg", [["pause", "/pause"], ["msg", "Pesan saat dijeda"], ["resume", "/resume"], ["stranger", "Pengirim tak dikenal"]]);
   return ({
@@ -936,8 +1000,8 @@ function render() {
     const label = PANES.flatMap(([, ps]) => ps).find(([id]) => id === S.pane)[1];
     const wcls = S.pane === "models" ? (S.w === "720" ? " n720" : "") + (S.full ? " full" : "") : "";
     html = `<div class="win${wcls}" style="${S.pane === "models" ? "width:" + S.w + "px;max-width:100%" : ""}"><div class="settings"><nav class="nav" aria-label="Settings">${nav}</nav><div class="pane">${P[S.pane] ? P[S.pane]() : stub(label)}</div></div>${sheet()}${kDialog()}</div>`;
-  } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView }[S.view]();
-  $(".mk-wrap").style.maxWidth = S.view === "settings" && S.pane === "models" ? (+S.w + 32) + "px" : "";
+  } else html = { chat: chatView, steer: steerView, cli: cliView, desktop: desktopView, phone: phoneView, telegram: telegramView, modes: modesView }[S.view]();
+  $(".mk-wrap").style.maxWidth = S.view === "settings" && S.pane === "models" ? (+S.w + 32) + "px" : S.view === "modes" ? (+S.mdw + 32) + "px" : "";
   const focusId = document.activeElement && document.activeElement.id;
   $("#stage").innerHTML = html;
   if (focusId && $("#" + focusId)) { const el = $("#" + focusId); el.focus(); if (el.setSelectionRange && el.type !== "password") el.setSelectionRange(el.value.length, el.value.length); }
@@ -1022,6 +1086,12 @@ $("#theme").addEventListener("click", (e) => {
 (() => {
   const h = new URLSearchParams(location.hash.slice(1));
   if (![...h.keys()].length) return;
+  if (h.has("md")) { // #md=picker|switched|models|subagents|catalog&w=720&theme=dark&layout=two&more=1&pack=1
+    Object.assign(S, { view: "modes", md: h.get("md"), mdw: h.get("w") || "1280", mdLayout: h.get("layout") || "one", mdMore: h.get("more") === "1", mdPack: h.get("pack") === "1" });
+    if (h.get("theme") === "dark") document.documentElement.dataset.theme = "dark";
+    if (h.get("bare") === "1") document.body.classList.add("bare");
+    return;
+  }
   Object.assign(S, { view: "settings", pane: "models" });
   for (const k of ["seg", "w", "mcount", "mq", "catalog"]) if (h.has(k)) S[k] = h.get(k);
   if (h.has("open")) S.mopen = h.get("open");
