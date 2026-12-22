@@ -1,61 +1,153 @@
-# ADR: Claude Code dan Codex sebagai mesin chat Works
+# ADR: Claude Code, Codex, dan Antigravity sebagai mesin chat Works
 
-Status: **arah disetujui pemilik 2026-11-17; rincian teknis menunggu spike 23-0.** Pelaksanaan: Fase 23 di [rencana-fase-22.md](rencana-fase-22.md). Belum ada implementasi.
+Status: **arah disetujui pemilik 2026-11-17 (K-20..K-30) dan 2026-12-09 (KM-7). Spike Fase 37.0 dijalankan 2026-12-22. Menunggu keputusan pemilik di bagian [Keputusan yang diminta](#keputusan-yang-diminta).** Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Belum ada kode aplikasi.
+
+Tanda bukti di dokumen ini: **[UJI]** dijalankan di laptop pemilik 2026-12-22 · **[KUTIP]** dari dokumen resmi, diakses 2026-12-22 · **[DUGA]** kesimpulan yang belum diuji.
 
 ## Konteks
-Pemilik ingin memilih "Claude Code" atau "Codex" di pemilih model composer (`apps/ui/src/components/model-picker.tsx`), memilih model yang ditawarkan CLI itu, lalu mengobrol lewat CLI tersebut di jendela chat Works, dengan semua kapabilitas Works bisa dipakai CLI. Works menjadi GUI untuk kedua CLI.
+Pemilik ingin memilih "Claude Code", "Codex", atau "Antigravity" di composer, memilih model yang ditawarkan CLI itu, lalu mengobrol lewat CLI tersebut di jendela chat Works, dengan kapabilitas Works bisa dipakai CLI. Works menjadi GUI ketiga CLI.
 
-Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --restricted` satu-tembak di worktree, MCP dan web dimatikan, token langganan disimpan Works (`services/agent/external_agents.py:1-13`, `:91-93`). Works punya server MCP hanya-baca (`services/agent/mcp_serve.py:1-6`). Rencana 22.5 hanya menambah adapter `codex exec` dengan pola yang sama.
+Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --restricted` satu-tembak di worktree, MCP dan web dimatikan, token langganan disimpan Works (`services/agent/external_agents.py`). Works punya server MCP hanya-baca (`services/agent/mcp_serve.py`).
 
-## Keputusan
+## Rekomendasi singkat
+1. Tiga CLI bisa dipakai lewat antarmuka terprogram resmi, dengan server MCP luar dan jalur izin ke Works **[UJI]**. Syarat BERHENTI untuk `agy` tidak terpenuhi: `agy acp` ada dan memakai MCP luar.
+2. Jalur izin tiap CLI **tidak cukup sendirian**. Tiap CLI punya celah berbeda (tabel Risiko). Works harus menutupnya, bukan mengandalkan setelan bawaan.
+3. Lanjut ke 37.1 hanya setelah keputusan 1, 2, dan 3 dijawab.
+
+## Keputusan yang sudah ada
 
 | ID | Keputusan pemilik |
 |---|---|
 | K-20 | Semua tool Works tersedia untuk CLI lewat MCP sejak awal; tool tulis lewat kartu izin Works |
-| K-21 | Folder kerja dipilih per percakapan dari folder yang diizinkan di Access. Tanpa folder, CLI tetap bisa mengobrol dan memakai tool Works. Folder bisa dipilih atau diganti di tengah sesi, seperti perilaku Works biasa |
-| K-22 | 22.5 diganti Fase 23 "Mesin CLI di chat", rilis 1.14.0 setelah 1.13.0. `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama |
+| K-21 | Folder kerja dipilih per percakapan dari folder yang diizinkan di Access. Tanpa folder, CLI tetap bisa mengobrol dan memakai tool Works. Folder bisa dipilih atau diganti di tengah sesi |
+| K-22 | Fase "Mesin CLI di chat" menggantikan 22.5. `coding_agent` lama tetap sampai mesin baru stabil, lalu memakai mesin yang sama |
 | K-23 | Jadwal, webhook, dan kanal (Telegram, WhatsApp, email) juga boleh memakai CLI |
-| K-25 | Disetujui pemilik 2026-11-20: integrasi penuh dengan pola "CLI sebagai otak, Works sebagai penunjang". Selain tool (K-20), CLI memakai skill, server MCP pihak ketiga, plugin, dan subagen Works, ditambah konteks memori. Semuanya lewat Works MCP sesi agar gerbang Works (persetujuan skill, `injection_scan`, pin MCP, cek OSV 22.6-a, `approval_policy`, `audit_log`) tetap berlaku. Fitur di dalam loop CLI (kompaksi, subagen bawaan, memori dan berkas instruksi CLI) tidak digantikan; diterima sebagai batas |
-| K-26 | Disetujui pemilik 2026-11-20: CLI boleh memakai subagen bawaannya (Task di Claude Code, subagen Codex) bersama tool `delegate` ke subagen Works. Tool bawaan yang dipanggil subagen CLI (Bash, Edit, Write, WebFetch) tetap lewat kartu izin Works; bila spike 23-0 menunjukkan `--permission-prompt-tool` atau approval app-server tidak mencakup subagen, subagen bawaan CLI dimatikan untuk mesin itu sampai ada jalan keluar |
-| K-27 | Disetujui pemilik 2026-11-20: CLI boleh membuat git worktree sendiri, hanya di dalam folder kerja yang diizinkan di Access (termasuk wadah worktree repo itu). Worktree baru terdeteksi Works, tercatat di aktivitas dan `audit_log`, dan tampil sebagai sesi worktree (K-30). Works tidak menghapus worktree buatan CLI secara otomatis; pembersihan ditawarkan ke pemilik dan ditolak bila ada perubahan yang belum di-commit |
-| K-28 | Disetujui pemilik 2026-11-20: subagen dan worktree milik CLI tidak dimatikan, melainkan dipantau dan dibatasi. Spike 23-0 butir 8 menjawab cara memantaunya (event apa yang muncul) dan batas apa yang bisa dipasang (jumlah subagen, `--max-turns`, folder) |
-| K-29 | Disetujui pemilik 2026-11-20 (UI): subagen yang dijalankan CLI tampil di kartu Subagents pada session rail, sama seperti subagen Works, dengan penanda mesin (Claude Code atau Codex), status, dan aktivitasnya. Bentuk visual pasti mengikuti mockup 23W-0 yang dipilih pemilik |
-| K-30 | Disetujui pemilik 2026-11-20 (UI): sesi worktree, baik buatan Works (sub-fase 23W) maupun buatan CLI (K-27), tampil di sidebar riwayat chat di bawah judul sesi induknya, seperti Claude.ai: baris anak berindentasi dengan judul, status, dan nama cabang. Bentuk visual pasti mengikuti mockup 23W-0 yang dipilih pemilik |
-| K-24 | `cli_engine/` dibangun netral vendor (kontrak `AgentEngine`, skema event bersama, test kontrak) agar mesin lain, termasuk ACP, cukup satu adapter. Hanya Claude Code dan Codex yang dibangun. Rincian: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md) |
-| K-4, K-5 | Tetap: Works tidak menyimpan token; Claude Code memakai login-nya sendiri, Codex memakai login ChatGPT miliknya |
+| K-24 | `cli_engine/` netral vendor (kontrak `AgentEngine`, skema event bersama, test kontrak). Rincian: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md) |
+| K-25 | Integrasi penuh: CLI sebagai otak, Works sebagai penunjang. Skill, server MCP pihak ketiga, plugin, subagen, dan memori Works dipakai lewat Works MCP sesi agar gerbang Works tetap berlaku. Fitur di dalam loop CLI tidak digantikan |
+| K-26 | CLI boleh memakai subagen bawaannya. Tool yang dipanggil subagen tetap lewat kartu izin Works; bila tidak tercakup, subagen bawaan dimatikan untuk mesin itu |
+| K-27 | CLI boleh membuat git worktree sendiri di dalam folder yang diizinkan. Works mendeteksi, mencatat, dan tidak menghapusnya otomatis |
+| K-28 | Subagen dan worktree milik CLI dipantau dan dibatasi, tidak dimatikan |
+| K-29, K-30 | Subagen CLI tampil di kartu Subagents; sesi worktree tampil di sidebar di bawah sesi induk |
+| K-4, K-5 | Works tidak menyimpan token; CLI memakai login-nya sendiri |
+| KM-1..KM-8 | Mode mesin dan serah-terima (bagian [Mode mesin dan serah-terima](#mode-mesin-dan-serah-terima)) |
+| KO-3, KO-13, KO-14 | Claude memakai `claude-agent-sdk`, Codex memakai `openai-codex`, ACP memakai `agent-client-protocol` |
 
-**Bentuk:** CLI adalah mesin agent untuk percakapan yang memilihnya; Works adalah GUI dan penyedia tool. CLI **tidak** dipakai sebagai "model mentah" di bawah loop agent Works, karena itu mendekati larangan Anthropic memakai kredensial langganan untuk produk sendiri dan membuang loop agent CLI yang justru diinginkan.
+**Bentuk:** CLI adalah mesin agent untuk percakapan yang memilihnya; Works adalah GUI dan penyedia tool. CLI tidak dipakai sebagai model mentah di bawah loop agent Works.
 
-## Kemampuan CLI yang dipakai (dokumentasi resmi, diakses 2026-11-17)
+## Spike
 
-| Kebutuhan | Claude Code (`code.claude.com/docs/en/cli-reference`) | Codex (`learn.chatgpt.com/docs/app-server`) |
+Dikerjakan di folder sementara di luar repo dengan venv sendiri (Python 3.14.6, `claude-agent-sdk==0.2.202`, `openai-codex==0.179.0`, `agent-client-protocol==1.1.0`, `mcp` 2.x). Server MCP palsu `works_spike` dengan satu tool `works_marker` di `http://127.0.0.1:8765/mcp` (streamable HTTP). Login CLI yang sudah ada dipakai; token tidak dibaca, disalin, atau dicatat. Tidak ada mode lewati izin. Skrip dan rekaman event tidak dikirim ke repo; fixture test kontrak direkam ulang di 37.2 dan 37.6.
+
+Panggilan yang terpakai: Claude sekitar 19 (**melewati batas 10 yang diminta**), Codex 10, `agy` sekitar 7 lalu kuota habis.
+
+Terpasang **[UJI]**: Claude Code 2.1.355 (masuk claude.ai, paket Pro), Codex 0.179.0 (`Logged in using ChatGPT`), `agy` 1.6.2.
+
+### Cara menjalankan dari Works
+
+| | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Cara jalan | `ClaudeSDKClient` dengan `cli_path` = `claude.exe` pemilik | `CodexClient(CodexConfig(codex_bin=<codex.exe asli>, cwd), approval_handler=...)` | `agy acp`, klien ACP: `initialize` → `session/new` → `session/prompt` |
+| Aliran jawaban | `SystemMessage(init)`, `StreamEvent` (dengan `include_partial_messages`), `AssistantMessage`, `UserMessage(ToolResultBlock)`, `RateLimitEvent`, `ResultMessage` | `turn/started`, `item/started`, `item/agentMessage/delta`, `item/commandExecution/outputDelta`, `item/completed`, `thread/tokenUsage/updated`, `turn/completed`, `hook/*` | `session/update` (`agent_message_chunk`, `tool_call`) lalu `stopReason` |
+| Kartu izin | callback `can_use_tool` | `item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `mcpServer/elicitation/request` | `session/request_permission`, pilihan hanya `allow` (sekali) dan `deny` |
+| Ditolak | tool tidak jalan | tool tidak jalan | tool gagal; giliran berakhir dengan teks kosong |
+| Penangan error | `Tool permission request failed`, berkas tidak dibuat | SDK melempar `RuntimeError`, tidak ada balasan, berkas tidak dibuat, **proses app-server tetap hidup menunggu** | belum diuji (kuota) |
+| Tanpa penangan | — | **semua diterima**: berkas dibuat walau sandbox `read-only` | — |
+| Lanjut sesi | `resume=<session_id>`, lintas folder berhasil | `thread_resume` dengan `cwd` lain di proses baru berhasil | `session/load` lintas folder kembali sukses; isinya belum diuji |
+| Berhenti | `interrupt()`: `error_during_execution`; seluruh pohon proses mati dalam 3 detik | `turn_interrupt`: status `interrupted`, **perintah anak tetap hidup**; mati setelah `close()` | cancel belum diuji; sesudah koneksi ditutup, anak `node.exe` milik MCP pemilik sempat tertinggal |
+| MCP luar | HTTP, tersambung; nama `mcp__works_spike__works_marker`; lewat `can_use_tool`; tolak dan izinkan keduanya benar. Server mati = status `failed`, giliran tetap lanjut tanpa error | `-c mcp_servers.works_spike.url=...`; izin datang sebagai elicitation; tolak dan izinkan keduanya benar | HTTP (SSE tidak); meminta izin; skema tool ditulis ke `~/.gemini/antigravity-cli/mcp/` |
+| Instruksi tambahan | `system_prompt` preset `claude_code` + `append` berhasil | `developerInstructions` di `thread/start` berhasil | tidak ada di ACP; taruh di prompt pertama **[DUGA]** |
+| Daftar model | `get_server_info()["models"]`: `default`, `opus`, `fable`, `sonnet`, `haiku` | `model/list` (saat itu `gpt-6-luna`, `gpt-5.6-luna`) | konfigurasi sesi `model` (bawaan `gemini-4-neon`) dan `thought_level` |
+| Mode | `permission_mode` | `approvalPolicy` + `sandbox` | `default`, `accept-edits`, `auto`, `plan` |
+
+Semua baris **[UJI]** kecuali yang ditandai.
+
+### Temuan yang mengubah rancangan **[UJI]**
+- **Claude:** `echo hi` lewat tool `PowerShell` jalan **tanpa kartu** (perintah baca diizinkan otomatis); `New-Item` mendapat kartu. Di Windows tool shell bernama `PowerShell`, bukan hanya `Bash`.
+- **Claude:** dengan `setting_sources=[]` pun `init` masih memuat 16 skill dan 6 plugin milik pemilik. Apakah hook pemilik ikut jalan belum dipastikan.
+- **Claude:** izin subagen lewat `can_use_tool` dengan `agent_id`; penulisan yang ditolak tidak terjadi.
+- **Codex:** API publik `Codex`/`AsyncCodex` tidak punya `approval_handler`; hanya `CodexClient` sinkron. Penangan bawaannya menerima semuanya (KO-13 terbukti).
+- **Codex:** hook dan profil PowerShell pemilik ikut jalan di dalam app-server (6 sampai 15 `hook/started` per giliran).
+- **Codex:** subagen muncul sebagai item `collabAgentToolCall`; perubahan berkasnya meminta izin dengan `threadId` subagen.
+- **Antigravity:** di folder yang berada di bawah `trustedWorkspaces` pemilik (termasuk `C:\Users\user`), dua berkas **ditulis tanpa permintaan izin**; shell dan MCP tetap meminta. Di folder tidak tepercaya, penulisan meminta izin. Penulisan di luar workspace gagal tanpa kartu.
+- **Antigravity:** kuota habis datang sebagai teks jawaban biasa (`⚠ Individual quota reached ... Resets in 104h9m`) dengan `stopReason: end_turn`, **bukan error**.
+- **Antigravity:** aturan global pemilik ikut dimuat ke sesi.
+
+## Akun dan kebijakan **[KUTIP]**
+
+| Penyedia | Kesimpulan | Kutipan |
 |---|---|---|
-| Sesi hidup | `-p --input-format stream-json --output-format stream-json --verbose`; `--include-partial-messages` untuk teks mengalir | `codex app-server`, JSON-RPC lewat stdio (JSON per baris); `initialize` lalu `initialized` |
-| Giliran | satu pesan `user` per baris di stdin | `thread/start`, `turn/start`; `turn/steer` menambah masukan; `turn/interrupt` membatalkan |
-| Event | pesan `assistant` (teks, `tool_use`), `user` (`tool_result`), `result` | `item/started`, `item/completed`, `item/agentMessage/delta`, `turn/completed` |
-| Model | `--model` (alias `sonnet`/`opus`/`haiku`/`fable` atau nama penuh); tidak ada perintah daftar model | `model/list` (model, tingkat penalaran, bawaan); `model` di `thread/start`/`turn/start` |
-| Lanjut, cabang | `--resume <id atau path .jsonl>`, `--session-id <uuid>`, `--fork-session` | `thread/resume`, `thread/fork` |
-| Tool dari Works | `--mcp-config` + `--strict-mcp-config` (hanya server yang diberikan) | server MCP di konfigurasi; `mcpServerStatus/list`, `config/mcpServer/reload` |
-| Izin | `--permission-prompt-tool mcp__<server>__<tool>`; `--permission-mode default\|plan\|acceptEdits\|auto\|dontAsk\|bypassPermissions` | permintaan dari server ke klien, mis. `item/permissions/requestApproval`, `tool/requestUserInput`, `mcpServer/elicitation/request` |
-| Batas | `--max-turns`, `--max-budget-usd` (perkiraan klien) | — |
-| Instruksi tambahan | `--append-system-prompt` | belum diperiksa |
+| Anthropic | **Tidak jelas** untuk Agent SDK dengan langganan | Lihat di bawah |
+| OpenAI | **Diizinkan** untuk aplikasi lokal pribadi; dilarang komersial atau dihost; otomasi disarankan kunci API | Lihat di bawah |
+| Google | **Diizinkan** membungkus harness asli lewat ACP; otomasi terjadwal **tidak jelas** | Lihat di bawah |
 
-## Syarat layanan (diakses 2026-11-17)
-- **Anthropic**, `code.claude.com/docs/en/legal-and-compliance`: aturan larangan "does not ... prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription". Dilarang bagi pengembang: menawarkan login Claude.ai di aplikasinya, merutekan permintaan lewat kredensial paket atas nama penggunanya, dan "collect, store, or intermediate Claude.ai credentials or session tokens". Biner harus tidak dimodifikasi. Batas paket mengasumsikan "ordinary, individual usage of Claude Code and the Agent SDK". Nama Claude Code boleh disebut sebagai teks biasa, tidak sebagai nama fitur atau logo.
-- **OpenAI**: app-server adalah antarmuka untuk "embed Codex in your own product"; untuk otomasi/CI halaman itu merujuk Codex SDK, dan halaman Authentication menyarankan kunci API untuk "programmatic Codex CLI workflows".
-- Works memenuhi syarat Anthropic selama: satu pemilik, biner resmi tanpa modifikasi, login lewat alur CLI sendiri, Works tidak menyimpan atau meneruskan token (K-4).
+**Anthropic**
+- [legal-and-compliance](https://code.claude.com/docs/en/legal-and-compliance): "Developers building products or services that interact with Claude's capabilities, including those using the Agent SDK, should use API key authentication"; "developers may not collect, store, or intermediate Claude.ai credentials or session tokens"; "Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription"; batas paket "assume ordinary, individual usage of Claude Code and the Agent SDK".
+- [Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview): "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK."
+- [Support 15036540](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) (halaman bertanggal 2026-10-30): "when you're signed in with your Claude plan, the Claude Agent SDK and claude -p still draw from your subscription limits."
+- Bacaan: pemakaian pribadi satu orang dengan biner asli tampaknya ditoleransi, tetapi dokumen pengembang meminta kunci API untuk produk berbasis Agent SDK **[DUGA]**. Bila Works kelak dibagikan ke orang lain, jalur langganan tidak boleh dipakai.
+- [authentication](https://code.claude.com/docs/en/authentication): token `claude setup-token` "authenticates with your Claude subscription".
 
-## Arsitektur
+**OpenAI**
+- [app-server](https://learn.chatgpt.com/docs/app-server): "If you've built a local or open-source application using Codex app-server authentication, you can continue using it, though we recommend migrating to Sign in with ChatGPT"; "App-server authentication has never been permitted for commercial or hosted services."
+- [auth](https://learn.chatgpt.com/docs/auth): "API keys are still the recommended default for automation."
+- [Sign in with ChatGPT untuk open source](https://developers.openai.com/siwc/token-sharing-open-source): aplikasi menyimpan berkas tokennya sendiri (bertentangan dengan K-4).
 
-Kerangka netral vendor (lapisan, kontrak, invarian): [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
+**Google Antigravity**
+- [FAQ](https://antigravity.google/docs/faq): "Running the unmodified Antigravity harness through its supported interfaces is permitted", contoh "wrapping it with a third-party UI (for example, via Agent Client Protocol)"; "you may not use Antigravity entitlements or credentials (such as OAuth tokens) directly inside third-party software"; "Violations may result in suspension of your Antigravity access".
+- [Terms](https://antigravity.google/terms): butir 6 melarang memakai kredensial Antigravity di perangkat lunak pihak ketiga. Halaman yang terambil tidak memuat tanggal berlaku.
 
-1. **Adapter sesi CLI** (`cli_engine/` *baru* di `services/agent`). Satu proses per percakapan aktif, dimulai saat giliran pertama, berhenti setelah diam N menit dan dilanjutkan dengan `--resume`/`thread/resume`. Id sesi CLI disimpan per percakapan. Lingkungan anak = `executor.minimal_env` tanpa kunci Works, tanpa `ANTHROPIC_API_KEY`, tanpa token tersimpan. Proses dikelola `process_manager` (Job Object Windows).
-2. **Penerjemah event**: event CLI → `kind` activity stream K12 yang sudah ada (Shell, Read, Edit, Search, MCP, generik, error) dan teks jawaban mengalir. Teks tampil tetap dibuat klien (K6).
-3. **Works MCP sesi**: perluasan `mcp_serve.py` menjadi server per sesi (127.0.0.1, token acak per proses CLI) yang memberi semua tool Works (K-20). Setiap panggilan tool masuk ke jalur eksekusi tool Works yang sama dengan chat biasa, sehingga `approval_policy`, mode kerja, `audit_log`, penyamaran rahasia, dan penandaan `untrusted` tetap berlaku. **Tidak boleh ada tool Works yang dijalankan dari MCP tanpa lewat `approval_policy`.**
-4. **Izin satu pintu**: izin tool bawaan CLI (Bash, Edit, Write, WebFetch) diarahkan ke kartu izin Works (K2): Claude lewat `--permission-prompt-tool` yang menunjuk tool `approve` di Works MCP; Codex lewat permintaan approval app-server. Mode Works → mode CLI: Manual → `default`, Plan → `plan`, Auto → `acceptEdits` (bukan `bypassPermissions`).
-5. **Folder kerja (K-21)**: tanpa folder, CLI berjalan di folder kosong milik Works dan tool berkas bawaannya dimatikan. Memilih atau mengganti folder di tengah sesi = proses CLI dihentikan lalu dimulai lagi di folder baru dengan resume sesi yang sama. Folder harus ada di daftar Access.
-6. **Pemilih model**: grup "Claude Code" dan "Codex" di bawah Auto dan provider, hanya tampil bila CLI terpasang dan sudah masuk. Model Codex dari `model/list`; model Claude dari daftar alias resmi.
-7. **Otomasi dan kanal (K-23)**: jadwal, webhook, dan kanal boleh memilih mesin CLI, **mati bawaan per jadwal dan per kanal**, dengan batas jumlah run otomatis per hari, dan ikut berhenti oleh henti darurat 22.6-b.
+## Pilihan arsitektur
+
+Kerangka netral vendor: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
+
+1. **Adapter sesi** (`cli_engine/` *baru*). Tiga transport: Agent SDK, `CodexClient`, ACP. Satu proses per percakapan aktif, berhenti setelah diam, dilanjutkan dengan resume. Lingkungan anak = `executor.minimal_env` tanpa kunci Works, tanpa `ANTHROPIC_API_KEY`, tanpa token tersimpan.
+2. **Biner milik pemilik.** `cli_path` / `codex_bin` / `agy.exe` dari deteksi 31.3. Untuk Codex, path harus `codex.exe` asli, bukan shim npm **[UJI]**. Wheel SDK membawa biner sendiri (`claude_agent_sdk/_bundled` 314 MB, `codex_cli_bin` 549 MB di venv Windows) **[UJI]**; installer harus membuangnya.
+3. **Penghentian keras.** Setiap proses CLI masuk Job Object (`process_manager`). Stop = `interrupt`, lalu tutup klien dan matikan job bila anak masih hidup. Wajib karena temuan Codex.
+4. **Works MCP sesi.** Perluasan `mcp_serve.py`: HTTP di 127.0.0.1, token acak per proses, semua tool Works lewat jalur eksekusi yang sama dengan chat (`approval_policy`, mode kerja, `audit_log`, penyamaran, `untrusted`). Works memeriksa status server setelah start karena Claude tidak melempar error bila gagal **[UJI]**.
+5. **Izin satu pintu.** Tiga callback di atas menuju satu kartu Works. Galat, waktu habis, metode tak dikenal = tolak, lalu hentikan proses. `acceptForSession` tidak dipakai. Manual → Claude `default`, Codex `untrusted` + `read-only`, ACP `default`; Plan → mode plan; Auto → `acceptEdits` / `accept-edits` / Codex `workspace-write`, tidak pernah bypass.
+6. **Folder kerja (K-21).** Tanpa folder, CLI berjalan di folder kosong milik Works. Ganti folder = proses baru dengan resume.
+7. **Mesin tidak boleh mengaku sukses.** Kuota habis `agy` dikenali dari teksnya dan diubah menjadi galat K9; `RateLimitEvent` Claude juga dipetakan.
+8. **Pemilih model** dari daftar yang dilaporkan CLI, tidak di-hardcode.
+9. **Otomasi dan kanal (K-23)** mati bawaan per jadwal dan per kanal, batas run harian, ikut henti darurat.
+
+### Versi yang dipin
+
+| Paket | Versi | Rilis | Lisensi |
+|---|---|---|---|
+| `claude-agent-sdk` | 0.2.202 | 2026-12-22 (belum berumur) | MIT |
+| `openai-codex` | 0.179.0 (menarik `openai-codex-cli-bin==0.179.0`) | 2026-12-17 | Apache-2.0 |
+| `agent-client-protocol` | 1.1.0 | 2026-11-26 | Apache-2.0 (berkas `LICENSE` di paket; metadata PyPI kosong) |
+
+Cocok dengan `requirements.lock` sekarang: `mcp==2.3.0` (SDK meminta `<3,>=1.23`), `pydantic==2.13.5` (meminta `>=2.12`); `packaging>=26.2` baru **[UJI baca berkas]**, resolusi lock penuh belum dicoba. Rencana lama menyebut `openai-codex` 0.175.0; ganti ke 0.179.0.
+
+**Versi minimum CLI** = versi yang diuji: Claude Code 2.1.355, Codex 0.179.0, `agy` 1.6.2. Versi lebih lama ditampilkan "Update required". Lisensi CLI: ketentuan penyedia masing-masing; Works tidak mendistribusikannya.
+
+## Butir 6 sampai 9: integrasi penuh (K-25)
+
+Bagian ini **rancangan**, belum diuji kecuali disebut.
+
+- **Skill:** tool `list_skills` / `load_skill` di Works MCP sesi; blok aturan 37.4b memberi tahu CLI bahwa skill Works diambil lewat tool itu. Skill bawaan CLI tetap ada; nama tool Works diberi awalan server sehingga tidak bentrok.
+- **MCP pihak ketiga dan plugin:** diproksi Works lewat `mcp_call` (KX-5), tidak pernah diteruskan langsung ke CLI, sehingga kredensial tidak sampai ke CLI. Server MCP milik CLI sendiri dimatikan bila bisa (`strict_mcp_config` di Claude **[UJI]**; `agy` memuat server miliknya sendiri, hindari nama yang sama).
+- **Subagen:** delegasi ke profil Works lewat tool `delegate`. Subagen bawaan: Claude memberi `TaskStarted`/`TaskProgress`/`TaskNotification` dan izin per `agent_id`; Codex memberi `collabAgentToolCall` dan izin per `threadId`, keduanya **[UJI]**, jadi K-26 terpenuhi untuk keduanya. `agy` belum diuji: subagennya dianggap tidak tercakup sampai terbukti. Batas: `max_turns` (Claude); jumlah subagen dihitung Works dan giliran dihentikan bila lewat.
+- **Worktree (K-27):** bandingkan `git worktree list` sebelum dan sesudah giliran; path di luar folder Access ditandai dan dilaporkan, tidak dihapus.
+- **Memori:** ringkasan memori relevan di blok instruksi saat sesi dibuat (batas 8 KB), sisanya lewat tool `memory_search`. Tidak disuntik tiap giliran agar cache prompt tidak rusak.
+- **Pemadatan:** dipegang CLI. Claude punya hook `PreCompact`; Works cukup menampilkan penanda. Codex dan `agy` belum diperiksa.
+- **Lokasi transkrip:** di folder data masing-masing CLI (`~/.claude`, `~/.codex`, `~/.gemini/antigravity-cli`); Works menyimpan id sesi saja, transkrip Works sendiri di `works.db`.
+- **Windows:** ketiganya diuji di Windows 11.
+
+## Mode mesin dan serah-terima
+
+Rancangan 23M-0. Mockup: tab **Engine modes** di [mockup-fase-22.html](mockup-fase-22.html).
+
+**Peta mesin → id sesi.** Usulan tabel baru `conversation_engine_sessions`: `conversation_id`, `engine`, `session_id`, `work_folder`, `engine_version`, `last_message_id` (pesan terakhir yang sudah dilihat mesin), `created_at`, `last_used_at`; kunci `(conversation_id, engine)`; ikut terhapus bersama percakapan. Migrasi = keputusan 7.
+
+**Ukuran paket serah-terima (KM-3).** Maksimal 12.000 karakter: `running_summary` ≤ 3.000, 10 pesan terakhir ≤ 6.000, aktivitas (berkas diubah, perintah, galat terakhir) ≤ 1.500, folder, todo, goal, memori ≤ 1.500. Bagian yang berasal dari web, berkas luar, atau keluaran tool tetap ditandai `untrusted`. Paket bisa dibuka dari pembatas "Switched to … · context passed".
+
+**Sesi kedaluwarsa** bila: resume gagal; CLI tidak lagi menemukan sesi; atau diam lebih dari 30 hari. Lalu sesi baru + paket penuh. Kembali ke sesi yang masih hidup: kirim hanya selisih sejak `last_message_id` dengan batas yang sama.
+
+**Pembuat ringkasan:** model peran `light`. Bila gagal atau tidak ada, pakai N pesan terakhir saja dan tampilkan bahwa ringkasan tidak dibuat. Mode Ollama (Local): ringkasan hanya dibuat model lokal.
+
+**Ganti mesin saat giliran berjalan:** ditolak. Pemilih nonaktif dengan keterangan "Wait for the reply to finish or stop it".
 
 ## Fitur Works yang tidak berlaku saat percakapan memakai CLI
 Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not used with Claude Code").
@@ -65,29 +157,85 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 | Rute peran dan Auto | Tidak dipakai; model dipilih di pemilih |
 | Penilai supervisor, quality gate | Tidak dipakai untuk jawaban CLI |
 | Kompaksi Works | CLI memakai kompaksinya sendiri |
-| Pergantian mesin di tengah percakapan | Boleh kapan saja (KM-2); konteks lewat paket serah-terima (KM-3), sesi asli tiap mesin dilanjutkan saat kembali |
-| Answer length, Terse, Coding rules | Diteruskan lewat `--append-system-prompt` (Claude); Codex diperiksa di spike |
-| Biaya USD di Usage, batas belanja 22.6-d | Pemakaian ditagih ke paket langganan; Usage menampilkan jumlah giliran, bukan USD |
-| Edit dan regenerate bercabang | Lewat `--fork-session` / `thread/fork` |
-| Incognito | Tidak tersedia: CLI selalu menulis transkripnya sendiri di disk |
+| Pergantian mesin | Boleh kapan saja di antara giliran (KM-2) |
+| Answer length, Terse, Coding rules | Diteruskan lewat instruksi tambahan |
+| Biaya USD, batas belanja | Ditagih ke paket langganan; Usage menampilkan jumlah giliran |
+| Edit dan regenerate bercabang | `fork_session` / `thread/fork` / ACP `session/fork` |
+| Incognito | Tidak tersedia: CLI selalu menulis transkripnya sendiri |
 | Belajar memori latar | Tetap jalan dari transkrip Works, dengan gerbang asal 22.1-a |
 
-## Risiko
-- **K-23** paling jauh dari "ordinary, individual usage" dan dari saran OpenAI untuk otomasi. Kuota langganan bisa habis oleh jadwal; akun bisa dibatasi penyedia. Risiko diterima pemilik; mitigasi di butir 7.
-- **K-20**: tool tulis Works (kirim pesan, jadwal, browser) bisa dipicu CLI, termasuk dari isi web yang dibaca CLI. Pagarnya hanya kartu izin Works dan penandaan `untrusted`.
-- CLI menjalankan Bash tanpa sandbox di folder kerja (sama dengan `coding_agent` sekarang).
-- Format stream-json dan protokol app-server berubah antar versi; perlu versi minimum dan test kontrak dengan rekaman event.
-- Kuota habis di tengah giliran harus tampil sebagai galat K9 yang jelas.
+## Risiko keamanan
 
-## Belum terverifikasi (tugas spike 23-0)
-1. Resume lintas folder (Claude: `--resume` dengan path `.jsonl` setelah ganti `cwd`; Codex: apakah `turn/start` menerima `cwd`).
-2. Nama metode approval perintah dan perubahan berkas Codex (bagian halaman app-server yang belum terbaca).
-3. Apakah `--permission-prompt-tool` dipanggil untuk semua tool bawaan dan bagaimana bentuk balasannya.
-4. Cara penilai supervisor (citra Docker) mengautentikasi setelah token tidak disimpan.
-5. Instruksi tambahan untuk Codex (padanan `--append-system-prompt`).
-6. Skill Works untuk CLI (K-25): tool `list_skills`/`load_skill` di Works MCP, atau teks skill lewat instruksi tambahan; pastikan skill bawaan CLI tidak membayangi skill Works.
-7. Server MCP pihak ketiga dan plugin Works (K-25): diproksi lewat Works MCP sesi (bukan diteruskan langsung ke `--mcp-config`), termasuk batas jumlah tool dan nama tool yang bentrok.
-8. Subagen dan worktree (K-25, K-26, K-27, K-28): tool `delegate` menjalankan profil subagen Works. Untuk subagen bawaan CLI (Task di Claude Code, subagen Codex): event apa yang menandai mulai, aktivitas, dan selesai (untuk kartu rail K-29); apakah izin tool subagen lewat `--permission-prompt-tool` atau approval app-server; batas yang bisa dipasang. Untuk worktree buatan CLI: cara mendeteksinya (event CLI atau `git worktree list` sebelum dan sesudah giliran) dan memastikan path-nya di dalam folder Access.
-9. Suntikan memori (K-25): ringkasan memori relevan lewat instruksi tambahan tiap giliran, atau hanya lewat tool; ukuran maksimal dan pengaruh pada cache prompt CLI.
-10. Agen eksternal (KX-1 sampai KX-4, sub-fase 23X): dikerjakan terpisah di ADR 23X-0 (`adr-agen-eksternal.md`); 23-0 hanya memastikan kontrak `AgentEngine` 23-a0 cukup untuk adapter ACP (giliran, aliran, izin opsional, resume).
-11. Mode mesin dan serah-terima (KM-1 sampai KM-6, sub-fase 23M): padanan `--append-system-prompt` di Codex (butir 5) juga dipakai untuk paket serah-terima; pastikan `--resume`/`thread/resume` tetap jalan setelah percakapan berganti ke mesin lain lalu kembali.
+| Risiko | Bukti | Penanganan |
+|---|---|---|
+| Penangan izin bawaan Codex menerima semuanya | UJI | Handler wajib; test negatif; dilarang memakai `Codex`/`AsyncCodex` publik |
+| Claude menjalankan perintah baca tanpa kartu, termasuk membaca berkas rahasia | UJI (echo); baca berkas DUGA | Keputusan 2 |
+| `agy` menulis tanpa izin di folder tepercaya pemilik | UJI | Keputusan 3 |
+| Hook, plugin, skill, dan aturan global pemilik ikut masuk sesi CLI | UJI | Keputusan 4 |
+| Perintah anak hidup terus setelah Stop (Codex) | UJI | Job Object + tutup klien |
+| Handler error meninggalkan app-server menggantung | UJI | Waktu habis lalu matikan proses |
+| Kuota habis tampak seperti jawaban sukses (`agy`) | UJI | Deteksi teks, galat K9; rapuh bila teks berubah |
+| Tool tulis Works dipicu CLI dari isi web (K-20) | DUGA | Kartu izin dan `untrusted` |
+| CLI menjalankan shell tanpa sandbox di folder kerja | UJI (Claude, Codex `workspace-write`) | Kartu izin; sama dengan `coding_agent` |
+| K-23 jauh dari pemakaian individual biasa; akun bisa dibatasi | KUTIP | Mati bawaan, batas harian |
+| Format protokol berubah antar versi | DUGA | Versi minimum + test kontrak |
+
+Efek samping spike di mesin pemilik: transkrip sesi uji di folder data ketiga CLI, dan `~/.gemini/antigravity-cli/mcp/works_spike/`. Folder kerja sementara `D:\works-spike-tmp` sudah dihapus.
+
+## Keputusan yang diminta
+
+1. **Dasar masuk Claude.** Aturan Anthropic untuk Agent SDK dengan langganan tidak jelas.
+   Rekomendasi: tetap Agent SDK dengan `claude.exe` dan login Anda sendiri, hanya untuk pemakaian pribadi; risikonya akun bisa dibatasi.
+   Alternatif: pakai kunci API (berbayar, aturannya jelas), atau minta persetujuan tertulis Anthropic dulu.
+2. **Perintah baca tanpa kartu (Claude).**
+   Rekomendasi: Works memasang pemeriksaan sebelum tool (`PreToolUse`) agar semua perintah shell dan baca berkas di luar folder kerja lewat aturan Works. Hook ini belum diuji; bila tidak bisa, kembali bertanya.
+   Alternatif: terima perilaku bawaan Claude dan tulis di UI bahwa perintah baca jalan tanpa kartu.
+3. **Folder tepercaya Antigravity.**
+   Rekomendasi: Works menolak membuka sesi `agy` bila folder kerja berada di bawah folder tepercaya, dan menjelaskan cara mencabutnya. Works tidak mengubah setelan Anda.
+   Alternatif: cukup peringatan lalu lanjut.
+4. **Hook, plugin, dan aturan global Anda di sesi CLI.**
+   Rekomendasi: terima dan tampilkan "Your CLI settings also apply".
+   Alternatif: isolasi dengan folder konfigurasi terpisah per CLI; Anda harus masuk ulang dan hasilnya belum diuji.
+5. **Login Codex.**
+   Rekomendasi: tetap login ChatGPT yang sudah ada (diizinkan untuk aplikasi lokal).
+   Alternatif: Sign in with ChatGPT, yang disarankan OpenAI tetapi membuat Works menyimpan token (melanggar K-4).
+6. **Jadwal dan kanal memakai langganan (K-23).**
+   Rekomendasi: tetap mati bawaan; jadwal Claude dan Codex yang sering sebaiknya pakai kunci API.
+   Alternatif: tidak menyediakan CLI untuk jadwal dan kanal sama sekali.
+7. **Tabel baru untuk sesi mesin.**
+   Rekomendasi: setujui migrasi `conversation_engine_sessions`.
+   Alternatif: simpan peta sebagai JSON di baris percakapan (tanpa tabel baru, lebih sulit diperiksa).
+8. **Masuk penilai supervisor (citra Docker).** Penilai sekarang memakai token `claude setup-token` yang disimpan Works, dan `coding_agent` berbagi token itu. Kontainer tidak bisa memakai login di laptop tanpa membaca berkas login.
+   Rekomendasi: penilai memakai kunci API; token langganan dihapus dari Works di 37.9.
+   Alternatif: pertahankan token khusus penilai sebagai pengecualian K-4, dengan risiko bertentangan dengan aturan Anthropic "may not ... store".
+9. **Versi yang dipin.**
+   Rekomendasi: versi di tabel di atas; `claude-agent-sdk` dipasang di 37.2 setelah versi itu berumur beberapa hari.
+   Alternatif: tunda pin sampai tiap adapter dikerjakan.
+10. **Pilihan tampilan di mockup Engine modes.**
+    Rekomendasi: pemilih satu kolom dengan status per baris; "More agents" terlipat; pembatas satu baris yang bisa dibuka.
+    Alternatif: pemilih dua kolom (mode kiri, model kanan).
+
+## Status butir baris 37.0
+
+| Butir | Status | Bukti |
+|---|---|---|
+| Spike `claude-agent-sdk` (`can_use_tool`, MCP, resume) | Terjawab | Tabel spike |
+| Spike Codex, `approval_handler` gagal-tertutup, `codex_bin` pemilik | Terjawab | Tabel spike |
+| Spike `agy acp` | Sebagian | Penangan error, cancel, isi resume belum (kuota) |
+| Versi `openai-codex`, `agent-client-protocol`, SDK, lisensi | Terjawab | Tabel versi |
+| Versi minimum ketiga CLI | Terjawab (= versi diuji) | Tabel versi |
+| Kebijakan Anthropic, OpenAI, Google | Dikutip; Anthropic tidak jelas | Akun dan kebijakan |
+| `agy`: mode terprogram, MCP luar, izin, resume | Terjawab kecuali isi resume | Tabel spike |
+| `agy`: pemadatan konteks | **Belum** | Tidak diperiksa |
+| `agy`: daftar model dan effort | Terjawab | `model` + `thought_level` |
+| `agy`: Windows, lokasi data | Terjawab | Diuji di Windows |
+| `agy`: lisensi | Terjawab sebatas Terms | Akun dan kebijakan |
+| Belum terverifikasi 1: resume lintas folder | Terjawab (Claude, Codex); `agy` sebagian | UJI |
+| 2: nama approval Codex | Terjawab | UJI |
+| 3: izin mencakup semua tool Claude | Terjawab: **tidak** (perintah baca) | UJI |
+| 4: masuk penilai tanpa token tersimpan | Belum ada cara; keputusan 8 | Baca `supervisor/judge_runner.py` |
+| 5: instruksi tambahan Codex | Terjawab | `developerInstructions`, UJI |
+| 6 sampai 9: skill, MCP pihak ketiga, subagen, memori | Rancangan; subagen diuji (Claude, Codex) | Butir 6 sampai 9 |
+| 10: kontrak `AgentEngine` cukup untuk ACP | Terjawab untuk giliran, aliran, izin, resume | UJI `agy`; DUGA untuk agent lain |
+| 11: resume setelah ganti mesin | **Belum** diuji ujung ke ujung | Uji di 40.5 |
+| Mockup dan rancangan 23M-0 | Mockup dan bagian serah-terima | Menunggu pilihan pemilik |
