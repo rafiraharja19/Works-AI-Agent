@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
-import { Check, Info } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Check, Info, Sparkles } from "lucide-react";
+import { TeamDraftReview } from "@/components/bots/team-draft-review";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,16 +10,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   BOT_AVATAR_COLORS,
   avatarStyle,
+  botTeamsApi,
   extractBotApiError,
   getTeamInitials,
   slugifyEntityName,
   useBotTeams,
   type BotRecord,
   type BotTeamSummary,
+  type TeamDraftResponse,
 } from "@/lib/bot-teams-api";
 import { cn } from "@/lib/utils";
 import { switchTeam } from "@/lib/workspace";
@@ -63,7 +67,7 @@ export type CreateTeamModalProps = {
 };
 
 /**
- * Dialog untuk membuat Team baru secara manual (Fase 35.6, mockup-tim-bot.html Layar 2).
+ * Dialog untuk membuat Team baru: manual (Fase 35.6, mockup-tim-bot.html Layar 2) atau dari deskripsi (35.6d, Layar 4).
  * Backend otomatis membuat Boss default untuk setiap Team baru (35.3c).
  */
 export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamModalProps) {
@@ -76,6 +80,21 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   const [colorId, setColorId] = useState("blue");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"manual" | "describe">("manual");
+  const [goal, setGoal] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draft, setDraft] = useState<{ id: number; value: TeamDraftResponse } | null>(null);
+  const draftAbort = useRef<AbortController | null>(null);
+  const goalId = useId();
+
+  const cancelDraft = () => {
+    draftAbort.current?.abort();
+    draftAbort.current = null;
+    setDrafting(false);
+  };
+
+  // Menutup dialog atau melepas komponen membatalkan permintaan draf yang masih jalan.
+  useEffect(() => () => draftAbort.current?.abort(), [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,6 +104,10 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
     setColorId("blue");
     setSubmitting(false);
     setError(null);
+    setMode("manual");
+    setGoal("");
+    setDrafting(false);
+    setDraft(null);
   }, [open]);
 
   const selectedColor = BOT_AVATAR_COLORS.find((item) => item.id === colorId) ?? BOT_AVATAR_COLORS[1]!;
@@ -102,6 +125,54 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
     setError(null);
   };
 
+  const requestDraft = async () => {
+    const text = goal.trim();
+    if (!text) return;
+    cancelDraft();
+    const controller = new AbortController();
+    draftAbort.current = controller;
+    setDrafting(true);
+    setDraft(null);
+    setError(null);
+    try {
+      const value = await botTeamsApi.draftTeam(text, controller.signal);
+      if (!controller.signal.aborted) setDraft({ id: Date.now(), value });
+    } catch (err) {
+      if (!controller.signal.aborted) setError(extractBotApiError(err, "Could not draft the team. Try again."));
+    } finally {
+      if (draftAbort.current === controller) setDrafting(false);
+    }
+  };
+
+  const finish = (team: BotTeamSummary, boss: BotRecord | null) => {
+    switchTeam(team.id);
+    onCreated?.(team, boss);
+    onOpenChange(false);
+  };
+
+  const modeSwitch = (
+    <SegmentedControl
+      label="How to create the team"
+      value={mode}
+      options={[
+        { value: "manual", label: "Fill it in" },
+        { value: "describe", label: "From a description" },
+      ]}
+      onChange={(next) => {
+        cancelDraft();
+        setMode(next);
+        setError(null);
+      }}
+      className="self-start"
+    />
+  );
+
+  const errorBlock = error ? (
+    <p role="alert" data-create-team-error="" className="rounded-control bg-status-danger-bg px-3 py-2 text-footnote text-status-danger-text">
+      {error}
+    </p>
+  ) : null;
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSubmit) return;
@@ -118,9 +189,7 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
         pinned: true,
         sidebar_order: nextOrder,
       });
-      switchTeam(created.team.id);
-      onCreated?.(created.team, created.boss);
-      onOpenChange(false);
+      finish(created.team, created.boss);
     } catch (err) {
       setError(extractBotApiError(err, "Could not create the team. Try again."));
     } finally {
@@ -130,7 +199,69 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
 
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
-      <DialogContent size="md" data-create-team-modal="">
+      <DialogContent
+        size={draft ? "lg" : "md"}
+        data-create-team-modal=""
+        className={draft ? "max-h-[85vh] overflow-y-auto" : undefined}
+        // Klik di luar tidak boleh membuang draf yang sedang ditinjau.
+        onInteractOutside={draft ? (event) => event.preventDefault() : undefined}
+      >
+        {draft ? (
+          <TeamDraftReview
+            key={draft.id}
+            initial={draft.value}
+            onBack={() => setDraft(null)}
+            onDraftAgain={() => void requestDraft()}
+            onSaved={finish}
+            onBusyChange={setSubmitting}
+          />
+        ) : mode === "describe" ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void requestDraft();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <DialogHeader>
+              <DialogTitle>New team</DialogTitle>
+              <DialogDescription>A low-cost model drafts the team and its bots.</DialogDescription>
+            </DialogHeader>
+            {modeSwitch}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={goalId} className="text-callout text-foreground">
+                What should this team do?
+              </label>
+              <textarea
+                id={goalId}
+                autoFocus
+                rows={5}
+                maxLength={2000}
+                value={goal}
+                readOnly={drafting}
+                onChange={(event) => {
+                  setGoal(event.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="Make science videos for high school students: scripts, editing, and fact checks."
+                className="w-full resize-y rounded-control border-[0.5px] border-emphasis bg-background px-2.5 py-2 text-body text-foreground placeholder:text-muted-foreground"
+              />
+            </div>
+            <p role="status" className="text-footnote text-muted-foreground">
+              {drafting ? "Drafting your team…" : "Nothing is saved until you review it. A draft never sets Full access."}
+            </p>
+            {errorBlock}
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={drafting ? cancelDraft : () => onOpenChange(false)}>
+                {drafting ? "Stop drafting" : "Cancel"}
+              </Button>
+              <Button type="submit" variant="primary" disabled={!goal.trim() || drafting} loading={drafting}>
+                <Sparkles aria-hidden="true" />
+                Draft team
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>New team</DialogTitle>
@@ -138,6 +269,8 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
               Group bots, shared notes, and default permissions under one team.
             </DialogDescription>
           </DialogHeader>
+
+          {modeSwitch}
 
           <div role="group" aria-label="Team starter" className="flex flex-wrap gap-1.5">
             {TEAM_STARTERS.map((starter) => {
@@ -240,15 +373,7 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
             </span>
           </div>
 
-          {error ? (
-            <p
-              role="alert"
-              data-create-team-error=""
-              className="rounded-control bg-status-danger-bg px-3 py-2 text-footnote text-status-danger-text"
-            >
-              {error}
-            </p>
-          ) : null}
+          {errorBlock}
 
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={submitting}>
@@ -259,6 +384,7 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

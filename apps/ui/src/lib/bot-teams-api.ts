@@ -317,7 +317,35 @@ export function formatTeamTime(dateIso: string | null | undefined, now = Date.no
   return format(date, "MMM d");
 }
 
+export type DraftBot = {
+  name: string;
+  role_tag: string;
+  description: string;
+  soul: string;
+  color_from: string;
+  color_to: string;
+  avatar_ref: string | null;
+  engine: string;
+  style: string;
+  work_mode: string;
+  tools: string[];
+  skills: string[];
+  mcp: string[];
+  folders: string[];
+};
+export type TeamDraft = {
+  team: { name: string; description: string; color_from: string; color_to: string };
+  bots: DraftBot[];
+};
+export type TeamDraftResponse = { draft: TeamDraft; warnings: { bot: number; code: string; message: string }[] };
+
 export const botTeamsApi = {
+  async draftTeam(description: string, signal?: AbortSignal): Promise<TeamDraftResponse> {
+    return apiJson<TeamDraftResponse>("/api/bot-teams/draft", { method: "POST", json: { description }, signal });
+  },
+  async createTeamFromDraft(draft: TeamDraft): Promise<BotTeamCreateResponse> {
+    return apiJson<BotTeamCreateResponse>("/api/bot-teams/from-draft", { method: "POST", json: { draft } });
+  },
   async listTeams(includeArchived = false): Promise<BotTeamSummary[]> {
     const query = includeArchived ? "?include_archived=true" : "";
     const body = await apiJson<{ teams?: BotTeamSummary[] }>(`/api/bot-teams${query}`);
@@ -418,17 +446,27 @@ export function useBotTeams() {
     [isFallback, updateMutation],
   );
 
+  const onTeamCreated = (created: BotTeamCreateResponse) => {
+    queryClient.setQueryData<BotTeamSummary[]>(BOT_TEAMS_QUERY_KEY, (current) => {
+      if (!current) return [created.team];
+      const exists = current.some((team) => team.id === created.team.id);
+      return exists
+        ? current.map((team) => (team.id === created.team.id ? created.team : team))
+        : [...current, created.team];
+    });
+    void queryClient.invalidateQueries({ queryKey: BOT_TEAMS_QUERY_KEY });
+  };
+
   const createTeamMutation = useMutation({
     mutationFn: (input: BotTeamCreateInput) => botTeamsApi.createTeam(input),
+    onSuccess: onTeamCreated,
+  });
+
+  const draftSaveMutation = useMutation({
+    mutationFn: (draft: TeamDraft) => botTeamsApi.createTeamFromDraft(draft),
     onSuccess: (created) => {
-      queryClient.setQueryData<BotTeamSummary[]>(BOT_TEAMS_QUERY_KEY, (current) => {
-        if (!current) return [created.team];
-        const exists = current.some((team) => team.id === created.team.id);
-        return exists
-          ? current.map((team) => (team.id === created.team.id ? created.team : team))
-          : [...current, created.team];
-      });
-      void queryClient.invalidateQueries({ queryKey: BOT_TEAMS_QUERY_KEY });
+      onTeamCreated(created);
+      void queryClient.invalidateQueries({ queryKey: ["bots"] });
     },
   });
 
@@ -475,6 +513,7 @@ export function useBotTeams() {
     togglePin,
     reorderTeam,
     createTeam: createTeamMutation.mutateAsync,
+    createTeamFromDraft: draftSaveMutation.mutateAsync,
     createBot: createBotMutation.mutateAsync,
   };
 }
