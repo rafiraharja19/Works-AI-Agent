@@ -126,7 +126,8 @@ const chooseTeam = async (name) => {
     await click(q('[aria-label="Team"]'));
     if (await waitFor(`!!(${byText('[role="option"]', name)})`, 3000)) await click(byText('[role="option"]', name));
     else await press("Escape");
-    if (await waitFor(chosen, 3000)) return;
+    // Menu yang sedang menutup masih menutupi tombol di bawahnya: tunggu sampai hilang.
+    if (await waitFor(`${chosen} && !document.querySelector("[role=listbox]")`, 8000)) return;
   }
   throw new Error(`team not selected: ${name}`);
 };

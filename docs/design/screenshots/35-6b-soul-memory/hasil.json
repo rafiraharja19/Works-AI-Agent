@@ -9,11 +9,11 @@
     "Soul saved": {
       "ok": true,
       "detail": {
-        "bot_id": "e5bb6f31-62e7-443c-af90-b28d581d1f79",
+        "bot_id": "722fdfff-2c3f-4f81-b5ed-d1effb58e9ba",
         "doc_kind": "soul",
         "content": "You are Scribe.\nWrite short, plain copy.",
         "version": 2,
-        "updated_at": "2026-12-22T15:08:01.574736+00:00"
+        "updated_at": "2026-12-22T16:01:23.082209+00:00"
       }
     },
     "first memory added": {
@@ -31,11 +31,11 @@
     "Restore adds a revision": {
       "ok": true,
       "detail": {
-        "bot_id": "e5bb6f31-62e7-443c-af90-b28d581d1f79",
+        "bot_id": "722fdfff-2c3f-4f81-b5ed-d1effb58e9ba",
         "doc_kind": "memory",
         "content": "Product is called Works.\nOwner prefers British spelling.",
         "version": 5,
-        "updated_at": "2026-12-22T15:08:03.097982+00:00"
+        "updated_at": "2026-12-22T16:01:24.603627+00:00"
       }
     },
     "state persists after reload": {
@@ -56,11 +56,11 @@
     "Keep mine saves mine": {
       "ok": true,
       "detail": {
-        "bot_id": "e5bb6f31-62e7-443c-af90-b28d581d1f79",
+        "bot_id": "722fdfff-2c3f-4f81-b5ed-d1effb58e9ba",
         "doc_kind": "soul",
         "content": "You are Scribe.\nWrite playful copy.",
         "version": 4,
-        "updated_at": "2026-12-22T15:08:23.692189+00:00"
+        "updated_at": "2026-12-22T16:01:46.628810+00:00"
       }
     },
     "Use theirs keeps the saved text": {
@@ -74,49 +74,49 @@
           "version": 7,
           "source": "owner",
           "summary": "Kept over your edit",
-          "created_at": "2026-12-22T15:08:24.469398+00:00"
+          "created_at": "2026-12-22T16:01:47.443178+00:00"
         },
         {
           "doc_kind": "soul",
           "version": 6,
           "source": "owner",
           "summary": "Your edit, not kept",
-          "created_at": "2026-12-22T15:08:24.469126+00:00"
+          "created_at": "2026-12-22T16:01:47.442819+00:00"
         },
         {
           "doc_kind": "soul",
           "version": 5,
           "source": "owner",
           "summary": "Soul edited",
-          "created_at": "2026-12-22T15:08:24.288177+00:00"
+          "created_at": "2026-12-22T16:01:47.251711+00:00"
         },
         {
           "doc_kind": "soul",
           "version": 4,
           "source": "owner",
           "summary": "Soul edited",
-          "created_at": "2026-12-22T15:08:23.692189+00:00"
+          "created_at": "2026-12-22T16:01:46.628810+00:00"
         },
         {
           "doc_kind": "soul",
           "version": 3,
           "source": "owner",
           "summary": "Soul edited",
-          "created_at": "2026-12-22T15:08:19.338483+00:00"
+          "created_at": "2026-12-22T16:01:41.928867+00:00"
         },
         {
           "doc_kind": "soul",
           "version": 2,
           "source": "owner",
           "summary": "Soul edited",
-          "created_at": "2026-12-22T15:08:01.574736+00:00"
+          "created_at": "2026-12-22T16:01:23.082209+00:00"
         },
         {
           "doc_kind": "soul",
           "version": 1,
           "source": "owner",
           "summary": "initial",
-          "created_at": "2026-12-22T15:07:53.206620+00:00"
+          "created_at": "2026-12-22T16:01:00.529844+00:00"
         }
       ]
     },
