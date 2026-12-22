@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import asyncio
 import os
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+import bot_kickoff
 import bot_policy
 import permissions
 from api_errors import api_error
@@ -229,6 +230,7 @@ async def create_bot(request: Request, body: BotCreate) -> dict[str, Any]:
         _validate_monotonic_narrowing(team, payload)
         _validate_avatar_files(payload)
         created = bots.create_bot(is_boss=False, inherit_global=False, doc_source="owner", **payload)
+        bot_kickoff.mark_new(created["id"])
         audit_write(
             "bot:create",
             "buat bot",
@@ -431,3 +433,41 @@ async def put_bot_doc(request: Request, bot_id: str, kind: str, body: BotDocUpda
         return await asyncio.to_thread(work)
     except Exception as exc:  # noqa: BLE001
         raise_store_error(exc)
+
+
+# --- wawancara chat pertama dan usulan bot (35.6e) -----------------------------------------------------------------
+
+
+async def _owner_desktop(request: Request, work: Callable[[], Any]) -> Any:
+    """Keputusan pemilik: hanya dari aplikasi desktop, apa pun mode izinnya."""
+    if request_channel(request) != "desktop":
+        raise api_error(403, "desktop_only", "This can only be done in the Works desktop app.")
+    try:
+        return await asyncio.to_thread(work)
+    except Exception as exc:  # noqa: BLE001
+        raise_store_error(exc)
+
+
+@router.post("/api/bots/{bot_id}/kickoff/start")
+async def start_kickoff(request: Request, bot_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: {"conversation_id": bot_kickoff.start(bot_id)})
+
+
+@router.post("/api/bots/{bot_id}/kickoff/skip")
+async def skip_kickoff(request: Request, bot_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: {"skipped": bot_kickoff.skip(bot_id)})
+
+
+@router.get("/api/bot-proposals")
+async def list_conversation_bot_proposals(request: Request, conversation_id: str = Query(min_length=1, max_length=64)) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: bot_kickoff.conversation_view(conversation_id))
+
+
+@router.post("/api/bot-proposals/{proposal_id}/approve")
+async def approve_bot_proposal(request: Request, proposal_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: {"proposal": bot_kickoff.approve(proposal_id)})
+
+
+@router.post("/api/bot-proposals/{proposal_id}/decline")
+async def decline_bot_proposal(request: Request, proposal_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: {"proposal": bot_kickoff.decline(proposal_id)})

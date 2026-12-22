@@ -1,6 +1,7 @@
 """Alur chat SSE (kontrak FE-2): persiapan request, generator `_stream_chat_response`, dan penutup status (Phase 266)."""
 
 import asyncio
+import bot_kickoff
 import steer_inbox
 from stream_runtime import run_in_executor_with_context
 import calc_model
@@ -607,6 +608,10 @@ async def _stream_chat_response(
             bot_context=bot_prompt_ctx,
             global_memory_text=caps.memory_block,
         )
+        if policy is not None and policy.bot_id:
+            interview = await asyncio.to_thread(bot_kickoff.prompt_block, policy.bot_id, run_context.current().conversation_id)
+            if interview:
+                prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + interview)
         if caps.personal_block:
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if status_conversation_id:

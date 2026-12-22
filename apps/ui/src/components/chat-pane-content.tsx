@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Info } from "lucide-react";
 import { animate, useReducedMotion } from "framer-motion";
 import { ActivityRunStatus } from "@/components/activity/activity-run-status";
+import { BotProposalCard, SkipInterviewButton, useBotProposals, type BotProposal } from "@/components/bots/bot-proposals";
 import { SteerNote } from "@/components/activity/steer-note";
 import { isInlineArtifact } from "@/components/chat-artifact-block";
 import { ChatArchiveBanner } from "@/components/chat-archive-dialog";
@@ -212,6 +213,16 @@ export function ChatPaneContent({
   } | null>(null);
   const [cancelledQuestion, setCancelledQuestion] = useState<{ scope: string; botMessageId: string; question: string } | null>(null);
   const [savedRules, setSavedRules] = useState<{ scope: string; botMessageId: string; pendingId: string; rule: CardRule }[]>([]);
+
+  const botProposals = useBotProposals(incognito ? null : conversationId, pending);
+  // Kartu duduk di bawah jawaban pertama yang selesai setelah usulan dibuat; sisanya di akhir percakapan.
+  const proposalsByMessage = new Map<string, BotProposal[]>();
+  const unanchoredProposals: BotProposal[] = [];
+  for (const proposal of botProposals.proposals) {
+    const anchor = messages.find((m) => m.role === "bot" && !m.streaming && m.createdAt >= Date.parse(proposal.created_at));
+    if (anchor) proposalsByMessage.set(anchor.id, [...(proposalsByMessage.get(anchor.id) ?? []), proposal]);
+    else unanchoredProposals.push(proposal);
+  }
 
   const health = useHealth();
   const offline = useOffline() || health.isError;
@@ -870,6 +881,11 @@ export function ChatPaneContent({
                           <RuleSavedRow rule={row.rule} onManage={() => void navigate({ to: "/settings", search: { section: "approvals" } })} />
                         </div>
                       ))}
+                      {proposalsByMessage.get(m.id)?.map((proposal) => (
+                        <div key={proposal.id} className="mt-3">
+                          <BotProposalCard proposal={proposal} />
+                        </div>
+                      ))}
                       {activeQuestion?.botMessageId === m.id ? (
                         <div className="mt-3" data-question-host="">
                           {activeQuestion.questions[0]?.tool === "request_secret" ? (
@@ -920,6 +936,10 @@ export function ChatPaneContent({
                     </Fragment>
                   );
                 })}
+                {unanchoredProposals.map((proposal) => (
+                  <BotProposalCard key={proposal.id} proposal={proposal} />
+                ))}
+                {botProposals.interviewBotId && !pending ? <SkipInterviewButton botId={botProposals.interviewBotId} /> : null}
                 {steerNotes.map((note) => (
                   <SteerNote key={note.id} text={note.text} state={note.state} />
                 ))}

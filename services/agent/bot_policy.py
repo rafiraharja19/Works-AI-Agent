@@ -150,7 +150,8 @@ class EffectiveBotPolicy:
         return self.work_mode == "full_access" and self.channel not in REMOTE_CHANNELS
 
     def allows_tool(self, name: str) -> bool:
-        return isinstance(name, str) and name in self.allowed_tools
+        # propose_bot_config hanya menulis usulan pending untuk bot ini sendiri (35.6e): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff.available()
+        return isinstance(name, str) and (name in self.allowed_tools or name == "propose_bot_config")
 
     def allows_skill(self, name: str) -> bool:
         return isinstance(name, str) and name in self.allowed_skills

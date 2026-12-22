@@ -25,6 +25,7 @@ from tools_send import SEND_TOOL_NAMES, dispatch_send_tool_call
 from tools_browser import BROWSER_TOOL_NAMES, dispatch_browser_tool_call
 from tools_capabilities import CAPABILITIES_TOOL_NAMES, dispatch_capabilities_tool_call
 from tools_plugins import PLUGINS_TOOL_NAMES, dispatch_plugins_tool_call
+from bot_kickoff import TOOL_NAMES as PROPOSE_BOT_CONFIG_TOOL_NAMES, dispatch_propose_bot_config_call
 from tools_subagent_profiles import PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES, dispatch_propose_subagent_profile_call
 from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
 from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
@@ -148,6 +149,8 @@ def _dispatch_any_tool_call(name: str, args: dict):
         return dispatch_plugins_tool_call(name, args)
     if name in PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES:
         return dispatch_propose_subagent_profile_call(name, args)
+    if name in PROPOSE_BOT_CONFIG_TOOL_NAMES:
+        return dispatch_propose_bot_config_call(name, args)
     if name in CAPABILITIES_TOOL_NAMES:
         return dispatch_capabilities_tool_call(name, args)
     if name in BROWSER_TOOL_NAMES:
