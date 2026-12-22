@@ -226,6 +226,30 @@ Rancangan Works sama dengan permukaan chat terstruktur. Permukaan terminal tidak
 - **Penangan hilang:** tidak relevan di Orca karena selalu dipasang; kegagalan SDK Codex yang menerima semuanya tidak berlaku karena Orca menulis klien JSON-RPC sendiri, bukan memakai `openai-codex`.
 - **Folder tepercaya:** bawaan `agentWorkspaceTrustEnabled: true` (`default-global-settings.ts:265`). Orca **menambahkan folder kerja** ke daftar tepercaya CLI sebelum menjalankannya: `trustedWorkspaces` di `~/.gemini/antigravity-cli/settings.json` (`main/agent-launch/trust/agent-trust-presets.ts:107-137`), `hasTrustDialogAccepted` untuk Claude, `trust_level` untuk Codex. Untuk `agy`, Orca memilih kebalikan dari rekomendasi lama Works (keputusan 3). Ini **lebih longgar** dan menulis konfigurasi global.
 
+### 4. Hook, plugin, dan aturan global pengguna **[KODE]**
+
+Orca **tidak mengisolasi**; konfigurasi pengguna ikut berlaku.
+
+| | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Konfigurasi pengguna | `settingSources` `user`, `project`, `local` (`claude/structured/launch/claude-discovery-options.ts:6`): hook, plugin, skill, `CLAUDE.md` ikut; Orca menambah plugin "visuals" miliknya | `CODEX_HOME` pengguna | Home `agy` pengguna; akun kunci API memakai home milik Orca (`antigravity-agy-orca-home.ts`, isinya belum dibaca) |
+| Hook milik Orca | Ditulis ke `settings.json` (`main/claude/hooks/hook-settings.ts`) | Ditulis ke `hooks.json`; sesi terstruktur mematikan hook Orca saja (`codex-structured-orca-hooks-off.ts:17`) | Ditulis ke `~/.gemini/config/hooks.json` (`main/antigravity/hook-command.ts:11`) |
+
+Hook status aktif bawaan (`agentStatusHooksEnabled: true`, `default-global-settings.ts:263`). Kapan persisnya tiap berkas ditulis belum dibaca. Works **tidak** menulis hook atau daftar tepercaya ke konfigurasi global CLI (aturan Works).
+
+### 5. Lanjut, batal, ganti mesin, kuota, pembersihan **[KODE]**
+
+| | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Lanjut | `resume`; cabang `forkSession` + `resumeSessionAt` (`claude-structured-launch-resolution.ts:290,324`) | `thread/resume` (`codex-structured-thread-open.ts:149`) | Sesi ACP dibuka ulang (`acp/session/start/acp-session-reopen-failure.ts`); rinci belum dibaca |
+| Batal | `interrupt()` SDK, proses tetap hidup (`claude-structured-control-actions.ts:34-43`) | `turn/interrupt`, termasuk giliran anak (`codex-child-work-evidence.ts:296`) | Belum dibaca |
+| Pembersihan | `taskkill /T /F` dengan bukti keluar bertingkat (`claude-agent-sdk-exit-proof.ts:53-74`) | `taskkill` pohon proses (`codex-app-server-process-tree-kill.ts:30-62`) | Belum dibaca |
+
+- **Ganti mesin di tengah chat:** diizinkan (`agent-session-provider-switch-release.ts`, `PROVIDER_SWITCH_RELEASED = true`). Giliran pertama mesin baru diberi kutipan percakapan sebelumnya (`structured-agent-session-provider-handoff.ts:255`), anggaran `MAX_CONTEXT_CHARS = 36_000` karakter, pesan dan tool dipotong per 8.000 (`agent-session-handoff-context.ts:17-21`). Mode izin dibawa bila didukung mesin tujuan (`resolveCompatiblePermissionMode`).
+- **Kuota `agy`:** dikenali dari teks: potongan ≤ 2.048 karakter yang diawali `⚠` dan kalimat kuota milik `agy` menjadi batas pemakaian dengan waktu reset, bukan jawaban (`main/acp/acp-dialects/antigravity-quota-notice.ts`, `antigravity-quota-words.ts`). Sama dengan rancangan butir 7 Works, dan lebih ketat daripada sekadar mencari kata "quota".
+- **Kuota dengan banyak akun:** Orca bisa ganti akun otomatis. Tidak ditiru.
+- Pembersihan saat aplikasi ditutup dan penghentian sesi diam belum dibaca.
+
 ## Keputusan yang diminta
 
 1. **Dasar masuk Claude.** Aturan Anthropic untuk Agent SDK dengan langganan tidak jelas.
