@@ -20,7 +20,7 @@ import {
   type BotTeamSummary,
 } from "@/lib/bot-teams-api";
 import { apiJson } from "@/lib/api";
-import { draftRuntimeKey, loadConversation, setChatPrefill } from "@/lib/chat-store";
+import { draftRuntimeKey, loadConversation, refreshConversationList, setChatPrefill } from "@/lib/chat-store";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { cn } from "@/lib/utils";
 import { closeWorkspaceTab, findGroupIdForTab, getWorkspaceLayout, openOrFocusWorkspaceTab, updateWorkspaceTabMeta } from "@/lib/workspace";
@@ -268,6 +268,7 @@ export function BotFirstScreen({
         const groupId = findGroupIdForTab(getWorkspaceLayout(), tabId);
         if (groupId) closeWorkspaceTab(groupId, tabId);
         void loadConversation(conversation_id);
+        void refreshConversationList();
       })
       .catch(() => undefined); // tanpa wawancara, layar pertama tetap bisa dipakai
   }, [tabId, kickoffBotId, displayName]);

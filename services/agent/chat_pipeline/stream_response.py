@@ -1,6 +1,7 @@
 """Alur chat SSE (kontrak FE-2): persiapan request, generator `_stream_chat_response`, dan penutup status (Phase 266)."""
 
 import asyncio
+import bot_kickoff
 import steer_inbox
 from stream_runtime import run_in_executor_with_context
 import calc_model

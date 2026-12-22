@@ -107,17 +107,27 @@ function Value({ field, value }: { field: string; value: BotProposalValue | unde
   return value ? <span className="whitespace-pre-wrap break-words">{formatValue(field, value)}</span> : <span className="text-muted-foreground">Empty</span>;
 }
 
+// Folder dari backend bisa berbeda huruf besar/kecil (Windows), dan subfolder dari folder lama bukan akses baru.
+function sameItem(field: string, a: string, b: string): boolean {
+  return field === "folders" ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
+function covers(field: string, old: string, item: string): boolean {
+  if (sameItem(field, old, item)) return true;
+  return field === "folders" && item.toLowerCase().startsWith(`${old.toLowerCase().replace(/[\\/]$/, "")}\\`);
+}
+
 function widensAccess(field: string, before: BotProposalValue | undefined, after: BotProposalValue): boolean {
   if (field === "work_mode") return (MODE_RANK[String(after)] ?? 0) > (MODE_RANK[String(before)] ?? 0);
   if (!Array.isArray(after)) return false;
   const old = Array.isArray(before) ? before : [];
-  return after.some((item) => !old.includes(item));
+  return after.some((item) => !old.some((entry) => covers(field, entry, item)));
 }
 
 function ChangeRow({ field, before, after }: { field: string; before: BotProposalValue | undefined; after: BotProposalValue }) {
   const old = Array.isArray(before) ? before : [];
-  const added = Array.isArray(after) ? after.filter((item) => !old.includes(item)) : [];
-  const removed = Array.isArray(after) ? old.filter((item) => !after.includes(item)) : [];
+  const added = Array.isArray(after) ? after.filter((item) => !old.some((entry) => sameItem(field, entry, item))) : [];
+  const removed = Array.isArray(after) ? old.filter((item) => !after.some((entry) => sameItem(field, entry, item))) : [];
   return (
     <div data-change-field={field} className="space-y-1 border-t-[0.5px] border-border py-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -178,7 +188,7 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
           <ChangeRow key={field} field={field} before={proposal.before[field]} after={after} />
         ))}
       </div>
-      {error ? <p role="alert" className="mb-2 text-footnote text-destructive-text">{error}</p> : null}
+      {error && proposal.status === "pending" ? <p role="alert" className="mb-2 text-footnote text-destructive-text">{error}</p> : null}
       {proposal.status === "pending" ? (
         <div className="flex justify-end gap-2">
           <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>

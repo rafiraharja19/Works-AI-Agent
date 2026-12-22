@@ -29,6 +29,13 @@ describe("BotProposalCard", () => {
     expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
   });
 
+  it("does not call a subfolder or a different letter case wider access", async () => {
+    renderWithApp(<BotProposalCard proposal={proposal({ changes: { folders: ["C:\\Work", "C:\\Work\\scripts"] }, before: { folders: ["c:\\work"] } })} />, "/chat");
+    expect(await screen.findByText("Adds: C:\\Work\\scripts")).toBeTruthy();
+    expect(screen.queryByText("More access")).toBeNull();
+    expect(screen.queryByText(/Removes/)).toBeNull();
+  });
+
   it.each([
     ["approved", "Approved. The new setup is applied."],
     ["declined", "Rejected. Nothing changed."],

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import os
 import sys
@@ -21,6 +22,7 @@ with (
     import bot_kickoff
     import bot_policy
     import run_context
+    from chat_pipeline import stream_response
     from channels import CHANNEL_WEB_REMOTE, Principal
     from routers import bot_teams as bot_teams_router
     from store import audit, bots, db
@@ -85,6 +87,31 @@ class KickoffTests(Base):
         self.assertIn("Auditor", messages[0]["content"])
         self.assertIn("first_chat_interview", bot_kickoff.prompt_block(self.bot_id, conversation_id))
         self.assertEqual(bot_kickoff.prompt_block(self.bot_id, "other"), "")
+
+    def test_bot_chat_turn_carries_the_interview(self) -> None:
+        conversation = db.row("SELECT * FROM conversations WHERE id = ?", (self.start(),))
+        captured: list[str] = []
+
+        def fake_gated(*, start, **_kwargs):
+            with mock.patch.object(stream_response, "generate_agentic_stream", side_effect=lambda **kw: captured.append(kw["system_instruction"]) or iter(())):
+                list(start())
+            yield "done"
+
+        async def turn() -> None:
+            async for _ in stream_response._stream_chat_response(
+                conversation=conversation, message="hello", user_name="Owner", file_refs=[], file_context=None,
+                temporary_file_paths=[], upload_candidates=[], incognito=False, client_history=None,
+            ):
+                pass
+
+        with (
+            mock.patch.object(stream_response, "gated_agentic_stream", side_effect=fake_gated),
+            mock.patch.object(stream_response, "set_ai_status"),
+            mock.patch.object(stream_response, "schedule_summary_refresh"),
+            mock.patch.object(stream_response, "web_search_configured", return_value=False),
+        ):
+            asyncio.run(turn())
+        self.assertIn("first_chat_interview", "".join(captured))
 
     def test_skip_ends_the_interview(self) -> None:
         conversation_id = self.start()
