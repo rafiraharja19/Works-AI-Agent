@@ -1,6 +1,6 @@
 # ADR: Claude Code, Codex, dan Antigravity sebagai mesin chat Works
 
-Status: **disetujui pemilik 2026-12-22** (arah: 2026-11-17 K-20..K-30 dan 2026-12-09 KM-7). Spike Fase 37.0 dan [studi Orca](#studi-perilaku-orca) 2026-12-22. Isinya: [Keputusan pemilik](#keputusan-pemilik-2026-12-22); yang masih terbuka: [Belum diselaraskan](#belum-diselaraskan). Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Belum ada kode aplikasi.
+Status: **disetujui pemilik 2026-12-22** (arah: 2026-11-17 K-20..K-30 dan 2026-12-09 KM-7). Spike Fase 37.0 dan [studi Orca](#studi-perilaku-orca) 2026-12-22. Isinya: [Keputusan pemilik](#keputusan-pemilik-2026-12-22). Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Kode aplikasi: baru kerangka 37.1 (`services/agent/cli_engine/`, tanpa mesin nyata).
 
 Tanda bukti di dokumen ini: **[UJI]** dijalankan di laptop pemilik 2026-12-22 · **[KUTIP]** dari dokumen resmi, diakses 2026-12-22 · **[DUGA]** kesimpulan yang belum diuji.
 
@@ -311,8 +311,8 @@ Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberit
 | # | Pokok | Diputuskan |
 |---|---|---|
 | 1 | Masuk Claude | [Seperti Orca](#rancangan-keputusan-1-masuk-claude-seperti-orca), hanya petunjuk teks, tanpa tombol Sign in; pemakaian pribadi |
-| 2 | Perintah baca Claude | `PreToolUse`: semua perintah shell dan baca berkas di luar folder kerja lewat aturan Works. Hook belum diuji; bila tidak bisa, kembali bertanya. Berlaku penuh di Manual |
-| 3 | Folder tepercaya `agy` | Sesi ditolak bila folder kerja di bawah folder tepercaya, dengan cara mencabutnya; Works tidak mengubah setelan. Berlaku penuh di Manual |
+| 2 | Perintah baca Claude | `PreToolUse`: semua perintah shell dan baca berkas di luar folder kerja lewat aturan Works. Hook belum diuji; bila tidak bisa, kembali bertanya. Berlaku di Manual, Plan, dan Auto |
+| 3 | Folder tepercaya `agy` | Sesi ditolak bila folder kerja di bawah folder tepercaya, dengan cara mencabutnya; Works tidak mengubah setelan. Berlaku di Manual, Plan, dan Auto |
 | 4 | Konfigurasi global pemilik | Diterima; UI menampilkan "Your CLI settings also apply" |
 | 5 | Login Codex | Login ChatGPT yang sudah ada |
 | 6 | Jadwal dan kanal (K-23) | Mati bawaan; yang dipicu orang lain hanya bisa membaca |
@@ -321,21 +321,26 @@ Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberit
 | 9 | Versi | Dipin sesuai [tabel versi](#versi-yang-dipin); `claude-agent-sdk` dipasang di 37.2 setelah berumur beberapa hari |
 | 10 | Tampilan mockup | Pemilih satu kolom, status per baris, "More agents" terlipat, pembatas satu baris |
 | 11 | Mode izin bawaan chat CLI | **Seperti Orca: tanpa kartu izin.** Dipilih setelah risikonya dijelaskan |
+| 12 | Full access di chat CLI | Larangan di baris 37.11c dicabut; pilihannya ditampilkan di Settings > Agents |
+| 13 | Tool Works dan subagen saat chat CLI tanpa kartu | **Tetap memakai kartu izin** sampai Fase 31d selesai |
+| 14 | Pekerjaan CLI yang dipicu orang lain lewat kanal | Selalu hanya bisa membaca, juga bila Full access dinyalakan |
+| 15 | Cakupan keputusan 2 dan 3 | Berlaku di Manual, Plan, dan Auto, bukan hanya Manual |
 
 ## Mode izin chat CLI
 
-Tafsir keputusan 11 bersama keputusan 2, 3, dan 6:
+Tafsir keputusan 11 bersama keputusan 2, 3, 6, dan 12–15:
 
-- **Tanpa kartu adalah nilai bawaan, bukan satu-satunya mode.** Pemilik bisa memilih Manual per chat. Di Manual, keputusan 2 (`PreToolUse`) dan 3 (tolak folder tepercaya `agy`) berlaku penuh.
+- **Tanpa kartu adalah nilai bawaan, bukan satu-satunya mode.** Pemilik bisa memilih Manual per chat. Di Manual, Plan, dan Auto, keputusan 2 (`PreToolUse`) dan 3 (tolak folder tepercaya `agy`) berlaku penuh.
+- **Tool Works dan subagen tetap memakai kartu** di mode tanpa kartu sampai Fase 31d selesai (keputusan 13).
 - **Di mode tanpa kartu**, batas Works yang bukan kartu tetap berlaku sejauh CLI memungkinkan, sama dengan rancangan 31d: folder kerja, berkas terproteksi, rahasia tidak dikirim ke model, `audit_log`, Hard Stop. Keputusan 2 dan 3 tidak memunculkan kartu atau menolak sesi di mode ini.
 - **Mode aktif selalu terlihat** di UI chat (chip mode di composer).
 - **Works tidak menulis konfigurasi global CLI**, termasuk daftar folder tepercaya. Di sini Works berbeda dari Orca.
-- **Bawaan tanpa kartu hanya untuk chat yang dimulai pemilik di desktop.** Jadwal dan kanal tetap mati bawaan; pekerjaan yang dipicu orang lain hanya bisa membaca (keputusan 6). `coding_agent` tidak ikut.
+- **Bawaan tanpa kartu hanya untuk chat yang dimulai pemilik di desktop.** Jadwal dan kanal tetap mati bawaan; pekerjaan yang dipicu orang lain hanya bisa membaca (keputusan 6), juga bila Full access dinyalakan (keputusan 14). Di kerangka ini `SessionSpec.read_only`. `coding_agent` tidak ikut.
 - **Bot tunduk pada `bot_policy`.** Bot atau Team dengan mode Manual, Plan, atau Auto tidak naik menjadi tanpa kartu karena memakai mesin CLI.
 
 ### Cara menegakkan di 37.3
 
-Tanpa kartu tidak harus berarti flag lewati izin. Rancangan: Works tetap memasang penangan izin, memeriksa batas non-kartu, lalu **menjawab izinkan sendiri** (Claude `can_use_tool`, Codex `*/requestApproval`, ACP `session/request_permission`). Bagi pemilik sama: tidak ada kartu. Flag lewati izin (diizinkan 31d) tidak dipakai, karena dengan flag itu Works tidak bisa memeriksa apa pun sebelum tool jalan.
+Tanpa kartu tidak harus berarti flag lewati izin. Rancangan: Works tetap memasang penangan izin, memeriksa batas non-kartu, lalu **menjawab izinkan sendiri** (Claude `can_use_tool`, Codex `*/requestApproval`, ACP `session/request_permission`). Bagi pemilik sama: tidak ada kartu, kecuali untuk tool Works dan subagen (keputusan 13). Flag lewati izin (diizinkan 31d) tidak dipakai, karena dengan flag itu Works tidak bisa memeriksa apa pun sebelum tool jalan.
 
 Penanda: **diuji** = dijalankan di spike 2026-12-22 · **dibaca** = dari kode Orca, tidak dijalankan · **diduga** = belum diuji. Yang diuji adalah perilaku CLI, bukan penegakan Works (belum ada kode).
 
@@ -352,15 +357,6 @@ Flag lewati izin di Orca (dibaca): `--dangerously-skip-permissions`, `approvalPo
 ### Hubungan dengan Fase 31d
 
 "Tanpa kartu" di sini sama dengan mode **Full access** 31d (disetujui 2026-12-15, belum dikerjakan). Bedanya: di 31d pemilik menyalakannya sendiri; di chat CLI desktop ia menjadi bawaan. 37.1 dan 37.2 tidak perlu menunggu (37.2 mematikan tool bawaan). **37.3 perlu 31d.1 sudah merge**, karena `full_access` di `work_mode` dan batas non-kartu di `approval_policy` lahir di sana. Urutan rencana tidak berubah: 31d (1.13.x) sudah mendahului 37 (1.14.0).
-
-## Belum diselaraskan
-
-Menunggu pemilik; ADR ini tidak memutuskannya.
-
-1. Baris 37.11c melarang Full access (T-1) dan hanya memberi chip Manual/Plan/Auto. Ini bentrok dengan keputusan 11.
-2. K-20 dan K-26 menyebut tool tulis lewat kartu izin Works. Di mode tanpa kartu tidak ada kartu; apakah tool Works dan subagen juga tanpa kartu (seperti 31d) perlu ditegaskan.
-3. 31d memberlakukan Full access di jadwal dan kanal remote bila dinyalakan. Keputusan 6 membatasi pekerjaan yang dipicu orang lain menjadi hanya-baca. Perlu ditegaskan mana yang berlaku untuk mesin CLI.
-4. Apakah keputusan 2 dan 3 juga berlaku di mode Plan dan Auto (yang disebut hanya Manual).
 
 ## Status butir baris 37.0
 
