@@ -342,7 +342,7 @@ const NOTES = {
   automations: "<b>22.6-b.</b> Sakelar Pause automations di puncak pane (K-V5). Cakupan: jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh (K-14).",
   agents: "<b>23-d, 23-e, 23-f, 23-g, 22.3-b.</b> Works tidak lagi menyimpan token Claude; CLI memakai login sendiri (K-4). Codex memakai login ChatGPT (K-5). Kartu In chat: CLI sebagai mesin chat dan izinnya di jadwal/kanal (K-22, K-23). Coding rules memakai teks Ponytail (K-6) di pane ini (K-V2).",
   view_steer: "<b>14c-0, AS-42 Steer (KI-3).</b> Composer tetap bisa diketik saat giliran berjalan; tombol kirim menjadi primary saat ada teks. Catatan tampil di transkrip dengan label Steer. Works dan Codex menyisipkannya setelah langkah berikutnya; Claude Code mengantre ke giliran berikut. Catatan yang menunggu bisa diubah atau dihapus. Stop membatalkan catatan yang belum terkirim.",
-  view_modes: "<b>37.0 (23M-0), usulan, belum disetujui.</b> Pemilih tujuh mode (KM-1, KM-7) + More agents (KM-8), pembatas serah-terima (KM-3), Models &amp; keys per mode (KM-4), Subagents (KM-5), dan katalog Agents. Ikon huruf hanya pengganti; status dan angka adalah contoh. Rancangan: adr-cli-di-chat.md bagian Mode mesin dan serah-terima.",
+  view_modes: "<b>37.0 (23M-0), disetujui 2026-12-22.</b> Pemilih tujuh mode (KM-1, KM-7) + More agents (KM-8), pembatas serah-terima (KM-3), Models &amp; keys per mode (KM-4), Subagents (KM-5), dan katalog Agents. Ikon huruf hanya pengganti; status dan angka adalah contoh. Rancangan: adr-cli-di-chat.md bagian Mode mesin dan serah-terima.",
   view_cli: "<b>Fase 23, Claude Code dan Codex sebagai mesin chat.</b> Grup Claude Code dan Codex di pemilih model (foto pemilik), pemilih folder di composer yang bisa diganti di tengah sesi (K-21), kartu izin dari CLI lewat kartu Works yang sama (23-b), tool Works yang dipanggil CLI (K-20), dan keadaan belum terpasang / belum masuk / kuota habis (23-d).",
   remote: "<b>14c-7a (KI-4):</b> kartu Telegram dengan kontrol <b>Progress updates</b> (Off / Summary / Detailed, bawaan Detailed) dan pratinjau pesan di bawahnya; <b>14c-7b:</b> kartu WhatsApp memakai baris Progress updates yang sama (pratinjau identik; WhatsApp menyunting maksimal tiap 3 detik dan hanya 15 menit pertama, lalu gelembung dihapus). <b>22.4-a dan 22.4-c.</b> Satu baris per perangkat: Switch Can approve, lencana Notifications, menu ⋯ Revoke (K-V3). Perangkat baru bawaan boleh menyetujui (K-11).",
   diagnostics: "<b>22.6-c.</b> Pemeriksaan hanya-baca, dijalankan manual (K-15).",
@@ -839,7 +839,7 @@ function cliView() {
     <pre>Reminder  Send the Acme invoice
 When      Friday 09:00</pre>
     <button class="opt"><kbd>1</kbd>Allow once</button><button class="opt"><kbd>2</kbd>Allow for this chat</button><button class="opt"><kbd>3</kbd>Deny</button></section>`;
-  const err = { notsigned: `${e.n} is not signed in. Open a terminal, run <code>${cl ? "claude" : "codex login"}</code>, and sign in. Works stores no token.`,
+  const err = { notsigned: `${e.n} is not signed in. Open a terminal, run <code>${cl ? "claude auth login" : "codex login"}</code>, and sign in. Works stores no token.`,
     missing: `${e.n} is not installed. Install it and make sure the <code>${cl ? "claude" : "codex"}</code> command works in a terminal.`,
     quota: `You have reached your ${cl ? "Claude" : "ChatGPT"} plan limit. Pick a Works model to keep going, or try again after the limit resets.` }[S.cli];
   if (err) mid += `<div class="user">Summarize the open pull requests</div><p class="callout bad" style="margin:0">${err}</p>`;
@@ -847,7 +847,7 @@ When      Friday 09:00</pre>
   const chip = (t, act, label) => `<button class="btn" data-act="${act}" aria-label="${label}" style="border-radius:999px">${t} ▾</button>`;
   return `<div class="win chat" style="position:relative"><div class="tb">Invoice export</div><div class="scroll"><div class="col">${mid}</div></div>
     <div class="dock"><div class="col">${notice}<div class="composer" style="display:flex;flex-direction:column;gap:10px"><span>Reply to Works…</span>
-    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button>${chip("Manual", "noop", "Mode")}${chip(S.folder ? S.folder.split("\\").pop() : "No folder", "set:cli:folder", "Working folder")}<span class="spacer"></span>${chip(e.n === "Works" ? "Auto" : e.n + " · " + e.m, "set:cli:picker", "Model")}<button class="btn" aria-label="Send">↑</button></div></div></div></div>
+    <div style="display:flex;gap:8px;align-items:center;color:var(--fg)"><button class="btn" aria-label="Attach">+</button>${chip(S.cli === "approval" || S.cli === "worksTool" ? "Manual" : "Full access", "noop", "Mode")}${chip(S.folder ? S.folder.split("\\").pop() : "No folder", "set:cli:folder", "Working folder")}<span class="spacer"></span>${chip(e.n === "Works" ? "Auto" : e.n + " · " + e.m, "set:cli:picker", "Model")}<button class="btn" aria-label="Send">↑</button></div></div></div></div>
     ${S.cli === "picker" ? picker : ""}${S.cli === "folder" ? folders : ""}</div>`;
 }
 

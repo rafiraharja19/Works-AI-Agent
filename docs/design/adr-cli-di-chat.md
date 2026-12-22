@@ -1,6 +1,6 @@
 # ADR: Claude Code, Codex, dan Antigravity sebagai mesin chat Works
 
-Status: **arah disetujui pemilik 2026-11-17 (K-20..K-30) dan 2026-12-09 (KM-7). Spike Fase 37.0 dijalankan 2026-12-22. [Studi Orca](#studi-perilaku-orca) ditambahkan 2026-12-22. Menunggu keputusan pemilik di bagian [Keputusan yang diminta](#keputusan-yang-diminta).** Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Belum ada kode aplikasi.
+Status: **disetujui pemilik 2026-12-22** (arah: 2026-11-17 K-20..K-30 dan 2026-12-09 KM-7). Spike Fase 37.0 dan [studi Orca](#studi-perilaku-orca) 2026-12-22. Isinya: [Keputusan pemilik](#keputusan-pemilik-2026-12-22); yang masih terbuka: [Belum diselaraskan](#belum-diselaraskan). Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Belum ada kode aplikasi.
 
 Tanda bukti di dokumen ini: **[UJI]** dijalankan di laptop pemilik 2026-12-22 · **[KUTIP]** dari dokumen resmi, diakses 2026-12-22 · **[DUGA]** kesimpulan yang belum diuji.
 
@@ -12,7 +12,7 @@ Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --
 ## Rekomendasi singkat
 1. Tiga CLI bisa dipakai lewat antarmuka terprogram resmi, dengan server MCP luar dan jalur izin ke Works **[UJI]**. Syarat BERHENTI untuk `agy` tidak terpenuhi: `agy acp` ada dan memakai MCP luar.
 2. Jalur izin tiap CLI **tidak cukup sendirian**. Tiap CLI punya celah berbeda (tabel Risiko). Works harus menutupnya, bukan mengandalkan setelan bawaan.
-3. Lanjut ke 37.1 hanya setelah keputusan 1, 2, 3, dan 11 dijawab.
+3. Keputusan 1 sampai 11 sudah dijawab. Chat CLI di desktop bawaannya tanpa kartu izin; Manual bisa dipilih per chat ([Mode izin](#mode-izin-chat-cli)).
 
 ## Keputusan yang sudah ada
 
@@ -104,7 +104,7 @@ Kerangka netral vendor: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
 2. **Biner milik pemilik.** `cli_path` / `codex_bin` / `agy.exe` dari deteksi 31.3. Untuk Codex, path harus `codex.exe` asli, bukan shim npm **[UJI]**. Wheel SDK membawa biner sendiri (`claude_agent_sdk/_bundled` 314 MB, `codex_cli_bin` 549 MB di venv Windows) **[UJI]**; installer harus membuangnya.
 3. **Penghentian keras.** Setiap proses CLI masuk Job Object (`process_manager`). Stop = `interrupt`, lalu tutup klien dan matikan job bila anak masih hidup. Wajib karena temuan Codex.
 4. **Works MCP sesi.** Perluasan `mcp_serve.py`: HTTP di 127.0.0.1, token acak per proses, semua tool Works lewat jalur eksekusi yang sama dengan chat (`approval_policy`, mode kerja, `audit_log`, penyamaran, `untrusted`). Works memeriksa status server setelah start karena Claude tidak melempar error bila gagal **[UJI]**.
-5. **Izin satu pintu.** Tiga callback di atas menuju satu kartu Works. Galat, waktu habis, metode tak dikenal = tolak, lalu hentikan proses. `acceptForSession` tidak dipakai. Manual → Claude `default`, Codex `untrusted` + `read-only`, ACP `default`; Plan → mode plan; Auto → `acceptEdits` / `accept-edits` / Codex `workspace-write`, tidak pernah bypass.
+5. **Izin satu pintu.** Tiga callback di atas menuju satu kartu Works. Galat, waktu habis, metode tak dikenal = tolak, lalu hentikan proses. `acceptForSession` tidak dipakai. Manual → Claude `default`, Codex `untrusted` + `read-only`, ACP `default`; Plan → mode plan; Auto → `acceptEdits` / `accept-edits` / Codex `workspace-write`, tanpa bypass. Bawaan chat desktop adalah tanpa kartu ([Mode izin](#mode-izin-chat-cli)).
 6. **Folder kerja (K-21).** Tanpa folder, CLI berjalan di folder kosong milik Works. Ganti folder = proses baru dengan resume.
 7. **Mesin tidak boleh mengaku sukses.** Kuota habis `agy` dikenali dari teksnya dan diubah menjadi galat K9; `RateLimitEvent` Claude juga dipetakan.
 8. **Pemilih model** dari daftar yang dilaporkan CLI, tidak di-hardcode.
@@ -177,6 +177,7 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 | Kuota habis tampak seperti jawaban sukses (`agy`) | UJI | Deteksi teks, galat K9; rapuh bila teks berubah |
 | Tool tulis Works dipicu CLI dari isi web (K-20) | DUGA | Kartu izin dan `untrusted` |
 | CLI menjalankan shell tanpa sandbox di folder kerja | UJI (Claude, Codex `workspace-write`) | Kartu izin; sama dengan `coding_agent` |
+| Mode tanpa kartu: CLI menulis dan menjalankan perintah tanpa persetujuan, termasuk karena instruksi dari isi web | DIPILIH pemilik (keputusan 11) | Batas non-kartu sejauh bisa ([Mode izin](#mode-izin-chat-cli)); Manual per chat |
 | K-23 jauh dari pemakaian individual biasa; akun bisa dibatasi | KUTIP | Mati bawaan, batas harian |
 | Format protokol berubah antar versi | DUGA | Versi minimum + test kontrak |
 
@@ -288,11 +289,11 @@ Serah-terima: Orca memberi 36.000 karakter; Works tetap 12.000 (KM-3, sudah dipu
 1. `claude-agent-sdk` dengan `cli_path` = `claude.exe` milik pemilik; `canUseTool` selalu dipasang.
 2. Login = login CLI yang ada ("System default"). Works tidak mengatur `CLAUDE_CONFIG_DIR`, tidak membaca berkas kredensial, tidak menyimpan token. `CLAUDE_CODE_OAUTH_TOKEN` dan `ANTHROPIC_API_KEY` warisan dibuang (Orca hanya membuang yang pertama).
 3. `setting_sources` = `user`, `project`, `local`.
-4. Belum masuk: tombol "Sign in" menjalankan `claude auth login --claudeai`; browser dan token diurus CLI.
+4. Belum masuk: hanya teks "Run `claude auth login` in a terminal". **Tanpa tombol Sign in**; Works tidak menjalankan perintah masuk.
 5. Status masuk: perintah `claude auth status`, bukan berkas kredensial **[DUGA, uji di 37.2]**. Ajakan masuk hanya untuk galat autentikasi pihak pertama.
 6. Tanpa endpoint kuota dan tanpa multi-akun.
 
-**Risiko terhadap aturan Anthropic:** pemakaian Agent SDK dengan langganan sama dengan rekomendasi lama, tetap "tidak jelas". Satu tambahan: tombol "Sign in" bisa dibaca sebagai "offer claude.ai login" yang dilarang untuk pengembang pihak ketiga, meski yang masuk adalah biner asli. Risiko lebih kecil bila Works hanya menampilkan instruksi "Run `claude auth login` in a terminal". Perilaku Orca bukan bukti izin Anthropic.
+**Risiko terhadap aturan Anthropic:** pemakaian Agent SDK dengan langganan tetap "tidak jelas"; hanya untuk pemakaian pribadi. Tanpa tombol, Works tidak menawarkan login claude.ai. Perilaku Orca bukan bukti izin Anthropic.
 
 ## Kode Orca yang layak disalin
 
@@ -305,41 +306,61 @@ Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberit
 | `main/claude/structured/journal/claude-auth-error-classification.ts` | Membedakan "belum masuk" dari galat penyedia | 37.2 |
 | `shared/native-chat/transcript/agent-session-handoff-context.ts` | Anggaran dan pemotongan paket serah-terima | 37 serah-terima |
 
-## Keputusan yang diminta
+## Keputusan pemilik (2026-12-22)
 
-1. **Dasar masuk Claude.** Aturan Anthropic untuk Agent SDK dengan langganan tidak jelas.
-   Rekomendasi: [rancangan seperti Orca](#rancangan-keputusan-1-masuk-claude-seperti-orca), hanya untuk pemakaian pribadi, dengan tombol "Sign in"; risikonya akun bisa dibatasi.
-   Alternatif: tanpa tombol (instruksi teks saja), kunci API (berbayar, aturannya jelas), atau minta persetujuan tertulis Anthropic dulu.
-2. **Perintah baca tanpa kartu (Claude).**
-   Rekomendasi: Works memasang pemeriksaan sebelum tool (`PreToolUse`) agar semua perintah shell dan baca berkas di luar folder kerja lewat aturan Works. Hook ini belum diuji; bila tidak bisa, kembali bertanya.
-   Alternatif: seperti mode `ask` Orca, terima perilaku bawaan Claude dan tulis di UI bahwa perintah baca jalan tanpa kartu.
-3. **Folder tepercaya Antigravity.**
-   Rekomendasi: Works menolak membuka sesi `agy` bila folder kerja berada di bawah folder tepercaya, dan menjelaskan cara mencabutnya. Works tidak mengubah setelan Anda.
-   Alternatif: cukup peringatan lalu lanjut; atau seperti Orca, Works menandai folder sebagai tepercaya (menulis konfigurasi global CLI, penulisan berkas lalu jalan tanpa kartu).
-4. **Hook, plugin, dan aturan global Anda di sesi CLI.**
-   Rekomendasi: terima dan tampilkan "Your CLI settings also apply".
-   Alternatif: isolasi dengan folder konfigurasi terpisah per CLI; Anda harus masuk ulang dan hasilnya belum diuji.
-5. **Login Codex.**
-   Rekomendasi: tetap login ChatGPT yang sudah ada (diizinkan untuk aplikasi lokal).
-   Alternatif: Sign in with ChatGPT, yang disarankan OpenAI tetapi membuat Works menyimpan token (melanggar K-4).
-6. **Jadwal dan kanal memakai langganan (K-23).**
-   Rekomendasi: tetap mati bawaan; jadwal Claude dan Codex yang sering sebaiknya pakai kunci API.
-   Alternatif: tidak menyediakan CLI untuk jadwal dan kanal sama sekali.
-7. **Tabel baru untuk sesi mesin.**
-   Rekomendasi: setujui migrasi `conversation_engine_sessions`.
-   Alternatif: simpan peta sebagai JSON di baris percakapan (tanpa tabel baru, lebih sulit diperiksa).
-8. **Masuk penilai supervisor (citra Docker).** Penilai sekarang memakai token `claude setup-token` yang disimpan Works, dan `coding_agent` berbagi token itu. Kontainer tidak bisa memakai login di laptop tanpa membaca berkas login.
-   Rekomendasi: penilai memakai kunci API; token langganan dihapus dari Works di 37.9.
-   Alternatif: pertahankan token khusus penilai sebagai pengecualian K-4, dengan risiko bertentangan dengan aturan Anthropic "may not ... store".
-9. **Versi yang dipin.**
-   Rekomendasi: versi di tabel di atas; `claude-agent-sdk` dipasang di 37.2 setelah versi itu berumur beberapa hari.
-   Alternatif: tunda pin sampai tiap adapter dikerjakan.
-10. **Pilihan tampilan di mockup Engine modes.**
-    Rekomendasi: pemilih satu kolom dengan status per baris; "More agents" terlipat; pembatas satu baris yang bisa dibuka.
-    Alternatif: pemilih dua kolom (mode kiri, model kanan).
-11. **Mode izin bawaan chat CLI.** Orca bawaannya melewati izin.
-    Rekomendasi: bawaan "Manual" (setiap tindakan lewat kartu), tanpa mode lewati izin.
-    Alternatif: seperti Orca, sediakan atau jadikan bawaan full access. Akibatnya CLI menulis dan menjalankan perintah di laptop Anda tanpa kartu, termasuk karena instruksi dari isi web; kerusakan bisa tidak dapat dikembalikan.
+| # | Pokok | Diputuskan |
+|---|---|---|
+| 1 | Masuk Claude | [Seperti Orca](#rancangan-keputusan-1-masuk-claude-seperti-orca), hanya petunjuk teks, tanpa tombol Sign in; pemakaian pribadi |
+| 2 | Perintah baca Claude | `PreToolUse`: semua perintah shell dan baca berkas di luar folder kerja lewat aturan Works. Hook belum diuji; bila tidak bisa, kembali bertanya. Berlaku penuh di Manual |
+| 3 | Folder tepercaya `agy` | Sesi ditolak bila folder kerja di bawah folder tepercaya, dengan cara mencabutnya; Works tidak mengubah setelan. Berlaku penuh di Manual |
+| 4 | Konfigurasi global pemilik | Diterima; UI menampilkan "Your CLI settings also apply" |
+| 5 | Login Codex | Login ChatGPT yang sudah ada |
+| 6 | Jadwal dan kanal (K-23) | Mati bawaan; yang dipicu orang lain hanya bisa membaca |
+| 7 | Tabel sesi mesin | Migrasi `conversation_engine_sessions` disetujui |
+| 8 | Penilai supervisor | Kunci API; token langganan dihapus dari Works di 37.9 |
+| 9 | Versi | Dipin sesuai [tabel versi](#versi-yang-dipin); `claude-agent-sdk` dipasang di 37.2 setelah berumur beberapa hari |
+| 10 | Tampilan mockup | Pemilih satu kolom, status per baris, "More agents" terlipat, pembatas satu baris |
+| 11 | Mode izin bawaan chat CLI | **Seperti Orca: tanpa kartu izin.** Dipilih setelah risikonya dijelaskan |
+
+## Mode izin chat CLI
+
+Tafsir keputusan 11 bersama keputusan 2, 3, dan 6:
+
+- **Tanpa kartu adalah nilai bawaan, bukan satu-satunya mode.** Pemilik bisa memilih Manual per chat. Di Manual, keputusan 2 (`PreToolUse`) dan 3 (tolak folder tepercaya `agy`) berlaku penuh.
+- **Di mode tanpa kartu**, batas Works yang bukan kartu tetap berlaku sejauh CLI memungkinkan, sama dengan rancangan 31d: folder kerja, berkas terproteksi, rahasia tidak dikirim ke model, `audit_log`, Hard Stop. Keputusan 2 dan 3 tidak memunculkan kartu atau menolak sesi di mode ini.
+- **Mode aktif selalu terlihat** di UI chat (chip mode di composer).
+- **Works tidak menulis konfigurasi global CLI**, termasuk daftar folder tepercaya. Di sini Works berbeda dari Orca.
+- **Bawaan tanpa kartu hanya untuk chat yang dimulai pemilik di desktop.** Jadwal dan kanal tetap mati bawaan; pekerjaan yang dipicu orang lain hanya bisa membaca (keputusan 6). `coding_agent` tidak ikut.
+- **Bot tunduk pada `bot_policy`.** Bot atau Team dengan mode Manual, Plan, atau Auto tidak naik menjadi tanpa kartu karena memakai mesin CLI.
+
+### Cara menegakkan di 37.3
+
+Tanpa kartu tidak harus berarti flag lewati izin. Rancangan: Works tetap memasang penangan izin, memeriksa batas non-kartu, lalu **menjawab izinkan sendiri** (Claude `can_use_tool`, Codex `*/requestApproval`, ACP `session/request_permission`). Bagi pemilik sama: tidak ada kartu. Flag lewati izin (diizinkan 31d) tidak dipakai, karena dengan flag itu Works tidak bisa memeriksa apa pun sebelum tool jalan.
+
+Penanda: **diuji** = dijalankan di spike 2026-12-22 · **dibaca** = dari kode Orca, tidak dijalankan · **diduga** = belum diuji. Yang diuji adalah perilaku CLI, bukan penegakan Works (belum ada kode).
+
+| Batas | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Folder kerja | Jalur tool berkas bisa diperiksa di penangan (diduga). Shell **tidak bisa** dikurung (diduga) | Sandbox `workspace-write` + tolak eskalasi ke luar folder (diduga, sandbox Windows belum diuji) | Tulis di luar workspace gagal (diuji, di mode dengan kartu; tanpa kartu diduga). Shell tidak bisa dikurung (diduga) |
+| Berkas terproteksi | Tool berkas bisa ditolak (diduga). Perintah baca yang diizinkan otomatis tidak sampai ke penangan (diuji: `echo`); butuh `PreToolUse` (diduga). Lewat shell tidak andal (diduga) | Perubahan berkas bisa ditolak (diduga). Perintah hanya bisa dicocokkan dari teksnya, tidak andal (diduga) | Yang meminta izin bisa ditolak (diduga). Tulis di folder tepercaya **tidak meminta izin, jadi tidak bisa ditegakkan** (diuji) |
+| Rahasia tidak dikirim ke model | Kunci Works tidak masuk lingkungan anak, keluaran tool Works disamarkan (diduga). Berkas yang dibaca CLI sendiri **tidak bisa** disamarkan (diduga) | Sama | Sama |
+| `audit_log` | Tool Works: tercatat di jalur eksekusi Works (diduga). Tool bawaan: dicatat dari aliran event (event diuji, pencatatan diduga) | Sama; dari `item/started` dan `item/completed` (event diuji) | Sama; dari `tool_call` (diuji). Apakah semua tulis tanpa izin muncul sebagai event: diduga |
+| Hard Stop | `interrupt()` mematikan pohon proses (diuji) | `turn_interrupt` menyisakan anak hidup; `close()` mematikan (diuji); Job Object (diduga) | `cancel` belum diuji; anak MCP sempat tertinggal (diuji); Job Object (diduga) |
+
+Flag lewati izin di Orca (dibaca): `--dangerously-skip-permissions`, `approvalPolicy never` + `danger-full-access`, dan `agy acp --dangerously-skip-permissions`.
+
+### Hubungan dengan Fase 31d
+
+"Tanpa kartu" di sini sama dengan mode **Full access** 31d (disetujui 2026-12-15, belum dikerjakan). Bedanya: di 31d pemilik menyalakannya sendiri; di chat CLI desktop ia menjadi bawaan. 37.1 dan 37.2 tidak perlu menunggu (37.2 mematikan tool bawaan). **37.3 perlu 31d.1 sudah merge**, karena `full_access` di `work_mode` dan batas non-kartu di `approval_policy` lahir di sana. Urutan rencana tidak berubah: 31d (1.13.x) sudah mendahului 37 (1.14.0).
+
+## Belum diselaraskan
+
+Menunggu pemilik; ADR ini tidak memutuskannya.
+
+1. Baris 37.11c melarang Full access (T-1) dan hanya memberi chip Manual/Plan/Auto. Ini bentrok dengan keputusan 11.
+2. K-20 dan K-26 menyebut tool tulis lewat kartu izin Works. Di mode tanpa kartu tidak ada kartu; apakah tool Works dan subagen juga tanpa kartu (seperti 31d) perlu ditegaskan.
+3. 31d memberlakukan Full access di jadwal dan kanal remote bila dinyalakan. Keputusan 6 membatasi pekerjaan yang dipicu orang lain menjadi hanya-baca. Perlu ditegaskan mana yang berlaku untuk mesin CLI.
+4. Apakah keputusan 2 dan 3 juga berlaku di mode Plan dan Auto (yang disebut hanya Manual).
 
 ## Status butir baris 37.0
 
@@ -364,4 +385,4 @@ Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberit
 | 6 sampai 9: skill, MCP pihak ketiga, subagen, memori | Rancangan; subagen diuji (Claude, Codex) | Butir 6 sampai 9 |
 | 10: kontrak `AgentEngine` cukup untuk ACP | Terjawab untuk giliran, aliran, izin, resume | UJI `agy`; DUGA untuk agent lain |
 | 11: resume setelah ganti mesin | **Belum** diuji ujung ke ujung | Uji di 40.5 |
-| Mockup dan rancangan 23M-0 | Mockup dan bagian serah-terima | Menunggu pilihan pemilik |
+| Mockup dan rancangan 23M-0 | Disetujui 2026-12-22 | Mockup dan bagian serah-terima |
