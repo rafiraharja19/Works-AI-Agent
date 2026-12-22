@@ -110,6 +110,16 @@ class BotDocUpdate(BaseModel):
 
     content: str = Field(max_length=bots.BOT_DOC_MAX_CHARS)
     summary: str = Field(default="", max_length=bots.SUMMARY_MAX_CHARS)
+    expected_version: int = Field(ge=0)
+    # "Use theirs": `content` hanya dicatat di riwayat; isi tersimpan tetap berlaku.
+    keep_current: bool = False
+
+
+class BotDocRestore(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)
+    expected_version: int = Field(ge=0)
 
 
 # --- helper validasi & metadata kebijakan --------------------------------------------------------------------------
@@ -406,33 +416,52 @@ async def get_bot_doc(bot_id: str, kind: str) -> dict[str, Any]:
         raise_store_error(exc)
 
 
+def _audit_doc(bot_id: str, doc: dict[str, Any]) -> None:
+    bot = bots.get_bot(bot_id)
+    audit_write(
+        "bot:doc_update",
+        "perbarui dokumen bot",
+        {
+            "bot_id": bot_id,
+            "team_id": bot["team_id"] if bot else None,
+            "doc_kind": doc["doc_kind"],
+            "version": doc["version"],
+            "length": len(doc["content"]),
+        },
+    )
+
+
 @router.put("/api/bots/{bot_id}/docs/{kind}")
 async def put_bot_doc(request: Request, bot_id: str, kind: str, body: BotDocUpdate) -> dict[str, Any]:
     if kind not in bots.DOC_KINDS:
         raise api_error(400, "invalid_doc_kind", "Invalid bot document kind.")
-    channel = request_channel(request)
 
     def work() -> dict[str, Any]:
-        doc = bots.set_bot_doc(bot_id, kind, body.content, source="owner", summary=body.summary)
-        bot = bots.get_bot(bot_id)
-        audit_write(
-            "bot:doc_update",
-            "perbarui dokumen bot",
-            {
-                "bot_id": bot_id,
-                "team_id": bot["team_id"] if bot else None,
-                "doc_kind": kind,
-                "version": doc["version"],
-                "length": len(doc["content"]),
-            },
-            channel=channel,
-        )
+        if body.keep_current:
+            doc = bots.keep_current_doc(bot_id, kind, body.content, body.expected_version)
+        else:
+            doc = bots.set_bot_doc(
+                bot_id, kind, body.content, source="owner", summary=body.summary, expected_version=body.expected_version
+            )
+        _audit_doc(bot_id, doc)
         return {"doc": doc}
 
-    try:
-        return await asyncio.to_thread(work)
-    except Exception as exc:  # noqa: BLE001
-        raise_store_error(exc)
+    return await _owner_desktop(request, work)
+
+
+@router.post("/api/bots/{bot_id}/docs/{kind}/restore")
+async def restore_bot_doc(request: Request, bot_id: str, kind: str, body: BotDocRestore) -> dict[str, Any]:
+    def work() -> dict[str, Any]:
+        doc = bots.restore_bot_doc(bot_id, kind, body.version, body.expected_version)
+        _audit_doc(bot_id, doc)
+        return {"doc": doc}
+
+    return await _owner_desktop(request, work)
+
+
+@router.get("/api/bots/{bot_id}/history")
+async def get_bot_history(request: Request, bot_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: bots.bot_doc_history(bot_id))
 
 
 # --- wawancara chat pertama dan usulan bot (35.6e) -----------------------------------------------------------------

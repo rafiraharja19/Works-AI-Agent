@@ -127,6 +127,8 @@ class BotsTeamsApiTests(unittest.TestCase):
             ("POST", "/api/bots/boss-umum/move"),
             ("GET", "/api/bots/boss-umum/docs/soul"),
             ("PUT", "/api/bots/boss-umum/docs/soul"),
+            ("POST", "/api/bots/boss-umum/docs/soul/restore"),
+            ("GET", "/api/bots/boss-umum/history"),
         ]
         for method, path in checks:
             with self.subTest(method=method, path=path):
@@ -329,7 +331,7 @@ class BotsTeamsApiTests(unittest.TestCase):
 
         # Dokumen SOUL/MEMORY + audit tanpa isi
         secret_mem = "PRIVATE_BOT_MEMORY_XYZ"
-        put_mem = self.client.put(f"/api/bots/{bot_id}/docs/memory", json={"content": secret_mem, "summary": "note"})
+        put_mem = self.client.put(f"/api/bots/{bot_id}/docs/memory", json={"content": secret_mem, "summary": "note", "expected_version": 1})
         self.assertEqual(put_mem.status_code, 200)
         self.assertEqual(put_mem.json()["doc"]["version"], 2)
         self.assertEqual(self.client.get(f"/api/bots/{bot_id}/docs/memory").json()["doc"]["content"], secret_mem)

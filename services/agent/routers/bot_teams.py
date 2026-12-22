@@ -38,12 +38,14 @@ _NOT_FOUND_CODES = frozenset({
     "team_not_found",
     "bot_not_found",
     "boss_not_found",
+    "revision_not_found",
     "target_bot_not_found",
     "proposer_bot_not_found",
     "orca_bots_not_found",
     "orca_bot_not_found",
 })
 _CONFLICT_CODES = frozenset({
+    "doc_version_conflict",
     "team_slug_exists",
     "team_id_exists",
     "default_team_protected",
