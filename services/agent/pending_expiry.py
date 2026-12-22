@@ -88,20 +88,20 @@ def expire_pending(row: dict) -> Optional[dict]:
     origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (conversation_id,)) or "desktop"
     summary = str(approval.get("summary") or approval.get("tool") or "")[:200]
     if side_chat_id is None:  # D-1/D-11: kartu side chat tidak pernah bocor ke Telegram/WhatsApp
-        _notify(pending_id, origin, summary)
+        _notify(pending_id, origin, summary, conversation_id)
         _send_whatsapp(conversation_id, origin, summary)  # satu-satunya tempat pesan kanal dikirim: penyapu dan pembacaan sama-sama lewat sini, hanya pemenang lease yang sampai
     else:
-        job_store.add_notification("desktop", "approval_expired", "Approval expired", f"{EXPIRED_TEXT} {summary}".strip(), dedupe_key=f"approval_expired:{pending_id}")
+        job_store.add_notification("desktop", "approval_expired", "Approval expired", f"{EXPIRED_TEXT} {summary}".strip(), dedupe_key=f"approval_expired:{pending_id}", conversation_id=conversation_id)
     return {"pending_id": pending_id, "conversation_id": conversation_id, "side_chat_id": side_chat_id, "origin": origin, "summary": summary}
 
 
-def _notify(pending_id: str, origin: str, summary: str) -> None:
+def _notify(pending_id: str, origin: str, summary: str, conversation_id: str) -> None:
     """Notifikasi desktop (stream yang sudah ada) selalu; Telegram lewat antrean pengirimnya. ``dedupe_key`` menjaga satu kali per izin."""
     body = f"{EXPIRED_TEXT} {summary}".strip()
     key = f"approval_expired:{pending_id}"
     channels = ["desktop"] + ([CHANNEL_TELEGRAM] if origin == CHANNEL_TELEGRAM else [])
     for channel in channels:
-        job_store.add_notification(channel, "approval_expired", "Approval expired", body, dedupe_key=key)
+        job_store.add_notification(channel, "approval_expired", "Approval expired", body, dedupe_key=key, conversation_id=conversation_id)
 
 
 def _send_whatsapp(conversation_id: str, origin: str, summary: str) -> None:

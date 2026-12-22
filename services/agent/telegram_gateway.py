@@ -711,7 +711,7 @@ class TelegramGateway:
             if age > NOTIFICATION_MAX_AGE_SECONDS:
                 await asyncio.to_thread(job_store.mark_delivered, row["id"])
                 continue
-            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram") != "send":
+            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram", bot_id=row.get("bot_id")) != "send":
                 continue  # Team sedang dibisukan atau dalam jam tenang; tahan pengiriman sampai selesai
             text = split_text(f"{row['title']}\n{row['body']}".strip(), max_parts=1)[0]
             delivered = False
