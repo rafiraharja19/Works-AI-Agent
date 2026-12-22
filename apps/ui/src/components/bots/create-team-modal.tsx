@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Check, Info, Sparkles } from "lucide-react";
+import { Check, Info } from "lucide-react";
+import { TeamDraftDescribe } from "@/components/bots/team-draft-describe";
 import { TeamDraftReview } from "@/components/bots/team-draft-review";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,7 +86,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   const [drafting, setDrafting] = useState(false);
   const [draft, setDraft] = useState<{ id: number; value: TeamDraftResponse } | null>(null);
   const draftAbort = useRef<AbortController | null>(null);
-  const goalId = useId();
 
   const cancelDraft = () => {
     draftAbort.current?.abort();
@@ -216,51 +216,18 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
             onBusyChange={setSubmitting}
           />
         ) : mode === "describe" ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void requestDraft();
+          <TeamDraftDescribe
+            goal={goal}
+            drafting={drafting}
+            modeSwitch={modeSwitch}
+            errorBlock={errorBlock}
+            onGoalChange={(value) => {
+              setGoal(value);
+              if (error) setError(null);
             }}
-            className="flex flex-col gap-4"
-          >
-            <DialogHeader>
-              <DialogTitle>New team</DialogTitle>
-              <DialogDescription>A low-cost model drafts the team and its bots.</DialogDescription>
-            </DialogHeader>
-            {modeSwitch}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={goalId} className="text-callout text-foreground">
-                What should this team do?
-              </label>
-              <textarea
-                id={goalId}
-                autoFocus
-                rows={5}
-                maxLength={2000}
-                value={goal}
-                readOnly={drafting}
-                onChange={(event) => {
-                  setGoal(event.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder="Make science videos for high school students: scripts, editing, and fact checks."
-                className="w-full resize-y rounded-control border-[0.5px] border-emphasis bg-background px-2.5 py-2 text-body text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-            <p role="status" className="text-footnote text-muted-foreground">
-              {drafting ? "Drafting your team…" : "Nothing is saved until you review it. A draft never sets Full access."}
-            </p>
-            {errorBlock}
-            <DialogFooter>
-              <Button type="button" variant="secondary" onClick={drafting ? cancelDraft : () => onOpenChange(false)}>
-                {drafting ? "Stop drafting" : "Cancel"}
-              </Button>
-              <Button type="submit" variant="primary" disabled={!goal.trim() || drafting} loading={drafting}>
-                <Sparkles aria-hidden="true" />
-                Draft team
-              </Button>
-            </DialogFooter>
-          </form>
+            onSubmit={() => void requestDraft()}
+            onCancel={drafting ? cancelDraft : () => onOpenChange(false)}
+          />
         ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
           <DialogHeader>
