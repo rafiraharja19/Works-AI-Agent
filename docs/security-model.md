@@ -223,4 +223,4 @@ Pemilik memutuskan: tab browser Works menerima **semua skema URL**, dan agen (`b
 Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop).
 
 * **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works.
-* **Celah yang sudah ada sekarang (dibaca di kode, belum diuji):** `webhook` tidak dihitung kanal remote, sehingga Bot/Team ber-`full_access` (hanya bisa diset lewat API desktop) menjalankan isi webhook tanpa kartu dan tanpa tanda `untrusted`.
+* **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
