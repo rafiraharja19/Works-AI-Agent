@@ -297,6 +297,28 @@ class TransportAndCacheTests(CatalogBaseCase):
         second = model_catalog._read_cached_json(target)
         self.assertEqual(second, {"last_error": "rate_limited"})
 
+    def test_write_during_read_does_not_leave_stale_cache(self) -> None:
+        # Thread lain menulis setelah pembaca membaca isi lama, sebelum ia menyimpannya ke cache.
+        target = self.data_dir / "model_catalog" / "state.json"
+        fixed_ns = 1_700_000_000_000_000_000
+
+        def write(value: str) -> None:
+            model_catalog._atomic_write_json(target, {"last_error": value})
+            os.utime(target, ns=(fixed_ns, fixed_ns))
+
+        write("key_rejected")
+        real_read = Path.read_bytes
+
+        def read_then_overwrite(path: Path) -> bytes:
+            raw = real_read(path)
+            write("rate_limited")
+            return raw
+
+        with mock.patch.object(Path, "read_bytes", read_then_overwrite):
+            model_catalog._read_cached_json(target)
+
+        self.assertEqual(model_catalog._read_cached_json(target), {"last_error": "rate_limited"})
+
 
 class ResolutionUsageAndApiTests(CatalogBaseCase):
     def setUp(self) -> None:
