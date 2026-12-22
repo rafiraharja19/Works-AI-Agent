@@ -250,6 +250,13 @@ Hook status aktif bawaan (`agentStatusHooksEnabled: true`, `default-global-setti
 - **Kuota dengan banyak akun:** Orca bisa ganti akun otomatis. Tidak ditiru.
 - Pembersihan saat aplikasi ditutup dan penghentian sesi diam belum dibaca.
 
+### 6. Jadwal, kanal, dan worker latar **[KODE]**
+
+- **Automations** (jadwal dan webhook) menjalankan CLI sebagai sesi chat terstruktur atau sebagai terminal (`automations/launch/automation-agent-run-result.ts:31`), dengan login pengguna yang sama. Tidak ada jalur kunci API khusus otomasi yang terlihat. Tidak ditemukan penurunan izin khusus otomasi, jadi tampaknya ikut bawaan chat (lewati izin) **[DUGA]**.
+- **Bot** (termasuk pemicu dari orang lain): run "look-around" hanya boleh membaca lewat daftar izin, run "reply-only" tanpa tool sama sekali; ditegakkan Orca di tempat tool dipanggil (`bots/bot-look-around-policy.ts:1-40`).
+- **Worker orkestrasi:** mewarisi izin chat koordinator bila mesinnya berbeda dan pengguna tidak mengetik izin sendiri; selain itu seperti chat baru (`orchestration/worker/start/worker-chat-permission.ts`).
+- Batas run harian dan henti darurat: belum dibaca. Rancangan Works (keputusan 6) tidak berubah.
+
 ## Keputusan yang diminta
 
 1. **Dasar masuk Claude.** Aturan Anthropic untuk Agent SDK dengan langganan tidak jelas.
