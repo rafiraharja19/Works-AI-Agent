@@ -13,6 +13,7 @@ const assetUrl = (file: string) => assetUrls[`../../assets/bot-avatars/${file}`]
 export const AVATAR_TEMPLATES = manifest.map((item) => ({
   id: item.id,
   label: item.label.en,
+  tags: item.tags as string[],
   url: assetUrl(item.file128)!,
 }));
 

@@ -7,7 +7,7 @@
       "id": "Mochi",
       "en": "Mochi"
     },
-    "tags": [],
+    "tags": ["assistant", "general"],
     "color": "#e7dacf"
   },
   {
@@ -18,7 +18,7 @@
       "id": "Blue",
       "en": "Blue"
     },
-    "tags": [],
+    "tags": ["coder", "developer"],
     "color": "#cfe3f1"
   },
   {
@@ -29,7 +29,7 @@
       "id": "Cloud",
       "en": "Cloud"
     },
-    "tags": [],
+    "tags": ["planner"],
     "color": "#dcd5ed"
   },
   {
@@ -40,7 +40,7 @@
       "id": "Bunny",
       "en": "Bunny"
     },
-    "tags": [],
+    "tags": ["writer", "narrator"],
     "color": "#f3e6c4"
   },
   {
@@ -51,7 +51,7 @@
       "id": "Bear",
       "en": "Bear"
     },
-    "tags": [],
+    "tags": ["reviewer", "auditor"],
     "color": "#f5ddcf"
   },
   {
@@ -62,7 +62,7 @@
       "id": "Clover",
       "en": "Clover"
     },
-    "tags": [],
+    "tags": ["researcher"],
     "color": "#ccd6ef"
   },
   {
@@ -73,7 +73,7 @@
       "id": "Jelly",
       "en": "Jelly"
     },
-    "tags": [],
+    "tags": ["designer"],
     "color": "#f5cfd8"
   },
   {
@@ -84,7 +84,7 @@
       "id": "Sprout",
       "en": "Sprout"
     },
-    "tags": [],
+    "tags": ["analyst"],
     "color": "#cee4ce"
   },
   {
@@ -95,7 +95,7 @@
       "id": "Drop",
       "en": "Drop"
     },
-    "tags": [],
+    "tags": ["editor", "video"],
     "color": "#cbe5e9"
   },
   {
@@ -106,7 +106,7 @@
       "id": "Cat",
       "en": "Cat"
     },
-    "tags": [],
+    "tags": ["marketer", "social"],
     "color": "#cbe6dc"
   }
 ]
