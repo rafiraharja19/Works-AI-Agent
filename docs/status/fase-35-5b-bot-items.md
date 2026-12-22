@@ -2,6 +2,18 @@
 
 Branch `fase-35-5b-bot-items`. PR ke `main`, tidak di-merge worker.
 
+## UI versi 3 (handoff koordinator, mockup disetujui 2026-12-22)
+Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; kawal ci-ok; `worker_done` sekali.
+- [x] merge origin/main (b3a06f52); fix tool declaration + option index; mockup + rencana/ARCHITECTURE.
+- [ ] 3 klik Team = Settings > Teams & bots (Team terpilih); panah terpisah buka/tutup (keyboard + nama aksesibel; juga rail).
+- [ ] 4 hapus jalur chat ke Team (kode, bukan data); percakapan lama Team tanpa Bot tetap terbuka dari Recents.
+- [ ] 5 ruang kerja pindah saat klik Bot (layout per Team pulih); "New chat" tidak mewarisi team_id/bot_id.
+- [ ] 6+7 hapus pemilih Chat/Items; sidebar kanan di chat Boss saja (pakai panel kanan yang ada, jangan tumpuk); ringkas, bisa dibuka; Needs you, Working, Stale terlipat, Done; filter bot; tutup -> tombol + jumlah; angka sama di baris Boss; 720 px menutupi chat.
+- [ ] 8 layar awal chat Boss (tanpa janji Boss membagi tugas; Fase 39).
+- [ ] tes 3-7; tes lama klik Team disesuaikan; skrip Electron 35.5, 35.5d, 35.6, 35.6d, 35.6e, 35.8b diperiksa.
+- [ ] skrip 35-5b ditulis ulang untuk sidebar; screenshot Boss terang/gelap 1280 + 720, sidebar tertutup, bot anggota, pengaturan Team, kosong, gagal.
+- Catatan: skrip Electron 35-5b flaky pada klik (modal Create bot masih terbuka/menghalangi); Stop menahan antrean gagal 2 dari ~5 run, belum didiagnosis: cek ulang.
+
 ## Selesai
 - Backend (`c1f8f665`): migrasi 0090, store, tool `bot_item`, router, pemulihan antrean saat start, tes (131 fokus lulus), dokumen backend.
 - Keputusan K1–K14 dan tool `bot_item` dicatat di rencana-tim-bot.md.
