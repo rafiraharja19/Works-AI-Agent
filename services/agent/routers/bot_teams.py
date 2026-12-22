@@ -18,6 +18,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 import bot_policy
+import bot_team_drafter
 import permissions
 import secret_patterns
 from api_errors import api_error
@@ -548,6 +549,56 @@ async def create_bot_team(request: Request, body: TeamCreate) -> dict[str, Any]:
 
     try:
         return await asyncio.to_thread(work)
+    except Exception as exc:  # noqa: BLE001
+        raise_store_error(exc)
+
+
+class TeamDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: str = Field(max_length=20_000)
+
+
+class TeamFromDraft(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    draft: dict[str, Any]  # divalidasi ulang penuh oleh bot_team_drafter.save_draft
+
+
+@router.post("/api/bot-teams/draft")
+async def draft_bot_team(body: TeamDraftRequest) -> dict[str, Any]:
+    """Draf Tim dari deskripsi (35.6d, TB-10). Tidak menulis apa pun."""
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(bot_team_drafter.generate_draft, body.description),
+            timeout=bot_team_drafter.TIMEOUT_SECONDS,
+        )
+    except asyncio.TimeoutError:  # shortcut: utas panggilan model tetap selesai sendiri; tidak ada tulis DB, jadi aman
+        raise api_error(504, "draft_timeout", "The draft took too long. Try again.") from None
+    except bot_team_drafter.DraftError as exc:
+        raise api_error(exc.status_code, exc.code, exc.message) from None
+
+
+@router.post("/api/bot-teams/from-draft", status_code=201)
+async def create_bot_team_from_draft(request: Request, body: TeamFromDraft) -> dict[str, Any]:
+    """Simpan sekali draf yang sudah ditinjau pemilik: Team + Boss + semua bot atomik."""
+    channel = request_channel(request)
+
+    def work() -> dict[str, Any]:
+        team_id, count = bot_team_drafter.save_draft(body.draft)
+        team = bot_teams.get_team(team_id)
+        audit_write(
+            "bot_team:create_from_draft",
+            "buat tim bot dari draf",
+            {"team_id": team_id, "slug": team["slug"], "bot_count": count, "default_work_mode": team["default_work_mode"]},
+            channel=channel,
+        )
+        return {"team": _team_summary(team), "boss": bots.get_team_boss(team_id)}
+
+    try:
+        return await asyncio.to_thread(work)
+    except bot_team_drafter.DraftError as exc:
+        raise api_error(exc.status_code, exc.code, exc.message) from None
     except Exception as exc:  # noqa: BLE001
         raise_store_error(exc)
 
