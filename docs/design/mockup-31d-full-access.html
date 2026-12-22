@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Works mockup 31d: Full access</title>
+<style>
+:root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--grouped-bg:#f2f2f7;--grouped-card:#ffffff;--fg:#000000;--muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--primary:#0066d6;--primary-foreground:#ffffff;
+--status-warning:#ff9500;--status-warning-text:#a84b00;--status-warning-bg:rgba(255,149,0,.12);--pop:#f2f2f7;--shadow-pop:0 8px 28px rgba(0,0,0,.18);
+--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--r-control:8px;--r-card:12px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--grouped-bg:#0a0a0a;--grouped-card:#171717;--fg:#f0f0f0;--muted:#acacac;
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--primary:#e5e5e5;--primary-foreground:#171717;
+--status-warning:#ff9f0a;--status-warning-text:#ff9f0a;--status-warning-bg:rgba(255,159,10,.18);--pop:#171717;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2)}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.mk-top{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border);font-size:12px}
+.mk-top a{color:var(--fg)}
+.app{display:flex;background:var(--grouped-bg);width:1280px;height:760px;overflow:hidden}
+.app.narrow{width:720px}
+.sb{width:245px;flex:none;background:var(--bg-elev);border-right:.5px solid var(--border);padding:8px;font-size:13px}
+.sbi{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 8px;border-radius:6px}
+.sbi.on{background:var(--bg-elev-2)}
+.sbi .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbh{padding:10px 8px 2px;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.narrow .sb{width:56px}
+.narrow .sbh,.narrow .sbi .grow{display:none}
+.narrow .sbi{justify-content:center;padding:2px 0}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:.5px solid var(--border);font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--status-warning-bg);color:var(--status-warning-text);white-space:nowrap}
+.body{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.col{width:100%;max-width:720px;display:flex;flex-direction:column;gap:12px}
+.me{align-self:flex-end;background:var(--bg-elev-2);border-radius:var(--r-card);padding:8px 12px;max-width:80%}
+.tool{font-size:13px;color:var(--muted)}
+.composer{margin-top:auto;width:100%;max-width:720px;position:relative;background:var(--grouped-card);border:.5px solid var(--border-strong);border-radius:16px;padding:10px 12px}
+.composer .ph{color:var(--muted);padding-bottom:18px}
+.bar{display:flex;gap:8px;align-items:center}
+.bar .sp{flex:1}
+.mode{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--status-warning-bg);color:var(--status-warning-text);border-radius:var(--r-control);padding:4px 10px;font-weight:600;font-size:13px}
+.send{border:0;background:var(--primary);color:var(--primary-foreground);border-radius:999px;width:28px;height:28px}
+.menu{position:absolute;right:52px;bottom:48px;width:260px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:4px}
+.mi{display:flex;gap:8px;padding:6px 8px;border-radius:6px}
+.mi b{font-weight:600;display:block;font-size:13px}
+.mi small{display:block;color:var(--muted);font-size:12px}
+.mi .ic{width:16px;flex:none;text-align:center}
+.mi.on{background:var(--bg-elev-2)}
+.mi.off{opacity:.55}
+.card{background:var(--grouped-card);border:.5px solid var(--border);border-radius:var(--r-card)}
+.card h3{margin:0;padding:10px 14px;font-size:13px;border-bottom:.5px solid var(--border)}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 14px;border-bottom:.5px solid var(--border)}
+.row:last-child{border-bottom:0}
+.row .l{flex:1;min-width:220px}
+.row small{display:block;color:var(--muted);font-size:12px}
+.row .warn{color:var(--status-warning-text)}
+select{border:.5px solid var(--border-strong);background:var(--bg);border-radius:var(--r-control);padding:4px 8px;min-width:150px}
+.tg{align-self:flex-start;background:var(--grouped-card);border:.5px solid var(--border);border-radius:var(--r-card);padding:8px 12px;max-width:80%}
+body.shot{background:var(--grouped-bg)}
+body.shot .mk-top{display:none}
+</style>
+</head>
+<body>
+<div class="mk-top" id="top"></div>
+<div id="app"></div>
+<script>
+// ?screen=picker|chat|team|bot|channel|remote &theme=dark|light &w=wide|narrow &shot=1
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||'picker',theme:q.get('theme')||'dark',w:q.get('w')||'wide'};
+document.documentElement.dataset.theme=S.theme;
+if(q.get('shot'))document.body.classList.add('shot');
+const NAMES={picker:'Mode picker',chat:'Badge while working',team:'Settings: Team',bot:'Settings: Bot',channel:'Channel messages',remote:'Web Remote'};
+const link=(k,v,l)=>`<a href="?${new URLSearchParams({...S,[k]:v})}">${S[k]===v?'<b>'+l+'</b>':l}</a>`;
+document.getElementById('top').innerHTML=Object.entries(NAMES).map(([k,l])=>link('screen',k,l)).join('')+' | '+link('theme','dark','Dark')+link('theme','light','Light')+' | '+link('w','wide','1280')+link('w','narrow','720');
+
+const BADGE='<span class="badge"><span aria-hidden="true">&#9888;</span>Full access</span>';
+const sbi=(ic,l,on,extra)=>`<div class="sbi ${on?'on':''}"><span aria-hidden="true">${ic}</span><span class="grow">${l}</span>${extra||''}</div>`;
+const mark='<span class="badge" role="img" aria-label="Full access">&#9888;</span>';
+const settings=S.screen==='team'||S.screen==='bot';
+const side=settings
+ ? sbi('&#8592;','Back to app')+'<div class="sbh">Settings</div>'+sbi('&#9881;','General')+sbi('&#128101;','Teams',S.screen==='team')+sbi('&#129302;','Bots',S.screen==='bot')+sbi('&#128197;','Schedules')
+ : sbi('&#43;','New chat')+sbi('&#128269;','Search')+'<div class="sbh">Recents</div>'+sbi('&#9679;','Clean up build folder',true,mark)+sbi('&#9675;','Weekly report')+sbi('&#9675;','Trip planning');
+
+const mi=(ic,n,h,cls)=>`<div class="mi ${cls||''}" role="menuitemradio" aria-checked="${cls==='on'}"${cls==='off'?' aria-disabled="true"':''}><span class="ic" aria-hidden="true">${ic}</span><span><b>${n}</b><small>${h}</small></span>${cls==='on'?'<span style="margin-left:auto">&#10003;</span>':''}</div>`;
+const menu=(remote)=>`<div class="menu" role="menu">
+${mi('&#9995;','Manual','Every risky action asks you first.',remote?'on':'')}
+${mi('&#8801;','Plan','Only researches and writes a plan.')}
+${mi('&#9889;','Auto','Runs safe actions on its own. Risky ones still ask.')}
+${mi('&#9888;','Full access',remote?'Turn on from the desktop app.':'Never asks before acting. Shell commands can reach anything your Windows account can.',remote?'off':'on')}
+</div>`;
+
+const chat=(open,remote)=>`
+<div class="hd"><span>Clean up build folder</span>${remote?'':BADGE}</div>
+<div class="body">
+ <div class="col">
+  <div class="me">Remove the old build output and rebuild.</div>
+  ${remote?'':`<div class="tool">&#10003; Ran <code>npm run clean</code> &middot; no approval needed</div>
+  <div class="tool">&#10003; Deleted 214 files in <code>dist/</code></div>
+  <div class="tool">&#10005; Refused: <code>C:\\Users\\me\\Documents</code> is outside your allowed folders.</div>
+  <div>The build folder is clean. Rebuilding now.</div>`}
+ </div>
+ <div class="composer">
+  ${open?menu(remote):''}
+  <div class="ph">Message Works</div>
+  <div class="bar"><span>&#43;</span><span class="sp"></span>
+   <button class="mode" ${remote?'style="background:var(--bg-elev-2);color:var(--fg)"':''}>${remote?'&#9995; Manual':'&#9888; Full access'} &#9662;</button>
+   <button class="send" aria-label="Send">&#8593;</button></div>
+ </div>
+</div>`;
+
+const sel=(l,v,opts)=>`<select aria-label="${l}">${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+const row=(l,d,c)=>`<div class="row"><div class="l">${l}<small>${d}</small></div>${c||''}</div>`;
+const MODES=['Manual','Plan','Auto','Full access'];
+const team=`
+<div class="hd"><span>Teams / Release crew</span>${BADGE}</div>
+<div class="body"><div class="col">
+ <div class="card"><h3>Defaults for bots</h3>
+  ${row('Engine and model','Engine: Works',sel('Model','Default model',['Default model']))}
+  ${row('Permission mode','<span class="warn">Bots in this team never ask before acting, including scheduled runs.</span> Messages from other people still ask. Drafts and templates never set this.',sel('Permission mode','Full access',MODES))}
+ </div>
+ <div class="card"><h3>Bots in this team</h3>
+  ${row('Builder','Inherited from the team',BADGE)}
+  ${row('Reviewer','Set on the bot: Manual','<span>Manual</span>')}
+ </div>
+</div></div>`;
+const bot=`
+<div class="hd"><span>Bots / Reviewer</span></div>
+<div class="body"><div class="col">
+ <div class="card"><h3>Permissions</h3>
+  ${row('Permission mode','Set on this bot. A bot can never go above its team (Auto).',`<select aria-label="Permission mode"><option>Manual</option><option>Plan</option><option selected>Auto</option><option disabled>Full access (team is Auto)</option></select>`)}
+  ${row('Folders','Full access does not widen folders.','<span>2 folders</span>')}
+  ${row('Tools and MCP servers','Full access does not add tools.','<span>8 allowed</span>')}
+ </div>
+ <div class="card"><h3>If you lower the mode while it is working</h3>
+  ${row('Applies from the next action','The action already running finishes. Use Stop to cancel it.')}
+ </div>
+</div></div>`;
+const channel=`
+<div class="hd"><span>Telegram</span></div>
+<div class="body"><div class="col">
+ <div class="me">Restart the dev server.</div>
+ <div class="tg"><b>[Full access]</b> Working: running <code>npm run dev</code>.</div>
+ <div class="tg"><b>[Full access]</b> Done. The server is up on port 5173.</div>
+ <div class="me">/mode full_access</div>
+ <div class="tg">Full access cannot be enabled from a remote channel. Use the desktop app.</div>
+ <div class="me">/mode manual</div>
+ <div class="tg">Mode is now Manual. It applies from the next action.</div>
+</div></div>`;
+
+const screens={picker:()=>chat(true),chat:()=>chat(false),team:()=>team,bot:()=>bot,channel:()=>channel,remote:()=>chat(true,true)};
+document.getElementById('app').innerHTML=`<div class="app ${S.w==='narrow'?'narrow':''}"><nav class="sb">${side}</nav><div class="main">${screens[S.screen]()}</div></div>`;
+</script>
+</body>
+</html>

@@ -52,7 +52,7 @@ Urutan: `31c.0 ⏸ → 31c.1 ∥ 31c.5 → 31c.2 → 31c.3 → 31c.4 → 31c.9`.
 
 Urutan: `31d.0 ⏸ → 31d.1 🔒 → 31d.2 → 31d.9`. **31d.1 menunggu PR 34.1 merge**, karena 34.1 juga menyentuh `approval_policy.py`.
 
-Keputusan pemilik 2026-12-15 (audit bagian F): tanpa kartu sama sekali; berlaku di desktop, jadwal/otomasi, kanal remote, dan agen CLI. K-24 dan T-1 dicabut khusus untuk mode ini. T-2, T-3, T-6 tetap ditolak.
+Keputusan pemilik 2026-12-15 (audit bagian F): tanpa kartu sama sekali; berlaku di desktop, jadwal/otomasi, kanal remote, dan agen CLI. K-24 dan T-1 dicabut khusus untuk mode ini. T-2, T-3, T-6 tetap ditolak. *(2026-12-22, khusus mesin CLI: pekerjaan yang dipicu orang lain lewat kanal tetap hanya-baca; [adr-cli-di-chat.md](adr-cli-di-chat.md) keputusan 14.)*
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Ukuran |
 |---|---|---|---|---|---|

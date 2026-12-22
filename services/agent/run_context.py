@@ -97,6 +97,7 @@ def run_in_scope(channel: str, fn, /, *args, team_id: Optional[str] = None, bot_
 # Taint per giliran (14b 10.1, 15.7c): hasil browser/web menandai run ini "tercemar"; selama itu aksi tulis/exec/kirim selalu kartu.
 # Disimpan di `outcome` run (satu RunContext per giliran, jadi reset sendiri di giliran berikutnya). Tanpa task_id (konteks bawaan bersama) tidak dicatat.
 TAINT_KEY = "tainted_by"
+WEBHOOK_TAINT = "webhook"  # isi giliran datang dari sistem luar (G1, ADR 31d)
 
 
 def mark_tainted(source: str) -> None:

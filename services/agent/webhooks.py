@@ -6,8 +6,8 @@ Keamanan (semuanya di sisi server; klien tidak dipercaya):
   dengan ``hmac.compare_digest``. Id tidak ada, token salah, dan hook mati semuanya dijawab 401 yang sama (tanpa petunjuk mana yang salah);
 * kegagalan dibatasi per SUMBER (``failure_limiter``), permintaan sah dibatasi per HOOK (``rate_limiter``, 30/menit);
 * isi permintaan (maks 16 KB) hanya DATA: ditempelkan ke instruksi tetap milik pemilik sebagai blok tidak tepercaya, disamarkan dari rahasia;
-* run berjalan di kanal ``webhook`` dengan izin yang sama seperti jadwal: tool berisiko minta persetujuan, jadi tanpa orang tidak ada yang
-  ditulis atau dijalankan; hasil/penolakan masuk notifikasi;
+* run berjalan di kanal jauh ``webhook`` dan gilirannya tercemar: tidak pernah Auto atau Full access, aturan izinkan tidak berlaku. Tool
+  berisiko minta persetujuan, jadi tanpa orang tidak ada yang ditulis atau dijalankan; hasil/penolakan masuk notifikasi;
 * satu hook tidak menjalankan dua run bersamaan.
 """
 
@@ -21,6 +21,7 @@ import re
 import secrets
 from typing import Any, Optional
 
+import run_context
 import untrusted
 from secret_redaction import redact_secrets
 import budget_guard
@@ -224,6 +225,7 @@ async def default_start_run(row: dict[str, Any], text: str) -> Any:
         max_steps=MAX_STEPS,
         team_id=row.get("team_id") or "umum",
         bot_id=row.get("bot_id"),
+        tainted_by=run_context.WEBHOOK_TAINT,
     )
     if run.conversation_id:
         try:

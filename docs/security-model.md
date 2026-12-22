@@ -217,3 +217,10 @@ Pemilik memutuskan: tab browser Works menerima **semua skema URL**, dan agen (`b
 * **Risiko 3 — protokol aplikasi eksternal:** skema yang tidak bisa dirender Chromium (`mailto:`, `tel:`, `ms-settings:`, skema aplikasi lain) tidak dimuat di tab; proses main memunculkan dialog konfirmasi (English) lalu `shell.openExternal` hanya bila disetujui, satu dialog per tab pada satu waktu. Subframe tidak pernah boleh memicunya. Tab agen tidak membuka aplikasi eksternal (pemuatan skema itu gagal di Chromium).
 * **Skema yang dirender di tab:** `http(s)`, `file`, `data`, `blob`, `view-source`, `ftp`, `chrome`, `about`, `javascript` (sejauh Electron mengizinkan). Tombol "buka di browser sistem", Grab, dan Draw tetap hanya untuk halaman http/https.
 * **Tidak berubah:** `bookmark-import.mjs` dan `browser-history.mjs` (impor dan riwayat tetap http/https; skema lain tidak dicatat).
+
+## 20. Mode Full access (Fase 31d, direncanakan; belum ada di kode untuk chat biasa)
+
+Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop).
+
+* **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works.
+* **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
