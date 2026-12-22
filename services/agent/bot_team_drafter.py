@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import bot_policy
 import permissions
 import secret_patterns
+import tools_local
 from store import audit, bot_teams, bots, db
 
 logger = logging.getLogger(__name__)
@@ -128,13 +129,23 @@ def sanitize(draft: Draft) -> tuple[dict[str, Any], list[dict[str, Any]], list[d
 
         for key, label in (("tools", "Tool"), ("skills", "Skill"), ("mcp", "MCP entry")):
             kept: list[str] = []
+            needs_folder: list[str] = []
             for item in bot[key]:
                 if item in available[key]:
                     if item not in kept:
                         kept.append(item)
+                elif key == "tools" and item in tools_local.LOCAL_TOOL_NAMES and not tools_local.local_tools_available():
+                    needs_folder.append(f'"{item}"')
                 else:
                     warn(dropped, "not_installed", f'{label} "{_short(item)}" is not installed, so it was left out.')
             bot[key] = kept
+            if needs_folder:
+                warn(
+                    dropped,
+                    "needs_folder",
+                    f"These tools need an allowed folder, so they were left out: {', '.join(needs_folder)}. To use them, choose "
+                    "a folder in Settings > Access, then add them to the team and this bot in Settings > Teams & bots.",
+                )
 
         folders: list[str] = []
         for raw in bot["folders"]:
@@ -273,46 +284,55 @@ def save_draft(data: Any) -> tuple[str, int]:
     if any(has_secret(text) for text in texts):
         raise DraftError("secret_in_draft", "Remove keys or passwords before saving.")
 
+    with db.transaction():
+        # Slug Team unik: klik Simpan kedua gagal ``team_slug_exists`` dan tidak membuat duplikat.
+        team_id, _ids = create_team_from_clean(clean, set())
+    return team_id, len(members)
+
+
+def create_team_from_clean(clean: dict[str, Any], taken_team_slugs: set[str]) -> tuple[str, list[str]]:
+    """Tulis Team + bot dari isi yang SUDAH lolos ``sanitize``. Pemanggil memegang transaksinya."""
+    team, members = clean["team"], clean["bots"]
+
     def union(key: str) -> list[str]:
         return sorted({item for bot in members for item in bot[key]})
 
     ceiling = max((bot["work_mode"] for bot in members), key=bot_policy.WORK_MODE_ORDER.__getitem__)
+    order = max((row["sidebar_order"] for row in bot_teams.list_teams()), default=0) + 1
+    created = bot_teams.create_team(
+        _slug(team["name"], taken_team_slugs),
+        team["name"],
+        description=team["description"],
+        color_from=team["color_from"],
+        color_to=team["color_to"],
+        sidebar_order=order,
+        default_work_mode=ceiling,
+        allowed_tools=union("tools"),
+        allowed_skills=union("skills"),
+        allowed_mcp=union("mcp"),
+        allowed_folders=union("folders"),
+    )
     taken = {"boss"}
-    with db.transaction():
-        order = max((row["sidebar_order"] for row in bot_teams.list_teams()), default=0) + 1
-        # Slug Team unik: klik Simpan kedua gagal ``team_slug_exists`` dan tidak membuat duplikat.
-        created = bot_teams.create_team(
-            _slug(team["name"], set()),
-            team["name"],
-            description=team["description"],
-            color_from=team["color_from"],
-            color_to=team["color_to"],
-            sidebar_order=order,
-            default_work_mode=ceiling,
-            allowed_tools=union("tools"),
-            allowed_skills=union("skills"),
-            allowed_mcp=union("mcp"),
-            allowed_folders=union("folders"),
-        )
-        team_id = created["id"]
-        for bot in members:
-            bots.create_bot(
-                team_id,
-                _slug(bot["name"], taken),
-                bot["name"],
-                role_tag=bot["role_tag"] or "umum",
-                description=bot["description"],
-                color_from=bot["color_from"],
-                color_to=bot["color_to"],
-                avatar_kind="preset" if bot["avatar_ref"] else "initials",
-                avatar_ref=bot["avatar_ref"],
-                style_override=bot["style"],
-                work_mode_override=bot["work_mode"],
-                allowed_tools_override=bot["tools"],
-                allowed_skills_override=bot["skills"],
-                allowed_mcp_override=bot["mcp"],
-                allowed_folders_override=bot["folders"],
-                soul=bot["soul"],
-                doc_source="owner",
-            )
-    return team_id, len(members)
+    return created["id"], [create_bot_from_clean(created["id"], bot, taken) for bot in members]
+
+
+def create_bot_from_clean(team_id: str, bot: dict[str, Any], taken_slugs: set[str]) -> str:
+    return bots.create_bot(
+        team_id,
+        _slug(bot["name"], taken_slugs),
+        bot["name"],
+        role_tag=bot["role_tag"] or "umum",
+        description=bot["description"],
+        color_from=bot["color_from"],
+        color_to=bot["color_to"],
+        avatar_kind="preset" if bot["avatar_ref"] else "initials",
+        avatar_ref=bot["avatar_ref"],
+        style_override=bot["style"],
+        work_mode_override=bot["work_mode"],
+        allowed_tools_override=bot["tools"],
+        allowed_skills_override=bot["skills"],
+        allowed_mcp_override=bot["mcp"],
+        allowed_folders_override=bot["folders"],
+        soul=bot["soul"],
+        doc_source="owner",
+    )["id"]

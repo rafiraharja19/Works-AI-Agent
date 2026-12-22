@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import bot_policy
 import bot_team_drafter
+import bot_templates
 import permissions
 import secret_patterns
 from api_errors import api_error
@@ -596,6 +597,49 @@ async def create_bot_team_from_draft(request: Request, body: TeamFromDraft) -> d
             channel=channel,
         )
         return {"team": _team_summary(team), "boss": bots.get_team_boss(team_id)}
+
+    try:
+        return await asyncio.to_thread(work)
+    except bot_team_drafter.DraftError as exc:
+        raise api_error(exc.status_code, exc.code, exc.message) from None
+    except Exception as exc:  # noqa: BLE001
+        raise_store_error(exc)
+
+
+class TemplateUse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    team_id: Optional[str] = Field(default=None, max_length=64)  # wajib untuk templat Bot; kosong untuk templat Tim
+
+
+@router.get("/api/bot-templates")
+async def list_bot_templates() -> dict[str, Any]:
+    return await asyncio.to_thread(bot_templates.listing)
+
+
+@router.post("/api/bot-templates/{template_id}/use", status_code=201)
+async def use_bot_template(request: Request, template_id: str, body: TemplateUse) -> dict[str, Any]:
+    """Salin sekali templat bawaan (35.8b). Klien hanya mengirim ID; jadwal selalu dibuat dalam keadaan mati."""
+    channel = request_channel(request)
+
+    def work() -> dict[str, Any]:
+        if body.team_id:
+            new_bot_id, warnings = bot_templates.use_bot(template_id, body.team_id)
+            audit_write(
+                "bot_team:use_bot_template",
+                "buat bot dari templat",
+                {"team_id": body.team_id, "bot_id": new_bot_id, "template_id": template_id},
+                channel=channel,
+            )
+            return {"bot": bots.get_bot(new_bot_id), "warnings": warnings}
+        team_id, count, warnings = bot_templates.use_team(template_id)
+        audit_write(
+            "bot_team:use_team_template",
+            "buat tim bot dari templat",
+            {"team_id": team_id, "bot_count": count, "template_id": template_id},
+            channel=channel,
+        )
+        return {"team": _team_summary(bot_teams.get_team(team_id)), "boss": bots.get_team_boss(team_id), "warnings": warnings}
 
     try:
         return await asyncio.to_thread(work)

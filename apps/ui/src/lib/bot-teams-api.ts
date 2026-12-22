@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isToday, isYesterday, format, subDays } from "date-fns";
 import type { AvatarFields } from "@/components/bots/bot-avatar";
-import { ApiError, apiJson } from "@/lib/api";
+import { ApiError, apiFetch, apiJson } from "@/lib/api";
 import { toBase64 } from "@/lib/avatar-file";
 import avatarColors from "@/lib/bot-avatar-colors.json";
 import { notify } from "@/lib/notify";
@@ -417,7 +417,27 @@ export type TeamDraft = {
 };
 export type TeamDraftResponse = { draft: TeamDraft; warnings: { bot: number; code: string; message: string }[] };
 
+export type TemplateBot = DraftBot & {
+  schedule: { name: string; instruction: string; kind: string; spec: Record<string, unknown> } | null;
+  offers: string[];
+};
+export type TeamTemplate = TeamDraft["team"] & { id: string; bots: TemplateBot[]; warnings: TeamDraftResponse["warnings"] };
+export type BotTemplate = { id: string; bot: TemplateBot; warnings: TeamDraftResponse["warnings"] };
+
 export const botTeamsApi = {
+  async listTemplates(): Promise<{ teams: TeamTemplate[]; bots: BotTemplate[] }> {
+    return apiJson("/api/bot-templates");
+  },
+  async createTeamFromTemplate(templateId: string): Promise<BotTeamCreateResponse> {
+    return apiJson<BotTeamCreateResponse>(`/api/bot-templates/${encodeURIComponent(templateId)}/use`, { method: "POST", json: {} });
+  },
+  async createBotFromTemplate(templateId: string, teamId: string): Promise<BotCreateResponse> {
+    return apiJson<BotCreateResponse>(`/api/bot-templates/${encodeURIComponent(templateId)}/use`, { method: "POST", json: { team_id: teamId } });
+  },
+  /** Templat buatan pemilik: berkas `.md` tanpa memori, catatan, folder, atau kanal. */
+  async exportTeam(teamId: string): Promise<string> {
+    return (await apiFetch(`/api/bot-teams/${encodeURIComponent(teamId)}/export`)).text();
+  },
   async draftTeam(description: string, signal?: AbortSignal): Promise<TeamDraftResponse> {
     return apiJson<TeamDraftResponse>("/api/bot-teams/draft", { method: "POST", json: { description }, signal });
   },
@@ -589,6 +609,22 @@ export function useBotTeams() {
     },
   });
 
+  const teamTemplateMutation = useMutation({
+    mutationFn: (templateId: string) => botTeamsApi.createTeamFromTemplate(templateId),
+    onSuccess: (created) => {
+      onTeamCreated(created);
+      void queryClient.invalidateQueries({ queryKey: ["bots"] });
+    },
+  });
+
+  const botTemplateMutation = useMutation({
+    mutationFn: ({ templateId, teamId }: { templateId: string; teamId: string }) => botTeamsApi.createBotFromTemplate(templateId, teamId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: BOT_TEAMS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["bots"] });
+    },
+  });
+
   const createBotMutation = useMutation({
     mutationFn: (input: BotCreateInput) => botTeamsApi.createBot(input),
     onSuccess: (created) => {
@@ -634,6 +670,8 @@ export function useBotTeams() {
     createTeam: createTeamMutation.mutateAsync,
     createTeamFromDraft: draftSaveMutation.mutateAsync,
     createBot: createBotMutation.mutateAsync,
+    createTeamFromTemplate: teamTemplateMutation.mutateAsync,
+    createBotFromTemplate: botTemplateMutation.mutateAsync,
   };
 }
 

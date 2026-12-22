@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as saveFile from "@/lib/files/save-file";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TeamSection } from "@/components/settings/team-section";
@@ -74,6 +75,15 @@ const openBot = async () => {
 };
 
 describe("TeamSection", () => {
+  it("exports the team as a .md file from the Template card", async () => {
+    const download = vi.spyOn(saveFile, "downloadTextFile").mockImplementation(() => {});
+    backend({ "GET /api/bot-teams/video/export": new Response("# Marketing") });
+    renderWithApp(<TeamSection />, "/settings");
+    fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+    await waitFor(() => expect(download).toHaveBeenCalledWith(expect.stringMatching(/\.md$/), "# Marketing", "text/markdown;charset=utf-8"));
+    download.mockRestore();
+  });
+
   it("marks inherited and overridden values from the server and Reset sends null", async () => {
     const calls = backend({ "PATCH /api/bots/b1": {} });
     renderWithApp(<TeamSection />, "/settings");
