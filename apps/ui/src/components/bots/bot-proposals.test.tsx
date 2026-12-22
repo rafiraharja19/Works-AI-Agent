@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { BotProposalCard, SkipInterviewButton, type BotProposal } from "@/components/bots/bot-proposals";
+import { renderWithApp, stubBackend } from "@/test/render";
+
+afterEach(() => cleanup());
+
+const proposal = (over: Partial<BotProposal> = {}): BotProposal => ({
+  id: "p1",
+  bot_id: "b1",
+  bot_name: "Auditor",
+  status: "pending",
+  changes: { soul: "Check every fact twice. <img src=x>", tools: ["web_search", "write_file"], work_mode: "auto" },
+  before: { soul: "", tools: ["web_search"], work_mode: "manual" },
+  reason: "You asked for audits.",
+  created_at: "2026-12-22T10:00:00Z",
+  ...over,
+});
+
+describe("BotProposalCard", () => {
+  it("shows old and new values, names the wider access, and keeps model text as text", async () => {
+    renderWithApp(<BotProposalCard proposal={proposal()} />, "/chat");
+    expect(await screen.findByText("Check every fact twice. <img src=x>")).toBeTruthy();
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.getByText("Adds: write_file")).toBeTruthy();
+    expect(screen.getAllByText("More access")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
+  });
+
+  it("does not call a subfolder or a different letter case wider access", async () => {
+    renderWithApp(<BotProposalCard proposal={proposal({ changes: { folders: ["C:\\Work", "C:\\Work\\scripts"] }, before: { folders: ["c:\\work"] } })} />, "/chat");
+    expect(await screen.findByText("Adds: C:\\Work\\scripts")).toBeTruthy();
+    expect(screen.queryByText("More access")).toBeNull();
+    expect(screen.queryByText(/Removes/)).toBeNull();
+  });
+
+  it.each([
+    ["approved", "Approved. The new setup is applied."],
+    ["declined", "Rejected. Nothing changed."],
+    ["expired", "Expired. The bot changed after this suggestion, so ask for a new one."],
+  ] as const)("has no buttons when %s", async (status, text) => {
+    renderWithApp(<BotProposalCard proposal={proposal({ status })} />, "/chat");
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  });
+
+  it("approves once and rejects through their own endpoints", async () => {
+    const calls = stubBackend({ "POST /api/bot-proposals/p1/approve": { proposal: proposal({ status: "approved" }) } });
+    renderWithApp(<BotProposalCard proposal={proposal()} />, "/chat");
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    fireEvent.click(approve);
+    fireEvent.click(approve);
+    await waitFor(() => expect(calls.filter((c) => c.key === "POST /api/bot-proposals/p1/approve")).toHaveLength(1));
+  });
+
+  it("shows why approving failed and stays decidable", async () => {
+    const calls = stubBackend({
+      "POST /api/bot-proposals/p1/decline": new Response(JSON.stringify({ detail: { code: "policy_widening_forbidden", message: "The team no longer allows this." } }), { status: 409 }),
+    });
+    renderWithApp(<BotProposalCard proposal={proposal()} />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("The team no longer allows this.");
+    expect(calls).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  it("skips the interview", async () => {
+    const calls = stubBackend({ "POST /api/bots/b1/kickoff/skip": { skipped: null } });
+    renderWithApp(<SkipInterviewButton botId="b1" />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: "Skip setup" }));
+    await waitFor(() => expect(calls.map((c) => c.key)).toContain("POST /api/bots/b1/kickoff/skip"));
+  });
+});

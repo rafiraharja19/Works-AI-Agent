@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Crown, Settings, ShieldCheck } from "lucide-react";
 import { ChatComposer } from "@/components/chat-composer";
@@ -19,10 +19,11 @@ import {
   type BotSummary,
   type BotTeamSummary,
 } from "@/lib/bot-teams-api";
-import { draftRuntimeKey, setChatPrefill } from "@/lib/chat-store";
+import { apiJson } from "@/lib/api";
+import { draftRuntimeKey, loadConversation, refreshConversationList, setChatPrefill } from "@/lib/chat-store";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { cn } from "@/lib/utils";
-import { updateWorkspaceTabMeta } from "@/lib/workspace";
+import { closeWorkspaceTab, findGroupIdForTab, getWorkspaceLayout, openOrFocusWorkspaceTab, updateWorkspaceTabMeta } from "@/lib/workspace";
 
 export type StarterPrompt = {
   title: string;
@@ -253,6 +254,24 @@ export function BotFirstScreen({
   const avatarInfo = avatarStyle(resolvedBot?.color_from, resolvedBot?.color_to);
   const initials = getTeamInitials(displayName);
   const effectiveRuntimeKey = runtimeKeyProp ?? (tabId ? draftRuntimeKey(tabId) : undefined);
+
+  // Wawancara chat pertama (35.6e): server membuat sapaan sekali per Bot; tab ini lalu berganti ke percakapan itu.
+  const kickoffBotId = resolvedBot && !isBoss ? resolvedBot.id : null;
+  const kickoffAsked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!tabId || !kickoffBotId || kickoffAsked.current === kickoffBotId) return;
+    kickoffAsked.current = kickoffBotId;
+    void apiJson<{ conversation_id: string | null }>(`/api/bots/${encodeURIComponent(kickoffBotId)}/kickoff/start`, { method: "POST" })
+      .then(({ conversation_id }) => {
+        if (!conversation_id) return;
+        openOrFocusWorkspaceTab({ kind: "chat", conversationId: conversation_id, botId: kickoffBotId, title: `${displayName} setup` });
+        const groupId = findGroupIdForTab(getWorkspaceLayout(), tabId);
+        if (groupId) closeWorkspaceTab(groupId, tabId);
+        void loadConversation(conversation_id);
+        void refreshConversationList();
+      })
+      .catch(() => undefined); // tanpa wawancara, layar pertama tetap bisa dipakai
+  }, [tabId, kickoffBotId, displayName]);
 
   const onConversationCreated = useCallback(
     (newConversationId: string) => {

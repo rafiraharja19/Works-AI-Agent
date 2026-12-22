@@ -21,6 +21,7 @@ import tools_browser
 import tools_capabilities
 import tools_connect
 import tools_plugins
+import bot_kickoff
 import tools_subagent_profiles
 import tools_vault
 import tools_local
@@ -52,6 +53,7 @@ class Capabilities:
     execute_code: bool = False  # tool execute_code: hanya bila sakelar Developer menyala dan Docker siap (15.8-c)
     capabilities_overview: bool = False  # capabilities_overview: gambaran kemampuan untuk menjawab 'apa yang kamu butuhkan?' (selalu untuk model utama)
     plugins: bool = False  # plugins_list: hanya bila ada plugin terpasang (15.8-f)
+    propose_bot: bool = False  # propose_bot_config: bot mengusulkan setelannya sendiri; pemilik yang menyetujui (35.6e)
     propose_profile: bool = False  # propose_subagent_profile: model utama mengusulkan profil subagen; pemilik yang membuat (20.3 tahap C)
     browser_manage: bool = False  # browser_manage: nyalakan/atur browser Works lewat chat dengan kartu (19.10a)
     vault: bool = False  # vault_list/vault_fill: browser Works menyala dan brankas berisi entri (15.7-b)
@@ -91,6 +93,8 @@ class Capabilities:
             extra.append(tools_execute_code.EXECUTE_CODE_TOOL)
         if self.plugins:
             extra.append(tools_plugins.PLUGINS_TOOL)
+        if self.propose_bot:
+            extra.append(bot_kickoff.PROPOSE_BOT_CONFIG_TOOL)
         if self.propose_profile:
             extra.append(tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL)
         if self.capabilities_overview:
@@ -157,6 +161,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
             vault=tools_vault.available(),
             execute_code=tools_execute_code.available(),
             plugins=tools_plugins.available(),
+            propose_bot=bot_kickoff.available(),
             propose_profile=tools_subagent_profiles.available(),
             capabilities_overview=tools_capabilities.available(),
             browser_manage=tools_browser.available(),
@@ -192,6 +197,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
         vault=tools_vault.available() and any(policy.allows_tool(n) for n in tools_vault.VAULT_TOOL_NAMES),
         execute_code=tools_execute_code.available() and any(policy.allows_tool(n) for n in tools_execute_code.EXECUTE_CODE_TOOL_NAMES),
         plugins=tools_plugins.available() and any(policy.allows_tool(n) for n in tools_plugins.PLUGINS_TOOL_NAMES),
+        propose_bot=bot_kickoff.available(),
         propose_profile=tools_subagent_profiles.available() and any(policy.allows_tool(n) for n in tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES),
         capabilities_overview=tools_capabilities.available() and any(policy.allows_tool(n) for n in tools_capabilities.CAPABILITIES_TOOL_NAMES),
         browser_manage=tools_browser.available() and any(policy.allows_tool(n) for n in tools_browser.BROWSER_TOOL_NAMES),

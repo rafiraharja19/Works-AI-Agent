@@ -1,0 +1,112 @@
+{
+  "checks": {
+    "seed team": {
+      "ok": true,
+      "detail": 201
+    },
+    "interview greeting appears": {
+      "ok": true
+    },
+    "Skip setup is offered": {
+      "ok": true
+    },
+    "setup chat is listed in the sidebar": {
+      "ok": true
+    },
+    "diff card appears": {
+      "ok": true,
+      "detail": [
+        {
+          "id": "7be10f40-eccb-4028-bfe1-43e87b21aebf",
+          "status": "pending"
+        }
+      ]
+    },
+    "wider access is marked": {
+      "ok": true,
+      "detail": [
+        "work_mode"
+      ]
+    },
+    "model text stays text": {
+      "ok": true
+    },
+    "card light 1280 no overflow": {
+      "ok": true
+    },
+    "card dark 1280 no overflow": {
+      "ok": true
+    },
+    "card light 720 no overflow": {
+      "ok": true
+    },
+    "720x600 no overflow": {
+      "ok": true
+    },
+    "Reject marks the card": {
+      "ok": true,
+      "detail": "declined"
+    },
+    "Reject changes nothing": {
+      "ok": true
+    },
+    "second card pending": {
+      "ok": true,
+      "detail": "declined,pending"
+    },
+    "keyboard reaches Reject": {
+      "ok": true
+    },
+    "keyboard reaches Approve": {
+      "ok": true
+    },
+    "Approve by keyboard": {
+      "ok": true,
+      "detail": "declined,approved"
+    },
+    "approved setup applied": {
+      "ok": true,
+      "detail": {
+        "style": "short",
+        "folders": [
+          "C:\\Users\\user\\AppData\\Local\\Temp\\works-35-6e-work-ImsHoU\\scripts"
+        ]
+      }
+    },
+    "third card pending": {
+      "ok": true,
+      "detail": "declined,approved,pending"
+    },
+    "owner edits SOUL": {
+      "ok": true,
+      "detail": 200
+    },
+    "stale suggestion expires": {
+      "ok": true,
+      "detail": "declined,approved,expired"
+    },
+    "stale suggestion changes nothing": {
+      "ok": true
+    },
+    "cards survive reload": {
+      "ok": true,
+      "detail": "declined,approved,expired"
+    },
+    "greeting is not repeated": {
+      "ok": true,
+      "detail": 1
+    },
+    "kickoff happens once": {
+      "ok": true,
+      "detail": {
+        "conversation_id": null
+      }
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "expectedConflictLogs": []
+}
