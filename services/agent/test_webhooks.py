@@ -1,9 +1,12 @@
 """Webhook masuk (15.5-e): token per hook, rate limit 30/menit, hanya data, lewat gerbang lokal dan remote tanpa membuka rute pengelolaan."""
 
 import asyncio
+import dataclasses
 import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -12,14 +15,19 @@ from fastapi.testclient import TestClient
 
 import main
 import remote_access
+import run_context
+import tools_local
 import webhooks
 from remote_access import RemoteGateway
-from store import audit, db
+from store import audit, bot_teams, bots, db
 from store import jobs as job_store
 from store import remote as remote_store
 
 SESSION = "session-token-uji"
 HOST = "laptop.tailnet-abc.ts.net"
+
+
+REAL_START_RUN = webhooks.default_start_run
 
 
 def run_object(status="completed", text="Selesai."):
@@ -165,6 +173,75 @@ class FireTests(HookCase):
         self.assertEqual([(r["channel"], r["event"]) for r in rows], [("history", "completed"), ("desktop", "completed")])
         self.assertIn("Deploy selesai", rows[0]["title"])
         self.assertEqual(webhooks.get(row["id"])["last_status"], "completed")
+
+
+class FullAccessTests(HookCase):
+    """G1 (ADR 31d): hook ke Team/Bot ber-``full_access`` atau Auto tetap Manual, lewat jalur run yang asli (hanya model yang dipalsukan)."""
+
+    def setUp(self):
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name).resolve()
+        audit.add_folder(str(self.folder), "readwrite")
+        self.team = bot_teams.create_team("video", "Video", default_work_mode="full_access", allowed_folders=[str(self.folder)], allowed_tools=["write_file"])
+        self.bot = bots.create_bot(self.team["id"], "narrator", "Narrator")
+
+    def turn(self, **scope):
+        row = webhooks.get(webhooks.create("Uji", "Tulis berkas.", **scope)["id"])
+        target, seen = self.folder / "out.txt", {}
+
+        async def fake_stream(**prepared):
+            policy = prepared["active_bot_policy"]
+            run_context.set_current(dataclasses.replace(run_context.current(), bot_policy=policy, team_id=policy.team_id, bot_id=policy.bot_id))
+            result = tools_local.request_approval("write_file", {"path": str(target), "content": "x"}, "write", "write")
+            seen.update(card="__approval__" in result, tainted=run_context.tainted_by(), mode=policy.work_mode, full=policy.is_full_access)
+            # Kartu dijawab di desktop: giliran dilanjutkan di kanal ``desktop`` dengan taint tersimpan (``channels.start_resume``).
+            run_context.set_current(dataclasses.replace(run_context.current(), channel="desktop"))
+            resumed = dataclasses.replace(policy, channel="desktop")
+            run_context.set_current(dataclasses.replace(run_context.current(), bot_policy=resumed))
+            after = tools_local.request_approval("write_file", {"path": str(target), "content": "x"}, "write", "write")
+            seen.update(resumed_card="__approval__" in after, resumed_full=resumed.is_full_access)
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            run = await REAL_START_RUN(row, webhooks.compose(row, b'{"do": "write"}'))
+            await run.task
+
+        with mock.patch("chat_pipeline.stream_response._stream_chat_response", new=fake_stream):
+            asyncio.run(go())
+        self.assertFalse(target.exists())
+        return seen
+
+    def assert_manual(self, seen):
+        self.assertEqual(seen, {"card": True, "tainted": "webhook", "mode": "manual", "full": False, "resumed_card": True, "resumed_full": False})
+
+    def test_a_hook_bound_to_a_full_access_bot_waits_for_a_card(self):
+        bots.update_bot(self.bot["id"], work_mode_override="full_access")
+        self.assert_manual(self.turn(team_id=self.team["id"], bot_id=self.bot["id"]))
+
+    def test_a_hook_bound_to_a_bot_inheriting_full_access_from_its_team_waits_for_a_card(self):
+        self.assert_manual(self.turn(team_id=self.team["id"], bot_id=self.bot["id"]))
+
+    def test_a_hook_turn_is_tainted_even_without_a_bot(self):
+        seen = {}
+
+        async def fake_stream(**prepared):
+            seen["tainted"] = run_context.tainted_by()
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            run = await REAL_START_RUN(webhooks.get(self.hook()["id"]), "x")
+            await run.task
+
+        with mock.patch("chat_pipeline.stream_response._stream_chat_response", new=fake_stream):
+            asyncio.run(go())
+        self.assertEqual(seen, {"tainted": "webhook"})
+
+    def test_a_hook_bound_to_an_auto_bot_waits_for_a_card(self):
+        bot_teams.update_team(self.team["id"], default_work_mode="auto")
+        bots.update_bot(self.bot["id"], work_mode_override="auto")
+        self.assert_manual(self.turn(team_id=self.team["id"], bot_id=self.bot["id"]))
 
 
 class AppCase(HookCase):
