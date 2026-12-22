@@ -201,6 +201,31 @@ Diminta pemilik ("Tiru perilaku Orca"; "pelajari perilaku dan kode Orca"). Sumbe
 - Lingkungan anak Claude: hanya `CLAUDE_CODE_OAUTH_TOKEN` warisan yang dibuang (`main/claude-accounts/runtime-auth/environment.ts:92-105`).
 - Orca memakai token OAuth pengguna untuk menanyakan kuota ke `api.anthropic.com/api/oauth/usage` (`main/rate-limits/providers/claude/claude-oauth-usage-request.ts:25,92`). Baca kredensial, endpoint kuota, dan multi-akun **tidak ditiru**: bentrok dengan K-4 dan larangan "collect, store, or intermediate".
 
+### 2. Cara menjalankan **[KODE]**
+
+Orca punya dua permukaan terpisah:
+- **Terminal:** CLI dijalankan sebagai TUI di PTY. Izin, hook, dan folder tepercaya milik CLI sendiri yang berlaku; argumen izin ditambahkan ke perintah (`shared/agent-launch/permissions/tui-agent-permissions.ts`).
+- **Chat terstruktur:** Claude lewat Agent SDK (stream-json), Codex lewat `app-server` (JSON-RPC), Antigravity lewat `agy acp` (`main/antigravity/antigravity-acp-launch-spec.ts:115-119`). Kartu izin, aliran event, dan jurnal dipegang Orca.
+
+Rancangan Works sama dengan permukaan chat terstruktur. Permukaan terminal tidak diusulkan.
+
+### 3. Izin **[KODE]**
+
+**Bawaan Orca adalah lewati izin**, di terminal (`agentPermissionDefault: 'full-access'`, `shared/settings/default-global-settings.ts:261`) dan di chat (`shared/settings/default-native-chat-settings.ts:23`). Argumen izin yang diketik pengguna menang atas pengaturan; tanpa keduanya cadangannya `ask` (`shared/agent-launch/permissions/agent-chat-permission-mode.ts` ~60–83).
+
+| | Claude Code | Codex | Antigravity |
+|---|---|---|---|
+| Lewati izin | `--dangerously-skip-permissions` (`claude-structured-permission-options.ts:24-34`) | `approvalPolicy never` + `danger-full-access` | `agy acp --dangerously-skip-permissions`; sisa permintaan dijawab `allow_once` oleh Orca (`acp-structured-permission-handler.ts` ~44) |
+| Mode lain | `ask`=`default`, `accept-edits`=`acceptEdits`, `auto`=`auto` (baris 12–21) | ask `on-request`/`read-only`; auto `on-request`/`workspace-write` (`codex-permission-policy.ts`) | `--mode auto` atau mode sesi ACP |
+| Penangan | `canUseTool` selalu dipasang (`claude-structured-inbound-control.ts`) | `onServerRequest` selalu dipasang | `session/request_permission` |
+| Penangan full access | Langsung `allow`, kecuali `AskUserQuestion` dan `ExitPlanMode` | Tidak diminta | `allow_once` otomatis |
+| Hanya-baca (worker latar) | Menolak | `decline` untuk perintah, berkas, elicitation (`codex-structured-read-only.ts:117-140`) | Belum dibaca rinci |
+| Galat / bentuk tak dikenal | Permintaan cacat ditolak; pembatalan dari penyedia tidak dibalas | Metode tak dikenal dibalas galat; `item/permissions/requestApproval` memberi izin kosong; approval lama dijawab `abort` (`codex-server-request-disposition.ts`) | Sesi belum siap = `cancelled` |
+
+- **Perintah baca Claude:** tidak ditemukan hook `PreToolUse` di jalur terstruktur, jadi perintah baca yang diizinkan otomatis oleh CLI tetap tanpa kartu **[DUGA]**.
+- **Penangan hilang:** tidak relevan di Orca karena selalu dipasang; kegagalan SDK Codex yang menerima semuanya tidak berlaku karena Orca menulis klien JSON-RPC sendiri, bukan memakai `openai-codex`.
+- **Folder tepercaya:** bawaan `agentWorkspaceTrustEnabled: true` (`default-global-settings.ts:265`). Orca **menambahkan folder kerja** ke daftar tepercaya CLI sebelum menjalankannya: `trustedWorkspaces` di `~/.gemini/antigravity-cli/settings.json` (`main/agent-launch/trust/agent-trust-presets.ts:107-137`), `hasTrustDialogAccepted` untuk Claude, `trust_level` untuk Codex. Untuk `agy`, Orca memilih kebalikan dari rekomendasi lama Works (keputusan 3). Ini **lebih longgar** dan menulis konfigurasi global.
+
 ## Keputusan yang diminta
 
 1. **Dasar masuk Claude.** Aturan Anthropic untuk Agent SDK dengan langganan tidak jelas.
