@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Check, Info } from "lucide-react";
 import { TeamDraftDescribe } from "@/components/bots/team-draft-describe";
 import { TeamDraftReview } from "@/components/bots/team-draft-review";
+import { TemplateGallery } from "@/components/bots/template-gallery";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -81,7 +82,7 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   const [colorId, setColorId] = useState("blue");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"manual" | "describe">("manual");
+  const [mode, setMode] = useState<"manual" | "describe" | "template">("manual");
   const [goal, setGoal] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [draft, setDraft] = useState<{ id: number; value: TeamDraftResponse } | null>(null);
@@ -157,6 +158,7 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
       options={[
         { value: "manual", label: "Fill it in" },
         { value: "describe", label: "From a description" },
+        { value: "template", label: "From a template" },
       ]}
       onChange={(next) => {
         cancelDraft();
@@ -200,9 +202,9 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent
-        size={draft ? "lg" : "md"}
+        size={draft || mode === "template" ? "lg" : "md"}
         data-create-team-modal=""
-        className={draft ? "max-h-[85vh] overflow-y-auto" : undefined}
+        className={draft || mode === "template" ? "max-h-[85vh] overflow-y-auto" : undefined}
         // Klik di luar tidak boleh membuang draf yang sedang ditinjau.
         onInteractOutside={draft ? (event) => event.preventDefault() : undefined}
       >
@@ -215,6 +217,8 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
             onSaved={finish}
             onBusyChange={setSubmitting}
           />
+        ) : mode === "template" ? (
+          <TemplateGallery kind="team" modeSwitch={modeSwitch} onCreatedTeam={finish} onBusyChange={setSubmitting} onCancel={() => onOpenChange(false)} />
         ) : mode === "describe" ? (
           <TeamDraftDescribe
             goal={goal}

@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { AvatarPicker, INITIALS_AVATAR } from "@/components/bots/avatar-picker";
 import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
+import { TemplateGallery } from "@/components/bots/template-gallery";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -77,6 +79,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
   const [modeOverride, setModeOverride] = useState<SafeWorkMode>("manual");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"manual" | "template">("manual");
 
   const selectedTeam = useMemo(
     () => teams.find((item) => item.id === teamId) ?? teams[0] ?? null,
@@ -119,6 +122,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
     setModeOverride(resolvedTeam?.default_work_mode === "plan" ? "plan" : resolvedTeam?.default_work_mode === "auto" || resolvedTeam?.default_work_mode === "full_access" ? "auto" : "manual");
     setSubmitting(false);
     setError(null);
+    setMode("manual");
   }, [open, initialTeamId, activeTeamId, teams]);
 
   useEffect(() => {
@@ -172,6 +176,45 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
   const selectedTeamName = selectedTeam ? teamDisplayName(selectedTeam) : "General";
   const canSubmit = trimmedName.length > 0 && Boolean(selectedTeam) && !submitting;
 
+  const finish = (bot: BotRecord, botTeamId: string) => {
+    switchTeam(botTeamId);
+    openOrFocusWorkspaceTab({ kind: "bot-chat", botId: bot.id, title: bot.name }, { teamId: botTeamId });
+    void navigate({ to: "/chat" });
+    onCreated?.(bot, botTeamId);
+    onOpenChange(false);
+  };
+
+  const modeSwitch = (
+    <SegmentedControl
+      label="How to create the bot"
+      value={mode}
+      options={[{ value: "manual", label: "Fill it in" }, { value: "template", label: "From a template" }]}
+      onChange={(next) => {
+        setMode(next);
+        setError(null);
+      }}
+      className="self-start"
+    />
+  );
+
+  const teamField = (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={teamSelectId} className="text-callout text-foreground">
+        Team
+      </label>
+      <Select
+        id={teamSelectId}
+        aria-label="Team"
+        value={selectedTeam?.id ?? teamId}
+        options={teamOptions}
+        onValueChange={(value) => {
+          setTeamId(value);
+          if (error) setError(null);
+        }}
+      />
+    </div>
+  );
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSubmit || !selectedTeam) return;
@@ -190,18 +233,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
         work_mode_override: inheritPolicy ? null : modeOverride,
         ...(avatar.avatar_kind === "initials" ? {} : avatar),
       });
-      switchTeam(selectedTeam.id);
-      openOrFocusWorkspaceTab(
-        {
-          kind: "bot-chat",
-          botId: created.bot.id,
-          title: created.bot.name,
-        },
-        { teamId: selectedTeam.id },
-      );
-      void navigate({ to: "/chat" });
-      onCreated?.(created.bot, selectedTeam.id);
-      onOpenChange(false);
+      finish(created.bot, selectedTeam.id);
     } catch (err) {
       setError(extractBotApiError(err, "Could not create the bot. Try again."));
     } finally {
@@ -211,7 +243,17 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
 
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
-      <DialogContent size="md" data-create-bot-modal="">
+      <DialogContent size={mode === "template" ? "lg" : "md"} data-create-bot-modal="" className={mode === "template" ? "max-h-[85vh] overflow-y-auto" : undefined}>
+        {mode === "template" ? (
+          <TemplateGallery
+            kind="bot"
+            teamId={selectedTeam?.id}
+            modeSwitch={<>{modeSwitch}{teamField}</>}
+            onCreatedBot={finish}
+            onBusyChange={setSubmitting}
+            onCancel={() => onOpenChange(false)}
+          />
+        ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>{`New bot in ${selectedTeamName}`}</DialogTitle>
@@ -219,6 +261,8 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
               Create a specialist bot with its own name, role, and starting policy.
             </DialogDescription>
           </DialogHeader>
+
+          {modeSwitch}
 
           <div className="flex items-center gap-3.5">
             <span
@@ -265,21 +309,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
             </Button>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={teamSelectId} className="text-callout text-foreground">
-              Team
-            </label>
-            <Select
-              id={teamSelectId}
-              aria-label="Team"
-              value={selectedTeam?.id ?? teamId}
-              options={teamOptions}
-              onValueChange={(value) => {
-                setTeamId(value);
-                if (error) setError(null);
-              }}
-            />
-          </div>
+          {teamField}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -382,6 +412,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
             </Button>
           </DialogFooter>
         </form>
+        )}
         <AvatarPicker
           open={pickerOpen}
           onOpenChange={setPickerOpen}
