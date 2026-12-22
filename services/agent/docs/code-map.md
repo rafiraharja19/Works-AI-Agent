@@ -59,6 +59,19 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/plugin_commands.py` | `GET /api/plugin-commands`, `POST /api/plugin-commands/expand` (15.8-f): daftar dan perluasan slash command plugin; hanya token sesi. |
 | `routers/tools_catalog.py` | `GET /api/tools-catalog`, `POST /api/tools-catalog/authored` (15.8-g): daftar semua tool dan pengajuan dari form; hanya token sesi. |
 | `routers/external_agents.py` | `GET /api/external-agents` (sakelar + deteksi + batas) dan `PUT /api/external-agents/settings` (15.12-f); token dan jalur biner tidak pernah keluar | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/base.py` | Kontrak adapter `AgentEngine`/`EngineSession`/`EngineCapabilities`; `SessionSpec` wajib menyebut `mode` dan `read_only` | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/events.py` | Skema event bersama dan pemetaannya ke frame chat (`token`, `tool_activity`, `tool_output`, `response_error`); keluaran mesin menandai giliran tercemar | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/permissions.py` | Satu pintu keputusan izin: penangan hilang/galat/waktu habis/jawaban lain = tolak dan proses dihentikan | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/auth_env.py` | Lingkungan proses anak (`executor.minimal_env`; nama rahasia/penyedia ditolak) dan nilai rahasia untuk disensor | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/registry.py` | Daftar adapter dalam kode; menolak flag kemampuan yang tidak cocok dengan metodenya; sakelar `app_settings` `engine.<id>.enabled` | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/session_manager.py` | Satu sesi per percakapan: maks 4, diam berhenti, resume, batal, batas event dan ukuran, giliran hanya-baca menolak selain baca/cari | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/transport/stdio.py` | Proses CLI berprotokol per baris: batas baris dan kedalaman JSON, Job Object Windows | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/transport/jsonrpc_stdio.py` | JSON-RPC per baris (`app-server` dan ACP); metode tak dikenal dari mesin = galat lalu proses dihentikan | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/transport/agent_sdk.py` | Kerangka transport Agent SDK: mengosongkan variabel lingkungan di luar daftar izin (SDK dipasang di 37.2) | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/testing/fake_cli.py` | Biner CLI palsu (JSON-RPC stdio) berskenario | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/testing/fake_engine.py` | `FakeEngine`: adapter contoh di atas biner palsu | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/testing/contract.py` | `EngineContract`: tes kontrak bersama semua adapter | [api-endpoints.md](api-endpoints.md) |
+| `routers/engines.py` | `GET /api/engines` (37.1): mesin yang dinyalakan, ketersediaan, kemampuan, model; tanpa jalur biner atau rahasia | [api-endpoints.md](api-endpoints.md) |
 | `routers/prompt_rules.py` | `GET /api/prompt-rules/versions`, `GET .../{rule}/preview`, `POST .../{rule}/update`, `POST .../{rule}/reset` (31.3c): versi upstream, pratinjau, pembaruan dan reset katalog aturan prompt atas klik pemilik | - |
 | `store/agent_runs.py` | Riwayat run agent coding eksternal (15.12-c): `create` (hash + judul tersamar), `finish` (sekali, hasil disamarkan), `active`, `mark_interrupted` saat backend mulai | [database.md](database.md) |
 | `store/activity.py` | Feed aktivitas terpadu (15.11-b): membaca tabel run yang ada, memetakannya lewat `run_status`, `waiting` dari `pending_tool_calls` + `needs_approval`, jendela 7 hari (baris aktif selalu ikut), `unread` dari `seen_at`, `mark_seen`; proses latar dikirim pemanggil | [run-manager.md](run-manager.md) |
