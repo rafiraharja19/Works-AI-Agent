@@ -1,0 +1,96 @@
+{
+  "checks": {
+    "default all on, not muted": {
+      "ok": true
+    },
+    "main: theme changes background": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "kind off is saved": {
+      "ok": true,
+      "detail": {
+        "done": false
+      }
+    },
+    "mute disables the kinds": {
+      "ok": true
+    },
+    "persists after reload": {
+      "ok": true,
+      "detail": {
+        "done": false,
+        "muted": true
+      }
+    },
+    "muted: theme changes background": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "keyboard unmutes": {
+      "ok": true,
+      "detail": {
+        "done": false,
+        "muted": false
+      }
+    },
+    "failure shown": {
+      "ok": true
+    },
+    "failed save keeps the old value": {
+      "ok": true,
+      "detail": {
+        "done": false,
+        "muted": false
+      }
+    },
+    "failed: theme changes background": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "Save again succeeds": {
+      "ok": true,
+      "detail": {
+        "done": false,
+        "muted": false,
+        "failed": false
+      }
+    },
+    "no horizontal overflow 1280x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x600": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "expectedRejections": []
+}

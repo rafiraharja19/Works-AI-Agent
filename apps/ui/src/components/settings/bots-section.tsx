@@ -1,6 +1,7 @@
 /** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; tab Soul & memory (35.6b). */
 
 import { useState, type ReactNode } from "react";
+import { BotAlerts } from "@/components/settings/bot-alerts";
 import { BotDocs } from "@/components/settings/bot-docs";
 import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
@@ -26,9 +27,11 @@ import {
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
 
-const BOT_TABS: { value: "profile" | "docs"; label: string }[] = [
+type BotTab = "profile" | "docs" | "alerts";
+const BOT_TABS: { value: BotTab; label: string }[] = [
   { value: "profile", label: "Profile" },
   { value: "docs", label: "Soul & memory" },
+  { value: "alerts", label: "Notifications" },
 ];
 
 type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void };
@@ -97,7 +100,7 @@ function BotSettings({
   const { teams } = useBotTeams();
   const { busy, errors, save, fail } = useSaver();
   const [avatarOpen, setAvatarOpen] = useState(false);
-  const [tab, setTab] = useState<"profile" | "docs">("profile");
+  const [tab, setTab] = useState<BotTab>("profile");
   const memory = data.docs?.memory?.content ?? "";
   const patch = (key: string, changes: BotUpdateInput) => save(key, () => botTeamsApi.updateBot(bot.id, changes));
   const teamName = teamDisplayName(team);
@@ -138,6 +141,15 @@ function BotSettings({
       <SegmentedControl variant="pane" label="Bot page" value={tab} options={BOT_TABS} onChange={setTab} />
     </div>
   );
+  if (tab === "alerts") {
+    return (
+      <>
+        {tabs}
+        <BotAlerts bot={bot} quietHours={team.quiet_hours} />
+      </>
+    );
+  }
+
   if (tab === "docs") {
     return (
       <>
