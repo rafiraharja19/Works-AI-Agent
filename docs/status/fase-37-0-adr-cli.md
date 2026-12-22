@@ -3,6 +3,6 @@
 PR #1073, cabang `fase-37-0-adr-cli`. Dokumen saja. Jangan merge.
 
 - ADR `docs/design/adr-cli-di-chat.md`, tab "Engine modes" di `docs/design/mockup-fase-22.html`, 31 tangkapan layar (dispatch pertama).
-- Studi Orca `89eeb2ef` selesai dan masuk ADR: 7 topik, beda terhadap audit, tabel keputusan 1–10, rancangan keputusan 1, kode layak salin. Mockup tidak diubah.
+- Studi Orca `89eeb2ef` selesai dan masuk ADR: 7 topik, beda terhadap audit, tabel keputusan 1–10 (plus keputusan 11 baru), rancangan keputusan 1, kode layak salin. Mockup tidak diubah.
 - Belum dibaca di Orca: pembersihan `agy`/saat aplikasi ditutup, batal ACP, waktu tulis hook, batas run otomasi.
 - Menunggu keputusan pemilik: keputusan 1–11 di ADR.
