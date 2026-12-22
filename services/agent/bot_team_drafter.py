@@ -273,46 +273,55 @@ def save_draft(data: Any) -> tuple[str, int]:
     if any(has_secret(text) for text in texts):
         raise DraftError("secret_in_draft", "Remove keys or passwords before saving.")
 
+    with db.transaction():
+        # Slug Team unik: klik Simpan kedua gagal ``team_slug_exists`` dan tidak membuat duplikat.
+        team_id, _ids = create_team_from_clean(clean, set())
+    return team_id, len(members)
+
+
+def create_team_from_clean(clean: dict[str, Any], taken_team_slugs: set[str]) -> tuple[str, list[str]]:
+    """Tulis Team + bot dari isi yang SUDAH lolos ``sanitize``. Pemanggil memegang transaksinya."""
+    team, members = clean["team"], clean["bots"]
+
     def union(key: str) -> list[str]:
         return sorted({item for bot in members for item in bot[key]})
 
     ceiling = max((bot["work_mode"] for bot in members), key=bot_policy.WORK_MODE_ORDER.__getitem__)
+    order = max((row["sidebar_order"] for row in bot_teams.list_teams()), default=0) + 1
+    created = bot_teams.create_team(
+        _slug(team["name"], taken_team_slugs),
+        team["name"],
+        description=team["description"],
+        color_from=team["color_from"],
+        color_to=team["color_to"],
+        sidebar_order=order,
+        default_work_mode=ceiling,
+        allowed_tools=union("tools"),
+        allowed_skills=union("skills"),
+        allowed_mcp=union("mcp"),
+        allowed_folders=union("folders"),
+    )
     taken = {"boss"}
-    with db.transaction():
-        order = max((row["sidebar_order"] for row in bot_teams.list_teams()), default=0) + 1
-        # Slug Team unik: klik Simpan kedua gagal ``team_slug_exists`` dan tidak membuat duplikat.
-        created = bot_teams.create_team(
-            _slug(team["name"], set()),
-            team["name"],
-            description=team["description"],
-            color_from=team["color_from"],
-            color_to=team["color_to"],
-            sidebar_order=order,
-            default_work_mode=ceiling,
-            allowed_tools=union("tools"),
-            allowed_skills=union("skills"),
-            allowed_mcp=union("mcp"),
-            allowed_folders=union("folders"),
-        )
-        team_id = created["id"]
-        for bot in members:
-            bots.create_bot(
-                team_id,
-                _slug(bot["name"], taken),
-                bot["name"],
-                role_tag=bot["role_tag"] or "umum",
-                description=bot["description"],
-                color_from=bot["color_from"],
-                color_to=bot["color_to"],
-                avatar_kind="preset" if bot["avatar_ref"] else "initials",
-                avatar_ref=bot["avatar_ref"],
-                style_override=bot["style"],
-                work_mode_override=bot["work_mode"],
-                allowed_tools_override=bot["tools"],
-                allowed_skills_override=bot["skills"],
-                allowed_mcp_override=bot["mcp"],
-                allowed_folders_override=bot["folders"],
-                soul=bot["soul"],
-                doc_source="owner",
-            )
-    return team_id, len(members)
+    return created["id"], [create_bot_from_clean(created["id"], bot, taken) for bot in members]
+
+
+def create_bot_from_clean(team_id: str, bot: dict[str, Any], taken_slugs: set[str]) -> str:
+    return bots.create_bot(
+        team_id,
+        _slug(bot["name"], taken_slugs),
+        bot["name"],
+        role_tag=bot["role_tag"] or "umum",
+        description=bot["description"],
+        color_from=bot["color_from"],
+        color_to=bot["color_to"],
+        avatar_kind="preset" if bot["avatar_ref"] else "initials",
+        avatar_ref=bot["avatar_ref"],
+        style_override=bot["style"],
+        work_mode_override=bot["work_mode"],
+        allowed_tools_override=bot["tools"],
+        allowed_skills_override=bot["skills"],
+        allowed_mcp_override=bot["mcp"],
+        allowed_folders_override=bot["folders"],
+        soul=bot["soul"],
+        doc_source="owner",
+    )["id"]
