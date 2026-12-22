@@ -27,6 +27,7 @@ import {
   type TeamDetailResponse,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
+import { downloadTextFile } from "@/lib/files/save-file";
 import { cn } from "@/lib/utils";
 
 const CHANNELS = [
@@ -66,6 +67,8 @@ export function TeamSection() {
         />
       </div>
       <PaneQuery query={detail}>
+        {/* Kartu berjudul (PaneCard) menyerahkan jarak antar kartu ke induk. */}
+        <div className="flex flex-col gap-3">
         {detail.data ? (
           tab === "team" ? (
             <TeamSettings key={detail.data.team.id} data={detail.data} />
@@ -73,6 +76,7 @@ export function TeamSection() {
             <BotsSection key={detail.data.team.id} team={detail.data.team} onTeamChange={setTeamId} onOpenTeam={() => setTab("team")} />
           )
         ) : null}
+        </div>
       </PaneQuery>
     </>
   );
@@ -266,6 +270,15 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
           />
         </PaneBlock>
         <SaveError message={errors.notes} />
+      </PaneCard>
+
+      <PaneCard title="Template">
+        <Row label="Save as template" description="Exports the team, its bots and Soul seeds as a .md file. Memory is not exported.">
+          <Button size={24} variant="secondary" disabled={busy} onClick={() => void save("export", async () => downloadTextFile(`${team.slug}.md`, await botTeamsApi.exportTeam(team.id), "text/markdown;charset=utf-8"))}>
+            Export
+          </Button>
+        </Row>
+        <SaveError message={errors.export} />
       </PaneCard>
 
       <PaneCard title="Archive or delete">

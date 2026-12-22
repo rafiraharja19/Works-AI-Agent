@@ -62,7 +62,7 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   );
 }
 
-function Initials({ name, colorFrom, colorTo, avatarRef }: { name: string; colorFrom: string; colorTo: string; avatarRef?: string | null }) {
+export function Initials({ name, colorFrom, colorTo, avatarRef }: { name: string; colorFrom: string; colorTo: string; avatarRef?: string | null }) {
   const style = avatarStyle(colorFrom, colorTo);
   return (
     <span
