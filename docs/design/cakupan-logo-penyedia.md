@@ -109,3 +109,11 @@ Status 34.5c (2026-12-16): menu `+` (daftar agen CLI; bagian "Agent (terminal)" 
 | I2 | Judul pratinjau "Chrome · Default" | sama dengan I1 | ada |
 | I3 | Daftar profil dan judul pratinjau di kartu impor riwayat (34.14d) | chrome, edge, firefox lewat `BrandLogo` | ada (memakai ulang I1) |
 | I4 | Kartu sumber cookie, daftar profil, dan judul pratinjau impor cookie dari profil Firefox (34.14e) | firefox lewat `BrandLogo` | ada (memakai ulang I1) |
+
+## Fase 35.7: Settings › Teams & bots
+
+| # | Elemen | Logo | Berkas |
+|---|---|---|---|
+| T1 | Sakelar kanal "Telegram" dan "WhatsApp" (kartu Budget and notifications) | telegram, whatsapp lewat `BrandLogo` | ada |
+| T2 | Sakelar kanal "Email" | bukan produk pihak ketiga: ikon generik lucide `Mail` | - |
+| T3 | Daftar centang "Connectors" (server MCP) di tab Team dan Bots | per id server lewat `BrandLogo`; tak dikenal: ikon generik `Plug` | ada |

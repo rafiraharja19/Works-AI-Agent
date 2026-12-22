@@ -50,9 +50,9 @@ export function PaneQuery({ query, children }: { query: { isPending: boolean; is
 }
 
 /** Baris sakelar (pengganti `SwitchRow` di dalam kartu): label 13 + deskripsi 12 di kiri, `Switch` di kanan. */
-export function PaneSwitch({ label, description, checked, onCheckedChange, disabled }: { label: string; description?: string; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean }) {
+export function PaneSwitch({ label, description, icon, checked, onCheckedChange, disabled }: { label: string; description?: string; icon?: ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean }) {
   return (
-    <Row label={label} description={description}>
+    <Row label={label} description={description} icon={icon}>
       <Switch aria-label={label} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
     </Row>
   );

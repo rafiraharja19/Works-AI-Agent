@@ -6,6 +6,7 @@ import dataclasses
 import shutil
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -120,7 +121,39 @@ class BoardTests(ItemBase):
         self.assertEqual(self.client.get("/api/conversations/nope/bot-queue").status_code, 404)
 
 
+    def test_two_windows_answering_at_once_send_one_reply(self) -> None:
+        item_id = self.ask()
+        question_id = self.items()[0]["question"]["id"]
+        outcomes = []
+
+        def reply() -> None:
+            try:
+                bot_items.answer(self.team_id, item_id, question_id, 0, None)
+                outcomes.append("sent")
+            except bot_items.ItemError as exc:
+                outcomes.append(exc.code)
+
+        windows = [threading.Thread(target=reply) for _ in range(2)]
+        for window in windows:
+            window.start()
+        for window in windows:
+            window.join()
+        self.assertEqual(sorted(outcomes), ["already_answered", "sent"])
+        self.assertEqual(len(self.queue()), 1)
+
+
 class ToolTests(ItemBase):
+    def test_closed_items_and_open_questions_refuse_changes(self) -> None:
+        item_id = self.ask()
+        response = self.post(f"/api/bot-teams/{self.team_id}/items/{item_id}/done")
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertEqual(self.answer(item_id, text="x" * bot_items.CONTENT_LIMIT).status_code, 422)
+        self.assertEqual(self.answer(item_id, option=0).status_code, 200)
+        self.assertEqual(self.item({"action": "done", "item_id": item_id})["status"], "ok")
+        self.assertEqual(self.item({"action": "done", "item_id": item_id})["error"], "item_closed")
+        self.assertEqual(self.item({"action": "ask", "item_id": item_id, "question": "q"})["error"], "item_closed")
+        self.assertEqual(self.items()[0]["status"], "done")
+
     def test_rejections(self) -> None:
         for args in (
             {"action": "answer"},
@@ -153,7 +186,7 @@ class ToolTests(ItemBase):
         self.assertEqual(self.items()[0]["status"], "needs_you")
 
     def test_not_available_outside_the_bot_desktop_chat(self) -> None:
-        for override in ({"channel": "telegram"}, {"subagent": True}, {"bot_id": None}):
+        for override in ({"channel": "telegram"}, {"subagent": True}, {"bot_id": None}, {"work_mode": "coding"}):
             self.assertEqual(self.item({"action": "create", "title": "x"}, **override)["error"], "not_available", override)
 
     def test_needs_no_permission_card(self) -> None:
@@ -178,6 +211,13 @@ class QueueTests(ItemBase):
         self.assertEqual(self.client.delete(self.queue_url(f"/{first}")).status_code, 409)
         self.post(self.queue_url(f"/{first}/sent"))
         self.assertEqual(self.claim()["content"], "two edited")
+
+    def test_empty_content_and_message_being_sent_are_refused(self) -> None:
+        self.assertEqual(self.post(self.queue_url(), content="   ").status_code, 422)
+        (first,) = self.add("one")
+        self.claim()
+        self.assertEqual(self.client.patch(self.queue_url(f"/{first}"), json={"content": "late"}).status_code, 409)
+        self.assertEqual(self.queue()[0]["content"], "one")
 
     def test_limit(self) -> None:
         self.add(*[str(n) for n in range(bot_items.QUEUE_LIMIT)])

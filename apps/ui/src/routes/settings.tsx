@@ -2,7 +2,7 @@ import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, X, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, Database, Globe, FolderLock, MessageSquare, Monitor, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, X, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -19,6 +19,7 @@ import { NotificationsSection } from "@/components/settings/notifications-sectio
 import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
+import { TeamSection } from "@/components/settings/team-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { isRemoteBrowser } from "@/lib/api";
@@ -55,6 +56,7 @@ const PANES = [
   { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
   { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
   { id: "automations", label: "Automations", group: "Work", icon: Zap, component: AutomationsSection },
+  { id: "teams", label: "Teams & bots", group: "Work", icon: UsersRound, component: TeamSection },
   { id: "subagents", label: "Subagents", group: "Work", icon: Users, component: SubagentsSection },
   { id: "external-agents", label: "Coding agents", group: "Work", icon: Bot, component: ExternalAgentsSection },
   { id: "browser", label: "Browser & vault", group: "Devices", icon: Globe, component: BrowserSection },

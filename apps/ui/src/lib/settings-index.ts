@@ -28,6 +28,8 @@ export const SOURCE_PANE: Record<string, string> = {
   "proactive-card": "automations",
   "tool-hooks-card": "automations",
   "webhooks-card": "automations",
+  "team-section": "teams",
+  "bots-section": "teams",
   "subagents-section": "subagents",
   "subagents-settings-card": "subagents",
   "subagent-icon-picker": "subagents",
