@@ -5,6 +5,7 @@ import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   avatarStyle,
+  formatRoleTag,
   formatTeamTime,
   getTeamInitials,
   sortBotsBossFirst,
@@ -24,6 +25,7 @@ import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId }
 import { cn } from "@/lib/utils";
 
 const OPEN_TEAMS_KEY = "works.sidebarOpenTeams";
+const OPEN_TEAMS_EVENT = "works:sidebar-open-teams-change";
 
 type TeamListProps = {
   /** Mode rail 64 px: hanya avatar Team terpusat tanpa teks. */
@@ -51,9 +53,17 @@ function readOpenTeams(): Record<string, boolean> {
 function writeOpenTeams(next: Record<string, boolean>) {
   try {
     window.localStorage.setItem(OPEN_TEAMS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(OPEN_TEAMS_EVENT));
   } catch {
     // penyimpanan diblokir: pilihan tetap berlaku di sesi ini
   }
+}
+
+/** Tandai accordion Team terbuka/tertutup di sidebar (dipakai setelah membuat Team/Bot baru). */
+export function setSidebarTeamOpen(teamId: string, open: boolean) {
+  const current = readOpenTeams();
+  if (current[teamId] === open) return;
+  writeOpenTeams({ ...current, [teamId]: open });
 }
 
 function SignalDot({
@@ -136,16 +146,6 @@ function TeamAvatar({
   );
 }
 
-function formatRoleTag(roleTag: string): string {
-  const clean = roleTag.trim();
-  if (!clean) return "Bot";
-  return clean
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map((part) => (part.length <= 2 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
-    .join(" ");
-}
-
 function conversationTimestamp(c: ConversationRow): number {
   const raw = c.last_message_at ?? c.updated_at;
   const ms = raw ? Date.parse(raw) : 0;
@@ -165,11 +165,16 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpenTeams);
 
   useEffect(() => {
+    const sync = () => setOpenMap(readOpenTeams());
     const onStorage = (event: StorageEvent) => {
-      if (event.key === OPEN_TEAMS_KEY) setOpenMap(readOpenTeams());
+      if (event.key === OPEN_TEAMS_KEY) sync();
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(OPEN_TEAMS_EVENT, sync);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(OPEN_TEAMS_EVENT, sync);
+    };
   }, []);
 
   const latestByTeam = useMemo(() => {

@@ -1,12 +1,22 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isToday, isYesterday, format, subDays } from "date-fns";
-import { apiJson } from "@/lib/api";
+import { ApiError, apiJson } from "@/lib/api";
+import avatarColors from "@/lib/bot-avatar-colors.json";
 import { notify } from "@/lib/notify";
 import { DEFAULT_TEAM_ID } from "@/lib/workspace/persistence";
 
 export type BotAvatarKind = "initials" | "preset" | "image" | "animation";
 export type BotWorkMode = "manual" | "plan" | "auto" | "full_access";
+export type BotStyle = "short" | "balanced" | "detailed";
+export type BotAvatarColorPreset = {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+};
+
+export const BOT_AVATAR_COLORS: readonly BotAvatarColorPreset[] = avatarColors;
 export type TeamQuietHours = {
   enabled?: boolean;
   start?: string;
@@ -68,6 +78,50 @@ export type BotTeamSummary = {
 export type BotTeamUpdateInput = {
   pinned?: boolean;
   sidebar_order?: number;
+};
+
+export type BotTeamCreateInput = {
+  slug: string;
+  name: string;
+  description?: string;
+  color_from?: string;
+  color_to?: string;
+  pinned?: boolean;
+  sidebar_order?: number;
+  default_engine?: string;
+  default_style?: BotStyle;
+  default_work_mode?: Exclude<BotWorkMode, "full_access">;
+};
+
+export type BotCreateInput = {
+  team_id: string;
+  slug: string;
+  name: string;
+  role_tag?: string;
+  description?: string;
+  color_from?: string;
+  color_to?: string;
+  style_override?: BotStyle | null;
+  work_mode_override?: Exclude<BotWorkMode, "full_access"> | null;
+};
+
+export type BotCreateResponse = {
+  bot: BotRecord;
+  policy: Record<string, unknown> | null;
+};
+
+export type BotTeamCreateResponse = {
+  team: BotTeamSummary;
+  boss: BotRecord | null;
+};
+
+export type BotDetailResponse = {
+  bot: BotRecord;
+  policy: Record<string, unknown> | null;
+  docs?: {
+    soul?: { content?: string; version?: number } | null;
+    memory?: { content?: string; version?: number } | null;
+  };
 };
 
 export const BOT_TEAMS_QUERY_KEY = ["bot-teams"] as const;
@@ -175,6 +229,77 @@ export function sortBotsBossFirst(bots: BotSummary[]): BotSummary[] {
     });
 }
 
+export function formatRoleTag(roleTag: string | null | undefined): string {
+  const clean = (roleTag ?? "").trim();
+  if (!clean || clean.toLowerCase() === "umum") return "General";
+  return clean
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => (part.length <= 2 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
+    .join(" ");
+}
+
+export function formatWorkModeLabel(mode: string | null | undefined): string {
+  switch (mode) {
+    case "plan":
+      return "Plan";
+    case "auto":
+      return "Auto";
+    case "full_access":
+      return "Full access";
+    default:
+      return "Manual";
+  }
+}
+
+export function formatStyleLabel(style: string | null | undefined): string {
+  switch (style) {
+    case "short":
+      return "Short";
+    case "detailed":
+      return "Detailed";
+    default:
+      return "Balanced";
+  }
+}
+
+export function slugifyEntityName(name: string, fallback = "item"): string {
+  const base = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32)
+    .replace(/-+$/g, "");
+  return base || fallback;
+}
+
+export function extractBotApiError(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "team_slug_exists":
+      case "team_id_exists":
+        return "A team with that name already exists. Try a different name.";
+      case "bot_slug_exists":
+      case "bot_id_exists":
+        return "A bot with that name already exists in this team.";
+      case "team_not_found":
+        return "The selected team could not be found.";
+      case "team_archived":
+        return "This team is archived. Choose an active team.";
+      case "policy_widening_forbidden":
+        return error.message || "Bot settings cannot exceed the team policy.";
+      case "invalid_slug":
+        return "Use letters or numbers in the name.";
+      default:
+        return error.message || fallback;
+    }
+  }
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return fallback;
+}
+
 export function formatTeamTime(dateIso: string | null | undefined, now = Date.now()): string {
   if (!dateIso) return "";
   const date = new Date(dateIso);
@@ -205,6 +330,21 @@ export const botTeamsApi = {
       json: patch,
     });
     return body.team;
+  },
+  async createTeam(input: BotTeamCreateInput): Promise<BotTeamCreateResponse> {
+    return apiJson<BotTeamCreateResponse>("/api/bot-teams", {
+      method: "POST",
+      json: input,
+    });
+  },
+  async createBot(input: BotCreateInput): Promise<BotCreateResponse> {
+    return apiJson<BotCreateResponse>("/api/bots", {
+      method: "POST",
+      json: input,
+    });
+  },
+  async getBot(botId: string): Promise<BotDetailResponse> {
+    return apiJson<BotDetailResponse>(`/api/bots/${encodeURIComponent(botId)}`);
   },
 };
 
@@ -265,6 +405,55 @@ export function useBotTeams() {
     [isFallback, updateMutation],
   );
 
+  const createTeamMutation = useMutation({
+    mutationFn: (input: BotTeamCreateInput) => botTeamsApi.createTeam(input),
+    onSuccess: (created) => {
+      queryClient.setQueryData<BotTeamSummary[]>(BOT_TEAMS_QUERY_KEY, (current) => {
+        if (!current) return [created.team];
+        const exists = current.some((team) => team.id === created.team.id);
+        return exists
+          ? current.map((team) => (team.id === created.team.id ? created.team : team))
+          : [...current, created.team];
+      });
+      void queryClient.invalidateQueries({ queryKey: BOT_TEAMS_QUERY_KEY });
+    },
+  });
+
+  const createBotMutation = useMutation({
+    mutationFn: (input: BotCreateInput) => botTeamsApi.createBot(input),
+    onSuccess: (created) => {
+      const summary: BotSummary = {
+        id: created.bot.id,
+        slug: created.bot.slug,
+        name: created.bot.name,
+        role_tag: created.bot.role_tag,
+        is_boss: created.bot.is_boss,
+        archived: created.bot.archived,
+        color_from: created.bot.color_from,
+        color_to: created.bot.color_to,
+        avatar_kind: created.bot.avatar_kind,
+        avatar_ref: created.bot.avatar_ref,
+        avatar_poster_ref: created.bot.avatar_poster_ref,
+        avatar_mime: created.bot.avatar_mime,
+      };
+      queryClient.setQueryData<BotTeamSummary[]>(BOT_TEAMS_QUERY_KEY, (current) => {
+        if (!current) return current;
+        return current.map((team) => {
+          if (team.id !== created.bot.team_id) return team;
+          if (team.bots.some((bot) => bot.id === summary.id)) return team;
+          return {
+            ...team,
+            bot_count: team.bot_count + 1,
+            non_boss_count: summary.is_boss ? team.non_boss_count : team.non_boss_count + 1,
+            bots: [...team.bots, summary],
+          };
+        });
+      });
+      void queryClient.invalidateQueries({ queryKey: BOT_TEAMS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["bots"] });
+    },
+  });
+
   return {
     teams,
     isFallback,
@@ -272,6 +461,8 @@ export function useBotTeams() {
     error: query.error,
     togglePin,
     reorderTeam,
+    createTeam: createTeamMutation.mutateAsync,
+    createBot: createBotMutation.mutateAsync,
   };
 }
 
@@ -279,6 +470,16 @@ export function useTeamBots(teamId?: string) {
   return useQuery({
     queryKey: ["bots", teamId ?? "all"] as const,
     queryFn: () => botTeamsApi.listBots(teamId, false),
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
+export function useBotDetail(botId?: string) {
+  return useQuery({
+    queryKey: ["bot-detail", botId ?? ""] as const,
+    queryFn: () => botTeamsApi.getBot(botId!),
+    enabled: Boolean(botId),
     retry: false,
     staleTime: 30_000,
   });

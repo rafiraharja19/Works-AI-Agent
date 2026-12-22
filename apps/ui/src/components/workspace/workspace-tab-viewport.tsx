@@ -1,5 +1,6 @@
 import { AppWindow, MessageSquare, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { BotFirstScreen } from "@/components/bots/bot-first-screen";
 import { agentSupportsResume, markResume } from "@/lib/terminal/agents";
 import { SideChatTabPane } from "@/components/side-chat-tab-pane";
 import { BrowserTabPane } from "@/components/browser-tab-pane";
@@ -13,6 +14,7 @@ import { WorkspaceTabIcon } from "./tab-meta";
 
 export type WorkspaceTabViewportProps = {
   tab: WorkspaceTab | null;
+  isActive?: boolean;
   onNewTab: () => void;
   onWakeTab: (tabId: string) => void;
 };
@@ -72,7 +74,7 @@ function DormantTerminal({ tab, shellLabel, onWakeTab }: { tab: WorkspaceTab; sh
  * Permukaan konten aman untuk state kosong maupun tab non-chat (O-3).
  * Tab `terminal` dan `browser` yang pulih dari localStorage tampil dormant tanpa auto-run atau memuat URL.
  */
-export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabViewportProps) {
+export function WorkspaceTabViewport({ tab, isActive = true, onNewTab, onWakeTab }: WorkspaceTabViewportProps) {
   if (!tab) {
     return (
       <div
@@ -125,6 +127,18 @@ export function WorkspaceTabViewport({ tab, onNewTab, onWakeTab }: WorkspaceTabV
   }
 
   if (tab.kind === "side-chat") return <SideChatTabPane tab={tab} />;
+
+  if (tab.kind === "bot-chat") {
+    return (
+      <BotFirstScreen
+        key={tab.id}
+        tabId={tab.id}
+        botId={tab.botId}
+        botName={tab.customTitle || tab.title}
+        isActivePane={isActive}
+      />
+    );
+  }
 
   // key: tanpa ini pindah tab terminal -> terminal memakai ulang host xterm, dan xterm tab lama tetap tertempel di atas yang baru.
   if (tab.kind === "terminal" && tab.dormant === false) return <TerminalTabPane key={tab.id} tab={tab} />;
