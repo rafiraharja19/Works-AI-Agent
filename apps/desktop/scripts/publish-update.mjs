@@ -64,7 +64,8 @@ for (const [name, type] of files) {
 if (dryRun) process.exit(0);
 
 const remote = await fetch(`${publicUrl}/latest.yml?verify=${Date.now()}`);
-const remoteText = remote.ok ? await remote.text() : "";
+const remoteText = await remote.text(); // body selalu dihabiskan agar koneksi tidak menahan proses
 const ok = remote.ok && remoteText.includes(expectedSha);
 console.log(`${ok ? "OK  " : "GAGAL"} latest.yml dari ${publicUrl} memuat hash installer yang baru diunggah`);
-process.exit(ok ? 0 : 1);
+// Bukan process.exit(): sesudah fetch ia dapat menjatuhkan Node di Windows (UV_HANDLE_CLOSING, -1073740791), nodejs/node#56645.
+process.exitCode = ok ? 0 : 1;
