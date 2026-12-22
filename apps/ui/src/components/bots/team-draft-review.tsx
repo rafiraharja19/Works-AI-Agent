@@ -193,10 +193,15 @@ export function TeamDraftReview({ initial, onBack, onDraftAgain, onSaved, onBusy
 
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-callout font-semibold text-foreground">{count}</h3>
-        <Button type="button" variant="secondary" size={28} onClick={addBot} disabled={rows.length >= MAX_BOTS || saving}>
-          <Plus aria-hidden="true" />
-          Add bot
-        </Button>
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" size={28} onClick={onDraftAgain} disabled={saving}>
+            Draft again
+          </Button>
+          <Button type="button" variant="secondary" size={28} onClick={addBot} disabled={rows.length >= MAX_BOTS || saving}>
+            <Plus aria-hidden="true" />
+            Add bot
+          </Button>
+        </div>
       </div>
 
       <ul className="flex flex-col gap-2">
@@ -299,9 +304,6 @@ export function TeamDraftReview({ initial, onBack, onDraftAgain, onSaved, onBusy
       <DialogFooter>
         <Button type="button" variant="secondary" onClick={onBack} disabled={saving}>
           Back
-        </Button>
-        <Button type="button" variant="secondary" onClick={onDraftAgain} disabled={saving}>
-          Draft again
         </Button>
         <Button type="button" variant="primary" onClick={() => void save()} disabled={!canSave} loading={saving}>
           {saving ? "Saving…" : `Save team and ${count}`}
