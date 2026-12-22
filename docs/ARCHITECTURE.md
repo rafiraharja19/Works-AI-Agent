@@ -1374,13 +1374,15 @@ Audit terhadap 7 layar di [mockup-tim-bot.html](design/mockup-tim-bot.html) terh
 | `35.8b` (Galeri templat tim) | **Tercakup (Layar 5)** | 6 templat contoh dengan jadwal mulai mati dan salin sekali. |
 | `35.6e`, `35.8c` (Wawancara + usulan bot) | **Tercakup (Layar 6)** | Kartu diff `propose_bot_config` dan kartu Create `propose_bot` dengan kuota harian. |
 | `35.6f` (Galeri 10 foto + Upload + Crop + TB-15) | **Tercakup (Layar 7)** | Lengkap untuk galeri 10 templat, crop bulat, dan spesifikasi foto bergerak. |
-| **`35.5b` (B4 — Papan Item / Needs you + antre follow-up)** | **Belum tergambar** | CSS `.board`/`.itm`/`.ask` ada di berkas tetapi tidak dirender di 7 layar. Perlu suplemen mockup sebelum UI `35.5b` mulai. |
-| **`35.6b` (S17 — Editor Soul + Memory + riwayat + konflik)** | **Belum tergambar** | Layar 3 hanya punya tombol `Open`; perlu suplemen mockup editor SOUL, daftar/tambah/lupakan memori, riwayat sumber, dan dialog konflik ("Use theirs / Keep mine"). |
-| **`35.6c` (B5 — Look-around + Memory upkeep + Undo)** | **Belum tergambar** | Perlu suplemen mockup kontrol Look-around dan kartu Memory upkeep + tombol Undo + status mati otomatis setelah 10 gagal. |
-| **`35.7b` (S18/S19 — Who can ask & Notifikasi per Bot)** | **Belum tergambar** | Layar 3 belum memuat seksi *Who can ask* kanal dan kontrol notifikasi per Bot. |
-| **`35.3` / `35.8` (Impor `~/.orca/bots`, popover Usage · all agents)** | **Belum tergambar** | Bisa digabung ke suplemen mockup yang sama sebelum UI-nya dibangun. |
+| **`35.5b` (B4 — Papan Item / Needs you + antre follow-up)** | Tergambar di suplemen, menunggu persetujuan | CSS `.board`/`.itm`/`.ask` ada di berkas tetapi tidak dirender di 7 layar. Perlu suplemen mockup sebelum UI `35.5b` mulai. |
+| **`35.6b` (S17 — Editor Soul + Memory + riwayat + konflik)** | Tergambar di suplemen, menunggu persetujuan | Layar 3 hanya punya tombol `Open`; perlu suplemen mockup editor SOUL, daftar/tambah/lupakan memori, riwayat sumber, dan dialog konflik ("Use theirs / Keep mine"). |
+| **`35.6c` (B5 — Look-around + Memory upkeep + Undo)** | Tergambar di suplemen, menunggu persetujuan | Perlu suplemen mockup kontrol Look-around dan kartu Memory upkeep + tombol Undo + status mati otomatis setelah 10 gagal. |
+| **`35.7b` (S18/S19 — Who can ask & Notifikasi per Bot)** | Tergambar di suplemen, menunggu persetujuan | Layar 3 belum memuat seksi *Who can ask* kanal dan kontrol notifikasi per Bot. |
+| **`35.3` / `35.8` (Impor `~/.orca/bots`, popover Usage · all agents)** | Tergambar di suplemen, menunggu persetujuan | Bisa digabung ke suplemen mockup yang sama sebelum UI-nya dibangun. |
 
 **Kesimpulan evaluasi mockup:** 7 layar yang ada **sudah cukup** untuk memulai seluruh fondasi backend (`35.1`–`35.4`) dan UI inti (`35.4b`–`35.6f`, `35.7` dasar, `35.8b`, `35.8c`), dengan catatan ketidaksesuaian `AppSidebar` diselesaikan lewat `O-35-1`. Suplemen mockup (1 berkas HTML baru) disiapkan sebelum UI tempelan audit (`35.5b`, `35.6b`, `35.6c`, `35.7b`) dibangun.
+
+**Suplemen:** [`mockup-tim-bot-suplemen.html`](design/mockup-tim-bot-suplemen.html) menggambar kelima baris di atas (kolom "Keterangan" mencatat keadaan sebelum suplemen). Pilihan desain yang tidak dijawab sumber ada di daftar "Perlu keputusan pemilik" (K1–K14) di berkas itu; belum disetujui.
 
 ---
 

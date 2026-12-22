@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup Tim Bot · suplemen 35.5b / 35.6b / 35.6c / 35.7b</title>
+<!--
+  SUPLEMEN MOCKUP (keputusan pemilik O-35-4), MENUNGGU PERSETUJUAN PEMILIK. Hanya gambar; tidak ada kode fitur.
+  Sumber: rencana-tim-bot.md §8, ARCHITECTURE.md §18 (O-35-1, O-35-2, §18.11), mockup-tim-bot.html,
+  audit-orca-menyeluruh-2026-12-15.md B4/B5/G6, vault mockup-works-unified.html (popover Usage),
+  Orca stablyai/orca (MobileBotLookAround, MobileBotTidyUp, bot-look-around-every-label).
+  Token = salinan mockup-tim-bot.html. Hex hanya di :root dan warna avatar contoh.
+  Parameter URL untuk tangkapan layar: ?screen=&st=&theme=dark|light&w=wide|narrow&shot=1
+-->
+<style>
+:root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--grouped-bg:#f2f2f7;--grouped-card:#ffffff;--fg:#000000;--muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--switch-off:#86868b;--switch-knob:#ffffff;
+--accent:#007aff;--primary:#0066d6;--primary-foreground:#ffffff;--destructive-text:#ab170e;
+--status-success:#34c759;--status-success-text:#187034;--status-success-bg:rgba(52,199,89,.12);
+--status-warning:#ff9500;--status-warning-text:#a84b00;--status-warning-bg:rgba(255,149,0,.12);
+--status-danger-text:#bc1b11;--status-danger-bg:rgba(255,59,48,.12);
+--status-info-text:#005ab8;--status-info-bg:rgba(0,122,255,.12);--overlay:rgba(0,0,0,.4);--disabled-fg:#636366;--disabled-bg:#e5e5ea;
+--pop:#f2f2f7;--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-dialog:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--grouped-bg:#0a0a0a;--grouped-card:#171717;--fg:#f0f0f0;--muted:#acacac;
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--border-emphasis:#737373;--switch-off:#737373;--switch-knob:#171717;
+--accent:#e5e5e5;--primary:#e5e5e5;--primary-foreground:#171717;--destructive-text:#ff7a72;
+--status-success:#30d158;--status-success-text:#30d158;--status-success-bg:rgba(48,209,88,.18);
+--status-warning:#ff9f0a;--status-warning-text:#ff9f0a;--status-warning-bg:rgba(255,159,10,.18);
+--status-danger-text:#ff7a72;--status-danger-bg:rgba(255,69,58,.18);
+--status-info-text:#5aaaff;--status-info-bg:rgba(10,132,255,.18);--overlay:rgba(0,0,0,.72);--disabled-fg:#9e9e9e;--disabled-bg:#171717;
+--pop:#171717;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:12px}
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;margin:0}
+.mk-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-grp>span{font-size:12px;color:var(--muted)}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.mk-flag{border-left:3px solid var(--status-warning);background:var(--status-warning-bg);padding:8px 12px;border-radius:var(--r-control);font-size:13px;max-width:1280px}
+.mk-doc{max-width:1280px;width:100%;display:flex;flex-direction:column;gap:12px}
+.mk-doc section{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:12px 14px;font-size:13px;overflow-x:auto}
+.mk-doc h2{font-size:14px;margin:0 0 6px}
+.mk-doc p,.mk-doc li,.mk-doc td{color:var(--muted)}
+.mk-doc ul{margin:0;padding-left:18px}
+.mk-doc b{color:var(--fg)}
+.mk-doc table{border-collapse:collapse;width:100%;font-size:12px}
+.mk-doc td,.mk-doc th{border-top:.5px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top}
+body.shot{background:var(--grouped-bg)}
+body.shot .mk-top,body.shot .mk-flag,body.shot .mk-doc{display:none}
+body.shot .mk-wrap{padding:0}
+body.shot .app{border:0;border-radius:0}
+
+.app{position:relative;display:flex;background:var(--grouped-bg);width:1280px;min-height:760px;border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.app.narrow{width:720px}
+/* Sidebar O-35-1: nav atas + Team ter-pin + Recents, 245 px, rail 56 px */
+.sb{width:245px;flex:none;background:var(--bg-elev);border-right:.5px solid var(--border);display:flex;flex-direction:column;gap:1px;padding:8px;font-size:13px}
+.sbi{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 8px;border-radius:6px;border:0;background:transparent;text-align:left;width:100%}
+.sbi.on{background:var(--bg-elev-2)}
+.sbi .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbi.sub{padding-left:24px}
+.sbh{padding:10px 8px 2px;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.sbfoot{margin-top:auto;border-top:.5px solid var(--border);padding-top:6px;display:flex;gap:4px;align-items:center}
+.app.narrow .sb{width:56px;padding:8px 6px}
+.app.narrow .lbl{display:none}
+.app.narrow .sbi{justify-content:center;padding:2px 0}
+.app.narrow .sbfoot{flex-direction:column}
+.app.narrow .sbfoot .btn{width:36px;min-width:0;padding:4px 0;justify-content:center}
+.glyph{width:18px;height:18px;flex:none;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.av{position:relative;flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff}
+.av.l{width:36px;height:36px;font-size:12px}
+.dot{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg-elev);background:var(--status-warning)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 20px;border-bottom:.5px solid var(--border)}
+.hd h1{font-size:17px;margin:0}
+.hd .sp{flex:1}
+.pane{padding:16px 24px 32px}
+.pane-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.app.narrow .pane{padding:12px 12px 24px}
+.app.narrow .hd{padding:10px 12px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:.5px solid var(--border)}
+.tabs button{border:0;background:transparent;padding:6px 10px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.pc{background:var(--grouped-card);border:.5px solid var(--border-strong);border-radius:var(--r-card);font-size:13px}
+.pc>header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}
+.pc>header h2{font-size:14px;font-weight:600;margin:0}
+.pc>header small{color:var(--muted);font-size:12px;flex-basis:100%;order:3}
+.pc>header .act{margin-left:auto;display:flex;gap:6px}
+.rowx{display:flex;align-items:center;gap:8px 10px;padding:8px 14px;border-top:.5px solid var(--border);min-height:44px;flex-wrap:wrap}
+.rowx .tx{flex:1;min-width:200px;display:flex;flex-direction:column}
+.rowx .tx small,.pc .foot{font-size:12px;color:var(--muted)}
+.rowx .ctl{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.body{border-top:.5px solid var(--border);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.sw{width:32px;height:18px;border-radius:9px;background:var(--switch-off);position:relative;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--switch-knob)}
+.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{left:16px}
+.sw:disabled{opacity:.45}
+.btn{min-height:24px;border:.5px solid var(--border-strong);background:var(--grouped-card);border-radius:var(--r-control);padding:1px 10px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.dng{color:var(--destructive-text)}
+.btn:disabled{color:var(--disabled-fg);background:var(--disabled-bg);border-color:var(--border)}
+.btn.l{min-height:32px;font-size:13px;padding:2px 14px}
+.inp,textarea.ed{border:.5px solid var(--border-strong);border-radius:var(--r-control);background:var(--bg);padding:4px 8px;font-size:13px;min-width:0}
+textarea.ed{width:100%;min-height:128px;font:12px/1.5 var(--mono);resize:vertical}
+.badge,.chip{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;background:var(--bg-elev-2);color:var(--muted)}
+.ok{background:var(--status-success-bg);color:var(--status-success-text)}
+.warn{background:var(--status-warning-bg);color:var(--status-warning-text)}
+.bad{background:var(--status-danger-bg);color:var(--status-danger-text)}
+.info{background:var(--status-info-bg);color:var(--status-info-text)}
+.msg{padding:8px 10px;border-radius:var(--r-control);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg>span{flex:1;min-width:200px}
+.empty{border:1px dashed var(--border-emphasis);border-radius:var(--r-card);padding:20px;text-align:center;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.empty b{color:var(--fg)}
+/* Papan Item (CSS .board/.itm/.ask dari mockup-tim-bot.html) */
+.board{padding:16px 20px 24px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-content:start}
+.app.narrow .board{grid-template-columns:minmax(0,1fr);padding:12px}
+.col h3{font-size:12px;text-transform:uppercase;color:var(--muted);margin:8px 0 6px}
+.itm{border:.5px solid var(--border-strong);border-radius:10px;background:var(--grouped-card);padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.itm small{color:var(--muted);font-size:12px}
+.itm .top{display:flex;gap:8px;align-items:center}
+.itm .top b{flex:1;min-width:0}
+.itm a{color:var(--status-info-text);font-size:12px}
+.ask{border-top:.5px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.ask .opt{justify-content:flex-start;min-height:28px;white-space:normal;text-align:left}
+.line{display:flex;gap:6px}
+.line .inp{flex:1}
+/* Chat + antrean */
+.tr{flex:1;padding:16px 24px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:820px}
+.um{align-self:flex-end;background:var(--bg-elev-2);border-radius:14px;padding:8px 12px;max-width:75%}
+.dock{padding:0 24px 16px;max-width:820px;width:100%;display:flex;flex-direction:column;gap:6px}
+.qc{display:flex;align-items:center;gap:8px;border:.5px solid var(--border-strong);border-radius:10px;padding:6px 10px;background:var(--grouped-card);font-size:13px}
+.qc .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.qc .n{color:var(--muted);font-size:12px}
+.comp{border:.5px solid var(--border-strong);border-radius:14px;background:var(--grouped-card);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.comp .bar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.app.narrow .tr,.app.narrow .dock{padding-left:12px;padding-right:12px}
+/* Dialog, popover */
+.dlg-bg{position:absolute;inset:0;background:var(--overlay);display:flex;justify-content:center;align-items:flex-start;padding-top:96px;z-index:6}
+.dlg{background:var(--grouped-card);border-radius:var(--r-dialog);padding:18px;width:520px;max-width:92%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-pop);font-size:13px}
+.dlg h2{font-size:15px;margin:0}
+.dlg p{margin:0;color:var(--muted)}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.app.narrow .vs{grid-template-columns:1fr}
+.ver{border:.5px solid var(--border-strong);border-radius:var(--r-control);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ver pre{margin:0;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.ver ins{display:block;text-decoration:none}
+.pop{position:absolute;left:8px;bottom:48px;width:300px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-pop);font-size:13px;z-index:5}
+.app.narrow .pop{left:60px;bottom:8px}
+.pop header{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:.5px solid var(--border)}
+.pop header b{flex:1}
+.pop .u{padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+.pop .u>div:first-child{display:flex;justify-content:space-between;gap:8px}
+.pop small{color:var(--muted);font-size:11px}
+.ubar{height:4px;border-radius:2px;background:var(--bg-elev-2);overflow:hidden}
+.ubar i{display:block;height:100%;background:var(--primary)}
+.ubar.hi i{background:var(--status-warning)}
+.k{font:600 11px/1.4 var(--mono);border:.5px solid var(--status-warning);color:var(--status-warning-text);border-radius:4px;padding:0 4px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="mk-top">
+  <h1>Suplemen Tim Bot · 35.5b / 35.6b / 35.6c / 35.7b</h1>
+  <div class="mk-grp" id="g-screen"><span>Layar</span></div>
+  <div class="mk-grp" id="g-st"><span>Keadaan</span></div>
+  <div class="mk-grp" id="g-theme"><span>Tema</span></div>
+  <div class="mk-grp" id="g-w"><span>Lebar</span></div>
+</div>
+<div class="mk-wrap">
+  <div class="mk-flag">MENUNGGU PERSETUJUAN PEMILIK. Suplemen untuk mockup-tim-bot.html (O-35-4). Belum ada kode fitur. Semua nama, angka, nomor, dan alamat adalah contoh fiktif. Label <span class="k">K1</span> di catatan menunjuk daftar "Perlu keputusan pemilik".</div>
+  <div class="app" id="app"></div>
+  <div class="mk-doc" id="doc"></div>
+</div>
+<script>
+const SCREENS={
+ items:['35.5b Papan Item',['base','empty','failed']],
+ queue:['35.5b Antrean tindak lanjut',['base','empty','failed']],
+ memory:['35.6b Soul & Memory',['base','empty','failed','conflict']],
+ upkeep:['35.6c Look-around & upkeep',['base','empty','failed','off']],
+ access:['35.7b Who can ask & notifikasi',['base','empty','failed']],
+ import:['Impor ~/.orca/bots (35.3)',['base','empty','failed']],
+ usage:['Popover Usage (35.8)',['base','empty','failed']]
+};
+const STL={base:'Normal',empty:'Kosong',failed:'Gagal',conflict:'Konflik',off:'Mati otomatis'};
+const q=new URLSearchParams(location.search);
+const S={screen:q.get('screen')||'items',st:q.get('st')||'base',theme:q.get('theme')||'dark',w:q.get('w')||'wide'};
+if(q.get('shot'))document.body.classList.add('shot');
+
+const av=(ini,a,b,cls,dot)=>`<span class="av ${cls||''}" style="background:linear-gradient(135deg,${a},${b})" aria-hidden="true">${ini}${dot?'<span class="dot"></span>':''}</span>`;
+const BOSS=(c)=>av('BF','#0e7490','#22d3ee',c);
+const SCOUT=(c,d)=>av('SC','#7c3aed','#c084fc',c,d);
+const EDITOR=(c)=>av('ED','#a16207','#facc15',c);
+const btn=(l,cls,x)=>`<button class="btn ${cls||''}" ${x||''}>${l}</button>`;
+const sw=(on,l,dis)=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${l}"${dis?' disabled':''}></button>`;
+const sel=(l,opts)=>`<select class="inp" aria-label="${l}">${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+const row=(l,d,c)=>`<div class="rowx"><div class="tx"><span>${l}</span>${d?`<small>${d}</small>`:''}</div>${c?`<div class="ctl">${c}</div>`:''}</div>`;
+const card=(h,body,sub,act)=>`<section class="pc"><header><h2>${h}</h2>${sub?`<small>${sub}</small>`:''}${act?`<div class="act">${act}</div>`:''}</header>${body}</section>`;
+const fail=(t,a)=>`<div class="msg bad" role="alert"><span>${t}</span>${btn(a||'Retry')}</div>`;
+const empty=(h,t,a)=>`<div class="empty"><b>${h}</b><span>${t}</span>${a||''}</div>`;
+
+function sidebar(){
+ const nav=(g,l,on)=>`<button class="sbi${on?' on':''}" aria-label="${l}"><span class="glyph">${g}</span><span class="grow lbl">${l}</span></button>`;
+ return `<aside class="sb" aria-label="Sidebar">${nav('＋','New chat')}${nav('⌕','Search')}${nav('▤','Inbox')}${nav('◫','Knowledge')}${nav('☑','Tasks')}
+ <div class="sbh lbl">Teams</div>
+ <button class="sbi on" aria-label="Field Notes" aria-expanded="true">${av('FN','#c2410c','#fb923c')}<span class="grow lbl"><b>Field Notes</b></span></button>
+ <button class="sbi sub" aria-label="Boss Field Notes">${BOSS()}<span class="grow lbl">♛ Boss Field Notes</span></button>
+ <button class="sbi sub" aria-label="Scout, needs you">${SCOUT('',true)}<span class="grow lbl">Scout</span></button>
+ <button class="sbi sub" aria-label="Editor">${EDITOR()}<span class="grow lbl">Editor</span></button>
+ <button class="sbi" aria-label="Garden Club">${av('GC','#187034','#34c759')}<span class="grow lbl">Garden Club</span></button>
+ <div class="sbh lbl">Recents</div>
+ <button class="sbi lbl"><span class="grow">River survey outline</span></button>
+ <button class="sbi lbl"><span class="grow">Newsletter draft 7</span></button>
+ <div class="sbfoot"><button class="sbi" aria-label="Settings"><span class="glyph">⚙</span><span class="grow lbl">Settings</span></button>${btn('<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 9h3v5H2zM6.5 2h3v12h-3zM11 6h3v8h-3z"/></svg>','ghost',`aria-label="Usage, all agents" title="Usage · all agents" aria-expanded="${S.screen==='usage'}"`)}</div></aside>`;
+}
+
+/* ---------- 35.5b ---------- */
+function viewTabs(on){return `<div class="tabs" role="tablist">${['Chat','Items'].map(t=>`<button role="tab" aria-selected="${t===on}">${t}${t==='Items'&&S.st==='base'?' · 2 need you':''}</button>`).join('')}</div>`;}
+function scrItems(){
+ const head=`<div class="hd"><h1>Field Notes</h1>${viewTabs('Items')}<span class="sp"></span>${sel('Filter by bot',['All bots','Scout','Editor','Boss Field Notes'])}</div>`;
+ if(S.st==='empty') return head+`<div class="board" style="grid-template-columns:minmax(0,1fr)">${empty('No items yet','When a bot in this team needs an answer or starts longer work, it shows up here.',btn('Open chat'))}</div>`;
+ if(S.st==='failed') return head+`<div class="board" style="grid-template-columns:minmax(0,1fr)">${fail('Items could not be loaded. Your bots keep running.')}</div>`;
+ const it=(bot,title,meta,extra,tag)=>`<article class="itm"><div class="top">${bot}<b>${title}</b>${tag||''}</div><small>${meta}</small>${extra||''}</article>`;
+ const ask=(question,opts)=>`<div class="ask"><span>${question}</span>${opts.map(o=>btn(o,'opt')).join('')}<div class="line"><input class="inp" aria-label="Your own answer" placeholder="Or type your own answer">${btn('Send')}</div></div>`;
+ return head+`<div class="board"><div class="col"><h3>Needs you · 2</h3>
+ ${it(SCOUT(),'River survey sources','Scout · asked 12 min ago',ask('Two datasets disagree on the 2024 water level. Which one should I use?',['Regional water office (monthly)','University sensor network (daily)','Use both and note the gap']))}
+ ${it(EDITOR(),'Newsletter issue 7','Editor · asked 1 h ago',ask('The draft is 300 words over. Trim it or split it into two issues?',['Trim to one issue','Split into two']))}
+ </div><div class="col"><h3>Working · 1</h3>
+ ${it(BOSS(),'Plan the spring field day','Boss Field Notes · started 8 min ago · 1 follow-up queued','<a href="#">Pull request #14</a>','<span class="badge info">Working</span>')}
+ <h3>Stale · 1</h3>
+ ${it(SCOUT(),'Compare trail maps','No activity for 3 days',`<div class="line">${btn('Resume')}${btn('Mark done','ghost')}</div>`,'<span class="badge warn">Stale</span>')}
+ <h3>Done · 2</h3>
+ ${it(EDITOR(),'Fix broken links in issue 6','Finished yesterday','<a href="#">Pull request #11</a>','<span class="badge ok">Done</span>')}
+ ${it(SCOUT(),'Bird count summary','Finished Monday','','<span class="badge ok">Done</span>')}
+ </div></div>`;
+}
+function scrQueue(){
+ const head=`<div class="hd">${SCOUT()}<h1>Scout</h1><span class="chip">Field Notes</span>${viewTabs('Chat')}<span class="sp"></span><span class="badge info">Working · 4 min</span></div>`;
+ const chat=`<div class="tr"><div class="um">Summarise the river survey and list open questions.</div><div>Reading 6 files. I will list the open questions after the summary.</div></div>`;
+ const qc=(n,t)=>`<div class="qc"><span class="n">${n}</span><span class="tx">${t}</span>${btn('Edit','ghost')}${btn('✕','ghost','aria-label="Remove follow-up"')}</div>`;
+ let queue='';
+ if(S.st==='base') queue=`<small style="color:var(--muted)">Queued follow-ups · sent one at a time after Scout finishes</small>${qc(1,'Also compare with last year’s survey.')}${qc(2,'Put the open questions at the top.')}`;
+ if(S.st==='empty') queue=`<small style="color:var(--muted)">No queued follow-ups. Send now and it waits until Scout finishes.</small>`;
+ if(S.st==='failed') queue=fail('A follow-up could not be sent. The queue is paused; nothing was lost.','Send again')+qc(1,'Also compare with last year’s survey.');
+ return head+chat+`<div class="dock">${queue}<div class="comp"><textarea class="ed" style="min-height:44px;border:0;padding:0" aria-label="Message Scout" placeholder="Message Scout"></textarea><div class="bar">${btn('Stop','dng')}${btn('Queue follow-up','pri')}</div></div></div>`;
+}
+
+/* ---------- halaman setelan bot (35.6b, 35.6c, 35.7b) ---------- */
+function botPage(tab,body){
+ return `<div class="pane"><div class="pane-in"><div style="display:flex;gap:10px;align-items:center">${SCOUT('l')}<div style="min-width:0"><h1 style="font-size:17px;margin:0">Scout</h1><small style="color:var(--muted)">Settings › Teams &amp; bots › Field Notes</small></div></div>
+ <div class="tabs" role="tablist">${['Profile','Soul & memory','Automation','Access & alerts'].map(t=>`<button role="tab" aria-selected="${t===tab}">${t}</button>`).join('')}</div>${body}</div></div>`;
+}
+const SOUL=`# Scout\nYou collect field observations for the Field Notes team.\nAlways cite where a number came from.\nAsk before you overwrite a shared file.`;
+function scrMemory(){
+ const f=S.st==='failed',e=S.st==='empty';
+ const soul=card('Soul',`<div class="body">${f?fail('Soul was not saved. Your text is still here.','Save again'):''}<textarea class="ed" aria-label="Soul" placeholder="Who is this bot and how should it work?">${e?'':SOUL}</textarea><div class="line" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><span class="foot">${e?'Empty · the bot uses its role only':f?'Unsaved changes':'Version 4 · saved by you, 2 days ago'}</span><span class="line">${btn('Discard','ghost',e||!f?'disabled':'')}${btn('Save','pri',f?'':'disabled')}</span></div></div>`,'Who this bot is. Added to its instructions in every chat.');
+ const m=(t,d)=>`<div class="rowx"><div class="tx"><span>${t}</span><small>${d}</small></div><div class="ctl">${btn('Forget','ghost dng')}</div></div>`;
+ const add=`<div class="body"><div class="line"><input class="inp" aria-label="New memory" placeholder="Add something to remember">${btn('Add')}</div></div>`;
+ const mem=card('Memory',add+(e?`<div class="body">${empty('Nothing remembered yet','Add a note above, or tell Scout to remember something in chat.')}</div>`:m('The water office publishes on the 5th of each month.','From chat · yesterday')+m('Use metric units in every summary.','Added by you · 4 days ago')+m('Trail B is closed until March.','Memory upkeep · last Sunday')),'Only Scout reads this. Other teams never see it.');
+ const h=(v,src,cls,sum,when,cur)=>`<div class="rowx"><div class="tx"><span>${sum}</span><small>Version ${v} · ${when}</small></div><div class="ctl"><span class="badge ${cls}">${src}</span>${cur?'<span class="badge">Current</span>':btn('Restore','ghost')}</div></div>`;
+ const hist=card('History',e?`<div class="body">${empty('No changes yet','Every change to Soul or memory is listed here with its source.')}</div>`:f?`<div class="body">${fail('History could not be loaded.')}</div>`:h(9,'Chat','info','Added 1 memory','Yesterday, 16:02',true)+h(8,'Upkeep','ok','Merged 2 repeated lines','Sunday, 09:00')+h(7,'You','','Edited Soul','2 days ago')+h(6,'Undo','warn','Undid an upkeep run','Last week')+h(5,'Import','','Imported from ~/.orca/bots','Last week'),'Sources: You, Chat, Upkeep, Import, Undo.',e||f?'':sel('Show',['All','Soul','Memory']));
+ return botPage('Soul & memory',soul+mem+hist);
+}
+function conflictDlg(){
+ return `<div class="dlg-bg"><div class="dlg" role="alertdialog" aria-labelledby="cf" style="width:640px"><h2 id="cf">Memory changed while you were editing</h2><p>Scout saved a newer version from chat 1 minute ago. Choose which one to keep. The other stays in History.</p>
+ <div class="vs"><div class="ver"><b>Theirs · from chat</b><pre>Use metric units in every summary.\n<ins class="info">+ The water office publishes on the 5th.</ins></pre></div><div class="ver"><b>Mine · not saved yet</b><pre>Use metric units in every summary.\n<ins class="warn">+ Round water levels to 1 decimal.</ins></pre></div></div>
+ <footer>${btn('Cancel','l ghost')}${btn('Use theirs','l')}${btn('Keep mine','l pri')}</footer></div></div>`;
+}
+function scrUpkeep(){
+ const f=S.st==='failed',e=S.st==='empty',off=S.st==='off';
+ const look=card('Look around',row('Suggest next steps','Read-only. Each look uses your model budget.',sw(!e,'Suggest next steps'))+(e?`<div class="body">${empty('Look-around is off','Turn it on and Scout suggests next steps on a schedule. It never changes anything by itself.')}</div>`:
+  row('How often','',sel('How often',['Each morning at 8 AM','Twice a day, 8 AM and 1 PM','Every 4 hours, 8 AM to 8 PM','Every 2 hours, 8 AM to 8 PM']))+row('Weekdays only','',sw(true,'Weekdays only'))+
+  `<div class="body"><label for="lf">Look for</label><input id="lf" class="inp" placeholder="Leave empty to look for anything waiting on you" value="New survey files and unanswered questions"></div>`+
+  row('Last looked',f?'Today, 08:00 · failed: model quota used up':'Today, 08:00 · 2 suggestions',btn(f?'Retry':'Look now'))+
+  (f?`<div class="body">${fail('The last look did not finish. Next try tomorrow at 8 AM.','Open usage')}</div>`:
+   row('Three new sensor files have no summary','Suggested today',btn('Start chat')+btn('Dismiss','ghost'))+row('The trail closure note may be out of date','Suggested today',btn('Start chat')+btn('Dismiss','ghost')))));
+ const up=card('Memory upkeep',(off?`<div class="body"><div class="msg bad" role="alert"><span><b>Turned off after 10 tidy-ups in a row failed.</b> Last error: model quota used up. Your memory was not changed.</span>${btn('Turn back on')}</div></div>`:'')+
+  row('Tidy memory','Merges repeats and archives old lines.',sw(!e&&!off,'Tidy memory'))+
+  row('Schedule','Uses this computer’s clock.',sel('Upkeep schedule',['Every 7 days, after 09:00','Every day, after 09:00']))+
+  (e?`<div class="body">${empty('Not tidied yet','Turn it on, or run it once now.',btn('Tidy now'))}</div>`:
+   row('Last tidied',off?'Today, 09:00 · failed (10 in a row)':f?'Today, 09:00 · failed (3 in a row)':'Sunday, 09:00 · 3 changes',btn('Tidy now'))+
+   (f?`<div class="body">${fail('Tidy-up failed. Memory was left as it was. It turns off after 10 failures in a row.','Try again')}</div>`:off?'':
+   `<div class="body"><b>Last tidy-up</b><span>Merged 2 repeated lines</span><span>Moved 1 old line to the archive</span><div class="line" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><span class="foot">Puts memory back as it was before this tidy-up.</span>${btn('Undo this tidy-up')}</div></div>`)));
+ const items=card('Items',row('Mark items stale after','Applies to this bot’s Working and Needs you items.',sel('Stale after',['3 days','1 day','7 days','Custom…'])));
+ return botPage('Automation',look+up+items);
+}
+function scrAccess(){
+ const e=S.st==='empty',f=S.st==='failed';
+ const person=(ch,id,name)=>`<div class="rowx"><div class="tx"><span>${name}</span><small>${ch} · <code>${id}</code></small></div><div class="ctl">${btn('Remove','ghost dng')}</div></div>`;
+ const radios=`<div class="body" role="radiogroup" aria-label="Who can ask"><label><input type="radio" name="who" ${e?'checked':''}> Only me</label><label><input type="radio" name="who" ${e?'':'checked'}> Me and people I list</label></div>`;
+ const list=e?`<div class="body">${empty('Only you can ask Scout','Messages from anyone else on Telegram, WhatsApp or Email are ignored without a reply.')}</div>`:
+  person('Telegram','100200300','Sample Person A')+person('WhatsApp','+62 800 0000 0000','Sample Person B')+person('Email','volunteer@example.org','Sample Person C')+
+  `<div class="body">${f?`<div class="msg bad" role="alert"><span>“@someone” is not a numeric Telegram ID. Nothing was added.</span></div>`:''}<div class="line" style="flex-wrap:wrap">${sel('Channel',['Telegram','WhatsApp','Email'])}<input class="inp" aria-label="ID, number or address" aria-invalid="${f}" placeholder="Numeric ID, phone number or address" value="${f?'@someone':''}">${btn('Add')}</div></div>`;
+ const who=card('Who can ask',radios+list,'Who may give Scout work through Telegram, WhatsApp and Email. You can always ask.');
+ const n=(l,d,on)=>row(l,d,sw(on,l,e));
+ const notif=card('Notifications',(f?`<div class="body">${fail('Notification settings were not saved.','Save again')}</div>`:'')+row('Mute Scout','The sidebar dot still shows.',sw(e,'Mute Scout'))+n('Needs permission or an answer','',!e)+n('Task finished','',!e)+n('Task failed','',!e),e?'Muted: nothing below sends an alert.':'Team mute and quiet hours (22:00–07:00) still apply.',e?'':'<span class="badge">Inherited from Field Notes</span>');
+ return botPage('Access & alerts',who+notif);
+}
+
+/* ---------- impor & usage ---------- */
+function importDlg(){
+ const e=S.st==='empty',f=S.st==='failed';
+ return `<div class="dlg-bg"><div class="dlg" role="dialog" aria-labelledby="im"><h2 id="im">Import a bot from Orca</h2><p>Copies Soul and basic profile into Field Notes. Memory and keys are never copied, and Full access is never set.</p>
+ ${f?'<div class="msg bad" role="alert"><span>No bot folder named “field-helperr” in <code>~/.orca/bots</code>. Nothing was imported.</span></div>':''}
+ <label for="sl">Bot folder name</label><input id="sl" class="inp" aria-invalid="${f}" placeholder="folder name inside ~/.orca/bots" value="${e?'':f?'field-helperr':'field-helper'}">
+ <label for="nm">Name in Works (optional)</label><input id="nm" class="inp" placeholder="Same as in Orca">
+ <footer>${btn('Cancel','l')}${btn('Import bot','l pri',e?'disabled':'')}</footer></div></div>`;
+}
+function usagePop(){
+ const u=(name,right,pct,sub,hi)=>`<div class="u"><div><span>${name}</span><span>${right}</span></div>${pct===null?'':`<div class="ubar${hi?' hi':''}"><i style="width:${pct}%"></i></div>`}<small>${sub}</small></div>`;
+ const body=S.st==='empty'?`<div class="u">${empty('No usage yet','Add a model key to see limits here.',btn('Models & keys'))}</div>`:
+  S.st==='failed'?`<div class="u">${fail('Usage could not be loaded.')}</div>`:
+  u('Gemini','42%',42,'Daily requests · resets in 14 h')+u('Anthropic','86%',86,'Requests per minute · resets in 40 s · near limit',true)+u('OpenAI-compatible','Unknown',null,'This provider does not report limits')+u('Ollama (local)','No limit',null,'Runs on this computer');
+ return `<div class="pop" role="dialog" aria-label="Usage, all agents"><header><b>Usage · all agents</b>${btn('↻','ghost','aria-label="Refresh"')}${btn('↗','ghost','aria-label="Open usage settings"')}</header>${body}</div>`;
+}
+function backdrop(){
+ return `<div class="hd"><h1>Field Notes</h1>${viewTabs('Chat')}</div><div class="tr"><div style="color:var(--muted)">No conversation open.</div></div>`;
+}
+
+const RENDER={items:scrItems,queue:scrQueue,memory:scrMemory,upkeep:scrUpkeep,access:scrAccess,import:backdrop,usage:backdrop};
+
+const NOTES=`<section><h2>Catatan desain</h2><ul>
+<li><b>Sidebar</b> mengikuti O-35-1 (disetujui): nav atas, Team ter-pin + accordion bot, Recents, 245 px; rail 56 px pada lebar 720.</li>
+<li><b>35.5b:</b> papan per Team dengan Needs you (pertanyaan + pilihan + jawaban bebas), Working, Stale, Done; tautan PR; antrean tindak lanjut di atas composer. Tabel <code>bot_items</code>/<code>bot_item_queue</code> datang lewat migrasi terpisah (O-35-2). <span class="k">K1</span> <span class="k">K2</span> <span class="k">K3</span> <span class="k">K4</span></li>
+<li><b>35.6b:</b> Soul (simpan manual), Memory (tambah, lupakan), History dengan 5 sumber sesuai <code>bot_doc_revisions.source</code>, dialog konflik. <span class="k">K5</span> <span class="k">K6</span></li>
+<li><b>35.6c:</b> Look around hanya membaca; saran bisa ditindaklanjuti; Memory upkeep dengan Undo dan mati otomatis setelah 10 gagal berturut-turut. Label frekuensi mengikuti Orca. <span class="k">K7</span> <span class="k">K8</span> <span class="k">K9</span></li>
+<li><b>35.7b:</b> hanya dua hal sesuai rencana: Who can ask per Bot (Telegram, WhatsApp, Email; bawaan <code>owner_only</code>) dan notifikasi per Bot (bisukan, perlu izin, selesai, gagal). <span class="k">K10</span> <span class="k">K11</span> <span class="k">K12</span></li>
+<li><b>Impor dan Usage</b> disertakan karena §18.11 menyebut keduanya boleh digabung ke suplemen ini. Impor mengikuti API yang sudah ada (<code>import-orca</code> menerima nama folder). Usage mengikuti vault dan <code>GET /api/usage/limits</code>: tanpa data = "Unknown", bukan 0. <span class="k">K13</span> <span class="k">K14</span></li>
+<li>Keadaan memuat tidak digambar ulang: pakai skeleton yang sama seperti mockup-tim-bot.html.</li></ul></section>`;
+const K=[
+ ['Letak papan Item','Tab "Items" di samping "Chat" pada tampilan Team, dengan filter per bot.','Inbox atau panel per bot'],
+ ['Susunan kolom','Dua kolom: Needs you di kiri; Working, Stale, Done di kanan. Di 720 px jadi satu kolom.','Kanban empat kolom'],
+ ['Pengaturan "stale after"','Per bot di tab Automation; bawaan 72 jam (kolom stale_after_hours); pilihan 1, 3, 7 hari, Custom (1–720 jam).','Per Team'],
+ ['Perilaku antrean','FIFO, kirim satu per satu setelah giliran selesai, maks 10; bisa diubah/dihapus; bila gagal atau Stop, antrean ditahan, tidak dibuang.','Gabungkan jadi satu pesan'],
+ ['Bentuk entri memori','Satu baris teks = satu entri di dokumen memory; Forget menghapus baris dan membuat revisi (bisa di-Restore). Tanpa tabel baru.','Tabel entri terpisah'],
+ ['Satuan konflik','Per dokumen (memakai nomor versi). "Theirs" = versi yang sudah tersimpan; "Mine" = editan yang belum disimpan; yang kalah tetap ada di History.','Gabung per baris'],
+ ['Frekuensi look-around','Empat pilihan Orca + saklar "Weekdays only"; bawaan mati, saat dinyalakan "Each morning at 8 AM".','Cron bebas'],
+ ['Tindakan pada saran','"Start chat" (mengisi pesan, pemilik yang mengirim) dan "Dismiss"; tidak pernah menjalankan tool sendiri.','Tambah "Make item"'],
+ ['Kedalaman Undo dan hitungan gagal','Kartu hanya Undo proses terakhir; versi lebih lama lewat History › Restore. Hitungan gagal kembali 0 saat sukses atau "Turn back on".','Undo bertingkat di kartu'],
+ ['Identitas pengirim','Telegram: ID numerik (bukan @username, karena bisa berganti); WhatsApp: nomor; Email: alamat persis. Alamat email mudah dipalsukan, jadi Email perlu verifikasi pengirim di backend.','Izinkan @username atau domain'],
+ ['Pengirim di luar daftar','Diabaikan diam-diam.','Balasan singkat tanpa menyebut bot'],
+ ['Bawaan notifikasi','Ketiga jenis menyala; "Mute" per bot mengalahkan ketiganya; bisu dan jam tenang Team tetap berlaku.','Task finished mati dari awal'],
+ ['Pemilih impor Orca','Kolom nama folder, sesuai API sekarang.','Daftar folder (butuh endpoint GET baru)'],
+ ['Pintu masuk Usage','Tombol di kaki sidebar, kanan (vault); tetap ada di rail 56 px.','Di baris nav atas']
+];
+document.getElementById('doc').innerHTML=NOTES+`<section><h2>Perlu keputusan pemilik</h2><table><thead><tr><th>#</th><th>Pilihan yang tidak dijawab sumber</th><th>Rekomendasi (digambar)</th><th>Alternatif</th></tr></thead><tbody>${K.map((r,i)=>`<tr><td><span class="k">K${i+1}</span></td><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></section>`;
+
+function chips(id,list,key){const g=document.getElementById(id);g.querySelectorAll('button').forEach(b=>b.remove());list.forEach(([v,l])=>{const b=document.createElement('button');b.className='mk-chip';b.textContent=l;b.setAttribute('aria-pressed',S[key]===v);b.onclick=()=>{S[key]=v;if(key==='screen')S.st='base';render();};g.appendChild(b);});}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ chips('g-screen',Object.entries(SCREENS).map(([k,v])=>[k,v[0]]),'screen');
+ chips('g-st',SCREENS[S.screen][1].map(k=>[k,STL[k]]),'st');
+ chips('g-theme',[['dark','Gelap'],['light','Terang']],'theme');
+ chips('g-w',[['wide','1280'],['narrow','720']],'w');
+ const app=document.getElementById('app');
+ app.className='app'+(S.w==='narrow'?' narrow':'');
+ app.innerHTML=sidebar()+`<main class="main">${RENDER[S.screen]()}</main>`+(S.st==='conflict'?conflictDlg():'')+(S.screen==='import'?importDlg():'')+(S.screen==='usage'?usagePop():'');
+}
+render();
+</script>
+</body>
+</html>
