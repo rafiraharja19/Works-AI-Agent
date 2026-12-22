@@ -696,6 +696,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-12-22 | 35.6f: dialog "Choose photo" mengunggah segera setelah berkas dipilih (bukan saat Create bot), sehingga penolakan server tampil di dialog; unggah lewat `FilePickButton` di bawah grid templat, bukan ubin di dalam grid; avatar Team belum memakai foto | works-design §8 (kontrol berkas resmi); rencana-tim-bot TB-11/TB-15 | Galat dapat diperbaiki di tempat; berkas yang tidak jadi dipakai disapu server setelah 24 jam |
 
 | 2026-11-24 | Acuan desain Works baru (`works-design.md`) disusun dari mockup 14b dan Fase 22; `apple-design.md` dipensiunkan dan isinya yang masih berlaku dipindah ke Lampiran A; radius composer 16 px | Keputusan pemilik (item 4, PR rencana induk 25–34) | Works punya bahasa desain sendiri; Apple HIG hanya rujukan untuk kasus yang belum diatur |
+| 2026-12-22 | Pane **Teams & bots** (35.7): pemilih Tim + segmented Team/Bots di kepala pane; tanda "Inherited from ..."/"Set on this bot" dengan Reset per nilai; simpan per nilai (blur/Enter), galat di bawah nilai dan ketikan dipertahankan, tanpa toast sukses; tanpa tombol primary; Permission mode hanya Manual/Plan/Auto (Full access yang sudah aktif tetap tampil dan bisa diturunkan, menyalakannya di Fase 31d) | apple-design §4, §6; keputusan pemilik | Nilai efektif dari server adalah buktinya |
 ### A. Tautan HIG (14 area audit, semua halaman diperiksa ada pada 2026-10-23)
 | # | Area | Tautan |
 |---|---|---|

@@ -47,6 +47,27 @@ export type BotRecord = BotSummary & {
   policy?: Record<string, unknown> | null;
 };
 
+/** `FieldPolicy` dari `bot_policy` (server): UI menampilkannya apa adanya, tidak menghitung ulang. */
+export type PolicyField<T> = {
+  value: T;
+  source: "inherited" | "overridden" | "global_default";
+  team_value: T;
+  bot_override: T | null;
+  clamped: boolean;
+  dropped: string[];
+};
+
+export type BotPolicyFields = {
+  allowed_tools: PolicyField<string[]>;
+  allowed_skills: PolicyField<string[]>;
+  allowed_mcp: PolicyField<string[]>;
+  allowed_folders: PolicyField<string[]>;
+  work_mode: PolicyField<BotWorkMode>;
+  max_usd_per_month: PolicyField<number | null>;
+  model: PolicyField<string | null>;
+  style: PolicyField<BotStyle>;
+};
+
 export type BotTeamSummary = {
   id: string;
   slug: string;
@@ -69,6 +90,12 @@ export type BotTeamSummary = {
   muted: boolean;
   muted_until?: string | null;
   quiet_hours?: TeamQuietHours | null;
+  allowed_folders?: string[];
+  allowed_tools?: string[];
+  allowed_skills?: string[];
+  allowed_mcp?: string[];
+  max_usd_per_month?: number | null;
+  channel_routes?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
   boss_id: string | null;
@@ -77,10 +104,55 @@ export type BotTeamSummary = {
   bots: BotSummary[];
 };
 
-export type BotTeamUpdateInput = {
-  pinned?: boolean;
-  sidebar_order?: number;
+export type BotTeamUpdateInput = Partial<
+  Pick<
+    BotTeamSummary,
+    | "name"
+    | "description"
+    | "color_from"
+    | "color_to"
+    | "avatar_kind"
+    | "avatar_ref"
+    | "avatar_poster_ref"
+    | "avatar_mime"
+    | "pinned"
+    | "sidebar_order"
+    | "default_model"
+    | "default_style"
+    | "default_work_mode"
+    | "muted"
+    | "quiet_hours"
+    | "allowed_folders"
+    | "allowed_tools"
+    | "allowed_skills"
+    | "allowed_mcp"
+    | "max_usd_per_month"
+    | "channel_routes"
+  >
+>;
+
+export type BotUpdateInput = Partial<AvatarFields> & {
+  name?: string;
+  description?: string;
+  color_from?: string;
+  color_to?: string;
+  model_override?: string | null;
+  style_override?: BotStyle | null;
+  work_mode_override?: BotWorkMode | null;
+  allowed_folders_override?: string[] | null;
+  allowed_tools_override?: string[] | null;
+  allowed_skills_override?: string[] | null;
+  allowed_mcp_override?: string[] | null;
+  max_usd_per_month_override?: number | null;
 };
+
+export type TeamDetailResponse = {
+  team: BotTeamSummary;
+  docs: { notes?: { content?: string } | null };
+  ignored: { allowed_tools: string[]; allowed_skills: string[]; allowed_mcp: string[]; allowed_folders: string[] };
+};
+
+export type PolicyOptions = { tools: string[]; skills: string[]; mcp: string[]; folders: string[] };
 
 export type BotTeamCreateInput = {
   slug: string;
@@ -124,7 +196,7 @@ export type BotTeamCreateResponse = {
 
 export type BotDetailResponse = {
   bot: BotRecord;
-  policy: Record<string, unknown> | null;
+  policy: (Record<string, unknown> & { fields?: BotPolicyFields }) | null;
   docs?: {
     soul?: { content?: string; version?: number } | null;
     memory?: { content?: string; version?: number } | null;
@@ -386,6 +458,37 @@ export const botTeamsApi = {
   },
   async getBot(botId: string): Promise<BotDetailResponse> {
     return apiJson<BotDetailResponse>(`/api/bots/${encodeURIComponent(botId)}`);
+  },
+  async getTeam(teamId: string): Promise<TeamDetailResponse> {
+    return apiJson<TeamDetailResponse>(`/api/bot-teams/${encodeURIComponent(teamId)}`);
+  },
+  async policyOptions(): Promise<PolicyOptions> {
+    return apiJson<PolicyOptions>("/api/bot-policy-options");
+  },
+  async saveTeamNotes(teamId: string, content: string): Promise<unknown> {
+    return apiJson(`/api/bot-teams/${encodeURIComponent(teamId)}/docs/notes`, { method: "PUT", json: { content } });
+  },
+  /** Tanpa `hard` server mengarsipkan. */
+  async removeTeam(teamId: string, hard: boolean): Promise<unknown> {
+    return apiJson(`/api/bot-teams/${encodeURIComponent(teamId)}${hard ? "?hard=true" : ""}`, { method: "DELETE" });
+  },
+  async updateBot(botId: string, patch: BotUpdateInput): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}`, { method: "PATCH", json: patch });
+  },
+  async moveBot(botId: string, targetTeamId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/move`, { method: "POST", json: { target_team_id: targetTeamId } });
+  },
+  async duplicateBot(bot: Pick<BotSummary, "id" | "slug" | "name">, targetTeamId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(bot.id)}/duplicate`, {
+      method: "POST",
+      json: { target_team_id: targetTeamId, slug: bot.slug, name: bot.name },
+    });
+  },
+  async archiveBot(botId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}`, { method: "DELETE" });
+  },
+  async saveBotMemory(botId: string, content: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/docs/memory`, { method: "PUT", json: { content } });
   },
 };
 

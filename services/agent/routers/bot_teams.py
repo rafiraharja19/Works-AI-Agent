@@ -782,6 +782,22 @@ async def import_bot_team_markdown(request: Request, body: TeamImportMarkdownReq
         raise_store_error(exc)
 
 
+@router.get("/api/bot-policy-options")
+async def get_bot_policy_options() -> dict[str, Any]:
+    """Pilihan global untuk editor izin Tim/Bot di Settings."""
+
+    def work() -> dict[str, Any]:
+        servers = bot_policy.global_enabled_mcp() - set(bot_policy._mcp_tool_server_map())
+        return {
+            "tools": sorted(bot_policy.global_enabled_tools()),
+            "skills": sorted(bot_policy.global_enabled_skills()),
+            "mcp": sorted(servers),
+            "folders": sorted(str(row["path"]) for row in audit.list_folders()),
+        }
+
+    return await asyncio.to_thread(work)
+
+
 @router.get("/api/bot-teams/{team_id}")
 async def get_bot_team(team_id: str) -> dict[str, Any]:
     def work() -> dict[str, Any]:
@@ -794,6 +810,7 @@ async def get_bot_team(team_id: str) -> dict[str, Any]:
             "team": _team_summary(team, include_archived_bots=True),
             "docs": {"notes": notes},
             "bots": team_bots,
+            "ignored": bot_policy.team_ignored(team),
         }
 
     try:

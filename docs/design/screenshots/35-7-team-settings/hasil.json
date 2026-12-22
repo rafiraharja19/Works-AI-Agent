@@ -1,0 +1,98 @@
+{
+  "checks": {
+    "team pane loads": {
+      "ok": true
+    },
+    "team description persists": {
+      "ok": true
+    },
+    "team budget persists": {
+      "ok": true
+    },
+    "mute persists": {
+      "ok": true
+    },
+    "Tab moves from name to description": {
+      "ok": true
+    },
+    "Tab reaches pinned switch": {
+      "ok": true,
+      "detail": "<button type=\"button\" role=\"switch\" aria-checked=\"true\" data-state=\"checked\" data-size=\"default\" class=\"relative inline-flex shrink-0 cursor-pointer items-cente"
+    },
+    "Space toggles the switch": {
+      "ok": true
+    },
+    "bot budget inherited": {
+      "ok": true
+    },
+    "override shows source and Reset": {
+      "ok": true
+    },
+    "bot override persists": {
+      "ok": true
+    },
+    "server rejection is shown": {
+      "ok": true,
+      "detail": "Bot monthly budget cannot exceed the team monthly budget."
+    },
+    "typed value is kept": {
+      "ok": true
+    },
+    "effective value unchanged": {
+      "ok": true
+    },
+    "Reset returns to inherited": {
+      "ok": true
+    },
+    "Reset persists": {
+      "ok": true
+    },
+    "no horizontal overflow 1280x800": {
+      "ok": true,
+      "detail": {
+        "bot": {
+          "doc": 0,
+          "pane": 0
+        },
+        "teamSize": {
+          "doc": 0,
+          "pane": 0
+        }
+      }
+    },
+    "no horizontal overflow 720x800": {
+      "ok": true,
+      "detail": {
+        "bot": {
+          "doc": 0,
+          "pane": 0
+        },
+        "teamSize": {
+          "doc": 0,
+          "pane": 0
+        }
+      }
+    },
+    "no horizontal overflow 720x600": {
+      "ok": true,
+      "detail": {
+        "bot": {
+          "doc": 0,
+          "pane": 0
+        },
+        "teamSize": {
+          "doc": 0,
+          "pane": 0
+        }
+      }
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "expectedRejections": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+}

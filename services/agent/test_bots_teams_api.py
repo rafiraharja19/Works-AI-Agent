@@ -87,11 +87,28 @@ class BotsTeamsApiTests(unittest.TestCase):
             return_value=Principal(CHANNEL_WEB_REMOTE, "dev-remote-1"),
         )
 
+    # --- Settings (35.7) -------------------------------------------------------------------------------------------
+
+    def test_policy_options_and_ignored_team_entries(self) -> None:
+        options = self.client.get("/api/bot-policy-options")
+        self.assertEqual(options.status_code, 200, options.text)
+        self.assertIn("web_search", options.json()["tools"])
+        self.assertIn(audit.normalize(str(self.global_dir)), options.json()["folders"])
+
+        team = self._create_video_team(
+            allowed_tools=["web_search", "not_a_tool"],
+            allowed_folders=[str(self.team_dir), str(self.outside_dir)],
+        )["team"]
+        ignored = self.client.get(f"/api/bot-teams/{team['id']}").json()["ignored"]
+        self.assertEqual(ignored["allowed_tools"], ["not_a_tool"])
+        self.assertEqual(ignored["allowed_folders"], [str(self.outside_dir)])
+
     # --- remote allowlist ------------------------------------------------------------------------------------------
 
     def test_bot_and_team_routes_are_not_in_remote_allowlist(self) -> None:
         checks = [
             ("GET", "/api/bot-teams"),
+            ("GET", "/api/bot-policy-options"),
             ("POST", "/api/bot-teams"),
             ("POST", "/api/bot-teams/import-markdown"),
             ("GET", "/api/bot-teams/umum"),
