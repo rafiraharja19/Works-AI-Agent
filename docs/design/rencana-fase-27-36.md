@@ -185,7 +185,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 
 ### Fase 35 Bot inti + Tim Bot (rilis ditentukan pemilik)
 
-*(Revisi 2026-12-17, Tim Bot: Bot dikelompokkan per Team dengan Boss sebagai orchestrator, setelan dan layout per Team, sinyal lintas Team, isi otomatis, galeri foto. Keputusan TB-1 sampai TB-15 dan alasannya di [rencana-tim-bot.md](rencana-tim-bot.md); mockup [mockup-tim-bot.html](mockup-tim-bot.html). Tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, 35.8 tetap di [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md) dan kini berlingkup per Team.)*
+*(Revisi 2026-12-17, Tim Bot: Bot dikelompokkan per Team dengan Boss sebagai orchestrator, setelan dan layout per Team, sinyal lintas Team, isi otomatis, galeri foto. Keputusan TB-1 sampai TB-15 dan alasannya di [rencana-tim-bot.md](rencana-tim-bot.md); mockup [mockup-tim-bot.html](mockup-tim-bot.html) dan suplemennya [mockup-tim-bot-suplemen.html](mockup-tim-bot-suplemen.html) (menunggu persetujuan). Tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, 35.8 tetap di [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md) dan kini berlingkup per Team.)*
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|

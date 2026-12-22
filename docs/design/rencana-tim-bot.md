@@ -157,6 +157,6 @@ Tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, dan 35.8 tetap ada, tetapi kini berli
 
 ## 10. Langkah berikut
 
-1. Pemilik meninjau draf ini dan [mockup-tim-bot.html](mockup-tim-bot.html).
+1. Pemilik meninjau draf ini dan [mockup-tim-bot.html](mockup-tim-bot.html). Tempelan audit 35.5b/35.6b/35.6c/35.7b: [mockup-tim-bot-suplemen.html](mockup-tim-bot-suplemen.html) (menunggu persetujuan).
 2. Setelah disetujui: ubah `docs/PLAN.md` baris 35, tabel Fase 35 di [rencana-fase-27-36.md](rencana-fase-27-36.md), dan urutan di [rencana-fase-25-34.md](rencana-fase-25-34.md).
 3. Pemilik membuat 10 foto sesuai §7; 35.6f boleh mulai dengan placeholder.
