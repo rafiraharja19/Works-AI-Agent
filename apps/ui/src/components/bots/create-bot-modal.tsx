@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { AvatarPicker, INITIALS_AVATAR } from "@/components/bots/avatar-picker";
+import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -88,6 +90,9 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
     return "manual";
   }, [selectedTeam]);
 
+  const [avatar, setAvatar] = useState<AvatarFields>(INITIALS_AVATAR);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
   const wasOpenRef = useRef(false);
   const appliedInitialTeamRef = useRef(false);
 
@@ -107,6 +112,8 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
     setRole("");
     setDescription("");
     setColorId("violet");
+    setAvatar(INITIALS_AVATAR);
+    setPickerOpen(false);
     setInheritPolicy(true);
     setStyleOverride(resolvedTeam?.default_style === "short" || resolvedTeam?.default_style === "detailed" ? resolvedTeam.default_style : "balanced");
     setModeOverride(resolvedTeam?.default_work_mode === "plan" ? "plan" : resolvedTeam?.default_work_mode === "auto" || resolvedTeam?.default_work_mode === "full_access" ? "auto" : "manual");
@@ -181,6 +188,7 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
         color_to: selectedColor.to,
         style_override: inheritPolicy ? null : styleOverride,
         work_mode_override: inheritPolicy ? null : modeOverride,
+        ...(avatar.avatar_kind === "initials" ? {} : avatar),
       });
       switchTeam(selectedTeam.id);
       openOrFocusWorkspaceTab(
@@ -217,11 +225,13 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
               aria-hidden="true"
               style={previewStyle.hasGradient ? { background: previewStyle.background } : undefined}
               className={cn(
-                "flex size-14 shrink-0 items-center justify-center rounded-full text-headline font-semibold select-none",
+                "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full text-headline font-semibold select-none",
                 previewStyle.isLight ? "text-foreground" : "text-white",
               )}
             >
-              {previewInitials}
+              <span data-avatar-preview="" className="contents">
+                <BotAvatarContent avatar={avatar} fallback={previewInitials} />
+              </span>
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-footnote text-muted-foreground">Avatar color</span>
@@ -250,6 +260,9 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
                 })}
               </div>
             </div>
+            <Button type="button" variant="secondary" onClick={() => setPickerOpen(true)} data-choose-photo="">
+              Choose photo
+            </Button>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -369,6 +382,13 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
             </Button>
           </DialogFooter>
         </form>
+        <AvatarPicker
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          botName={trimmedName || "new bot"}
+          value={avatar}
+          onSelect={setAvatar}
+        />
       </DialogContent>
     </Dialog>
   );

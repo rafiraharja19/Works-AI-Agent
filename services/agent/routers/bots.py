@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import bot_policy
 import permissions
 from api_errors import api_error
+from routers.bot_avatars import STORED_NAME_RE, remove_unreferenced
 from routers.bot_teams import audit_write, check_remote_full_access, raise_store_error, request_channel
 from store import audit, bot_teams, bots
 
@@ -182,6 +183,18 @@ def _validate_monotonic_narrowing(team: dict[str, Any], payload: dict[str, Any])
                 raise api_error(400, "policy_widening_forbidden", "Bot folder override must stay inside the team's allowed folders.")
 
 
+def _validate_avatar_files(avatar: dict[str, Any]) -> None:
+    """Foto unggahan hanya boleh menunjuk berkas hasil ``POST /api/bot-avatars`` yang benar-benar ada."""
+    if avatar.get("avatar_kind") not in ("image", "animation"):
+        return
+    refs = [avatar.get("avatar_ref")]
+    if avatar.get("avatar_kind") == "animation":
+        refs.append(avatar.get("avatar_poster_ref"))
+    for ref in refs:
+        if not ref or not STORED_NAME_RE.fullmatch(ref) or not bots.resolve_avatar_path(ref).is_file():
+            raise api_error(400, "avatar_missing", "Upload the photo again.")
+
+
 # --- endpoints -----------------------------------------------------------------------------------------------------
 
 
@@ -214,6 +227,7 @@ async def create_bot(request: Request, body: BotCreate) -> dict[str, Any]:
             raise ValueError("team_archived")
         payload = body.model_dump()
         _validate_monotonic_narrowing(team, payload)
+        _validate_avatar_files(payload)
         created = bots.create_bot(is_boss=False, inherit_global=False, doc_source="owner", **payload)
         audit_write(
             "bot:create",
@@ -272,9 +286,12 @@ async def patch_bot(request: Request, bot_id: str, body: BotUpdate) -> dict[str,
         if team is None:
             raise ValueError("team_not_found")
         _validate_monotonic_narrowing(team, changes)
+        if any(key.startswith("avatar_") for key in changes):
+            _validate_avatar_files({**current, **changes})
         updated = bots.update_bot(bot_id, changes)
         if updated is None:
             raise ValueError("bot_not_found")
+        remove_unreferenced([current["avatar_ref"], current["avatar_poster_ref"]])
         audit_write(
             "bot:update",
             "ubah bot",
@@ -300,6 +317,7 @@ async def delete_bot(request: Request, bot_id: str, hard: bool = Query(default=F
         if hard:
             if not bots.delete_bot(bot_id):
                 raise ValueError("bot_not_found")
+            remove_unreferenced([current["avatar_ref"], current["avatar_poster_ref"]])
         else:
             if bots.archive_bot(bot_id) is None:
                 raise ValueError("bot_not_found")

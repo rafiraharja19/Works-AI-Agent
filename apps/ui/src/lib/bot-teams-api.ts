@@ -1,7 +1,9 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isToday, isYesterday, format, subDays } from "date-fns";
+import type { AvatarFields } from "@/components/bots/bot-avatar";
 import { ApiError, apiJson } from "@/lib/api";
+import { toBase64 } from "@/lib/avatar-file";
 import avatarColors from "@/lib/bot-avatar-colors.json";
 import { notify } from "@/lib/notify";
 import { DEFAULT_TEAM_ID } from "@/lib/workspace/persistence";
@@ -103,6 +105,11 @@ export type BotCreateInput = {
   color_to?: string;
   style_override?: BotStyle | null;
   work_mode_override?: Exclude<BotWorkMode, "full_access"> | null;
+  avatar_kind?: BotAvatarKind;
+  avatar_ref?: string | null;
+  avatar_poster_ref?: string | null;
+  avatar_mime?: string | null;
+  avatar_meta?: Record<string, unknown> | null;
 };
 
 export type BotCreateResponse = {
@@ -335,6 +342,12 @@ export const botTeamsApi = {
     return apiJson<BotTeamCreateResponse>("/api/bot-teams", {
       method: "POST",
       json: input,
+    });
+  },
+  async uploadAvatar(data: Blob, poster?: Blob): Promise<AvatarFields> {
+    return apiJson<AvatarFields>("/api/bot-avatars", {
+      method: "POST",
+      json: { data: await toBase64(data), ...(poster ? { poster: await toBase64(poster) } : {}) },
     });
   },
   async createBot(input: BotCreateInput): Promise<BotCreateResponse> {

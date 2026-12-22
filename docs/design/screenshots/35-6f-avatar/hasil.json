@@ -1,0 +1,84 @@
+{
+  "checks": {
+    "CreateBotModal opens": {
+      "ok": true
+    },
+    "picker opens": {
+      "ok": true
+    },
+    "10 templates": {
+      "ok": true
+    },
+    "gallery light 1280 no overflow": {
+      "ok": true
+    },
+    "gallery dark 1280 no overflow": {
+      "ok": true
+    },
+    "gallery light 720x800 no overflow": {
+      "ok": true
+    },
+    "gallery 720x600 fits the window, no overflow": {
+      "ok": true
+    },
+    "template shows in the preview": {
+      "ok": true
+    },
+    "Use initials removes the photo": {
+      "ok": true
+    },
+    "crop step opens for a still photo": {
+      "ok": true
+    },
+    "crop light 1280 no overflow": {
+      "ok": true
+    },
+    "cropped photo shows in the preview": {
+      "ok": true
+    },
+    "saved photo is 512x512": {
+      "ok": true,
+      "detail": {
+        "w": 512,
+        "h": 512
+      }
+    },
+    "video with sound is refused by the server": {
+      "ok": true,
+      "detail": "This video has a sound track. Remove the sound and try again."
+    },
+    "SVG is refused": {
+      "ok": true,
+      "detail": "This file could not be read. Use PNG, JPG, WebP, GIF, MP4 or WebM."
+    },
+    "upload error dark 1280 no overflow": {
+      "ok": true
+    },
+    "GIF uploads": {
+      "ok": true
+    },
+    "MP4 uploads": {
+      "ok": true
+    },
+    "moving photo shows in the preview": {
+      "ok": true
+    },
+    "bot created": {
+      "ok": true
+    },
+    "sidebar shows the moving photo": {
+      "ok": true
+    },
+    "photo survives a reload": {
+      "ok": true
+    },
+    "Reduce motion shows the poster": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
