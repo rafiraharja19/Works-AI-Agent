@@ -21,9 +21,11 @@ import {
 } from "@/lib/bot-teams-api";
 import { apiJson } from "@/lib/api";
 import { draftRuntimeKey, loadConversation, refreshConversationList, setChatPrefill } from "@/lib/chat-store";
+import { setConversationModel } from "@/lib/model-command";
+import { notify } from "@/lib/notify";
 import { useWorksChat } from "@/lib/use-works-chat";
 import { cn } from "@/lib/utils";
-import { closeWorkspaceTab, findGroupIdForTab, getWorkspaceLayout, openOrFocusWorkspaceTab, updateWorkspaceTabMeta } from "@/lib/workspace";
+import { closeWorkspaceTab, findGroupIdForTab, getWorkspaceLayout, openOrFocusWorkspaceTab } from "@/lib/workspace";
 
 export type StarterPrompt = {
   title: string;
@@ -255,6 +257,20 @@ export function BotFirstScreen({
   const initials = getTeamInitials(displayName);
   const effectiveRuntimeKey = runtimeKeyProp ?? (tabId ? draftRuntimeKey(tabId) : undefined);
 
+  const resolvedBotId = resolvedBot?.id ?? botId;
+
+  // Tab bot-chat selalu menampilkan layar pertama, jadi percakapan pertama pindah ke tab chat ber-botId.
+  const openConversationTab = useCallback(
+    (conversationId: string, title: string) => {
+      openOrFocusWorkspaceTab({ kind: "chat", conversationId, botId: resolvedBotId, title });
+      const groupId = tabId ? findGroupIdForTab(getWorkspaceLayout(), tabId) : null;
+      if (tabId && groupId) closeWorkspaceTab(groupId, tabId);
+    },
+    [resolvedBotId, tabId],
+  );
+
+  // 35.5b: pesan pertama HARUS lewat percakapan ber-bot_id (tanpa itu jadi chat biasa: SOUL dan izin Bot tidak berlaku).
+  const lastSent = useRef("");
   // Wawancara chat pertama (35.6e): server membuat sapaan sekali per Bot; tab ini lalu berganti ke percakapan itu.
   const kickoffBotId = resolvedBot && !isBoss ? resolvedBot.id : null;
   const kickoffAsked = useRef<string | null>(null);
@@ -264,28 +280,44 @@ export function BotFirstScreen({
     void apiJson<{ conversation_id: string | null }>(`/api/bots/${encodeURIComponent(kickoffBotId)}/kickoff/start`, { method: "POST" })
       .then(({ conversation_id }) => {
         if (!conversation_id) return;
-        openOrFocusWorkspaceTab({ kind: "chat", conversationId: conversation_id, botId: kickoffBotId, title: `${displayName} setup` });
-        const groupId = findGroupIdForTab(getWorkspaceLayout(), tabId);
-        if (groupId) closeWorkspaceTab(groupId, tabId);
+        openConversationTab(conversation_id, `${displayName} setup`);
         void loadConversation(conversation_id);
         void refreshConversationList();
       })
       .catch(() => undefined); // tanpa wawancara, layar pertama tetap bisa dipakai
-  }, [tabId, kickoffBotId, displayName]);
+  }, [tabId, kickoffBotId, displayName, openConversationTab]);
 
-  const onConversationCreated = useCallback(
-    (newConversationId: string) => {
-      if (tabId) {
-        updateWorkspaceTabMeta(tabId, { conversationId: newConversationId });
+  const ensureConversation = useCallback(
+    async (model: string | null) => {
+      try {
+        if (!resolvedBotId) throw new Error("This bot is not loaded yet.");
+        const { conversation_id } = await apiJson<{ conversation_id: string }>(
+          `/api/bots/${encodeURIComponent(resolvedBotId)}/conversation`,
+          { method: "POST" },
+        );
+        if (model) await setConversationModel(conversation_id, model);
+        return conversation_id;
+      } catch (error) {
+        setChatPrefill(lastSent.current, { runtimeKey: effectiveRuntimeKey });
+        notify.error(error instanceof Error ? `Message not sent. ${error.message}` : "Message not sent.");
+        return null;
       }
     },
-    [tabId],
+    [effectiveRuntimeKey, resolvedBotId],
+  );
+  const onConversationCreated = useCallback(
+    (conversationId: string) => {
+      openConversationTab(conversationId, displayName);
+      void refreshConversationList();
+    },
+    [displayName, openConversationTab],
   );
 
   const { send, pending, attachments, prefill, draft, incognito } = useWorksChat({
     runtimeKey: effectiveRuntimeKey,
     skipInit: true,
     onConversationCreated,
+    ensureConversation,
   });
 
   const handleStarterClick = (prompt: string) => {
@@ -403,7 +435,10 @@ export function BotFirstScreen({
             pending={pending}
             attachments={attachments}
             prefill={prefill}
-            onSend={send}
+            onSend={(text) => {
+              lastSent.current = text;
+              return send(text);
+            }}
             placeholder={`Message ${displayName}…`}
           />
         </div>

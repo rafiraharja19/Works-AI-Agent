@@ -2558,8 +2558,10 @@ export async function sendChatMessage(options: {
   errorText: string;
   repairHint?: RepairHint;
   onConversationCreated?: (conversationId: string) => void;
+  /** Pesan pertama ke Bot (35.5b): buat percakapan ber-bot_id dulu. null = gagal, pesan TIDAK dikirim. */
+  ensureConversation?: (model: string | null) => Promise<string | null>;
 }): Promise<boolean> {
-  const k = resolveRuntimeKey(options.runtimeKey);
+  let k = resolveRuntimeKey(options.runtimeKey);
   const rec = ensureRecord(k);
   const text = options.text.trim();
   if (
@@ -2578,10 +2580,25 @@ export async function sendChatMessage(options: {
     notify.error(`Up to ${MAX_CONCURRENT_STREAMS} answers can run at once. Wait for one to finish.`);
     return false;
   }
-  const epoch = bumpRuntimeEpoch(k); // Kirim membatalkan load yang masih menunggu, termasuk resume init.
+  let epoch = bumpRuntimeEpoch(k); // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   if (rec.activeQuestion?.pinned) {
     await closeActiveQuestion(k);
     if (getRuntimeEpoch(k) !== epoch) return false;
+  }
+  if (options.ensureConversation && !ensureRecord(k).conversationId && !ensureRecord(k).incognito) {
+    const before = ensureRecord(k);
+    const model = before.pendingModel ?? (k === activeRuntimeKey ? takePendingModel() : null);
+    patchRuntime(k, { pending: true, pendingModel: model }); // kirim kedua ditolak selama menunggu
+    // Mode dipasang sebelum percakapan dibuat: server mewarisinya saat pembuatan.
+    if (before.pendingMode !== null) await workModeApi.setLastMode(before.pendingMode).catch(() => undefined);
+    const created = await options.ensureConversation(model);
+    if (getRuntimeEpoch(k) !== epoch) return false;
+    patchRuntime(k, created ? { pending: false, pendingModel: null, pendingMode: null } : { pending: false });
+    if (!created) return false;
+    promoteDraftRuntime(k, created);
+    k = created;
+    epoch = getRuntimeEpoch(k);
+    options.onConversationCreated?.(created);
   }
   const latestRec = ensureRecord(k);
   const local = options.localAnswer?.();

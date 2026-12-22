@@ -15,6 +15,14 @@ Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; 
 - Menunggu jawaban koordinator (msg_d716a67335d6): hanya kickoff membuat percakapan ber-bot_id; Boss tidak punya. Usul POST /api/bots/{id}/conversation.
 - Catatan: skrip Electron 35-5b flaky pada klik (modal Create bot masih terbuka/menghalangi); Stop menahan antrean gagal 2 dari ~5 run, belum didiagnosis: cek ulang.
 
+## Worker ketiga (2026-12-23)
+- [x] Tahap 1, opsi A: `POST /api/bots/{bot_id}/conversation` (`bot_kickoff.conversation_for_first_message`), `ensureConversation` di `sendChatMessage`, tab `bot-chat` pindah ke tab `chat` ber-botId saat pesan pertama. Tes: `FirstMessageConversationTests`, `create-team-bot.test.tsx`.
+  - Untuk PR: cacat kedua, tab `bot-chat` selalu merender layar pertama sehingga percakapan tak tampil setelah kirim.
+  - Jalur lain yang diperiksa: tab `bot-chat` yang dipulihkan kembali ke layar pertama (jalur yang sama, aman); percakapan lama tanpa `bot_id` tidak diubah.
+- [ ] Tahap 2: diagnosis Stop menahan antrean.
+- [ ] Tahap 3: UI v3 butir 3-8.
+- [ ] Tahap 4: Electron, screenshot, PR, ci-ok.
+
 ## Selesai
 - Backend (`c1f8f665`): migrasi 0090, store, tool `bot_item`, router, pemulihan antrean saat start, tes (131 fokus lulus), dokumen backend.
 - Keputusan K1–K14 dan tool `bot_item` dicatat di rencana-tim-bot.md.

@@ -477,6 +477,12 @@ async def _owner_desktop(request: Request, work: Callable[[], Any]) -> Any:
         raise_store_error(exc)
 
 
+@router.post("/api/bots/{bot_id}/conversation")
+async def open_bot_conversation(request: Request, bot_id: str) -> dict[str, Any]:
+    """Dipanggil saat pesan pertama dikirim, bukan saat layar Bot dibuka."""
+    return await _owner_desktop(request, lambda: {"conversation_id": bot_kickoff.conversation_for_first_message(bot_id)})
+
+
 @router.post("/api/bots/{bot_id}/kickoff/start")
 async def start_kickoff(request: Request, bot_id: str) -> dict[str, Any]:
     return await _owner_desktop(request, lambda: {"conversation_id": bot_kickoff.start(bot_id)})
