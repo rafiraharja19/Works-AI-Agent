@@ -687,6 +687,30 @@ def _resolve_simple_field(
     return FieldPolicy(value=global_default, source="global_default", team_value=None, bot_override=None)
 
 
+def team_ignored(team: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Entri tim yang tak berlaku karena di luar pengaturan global (dipakai Settings)."""
+    out: dict[str, list[str]] = {}
+    for key, global_set, server_map in (
+        ("allowed_tools", global_enabled_tools(), None),
+        ("allowed_skills", global_enabled_skills(), None),
+        ("allowed_mcp", global_enabled_mcp(), _mcp_tool_server_map()),
+    ):
+        _, field = _narrow_set(
+            global_set=global_set,
+            team_values=list(team.get(key) or []),
+            bot_override=None,
+            mcp_tool_to_server=server_map,
+        )
+        out[key] = list(field.dropped)
+    _, folders = _narrow_folders(
+        global_folders=audit.list_folders(),
+        team_folders=list(team.get("allowed_folders") or []),
+        bot_override=None,
+    )
+    out["allowed_folders"] = list(folders.dropped)
+    return out
+
+
 # --- API publik ----------------------------------------------------------------------------------------------------
 
 
