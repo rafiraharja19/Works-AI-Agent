@@ -79,7 +79,7 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 | 35.5b | 35.5 | Item / Needs you: papan kerja, pertanyaan + pilihan, stale after, antre follow-up saat Bot bekerja (B4) |
 | 35.6b | 35.6 | Soul + Memory per Bot: lihat, tambah, lupakan, riwayat, konflik (S17, C3 per Bot) |
 | 35.6c | 35.6b | Look-around per Bot + Memory upkeep per Bot dengan Undo dan mati otomatis setelah gagal berturut-turut (B5) |
-| 35.7b | 35.7 | Who can ask per Bot untuk kanal Telegram/WhatsApp/Email (S18); notifikasi per Bot (S19) |
+| 35.7b | 35.7 | Notifikasi per Bot (S19). *Who can ask* per Bot (S18) dipindah ke 35.7c, menunggu ADR ([rencana-tim-bot.md](rencana-tim-bot.md) §8.1) |
 | 35.8b | 35.8 | Template Bot: reproduksi bug, triase CI, standup (O9) |
 
 | Irisan baru | Sesudah | Isi (butir audit) |
