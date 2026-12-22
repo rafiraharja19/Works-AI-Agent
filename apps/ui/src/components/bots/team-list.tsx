@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Crown, Pin, PinOff, Plus, Zap } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
 import {
   avatarStyle,
   formatRoleTag,
@@ -105,6 +106,7 @@ function TeamAvatar({
   active = false,
   signal = "idle",
   signalTarget = "team",
+  avatar,
 }: {
   name: string;
   colorFrom: string;
@@ -113,6 +115,7 @@ function TeamAvatar({
   active?: boolean;
   signal?: TeamSignal;
   signalTarget?: "team" | "bot";
+  avatar?: AvatarFields;
 }) {
   const styleInfo = avatarStyle(colorFrom, colorTo);
   const initials = getTeamInitials(name);
@@ -128,7 +131,7 @@ function TeamAvatar({
         aria-hidden="true"
         style={styleInfo.hasGradient ? { background: styleInfo.background } : undefined}
         className={cn(
-          "flex shrink-0 items-center justify-center font-semibold select-none",
+          "flex shrink-0 items-center justify-center overflow-hidden font-semibold select-none",
           sizeClass,
           styleInfo.hasGradient
             ? styleInfo.isLight
@@ -139,7 +142,7 @@ function TeamAvatar({
               : "border-[0.5px] border-border-strong bg-surface-2 text-foreground",
         )}
       >
-        {initials}
+        <BotAvatarContent avatar={avatar} fallback={initials} />
       </span>
       <SignalDot signal={signal} dataAttr={signalTarget} />
     </span>
@@ -459,6 +462,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       size="sm"
                       signal={botSignal}
                       signalTarget="bot"
+                      avatar={bot}
                     />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-1 text-footnote font-medium text-foreground">
