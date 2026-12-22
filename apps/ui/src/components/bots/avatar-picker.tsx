@@ -260,14 +260,9 @@ export function AvatarPicker({ open, onOpenChange, botName, value, onSelect }: A
 
         <DialogFooter>
           {image ? (
-            <>
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => setImage(null)}>
-                Back
-              </Button>
-              <Button type="button" variant="primary" loading={busy} onClick={() => void saveCrop()}>
-                Save
-              </Button>
-            </>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setImage(null)}>
+              Back
+            </Button>
           ) : (
             <>
               <Button
@@ -284,19 +279,21 @@ export function AvatarPicker({ open, onOpenChange, botName, value, onSelect }: A
               <Button type="button" variant="secondary" disabled={busy} onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button
-                type="button"
-                variant="primary"
-                disabled={busy || draft.avatar_kind === "initials"}
-                onClick={() => {
-                  onSelect(draft);
-                  onOpenChange(false);
-                }}
-              >
-                Use photo
-              </Button>
             </>
           )}
+          <Button
+            type="button"
+            variant="primary"
+            loading={image !== null && busy}
+            disabled={!image && (busy || draft.avatar_kind === "initials")}
+            onClick={() => {
+              if (image) return void saveCrop();
+              onSelect(draft);
+              onOpenChange(false);
+            }}
+          >
+            {image ? "Save" : "Use photo"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
