@@ -198,10 +198,16 @@ export type BotDetailResponse = {
   bot: BotRecord;
   policy: (Record<string, unknown> & { fields?: BotPolicyFields }) | null;
   docs?: {
-    soul?: { content?: string; version?: number } | null;
-    memory?: { content?: string; version?: number } | null;
+    soul?: BotDoc | null;
+    memory?: BotDoc | null;
   };
 };
+
+export type BotDocKind = "soul" | "memory";
+export type BotDoc = { content?: string; version?: number; updated_at?: string };
+export type BotDocSource = "owner" | "bot_chat" | "upkeep" | "import" | "undo";
+export type BotRevision = { doc_kind: BotDocKind; version: number; source: BotDocSource; summary: string; created_at: string };
+export type BotHistory = { revisions: BotRevision[]; entries: { text: string; source: BotDocSource; created_at: string }[] };
 
 export const BOT_TEAMS_QUERY_KEY = ["bot-teams"] as const;
 
@@ -487,8 +493,18 @@ export const botTeamsApi = {
   async archiveBot(botId: string): Promise<unknown> {
     return apiJson(`/api/bots/${encodeURIComponent(botId)}`, { method: "DELETE" });
   },
-  async saveBotMemory(botId: string, content: string): Promise<unknown> {
-    return apiJson(`/api/bots/${encodeURIComponent(botId)}/docs/memory`, { method: "PUT", json: { content } });
+  /** Server menolak (409 `doc_version_conflict`) bila `expectedVersion` sudah usang; `keepCurrent` = "Use theirs". */
+  async saveBotDoc(botId: string, kind: BotDocKind, content: string, expectedVersion: number, summary: string, keepCurrent = false): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/docs/${kind}`, {
+      method: "PUT",
+      json: { content, summary, expected_version: expectedVersion, keep_current: keepCurrent },
+    });
+  },
+  async restoreBotDoc(botId: string, kind: BotDocKind, version: number, expectedVersion: number): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/docs/${kind}/restore`, { method: "POST", json: { version, expected_version: expectedVersion } });
+  },
+  async botHistory(botId: string): Promise<BotHistory> {
+    return apiJson<BotHistory>(`/api/bots/${encodeURIComponent(botId)}/history`);
   },
 };
 

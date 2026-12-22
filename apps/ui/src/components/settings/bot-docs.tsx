@@ -1,0 +1,257 @@
+/** Tab "Soul & memory" (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
+
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
+import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
+import { Badge, PaneCard, Row } from "@/components/kit";
+import { paneInput, paneTextarea, PANE_SELECT, PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { SaveError } from "@/components/settings/team-form";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { ApiError } from "@/lib/api";
+import { botTeamsApi, extractBotApiError, type BotDetailResponse, type BotDoc, type BotDocKind, type BotDocSource, type BotRecord, type BotRevision } from "@/lib/bot-teams-api";
+import { cn } from "@/lib/utils";
+
+const KIND_LABEL: Record<BotDocKind, string> = { soul: "Soul", memory: "Memory" };
+const SOURCE_BADGE: Record<BotDocSource, { label: string; tone: "neutral" | "info" | "good" | "warn"; origin: string }> = {
+  owner: { label: "You", tone: "neutral", origin: "Added by you" },
+  bot_chat: { label: "Chat", tone: "info", origin: "From chat" },
+  upkeep: { label: "Upkeep", tone: "good", origin: "Memory upkeep" },
+  import: { label: "Import", tone: "neutral", origin: "Imported" },
+  undo: { label: "Undo", tone: "warn", origin: "Restored" },
+};
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "soul", label: "Soul" },
+  { value: "memory", label: "Memory" },
+];
+
+const ago = (iso?: string) => (iso && !Number.isNaN(Date.parse(iso)) ? formatDistanceToNow(new Date(iso), { addSuffix: true }) : "");
+const entryLines = (content: string) => content.split("\n").filter((line) => line.trim());
+const describe = (revision: BotRevision) =>
+  revision.summary === "initial" || revision.summary === "ensure_boss" ? "Created" : revision.summary || `${KIND_LABEL[revision.doc_kind]} edited`;
+
+/** `mine` = dokumen utuh yang ditolak; `done` membersihkan draf setelah pemilik memilih. */
+type Conflict = { kind: BotDocKind; mine: string; summary: string; theirs: BotDoc; done: () => void };
+
+export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse["docs"] }) {
+  const client = useQueryClient();
+  const history = useQuery({ queryKey: ["bot-history", bot.id], queryFn: () => botTeamsApi.botHistory(bot.id), retry: false });
+  const soul = docs?.soul?.content ?? "";
+  const soulVersion = docs?.soul?.version ?? 0;
+  const memory = docs?.memory?.content ?? "";
+  const memoryVersion = docs?.memory?.version ?? 0;
+
+  // `base` = versi saat mulai mengetik: muat ulang di belakang layar tidak boleh membuat simpan menimpa diam-diam.
+  const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
+  const [note, setNote] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<BotDocKind | "history", string>>>({});
+  const [conflict, setConflict] = useState<Conflict | null>(null);
+
+  const refresh = () => Promise.all([["bot-detail", bot.id], ["bot-history", bot.id]].map((queryKey) => client.invalidateQueries({ queryKey })));
+
+  /** Jalankan satu tulisan; `onConflict` menangani 409, galat lain tampil di dekat bagiannya. */
+  async function run(key: BotDocKind | "history", action: () => Promise<unknown>, done: () => void, onConflict?: () => Promise<void>) {
+    setBusy(true);
+    setErrors({});
+    try {
+      await action();
+      await refresh();
+      done();
+    } catch (error) {
+      const stale = error instanceof ApiError && error.code === "doc_version_conflict";
+      if (stale && onConflict) await onConflict().catch(() => setErrors({ [key]: "Could not load the newer version. Your text is still here." }));
+      else if (stale) {
+        await refresh();
+        setErrors({ [key]: "It changed in the meantime. Check the latest version and try again." });
+      } else setErrors({ [key]: extractBotApiError(error, "Could not save. Your text is still here.") });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function write(kind: BotDocKind, mine: string, base: number, summary: string, done: () => void) {
+    return run(
+      kind,
+      () => botTeamsApi.saveBotDoc(bot.id, kind, mine, base, summary),
+      () => {
+        setConflict(null);
+        done();
+      },
+      async () => {
+        const latest = await botTeamsApi.getBot(bot.id);
+        await refresh();
+        setConflict({ kind, mine, summary, done, theirs: latest.docs?.[kind] ?? {} });
+      },
+    );
+  }
+
+  function resolve(choice: "theirs" | "mine") {
+    if (!conflict) return;
+    const { kind, mine, summary, theirs, done } = conflict;
+    const version = theirs.version ?? 0;
+    setConflict(null);
+    if (choice === "mine") void write(kind, mine, version, summary, done);
+    else
+      void run(
+        kind,
+        () => botTeamsApi.saveBotDoc(bot.id, kind, mine, version, summary, true),
+        done,
+        async () => {
+          await refresh();
+          setConflict({ ...conflict, theirs: (await botTeamsApi.getBot(bot.id)).docs?.[kind] ?? {} });
+        },
+      );
+  }
+
+  const soulText = draft?.text ?? soul;
+  const dirty = draft !== null && draft.text !== soul;
+  const lines = entryLines(memory);
+  const origins = new Map((history.data?.entries ?? []).map((entry) => [entry.text, entry]));
+
+  function saveSoul() {
+    if (!draft) return;
+    const sent = draft.text;
+    void write("soul", sent, draft.base, "Soul edited", () => setDraft((current) => (current?.text === sent ? null : current)));
+  }
+
+  function addNote() {
+    const text = note.trim();
+    if (!text) return;
+    const before = memory.replace(/\n+$/, "");
+    void write("memory", before ? `${before}\n${text}` : text, memoryVersion, "Added 1 memory", () => setNote((current) => (current.trim() === text ? "" : current)));
+  }
+
+  function forget(index: number) {
+    let seen = -1;
+    const next = memory.split("\n").filter((line) => !line.trim() || ++seen !== index);
+    void write("memory", next.join("\n"), memoryVersion, "Forgot 1 memory", () => {});
+  }
+
+  const revisions = (history.data?.revisions ?? []).filter((revision) => filter === "all" || revision.doc_kind === filter);
+  const currentVersion: Record<BotDocKind, number> = { soul: soulVersion, memory: memoryVersion };
+  const soulSaved = history.data?.revisions.find((revision) => revision.doc_kind === "soul" && revision.version === soulVersion);
+  const theirsSource = conflict && history.data?.revisions.find((revision) => revision.doc_kind === conflict.kind && revision.version === conflict.theirs.version)?.source;
+
+  return (
+    <>
+      <PaneCard title="Soul">
+        <PaneNote>Who this bot is. Added to its instructions in every chat.</PaneNote>
+        <PaneBlock>
+          <textarea
+            aria-label="Soul"
+            className={cn(paneTextarea, "min-h-40")}
+            placeholder="Who is this bot and how should it work?"
+            value={soulText}
+            maxLength={65536}
+            onChange={(event) => setDraft(event.target.value === soul ? null : { text: event.target.value, base: draft?.base ?? soulVersion })}
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-footnote text-muted-foreground">
+              {dirty
+                ? "Unsaved changes"
+                : !soul
+                  ? "Empty · the bot uses its role only"
+                  : [`Version ${soulVersion}`, `saved ${soulSaved?.source === "owner" ? "by you, " : ""}${ago(docs?.soul?.updated_at)}`].join(" · ")}
+            </span>
+            <span className="ml-auto flex gap-1.5">
+              <Button size={24} variant="plain" disabled={!dirty || busy} onClick={() => setDraft(null)}>
+                Discard
+              </Button>
+              <Button size={24} variant="primary" disabled={!dirty || busy} onClick={saveSoul}>
+                Save
+              </Button>
+            </span>
+          </div>
+        </PaneBlock>
+        <SaveError message={errors.soul} />
+      </PaneCard>
+
+      <PaneCard title="Memory">
+        <PaneNote>Only {bot.name} reads this. Other teams never see it.</PaneNote>
+        <PaneBlock>
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              addNote();
+            }}
+          >
+            <input aria-label="New memory" className={paneInput} placeholder="Add something to remember" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
+            <Button size={24} variant="secondary" type="submit" disabled={!note.trim() || busy}>
+              Add
+            </Button>
+          </form>
+        </PaneBlock>
+        {lines.length === 0 ? <PaneNote>Nothing remembered yet. Add a note above.</PaneNote> : null}
+        {lines.map((line, index) => {
+          const origin = origins.get(line);
+          return (
+            <Row
+              key={`${index}:${line}`}
+              label={<span className="break-words whitespace-pre-wrap">{line}</span>}
+              description={origin ? `${SOURCE_BADGE[origin.source].origin} · ${ago(origin.created_at)}` : undefined}
+            >
+              <Button size={24} variant="plain" className="text-destructive-text" disabled={busy} aria-label={`Forget: ${line}`} onClick={() => forget(index)}>
+                Forget
+              </Button>
+            </Row>
+          );
+        })}
+        <SaveError message={errors.memory} />
+      </PaneCard>
+
+      <PaneCard
+        title="History"
+        actions={<Select aria-label="Show history for" className={PANE_SELECT} value={filter} options={FILTERS} onValueChange={setFilter} />}
+      >
+        <PaneNote>Sources: You, Chat, Upkeep, Import, Undo.</PaneNote>
+        <PaneQuery query={history}>
+          {revisions.length === 0 ? <PaneNote>No changes yet.</PaneNote> : null}
+          <div className="max-h-96 overflow-y-auto">
+            {revisions.map((revision) => {
+              const badge = SOURCE_BADGE[revision.source];
+              const current = revision.version === currentVersion[revision.doc_kind];
+              const name = `${KIND_LABEL[revision.doc_kind]} version ${revision.version}`;
+              return (
+                <Row key={name} label={describe(revision)} description={`${name} · ${ago(revision.created_at)}`}>
+                  <Badge tone={badge.tone}>{badge.label}</Badge>
+                  {current ? (
+                    <Badge>Current</Badge>
+                  ) : (
+                    <Button
+                      size={24}
+                      variant="plain"
+                      disabled={busy}
+                      aria-label={`Restore ${name}`}
+                      onClick={() => void run("history", () => botTeamsApi.restoreBotDoc(bot.id, revision.doc_kind, revision.version, currentVersion[revision.doc_kind]), () => {})}
+                    >
+                      Restore
+                    </Button>
+                  )}
+                </Row>
+              );
+            })}
+          </div>
+        </PaneQuery>
+        <SaveError message={errors.history} />
+      </PaneCard>
+
+      {conflict ? (
+        <BotDocConflict
+          title={`${KIND_LABEL[conflict.kind]} changed while you were editing`}
+          saved={ago(conflict.theirs.updated_at)}
+          theirsTitle={theirsSource ? `Theirs · from ${SOURCE_BADGE[theirsSource].label.toLowerCase()}` : "Theirs · saved"}
+          theirs={conflict.theirs.content ?? ""}
+          mine={conflict.mine}
+          busy={busy}
+          onCancel={() => setConflict(null)}
+          onResolve={resolve}
+        />
+      ) : null}
+    </>
+  );
+}
