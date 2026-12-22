@@ -631,7 +631,15 @@ def run_subagent(
         work_mode=parent.work_mode,
         side_chat_id=parent.side_chat_id,
         is_side_chat=parent.is_side_chat,
+        team_id=parent.team_id,
+        bot_id=parent.bot_id,
+        bot_policy=parent.bot_policy,
+        route=parent.route,
     )
+    policy = parent.bot_policy
+    if policy is not None:  # subagen tidak boleh lebih luas daripada Bot induknya (31d.1); folder dan mode ikut lewat context
+        tool_names = [name for name in tool_names if policy.allows_declared_tool(name)]
+        profile = {**profile, "skills": [name for name in profile.get("skills") or [] if policy.allows_skill(name)]}
     task = task_title(instruction)
     outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"], "task": task}
     stop_event = _STOPS.setdefault(row["id"], threading.Event())

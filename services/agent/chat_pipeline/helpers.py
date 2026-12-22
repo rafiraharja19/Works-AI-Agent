@@ -52,6 +52,10 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
     session = WebSearchSession(user_message=user_message, risk=risk)
 
     def dispatch(name: str, args: dict):
+        if name in WEB_SEARCH_TOOL_NAMES or name in CALC_TOOL_NAMES:  # jalur sesi ini melewati _dispatch_any_tool_call
+            denied = _bot_policy_denied(name, args)
+            if denied is not None:
+                return denied, None
         if name in WEB_SEARCH_TOOL_NAMES:
             response, staged = session.dispatch(name, args)
             return untrusted.mark(response, "web_search"), staged
@@ -96,8 +100,23 @@ def tool_has_own_approval(name: str, args: dict) -> bool:
     return False
 
 
-def _dispatch_any_tool_call(name: str, args: dict):
+def _bot_policy_denied(name: str, args: dict) -> Optional[dict]:
+    """Galat ``bot_policy_denied`` (sudah diaudit) bila Bot giliran ini tidak boleh memanggil ``name``; selain itu None."""
     import bot_policy
+
+    policy = bot_policy.active_policy()
+    if policy is None:
+        return None
+    denied = bot_policy.check_tool_dispatch(name, args, policy)
+    if denied is not None:
+        try:
+            audit.record(name, "write", "blocked", summary="bot_policy", detail={"bot_id": policy.bot_id, "team_id": policy.team_id}, channel=run_context.current().channel, task_id=run_context.current().task_id, conversation_id=run_context.current().conversation_id)
+        except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
+            pass
+    return denied
+
+
+def _dispatch_any_tool_call(name: str, args: dict):
     import plan_mode
     import tools_local
 
@@ -108,15 +127,9 @@ def _dispatch_any_tool_call(name: str, args: dict):
         except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
             pass
         return denied, None
-    policy = bot_policy.active_policy()
-    if policy is not None:
-        policy_denied = bot_policy.check_tool_dispatch(name, args, policy)
-        if policy_denied is not None:
-            try:
-                audit.record(name, "write", "blocked", summary="bot_policy", detail={"bot_id": policy.bot_id, "team_id": policy.team_id}, channel=run_context.current().channel, task_id=run_context.current().task_id, conversation_id=run_context.current().conversation_id)
-            except Exception:  # noqa: BLE001 - audit gagal tidak boleh membuka jalan
-                pass
-            return policy_denied, None
+    policy_denied = _bot_policy_denied(name, args)
+    if policy_denied is not None:
+        return policy_denied, None
     busy = tools_local.side_chat_busy_folder_guard(name, args)
     if busy is not None:
         return busy, None
