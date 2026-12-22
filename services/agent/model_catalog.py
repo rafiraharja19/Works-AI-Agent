@@ -84,7 +84,7 @@ _FORBIDDEN_HEADERS = frozenset({"authorization", "cookie", "x-api-key", "x-goog-
 
 Transport = Callable[[str, dict[str, str]], tuple[int, bytes]]
 
-_file_cache: dict[str, tuple[tuple[int, int], dict[str, Any]]] = {}
+_file_cache: dict[str, tuple[tuple[int, int, int], dict[str, Any]]] = {}
 
 
 class CatalogFetchError(Exception):
@@ -150,7 +150,7 @@ def _read_cached_json(path: Path, *, gzipped: bool = False) -> Optional[dict[str
     except OSError:
         return None
     key = str(path)
-    sig = (stat.st_mtime_ns, stat.st_size)
+    sig = (stat.st_ino, stat.st_mtime_ns, stat.st_size)  # ino: os.replace selalu memberi berkas baru
     cached = _file_cache.get(key)
     if cached is not None and cached[0] == sig:
         return cached[1]
