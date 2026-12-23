@@ -575,6 +575,7 @@ class TaintedToolTests(test_tool_runtime.RuntimeCase):
     def assert_refused(self, result):
         self.assertEqual(result.get("error"), "denied_in_full_access", result)
         self.assertEqual(self.runner.calls, [])
+        self.assertIsNotNone(db.row("SELECT id FROM audit_log WHERE tool = 'run_tool' AND decision = 'blocked'"))
 
     def test_a_tool_with_network_is_refused(self):
         self.assert_refused(self.result(network=["api.example.com"]))
@@ -603,6 +604,7 @@ class TaintedSkillScriptTests(test_skill_sandbox.Case):
     def test_a_script_with_network_is_refused(self):
         self.assertEqual(self.run_script(["api.example.com"]).get("error"), "denied_in_full_access")
         self.sandbox.run.assert_not_called()
+        self.assertIsNotNone(db.row("SELECT id FROM audit_log WHERE tool = 'run_skill_script' AND decision = 'blocked'"))
 
     def test_a_script_without_network_still_runs(self):
         self.assertNotIn("error", self.run_script([]))
