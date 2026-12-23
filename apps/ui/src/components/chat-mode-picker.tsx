@@ -73,7 +73,7 @@ export function ChatModePicker({
       : chat.row?.bot_id
         ? "Turn it on in this Bot's settings."
         : chat.row?.origin_channel === "email" || chat.row?.origin_channel === "webhook"
-          ? "Not available for chats from email or webhooks."
+          ? "Not available for chats started by email or another app."
           : null;
   const ModeIcon = MODE_ICON[mode];
   return (
