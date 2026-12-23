@@ -1,20 +1,25 @@
 """Adapter Claude Code (37.2): suite kontrak dengan transport tiruan, batas tool/env/login, dan penerjemah pesan SDK.
 
-Belum menyentuh paket ``claude-agent-sdk``: pembungkus klien aslinya menunggu keputusan versi.
+``SdkClientTests`` memuat paket ``claude-agent-sdk`` yang dipin, tanpa menjalankan CLI asli.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import anyio
+
+import process_manager
 from cli_engine import claude
-from cli_engine.base import SessionSpec
+from cli_engine.base import EngineError, SessionSpec
 from cli_engine.testing import fake_claude as fake
-from cli_engine.testing.contract import FAKE_SECRETS, EngineContract
+from cli_engine.testing.contract import FAKE_SECRETS, EngineContract, alive
 from store import db
 
 FIXTURES = Path(__file__).parent / "cli_engine" / "testing" / "fixtures"
@@ -135,6 +140,46 @@ class DetectTests(unittest.IsolatedAsyncioTestCase):
         signed_in = await self.detect({"--version": version, "auth": '{"loggedIn": true, "email": "x@example.com"}'})
         self.assertEqual((signed_in.signed_in, signed_in.reason, signed_in.version), (True, None, "2.1.357"))
         self.assertEqual((await self.detect({"--version": version, "auth": "boom"})).reason, "detection_failed")
+
+
+class SdkClientTests(unittest.IsolatedAsyncioTestCase):
+    async def refuse(*_args) -> bool:
+        return False
+
+    def test_never_falls_back_to_the_cli_shipped_in_the_wheel(self) -> None:
+        spec = SessionSpec(mode="manual", read_only=False)
+        with self.assertRaises(EngineError) as caught:
+            claude.SdkClient(spec, {**claude.build_options(spec), "cli_path": None}, self.refuse)
+        self.assertEqual(caught.exception.code, "not_installed")
+
+    async def test_options_are_accepted_by_the_pinned_sdk(self) -> None:
+        spec = SessionSpec(mode="manual", read_only=False, append_instructions="x")
+        client = claude.SdkClient(spec, {**claude.build_options(spec), "cli_path": sys.executable}, self.refuse)
+        command = client._transport
+        self.assertEqual(command._options.permission_prompt_tool_name, "stdio")
+        self.assertIn("--tools=", command._build_command())
+
+    @unittest.skipUnless(sys.platform == "win32", "Job Object Windows")
+    async def test_job_kills_the_children_of_an_sdk_process(self) -> None:
+        python = sys._base_executable  # python venv adalah peluncur: interpreternya anak yang bisa lahir sebelum job
+        code = ("import subprocess,sys,time; sys.stdin.readline(); "
+                "child=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],stdout=subprocess.DEVNULL); "
+                "print(child.pid,flush=True); time.sleep(60)")
+        process = await anyio.open_process([python, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        job = claude._job_for(process)
+        try:
+            self.assertIsNotNone(job)
+            await process.stdin.send(b"go\n")  # anak lahir sesudah job terpasang
+            with anyio.fail_after(20):
+                child = int((await process.stdout.receive()).strip())
+            self.assertTrue(alive(child))
+        finally:
+            process_manager._close_job(job, terminate=True)
+        with anyio.fail_after(10):
+            await process.wait()
+            while alive(child):
+                await anyio.sleep(0.05)
+        await process.aclose()
 
 
 class BoundaryTests(unittest.TestCase):

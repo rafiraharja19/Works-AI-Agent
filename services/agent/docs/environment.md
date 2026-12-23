@@ -20,6 +20,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_CATALOG_FEED_DIR` | `%USERPROFILE%\Works\catalog` | Folder manifes katalog milik pemilik (1.9.0); pelari tes mengarahkannya ke folder sementara. Folder yang dipilih di Catalog tersimpan di DB dan menang atas bawaan ini |
 | `WORKS_REASONING` | `1` | Minta ringkasan pikiran model (frame `reasoning`) dari model Gemini 2.5/3; `0` mematikan (14b.B4c) |
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
+| `CLAUDE_CONFIG_DIR` | `%USERPROFILE%\.claude` (bawaan Claude Code) | Milik Claude Code, bukan setelan Works: bila diset, diteruskan ke CLI supaya login dan konfigurasi pemilik di folder itu ditemukan (`cli_engine/claude.py`, 37.2) |
 | `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
 | `WORKS_UTC_OFFSET_HOURS` | `7` | Offset zona waktu (jam, -12..14) untuk baris tanggal/jam di prompt; bawaan 7 berlabel WIB, nilai tak valid kembali ke 7 |
 

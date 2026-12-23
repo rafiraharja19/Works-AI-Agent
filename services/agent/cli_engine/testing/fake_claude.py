@@ -1,6 +1,6 @@
 """Klien tiruan berbentuk ``ClaudeSDKClient`` di atas ``fake_cli.py``: proses, env, dan pohon prosesnya nyata.
 
-Kelas pesan meniru nama dan atribut SDK 0.2.202 (adapter hanya membaca itu). Env anak = ``os.environ`` ditimpa ``options["env"]``
+Kelas pesan meniru nama dan atribut SDK 0.2.190 (adapter hanya membaca itu). Env anak = ``os.environ`` ditimpa ``options["env"]``
 seperti SDK; variabel kosong dibuang (anggapan "kosong = tidak diset", diperiksa terhadap CLI asli).
 """
 

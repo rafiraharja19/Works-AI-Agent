@@ -68,7 +68,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `cli_engine/session_manager.py` | Satu sesi per percakapan: maks 4, diam berhenti, resume, batal, batas event dan ukuran, giliran hanya-baca menolak selain baca/cari | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/transport/stdio.py` | Proses CLI berprotokol per baris: batas baris dan kedalaman JSON, Job Object Windows | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/transport/jsonrpc_stdio.py` | JSON-RPC per baris (`app-server` dan ACP); metode tak dikenal dari mesin = galat lalu proses dihentikan | [api-endpoints.md](api-endpoints.md) |
-| `cli_engine/transport/agent_sdk.py` | Kerangka transport Agent SDK: mengosongkan variabel lingkungan di luar daftar izin (SDK dipasang di 37.2) | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/transport/agent_sdk.py` | Lingkungan untuk Claude Agent SDK: mengosongkan variabel di luar daftar izin, karena SDK menggabungkan `env` di atas lingkungan backend | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/claude.py` | Adapter Claude Code (37.2): opsi SDK (tool bawaan mati, konfigurasi CLI pemilik dimuat), penerjemah pesan, klasifikasi galat (porting Orca), `detect`, Job Object untuk proses CLI beserta anaknya; belum didaftarkan di registry | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/testing/fake_cli.py` | Biner CLI palsu (JSON-RPC stdio) berskenario | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/testing/fake_engine.py` | `FakeEngine`: adapter contoh di atas biner palsu | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/testing/fake_claude.py` | Klien tiruan berbentuk `ClaudeSDKClient` di atas `fake_cli.py` untuk adapter Claude Code (37.2) | [api-endpoints.md](api-endpoints.md) |
