@@ -40,7 +40,14 @@ Jeda Works biasa menyimpan pemanggilan tool di DB lalu mengakhiri giliran. Run C
 - ADR 31d: "Berkas lokal biasa dan keluaran shell sendiri tidak menandai giliran". Isi luar = web, browser, lampiran, unduhan, hasil tool eksternal.
 - `run_context` hanya menyimpan satu sumber taint. Sesudah `cli_engine` terpasang, tanda `ext:` berikutnya tidak tersimpan, jadi penangan tidak bisa membacanya dari sana.
 
-Usulan (butuh persetujuan koordinator karena menyentuh batas keamanan): penangan mengambil salinan taint sebelum giliran mesin, dan menyimpan bendera sendiri saat CLI meminta atau memakai tool eksternal (WebFetch, WebSearch, MCP bukan Works, skill, subagen) atau membaca berkas unduhan (`untrusted.mark_if_downloaded`). Pemeriksaan isi luar di jalur CLI memakai keduanya dan mengabaikan `cli_engine` saja. Taint `cli_engine` tetap ada untuk konsumen lain di Works.
+Keputusan koordinator (2026-12-23): usulan self-taint **disetujui** karena sesuai ADR 31d. Dikerjakan di sesi 3, belum ada kodenya. Syarat:
+
+- Hanya sumber `cli_engine` yang diabaikan, dan hanya di pemeriksaan isi luar jalur CLI. Taint sebelum giliran tetap berlaku.
+- Memakai daftar alat **lokal** yang dikenal aman. Setiap alat lain, termasuk yang tidak dikenal, dianggap isi luar.
+- Tanda dipasang saat alat itu **diminta**, bukan sesudah hasilnya datang, dan tidak bisa dihapus sampai giliran selesai.
+- Subagen CLI yang memakai alat luar menandai giliran induk.
+
+Cara: penangan mengambil salinan taint sebelum giliran mesin, menyimpan bendera sendiri, dan juga menandai berkas unduhan yang dibaca (`untrusted.mark_if_downloaded`). Taint `cli_engine` tetap ada untuk konsumen lain di Works.
 
 ## Perubahan lain yang sudah diketahui
 
