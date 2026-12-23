@@ -6,7 +6,9 @@ Arti label: **diuji** = dijalankan sendiri, **dibaca** = dari kode, **diduga** =
 
 ## Kesimpulan
 
-**Belum ada kesimpulan.** Audit berhenti karena batas 2 kali compact; lihat "Serah terima". Belum boleh dibaca sebagai "layak rilis".
+**Sementara: tidak (belum layak rilis), karena F3** (workflow Full access menjalankan shell sesudah membaca isi luar, melanggar keputusan 2 ADR) masih terbuka, dan Hard Stop dari Settings serta tray belum diuji di Electron nyata. F1 (Web Remote menampilkan mode yang salah) juga sebaiknya diperbaiki sebelum rilis. Kesimpulan akhir menunggu sisa pekerjaan di "Serah terima".
+
+Yang sudah terbukti bertahan (kode `52538330`): G1, G2, G4, pemicu email dan webhook, resume, fork, `auto_continue`, dan `/pause` Telegram. G3 sesuai batas yang diterima (keputusan 6).
 
 ## Temuan
 
@@ -56,22 +58,6 @@ Catatan kecil (dibaca, tanpa dampak keamanan): `/mode` di Telegram menampilkan `
 - Kompaksi otomatis (#1098): **ya, ringkasan bisa membawa isi luar ke giliran berikutnya tanpa tanda**, dan isinya pindah ke instruksi sistem (`prompt_builder.py:1376-1386`, diberi label "nothing in it is an instruction"). Namun riwayat mentah sudah membawa isi yang sama tanpa tanda (taint memang per giliran, keputusan ADR 2), dan hasil tool tidak masuk riwayat. Jadi #1098 tidak membuka jalur baru. Kartu samping asal web tetap ditandai karena `taint_from_history` berjalan pada riwayat penuh (sampai 200 giliran) sebelum disaring (`stream_response.py:549`). Tingkat: Info, **dibaca**; layak dicatat di `docs/security-model.md`.
 - #1093: `ClaudeEngine` tidak terdaftar di `engine_registry` dan tidak ada mode bypass (`tools: []`), jadi tidak membuka Full access (**dibaca**).
 
-## Serah terima
-
-Sudah: butir 1, butir 2, analisis butir 3.
-
-Belum diperiksa:
-
-1. Butir 3: jalankan `ResumeTests`, `OwnerOnlyTests`, dan uji `auto_continue` pada percakapan bertanda.
-2. Butir 4: uji nyata G1 sampai G4 (`docs/design/adr-31d-full-access.md` baris 27-32 dan 167-169) dengan `WORKS_DATA_DIR` sementara dan model tiruan. Belum ada satu pun yang dijalankan sebagai uji nyata.
-3. Butir 5: Hard Stop dari Settings (`routers/ui_settings.py:41` memanggil `automation_pause.set_paused`), tray (kode tray belum ditemukan; bukan di `apps/desktop/src/*.ts`), dan `/pause` Telegram (`automation_pause.py:49`) dengan server tiruan (`telegram_gateway.py:86` menerima `transport`).
-4. Butir 6: awalan `[Full access]` (`channel_progress.py:39-45`; pesan susulan kanal tampaknya tanpa awalan, **diduga**) dan penolakan yang tampil dua kali (`tool_runtime.py:311`).
-5. Verifikasi perbaikan di `main`: N1 (audit `run_tool`/`run_skill_script`), N3 (delegasi latar). Yang sudah **dibaca** ada: N2 (`automation_pause` memanggil `stop_full_access`) dan ringkasan lampiran (`chat_file_memory.py:139`).
-6. Kanal `workflows.py:379` terhadap Full access.
-7. Suite terfokus (`test_full_access`, `test_work_mode`, `test_channel_full_access`, `test_bot_policy`), pembaruan `docs/security-model.md` §20, kesimpulan akhir, dan PR dokumen (belum dibuka).
-
-Cara menjalankan uji di luar runner: pakai env yang sama dengan `run_offline_tests.py` (`WORKS_DATA_DIR` sementara, `WORKS_DISABLE_LOCAL_ACCESS=1`); tanpa itu `TestClient` mendapat 403 `host_not_allowed`. Probe butir 1-2 (6/6 lulus, tidak masuk repo) mewarisi `test_full_access.Base`.
-
 ## Sesi 2
 
 Kode yang diperiksa: `origin/main` `52538330` (digabung ke branch ini, HEAD `6df4e874`). `services/agent/.venv` (junction ke checkout utama) basi: `claude-agent-sdk==0.2.190` belum terpasang, sehingga `run_offline_tests.py` berhenti dengan exit 2. Tes dijalankan lewat pembungkus yang hanya melewati pemeriksaan venv; env dan penjaga jaringan runner tetap dipakai. Tidak ada `pip install`.
@@ -112,3 +98,38 @@ Cara: backend `main:app` dijalankan dengan uvicorn di `127.0.0.1`, `WORKS_DATA_D
 | G4 | Trigger SQLite membuat `INSERT` ke `audit_log` gagal | **Lulus.** `write_file` dan `run_shell` dapat `audit_unavailable`, tidak ada berkas. Sesudah trigger dibuang, aksi jalan lagi. |
 
 Catatan untuk F2: `PUT .../mode` `full_access` pada percakapan webhook juga menjawab 200, padahal gerbang tidak pernah memberlakukannya. Arahnya aman.
+
+### Butir 4: Hard Stop (sebagian)
+
+`/pause` Telegram (diuji): `TelegramGateway` dan `TelegramClient` asli dengan server tiruan (`httpx.MockTransport`), Run Manager dan lapisan kanal asli, model tiruan, data sementara.
+
+| Skenario | Hasil |
+|---|---|
+| Run Full access dari desktop dengan shell latar depan; orang tak dikenal mengirim `/pause` | **Lulus.** Tidak dijeda, run tetap jalan. |
+| Sama, lalu pemilik mengirim `/pause` | **Lulus.** Dijeda, run `cancelled`, sisa perintah shell tidak pernah jalan (`d2.txt` tidak dibuat). |
+| Run Full access asal Telegram; `/pause` dari chat yang sama saat model masih bekerja | **Lulus.** Run `cancelled`; tulisan pertama sudah jadi, langkah berikutnya (`t3`) tidak dibuat. |
+
+Yang teramati sambil lalu: kanal Telegram menolak `run_shell` juga di Full access (`denied_by_policy`).
+
+**Belum diuji:** saklar "Pause automations" di Settings dan item tray "Pause Automations" di Electron nyata terhadap run Full access. Proses lepas (`run_shell background=true`, coding agent) memang tidak dihentikan menurut ADR dan tidak diuji di sini.
+
+### Butir 5 dan 6 (catatan)
+
+- Butir 5 belum dinilai. Teramati di uji di atas: awalan `[Full access]` ada pada pesan progres, jawaban, dan "The task was stopped."; balasan sistem "Works is paused..." tanpa awalan.
+- Butir 6: `workflows.py` menghasilkan F3; suite terfokus lulus (butir 1). Tidak ada sisa.
+
+## Serah terima
+
+Audit berhenti karena batas 2 kali compact. Sudah: butir 1, 2, 3, 6, dan bagian `/pause` dari butir 4. Semua sudah di branch `audit-31d-9`; tidak ada kode produk yang diubah.
+
+Sisa:
+
+1. Butir 4, Electron: saklar Settings dan tray terhadap run Full access (run Manual harus tetap jalan).
+   - `apps/ui/dist` belum ada. `rtk vite build` gagal ("Binary 'vite' not found on PATH"); pakai `npm run build -w @works/ui`, sendirian. Jangan `npm install` (`node_modules` adalah junction).
+   - Pola harness: `apps/desktop/test/full-access-31d2-interaksi.mjs` dan `22-6b-henti-darurat-interaksi.mjs` (`WORKS_DATA_DIR` sementara, `WORKS_PYTHON`, `cdp.mjs`).
+   - Model tiruan (usul, belum dicoba): `PYTHONPATH` ke folder sementara berisi `sitecustomize.py` yang menambal `gemini_client._adapter` sesudah modul dimuat.
+   - Tray (usul, belum dicoba): jalankan Electron dengan `--inspect`, bungkus `Tray.prototype.setContextMenu`, lalu klik item "Pause Automations" (`apps/desktop/src/tray-menu.mjs`, `main.mjs` `toggleAutomationPause`).
+2. Butir 5: nilai penolakan yang tampil dua kali (`tool_runtime.py:311`) dan awalan `[Full access]` (`channel_progress.py:39-45`), usulkan perbaikan terkecil.
+3. Butir 7: cocokkan `docs/security-model.md` §20 (termasuk catatan ringkasan kompaksi di butir 3 sesi 1, F1, F2, F3), tetapkan kesimpulan akhir, buka PR dokumen, periksa CI. Jangan merge.
+
+Cara menjalankan uji di luar runner: pakai env yang sama dengan `run_offline_tests.py` (`WORKS_DATA_DIR` sementara, `WORKS_DISABLE_LOCAL_ACCESS=1`); tanpa itu `TestClient` mendapat 403 `host_not_allowed`. Skrip probe tidak masuk repo.
