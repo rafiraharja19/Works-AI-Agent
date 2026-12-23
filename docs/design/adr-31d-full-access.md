@@ -52,7 +52,7 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 | Permukaan | Berubah di Full access | Tidak berubah |
 |---|---|---|
 | Chat desktop | Tidak ada kartu untuk tool Works, MCP, browser, tulisan Google, kirim pesan | Blocklist, aturan deny, folder, berkas terproteksi, batas browser |
-| Side chat | Sama dengan chat induk bila side chat sendiri disetel Full access; tidak diwarisi otomatis | Taint ikut terbawa ke chat utama (`tools_side_chat.py`) |
+| Side chat | Tidak ada: side chat selalu memakai kartu | Taint ikut terbawa ke chat utama (`tools_side_chat.py`) |
 | Jadwal dan otomasi | Job menyimpan modenya; jalan tanpa kartu dan tanpa amplop | Anggaran, Hard Stop, job buatan agent tidak pernah Full access |
 | Kanal (pesan pemilik) | Telegram, WhatsApp, Web Remote jalan tanpa kartu; pesan kanal diawali `Full access` | Menyalakan dari kanal ditolak; shell Telegram/Email yang dimatikan tetap mati |
 | Kanal (dipicu orang lain), webhook, email | Tidak berubah (keputusan 1) | Kartu seperti sekarang; CLI hanya baca |
@@ -90,6 +90,7 @@ Pekerjaan lain (baca, tulis dan ubah berkas lokal, aksi di halaman browser) teta
 - `curl` dan sejenisnya lewat shell tidak menandai giliran: isi yang diambil lewat shell tidak dikenali sebagai isi luar.
 - URL `web_search` dan `web_extract` bisa membawa data keluar, juga di giliran tercemar. Hal yang sama berlaku untuk argumen tool MCP baca-saja dari server `trust=read`.
 - Aksi browser tidak dilarang: halaman yang menyuntik instruksi bisa membuat agen mengirim formulir atau mengunggah berkas.
+- Tanda hanya berlaku per giliran. Isi luar tetap ada di riwayat (juga di berkas atau memori yang ditulis agen), jadi giliran berikutnya, sesudah pemilik mengirim pesan baru, boleh menjalankan perintah.
 
 ## Prompt injection tanpa kartu
 
@@ -182,6 +183,7 @@ Pengaman yang tetap bekerja tanpa kartu:
 
 ## Penyimpangan dari rancangan saat implementasi (31d.1)
 
+- Side chat selalu memakai kartu, juga bila percakapan induknya Full access (rancangan awal mengizinkannya bila disetel sendiri).
 - Subagen ternyata tidak mewarisi Bot induk sama sekali (tool, skill, folder, mode). Diperbaiki lebih dulu sebagai commit sendiri.
 - Tanda tercemar mentah juga disimpan di checkpoint tool (`chat_pipeline/finalize.py`), bukan hanya di kartu dan auto-continue.
 - `browser_manage` ikut ditolak di giliran tercemar. Tabel rancangan tidak menyebutnya, padahal `allow_site` dan `set_mode` melonggarkan batas browser secara permanen.
