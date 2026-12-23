@@ -97,3 +97,18 @@ Probe di folder sementara (tidak masuk repo) memanggil `scheduler.default_start_
 - Sebab: `workflows.py:381` memulai tiap langkah sebagai giliran baru tanpa `tainted_by`. ADR hanya membolehkan giliran bersih sesudah pemilik mengirim pesan baru.
 - Pembatas: workflow hanya bisa dimulai dari desktop (tidak ada di `remote_access.ALLOWED`), dan butuh Bot atau Tim Full access. Blok `<step_output>` diberi label data tidak tepercaya, tetapi itu hanya teks.
 - Perbaikan terkecil (belum dibuat, belum diuji): `_drive` menyimpan `tainted` pada hasil langkah bila `run` punya tanda apa pun, lalu `_run_agent_step` mengirim `tainted_by="ext:workflow"` ke `receive_message` untuk langkah berikutnya. Tanda `ext:` hanya dilihat gerbang Full access, jadi mode lain tidak berubah.
+
+### Butir 3: G1 sampai G4 di backend nyata (diuji, model tiruan)
+
+Cara: backend `main:app` dijalankan dengan uvicorn di `127.0.0.1`, `WORKS_DATA_DIR` folder sementara, `WORKS_API_TOKEN` uji (penjaga akses lokal aktif), proxy keluar diarahkan ke port mati. Hanya adaptor model yang ditiru; rute HTTP, Run Manager, gerbang, shell, dan SQLite asli. Skrip tidak masuk repo.
+
+| Celah | Skenario | Hasil |
+|---|---|---|
+| G1 | `POST /api/hooks/{id}` ke hook Bot di Tim `full_access`, model memanggil `run_shell` | **Lulus.** 49 tool ditawarkan, kartu persetujuan muncul, berkas tidak dibuat. |
+| G1 | Kartu dibatalkan, mode percakapan webhook diubah ke `full_access` dari desktop, pemilik mengirim pesan baru | **Lulus.** Kartu lagi, tidak ada yang jalan. |
+| G1 kontrol | Bot yang sama, percakapan desktop | `run_shell` jalan tanpa kartu (`auto_source=full_access`). |
+| G2 | Giliran menulis `g2a.txt`, mode diturunkan ke `manual` lewat `PUT .../mode`, lalu menulis `g2b.txt` | **Lulus.** `g2b.txt` tidak dibuat, kartu muncul. |
+| G3 | `write_file` ke luar folder, lalu `run_shell` menulis ke folder yang sama | `write_file` ditolak; shell menulis. **Sesuai batas yang diterima (keputusan 6)**, dan tertulis di UI: "Shell commands can reach anything your Windows account can." |
+| G4 | Trigger SQLite membuat `INSERT` ke `audit_log` gagal | **Lulus.** `write_file` dan `run_shell` dapat `audit_unavailable`, tidak ada berkas. Sesudah trigger dibuang, aksi jalan lagi. |
+
+Catatan untuk F2: `PUT .../mode` `full_access` pada percakapan webhook juga menjawab 200, padahal gerbang tidak pernah memberlakukannya. Arahnya aman.
