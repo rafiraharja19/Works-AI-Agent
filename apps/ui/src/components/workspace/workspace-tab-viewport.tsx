@@ -4,6 +4,7 @@ import { BotFirstScreen } from "@/components/bots/bot-first-screen";
 import { agentSupportsResume, markResume } from "@/lib/terminal/agents";
 import { SideChatTabPane } from "@/components/side-chat-tab-pane";
 import { BrowserTabPane } from "@/components/browser-tab-pane";
+import { FileTab } from "@/components/file-preview/file-tab";
 import { TerminalTabPane } from "@/components/terminal-tab-pane";
 import { focusPoppedOutChatWindow } from "@/lib/side-chat/window-bridge";
 import { SHELL_LABELS } from "@/lib/terminal/session";
@@ -171,6 +172,8 @@ export function WorkspaceTabViewport({ tab, isActive = true, onNewTab, onWakeTab
       </div>
     );
   }
+
+  if (tab.kind === "file-preview" && tab.filePath) return <FileTab key={tab.id} tab={tab} />;
 
   return (
     <div
