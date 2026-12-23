@@ -14,6 +14,9 @@ import re
 import time
 from typing import Any, Awaitable, Callable, Optional
 
+import run_context
+import work_mode
+
 logger = logging.getLogger(__name__)
 
 LEVELS = ("off", "summary", "detail")
@@ -31,6 +34,15 @@ _RETRY_AFTER = re.compile(r"retry after (\d+)", re.IGNORECASE)
 def _clip(value: Any, limit: int) -> str:
     text = " ".join(str(value or "").split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def full_access_prefix(run: Any, channel: str) -> str:
+    """``[Full access] `` hanya bila giliran dimulai Full access DAN masih berlaku sekarang (31d.2); selain itu kosong."""
+    outcome = getattr(run, "outcome", None) or {}
+    if outcome.get(work_mode.TURN_MODE_KEY) != "full_access" or getattr(run, "tainted_by", None) == run_context.WEBHOOK_TAINT:
+        return ""
+    context = run_context.RunContext(channel=channel, conversation_id=run.conversation_id, team_id=getattr(run, "team_id", None), bot_id=getattr(run, "bot_id", None))
+    return "[Full access] " if work_mode.live_mode(context) == "full_access" else ""
 
 
 class ProgressState:

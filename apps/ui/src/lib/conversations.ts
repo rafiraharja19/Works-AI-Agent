@@ -20,6 +20,7 @@ export type ConversationRow = {
   forked_from_title?: string | null;
   team_id?: string | null;
   bot_id?: string | null;
+  work_mode?: string | null;
   origin_channel?: "desktop" | "web-remote" | "telegram" | "whatsapp" | "email" | "scheduler" | "webhook";
 };
 
