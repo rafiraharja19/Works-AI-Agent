@@ -19,7 +19,7 @@ Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; 
 - [x] Tahap 1, opsi A: `POST /api/bots/{bot_id}/conversation` (`bot_kickoff.conversation_for_first_message`), `ensureConversation` di `sendChatMessage`, tab `bot-chat` pindah ke tab `chat` ber-botId saat pesan pertama. Tes: `FirstMessageConversationTests`, `create-team-bot.test.tsx`.
   - Untuk PR: cacat kedua, tab `bot-chat` selalu merender layar pertama sehingga percakapan tak tampil setelah kirim.
   - Jalur lain yang diperiksa: tab `bot-chat` yang dipulihkan kembali ke layar pertama (jalur yang sama, aman); percakapan lama tanpa `bot_id` tidak diubah.
-- [ ] Tahap 2: diagnosis Stop menahan antrean.
+- [x] Tahap 2: diagnosis Stop. Stop lolos 6/6 run Electron; kegagalan lama TIDAK tereproduksi, sebab pastinya tidak terbukti. Dua lubang nyata ditutup dengan tes `lib/chat-store-bot-queue.test.ts`: `holdBotQueue` dilewati bila metadata `bot_id` belum termuat; jalur resume yang putus tanpa final tidak menahan antrean. Cek `pull request link` di skrip flaky (tanpa waitFor).
 - [ ] Tahap 3: UI v3 butir 3-8.
 - [ ] Tahap 4: Electron, screenshot, PR, ci-ok.
 

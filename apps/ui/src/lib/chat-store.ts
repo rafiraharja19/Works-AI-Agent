@@ -1469,7 +1469,8 @@ export async function refreshActiveConversationMessages(conversationId: string) 
 function holdBotQueue(conversationId: string | null) {
   if (!conversationId) return;
   const meta = runtimes.get(conversationId)?.conversation ?? state.conversations.find((row) => row.id === conversationId);
-  if (meta?.bot_id) void botQueueApi.hold(conversationId).catch(() => undefined);
+  // Hanya percakapan yang PASTI bukan milik Bot yang dilewati: metadata yang belum termuat tidak boleh meloloskan antrean.
+  if (!meta || meta.bot_id) void botQueueApi.hold(conversationId).catch(() => undefined);
 }
 
 export async function loadConversation(conversationId: string, focusMessageId?: string) {
@@ -3410,6 +3411,7 @@ async function runResumeStream(params: {
       });
       applySlice(run, { pending: false });
       params.onFailure?.("network");
+      holdBotQueue(run.conversationId);
       return false;
     }
     if (!run.finalized) applySlice(run, { pending: false });
