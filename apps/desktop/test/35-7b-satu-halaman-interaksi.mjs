@@ -250,15 +250,17 @@ try {
   await waitFor(`${q('[role="switch"][aria-label="Mute Scribe"]')}.getAttribute("aria-checked") === "true"`);
   check("draft survives saving notifications", (await soulValue()) === "Unsaved soul draft", await soulValue());
   // Muat ulang data Bot yang gagal: halaman dan draf tetap.
-  await page.send("Network.setBlockedURLs", { urls: [`*api/bots/${botId}`] });
+  // Hanya GET detail yang digagalkan: `setBlockedURLs` juga mengenai `.../docs/memory`, jadi tulisannya ikut gagal.
+  await ev(`(() => { const real = window.fetch; window.__realFetch = real; window.fetch = (url, init) => (init?.method ?? "GET") === "GET" && String(url).endsWith(${JSON.stringify(`/api/bots/${botId}`)}) ? Promise.reject(new TypeError("blocked by test")) : real(url, init); })()`);
   await setValue('input[aria-label="New memory"]', "Launch is in March.");
   await click(byText("button", "Add"));
   await sleep(2000);
+  check("the write itself succeeded", await waitFor(`!!${q('[aria-label="Forget: Launch is in March."]')} || document.querySelector('input[aria-label="New memory"]').value === ""`));
   check("failed refetch keeps the page and the draft", (await soulValue()) === "Unsaved soul draft" && (await sectionTitles()).length === want.length, await sectionTitles());
   check("failed refetch shows a notice", await waitFor(has("Could not refresh")));
   await ev(`${scroller}.scrollTop = 0`);
   await shot("muat-ulang-gagal-light-1280");
-  await page.send("Network.setBlockedURLs", { urls: [] });
+  await ev(`void (window.fetch = window.__realFetch)`);
   await click(byText("button", "Retry"));
   check("Retry clears the notice", await waitFor(`!${has("Could not refresh")}`));
 
@@ -308,6 +310,13 @@ try {
     const ok = await waitFor(`!!${q("[data-bot-pick-hint]")} && ${has(hint)} && document.activeElement === ${q("[data-bot-pick-hint]")}?.closest("section")`, 8000);
     check(`search "${title}" from ${from} without a bot: list with hint`, ok, await ev(`document.activeElement?.textContent?.slice(0, 80)`));
     if (title === "Soul") await shot("petunjuk-pilih-bot-light-1280");
+    // Dari pane lain pilihan Team kembali ke yang pertama (perilaku lama pemilih Team).
+    if (from === "pane") {
+      // `chooseTeam` membaca nama Team dari tab Team.
+      await click(byText("button, [role=radio], [role=tab]", "Team"));
+      await chooseTeam("Marketing");
+      await click(byText("button, [role=radio], [role=tab]", "Bots"));
+    }
     await click(q('[aria-label="Open Scribe"]'));
     await waitFor(`!!${q('textarea[aria-label="Soul"]')}`);
   }
