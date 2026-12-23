@@ -114,9 +114,11 @@ Kerangka netral vendor: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
 
 | Paket | Versi | Rilis | Lisensi |
 |---|---|---|---|
-| `claude-agent-sdk` | 0.2.202 | 2026-12-22 (belum berumur) | MIT |
+| `claude-agent-sdk` | 0.2.190 | dipasang di 37.2 (pilihan pemilik 2026-12-23, menggantikan 0.2.202) | MIT (biner `_bundled` di wheel bukan bagian lisensi ini) |
 | `openai-codex` | 0.179.0 (menarik `openai-codex-cli-bin==0.179.0`) | 2026-12-17 | Apache-2.0 |
 | `agent-client-protocol` | 1.1.0 | 2026-11-26 | Apache-2.0 (berkas `LICENSE` di paket; metadata PyPI kosong) |
+
+Spike di atas memakai 0.2.202; bagian yang relevan diulang pada 0.2.190 di 37.2 ([hasil](#uji-372-pada-0-2-190)). 0.2.190 membawa `_bundled/claude.exe` 2.1.337 (363 MB); `apps/desktop/scripts/bundle-python.mjs` membuangnya, dan Works selalu memberi `cli_path` milik pemilik. Dependensinya (`anyio`, `jsonschema`, `mcp`, `sniffio`) sudah terkunci.
 
 Cocok dengan `requirements.lock` sekarang: `mcp==2.3.0` (SDK meminta `<3,>=1.23`), `pydantic==2.13.5` (meminta `>=2.12`); `packaging>=26.2` baru **[UJI baca berkas]**, resolusi lock penuh belum dicoba. Rencana lama menyebut `openai-codex` 0.175.0; ganti ke 0.179.0.
 
