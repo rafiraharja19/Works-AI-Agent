@@ -105,6 +105,8 @@ class Run:
     is_side_chat: bool = False
     team_id: Optional[str] = None  # id Tim Bot aktif (Fase 35.4)
     bot_id: Optional[str] = None  # id Bot aktif (Fase 35.4)
+    context: Optional[run_context.RunContext] = None  # diisi _drive; dibaca Hard Stop untuk mode hidup tugas ini
+    hard_stops: int = 0  # jumlah Hard Stop saat tugas dibuat
 
     @property
     def finished(self) -> bool:
@@ -116,6 +118,7 @@ class RunManager:
         self.runs: dict[str, Run] = {}
         self._flusher: Optional[asyncio.Task] = None
         self._flusher_loop: Optional[asyncio.AbstractEventLoop] = None
+        self._hard_stops = 0
         # Satu thread tetap untuk semua I/O log tugas: membuat thread baru per panggilan (asyncio.to_thread) saat beberapa
         # stream mulai bersamaan bisa menahan event loop ratusan ms oleh kontensi GIL.
         self._io = ThreadPoolExecutor(max_workers=1, thread_name_prefix="run-io")
@@ -161,6 +164,7 @@ class RunManager:
             is_side_chat=is_side_chat or bool(side_chat_id),
             team_id=team_id,
             bot_id=bot_id,
+            hard_stops=self._hard_stops,
         )
         if persistent:
             await self._run_io(task_store.create, run.id, kind, conversation_id, channel)
@@ -218,8 +222,10 @@ class RunManager:
         run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat, team_id=run.team_id, bot_id=run.bot_id))
         if run.tainted_by:
             untrusted.mark_tainted(run.tainted_by)
-        started = run_context.current()
+        started = run.context = run_context.current()
         run.outcome[work_mode.TURN_MODE_KEY] = run.work_mode if work_mode.valid(run.work_mode) else await asyncio.to_thread(work_mode.live_mode, started)
+        if run.hard_stops != self._hard_stops and run.outcome[work_mode.TURN_MODE_KEY] == "full_access":
+            run.stop_requested = True  # Hard Stop ditekan selagi tugas masih menyiapkan diri
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya
@@ -376,6 +382,23 @@ class RunManager:
     def stop_all(self) -> int:
         """Minta semua tugas yang masih hidup berhenti; mengembalikan jumlahnya."""
         return sum(1 for run_id in list(self.runs) if self.stop(run_id))
+
+    def stop_full_access(self) -> None:
+        """Hard Stop (31d.1, pengecualian K-14): hentikan tugas yang sekarang boleh bertindak tanpa kartu. Aman dari thread lain."""
+        self._hard_stops += 1
+        for run in list(self.runs.values()):
+            if run.finished or run.task is None or run.context is None:
+                continue
+            try:
+                token = run_context.set_current(run.context)
+                try:
+                    active = work_mode.full_access_active()
+                finally:
+                    run_context._current.reset(token)
+                if active:  # ``stop`` menyentuh asyncio.Task, jadi harus jalan di loop milik tugas
+                    run.task.get_loop().call_soon_threadsafe(self.stop, run.id)
+            except Exception as exc:  # noqa: BLE001 - satu tugas gagal tidak boleh membatalkan penghentian yang lain
+                logger.warning("Hard Stop gagal menghentikan tugas %s: %s", run.id, type(exc).__name__)
 
     async def shutdown(self) -> None:
         for run in list(self.runs.values()):

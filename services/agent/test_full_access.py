@@ -3,12 +3,14 @@
 import asyncio
 import dataclasses
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
 
+import automation_pause
 import background
 import channels
 import conversations
@@ -485,6 +487,101 @@ class ScheduleTests(Base):
         self.assert_ran(self.continuation(conversation, self.write))
         job_store.update_job(job["id"], {"mode": "manual"})
         self.assert_card(self.continuation(conversation, lambda: self.write("b.txt")))
+
+
+class HardStopTests(Base):
+    """Hard Stop menghentikan run yang sedang Full access; Manual, Plan, dan Auto lanjut (K-14)."""
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(run_manager.manager.runs.clear)
+
+    def pause_mid_run(self, **runs):
+        """Tiap tugas menulis sekali, menunggu, lalu menulis lagi; Hard Stop ditekan saat semuanya menunggu."""
+
+        async def go():
+            gate, acted, started = asyncio.Event(), {name: [] for name in runs}, {}
+
+            async def stream(name):
+                acted[name].append(self.write(f"{name}-1.txt"))
+                await gate.wait()
+                acted[name].append(self.write(f"{name}-2.txt"))
+                yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+            for name, kwargs in runs.items():
+                started[name] = await run_manager.manager.start("chat", stream(name), **kwargs)
+            async with asyncio.timeout(10):
+                while not all(acted.values()):
+                    await asyncio.sleep(0.01)
+                await asyncio.to_thread(automation_pause.set_paused, True, channel="desktop")
+                await asyncio.sleep(0.05)
+                gate.set()
+                await asyncio.gather(*(run.task for run in started.values()))
+            return {name: (run.status, len(acted[name]), run.cancel_event.is_set()) for name, run in started.items()}
+
+        return asyncio.run(go())
+
+    def test_it_stops_full_access_runs_only(self):
+        job = job_store.create_job("j", "tulis", "daily", {"time": "08:00"}, mode="full_access")
+        result = self.pause_mid_run(
+            chat={"conversation_id": self.conversation},
+            job={"conversation_id": self.new_conversation("full_access", "scheduler"), "channel": "scheduler", "route": job["id"], "work_mode": "full_access"},
+            auto={"conversation_id": self.new_conversation("auto")},
+            manual={"conversation_id": self.new_conversation("manual")},
+            plan={"conversation_id": self.new_conversation("plan")},
+        )
+        for name in ("chat", "job"):
+            self.assertEqual(result[name], ("cancelled", 1, True), name)  # ``cancel_event`` juga menghentikan subagen dan shell latar depan
+            self.assertFalse((self.folder / f"{name}-2.txt").exists())
+        for name in ("auto", "manual", "plan"):
+            self.assertEqual(result[name][:2], ("completed", 2), name)
+        automation_pause.set_paused(False, channel="desktop")
+        self.assertEqual(sorted(run.status for run in run_manager.manager.runs.values()), ["cancelled", "cancelled", "completed", "completed", "completed"])  # tidak dijalankan ulang
+
+    def test_a_turn_that_is_still_starting_is_stopped_too(self):
+        real, pressed, ran = work_mode.live_mode, [], []
+
+        def pause_while_reading_the_mode(context):
+            if not pressed:
+                pressed.append(True)
+                automation_pause.set_paused(True, channel="desktop")
+            return real(context)
+
+        async def stream():
+            ran.append(True)
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            run = await run_manager.manager.start("chat", stream(), conversation_id=self.conversation)
+            await run.task
+            return run.status
+
+        with mock.patch.object(work_mode, "live_mode", pause_while_reading_the_mode):
+            self.assertEqual(asyncio.run(go()), "cancelled")
+        self.assertEqual(ran, [])
+
+    def test_one_failure_is_logged_and_the_pause_and_the_other_stops_still_happen(self):
+        real, loop_thread, other = work_mode.full_access_active, threading.current_thread(), self.new_conversation("full_access")
+
+        def fail_for_the_brake():  # Hard Stop jalan di thread lain, aksi tugas di thread loop
+            if threading.current_thread() is not loop_thread and run_context.current().conversation_id == self.conversation:
+                raise RuntimeError("boom")
+            return real()
+
+        with mock.patch.object(work_mode, "full_access_active", fail_for_the_brake), self.assertLogs("run_manager", "WARNING"):
+            result = self.pause_mid_run(broken={"conversation_id": self.conversation}, other={"conversation_id": other})
+        self.assertTrue(automation_pause.paused())
+        self.assertEqual(result["other"][0], "cancelled")
+
+    def test_every_way_in_uses_the_same_brake(self):
+        with mock.patch.object(run_manager.manager, "stop_full_access") as brake:
+            automation_pause.command("/pause", "telegram")  # WhatsApp memakai fungsi yang sama
+            response = TestClient(main.app).put("/api/ui-settings", json={"automation_paused": True})  # tray dan Settings
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(brake.call_count, 2)
+            automation_pause.command("/resume", "telegram")
+            TestClient(main.app).put("/api/ui-settings", json={"automation_paused": False})
+            self.assertEqual(brake.call_count, 2)
 
 
 class SubagentTests(test_subagents.DbCase):
