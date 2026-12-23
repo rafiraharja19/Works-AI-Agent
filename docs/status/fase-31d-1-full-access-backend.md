@@ -51,4 +51,25 @@ J. `tools_connect` tetap memakai kartu; `tools_plan` tidak berubah.
 
 ## Sisa pekerjaan
 
-PR ke `main`, kawal `ci-ok`, lalu `worker_done`.
+PR #1079 sudah terbuka (`ci-ok` hijau di `643b1147`), JANGAN merge. Audit terpisah (`docs/status/audit-31d-1.md`) menemukan 6 hal; **belum ada satu pun yang diperbaiki**. Pekerja dispatch `ctx_2437c15c0e00` berhenti karena sudah 2 kali compact.
+
+Tugas koordinator: perbaiki semua temuan, tiap temuan dengan tes yang gagal sebelum dan lulus sesudah; isi kolom status di berkas audit; perbarui ADR, `security-model.md`, dan isi PR (termasuk "Yang tidak sempat diperiksa"). Bila sebuah perbaikan mengubah perilaku Manual, Plan, atau Auto, berhenti dan tanya, kecuali temuan 4.
+
+Saran potongan, dikerjakan berurutan karena satu cabang dan `tools_local.py` dipakai bersama:
+
+| Potongan | Temuan | Titik mulai |
+|---|---|---|
+| A | 1 | `scheduler.py:99-180`, `work_mode.live_mode` |
+| B | 2, 5, 6 | `chat_file_memory.py:170-192`; `tool_runtime.py:221-305`, `skill_sandbox.py:147`; `tools_local._full_access_refusal` |
+| C | 3, 4 | `remote_access.py:45,64-85,238`; salin percakapan (`conversations.py:229-263`, `routers/conversation_tree.py:38-39`) |
+
+Catatan untuk tiap temuan:
+
+1. `resume_loop` dan `retry_turn` memakai `route` = id tugas lanjutan, sehingga batas mode job tidak ditemukan. **Awas (belum diperiksa):** percakapan run jadwal mungkin tidak menyimpan mode job; mengambil yang lebih rendah dari mode tersimpan secara buta bisa menurunkan semua jadwal Full access ke Manual. Periksa dulu. Subagen mewarisi `route`, jadi diduga ikut tertutup.
+2. Selain `open_file`, periksa jalur lain yang membaca isi lampiran atau unduhan: pencarian isi berkas, ringkasan, pratinjau, memori berkas.
+3. Perangkat `can_approve = 0` tidak pernah Full access; chat-nya tidak diubah; perangkat penyetuju tidak berubah. Belum diperiksa bagaimana identitas perangkat sampai ke `RunContext`.
+4. Bawa `origin_channel`, `team_id`, `bot_id`. Periksa juga branch, ekspor/impor, dan side chat.
+5. Hanya di Full access yang tercemar: tolak, kecuali data yang ada membuktikan hanya-baca dan tanpa jaringan.
+6. Tolak `run_now`, `resume`, `delete` di giliran tercemar.
+
+Tes: kelas yang sudah ada di `services/agent/test_full_access.py`; jalankan dengan `run_offline_tests.py -k full_access`. `test_channel_signin` (tautan kedaluwarsa) gagal lokal juga di `origin/main`.
