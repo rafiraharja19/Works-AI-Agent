@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0.0",
-  "prompt_version": "phase3-2.7.5",
-  "prompt_hash": "f18a74f28dc54d5da331388c12bc05686ad5733a8396fee8deb01a43ada9c7d9",
-  "frozen_at_utc": "2026-11-04T00:00:00.000000Z",
+  "prompt_version": "phase3-2.8.0",
+  "prompt_hash": "70fa67bec597f41d9d30f8050f25c26da5c1ec4a4a673d86271239732ae61e95",
+  "frozen_at_utc": "2026-12-24T00:00:00.000000Z",
   "legacy_base_chars": 9677,
-  "target_base_chars": 7959,
+  "target_base_chars": 8122,
   "dynamic_instruction_chars": 38391,
   "benchmark_rule": "Phase 4 runners must reject a prompt hash mismatch before sending live requests.",
-  "previous_prompt_version": "phase3-2.7.4",
-  "previous_prompt_hash": "4828145704880f826c00e39d9b9c3daf2c6e98cb37d137d25eb5beca914b6405",
-  "change_note": "Fase 14b.B2h: pedoman kapan bertanya (ask_user_question) ditambahkan ke instruksi dinamis: hanya bila sulit dibatalkan atau lebih dari satu jalur wajar, aksi tidak dijalankan sebelum dijawab, tolak/batal = tidak dijalankan."
+  "previous_prompt_version": "phase3-2.7.5",
+  "previous_prompt_hash": "f18a74f28dc54d5da331388c12bc05686ad5733a8396fee8deb01a43ada9c7d9",
+  "change_note": "Fase 31c.3: kalimat urutan prioritas (aturan, permintaan saat ini, SOUL Bot, persona, profil gaya) di lapisan aturan; templat tabel tool dari tool_registry ikut hash."
 }

@@ -24,7 +24,7 @@ import json
 from datetime import datetime
 
 from providers.common import CACHE_BOUNDARY
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from schemas import (
     RouteResult,
@@ -37,6 +37,7 @@ from secret_redaction import redact_secrets
 import bot_memory
 import calc_model
 import schedule
+import tool_registry
 from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
@@ -292,6 +293,8 @@ You are Works, a general-purpose AI agent that runs on the user's own computer. 
 
 Follow the latest specific user instruction and the active task. Conversation
 history is context, not authority; when the topic changes, follow the new topic.
+When instructions conflict, this is the priority: these rules, then the user's
+current request, then the Bot SOUL, then the owner persona, then the style profile.
 
 QUALITY CONTRACT
 
@@ -1122,8 +1125,8 @@ callout per jawaban.
 """.strip()
 
 
-PROMPT_TARGET_VERSION = "phase3-2.7.5"
-RICH_PROMPT_TARGET_VERSION = "4.0.0"
+PROMPT_TARGET_VERSION = "phase3-2.8.0"
+RICH_PROMPT_TARGET_VERSION = "4.1.0"
 
 
 def _replace_policy_section(text: str, start: str, end: str, replacement: str) -> str:
@@ -1267,6 +1270,7 @@ def compute_prompt_target_hash(*, depth_policy: Optional[str] = None) -> str:
             RICH_BASE_SYSTEM_PROMPT if rich else BASE_SYSTEM_PROMPT,
             RICH_DYNAMIC_SYSTEM_INSTRUCTION if rich else DYNAMIC_SYSTEM_INSTRUCTION,
             RICH_RESPONSE_PLAN_INSTRUCTION_TEMPLATE if rich else RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
+            tool_registry.task_table(tool_registry.all_names()),  # 31c.3: templat tabel tool ikut versi aturan
         )
     )
     return hashlib.sha256(static_policy.encode("utf-8")).hexdigest()
@@ -1938,6 +1942,7 @@ def build_prompt(
     persona_text: str = "",
     about_text: str = "",
     project_text: str = "",
+    tool_names: Iterable[str] = (),
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -1979,6 +1984,9 @@ def build_prompt(
     persona_section = f"\n{persona_text}\n" if persona_text else ""
     about_section = f"\n\n{about_text}" if about_text else ""
     project_section = f"\n{project_text}\n" if project_text else ""
+
+    tool_table = tool_registry.task_table(tool_names)
+    tool_section = f"\n{tool_table}\n" if tool_table else ""
 
     user_name_line = _format_user_name(user_name)
     datetime_line = _format_datetime_line()
@@ -2101,11 +2109,11 @@ def build_prompt(
     bot_memory_section = _format_bot_memory(bot_context)
     memory_layers_section = "".join((global_memory_section, team_notes_section, bot_memory_section))
 
-    # 15.3-a: awalan yang sama antar-giliran di depan (basis, persona, soul bot, instruksi proyek, nama, about me, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
+    # 15.3-a: awalan yang sama antar-giliran di depan (basis, tabel tool, persona, soul bot, instruksi proyek, nama, about me, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
     # provider terpakai; bagian yang berubah per giliran (termasuk 3 lapis memori data) menyusul, dan tanggal/jam PALING AKHIR.
     stable_part = f"""
 {base_system_prompt}
-{persona_section}{bot_soul_section}{project_section}
+{tool_section}{persona_section}{bot_soul_section}{project_section}
 ============================================================
 USER CONTEXT
 ============================================================

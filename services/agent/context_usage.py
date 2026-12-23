@@ -119,13 +119,14 @@ def _baseline_sources(conversation_id: str) -> dict[str, tuple[int, Optional[int
     files = list_conversation_files(conversation_id) if conversation_id else []
     files_text = format_stored_files_block(files)
     preferences = preferences_block_for()
-    prompt = build_prompt(message="", route=classify_message(""), context=ContextResult(recent_history=[]), stored_files_text="",
-                          account_preferences_text="", web_search_available=web_search_configured(),
-                          persona_text=caps.persona_block, about_text=caps.about_block, project_text=caps.project_block)
-    system_text = "\n\n".join(filter(None, (prompt.system_instruction, caps.environment_block)))
     own = [PERSONAL_REMINDERS_TOOL, WEB_SEARCH_TOOL, CALCULATOR_TOOL, ASK_USER_QUESTION_TOOL, *(t for t in caps.tools() if t is not caps.mcp_tool)]
     if files_text:
         own.append(OPEN_FILE_TOOL)
+    prompt = build_prompt(message="", route=classify_message(""), context=ContextResult(recent_history=[]), stored_files_text="",
+                          account_preferences_text="", web_search_available=web_search_configured(),
+                          persona_text=caps.persona_block, about_text=caps.about_block, project_text=caps.project_block,
+                          tool_names=[d.name for tool in own for d in tool.function_declarations or []])
+    system_text = "\n\n".join(filter(None, (prompt.system_instruction, caps.environment_block)))
     mcp = _tool_stats([caps.mcp_tool] if caps.mcp_tool is not None else [])
     skills = len(skills_store.model_visible_skills()) if caps.skills_block else 0
     memory = "\n\n".join(filter(None, (preferences, caps.memory_block)))
