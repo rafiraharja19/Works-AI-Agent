@@ -47,3 +47,10 @@ git grep -n "tasku\|Tasku\|TASKU\|TasKU" -- . ':!docs/PROVENANCE.md' ':!docs/his
 * `neonize` 0.5.2 (krypton-byte/neonize): Apache-2.0. Dipasang pemilik ke folder data lewat Settings > Remote > WhatsApp; tidak ada kodenya di repo ini.
 * `whatsmeow` (tulir/whatsmeow): MPL-2.0, terkandung sebagai pustaka bersama (DLL) di dalam wheel neonize; tidak dimodifikasi dan tidak didistribusikan oleh Works.
 
+## Orca (pola tampilan, 2026-12-23)
+* Sumber: [stablyai/orca](https://github.com/stablyai/orca), commit `08382c42`, lisensi MIT.
+* Yang diambil: nilai warna dan urutan kontras (sidebar, kanvas, teks, garis) serta susunan halaman Settings (judul halaman, judul kelompok di luar kartu). Aturannya ditulis ulang di `docs/design/works-design.md` §2–§4; tidak ada berkas kode Orca yang disalin oleh keputusan ini.
+
+## Geist (font antarmuka)
+* `@fontsource-variable/geist` 5.3.1, lisensi OFL-1.1 (`node_modules/@fontsource-variable/geist/LICENSE`).
+* "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)".
