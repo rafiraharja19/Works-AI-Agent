@@ -21,8 +21,8 @@
 .light.orca .meter,.light.orca .send{background:#eaeaea}
 /* Activity: pilihan B di keputusan 3 */
 .actb{--bg-elev:#202020;--border-strong:#404040}
-:root{--sans:"MInter",system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",Consolas,monospace;--r-control:8px;--r-card:12px}
-html[data-font=geist]{--sans:"MGeist",system-ui,"Segoe UI",sans-serif}
+:root{--sans:"MGeist",system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",Consolas,monospace;--r-control:8px;--r-card:12px}
+html[data-font=inter]{--sans:"MInter",system-ui,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg-elev);color:var(--fg);font:13px/1.45 var(--sans)}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:0}
@@ -207,7 +207,7 @@ body.shot.keputusan .doc.dec{display:block}
 
 <script>
 const P=new URLSearchParams(location.search);
-const S={theme:P.get('theme')||'dark',w:P.get('w')==='720'?'narrow':'wide',font:P.get('font')||'inter',look:P.get('look')||'orca',screen:P.get('screen')||'chat',num:P.get('num')==='1',act:P.get('act')!=='0',side:P.get('side')==='1',rail:P.get('rail')==='1'};
+const S={theme:P.get('theme')||'dark',w:P.get('w')==='720'?'narrow':'wide',font:P.get('font')||'geist',look:P.get('look')||'orca',screen:P.get('screen')||'chat',num:P.get('num')==='1',act:P.get('act')!=='0',side:P.get('side')==='1',rail:P.get('rail')==='1'};
 const I={plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',inbox:'M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5',book:'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z',tasks:'M4 7l2 2 3-3M4 16l2 2 3-3M12 7h8M12 16h8',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2',panel:'M4 5h16v14H4zM9 5v14',rail:'M4 5h16v14H4zM15 5v14',act:'M3 12h4l3 7 4-14 3 7h4',x:'M6 6l12 12M18 6L6 18',down:'M7 10l5 5 5-5',right:'M10 7l5 5-5 5',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',chat:'M4 5h16v11H9l-5 4z',file:'M7 3h7l4 4v14H7zM14 3v4h4',menu:'M4 7h16M4 12h16M4 17h16'};
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const nav=(i,t,x='')=>`<button class="row">${svg(i)}<span class="grow">${t}</span>${x}</button>`;
@@ -276,7 +276,7 @@ function render(){
   document.documentElement.dataset.font=S.font;
   document.body.className=`${S.theme} orca${P.get('shot')==='1'?' shot':''}${P.get('view')==='keputusan'?' keputusan':''}`;
   const seg=(label,k,opts)=>`<div class="grp"><span>${label}</span>${opts.map(([v,t])=>`<button data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div>`;
-  document.getElementById('top').innerHTML=seg('Warna:','look',[['now','Works sekarang'],['orca','Latar Orca'],['both','Berdampingan']])+seg('Layar:','screen',[['chat','Chat'],['home','Layar awal']])+seg('Tema:','theme',[['dark','Gelap'],['light','Terang']])+seg('Lebar:','w',[['wide','1280'],['narrow','720']])+seg('Font:','font',[['inter','Inter'],['geist','Geist']])+`<div class="grp"><button data-a="num" aria-pressed="${S.num}">Tampilkan angka</button></div>`;
+  document.getElementById('top').innerHTML=seg('Warna:','look',[['now','Works sekarang'],['orca','Latar Orca'],['both','Berdampingan']])+seg('Layar:','screen',[['chat','Chat'],['home','Layar awal']])+seg('Tema:','theme',[['dark','Gelap'],['light','Terang']])+seg('Lebar:','w',[['wide','1280'],['narrow','720']])+seg('Font:','font',[['geist','Geist'],['inter','Inter']])+`<div class="grp"><button data-a="num" aria-pressed="${S.num}">Tampilkan angka</button></div>`;
   const stage=document.getElementById('stage');
   stage.innerHTML=(S.look==='both'?['now','orca']:[S.look]).map(l=>`<div class="col"><h2>${l==='now'?'Works sekarang':'Latar Orca'}</h2>${app(l)}</div>`).join('');
   const need=(S.w==='wide'?1282:690)*(S.look==='both'?2:1)+(S.look==='both'?16:0);
