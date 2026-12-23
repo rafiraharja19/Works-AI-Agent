@@ -59,7 +59,7 @@ const METRICS = `(() => {
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return +((x + 0.05) / (y + 0.05)).toFixed(2); };
   const cs = (e) => getComputedStyle(e);
-  const root = document.querySelector("[role=dialog]") ?? document;
+  const root = document.querySelector("[data-settings-page]") ?? document;
   const heads = [...root.querySelectorAll(".bg-grouped h2")].filter((e) => vis(e) && !e.closest("section.overflow-hidden"));
   const cards = [...root.querySelectorAll("section.overflow-hidden, li[data-inbox-item]")].filter(vis);
   const card = cards[0];

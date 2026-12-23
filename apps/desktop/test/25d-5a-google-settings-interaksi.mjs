@@ -126,7 +126,7 @@ async function setTheme(theme) {
     theme: document.documentElement.getAttribute("data-theme"),
     bg: getComputedStyle(document.body).backgroundColor,
     cardBg: (() => {
-      const s = document.querySelector('[role="dialog"] section');
+      const s = document.querySelector('[data-settings-page] section');
       return s ? getComputedStyle(s).backgroundColor : null;
     })(),
   })`);
@@ -138,7 +138,7 @@ async function setViewport(width, height) {
   await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await sleep(300);
   const overflow = await ev(`(() => {
-    const dlg = document.querySelector('[role="dialog"]');
+    const dlg = document.querySelector('[data-settings-page]');
     const docOverflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
     const dlgOverflow = dlg ? dlg.scrollWidth > dlg.clientWidth + 1 : false;
     return { width: window.innerWidth, height: window.innerHeight, docOverflow, dlgOverflow };
@@ -176,7 +176,7 @@ try {
   // 2. Keadaan D8: empty (light / dark / tasku-light + 720x800)
   const segLabels = await ev(`[...document.querySelectorAll('[role=radiogroup][aria-label="Models and keys"] [role=radio]')].map((e) => e.textContent.trim())`);
   check("four-segments-present", JSON.stringify(segLabels) === JSON.stringify(["Providers & models", "Roles", "API keys", "Google"]), segLabels);
-  const primariesEmpty = await ev(`[...document.querySelectorAll('[role=dialog] button')].filter((b) => b.getAttribute("data-variant") === "primary" && b.offsetParent).length`);
+  const primariesEmpty = await ev(`[...document.querySelectorAll('[data-settings-page] button')].filter((b) => b.getAttribute("data-variant") === "primary" && b.offsetParent).length`);
   check("zero-primary-in-google-segment", primariesEmpty === 0, primariesEmpty);
   const hasCallout = await ev(`document.body.innerText.includes("Save the Google sign-in client first.")`);
   check("empty-state-callout", hasCallout, hasCallout);

@@ -118,7 +118,7 @@ async function setTheme(theme) {
     theme: document.documentElement.getAttribute("data-theme"),
     bg: getComputedStyle(document.body).backgroundColor,
     cardBg: (() => {
-      const s = document.querySelector('[role="dialog"] section');
+      const s = document.querySelector('[data-settings-page] section');
       return s ? getComputedStyle(s).backgroundColor : null;
     })(),
   })`);
@@ -130,7 +130,7 @@ async function setViewport(width, height) {
   await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await sleep(300);
   const overflow = await ev(`(() => {
-    const dlg = document.querySelector('[role="dialog"]');
+    const dlg = document.querySelector('[data-settings-page]');
     const docOverflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
     const dlgOverflow = dlg ? dlg.scrollWidth > dlg.clientWidth + 1 : false;
     return { width: window.innerWidth, height: window.innerHeight, docOverflow, dlgOverflow };

@@ -53,7 +53,7 @@ const move = (x, y) => page.send("Input.dispatchMouseEvent", { type: "mouseMoved
 const BUTTONS = `[...document.querySelectorAll("button[data-variant='plain']")].filter((b) => b.getBoundingClientRect().width > 0)`;
 
 const PAGE_TOGGLE = `[...document.querySelectorAll("button[aria-label='Toggle sidebar']")].filter((b) => !b.closest("aside")).length`;
-const ASIDE_W = `(() => { const a = document.querySelector("[role=dialog]"); return a ? Math.round(a.getBoundingClientRect().width) : 0; })()`;
+const ASIDE_W = `(() => { const a = document.querySelector("[data-settings-page]"); return a ? Math.round(a.getBoundingClientRect().width) : 0; })()`;
 const shot2 = async (name) => writeFileSync(join(outDir, `${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 
 const stripColor = async (name, theme) => {
@@ -80,23 +80,23 @@ try {
     await sleep(1500);
     await stripColor("1-polos", theme);
     await ev(SETTINGS_LINK);
-    check(`${theme}: modal Settings terbuka`, !!(await waitFor(() => ev(`!!document.querySelector("[role=dialog]")`), 10_000)));
+    check(`${theme}: modal Settings terbuka`, !!(await waitFor(() => ev(`!!document.querySelector("[data-settings-page]")`), 10_000)));
     await sleep(700);
     await stripColor("2-settings", theme);
     // Ganti tema lewat UI (Appearance) saat Settings terbuka: strip harus mengikuti tema baru sambil tetap redup.
     const other = t === "light" ? "Dark" : "Light";
     const click = (text, sel) => ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => (x.textContent?.trim() === ${JSON.stringify(text)} || x.getAttribute("aria-label") === ${JSON.stringify(text)})); if (!b) return false; b.click(); return true; })()`);
-    check(`${theme}: pane Appearance`, await click("Appearance", "[role=dialog] button, [role=dialog] a"));
+    check(`${theme}: pane Appearance`, await click("Appearance", "[data-settings-page] button, [data-settings-page] a"));
     await sleep(600);
-    check(`${theme}: ganti tema ke ${other}`, await click(other, "[role=dialog] button, [role=dialog] [role=radio]"));
+    check(`${theme}: ganti tema ke ${other}`, await click(other, "[data-settings-page] button, [data-settings-page] [role=radio]"));
     await sleep(700);
-    check(`${theme}: Settings masih terbuka setelah ganti tema`, await ev(`!!document.querySelector("[role=dialog]")`));
+    check(`${theme}: Settings masih terbuka setelah ganti tema`, await ev(`!!document.querySelector("[data-settings-page]")`));
     await stripColor("3-settings-tema-diganti", theme);
-    await click(t === "light" ? "Light" : "Dark", "[role=dialog] button, [role=dialog] [role=radio]");
+    await click(t === "light" ? "Light" : "Dark", "[data-settings-page] button, [data-settings-page] [role=radio]");
     await sleep(500);
     await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
-    await waitFor(() => ev(`!document.querySelector("[role=dialog]")`), 10_000);
+    await waitFor(() => ev(`!document.querySelector("[data-settings-page]")`), 10_000);
     await sleep(800);
     await stripColor("4-setelah-ditutup", theme);
     await ev(`location.hash = "#/chat"`);

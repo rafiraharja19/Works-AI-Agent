@@ -292,8 +292,8 @@ try {
 
     // 5. Menu ⋯ baris Settings (Subagents: selalu memiliki profil built-in dengan menu ⋯)
     await ev(`location.hash = "#/settings?section=subagents"`);
-    await waitFor(() => ev(`!!document.querySelector('[role="dialog"] button[aria-haspopup="menu"]')`), 10_000);
-    const openedRow = await clickSelector('[role="dialog"] button[aria-haspopup="menu"]');
+    await waitFor(() => ev(`!!document.querySelector('[data-settings-page] button[aria-haspopup="menu"]')`), 10_000);
+    const openedRow = await clickSelector('[data-settings-page] button[aria-haspopup="menu"]');
     const rowM = openedRow ? await waitFor(measureMenu, 5000) : null;
     report.menus[`${theme}-settings-row`] = rowM;
     check(
@@ -306,8 +306,8 @@ try {
 
     // 6. Select (Settings > Appearance)
     await ev(`location.hash = "#/settings?section=appearance"`);
-    await waitFor(() => ev(`!!document.querySelector('[role="dialog"] button[role="combobox"]')`), 10_000);
-    const openedSelect = await clickSelector('[role="dialog"] button[role="combobox"]');
+    await waitFor(() => ev(`!!document.querySelector('[data-settings-page] button[role="combobox"]')`), 10_000);
+    const openedSelect = await clickSelector('[data-settings-page] button[role="combobox"]');
     const selM = openedSelect ? await waitFor(measureSelect, 5000) : null;
     report.menus[`${theme}-select`] = selM;
     check(

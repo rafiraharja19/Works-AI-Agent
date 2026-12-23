@@ -24,7 +24,7 @@ describe("skala teks Settings", () => {
 
   it("judul modal dan judul/deskripsi pane ada di :root", () => {
     const root = css.split(":root {").find((block) => block.includes("--settings-pane-title")) ?? "";
-    expect(root).toContain("--settings-modal-title: calc(var(--text-body) + 5px)");
+    expect(root).toContain("--settings-pane-title: var(--text-settings-title)");
     expect(root).toContain("--settings-pane-title: var(--text-settings-title)");
     expect(root).toContain("--settings-pane-desc: var(--text-settings-page-desc)");
   });

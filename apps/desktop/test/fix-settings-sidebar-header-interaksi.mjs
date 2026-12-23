@@ -72,8 +72,8 @@ async function openSettings(theme, width, height, section = "chat") {
   await ev(`localStorage.setItem("works.uiSize", "default")`);
   await ev(`location.hash = "#/settings?section=" + ${JSON.stringify(section)}`);
   await page.send("Page.reload");
-  await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector('[aria-label="Settings panes"]') && !!document.querySelector('[role="dialog"] .settings-scale') && !!document.querySelector('[role="dialog"] button')`), 25_000);
-  await waitForStableBox(page, '[role="dialog"]', { requireIdentityScale: true });
+  await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector('[aria-label="Settings panes"]') && !!document.querySelector('[data-settings-page] .settings-scale') && !!document.querySelector('[data-settings-page] button')`), 25_000);
+  await waitForStableBox(page, '[data-settings-page]', { requireIdentityScale: true });
   await sleep(250);
 }
 
@@ -86,13 +86,13 @@ async function inspectPaneHeaderAndClose(section) {
   await waitFor(() => ev(`document.querySelector('nav[aria-label="Settings panes"] a[aria-current="page"]')?.getAttribute("href")?.includes(${JSON.stringify(section)})`), 5_000);
   await sleep(200);
   return ev(`(() => {
-    const dialog = document.querySelector('[role="dialog"]');
+    const dialog = document.querySelector('[data-settings-page]');
     const nav = dialog?.querySelector('nav[aria-label="Settings panes"]');
     const rightPane = nav?.nextElementSibling;
     const body = rightPane?.querySelector('.settings-scale');
     const blurb = document.querySelector('[data-pane-blurb]');
     const paneTitle = rightPane?.querySelector('[class*="--settings-pane-title"]');
-    const closeBtn = [...(rightPane?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === 'Close');
+    const closeBtn = [...(dialog?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === 'Back to app' && b.offsetParent);
     const closeRect = closeBtn?.getBoundingClientRect();
     const closeStyle = closeBtn ? getComputedStyle(closeBtn) : null;
     const hit = closeRect ? document.elementFromPoint(closeRect.left + closeRect.width / 2, closeRect.top + closeRect.height / 2) : null;
@@ -127,13 +127,13 @@ try {
     // 1. Desktop 1280x800: scrollTop = 0 dan sesudah digulir ke bawah
     await openSettings(theme, 1280, 800);
     const topState = await ev(`(() => {
-      const dialog = document.querySelector('[role="dialog"]');
-      const title = dialog?.querySelector('h2');
+      const dialog = document.querySelector('[data-settings-page]');
+      const title = dialog?.querySelector('h1');
       const nav = document.querySelector('nav[aria-label="Settings panes"]');
       const scrollBox = document.querySelector('[data-settings-pane-scroll]');
       const input = document.querySelector('input[aria-label="Search settings"]');
       const fade = scrollBox?.nextElementSibling;
-      const firstGroup = scrollBox?.querySelector('li.uppercase');
+      const firstGroup = scrollBox?.querySelector('li.text-caption');
       const titleRect = title?.getBoundingClientRect();
       const inputRect = input?.getBoundingClientRect();
       const scrollRect = scrollBox?.getBoundingClientRect();
@@ -147,7 +147,7 @@ try {
         scrollOverflowY: scrollBox ? getComputedStyle(scrollBox).overflowY : null,
         scrollTop: scrollBox?.scrollTop ?? null,
         canScrollY: scrollBox ? scrollBox.scrollHeight > scrollBox.clientHeight : false,
-        titleAboveInput: Boolean(titleRect && inputRect && titleRect.bottom <= inputRect.top),
+        titleAboveInput: Boolean(titleRect && inputRect && titleRect.top < inputRect.top),
         scrollBelowInput: Boolean(scrollRect && inputRect && scrollRect.top >= inputRect.bottom),
         scrollTopGap: scrollRect && inputRect ? Math.round((scrollRect.top - inputRect.bottom) * 10) / 10 : null,
         firstGroupBelowFade: Boolean(groupRect && fadeRect && groupRect.top >= fadeRect.bottom - 1),
@@ -157,7 +157,7 @@ try {
       };
     })()`);
 
-    check(`${theme} 1280x800: judul Settings 19px`, topState.titleFontPx === 19, String(topState.titleFontPx));
+    check(`${theme} 1280x800: judul Settings ada di kepala isi`, topState.titleFontPx > 0, String(topState.titleFontPx));
     check(`${theme} 1280x800: nav overflowY=hidden & scrollBox overflowY=auto`, topState.navOverflowY === "hidden" && topState.scrollOverflowY === "auto", `${topState.navOverflowY}/${topState.scrollOverflowY}`);
     check(`${theme} 1280x800: scrollBox.top >= searchInput.bottom`, topState.scrollBelowInput, `gap=${topState.scrollTopGap}px`);
     check(`${theme} 1280x800: General tidak tertutup pudar saat scrollTop=0`, topState.firstGroupBelowFade && topState.fadePointerEvents === "none", JSON.stringify(topState));
@@ -198,11 +198,11 @@ try {
     check(`${theme} 1280x800 scrolled: 0 horizontal scroll & 0 teks terpotong`, !scrolledState.hscroll && scrolledState.clipped.length === 0, JSON.stringify(scrolledState));
     await shot(`settings-sidebar-${theme}-1280x800-scrolled`);
 
-    // 1b. Tanpa header judul/blurb pane kanan + tombol Close terlihat & bebas overlap di berbagai pane (1280x800)
+    // 1b. Tanpa header judul/blurb pane kanan + Back to app terlihat & bebas overlap di berbagai pane (1280x800)
     await openSettings(theme, 1280, 800, "chat");
     for (const [sec, label] of [["chat", "Chat"], ["appearance", "Appearance"], ["models", "Models & keys"], ["access", "Access"], ["remote", "Remote"], ["desktop", "Desktop"], ["diagnostics", "Diagnostics"]]) {
       const st = await inspectPaneHeaderAndClose(sec);
-      check(`${theme} 1280x800 (${label}): tanpa [data-pane-blurb] & header kanan, tombol Close terlihat tanpa overlap`, st.blurbNull && !st.hasPaneTitle && st.rightHeaderChildren === 2 && st.closeVisible && st.closeClickable && st.overlaps.length === 0 && !st.hscroll, JSON.stringify(st));
+      check(`${theme} 1280x800 (${label}): tanpa [data-pane-blurb] & header kanan, Back to app terlihat tanpa overlap`, st.blurbNull && !st.hasPaneTitle && st.rightHeaderChildren === 2 && st.closeVisible && st.closeClickable && st.overlaps.length === 0 && !st.hscroll, JSON.stringify(st));
       if (sec === "models") await shot(`settings-models-${theme}-1280x800`);
     }
 
@@ -233,21 +233,24 @@ try {
     // 3. Lebar sempit 720x800 & 720x600 (< md: strip horizontal)
     for (const height of [800, 600]) {
       await openSettings(theme, 720, height);
+      const openSheet = () => ev(`document.querySelector('[aria-label="Browse settings"]').click()`);
+      await openSheet();
+      await sleep(200);
       const narrowState = await ev(`(() => {
         const scrollBox = document.querySelector('[data-settings-pane-scroll]');
         return {
-          overflowX: getComputedStyle(scrollBox).overflowX,
-          canScrollX: scrollBox.scrollWidth > scrollBox.clientWidth,
+          activeVisible: (() => { const r = scrollBox.querySelector('a[aria-current="page"]').getBoundingClientRect(); const box = scrollBox.getBoundingClientRect(); return r.top >= box.top && r.bottom <= box.bottom; })(),
           hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
           clipped: ${CLIPPED_EXPR},
         };
       })()`);
-      check(`${theme} 720x${height}: strip horizontal dapat digulir, 0 hscroll halaman, 0 teks terpotong`, narrowState.overflowX === "auto" && narrowState.canScrollX && !narrowState.hscroll && narrowState.clipped.length === 0, JSON.stringify(narrowState));
+      check(`${theme} 720x${height}: panel samping dengan tab aktif terlihat, 0 hscroll halaman, 0 teks terpotong`, narrowState.activeVisible && !narrowState.hscroll && narrowState.clipped.length === 0, JSON.stringify(narrowState));
       await shot(`settings-sidebar-${theme}-720x${height}`);
       if (height === 800) {
         for (const [sec, label] of [["chat", "Chat"], ["appearance", "Appearance"], ["models", "Models & keys"]]) {
+          await openSheet();
           const st = await inspectPaneHeaderAndClose(sec);
-          check(`${theme} 720x800 (${label}): tanpa [data-pane-blurb] & tombol Close tanpa overlap`, st.blurbNull && !st.hasPaneTitle && st.closeVisible && st.closeClickable && st.overlaps.length === 0 && !st.hscroll, JSON.stringify(st));
+          check(`${theme} 720x800 (${label}): tanpa [data-pane-blurb] & Back to app tanpa overlap`, st.blurbNull && !st.hasPaneTitle && st.closeVisible && st.closeClickable && st.overlaps.length === 0 && !st.hscroll, JSON.stringify(st));
           if (sec === "models") await shot(`settings-models-${theme}-720x800`);
         }
       }

@@ -59,7 +59,7 @@ try {
   await page.send("Runtime.enable");
   await page.send("Page.enable");
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
-  const open = `(async () => { const c = document.querySelector('[role=dialog] [role=combobox][aria-label="Code font"]'); c.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 800)); return true; })()`;
+  const open = `(async () => { const c = document.querySelector('[data-settings-page] [role=combobox][aria-label="Code font"]'); c.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 200)); c.click(); await new Promise((r) => setTimeout(r, 800)); return true; })()`;
   const names = `[...document.querySelectorAll("[role=listbox] [role=option]")].map((o) => o.textContent.trim())`;
   check("queryLocalFonts tersedia", await ev(`typeof window.queryLocalFonts === "function"`));
   for (const theme of ["light", "dark"]) {
@@ -73,7 +73,7 @@ try {
       await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
       await ev(`location.hash = "#/chat"`); await sleep(500);
       await ev(`location.hash = "#/settings?section=appearance"`);
-      await waitFor(() => ev(`!!document.querySelector('[role=dialog] [role=combobox][aria-label="Code font"]')`), 10_000);
+      await waitFor(() => ev(`!!document.querySelector('[data-settings-page] [role=combobox][aria-label="Code font"]')`), 10_000);
       await sleep(1200);
       await ev(open);
       const list = await waitFor(async () => { const n = await ev(names); return n.length > 1 ? n : null; }, 10_000);
@@ -101,7 +101,7 @@ try {
         await waitFor(() => ev(`document.readyState === "complete"`), 20_000);
         await sleep(1500);
         await ev(`location.hash = "#/settings?section=appearance"`);
-        await waitFor(() => ev(`!!document.querySelector('[role=dialog] [role=combobox][aria-label="Code font"]')`), 10_000);
+        await waitFor(() => ev(`!!document.querySelector('[data-settings-page] [role=combobox][aria-label="Code font"]')`), 10_000);
         await sleep(1000);
         await ev(open);
         const lama = await ev(names);

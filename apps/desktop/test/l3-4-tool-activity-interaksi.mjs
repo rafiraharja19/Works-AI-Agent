@@ -224,7 +224,7 @@ async function newChat() {
 const outDirDocs = join(repoRoot, "docs", "status", "uji-14b-l", "l3-4");
 mkdirSync(outDirDocs, { recursive: true });
 const docShot = async (name) => writeFileSync(join(outDirDocs, `${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
-const modal = `document.querySelector("[role=dialog]")`;
+const modal = `document.querySelector("[data-settings-page]")`;
 const radio = (name) => `[...document.querySelectorAll('[role=radio]')].find((r) => r.getAttribute("aria-label") === ${JSON.stringify(name)} || r.textContent.trim() === ${JSON.stringify(name)})`;
 
 async function reloadTo(hash) {

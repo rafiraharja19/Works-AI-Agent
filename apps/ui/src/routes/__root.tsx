@@ -1,8 +1,8 @@
-import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRouter, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
+import { Outlet, createRootRoute, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
 import { AppToaster } from "@/components/ui/app-toaster";
 import { CrossTeamSignalBridge } from "@/components/bots/cross-team-signal-bridge";
 import { MotionConfig } from "framer-motion";
-import { createContext, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { NotFoundPage } from "@/components/route-pages";
@@ -32,28 +32,23 @@ function RootError({ error }: ErrorComponentProps) {
 
 export const Route = createRootRoute({ component: RootLayout, errorComponent: RootError, notFoundComponent: NotFoundPage });
 
-/** Router latar modal Settings (14b 8.1): hanya isi halaman, tanpa shell, lihat `RootLayout`. */
-const BackgroundContext = createContext(false);
-
-/** Halaman sebelum Settings dirender redup di belakang modal (mockup `settings`). Router kedua dengan riwayat memori; tidak bisa diklik atau difokus. */
-function SettingsBackdrop({ href }: { href: string }) {
-  const parent = useRouter();
-  const router = useMemo(() => createRouter({ routeTree: parent.options.routeTree, history: createMemoryHistory({ initialEntries: [href] }) }), [parent, href]);
-  return (
-    <div inert aria-hidden="true" className="pointer-events-none absolute inset-0 flex min-h-0 flex-col">
-      <BackgroundContext.Provider value>
-        <RouterProvider router={router} />
-      </BackgroundContext.Provider>
-    </div>
-  );
-}
-
 function Shell() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const href = useRouterState({ select: (state) => state.location.href });
-  // Halaman terakhir selain Settings; dibuka langsung dari URL (tanpa halaman sebelumnya) -> latar chat.
-  const lastPage = useRef("/chat");
-  if (pathname !== "/settings") lastPage.current = href;
+  // Settings layar penuh (36.0a): sidebar aplikasi disembunyikan (tetap terpasang agar fokus bisa kembali ke pemicu).
+  const settingsOpen = pathname === "/settings" && !isRemoteBrowser();
+  // Pemicu dicatat di render ini: sidebar belum tersembunyi, jadi Chromium belum melepas fokusnya.
+  const settingsOpener = useRef<Element | null>(null);
+  if (settingsOpen) settingsOpener.current ??= document.activeElement;
+  useEffect(() => {
+    if (settingsOpen) return;
+    const from = settingsOpener.current;
+    settingsOpener.current = null;
+    if (!(from instanceof HTMLElement) || from === document.body || !from.isConnected) return;
+    // Penanda dibaca auto-focus composer: halaman yang dipasang ulang tidak merebut fokus yang baru dikembalikan.
+    from.setAttribute("data-restored-focus", "");
+    from.addEventListener("blur", () => from.removeAttribute("data-restored-focus"), { once: true });
+    from.focus();
+  }, [settingsOpen]);
   const pending = useInboxCount();
   const { collapsed, mode, overlayOpen, closeOverlay, cycleMode, searchOpen, setSearchOpen } = useAppShell();
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
@@ -81,10 +76,11 @@ function Shell() {
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-(--z-modal) focus:rounded-md focus:bg-background focus:px-3 focus:py-2 ">
           Skip to content
         </a>
-        <AppSidebar pending={pending} showSettings collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
+        <div data-app-sidebar-slot="" className={settingsOpen ? "hidden" : "contents"}>
+          <AppSidebar pending={pending} showSettings collapsed={collapsed} mode={mode} overlayOpen={overlayOpen} onOverlayClose={closeOverlay} />
+        </div>
         {/* Toolbar (toggle sidebar, judul, aksi) dirender oleh setiap halaman: lihat AppToolbar. */}
         <main id="main" className="relative flex min-w-0 min-h-0 flex-1 flex-col">
-          {pathname === "/settings" && !isRemoteBrowser() && <SettingsBackdrop href={lastPage.current} />}
           <Outlet />
         </main>
         <ChatHistorySearchModal open={searchOpen} onOpenChange={setSearchOpen} />
@@ -109,7 +105,6 @@ function MotionPreference({ children }: { children: React.ReactNode }) {
 }
 
 function RootLayout() {
-  if (useContext(BackgroundContext)) return <Outlet />;
   return (
     <MotionPreference>
       <AppShellProvider>
