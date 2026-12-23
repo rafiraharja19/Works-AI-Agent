@@ -1,19 +1,19 @@
 # Status: desain E2 (komponen kartu bersama)
 
-Cabang `desain-e2-komponen-kartu`, dasar `1ae76d6c`. Sesi 2 (kode dan tes) selesai 2026-12-23; sesi 3: screenshot `after`, H2/H3, PR.
+Cabang `desain-e2-komponen-kartu`, dasar `1ae76d6c`. Sesi 2 (kode dan tes) selesai 2026-12-23; sesi 3 selesai: screenshot `after`, H2/H3, PR.
 
 ## Keadaan
 
 - Rancangan butir 1-6 terpasang dan ter-push (4 commit: token+CSS, `PaneCard`+`PaneHeading`, baris, K2+jarak lama). Tes baru: `apps/ui/src/components/pane-card.test.tsx`.
 - Lulus: Vitest 842/842 (pane-card, page-shell, design-tokens, settings, knowledge, tasks, bots, inspector), `lib/text-sweep` 4/4, typecheck, lint (0 galat, 86 peringatan), build.
 - Ada: `apps/desktop/test/desain-e2-interaksi.mjs` dan 86 PNG "sebelum" di `docs/design/screenshots/desain-e2/before/` (dari kode asli, 0 galat skrip).
-- Baru sebagian gambar "sebelum" yang dilihat (Settings terang 1280, 9 layar pertama). Gambar `after` belum dibuat.
+- Baru sebagian gambar "sebelum" yang dilihat (Settings terang 1280, 9 layar pertama). Gambar `after` dibuat di sesi 3.
 
 ### Penyimpangan dari rancangan
 
 - `pane-nav.tsx` (dan `l3-14-navigasi-pane-interaksi.mjs`, tidak dijalankan) membaca `section > header h2`: kolom judul membuat `h2` bukan anak langsung `header`.
 - `row-gap: 0` dan margin anak dibatasi ke `.settings-scale`/`.page-scale`.
-- K2: tanpa cincin fokus (KC-1). `::before` milik tombol (bukan `.card-link`), jadi tepi 20 px ikut bisa diklik. Belum ada pemakai, belum diuji di Chromium.
+- K2: tanpa cincin fokus (KC-1). `::before` milik tombol (bukan `.card-link`), jadi tepi 20 px ikut bisa diklik. Belum ada pemakai; diuji di Chromium pada sesi 3.
 
 ## Skrip screenshot
 
@@ -48,11 +48,13 @@ Sumber: `works-design.md` §4.1 (K1, K2), dua mockup, baris H2/H3. Kartu rata (t
 
    Hapus `!title && "mb-3"` lama dan `space-y-4` di `settings/developer-section.tsx` (~baris 257).
 
-## Sisa pekerjaan (sesi 3)
+## Hasil sesi 3
 
-1. `node apps/desktop/test/desain-e2-interaksi.mjs after` (build dulu); lihat semua pasangan. Awasi: tata letak grid, judul di dalam flex baris (tab Waiting), popover di dalam kartu. Pastikan chat dan panel kanan tidak berubah.
-2. Tandai H2, H3 `terpasang (#PR)` di `docs/design/pemasangan-desain-baru.md` (baris 136-137).
-3. PR ke `main`, kawal `ci-ok`; jangan merge. Laporkan 5 pasang screenshot terbaik dan cacat sisa untuk E3-E5.
+- PR #1097 ke `main`, belum di-merge; tugas sisa hanya persetujuan pemilik.
+- `after`: 0 kegagalan, 86 PNG di `docs/design/screenshots/desain-e2/after/`. Dua perbaikan di skrip: garis 0,8 px diterima (skala layar 125%), dan kelompok terbungkus ikut diperiksa jaraknya.
+- Diperbaiki: jarak antar kelompok di Bot, Personal, Remote. K2 terbukti tergambar di Chromium.
+- Lulus: typecheck, lint (0 galat), Vitest terfokus 529/529, H2/H3 ditandai.
+- Tidak diperiksa: sebagian lembar gelap 1280, layar Artifacts, klik langsung anchor Settings.
 
 ## Cacat sisa yang sudah diketahui (E3-E5)
 
