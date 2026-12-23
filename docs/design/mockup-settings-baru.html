@@ -5,7 +5,8 @@ DISETUJUI PEMILIK 2026-12-23
 Keputusan pemilik:
 - Gaya baru dipakai ("Gaya sekarang" hanya pembanding).
 - Judul halaman 24 px hanya di halaman tingkat pertama (pengecualian N-2).
-- Font bawaan Geist; Inter tetap tersedia sebagai pembanding.
+- Font bawaan Geist; Inter tetap tersedia sebagai pembanding. Aplikasi sekarang masih
+  berbawaan Inter (apps/ui/src/lib/local-fonts.ts); penggantiannya belum dikerjakan.
 Belum dijawab pemilik, nilai yang dipakai:
 - Sidebar gelap #2a2a2a.
 - Saklar mengikuti ukuran Works sekarang (18 x 32 px).
@@ -214,7 +215,7 @@ const group=(h,desc,body,o={})=>`<section class="grp ${o.plain?'plain':''}" aria
 
 function appearance(){return group('General','How Works looks on this computer.',
   row('Theme','',seg('themeChoice','Theme',['System','Light','Dark','Tasku light']))
- +row('Interface font','Sidebar, menus, Settings and the composer.',sel('Interface font',['Default (Inter)','System UI','Serif']))
+ +row('Interface font','Sidebar, menus, Settings and the composer.',sel('Interface font',['Default (Geist)','Inter','System UI','Serif']))
  +row('Interface text size','Sidebar, toolbar, menus and cards. Chat text has its own setting.',seg('size','Interface text size',['Very small','Small','Medium','Large']))
  +row('Motion','System follows your operating system.',seg('motion','Motion',['System','Reduced','Full'])),{plain:true})
  +group('Chat','Reading size and width of the conversation.',
