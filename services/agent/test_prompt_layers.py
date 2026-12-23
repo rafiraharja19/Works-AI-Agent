@@ -6,12 +6,14 @@ import asyncio
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
 import agent_memory
 import personal
 import project_instructions
+import prompt_builder
 import tools_local
 from chat_pipeline import stream_response
 from providers.common import CACHE_BOUNDARY
@@ -147,6 +149,38 @@ _AFTER_BOUNDARY = ["route", "team_notes", "files", "response", "datetime"]
 PLAIN = ["rules", "user", "prefs", "summary", "BOUNDARY", *_AFTER_BOUNDARY, "persona", "about", "environment", "project"]
 BOT = ["rules", "soul", "user", "prefs", "summary", "BOUNDARY", "route", "team_notes", "bot_memory", "files", "response", "datetime", "persona", "about", "project"]
 INCOGNITO = ["rules", "user", "summary", "BOUNDARY", "route", "files", "response", "datetime"]
+
+
+class TimezoneLineTests(unittest.TestCase):
+    """31c.3: zona prompt berasal dari ``schedule.local_tz()``, bukan offset yang ditanam."""
+
+    def line(self, zone, *utc):
+        instant = datetime(*utc, tzinfo=timezone.utc)
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return instant.astimezone(tz)
+
+        with mock.patch.dict(os.environ, {"WORKS_TIMEZONE": zone, "WORKS_UTC_OFFSET_HOURS": "9"}), \
+                mock.patch.object(prompt_builder, "datetime", Clock):
+            return prompt_builder._format_datetime_line()
+
+    def test_named_zones_half_hour_and_dst(self):
+        cases = [
+            (("Asia/Jakarta", 2026, 1, 15, 0, 0), "Asia/Jakarta (UTC+07:00): Thursday, 15 January 2026 07:00"),
+            (("Asia/Kolkata", 2026, 1, 15, 0, 0), "Asia/Kolkata (UTC+05:30): Thursday, 15 January 2026 05:30"),
+            (("America/St_Johns", 2026, 1, 15, 12, 0), "America/St_Johns (UTC-03:30): Thursday, 15 January 2026 08:30"),
+            (("America/New_York", 2026, 3, 8, 6, 59), "America/New_York (UTC-05:00): Sunday, 08 March 2026 01:59"),
+            (("America/New_York", 2026, 3, 8, 7, 0), "America/New_York (UTC-04:00): Sunday, 08 March 2026 03:00"),
+        ]
+        for args, expected in cases:
+            with self.subTest(args=args):
+                self.assertEqual(self.line(*args), "Current date/time, " + expected)
+
+    def test_unknown_zone_falls_back_to_os_zone(self):
+        offset = datetime(2026, 1, 15, tzinfo=timezone.utc).astimezone().strftime("%z")
+        self.assertIn(f"(UTC{offset[:3]}:{offset[3:5]})", self.line("Mars/Olympus", 2026, 1, 15, 0, 0))
 
 
 if __name__ == "__main__":

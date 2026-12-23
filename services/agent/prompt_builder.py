@@ -21,7 +21,7 @@ import os
 import hashlib
 import re
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from providers.common import CACHE_BOUNDARY
 from typing import Any, Dict, List, Optional
@@ -36,6 +36,7 @@ from schemas import (
 from secret_redaction import redact_secrets
 import bot_memory
 import calc_model
+import schedule
 from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
@@ -1334,9 +1335,6 @@ def build_repair_block(hint: Dict[str, str]) -> str:
 # USER CONTEXT
 # ============================================================
 
-WIB = timezone(timedelta(hours=7))
-
-
 def _format_user_name(user_name: Optional[str]) -> str:
     """Nama pengguna untuk awalan prompt yang stabil antar-giliran (tanpa tanggal/jam, 15.3-a)."""
 
@@ -1346,19 +1344,18 @@ def _format_user_name(user_name: Optional[str]) -> str:
 
 
 def _format_datetime_line() -> str:
-    """Tanggal/jam WIB agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
+    """Tanggal/jam lokal agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
 
-    # D3-33: zona dapat diganti lewat WORKS_UTC_OFFSET_HOURS (bawaan 7 = WIB); label mengikuti offset.
     try:
-        offset = float(os.getenv("WORKS_UTC_OFFSET_HOURS", "7"))
-        if not -12 <= offset <= 14:
-            raise ValueError
-    except ValueError:
-        offset = 7.0
-    zone = WIB if offset == 7 else timezone(timedelta(hours=offset))
-    now = datetime.now(zone)
-    label = "WIB, UTC+7" if offset == 7 else f"UTC{offset:+g}"
-    return f"Current date/time ({label}): {now.strftime('%A, %d %B %Y %H:%M')}"
+        zone = schedule.local_tz()
+    except schedule.ScheduleError:
+        zone = None  # WORKS_TIMEZONE salah ketik tidak boleh menggagalkan chat: pakai zona OS.
+    now = datetime.now(zone) if zone else datetime.now().astimezone()
+    offset = now.strftime("%z")
+    name = getattr(zone, "key", None) or now.tzname()  # tanpa WORKS_TIMEZONE: nama zona dari OS
+    label = f"UTC{offset[:3]}:{offset[3:5]}"
+    label = f"{name} ({label})" if name else label
+    return f"Current date/time, {label}: {now.strftime('%A, %d %B %Y %H:%M')}"
 
 
 def _format_user_context(
