@@ -10,6 +10,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import channels
+import conversations
 import executor as host_executor
 import chat_file_memory
 import main
@@ -380,6 +381,25 @@ class ViewOnlyDeviceTests(Base):
 
 
 class OwnerOnlyTests(Base):
+    def fork(self, source):
+        message = conversations.insert_message(conversation_id=source, role="user", content="hai")
+        conversations.advance_active_leaf(source, None, message["id"])
+        row = db.row("SELECT * FROM conversations WHERE id = ?", (source,))
+        return conversations.fork_conversation_from_message(row, message["id"])["conversation"]["id"]
+
+    def test_a_fork_keeps_where_the_conversation_came_from(self):
+        for origin in ("email", "webhook"):
+            with self.subTest(origin=origin):
+                copy = self.fork(self.new_conversation("manual", origin=origin))
+                work_mode.set_mode(copy, "full_access", channel="desktop")
+                self.assert_card(self.turn(self.write, conversation=copy))
+
+    def test_a_fork_keeps_its_team_and_bot(self):
+        source = self.new_conversation("manual")
+        db.execute("UPDATE conversations SET team_id = 't1', bot_id = 'b1' WHERE id = ?", (source,))
+        copy = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (self.fork(source),))
+        self.assertEqual((copy["team_id"], copy["bot_id"]), ("t1", "b1"))
+
     def test_only_the_desktop_can_turn_it_on_and_it_is_never_remembered(self):
         conversation = self.new_conversation("manual")
         for channel in ("telegram", "whatsapp", "web-remote", "email", "webhook", "scheduler"):

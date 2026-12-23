@@ -243,7 +243,11 @@ def fork_conversation_from_message(conversation: dict, message_id: str, *, max_m
     title = f"Branch of {conversation.get('title') or 'conversation'}"
     target = db.insert(
         "conversations",
-        {"title": title, "forked_from_id": conversation["id"], "forked_from_title": conversation.get("title")},
+        {
+            "title": title, "forked_from_id": conversation["id"], "forked_from_title": conversation.get("title"),
+            # 31d.1: asal dan ikatan ikut, supaya salinan percakapan dari email/webhook tidak pernah Full access.
+            **db.row("SELECT origin_channel, team_id, bot_id FROM conversations WHERE id = ?", (conversation["id"],)),
+        },
     )
     id_map: dict[str, str] = {}
     expected: Optional[str] = None
