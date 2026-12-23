@@ -21,6 +21,20 @@
 .light.orca .meter,.light.orca .send{background:#eaeaea}
 /* Activity: pilihan B di keputusan 3 */
 .actb{--bg-elev:#202020;--border-strong:#404040}
+/* panel kanan terang = warna sidebar; panelb = pilihan B */
+.light.orca .rail{background:var(--shell);border-left:1px solid var(--border);padding-left:10px}
+.light.orca.panelb .rail{background:var(--chat-bg)}
+.light.orca.panelb .rail .card{background:var(--shell)}
+/* kotak jawaban Activity gelap = warna sidebar, garis kontrol >= 3:1 */
+.dark.orca{--ctl-line:#7a7a7a}
+.dark.orca .act .ask{background:var(--shell)}
+.act .ask .btn:not(.pri),.act .ask .in{border:1px solid var(--ctl-line,var(--border-strong))}
+.act .ask .in{flex:1;min-width:0;border-radius:var(--r-control);padding:2px 8px;font-size:12px;color:var(--muted)}
+.rec.unread{color:var(--fg);font-weight:600}
+.rec.unread .dot{background:var(--info)}
+.opt .act{position:static;width:auto}
+.opt .rail{display:flex;position:static;width:auto;border-radius:8px;padding:10px}
+.light.orca.opt:not(.panelb) .rail{border:0}
 :root{--sans:"MGeist",system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",Consolas,monospace;--r-control:8px;--r-card:12px}
 html[data-font=inter]{--sans:"MInter",system-ui,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
@@ -172,17 +186,17 @@ body.shot.keputusan .doc.dec{display:block}
 <h3>Akibatnya di Works</h3>
 <ul>
 <li>Sekarang di tema gelap teks jawaban setajam judul (<b data-r="dark now fg chat-bg"></b>:1), lebih tajam daripada sidebar (<b data-r="dark now fg shell"></b>:1). Dengan latar Orca keduanya menjadi setara: jawaban <b data-r="dark orca chat-fg chat-bg"></b>:1, sidebar <b data-r="dark orca fg shell"></b>:1.</li>
-<li>Tema terang: abu-abu kebiruan diganti abu-abu netral. Sidebar <b data-r="light orca fg shell"></b>:1, jawaban dilembutkan dari <b data-r="light now fg chat-bg"></b>:1 menjadi <b data-r="light orca chat-fg chat-bg"></b>:1. Kartu, Activity, dan composer menjadi putih bergaris tipis; gelembung pesan abu-abu sangat muda.</li>
+<li>Tema terang: abu-abu kebiruan diganti abu-abu netral. Sidebar <b data-r="light orca fg shell"></b>:1, jawaban dilembutkan dari <b data-r="light now fg chat-bg"></b>:1 menjadi <b data-r="light orca chat-fg chat-bg"></b>:1. Panel kanan berlatar sama dengan sidebar kiri. Kartu, Activity, dan composer menjadi putih bergaris tipis; gelembung pesan abu-abu sangat muda.</li>
 <li>Teks redup di sidebar: gelap <b data-r="dark orca muted shell"></b>:1 (baris aktif <b data-r="dark orca muted shell-selected"></b>:1), terang <b data-r="light orca muted shell"></b>:1 (baris aktif <b data-r="light orca muted shell-selected"></b>:1). Semua di atas batas 4,5:1.</li>
 <li>Beda latar kanvas dan sidebar gelap <b data-r="dark orca chat-bg shell"></b>:1, jadi garis pemisah tetap dipertahankan.</li>
-<li>Jendela Activity di tema gelap hampir sewarna dengan kanvas baru (<b data-r="dark orca bg-elev chat-bg"></b>:1). Lihat keputusan 3.</li>
+<li>Jendela Activity di tema gelap hampir sewarna dengan kanvas baru (<b data-r="dark orca bg-elev chat-bg"></b>:1). Kotak jawabannya memakai warna sidebar. Lihat keputusan 3.</li>
 <li>Blok kode tetap gelap di kedua tema, seperti Works sekarang (Orca memakai blok kode terang di tema terang). Terminal dan halaman penuh (Inbox, Settings) tidak diubah.</li>
 </ul>
 <p>Batas mockup: warna diambil dari spesifikasi dan <code>styles.css</code>, bukan dari tangkapan layar Orca. Angka kuning dihitung skrip di halaman ini (rumus WCAG).</p>
 </div>
 
 <div class="doc dec" id="dec">
-<h2>Keputusan 1: titik belum-dibaca di Recents (tema mengikuti tombol)</h2>
+<h2>Keputusan 1: titik belum-dibaca di Recents: B disetujui, sudah dipakai di gambar utama</h2>
 <div class="opts">
 <div class="opt now" data-t><h4>A. Sekarang: titik abu, judul redup</h4><div class="row rec"><span class="grow">Weekly garden summary</span><span class="dot"></span></div><div class="row rec"><span class="grow">Seed order follow-up</span></div></div>
 <div class="opt orca rek" data-t><h4>B. Judul tebal dan titik biru (disarankan)</h4><div class="row rec" style="color:var(--fg);font-weight:600"><span class="grow">Weekly garden summary</span><span class="dot" style="background:var(--info)" data-dot></span></div><div class="row rec"><span class="grow">Seed order follow-up</span></div></div>
@@ -190,31 +204,39 @@ body.shot.keputusan .doc.dec{display:block}
 </div>
 <p><b>Rekomendasi: B.</b> Titik abu dan judul redup membuat yang belum dibaca hampir sama dengan yang sudah. Recents sudah memakai titik oranye untuk "menunggu Anda", jadi biru menjadi warna keadaan, bukan hiasan. Akibatnya: aturan monokrom K28-1 mendapat satu pengecualian lagi. Pilih C bila warna baru tidak diinginkan.</p>
 
-<h2>Keputusan 2: batas kontrol sidebar di tema terang</h2>
+<h2>Keputusan 2: batas kontrol sidebar di tema terang: A (tanpa garis) disetujui</h2>
 <div class="opts">
 <div class="opt light orca"><h4>Sekarang: garis #8e8e93 (di baris aktif <span data-r="light orca border-emphasis shell-selected"></span>:1)</h4><div class="chips"><span class="on line">All</span><span class="line">Desktop</span><span class="line">Telegram</span></div><div class="ctl"><button class="ib line" aria-label="New team" data-i="plus"></button><button class="ib line" aria-label="Collapse sidebar" data-i="panel"></button></div></div>
 <div class="opt light orca rek"><h4>A. Tanpa garis (disarankan): ikon <span data-r="light orca muted shell"></span>:1</h4><div class="chips"><span class="on bare">All</span><span class="bare">Desktop</span><span class="bare">Telegram</span></div><div class="ctl"><button class="ib" aria-label="New team" data-i="plus"></button><button class="ib" aria-label="Collapse sidebar" data-i="panel"></button></div></div>
 <div class="opt light orca b2"><h4>B. Garis dipertegas #7c7c82 (<span data-r="light b2 border-emphasis shell"></span>:1, baris aktif <span data-r="light b2 border-emphasis shell-selected"></span>:1)</h4><div class="chips"><span class="on line">All</span><span class="line">Desktop</span><span class="line">Telegram</span></div><div class="ctl"><button class="ib line" aria-label="New team" data-i="plus"></button><button class="ib line" aria-label="Collapse sidebar" data-i="panel"></button></div></div>
 </div>
 <p><b>Rekomendasi: A.</b> Ikon sudah cukup jelas tanpa garis, dan tidak perlu mengubah token. B mengubah <code>--border-emphasis</code> untuk seluruh tema terang, jadi ikut memengaruhi input dan sakelar di halaman lain. Batas minimal kontras garis kontrol adalah 3:1.</p>
-<h2>Keputusan 3: jendela Activity di tema gelap</h2>
+<h2>Keputusan 3: kotak jawaban Activity #2a2a2a (tema gelap), jendela yang mana?</h2>
 <div class="opts">
-<div class="opt dark orca" style="width:340px"><h4>A. Warna sekarang #171717: <span data-r="dark orca bg-elev chat-bg"></span>:1 terhadap kanvas</h4><div style="background:var(--chat-bg);border-radius:8px;padding:14px"><div class="act" style="position:static;width:auto"><header><b>Activity</b><span class="sub">All teams</span></header><div class="it"><span class="dot wait"></span><span>Watering schedule script</span><span class="meta">2m</span></div><div class="it sub"><span class="dot" style="background:var(--ok)"></span><span>Weekly bird count</span><span class="meta">1h</span></div><div style="height:6px"></div></div></div></div>
-<div class="opt dark orca rek actb" style="width:340px"><h4>B. #202020, garis #404040 (disarankan): <span data-r="dark actb bg-elev chat-bg"></span>:1, garis <span data-r="dark actb border-strong chat-bg"></span>:1</h4><div style="background:var(--chat-bg);border-radius:8px;padding:14px"><div class="act" style="position:static;width:auto"><header><b>Activity</b><span class="sub">All teams</span></header><div class="it"><span class="dot wait"></span><span>Watering schedule script</span><span class="meta">2m</span></div><div class="it sub"><span class="dot" style="background:var(--ok)"></span><span>Weekly bird count</span><span class="meta">1h</span></div><div style="height:6px"></div></div></div></div>
+<div class="opt dark orca rek" style="width:360px"><h4>A. Jendela #171717, seperti gambar utama (disarankan): jendela terhadap kanvas <span data-r="dark orca bg-elev chat-bg"></span>:1, kotak terhadap jendela <span data-r="dark orca shell bg-elev"></span>:1</h4><div style="background:var(--chat-bg);border-radius:8px;padding:14px" data-act="a"></div></div>
+<div class="opt dark orca" style="width:360px"><h4>B. Jendela #202020: jendela terhadap kanvas <span data-r="dark actb bg-elev chat-bg"></span>:1, kotak terhadap jendela <span data-r="dark actb shell bg-elev"></span>:1</h4><div style="background:var(--chat-bg);border-radius:8px;padding:14px" data-act="b"></div></div>
 </div>
-<p><b>Rekomendasi: B.</b> Activity mengambang di depan semua bagian, jadi harus terlihat sebagai lapisan sendiri tanpa bergantung pada bayangan. Bedanya dari kanvas tetap kecil, sehingga garis tepi yang jelas melakukan sebagian besar kerja. Orca sendiri memakai <code>--popover</code> #171717 di tema gelap (menu kaca rgba(0,0,0,.72), popover isi <code>--panel-surface</code> #1f1f23); B mendekati yang terakhir.</p>
+<p>Di dalam kotak: teks <span data-r="dark orca fg shell"></span>:1, teks redup <span data-r="dark orca muted shell"></span>:1, garis tombol dan isian #7a7a7a <span data-r="dark orca ctl-line shell"></span>:1.</p>
+<p><b>Rekomendasi: A.</b> Warna jendela tetap, dan kotak jawaban paling jelas terpisah di atas #171717. Kekurangannya: jendela hampir sewarna dengan kanvas, jadi bergantung pada garis tepi dan bayangan. Orca memakai <code>--popover</code> #171717 di tema gelap (menu kaca rgba(0,0,0,.72), popover isi <code>--panel-surface</code> #1f1f23).</p>
+
+<h2>Keputusan 4: panel kanan di tema terang</h2>
+<div class="opts">
+<div class="opt light orca  rek" style="width:290px;background:#fff"><h4>Utama: panel #f5f5f5, kartu putih (diminta)</h4><div data-rail></div></div>
+<div class="opt light orca panelb" style="width:290px;background:#fff"><h4>B. Panel putih, kartu #f5f5f5</h4><div data-rail></div></div>
+</div>
+<p><b>Rekomendasi: utama.</b> Sidebar kiri dan panel kanan menjadi satu bingkai, dan kanvas putih di tengah menjadi tempat membaca.</p>
 </div>
 
 <script>
 const P=new URLSearchParams(location.search);
-const S={theme:P.get('theme')||'dark',w:P.get('w')==='720'?'narrow':'wide',font:P.get('font')||'geist',look:P.get('look')||'orca',screen:P.get('screen')||'chat',num:P.get('num')==='1',act:P.get('act')!=='0',side:P.get('side')==='1',rail:P.get('rail')==='1'};
+const S={theme:P.get('theme')||'dark',w:P.get('w')==='720'?'narrow':'wide',font:P.get('font')||'geist',look:P.get('look')||'orca',screen:P.get('screen')||'chat',num:P.get('num')==='1',act:P.get('act')!=='0',side:P.get('side')==='1',rail:P.get('rail')==='1',panel:P.get('panel'),actwin:P.get('actwin')};
 const I={plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',inbox:'M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5',book:'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z',tasks:'M4 7l2 2 3-3M4 16l2 2 3-3M12 7h8M12 16h8',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2',panel:'M4 5h16v14H4zM9 5v14',rail:'M4 5h16v14H4zM15 5v14',act:'M3 12h4l3 7 4-14 3 7h4',x:'M6 6l12 12M18 6L6 18',down:'M7 10l5 5 5-5',right:'M10 7l5 5-5 5',up:'M12 19V5M6 11l6-6 6 6',mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',chat:'M4 5h16v11H9l-5 4z',file:'M7 3h7l4 4v14H7zM14 3v4h4',menu:'M4 7h16M4 12h16M4 17h16'};
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const nav=(i,t,x='')=>`<button class="row">${svg(i)}<span class="grow">${t}</span>${x}</button>`;
 const team=(c,n,sub,time,on)=>`<button class="row team${on?' on':''}"${on?' data-c="Tim aktif"':''}><span class="av" style="background:${on?'#b4461a':'#5b6472'}">${c}</span><span class="grow"><b>${n}</b><small>${sub}</small></span><span class="meta">${time}</span></button>`;
 const bot=(c,n,sub)=>`<button class="row bot"><span class="av">${c}</span><span class="grow"><b>${n}</b><small>${sub}</small></span></button>`;
 const rec=(t,extra='',cls='',tag='')=>`<button class="row rec ${cls}"${tag?` data-c="${tag}"`:''}><span class="grow">${t}</span>${extra}</button>`;
-const sidebar=()=>`<aside class="sb" aria-label="Sidebar">
+const sidebar=look=>`<aside class="sb" aria-label="Sidebar">
 <div class="brand"><span class="logo">W</span><span style="flex:1">Works</span><button class="ib" data-a="side" aria-label="Collapse sidebar">${svg('panel')}</button></div>
 ${nav('plus','New chat')}${nav('search','Search','<span class="meta">Ctrl K</span>')}
 <button class="row" data-c="Sidebar">${svg('inbox')}<span class="grow">Inbox</span><span class="badge">3</span></button>
@@ -227,7 +249,7 @@ ${team('FN','Field Notes','Weekly bird count','Mon')}
 <div class="chips"><span class="on">All</span><span>Desktop</span><span>WhatsApp</span><span>Telegram</span></div>
 ${rec('Spring planting plan','','on','Recents aktif')}
 ${rec('Watering schedule script','<span class="dot wait" title="Waiting for you"></span>')}
-${rec('Weekly garden summary','<span class="dot" title="Unread"></span>')}
+${rec('Weekly garden summary','<span class="dot" title="Unread"></span>',look==='orca'?'unread':'')}
 ${rec('Seed order follow-up','','','Recents')}
 <div class="foot">${nav('gear','Settings')}</div></aside>`;
 const composer=ph=>`<div class="composer" data-c="Composer">${svg('plus')}<span class="ph">${ph}</span><span>Manual</span><span>Auto</span>${svg('mic')}<span class="send">${svg('up')}</span></div>`;
@@ -248,19 +270,19 @@ const rail=()=>`<aside class="rail" aria-label="Session panel">
 <div class="card"><div class="hd"><b data-c="Panel kanan">Environment</b>${svg('gear')}</div><div class="ln"><span data-c="Panel, redup">Model</span><span>Auto</span></div><div class="ln"><span>Folder</span><span>garden</span></div><div class="ln"><span>Remote control</span><span>Off</span></div></div>
 <div class="card"><div class="hd"><b>Context</b><span class="sub">34%</span></div><div class="meter"><i></i></div></div>
 <div class="card"><div class="hd"><b>Sources</b><span class="sub">2</span></div><div class="ln"><span>Frost date table</span></div><div class="ln"><span>Companion planting guide</span></div></div></aside>`;
-const activity=()=>`<section class="act" role="dialog" aria-label="Activity"><header><b data-c="Activity">Activity</b><span class="sub">All teams</span><button class="ib" data-a="act" aria-label="Close">${svg('x')}</button></header>
+const activity=win=>`<section class="act${win==='b'?' actb':''}" role="dialog" aria-label="Activity"><header><b data-c="Activity">Activity</b><span class="sub">All teams</span><button class="ib" data-a="act" aria-label="Close">${svg('x')}</button></header>
 <div class="sec">Needs you</div><div class="it" data-c="Activity, baris"><span class="dot wait"></span><span>Watering schedule script</span><span class="meta">2m</span></div>
-<div class="ask"><span>Allow writing to <b>schedule.py</b>?</span><div><button class="btn pri">Allow</button><button class="btn">Deny</button></div></div>
+<div class="ask"><span>Which days should I water the new beds?</span><div><button class="btn">Mon and Thu</button><button class="btn">Tue and Fri</button></div><div><span class="in">Type another answer...</span><button class="btn pri">Send</button></div></div>
 <div class="sec">Working</div><div class="it"><span class="dot" style="background:var(--info)"></span><span>Soil notes</span><span class="meta">now</span></div>
 <div class="sec">Done</div><div class="it sub" data-c="Activity, redup"><span class="dot" style="background:var(--ok)"></span><span class="sub">Weekly bird count</span><span class="meta">1h</span></div><div style="height:6px"></div></section>`;
 function app(look){
   const home_=S.screen==='home';
-  return `<div class="app ${S.theme} ${look} ${S.w}${S.side?' side':''}${S.rail?' railon':''}" data-look="${look}">${sidebar()}<main class="main">
+  return `<div class="app ${S.theme} ${look} ${S.w}${S.side?' side':''}${S.rail?' railon':''}${S.panel==='b'?' panelb':''}" data-look="${look}">${sidebar(look)}<main class="main">
 <div class="tabs"><button class="ib menu" data-a="side" aria-label="Open sidebar">${svg('menu')}</button>
 <button class="tab${home_?'':' on'}" data-a="screen" data-v="chat"${home_?' data-c="Tab diam"':''}>${svg('chat')}Spring planting</button>
 <button class="tab${home_?' on':''}" data-a="screen" data-v="home"${home_?'':' data-c="Tab diam"'}>${svg('plus')}New chat</button>
 <span class="sp"></span><button class="ib" data-a="rail" aria-label="Session panel" aria-pressed="${S.w==='wide'||S.rail}">${svg('rail')}</button><button class="ib" data-a="act" aria-label="Activity" aria-pressed="${S.act}">${svg('act')}</button></div>
-<div class="work"><div class="chat">${home_?home():chat()}</div>${home_?'':rail()}</div>${S.act?activity():''}</main></div>`;
+<div class="work"><div class="chat">${home_?home():chat()}</div>${home_?'':rail()}</div>${S.act?activity(S.actwin):''}</main></div>`;
 }
 /* kontras WCAG dari warna terhitung */
 const rgb=s=>{const m=s.match(/[\d.]+/g).map(Number);return{c:m.slice(0,3),a:m.length>3?m[3]:1}};
@@ -283,6 +305,8 @@ function render(){
   stage.style.zoom=Math.min(1,(document.documentElement.clientWidth-32)/need);
   if(S.num)stage.querySelectorAll('[data-c]').forEach(el=>{if(!el.getClientRects().length)return;const n=document.createElement('span');n.className='num';n.textContent=fmt(contrastOf(el));n.title=el.dataset.c;el.append(n)});
   document.querySelectorAll('[data-t]').forEach(e=>{e.classList.remove('dark','light');e.classList.add(S.theme)});
+  document.querySelectorAll('[data-act]').forEach(e=>e.innerHTML=activity(e.dataset.act));
+  document.querySelectorAll('[data-rail]').forEach(e=>e.innerHTML=rail());
   document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
   document.querySelectorAll('[data-r]').forEach(e=>{const p=e.dataset.r.split(' ');const cls=p[1]==='b2'||p[1]==='actb'?p[0]+' orca '+p[1]:p[0]+' '+p[1];e.textContent=fmt(tok(cls,p[2],p[3]))});
   const L=[['Judul, sapaan layar awal','fg','chat-bg','fg','chat-bg'],['Kartu panel kanan (teks pendek untuk bertindak)','fg','chat-surface','fg','chat-surface'],['Jendela Activity','fg','bg-elev','fg','bg-elev'],['Sidebar kiri (navigasi)','fg','shell','fg','shell'],['Jawaban chat (bacaan panjang)','fg','chat-bg','chat-fg','chat-bg'],['Teks redup di sidebar','muted','shell','muted','shell']];
