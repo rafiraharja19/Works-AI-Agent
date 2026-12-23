@@ -28,8 +28,8 @@ describe("PaneCard (E2, K1)", () => {
     expect(header?.hasAttribute("data-card-head")).toBe(true);
     has(header, "flex items-end gap-3");
 
-    // pane-nav.tsx membaca `section > header > h2`; lencana dan catatan tidak boleh ikut ke teks judul.
-    const h2 = container.querySelector("section > header > h2");
+    // pane-nav.tsx membaca `section > header h2`; lencana dan catatan tidak boleh ikut ke teks judul.
+    const h2 = container.querySelector("section > header h2");
     expect(h2?.textContent).toBe("Keys");
     has(h2, "font-semibold leading-[1.4] text-(length:--pane-card-title,var(--text-headline))");
 
