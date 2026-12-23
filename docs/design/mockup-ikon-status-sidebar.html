@@ -219,23 +219,21 @@ body.still *,body.still *::before{animation:none!important}
 .mv-a .si.approval svg{animation:hop 2.4s ease-in-out infinite}
 .mv-a .si.failed svg{animation:shake 2.4s ease-in-out infinite}
 .mv-a .si.unread::before{animation:beat 2.4s ease-in-out infinite}
-.mv-b .si:is(.question,.approval,.failed) svg,.mv-b .si.unread::before{animation:wink 1.4s ease-in-out infinite}
-.mv-a .calm>.avw .si svg,.mv-b .calm>.avw .si svg,.mv-a .calm>.avw .si::before,.mv-b .calm>.avw .si::before{animation:none}
+.mv-a .calm>.avw .si svg,.mv-a .calm>.avw .si::before{animation:none}
 @keyframes tilt{0%,36%,100%{transform:rotate(0)}7%,21%{transform:rotate(-20deg)}14%,28%{transform:rotate(20deg)}}
 @keyframes hop{0%,36%,100%{transform:none}9%,27%{transform:translateY(-3px) scale(1.12)}18%{transform:none}}
 @keyframes shake{0%,34%,100%{transform:none}5%,17%,29%{transform:translateX(-2px)}11%,23%{transform:translateX(2px)}}
 @keyframes beat{0%,40%,100%{transform:scale(1)}20%{transform:scale(1.55)}}
-@keyframes wink{0%,100%{opacity:1}50%{opacity:.25}}
 </style>
 </head>
 <body class="dark orca">
 <div class="top" id="top"></div>
-<div class="flag">MENUNGGU PERSETUJUAN PEMILIK · ikon status pengganti lampu berpijar (36.0g, 36.0h)</div>
+<div class="flag">DISETUJUI PEMILIK 2026-12-23 · ikon status pengganti lampu berpijar (36.0g, 36.0h)</div>
 <div class="stage" id="stage"></div>
 <div class="doc">
 <h2>Arti ikon, dari prioritas tertinggi</h2>
 <table class="lg">
-<tr><th>Ikon</th><th>Keadaan</th><th>Contoh</th><th>Gerak (A)</th><th>Sekarang</th></tr>
+<tr><th>Ikon</th><th>Keadaan</th><th>Contoh</th><th>Gerak</th><th>Sekarang</th></tr>
 <tr><td data-lg="approval"></td><td><b>Minta izin</b></td><td>Agen ingin menjalankan perintah atau mengubah berkas</td><td>Melompat kecil dua kali</td><td>Cahaya oranye berpijar</td></tr>
 <tr><td data-lg="question"></td><td><b>Bertanya</b></td><td>Agen menunggu jawaban atau pilihan Anda</td><td>Miring kiri dan kanan</td><td>Cahaya oranye berpijar, sama dengan izin</td></tr>
 <tr><td data-lg="failed"></td><td><b>Gagal</b></td><td>Pekerjaan berhenti karena galat, atau batas budget habis</td><td>Bergetar</td><td>Titik biru (seperti belum dibaca) atau cahaya oranye</td></tr>
@@ -247,7 +245,7 @@ body.still *,body.still *::before{animation:none!important}
 <ul>
 <li>Satu chip hanya menampilkan satu ikon. Team mengambil ikon dengan prioritas tertinggi dari Bot-nya. Arahkan kursor untuk melihat jumlahnya.</li>
 <li>Bertanya, minta izin, gagal, dan belum dibaca bergerak sampai Anda membuka atau menjawabnya. Cahaya berpijar tidak dipakai lagi, dan judul chat tidak lagi memudar.</li>
-<li><b>Gaya A (disarankan):</b> tiap keadaan punya gerak sendiri, sekitar satu detik, lalu diam sebentar. <b>Gaya B:</b> semua ikon berkedip dengan cara yang sama.</li>
+<li>Tiap keadaan punya gerak sendiri, sekitar satu detik, lalu diam sebentar.</li>
 <li>Saat Team dibuka, hanya ikon Bot yang bergerak. Ikon Team diam supaya tidak bergerak ganda.</li>
 <li>Bila "kurangi gerak" aktif di Works atau Windows, semua ikon diam dan tetap bisa dibedakan dari bentuknya.</li>
 <li>Belum dibaca tetap titik biru dan judul tebal, sesuai keputusan Anda 2026-12-23.</li>
@@ -315,7 +313,7 @@ function render(){
   const tb=$('.sb')?$('.sb').scrollTop:0;
   document.body.className=`${S.theme} orca${S.old?' old':''}${S.old?'':S.move==='0'?' still':' mv-'+S.move}`;
   const b=(a,v,l,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
-  $('#top').innerHTML=`<div class="grp"><span>Tampilan</span>${b('old','1','Sekarang',S.old)}${b('old','','Usulan',!S.old)}</div><div class="grp"><span>Tema</span>${b('theme','dark','Dark',S.theme==='dark')}${b('theme','light','Light',S.theme==='light')}</div><div class="grp"><span>Lebar</span>${b('w','wide','1280',S.w==='wide')}${b('w','narrow','720',S.w==='narrow')}</div><div class="grp"><span>Gerak</span>${b('move','a','A. Gerak khas',S.move==='a')}${b('move','b','B. Berkedip',S.move==='b')}${b('move','0','Dikurangi',S.move==='0')}</div><div class="grp"><span>Sidebar</span>${b('railv','','Terbuka',!S.rail)}${b('railv','1','Terlipat',S.rail)}</div>`;
+  $('#top').innerHTML=`<div class="grp"><span>Tampilan</span>${b('old','1','Sekarang',S.old)}${b('old','','Usulan',!S.old)}</div><div class="grp"><span>Tema</span>${b('theme','dark','Dark',S.theme==='dark')}${b('theme','light','Light',S.theme==='light')}</div><div class="grp"><span>Lebar</span>${b('w','wide','1280',S.w==='wide')}${b('w','narrow','720',S.w==='narrow')}</div><div class="grp"><span>Gerak</span>${b('move','a','Normal',S.move==='a')}${b('move','0','Dikurangi',S.move==='0')}</div><div class="grp"><span>Sidebar</span>${b('railv','','Terbuka',!S.rail)}${b('railv','1','Terlipat',S.rail)}</div>`;
   $('#stage').innerHTML=`<div class="app ${S.w}">${side()}${main()}</div><div class="ctlp"><h3>Skenario</h3><div class="sc"><button data-a="sc" data-v="mix">Campuran</button><button data-a="sc" data-v="approval">Semua minta izin</button><button data-a="sc" data-v="question">Semua bertanya</button><button data-a="sc" data-v="failed">Bot gagal</button><button data-a="sc" data-v="working">Semua bekerja</button><button data-a="sc" data-v="idle">Tenang</button></div><h3>Keadaan Bot</h3>${teams.map(t=>t.bots.map(z=>sel('b:'+z.id,t.n+' · '+z.n,z.s,true)).join('')).join('')}<h3>Keadaan chat</h3>${chats.map(c=>sel('c:'+c.id,c.n,c.s,false)).join('')}</div>`;
   $('.sb').scrollTop=tb;
 }

@@ -1,6 +1,6 @@
 # Rencana Ikon status pengganti lampu berpijar (36.0g, 36.0h)
 
-> **Status: DRAF, menunggu persetujuan pemilik atas mockup.** Arah disetujui 2026-12-23. Belum ada kode fitur dan `PLAN.md` belum diubah. Mockup: [mockup-ikon-status-sidebar.html](mockup-ikon-status-sidebar.html).
+> **Status: DISETUJUI pemilik 2026-12-23** (rencana dan mockup). Belum ada kode fitur. Mockup: [mockup-ikon-status-sidebar.html](mockup-ikon-status-sidebar.html).
 
 ## 1. Masalah
 
@@ -28,10 +28,10 @@ Lampu pada chip Team, Bot, dan riwayat chat di sidebar kiri berpijar dan hanya d
 | IS-1 | Sidebar kiri, tab, Activity, dan arsip memakai satu komponen ikon | Disetujui 2026-12-23 |
 | IS-2 | "Butuh Anda" dibagi tiga: bertanya, minta izin, gagal/budget habis | Disetujui 2026-12-23 |
 | IS-3 | *(direvisi pemilik 2026-12-23)* Bertanya, minta izin, gagal, dan belum dibaca **bergerak atau berkedip** supaya diperhatikan; bekerja berputar. Tanpa pijar; judul memudar (L7.4) dihentikan | Permintaan pemilik 2026-12-23 |
-| IS-7 | Gaya gerak: A gerak khas tiap keadaan (disarankan) atau B semua berkedip | Menunggu |
+| IS-7 | Gaya gerak: gerak khas tiap keadaan. Pilihan "semua berkedip" ditolak | Disetujui 2026-12-23 |
 | IS-4 | Belum dibaca tetap titik biru + judul tebal (keputusan 2026-12-23); titiknya kini bergerak (IS-3) | Tetap |
-| IS-5 | Ikon terisi, bukan garis, supaya terbaca di 13–16 px. Perisai dibuat polos karena tanda tanya di dalamnya tidak terbaca di ukuran itu dan mirip ikon "bertanya" | Menunggu |
-| IS-6 | Tanda Full access di Recents memakai `Zap` (sudah dipakai baris Team), bukan `TriangleAlert`, supaya tidak tertukar dengan "gagal" | Menunggu |
+| IS-5 | Ikon terisi, bukan garis, supaya terbaca di 13–16 px. Perisai dibuat polos karena tanda tanya di dalamnya tidak terbaca di ukuran itu dan mirip ikon "bertanya" | Disetujui 2026-12-23 |
+| IS-6 | Tanda Full access di Recents memakai `Zap` (sudah dipakai baris Team), bukan `TriangleAlert`, supaya tidak tertukar dengan "gagal" | Disetujui 2026-12-23 |
 
 ## 3. Set ikon
 
@@ -53,16 +53,16 @@ Prioritas dari atas ke bawah; Team dan rail mengambil yang tertinggi dari Bot-ny
 
 ### Gerak
 
-| Keadaan | A. Gerak khas (siklus 2,4 detik, bergerak ±0,9 detik lalu diam) | B. Berkedip |
-|---|---|---|
-| Minta izin | melompat kecil dua kali (3 px) | opasitas 1 → 0,25 → 1, 1,4 detik |
-| Bertanya | miring kiri dan kanan (20°) | sama |
-| Gagal | bergetar mendatar (2 px) | sama |
-| Belum dibaca | titik membesar sekali (1,55×) | sama |
+| Keadaan | Gerak (siklus 2,4 detik, bergerak ±0,9 detik lalu diam) |
+|---|---|
+| Minta izin | melompat kecil dua kali (3 px) |
+| Bertanya | miring kiri dan kanan (20°) |
+| Gagal | bergetar mendatar (2 px) |
+| Belum dibaca | titik membesar sekali (1,55×) |
 
-- Berlangsung sampai chat dibuka atau dijawab. Kedip tetap di bawah 3 kali per detik (WCAG 2.3.1).
+- Berlangsung sampai chat dibuka atau dijawab.
 - Team yang terbuka: ikon Team diam dan hanya ikon Bot yang bergerak.
-- Hanya `transform` dan `opacity`; durasi menjadi token di `styles.css`.
+- Hanya `transform`; durasi menjadi token di `styles.css`.
 - `data-motion="reduced"` dan `prefers-reduced-motion`: semua diam, keadaan tetap terbaca dari bentuk. Ini juga menjadi cara pengguna menghentikan gerak (WCAG 2.2.2).
 
 ### Lain-lain
@@ -71,7 +71,7 @@ Prioritas dari atas ke bawah; Team dan rail mengambil yang tertinggi dari Bot-ny
 
 ## 4. Irisan
 
-Urutan: `36.0g → 36.0h`, setelah PR #1083 merge (PR itu mengubah `team-list.tsx` dan `sidebar-recents.tsx`).
+Urutan: `36.0f → 36.0g → 36.0h → 36.0b`, setelah PR #1083 merge. PR itu mengubah `team-list.tsx` dan `sidebar-recents.tsx`, dan 36.0f juga mengubah `sidebar-recents.tsx`.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
