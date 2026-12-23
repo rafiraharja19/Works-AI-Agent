@@ -1,7 +1,7 @@
-/** Tab "Soul & memory" (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
+/** Soul, memori, dan riwayat Bot (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
 
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
 import { Badge, PaneCard, Row } from "@/components/kit";
@@ -35,7 +35,12 @@ const describe = (revision: BotRevision) =>
 /** `mine` = dokumen utuh yang ditolak; `done` membersihkan draf setelah pemilik memilih. */
 type Conflict = { kind: BotDocKind; mine: string; summary: string; theirs: BotDoc; done: () => void };
 
-export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse["docs"] }) {
+type SoulDraft = { text: string; base: number } | null;
+/** Draf Soul hidup selama aplikasi, bukan selama komponen: pindah Team atau menutup halaman Bot tidak membuangnya. */
+const soulDrafts = new WeakMap<QueryClient, Map<string, SoulDraft>>();
+
+/** `children` disisipkan di antara Memory dan History (halaman Bot satu halaman). */
+export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDetailResponse["docs"]; children?: ReactNode }) {
   const client = useQueryClient();
   const history = useQuery({ queryKey: ["bot-history", bot.id], queryFn: () => botTeamsApi.botHistory(bot.id), retry: false });
   const soul = docs?.soul?.content ?? "";
@@ -44,7 +49,14 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
   const memoryVersion = docs?.memory?.version ?? 0;
 
   // `base` = versi saat mulai mengetik: muat ulang di belakang layar tidak boleh membuat simpan menimpa diam-diam.
-  const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
+  const drafts = soulDrafts.get(client) ?? new Map<string, SoulDraft>();
+  soulDrafts.set(client, drafts);
+  const [draft, setDraftState] = useState<SoulDraft>(() => drafts.get(bot.id) ?? null);
+  const setDraft = (next: SoulDraft | ((current: SoulDraft) => SoulDraft)) => {
+    const value = typeof next === "function" ? next(drafts.get(bot.id) ?? null) : next;
+    drafts.set(bot.id, value);
+    setDraftState(value);
+  };
   const [note, setNote] = useState("");
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
@@ -203,6 +215,8 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
         })}
         <SaveError message={errors.memory} />
       </PaneCard>
+
+      {children}
 
       <PaneCard
         title="History"

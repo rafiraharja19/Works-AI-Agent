@@ -64,6 +64,7 @@ function backend(extra: Record<string, unknown> = {}, team: Record<string, unkno
     "GET /api/bot-policy-options": { tools: ["web_search", "calculate"], skills: [], mcp: [], folders: [] },
     "GET /api/models": { selectable: [] },
     "GET /api/bots/b1": { bot: BOT, policy: { fields: FIELDS }, docs: { memory: { content: "one\ntwo" } } },
+    "GET /api/bots/b1/history": { revisions: [], entries: [] },
     ...extra,
   });
 }
@@ -92,7 +93,7 @@ describe("TeamSection", () => {
     expect(screen.getByText("Overridden · team: Auto")).toBeTruthy();
     expect(screen.getAllByText("Inherited from Video Creation").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Reset answer style" })).toBeNull();
-    expect(screen.getByText("2 notes")).toBeTruthy();
+    expect(screen.getByText("two")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Reset permission mode" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/bots/b1")?.body).toEqual({ work_mode_override: null }));

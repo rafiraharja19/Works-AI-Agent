@@ -153,6 +153,11 @@ function SettingsPage() {
     const timer = setInterval(() => {
       const el = body.current ? findTarget(body.current, pending) : null;
       if (el) revealTarget(el, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+      // Halaman Bot panjang: fokus keyboard ikut ke bagian yang dicari.
+      if (el && pending.paneId === "teams") {
+        el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+      }
       if (el || ++tries >= 30 || pending.kind === "pane") { clearInterval(timer); setPending(null); }
     }, 100);
     return () => clearInterval(timer);

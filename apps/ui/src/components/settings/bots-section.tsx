@@ -1,4 +1,4 @@
-/** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; tab Soul & memory (35.6b). */
+/** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; halaman Bot satu halaman panjang. */
 
 import { useState, type ReactNode } from "react";
 import { BotAlerts } from "@/components/settings/bot-alerts";
@@ -26,13 +26,6 @@ import {
   type PolicyField,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
-
-type BotTab = "profile" | "docs" | "alerts";
-const BOT_TABS: { value: BotTab; label: string }[] = [
-  { value: "profile", label: "Profile" },
-  { value: "docs", label: "Soul & memory" },
-  { value: "alerts", label: "Notifications" },
-];
 
 type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void };
 
@@ -66,18 +59,19 @@ export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
         </Button>
         <h2 className="text-headline font-semibold">{open.name}</h2>
       </div>
-      <PaneQuery query={detail}>
-        {detail.data ? (
-          <BotSettings
-            key={open.id}
-            data={detail.data}
-            team={team}
-            onMoved={(teamId) => onTeamChange(teamId)}
-            onArchived={() => setBotId(null)}
-            onOpenTeam={onOpenTeam}
-          />
-        ) : null}
-      </PaneQuery>
+      {/* Muat ulang yang gagal tidak mengosongkan halaman yang sudah terisi. */}
+      {detail.data ? (
+        <BotSettings
+          key={open.id}
+          data={detail.data}
+          team={team}
+          onMoved={(teamId) => onTeamChange(teamId)}
+          onArchived={() => setBotId(null)}
+          onOpenTeam={onOpenTeam}
+        />
+      ) : (
+        <PaneQuery query={detail}>{null}</PaneQuery>
+      )}
     </>
   );
 }
@@ -100,12 +94,9 @@ function BotSettings({
   const { teams } = useBotTeams();
   const { busy, errors, save, fail } = useSaver();
   const [avatarOpen, setAvatarOpen] = useState(false);
-  const [tab, setTab] = useState<BotTab>("profile");
-  const memory = data.docs?.memory?.content ?? "";
   const patch = (key: string, changes: BotUpdateInput) => save(key, () => botTeamsApi.updateBot(bot.id, changes));
   const teamName = teamDisplayName(team);
   const others = teams.filter((item) => item.id !== team.id).map((item) => ({ value: item.id, label: teamDisplayName(item) }));
-  const notes = memory.split("\n").filter((line) => line.trim()).length;
 
   async function archive() {
     const ok = await confirmAction("The bot is hidden from its team. Chat history stays.", { title: `Archive ${bot.name}?`, confirmLabel: "Archive bot", destructive: true });
@@ -136,32 +127,8 @@ function BotSettings({
   const count = (value: string[]) => `${value.length} allowed`;
   const usd = (value: number | null) => (value == null ? "no limit" : `$${value}`);
 
-  const tabs = (
-    <div className="mb-3">
-      <SegmentedControl variant="pane" label="Bot page" value={tab} options={BOT_TABS} onChange={setTab} />
-    </div>
-  );
-  if (tab === "alerts") {
-    return (
-      <>
-        {tabs}
-        <BotAlerts bot={bot} quietHours={team.quiet_hours} />
-      </>
-    );
-  }
-
-  if (tab === "docs") {
-    return (
-      <>
-        {tabs}
-        <BotDocs bot={bot} docs={data.docs} />
-      </>
-    );
-  }
-
   return (
     <>
-      {tabs}
       <PaneCard title="Bot">
         <Row label="Photo" icon={<EntityAvatar entity={bot} name={bot.name} />}>
           <Button size={24} variant="secondary" aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
@@ -277,21 +244,19 @@ function BotSettings({
         </PaneCard>
       ) : null}
 
-      <PaneCard title="Memory layers">
-        <Row label="Works memory" description="Read by every team.">
-          <Badge>Read only</Badge>
-        </Row>
-        <Row label="Team notes" description={`${teamName} notes, quoted as notes.`}>
-          <Button size={24} variant="secondary" aria-label="Open team notes" onClick={onOpenTeam}>
-            Open
-          </Button>
-        </Row>
-        <Row label="This bot's memory" description={`${notes} ${notes === 1 ? "note" : "notes"}`}>
-          <Button size={24} variant="secondary" aria-label="Open this bot's memory" onClick={() => setTab("docs")}>
-            Open
-          </Button>
-        </Row>
-      </PaneCard>
+      <BotDocs bot={bot} docs={data.docs}>
+        <PaneCard title="Memory layers">
+          <Row label="Works memory" description="Read by every team.">
+            <Badge>Read only</Badge>
+          </Row>
+          <Row label="Team notes" description={`${teamName} notes, quoted as notes.`}>
+            <Button size={24} variant="secondary" aria-label="Open team notes" onClick={onOpenTeam}>
+              Open
+            </Button>
+          </Row>
+        </PaneCard>
+        <BotAlerts bot={bot} quietHours={team.quiet_hours} />
+      </BotDocs>
 
       {bot.is_boss ? null : (
         <PaneCard title="Archive">

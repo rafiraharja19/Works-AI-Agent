@@ -98,3 +98,23 @@ describe("BotDocs", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("BotDocs draf Soul", () => {
+  it("selamat saat halaman dilepas lalu dipasang lagi; client lain tidak mewarisinya", () => {
+    vi.spyOn(botTeamsApi, "botHistory").mockResolvedValue({ revisions: [], entries: [] });
+    const client = new QueryClient();
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <BotDocs bot={bot} docs={docs} />
+      </QueryClientProvider>
+    );
+    const first = render(view());
+    type("Soul", "unsaved text");
+    first.unmount();
+    render(view());
+    expect((screen.getByRole("textbox", { name: "Soul" }) as HTMLTextAreaElement).value).toBe("unsaved text");
+    cleanup();
+    setup();
+    expect((screen.getByRole("textbox", { name: "Soul" }) as HTMLTextAreaElement).value).toBe("Old soul");
+  });
+});
