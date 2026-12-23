@@ -36,7 +36,9 @@ import { ConnectorsCard } from "@/components/inspector/connectors-card";
 import { ContextCard } from "@/components/inspector/context-card";
 import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { FilesCard } from "@/components/inspector/files-card";
-import { SESSION_RAIL_INSET_PX, SESSION_RAIL_PUSH_CSS, SessionRail, railNeedsAutoClose, writeRailOpen } from "@/components/inspector/session-rail";
+import { BotItemsPanel, useBossItems } from "@/components/bots/bot-items-board";
+import { openItemsPanel, toggleItemsPanel } from "@/lib/bot-items-panel";
+import { RAIL_DOCK_QUERY, SESSION_RAIL_INSET_PX, SESSION_RAIL_PUSH_CSS, SessionRail, railNeedsAutoClose, writeRailOpen } from "@/components/inspector/session-rail";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { SubagentsCard } from "@/components/inspector/subagents-card";
 import { cardKind } from "@/components/question-card/card-utils";
@@ -96,7 +98,6 @@ import { workModeApi, type WorkMode } from "@/lib/work-mode";
 import { updateWorkspaceTabMeta, type WorkspaceTab } from "@/lib/workspace";
 
 // 5.8b (mockup 5.8a): jendela ≥ 1280 → rail melayang menyisihkan ruang (padding); di bawahnya rail menjadi panel overlay tanpa menggeser kolom.
-const RAIL_DOCK_QUERY = `(min-width: ${1280}px)`;
 
 /** Cari `[data-composer-input]` di dalam pane aktif (`data-pane-group`), jatuh ke dokumen bila di luar split view. */
 export function findActiveComposerInput(groupId?: string | null): HTMLElement | null {
@@ -143,9 +144,9 @@ export function ChatPaneContent({
   isActive,
   visiblePanes,
   isFilled,
-  railOpen,
-  onToggleRail,
-  onOpenRail,
+  railOpen: sessionRailOpen,
+  onToggleRail: toggleSessionRail,
+  onOpenRail: openSessionRail,
   tocOpenSignal = 0,
   onHasChaptersChange,
 }: ChatPaneContentProps) {
@@ -374,6 +375,15 @@ export function ChatPaneContent({
     if (message) notify.error(message);
   };
 
+  // 35.5b: di chat Boss, rail ini adalah sidebar Items dengan status buka/tutupnya sendiri.
+  const paneRuntime = useConversationRuntime(runtimeKey);
+  const queueBotId = incognito ? undefined : (paneRuntime.conversation?.bot_id ?? tab.botId);
+  const boss = useBossItems(queueBotId);
+  const bossTeam = groupId.startsWith("popout:") ? undefined : boss.team;
+  const railOpen = bossTeam ? boss.open : sessionRailOpen;
+  const onToggleRail = bossTeam ? toggleItemsPanel : toggleSessionRail;
+  const onOpenRail = bossTeam ? openItemsPanel : openSessionRail;
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -465,7 +475,8 @@ export function ChatPaneContent({
   }, [messages, artifactEntries, conversationId, previewFile, isActive]);
 
   const isLanding = messages.length === 0 && !chatStreaming;
-  const inspectorOff = isLanding && !openingConversation;
+  const cardsOff = isLanding && !openingConversation;
+  const inspectorOff = cardsOff && !bossTeam;
   const railShown = railWanted && !inspectorOff;
 
   const wasLandingRef = useRef(isLanding);
@@ -688,7 +699,6 @@ export function ChatPaneContent({
     activeQuestion && activeQuestion.pendingId !== expiredPendingId && activeQuestion.questions.some((q) => cardKind(q) !== "plan"),
   );
 
-  const paneRuntime = useConversationRuntime(runtimeKey);
   const [queued, setQueued] = useState<string[]>([]);
   useEffect(() => {
     if (pending || activeQuestion || queued.length === 0) return;
@@ -711,7 +721,6 @@ export function ChatPaneContent({
     );
   };
   // Chat milik Bot: pesan susulan masuk antrean server (35.5b), bukan steer atau antrean lokal.
-  const queueBotId = incognito ? undefined : (paneRuntime.conversation?.bot_id ?? tab.botId);
   const serverQueue = Boolean(queueBotId && conversationId);
   const steering = pending && Boolean(conversationId) && !incognito && !activeQuestion && !serverQueue;
   const queueOrSteer = (text: string) => {
@@ -1083,32 +1092,35 @@ export function ChatPaneContent({
             {centerColumn}
             {!inspectorOff && (
               <SessionRail open={railShown} docked={railDocked} onDismiss={handleToggleRail} resetKey={conversationId}>
-                <EnvironmentCard conversationId={incognito ? null : conversationId} pending={pending} />
-                <ContextCard conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />
-                <BrowserActivityCard conversationId={incognito ? null : conversationId} pending={pending} />
-                <ConnectorsCard />
-                <ChatFileChanges variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />
-                <BackgroundTasksCard conversationId={incognito ? null : conversationId} pending={pending} />
-                <FilesCard
-                  conversationId={incognito ? null : conversationId}
-                  pending={pending}
-                  messages={messages}
-                  entries={artifactEntries}
-                  onOpenArtifact={(id) => {
-                    const entry = artifactEntries.find((e) => e.id === id);
-                    if (entry) {
-                      openFilePreview({
-                        kind: "artifact",
-                        artifact: entry.artifact,
-                        id: entry.id,
-                        messageId: entry.messageId,
-                      });
-                    }
-                  }}
-                  onJumpToMessage={jumpToArtifactMessage}
-                />
-                <SourcesCard messages={messages} />
-                <SubagentsCard conversationId={incognito ? null : conversationId} pending={pending} />
+                {bossTeam ? <BotItemsPanel key={bossTeam.id} team={bossTeam} onClose={handleToggleRail} /> : null}
+                {cardsOff ? null : [
+                  <EnvironmentCard key="env" conversationId={incognito ? null : conversationId} pending={pending} />,
+                  <ContextCard key="context" conversationId={incognito ? null : conversationId} pending={pending} onCompact={() => void runCompact()} />,
+                  <BrowserActivityCard key="browser" conversationId={incognito ? null : conversationId} pending={pending} />,
+                  <ConnectorsCard key="connectors" />,
+                  <ChatFileChanges key="files-changed" variant="card" conversationId={incognito ? null : conversationId} pending={pending} entries={artifactEntries} />,
+                  <BackgroundTasksCard key="background" conversationId={incognito ? null : conversationId} pending={pending} />,
+                  <FilesCard key="files"
+                    conversationId={incognito ? null : conversationId}
+                    pending={pending}
+                    messages={messages}
+                    entries={artifactEntries}
+                    onOpenArtifact={(id) => {
+                      const entry = artifactEntries.find((e) => e.id === id);
+                      if (entry) {
+                        openFilePreview({
+                          kind: "artifact",
+                          artifact: entry.artifact,
+                          id: entry.id,
+                          messageId: entry.messageId,
+                        });
+                      }
+                    }}
+                    onJumpToMessage={jumpToArtifactMessage}
+                  />,
+                  <SourcesCard key="sources" messages={messages} />,
+                  <SubagentsCard key="subagents" conversationId={incognito ? null : conversationId} pending={pending} />,
+                ]}
               </SessionRail>
             )}
           </div>
@@ -1151,8 +1163,12 @@ export function ChatPaneToolbarActions({
   const messages = useMemo(() => runtime.messages.filter((m) => !(m.role === "user" && m.stages?.includes("steer"))), [runtime.messages]);
   const isLanding = messages.length === 0 && !runtime.pending;
   const inspectorOff = isLanding && !runtime.opening;
-  const showChatControls = !isLanding || runtime.opening || runtime.incognito;
-  if (!showChatControls) return null;
+  const showChatControls = tab.kind === "chat" && (!isLanding || runtime.opening || runtime.incognito);
+  const boss = useBossItems(runtime.incognito ? undefined : (runtime.conversation?.bot_id ?? tab.botId));
+  const itemsNeedYou = boss.team ? boss.needYou : undefined;
+  if (!showChatControls) {
+    return boss.team ? <ChatToolbarActions railOpen={boss.open} onToggleRail={toggleItemsPanel} needYou={itemsNeedYou} menu={null} /> : null;
+  }
 
   const conversationId = runtime.conversationId;
   const activeConversation = runtime.conversation;
@@ -1230,13 +1246,14 @@ export function ChatPaneToolbarActions({
 
   return (
     <ChatToolbarActions
-      railOpen={railOpen && !inspectorOff}
-      onToggleRail={inspectorOff ? undefined : onToggleRail}
+      railOpen={boss.team ? boss.open : railOpen && !inspectorOff}
+      onToggleRail={boss.team ? toggleItemsPanel : inspectorOff ? undefined : onToggleRail}
+      needYou={itemsNeedYou}
       running={runtime.pending}
       menu={
         <ConversationMenu
           conversation={incognito || !activeConversation ? null : activeConversation}
-          onBackgroundTasks={inspectorOff ? undefined : onOpenRail}
+          onBackgroundTasks={inspectorOff ? undefined : boss.team ? openItemsPanel : onOpenRail}
           onPlan={() => void runMode("plan")}
           onSetGoal={(text) => void runGoal(text.slice(0, 1000))}
           onRename={(title) => activeConversation && void renameConversationTitle(activeConversation.id, title)}

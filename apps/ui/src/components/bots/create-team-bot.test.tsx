@@ -287,7 +287,7 @@ describe("CreateBotModal", () => {
 });
 
 describe("BotFirstScreen", () => {
-  it("renders Boss identity with crown, inherited policy summary, and fills composer on starter click", async () => {
+  it("renders the Boss start screen and fills the composer on a starter click", async () => {
     const onSelectPrompt = vi.fn();
     const team = makeTeam({
       id: "video",
@@ -321,11 +321,7 @@ describe("BotFirstScreen", () => {
       "/chat",
     );
 
-    expect(await screen.findByText("Boss Video")).toBeTruthy();
-    expect(screen.getByLabelText("Team boss")).toBeTruthy();
-    expect(screen.getByText("Video Creation")).toBeTruthy();
-    expect(screen.getByText("Plans tasks for Video Creation.")).toBeTruthy();
-    expect(screen.getByText("Inherits Video Creation policy · Auto · Balanced · works")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What should the team work on?" })).toBeTruthy();
 
     const group = screen.getByRole("group", { name: "Starter prompts" });
     const starters = within(group).getAllByRole("button");
@@ -334,7 +330,7 @@ describe("BotFirstScreen", () => {
     expect(onSelectPrompt).toHaveBeenCalledTimes(1);
     await waitFor(() => {
       const input = document.querySelector<HTMLElement>("[data-bot-first-screen] [data-composer-input]");
-      expect(input?.textContent || (input as HTMLInputElement | null)?.value || "").toContain("Video Creation");
+      expect(input?.textContent || (input as HTMLInputElement | null)?.value || "").toContain("Plan this week");
     });
   });
 
@@ -355,7 +351,6 @@ describe("BotFirstScreen", () => {
 
     renderWithApp(<BotFirstScreen tabId="tab-auditor" bot={bot} team={team} />, "/chat");
     expect(await screen.findByText("Custom bot policy · Manual · Detailed · works")).toBeTruthy();
-    expect(screen.queryByLabelText("Team boss")).toBeNull();
   });
 });
 

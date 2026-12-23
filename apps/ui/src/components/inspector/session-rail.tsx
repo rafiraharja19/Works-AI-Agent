@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
  * 5.8: kartu mengambang tanpa latar/border; buka-tutup memakai opacity + translateX(24px) dan kartu masuk bertahap (STAGGER).
  */
 export const SESSION_RAIL_WIDTH_PX = 258;
+/** Jendela selebar ini atau lebih: rail menempel; lebih sempit: melayang menutupi chat. */
+export const RAIL_DOCK_QUERY = "(min-width: 1280px)";
 /** `--insw` (mockup side-chat v3): lebar rail + jarak kanan 18 + celah 6; ruang yang dicadangkan kolom gulir dan dock. */
 export const SESSION_RAIL_INSET_PX = 282;
 /** 11.2p: kolom tetap terpusat di area penuh dan hanya bergeser sejauh perlu agar tepi kanannya + 24 px tidak melewati tepi kiri rail (lebar 258 + kanan 18). Nilai = tambahan padding kanan (2 x geser, maksimal 276 = kolom menyempit alih-alih menimpa rail); `100%` = lebar area. */

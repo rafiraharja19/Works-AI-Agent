@@ -15,6 +15,7 @@ import {
   type BotSummary,
   type BotTeamSummary,
 } from "@/lib/bot-teams-api";
+import { countNeedsYou, useBotItems } from "@/components/bots/bot-items-board";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import {
   SIGNAL_LABEL,
@@ -153,6 +154,18 @@ function conversationTimestamp(c: ConversationRow): number {
   const raw = c.last_message_at ?? c.updated_at;
   const ms = raw ? Date.parse(raw) : 0;
   return Number.isFinite(ms) ? ms : 0;
+}
+
+/** Jumlah item Team yang butuh pemilik, di baris Boss; sumbernya sama dengan tombol Items (35.5b). */
+function BossNeedsYou({ teamId, className }: { teamId: string; className: string }) {
+  const count = countNeedsYou(useBotItems(teamId, true).data);
+  if (!count) return null;
+  return (
+    <span data-needs-you="" className={cn("shrink-0 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text", className)}>
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{`, ${count} need you`}</span>
+    </span>
+  );
 }
 
 /**
@@ -331,10 +344,10 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       type="button"
                       data-bot-row={bot.id}
                       data-bot-boss={bot.is_boss ? "true" : undefined}
-                      aria-label={bot.name}
+                      aria-label={bot.is_boss ? undefined : bot.name}
                       title={bot.name}
                       onClick={() => handleSelectBot(team, bot)}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-surface-2"
+                      className="relative flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-surface-2"
                     >
                       <TeamAvatar
                         name={bot.name}
@@ -345,6 +358,12 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         signalTarget="bot"
                         avatar={bot}
                       />
+                      {bot.is_boss ? (
+                        <>
+                          <span className="sr-only">{bot.name}</span>
+                          <BossNeedsYou teamId={team.id} className="absolute -right-1 -top-1 min-w-4 text-center" />
+                        </>
+                      ) : null}
                     </UnstyledButton>
                   ))}
                 </div>
@@ -512,6 +531,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       </span>
                       <span className="truncate text-caption text-muted-foreground">{botSub}</span>
                     </span>
+                    {bot.is_boss ? <BossNeedsYou teamId={team.id} className="min-w-4 text-center" /> : null}
                   </UnstyledButton>
                 );
               })

@@ -31,6 +31,7 @@ export function ChatToolbarActions({
   onToggleRail,
   running = false,
   menu,
+  needYou,
 }: {
   railOpen: boolean;
   /** undefined = inspector mati (New Chat): tombol toggle tidak dirender. */
@@ -38,13 +39,15 @@ export function ChatToolbarActions({
   /** Ada run berjalan: titik aktivitas di toggle rail. */
   running?: boolean;
   menu: ReactNode;
+  /** Ada nilainya = chat Boss: toggle yang sama membuka sidebar Items (35.5b). */
+  needYou?: number;
 }) {
   return (
     <>
       {menu}
       {onToggleRail ? (
         <IconButton
-          label={railOpen ? "Hide session rail" : "Show session rail"}
+          label={needYou === undefined ? (railOpen ? "Hide session rail" : "Show session rail") : needYou ? `Items, ${needYou} need you` : "Items"}
           size={28}
           showTooltip
           pressed={railOpen}
@@ -53,6 +56,7 @@ export function ChatToolbarActions({
           data-rail-toggle=""
         >
           <PanelRight aria-hidden="true" />
+          {needYou && !railOpen ? <span data-needs-you="" aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text">{needYou}</span> : null}
           {running ? <span data-activity-dot="" aria-hidden="true" className="absolute right-[5px] top-[5px] size-1.5 rounded-full bg-status-warning" /> : null}
         </IconButton>
       ) : null}
