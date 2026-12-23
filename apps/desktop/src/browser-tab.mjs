@@ -170,13 +170,13 @@ const asRequest = (request) => {
   if (!request || typeof request !== "object" || Array.isArray(request)) throw new Error("permintaan tidak valid");
   return request;
 };
-export function validateBounds(bounds) {
+export function validateBounds(bounds, factor = 1) {
   if (!bounds || typeof bounds !== "object") throw new Error("bounds tidak valid");
   const out = {};
   for (const key of ["x", "y", "width", "height"]) {
     const value = bounds[key];
     if (!Number.isFinite(value) || value < -1 || value > 20000) throw new Error("bounds tidak valid");
-    out[key] = Math.max(0, Math.round(value));
+    out[key] = Math.max(0, Math.round(value * factor)); // piksel CSS renderer -> piksel jendela (zoom UI)
   }
   return out;
 }
@@ -430,7 +430,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
       const { tabId, url, bounds } = asRequest(request);
       const id = validateTabId(tabId);
       const href = parseBrowserUrl(url);
-      const rect = validateBounds(bounds);
+      const rect = validateBounds(bounds, sender.getZoomFactor?.());
       let tab = tabs.get(id);
       if (tab && (tab.owner !== sender || tab.agent)) throw new Error("tab tidak ditemukan"); // tab agen tidak dimuat ulang dari renderer
       const created = !tab;
@@ -475,7 +475,7 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     stop: (event, request) => (owned(event, asRequest(request).tabId).view.webContents.stop(), undefined),
     setBounds(event, request) {
       const { tabId, bounds } = asRequest(request);
-      applyBounds(owned(event, tabId), validateBounds(bounds));
+      applyBounds(owned(event, tabId), validateBounds(bounds, event.sender.getZoomFactor?.()));
     },
     setVisible(event, request) {
       const { tabId, visible } = asRequest(request);

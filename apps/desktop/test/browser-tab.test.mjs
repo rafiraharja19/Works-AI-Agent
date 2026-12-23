@@ -179,6 +179,8 @@ test("validateBounds", () => {
   assert.throws(() => validateBounds({ x: NaN, y: 0, width: 1, height: 1 }));
   assert.throws(() => validateBounds({ x: 0, y: 0, width: 99999, height: 1 }));
   assert.throws(() => validateBounds(null));
+  // 36.0d: CSS px dari renderer dikali faktor zoom UI baru dibulatkan ke DIP.
+  assert.deepEqual(validateBounds({ x: 1.4, y: 100, width: 10.2, height: 20 }, 1.2 ** 5), { x: 3, y: 249, width: 25, height: 50 });
 });
 
 test("configureBrowserSession menolak semua izin dan memblok permintaan terlarang", () => {

@@ -7,7 +7,6 @@
 
 import { DEFAULT_CODE_THEME, resolveCodeThemeMeta } from "./code-themes";
 import { THEME_STORAGE_KEY, applyTheme, getThemeChoice } from "./theme";
-import { UI_SIZE_STORAGE_KEY, applyUiSize } from "./ui-size";
 
 export const APPEARANCE_STORAGE_KEY = "works.appearance";
 /** Kunci lama (Small/Default/Large) milik text-size.ts; dimigrasi sekali lalu dihapus. */
@@ -242,14 +241,13 @@ function handleAppearanceStorage(event: StorageEvent): void {
   if (event.storageArea && event.storageArea !== window.localStorage) return;
   const { key } = event;
   if (key === null || key === THEME_STORAGE_KEY) applyTheme(getThemeChoice());
-  if (key === null || key === UI_SIZE_STORAGE_KEY) applyUiSize();
   if (key === null || key === APPEARANCE_STORAGE_KEY || key === LEGACY_TEXT_SIZE_KEY) {
     applyAppearance();
     window.dispatchEvent(new Event(APPEARANCE_EVENT));
   }
 }
 
-/** Sinkronkan tema, ukuran antarmuka, preferensi Appearance antar-jendela (event `storage`), dan Ctrl+Scroll ukuran teks. Mengembalikan fungsi pelepas. */
+/** Sinkronkan tema, preferensi Appearance antar-jendela (event `storage`), dan Ctrl+Scroll ukuran teks. Mengembalikan fungsi pelepas. */
 export function subscribeAppearanceStorage(): () => void {
   if (storageSubscribers === 0) {
     window.addEventListener("storage", handleAppearanceStorage);

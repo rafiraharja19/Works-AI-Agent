@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Minus, Monitor, Moon, Plus, Sun, Sunrise } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
+import { Button } from "@/components/ui/button";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { FontAutocomplete, type FontOption } from "@/components/settings/font-autocomplete";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
@@ -25,7 +26,7 @@ import {
   type TextSizePreset,
 } from "@/lib/appearance";
 import { getBundledFonts, loadMonospaceFonts, loadSystemFonts } from "@/lib/local-fonts";
-import { getUiSize, setUiSize, type UiSize } from "@/lib/ui-size";
+import { UI_ZOOM_MAX, UI_ZOOM_MIN, UI_ZOOM_STEP, hasUiZoom, setUiZoom, useUiZoom, zoomPercent } from "@/lib/ui-zoom";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
 
 const THEME_OPTIONS = [
@@ -84,18 +85,12 @@ const CODE_SIZE_OPTIONS = APPEARANCE_FIELDS.codeFontSize.values
   .sort((a, b) => a - b)
   .map((px) => ({ value: String(px), label: `${px} px`, description: px === 13 ? "Default" : undefined }));
 
-const UI_SIZE_OPTIONS = [
-  { value: "small", label: "Small" },
-  { value: "default", label: "Default" },
-  { value: "large", label: "Large" },
-] as const satisfies readonly { value: UiSize; label: string }[];
-
 const SELECT_CLASS = "min-w-40 text-footnote";
 
 /** Pane Appearance (14b.21g): urutan, label, dan deskripsi mengikuti mockup `appearance`; berdiri sendiri agar mudah dipindah ke daftar pane Settings. */
 export function AppearanceSection() {
   const [theme, setTheme] = useState<ThemeChoice>(getThemeChoice);
-  const [uiSize, setUi] = useState<UiSize>(getUiSize);
+  const zoom = useUiZoom();
   const [textSize, setSize] = useState<number>(() => getAppearance().textSize);
   const [customOpen, setCustomOpen] = useState(() => textSizePresetFor(getAppearance().textSize) === null);
   const [customDraft, setCustomDraft] = useState(() => String(getAppearance().textSize));
@@ -266,18 +261,22 @@ export function AppearanceSection() {
             }}
           />
         </Row>
-        <Row label="Interface text size" description="Sidebar, toolbar, menus and cards. Chat text has its own setting.">
-          <SegmentedControl
-            label="Interface text size"
-            variant="pane"
-            value={uiSize}
-            options={UI_SIZE_OPTIONS}
-            onChange={(next) => {
-              setUiSize(next);
-              setUi(next);
-            }}
-          />
-        </Row>
+        {hasUiZoom() && (
+          <Row label="UI zoom" description="Everything in the window. Also Ctrl with plus, minus, or 0 to reset.">
+            <div className="flex items-center gap-1.5">
+              <IconButton label="Zoom out" size={28} variant="plain" disabled={zoom <= UI_ZOOM_MIN} onClick={() => setUiZoom(zoom - UI_ZOOM_STEP)}>
+                <Minus aria-hidden="true" />
+              </IconButton>
+              <span className="w-13 text-center text-footnote tabular-nums">{zoomPercent(zoom)}%</span>
+              <IconButton label="Zoom in" size={28} variant="plain" disabled={zoom >= UI_ZOOM_MAX} onClick={() => setUiZoom(zoom + UI_ZOOM_STEP)}>
+                <Plus aria-hidden="true" />
+              </IconButton>
+              <Button size={28} disabled={zoom === 0} onClick={() => setUiZoom(0)}>
+                Reset
+              </Button>
+            </div>
+          </Row>
+        )}
         <Row label="Response font" description="How answers are set.">
           <Select
             aria-label="Response font"

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { APPEARANCE_STORAGE_KEY, TEXT_SIZE_VAR, applyAppearance, setAppearance } from "@/lib/appearance";
 import { resetLocalFontsCache } from "@/lib/local-fonts";
@@ -126,19 +126,34 @@ describe("text size", () => {
   });
 });
 
-describe("interface text size", () => {
-  it("defaults to Default, and picking Large sets data-ui-size and stores it", () => {
-    document.documentElement.removeAttribute("data-ui-size");
+describe("UI zoom", () => {
+  const stubDesktop = (level: number) => {
+    const setZoom = vi.fn(async (next: number) => next);
+    Object.assign(window, { works: { desktop: { setZoom, getZoom: async () => level, onZoomChanged: () => () => {} } } });
+    return setZoom;
+  };
+  afterEach(() => Reflect.deleteProperty(window, "works"));
+
+  it("shows the percent and sends half steps and Reset to the desktop", async () => {
+    const setZoom = stubDesktop(0.5);
     render(<AppearanceSection />);
-    expect(screen.getByRole("radiogroup", { name: "Interface text size" })).toBeTruthy();
-    const group = screen.getByRole("radiogroup", { name: "Interface text size" });
-    const radio = (name: string) => Array.from(group.querySelectorAll('[role="radio"]')).find((el) => el.textContent === name) as HTMLElement;
-    expect(radio("Default").getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(radio("Large"));
-    expect(document.documentElement.getAttribute("data-ui-size")).toBe("large");
-    expect(window.localStorage.getItem("works.uiSize")).toBe("large");
-    expect(radio("Large").getAttribute("aria-checked")).toBe("true");
-    document.documentElement.removeAttribute("data-ui-size");
+    await screen.findByText("110%");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(setZoom.mock.calls.map(([level]) => level)).toEqual([1, 0, 0]);
+  });
+
+  it("disables Zoom in at the upper bound", async () => {
+    stubDesktop(5);
+    render(<AppearanceSection />);
+    await screen.findByText("249%");
+    expect((screen.getByRole("button", { name: "Zoom in" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("is absent outside the desktop app", () => {
+    render(<AppearanceSection />);
+    expect(screen.queryByText("UI zoom")).toBeNull();
   });
 });
 
@@ -266,13 +281,15 @@ describe("fonts and motion", () => {
   });
 
   it("follows the mockup order: General and Code sections with rows in mockup order", () => {
+    Object.assign(window, { works: { desktop: { setZoom: async () => 0, getZoom: async () => 0, onZoomChanged: () => () => {} } } });
     const { container } = render(<AppearanceSection />);
     expect(Array.from(container.querySelectorAll("h2")).map((h) => h.textContent)).toEqual(["General", "Code"]);
     const labels = Array.from(container.querySelectorAll("label")).map((l) => l.textContent);
-    const order = ["Theme", "Interface font", "Interface text size", "Response font", "Transcript text size", "Transcript width", "Motion", "Show line numbers", "Code font", "Code font size"];
+    const order = ["Theme", "Interface font", "UI zoom", "Response font", "Transcript text size", "Transcript width", "Motion", "Show line numbers", "Code font", "Code font size"];
     const idx = order.map((l) => labels.indexOf(l));
     expect(idx.every((n) => n >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    Reflect.deleteProperty(window, "works");
   });
 
   it("Theme is three icon-only options named System, Light and Dark", () => {

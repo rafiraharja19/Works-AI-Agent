@@ -9,7 +9,6 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
 import { applyAppearance, subscribeAppearanceStorage } from "@/lib/appearance";
-import { applyUiSize } from "@/lib/ui-size";
 import { initTheme } from "@/lib/theme";
 import { setupPwa } from "@/lib/web-push";
 import { syncLocalAppsSetting } from "@/lib/local-apps";
@@ -20,7 +19,6 @@ setupPwa();
 syncLocalAppsSetting();
 wireAgentTab();
 applyAppearance();
-applyUiSize();
 window.addEventListener("pagehide", subscribeAppearanceStorage(), { once: true });
 
 // Gangguan sesaat (backend restart) tidak boleh membuat halaman macet sampai reload: coba ulang ringan, segarkan saat jendela kembali.
