@@ -245,3 +245,14 @@ Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
 * **Hook folder proyek menjalankan perintah (risiko diterima pemilik, 2026-12-23):** pengaturan `user`, `project`, dan `local` ikut berlaku. Hook di folder kerja jalan saat sesi dimulai, tanpa kartu izin, dengan hak akun Windows pemilik. Folder proyek dari orang lain karena itu bisa menjalankan perintah. Pilih folder kerja yang dipercaya.
 * **Giliran dari orang lain** (`webhook`, `email`, `scheduler`) ditolak sebelum proses CLI dimulai, sehingga hook juga tidak jalan (`test_engine_turn.py`).
 * **Lingkungan proses CLI:** kunci API Works dan penyedia dikosongkan; login memakai milik CLI sendiri.
+
+## 22. Baca dan pantau berkas untuk tab pratinjau (Fase 34.18a, PB-1 sampai PB-5)
+
+Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-berkas-tab.md) §6. Kontrak IPC: [ARCHITECTURE.md](ARCHITECTURE.md) §15.2.
+
+* **Hanya baca.** Tidak ada IPC tulis. Pengirim harus frame utama jendela utama Works; tab browser, popout side chat, dan subframe ditolak.
+* **Urutan pemeriksaan:** teks jalur (hanya huruf drive; UNC, `\\?\`, jalur perangkat, nama khusus Windows, dan aliran `::$DATA` ditolak), target tiap symlink/junction (UNC ditolak sebelum diikuti), `realpath`, keputusan backend atas jalur nyata, lalu baca dari satu handle. Identitas handle dicocokkan dengan jalur yang diperiksa; berkas yang ditukar ditolak (`changed`). Backend tidak menjawab = tolak.
+* **Izin:** di dalam folder izin atau folder kerja percakapan terbuka langsung. Di luar itu hanya berkas yang dipilih pemilik lewat dialog; izinnya untuk jalur nyata berkas itu saja (`desktop/file-preview-grants.json` di folder data, maks 500), tidak bisa diisi dari UI.
+* **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
+* **Batas:** 50 MB; 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
+* **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak. Karena isi biner ditahan, gambar, PDF, dan Office belum bisa dipratinjau dari disk; 34.18b perlu memutuskan daftar tipe yang boleh dikirim sebagai byte.
