@@ -5,7 +5,7 @@ dan `dependencies` di `apps/ui/package.json` serta `apps/desktop/package.json` (
 lisensi dan hak cipta pemiliknya; teks lengkap ada di paket masing-masing (folder `*.dist-info/` atau `node_modules/<paket>/LICENSE`).
 Runtime bawaan installer: Python (PSF License), Electron (MIT, berikut Chromium dan lisensinya di `LICENSES.chromium.html`).
 
-Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini); selain itu belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
+Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini) dan klasifikasi galat Claude Code diport dari Orca (blok MIT Orca di bawah); selain itu belum ada kode yang disalin dari proyek lain di luar daftar ini (lihat [docs/PROVENANCE.md](docs/PROVENANCE.md)).
 
 ## Python (101 paket)
 
@@ -25,6 +25,7 @@ Dua teks disalin dari proyek lain (Ponytail dan Caveman, bagian akhir berkas ini
 | certifi | 2026.7.22 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.2 | MIT |
+| claude-agent-sdk | 0.2.190 | MIT |
 | click | 8.5.0 | BSD-3-Clause |
 | courlan | 1.4.0 | Apache-2.0 |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
@@ -305,7 +306,7 @@ Berkas di `apps/ui/src/assets/logos/` dipakai referensial untuk pemakaian pribad
 
 **Prasyarat rilis publik:** blok lisensi di bawah wajib ikut terdistribusi bersama logo (MIT mensyaratkan pemberitahuan hak cipta dan teks lisensi), dan semua logo wajib ditinjau ulang sesuai catatan "WAJIB TINJAU ULANG" di `apps/ui/src/assets/logos/PROVENANCE.md`. Untuk pemakaian pribadi sekarang belum wajib. Teks diambil dari `gh api repos/<repo>/license` pada 2026-12-09.
 
-### MIT: Orca (stablyai/orca): ikon agen, browser, konektor
+### MIT: Orca (stablyai/orca): ikon agen, browser, konektor, dan klasifikasi galat (`services/agent/cli_engine/claude.py`)
 
 https://github.com/stablyai/orca
 

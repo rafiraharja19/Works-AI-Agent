@@ -128,11 +128,20 @@ class EngineTurnTests(unittest.TestCase):
     def test_permission_request_fails_closed(self) -> None:
         self.assertEqual(self.error(self.turn("permission:shell"))["code"], "permission_handler_missing")
 
-    def test_turn_from_someone_else_is_refused(self) -> None:
-        frames = self.turn("halo", channel="webhook")
-        self.assertEqual(self.error(frames)["code"], "engine_owner_only")
-        self.assertEqual(self.messages(), [])
-        self.works.assert_not_called()
+    def test_turn_from_someone_else_never_starts_the_cli(self) -> None:
+        # Hook dari folder proyek jalan saat sesi CLI dimulai, jadi giliran orang lain tidak boleh memulai proses apa pun.
+        engine = registry.get("fake")
+        with mock.patch.object(engine, "detect", wraps=engine.detect) as detect, \
+                mock.patch.object(engine, "start", wraps=engine.start) as start:
+            for channel in sorted(run_context.UNTRUSTED_CHANNELS):
+                with self.subTest(channel):
+                    self.assertEqual(self.error(self.turn("halo", channel=channel))["code"], "engine_owner_only")
+            detect.assert_not_called()
+            start.assert_not_called()
+            self.assertEqual(self.messages(), [])
+            self.works.assert_not_called()
+            self.turn("halo")
+            start.assert_called_once()  # pembanding: giliran pemilik memang lewat mata-mata ini
 
     def test_attachments_are_refused(self) -> None:
         frames = self.turn("baca ini", upload_candidates=[{"name": "a.txt"}])

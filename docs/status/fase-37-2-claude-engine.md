@@ -61,4 +61,7 @@ Skrip uji ada di luar repo (bisa hilang bila mesin dinyalakan ulang): `C:\Users\
 `connect` CLI asli langsung gagal, hasilnya `session_not_found` dan id tersimpan dibuang. Tanpa panggilan model. Id sesi yang dihentikan di butir 1 diterima `connect`.
 
 ### 3. Fixture: selesai
-`cli_engine/testing/fixtures/claude_stream_hello.jsonl` disaring dari rekaman sesi 1 (tanpa panggilan baru) dengan daftar putih di atas. Blok thinking dibuang. `test_claude_engine.py` 36 lulus.
+`cli_engine/testing/fixtures/claude_stream_hello.jsonl` disaring dari rekaman sesi 2 (tanpa panggilan baru) dengan daftar putih di atas. Blok thinking dibuang. `test_claude_engine.py` 36 lulus.
+
+### 4. Bagian G: selesai
+ADR (bagian uji, keputusan 16 hook proyek), `security-model.md` §21, PROVENANCE, THIRD_PARTY_NOTICES, komentar `shortcut:`. Tes giliran orang lain kini membuktikan `detect` dan `start` mesin tidak dipanggil (gagal bila penjaga dicabut).
