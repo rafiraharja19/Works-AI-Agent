@@ -547,7 +547,7 @@ async def _stream_ask_user_response(
                 save_failed=save_failed,
                 side_chat=True,
                 message_id=None,
-                tainted_by=resumable_state.get("tainted_by") or run_context.tainted_by(),
+                tainted_by=run_context.strong_taint(resumable_state.get("tainted_by")) or run_context.tainted_by(),
             )
         else:
             resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)

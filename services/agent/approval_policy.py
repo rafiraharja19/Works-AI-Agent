@@ -438,6 +438,10 @@ def evaluate(tool: str, args: dict[str, Any], conversation_id: Optional[str] = N
     restricted = restrictions(tool, args)
     if restricted:
         return restricted
+    import work_mode  # impor lokal: work_mode membaca bot_policy, yang mengimpor modul ini
+
+    if work_mode.full_access_active():  # setelah semua batas keras; tools_local.request_approval menegakkan sisanya
+        return Verdict("full_access")
     if is_browser_call(tool, args):  # browser (19.10a): aturan izinkan dan izin sesi per tool tidak berlaku; situs diputuskan browser_control.plan dan izin per situs per percakapan
         return Verdict("ask")
     if is_google_write(tool, args):  # Google tulis (19.7): aturan izinkan dan izin sesi tidak berlaku; selalu kartu (aturan tolak dan blocklist di atas tetap menang)

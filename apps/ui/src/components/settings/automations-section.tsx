@@ -30,8 +30,8 @@ function PauseCard() {
     <PaneCard title="Pause automations" actions={<Switch aria-label="Pause automations" checked={paused} disabled={busy || !ready} onCheckedChange={toggle} />}>
       <PaneNote>
         {paused
-          ? `${since ? `Paused since ${sinceText(since)}. ` : ""}Schedules, proactive checks, starts from other apps, background learning, and messages from Telegram, WhatsApp, and email wait. Tasks that are already running continue; stop those from the chat.`
-          : "Stops everything that starts on its own, in one step. Also in the tray menu, and as /pause in Telegram and WhatsApp."}
+          ? `${since ? `Paused since ${sinceText(since)}. ` : ""}Schedules, proactive checks, starts from other apps, background learning, and messages from Telegram, WhatsApp, and email wait. Running Full access tasks are stopped. Other running tasks and background work continue; stop those from the chat, Jobs, or Background.`
+          : "Stops everything that starts on its own, and any running Full access task, in one step. Also in the tray menu, and as /pause in Telegram and WhatsApp."}
       </PaneNote>
     </PaneCard>
   );

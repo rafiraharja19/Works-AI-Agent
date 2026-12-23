@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 import run_context
 from run_manager import Run, RunManager, manager as default_manager
+from store import remote
 
 CHANNEL_DESKTOP = "desktop"
 CHANNEL_WEB_REMOTE = "web-remote"
@@ -66,6 +67,12 @@ class ChannelLayer:
         from chat_pipeline.stream_response import _stream_chat_response
 
         conv = prepared.get("conversation") or {}
+        if not tainted_by and prepared.get("file_context"):  # berkas terlampir = isi dari luar (ADR 31d keputusan 2)
+            tainted_by = run_context.EXTERNAL_TAINT + "attachment"
+        # Lanjutan otomatis (kanal scheduler) bukan pesan baru: catatan pengirim sebelumnya tetap berlaku.
+        if conv.get("id") and principal.channel != CHANNEL_SCHEDULER and not (prepared.get("incognito") or prepared.get("side_chat_mode")):
+            view_only = principal.channel == CHANNEL_WEB_REMOTE and not await asyncio.to_thread(remote.device_can_approve, principal.id)
+            await asyncio.to_thread(remote.note_sender, conv["id"], view_only=view_only)
         eff_team = team_id or conv.get("team_id")
         eff_bot = bot_id if bot_id is not None else conv.get("bot_id")
         return await self.runs.start(
