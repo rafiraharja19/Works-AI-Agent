@@ -626,13 +626,14 @@ async def _stream_chat_response(
             terse_text=terse_text,
             bot_context=bot_prompt_ctx,
             global_memory_text=caps.memory_block,
+            persona_text=caps.persona_block,
+            about_text=caps.about_block,
+            project_text=caps.project_block,
         )
         if policy is not None and policy.bot_id:
             interview = await asyncio.to_thread(bot_kickoff.prompt_block, policy.bot_id, run_context.current().conversation_id)
             if interview:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + interview)
-        if caps.personal_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if status_conversation_id:
             goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
             goal_frame = await asyncio.to_thread(goals.frame, status_conversation_id) if goal_block else None
@@ -654,8 +655,6 @@ async def _stream_chat_response(
         if caps.local_tools:
             # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
-        if caps.project_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
             guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
             if guidance:

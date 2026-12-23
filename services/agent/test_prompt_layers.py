@@ -11,12 +11,15 @@ from pathlib import Path
 from unittest import mock
 
 import agent_memory
+import context_usage
 import personal
 import project_instructions
 import prompt_builder
 import tools_local
 from chat_pipeline import stream_response
 from providers.common import CACHE_BOUNDARY
+from router import classify_message
+from schemas import ContextResult
 from store import audit, bot_teams, bots, chat_data, db
 from test_search_memory import fake_embedder
 
@@ -145,10 +148,34 @@ class LayerOrderSnapshotTests(PromptHarness):
 
 
 _AFTER_BOUNDARY = ["route", "team_notes", "files", "response", "datetime"]
-# Sebelum 31c.3: persona, about me, dan instruksi proyek ditempel di belakang tanggal/jam (di luar awalan cache).
-PLAIN = ["rules", "user", "prefs", "summary", "BOUNDARY", *_AFTER_BOUNDARY, "persona", "about", "environment", "project"]
-BOT = ["rules", "soul", "user", "prefs", "summary", "BOUNDARY", "route", "team_notes", "bot_memory", "files", "response", "datetime", "persona", "about", "project"]
+# ADR 31c bagian 2.3. Hanya blok lingkungan yang masih ditempel ``stream_response`` di belakang.
+PLAIN = ["rules", "persona", "project", "user", "about", "prefs", "summary", "BOUNDARY", *_AFTER_BOUNDARY, "environment"]
+BOT = ["rules", "persona", "soul", "project", "user", "about", "prefs", "summary", "BOUNDARY", "route", "team_notes", "bot_memory", "files", "response", "datetime"]
 INCOGNITO = ["rules", "user", "summary", "BOUNDARY", "route", "files", "response", "datetime"]
+
+
+class OwnerLayerTests(PromptHarness):
+    """31c.3: persona dan instruksi proyek dirakit ``build_prompt``, bukan ditempel di belakang."""
+
+    def test_persona_and_project_are_inside_the_cached_prefix_once(self) -> None:
+        text = self.send(self.conversation())["system_instruction"]
+        stable = text.split(CACHE_BOUNDARY)[0]
+        for marker in ("PERSONA (", "TENTANG PENGGUNA", "INSTRUKSI PROYEK"):
+            self.assertEqual((text.count(marker), stable.count(marker)), (1, 1), marker)
+
+    def test_prompt_hash_changes_with_persona(self) -> None:
+        def built(persona: str):
+            return prompt_builder.build_prompt("halo", classify_message("halo"), ContextResult(recent_history=[]), persona_text=persona)
+
+        self.assertNotEqual(built("PERSONA (a):\nsantai").prompt_hash, built("PERSONA (a):\nformal").prompt_hash)
+
+    def test_context_usage_counts_each_owner_layer_once(self) -> None:
+        seen: list[str] = []
+        with mock.patch.object(context_usage, "estimate_tokens", side_effect=lambda text: seen.append(text) or 1):
+            context_usage._baseline_sources("")
+        system = max(seen, key=len)
+        for marker in ("PERSONA (", "TENTANG PENGGUNA", "INSTRUKSI PROYEK"):
+            self.assertEqual(system.count(marker), 1, marker)
 
 
 class TimezoneLineTests(unittest.TestCase):

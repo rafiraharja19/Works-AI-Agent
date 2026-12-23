@@ -1935,6 +1935,9 @@ def build_prompt(
     terse_text: str = "",
     bot_context: Any = None,
     global_memory_text: str = "",
+    persona_text: str = "",
+    about_text: str = "",
+    project_text: str = "",
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -1970,6 +1973,12 @@ def build_prompt(
     message = redact_secrets(message)
     stored_files_text = redact_secrets(stored_files_text)
     account_preferences_text = redact_secrets(account_preferences_text or "")  # preferensi akun juga tidak boleh membawa rahasia ke model (21.7-7, D3-18)
+
+    # 31c.3: persona, about me, dan instruksi proyek = teks tulisan orang; satu batas penyaring (tag palsu, penanda cache, rahasia).
+    persona_text, about_text, project_text = (bot_memory.sanitize_prompt_data(text)[0] for text in (persona_text, about_text, project_text))
+    persona_section = f"\n{persona_text}\n" if persona_text else ""
+    about_section = f"\n\n{about_text}" if about_text else ""
+    project_section = f"\n{project_text}\n" if project_text else ""
 
     user_name_line = _format_user_name(user_name)
     datetime_line = _format_datetime_line()
@@ -2092,16 +2101,16 @@ def build_prompt(
     bot_memory_section = _format_bot_memory(bot_context)
     memory_layers_section = "".join((global_memory_section, team_notes_section, bot_memory_section))
 
-    # 15.3-a: awalan yang sama antar-giliran di depan (basis, soul bot, nama, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
+    # 15.3-a: awalan yang sama antar-giliran di depan (basis, persona, soul bot, instruksi proyek, nama, about me, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
     # provider terpakai; bagian yang berubah per giliran (termasuk 3 lapis memori data) menyusul, dan tanggal/jam PALING AKHIR.
     stable_part = f"""
 {base_system_prompt}
-{bot_soul_section}
+{persona_section}{bot_soul_section}{project_section}
 ============================================================
 USER CONTEXT
 ============================================================
 
-{user_name_line}
+{user_name_line}{about_section}
 {account_preferences_section}
 ============================================================
 CONVERSATION SUMMARY
@@ -2140,7 +2149,7 @@ CURRENT DATE AND TIME
 {datetime_line}
 """
     system_instruction = stable_part + CACHE_BOUNDARY + variable_part
-    has_bot_layers = bool(bot_soul_section or memory_layers_section)
+    has_own_layers = bool(persona_section or about_section or project_section or bot_soul_section or memory_layers_section)
 
     return PromptResult(
         system_instruction=system_instruction.strip(),
@@ -2158,7 +2167,7 @@ CURRENT DATE AND TIME
         ),
         prompt_hash=(
             hashlib.sha256(system_instruction.strip().encode("utf-8")).hexdigest()
-            if response_outline is not None or has_bot_layers else
+            if response_outline is not None or has_own_layers else
             compute_prompt_target_hash(depth_policy="rich" if rich_active else "legacy")
             if planner_active
             else None

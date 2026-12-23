@@ -120,8 +120,9 @@ def _baseline_sources(conversation_id: str) -> dict[str, tuple[int, Optional[int
     files_text = format_stored_files_block(files)
     preferences = preferences_block_for()
     prompt = build_prompt(message="", route=classify_message(""), context=ContextResult(recent_history=[]), stored_files_text="",
-                          account_preferences_text="", web_search_available=web_search_configured())
-    system_text = "\n\n".join(filter(None, (prompt.system_instruction, caps.personal_block, caps.project_block, caps.environment_block)))
+                          account_preferences_text="", web_search_available=web_search_configured(),
+                          persona_text=caps.persona_block, about_text=caps.about_block, project_text=caps.project_block)
+    system_text = "\n\n".join(filter(None, (prompt.system_instruction, caps.environment_block)))
     own = [PERSONAL_REMINDERS_TOOL, WEB_SEARCH_TOOL, CALCULATOR_TOOL, ASK_USER_QUESTION_TOOL, *(t for t in caps.tools() if t is not caps.mcp_tool)]
     if files_text:
         own.append(OPEN_FILE_TOOL)
