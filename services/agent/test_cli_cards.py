@@ -145,7 +145,7 @@ class AnswerTests(Case):
         self.assertEqual(cards(frames), [])
         self.assertIn("before", text(frames))  # diputar ulang dari awal: desktop memulai akumulator kosong
         self.assertIn("allow", text(frames))
-        self.assertEqual(frames[-1]["type"], "done")
+        self.assertEqual(frames[-1]["type"], "response_done")
         await self.done(run)
         await self.assert_no_card_anywhere(run)
         await self.carded("ask:echo 1")  # sekali saja: giliran berikut tetap berkartu
@@ -172,7 +172,7 @@ class AnswerTests(Case):
         self.assertNotEqual(second["pending_id"], first["pending_id"])
         await self.refused(first["pending_id"], 409)
         frames = await self.answered(second["pending_id"], approval_card.DENY_ID)
-        self.assertEqual((cards(frames), frames[-1]["type"]), ([], "done"))
+        self.assertEqual((cards(frames), frames[-1]["type"]), ([], "response_done"))
         self.assertIn("allow deny", text(frames))
 
     async def test_double_and_concurrent_answers_have_one_winner(self) -> None:
@@ -227,6 +227,12 @@ class LifecycleTests(Case):
 
     async def test_hard_stop_while_the_card_is_open(self) -> None:
         run, card = await self.carded("ask:echo 1")
+        manager.stop_full_access()  # giliran Manual: tidak bisa bertindak tanpa kartu, jadi kartunya tetap terbuka (K-14)
+        await asyncio.sleep(0)
+        self.assertFalse(run.finished)
+        self.assertIsNotNone(live_cards.get(card["pending_id"]))
+        # Satu-satunya jalan kartu terbuka di run Full access: giliran mulai Full access, turun mode, kartu muncul, naik lagi.
+        run.context.outcome[work_mode.TURN_MODE_KEY] = "full_access"
         work_mode.set_mode(self.cid, "full_access")
         manager.stop_full_access()
         await asyncio.sleep(0)
@@ -303,7 +309,7 @@ class AuthorityTests(Case):
 
     async def test_ordinary_turn_is_unchanged(self) -> None:
         run, frames = await self.start("halo")
-        self.assertEqual((text(frames), frames[-1]["type"], cards(frames)), ("halo", "done", []))
+        self.assertEqual((text(frames), frames[-1]["type"], cards(frames)), ("halo", "response_done", []))
 
 
 if __name__ == "__main__":
