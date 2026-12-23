@@ -19,6 +19,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, AsyncIterator, Callable, Optional
 
+import executor
 import process_manager
 from cli_engine import auth_env
 from cli_engine.base import (AgentEngine, Availability, EngineCapabilities, EngineError, EngineInfo, EngineProtocolError,
@@ -360,20 +361,33 @@ class SdkClient:
         # ``permission_prompt_tool_name`` diisi SDK sendiri hanya untuk transport buatannya.
         self._transport = Transport(prompt=idle(), options=replace(configured, permission_prompt_tool_name="stdio"))
         self._client = ClaudeSDKClient(configured, transport=self._transport)
+        self._busy, self._stopped = True, False  # sibuk sampai tersambung: hook SessionStart jalan di dalam ``connect``
 
     async def connect(self) -> None:
         await self._client.connect()
+        self._busy = False
 
     async def query(self, text: str) -> None:
+        self._busy, self._stopped = True, False
         await self._client.query(text)
 
-    def receive_response(self) -> AsyncIterator[Any]:
-        return self._client.receive_response()
+    async def receive_response(self) -> AsyncIterator[Any]:
+        async for message in self._client.receive_response():
+            if type(message).__name__ == "ResultMessage":
+                self._busy = False
+            yield message
 
     async def interrupt(self) -> None:
+        self._stopped = True
         await self._client.interrupt()
 
     async def disconnect(self) -> None:
+        process = self._transport._process
+        # Stop atau giliran belum selesai: matikan pohonnya selagi CLI masih hidup. ``pwsh`` Microsoft Store (dipakai CLI bila
+        # Git Bash tidak ketemu) tidak masuk Job Object, jadi job saja menyisakan hook dan anaknya.
+        # shortcut: anak yang induknya sudah keluar tidak terjangkau pohon proses; di Git Bash atau Windows PowerShell job yang menangkapnya.
+        if process is not None and (self._busy or self._stopped):
+            await asyncio.to_thread(executor._kill_tree, process)
         try:
             await self._client.disconnect()  # tertib dulu supaya transkrip sesi tersimpan untuk resume
         finally:

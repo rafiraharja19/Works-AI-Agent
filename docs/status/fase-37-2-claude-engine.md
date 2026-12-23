@@ -49,3 +49,10 @@ Skrip uji ada di luar repo (bisa hilang bila mesin dinyalakan ulang): `C:\Users\
 - Lanjutan kartu dari giliran Works yang sudah terjeda sebelum mesin dipilih tetap berjalan di loop Works.
 - Side chat dan incognito tetap loop Works. Edit dan regenerate mengirim ulang ke sesi CLI yang sama.
 - `claude auth status` berisi data pribadi: jangan dicatat.
+
+## Sesi 3 (2026-12-23)
+
+### 1. Stop pada CLI asli: lulus sesudah satu perbaikan
+- Giliran berakhir `interrupted`; CLI dan cucu proses dari hook mati; `cancel` 1,04 detik. PATH tiruan backend desktop (dari registry), CLI memakai Git Bash. `usage` giliran yang dihentikan dilaporkan CLI sebagai 0.
+- Temuan: bila Git Bash tidak ketemu, CLI menjalankan hook lewat `pwsh`. Di mesin ini `pwsh` berasal dari Microsoft Store dan **tidak masuk Job Object**, jadi Stop menyisakan seluruh pohon hook. Perbaikan: `SdkClient.disconnect` mematikan pohon proses (`taskkill /T`) bila giliran dihentikan atau belum selesai; penutupan biasa tetap tertib. Terbukti pada CLI asli dengan hook yang masih berjalan, tanpa panggilan model.
+- Batas (`shortcut:`): di jalur `pwsh` Store, anak yang induk hook-nya sudah keluar tetap hidup.

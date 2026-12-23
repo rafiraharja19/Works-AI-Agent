@@ -181,6 +181,30 @@ class SdkClientTests(unittest.IsolatedAsyncioTestCase):
                 await anyio.sleep(0.05)
         await process.aclose()
 
+    @unittest.skipUnless(sys.platform == "win32", "taskkill /T")
+    async def test_stop_kills_children_that_escaped_the_job(self) -> None:
+        """``pwsh`` Microsoft Store tidak masuk Job Object, jadi Stop harus mematikan lewat pohon proses juga."""
+        spec = SessionSpec(mode="manual", read_only=False)
+        client = claude.SdkClient(spec, {**claude.build_options(spec), "cli_path": sys.executable}, self.refuse)
+        client._client = mock.AsyncMock()
+        code = ("import subprocess,sys,time; child=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],"
+                "stdout=subprocess.DEVNULL); print(child.pid,flush=True); time.sleep(60)")
+        for stopped in (False, True):
+            process = await anyio.open_process([sys._base_executable, "-c", code], stdout=subprocess.PIPE)
+            with anyio.fail_after(20):
+                child = int((await process.stdout.receive()).strip())
+            client._transport._process, client._transport.job = process, None  # seperti anak yang lolos dari job
+            await client.connect()
+            if stopped:
+                await client.interrupt()
+            await client.disconnect()
+            with anyio.move_on_after(10):
+                while stopped and alive(child):
+                    await anyio.sleep(0.05)
+            self.assertEqual(alive(child), not stopped, f"stopped={stopped}")  # penutupan biasa tetap tertib
+            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+            await process.aclose()
+
 
 class BoundaryTests(unittest.TestCase):
     def test_adapter_never_reads_credentials_or_registers_itself(self) -> None:
