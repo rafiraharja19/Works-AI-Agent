@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export const inputClass =
   "h-8 w-full min-w-0 rounded-control border-[0.5px] border-emphasis bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground disabled:opacity-60";
@@ -60,49 +61,70 @@ export function Card({
   );
 }
 
-/** Judul kelompok di luar kartu (P23): 1 px di atas isi (Settings 14, halaman 15 lewat `.page-scale`), 600, teks utama. `note` (kalimat penjelas sesudah titik tengah): ukuran sama, 400, muted. */
+/** Judul kelompok di luar kartu (P23): 1 px di atas isi (Settings 14, halaman 15 lewat `.page-scale`), 600, teks utama. `note` (kalimat penjelas) di bawahnya, footnote muted. Jarak antar kelompok diatur `styles.css` lewat `.pane-group`. */
 export const PaneHeading = ({ children, note }: { children: ReactNode; note?: string }) => (
-  <h2 className="px-1 pb-1.5 pt-0.5 text-(length:--pane-heading) font-semibold text-foreground">
-    {children}
-    {note ? <span className="font-normal text-muted-foreground"> · {note}</span> : null}
-  </h2>
+  <div className="pane-group pane-head mb-3 flex flex-col gap-1">
+    <h2 className="text-(length:--pane-heading) font-semibold leading-[1.4] text-foreground">{children}</h2>
+    {note ? <p className="text-footnote leading-[1.35] text-muted-foreground">{note}</p> : null}
+  </div>
 );
 
 /**
- * Kartu baris (P24, Apple grouped): latar `grouped-card`, radius 12, 0,5 px. Tanpa `title` isinya hanya baris (`Row`/`PaneRow`/`FormRow`).
- * Tanpa `title` kartu memberi jarak bawah 12 (urutan `PaneHeading` + kartu); dengan `title` jarak diatur induk. Dengan `title` ada header `.ch` 13/500 dengan `note`, `badge`, `actions` di kanan.
+ * Kartu baris (works-design.md §4.1, K1): judul di luar kartu, badan `grouped-card` radius 14 dengan garis 1 px, tanpa bayangan.
+ * Isinya baris (`Row`/`PaneRow`/`FormRow`) yang menjorok sendiri, jadi badan kartu tanpa padding samping. Jarak 12/40 px diatur `styles.css`.
  */
 export function PaneCard({ title, icon, note, badge, actions, id, children }: { title?: string; icon?: ReactNode; note?: string; badge?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
   return (
-    <section id={id} className={cn("overflow-hidden rounded-xl border-hairline bg-grouped-card", !title && "mb-3")}>
+    <section id={id} className={cn("pane-card flex flex-col gap-3", title && "pane-group")}>
       {title ? (
-        <header className="flex items-center gap-2 px-3.5 py-2.5 text-(length:--pane-card-title,var(--text-callout)) font-medium text-foreground">
-          {icon}
-          <h2 className="font-medium">{title}</h2>
-          {note ? <small className="text-footnote font-normal text-muted-foreground">· {note}</small> : null}
-          {badge}
-          {actions ? <span className="ml-auto flex items-center gap-1.5 font-normal">{actions}</span> : null}
+        <header data-card-head className="flex items-end gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {icon}
+              <h2 className="text-(length:--pane-card-title,var(--text-headline)) font-semibold leading-[1.4] text-foreground">{title}</h2>
+              {badge}
+            </div>
+            {note ? <p className="text-footnote leading-[1.35] text-muted-foreground">{note}</p> : null}
+          </div>
+          {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
         </header>
       ) : null}
-      {children}
+      <div data-card-body className="overflow-hidden isolate rounded-card border border-border bg-grouped-card empty:hidden">
+        {children}
+      </div>
     </section>
   );
 }
 
-const ROW_CLASS = "border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0";
+// Baris menjorok sendiri (mx-5), bukan lewat padding badan kartu: isi tulisan tangan yang sudah berpadding tidak jadi ganda.
+const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-callout first:border-t-0";
 
-/** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 0,5 px di atas kecuali baris pertama. */
-export function Row({ label, description, htmlFor, icon, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>
+/**
+ * Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 1 px di atas kecuali baris pertama.
+ * Dengan `onClick` (K2) seluruh baris menjadi satu tombol: `children` harus tanpa kontrol interaktif dan `htmlFor` diabaikan.
+ */
+export function Row({ label, description, htmlFor, icon, onClick, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; onClick?: () => void; children?: ReactNode }) {
+  // Di dalam tombol hanya boleh isi frasa, dan label tidak boleh.
+  const Box = onClick ? "span" : "div";
+  const Label = onClick ? "span" : "label";
+  const content = (
+    <>
       {icon}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <label htmlFor={htmlFor} className="text-foreground">
+      <Box className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Label htmlFor={onClick ? undefined : htmlFor} className="font-medium text-foreground">
           {label}
-        </label>
+        </Label>
         {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
-      </div>
-      {children ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div> : null}
+      </Box>
+      {children ? <Box className="ml-auto flex shrink-0 items-center gap-1.5">{children}</Box> : null}
+    </>
+  );
+  if (!onClick) return <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>{content}</div>;
+  return (
+    <div className={cn("card-link", ROW_CLASS, "py-0")}>
+      <UnstyledButton type="button" onClick={onClick} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 py-[9px] text-left">
+        {content}
+      </UnstyledButton>
     </div>
   );
 }
@@ -121,7 +143,7 @@ export function FormRow({ label, description, htmlFor, children }: { label: stri
   return (
     <div className={cn("flex flex-col gap-2", ROW_CLASS)}>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <label htmlFor={htmlFor} className="text-foreground">
+        <label htmlFor={htmlFor} className="font-medium text-foreground">
           {label}
         </label>
         {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}

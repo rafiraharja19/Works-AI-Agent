@@ -130,7 +130,7 @@ describe("Models & keys pane (8.2b)", () => {
   it("counts connected providers and flags a rejected key with a Replace key button", async () => {
     stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE, REJECTED] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
     renderWithApp(<ProvidersSection />);
-    expect(await screen.findByText("· 2 connected")).toBeTruthy();
+    expect(await screen.findByText("2 connected")).toBeTruthy();
     expect(screen.getByText("Key rejected. Replace it to use Anthropic models.")).toBeTruthy();
     expect(screen.getByText("1 key")).toBeTruthy();
     expect(screen.getByText("3 keys · rotates on limit")).toBeTruthy();
