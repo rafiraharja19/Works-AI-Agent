@@ -95,7 +95,7 @@ try {
       const hasBar = await ev(`!!${modal}.querySelector("[role=progressbar]")`);
       check("light: setelah isi batas bulanan, bar dan 'of $12.50' tampil", hasBar && (await ev(`${modal}.innerText.includes("of $12.50")`)));
       await shot("light", "usage-disimpan");
-      await ev(`location.hash = "#/settings?section=usage"`); await page.send("Page.reload");
+      await ev(`location.hash = "#/settings?section=usage"`); await ev(`window.__old = 1`); await page.send("Page.reload"); await waitFor(() => ev(`!window.__old`), 20_000);
       await waitFor(() => ev(`!!${modal}?.querySelector('input[aria-label="Per month"]')`), 20_000); await sleep(800);
       const vals = await ev(`[${modal}.querySelector('input[aria-label="Per month"]').value, ${modal}.querySelector('input[aria-label="Per task"]').value]`);
       check("light: nilai budget bertahan setelah muat ulang", vals[0] === "12.5" && vals[1] === "75000", JSON.stringify(vals));

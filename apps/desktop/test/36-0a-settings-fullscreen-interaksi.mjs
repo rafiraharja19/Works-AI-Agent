@@ -36,7 +36,7 @@ const port = await freePort();
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, NO_PROXY: "127.0.0.1,localhost" };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir, "--disable-features=CalculateNativeWinOcclusion"], { env, stdio: "ignore" });
 let page;
 const ev = (expr) => page.evaluate(expr);
 const results = [];
@@ -145,6 +145,18 @@ const key = async (k, vk) => {
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code: k, windowsVirtualKeyCode: vk });
   await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: vk });
 };
+/** Kolom isi: maksimal 720 px, terpusat, dan tidak ada isi pane yang keluar darinya. */
+const column = () => ev(`(() => {
+  const col = document.querySelector("[data-settings-page] .settings-scale > div");
+  const box = col.parentElement, c = col.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const left = c.left - b.left, right = b.left + box.clientWidth - c.right;
+  const out = [...col.querySelectorAll("*")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && getComputedStyle(e).position !== "fixed" && !e.closest(".sr-only") && (r.left < c.left - 2 || r.right > c.right + 2) && !e.closest("[class*=overflow-x-auto]"); });
+  return { w: Math.round(c.width), left: Math.round(left), right: Math.round(right), out: out.slice(0, 3).map((e) => e.tagName + " " + e.textContent.slice(0, 30)) };
+})()`);
+const centered = async (name) => {
+  const c = await column();
+  check(name, c.w <= 720 && Math.abs(c.left - c.right) <= 1 && c.out.length === 0, JSON.stringify(c));
+};
 const inSettings = () => ev(`!!document.querySelector("[data-settings-page]")`);
 const openSettings = async () => {
   await ev(`(() => { const a = [...document.querySelectorAll('[data-app-sidebar-slot] a[href*="/settings"]')].find((a) => a.textContent.trim() === "Settings"); a.focus(); a.click(); })()`);
@@ -228,7 +240,7 @@ try {
     const view = await waitFor(async () => connectPage(port, { urlIncludes: BASE }).catch(() => null), 20_000);
     check(`[${theme}] view browser ada`, Boolean(view));
     const visibility = () => view.evaluate(`document.visibilityState`);
-    check(`[${theme}] view browser terlihat sebelum Settings`, await waitFor(async () => (await visibility()) === "visible", 8_000));
+    check(`[${theme}] view browser terlihat sebelum Settings`, await waitFor(async () => (await visibility()) === "visible", 8_000), JSON.stringify([await visibility(), await ev(`document.visibilityState`), await ev(`!!document.querySelector("[role=menu],[role=dialog],[role=listbox],[data-radix-popper-content-wrapper]")`), await ev(`document.querySelector('[data-tab-id="tab-web"]')?.getAttribute("aria-selected")`)]));
     await view.evaluate(`window.__marker = 7`);
     await openSettings();
     check(`[${theme}] view native tersembunyi saat Settings terbuka`, await waitFor(async () => (await visibility()) === "hidden", 8_000), await visibility());
@@ -258,6 +270,30 @@ try {
         await sleep(400);
         check(`[${theme} ${w}x${h}] Esc menutup panel samping saja`, (await inSettings()) && (await ev(`document.querySelector('[aria-label="Browse settings"]').getAttribute("aria-expanded")`)) === "false");
       }
+    }
+    // kolom tengah: semua pane, termasuk Teams & bots (Team, Bots Profile, Soul & memory)
+    for (const w of [1280, 1920]) {
+      await size(w, w === 1920 ? 1080 : 800);
+      const panes = await ev(`document.querySelectorAll('[data-settings-page] nav a').length`);
+      for (let i = 0; i < panes; i++) {
+        const name = await ev(`(() => { const a = document.querySelectorAll('[data-settings-page] nav a')[${i}]; a.click(); return a.textContent.trim(); })()`);
+        await sleep(700);
+        await centered(`[${theme} ${w}] kolom tengah: ${name}`);
+      }
+      await ev(`location.hash = "#/settings?section=teams"`);
+      await sleep(1_200);
+      await centered(`[${theme} ${w}] kolom tengah: Team`);
+      await shot(`${theme}-teams-${w}`);
+      check(`[${theme} ${w}] segmen Bots`, await click(byText("[data-settings-page] .settings-scale button, [data-settings-page] .settings-scale [role=radio]", "Bots")));
+      await sleep(1_200);
+      check(`[${theme} ${w}] buka bot`, await click(byText("[data-settings-page] .settings-scale button", "Open")));
+      await sleep(1_200);
+      await centered(`[${theme} ${w}] kolom tengah: Bots Profile`);
+      await shot(`${theme}-bots-profile-${w}`);
+      check(`[${theme} ${w}] segmen Soul & memory`, await click(byText("[data-settings-page] .settings-scale button, [data-settings-page] .settings-scale [role=radio]", "Soul & memory")));
+      await sleep(1_200);
+      await centered(`[${theme} ${w}] kolom tengah: Soul & memory`);
+      await shot(`${theme}-bots-soul-${w}`);
     }
     await size(1280, 800);
     await key("Escape", 27);

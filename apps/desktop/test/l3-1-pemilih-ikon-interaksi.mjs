@@ -64,7 +64,9 @@ try {
   for (const theme of ["light", "dark"]) {
     console.log(`\n== tema ${theme} ==`);
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.hash = "#/settings?section=subagents")`);
+    await ev(`window.__old = 1`);
     await page.send("Page.reload");
+    await waitFor(() => ev(`!window.__old`), 20_000);
     await waitFor(() => ev(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Edit")`), 30_000);
     await sleep(1000);
     check(`${theme}: avatar di daftar profil`, (await ev(`document.querySelectorAll("[data-settings-page] [role=img], main [role=img]").length`)) > 0);

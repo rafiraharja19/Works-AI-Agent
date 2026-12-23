@@ -97,7 +97,9 @@ try {
     const ids = await ev(`[...${modal}.querySelectorAll("nav a")].map((a) => new URL(a.href, location.href).hash)`);
     for (const [i, hash] of ids.entries()) {
       await ev(`location.hash = ${JSON.stringify(hash.replace(/^#?/, "#"))}`);
+      await ev(`window.__old = 1`);
       await page.send("Page.reload");
+      await waitFor(() => ev(`!window.__old`), 20_000);
       await waitFor(() => ev(`!!${modal}?.querySelector("nav a[aria-current=page]")`), 20_000);
       await sleep(300);
       const cur = await ev(`${modal}?.querySelector("nav a[aria-current=page]")?.textContent.trim()`);
