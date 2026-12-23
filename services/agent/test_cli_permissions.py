@@ -246,6 +246,90 @@ class TableTests(Case):
         self.assertEqual(len(self.cards), 1)
 
 
+class OutsideContentTests(Case):
+    """Sesi 3: teks mesin sendiri bukan isi luar; alat luar, taint sebelum giliran, dan berkas unduhan tetap isi luar."""
+
+    def handler(self):
+        handler = engine_permissions.make_handler(str(self.work), self.ask)
+        run_context.mark_tainted("cli_engine")  # seperti ``events.to_frames`` pada teks pertama mesin
+        return handler
+
+    async def use(self, handler, name: str = "Bash", data: dict | None = None, kind: str | None = None) -> str:
+        data = {"command": "echo hi"} if data is None else data
+        event = EngineEvent("permission_request", {"request_id": "r1", "name": name, "kind": kind or KINDS.get(name, "other"), "input": data})
+        return await handler(event)
+
+    async def test_engine_text_does_not_cancel_allow_for_this_chat(self) -> None:
+        handler, self.answer = self.handler(), approval_card.SESSION_ID
+        self.assertEqual([await self.use(handler), await self.use(handler)], ["allow", "allow"])
+        self.assertEqual(len(self.cards), 1)
+
+    async def test_engine_text_does_not_cancel_auto(self) -> None:
+        work_mode.set_mode(self.conversation, "auto")
+        self.assertEqual(await self.use(self.handler()), "allow")
+        self.assertEqual(self.cards, [])
+
+    async def test_an_outside_tool_cancels_both_until_the_turn_ends(self) -> None:
+        self.answer = approval_card.SESSION_ID
+        await self.use(self.handler())
+        outside = ("WebFetch", "WebSearch", "Task", "mcp__works__web_search", "mcp__srv__do", "Frobnicate")
+        for mode in ("manual", "auto"):
+            work_mode.set_mode(self.conversation, mode)
+            for name in outside:
+                for how in ("asked", "started"):  # juga alat yang diizinkan otomatis oleh CLI: hanya ``tool_started``
+                    with self.subTest(mode=mode, name=name, how=how):
+                        handler = self.handler()
+                        if how == "asked":
+                            self.answer = approval_card.DENY_ID
+                            await self.use(handler, name, {"x": 1})
+                        else:
+                            handler.observe(EngineEvent("tool_started", {"name": name, "kind": "other", "input": {}}))
+                        self.cards.clear()
+                        self.answer = approval_card.APPROVE_ID
+                        await self.use(handler)
+                        await self.use(handler)
+                        self.assertEqual(len(self.cards), 2)
+        self.cards.clear()
+        await self.use(self.handler())  # giliran berikut bersih lagi
+        self.assertEqual(self.cards, [])
+
+    async def test_local_tools_do_not_set_the_flag(self) -> None:
+        self.answer = approval_card.SESSION_ID
+        handler = self.handler()
+        for name in ("Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"):
+            handler.observe(EngineEvent("tool_started", {"name": name, "input": {"file_path": "a.txt", "pattern": "a"}}))
+        await self.use(handler)
+        self.cards.clear()
+        await self.use(handler)
+        self.assertEqual(self.cards, [])
+
+    async def test_taint_from_before_the_turn_still_counts(self) -> None:
+        self.answer = approval_card.SESSION_ID
+        await self.use(self.handler())
+        run_context.current().outcome.clear()
+        run_context.mark_tainted("web:example.invalid")
+        self.cards.clear()
+        await self.use(self.handler())
+        self.assertEqual(len(self.cards), 1)
+
+    async def test_reading_a_downloaded_file_sets_the_flag(self) -> None:
+        downloaded = self.work / "unduhan.txt"
+        downloaded.write_text("isi", encoding="utf-8")
+        Path(f"{downloaded}:Zone.Identifier").write_text("[ZoneTransfer]", encoding="utf-8")
+        self.answer = approval_card.SESSION_ID
+        await self.use(self.handler())
+        for how in ("asked", "started"):
+            with self.subTest(how=how):
+                handler = self.handler()
+                if how == "asked":
+                    self.assertEqual(await self.use(handler, "Read", {"file_path": "unduhan.txt"}), "allow")
+                else:
+                    handler.observe(EngineEvent("tool_started", {"name": "Read", "input": {"file_path": str(downloaded)}}))
+                self.cards.clear()
+                await self.use(handler)
+                self.assertEqual(len(self.cards), 1)
+
+
 class PathTests(Case):
     async def decided(self, name: str, data: dict, cwd: Path | None = None) -> tuple[str, str | None]:
         self.cards.clear()

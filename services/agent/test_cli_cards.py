@@ -159,6 +159,14 @@ class AnswerTests(Case):
         self.assertIn("allow", text(frames))
         await self.carded("ask:echo 1", cid=self.conversation())
 
+    async def test_the_chat_grant_holds_until_the_cli_uses_an_outside_tool_by_itself(self) -> None:
+        run, card = await self.carded("ask:say x|echo 1|echo 1")  # teks mesin dulu: taint ``cli_engine`` sudah terpasang
+        await self.answered(card["pending_id"], approval_card.SESSION_ID)
+        await self.done(run)  # perintah kedua jalan tanpa kartu
+        run, _ = await self.start("ask:say x|echo 1")
+        await self.done(run)
+        await self.carded("ask:say x|tool WebFetch|echo 1")  # hanya ``tool_started``: CLI mengizinkannya sendiri
+
     async def test_deny(self) -> None:
         run, card = await self.carded("ask:echo 1")
         self.assertIn("deny", text(await self.answered(card["pending_id"], approval_card.DENY_ID)))

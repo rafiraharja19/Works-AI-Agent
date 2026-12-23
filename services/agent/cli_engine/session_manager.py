@@ -106,6 +106,8 @@ class SessionManager:
                     lost = lost or data["code"] == "session_not_found"
                 event = EngineEvent(event.type, data)
                 finished = event.type == "turn_done"
+                if event.type == "tool_started" and (observe := getattr(handler, "observe", None)):
+                    observe(event)  # alat yang diizinkan CLI sendiri tidak pernah sampai ke penangan
                 yield event
                 if event.type == "permission_request":
                     waited = time.monotonic()

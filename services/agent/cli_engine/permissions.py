@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
-from cli_engine.events import EngineEvent
+from cli_engine.events import UNTRUSTED_SOURCE, EngineEvent
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +57,8 @@ async def decide(handler: Optional[PermissionHandler], event: EngineEvent, timeo
 
 AskCard = Callable[[dict], Awaitable[Any]]  # approval Works -> jawaban ``[{"selected": [id atau label]}]``
 ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn._work_folder``
+# Alat CLI yang hasilnya lokal (ADR 31d: keluaran shell bukan isi luar). Alat lain, termasuk MCP, subagen, dan yang tak dikenal = isi luar.
+LOCAL_TOOLS = frozenset({"Bash", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
 
 
 class StopTurn(Exception):
@@ -187,9 +189,21 @@ def _blocked(call: _Call) -> Optional[str]:
     return restricted.reason if restricted else None
 
 
-def _judge(cwd: str, name: str, kind: str, data: Any) -> tuple[_Call, str, tuple]:
+def _reads_download(cwd: str, data: Any) -> bool:
+    """Alat lokal yang menunjuk berkas bertanda unduhan (``file_path``/``notebook_path``/``path`` berupa satu berkas)."""
+    import untrusted
+
+    if not isinstance(data, dict):
+        return False
+    # shortcut: Grep atas folder dan ``cat`` lewat shell tidak diperiksa per berkas; perketat bila hook ``PreToolUse`` (sesi 4) memberi daftar berkasnya.
+    return any(isinstance(data.get(key), str) and untrusted.is_downloaded(os.path.join(cwd, os.path.expanduser(data[key]))) for key in ("file_path", "notebook_path", "path"))
+
+
+def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Optional[str]]) -> tuple[_Call, str, tuple]:
     """``(panggilan, "run"|"ask"|"deny", audit)``. Sinkron: dijalankan di thread (DB, dan smart approval memanggil model)."""
+    import run_context
     import tools_local
+    from cli_engine import live_cards
 
     call = _map(cwd, name, kind, data)
     reason = _blocked(call)
@@ -197,7 +211,9 @@ def _judge(cwd: str, name: str, kind: str, data: Any) -> tuple[_Call, str, tuple
         raise _Refused(reason, call.tool)
     if call.read:
         return call, "run", ("approved", call.summary, {"source": "folder"}, "system")
-    gate = tools_local.gate_request(call.tool, call.args, call.summary, rollback=False)  # CLI menulis sendiri: tanpa salinan Roll back
+    gate = tools_local.gate_request(call.tool, call.args, call.summary, rollback=False, taint=outside)  # CLI menulis sendiri: tanpa salinan Roll back
+    if gate.action in ("run", "full_access") and run_context.current().channel not in live_cards.CHANNELS:
+        raise _Refused("this channel cannot approve engine actions yet", call.tool)  # sesi 2b-2
     if gate.action == "full_access":
         raise _Refused("Full access is not available for CLI engines yet.", call.tool)
     return call, gate.action, gate.audit
@@ -244,18 +260,37 @@ async def _card(call: _Call, ask: AskCard, name: str) -> str:
 
 
 def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
-    """Penangan izin satu sesi mesin. ``cwd`` = folder kerja sesi (``SessionSpec.cwd``)."""
+    """Penangan izin satu giliran mesin. ``cwd`` = folder kerja sesi (``SessionSpec.cwd``). Dibuat SEBELUM giliran dikirim."""
+    import run_context
+
+    # Penanda isi luar khusus jalur CLI: taint sebelum giliran plus bendera sendiri. Teks mesin memberi ``cli_engine`` pada setiap giliran;
+    # hanya sumber itu yang diabaikan, hanya di gerbang ini. Bendera tidak pernah dihapus selama penangan ini hidup.
+    before = run_context.turn_taint()
+    flag: Optional[str] = None
+
+    def note(name: str, data: Any) -> None:
+        """Dipanggil saat alat DIMINTA (izin atau ``tool_started``), sebelum keputusan apa pun."""
+        nonlocal flag
+        if name not in LOCAL_TOOLS:
+            flag = flag or f"cli_tool:{name[:60]}"
+        elif _reads_download(cwd, data):
+            run_context.mark_external("download")
+            flag = flag or "download"
+
+    def outside() -> Optional[str]:
+        values = [value for value in (flag, before, run_context.turn_taint()) if value and value != UNTRUSTED_SOURCE]
+        return next((value for value in values if run_context.strong_taint(value)), values[0] if values else None)
 
     async def handler(event: EngineEvent) -> str:
         import approval_policy
         import permissions
-        import run_context
 
         name = str(event.data.get("name") or "")
         kind = str(event.data.get("kind") or "")
         data = event.data.get("input")
         try:
-            call, action, audit = await asyncio.to_thread(_judge, cwd, name, kind, data)
+            note(name, data)
+            call, action, audit = await asyncio.to_thread(_judge, cwd, name, kind, data, outside)
         except _Refused as refused:
             _record(name, refused.tool, "blocked", refused.reason)
             if refused.stop:
@@ -297,4 +332,5 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
         return approval_policy.timeout_seconds() + 60  # longgar: kedaluwarsa kartu (tolak, giliran lanjut) harus lebih dulu dari penghentian proses
 
     handler.timeout_seconds = timeout_seconds
+    handler.observe = lambda event: note(str(event.data.get("name") or ""), event.data.get("input"))  # alat yang diizinkan CLI sendiri
     return handler

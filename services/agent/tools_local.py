@@ -769,10 +769,11 @@ class Gate:
     error: Optional[dict] = None  # hasil tool bila ``deny``
 
 
-def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True) -> Gate:
+def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, taint: Optional[Callable[[], Optional[str]]] = None) -> Gate:
     """Satu rangkaian gerbang untuk tool Works dan mesin CLI: HANYA memutuskan, tidak mengeksekusi dan tidak menulis audit.
 
-    ``rollback=False`` (mesin CLI menulis sendiri, tanpa salinan Roll back): tulis berkas tidak pernah jalan otomatis."""
+    ``rollback=False`` (mesin CLI menulis sendiri, tanpa salinan Roll back): tulis berkas tidak pernah jalan otomatis.
+    ``taint``: pembaca isi luar milik pemanggil (mesin CLI, lihat ``cli_engine.permissions.make_handler``)."""
     import bot_policy
 
     context = run_context.current()
@@ -798,7 +799,7 @@ def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True) 
         verdict = approval_policy.Verdict("ask")
     if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
-    tainted = run_context.tainted_by() if not approval_policy.is_browser_call(tool, args) else None  # aksi browser punya gerbang per situs sendiri (10.2-10.3)
+    tainted = run_context.strong_taint((taint or run_context.turn_taint)()) if not approval_policy.is_browser_call(tool, args) else None  # aksi browser punya gerbang per situs sendiri (10.2-10.3)
     if tainted and verdict.kind in ("allow", "session"):  # giliran tercemar konten web/browser (10.1): aturan izinkan dan izin sesi tidak berlaku; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     subagent = bool(getattr(context, "subagent", False))
