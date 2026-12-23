@@ -115,7 +115,9 @@ async function measure(label) {
     const name = (el) => (el.closest(".pane-card")?.querySelector("h2")?.textContent ?? el.textContent).trim().slice(0, 30);
     for (const card of [...document.querySelectorAll("[data-card-body]")].filter(visible)) {
       const s = getComputedStyle(card);
-      if (s.borderTopLeftRadius !== "14px" || s.borderTopWidth !== "1px") out.push("kartu " + name(card) + ": radius " + s.borderTopLeftRadius + " garis " + s.borderTopWidth);
+      // Layar berskala 125% membulatkan garis 1px ke satu piksel perangkat (0.8px).
+      const line = parseFloat(s.borderTopWidth);
+      if (s.borderTopLeftRadius !== "14px" || line < 0.5 || line > 1) out.push("kartu " + name(card) + ": radius " + s.borderTopLeftRadius + " garis " + s.borderTopWidth);
       const box = card.getBoundingClientRect();
       if (card.scrollWidth > card.clientWidth) out.push("kartu " + name(card) + ": isi melebar " + (card.scrollWidth - card.clientWidth) + "px");
       for (const row of [...card.querySelectorAll(".card-row")].filter(visible)) {
@@ -134,6 +136,14 @@ async function measure(label) {
       if (!prev || !visible(prev)) continue;
       const gap = Math.round(group.getBoundingClientRect().top - prev.getBoundingClientRect().bottom);
       if (gap !== 40) out.push("kelompok " + (group.querySelector("h2")?.textContent ?? group.textContent).trim().slice(0, 30) + ": jarak " + gap);
+    }
+    // Judul kelompok yang terbungkus (bukan saudara langsung) tetap butuh 40px dari kartu di atasnya.
+    const cards = [...document.querySelectorAll("[data-card-body]")].filter(visible).map((el) => el.getBoundingClientRect());
+    for (const group of [...document.querySelectorAll(".pane-group")].filter(visible)) {
+      const box = group.getBoundingClientRect();
+      const above = cards.filter((c) => c.bottom <= box.top && c.left < box.right && c.right > box.left);
+      const gap = above.length ? Math.round(box.top - Math.max(...above.map((c) => c.bottom))) : 40;
+      if (gap < 40) out.push("kelompok " + (group.querySelector("h2")?.textContent ?? group.textContent).trim().slice(0, 30) + ": " + gap + "px di bawah kartu");
     }
     return out;
   })()`);
