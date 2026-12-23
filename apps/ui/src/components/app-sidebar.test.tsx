@@ -33,7 +33,7 @@ describe("AppSidebar (docked)", () => {
   it("keeps the active row at normal weight, styled by surface and text color only", async () => {
     renderWithApp(<AppSidebar {...base} />, "/inbox");
     const inbox = await screen.findByRole("link", { name: "Inbox" });
-    expect(inbox.className).toContain("[&.active]:bg-selected");
+    expect(inbox.className).toContain("[&.active]:bg-shell-selected");
     expect(inbox.className).toContain("[&.active]:text-foreground");
     expect(inbox.className).not.toContain("font-semibold");
     expect(inbox.className).toContain("rounded-control");
@@ -60,8 +60,8 @@ describe("AppSidebar (docked)", () => {
   it("expanded badge is a tinted pill; rail badge stays a solid circle", async () => {
     const { unmount } = renderWithApp(<AppSidebar {...base} pending={3} />, "/chat");
     const pill = await screen.findByLabelText("3 waiting");
-    expect(pill.className).toContain("bg-accent-soft");
-    expect(pill.className).toContain("text-accent");
+    expect(pill.className).toContain("bg-shell-selected");
+    expect(pill.className).toContain("text-foreground");
     expect(pill.className).not.toContain("bg-primary");
     unmount();
     renderWithApp(<AppSidebar {...base} pending={3} mode="rail" />, "/chat");
@@ -145,7 +145,7 @@ describe("AppSidebar container (5.1)", () => {
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const aside = nav.closest("aside")!;
     expect(aside.style.width).toBe("245px");
-    expect(aside.className).toContain("bg-surface");
+    expect(aside.className).toContain("bg-shell");
     expect(aside.className).toContain("ease-(--ease-standard)");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
   });

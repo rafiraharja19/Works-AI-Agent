@@ -71,6 +71,8 @@ const REQUIRED = [
   "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5",
   "--code-match-bg", "--code-match-active-bg", "--code-match-active-fg", "--code-match-active-ring",
   "--code-line-highlight-bg", "--code-line-highlight-bar",
+  "--shell", "--shell-hover", "--shell-selected", "--chat-bg", "--chat-fg", "--chat-surface",
+  "--ctl-line", "--code-inline-bg", "--surface-fill",
 ];
 
 describe("token warna", () => {
@@ -127,7 +129,7 @@ const TEXT_PAIRS: Array<[string, string, string]> = [
 
 /** Badge/banner status: teks di atas tint transparan (token *-bg) yang dilapis di atas background atau surface. */
 function contrastOnTint(vars: Record<string, string>, fg: string, tint: string, base: string): number {
-  const baseColor = parseColor(vars[base]!);
+  const baseColor = parseColor(resolve(vars, base));
   const tinted = over(parseColor(vars[tint]!), baseColor);
   const foreground = over(parseColor(vars[fg]!), tinted);
   const [hi, lo] = [luminance(foreground), luminance(tinted)].sort((a, b) => b - a);
@@ -146,7 +148,7 @@ const TINT_PAIRS: Array<[string, string, string]> = [
 describe("kontras teks status di atas tint (WCAG 4.5:1)", () => {
   for (const [themeName, theme] of [["dark", dark], ["light", light], ["tasku-light", taskuLight]] as const) {
     for (const [label, fg, tint] of TINT_PAIRS) {
-      for (const base of ["--bg", "--bg-elev"]) {
+      for (const base of ["--bg", "--bg-elev", "--surface-fill"]) {
         it(`${themeName}: ${label} di atas ${base}`, () => {
           expect(contrastOnTint(theme, fg, tint, base)).toBeGreaterThanOrEqual(4.5);
         });
@@ -204,6 +206,47 @@ describe("kontras teks (WCAG 4.5:1)", () => {
 
   it("isi tombol primary terlihat minimal 3:1 terhadap background", () => {
     for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--primary", "--bg")).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** Tahap E1 (works-design.md §2 dan §2.0): permukaan shell, percakapan, dan garis kontrol. */
+describe("shell dan percakapan (works-design.md §2.0)", () => {
+  for (const [themeName, theme] of [["dark", dark], ["light", light], ["tasku-light", taskuLight]] as const) {
+    it(`${themeName}: teks minimal 4,5:1 di permukaan shell, percakapan, dan sorotan`, () => {
+      for (const bg of ["--shell", "--shell-hover", "--shell-selected", "--chat-surface", "--surface-fill"]) {
+        for (const fg of ["--fg", "--muted"]) expect(contrast(theme, fg, bg), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const bg of ["--chat-bg", "--chat-surface", "--bg-elev-2", "--code-inline-bg"]) {
+        expect(contrast(theme, "--chat-fg", bg), bg).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it(`${themeName}: teks percakapan tidak lebih tajam daripada teks sidebar`, () => {
+      expect(contrast(theme, "--chat-fg", "--chat-bg")).toBeLessThanOrEqual(contrast(theme, "--fg", "--shell"));
+    });
+
+    it(`${themeName}: garis kontrol minimal 3:1 di atas bg, percakapan, dan kartunya`, () => {
+      for (const bg of ["--bg", "--chat-bg", "--chat-surface"]) expect(contrast(theme, "--ctl-line", bg), bg).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  it("kartu Session rail: hanya tema terang biasa sewarna sidebar, teks di dalamnya tetap >= 4,5:1", () => {
+    const rule = /@media not all and \(prefers-contrast: more\)\s*\{\s*:root\[data-theme="light"\]:not\(\[data-contrast="more"\]\) \[data-rail-slot\]\s*\{([^}]*)\}/;
+    const rail = block(rule);
+    expect(rail).toEqual({ "--chat-surface": "var(--shell)", "--surface-fill": "var(--shell-selected)", "--bg-elev-2": "var(--shell-selected)" });
+    const scoped = { ...light, ...rail };
+    for (const bg of ["--chat-surface", "--surface-fill", "--bg-elev-2"]) {
+      expect(resolve(scoped, bg), bg).not.toBe(resolve(light, "--chat-bg"));
+      for (const fg of ["--fg", "--muted", "--accent-link", "--destructive-text", "--status-success-text", "--status-warning-text", "--status-danger-text", "--status-info-text"]) {
+        expect(contrast(scoped, fg, bg), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(resolve(scoped, "--surface-fill")).not.toBe(resolve(scoped, "--chat-surface"));
+  });
+
+  it("utilitas bg-surface memakai --surface-fill agar sorotan tetap terlihat saat --bg-elev putih", () => {
+    expect(css).toContain("--color-surface: var(--surface-fill);");
+    for (const bg of ["--bg", "--bg-elev"]) expect(resolve(light, "--surface-fill"), bg).not.toBe(resolve(light, bg));
   });
 });
 
@@ -302,7 +345,8 @@ describe("pemeriksa token", () => {
 
   it("composer-muted terdefinisi dan terbaca (>= 4.5:1) di atas latar composer, terang dan gelap", () => {
     expect(css).toMatch(/--color-composer-muted:\s*var\(--muted\)/);
-    for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--muted", "--bg-elev")).toBeGreaterThanOrEqual(4.5);
+    for (const theme of [dark, light, taskuLight]) expect(contrast(theme, "--muted", "--chat-surface")).toBeGreaterThanOrEqual(4.5);
+    expect(css).toMatch(/--color-composer:\s*var\(--chat-surface\)/);
   });
 
   it("daftar --text-* di styles.css sama dengan ukuran font di lib/utils.ts", () => {
@@ -446,8 +490,8 @@ describe("Tasku light", () => {
 describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
   const DARK_SURFACES = ["--bg", "--bg-elev", "--bg-elev-2", "--pop-hl", "--selected"] as const;
 
-  it("--selected: gelap #353535; terang & tasku-light = var(--bg-elev-2) (identik sebelum 28.9b)", () => {
-    expect(light["--selected"]).toBe("var(--bg-elev-2)");
+  it("--selected: gelap #353535; terang #eaeaea (§2 2026-12-23), tasku-light = var(--bg-elev-2)", () => {
+    expect(light["--selected"]).toBe("#eaeaea");
     expect(taskuLight["--selected"]).toBe("var(--bg-elev-2)");
     expect(css).toContain("--color-selected: var(--selected);");
   });

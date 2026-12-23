@@ -224,10 +224,10 @@ function SettingsPage() {
   return (
     <div data-settings-page="" className="relative flex h-full min-h-0 bg-grouped">
       {/* Daftar pane di kiri; di layar sempit menjadi panel samping di bawah header. */}
-      <nav aria-label="Settings panes" className={cn("flex min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r-[0.5px] border-border bg-surface", !sheet && "max-md:hidden", sheet && "max-md:absolute max-md:bottom-0 max-md:left-0 max-md:top-(--window-controls-h) max-md:z-(--z-raised) max-md:w-72")}>
+      <nav aria-label="Settings panes" className={cn("flex min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r-[0.5px] border-border bg-shell", !sheet && "max-md:hidden", sheet && "max-md:absolute max-md:bottom-0 max-md:left-0 max-md:top-(--window-controls-h) max-md:z-(--z-raised) max-md:w-72")}>
         {/* Tombol kembali dan kolom cari tetap di atas dan di luar wadah gulir daftar pane (B5). */}
         <div className="app-toolbar-drag flex h-(--window-controls-h) shrink-0 items-center px-3 max-md:hidden">
-          <UnstyledButton type="button" onClick={close} className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-3 text-callout text-muted-foreground hover:bg-surface-2 hover:text-foreground">
+          <UnstyledButton type="button" onClick={close} className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-3 text-callout text-muted-foreground hover:bg-shell-hover hover:text-foreground">
             <ArrowLeft aria-hidden="true" className="size-4" />
             Back to app
           </UnstyledButton>
@@ -301,7 +301,7 @@ function SettingsPage() {
                       replace
                       onClick={leaveSheet}
                       className={cn(
-                        "flex min-h-8 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 aria-[current=page]:bg-surface-2 aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+                        "flex min-h-8 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1 text-callout text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-shell-hover aria-[current=page]:bg-shell-selected aria-[current=page]:font-medium aria-[current=page]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
                       )}
                       aria-current={id === active.id ? "page" : undefined}
                     >
@@ -314,7 +314,7 @@ function SettingsPage() {
               ))}
             </ul>
           </div>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-surface to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-shell to-transparent" />
         </div>
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

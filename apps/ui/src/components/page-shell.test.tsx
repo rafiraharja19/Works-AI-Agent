@@ -38,7 +38,7 @@ describe("skala halaman Tasks/Knowledge (11.2t0)", () => {
 
   it("judul kelompok 600 teks utama 1 px di atas isi; kartu memakai token grouped (P23/P24)", () => {
     expect(css).toMatch(/\.page-scale\s*\{[^}]*--pane-heading:\s*calc\(var\(--text-body\) \+ 1px\)/);
-    expect(css).toMatch(/:root\[data-theme="light"\]\s*\{[^}]*--grouped-bg:\s*var\(--bg-elev\)[^}]*--grouped-card:\s*var\(--bg\)/);
+    expect(css).toMatch(/:root\[data-theme="light"\]\s*\{[^}]*--grouped-bg:\s*var\(--bg\)[^}]*--grouped-card:\s*var\(--bg\)/);
     const { container } = render(<><PaneHeading>H</PaneHeading><PaneCard><Row label="L" /></PaneCard></>);
     expect(container.querySelector("h2")?.className).toContain("font-semibold");
     expect(container.querySelector("section")?.className).toContain("bg-grouped-card");
