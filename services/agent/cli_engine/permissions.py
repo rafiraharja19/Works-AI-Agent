@@ -6,8 +6,13 @@ berjalan tanpa kartu (keputusan pemilik 2026-12-22, sampai Fase 31d selesai)."""
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
-from typing import Awaitable, Callable, Optional
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Optional
 
 from cli_engine.events import EngineEvent
 
@@ -44,3 +49,246 @@ async def decide(handler: Optional[PermissionHandler], event: EngineEvent, timeo
     if result not in (ALLOW, DENY):
         return DENY, "permission_handler_error"
     return result, None
+
+
+# --- penangan izin (37.3) ------------------------------------------------------------------------------------------------
+# Gerbang = ``tools_local.gate_request``, sama dengan tool Works. Impor modul aplikasi dilakukan di dalam fungsi: kerangka mesin tetap ringan.
+# Urutan: petakan ke tool Works (jalur diselesaikan) -> larangan -> gerbang -> audit -> kartu. Apa pun yang gagal = tolak.
+
+AskCard = Callable[[dict], Awaitable[Any]]  # approval Works -> jawaban ``[{"selected": [id atau label]}]``
+ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn._work_folder``
+
+
+class StopTurn(Exception):
+    """Tolak DAN hentikan proses: ``decide`` mengubah galat penangan menjadi ``permission_handler_error``."""
+
+
+class _Refused(Exception):
+    def __init__(self, reason: str, tool: str = "tool_gate", stop: bool = False) -> None:
+        super().__init__(reason)
+        self.reason, self.tool, self.stop = reason, tool, stop
+
+
+@dataclass(frozen=True)
+class _Call:
+    tool: str
+    args: dict
+    summary: str
+    preview: str = ""
+    read: bool = False  # baca di dalam folder kerja/izin: jalan tanpa kartu
+
+
+def _text(data: dict, key: str) -> str:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip() or "\x00" in value:
+        raise _Refused(f"missing or invalid tool input: {key}", stop=True)
+    from cli_engine.session_manager import MAX_FIELD_CHARS
+    from secret_redaction import REDACTED
+
+    if REDACTED in value or len(value) >= MAX_FIELD_CHARS:  # ``session_manager._clean`` mengubah teks: yang dinilai bukan yang dijalankan CLI
+        raise _Refused(f"tool input was redacted or cut, so it cannot be checked: {key}")
+    return value
+
+
+def _inside(cwd: str, path: str, access: str) -> bool:
+    """True di dalam folder yang boleh, False di luar (perlu kartu); ``_Refused`` untuk jalur terlarang atau terlindungi."""
+    import bot_policy
+    import permissions
+    from store import audit, db
+
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        allowed, why = policy.allows_path(path, access)
+        if not allowed:
+            raise _Refused(why)
+        return True
+    canonical = audit.normalize(path)
+    workspace = os.path.join(audit.normalize(str(db.data_dir())), ENGINE_WORKSPACE)
+    # Workspace mesin berada di bawah data Works (terlarang): dikecualikan hanya bila ia sendiri folder kerja sesi, dan hanya isinya.
+    if audit.normalize(cwd) == workspace and permissions._is_within(canonical, workspace):
+        if permissions.is_secret_filename(os.path.basename(canonical)):
+            raise _Refused("secret file")
+        return True
+    try:
+        permissions.resolve_path(path, access)
+    except permissions.OutsideFolder:
+        return False
+    except permissions.PermissionDenied as exc:
+        raise _Refused(str(exc)) from None
+    return True
+
+
+def _other(name: str, data: dict) -> _Call:
+    """Alat tak dikenal, MCP, web, subagen, dan jalur yang tidak bisa dipastikan: selalu kartu."""
+    preview = json.dumps(data, ensure_ascii=False, default=str)[:2000]
+    return _Call("tool_gate", {"tool": name, "args": data}, f"Use the engine tool {name}", preview)
+
+
+def _map(cwd: str, name: str, kind: str, data: Any) -> _Call:
+    """Alat CLI menjadi tool Works. Jalur di ``args`` sudah diselesaikan (relatif, ``..``, junction, ejaan)."""
+    import permissions
+
+    if not isinstance(data, dict):
+        raise _Refused("missing or invalid tool input", stop=True)
+    if kind == "shell":
+        command = _text(data, "command")
+        folder = permissions._original_case(cwd)
+        if not _inside(cwd, folder, "readwrite"):
+            raise _Refused("the work folder is not an allowed folder", "run_shell")
+        return _Call("run_shell", {"command": command, "cwd": folder}, f"Run a command: {command[:200]}", f"$ {command}\n\nFolder: {folder}")
+    if kind not in ("edit", "read", "search"):
+        return _other(name, data)
+    if kind == "search":
+        pattern = _text(data, "pattern")
+        raw = _text(data, "path") if data.get("path") is not None else "."
+        if name == "Glob":  # pola sendiri bisa keluar dari ``path``: periksa awalan tetapnya, sisanya yang meragukan selalu kartu
+            if ".." in pattern or pattern.startswith(("~", "{")):
+                return _other(name, data)
+            raw = os.path.join(raw, re.split(r"[*?\[{]", pattern, maxsplit=1)[0])
+    else:
+        raw = _text(data, "notebook_path" if name == "NotebookEdit" else "file_path")
+    if raw.startswith("~"):  # CLI bisa membacanya harfiah, kita akan mengembangkannya: target tidak pasti
+        return _other(name, data)
+    access = "readwrite" if kind == "edit" else "read"
+    tool = {"edit": "write_file", "read": "read_file", "search": "search_files"}[kind]
+    full = os.path.join(cwd, raw)
+    inside = _inside(cwd, full, access)
+    real = permissions._original_case(full)
+    if inside:
+        verb = {"write_file": "Write the file", "read_file": "Read the file", "search_files": "Search in"}[tool]
+        return _Call(tool, {"path": real}, f"{verb}: {real}", read=kind != "edit")
+    if not permissions.outside_enabled():
+        raise _Refused("path is outside your allowed folders", tool)
+    grant_dir = real if kind == "search" else str(Path(real).parent)
+    args = {"tool": tool, "args": {"path": real}, "paths": [real], "grant_dir": grant_dir, "access": access}
+    return _Call("outside_access", args, f"{name} outside your allowed folders: {real}", f"This path is not in an allowed folder:\n{real}")
+
+
+def _blocked(call: _Call) -> Optional[str]:
+    """Larangan yang tidak bisa dibuka kartu. Diperiksa sebelum kartu dan diulang sesudah jawaban."""
+    import approval_policy
+    import bot_policy
+    import plan_mode
+    import run_context
+    import tools_local
+    import work_mode
+
+    conversation_id = run_context.current().conversation_id
+    if work_mode.get(conversation_id) == "full_access":
+        return "Full access is not available for CLI engines yet."  # sesi 3
+    policy = bot_policy.active_policy()
+    if policy is not None and bot_policy.check_tool_dispatch(call.tool, call.args, policy) is not None:
+        return "bot_policy"
+    if not call.read and plan_mode.is_active(conversation_id):
+        return "plan_mode"
+    if tools_local.side_chat_busy_folder_guard(call.tool, call.args) is not None:
+        return "another chat is working in this folder"
+    restricted = approval_policy.restrictions(call.tool, call.args)
+    return restricted.reason if restricted else None
+
+
+def _judge(cwd: str, name: str, kind: str, data: Any) -> tuple[_Call, str, tuple]:
+    """``(panggilan, "run"|"ask"|"deny", audit)``. Sinkron: dijalankan di thread (DB, dan smart approval memanggil model)."""
+    import tools_local
+
+    call = _map(cwd, name, kind, data)
+    reason = _blocked(call)
+    if reason:
+        raise _Refused(reason, call.tool)
+    if call.read:
+        return call, "run", ("approved", call.summary, {"source": "folder"}, "system")
+    gate = tools_local.gate_request(call.tool, call.args, call.summary, rollback=False)  # CLI menulis sendiri: tanpa salinan Roll back
+    if gate.action == "full_access":
+        raise _Refused("Full access is not available for CLI engines yet.", call.tool)
+    return call, gate.action, gate.audit
+
+
+def _record(name: str, tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> bool:
+    import tools_local
+
+    return tools_local.audit_event(tool, decision, summary, {**(detail or {}), "engine_tool": name[:64]}, actor=actor)
+
+
+async def _card(call: _Call, ask: AskCard, name: str) -> str:
+    """``approve`` / ``session`` / ``deny`` / ``expired`` (sudah diaudit). Jawaban di luar opsi yang ditawarkan = ``StopTurn``."""
+    import approval_card
+    import approval_policy
+    import tools_local
+
+    approval = tools_local.build_approval(call.tool, call.args, call.summary, call.preview)
+    item = approval["question"]["questions"][0]
+    if call.tool == "tool_gate":  # selalu kartu: izin sesi tidak akan diingat, jadi tidak ditawarkan
+        item["options"] = [option for option in item["options"] if option["id"] != approval_card.SESSION_ID]
+    try:
+        answers = await asyncio.wait_for(ask(approval), approval_policy.timeout_seconds())
+    except asyncio.TimeoutError:
+        _record(name, call.tool, "denied", "denied: timeout, the approval card expired", actor="system")
+        return "expired"
+    except asyncio.CancelledError:
+        _record(name, call.tool, "denied", "denied: the turn was cancelled", actor="system")
+        raise
+    except Exception as exc:  # noqa: BLE001
+        _record(name, call.tool, "denied", f"denied: the approval card failed: {type(exc).__name__}", actor="system")
+        raise StopTurn("approval card failed") from exc
+    offered = {value for option in item["options"] for value in (option["id"], option["label"])}
+    try:
+        (answer,) = answers
+        (value,) = answer["selected"]
+        valid = value in offered
+    except (TypeError, ValueError, KeyError):
+        valid = False
+    if not valid:
+        _record(name, call.tool, "denied", "denied: answer outside the offered options", actor="system")
+        raise StopTurn("invalid card answer")
+    return tools_local.approval_choice(answers)
+
+
+def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
+    """Penangan izin satu sesi mesin. ``cwd`` = folder kerja sesi (``SessionSpec.cwd``)."""
+
+    async def handler(event: EngineEvent) -> str:
+        import approval_policy
+        import permissions
+        import run_context
+
+        name = str(event.data.get("name") or "")
+        kind = str(event.data.get("kind") or "")
+        data = event.data.get("input")
+        try:
+            call, action, audit = await asyncio.to_thread(_judge, cwd, name, kind, data)
+        except _Refused as refused:
+            _record(name, refused.tool, "blocked", refused.reason)
+            if refused.stop:
+                raise StopTurn(refused.reason) from None
+            return DENY
+        except Exception as exc:  # noqa: BLE001 - gagal tertutup, tetap tercatat
+            _record(name, "tool_gate", "blocked", f"permission check failed: {type(exc).__name__}")
+            raise StopTurn("permission check failed") from exc
+        if not _record(name, call.tool, *audit):
+            return DENY
+        if action != "ask":
+            return ALLOW if action == "run" else DENY
+        choice = await _card(call, ask, name)
+        if choice == "expired":
+            return DENY
+        if choice == "deny":
+            _record(name, call.tool, "denied", "denied by the user", actor="user")
+            return DENY
+        try:  # mode, aturan, atau target jalur bisa berubah selagi kartu terbuka
+            changed = await asyncio.to_thread(lambda: _map(cwd, name, kind, data) != call or _blocked(call))
+        except _Refused as refused:
+            changed = refused.reason
+        if changed:
+            _record(name, call.tool, "blocked", "changed while the approval card was open", actor="system")
+            return DENY
+        if not _record(name, call.tool, "approved", call.summary, actor="user"):
+            return DENY
+        if choice == "session":
+            conversation_id = run_context.current().conversation_id
+            if call.tool == "outside_access":
+                permissions.grant_session(conversation_id, call.args["grant_dir"], call.args["access"])
+            else:
+                approval_policy.remember_session(call.tool, call.args, conversation_id)
+        return ALLOW
+
+    return handler

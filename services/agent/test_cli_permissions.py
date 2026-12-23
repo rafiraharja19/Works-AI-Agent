@@ -14,10 +14,12 @@ import approval_card
 import approval_policy
 import permissions
 import run_context
+import secret_redaction
 import smart_approval
 import tools_local as tl
 import work_mode
 from cli_engine import permissions as engine_permissions
+from cli_engine import session_manager
 from cli_engine.events import EngineEvent
 from store import audit, chat_data, checkpoints, db
 
@@ -143,7 +145,7 @@ class TableTests(Case):
         self.assertEqual((self.cards[-1]["tool"], self.cards[-1]["args"]), ("run_shell", {"command": "echo hi", "cwd": str(self.work)}))
         await self.run_tool("Write", {"file_path": "sub/new.txt", "content": "x"})
         card = self.cards[-1]
-        self.assertEqual((card["tool"], card["args"]), ("write_file", {"path": os.path.join(str(self.work), "sub/new.txt")}))
+        self.assertEqual((card["tool"], card["args"]), ("write_file", {"path": str(self.work / "sub" / "new.txt")}))
         self.assertEqual(self.offered(), [approval_card.APPROVE_ID, approval_card.SESSION_ID, approval_card.DENY_ID])
         await self.run_tool("Frobnicate", {"x": 1})
         self.assertEqual(self.offered(), [approval_card.APPROVE_ID, approval_card.DENY_ID])
@@ -181,9 +183,30 @@ class TableTests(Case):
 
     async def test_blocklist_and_deny_rule_beat_the_card(self) -> None:
         self.assertEqual(await self.run_tool("Bash", {"command": "format c:"}), "deny")
-        approval_policy.add_rule("shell", "echo no*", "deny")
+        approval_policy.add_rule("deny", "run_shell", "echo no*")
         self.assertEqual(await self.run_tool("Bash", {"command": "echo nope"}), "deny")
         self.assertEqual(self.cards, [])
+
+    async def test_a_field_altered_on_the_way_is_never_judged(self) -> None:
+        """``session_manager`` meredaksi dan memotong input: gerbang tidak boleh menilai teks yang bukan teks asli."""
+        work_mode.set_mode(self.conversation, "auto")
+        for name, data in (("Bash", {"command": f"echo {secret_redaction.REDACTED}"}), ("Bash", {"command": "x" * session_manager.MAX_FIELD_CHARS}),
+                           ("Read", {"file_path": secret_redaction.REDACTED})):
+            with self.subTest(name=name):
+                self.assertEqual(await self.run_tool(name, data), "deny")
+                self.assertEqual(self.rows()[0]["decision"], "blocked")
+        self.assertEqual(self.cards, [])
+
+    async def test_an_unexpected_error_denies_stops_and_is_audited(self) -> None:
+        async def boom(approval):
+            raise RuntimeError("ui")
+
+        self.ask = boom
+        self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), STOP)
+        self.assertEqual(self.rows()[0]["decision"], "denied")
+        with mock.patch.object(audit, "normalize", side_effect=ValueError("path")):
+            self.assertEqual(await self.run_tool("Read", {"file_path": "a.txt"}), STOP)
+        self.assertEqual(self.rows()[0]["decision"], "blocked")
 
     async def test_card_expires(self) -> None:
         async def never(approval):
