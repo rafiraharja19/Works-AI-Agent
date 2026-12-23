@@ -12,7 +12,9 @@ Cabang `fase-35-7b-access-alerts`. Keputusan pemilik 2026-12-22: irisan ini hany
 
 ## Bukti
 
-- Skrip: `apps/desktop/test/35-7b-satu-halaman-interaksi.mjs` (36 cek, 3 run berturut-turut lulus pada `3ca13ea0`); gambar dan `hasil.json` di `docs/design/screenshots/35-7b-satu-halaman/`.
+- 2026-12-24: di-merge dengan `origin/main` s.d. #1100 (Settings layar penuh, warna, Full access 31d.2, kartu `PaneCard`). Kartu pertama halaman Bot kini berjudul "Profile".
+- Vitest `src/components`/`lib`/`routes` terkait lulus; `test_bot_notify_prefs.py` 6/6; typecheck, lint (0 error), build lulus.
+- Skrip: `apps/desktop/test/35-7b-satu-halaman-interaksi.mjs` 36/36 pada kode sesudah merge; gambar dan `hasil.json` di `docs/design/screenshots/35-7b-satu-halaman/`.
 - Menunggu persetujuan screenshot dari pemilik sebelum merge.
 
 ## Batas yang diketahui
