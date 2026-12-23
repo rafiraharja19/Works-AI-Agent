@@ -790,6 +790,20 @@ Agar Fase 33 tetap terisolasi dan tidak memutus fitur side chat sebelum Fase 34 
   - Komponen drawer lama `components/side-chat-layout.tsx`, `components/side-chat-layout-menu.tsx`, `lib/side-chat/layout.ts` (mode kiri/kanan/atas/bawah/mengambang lama) **dipensiunkan dan dihapus**, bersama rujukan `sidePanelOpen` di `routes/chat.tsx` (`marginCardsAllowed`).
   - `apps/desktop/src/side-chat-window.mjs`, `apps/ui/src/components/side-chat-window.tsx`, dan `apps/ui/src/routes/side-chat-window.tsx` **dipertahankan** untuk aksi `Pop out to window` (KP-4), dengan header teks baru (mengganti "nothing here is added to it") dan komponen konten side chat yang sama dengan tab `side-chat`.
 
+#### 7. Baca dan pantau berkas untuk `file-preview` (34.18a, PB-1 sampai PB-5)
+Renderer hanya meminta; proses utama membaca (`apps/desktop/src/file-preview-ipc.mjs`); backend hanya memutuskan. Jembatan: `window.works.desktop.files` (tipe `DesktopFiles` di `apps/ui/src/lib/api.ts`). Tab belum menampilkan isi (34.18b).
+
+| IPC | Argumen | Hasil |
+|---|---|---|
+| `file:read` | `path`, `conversationId` | `{ok, path, size, mtimeMs, binary, content}`; `content` = `null` bila biner |
+| `file:watch` | `path`, `conversationId` | `{ok, id}`; peristiwa `file:changed` hanya membawa `id` |
+| `file:unwatch` | `id` | - |
+| `file:pick` | tanpa argumen | `{ok, path}`; satu-satunya cara memberi izin per berkas di luar folder |
+
+Gagal: `{ok:false, code}` dengan `invalid_path`, `denied`, `forbidden`, `not_found`, `not_file`, `too_large`, `changed`, `unreadable`, `unavailable`, `limit`, `canceled`.
+
+Keputusan akses: `POST /api/permissions/file-access` menjawab `{inside, forbidden, canonical}` dari folder izin, folder kerja percakapan, dan `forbidden_reason`; tidak pernah mengembalikan isi dan tidak ada di daftar rute perangkat remote. Folder izin dan folder kerja sendiri bisa ditambah oleh UI lewat API yang sudah ada, tanpa dialog ([security-model.md](security-model.md) §22).
+
 ---
 
 ### 15.3 Rincian teknis Side Chat, Terminal & Browser (Fase 34)
