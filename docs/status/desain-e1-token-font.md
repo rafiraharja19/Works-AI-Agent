@@ -63,3 +63,4 @@
 - Keputusan koordinator (2026-12-23): `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72` dipertahankan.
 - Perbaikan sesudah PR (permintaan koordinator): kartu Subagents di panel kanan memakai `border-rail bg-chat-surface`; screenshot rail terang dan gelap diambil ulang.
 - Revisi pemilik: kolom latar di belakang rail (`[data-rail-column]`) dihapus; panel kanan tidak lagi sewarna sidebar.
+- Revisi pemilik kedua: di tema terang, latar kartu Session rail = `--shell`; isi sorotan `--shell-selected` (`[data-rail-slot]` di `styles.css`).

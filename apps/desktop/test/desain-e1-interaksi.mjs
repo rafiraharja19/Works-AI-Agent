@@ -286,6 +286,38 @@ try {
       await shot(`${themeKey}-hover-1280`);
     }
   }
+  if (after) {
+    // Kartu rail tema terang: diam vs disorot, dan rail melayang di jendela sempit.
+    const openRail = async () => {
+      await ev(`document.querySelector('[data-rail-toggle][aria-pressed="false"]')?.click()`);
+      await waitFor(() => ev(`!!document.querySelector("[data-session-rail]")`), "session rail", 8_000);
+      await waitForStableBox(page, "[data-session-rail]");
+      await sleep(600);
+    };
+    const railColors = () =>
+      ev(`(() => {
+        const p = document.createElement("div"); document.body.append(p);
+        const rgb = (name) => { p.style.color = getComputedStyle(document.documentElement).getPropertyValue(name); return getComputedStyle(p).color; };
+        const card = document.querySelector('[data-rail-slot] section');
+        const head = card.querySelector("button");
+        const out = { shell: rgb("--shell"), selected: rgb("--shell-selected"), card: getComputedStyle(card).backgroundColor, head: getComputedStyle(head).backgroundColor };
+        p.remove();
+        return out;
+      })()`);
+    for (const [name, width] of [["rail-hover", 1280], ["rail-floating", 720]]) {
+      await open({ themeKey: "light", width, hash: `#/chat?c=${ids.rail}`, ready: ".chat-prose" });
+      await openRail();
+      if (name === "rail-hover") {
+        const point = await ev(`(() => { const r = document.querySelector('[data-rail-slot] section button').getBoundingClientRect(); return { x: r.x + 40, y: r.y + r.height / 2 }; })()`);
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
+        await sleep(400);
+      }
+      const colors = await railColors();
+      check(`light-${name}: kartu rail = --shell`, colors.card === colors.shell, `${colors.card} vs ${colors.shell}`);
+      if (name === "rail-hover") check("light-rail-hover: sorotan = --shell-selected", colors.head === colors.selected, `${colors.head} vs ${colors.selected}`);
+      await shot(`light-${name}-${width}`);
+    }
+  }
   check("tanpa exception renderer", runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(" | "));
 } catch (error) {
   check("skrip selesai", false, error.stack);

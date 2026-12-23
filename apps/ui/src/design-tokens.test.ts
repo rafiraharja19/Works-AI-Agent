@@ -230,6 +230,20 @@ describe("shell dan percakapan (works-design.md §2.0)", () => {
     });
   }
 
+  it("kartu Session rail: hanya tema terang biasa sewarna sidebar, teks di dalamnya tetap >= 4,5:1", () => {
+    const rule = /@media not all and \(prefers-contrast: more\)\s*\{\s*:root\[data-theme="light"\]:not\(\[data-contrast="more"\]\) \[data-rail-slot\]\s*\{([^}]*)\}/;
+    const rail = block(rule);
+    expect(rail).toEqual({ "--chat-surface": "var(--shell)", "--surface-fill": "var(--shell-selected)", "--bg-elev-2": "var(--shell-selected)" });
+    const scoped = { ...light, ...rail };
+    for (const bg of ["--chat-surface", "--surface-fill", "--bg-elev-2"]) {
+      expect(resolve(scoped, bg), bg).not.toBe(resolve(light, "--chat-bg"));
+      for (const fg of ["--fg", "--muted", "--accent-link", "--destructive-text", "--status-success-text", "--status-warning-text", "--status-danger-text", "--status-info-text"]) {
+        expect(contrast(scoped, fg, bg), `${fg}/${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(resolve(scoped, "--surface-fill")).not.toBe(resolve(scoped, "--chat-surface"));
+  });
+
   it("utilitas bg-surface memakai --surface-fill agar sorotan tetap terlihat saat --bg-elev putih", () => {
     expect(css).toContain("--color-surface: var(--surface-fill);");
     for (const bg of ["--bg", "--bg-elev"]) expect(resolve(light, "--surface-fill"), bg).not.toBe(resolve(light, bg));

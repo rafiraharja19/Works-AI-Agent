@@ -1207,6 +1207,14 @@ button:not(:disabled):active {
 .border-rail {
   border: 1px solid var(--border-strong);
 }
+/* K4 tema terang (pemilik 2026-12-23): kartu rail sewarna sidebar. Sorotan, latar ikon, dan chip di dalamnya memakai warna aktif sidebar karena --surface-fill nyaris sama dengan --shell. Kontras tinggi tidak ikut. */
+@media not all and (prefers-contrast: more) {
+  :root[data-theme="light"]:not([data-contrast="more"]) [data-rail-slot] {
+    --chat-surface: var(--shell);
+    --surface-fill: var(--shell-selected);
+    --bg-elev-2: var(--shell-selected);
+  }
+}
 
 /* Windows Contrast themes mengganti warna penulis. State dipertegas dengan
  * garis sehingga tidak bergantung pada background, termasuk switch, ask,
