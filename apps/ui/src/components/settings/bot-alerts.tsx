@@ -38,7 +38,7 @@ export function BotAlerts({ bot, quietHours }: { bot: BotRecord; quietHours?: Te
           </Button>
         </PaneNote>
       ) : null}
-      <PaneNote>{muted ? "Muted: nothing below sends an alert." : `Team mute and quiet hours${hours} still apply.`}</PaneNote>
+      <PaneNote>{muted ? `Muted: no alerts, even when ${bot.name} needs your permission.` : `Team mute and quiet hours${hours} still apply.`}</PaneNote>
     </PaneCard>
   );
 }

@@ -30,7 +30,7 @@ describe("BotAlerts", () => {
     show({ muted: true });
     const [, ...kinds] = screen.getAllByRole("switch");
     expect(kinds.every((item) => item.hasAttribute("disabled"))).toBe(true);
-    expect(screen.getByText("Muted: nothing below sends an alert.")).toBeTruthy();
+    expect(screen.getByText("Muted: no alerts, even when Scout needs your permission.")).toBeTruthy();
   });
 
   it("gagal simpan menampilkan galat, Save again mengirim ulang nilai yang sama", async () => {
