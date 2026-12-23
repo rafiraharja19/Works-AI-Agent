@@ -54,3 +54,7 @@ J. `tools_connect` tetap memakai kartu; `tools_plan` tidak berubah.
 Keenam temuan audit (`docs/status/audit-31d-1.md`) sudah diperbaiki, masing-masing dengan commit dan tes sendiri. Tinggal: `ci-ok` hijau di PR #1079, lalu pemeriksaan ulang oleh orang lain. JANGAN merge sebelum itu.
 
 `test_channel_signin` (tautan kedaluwarsa) gagal lokal juga di `origin/main`.
+
+## Sesudah pemeriksaan ulang (2026-12-23)
+
+N1, N2, N3, dan aturan ringkasan lampiran sudah diperbaiki; rinciannya di [audit-31d-1-ulang.md](audit-31d-1-ulang.md) dan ADR. Tinggal: `ci-ok` hijau pada SHA terakhir. JANGAN merge tanpa keputusan pemilik.
