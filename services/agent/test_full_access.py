@@ -9,6 +9,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+import background
 import channels
 import conversations
 import executor as host_executor
@@ -527,6 +528,28 @@ class SubagentTests(test_subagents.DbCase):
     def test_a_child_of_a_manual_turn_is_not_full_access(self):
         seen, _ = self.delegate({work_mode.TURN_MODE_KEY: "manual"}, work_mode.full_access_active)
         self.assertFalse(seen)
+
+
+class BackgroundDelegateTests(Base):
+    def test_a_background_delegate_asks_for_a_card_but_keeps_the_taint(self):
+        subagent_store.create_profile("polos", {"name": "Polos", "instruction": "x", "tools": ["calculate"]})
+        seen = []
+
+        def runner(**_kwargs):
+            seen.extend((self.write(), self.shell(), run_context.turn_taint()))
+            yield "ok"
+
+        def fn():
+            run_context.mark_tainted("ext:web:example.com")
+            background.start_delegate([(subagent_store.get_profile("polos"), "cek")], run_context.current(), max_parallel=1, runner=runner, wait=True)
+            return self.write("induk.txt")
+
+        self.assert_ran(self.turn(fn))  # induk tetap Full access
+        write, shell, taint = seen
+        self.assert_card(write)
+        self.assert_card(shell)
+        self.assertEqual(taint, "ext:web:example.com")
+        self.assertFalse((self.folder / "a.txt").exists())
 
 
 def enter_full_access(case, taint="web:example.com"):
