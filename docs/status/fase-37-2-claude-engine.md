@@ -1,36 +1,51 @@
-# 37.2 mesin Claude Code: serah terima sesi 1 ke sesi 2 (2026-12-23)
+# 37.2 mesin Claude Code: serah terima sesi 2 ke sesi berikutnya (2026-12-23)
 
-Cabang `fase-37-2-claude-engine`, belum ada PR (PR dibuka sesi 2). Rencana teknis: [rencana](../design/rencana-fase-37-2-claude-engine.md).
+Cabang `fase-37-2-claude-engine`, belum ada PR. Rencana teknis: [rencana](../design/rencana-fase-37-2-claude-engine.md). Sesi 2 berhenti karena batas 2 kali compact.
 
-## Selesai (A sampai E)
-- A `05559dbb`: migrasi `0091_cli_engine_sessions.sql` (0091 belum dipakai di `main`, `fase-35-5b-bot-items`, `fase-35-7b-access-alerts` saat dicek).
-- B `06eff840`: `store/engine_sessions.py`.
-- C `2532320d`: `session_manager` menyimpan id resume di SQLite; `session_not_found` menghapusnya.
-- D `cbe8b582`: `GET/PUT /api/conversations/{id}/engine`.
-- E `bd252a26`: `chat_pipeline/engine_turn.py` dan penyambungannya di `stream_response.py`; tes `test_engine_turn.py` (termasuk Stop di jalur chat) dengan `FakeEngine`.
+## Selesai
+- Sesi 1, bagian A sampai E: `05559dbb`, `06eff840`, `2532320d`, `cbe8b582`, `bd252a26`.
+- Pin `claude-agent-sdk==0.2.190`, CLI bawaan SDK dibuang dari bundel installer (`bfa361b3`).
+- Bagian F, `cli_engine/claude.py` (`c55e34a8`). Mesin belum didaftarkan di registry.
+- `test_claude_engine.py`: semua lulus kecuali `test_recorded_real_cli_stream` (fixture belum ada), jadi CI akan merah sampai fixture direkam. `test_docs_sync.py` lulus sesudah `CLAUDE_CONFIG_DIR` dicatat di `docs/environment.md`.
 
-Semua memakai mesin tiruan. Tidak ada paket dipasang, tidak ada panggilan model nyata. Registry tetap kosong dan mesin mati bawaan.
+## Uji CLI asli (SDK 0.2.190, CLI 2.1.357)
+Panggilan model nyata: **2 dari 5** di sesi 2 (halo dan resume). Sesi 1 melaporkan 0. Jejak sesi 2 yang terputus oleh batas pemakaian belum diperiksa.
 
-## Sisa (sesi 2)
-- F: `cli_engine/claude.py` dan pembungkus SDK asli (Job Object untuk PID CLI). `test_claude_engine.py` masih **merah** (`ImportError`), itu yang diharapkan.
-- Fixture `cli_engine/testing/fixtures/claude_stream_hello.jsonl`, dibaca `test_recorded_real_cli_stream`: rekaman CLI asli bebas data pribadi (butuh 1 panggilan nyata).
-- G: ADR, ARCHITECTURE bila perlu, `docs/PROVENANCE.md`, `THIRD_PARTY_NOTICES`.
-- PR.
+Terbukti:
+- Pesan `init` nyata: `tools: []`, `mcp_servers: []`. `apiKeySource: none`, jadi `ANTHROPIC_API_KEY` yang dikosongkan dianggap tidak diset dan login claude.ai tetap jalan.
+- Resume memakai `session_id` yang sama dan membaca cache.
+- Server MCP dari `.mcp.json` proyek tidak ikut jalan (`strict_mcp_config`).
+- Rahasia palsu (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `WORKS_API_TOKEN`) tidak terlihat di env hook yang dijalankan CLI.
+
+**Perlu keputusan koordinator/pemilik (jangan diputuskan sendiri):**
+- `setting_sources` memuat pengaturan pemilik: `init` melaporkan 9 plugin, 73 skill, 25 agen.
+- **Hook pemilik ikut jalan**: SessionStart, UserPromptSubmit, Stop, SessionEnd. Hook proyek di folder kerja juga jalan.
+- Sebagian hook pemilik gagal (`error 1`). Pesan SessionEnd (`Cannot find module 'C:\src\hooks\caveman-stats.js'`, `'exit' is not recognized`) menunjukkan hook dijalankan PowerShell, bukan Git Bash; `MSYSTEM` juga tidak ada di env hook. Menambah `ProgramFiles`, `APPDATA`, `LOCALAPPDATA`, `SystemDrive` dan sejenisnya ke env mesin **tidak mengubah hasil** (diuji tanpa panggilan model). Penyebabnya belum diketahui, dan belum dibandingkan dengan CLI tanpa `env_overrides`.
+
+Berkas yang berubah di `~/.claude` sesudah uji (tidak dihapus; sebagian mungkin dari sesi pemilik yang berjalan bersamaan): `.credentials.json` (diperbarui CLI sendiri, tidak dibaca), `.ponytail-active`, `backups\.claude.json.backup.1798025550532` (baru), `plugins\store\cc-plugin-agents-md_builtin-*.json`, `plugins\store\ponytail_ponytail-*.json`, `ponytail-modes\bbac4d49…` (baru), `projects\C--Users-user-AppData-Local-Temp-…-scratchpad-e2e-work\9efdc42b-….jsonl` (baru). Uji hook sesudahnya tidak dicek berkas sisanya.
+
+## Sisa
+1. Uji Stop/interrupt pada CLI asli: `turn_done interrupted`, CLI dan anaknya mati (ambil daftar anak saat giliran masih berjalan). Butuh 1 panggilan.
+2. Hook di PowerShell: cari penyebab atau laporkan.
+3. Opsional tanpa panggilan model: resume id palsu menghasilkan `session_not_found`.
+4. Perbarui komentar `shortcut:` di `cli_engine/transport/agent_sdk.py` (nilai kosong = tidak diset sudah terbukti untuk `ANTHROPIC_API_KEY`).
+5. Rekam `cli_engine/testing/fixtures/claude_stream_hello.jsonl`. Saring dengan daftar putih: hanya kolom yang dibaca `from_stream_json`; `init` hanya `type`, `subtype`, `session_id` palsu, `tools`, `mcp_servers`, `model`, `claude_code_version`; buang semua baris `hook_*`, `cwd`, path memori, plugin, skill, uuid, dan id.
+6. Bagian G: ADR perlu bagian `## Uji 37.2 pada 0.2.190` (anchor `#uji-372-pada-0-2-190` sudah ditautkan tetapi belum ada); `docs/PROVENANCE.md` (sudah dirujuk docstring `claude.py`) dan `THIRD_PARTY_NOTICES.md` untuk klasifikasi galat yang diport dari Orca (MIT, commit `89eeb2ef`); ARCHITECTURE bila perlu.
+7. PR ke `main`, kawal `ci-ok`, jangan merge.
+
+Belum diperiksa: installer electron-builder tidak dibangun.
+
+Skrip uji ada di luar repo (bisa hilang bila mesin dinyalakan ulang): `C:\Users\user\AppData\Local\Temp\claude\c6ab42c663247341\a39cf3da-0134-42a9-9e1b-b5582db2c217\scratchpad\e2e\` (`common.py`, `probe.py`, `hooks.py`, `raw_hello.jsonl`). `raw_hello.jsonl` berisi data pribadi: jangan di-commit mentah.
 
 ## Keputusan
 - Koordinator memilih 2A: kolom `conversations.engine_id` dan `engine_model` (sudah dicatat di ADR).
-- **Pemilik memilih `claude-agent-sdk==0.2.190` (23 Des 2026), menggantikan pin 0.2.202 di ADR.** Sesi 2: pasang versi ini di venv worktree, betulkan pin di ADR, dan ulangi pengujian spike pada versi ini.
+- Pemilik memilih `claude-agent-sdk==0.2.190` (23 Des 2026), menggantikan pin 0.2.202.
 
 ## Perilaku E yang perlu diketahui
 - Id mesin adapter harus `claude-code`: `engine_turn.USAGE_ENGINES` memetakannya ke `claude_code`, karena `usage_calls.engine` punya CHECK `('works','claude_code','codex')`. Mesin di luar peta tidak dicatat.
-- Giliran mesin belum punya penangan izin (`handler=None`): permintaan izin apa pun menghentikan giliran. Aman selama F memakai `tools=[]` tanpa MCP.
+- Giliran mesin belum punya penangan izin (`handler=None`): permintaan izin apa pun menghentikan giliran. Aman selama `tools=[]` tanpa MCP.
 - Yang tidak dibawa ke mesin: riwayat Works, instruksi bot, goal, dan blok prompt lain. Mesin hanya menerima pesan pengguna.
 - Sesudah jawaban tersimpan, langkah latar tetap memakai model Works (judul, ringkasan, belajar, catatan Explain, hakim goal).
 - Lanjutan kartu dari giliran Works yang sudah terjeda sebelum mesin dipilih tetap berjalan di loop Works.
 - Side chat dan incognito tetap loop Works. Edit dan regenerate mengirim ulang ke sesi CLI yang sama.
-
-## Fakta yang sudah diperiksa
-- CLI terpasang 2.1.357. `claude auth status` keluar 0 dan punya `loggedIn`; keluarannya berisi data pribadi, jangan dicatat.
-- SDK 0.2.202 (MIT) menumpuk `env=` di atas `os.environ` (dibaca dari sumber sdist, tidak dipasang; periksa ulang di 0.2.190). `transport/agent_sdk.env_overrides` mengosongkan nama yang tidak diizinkan. Anggapan "kosong = tidak diset" untuk CLI **belum diuji**.
-- Matinya tool bawaan lewat `tools=[]` **belum diuji** terhadap CLI asli.
-- Panggilan model nyata terpakai: 0 dari 5.
+- `claude auth status` berisi data pribadi: jangan dicatat.
