@@ -38,7 +38,7 @@ Latar dan kontras mengikuti pola Orca, disetujui pemilik 2026-12-23 ([mockup-kon
 | `--grouped-bg` | `#ffffff` | `#0a0a0a` | Latar halaman Settings dan halaman berkartu |
 | `--grouped-card` | `#ffffff` | `#171717` | Kartu di atas `--grouped-bg` |
 | `--selected` | `#eaeaea` | `#353535` | Baris terpilih |
-| `--shell` | `#f5f5f5` | `#2a2a2a` | Sidebar kiri, sidebar Settings, kotak jawaban di jendela Activity; tema terang juga seluruh panel kanan |
+| `--shell` | `#f5f5f5` | `#2a2a2a` | Sidebar kiri, sidebar Settings, kotak jawaban di jendela Activity |
 | `--shell-hover` | `#efefef` | `#303030` | Baris sidebar saat disorot |
 | `--shell-selected` | `#eaeaea` | `#353535` | Baris sidebar aktif, badge di sidebar |
 | `--chat-bg` | `#ffffff` | `#151515` | Kanvas percakapan |
@@ -464,7 +464,7 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 16. Teks chat tidak lebih tajam daripada teks sidebar (§2.0), di terang dan gelap?
 17. Teks ≥ 4,5:1 dan garis kontrol ≥ 3:1, dihitung terhadap latar tempatnya berada?
 18. Belum dibaca = judul tebal + titik biru; kontrol sidebar tanpa garis tepi?
-19. Tema terang: panel kanan sewarna sidebar kiri dan kartunya putih?
+19. Panel kanan tanpa kolom latar atau garis kiri: kartunya langsung di atas kanvas chat, terbaca lewat garis tepi?
 20. Activity memenuhi AC-1 sampai AC-7?
 
 ## 14. Penyimpangan dari Apple HIG yang disengaja
@@ -870,3 +870,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-23 | Aturan desain baru: Geist menggantikan Inter; judul halaman 24 px di halaman tingkat pertama; kartu K1–K8 (§4.1); latar dan kontras Orca (§2); belum dibaca = tebal + titik biru; kontrol sidebar tanpa garis tepi | Persetujuan pemilik 2026-12-23; `mockup-settings-baru.html`, `mockup-kontras-baru.html`, `mockup-kartu-baru.html` | Pemasangan E1–E6: `pemasangan-desain-baru.md` |
 | 2026-12-23 | Activity: satu jendela mengambang, Items digabung dengan label asal (§9) | Persetujuan pemilik 2026-12-23; `mockup-activity-mengambang.html` | Menggantikan sidebar Items `mockup-tim-bot-suplemen.html` K1, K2 |
 | 2026-12-23 | E1 terpasang: token latar (`--shell*`, `--chat-*`, `--surface-fill`, `--code-inline-bg`) dan Geist. Tema terang dan `tasku-light`: panel kanan yang menempel menjadi kolom sewarna sidebar, digambar sebagai latar kanvas chat supaya scrollbar chat tetap terlihat; panel yang melayang (jendela sempit) tidak berubah. `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72` dipertahankan (§2.1 K28-1 Opsi A) | §2, `mockup-kontras-baru.html`; keputusan koordinator 2026-12-23 | Bentuk kartu, penempatan judul, dan garis menjorok tetap E2–E3. Bukti: `docs/design/screenshots/desain-e1/` |
+| 2026-12-23 | Tema terang dan `tasku-light`: kolom latar dan garis kiri di belakang Session rail **dihapus**; kartu rail langsung di atas kanvas chat, sama seperti tema gelap. Mengganti "panel kanan sewarna sidebar" (baris E1 di atas dan Keputusan 4 di `mockup-kontras-baru.html`) | Revisi pemilik atas PR #1091 | Tanpa warna atau bayangan baru; kartu tetap `--chat-surface` + `--border-strong` |

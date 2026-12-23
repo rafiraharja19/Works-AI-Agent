@@ -1081,7 +1081,6 @@ export function ChatPaneContent({
             ref={chatAreaRef}
             data-chat-area=""
             data-chat-canvas=""
-            data-rail-column={railInset > 0 ? "" : undefined}
             style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties}
             className="relative h-full min-h-0 w-full min-w-0 bg-chat-bg"
           >

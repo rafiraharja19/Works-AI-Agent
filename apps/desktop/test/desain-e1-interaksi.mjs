@@ -182,7 +182,7 @@ for (const themeKey of Object.keys(THEMES)) {
       if (main) plan.push({ themeKey, screen, width: screen.only });
       continue;
     }
-    if (main || ["landing", "chat-code", "settings"].includes(screen.name)) plan.push({ themeKey, screen, width: 1280 });
+    if (main || ["landing", "chat-code", "settings"].includes(screen.name) || (themeKey === "tasku-light" && screen.rail)) plan.push({ themeKey, screen, width: 1280 });
     if (main && ["landing", "chat-code", "settings"].includes(screen.name)) plan.push({ themeKey, screen, width: 720 });
   }
 }
