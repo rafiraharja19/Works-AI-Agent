@@ -68,3 +68,19 @@ ADR (bagian uji, keputusan 16 hook proyek), `security-model.md` §21, PROVENANCE
 
 ### 5. Hook yang gagal: bukan env Works
 Hasil di [ADR](../design/adr-cli-di-chat.md#uji-372-pada-02190). Tanpa panggilan model. Panggilan model nyata sesi 3: 2 dari 3 (dua uji Stop).
+
+## Serah terima sesi 3 (berhenti: batas 2 kali compact)
+
+PR [#1093](https://github.com/rafiraharja19/Works-AI-Agent/pull/1093) terbuka ke `main`. Jangan merge.
+
+CI pertama (pada `f8950818`) gagal di dua tempat:
+
+1. **`ui`**: `engine_owner_only` dan `engine_disabled` belum ada di `apps/ui/src/lib/describe-error.ts`. Sudah diperbaiki; `describe-error.test.ts` (5 lulus) dan `typecheck` UI lulus lokal.
+2. **`backend (shard 4/4)`**: `test_integration_5_7` mewajibkan nomor migrasi berurutan. Cabang ini memakai `0091` karena `0090` milik PR #1083, yang masih terbuka dan konflik. **Belum diperbaiki, menunggu keputusan koordinator.** `ci-ok` tetap merah sampai ini selesai.
+
+Pilihan untuk butir 2:
+
+- **A (disarankan):** merge #1083 dulu, lalu merge `origin/main` ke cabang ini. Berkas migrasi tidak berubah.
+- **B:** cabang ini memakai `0090` (ubah nama `0091_cli_engine_sessions.sql` dan rujukannya di dokumen), lalu #1083 pindah ke `0091`.
+
+Sisa sesudah keputusan: terapkan, kawal `ci-ok` pada SHA terakhir, kirim `worker_done`. Panggilan model nyata: 2 di sesi 2, 2 di sesi 3. Installer hasil build belum diuji.
