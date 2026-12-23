@@ -6,6 +6,7 @@ import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
 import { BrandLogo } from "@/components/provider-logo";
+import { FullAccessPill } from "@/components/chat-toolbar-actions";
 import { BotsSection } from "@/components/settings/bots-section";
 import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
@@ -58,6 +59,7 @@ export function TeamSection() {
           options={teams.map((team) => ({ value: team.id, label: teamDisplayName(team) }))}
           onValueChange={setTeamId}
         />
+        {detail.data?.team.default_work_mode === "full_access" ? <FullAccessPill /> : null}
         <SegmentedControl
           variant="pane"
           label="Team settings view"
@@ -157,7 +159,16 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
           <SegmentedControl variant="pane" label="Answer style" value={team.default_style as BotStyle} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { default_style: style })} />
         </Row>
         <SaveError message={errors.style} />
-        <Row label="Permission mode" description="Full access is never set by a draft or template.">
+        <Row
+          label="Permission mode"
+          description={
+            team.default_work_mode === "full_access" ? (
+              <span className="text-status-warning-text">Bots in this team never ask before acting, including scheduled runs. Shell commands can reach anything your Windows account can.</span>
+            ) : (
+              "Full access is never set by a draft or template."
+            )
+          }
+        >
           <WorkModeControl value={team.default_work_mode} onChange={(mode) => void patch("mode", { default_work_mode: mode })} />
         </Row>
         <SaveError message={errors.mode} />

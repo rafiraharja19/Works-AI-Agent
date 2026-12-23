@@ -104,6 +104,8 @@ Yang **tidak boleh hilang**:
 - Hasil tool terakhir: antar-giliran, riwayat memang tidak membawa hasil tool (1.1), jadi kompaksi tidak mengubahnya. Di dalam giliran, `prune_tool_results` tetap menyisakan 2 putaran terakhir.
 - Simpan-memori sebelum meringkas (`flush_fn`) dan pemeriksaan retensi ringkasan tetap dipakai.
 
+Terpasang (31c.2): pemicu dan batas waktu di `chat_pipeline/auto_compact.py`; frame SSE `context_compaction` tampil sebagai satu baris di awal jawaban (token label `SteerNote`, hanya selama sesi, bukan toast). Percakapan bermesin CLI tidak memicu. Giliran lanjutan otomatis (`auto_continue`) diperlakukan seperti giliran biasa.
+
 Bila gagal (`busy`, `summary_rejected`, galat model, batas waktu 20 detik): batas tidak digeser, giliran **tetap jalan** dengan pemotongan biasa, event peringatan sekali. Bila provider lalu menolak karena konteks penuh, galatnya ditampilkan apa adanya; pengenalan "context length exceeded" sebagai alasan pindah model lihat K-4.
 
 Alternatif ditolak: kompaksi di latar saja (tidak melindungi giliran pertama setelah pindah ke model kecil); memakai model percakapan untuk meringkas (mahal, dan model kecil bisa tidak muat).

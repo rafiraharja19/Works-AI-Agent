@@ -824,6 +824,10 @@ function applyRunStateFrame(run: ChatRun, messageId: string, frame: SseFrame, st
     emitSteerUnused(takeUnusedSteer(convId, Array.isArray(frame.items) ? frame.items : []), convId);
     return "handled";
   }
+  if (frame.type === "context_compaction") {
+    patchRunMessage(run, messageId, { contextNote: frame.message });
+    return "handled";
+  }
   if (frame.type === "todo_update") {
     const todos = parseTodoItems(frame.items);
     if (todos) patchRunMessage(run, messageId, { todos });
@@ -1124,7 +1128,8 @@ function sameConversationRow(a: ConversationRow | null, b: ConversationRow | nul
     a.unread === b.unread &&
     a.pinned === b.pinned &&
     a.archived === b.archived &&
-    a.active_leaf_id === b.active_leaf_id
+    a.active_leaf_id === b.active_leaf_id &&
+    a.work_mode === b.work_mode
   );
 }
 
@@ -2823,6 +2828,7 @@ async function refreshTreeMessages(conversationId: string, completedMessageId?: 
         costUsd: node.costUsd ?? previous?.costUsd,
         memoryUsed: previous?.memoryUsed,
         // Keadaan giliran yang hanya hidup di sesi (todo, goal, subagen, tugas latar, preferensi) tidak ada di baris tersimpan: jangan hilang saat muat ulang dari server.
+        contextNote: previous?.contextNote,
         todos: previous?.todos,
         goal: previous?.goal,
         background: previous?.background,

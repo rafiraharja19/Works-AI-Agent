@@ -36,6 +36,7 @@ const MODE_LABEL: Record<JobMode, string> = {
   manual: "Ask me when something needs approval",
   plan: "Research and propose a plan (changes nothing)",
   auto: "Run safe actions on its own",
+  full_access: "Full access: never ask",
 };
 const CHANNEL_LABEL: Record<string, string> = { history: "Notification list", desktop: "Desktop notification", telegram: "Telegram" };
 
@@ -174,12 +175,12 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           <FormRow label="Name" htmlFor={`${uid}-name`}>
             <input id={`${uid}-name`} className={pageInput} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Morning summary" />
           </FormRow>
-          <FormRow label="What should Works do?" htmlFor={`${uid}-instruction`} description="It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running.">
+          <FormRow label="What should Works do?" htmlFor={`${uid}-instruction`} description={mode === "full_access" ? "It runs unattended." : "It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running."}>
             <textarea id={`${uid}-instruction`} className={pageTextarea} value={instruction} onChange={(e) => setInstruction(e.target.value)} required maxLength={8000} placeholder="Summarize the files in my notes folder and list anything due this week." />
           </FormRow>
           <SchedulePicker value={schedule} onChange={setSchedule} uid={uid} />
           <SchedulePreview form={schedule} />
-          <FormRow label="How it works unattended" description={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
+          <FormRow label="How it works unattended" description={mode === "full_access" ? "Each run never asks before acting. Shell commands can reach anything your Windows account can." : mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
             <Select aria-label="How it works unattended" value={mode} onValueChange={(next) => setMode(next as JobMode)} options={(Object.keys(MODE_LABEL) as JobMode[]).map((value) => ({ value, label: MODE_LABEL[value] }))} />
           </FormRow>
           <Row label="If the app was off at that time">

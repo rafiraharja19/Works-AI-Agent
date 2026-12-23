@@ -1,6 +1,6 @@
 # ADR 31d: mode Full access
 
-Status: **disetujui pemilik** (2026-12-22), dengan keputusan 2 yang lebih ketat daripada saran. Backend (31d.1) sudah dibuat; UI (31d.2) belum. Mockup: [mockup-31d-full-access.html](mockup-31d-full-access.html).
+Status: **disetujui pemilik** (2026-12-22), dengan keputusan 2 yang lebih ketat daripada saran. Backend (31d.1) sudah dibuat; kode UI (31d.2) sudah dibuat di branch `fase-31d-2-full-access-ui`, menunggu pemeriksaan Electron, screenshot, dan PR. Mockup: [mockup-31d-full-access.html](mockup-31d-full-access.html).
 
 Tanda bukti: **[KODE]** = dibaca di kode pada `main` 01c97da8, belum dijalankan. **[DUGA]** = kesimpulan yang belum diverifikasi.
 

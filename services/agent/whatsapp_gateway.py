@@ -34,7 +34,7 @@ import mcp_oauth
 import secret_store
 import team_runtime
 import whatsapp_install
-from channel_progress import ProgressBubble, ProgressState, render as render_progress
+from channel_progress import ProgressBubble, ProgressState, full_access_prefix, render as render_progress
 from channels import CHANNEL_WHATSAPP, Principal, layer as default_layer
 from store import audit, db
 from store import whatsapp as wa_store
@@ -466,7 +466,8 @@ class WhatsAppGateway:
                     if level != "off" and kind in ("tool_activity", "tool_output", "status"):
                         state.feed(payload)
                         if self.clock() - started < PROGRESS_WINDOW_SECONDS:
-                            bubble.update(render_progress(state, level))
+                            prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_WHATSAPP)
+                            bubble.update(prefix + render_progress(state, level))
                     if kind == "token":
                         text += str(payload.get("text", ""))
                     elif kind == "ask_user_question":
@@ -479,10 +480,11 @@ class WhatsAppGateway:
                 typing.cancel()
                 await self._presence(number, "paused")
             await bubble.close()  # gelembung dihapus; jawaban dikirim sebagai pesan baru supaya ponsel berbunyi
+        prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_WHATSAPP)
         if question is not None:
-            await self._ask(number, question, preface=text.strip())
+            await self._ask(number, question, preface=(prefix + text.strip()).strip())
         else:
-            await self._send(number, text.strip() or failure or "I have no answer for that.")
+            await self._send(number, prefix + (text.strip() or failure or "I have no answer for that."))
 
     # persetujuan bernomor
 
