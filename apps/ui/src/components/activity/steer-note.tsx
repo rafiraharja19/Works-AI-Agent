@@ -18,7 +18,7 @@ export function steerLabel(state: SteerState, engine?: string): string {
 /** 31c.2: pemberitahuan satu baris di awal jawaban; token label sama dengan SteerNote. */
 export function ContextNote({ text }: { text: string }) {
   return (
-    <p role="status" data-context-note="" className="activity-enter text-footnote text-muted-foreground">
+    <p role="status" data-context-note="" className="activity-enter px-2 text-footnote text-muted-foreground">
       {text}
     </p>
   );
