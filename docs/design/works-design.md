@@ -338,7 +338,7 @@ Judul halaman 24/600 dengan deskripsi 14 `--muted` hanya di halaman tingkat pert
 
 - **Jendela:** sidebar (riwayat, Inbox, Knowledge, Tasks, Settings) · kolom chat · Session rail melayang di kanan. Side chat bertab dari kanan (menciut bila kolom < 860 px). Activity adalah jendela mengambang di depan isi apa pun (§9), bukan bagian panel sesi.
 - **Settings (36.0a: mengisi seluruh jendela, menggantikan sidebar):** sidebar 256 px `--shell` berkelompok + pane `--grouped-bg` berkolom 720 px: judul 24 px, deskripsi 14 px, lalu kelompok K1/K2 (§4.1).
-- **Pane panjang:** segmented control di puncak pane membagi isi; satu segmen tampil sekaligus.
+- **Pane panjang:** satu halaman berisi kartu berurutan (N-4); isi yang butuh halaman sendiri dibuka lewat baris (N-1). Tidak dibagi dengan segmented control.
 - **Lebar uji:** 720, 1280, 1920. Di bawah 760 px nav menjadi strip mendatar di atas. Grid kartu 5 kolom jatuh ke 3 di bawah 900 px.
 - **Chat:** bubble pengguna kanan (latar `surface`, radius 16), jawaban serif tanpa bubble, baris aktivitas 13 px abu-abu di antaranya, dock di bawah (chip, strip, composer).
 
@@ -354,7 +354,8 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Status dot | titik 8 px + teks 13 px | ok, peringatan, gagal, nonaktif |
 | Switch | 32×18, aksen saat nyala | nyala, mati, nonaktif |
 | Switch sm | 28×16, knob 12, untuk menu dan rail (`size="sm"`) | nyala, mati, nonaktif |
-| Segmented control | trek `surface-2`, tombol aktif latar kartu + bayangan tipis + 600; varian `fill` lebar penuh | tiap nilai terpilih |
+| Segmented control | hanya pemilih kanal Recents (varian `underline`, N-3); pemakaian lain diganti bertahap dan tidak ditambah | tiap nilai terpilih |
+| Menu pilihan | satu tombol berisi nilai sekarang + chevron; daftar opsi terbuka di bawahnya, opsi terpilih bertanda centang (`Select`, `components/ui/select`) | tertutup, terbuka, nonaktif |
 | Input / Textarea / Select | garis `border-emphasis`, radius 8 | kosong + placeholder, terisi, galat inline, nonaktif |
 | Card | anatomi per kategori di §4.1; aksi kelompok di kanan judul; `pnote` 12 px di kaki | isi, kosong (`empty` 28 px tengah) |
 | Row | label + sub 12 px + kanan (badge, nilai, ≤ 2 tombol) | biasa, galat (sub merah), nonaktif |
@@ -393,7 +394,7 @@ Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html)
 
 - **N-1 Satu daftar.** Halaman pertama sebuah bagian langsung menampilkan semua isinya, dikelompokkan bila bertingkat. Setiap baris dapat diklik dan membuka tujuannya dalam satu klik.
 - **N-2 Satu jejak.** Posisi hanya ditunjukkan oleh satu jejak di header, misalnya `Settings › Teams & bots › Marketing › Scribe`. Setiap induk dapat diklik. Dilarang mengulang posisi lewat judul halaman kedua, tombol "Back to ...", atau pemilih. Pengecualian: halaman **tingkat pertama** menampilkan judul 24 px dan deskripsi; halaman rincian hanya jejak.
-- **N-3 Tanpa kontrol perpindahan tambahan.** Tab, segmen, dan dropdown tidak dipakai untuk berpindah halaman atau bagian. Segmen tetap boleh untuk memilih nilai (Short/Balanced/Detailed) dan untuk menyaring satu daftar yang sama.
+- **N-3 Tanpa tombol tab (pemilik 2026-12-24).** Tab, segmen, dan dropdown tidak dipakai untuk berpindah halaman atau bagian. Tombol segmen juga tidak dipakai untuk memilih nilai atau menyaring daftar (Theme, Answer style, Permission mode, dan sejenisnya): pakai **menu pilihan**, satu tombol berisi nilai sekarang (§8). Pilihan Source / Preview / Table di tab berkas juga memakai menu. **Tetap:** pemilih kanal Recents (36.0f) dan bilah tab workspace (tab chat, terminal, browser). Kode lama yang masih memakai tab atau segmen diganti bertahap ([rencana irisan T1–T6](audit-navigasi-halaman.md#7-rencana-irisan-tanpa-tombol-tab-pemilik-2026-12-24)); kode baru atau yang diubah tidak menambahnya.
 - **N-4 Satu halaman panjang.** Rincian ditampilkan sebagai kartu berurutan dalam satu halaman, bukan dipecah ke tab. Isi terpusat di kolom maksimal 720 px.
 - **N-5 Daftar terkendali.** Daftar yang bisa memanjang di dalam halaman rincian menampilkan 5 baris terbaru dengan "Show all <jumlah>" dan "Show less". Tidak ada area gulir di dalam halaman.
 - **N-6 Urutan tetap.** Identitas, isi atau anggota, pengaturan, catatan, riwayat, lalu tindakan yang merusak selalu paling bawah.
@@ -430,7 +431,7 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 
 - Fokus tanpa cincin atau penanda pengganti (penyimpangan WCAG 2.4.7 yang disengaja atas keputusan pemilik 2026-11-27, KC-1 / T7 pilihan B; lihat §14 dan Lampiran A §11). Urutan fokus papan ketik tetap logis.
 - Kontras teks minimal 4.5:1 (nilai dihitung di Lampiran A A2.2).
-- `aria-expanded` pada lipatan, `role="radiogroup"` pada segmented, `role="switch"` pada switch, `role="progressbar"` dengan nilai, `alertdialog` pada konfirmasi.
+- `aria-expanded` pada lipatan, `role="radiogroup"` pada segmented, `aria-haspopup="listbox"` dan `aria-expanded` pada menu pilihan, `role="switch"` pada switch, `role="progressbar"` dengan nilai, `alertdialog` pada konfirmasi.
 - Semua alur bisa dengan keyboard: panah di daftar dan menu `/`, Enter memilih, Esc menutup lapisan teratas.
 
 ## 12. Aturan mockup
@@ -441,6 +442,8 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 4. Wajib digambar: terang dan gelap, lebar 720 dan 1280, semua keadaan §8 yang relevan.
 5. Tiap pilihan visual ditanyakan ke pemilik sebelum digambar (pilihan ganda, rekomendasi pertama). Nomor umpan balik N = foto N.
 6. Diperiksa dengan tangkapan layar (Edge headless atau tab Orca) sebelum PR.
+
+**Mockup tanpa tombol tab (disetujui pemilik 2026-12-24).** [mockup-tasks-memory-skills-tanpa-tab.html](mockup-tasks-memory-skills-tanpa-tab.html) dan [mockup-settings-tanpa-tab.html](mockup-settings-tanpa-tab.html). Untuk Memory dan Skills & tools, [mockup-memory-skills.html](mockup-memory-skills.html) **tetap acuan rinci** (dengan alamat lama dan fungsi lama); mockup tanpa tab hanya menyamakan gayanya.
 
 **Gaya 2026-12-23 pada mockup lain.** [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html), [mockup-memory-skills.html](mockup-memory-skills.html), dan mockup Activity mengikuti token, font, dan anatomi kartu baru **tanpa mengubah susunannya**.
 
@@ -466,6 +469,7 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 18. Belum dibaca = judul tebal + titik biru; kontrol sidebar tanpa garis tepi?
 19. Panel kanan tanpa kolom latar atau garis kiri: kartunya langsung di atas kanvas chat, terbaca lewat garis tepi?
 20. Activity memenuhi AC-1 sampai AC-7?
+21. Tidak ada tombol tab atau segmen di luar pengecualian N-3; pilihan nilai memakai menu pilihan?
 
 ## 14. Penyimpangan dari Apple HIG yang disengaja
 
@@ -475,7 +479,7 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 | Kartu izin bernomor di dalam kolom chat | Alert modal |
 | Paling banyak dua tombol per baris, sisanya ⋯ | Tidak dibatasi |
 | Garis 1 px di kartu, 0,5 px di pemisah lain | Pemisah sistem |
-| Segmented di puncak pane panjang | Tab bar / sidebar bertingkat |
+| Menu pilihan untuk memilih nilai, tanpa segmented control (N-3) | Segmented control untuk 2–5 pilihan setara |
 | Geist + JetBrains Mono | SF Pro + SF Mono |
 | Progres unduhan di baris daftar | Jendela progres terpisah |
 | Tanpa cincin fokus (`:focus, :focus-visible { outline: none }`) dan tanpa penanda fokus pengganti (keputusan pemilik 2026-11-27, KC-1 / T7 pilihan B; penyimpangan WCAG 2.4.7 disengaja — pengguna papan ketik tidak melihat elemen yang sedang fokus) | Cincin fokus sistem terlihat (`outline` aksen, WCAG 2.4.7) |
@@ -547,7 +551,7 @@ Mockup (`mockup-14b.html`, `docs/design/mockup-14b-spec/_root.md`) memakai nama 
 
 #### A3.1 Peta informasi
 - **Sidebar:** Chat, Inbox (dengan badge), Knowledge, Tasks; **Settings** di bagian bawah. `Ctrl+1…4` mengikuti urutan Chat, Inbox, Knowledge, Tasks.
-- **Knowledge dan Tasks:** segmented control di toolbar, bukan tab bergaris bawah.
+- **Knowledge dan Tasks:** tanpa tab atau segmen (N-3, 2026-12-24). Memory dan Skills & tools menjadi dua baris sidebar; Tasks satu halaman. Kode lama diganti bertahap.
 - **Settings** (daftar pane di kiri, gaya System Settings), urutan final:
 
 | # | Pane | Isi | Datang di |
@@ -584,7 +588,7 @@ Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolo
 
 ### A4. Komponen
 - **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
-- **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab tidak dipakai untuk berpindah halaman atau bagian (N-3). Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
+- **Pilihan:** menu pilihan (`Select`) untuk memilih satu nilai; tombol segmen dan tab tidak dipakai (N-3 dan pengecualiannya). Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
 - **Kontrol formulir resmi [14b.17]:** menu pilihan = `Select`/`Combobox` (`components/ui/select`); toggle nyala/mati yang langsung berlaku = `Switch`/`SwitchRow`; pilihan yang dikirim bersama form atau dicentang dalam daftar = `Checkbox`; tanggal dan jam = `DateTimeField`/`TimeField`; berkas = `FilePickButton`; dialog masukan teks = `PromptDialog`. JANGAN `<select>`, `NativeSelect` (sudah dihapus), atau `<input type="checkbox|datetime-local|time|file">` di luar `components/ui`. Dikunci tiga lapis: ESLint `no-restricted-syntax`, `raw-buttons.test.tsx`, dan `controls-gate.test.tsx` (`Checkbox` hanya di daftar berkas pengecualian beralasan; toggle baru memakai `SwitchRow`); sapuan Electron `kontrol-seragam` memeriksa tiap layar.
 - **Lapisan:** popover untuk aksi ringan terikat pada pemicunya; sheet/dialog untuk keputusan yang memblokir; inspector untuk detail berdampingan. JANGAN dialog bersarang.
 - **Menu:** menu (DropdownMenu, navigasi panah) untuk daftar aksi; context menu untuk aksi pada objek. JANGAN menu buatan sendiri. Semua kartu dropdown memakai gaya kartu dropdown di A11 (2026-11-27).
@@ -874,3 +878,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-22 | Fase 35.7b (halaman Bot): **[DIPILIH]** pemilik memutuskan irisan ini hanya notifikasi per Bot. Bagiannya diberi nama "Notifications" (mockup suplemen: "Access & alerts") dan hanya memuat kartu Notifications; tidak ada "Who can ask", kontrol mati, atau "coming soon". Lencana "Inherited from <Team>" tidak dipakai karena Team tidak punya setelan per jenis. |
 | 2026-12-23 | Fase 35.7b (susunan halaman Bot): **[DIPILIH]** satu halaman panjang tanpa tab; bagian Automation (35.6c) nanti menjadi kartu di halaman ini, bukan tab. Memory dan History menampilkan 5 baris terbaru dengan "Show all N"/"Show less" (hanya bila lebih dari 5), tanpa gulir sendiri saat terlipat. Pencarian Settings ke bagian Bot saat belum ada Bot terbuka membuka daftar Bot dengan petunjuk. Muat ulang latar yang gagal memberi tanda singkat dengan Retry tanpa menghapus isi. | keputusan pemilik | Menggantikan sub-tab halaman Bot di mockup suplemen |
 | 2026-12-23 | 36.0f: pemilih kanal Recents memakai desain D "Garis bawah" (`SegmentedControl` varian `underline`): teks "All" lalu ikon kanal berjarak sama rata, tanpa kotak dan tanpa latar; aktif berwarna teks utama dengan garis bawah 2 px; satu garis tipis di bawah baris. Varian `compact` dihapus | Persetujuan pemilik 2026-12-23; `mockup-pemilih-kanal-recents.html` opsi D | Mencabut keputusan 26.0 (2026-12-03): label per kanal terpotong di sidebar sempit |
+| 2026-12-24 | Tanpa tombol tab di seluruh Works: tab dan segmen untuk berpindah halaman dihapus; segmen pemilih nilai menjadi menu pilihan; Source / Preview / Table memakai menu; Tasks satu halaman; kunci API tiap provider di halaman provider; Google menjadi pane Settings sendiri. Tetap: pemilih kanal Recents dan bilah tab workspace. Kode lama diganti bertahap (T1–T6) | Keputusan pemilik 2026-12-24; `mockup-tasks-memory-skills-tanpa-tab.html`, `mockup-settings-tanpa-tab.html` | Mengganti bunyi lama N-3 (segmen boleh untuk nilai dan saringan) dan usul audit navigasi yang mempertahankan segmen Tasks |
