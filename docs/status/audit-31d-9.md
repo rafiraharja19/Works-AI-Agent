@@ -13,6 +13,7 @@ Arti label: **diuji** = dijalankan sendiri, **dibaca** = dari kode, **diduga** =
 | No | Tingkat | Label | Ringkas | Perbaikan terkecil |
 |---|---|---|---|---|
 | F1 | Sedang | backend diuji, tampilan dibaca | Di Web Remote, chat Bot Full access ditampilkan sebagai "Manual" (atau mode tersimpan lain), padahal shell berjalan tanpa kartu. | Lihat butir 2. |
+| F3 | Sedang | diuji (model tiruan) | Workflow milik Bot/Tim Full access: langkah 1 membaca isi luar (shell ditolak), langkah 2 menerima keluarannya dan menjalankan shell tanpa kartu, tanpa pesan pemilik di antaranya. | Lihat sesi 2 butir 2. |
 | F2 | Rendah | diuji | `PUT` mode di chat Bot dijawab 200 dan `GET` mengembalikan mode itu, tetapi run tetap Full access, juga run yang sedang berjalan. | Lihat butir 2. |
 
 ## Butir 1: siapa bisa menyalakan Full access
@@ -70,3 +71,29 @@ Belum diperiksa:
 7. Suite terfokus (`test_full_access`, `test_work_mode`, `test_channel_full_access`, `test_bot_policy`), pembaruan `docs/security-model.md` §20, kesimpulan akhir, dan PR dokumen (belum dibuka).
 
 Cara menjalankan uji di luar runner: pakai env yang sama dengan `run_offline_tests.py` (`WORKS_DATA_DIR` sementara, `WORKS_DISABLE_LOCAL_ACCESS=1`); tanpa itu `TestClient` mendapat 403 `host_not_allowed`. Probe butir 1-2 (6/6 lulus, tidak masuk repo) mewarisi `test_full_access.Base`.
+
+## Sesi 2
+
+Kode yang diperiksa: `origin/main` `52538330` (digabung ke branch ini, HEAD `6df4e874`). `services/agent/.venv` (junction ke checkout utama) basi: `claude-agent-sdk==0.2.190` belum terpasang, sehingga `run_offline_tests.py` berhenti dengan exit 2. Tes dijalankan lewat pembungkus yang hanya melewati pemeriksaan venv; env dan penjaga jaringan runner tetap dipakai. Tidak ada `pip install`.
+
+### Butir 1: perbaikan N1 dan N3 di main (diuji)
+
+- N1 ada: `tools_local.TIERS` memuat `run_tool` dan `run_skill_script`.
+- N3 ada: `background.py:243` membuang `TURN_MODE_KEY` dari konteks delegate latar.
+- Suite terfokus, 329 tes, 0 gagal, 0 upaya jaringan: `full_access` (termasuk `channel_full_access`) 60, `work_mode` 12, `run_manager` 21, `automation_pause` 19, `bot_policy` 14, `subagent` 112, `background` 41, `workflow` 39, `auto_continue` 11.
+
+### Butir 2: resume, fork, `auto_continue` (diuji, model tiruan)
+
+Probe di folder sementara (tidak masuk repo) memanggil `scheduler.default_start_auto_continue` asli; loop model ditiru.
+
+- Percakapan email dan webhook bermode `full_access`, `retry_turn` dan `resume_loop`, asli maupun hasil fork: selalu kartu. 8 kombinasi lulus.
+- Kontrol: percakapan desktop dan Telegram milik pemilik tetap tanpa kartu; percakapan yang terakhir dikirimi perangkat hanya-lihat mendapat kartu.
+- Tanda `ext:` bertahan lewat `auto_continue`: shell ditolak.
+- Grup diabaikan di Telegram (`telegram_gateway.py:301`) dan WhatsApp (`whatsapp_gateway.py:285`) (dibaca).
+
+**F3, Sedang (diuji): rantai workflow melewati keputusan 2.**
+
+- Skenario: Tim `default_work_mode=full_access`, workflow dua langkah. Langkah 1 membaca isi luar (`web:` atau `mcp:`), `run_shell` ditolak. Keluarannya masuk ke instruksi langkah 2 lewat `{{steps.a.output}}`. Langkah 2 menjalankan `run_shell` dengan `auto_source=full_access`.
+- Sebab: `workflows.py:381` memulai tiap langkah sebagai giliran baru tanpa `tainted_by`. ADR hanya membolehkan giliran bersih sesudah pemilik mengirim pesan baru.
+- Pembatas: workflow hanya bisa dimulai dari desktop (tidak ada di `remote_access.ALLOWED`), dan butuh Bot atau Tim Full access. Blok `<step_output>` diberi label data tidak tepercaya, tetapi itu hanya teks.
+- Perbaikan terkecil (belum dibuat, belum diuji): `_drive` menyimpan `tainted` pada hasil langkah bila `run` punya tanda apa pun, lalu `_run_agent_step` mengirim `tainted_by="ext:workflow"` ke `receive_message` untuk langkah berikutnya. Tanda `ext:` hanya dilihat gerbang Full access, jadi mode lain tidak berubah.
