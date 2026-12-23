@@ -148,6 +148,8 @@ Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 3
 
 ### 8.1 Pecahan 35.7b (keputusan pemilik 2026-12-22)
 
+Susunan (keputusan pemilik 2026-12-23): halaman Bot satu halaman panjang tanpa tab. Notifications adalah kartu di halaman itu; bagian Automation (35.6c) nanti juga kartu, bukan tab.
+
 | Irisan | Isi | Status |
 |---|---|---|
 | 35.7b | Notifikasi per Bot: bisukan, perlu izin atau jawaban, tugas selesai, tugas gagal; semua menyala secara bawaan; bisu dan jam tenang Team tetap berlaku | Dikerjakan |
