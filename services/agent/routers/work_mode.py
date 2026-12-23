@@ -28,15 +28,18 @@ class ConversationModeBody(BaseModel):
 
 
 @router.get("/api/conversations/{conversation_id}/mode")
-async def get_conversation_mode(conversation_id: str) -> dict:
+async def get_conversation_mode(conversation_id: str, request: Request) -> dict:
     """Mode pengerjaan percakapan ini dan mode terakhir (dipakai percakapan baru)."""
 
     def work() -> dict:
         from store import db
 
-        if db.row("SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)) is None:
+        conversation = db.row("SELECT * FROM conversations WHERE id = ?", (conversation_id,))
+        if conversation is None:
             raise HTTPException(status_code=404, detail=_NOT_FOUND)
-        return {"mode": work_mode.get(conversation_id), "last_mode": work_mode.last_mode(), "modes": list(work_mode.MODES)}
+        principal = principal_for(request)
+        shown = work_mode.shown_mode(dict(conversation), principal.channel, principal.id)
+        return {"mode": shown or work_mode.get(conversation_id), "last_mode": work_mode.last_mode(), "modes": list(work_mode.MODES)}
 
     return await asyncio.to_thread(work)
 
@@ -46,6 +49,10 @@ async def put_conversation_mode(conversation_id: str, body: ConversationModeBody
     """Ganti mode percakapan dan jadikan mode terakhir. Hanya dari desktop; dicatat di audit."""
 
     def work() -> dict:
+        from store import db
+
+        if db.scalar("SELECT bot_id FROM conversations WHERE id = ?", (conversation_id,)):  # mode chat Bot datang dari Bot/Tim
+            raise HTTPException(status_code=409, detail={"code": "mode_set_on_bot", "message": "This chat's mode is set on the Bot. Change it in Settings > Bot."})
         try:  # full_access hanya dari desktop (31d.1); kanal diambil dari asal permintaan
             previous = work_mode.set_mode(conversation_id, body.mode, channel=principal_for(request).channel)
         except work_mode.WorkModeError as exc:

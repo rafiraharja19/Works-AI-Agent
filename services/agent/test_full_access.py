@@ -33,7 +33,7 @@ import tools_local
 import untrusted
 import work_mode
 import workflows
-from store import audit, db
+from store import audit, bot_teams, bots, db
 from store import jobs as job_store
 from store import rpc
 from store import subagents as subagent_store
@@ -801,6 +801,52 @@ class TaintedSkillScriptTests(test_skill_sandbox.Case):
 
     def test_a_clean_turn_keeps_the_network(self):
         self.assertNotIn("error", self.run_script(["api.example.com"], None))
+
+
+class BotModeRouteTests(Base):
+    """F1 dan F2 (audit 31d.9): rute menampilkan mode yang berlaku di chat Bot dan menolak mengubahnya."""
+
+    def bot_chat(self, mode="full_access", origin="desktop", stored="manual"):
+        team = bot_teams.create_team(f"t{origin}{mode}".replace("_", ""), "Team", default_work_mode=mode)
+        bot = bots.create_bot(team["id"], "editor", "Editor")
+        conversation = self.new_conversation(stored, origin)
+        db.execute("UPDATE conversations SET team_id = ?, bot_id = ? WHERE id = ?", (team["id"], bot["id"], conversation))
+        return conversation
+
+    def get(self, conversation, principal=channels.DESKTOP):
+        client = TestClient(main.app)
+        with mock.patch("routers.work_mode.principal_for", return_value=principal), mock.patch("routers.conversations.principal_for", return_value=principal):
+            row = client.get(f"/api/conversations/{conversation}").json()["conversation"]
+            listed = {item["id"]: item for item in client.get("/api/conversations").json()["conversations"]}
+            mode = client.get(f"/api/conversations/{conversation}/mode").json()["mode"]
+        self.assertEqual(listed.get(conversation, row).get("effective_work_mode"), row.get("effective_work_mode"))
+        return row, mode
+
+    def test_a_full_access_bot_chat_says_so_on_the_row_and_the_mode(self):
+        conversation = self.bot_chat()
+        for principal in (channels.DESKTOP, ViewOnlyDeviceTests.device(self, True)):
+            row, mode = self.get(conversation, principal)
+            self.assertEqual((row["effective_work_mode"], mode), ("full_access", "full_access"), principal.channel)
+
+    def test_a_view_only_device_and_an_outside_chat_are_not_shown_full_access(self):
+        row, mode = self.get(self.bot_chat(), ViewOnlyDeviceTests.device(self, False))
+        self.assertEqual((row["effective_work_mode"], mode), ("manual", "manual"))
+        row, mode = self.get(self.bot_chat(origin="email"))
+        self.assertEqual((row["effective_work_mode"], mode), ("manual", "manual"))
+
+    def test_a_lower_bot_mode_replaces_the_stored_one(self):
+        row, mode = self.get(self.bot_chat("auto", stored="full_access"))
+        self.assertEqual((row["effective_work_mode"], mode), ("auto", "auto"))
+
+    def test_a_plain_chat_is_unchanged(self):
+        row, mode = self.get(self.new_conversation("plan"))
+        self.assertEqual((row.get("effective_work_mode"), mode), (None, "plan"))
+
+    def test_setting_the_mode_of_a_bot_chat_is_refused(self):
+        conversation = self.bot_chat()
+        response = TestClient(main.app).put(f"/api/conversations/{conversation}/mode", json={"mode": "manual"})
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (409, "mode_set_on_bot"))
+        self.assertEqual(work_mode.get(conversation), "manual")
 
 
 class WorkflowChainTests(Base):
