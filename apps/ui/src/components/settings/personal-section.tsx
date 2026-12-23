@@ -111,9 +111,7 @@ export function PersonalSection() {
           </>
         ) : null}
       </QueryState>
-      <div className="flex flex-col gap-3">
-        <LearningCard />
-      </div>
+      <LearningCard />
     </div>
   );
 }

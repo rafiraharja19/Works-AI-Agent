@@ -146,7 +146,7 @@ function BotSettings({
   const usd = (value: number | null) => (value == null ? "no limit" : `$${value}`);
 
   const tabs = (
-    <div className="mb-3">
+    <div>
       <SegmentedControl variant="pane" label="Bot page" value={tab} options={BOT_TABS} onChange={setTab} />
     </div>
   );

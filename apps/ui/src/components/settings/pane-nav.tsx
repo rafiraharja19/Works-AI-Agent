@@ -21,7 +21,7 @@ export function revealInScroller(box: HTMLElement, el: HTMLElement): void {
 
 /** Judul kartu (`PaneCard`) yang kini ada di isi pane, sesuai urutan tampil. */
 function cardTitles(root: HTMLElement): string[] {
-  return [...root.querySelectorAll<HTMLElement>("section > header > h2")].map((h) => h.textContent?.trim() ?? "").filter(Boolean);
+  return [...root.querySelectorAll<HTMLElement>("section > header h2")].map((h) => h.textContent?.trim() ?? "").filter(Boolean);
 }
 
 /** Navigasi dalam pane panjang (14g): satu tombol per kartu, gulir ke kartunya. Tampil bila ≥ 3 kartu. */
@@ -45,7 +45,7 @@ export function PaneNav({ body, paneId }: { body: RefObject<HTMLElement | null>;
 
   const go = (title: string) => {
     const root = body.current;
-    const heading = root ? [...root.querySelectorAll<HTMLElement>("section > header > h2")].find((el) => el.textContent?.trim() === title) : undefined;
+    const heading = root ? [...root.querySelectorAll<HTMLElement>("section > header h2")].find((el) => el.textContent?.trim() === title) : undefined;
     const card = heading?.closest("section");
     if (!root || !card) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

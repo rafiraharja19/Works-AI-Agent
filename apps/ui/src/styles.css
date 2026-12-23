@@ -105,6 +105,7 @@
   --radius-xl: 12px;
   --radius-2xl: 16px;
   --radius-3xl: 20px; /* composer chat (mockup .cmp, 7.6) */
+  --radius-card: 14px; /* badan kartu pengaturan/halaman (works-design.md §4.1, K1) */
   --radius-full: 9999px;
 
   --color-background: var(--bg);
@@ -1871,4 +1872,40 @@ button:not(:disabled):active {
   :root:not([data-motion="full"]) .cross-team-dot--working {
     animation: none;
   }
+}
+
+/* Kartu (works-design.md §4.1, K1/K2). Jarak 12 px judul-kartu dan kartu-kartu, 40 px antar kelompok: hanya di sini.
+   Dibatasi ke isi Settings dan halaman Tasks/Knowledge, satu-satunya tempat PaneCard/PaneHeading dipakai.
+   row-gap tanpa layer agar menang atas utilitas gap-*. */
+:where(.settings-scale, .page-scale) .flex-col:has(> .pane-group) {
+  row-gap: 0;
+}
+@layer components {
+  :where(.settings-scale, .page-scale) :where(.flex-col:has(> .pane-group)) > :where(:not(.pane-head) + *) {
+    margin-top: 0.75rem;
+  }
+  :where(.pane-card) + * {
+    margin-top: 0.75rem;
+  }
+  * + .pane-group {
+    margin-top: 2.5rem;
+  }
+  .card-link {
+    position: relative;
+  }
+  /* Sorotan melebar ke tepi kartu (baris menjorok 20 px) dan milik tombol, jadi tepinya ikut bisa diklik; `isolate` di badan kartu menahan z-index -1. */
+  .card-link > button::before {
+    content: "";
+    position: absolute;
+    inset: 0 -20px;
+    z-index: -1;
+  }
+  .card-link > button:hover::before {
+    background: color-mix(in srgb, var(--fg) 5%, transparent);
+  }
+}
+/* Tanpa layer: harus menang atas utilitas border-border pada baris. */
+.card-link:hover,
+.card-link:hover + * {
+  border-top-color: transparent;
 }

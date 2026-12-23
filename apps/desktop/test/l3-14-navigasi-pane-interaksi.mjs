@@ -113,7 +113,7 @@ async function suite(theme) {
     await click(`[...document.querySelectorAll('nav[aria-label="On this pane"] button')].at(-1)`);
     await sleep(900);
     const after = await ev(`document.querySelector('.overflow-y-auto.bg-grouped').scrollTop`);
-    const top = await ev(`(() => { const h = [...document.querySelectorAll("section > header > h2")].find((e) => e.textContent.trim() === ${JSON.stringify(last)}); const body = document.querySelector('.overflow-y-auto.bg-grouped').getBoundingClientRect(); return h ? h.getBoundingClientRect().top - body.top : null; })()`);
+    const top = await ev(`(() => { const h = [...document.querySelectorAll("section > header h2")].find((e) => e.textContent.trim() === ${JSON.stringify(last)}); const body = document.querySelector('.overflow-y-auto.bg-grouped').getBoundingClientRect(); return h ? h.getBoundingClientRect().top - body.top : null; })()`);
     check(`${theme}: ${pane} klik "${last}" menggulir kartu ke atas (atau ke dasar bila pendek)`, top !== null && top >= 0 && (top < 120 || (await ev(`(() => { const b = document.querySelector(".overflow-y-auto.bg-grouped"); return b.scrollTop + b.clientHeight >= b.scrollHeight - 2; })()`))), `scroll ${before}->${after}, top ${top}`);
     await docShot(`${theme}-${pane}`);
   }
