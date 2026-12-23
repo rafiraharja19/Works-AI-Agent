@@ -118,3 +118,48 @@ describe("BotDocs draf Soul", () => {
     expect((screen.getByRole("textbox", { name: "Soul" }) as HTMLTextAreaElement).value).toBe("Old soul");
   });
 });
+
+describe("BotDocs daftar terlipat", () => {
+  const many = { ...docs, memory: { content: "n1\nn2\nn3\nn4\nn5\nn6\nn7", version: 3 } };
+  const history = () =>
+    vi.spyOn(botTeamsApi, "botHistory").mockResolvedValue({
+      revisions: [7, 6, 5, 4, 3, 2, 1].map((version) => ({ doc_kind: "memory" as const, version, source: "owner" as const, summary: `rev ${version}`, created_at: "2026-01-01T00:00:00Z" })),
+      entries: [],
+    });
+
+  it("menampilkan 5 terbaru dengan jumlah, bisa dibuka dan dilipat", async () => {
+    history();
+    setup(many);
+    expect(screen.queryByText("n2")).toBeNull();
+    expect(screen.getByText("n3")).toBeTruthy();
+    await screen.findByText("rev 7");
+    expect(screen.queryByText("rev 2")).toBeNull();
+    const [notes, revisions] = screen.getAllByRole("button", { name: "Show all 7" });
+    click(notes);
+    expect(screen.getByText("n1")).toBeTruthy();
+    click(revisions);
+    expect(screen.getByText("rev 1")).toBeTruthy();
+    click(screen.getAllByRole("button", { name: "Show less" })[0]);
+    expect(screen.queryByText("n1")).toBeNull();
+  });
+
+  it("5 baris atau kurang tidak punya tombol", () => {
+    vi.spyOn(botTeamsApi, "botHistory").mockResolvedValue({ revisions: [], entries: [] });
+    setup();
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("fokus tetap di kartu sesudah menambah dan melupakan", async () => {
+    history();
+    vi.spyOn(botTeamsApi, "saveBotDoc").mockResolvedValue(undefined);
+    setup(many);
+    type("New memory", "n8");
+    fireEvent.submit(screen.getByRole("textbox", { name: "New memory" }).closest("form")!);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "New memory" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Forget: n7" }).hasAttribute("disabled")).toBe(false));
+    screen.getByRole("button", { name: "Forget: n7" }).focus();
+    click(screen.getByRole("button", { name: "Forget: n7" }));
+    // Dokumen uji tidak berubah, jadi baris yang sama masih ada dan harus fokus lagi.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Forget: n7" })));
+  });
+});

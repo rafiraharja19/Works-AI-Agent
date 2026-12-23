@@ -26,7 +26,7 @@ import { isRemoteBrowser } from "@/lib/api";
 import { PushCard } from "@/components/settings/push-card";
 import { Button } from "@/components/ui/button";
 import { DialogOverlay, DialogPortal } from "@/components/ui/dialog";
-import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
+import { buildSettingsIndex, findTarget, isBotPageTarget, SettingsTargetContext, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
 type ModelsSegment = "pm" | "roles" | "keys" | "google";
@@ -151,7 +151,8 @@ function SettingsPage() {
     body.current?.scrollTo?.({ top: 0 });
     let tries = 0;
     const timer = setInterval(() => {
-      const el = body.current ? findTarget(body.current, pending) : null;
+      // Halaman Bot belum terbuka: petunjuk memilih Bot menjadi targetnya.
+      const el = body.current ? (findTarget(body.current, pending) ?? (isBotPageTarget(pending) ? body.current.querySelector<HTMLElement>("[data-bot-pick-hint]")?.closest("section") ?? null : null)) : null;
       if (el) revealTarget(el, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
       // Halaman Bot panjang: fokus keyboard ikut ke bagian yang dicari.
       if (el && pending.paneId === "teams") {
@@ -295,7 +296,9 @@ function SettingsPage() {
               <span className="sr-only">Close</span>
             </DialogPrimitive.Close>
             <div ref={body} className="settings-scale min-h-0 flex-1 overflow-y-auto bg-grouped px-5 pb-4 pt-12">
-              <Active />
+              <SettingsTargetContext.Provider value={pending}>
+                <Active />
+              </SettingsTargetContext.Provider>
             </div>
           </div>
         </DialogPrimitive.Content>

@@ -31,5 +31,23 @@ describe("BotsSection satu halaman", () => {
     await client.refetchQueries({ queryKey: ["bot-detail", "b1"] });
     await waitFor(() => expect(client.getQueryState(["bot-detail", "b1"])?.status).toBe("error"));
     expect((screen.getByRole("textbox", { name: "Soul" }) as HTMLTextAreaElement).value).toBe("unsaved");
+    expect(screen.getByText(/Could not refresh/)).toBeTruthy();
+    get.mockResolvedValue({ bot, docs: {} } as unknown as Awaited<ReturnType<typeof botTeamsApi.getBot>>);
+    fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+    await waitFor(() => expect(screen.queryByText(/Could not refresh/)).toBeNull());
+  });
+
+  it("pencarian tanpa Bot terbuka: petunjuk di daftar, hilang sesudah Bot dibuka", () => {
+    vi.spyOn(botTeamsApi, "getBot").mockReturnValue(new Promise(() => {}));
+    const done = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BotsSection team={team} onTeamChange={() => {}} onOpenTeam={() => {}} wanted="Soul" onWantedDone={done} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Choose a bot to see its Soul.");
+    expect(done).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open Scout" }));
+    expect(done).toHaveBeenCalled();
   });
 });

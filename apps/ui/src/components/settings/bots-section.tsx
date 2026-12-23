@@ -1,11 +1,11 @@
 /** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; halaman Bot satu halaman panjang. */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BotAlerts } from "@/components/settings/bot-alerts";
 import { BotDocs } from "@/components/settings/bot-docs";
 import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
-import { PANE_SELECT, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneNote, PaneQuery, StaleNotice } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
@@ -27,18 +27,27 @@ import {
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
 
-type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void };
+/** `wanted`: bagian halaman Bot yang dicari lewat Search settings saat belum ada Bot terbuka. */
+type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void; wanted?: string | null; onWantedDone?: () => void };
 
-export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
+export function BotsSection({ team, onTeamChange, onOpenTeam, wanted, onWantedDone }: Props) {
   const [botId, setBotId] = useState<string | null>(null);
   const bots = sortBotsBossFirst(team.bots);
   const open = bots.find((bot) => bot.id === botId);
   const detail = useBotDetail(open?.id);
+  useEffect(() => {
+    if (open && wanted) onWantedDone?.();
+  }, [open, wanted, onWantedDone]);
 
   if (!open) {
     return (
       <PaneCard title={`Bots in ${teamDisplayName(team)}`}>
         {bots.length === 0 ? <PaneNote>No bots in this team yet.</PaneNote> : null}
+        {wanted && bots.length > 0 ? (
+          <PaneNote role="status">
+            <span data-bot-pick-hint="">Choose a bot to see its {wanted}.</span>
+          </PaneNote>
+        ) : null}
         {bots.map((bot) => (
           <Row key={bot.id} label={bot.name} description={formatRoleTag(bot.role_tag)} icon={<EntityAvatar entity={bot} name={bot.name} />}>
             {bot.is_boss ? <Badge>Boss</Badge> : null}
@@ -60,6 +69,7 @@ export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
         <h2 className="text-headline font-semibold">{open.name}</h2>
       </div>
       {/* Muat ulang yang gagal tidak mengosongkan halaman yang sudah terisi. */}
+      <StaleNotice query={detail} />
       {detail.data ? (
         <BotSettings
           key={open.id}

@@ -41,9 +41,14 @@ execFileSync(
   { env, stdio: "inherit" },
 );
 
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+const electron = spawn(createRequire(import.meta.url)("electron"), [
+  // Jendela uji yang tertutup jendela lain berhenti menganimasikan: menu Radix yang menutup tidak pernah dilepas (pilih Team gagal).
+  "--disable-backgrounding-occluded-windows",
+  "--disable-renderer-backgrounding",
+  desktopDir,
+], { env, stdio: process.env.UJI_DEBUG ? ["ignore", "inherit", "inherit"] : "ignore" });
 let page;
-const ev = (expr) => page.evaluate(expr);
+const ev = (expr) => page.evaluate(expr).catch((error) => { if (process.env.UJI_DEBUG) console.log("evaluate gagal:", error.message, String(expr).slice(0, 160)); throw error; });
 const report = { checks: {}, consoleErrors: [], expectedRejections: [] };
 const failures = [];
 const check = (name, ok, detail) => {
@@ -168,15 +173,15 @@ try {
   const detail = () => api("GET", `/api/bots/${botId}`);
   const putDoc = async (kind, content, summary) => api("PUT", `/api/bots/${botId}/docs/${kind}`, { content, summary, expected_version: (await detail()).docs?.[kind]?.version ?? 0 });
   await putDoc("soul", "You are Scribe, the writer of the marketing team.\nWrite plainly. Offer one headline, then two alternatives.\nNever invent figures.", "Soul edited");
-  await putDoc("memory", "The brand voice is calm and direct.\nNewsletters go out on Tuesdays.", "Added 2 memories");
-  await putDoc("memory", "The brand voice is calm and direct.\nNewsletters go out on Tuesdays.\nAvoid exclamation marks in subject lines.", "Added 1 memory");
+  const notes = ["The brand voice is calm and direct.", "Newsletters go out on Tuesdays.", "Avoid exclamation marks in subject lines.", "Prices are quoted without tax.", "The audience is mostly small shop owners.", "Use sentence case in headlines.", "Link to the help page, not the home page.", "Reply drafts stay under 120 words.", "The spring campaign ends in April.", "Product names are never translated.", "Ask before quoting a customer."];
+  for (let i = 1; i <= notes.length; i += 1) await putDoc("memory", notes.slice(0, i).join("\n"), "Added 1 memory");
 
   const column = () => ev(`(() => { const s = document.createElement("style"); s.id = "uji-kolom"; s.textContent = ${JSON.stringify(COLUMN_CSS)}; document.getElementById("uji-kolom")?.remove(); document.head.append(s); })()`);
   const openBot = async () => {
     await chooseTeam("Marketing");
     await click(byText("button, [role=radio], [role=tab]", "Bots"));
     await click(q('[aria-label="Open Scribe"]'));
-    await waitFor(`!!${card("History")} && !!${q('[aria-label="Restore Memory version 1"]')}`);
+    await waitFor(`!!${card("History")} && !!${q('[aria-label="Restore Memory version 10"]')}`);
   };
   const fresh = async () => {
     await reload();
@@ -190,32 +195,48 @@ try {
   check("section order, Archive last", JSON.stringify(titles) === JSON.stringify(want), titles);
   check("no segmented Bot page control", !(await ev(`!!${q('[aria-label="Bot page"]')}`)));
 
-  // Halaman penuh: tinggikan jendela sampai isi tidak perlu digulir.
-  const backgrounds = {};
-  for (const [theme, width] of [["light", 1280], ["dark", 1280], ["light", 720]]) {
-    await setTheme(theme);
-    await viewport(width, 800);
-    const extra = await ev(`${scroller}.scrollHeight - ${scroller}.clientHeight`);
-    await viewport(width, 800 + extra + 4);
-    await ev(`(document.activeElement?.blur?.(), ${scroller}.scrollTop = 0)`);
-    backgrounds[theme] = await ev("getComputedStyle(document.body).backgroundColor");
-    check(`full page fits ${theme} ${width}`, (await ev(`${scroller}.scrollHeight - ${scroller}.clientHeight`)) <= 0);
-    await shot(`halaman-penuh-${theme}-${width}`);
-  }
-  check("theme changes background", backgrounds.light !== backgrounds.dark, backgrounds);
+  const rows = (title) => ev(`${card(title)}.querySelectorAll('button[aria-label^="Forget:"], button[aria-label^="Restore "]').length`);
+  const toggle = (title, text) => `[...${card(title)}.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(${JSON.stringify(text)}))`;
+  const hasToggle = async () => [await ev(`${toggle("Memory", "Show all")}?.textContent`), await ev(`${toggle("History", "Show all")}?.textContent`)];
+  check("collapsed: 5 memories, counted buttons, History has no own scroll", (await rows("Memory")) === 5 && JSON.stringify(await hasToggle()) === JSON.stringify(["Show all 11", "Show all 14"]) && !(await ev(`[...${card("History")}.querySelectorAll("*")].some((el) => el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))`)), { memory: await rows("Memory"), buttons: await hasToggle() });
 
-  // Potongan per layar, 1280 terang.
-  await setTheme("light");
-  await viewport(1280, 800);
-  const { total, view } = await ev(`({ total: ${scroller}.scrollHeight, view: ${scroller}.clientHeight })`);
-  report.heights = { total, view, screens: +(total / view).toFixed(1) };
-  for (let i = 0, top = 0; ; i += 1) {
-    await ev(`${scroller}.scrollTop = ${top}`);
-    await sleep(250);
-    await shot(`layar-${i + 1}-light-1280`);
-    if (top + view >= total) break;
-    top = Math.min(top + view - 60, total - view);
-  }
+  // Halaman penuh: tinggikan jendela sampai isi tidak perlu digulir.
+  const fullPages = async (state) => {
+    const backgrounds = {};
+    for (const [theme, width] of [["light", 1280], ["dark", 1280], ["light", 720]]) {
+      await setTheme(theme);
+      await viewport(width, 800);
+      const extra = await ev(`${scroller}.scrollHeight - ${scroller}.clientHeight`);
+      await viewport(width, 800 + extra + 4);
+      await ev(`(document.activeElement?.blur?.(), ${scroller}.scrollTop = 0)`);
+      backgrounds[theme] = await ev("getComputedStyle(document.body).backgroundColor");
+      check(`${state} page fits ${theme} ${width}`, (await ev(`${scroller}.scrollHeight - ${scroller}.clientHeight`)) <= 0);
+      await shot(`${state}-${theme}-${width}`);
+    }
+    check(`${state}: theme changes background`, backgrounds.light !== backgrounds.dark, backgrounds);
+    await setTheme("light");
+    await viewport(1280, 800);
+    report[`${state}Screens`] = await ev(`+(${scroller}.scrollHeight / ${scroller}.clientHeight).toFixed(1)`);
+  };
+  await fullPages("terlipat");
+  await click(toggle("Memory", "Show all"));
+  await click(toggle("History", "Show all"));
+  check("expanded: every row, Show less", (await rows("Memory")) === 11 && !!(await ev(`!!${toggle("History", "Show less")}`)), await rows("Memory"));
+  await fullPages("terbuka");
+  await click(toggle("Memory", "Show less"));
+  await click(toggle("History", "Show less"));
+  check("collapses again", (await rows("Memory")) === 5);
+
+  // Tambah dan lupakan dari keyboard: baris baru terlihat, fokus tidak hilang.
+  const focused = () => ev(`document.activeElement?.getAttribute("aria-label")`);
+  await setValue('input[aria-label="New memory"]', "Events are announced on Fridays.");
+  await ev(`${byText("button", "Add")}.focus()`);
+  await press("Enter");
+  check("add: new row visible, focus kept", (await waitFor(`!!${q('[aria-label="Forget: Events are announced on Fridays."]')}`)) && (await rows("Memory")) === 5 && (await focused()) === "New memory", await focused());
+  await ev(`${q('[aria-label="Forget: Events are announced on Fridays."]')}.focus()`);
+  await press("Enter");
+  check("forget: focus moves to the neighbouring row", await waitFor(`document.activeElement?.getAttribute("aria-label") === "Forget: Ask before quoting a customer."`), await focused());
+
   for (const [width, height] of [[1280, 800], [720, 800], [720, 600]]) {
     await viewport(width, height);
     const size = await overflow('[role="switch"]');
@@ -234,7 +255,12 @@ try {
   await click(byText("button", "Add"));
   await sleep(2000);
   check("failed refetch keeps the page and the draft", (await soulValue()) === "Unsaved soul draft" && (await sectionTitles()).length === want.length, await sectionTitles());
+  check("failed refetch shows a notice", await waitFor(has("Could not refresh")));
+  await ev(`${scroller}.scrollTop = 0`);
+  await shot("muat-ulang-gagal-light-1280");
   await page.send("Network.setBlockedURLs", { urls: [] });
+  await click(byText("button", "Retry"));
+  check("Retry clears the notice", await waitFor(`!${has("Could not refresh")}`));
 
   // Ke daftar Bot lalu kembali.
   await click(byText("button", "Back to bots"));
@@ -264,6 +290,28 @@ try {
   }
   check("draft survives searching", (await soulValue()) === "Unsaved soul draft", await soulValue());
 
+  // Pencarian tanpa Bot terbuka (dari daftar Bot, tab Team, dan pane lain): daftar Bot + petunjuk.
+  const search = async (title) => {
+    await click(q('[aria-label="Search settings"]'));
+    await setValue('[aria-label="Search settings"]', title);
+    await click(`[...document.querySelectorAll("#settings-results [role=option]")].find((o) => o.textContent.startsWith(${JSON.stringify(title)}) && o.textContent.includes("Teams & bots"))`);
+  };
+  for (const [from, title] of [["list", "Soul"], ["team", "Memory"], ["pane", "History"], ["pane", "Notifications"]]) {
+    if (from === "pane") await ev(`location.hash = "#/settings?section=chat"`);
+    else {
+      await click(byText("button", "Back to bots"));
+      if (from === "team") await click(byText("button, [role=radio], [role=tab]", "Team"));
+    }
+    await sleep(300);
+    await search(title);
+    const hint = `Choose a bot to see its ${title}.`;
+    const ok = await waitFor(`!!${q("[data-bot-pick-hint]")} && ${has(hint)} && document.activeElement === ${q("[data-bot-pick-hint]")}?.closest("section")`, 8000);
+    check(`search "${title}" from ${from} without a bot: list with hint`, ok, await ev(`document.activeElement?.textContent?.slice(0, 80)`));
+    if (title === "Soul") await shot("petunjuk-pilih-bot-light-1280");
+    await click(q('[aria-label="Open Scribe"]'));
+    await waitFor(`!!${q('textarea[aria-label="Soul"]')}`);
+  }
+
   // History gagal dimuat: bagian lain tetap tampil.
   await page.send("Network.setBlockedURLs", { urls: [`*api/bots/${botId}/history`] });
   await reload();
@@ -271,7 +319,7 @@ try {
   await chooseTeam("Marketing");
   await click(byText("button, [role=radio], [role=tab]", "Bots"));
   await click(q('[aria-label="Open Scribe"]'));
-  await waitFor(`!!${card("History")}?.querySelector("[role=alert], button")`, 15_000);
+  await waitFor(`!!${card("History")}?.querySelector("[role=alert]")`, 15_000);
   await sleep(1500);
   check("failed history leaves the other sections", (await sectionTitles()).length === want.length && (await soulValue()) === "Changed from chat.", await sectionTitles());
   await ev(`${card("History")}.scrollIntoView({ block: "center" })`);
