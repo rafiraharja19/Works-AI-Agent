@@ -188,6 +188,19 @@ class TaintTests(Base):
         for result in self.turn(fn):
             self.assert_refused(result)
 
+    def test_outside_content_cannot_run_resume_or_delete_a_schedule(self):
+        def act(action):
+            return tools_local.request_approval("schedule_manage", {"action": action, "job_id": "x"}, action, action)
+
+        def fn():
+            untrusted.mark({}, "web:example.com")
+            return [act(action) for action in ("run_now", "resume", "delete")], act("pause")
+
+        refused, pause = self.turn(fn)
+        for result in refused:
+            self.assert_refused(result)
+        self.assert_ran(pause)
+
     def test_local_files_and_own_output_do_not_block(self):
         def fn():
             for source in ("file:x", "folder:x", "search:x", "shell:x", "shell-output:1", "process:1", "memory", "tool:list_tools"):

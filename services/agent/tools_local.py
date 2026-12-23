@@ -712,9 +712,13 @@ def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
     if tool == "tool_gate" or tool_hooks.forced():
         return "A hook asks for confirmation, and Full access has no approval cards."
     taint = run_context.turn_taint()
-    if taint and (tool in _TAINT_BLOCKED_TOOLS or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))):
+    if taint and (
+        tool in _TAINT_BLOCKED_TOOLS
+        or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))
+        or (tool == "schedule_manage" and args.get("action") != "pause")  # run_now menjalankan job dengan giliran bersih; resume dan delete sama permanennya
+    ):
         return (
-            f"This turn has read untrusted outside content ({taint}), so commands, sending data out, and browser permission changes are refused until the turn ends. "
+            f"This turn has read untrusted outside content ({taint}), so commands, sending data out, and browser permission or schedule changes are refused until the turn ends. "
             "Other work can continue. The owner can send a new message to do this step."
         )
     return None

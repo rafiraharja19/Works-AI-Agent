@@ -30,7 +30,7 @@ Disalin dari worktree audit. Kolom terakhir diisi oleh pekerja perbaikan.
 | 3 | Sedang | Belum |
 | 4 | Sedang | Belum |
 | 5 | Sedang | Diperbaiki. Di giliran Full access yang tercemar, tool buatan ditolak kecuali manifesnya tanpa `network` dan semua `mounts` `ro`; skrip skill ditolak bila punya host API yang terjangkau (tanpa host = sandbox tanpa jaringan, salinan hanya-baca). Manual, Plan, Auto, dan giliran bersih tidak berubah. |
-| 6 | Rendah | Belum |
+| 6 | Rendah | Diperbaiki. `schedule_manage` di giliran tercemar hanya meloloskan `pause`; `run_now`, `resume`, `delete` ditolak. |
 
 ## Kesimpulan
 
