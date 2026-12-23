@@ -1,6 +1,6 @@
 # ADR 31c: Konteks dan prompt
 
-Status: **menunggu persetujuan pemilik** (31c.0 ⏸). Dokumen saja; tidak ada kode fitur.
+Status: **disetujui pemilik 2026-12-22** (31c.0), termasuk ke-10 rekomendasi §7. Dokumen ini tidak memuat kode fitur.
 Dibaca dari `main` `a20889a6`. Jalur berkas relatif ke `services/agent/` kecuali ditulis lain. Nomor baris merujuk ke commit itu.
 Rencana: [rencana-fase-31b-31d.md](rencana-fase-31b-31d.md) (bagian 31c). Mockup: [mockup-31c-persona-gaya.html](mockup-31c-persona-gaya.html).
 
@@ -74,6 +74,7 @@ anggaran  = min(dasar, pagar)
 - Jendela model utama tidak diketahui: `dasar` = 6.000 (perilaku lama). Cadangan yang jendelanya tidak diketahui tidak ikut `pagar`.
 - `AI_HISTORY_TOKEN_BUDGET` tetap override penuh; batas jepit env naik dari 30.000 ke 48.000.
 - Contoh: 1 juta → 48.000; 200 ribu → 20.000; 128 ribu → 12.800; 32 ribu → 6.000; 8 ribu → 3.200. Cadangan 8 ribu di belakang model utama 1 juta → 3.200.
+- 31c.1: batas bersumber `estimate` (maksimum arsitektur Ollama, bukan `num_ctx` efektif) dihitung sebagai tidak diketahui.
 - Pagar dihitung **sebelum** giliran, jadi perpindahan ke model kecil di tengah giliran tidak perlu memangkas ulang isi di `gemini_client.py`.
 - `FETCH_TURNS` naik ke 200 (sama dengan `fetch_limit` ringkasan).
 - Ringkasan latar (`conversation_summary.py:307`) harus memakai anggaran yang **sama**, supaya tidak ada pesan yang jatuh di antara ringkasan dan jendela.
