@@ -121,8 +121,6 @@ function SettingsPage() {
     const params = new URLSearchParams(router.history.location.search);
     if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: seg ? { section, seg } : { section }, replace: true });
   }, [router, section, seg]);
-  // Halaman dibuka lewat rute, jadi elemen pemicu dicatat sendiri untuk mengembalikan fokus saat ditutup.
-  const opener = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const devMode = useDeveloperMode();
   const panes = useMemo(() => PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode)), [devMode]);
@@ -179,17 +177,10 @@ function SettingsPage() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [active.id, panes, sheet]);
-  // Fokus awal di Search settings; bila kolomnya tersembunyi (lebar sempit), di judul. Saat ditutup, kembali ke pemicu.
+  // Fokus awal di Search settings; bila kolomnya tersembunyi (lebar sempit), di judul.
   useEffect(() => {
     searchBox.current?.focus();
     if (document.activeElement !== searchBox.current) heading.current?.focus();
-    const from = opener.current;
-    return () => {
-      // Satu frame: sidebar aplikasi baru terlihat lagi setelah shell dirender ulang.
-      requestAnimationFrame(() => {
-        if (!document.querySelector("[data-settings-page]") && from instanceof HTMLElement && from !== document.body && from.isConnected) from.focus();
-      });
-    };
   }, []);
   useEffect(() => {
     if (sheet) searchBox.current?.focus();

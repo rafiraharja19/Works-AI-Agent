@@ -2,7 +2,7 @@ import { Outlet, createRootRoute, useRouter, useRouterState, type ErrorComponent
 import { AppToaster } from "@/components/ui/app-toaster";
 import { CrossTeamSignalBridge } from "@/components/bots/cross-team-signal-bridge";
 import { MotionConfig } from "framer-motion";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { NotFoundPage } from "@/components/route-pages";
@@ -36,6 +36,19 @@ function Shell() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // Settings layar penuh (36.0a): sidebar aplikasi disembunyikan (tetap terpasang agar fokus bisa kembali ke pemicu).
   const settingsOpen = pathname === "/settings" && !isRemoteBrowser();
+  // Pemicu dicatat di render ini: sidebar belum tersembunyi, jadi Chromium belum melepas fokusnya.
+  const settingsOpener = useRef<Element | null>(null);
+  if (settingsOpen) settingsOpener.current ??= document.activeElement;
+  useEffect(() => {
+    if (settingsOpen) return;
+    const from = settingsOpener.current;
+    settingsOpener.current = null;
+    if (!(from instanceof HTMLElement) || from === document.body || !from.isConnected) return;
+    // Penanda dibaca auto-focus composer: halaman yang dipasang ulang tidak merebut fokus yang baru dikembalikan.
+    from.setAttribute("data-restored-focus", "");
+    from.addEventListener("blur", () => from.removeAttribute("data-restored-focus"), { once: true });
+    from.focus();
+  }, [settingsOpen]);
   const pending = useInboxCount();
   const { collapsed, mode, overlayOpen, closeOverlay, cycleMode, searchOpen, setSearchOpen } = useAppShell();
   const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);

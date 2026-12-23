@@ -50,7 +50,7 @@ async function waitFor(fn, timeout = 20_000) {
 const shot = async (theme, name, w) => writeFileSync(join(outDir, `p27-${theme}-${name}-${w}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 const go = async (hash) => { await ev(`location.hash = ${JSON.stringify(hash)}`); await sleep(1500); };
 const tokens = `(() => { const s = getComputedStyle(document.documentElement); return { theme: document.documentElement.dataset.theme, scheme: document.documentElement.style.colorScheme, bg: s.getPropertyValue("--bg").trim(), accent: s.getPropertyValue("--accent").trim(), link: s.getPropertyValue("--accent-link").trim(), body: getComputedStyle(document.body).backgroundColor }; })()`;
-const THEME_BUTTONS = `[...document.querySelectorAll('[role=dialog] [role=radio], [role=dialog] [role=radiogroup] button')]`;
+const THEME_BUTTONS = `[...document.querySelectorAll('[data-settings-page] [role=radio], [data-settings-page] [role=radiogroup] button')]`;
 const pick = (label) => `${THEME_BUTTONS}.find((b) => (b.textContent.trim() || b.getAttribute("aria-label")) === ${JSON.stringify(label)}).click()`;
 
 try {

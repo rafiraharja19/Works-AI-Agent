@@ -67,7 +67,7 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Edit")`), 30_000);
     await sleep(1000);
-    check(`${theme}: avatar di daftar profil`, (await ev(`document.querySelectorAll("[role=dialog] [role=img], main [role=img]").length`)) > 0);
+    check(`${theme}: avatar di daftar profil`, (await ev(`document.querySelectorAll("[data-settings-page] [role=img], main [role=img]").length`)) > 0);
     await shot(theme, "daftar");
     await ev(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Edit").click()`);
     check(`${theme}: baris Icon + Change…`, !!(await waitFor(() => ev(`!!document.querySelector("[aria-label='Change icon']")`))));

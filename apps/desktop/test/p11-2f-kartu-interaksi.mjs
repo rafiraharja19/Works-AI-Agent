@@ -62,7 +62,7 @@ try {
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   const measure = `(() => {
     const out = {};
-    const dialog = document.querySelector("[role=dialog]");
+    const dialog = document.querySelector("[data-settings-page]");
     const dbg = getComputedStyle(dialog).backgroundColor;
     // Memory upkeep (pane Data) milik 11.2e: dikecualikan sampai 11.2e merge.
     const mine = (e) => !/^Memory upkeep/.test(e.textContent.trim());
@@ -84,7 +84,7 @@ try {
     out.overflowX = dialog.scrollWidth > dialog.clientWidth + 1;
     return out;
   })()`;
-  const scrollBottom = `(() => { const d = document.querySelector("[role=dialog]"); const s = [...d.querySelectorAll("*")].filter((e) => e.scrollHeight > e.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).sort((a, b) => b.clientHeight - a.clientHeight)[0]; if (!s) return false; s.scrollTop = s.scrollHeight; return true; })()`;
+  const scrollBottom = `(() => { const d = document.querySelector("[data-settings-page]"); const s = [...d.querySelectorAll("*")].filter((e) => e.scrollHeight > e.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)).sort((a, b) => b.clientHeight - a.clientHeight)[0]; if (!s) return false; s.scrollTop = s.scrollHeight; return true; })()`;
   for (const theme of ["light", "dark"]) {
     console.log(`
 == tema ${theme} ==`);
@@ -98,7 +98,7 @@ try {
       for (const pane of PANES) {
         await ev(`location.hash = "#/chat"`); await sleep(500);
         await ev(`location.hash = "#/settings?section=${pane}"`);
-        await waitFor(() => ev(`!!document.querySelector("[role=dialog] section, [role=dialog] h2")`), 10_000);
+        await waitFor(() => ev(`!!document.querySelector("[data-settings-page] section, [data-settings-page] h2")`), 10_000);
         await sleep(1200);
         const m = await ev(measure);
         console.log(`  ${theme} ${w} ${pane}:`, JSON.stringify(m));

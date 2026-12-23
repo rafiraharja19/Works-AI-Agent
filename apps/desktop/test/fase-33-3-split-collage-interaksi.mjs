@@ -877,7 +877,7 @@ try {
   check("rute /inbox tidak menampilkan tab bar", inboxClean);
 
   await ev(`location.hash = "#/settings?section=models"`);
-  await waitFor(() => ev(`!!document.querySelector('[role="dialog"]')`), 10_000);
+  await waitFor(() => ev(`!!document.querySelector('[data-settings-page]')`), 10_000);
   const settingsClean = await ev(`[...document.querySelectorAll('[data-workspace-tab-bar]')].filter((el) => !el.closest('[inert][aria-hidden="true"]')).length === 0`);
   check("rute /settings tidak menampilkan tab bar aktif", settingsClean);
 

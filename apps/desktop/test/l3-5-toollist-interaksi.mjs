@@ -79,10 +79,10 @@ try {
     await sleep(1500);
     check("Subagents terbuka", Boolean(await waitFor(() => ev(`/New profile/.test(document.body.innerText)`))));
     await sleep(900);
-    check("klik New profile", await ev(`(() => { const b = [...document.querySelectorAll("[role=dialog] button")].find((x) => x.textContent.trim() === "New profile"); b?.click(); return !!b; })()`));
-    check("ToolList di form profil", Boolean(await waitFor(() => ev(`!!document.querySelector('[role=dialog] section[aria-label="Built-in"] input[type=checkbox]')`))));
-    check("pilih satu tool: hitungan '1 of'", (await ev(`(() => { const c = document.querySelector('[role=dialog] section[aria-label="Built-in"] input[type=checkbox][aria-label="web_search"]'); c?.click(); return !!c; })()`)) && Boolean(await waitFor(() => ev(`[...document.querySelectorAll("[role=dialog] [role=status]")].some((s) => /^[1-9][0-9]* of [0-9]+ selected/.test(s.textContent))`))));
-    await ev(`document.querySelector('[role=dialog] section[aria-label="Built-in"]')?.scrollIntoView({ block: "center" })`);
+    check("klik New profile", await ev(`(() => { const b = [...document.querySelectorAll("[data-settings-page] button")].find((x) => x.textContent.trim() === "New profile"); b?.click(); return !!b; })()`));
+    check("ToolList di form profil", Boolean(await waitFor(() => ev(`!!document.querySelector('[data-settings-page] section[aria-label="Built-in"] input[type=checkbox]')`))));
+    check("pilih satu tool: hitungan '1 of'", (await ev(`(() => { const c = document.querySelector('[data-settings-page] section[aria-label="Built-in"] input[type=checkbox][aria-label="web_search"]'); c?.click(); return !!c; })()`)) && Boolean(await waitFor(() => ev(`[...document.querySelectorAll("[data-settings-page] [role=status]")].some((s) => /^[1-9][0-9]* of [0-9]+ selected/.test(s.textContent))`))));
+    await ev(`document.querySelector('[data-settings-page] section[aria-label="Built-in"]')?.scrollIntoView({ block: "center" })`);
     await sleep(500);
     await shot(`${theme}-subagents-toollist`);
   }
