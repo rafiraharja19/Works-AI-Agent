@@ -133,7 +133,7 @@ try {
       const scrollBox = document.querySelector('[data-settings-pane-scroll]');
       const input = document.querySelector('input[aria-label="Search settings"]');
       const fade = scrollBox?.nextElementSibling;
-      const firstGroup = scrollBox?.querySelector('li.uppercase');
+      const firstGroup = scrollBox?.querySelector('li.text-caption');
       const titleRect = title?.getBoundingClientRect();
       const inputRect = input?.getBoundingClientRect();
       const scrollRect = scrollBox?.getBoundingClientRect();

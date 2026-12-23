@@ -24,7 +24,7 @@ execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manu
 const port = 19000 + Math.floor(Math.random() * 900);
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: process.env.P81_UI_DIR ?? join(repoRoot, "apps", "ui", "dist") };
 delete env.ELECTRON_RUN_AS_NODE;
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir, "--disable-features=CalculateNativeWinOcclusion"], { env, stdio: "ignore" });
 
 const tag = process.env.P81_TAG ?? "sesudah";
 const outDir = process.env.P81_OUT ?? join(here, "out", "shots");
@@ -114,7 +114,7 @@ try {
     const closed = await waitFor(() => ev(`!${modal}`), 5_000);
     check(`${theme}: Esc menutup Settings`, !!closed);
     check(`${theme}: kembali ke halaman sebelumnya`, await ev(`location.hash.startsWith("#/chat")`), await ev(`location.hash`));
-    check(`${theme}: fokus kembali ke pemicu`, await ev(`document.activeElement?.getAttribute("href")?.includes("/settings") === true`), await ev(`document.activeElement?.tagName + ":" + (document.activeElement?.getAttribute("href") ?? "")`));
+    check(`${theme}: fokus kembali ke pemicu`, await ev(`document.activeElement?.getAttribute("href")?.includes("/settings") === true`), await ev(`document.activeElement?.tagName + ":" + (document.activeElement?.outerHTML ?? "").slice(0, 300)`));
     // Tombol "Back to app"
     await ev(`[...document.querySelectorAll("a")].find((a) => a.getAttribute("href")?.includes("/settings")).click()`);
     await waitFor(() => ev(`!!${modal}`), 10_000);
