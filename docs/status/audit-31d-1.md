@@ -26,7 +26,7 @@ Disalin dari worktree audit. Kolom terakhir diisi oleh pekerja perbaikan.
 | # | Tingkat | Status perbaikan |
 |---|---|---|
 | 1 | Tinggi | Diperbaiki. `work_mode.live_mode` di kanal `scheduler` tidak lagi memakai salinan mode giliran: mode percakapan (atau Bot) dibaca hidup, dibatasi job yang dicari lewat `route` dan `job_runs`. Job yang sudah dihapus = manual. Proses latar `run_shell` hanya membuat notifikasi (`process_manager._notify`, dibaca); subagen latar membaca mode hidup yang sama. |
-| 2 | Tinggi | Belum |
+| 2 | Tinggi | Diperbaiki. `open_file` menandai giliran (`ext:attachment`); ringkasan isi berkas di daftar STORED FILES pada prompt juga menandai. Sudah menandai sebelumnya: lampiran giliran ini, `view_image`, `read_file` dan `search_files` atas unduhan. `edit`/`apply_patch` tidak mengembalikan isi berkas; pratinjau UI tidak masuk model. Akibat: di Full access, percakapan yang punya lampiran berringkasan menolak shell dan kirim pesan di setiap giliran. |
 | 3 | Sedang | Belum |
 | 4 | Sedang | Belum |
 | 5 | Sedang | Belum |

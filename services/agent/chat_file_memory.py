@@ -135,6 +135,8 @@ def format_stored_files_block(rows: list) -> str:
     """Teks untuk prompt; string kosong bila tidak ada file."""
     if not rows:
         return ""
+    if any(row.get("digest") not in (None, "", NO_DIGEST_NOTE) for row in rows):  # ringkasan isi berkas ikut prompt: giliran sudah membaca isi luar (31d.1)
+        run_context.mark_external("attachment")
     lines = []
     for row in rows:
         size_kb = max(1, round(int(row.get("size") or 0) / 1024))
@@ -189,6 +191,7 @@ def dispatch_open_file_tool_call(
         text = ask([OPEN_FILE_MODEL], data, base_mime(row["mime_type"]), f"Nama file: {_one_line(row['name'], MAX_LISTED_NAME_CHARS)}\n\n{question}")
         if not text:
             return {"error": "Gagal membaca file saat ini."}, None
+        run_context.mark_external("attachment")  # isi lampiran masuk giliran ini (31d.1)
         return {"file": row["name"], "answer": text[:ANSWER_MAX_CHARS]}, None
     except Exception as exc:
         logger.warning(f"open_file gagal: {type(exc).__name__}")
