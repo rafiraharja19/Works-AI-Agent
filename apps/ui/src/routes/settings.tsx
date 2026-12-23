@@ -75,7 +75,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean; team?: string } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -83,6 +83,8 @@ export const Route = createFileRoute("/settings")({
     // Alias lama: section=keys membuka Models & keys di segmen API keys (22.2-r).
     if (raw === "keys") return { section: "models", seg: "keys" };
     const section = PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id;
+    // team=<id> (klik profil Team di sidebar, 35.5b) memilih Team di pane Teams & bots.
+    if (section === "teams" && typeof search.team === "string" && search.team) return { section, team: search.team };
     // add=1 (banner "Finish setup", P-03) membuka sheet Add provider di segmen Providers & models.
     if (section === "models" && (search.add === "1" || search.add === 1 || search.add === true)) return { section, seg: "pm", add: true };
     return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };

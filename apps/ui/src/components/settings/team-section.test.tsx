@@ -84,6 +84,12 @@ describe("TeamSection", () => {
     download.mockRestore();
   });
 
+  it("selects the team named in ?team= (sidebar Team click, 35.5b)", async () => {
+    backend({ "GET /api/bot-teams": { teams: [{ ...TEAM, id: "other", name: "Other" }, TEAM] } });
+    renderWithApp(<TeamSection />, "/settings?team=video");
+    await waitFor(() => expect((screen.getByRole("combobox", { name: "Team" }) as HTMLElement).textContent).toContain("Video Creation"));
+  });
+
   it("marks inherited and overridden values from the server and Reset sends null", async () => {
     const calls = backend({ "PATCH /api/bots/b1": {} });
     renderWithApp(<TeamSection />, "/settings");

@@ -1,6 +1,7 @@
 /** Settings › Teams & bots (35.7, mockup Layar 2): identitas, bawaan, budget, kanal, catatan, arsip/hapus Tim; tab Bots. */
 
 import { useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
@@ -38,7 +39,9 @@ const CHANNELS = [
 
 export function TeamSection() {
   const { teams } = useBotTeams();
-  const [teamId, setTeamId] = useState("");
+  // Klik profil Team di sidebar (35.5b) membawa ?team=<id>.
+  const requestedTeam = useRouterState({ select: (state) => (state.location.search as { team?: string }).team });
+  const [teamId, setTeamId] = useState(requestedTeam ?? "");
   const [tab, setTab] = useState<"team" | "bots">("team");
   const selected = teams.find((team) => team.id === teamId) ?? teams[0];
   const detail = useQuery({

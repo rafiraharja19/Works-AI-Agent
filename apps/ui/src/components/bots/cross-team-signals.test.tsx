@@ -200,8 +200,13 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     expect(document.querySelectorAll('[data-team-row="video"] [data-team-signal-dot]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-team-row="umum"] [data-team-signal-dot]')).toHaveLength(0);
 
-    // Click Video team -> switches activeTeamId & clears unread
-    fireEvent.click(document.querySelector('[data-team-select="video"]')!);
+    // Klik bot Video -> pindah ruang kerja & hapus unread (klik profil Team hanya membuka pengaturan, 35.5b).
+    fireEvent.click(document.querySelector('[data-team-toggle="video"]')!);
+    fireEvent.click(await waitFor(() => {
+      const row = document.querySelector('[data-bot-row="bot-nar"]');
+      expect(row).toBeTruthy();
+      return row!;
+    }));
     await waitFor(() => {
       expect(getActiveTeamId()).toBe("video");
       expect(document.querySelector('[data-team-row="video"] [data-team-signal-dot="unread"]')).toBeNull();
