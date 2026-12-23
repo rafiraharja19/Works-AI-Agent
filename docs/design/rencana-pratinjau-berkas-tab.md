@@ -1,6 +1,6 @@
 # Rencana Pratinjau berkas di tab (34.18)
 
-> **Status: DRAF, menunggu persetujuan pemilik.** Arah irisan disetujui 2026-12-23; mockup dan rincian ini belum. Belum ada kode fitur dan `PLAN.md` belum diubah. Mockup: [mockup-pratinjau-berkas-tab.html](mockup-pratinjau-berkas-tab.html).
+> **Status: DISETUJUI pemilik 2026-12-23** (rencana dan mockup). Belum ada kode fitur. Mockup: [mockup-pratinjau-berkas-tab.html](mockup-pratinjau-berkas-tab.html).
 
 ## 1. Masalah
 
@@ -27,13 +27,13 @@ Sumber: `stablyai/orca` @ `2309103a`, dibaca dari kode; aplikasinya tidak dijala
 
 | # | Keputusan | Status |
 |---|---|---|
-| PB-1 | Tab hanya untuk membaca. Penyunting, simpan otomatis, dan penyelesaian bentrok Orca tidak diambil | Arah disetujui 2026-12-23 |
-| PB-2 | Tab sementara seperti Orca, bawaan menyala. Klik tautan dan kartu Files memakai tab sementara; Browse dan path yang diketik membuka tab tetap | Menunggu |
-| PB-3 | Folder kerja dan folder izin terbuka langsung. Berkas di luar itu harus dipilih pemilik lewat dialog Windows. Lebih ketat dari Orca, supaya path dari jawaban AI atau skrip di UI tidak bisa membaca berkas mana pun | Menunggu |
-| PB-4 | Jalur terlarang dan berkas rahasia (`forbidden_reason`: `.env`, kunci, sertifikat, data Works, profil browser) tidak ditampilkan walau dipilih sendiri. Lebih ketat dari Orca | Menunggu |
-| PB-5 | Berkas dibaca proses utama Electron; backend hanya memutuskan boleh atau tidak. Tidak ada rute isi berkas baru, dan perangkat remote tidak mendapat fitur ini | Menunggu |
-| PB-6 | Penampil di modal dipecah menjadi komponen bersama. Modal tetap ada dan mendapat tombol "Open in tab" | Menunggu |
-| PB-7 | Warna kode mengikuti tema aktif dan tema kode pilihan pemilik di Settings (jalur `CodeView` sekarang) | Menunggu |
+| PB-1 | Tab hanya untuk membaca. Penyunting, simpan otomatis, dan penyelesaian bentrok Orca tidak diambil | Disetujui 2026-12-23 |
+| PB-2 | Tab sementara seperti Orca, bawaan menyala. Klik tautan dan kartu Files memakai tab sementara; Browse dan path yang diketik membuka tab tetap | Disetujui 2026-12-23 |
+| PB-3 | Folder kerja dan folder izin terbuka langsung. Berkas di luar itu harus dipilih pemilik lewat dialog Windows. Lebih ketat dari Orca, supaya path dari jawaban AI atau skrip di UI tidak bisa membaca berkas mana pun | Disetujui 2026-12-23 |
+| PB-4 | Jalur terlarang dan berkas rahasia (`forbidden_reason`: `.env`, kunci, sertifikat, data Works, profil browser) tidak ditampilkan walau dipilih sendiri. Lebih ketat dari Orca | Disetujui 2026-12-23 |
+| PB-5 | Berkas dibaca proses utama Electron; backend hanya memutuskan boleh atau tidak. Tidak ada rute isi berkas baru, dan perangkat remote tidak mendapat fitur ini | Disetujui 2026-12-23 |
+| PB-6 | Penampil di modal dipecah menjadi komponen bersama. Modal tetap ada dan mendapat tombol "Open in tab" | Disetujui 2026-12-23 |
+| PB-7 | Warna kode mengikuti tema aktif dan tema kode pilihan pemilik di Settings (jalur `CodeView` sekarang) | Disetujui 2026-12-23 |
 
 ## 4. Perilaku
 
