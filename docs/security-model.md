@@ -222,6 +222,7 @@ Pemilik memutuskan: tab browser Works menerima **semua skema URL**, dan agen (`b
 
 Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop). Kasus yang dulu menurunkan ke kartu sekarang ditolak dengan alasan.
 
+* **Masih berkartu:** menghubungkan server MCP baru, dan `browser_manage` `allow_site`, `enable`, `set_mode` (menambah kemampuan browser yang menetap), juga di jadwal dan kanal.
 * **Penegakan:** `work_mode.full_access_active()` lewat `approval_policy.evaluate`, sesudah batas keras; `tools_local._run_full_access` menjalankan atau menolak. Mode dibaca hidup di setiap panggilan tool: menurunkan berlaku pada aksi berikutnya, menaikkan pada giliran berikutnya.
 * **Siapa yang menyalakan:** hanya desktop. Kanal yang berlaku: `desktop`, `scheduler`, `telegram`, `whatsapp`, `web-remote`. Percakapan asal email atau webhook tidak pernah Full access, juga sesudah dilanjutkan di desktop. Chat baru tidak mewarisinya. Side chat selalu memakai kartu.
 * **Subagen:** mewarisi kebijakan Bot, mode giliran, dan tanda tercemar induk; yang dibaca subagen menandai induk.

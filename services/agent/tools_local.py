@@ -701,6 +701,8 @@ def _card_only(channel: str, tool: str) -> bool:
 # Keputusan 2 (ADR 31d): giliran yang sudah membaca isi luar tidak boleh menjalankan perintah atau mengirim data keluar tanpa kartu.
 # ``browser_manage`` ikut: ``allow_site`` dan ``set_mode`` melonggarkan batas browser secara permanen.
 _TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "coding_agent", "vault_fill", "browser_manage"})
+# Keputusan pemilik: aksi ``browser_manage`` yang menambah kemampuan menetap (situs, profil, menyalakan) selalu berkartu, sama seperti menghubungkan server MCP baru.
+_LASTING_BROWSER_ACTIONS = frozenset({"allow_site", "enable", "set_mode"})
 
 
 def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
@@ -756,8 +758,10 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
-    if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: mode ini tidak pernah bertanya, hanya menjalankan atau menolak
-        return _run_full_access(tool, args, summary)
+    if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: menjalankan atau menolak; satu-satunya kartu ada di bawah
+        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args):
+            return _run_full_access(tool, args, summary)
+        verdict = approval_policy.Verdict("ask")
     if _card_only(context.channel, tool) and verdict.kind in ("allow", "session"):  # 21.9-1 (R-01): tool exec dari WhatsApp selalu kartu; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     if tool_hooks.forced() and verdict.kind in ("allow", "session"):  # hook meminta kartu (15.5-h): hanya memperketat; blocklist/aturan tolak tetap menang

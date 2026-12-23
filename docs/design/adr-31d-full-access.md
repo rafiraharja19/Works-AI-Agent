@@ -51,7 +51,7 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 
 | Permukaan | Berubah di Full access | Tidak berubah |
 |---|---|---|
-| Chat desktop | Tidak ada kartu untuk tool Works, MCP, browser, tulisan Google, kirim pesan | Blocklist, aturan deny, folder, berkas terproteksi, batas browser |
+| Chat desktop | Tidak ada kartu untuk tool Works, MCP, browser, tulisan Google, kirim pesan (kecuali keputusan 12) | Blocklist, aturan deny, folder, berkas terproteksi, batas browser |
 | Side chat | Tidak ada: side chat selalu memakai kartu | Taint ikut terbawa ke chat utama (`tools_side_chat.py`) |
 | Jadwal dan otomasi | Job menyimpan modenya; jalan tanpa kartu dan tanpa amplop | Anggaran, Hard Stop, job buatan agent tidak pernah Full access |
 | Kanal (pesan pemilik) | Telegram, WhatsApp, Web Remote jalan tanpa kartu; pesan kanal diawali `Full access` | Menyalakan dari kanal ditolak; shell Telegram/Email yang dimatikan tetap mati |
@@ -81,7 +81,7 @@ Berlaku hanya di Full access. Sesudah giliran membaca web, hasil browser, lampir
 
 - `send_message`, `run_shell`, `execute_code`, `coding_agent`, `vault_fill`;
 - `mcp_call` yang bukan baca-saja, termasuk tulisan Google. Bendera baca-saja tidak ada atau tidak dikenal dianggap bukan baca-saja;
-- `browser_manage` (menyalakan browser, ganti mode, izinkan situs), karena melonggarkan batas browser secara permanen.
+- `browser_manage` (semua aksi tulis), karena `allow_site`, `enable`, dan `set_mode` melonggarkan batas browser secara permanen.
 
 Pekerjaan lain (baca, tulis dan ubah berkas lokal, aksi di halaman browser) tetap jalan. Penolakan menyebut sebabnya kepada model dan menyarankan pemilik mengirim pesan baru. Tanda ini bertahan saat giliran dijeda lalu dilanjutkan, saat model dipindah, dan turun serta naik lewat subagen; model tidak bisa menghapusnya. Berkas lokal biasa dan keluaran shell sendiri tidak menandai giliran.
 
@@ -180,11 +180,12 @@ Pengaman yang tetap bekerja tanpa kartu:
 9. **Catatan audit gagal ditulis.** Catatan audit gagal ditulis berarti aksi dibatalkan.
 10. **Celah webhook (G1).** Celah webhook diperbaiki terpisah (PR #1076).
 11. **Menunggu 31c.** 31d.1 tidak menunggu 31c.
+12. **Menambah kemampuan browser yang menetap.** `browser_manage` `allow_site`, `enable`, dan `set_mode` selalu memakai kartu di Full access, sama seperti menghubungkan server MCP baru (keputusan 8). Di giliran tercemar tetap ditolak. Di jadwal atau kanal, kartu menunggu seperti biasa; aksinya tidak jalan sendiri. `disable` dan `forget_site` hanya mengurangi akses, jadi tidak berubah. `browser_manage` tidak punya aksi impor data.
 
 ## Penyimpangan dari rancangan saat implementasi (31d.1)
 
 - Side chat selalu memakai kartu, juga bila percakapan induknya Full access (rancangan awal mengizinkannya bila disetel sendiri).
 - Subagen ternyata tidak mewarisi Bot induk sama sekali (tool, skill, folder, mode). Diperbaiki lebih dulu sebagai commit sendiri.
 - Tanda tercemar mentah juga disimpan di checkpoint tool (`chat_pipeline/finalize.py`), bukan hanya di kartu dan auto-continue.
-- `browser_manage` ikut ditolak di giliran tercemar. Tabel rancangan tidak menyebutnya, padahal `allow_site` dan `set_mode` melonggarkan batas browser secara permanen.
+- `browser_manage` ikut ditolak di giliran tercemar. Tabel rancangan tidak menyebutnya; keputusan 12 menutup giliran bersih.
 - Situs yang dibuka tanpa kartu di Full access tetap diizinkan untuk percakapan itu sampai aplikasi ditutup, juga sesudah mode diturunkan.

@@ -130,6 +130,33 @@ class GateTests(Base):
         self.assert_card(self.turn(self.write, side_chat_id="s1", is_side_chat=True, persistent=False))
 
 
+class BrowserManageTests(Base):
+    LASTING = ({"action": "allow_site", "site": "example.com"}, {"action": "enable"}, {"action": "set_mode", "mode": "personal"}, {"action": "set_mode", "mode": "works"})
+
+    def manage(self, args):
+        return tools_local.request_approval("browser_manage", dict(args), "browser", "browser")
+
+    def test_lasting_grants_always_wait_for_a_card_on_every_route(self):
+        job = job_store.create_job("j", "atur", "daily", {"time": "08:00"}, mode="full_access")
+        routes = {
+            "desktop": {},
+            "telegram": {"channel": "telegram"},
+            "schedule": {"channel": "scheduler", "conversation": self.new_conversation("manual", "scheduler"), "route": job["id"], "work_mode": "full_access"},
+        }
+        with mock.patch.object(tools_local, "_execute_approved") as execute:
+            for name, route in routes.items():
+                for args in self.LASTING:
+                    with self.subTest(route=name, args=args):
+                        self.assert_card(self.turn(lambda: self.manage(args), **route))
+        execute.assert_not_called()
+
+    def test_removing_access_still_runs_without_a_card(self):
+        with mock.patch.object(tools_local, "_execute_approved", return_value={"ok": True}):
+            for args in ({"action": "disable"}, {"action": "forget_site", "site": "example.com"}):
+                with self.subTest(args=args):
+                    self.assert_ran(self.turn(lambda: self.manage(args)))
+
+
 class TaintTests(Base):
     def test_outside_content_mid_turn_blocks_commands_and_sending_but_not_local_work(self):
         for number, source in enumerate(("web:example.com", "mcp:github", "skill:x", "tool:gmail_read", "coding_agent")):
@@ -150,9 +177,10 @@ class TaintTests(Base):
     def test_outside_content_cannot_widen_the_browser_limits(self):
         def fn():
             untrusted.mark({}, "web:example.com")
-            return tools_local.request_approval("browser_manage", {"action": "allow_site", "site": "evil.example"}, "allow", "allow")
+            return [tools_local.request_approval("browser_manage", dict(args), "browser", "browser") for args in BrowserManageTests.LASTING]
 
-        self.assert_refused(self.turn(fn))
+        for result in self.turn(fn):
+            self.assert_refused(result)
 
     def test_local_files_and_own_output_do_not_block(self):
         def fn():
