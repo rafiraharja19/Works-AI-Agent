@@ -1,0 +1,153 @@
+"""Fase 31c.3 (ADR 31c §2.3): urutan lapisan system prompt yang benar-benar dikirim ke model, lewat jalur ``stream_response``."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import agent_memory
+import personal
+import project_instructions
+import tools_local
+from chat_pipeline import stream_response
+from providers.common import CACHE_BOUNDARY
+from store import audit, bot_teams, bots, chat_data, db
+from test_search_memory import fake_embedder
+
+# Penanda tiap lapisan; snapshot = urutan kemunculannya (kemunculan ganda ikut terlihat).
+MARKERS = {
+    "rules": "QUALITY CONTRACT",
+    "tools": "TOOLS FOR THE JOB",
+    "persona": "PERSONA (",
+    "soul": "<bot_soul",
+    "project": "INSTRUKSI PROYEK",
+    "user": "USER CONTEXT",
+    "about": "TENTANG PENGGUNA",
+    "prefs": "ACCOUNT PREFERENCES",
+    "summary": "CONVERSATION SUMMARY",
+    "BOUNDARY": CACHE_BOUNDARY,
+    "route": "CURRENT ROUTING CONTEXT",
+    "team_notes": "<team_notes team=",
+    "bot_memory": "<bot_memory bot=",
+    "files": "FILE CONTEXT",
+    "response": "RESPONSE INSTRUCTIONS",
+    "datetime": "CURRENT DATE AND TIME",
+    "environment": "LINGKUNGAN KOMPUTER PENGGUNA",
+}
+
+
+def layers(text: str) -> list[str]:
+    found: list[tuple[int, str]] = []
+    for name, marker in MARKERS.items():
+        start = text.find(marker)
+        while start >= 0:
+            found.append((start, name))
+            start = text.find(marker, start + len(marker))
+    return [name for _, name in sorted(found)]
+
+
+class PromptHarness(unittest.TestCase):
+    def setUp(self) -> None:
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        Path(folder.name, "AGENTS.md").write_text("Pakai pnpm di proyek ini.", encoding="utf-8")
+        audit.add_folder(folder.name, "read")
+        project_instructions.set_enabled(folder.name, True)
+        personal.set_content("persona", "Santai dan langsung.", by="user")
+        personal.set_content("about_me", "Saya mahasiswa teknik.", by="user")
+        self.team = bot_teams.create_team("tim-alpha", "Tim Alpha")
+        self.team_bot = bots.create_bot(self.team["id"], "analis-a", "Analis Alpha", soul="Riset teliti.", memory="format tabel")
+        self.solo_bot = bots.create_bot("umum", "asisten", "Asisten", soul="Ramah.", memory="suka daftar")
+        bot_teams.set_team_notes("umum", "Catatan umum.")
+        bot_teams.set_team_notes(self.team["id"], "Catatan alpha.")
+        for patcher in (
+            mock.patch.dict(os.environ, {"WORKS_MEMORY_MAX_DISTANCE": "off"}),
+            mock.patch.object(agent_memory, "_default_embedder", fake_embedder),
+            mock.patch.object(tools_local, "local_tools_available", return_value=True),
+            mock.patch.object(tools_local, "main_local_tools_available", return_value=True),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def conversation(self, team_id: str = "umum", bot_id: str | None = None) -> dict:
+        cid = chat_data.create_conversation()["id"]
+        db.execute("UPDATE conversations SET title = 'Uji', team_id = ?, bot_id = ?, running_summary = 'Ringkasan.' WHERE id = ?", (team_id, bot_id, cid))
+        return db.row("SELECT * FROM conversations WHERE id = ?", (cid,))
+
+    def send(self, conversation: dict, *, incognito: bool = False, agentic=None) -> dict:
+        """Satu giliran; kembalikan kwargs ``generate_agentic_stream`` (system_instruction, tools, ...)."""
+        captured: dict = {}
+
+        def fake_agentic(**kwargs):
+            captured.update(kwargs)
+            return agentic(**kwargs) if agentic else iter(())
+
+        def fake_gated(*, start, **_kwargs):
+            yield from start()
+            yield "ok"
+
+        async def run() -> None:
+            async for _ in stream_response._stream_chat_response(
+                conversation=conversation, message="halo, cek rencana", user_name="Rafi", file_refs=[], file_context=None,
+                temporary_file_paths=[], upload_candidates=[], incognito=incognito, client_history=None,
+            ):
+                pass
+
+        with (
+            mock.patch.object(stream_response, "generate_agentic_stream", side_effect=fake_agentic),
+            mock.patch.object(stream_response, "gated_agentic_stream", side_effect=fake_gated),
+            mock.patch.object(stream_response, "set_ai_status"),
+            mock.patch.object(stream_response, "preferences_block_for", return_value="Jawab dalam bahasa Indonesia."),
+            mock.patch.object(stream_response, "schedule_summary_refresh"),
+            mock.patch.object(stream_response, "_maybe_generate_title"),
+            mock.patch.object(stream_response, "web_search_configured", return_value=False),
+        ):
+            asyncio.run(run())
+        return captured
+
+
+class LayerOrderSnapshotTests(PromptHarness):
+    maxDiff = None
+
+    def snapshot(self, conversation: dict, **kwargs) -> list[str]:
+        return layers(self.send(conversation, **kwargs)["system_instruction"])
+
+    def test_snapshot_plain_chat(self) -> None:
+        self.assertEqual(self.snapshot(self.conversation()), PLAIN)
+
+    def test_snapshot_bot(self) -> None:
+        self.assertEqual(self.snapshot(self.conversation("umum", self.solo_bot["id"])), BOT)
+
+    def test_snapshot_bot_under_team(self) -> None:
+        self.assertEqual(self.snapshot(self.conversation(self.team["id"], self.team_bot["id"])), BOT)
+
+    def test_snapshot_incognito(self) -> None:
+        self.assertEqual(self.snapshot(self.conversation(), incognito=True), INCOGNITO)
+
+    def test_snapshot_resume(self) -> None:
+        """Lanjutan kartu memakai ``system_instruction`` yang disimpan saat jeda, jadi lapisannya = lapisan yang disimpan."""
+        saved: list[dict] = []
+
+        def pausing(**kwargs):
+            yield ("__paused__", "ask_user_question", {"questions": []}, {"model": "m", "system_instruction": kwargs["system_instruction"], "contents": []})
+
+        with mock.patch.object(stream_response, "save_pending_tool_call", side_effect=lambda **kw: saved.append(kw["state"]) or "pending-1"):
+            self.send(self.conversation(), agentic=pausing)
+        self.assertEqual(layers(saved[0]["system_instruction"]), PLAIN)
+
+
+_AFTER_BOUNDARY = ["route", "team_notes", "files", "response", "datetime"]
+# Sebelum 31c.3: persona, about me, dan instruksi proyek ditempel di belakang tanggal/jam (di luar awalan cache).
+PLAIN = ["rules", "user", "prefs", "summary", "BOUNDARY", *_AFTER_BOUNDARY, "persona", "about", "environment", "project"]
+BOT = ["rules", "soul", "user", "prefs", "summary", "BOUNDARY", "route", "team_notes", "bot_memory", "files", "response", "datetime", "persona", "about", "project"]
+INCOGNITO = ["rules", "user", "summary", "BOUNDARY", "route", "files", "response", "datetime"]
+
+
+if __name__ == "__main__":
+    unittest.main()
