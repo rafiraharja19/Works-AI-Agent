@@ -137,6 +137,7 @@ const setTheme = async (theme) => {
 try {
   page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
   await page.send("Runtime.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }); // jendela tertutup = "hidden": animasi keluar tidak jalan
   page.on((evt) => {
     if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") {
       const msg = (evt.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ");
@@ -340,7 +341,9 @@ print(json.dumps({"c_vid_u": c_vid_u["id"], "c_cod": c_cod["id"], "c_res": c_res
   check("clicking Activity item switches Team", switchedToResearch);
 
   // Switch back to General so next live event from Coding is in the background
-  await clickSelector('[data-team-select="umum"]');
+  // Klik Team hanya membuka pengaturan (35.5b); Team aktif pindah lewat klik Bot.
+  if (!(await ev(`!!document.querySelector('[data-team-bots="umum"]')`))) await clickSelector('[data-team-toggle="umum"]');
+  await clickSelector('[data-team-bots="umum"] [data-bot-row]');
   await waitFor(() => ev(`localStorage.getItem("works.activeTeamId.v1") === "umum"`), 5000);
   await sleep(300);
 

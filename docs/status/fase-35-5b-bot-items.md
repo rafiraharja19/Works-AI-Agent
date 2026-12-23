@@ -10,8 +10,8 @@ Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; 
 - [x] 5 ruang kerja pindah saat klik Bot (layout per Team pulih); "New chat" tidak mewarisi team_id/bot_id. `f69dafc0`
 - [x] 6+7 hapus pemilih Chat/Items; sidebar kanan di chat Boss saja (pakai panel kanan yang ada, jangan tumpuk); ringkas, bisa dibuka; Needs you, Working, Stale terlipat, Done; filter bot; tutup -> tombol + jumlah; angka sama di baris Boss; 720 px menutupi chat.
 - [x] 8 layar awal chat Boss (tanpa janji Boss membagi tugas; Fase 39). `9340968b`
-- [ ] tes 3-8 dan tes lama klik Team: selesai. Sisa: skrip Electron 35.5, 35.5d, 35.6, 35.6d, 35.6e, 35.8b diperiksa.
-- [ ] skrip 35-5b ditulis ulang untuk sidebar; screenshot Boss terang/gelap 1280 + 720, sidebar tertutup, bot anggota, pengaturan Team, kosong, gagal.
+- [x] tes 3-8 dan tes lama klik Team (lihat "Tahap 4").
+- [x] skrip 35-5b ditulis ulang untuk sidebar; screenshot Boss terang/gelap 1280 + 720, sidebar tertutup, bot anggota, pengaturan Team, kosong, gagal.
 - Menunggu jawaban koordinator (msg_d716a67335d6): hanya kickoff membuat percakapan ber-bot_id; Boss tidak punya. Usul POST /api/bots/{id}/conversation.
 - Catatan: skrip Electron 35-5b flaky pada klik (modal Create bot masih terbuka/menghalangi); Stop menahan antrean gagal 2 dari ~5 run, belum didiagnosis: cek ulang.
 
@@ -20,8 +20,8 @@ Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; 
   - Untuk PR: cacat kedua, tab `bot-chat` selalu merender layar pertama sehingga percakapan tak tampil setelah kirim.
   - Jalur lain yang diperiksa: tab `bot-chat` yang dipulihkan kembali ke layar pertama (jalur yang sama, aman); percakapan lama tanpa `bot_id` tidak diubah.
 - [x] Tahap 2: diagnosis Stop. Stop lolos 6/6 run Electron; kegagalan lama TIDAK tereproduksi, sebab pastinya tidak terbukti. Dua lubang nyata ditutup dengan tes `lib/chat-store-bot-queue.test.ts`: `holdBotQueue` dilewati bila metadata `bot_id` belum termuat; jalur resume yang putus tanpa final tidak menahan antrean. Cek `pull request link` di skrip flaky (tanpa waitFor).
-- [ ] Tahap 3: UI v3 butir 3-8.
-- [ ] Tahap 4: Electron, screenshot, PR, ci-ok.
+- [x] Tahap 3: UI v3 butir 3-8.
+- [ ] Tahap 4: Electron dan screenshot selesai (di bawah); sisa PR dan ci-ok.
 
 ## Selesai
 - Backend (`c1f8f665`): migrasi 0090, store, tool `bot_item`, router, pemulihan antrean saat start, tes (131 fokus lulus), dokumen backend.
@@ -85,3 +85,12 @@ Gerbang pada `dbe427b8`: `tsc` bersih; lint hanya warning; Vitest `src/lib/works
 - Screenshot (Boss terang/gelap 1280 + 720, sidebar tertutup, bot anggota, pengaturan Team, kosong, gagal), lihat sendiri.
 - Gerbang lokal, merge origin/main bila bergerak, cek migrasi 0090 vs 35.7, PR, `ci-ok`. JANGAN merge.
 - Catatan PR: beda mockup (rail 258px, tanpa "Chat with Boss" di Settings karena wilayah 36.0a, kartu sesi di bawah Items); cacat kedua tab `bot-chat`; kegagalan Stop tidak tereproduksi; modal "Create bot" kadang terbuka >8 dtk di skrip.
+
+## Tahap 4 (2026-12-23)
+- `35-5b-bot-items-interaksi.mjs`: 56/56, Stop menahan antrean 10/10 (jendela `visible`). Screenshot di `docs/design/screenshots/35-5b-bot-items/`.
+- Riwayat Stop: run penuh 10/10, 0/10, 10/10, 10/10, 6/10, 10/10 = 46 lulus, 14 gagal. Pada 6/10 jendela `hidden` (tertutup jendela lain): jejak menunjukkan server menahan antrean dengan benar, panel basi karena React Query berhenti polling. Dengan `Emulation.setFocusEmulationEnabled` 10/10. Run 0/10 kemungkinan sebab sama, tidak terbukti.
+- Belum terbukti: dugaan antrean terkuras lambat bila jendela diminimalkan lama (throttling timer Chromium).
+- Skrip sempat gagal 3 kali berturut-turut dengan `timeout CDP Runtime.evaluate` pada evaluate pertama, lalu hilang sendiri; sebab tidak diketahui.
+- Cacat yang ditemukan uji: judul dan pilihan terpotong pada rail 258 px; sidebar Items kini 320 px (`ITEMS_RAIL_WIDTH_PX`).
+- Skrip lama: 35.5 14/14, 35.5d 13/13, 35.6d 24/24, 35.6e 26/26, 35.8b 20/20. 35.6 15/19: langkah layar awal Bot usang sejak 35.6e di `main` (kickoff otomatis mulai); tidak diubah. 35.6f tidak memakai klik Team, tidak dijalankan.
+- Gerbang: `tsc` bersih; lint 0 error, 94 warning; Vitest terdampak 684/684.

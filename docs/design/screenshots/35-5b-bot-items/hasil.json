@@ -1,0 +1,363 @@
+{
+  "checks": {
+    "seed team": {
+      "ok": true,
+      "detail": 201
+    },
+    "arrow toggles the bot list": {
+      "ok": true
+    },
+    "arrow works from the keyboard": {
+      "ok": true
+    },
+    "arrow does not navigate": {
+      "ok": true
+    },
+    "Team click opens its settings": {
+      "ok": true,
+      "detail": "#/settings?section=teams&team=909684b6-c58e-4fa6-9a31-fdfce62204ca"
+    },
+    "team notes shown": {
+      "ok": true
+    },
+    "team settings no overflow": {
+      "ok": true
+    },
+    "boss start screen": {
+      "ok": true
+    },
+    "Items sidebar is in the Boss chat": {
+      "ok": true
+    },
+    "empty state": {
+      "ok": true
+    },
+    "empty no overflow": {
+      "ok": true
+    },
+    "first message lands in the Boss conversation": {
+      "ok": true,
+      "detail": {
+        "id": "c91e2bb6-7984-4b96-a1b3-5fbb9d5d58bb",
+        "bot_id": "1df2ad0e-20f4-4049-9ed2-9e6a127c8173",
+        "team_id": "909684b6-c58e-4fa6-9a31-fdfce62204ca"
+      }
+    },
+    "Boss SOUL applies from the first turn": {
+      "ok": true
+    },
+    "sidebar stays after the first message": {
+      "ok": true
+    },
+    "plain chat has no Items sidebar": {
+      "ok": true
+    },
+    "New chat stays plain Works": {
+      "ok": true,
+      "detail": {
+        "id": "55512f22-bbc8-4913-872e-e8131e1ad3eb",
+        "bot_id": null,
+        "team_id": "umum"
+      }
+    },
+    "plain chat has no Boss SOUL": {
+      "ok": true
+    },
+    "Boss tool limit applies": {
+      "ok": true,
+      "detail": {
+        "boss": [
+          "calculate",
+          "bot_item"
+        ],
+        "plain": 50,
+        "extra": []
+      }
+    },
+    "legacy team chat opens from Recents": {
+      "ok": true,
+      "detail": {
+        "hash": "#/chat?c=4c394ab9-ad6c-45f8-bbdd-4639c7e01de4",
+        "recent": true,
+        "text": "FOld team chatFNotedActivityThis branch has no saved answer yet. Edit the last message to continue.legacy team message08:49AaStandard·</>Rules offSupported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 20 fi"
+      }
+    },
+    "member bot chat has no Items sidebar": {
+      "ok": true
+    },
+    "cards created": {
+      "ok": true,
+      "detail": [
+        [
+          "Plan the spring field day",
+          "working"
+        ],
+        [
+          "Newsletter issue 7",
+          "needs_you"
+        ],
+        [
+          "River survey sources",
+          "needs_you"
+        ],
+        [
+          "Fix broken links in issue 6",
+          "stale"
+        ],
+        [
+          "Compare trail maps",
+          "stale"
+        ]
+      ]
+    },
+    "three queued": {
+      "ok": true,
+      "detail": [
+        "first follow-up",
+        "second follow-up",
+        "third follow-up"
+      ]
+    },
+    "edit": {
+      "ok": true,
+      "detail": [
+        "first follow-up",
+        "second follow-up, edited",
+        "third follow-up"
+      ]
+    },
+    "delete": {
+      "ok": true,
+      "detail": [
+        "first follow-up",
+        "second follow-up, edited"
+      ]
+    },
+    "queue waits while the bot works": {
+      "ok": true
+    },
+    "queue no overflow": {
+      "ok": true
+    },
+    "queue drains in order": {
+      "ok": true
+    },
+    "deleted follow-up is never sent": {
+      "ok": true
+    },
+    "each follow-up sent once": {
+      "ok": true
+    },
+    "Stop holds the queue": {
+      "ok": true,
+      "detail": "10 pass, 0 fail"
+    },
+    "Boss row shows the count": {
+      "ok": true,
+      "detail": "2"
+    },
+    "sidebar summary has the same count": {
+      "ok": true
+    },
+    "sidebar closes": {
+      "ok": true
+    },
+    "toggle shows the same count": {
+      "ok": true,
+      "detail": "Items, 2 need you"
+    },
+    "sidebar reopens": {
+      "ok": true
+    },
+    "model text stays text": {
+      "ok": true
+    },
+    "pull request link": {
+      "ok": true
+    },
+    "question, options, and titles are not cut": {
+      "ok": true,
+      "detail": {
+        "open": [],
+        "rows": []
+      }
+    },
+    "boss light 1280 no overflow": {
+      "ok": true
+    },
+    "boss dark 1280 no overflow": {
+      "ok": true
+    },
+    "720: sidebar overlays the chat inside the window": {
+      "ok": true,
+      "detail": {
+        "overlay": true,
+        "left": 374,
+        "right": 710,
+        "width": 720
+      }
+    },
+    "boss light 720 no overflow": {
+      "ok": true
+    },
+    "720x600 no overflow": {
+      "ok": true
+    },
+    "option answer returns to Working": {
+      "ok": true
+    },
+    "option answer reaches the bot once": {
+      "ok": true,
+      "detail": 1
+    },
+    "typed answer returns to Working": {
+      "ok": true
+    },
+    "typed answer reaches the bot once": {
+      "ok": true
+    },
+    "answer lands in the origin chat": {
+      "ok": true,
+      "detail": {
+        "id": "4f945215-69e9-4de3-a25a-82f5d70e0284",
+        "bot_id": "99907d43-329b-45de-b630-0f4c9e5046a7",
+        "team_id": "909684b6-c58e-4fa6-9a31-fdfce62204ca"
+      }
+    },
+    "stale items are computed": {
+      "ok": true
+    },
+    "Resume returns to Working": {
+      "ok": true
+    },
+    "Resume reaches the bot": {
+      "ok": true
+    },
+    "Mark done": {
+      "ok": true
+    },
+    "failed state": {
+      "ok": true
+    },
+    "failed no overflow": {
+      "ok": true
+    },
+    "Retry recovers": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "stop": {
+    "runs": 10,
+    "passed": 10,
+    "failed": 0,
+    "detail": [
+      {
+        "run": 1,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 2,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 3,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 4,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 5,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 6,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 7,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 8,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 9,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 10,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      }
+    ]
+  },
+  "clippedRows": [],
+  "expectedBlockedLogs": []
+}

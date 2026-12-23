@@ -219,6 +219,7 @@ const tabTo = async (id, label) => {
 try {
   page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
   await page.send("Runtime.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }); // jendela tertutup = "hidden": animasi keluar tidak jalan
   let expectConflict = false;
   page.on((evt) => {
     if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") {
@@ -243,7 +244,7 @@ try {
   await setTheme("light");
 
   // Bot baru lewat UI: wawancara dimulai sendiri.
-  if (!(await exists(`[data-team-new-bot="${teamId}"]`))) await clickSelector(`[data-team-item="${teamId}"]`);
+  if (!(await exists(`[data-team-new-bot="${teamId}"]`))) await clickSelector(`[data-team-toggle="${teamId}"]`);
   await see(`[data-team-new-bot="${teamId}"]`);
   await clickSelector(`[data-team-new-bot="${teamId}"]`);
   await see("[data-create-bot-modal]");
@@ -313,7 +314,7 @@ try {
   await say("One more idea please.", { style: "detailed", reason: "Longer answers." });
   check("third card pending", await waitStatuses("declined,approved,pending"), await statuses());
   const third = await lastCard();
-  const edited = await api(`/api/bots/${botId}/docs/soul`, "PUT", { content: "Edited by the owner." });
+  const edited = await api(`/api/bots/${botId}/docs/soul`, "PUT", { content: "Edited by the owner.", expected_version: (await api(`/api/bots/${botId}/docs/soul`)).body.doc.version });
   check("owner edits SOUL", edited.status === 200, edited.status);
   await showCard(third);
   const errorsBefore = report.consoleErrors.length;
