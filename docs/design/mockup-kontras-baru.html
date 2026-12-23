@@ -14,8 +14,13 @@
 --primary:#0066d6;--primary-fg:#ffffff;--info:#005ab8;--warn:#a84b00;--ok:#187034;--code-bg:#1c1c1e;--code-fg:#f2f2f7;--code-kw:#d0b3ff;--code-str:#9fe0a4;--banner:#fdf0dc;color-scheme:light}
 .dark.now{--shell:#171717;--shell-hover:#262626;--shell-selected:#353535;--recent-selected:#262626;--chat-bg:#0a0a0a;--chat-fg:#f0f0f0;--chat-surface:#171717}
 .light.now{--shell:#f2f2f7;--shell-hover:#e5e5ea;--shell-selected:#e5e5ea;--recent-selected:#e5e5ea;--chat-bg:#ffffff;--chat-fg:#000000;--chat-surface:#f2f2f7}
-.dark.orca{--shell:#262626;--shell-hover:#303030;--shell-selected:#3a3a3a;--recent-selected:#3a3a3a;--chat-bg:#151515;--chat-fg:#d6d6d6;--chat-surface:#1e1e1e}
-.light.orca{--shell:#f2f2f7;--shell-hover:#eaeaef;--shell-selected:#e5e5ea;--recent-selected:#e5e5ea;--chat-bg:#ffffff;--chat-fg:#1f1f1f;--chat-surface:#f2f2f7}
+.dark.orca{--shell:#2a2a2a;--shell-hover:#303030;--shell-selected:#353535;--recent-selected:#353535;--chat-bg:#151515;--chat-fg:#d6d6d6;--chat-surface:#1e1e1e}
+/* netral Orca (main.css): sidebar #f5f5f5/#eaeaea, kartu dan popover #fff bergaris #e5e5e5, chat 88% = #272727, gelembung 4% = #f5f5f5 */
+.light.orca{--bg:#ffffff;--bg-elev:#ffffff;--bg-elev-2:#f5f5f5;--selected:#eaeaea;--fg:#0a0a0a;--muted:#696969;--border:#e5e5e5;--border-strong:#e5e5e5;--shell:#f5f5f5;--shell-hover:#efefef;--shell-selected:#eaeaea;--recent-selected:#eaeaea;--chat-bg:#ffffff;--chat-fg:#272727;--chat-surface:#ffffff;--inline-bg:#f5f5f5}
+.light.orca .sb .badge{background:var(--shell-selected)}
+.light.orca .meter,.light.orca .send{background:#eaeaea}
+/* Activity: pilihan B di keputusan 3 */
+.actb{--bg-elev:#202020;--border-strong:#404040}
 :root{--sans:"MInter",system-ui,"Segoe UI",sans-serif;--serif:"Source Serif 4",Georgia,serif;--mono:"JetBrains Mono",Consolas,monospace;--r-control:8px;--r-card:12px}
 html[data-font=geist]{--sans:"MGeist",system-ui,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
@@ -84,7 +89,7 @@ body.shot.keputusan .doc.dec{display:block}
 .prose p{margin:0 0 8px}
 .prose h3{font-size:16px;margin:4px 0 6px}
 .prose ul{margin:0 0 8px;padding-left:20px}
-.prose code{font:12.5px var(--mono);background:var(--chat-surface);padding:1px 4px;border-radius:4px}
+.prose code{font:12.5px var(--mono);background:var(--inline-bg,var(--chat-surface));padding:1px 4px;border-radius:4px}
 .sub{color:var(--muted);font-size:12px}
 .act .it.sub{font-size:13px}
 .code{background:var(--code-bg);color:var(--code-fg);border-radius:var(--r-card);border:1px solid var(--border);flex:none}
@@ -160,17 +165,18 @@ body.shot.keputusan .doc.dec{display:block}
 <ul>
 <li><span class="tag">DIBACA DI KODE</span> Sidebar kiri dan panel kanan Orca memakai warna bingkai yang sama. Teks jawaban chat diturunkan ke 88%, sedangkan judul 98%. Tebal dan judul di jawaban dibedakan lewat bobot huruf, bukan warna.</li>
 <li><span class="tag">DIBACA DI KODE</span> Yang penting ditonjolkan dengan huruf tebal, titik berwarna, dan latar baris. Huruf tidak diperbesar.</li>
-<li><span class="tag">DUGAAN</span> Di tema gelap, latar makin terang dari kanvas ke bingkai, sehingga navigasi terasa berada di lapisan depan dan area baca terasa tenang. Panduan Orca tidak menulis alasan ini.</li>
+<li>Di tema gelap Orca, teks sidebar dan teks chat praktis setara (<b data-r="dark orca fg shell"></b>:1 dan <b data-r="dark orca chat-fg chat-bg"></b>:1). Sidebar tidak lebih tajam; yang membedakan adalah latarnya, lebih terang daripada kanvas.</li>
+<li><span class="tag">DUGAAN</span> Latar yang lebih terang itu membuat navigasi terasa berada di lapisan depan dan area baca terasa tenang. Panduan Orca tidak menulis alasan ini.</li>
 <li><span class="tag">DUGAAN</span> Teks 88% mengurangi silau saat membaca jawaban panjang. Ini belum diuji dengan pemakai atau diukur di layar.</li>
 </ul>
 <h3>Akibatnya di Works</h3>
 <ul>
-<li>Sekarang teks jawaban setajam judul (<b data-r="dark now fg chat-bg"></b>:1 gelap), lebih tajam daripada sidebar (<b data-r="dark now fg shell"></b>:1). Dengan latar Orca urutannya berbalik: jawaban <b data-r="dark orca chat-fg chat-bg"></b>:1, sidebar <b data-r="dark orca fg shell"></b>:1.</li>
-<li>Tema terang: latar hampir tidak berubah. Hanya teks jawaban yang dilembutkan, dari <b data-r="light now fg chat-bg"></b>:1 menjadi <b data-r="light orca chat-fg chat-bg"></b>:1.</li>
-<li>Sidebar gelap menjadi lebih terang, sehingga teks redup di atasnya turun menjadi <b data-r="dark orca muted shell"></b>:1 (baris aktif <b data-r="dark orca muted shell-selected"></b>:1). Masih di atas batas 4,5:1.</li>
-<li>Beda latar kanvas dan sidebar hanya <b data-r="dark orca chat-bg shell"></b>:1, jadi garis pemisah tetap dipertahankan.</li>
-<li>Jendela Activity tidak berubah warna. Latarnya hampir sama dengan kanvas baru (<b data-r="dark orca bg-elev chat-bg"></b>:1), jadi ia terlihat terpisah hanya karena garis tepi dan bayangan. <span class="tag">DUGAAN</span> itu cukup; periksa di aplikasi nyata.</li>
-<li>Tab, gelembung pesan pengguna, blok kode, terminal, dan halaman penuh (Inbox, Settings) tidak diubah.</li>
+<li>Sekarang di tema gelap teks jawaban setajam judul (<b data-r="dark now fg chat-bg"></b>:1), lebih tajam daripada sidebar (<b data-r="dark now fg shell"></b>:1). Dengan latar Orca keduanya menjadi setara: jawaban <b data-r="dark orca chat-fg chat-bg"></b>:1, sidebar <b data-r="dark orca fg shell"></b>:1.</li>
+<li>Tema terang: abu-abu kebiruan diganti abu-abu netral. Sidebar <b data-r="light orca fg shell"></b>:1, jawaban dilembutkan dari <b data-r="light now fg chat-bg"></b>:1 menjadi <b data-r="light orca chat-fg chat-bg"></b>:1. Kartu, Activity, dan composer menjadi putih bergaris tipis; gelembung pesan abu-abu sangat muda.</li>
+<li>Teks redup di sidebar: gelap <b data-r="dark orca muted shell"></b>:1 (baris aktif <b data-r="dark orca muted shell-selected"></b>:1), terang <b data-r="light orca muted shell"></b>:1 (baris aktif <b data-r="light orca muted shell-selected"></b>:1). Semua di atas batas 4,5:1.</li>
+<li>Beda latar kanvas dan sidebar gelap <b data-r="dark orca chat-bg shell"></b>:1, jadi garis pemisah tetap dipertahankan.</li>
+<li>Jendela Activity di tema gelap hampir sewarna dengan kanvas baru (<b data-r="dark orca bg-elev chat-bg"></b>:1). Lihat keputusan 3.</li>
+<li>Blok kode tetap gelap di kedua tema, seperti Works sekarang (Orca memakai blok kode terang di tema terang). Terminal dan halaman penuh (Inbox, Settings) tidak diubah.</li>
 </ul>
 <p>Batas mockup: warna diambil dari spesifikasi dan <code>styles.css</code>, bukan dari tangkapan layar Orca. Angka kuning dihitung skrip di halaman ini (rumus WCAG).</p>
 </div>
@@ -191,6 +197,12 @@ body.shot.keputusan .doc.dec{display:block}
 <div class="opt light orca b2"><h4>B. Garis dipertegas #7c7c82 (<span data-r="light b2 border-emphasis shell"></span>:1, baris aktif <span data-r="light b2 border-emphasis shell-selected"></span>:1)</h4><div class="chips"><span class="on line">All</span><span class="line">Desktop</span><span class="line">Telegram</span></div><div class="ctl"><button class="ib line" aria-label="New team" data-i="plus"></button><button class="ib line" aria-label="Collapse sidebar" data-i="panel"></button></div></div>
 </div>
 <p><b>Rekomendasi: A.</b> Ikon sudah cukup jelas tanpa garis, dan tidak perlu mengubah token. B mengubah <code>--border-emphasis</code> untuk seluruh tema terang, jadi ikut memengaruhi input dan sakelar di halaman lain. Batas minimal kontras garis kontrol adalah 3:1.</p>
+<h2>Keputusan 3: jendela Activity di tema gelap</h2>
+<div class="opts">
+<div class="opt dark orca" style="width:340px"><h4>A. Warna sekarang #171717: <span data-r="dark orca bg-elev chat-bg"></span>:1 terhadap kanvas</h4><div style="background:var(--chat-bg);border-radius:8px;padding:14px"><div class="act" style="position:static;width:auto"><header><b>Activity</b><span class="sub">All teams</span></header><div class="it"><span class="dot wait"></span><span>Watering schedule script</span><span class="meta">2m</span></div><div class="it sub"><span class="dot" style="background:var(--ok)"></span><span>Weekly bird count</span><span class="meta">1h</span></div><div style="height:6px"></div></div></div></div>
+<div class="opt dark orca rek actb" style="width:340px"><h4>B. #202020, garis #404040 (disarankan): <span data-r="dark actb bg-elev chat-bg"></span>:1, garis <span data-r="dark actb border-strong chat-bg"></span>:1</h4><div style="background:var(--chat-bg);border-radius:8px;padding:14px"><div class="act" style="position:static;width:auto"><header><b>Activity</b><span class="sub">All teams</span></header><div class="it"><span class="dot wait"></span><span>Watering schedule script</span><span class="meta">2m</span></div><div class="it sub"><span class="dot" style="background:var(--ok)"></span><span>Weekly bird count</span><span class="meta">1h</span></div><div style="height:6px"></div></div></div></div>
+</div>
+<p><b>Rekomendasi: B.</b> Activity mengambang di depan semua bagian, jadi harus terlihat sebagai lapisan sendiri tanpa bergantung pada bayangan. Bedanya dari kanvas tetap kecil, sehingga garis tepi yang jelas melakukan sebagian besar kerja. Orca sendiri memakai <code>--popover</code> #171717 di tema gelap (menu kaca rgba(0,0,0,.72), popover isi <code>--panel-surface</code> #1f1f23); B mendekati yang terakhir.</p>
 </div>
 
 <script>
@@ -272,7 +284,7 @@ function render(){
   if(S.num)stage.querySelectorAll('[data-c]').forEach(el=>{if(!el.getClientRects().length)return;const n=document.createElement('span');n.className='num';n.textContent=fmt(contrastOf(el));n.title=el.dataset.c;el.append(n)});
   document.querySelectorAll('[data-t]').forEach(e=>{e.classList.remove('dark','light');e.classList.add(S.theme)});
   document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
-  document.querySelectorAll('[data-r]').forEach(e=>{const p=e.dataset.r.split(' ');const cls=p[1]==='b2'?p[0]+' orca b2':p[0]+' '+p[1];e.textContent=fmt(tok(cls,p[2],p[3]))});
+  document.querySelectorAll('[data-r]').forEach(e=>{const p=e.dataset.r.split(' ');const cls=p[1]==='b2'||p[1]==='actb'?p[0]+' orca '+p[1]:p[0]+' '+p[1];e.textContent=fmt(tok(cls,p[2],p[3]))});
   const L=[['Judul, sapaan layar awal','fg','chat-bg','fg','chat-bg'],['Kartu panel kanan (teks pendek untuk bertindak)','fg','chat-surface','fg','chat-surface'],['Jendela Activity','fg','bg-elev','fg','bg-elev'],['Sidebar kiri (navigasi)','fg','shell','fg','shell'],['Jawaban chat (bacaan panjang)','fg','chat-bg','chat-fg','chat-bg'],['Teks redup di sidebar','muted','shell','muted','shell']];
   document.getElementById('ladder').innerHTML='<tr><th>Bagian</th><th>Gelap sekarang</th><th>Gelap latar Orca</th><th>Terang sekarang</th><th>Terang latar Orca</th></tr>'+L.map(([n,a,b,c,d])=>`<tr><td>${n}</td>${['dark','light'].map(t=>`<td>${fmt(tok(t+' now',a,b))}</td><td>${fmt(tok(t+' orca',c,d))}</td>`).join('')}</tr>`).join('');
 }
