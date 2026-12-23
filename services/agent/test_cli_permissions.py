@@ -381,6 +381,13 @@ class FullAccessTests(Case):
                 self.assertEqual(await self.use(handler, name, data), "deny")
         self.assertEqual(self.cards, [])
 
+    async def test_a_bot_policy_refusal_still_applies(self) -> None:
+        policy = SimpleNamespace(work_mode="full_access", bot_id="b1", allows_path=lambda path, access: (True, ""))
+        with mock.patch.object(bot_policy, "active_policy", return_value=policy), \
+                mock.patch.object(bot_policy, "check_tool_dispatch", return_value={"error": "bot_policy"}):
+            self.assertEqual(await self.use(self.handler()), "deny")
+        self.assertEqual((self.cards, self.refusal()), ([], "bot_policy"))
+
     async def test_after_outside_content_the_shell_is_refused_with_the_works_message(self) -> None:
         handler = self.handler()
         self.answer = approval_card.DENY_ID
