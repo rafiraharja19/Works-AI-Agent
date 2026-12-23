@@ -189,3 +189,11 @@ Pengaman yang tetap bekerja tanpa kartu:
 - Tanda tercemar mentah juga disimpan di checkpoint tool (`chat_pipeline/finalize.py`), bukan hanya di kartu dan auto-continue.
 - `browser_manage` ikut ditolak di giliran tercemar. Tabel rancangan tidak menyebutnya; keputusan 12 menutup giliran bersih.
 - Situs yang dibuka tanpa kartu di Full access tetap diizinkan untuk percakapan itu sampai aplikasi ditutup, juga sesudah mode diturunkan.
+
+## Perbaikan sesudah audit (`docs/status/audit-31d-1.md`)
+
+- Mode jadwal dibaca hidup dari job, juga pada lanjutan otomatis. Job yang dihapus berarti Manual.
+- Lampiran yang dibaca ulang (`open_file`, atau ringkasan berkas tersimpan yang masuk konteks) menandai giliran. Akibatnya, percakapan dengan lampiran yang sudah diringkas selalu menolak shell dan kirim pesan di Full access.
+- Perangkat web-remote hanya-lihat tidak pernah Full access. Pengirim terakhir disimpan per percakapan di `app_settings` (tanpa migrasi), supaya lanjutan otomatis dan lanjutan kartu ikut tertutup.
+- Fork membawa `origin_channel`, `team_id`, `bot_id`. Ini berlaku di semua mode.
+- Giliran tercemar juga menolak tool buatan yang berjaringan atau bisa menulis folder, skrip skill berjaringan, dan `schedule_manage` selain `pause`.
