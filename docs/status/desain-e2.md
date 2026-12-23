@@ -1,12 +1,19 @@
 # Status: desain E2 (komponen kartu bersama)
 
-Cabang `desain-e2-komponen-kartu`, dasar `1ae76d6c`. Berhenti 2026-12-23 karena sesi sudah 2 kali compact.
+Cabang `desain-e2-komponen-kartu`, dasar `1ae76d6c`. Sesi 2 (kode dan tes) selesai 2026-12-23; sesi 3: screenshot `after`, H2/H3, PR.
 
 ## Keadaan
 
-- **Belum ada kode sumber yang diubah.**
+- Rancangan butir 1-6 terpasang dan ter-push (4 commit: token+CSS, `PaneCard`+`PaneHeading`, baris, K2+jarak lama). Tes baru: `apps/ui/src/components/pane-card.test.tsx`.
+- Lulus: Vitest 842/842 (pane-card, page-shell, design-tokens, settings, knowledge, tasks, bots, inspector), `lib/text-sweep` 4/4, typecheck, lint (0 galat, 86 peringatan), build.
 - Ada: `apps/desktop/test/desain-e2-interaksi.mjs` dan 86 PNG "sebelum" di `docs/design/screenshots/desain-e2/before/` (dari kode asli, 0 galat skrip).
-- Baru sebagian gambar "sebelum" yang dilihat (Settings terang 1280, 9 layar pertama).
+- Baru sebagian gambar "sebelum" yang dilihat (Settings terang 1280, 9 layar pertama). Gambar `after` belum dibuat.
+
+### Penyimpangan dari rancangan
+
+- `pane-nav.tsx` (dan `l3-14-navigasi-pane-interaksi.mjs`, tidak dijalankan) membaca `section > header h2`: kolom judul membuat `h2` bukan anak langsung `header`.
+- `row-gap: 0` dan margin anak dibatasi ke `.settings-scale`/`.page-scale`.
+- K2: tanpa cincin fokus (KC-1). `::before` milik tombol (bukan `.card-link`), jadi tepi 20 px ikut bisa diklik. Belum ada pemakai, belum diuji di Chromium.
 
 ## Skrip screenshot
 
@@ -41,10 +48,15 @@ Sumber: `works-design.md` §4.1 (K1, K2), dua mockup, baris H2/H3. Kartu rata (t
 
    Hapus `!title && "mb-3"` lama dan `space-y-4` di `settings/developer-section.tsx` (~baris 257).
 
-## Sisa pekerjaan
+## Sisa pekerjaan (sesi 3)
 
-1. Tes Vitest dulu (harus gagal): PaneCard, Row, FormRow, PaneHeading, K2, aturan CSS. Perbarui `components/page-shell.test.tsx` (kini mengharapkan `bg-grouped-card` di `section` dan catatan `span` " · " di dalam `h2`). Periksa tes yang mungkin terpengaruh: `bots/team-list`, `inspector/session-cards`, `desktop-section`, `local-model-catalog`, `providers-keys`, `subagents-section`, `pane-nav`.
-2. Implementasi 1–6. `team-*.tsx` dan `jobs-tab.tsx` wilayah worker 31d.2: jangan disunting.
-3. Vitest terfokus (`--maxWorkers=2`), typecheck, lint, build, screenshot `after`; lihat semua pasangan. Awasi: judul ganda (`PaneHeading` diikuti `PaneCard` berjudul), tata letak grid, judul di dalam flex baris (tab Waiting). Pastikan chat dan panel kanan tidak berubah.
-4. Tandai H2, H3 `terpasang (#PR)` di `docs/design/pemasangan-desain-baru.md` (baris 136–137).
-5. PR ke `main`, kawal `ci-ok`; jangan merge. Laporkan 5 pasang screenshot terbaik dan cacat sisa untuk E3–E5.
+1. `node apps/desktop/test/desain-e2-interaksi.mjs after` (build dulu); lihat semua pasangan. Awasi: tata letak grid, judul di dalam flex baris (tab Waiting), popover di dalam kartu. Pastikan chat dan panel kanan tidak berubah.
+2. Tandai H2, H3 `terpasang (#PR)` di `docs/design/pemasangan-desain-baru.md` (baris 136-137).
+3. PR ke `main`, kawal `ci-ok`; jangan merge. Laporkan 5 pasang screenshot terbaik dan cacat sisa untuk E3-E5.
+
+## Cacat sisa yang sudah diketahui (E3-E5)
+
+- `SCard`/`SRow` di `diagnostics-section.tsx` (dipakai juga `developer-section.tsx`) masih kartu lama.
+- Isi tulisan tangan `px-3.5` di badan kartu menjorok 14 px, bukan 20 px.
+- `jobs-tab.tsx` (wilayah 31d.2) memberi `PaneNote` `px-1`: teksnya menjorok 4 px di dalam `mx-5`.
+- `p11-2y-judul-kartu-interaksi.mjs` (skrip sub-fase lama, bukan CI) masih mencari `h2 > span` dan `section.overflow-hidden`.
