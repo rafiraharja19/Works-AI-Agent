@@ -94,3 +94,9 @@ Gerbang pada `dbe427b8`: `tsc` bersih; lint hanya warning; Vitest `src/lib/works
 - Cacat yang ditemukan uji: judul dan pilihan terpotong pada rail 258 px; sidebar Items kini 320 px (`ITEMS_RAIL_WIDTH_PX`).
 - Skrip lama: 35.5 14/14, 35.5d 13/13, 35.6d 24/24, 35.6e 26/26, 35.8b 20/20. 35.6 15/19: langkah layar awal Bot usang sejak 35.6e di `main` (kickoff otomatis mulai); tidak diubah. 35.6f tidak memakai klik Team, tidak dijalankan.
 - Gerbang: `tsc` bersih; lint 0 error, 94 warning; Vitest terdampak 684/684.
+
+## Merge #1080/#1082 (2026-12-23, task_29d9079ea29a)
+- origin/main digabung; satu konflik di `docs/design/works-design.md` (kedua baris A11 dipertahankan).
+- Klik profil Team sudah membuka `/settings?section=teams&team=<id>` di Settings layar penuh; tidak perlu ubah kode.
+- typecheck bersih, vitest terdampak 870/870.
+- Serah terima (batas 2 compact): belum dikerjakan: build UI, `35-5b-bot-items-interaksi.mjs` dua kali berturut-turut (Stop 10x), lihat ulang `team-settings-light-1280.png`, ci-ok PR #1083. JANGAN merge.

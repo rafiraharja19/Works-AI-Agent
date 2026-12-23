@@ -61,16 +61,16 @@ try {
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   const measure = `(() => {
     const out = {};
-    const cards = [...document.querySelectorAll("[role=dialog] section, [role=dialog] [class*='rounded-']")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 300 && r.height > 30; });
+    const cards = [...document.querySelectorAll("[data-settings-page] section, [data-settings-page] [class*='rounded-']")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 300 && r.height > 30; });
     out.cards = cards.slice(0, 40).map((e) => { const c = getComputedStyle(e); return { r: c.borderTopLeftRadius, bw: c.borderTopWidth, bg: c.backgroundColor, tag: e.tagName }; }).filter((c) => c.r !== "0px" || c.bw !== "0px");
-    out.squareCards = [...document.querySelectorAll("[role=dialog] section")].filter((e) => getComputedStyle(e).borderTopWidth !== "0px" && getComputedStyle(e).borderTopLeftRadius === "0px").length;
+    out.squareCards = [...document.querySelectorAll("[data-settings-page] section")].filter((e) => getComputedStyle(e).borderTopWidth !== "0px" && getComputedStyle(e).borderTopLeftRadius === "0px").length;
     const probe = document.createElement("div"); probe.style.backgroundColor = "var(--color-surface)"; document.body.appendChild(probe);
     const surface = getComputedStyle(probe).backgroundColor; probe.remove();
-    out.surfaceCards = [...document.querySelectorAll("[role=dialog] section")].filter((e) => getComputedStyle(e).backgroundColor === surface).length;
-    out.segClipped = [...document.querySelectorAll("[role=dialog] [role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim());
-    const row = document.querySelector("[role=dialog] section [class*='py-[9px]']");
+    out.surfaceCards = [...document.querySelectorAll("[data-settings-page] section")].filter((e) => getComputedStyle(e).backgroundColor === surface).length;
+    out.segClipped = [...document.querySelectorAll("[data-settings-page] [role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim());
+    const row = document.querySelector("[data-settings-page] section [class*='py-[9px]']");
     out.row = row ? (() => { const c = getComputedStyle(row); return { pad: c.paddingTop + " " + c.paddingLeft, bt: c.borderTopWidth }; })() : null;
-    out.desc = [...document.querySelectorAll("[role=dialog] span.text-footnote")].slice(0, 2).map((e) => getComputedStyle(e).fontSize);
+    out.desc = [...document.querySelectorAll("[data-settings-page] span.text-footnote")].slice(0, 2).map((e) => getComputedStyle(e).fontSize);
     return out;
   })()`;
   for (const theme of ["light", "dark"]) {
@@ -85,7 +85,7 @@ try {
       for (const pane of (process.env.P112D_PANES ?? "appearance,usage,personal,notifications,models,approvals,access").split(",")) {
         await ev(`location.hash = "#/chat"`); await sleep(500);
         await ev(`location.hash = "#/settings?section=${pane}"`);
-        await waitFor(() => ev(`!!document.querySelector("[role=dialog] section, [role=dialog] h2")`), 10_000);
+        await waitFor(() => ev(`!!document.querySelector("[data-settings-page] section, [data-settings-page] h2")`), 10_000);
         await sleep(1200);
         const m = await ev(measure);
         console.log(`  ${theme} ${w} ${pane}:`, JSON.stringify(m));
@@ -93,7 +93,7 @@ try {
         check(`${theme} ${w} ${pane}: tak ada kartu berlatar surface (11.2e)`, m.surfaceCards === 0, String(m.surfaceCards));
         check(`${theme} ${w} ${pane}: segmented tak terpotong`, m.segClipped.length === 0, m.segClipped.join(","));
         await shot(theme, `${pane}-${w}`);
-        const scrolled = await ev(`(() => { const d = document.querySelector("[role=dialog]"); const sc = [d, ...d.querySelectorAll("*")].filter((e) => e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)).pop(); if (!sc) return false; sc.scrollTop = sc.scrollHeight; return true; })()`);
+        const scrolled = await ev(`(() => { const d = document.querySelector("[data-settings-page]"); const sc = [d, ...d.querySelectorAll("*")].filter((e) => e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)).pop(); if (!sc) return false; sc.scrollTop = sc.scrollHeight; return true; })()`);
         if (scrolled) { await sleep(400); await shot(theme, `${pane}-${w}-bawah`); }
       }
     }

@@ -52,7 +52,7 @@ async function waitFor(fn, timeout = 20_000) {
 const shot = async (theme, width, name) => writeFileSync(join(outDir, `p8-2b-${tag}-${theme}-${width}-${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 const api = (method, path, body) =>
   ev(`(async () => { const r = await fetch(window.works.apiBase + ${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: ${body === undefined ? "undefined" : JSON.stringify(JSON.stringify(body))} }); return r.status === 204 ? null : r.json(); })()`);
-const modal = `document.querySelector("[role=dialog]")`;
+const modal = `document.querySelector("[data-settings-page]")`;
 const click = (selectorExpr) => ev(`(() => { const el = ${selectorExpr}; if (!el) return false; el.click(); return true; })()`);
 const byText = (tagName, text, scope = modal) => `[...${scope}.querySelectorAll(${JSON.stringify(tagName)})].find((e) => e.textContent.trim() === ${JSON.stringify(text)})`;
 const typeInto = (labelExpr, value) =>

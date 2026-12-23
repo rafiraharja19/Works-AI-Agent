@@ -83,9 +83,9 @@ try {
     await shot(`${theme}-access-mcp`);
     await ev(`location.hash = "#/settings?section=subagents"`);
     await sleep(1500);
-    check("klik New profile", await ev(`(() => { const b = [...document.querySelectorAll("[role=dialog] button")].find((x) => x.textContent.trim() === "New profile"); b?.click(); return !!b; })()`));
-    check("R6: grup 'Not available to subagents' dengan tool terkunci tak bisa dipilih", Boolean(await waitFor(() => ev(`(() => { const s = document.querySelector('[role=dialog] section[aria-label="Not available to subagents"]'); const c = s && [...s.querySelectorAll("input[type=checkbox]")].filter((x) => x.getAttribute("aria-label") !== null && !x.getAttribute("aria-label").startsWith("Select all")); return !!c && c.length > 5 && c.every((x) => x.disabled && x.getAttribute("aria-describedby")); })()`))));
-    await ev(`document.querySelector('[role=dialog] section[aria-label="Not available to subagents"]')?.scrollIntoView({ block: "center" })`);
+    check("klik New profile", await ev(`(() => { const b = [...document.querySelectorAll("[data-settings-page] button")].find((x) => x.textContent.trim() === "New profile"); b?.click(); return !!b; })()`));
+    check("R6: grup 'Not available to subagents' dengan tool terkunci tak bisa dipilih", Boolean(await waitFor(() => ev(`(() => { const s = document.querySelector('[data-settings-page] section[aria-label="Not available to subagents"]'); const c = s && [...s.querySelectorAll("input[type=checkbox]")].filter((x) => x.getAttribute("aria-label") !== null && !x.getAttribute("aria-label").startsWith("Select all")); return !!c && c.length > 5 && c.every((x) => x.disabled && x.getAttribute("aria-describedby")); })()`))));
+    await ev(`document.querySelector('[data-settings-page] section[aria-label="Not available to subagents"]')?.scrollIntoView({ block: "center" })`);
     await sleep(500);
     await shot(`${theme}-tool-terkunci`);
   }

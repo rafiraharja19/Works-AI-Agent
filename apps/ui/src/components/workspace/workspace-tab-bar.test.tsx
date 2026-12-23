@@ -316,8 +316,12 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     }
 
     await renderAppAt("/settings?section=models");
-    const dialog = await screen.findByRole("dialog", undefined, { timeout: 15_000 });
-    expect(dialog.querySelector("[data-workspace-tab-bar]")).toBeNull();
+    const settings = await waitFor(() => {
+      const el = document.querySelector("[data-settings-page]");
+      expect(el).toBeTruthy();
+      return el!;
+    }, { timeout: 15_000 });
+    expect(settings.querySelector("[data-workspace-tab-bar]")).toBeNull();
     const visibleBars = [...document.querySelectorAll("[data-workspace-tab-bar]")].filter(
       (el) => !el.closest('[inert][aria-hidden="true"]'),
     );

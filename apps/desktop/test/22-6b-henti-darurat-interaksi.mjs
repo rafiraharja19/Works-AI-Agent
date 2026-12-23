@@ -95,7 +95,7 @@ try {
       r.before = await ev(`${sw}?.getAttribute("aria-checked")`);
       r.moved = await ev(`/moved from/.test(document.body.innerText)`);
       r.formsOpen = await ev(`!!document.querySelector("#webhook-name, #proactive-interval, #hook-name")`);
-      r.expanded = await ev(`[...document.querySelectorAll("[role=dialog] button[aria-expanded]")].map((b) => b.textContent.trim() + ":" + b.getAttribute("aria-expanded"))`);
+      r.expanded = await ev(`[...document.querySelectorAll("[data-settings-page] button[aria-expanded]")].map((b) => b.textContent.trim() + ":" + b.getAttribute("aria-expanded"))`);
       await shot(`running-${tag}`);
       await click(sw);
       await sleep(900);
@@ -103,11 +103,11 @@ try {
       r.backend = (await api("/api/ui-settings")).automation_paused;
       r.since = (await api("/api/ui-settings")).automation_paused_since !== null;
       r.sinceText = await ev(`(document.body.innerText.match(/Paused since [^.]*\./) ?? [null])[0]`);
-      r.pausedBadges = await ev(`[...document.querySelectorAll("[role=dialog] span")].filter((e) => e.textContent.trim() === "Paused").length`);
+      r.pausedBadges = await ev(`[...document.querySelectorAll("[data-settings-page] span")].filter((e) => e.textContent.trim() === "Paused").length`);
       r.overdue = await ev(`/runs once after you resume|skipped after you resume/.test(document.body.innerText)`);
       r.note = await ev(`/Tasks that are already running continue/.test(document.body.innerText)`);
       await shot(`paused-${tag}`);
-      await click(`[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent.trim() === "Customize")`);
+      await click(`[...document.querySelectorAll("[data-settings-page] button")].find((b) => b.textContent.trim() === "Customize")`);
       await sleep(300);
       r.customizeOpens = await ev(`!!document.querySelector("#proactive-interval")`);
       await shot(`customize-${tag}`);
