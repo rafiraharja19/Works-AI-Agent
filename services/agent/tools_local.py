@@ -720,6 +720,20 @@ def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
     return None
 
 
+def tainted_code_refusal(tool: str, name: str) -> Optional[dict]:
+    """Tool buatan dan skrip skill tidak lewat ``request_approval``: di giliran Full access yang tercemar, yang punya jaringan atau bisa menulis ditolak (31d.1).
+
+    Pemanggil hanya memanggil ini bila sandbox-nya TIDAK terbukti hanya-baca dan tanpa jaringan."""
+    import work_mode
+
+    taint = run_context.turn_taint()
+    if not taint or not work_mode.full_access_active():
+        return None
+    reason = f"This turn has read untrusted outside content ({taint}), so code with network or write access is refused until the turn ends."
+    audit_event(tool, "blocked", reason, {"source": "full_access", "tainted_by": taint, "name": name, "channel": run_context.current().channel})
+    return _error("denied_in_full_access", f"Refused: {reason} The owner can send a new message to do this step. Tell the owner why this step did not run.")
+
+
 def _run_full_access(tool: str, args: dict, summary: str) -> dict:
     context = run_context.current()
     refusal = _full_access_refusal(tool, args)

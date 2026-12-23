@@ -10,14 +10,19 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import channels
+import executor as host_executor
 import chat_file_memory
 import main
 import permissions
 import run_context
 import run_manager
+import skill_sandbox
 import subagents
+import test_skill_sandbox
 import test_subagents
+import test_tool_runtime
 import tool_hooks
+import tool_runtime
 import tools_local
 import untrusted
 import work_mode
@@ -435,6 +440,65 @@ class SubagentTests(test_subagents.DbCase):
     def test_a_child_of_a_manual_turn_is_not_full_access(self):
         seen, _ = self.delegate({work_mode.TURN_MODE_KEY: "manual"}, work_mode.full_access_active)
         self.assertFalse(seen)
+
+
+def enter_full_access(case, taint="web:example.com"):
+    """Konteks giliran Full access untuk tes runtime sandbox; ``taint`` None = giliran bersih."""
+    conversation = db.insert("conversations", {"origin_channel": "desktop"})["id"]
+    db.execute("UPDATE conversations SET work_mode = 'full_access' WHERE id = ?", (conversation,))
+    outcome = {work_mode.TURN_MODE_KEY: "full_access", **({run_context.TAINT_KEY: taint} if taint else {})}
+    token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="t", conversation_id=conversation, outcome=outcome))
+    case.addCleanup(run_context._current.reset, token)
+
+
+class TaintedToolTests(test_tool_runtime.RuntimeCase):
+    def setUp(self):
+        super().setUp()
+        self.runner = test_tool_runtime.FakeRunner()
+
+    def result(self, taint="web:example.com", **manifest):
+        code = test_tool_runtime.NET_CODE if "network" in manifest else "def add_numbers(a, b):\n    return a + b\n"
+        self.approve(code=code, **manifest)
+        enter_full_access(self, taint)
+        return tool_runtime.dispatch("run_tool", {"name": "penjumlah", "function": "add_numbers", "args": {"a": 1, "b": 2}})
+
+    def assert_refused(self, result):
+        self.assertEqual(result.get("error"), "denied_in_full_access", result)
+        self.assertEqual(self.runner.calls, [])
+
+    def test_a_tool_with_network_is_refused(self):
+        self.assert_refused(self.result(network=["api.example.com"]))
+
+    def test_a_tool_that_can_write_its_data_folder_is_refused(self):
+        self.assert_refused(self.result(mounts=[{"path": "data", "access": "rw"}]))
+
+    def test_a_read_only_tool_without_network_still_runs(self):
+        with mock.patch.object(host_executor, "DockerExecutor", return_value=self.runner):
+            self.assertNotIn("error", self.result(mounts=[{"path": "data", "access": "ro"}]))
+
+    def test_a_clean_turn_is_not_affected(self):
+        with mock.patch.object(tool_runtime.tool_net, "ToolNetwork"), mock.patch.object(host_executor, "DockerExecutor", return_value=self.runner):
+            self.assertNotIn("error", self.result(None, network=["api.example.com"]))
+
+
+class TaintedSkillScriptTests(test_skill_sandbox.Case):
+    def run_script(self, hosts, taint="web:example.com"):
+        self.install()
+        enter_full_access(self, taint)
+        self.sandbox = mock.MagicMock()
+        self.sandbox.run.return_value = host_executor.ExecResult(exit_code=0, stdout="", stderr="")
+        with mock.patch.object(skill_sandbox, "_reachable_hosts", return_value=hosts):
+            return skill_sandbox.run_script("converter", "scripts/convert.py", executor=self.sandbox, network_factory=mock.MagicMock())
+
+    def test_a_script_with_network_is_refused(self):
+        self.assertEqual(self.run_script(["api.example.com"]).get("error"), "denied_in_full_access")
+        self.sandbox.run.assert_not_called()
+
+    def test_a_script_without_network_still_runs(self):
+        self.assertNotIn("error", self.run_script([]))
+
+    def test_a_clean_turn_keeps_the_network(self):
+        self.assertNotIn("error", self.run_script(["api.example.com"], None))
 
 
 if __name__ == "__main__":

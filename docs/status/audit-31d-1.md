@@ -29,7 +29,7 @@ Disalin dari worktree audit. Kolom terakhir diisi oleh pekerja perbaikan.
 | 2 | Tinggi | Diperbaiki. `open_file` menandai giliran (`ext:attachment`); ringkasan isi berkas di daftar STORED FILES pada prompt juga menandai. Sudah menandai sebelumnya: lampiran giliran ini, `view_image`, `read_file` dan `search_files` atas unduhan. `edit`/`apply_patch` tidak mengembalikan isi berkas; pratinjau UI tidak masuk model. Akibat: di Full access, percakapan yang punya lampiran berringkasan menolak shell dan kirim pesan di setiap giliran. |
 | 3 | Sedang | Belum |
 | 4 | Sedang | Belum |
-| 5 | Sedang | Belum |
+| 5 | Sedang | Diperbaiki. Di giliran Full access yang tercemar, tool buatan ditolak kecuali manifesnya tanpa `network` dan semua `mounts` `ro`; skrip skill ditolak bila punya host API yang terjangkau (tanpa host = sandbox tanpa jaringan, salinan hanya-baca). Manual, Plan, Auto, dan giliran bersih tidak berubah. |
 | 6 | Rendah | Belum |
 
 ## Kesimpulan

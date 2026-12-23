@@ -231,6 +231,12 @@ def run(name: str, function: str, args: dict[str, Any], executor: Any = None, ne
     if reason:
         _audit(name, "blocked", reason)
         return _error("unsupported", reason)
+    if manifest.get("network") or any(mount.get("access") != "ro" for mount in manifest.get("mounts") or []):
+        import tools_local
+
+        refusal = tools_local.tainted_code_refusal("run_tool", name)
+        if refusal:
+            return refusal
     try:
         payload = json.dumps(args)
     except (TypeError, ValueError):
@@ -302,4 +308,6 @@ def dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return untrusted.mark({"tools": list_active()}, "tool:list_tools")  # H-10: deskripsi manifest ditulis agent/penulis tool, bukan pemilik
     call_args = args.get("args") if isinstance(args.get("args"), dict) else {}
     result = run(str(args.get("name") or ""), str(args.get("function") or ""), call_args)
+    if result.get("error") == "denied_in_full_access":  # penolakan dari Works, bukan keluaran tool
+        return result
     return result if untrusted.is_marked(result) else untrusted.mark(result, f"tool:{args.get('name') or 'unknown'}")  # H-10: galat memuat stderr/stdout tool
