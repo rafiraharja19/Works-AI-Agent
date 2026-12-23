@@ -2,8 +2,8 @@
 
 Status dan cara melanjutkan: [status](../status/fase-37-2-claude-engine.md). Keputusan dasar: [adr-cli-di-chat.md](adr-cli-di-chat.md). Belum ada kode produksi; yang ada baru tes (merah) dan klien tiruan.
 
-## A. Migrasi `0091_cli_engine_sessions.sql`
-`0090` sudah dipakai PR #1083, jadi nomor ini 0091.
+## A. Migrasi `0090_cli_engine_sessions.sql`
+Keputusan koordinator (B): nomor 0090; PR #1083 (ditahan pemilik) pindah ke 0091 saat dilanjutkan.
 - `ALTER TABLE conversations ADD COLUMN engine_id TEXT` dan `engine_model TEXT`. NULL berarti loop Works (keputusan koordinator 2A; catat di ADR).
 - Tabel `conversation_engine_sessions` persis seperti ADR: `conversation_id` (FK `conversations`, `ON DELETE CASCADE`), `engine`, `session_id`, `work_folder`, `engine_version`, `last_message_id`, `created_at`, `last_used_at`; PK `(conversation_id, engine)`.
 - Tambah baris di `services/agent/docs/database.md`.

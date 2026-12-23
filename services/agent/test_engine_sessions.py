@@ -1,4 +1,4 @@
-"""Id resume mesin CLI tersimpan di SQLite (37.2): migrasi 0091, bertahan setelah restart, kedaluwarsa, ikut terhapus."""
+"""Id resume mesin CLI tersimpan di SQLite (37.2): migrasi 0090, bertahan setelah restart, kedaluwarsa, ikut terhapus."""
 
 from __future__ import annotations
 
