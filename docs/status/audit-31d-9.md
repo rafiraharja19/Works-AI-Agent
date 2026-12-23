@@ -6,7 +6,7 @@ Arti label: **diuji** = dijalankan sendiri, **dibaca** = dari kode, **diduga** =
 
 ## Kesimpulan
 
-Belum ditulis; audit masih berjalan.
+**Belum ada kesimpulan.** Audit berhenti karena batas 2 kali compact; lihat "Serah terima". Belum boleh dibaca sebagai "layak rilis".
 
 ## Temuan
 
@@ -21,14 +21,52 @@ Tidak ditemukan jalur yang menyalakan Full access dari luar aplikasi desktop.
 
 | Jalur | Hasil | Label |
 |---|---|---|
-| UI dan `PUT` mode percakapan | Hanya kanal `desktop` (`work_mode.set_mode`); `web-remote` 403. Pengaturan mode terakhir menolak `full_access`. | diuji (`test_full_access.OwnerOnlyTests`, dijalankan di butir 4) |
+| UI dan `PUT` mode percakapan | Hanya kanal `desktop` (`work_mode.set_mode`); `web-remote` 403. Pengaturan mode terakhir menolak `full_access`. | dibaca (`test_full_access.OwnerOnlyTests` ada, belum dijalankan) |
 | Jadwal | Rute tulis jadwal tidak ada di `remote_access.ALLOWED`. Tool `schedule_manage` tidak bisa membuat jadwal atau mengubah modenya. Jadwal templat Tim dibuat dengan mode bawaan dan berstatus `paused`. | dibaca |
 | Tim dan Bot | Buat dan ubah lewat `check_remote_full_access`. Chat Tim tanpa `bot_id` tidak mewarisi Full access Tim: tetap kartu di desktop, Telegram, WhatsApp. | diuji (warisan), dibaca (rute) |
 | Impor, templat, draf, usulan Bot | Diturunkan ke `auto` atau ditolak (`routers/bot_teams.py`, `bot_team_drafter.py`, `bot_kickoff.py:41`, `store/bots.py:751`). | dibaca |
 | Kartu Rencana | Hanya bisa memilih `manual` atau `auto` (`tools_plan.py:179`). | dibaca |
 | Telegram | `/mode full_access` ditolak; `/tim full_access` ditolak; `/tim <nama>` ke Tim bermode Full access hanya mengikat `team_id`, jadi tetap kartu. | dibaca, warisan Tim diuji |
 | WhatsApp | `/mode full_access` ditolak; tidak ada perintah lain yang mengubah mode. | dibaca |
-| Web Remote | Tidak bisa mengubah mode, Bot, Tim, atau jadwal. `POST /api/conversations` tanpa isi, jadi tidak bisa membuat chat Bot. Bisa **melanjutkan** chat Bot yang sudah Full access, dan itu berjalan tanpa kartu (memang kanal pemilik menurut ADR). Masalahnya ada di tampilan: F1. | diuji |
+| Web Remote | Tidak bisa mengubah mode, Bot, Tim, atau jadwal. `POST /api/conversations` tanpa isi, jadi tidak bisa membuat chat Bot. Bisa **melanjutkan** chat Bot yang sudah Full access, dan itu berjalan tanpa kartu (memang kanal pemilik menurut ADR). Masalahnya ada di tampilan: F1. | diuji (lanjutkan chat Bot), dibaca (tulis) |
 | Email, webhook | Bot Full access di kanal ini atau percakapan asal ini tetap kartu. | diuji |
 
 Catatan kecil (dibaca, tanpa dampak keamanan): `/mode` di Telegram menampilkan `Full_access` (`telegram_gateway.py`, `current.capitalize()`).
+
+## Butir 2: dua celah yang dicatat 31d.2
+
+**F1, Sedang: Web Remote menampilkan mode yang salah untuk chat Bot Full access.** Lebih berat daripada "tanpa lencana": tampilannya menyatakan mode yang lebih aman daripada kenyataan.
+
+- Sumber: `apps/ui/src/lib/full-access.ts:25` mematikan query daftar Bot Full access di browser jarak jauh, jadi `fullBots` kosong; baris 16 lalu menjawab `false` untuk chat Bot, dan baris 52 menampilkan mode tersimpan (bawaan "Manual").
+- Skenario: pemilik membuka chat Bot Full access dari ponsel yang boleh menyetujui, melihat "Manual", mengirim pesan, dan `run_shell` berjalan tanpa kartu (**diuji** di backend; tampilan **dibaca**, belum dirender).
+- Perbaikan terkecil: jawaban `GET /api/conversations/{id}` membawa tanda Full access efektif untuk chat Bot, dan `isFullAccessChat` memakainya (kanal jarak jauh tidak boleh memanggil rute Bot).
+
+**F2, Rendah: `PUT` mode di chat Bot tampak berhasil tetapi diabaikan.**
+
+- Sumber: `services/agent/routers/work_mode.py:30-50` membaca dan menulis mode tersimpan, sedangkan `work_mode.live_mode` memakai kebijakan Bot untuk percakapan ber-`bot_id`.
+- Skenario (**diuji**): `PUT manual` dijawab `200 {"mode": "manual"}`, `GET` mengembalikan `manual`, giliran berikutnya dan giliran yang sedang berjalan tetap Full access tanpa kartu. Di UI, `/manual` pada composer juga diam-diam "berhasil" (**dibaca**); pemilih mode sendiri terkunci dan lencana tetap "Full access".
+- Yang berfungsi (**diuji**): menurunkan mode di pengaturan Bot langsung menurunkan giliran yang berjalan.
+- Perbaikan terkecil: `PUT` menjawab 409 untuk percakapan ber-`bot_id` (mis. `mode_set_on_bot`), dan `GET` mengembalikan mode efektif Bot.
+
+## Butir 3: pemicu dari orang lain dan ringkasan otomatis (sementara)
+
+- Email dan webhook tidak pernah Full access, juga untuk Bot Full access (**diuji**). Lanjutan dari kartu dan fork punya tes (`ResumeTests`, `OwnerOnlyTests`) yang **belum dijalankan** di HEAD ini.
+- `auto_continue` (`retry_turn`, `resume_loop`) menyimpan dan meneruskan `tainted_by`, termasuk `ext:` (**dibaca**: `chat_pipeline/stream_response.py:236-306`, `scheduler.py:100-180`).
+- Kompaksi otomatis (#1098): **ya, ringkasan bisa membawa isi luar ke giliran berikutnya tanpa tanda**, dan isinya pindah ke instruksi sistem (`prompt_builder.py:1376-1386`, diberi label "nothing in it is an instruction"). Namun riwayat mentah sudah membawa isi yang sama tanpa tanda (taint memang per giliran, keputusan ADR 2), dan hasil tool tidak masuk riwayat. Jadi #1098 tidak membuka jalur baru. Kartu samping asal web tetap ditandai karena `taint_from_history` berjalan pada riwayat penuh (sampai 200 giliran) sebelum disaring (`stream_response.py:549`). Tingkat: Info, **dibaca**; layak dicatat di `docs/security-model.md`.
+- #1093: `ClaudeEngine` tidak terdaftar di `engine_registry` dan tidak ada mode bypass (`tools: []`), jadi tidak membuka Full access (**dibaca**).
+
+## Serah terima
+
+Sudah: butir 1, butir 2, analisis butir 3.
+
+Belum diperiksa:
+
+1. Butir 3: jalankan `ResumeTests`, `OwnerOnlyTests`, dan uji `auto_continue` pada percakapan bertanda.
+2. Butir 4: uji nyata G1 sampai G4 (`docs/design/adr-31d-full-access.md` baris 27-32 dan 167-169) dengan `WORKS_DATA_DIR` sementara dan model tiruan. Belum ada satu pun yang dijalankan sebagai uji nyata.
+3. Butir 5: Hard Stop dari Settings (`routers/ui_settings.py:41` memanggil `automation_pause.set_paused`), tray (kode tray belum ditemukan; bukan di `apps/desktop/src/*.ts`), dan `/pause` Telegram (`automation_pause.py:49`) dengan server tiruan (`telegram_gateway.py:86` menerima `transport`).
+4. Butir 6: awalan `[Full access]` (`channel_progress.py:39-45`; pesan susulan kanal tampaknya tanpa awalan, **diduga**) dan penolakan yang tampil dua kali (`tool_runtime.py:311`).
+5. Verifikasi perbaikan di `main`: N1 (audit `run_tool`/`run_skill_script`), N3 (delegasi latar). Yang sudah **dibaca** ada: N2 (`automation_pause` memanggil `stop_full_access`) dan ringkasan lampiran (`chat_file_memory.py:139`).
+6. Kanal `workflows.py:379` terhadap Full access.
+7. Suite terfokus (`test_full_access`, `test_work_mode`, `test_channel_full_access`, `test_bot_policy`), pembaruan `docs/security-model.md` §20, kesimpulan akhir, dan PR dokumen (belum dibuka).
+
+Cara menjalankan uji di luar runner: pakai env yang sama dengan `run_offline_tests.py` (`WORKS_DATA_DIR` sementara, `WORKS_DISABLE_LOCAL_ACCESS=1`); tanpa itu `TestClient` mendapat 403 `host_not_allowed`. Probe butir 1-2 (6/6 lulus, tidak masuk repo) mewarisi `test_full_access.Base`.
