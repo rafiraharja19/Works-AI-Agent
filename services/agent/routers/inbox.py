@@ -38,7 +38,7 @@ def _tool_waiting() -> list[dict[str, Any]]:
         detail = card.get("description") or ""
         if card.get("blockers"):
             detail = "Not ready yet: " + ", ".join(card["blockers"])
-        items.append(_item("tool", card["name"], f"Tool: {card['name']}", detail, created_at=card.get("updated_at") or "", route="knowledge", tab="skills"))
+        items.append(_item("tool", card["name"], f"Tool: {card['name']}", detail, created_at=card.get("updated_at") or "", route="knowledge", tab="waiting"))
     return items
 
 
@@ -169,7 +169,7 @@ def _rejected_requests() -> list[dict[str, Any]]:
             findings = report.get("findings") or report.get("last_findings") or []
             reason = str(report.get("note") or (findings[0] if findings else "") or "No reason recorded.")
             verb = "rejected" if request["status"] == "ditolak" else "failed"
-            items.append(_item("request", request["id"], f"Agent {request['item_kind']} request {verb}: {request['name']}", reason, created_at=request.get("updated_at") or "", actionable=False, route="knowledge", tab="skills"))
+            items.append(_item("request", request["id"], f"Agent {request['item_kind']} request {verb}: {request['name']}", reason, created_at=request.get("updated_at") or "", actionable=False, route="knowledge", tab="installed"))
     return items
 
 
@@ -242,7 +242,7 @@ def collect(*, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> d
     bot_names = team_runtime.bot_label_map()
     items: list[dict[str, Any]] = []
     for proposal in skills_store.list_proposals()[:MAX_PER_KIND]:
-        items.append(_item("skill", proposal["name"], f"Supervisor suggests a new skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="skills"))
+        items.append(_item("skill", proposal["name"], f"Supervisor suggests a new skill: {proposal['name']}", str(proposal.get("description") or ""), created_at=proposal.get("created_at") or "", route="knowledge", tab="waiting"))
     items += _tool_waiting()
     for proposal in subagent_proposals.list_proposals("pending")[:MAX_PER_KIND]:  # 20.3 tahap C: usulan profil subagen dari model utama
         items.append(_item("profile", proposal["id"], f"Suggested subagent profile: {proposal['fields'].get('name') or proposal['profile_id']}", str(proposal.get("reason") or ""), created_at=proposal.get("created_at") or "", route="settings", section="subagents"))
@@ -252,7 +252,7 @@ def collect(*, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> d
         if server.get("reapproval"):  # 15.9-d: perintah atau daftar tool berubah sejak disetujui
             items.append(_item("mcp", f"{server['id']}:changed", f"MCP server changed: {server['id']}", "Its command or tools changed since you approved it. It stays off until you approve it again.", created_at=server.get("approved_at") or "", route="settings", section="access"))
     for plugin in plugin_store.list_proposals()[:MAX_PER_KIND]:
-        items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="settings", section="plugins"))
+        items.append(_item("plugin", plugin["name"], f"Plugin: {plugin['name']}", str(plugin.get("description") or ""), created_at=plugin.get("created_at") or "", route="knowledge", tab="waiting"))
     items += _questions(team_names, bot_names)
     items += _done_questions(team_names, bot_names)
     items += _rejected_requests()

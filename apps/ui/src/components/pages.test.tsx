@@ -54,7 +54,7 @@ describe("InboxPage and badge", () => {
     count: 2,
     items: [
       { id: "question:p1", kind: "question", title: "Question in: Plan trip", detail: "Write file notes.txt?", created_at: "2026-10-22T03:00:00+00:00", actionable: true, link: { route: "chat", conversation: "c-1" } },
-      { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "Recap meetings", created_at: "2026-10-22T02:00:00+00:00", actionable: true, link: { route: "knowledge", tab: "skills" } },
+      { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "Recap meetings", created_at: "2026-10-22T02:00:00+00:00", actionable: true, link: { route: "knowledge", tab: "waiting" } },
       { id: "request:7", kind: "request", title: "Agent skill request rejected: bad", detail: "secrets: API key in SKILL.md", created_at: "2026-10-22T01:00:00+00:00", actionable: false, link: { route: "knowledge", tab: "skills" } },
     ],
   };
@@ -65,7 +65,7 @@ describe("InboxPage and badge", () => {
     expect(await screen.findByText("Question in: Plan trip")).toBeTruthy();
     expect(screen.getByText(/Needs your decision \(2\)/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open chat" }).getAttribute("href")).toBe("/chat?c=c-1");
-    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/skills-tools?tab=installed");
+    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/knowledge?tab=skills&view=waiting");
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
     expect(screen.getByText(/^Updates/)).toBeTruthy();
   });
