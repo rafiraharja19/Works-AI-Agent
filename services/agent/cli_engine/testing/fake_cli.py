@@ -36,6 +36,16 @@ def turn(text: str, state: dict) -> None:
         while reply.get("id") != 900:
             reply = read()
         event("text_delta", text=reply["result"]["decision"])
+    elif name == "ask":  # permintaan izin Bash berurutan dengan name + input, seperti CLI nyata; "say x" = teks tanpa izin
+        for index, command in enumerate(argument.split("|")):
+            if command.startswith("say "):
+                event("text_delta", text=command[4:] + " ")
+                continue
+            emit({"id": 910 + index, "method": "permission", "params": {"request_id": f"p{index}", "kind": "shell", "name": "Bash", "call_id": f"c{index}", "input": {"command": command}}})
+            reply = read()
+            while reply.get("id") != 910 + index:
+                reply = read()
+            event("text_delta", text=reply["result"]["decision"] + " ")
     elif name == "unknown_method":
         emit({"id": 901, "method": "fs/write_text_file", "params": {}})
         time.sleep(60)
