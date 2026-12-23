@@ -59,7 +59,7 @@ async function renderAt(url: string, extra: Record<string, unknown> = {}) {
     </QueryClientProvider>,
   );
   const search = () => router.state.location.search as { section?: string; team?: string; bot?: string };
-  return { router, search, calls };
+  return { router, search, calls, client };
 }
 
 // Sidebar aplikasi juga memuat nama Team; semua pencarian dibatasi ke halaman Settings.
@@ -145,6 +145,86 @@ describe("Settings > Teams & bots without tabs", { timeout: 20_000 }, () => {
     await click(/^Editor/);
     expect(((await screen.findByRole("textbox", { name: "Soul" })) as HTMLTextAreaElement).value).toBe("Calm.");
     confirm.mockRestore();
+  });
+
+  it("leaves the open bot page, then the open team page, once they are deleted", async () => {
+    let botGone = false;
+    let teamGone = false;
+    const missing = () => new Response(JSON.stringify({ detail: { code: "not_found", message: "Not found." } }), { status: 404 });
+    const { search, client } = await renderAt("/settings?section=teams&team=video&bot=b1", {
+      "GET /api/bot-teams/video": () => (teamGone ? missing() : detail(VIDEO)),
+      "GET /api/bots/b1": () => (botGone ? missing() : { bot: EDITOR, docs: { soul: { content: "Calm.", version: 1 } } }),
+    });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Soul" }), { target: { value: "Loud." } });
+
+    botGone = true;
+    await client.invalidateQueries({ queryKey: ["bot-detail"] });
+    await waitFor(() => expect(search().bot).toBeUndefined());
+    expect(search().team).toBe("video");
+    expect((await waitFor(() => page().getByRole("status"))).textContent).toContain("bot is no longer available");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    teamGone = true;
+    await client.invalidateQueries({ queryKey: ["bot-team"] });
+    await waitFor(() => expect(search().team).toBeUndefined());
+    expect((await waitFor(() => page().getByRole("status"))).textContent).toContain("team is no longer available");
+  });
+
+  it("restores the scroll position of the parent page on the way back", async () => {
+    const { router } = await renderAt("/settings?section=teams&team=video");
+    await screen.findByLabelText("Name");
+    const body = document.querySelector<HTMLElement>("[data-settings-page] .settings-scale")!;
+    Object.defineProperty(body, "scrollTop", { configurable: true, writable: true, value: 240 });
+    fireEvent.scroll(body);
+
+    await click(/^Editor/);
+    await screen.findByRole("textbox", { name: "Soul" });
+    expect(body.scrollTop).toBe(0);
+
+    router.history.back();
+    await screen.findByLabelText("Name");
+    await waitFor(() => expect(body.scrollTop).toBe(240));
+  });
+
+  it("warns before leaving a bot page with a memory that was not added", async () => {
+    const { search } = await renderAt("/settings?section=teams&team=video&bot=b1");
+    const note = (await screen.findByRole("textbox", { name: "New memory" })) as HTMLInputElement;
+    fireEvent.change(note, { target: { value: "Likes short cuts." } });
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(search().bot).toBe("b1");
+    expect(note.value).toBe("Likes short cuts.");
+  });
+
+  it("saves a typed budget when the page is left with Escape", async () => {
+    const { search, calls } = await renderAt("/settings?section=teams&team=video", { "PATCH /api/bot-teams/video": { team: VIDEO } });
+    const budget = await screen.findByLabelText("Monthly budget");
+    budget.focus();
+    fireEvent.change(budget, { target: { value: "45" } });
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(search().team).toBeUndefined());
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/bot-teams/video")?.body).toEqual({ max_usd_per_month: 45 }));
+  });
+
+  it("warns before an invalid budget would be lost on the way out", async () => {
+    const { search, calls } = await renderAt("/settings?section=teams&team=video");
+    const budget = (await screen.findByLabelText("Monthly budget")) as HTMLInputElement;
+    budget.focus();
+    fireEvent.change(budget, { target: { value: "abc" } });
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(search().team).toBe("video");
+    expect(budget.value).toBe("abc");
+    expect(calls.some((call) => call.key.startsWith("PATCH"))).toBe(false);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(search().team).toBeUndefined());
   });
 
   it("returns to the parent with a notice when the open team or bot is gone", async () => {

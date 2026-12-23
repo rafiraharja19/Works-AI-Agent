@@ -2,7 +2,6 @@
 
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useBlocker } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
@@ -73,15 +72,6 @@ export function TeamSection() {
     else if (botId && botDetail.data && botDetail.data.bot.team_id !== teamId) go({ team: botDetail.data.bot.team_id, bot: botId }, { replace: true, force: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `go`/`leave` baru tiap render; pemicunya data di bawah ini.
   }, [teamId, botId, detail.error, detail.data, botDetail.error, botDetail.data]);
-
-  // Isian yang menyimpan saat ditinggalkan (DraftText) disimpan dulu, juga saat kembali lewat Esc atau tombol mouse.
-  useBlocker({
-    enableBeforeUnload: false,
-    shouldBlockFn: () => {
-      (document.activeElement as HTMLElement | null)?.blur?.();
-      return false;
-    },
-  });
 
   // Pencarian: bagian halaman Bot tanpa Bot terbuka memberi petunjuk; bagian Team membuka halaman Team.
   const target = useContext(SettingsTargetContext);

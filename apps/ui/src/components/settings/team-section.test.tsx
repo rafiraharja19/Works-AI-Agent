@@ -69,17 +69,23 @@ function backend(extra: Record<string, unknown> = {}, team: Record<string, unkno
   });
 }
 
+const TEAM_URL = "/settings?section=teams&team=video";
+const renderTeam = () => renderWithApp(<TeamSection />, TEAM_URL);
 const openBot = async () => {
-  fireEvent.click(await screen.findByRole("radio", { name: "Bots" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Open Editor" }));
+  renderWithApp(<TeamSection />, `${TEAM_URL}&bot=b1`);
   await screen.findByRole("button", { name: "Reset permission mode" });
+};
+const clickReady = async (name: string) => {
+  const button = (await screen.findByRole("button", { name })) as HTMLButtonElement;
+  await waitFor(() => expect(button.disabled).toBe(false));
+  fireEvent.click(button);
 };
 
 describe("TeamSection", () => {
   it("exports the team as a .md file from the Template card", async () => {
     const download = vi.spyOn(saveFile, "downloadTextFile").mockImplementation(() => {});
     backend({ "GET /api/bot-teams/video/export": new Response("# Marketing") });
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
     fireEvent.click(await screen.findByRole("button", { name: "Export" }));
     await waitFor(() => expect(download).toHaveBeenCalledWith(expect.stringMatching(/\.md$/), "# Marketing", "text/markdown;charset=utf-8"));
     download.mockRestore();
@@ -87,7 +93,6 @@ describe("TeamSection", () => {
 
   it("marks inherited and overridden values from the server and Reset sends null", async () => {
     const calls = backend({ "PATCH /api/bots/b1": {} });
-    renderWithApp(<TeamSection />, "/settings");
     await openBot();
 
     expect(screen.getByText("Overridden · team: Auto")).toBeTruthy();
@@ -101,7 +106,6 @@ describe("TeamSection", () => {
 
   it("keeps the typed value and shows the server message when widening is refused", async () => {
     backend({ "PATCH /api/bots/b1": reject(400, "policy_widening_forbidden", "Budget cannot exceed the team limit.") });
-    renderWithApp(<TeamSection />, "/settings");
     await openBot();
 
     const budget = screen.getByLabelText("Monthly budget") as HTMLInputElement;
@@ -112,9 +116,70 @@ describe("TeamSection", () => {
     expect(budget.value).toBe("99");
   });
 
+  it("renames the team on blur", async () => {
+    const calls = backend({ "PATCH /api/bot-teams/video": { team: TEAM } });
+    renderTeam();
+
+    const name = await screen.findByLabelText("Name");
+    fireEvent.change(name, { target: { value: "Video Studio" } });
+    fireEvent.blur(name);
+
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/bot-teams/video")?.body).toEqual({ name: "Video Studio" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([
+    ["Archive", "archived"],
+    ["Delete team", "deleted"],
+  ])("%s asks first, then returns to the list with a notice", async (button, done) => {
+    const empty = { ...TEAM, non_boss_count: 0, bot_count: 0, bots: [] };
+    const calls = backend({ "DELETE /api/bot-teams/video": {} }, empty);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    renderTeam();
+
+    await clickReady(button);
+    expect(calls.some((call) => call.key.startsWith("DELETE"))).toBe(false);
+    await clickReady(button);
+
+    expect((await screen.findByRole("status")).textContent).toBe(`Video Creation was ${done}.`);
+    expect(screen.getByRole("button", { name: "New team" })).toBeTruthy();
+    confirm.mockRestore();
+  });
+
+  it("locks Full access on the bot while the team is not on it", async () => {
+    backend();
+    await openBot();
+    expect((screen.getByRole("radio", { name: "Full access (team is Auto)" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("archives a bot after confirming and returns to its team with a notice", async () => {
+    const calls = backend({ "DELETE /api/bots/b1": {} });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await openBot();
+
+    await clickReady("Archive bot");
+
+    expect((await screen.findByRole("status")).textContent).toBe("Editor was archived.");
+    expect(calls.some((call) => call.key === "DELETE /api/bots/b1")).toBe(true);
+    confirm.mockRestore();
+  });
+
+  it("lets a normal bot move but keeps the Boss with its team", async () => {
+    backend();
+    await openBot();
+    expect(screen.getByRole("combobox", { name: "Team" })).toBeTruthy();
+
+    cleanup();
+    backend({ "GET /api/bots/b1": { bot: { ...BOT, is_boss: true }, policy: { fields: FIELDS }, docs: {} } });
+    await openBot();
+    expect(screen.getByText("The Boss stays with its team.")).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Team" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Archive bot" })).toBeNull();
+  });
+
   it("does not look saved when saving fails", async () => {
     backend({ "PATCH /api/bot-teams/video": reject(500, "internal_error", "Disk is full.") });
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
 
     const name = (await screen.findByLabelText("Name")) as HTMLInputElement;
     fireEvent.change(name, { target: { value: "Video Studio" } });
@@ -126,7 +191,7 @@ describe("TeamSection", () => {
 
   it("rejects a non-numeric budget locally instead of clearing the limit", async () => {
     const calls = backend({ "PATCH /api/bot-teams/video": { team: TEAM } });
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
 
     const budget = await screen.findByLabelText("Monthly budget");
     fireEvent.change(budget, { target: { value: "abc" } });
@@ -138,7 +203,7 @@ describe("TeamSection", () => {
 
   it("offers Full access on the team (31d.2), keeps custom channel lists, and names ignored entries", async () => {
     const calls = backend({ "PATCH /api/bot-teams/video": { team: TEAM } });
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
 
     await screen.findByText(/Not applied \(outside global settings\): gone_tool/);
     expect(screen.getByRole("radio", { name: "Full access" })).toBeTruthy();
@@ -151,7 +216,7 @@ describe("TeamSection", () => {
 
   it("shows Full access as checked when it is on", async () => {
     backend({}, { ...TEAM, default_work_mode: "full_access" });
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
     expect((await screen.findByRole("radio", { name: "Full access" })).getAttribute("aria-checked")).toBe("true");
   });
 });
@@ -162,11 +227,8 @@ describe("TeamSection Full access notes (31d.2)", () => {
 
   it("badges the team header and marks which bots inherit Full access", async () => {
     backend({ "GET /api/bots": { bots: [listed("b1", "full_access", "inherited"), listed("b2", "manual", "overridden")] } }, FULL);
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
     await screen.findByLabelText("Name");
-    expect(screen.getAllByText("Full access", { selector: "[data-mode-badge]" })).toHaveLength(1);
-
-    fireEvent.click(screen.getByRole("radio", { name: "Bots" }));
     expect(await screen.findByText(/Inherited from the team/)).toBeTruthy();
     expect(screen.getByText(/Set on the bot: Manual/)).toBeTruthy();
     expect(screen.getAllByText("Full access", { selector: "[data-mode-badge]" })).toHaveLength(2); // header + satu bot
@@ -174,14 +236,13 @@ describe("TeamSection Full access notes (31d.2)", () => {
 
   it("shows no badge when the team is not on Full access", async () => {
     backend();
-    renderWithApp(<TeamSection />, "/settings");
+    renderTeam();
     await screen.findByLabelText("Name");
     expect(document.querySelector("[data-mode-badge]")).toBeNull();
   });
 
   it("says Full access does not widen folders or add tools", async () => {
     backend();
-    renderWithApp(<TeamSection />, "/settings");
     await openBot();
     expect(screen.getByText("Full access does not widen folders.")).toBeTruthy();
     expect(screen.getAllByText("Full access does not add tools.")).toHaveLength(2); // Tools dan Connectors
