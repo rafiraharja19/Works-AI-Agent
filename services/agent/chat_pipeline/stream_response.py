@@ -231,7 +231,7 @@ def _maybe_schedule_auto_continue(
             return None
 
         raw_resume_state = checkpoint_sink.get("resume_state")
-        raw_tainted = run_context.tainted_by()
+        raw_tainted = run_context.turn_taint()
         if not raw_tainted and isinstance(raw_resume_state, dict):
             raw_tainted = raw_resume_state.get("tainted_by")
         tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None

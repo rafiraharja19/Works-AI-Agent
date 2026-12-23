@@ -1,0 +1,335 @@
+"""Fase 31d.1: mode Full access di backend (ADR 31d, "Uji per irisan" dan keputusan 1-9). Giliran berjalan lewat ``RunManager`` asli."""
+
+import asyncio
+import dataclasses
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+import channels
+import main
+import permissions
+import run_context
+import run_manager
+import subagents
+import test_subagents
+import tool_hooks
+import tools_local
+import untrusted
+import work_mode
+from store import audit, db
+from store import jobs as job_store
+from store import subagents as subagent_store
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        outside = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(outside.cleanup)
+        self.folder, self.outside = Path(tmp.name).resolve(), Path(outside.name).resolve()
+        audit.add_folder(str(self.folder), "readwrite")
+        self.conversation = self.new_conversation("full_access")
+
+    def new_conversation(self, mode, origin="desktop"):
+        row = db.insert("conversations", {"origin_channel": origin})
+        db.execute("UPDATE conversations SET work_mode = ? WHERE id = ?", (mode, row["id"]))
+        return row["id"]
+
+    def turn(self, fn, *, conversation=None, channel="desktop", **kwargs):
+        """Satu giliran: ``fn()`` jalan di dalam konteks run yang dibuat ``RunManager``."""
+        result = []
+
+        async def stream():
+            result.append(fn())
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            run = await run_manager.RunManager().start("chat", stream(), conversation_id=conversation or self.conversation, channel=channel, **kwargs)
+            await run.task
+
+        asyncio.run(go())
+        self.assertTrue(result, "giliran gagal sebelum fn selesai")
+        return result[0]
+
+    def write(self, name="a.txt", folder=None):
+        return tools_local.request_approval("write_file", {"path": str((folder or self.folder) / name), "content": "x"}, "write", "write")
+
+    def shell(self):
+        return tools_local.request_approval("run_shell", {"command": "echo hai", "cwd": str(self.folder)}, "echo", "echo")
+
+    def send(self):
+        return tools_local.request_approval("send_message", {"channel": "telegram", "text": "halo"}, "send", "send")
+
+    def assert_ran(self, result):
+        self.assertEqual(result.get("auto_source"), "full_access", result)
+
+    def assert_card(self, result):
+        self.assertIn("__approval__", result, result)
+
+    def assert_refused(self, result):
+        self.assertEqual(result.get("error"), "denied_in_full_access", result)
+
+
+class GateTests(Base):
+    def test_an_action_runs_without_a_card_and_is_audited_with_the_mode(self):
+        self.assert_ran(self.turn(self.write))
+        self.assertTrue((self.folder / "a.txt").exists())
+        row = db.row("SELECT detail FROM audit_log WHERE tool = 'write_file' AND actor = 'system' ORDER BY id DESC")
+        self.assertIn('"mode": "full_access"', str(row["detail"]) if isinstance(row["detail"], str) else db.dumps(row["detail"]))
+
+    def test_manual_plan_and_auto_still_ask(self):
+        for mode in ("manual", "plan", "auto"):
+            with self.subTest(mode=mode):
+                result = self.turn(self.write, conversation=self.new_conversation(mode))
+                self.assertNotEqual(result.get("auto_source"), "full_access", result)
+        self.assert_card(self.turn(self.write, conversation=self.new_conversation("manual")))
+
+    def test_lowering_the_mode_applies_to_the_running_turn(self):
+        def fn():
+            first = self.write()
+            work_mode.set_mode(self.conversation, "manual", channel="desktop")
+            return first, self.write("b.txt")
+
+        first, second = self.turn(fn)
+        self.assert_ran(first)
+        self.assert_card(second)
+
+    def test_raising_the_mode_does_not_apply_to_the_running_turn(self):
+        conversation = self.new_conversation("manual")
+
+        def fn():
+            work_mode.set_mode(conversation, "full_access", channel="desktop")
+            return self.write()
+
+        self.assert_card(self.turn(fn, conversation=conversation))
+
+    def test_outside_the_allowed_folders_is_refused_without_a_card(self):
+        def fn():
+            return tools_local.request_approval("outside_access", {"path": str(self.outside), "access": "read"}, "outside", "outside")
+
+        self.assert_refused(self.turn(fn))
+
+    def test_a_hook_that_wants_confirmation_makes_the_action_refused(self):
+        with mock.patch.object(tool_hooks, "forced", return_value=True):
+            self.assert_refused(self.turn(self.write))
+        self.assertFalse((self.folder / "a.txt").exists())
+
+    def test_an_audit_failure_cancels_the_action(self):
+        with mock.patch.object(tools_local.audit, "record", side_effect=OSError("disk penuh")):
+            self.assertEqual(self.turn(self.write).get("error"), "audit_unavailable")
+        self.assertFalse((self.folder / "a.txt").exists())
+
+    def test_side_chat_never_runs_without_a_card(self):
+        self.assert_card(self.turn(self.write, side_chat_id="s1", is_side_chat=True, persistent=False))
+
+
+class TaintTests(Base):
+    def test_outside_content_mid_turn_blocks_commands_and_sending_but_not_local_work(self):
+        for number, source in enumerate(("web:example.com", "mcp:github", "skill:x", "tool:gmail_read", "coding_agent")):
+            with self.subTest(source=source):
+
+                def fn():
+                    before = self.write(f"before{number}.txt")
+                    untrusted.mark({}, source)
+                    return before, self.shell(), self.send(), self.write(f"after{number}.txt")
+
+                before, shell, send, after = self.turn(fn)
+                self.assert_ran(before)
+                self.assert_refused(shell)
+                self.assert_refused(send)
+                self.assertIn("untrusted outside content", shell["message"])
+                self.assert_ran(after)
+
+    def test_local_files_and_own_output_do_not_block(self):
+        def fn():
+            for source in ("file:x", "folder:x", "search:x", "shell:x", "shell-output:1", "process:1", "memory", "tool:list_tools"):
+                untrusted.mark({}, source)
+            return run_context.turn_taint()
+
+        self.assertIsNone(self.turn(fn))
+
+    def test_outside_content_is_invisible_to_the_other_modes(self):
+        def fn():
+            untrusted.mark({}, "mcp:github")
+            return run_context.tainted_by()
+
+        self.assertIsNone(self.turn(fn, conversation=self.new_conversation("manual")))
+
+    def test_a_downloaded_file_taints_and_a_local_one_does_not(self):
+        local, downloaded = self.folder / "local.txt", self.folder / "unduhan.txt"
+        for path in (local, downloaded):
+            path.write_text("isi", encoding="utf-8")
+        Path(f"{downloaded}:Zone.Identifier").write_text("[ZoneTransfer]\nZoneId=3\n", encoding="utf-8")
+
+        def fn():
+            tools_local._read_file({"path": str(local)})
+            clean = run_context.turn_taint()
+            tools_local._search_files({"path": str(self.folder), "query": "isi", "in": "content"})
+            return clean, run_context.turn_taint()
+
+        self.assertEqual(self.turn(fn), (None, "ext:download"))
+
+    def test_a_turn_with_an_attachment_is_tainted(self):
+        seen = []
+
+        async def fake_stream(**_prepared):
+            seen.append(self.shell())
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            prepared = {"conversation": {"id": self.conversation}, "file_context": object()}
+            run = await channels.ChannelLayer(run_manager.RunManager()).start_chat(channels.DESKTOP, prepared)
+            await run.task
+
+        with mock.patch("chat_pipeline.stream_response._stream_chat_response", new=fake_stream):
+            asyncio.run(go())
+        self.assert_refused(seen[0])
+
+
+class ResumeTests(Base):
+    """Kartu (atau pertanyaan) dijawab: giliran dilanjutkan lewat ``ChannelLayer.start_resume`` yang asli."""
+
+    def resume(self, conversation, state):
+        seen = []
+
+        async def fake_resume(**_kwargs):
+            seen.append((self.write("resume.txt"), self.shell(), run_context.tainted_by()))
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            pending = {"conversation_id": conversation, "state": state}
+            run = await channels.ChannelLayer(run_manager.RunManager()).start_resume(channels.DESKTOP, pending, [], 2)
+            await run.task
+
+        with mock.patch("chat_pipeline.resume_response._stream_ask_user_response", new=fake_resume):
+            asyncio.run(go())
+        return seen[0]
+
+    def test_email_and_webhook_conversations_are_never_full_access_after_resume(self):
+        for origin in ("email", "webhook"):
+            for state in ({"work_mode": "full_access"}, {}):
+                with self.subTest(origin=origin, state=state):
+                    write, shell, _ = self.resume(self.new_conversation("full_access", origin), state)
+                    self.assert_card(write)
+                    self.assert_card(shell)
+
+    def test_an_owner_conversation_keeps_full_access_and_the_outside_taint_after_resume(self):
+        write, shell, strong = self.resume(self.conversation, {"work_mode": "full_access", "tainted_by": "ext:mcp:github"})
+        self.assert_ran(write)
+        self.assert_refused(shell)
+        self.assertIsNone(strong)
+
+    def test_the_pause_saves_the_weak_taint_and_a_strong_one_wins(self):
+        import pending_tool_calls
+
+        saved = []
+
+        def fake_replace(_conversation, _tool, state, *_args, **_kwargs):
+            saved.append(state.get("tainted_by"))
+            return {"outcome": "replaced", "id": "p1"}
+
+        def fn():
+            untrusted.mark({}, "mcp:github")
+            pending_tool_calls.save_pending_tool_call(self.conversation, "ask_user_question", {})
+            untrusted.mark({}, "web:example.com")
+            pending_tool_calls.save_pending_tool_call(self.conversation, "ask_user_question", {"tainted_by": "ext:mcp:github"})
+
+        with mock.patch.object(pending_tool_calls.rpc, "pending_tool_call_replace", new=fake_replace):
+            self.turn(fn)
+        self.assertEqual(saved, ["ext:mcp:github", "web:example.com"])
+
+
+class OwnerOnlyTests(Base):
+    def test_only_the_desktop_can_turn_it_on_and_it_is_never_remembered(self):
+        conversation = self.new_conversation("manual")
+        for channel in ("telegram", "whatsapp", "web-remote", "email", "webhook", "scheduler"):
+            with self.subTest(channel=channel), self.assertRaises(work_mode.WorkModeError):
+                work_mode.set_mode(conversation, "full_access", channel=channel)
+        work_mode.set_mode(conversation, "full_access", channel="desktop")
+        self.assertEqual(work_mode.last_mode(), "manual")
+        with self.assertRaises(work_mode.WorkModeError):
+            work_mode.set_last_mode("full_access")
+        created = db.insert("conversations", {})["id"]
+        work_mode.inherit_for_new(created, "desktop")
+        self.assertEqual(work_mode.get(created), "manual")
+
+    def test_the_api_accepts_it_from_the_desktop_only(self):
+        conversation = self.new_conversation("manual")
+        client = TestClient(main.app)
+        url = f"/api/conversations/{conversation}/mode"
+        self.assertEqual(client.put(url, json={"mode": "full_access"}).status_code, 200)
+        self.assertEqual(client.put("/api/work-mode/settings", json={"mode": "full_access"}).status_code, 422)
+        with mock.patch("routers.work_mode.principal_for", return_value=channels.Principal("web-remote")):
+            self.assertEqual(client.put(url, json={"mode": "full_access"}).status_code, 403)
+
+    def test_the_policy_files_are_protected_from_the_agent(self):
+        root = Path(tools_local.__file__).resolve().parent
+        for name in ("approval_policy.py", "work_mode.py", "bot_policy.py", "tools_local.py"):
+            self.assertTrue(permissions.is_protected(root / name), name)
+
+
+class ScheduleTests(Base):
+    def job(self, mode):
+        return job_store.create_job("j", "tulis", "daily", {"time": "08:00"}, mode=mode)
+
+    def run_job(self, job, fn, mode="full_access", origin="scheduler"):
+        return self.turn(fn, conversation=self.new_conversation("manual", origin), channel="scheduler", route=job["id"], work_mode=mode)
+
+    def test_a_full_access_job_runs_and_lowering_it_applies_mid_run(self):
+        job = self.job("full_access")
+
+        def fn():
+            first = self.write()
+            job_store.update_job(job["id"], {"mode": "manual"})
+            return first, self.write("b.txt")
+
+        first, second = self.run_job(job, fn)
+        self.assert_ran(first)
+        self.assert_card(second)
+
+    def test_a_manual_job_or_a_webhook_conversation_never_gets_it(self):
+        self.assert_card(self.run_job(self.job("manual"), self.write, mode="manual"))
+        self.assert_card(self.run_job(self.job("full_access"), self.write, origin="webhook"))
+
+
+class SubagentTests(test_subagents.DbCase):
+    def setUp(self):
+        super().setUp()
+        subagent_store.create_profile("polos", {"name": "Polos", "instruction": "x", "tools": ["calculate"]})
+        db.execute("INSERT INTO conversations (id, title, created_at, updated_at, work_mode) VALUES ('c1', 't', ?, ?, 'full_access')", (db.now_iso(), db.now_iso()))
+
+    def delegate(self, outcome, inside):
+        seen = []
+
+        def runner(**_kwargs):
+            seen.append(inside())
+            yield "ok"
+
+        parent = dataclasses.replace(run_context.current(), task_id="t1", conversation_id="c1", outcome=outcome)
+        run_context.set_current(parent)
+        subagents.run_subagent(subagent_store.get_profile("polos"), "cek", parent, runner)
+        return seen[0], parent.outcome
+
+    def test_the_child_gets_the_turn_mode_and_the_parent_taint(self):
+        outcome = {work_mode.TURN_MODE_KEY: "full_access", run_context.TAINT_KEY: "ext:mcp:github"}
+        seen, _ = self.delegate(outcome, lambda: (work_mode.full_access_active(), run_context.turn_taint()))
+        self.assertEqual(seen, (True, "ext:mcp:github"))
+
+    def test_what_the_child_reads_taints_the_parent(self):
+        _, parent = self.delegate({work_mode.TURN_MODE_KEY: "full_access"}, lambda: untrusted.mark({}, "web:example.com"))
+        self.assertEqual(parent[run_context.TAINT_KEY], "ext:subagent")
+
+    def test_a_child_of_a_manual_turn_is_not_full_access(self):
+        seen, _ = self.delegate({work_mode.TURN_MODE_KEY: "manual"}, work_mode.full_access_active)
+        self.assertFalse(seen)
+
+
+if __name__ == "__main__":
+    unittest.main()

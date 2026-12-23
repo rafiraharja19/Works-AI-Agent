@@ -32,6 +32,7 @@ from providers.errors import error_frame_code, upstream_diagnostic
 import run_context
 import steer_inbox
 import untrusted
+import work_mode
 from store import db
 from store import tasks as task_store
 
@@ -217,6 +218,8 @@ class RunManager:
         run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat, team_id=run.team_id, bot_id=run.bot_id))
         if run.tainted_by:
             untrusted.mark_tainted(run.tainted_by)
+        started = run_context.current()
+        run.outcome[work_mode.TURN_MODE_KEY] = run.work_mode if work_mode.valid(run.work_mode) else await asyncio.to_thread(work_mode.live_mode, started)
         try:
             run.started = True
             if run.stop_requested:  # stop datang sebelum tugas sempat berjalan: jangan jalankan generatornya

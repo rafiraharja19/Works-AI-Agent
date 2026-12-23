@@ -97,16 +97,36 @@ def run_in_scope(channel: str, fn, /, *args, team_id: Optional[str] = None, bot_
 # Taint per giliran (14b 10.1, 15.7c): hasil browser/web menandai run ini "tercemar"; selama itu aksi tulis/exec/kirim selalu kartu.
 # Disimpan di `outcome` run (satu RunContext per giliran, jadi reset sendiri di giliran berikutnya). Tanpa task_id (konteks bawaan bersama) tidak dicatat.
 TAINT_KEY = "tainted_by"
+EXTERNAL_TAINT = "ext:"
 WEBHOOK_TAINT = "webhook"  # isi giliran datang dari sistem luar (G1, ADR 31d)
 
 
 def mark_tainted(source: str) -> None:
     context = current()
-    if context.task_id and TAINT_KEY not in context.outcome:
+    if not context.task_id:
+        return
+    held = context.outcome.get(TAINT_KEY)
+    if held is None or (held.startswith(EXTERNAL_TAINT) and not str(source).startswith(EXTERNAL_TAINT)):  # nilai kuat menimpa "ext:"
         context.outcome[TAINT_KEY] = str(source)[:80]
 
 
+def mark_external(source: str) -> None:
+    """Giliran membaca isi dari luar (ADR 31d keputusan 2): hanya gerbang Full access yang melihatnya; Manual/Plan/Auto tidak berubah."""
+    mark_tainted(EXTERNAL_TAINT + str(source))
+
+
 def tainted_by() -> Optional[str]:
+    """Taint kuat (web/browser/penyaring kanal/webhook). Nilai lemah ``ext:`` tidak terlihat di sini."""
+    return strong_taint(turn_taint())
+
+
+def strong_taint(value: Optional[str]) -> Optional[str]:
+    """``value`` bila taint kuat; ``ext:`` dan kosong menjadi None."""
+    return None if not value or value.startswith(EXTERNAL_TAINT) else value
+
+
+def turn_taint() -> Optional[str]:
+    """Taint mentah, kuat maupun lemah: untuk gerbang Full access dan untuk disimpan lintas jeda/resume."""
     return current().outcome.get(TAINT_KEY)
 
 

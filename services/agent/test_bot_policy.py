@@ -305,9 +305,10 @@ class BotPolicyCoreTests(unittest.TestCase):
 
             p_remote = bot_policy.resolve(self.team["id"], self.bot["id"], channel=remote_ch, global_tools=set(), global_skills=set(), global_mcp=set(), model_selectable=lambda m: True)
             assert p_remote is not None
-            self.assertEqual(p_remote.work_mode, "manual")
-            self.assertFalse(p_remote.is_full_access)
-            self.assertTrue(p_remote.fields["work_mode"].clamped)
+            owner = remote_ch != "email"  # 31d.1: mode pasangan pemilik tetap berlaku di kanalnya; email/webhook tidak pernah
+            self.assertEqual(p_remote.work_mode, "full_access" if owner else "manual")
+            self.assertEqual(p_remote.is_full_access, owner)
+            self.assertEqual(p_remote.fields["work_mode"].clamped, not owner)
 
     # --- Dimensi 4: hard_block & deny tetap menang atas full_access -----------------------------------------------
 
@@ -337,7 +338,7 @@ class BotPolicyCoreTests(unittest.TestCase):
         self.assertEqual(v_deny.kind, "deny")
 
         # Lewat tools_local.request_approval dengan full_access aktif:
-        tok = run_context.set_current(run_context.RunContext(channel="desktop", conversation_id="conv-full", team_id=self.team["id"], bot_id=self.bot["id"], bot_policy=policy))
+        tok = run_context.set_current(run_context.RunContext(channel="desktop", conversation_id="conv-full", team_id=self.team["id"], bot_id=self.bot["id"], bot_policy=policy, task_id="t-full", outcome={"turn_work_mode": "full_access"}))
         self.addCleanup(lambda: run_context._current.reset(tok))
 
         res_block = tools_local.request_approval("run_shell", {"command": "rm -rf /", "cwd": str(self.team_dir)}, "wipe", "wipe")
@@ -350,7 +351,7 @@ class BotPolicyCoreTests(unittest.TestCase):
         target = self.team_dir / "ok.txt"
         res_ok = tools_local.request_approval("write_file", {"path": str(target), "content": "hello"}, "write ok", "write ok")
         self.assertNotIn("__approval__", res_ok)
-        self.assertEqual(res_ok.get("auto_source"), "bot_full_access")
+        self.assertEqual(res_ok.get("auto_source"), "full_access")
         self.assertEqual(target.read_text(encoding="utf-8"), "hello")
 
     # --- Dimensi 5: Budget berlapis (AND) -------------------------------------------------------------------------

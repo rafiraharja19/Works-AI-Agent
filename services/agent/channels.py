@@ -66,6 +66,8 @@ class ChannelLayer:
         from chat_pipeline.stream_response import _stream_chat_response
 
         conv = prepared.get("conversation") or {}
+        if not tainted_by and prepared.get("file_context"):  # berkas terlampir = isi dari luar (ADR 31d keputusan 2)
+            tainted_by = run_context.EXTERNAL_TAINT + "attachment"
         eff_team = team_id or conv.get("team_id")
         eff_bot = bot_id if bot_id is not None else conv.get("bot_id")
         return await self.runs.start(
