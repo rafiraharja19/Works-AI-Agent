@@ -1,6 +1,5 @@
 /**
- * Fase 35.7b — versi pembanding "satu halaman": urutan bagian, pencarian & fokus, draf Soul, konflik, bagian gagal, screenshot halaman penuh.
- * Lebar kolom 720 px (tampilan 36.0a) disuntikkan lewat CSS oleh skrip ini saja, BUKAN kode aplikasi.
+ * Fase 35.7b — halaman Bot satu halaman: urutan bagian, pencarian & fokus, draf Soul, konflik, bagian gagal, screenshot halaman penuh.
  *
  * Penggunaan:
  *   node apps/desktop/test/35-7b-satu-halaman-interaksi.mjs [outDir]
@@ -142,7 +141,6 @@ const overflow = (anchor) => ev(`(() => {
   for (let el = ${q(anchor)}.parentElement; el && el !== document.body; el = el.parentElement) pane = Math.max(pane, el.scrollWidth - el.clientWidth);
   return { doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, pane };
 })()`);
-const COLUMN_CSS = `.settings-scale{padding-left:max(20px,calc((100% - 720px)/2))!important;padding-right:max(20px,calc((100% - 720px)/2))!important}`;
 const scroller = `document.querySelector(".settings-scale")`;
 const sectionTitles = () => ev(`[...document.querySelectorAll(".settings-scale section h2")].map((h) => h.textContent.trim())`);
 const card = (title) => `[...document.querySelectorAll(".settings-scale section")].find((s) => s.querySelector("h2")?.textContent.trim() === ${JSON.stringify(title)})`;
@@ -176,7 +174,6 @@ try {
   const notes = ["The brand voice is calm and direct.", "Newsletters go out on Tuesdays.", "Avoid exclamation marks in subject lines.", "Prices are quoted without tax.", "The audience is mostly small shop owners.", "Use sentence case in headlines.", "Link to the help page, not the home page.", "Reply drafts stay under 120 words.", "The spring campaign ends in April.", "Product names are never translated.", "Ask before quoting a customer."];
   for (let i = 1; i <= notes.length; i += 1) await putDoc("memory", notes.slice(0, i).join("\n"), "Added 1 memory");
 
-  const column = () => ev(`(() => { const s = document.createElement("style"); s.id = "uji-kolom"; s.textContent = ${JSON.stringify(COLUMN_CSS)}; document.getElementById("uji-kolom")?.remove(); document.head.append(s); })()`);
   const openBot = async () => {
     await chooseTeam("Marketing");
     await click(byText("button, [role=radio], [role=tab]", "Bots"));
@@ -185,13 +182,12 @@ try {
   };
   const fresh = async () => {
     await reload();
-    await column();
     await openBot();
   };
 
   await fresh();
   const titles = await sectionTitles();
-  const want = ["Bot", "Settings", "Soul", "Memory", "Memory layers", "Notifications", "History", "Archive"];
+  const want = ["Profile", "Settings", "Soul", "Memory", "Memory layers", "Notifications", "History", "Archive"];
   check("section order, Archive last", JSON.stringify(titles) === JSON.stringify(want), titles);
   check("no segmented Bot page control", !(await ev(`!!${q('[aria-label="Bot page"]')}`)));
 
@@ -324,7 +320,6 @@ try {
   // History gagal dimuat: bagian lain tetap tampil.
   await page.send("Network.setBlockedURLs", { urls: [`*api/bots/${botId}/history`] });
   await reload();
-  await column();
   await chooseTeam("Marketing");
   await click(byText("button, [role=radio], [role=tab]", "Bots"));
   await click(q('[aria-label="Open Scribe"]'));

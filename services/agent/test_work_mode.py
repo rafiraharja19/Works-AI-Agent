@@ -82,7 +82,7 @@ class WorkModeApiTests(unittest.TestCase):
         self.conversation = db.insert("conversations", {})["id"]
 
     def test_get_and_put_conversation_mode_with_audit(self):
-        self.assertEqual(self.client.get(f"/api/conversations/{self.conversation}/mode").json(), {"mode": "manual", "last_mode": "manual", "modes": ["manual", "plan", "auto"]})
+        self.assertEqual(self.client.get(f"/api/conversations/{self.conversation}/mode").json(), {"mode": "manual", "last_mode": "manual", "modes": ["manual", "plan", "auto", "full_access"]})
         response = self.client.put(f"/api/conversations/{self.conversation}/mode", json={"mode": "plan"})
         self.assertEqual(response.json(), {"mode": "plan"})
         self.assertEqual(self.client.get(f"/api/conversations/{self.conversation}/mode").json()["last_mode"], "plan")

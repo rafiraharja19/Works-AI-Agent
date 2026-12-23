@@ -128,6 +128,8 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   remote_disabled: ["Remote access is off", "Turn it on in Settings."],
   resume_in_progress: ["Reply in progress", "Wait for it to finish."],
   rule_not_found: ["Rule not found", "It may have been removed."],
+  engine_disabled: ["Engine is turned off", "Turn it on, or switch this conversation back to Works."],
+  engine_owner_only: ["Engine answers only you", "Switch this conversation back to Works to answer other people."],
   run_active: ["Run is active", "Wait for it to finish."],
   run_not_found: ["Run not found", "It may have been removed."],
   run_not_running: ["Run is not running", "Nothing to stop."],

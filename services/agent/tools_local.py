@@ -302,7 +302,7 @@ CLEANUP_TEMP_FILES = FunctionDeclaration(
 )
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, CLEANUP_TEMP_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -318,7 +318,8 @@ def main_local_tools_available() -> bool:
     return local_tools_available() or permissions_module.outside_enabled()
 
 
-def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> None:
+def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> bool:
+    """False bila baris audit gagal ditulis; pemanggil Full access membatalkan aksinya (keputusan 9)."""
     context = run_context.current()
     try:
         audit.record(tool, TIERS[tool], decision, summary=summary, detail=detail, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id, actor=actor)
@@ -326,6 +327,8 @@ def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] =
         import logging
 
         logging.getLogger(__name__).warning("gagal menulis audit_log untuk %s", tool)
+        return False
+    return True
 
 
 def _error(code: str, message: str) -> dict[str, Any]:
@@ -501,6 +504,7 @@ def _read_file(args: dict) -> dict:
     }
     if next_offset is not None:
         result["next_offset"] = next_offset
+    untrusted.mark_if_downloaded(path)
     audit_event("read_file", "allowed", f"read {path.name}", {"bytes": len(data), "lines": [offset, end_line]})
     return untrusted.mark(result, f"file:{path}")
 
@@ -573,6 +577,8 @@ def _search_files(args: dict) -> dict:
                 break
         if truncated:
             break
+    for found in {hit["path"] for hit in results if hit["match"] == "content"}:
+        untrusted.mark_if_downloaded(found)
     audit_event("search_files", "allowed", f"search {root.name}", {"results": len(results), "scanned": scanned, "query_chars": len(query), "scope": scope})
     return untrusted.mark(
         {"path": str(root), "results": results, "truncated": truncated, "scanned_files": scanned, "skipped_large": skipped_large},
@@ -692,6 +698,58 @@ def _card_only(channel: str, tool: str) -> bool:
     return channel == "whatsapp" and TIERS.get(tool) == TIER_EXEC
 
 
+# Keputusan 2 (ADR 31d): giliran yang sudah membaca isi luar tidak boleh menjalankan perintah atau mengirim data keluar tanpa kartu.
+# ``browser_manage`` ikut: ``allow_site`` dan ``set_mode`` melonggarkan batas browser secara permanen.
+_TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "coding_agent", "vault_fill", "browser_manage"})
+# Keputusan pemilik: aksi ``browser_manage`` yang menambah kemampuan menetap (situs, profil, menyalakan) selalu berkartu, sama seperti menghubungkan server MCP baru.
+_LASTING_BROWSER_ACTIONS = frozenset({"allow_site", "enable", "set_mode"})
+
+
+def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
+    """Alasan aksi ini ditolak di Full access, atau None bila boleh jalan."""
+    if tool == "outside_access" or (tool == "move_files" and approval_policy.touches_outside(args)):
+        return "It touches a path outside your allowed folders. Full access never goes outside them."
+    if tool == "tool_gate" or tool_hooks.forced():
+        return "A hook asks for confirmation, and Full access has no approval cards."
+    taint = run_context.turn_taint()
+    if taint and (
+        tool in _TAINT_BLOCKED_TOOLS
+        or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))
+        or (tool == "schedule_manage" and args.get("action") != "pause")  # run_now menjalankan job dengan giliran bersih; resume dan delete sama permanennya
+    ):
+        return (
+            f"This turn has read untrusted outside content ({taint}), so commands, sending data out, and browser permission or schedule changes are refused until the turn ends. "
+            "Other work can continue. The owner can send a new message to do this step."
+        )
+    return None
+
+
+def tainted_code_refusal(tool: str, name: str) -> Optional[dict]:
+    """Tool buatan dan skrip skill tidak lewat ``request_approval``: di giliran Full access yang tercemar, yang punya jaringan atau bisa menulis ditolak (31d.1).
+
+    Pemanggil hanya memanggil ini bila sandbox-nya TIDAK terbukti hanya-baca dan tanpa jaringan."""
+    import work_mode
+
+    taint = run_context.turn_taint()
+    if not taint or not work_mode.full_access_active():
+        return None
+    reason = f"This turn has read untrusted outside content ({taint}), so code with network or write access is refused until the turn ends."
+    audit_event(tool, "blocked", reason, {"source": "full_access", "tainted_by": taint, "name": name, "channel": run_context.current().channel})
+    return _error("denied_in_full_access", f"Refused: {reason} The owner can send a new message to do this step. Tell the owner why this step did not run.")
+
+
+def _run_full_access(tool: str, args: dict, summary: str) -> dict:
+    context = run_context.current()
+    refusal = _full_access_refusal(tool, args)
+    detail = {"source": "full_access", "mode": "full_access", "tainted_by": run_context.turn_taint(), **_audit_args(args)}
+    if refusal:
+        audit_event(tool, "blocked", refusal, {**detail, "channel": context.channel})
+        return _error("denied_in_full_access", f"Refused: {refusal} Tell the owner why this step did not run.")
+    if not audit_event(tool, "approved", summary, detail, actor="system"):  # tanpa kartu, audit satu-satunya jejak
+        return _error("audit_unavailable", "Refused: the audit log could not be written, so nothing was run.")
+    return _mark_auto(_execute_approved(tool, args), "full_access")
+
+
 def _args_sha(tool: Any, args: Any) -> str:
     """Sidik tool + argumen pada saat kartu dibuat (26.1). Dinormalkan lewat JSON karena state jeda disimpan sebagai JSON."""
     # shortcut: sidik tanpa kunci; tidak menahan penulis works.db yang menghitung ulang. Pakai HMAC bila ada kunci di luar DB.
@@ -718,6 +776,10 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         return _error("denied_by_policy", decision.reason)
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: menjalankan atau menolak; satu-satunya kartu ada di bawah
+        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args):
+            return _run_full_access(tool, args, summary)
+        verdict = approval_policy.Verdict("ask")
     if _card_only(context.channel, tool) and verdict.kind in ("allow", "session"):  # 21.9-1 (R-01): tool exec dari WhatsApp selalu kartu; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     if tool_hooks.forced() and verdict.kind in ("allow", "session"):  # hook meminta kartu (15.5-h): hanya memperketat; blocklist/aturan tolak tetap menang
@@ -752,10 +814,6 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         if passed:
             audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
             return _mark_auto(_execute_approved(tool, args), "mode_auto")
-    if policy is not None and policy.is_full_access and not subagent and not tainted and not _card_only(context.channel, tool) and not args.get("secrets") and not tool_hooks.forced():
-        # Full access eksplisit pemilik di desktop (31d + TB-10): blocklist/deny/protected/allowed_folders tetap sudah ditegakkan di atas dan di _execute_approved.
-        audit_event(tool, "approved", summary, {"source": "bot_full_access", "bot_id": policy.bot_id, "team_id": policy.team_id}, actor="system")
-        return _mark_auto(_execute_approved(tool, args), "bot_full_access")
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
@@ -1805,6 +1863,7 @@ def _view_image(args: dict) -> dict:
         if path.stat().st_size > IMAGE_MAX_BYTES:
             return _error("too_large", f"The image is larger than {IMAGE_MAX_BYTES} bytes.")
         data = path.read_bytes()
+        untrusted.mark_if_downloaded(path)
         info = {"path": str(path)}
     else:
         import chat_files
@@ -1821,6 +1880,7 @@ def _view_image(args: dict) -> dict:
             data = chat_files.read_blob(row["storage_path"])
         except (OSError, ValueError):
             return _error("attachment_not_found", "The stored attachment could not be read.")
+        run_context.mark_external("attachment")
         info = {"attachment": row["id"], "name": row["name"]}
     mime = _sniff_image(data)
     if mime is None:

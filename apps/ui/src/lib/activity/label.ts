@@ -116,6 +116,14 @@ export function turnSummaryLabel(summary: GroupSummary): string {
 }
 
 /** Teks kegagalan kartu aktivitas: kode yang punya kalimat jelas dipetakan, sisanya "Failed (kode)". */
+/** 31d.2: penolakan Full access dalam bahasa orang awam; kalimat untuk model ("Tell the owner…") dibuang. */
+export function refusalText(item: { error_code?: string | null; result_preview?: string | null }): string | null {
+  if (item.error_code !== "denied_in_full_access") return null;
+  const preview = item.result_preview ?? "";
+  if (preview.includes("untrusted outside content")) return "Refused: this turn read web or other outside content, so commands and sending data out are blocked. Send a new message to run this step.";
+  return preview.replace(/\s*Tell the owner why this step did not run\.?\s*$/, "") || "Refused: this step is not allowed in Full access.";
+}
+
 export function failureText(item: { exit_code?: number | null; error_code?: string | null }): string {
   if (typeof item.exit_code === "number" && item.exit_code !== 0) return `exit ${item.exit_code}`;
   if (item.error_code === "approval_expired") return "Expired. The action was not run.";

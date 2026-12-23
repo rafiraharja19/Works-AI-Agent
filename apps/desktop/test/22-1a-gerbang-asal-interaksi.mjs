@@ -67,7 +67,7 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
-  const modal = `document.querySelector("[role=dialog]")`;
+  const modal = `document.querySelector("[data-settings-page]")`;
   for (const theme of ["light", "dark"]) {
     console.log(`\n== tema ${theme} ==`);
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.hash = "#/chat")`);

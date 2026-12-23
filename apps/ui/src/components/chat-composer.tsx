@@ -440,6 +440,7 @@ export function ChatComposer({
       if (document.querySelector(openOverlaySelector)) return false;
       if (wrapperRef.current?.closest(".hidden")) return true;
       const active = document.activeElement;
+      if (active?.hasAttribute("data-restored-focus")) return true;
       if (
         active &&
         active !== document.body &&

@@ -10,7 +10,7 @@ import schedule
 from store import app_settings, db
 
 JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode", "team_id", "bot_id")
-JOB_MODES = ("manual", "plan", "auto")
+JOB_MODES = ("manual", "plan", "auto", "full_access")
 
 NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop", "telegram")  # telegram: dikirim gateway ke ID yang diizinkan (Fase 12.5)
 NOTIFY_CHANNELS_PLANNED: tuple = ()
@@ -67,7 +67,7 @@ def _validated(fields: dict[str, Any]) -> dict[str, Any]:
         out["instruction"] = text
     if "mode" in fields:
         if fields["mode"] not in JOB_MODES:
-            raise JobError("mode must be manual, plan or auto.")
+            raise JobError("mode must be manual, plan, auto or full_access.")
         out["mode"] = fields["mode"]
     if "catch_up" in fields:
         if fields["catch_up"] not in ("skip", "run_once"):

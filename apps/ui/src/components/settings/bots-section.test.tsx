@@ -25,7 +25,7 @@ describe("BotsSection satu halaman", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Open Scout" }));
     const soul = (await screen.findByRole("textbox", { name: "Soul" })) as HTMLTextAreaElement;
-    expect(screen.getAllByRole("heading", { level: 2 }).map((item) => item.textContent)).toEqual(["Scout", "Bot", "Soul", "Memory", "Memory layers", "Notifications", "History", "Archive"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((item) => item.textContent)).toEqual(["Scout", "Profile", "Soul", "Memory", "Memory layers", "Notifications", "History", "Archive"]);
     fireEvent.change(soul, { target: { value: "unsaved" } });
     get.mockRejectedValue(new Error("down"));
     await client.refetchQueries({ queryKey: ["bot-detail", "b1"] });

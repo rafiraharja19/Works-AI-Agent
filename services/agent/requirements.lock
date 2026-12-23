@@ -8,6 +8,7 @@
 # 2026-11-30 (fix-dependency-rentan): certifi, opentelemetry-api, pillow, pyasn1, pypdf, soupsieve, svglib dinaikkan menutup temuan pip-audit; lihat docs/status/dependency-rentan.md.
 # 2026-12-04 (Fase 26b.1): google-genai 2.28.0 -> 3.7.0 (API Decision); dependensi barunya (httpx2) sudah terkunci lewat mcp.
 # 2026-12-11 (Fase 32.2): + pywebpush 2.5.0, py-vapid 1.9.6, http-ece 1.2.2 (Web Push; ADR docs/ARCHITECTURE.md 11.4).
+# 2026-12-23 (Fase 37.2): + claude-agent-sdk 0.2.190 (MIT, pilihan pemilik). Biner `_bundled` di wheel dibuang dari bundel desktop.
 aiohappyeyeballs==2.7.1 \
     --hash=sha256:065665c041c42a5938ed220bdcd7230f22527fbec085e1853d2402c8a3615d9d \
     --hash=sha256:9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472
@@ -490,6 +491,14 @@ charset-normalizer==3.5.2 \
     --hash=sha256:fcff63213e8e6e47770541a4607175404f47cbb3ebea7b6058cc82d524a0e424 \
     --hash=sha256:fd1fbe0f116b6e55da77aca2c6ddcddcfac2186cbf78bdebf40fc156efca389d \
     --hash=sha256:fe9753dfee015c570d73df76f899f18444d41388bffcde097deba51c4fadbb9f
+    # via -r requirements.lock
+claude-agent-sdk==0.2.190 \
+    --hash=sha256:0d40e1bb81156e71863d0e1ac4ab430836d898948b7ec0e55875d9c6eede8a72 \
+    --hash=sha256:1e703ec21e9d2890115dc07a002daff5068800fa6a86582293497d2e02b501c4 \
+    --hash=sha256:6ae114d35232564380539dcea381abe961f6fac511564a334f50faa0987bcdb9 \
+    --hash=sha256:dcc13d12fa9e6eebe830bef1e880174933141cd878e0f7da5d260bb7eab8ef94 \
+    --hash=sha256:fa0a6c908f6874a0712070877d3a4ed35b9813448f1ef0e8d5c6657e9e8288e0 \
+    --hash=sha256:fc47be7d01732dbdd59cc97f9131c6fa211496e2038d6c8b6217fdc9cca48f7b
     # via -r requirements.lock
 click==8.5.0 \
     --hash=sha256:255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360 \

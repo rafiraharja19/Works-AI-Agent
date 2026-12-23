@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Works mockup 31d: Full access</title>
+<!-- Status: approved by the owner 2026-12-22, with the stricter decision 2 (see adr-31d-full-access.md). -->
+<title>Works mockup 31d: Full access (approved 2026-12-22)</title>
 <style>
 :root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--grouped-bg:#f2f2f7;--grouped-card:#ffffff;--fg:#000000;--muted:rgba(60,60,67,.75);
 --border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--primary:#0066d6;--primary-foreground:#ffffff;
@@ -98,7 +99,11 @@ const chat=(open,remote)=>`
   ${remote?'':`<div class="tool">&#10003; Ran <code>npm run clean</code> &middot; no approval needed</div>
   <div class="tool">&#10003; Deleted 214 files in <code>dist/</code></div>
   <div class="tool">&#10005; Refused: <code>C:\\Users\\me\\Documents</code> is outside your allowed folders.</div>
-  <div>The build folder is clean. Rebuilding now.</div>`}
+  <div>The build folder is clean. Rebuilding now.</div>
+  <div class="me">Check the release notes page, then post a summary to the team.</div>
+  <div class="tool">&#10003; Read <code>example.com/releases</code></div>
+  <div class="tool">&#10005; Refused: this turn read web content, so commands and sending data out are blocked.</div>
+  <div>I wrote the summary to <code>summary.md</code>. I did not post it, because this turn read a web page. Send a new message to post it.</div>`}
  </div>
  <div class="composer">
   ${open?menu(remote):''}

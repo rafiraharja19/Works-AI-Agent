@@ -168,70 +168,83 @@ describe("source", () => {
   });
 });
 
-describe("Settings sebagai modal (14b 8.1)", () => {
-  it("membuka URL lama sebagai dialog bernama Settings pada pane yang sesuai", async () => {
+describe("Settings layar penuh (36.0a)", () => {
+  it("opens a deep link as a full page, not a dialog, with the app sidebar hidden and search focused", async () => {
     await renderAt("/settings?section=appearance");
-    const dialog = await screen.findByRole("dialog", { name: "Settings" });
-    expect(within(dialog).getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(await screen.findByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+    expect(document.querySelector("[data-app-sidebar-slot]")?.className).toBe("hidden");
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Search settings" }));
   });
 
-  it("Esc dan tombol Close menutup modal ke halaman sebelumnya (tanpa riwayat: beranda)", async () => {
+  it("Escape returns to where Settings was opened from and gives focus back to the trigger", async () => {
+    const router = await renderAt("/inbox");
+    const trigger = await screen.findByRole("link", { name: /^Settings/ });
+    trigger.focus();
+    fireEvent.click(trigger);
+    await screen.findByRole("combobox", { name: "Search settings" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/inbox"));
+    expect(document.querySelector("[data-app-sidebar-slot]")?.className).toBe("contents");
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("the narrow panel: Escape closes it before leaving Settings, and picking a pane closes it", async () => {
     const router = await renderAt("/settings?section=appearance");
-    const dialog = await screen.findByRole("dialog", { name: "Settings" });
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    await waitFor(() => expect(router.state.location.pathname).not.toBe("/settings"));
+    const toggle = await screen.findByRole("button", { name: "Browse settings" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(router.state.location.pathname).toBe("/settings");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
+    await waitFor(() => expect(toggle.getAttribute("aria-expanded")).toBe("false"));
+    expect(screen.queryByTestId("settings-sheet-backdrop")).toBeNull();
+  });
+
+  it("an Escape already handled by a menu or dialog does not close Settings", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    await screen.findByRole("navigation", { name: "Settings panes" });
+    const event = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    event.preventDefault();
+    window.dispatchEvent(event);
+    expect(router.state.location.pathname).toBe("/settings");
   });
 });
 
-describe("Settings selalu layar penuh (32.7)", () => {
+describe("Settings pane column", () => {
   const css = readFileSync(new NodeURL("../styles.css", import.meta.url), "utf8");
 
-  it("dialog layar penuh tetap: mulai 8 px di bawah strip tombol jendela, tanpa variabel --settings-w/h/top/shift/room", async () => {
+  it("the headers are as tall as the window controls strip", async () => {
     expect(css).toContain("--window-controls-h: 48px"); // = TOOLBAR_HEIGHT di apps/desktop/src/theme.mjs
-    expect(css).not.toMatch(/--settings-(w|h|top|shift|room):/);
-    expect(css).not.toContain("data-settings-size");
+    expect(css).not.toContain("--settings-modal-title");
     await renderAt("/settings?section=general");
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog.className).toContain("top-[calc(var(--window-controls-h)+8px)]");
-    expect(dialog.className).toContain("h-[calc(100vh-var(--window-controls-h)-16px)]");
-    expect(dialog.className).toContain("w-[calc(100vw-32px)]");
-    expect(dialog.className).not.toContain("--settings-");
-  });
-
-  it("sidebar kiri berukuran Orca: lebar 280, baris px-3 py-1.5, label kelompok kapital 11 px, kolom cari h-9", async () => {
-    await renderAt("/settings?section=general");
-    const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(nav.className).toContain("md:w-70");
-    const item = within(nav).getAllByRole("link")[0]!;
-    expect(item.className).toContain("px-3");
-    expect(item.className).toContain("py-1.5");
-    expect(item.className).toContain("rounded-lg");
-    expect(nav.querySelector("li.uppercase")?.className).toContain("tracking-[0.18em]");
-    expect(within(nav).getByRole("combobox", { name: "Search settings" }).className).toContain("h-9");
+    const back = (await screen.findAllByRole("button", { name: "Back to app" }))[0]!;
+    expect(back.parentElement?.className).toContain("h-(--window-controls-h)");
   });
 
   it("memisahkan header tetap dari wadah gulir daftar pane dan memasang lapisan pudar di atas wadah gulir", async () => {
     await renderAt("/settings?section=chat");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(nav.className).toContain("md:flex");
-    expect(nav.className).toContain("md:flex-col");
+    expect(nav.className).toContain("flex-col");
     expect(nav.className).toContain("overflow-hidden");
 
     const scroller = nav.querySelector<HTMLElement>("[data-settings-pane-scroll]");
     expect(scroller).toBeTruthy();
-    expect(scroller!.className).toContain("overflow-x-auto");
-    expect(scroller!.className).toContain("md:overflow-y-auto");
-    expect(scroller!.className).toContain("md:overflow-x-hidden");
+    expect(scroller!.className).toContain("overflow-y-auto");
 
-    const title = screen.getByRole("heading", { name: "Settings" });
+    const back = within(nav).getByRole("button", { name: "Back to app" });
     const search = within(nav).getByRole("combobox", { name: "Search settings" });
-    expect(scroller!.contains(title)).toBe(false);
+    expect(scroller!.contains(back)).toBe(false);
     expect(scroller!.contains(search)).toBe(false);
     expect(scroller!.contains(nav.querySelector("ul"))).toBe(true);
 
     const fade = scroller!.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"].bg-gradient-to-b');
     expect(fade).toBeTruthy();
-    expect(fade!.className).toContain("from-surface");
+    expect(fade!.className).toContain("from-shell");
     expect(fade!.className).toContain("to-transparent");
     expect(fade!.className).toContain("pointer-events-none");
 
@@ -268,7 +281,7 @@ describe("Search settings", () => {
 });
 
 describe("Settings frame (22U)", () => {
-  it("omits the right-pane header bar and blurb on every pane while keeping the Close button functional", async () => {
+  it("omits the right-pane header bar and blurb on every pane while Back to app leaves Settings", async () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     window.localStorage.setItem("works.developerMode", "1");
     const router = await renderAt("/settings?section=chat");
@@ -282,10 +295,9 @@ describe("Settings frame (22U)", () => {
       expect(document.querySelector("[data-pane-blurb]"), link.textContent ?? "").toBeNull();
       expect(rightPane.querySelector('[class*="--settings-pane-title"]'), link.textContent ?? "").toBeNull();
       expect(rightPane.children).toHaveLength(2);
-      expect(within(rightPane).getByRole("button", { name: "Close" })).toBeTruthy();
-      expect(rightPane.lastElementChild?.classList.contains("settings-scale")).toBe(true);
+      expect(rightPane.lastElementChild?.firstElementChild?.classList.contains("settings-scale")).toBe(true);
     }
-    fireEvent.click(within(rightPane).getByRole("button", { name: "Close" }));
+    fireEvent.click(within(rightPane).getByRole("button", { name: "Back to app" }));
     await waitFor(() => expect(router.state.location.pathname).not.toBe("/settings"));
   });
 

@@ -242,7 +242,7 @@ class ResponseFinalizer:
         permission = approval.get("decision") or ("auto" if frame.get("auto") else None)
         return tool_checkpoints.record(
             str(frame["id"]), context.conversation_id, saved["name"], saved["args"], TIERS.get(saved["name"], "read"), context.channel,
-            permission, frame.get("error_code"), run_context.tainted_by(),
+            permission, frame.get("error_code"), run_context.turn_taint(),
         )
 
     @staticmethod

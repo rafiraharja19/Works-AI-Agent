@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Info } from "lucide-react";
 import { animate, useReducedMotion } from "framer-motion";
@@ -95,6 +95,9 @@ import { updateWorkspaceTabMeta, type WorkspaceTab } from "@/lib/workspace";
 // 5.8b (mockup 5.8a): jendela ≥ 1280 → rail melayang menyisihkan ruang (padding); di bawahnya rail menjadi panel overlay tanpa menggeser kolom.
 const RAIL_DOCK_QUERY = `(min-width: ${1280}px)`;
 
+/** Posisi gulir per panel chat yang harus dipulihkan setelah Settings ditutup. */
+const scrollKeptForSettings = new Map<string, number>();
+
 /** Cari `[data-composer-input]` di dalam pane aktif (`data-pane-group`), jatuh ke dokumen bila di luar split view. */
 export function findActiveComposerInput(groupId?: string | null): HTMLElement | null {
   if (groupId) {
@@ -150,6 +153,7 @@ export function ChatPaneContent({
   const shouldReduceMotion = useReducedMotion();
   const workspaceActions = useWorkspaceActions();
   const navigate = useNavigate();
+  const router = useRouter();
   const queryClient = useQueryClient();
 
   const onConversationCreated = useCallback(
@@ -376,6 +380,17 @@ export function ChatPaneContent({
   const contentRef = useRef<HTMLDivElement>(null);
   const [turnMinHeight, setTurnMinHeight] = useState<number | undefined>(undefined);
   const prevMessageCountRef = useRef(0);
+  const keptScrollRef = useRef(scrollKeptForSettings.get(runtimeKey));
+  useLayoutEffect(() => {
+    scrollKeptForSettings.delete(runtimeKey);
+    return () => {
+      // Sengaja dibaca saat cleanup: ref anak baru dilepas sesudahnya, dan wadah gulir bisa belum ada saat effect jalan.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      const el = scrollRef.current;
+      // Settings menggantikan halaman ini; posisi baca disimpan bila pembaca tidak sedang di dasar.
+      if (el && router.state.location.pathname === "/settings" && el.scrollHeight - el.scrollTop - el.clientHeight >= 48) scrollKeptForSettings.set(runtimeKey, el.scrollTop);
+    };
+  }, [router, runtimeKey]);
   const prevFirstMessageIdRef = useRef<string | null>(null);
   const lastUserMessageIdRef = useRef<string | null>(null);
   const [railDocked, setRailDocked] = useState(() => window.matchMedia(RAIL_DOCK_QUERY).matches);
@@ -542,6 +557,12 @@ export function ChatPaneContent({
     lastUserMessageIdRef.current = lastUserId;
     if (messages.length === 0) {
       setTurnMinHeight(undefined);
+      return;
+    }
+    const kept = keptScrollRef.current;
+    if (kept !== undefined) {
+      keptScrollRef.current = undefined;
+      window.requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: kept, behavior: "auto" }));
       return;
     }
     if (!lastUserId || lastUserId === previousUserId) return;
@@ -1052,15 +1073,16 @@ export function ChatPaneContent({
   );
 
   return (
-    <ChatDropZone runtimeKey={runtimeKey} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-background">
+    <ChatDropZone runtimeKey={runtimeKey} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-chat-bg">
       {isActive ? <SetupBanner /> : null}
       <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
         <div className="min-h-0 min-w-0 flex-1">
           <div
             ref={chatAreaRef}
             data-chat-area=""
+            data-chat-canvas=""
             style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties}
-            className="relative h-full min-h-0 w-full min-w-0"
+            className="relative h-full min-h-0 w-full min-w-0 bg-chat-bg"
           >
             {centerColumn}
             {!inspectorOff && (
@@ -1212,6 +1234,7 @@ export function ChatPaneToolbarActions({
 
   return (
     <ChatToolbarActions
+      conversationId={incognito ? null : (activeConversation?.id ?? null)}
       railOpen={railOpen && !inspectorOff}
       onToggleRail={inspectorOff ? undefined : onToggleRail}
       running={runtime.pending}

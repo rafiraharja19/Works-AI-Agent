@@ -31,7 +31,7 @@ describe("Automations pane (22.6-b)", () => {
     await waitFor(() => expect((box as HTMLButtonElement).disabled).toBe(false)); // sampai setelan terbaca
     fireEvent.click(box);
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ automation_paused: true }));
-    expect(await screen.findByText(/Tasks that are already running continue/)).toBeTruthy();
+    expect(await screen.findByText(/Running Full access tasks are stopped/)).toBeTruthy();
     expect((await screen.findByRole("switch", { name: "Pause automations" })).getAttribute("aria-checked")).toBe("true");
   });
 

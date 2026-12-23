@@ -38,21 +38,21 @@ describe("skala halaman Tasks/Knowledge (11.2t0)", () => {
 
   it("judul kelompok 600 teks utama 1 px di atas isi; kartu memakai token grouped (P23/P24)", () => {
     expect(css).toMatch(/\.page-scale\s*\{[^}]*--pane-heading:\s*calc\(var\(--text-body\) \+ 1px\)/);
-    expect(css).toMatch(/:root\[data-theme="light"\]\s*\{[^}]*--grouped-bg:\s*var\(--bg-elev\)[^}]*--grouped-card:\s*var\(--bg\)/);
+    expect(css).toMatch(/:root\[data-theme="light"\]\s*\{[^}]*--grouped-bg:\s*var\(--bg\)[^}]*--grouped-card:\s*var\(--bg\)/);
     const { container } = render(<><PaneHeading>H</PaneHeading><PaneCard><Row label="L" /></PaneCard></>);
     expect(container.querySelector("h2")?.className).toContain("font-semibold");
-    expect(container.querySelector("section")?.className).toContain("bg-grouped-card");
+    expect(container.querySelector("[data-card-body]")?.className).toContain("bg-grouped-card");
   });
 
-  it("PaneHeading note: kalimat penjelas 400 muted, judul tetap 600 teks utama", () => {
+  it("PaneHeading note: kalimat penjelas di bawah judul, muted, judul tetap 600 teks utama", () => {
     const { container } = render(<PaneHeading note="Penjelas.">Judul</PaneHeading>);
     const h2 = container.querySelector("h2");
-    const note = h2?.querySelector("span");
+    const note = container.querySelector("p");
     expect(h2?.className).toContain("font-semibold");
     expect(h2?.className).toContain("text-foreground");
-    expect(note?.className).toContain("font-normal");
+    expect(h2?.textContent).toBe("Judul");
     expect(note?.className).toContain("text-muted-foreground");
-    expect(note?.textContent).toBe(" · Penjelas.");
+    expect(note?.textContent).toBe("Penjelas.");
   });
 
   it("PaneCard/Row tidak membawa kelas halaman (dipakai Settings apa adanya)", () => {
