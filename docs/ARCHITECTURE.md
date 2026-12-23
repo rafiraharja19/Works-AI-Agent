@@ -798,11 +798,11 @@ Renderer hanya meminta; proses utama membaca (`apps/desktop/src/file-preview-ipc
 | `file:read` | `path`, `conversationId` | `{ok, path, size, mtimeMs, binary, content}`; `content` = `null` bila biner |
 | `file:watch` | `path`, `conversationId` | `{ok, id}`; peristiwa `file:changed` hanya membawa `id` |
 | `file:unwatch` | `id` | - |
-| `file:pick` | tanpa argumen | `{ok, path}`; satu-satunya cara memberi izin di luar folder |
+| `file:pick` | tanpa argumen | `{ok, path}`; satu-satunya cara memberi izin per berkas di luar folder |
 
 Gagal: `{ok:false, code}` dengan `invalid_path`, `denied`, `forbidden`, `not_found`, `not_file`, `too_large`, `changed`, `unreadable`, `unavailable`, `limit`, `canceled`.
 
-Keputusan akses: `POST /api/permissions/file-access` menjawab `{inside, forbidden, canonical}` dari folder izin, folder kerja percakapan, dan `forbidden_reason`; tidak pernah mengembalikan isi dan tidak ada di daftar rute perangkat remote.
+Keputusan akses: `POST /api/permissions/file-access` menjawab `{inside, forbidden, canonical}` dari folder izin, folder kerja percakapan, dan `forbidden_reason`; tidak pernah mengembalikan isi dan tidak ada di daftar rute perangkat remote. Folder izin dan folder kerja sendiri bisa ditambah oleh UI lewat API yang sudah ada, tanpa dialog ([security-model.md](security-model.md) §22).
 
 ---
 
