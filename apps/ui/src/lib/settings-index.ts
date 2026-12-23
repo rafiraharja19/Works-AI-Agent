@@ -31,6 +31,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "team-section": "teams",
   "bots-section": "teams",
   "bot-docs": "teams",
+  "bot-alerts": "teams",
   "subagents-section": "subagents",
   "subagents-settings-card": "subagents",
   "subagent-icon-picker": "subagents",
