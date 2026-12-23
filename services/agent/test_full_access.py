@@ -327,6 +327,58 @@ class ResumeTests(Base):
         self.assertEqual(saved, ["ext:mcp:github", "web:example.com"])
 
 
+class ViewOnlyDeviceTests(Base):
+    """Temuan audit 3: perangkat web-remote hanya-lihat (can_approve = 0) tidak pernah mendapat Full access."""
+
+    def device(self, can_approve):
+        db.execute(
+            "INSERT INTO remote_devices (id, name, token_hash, created_at, expires_at, can_approve) VALUES (?, ?, ?, ?, ?, ?)",
+            (f"dev{int(can_approve)}", "phone", f"hash{int(can_approve)}", db.now_iso(), db.now_iso(3600), int(can_approve)),
+        )
+        return channels.Principal("web-remote", f"dev{int(can_approve)}")
+
+    def message(self, principal, fn):
+        """Pesan baru lewat ``ChannelLayer.start_chat``: ``fn()`` jalan di dalam giliran yang dimulainya."""
+        result = []
+
+        async def stream(**_prepared):
+            result.append(fn())
+            yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+        async def go():
+            layer = channels.ChannelLayer(run_manager.RunManager())
+            run = await layer.start_chat(principal, {"conversation": {"id": self.conversation}})
+            await run.task
+
+        with mock.patch("chat_pipeline.stream_response._stream_chat_response", stream):
+            asyncio.run(go())
+        return result[0]
+
+    def test_a_view_only_device_gets_cards_and_the_chat_keeps_its_mode(self):
+        for result in self.message(self.device(False), lambda: [self.write(), self.shell(), self.send()]):
+            self.assert_card(result)
+        self.assertEqual(db.scalar("SELECT work_mode FROM conversations WHERE id = ?", (self.conversation,)), "full_access")
+
+    def test_continuations_of_its_request_stay_on_cards_until_an_approver_writes(self):
+        self.message(self.device(False), lambda: None)
+        self.assert_card(self.turn(self.write, channel="scheduler", route="auto-task"))  # lanjutan otomatis (resume_loop)
+        self.assert_card(self.message(channels.Principal("scheduler", "auto-task"), self.write))  # lanjutan otomatis (retry_turn)
+        self.assert_card(self.turn(self.write))  # pemilik menjawab kartu: lanjutan permintaan yang sama
+        self.assert_ran(self.message(channels.DESKTOP, self.write))
+
+    def test_an_approving_device_is_unchanged_until_that_right_is_withdrawn(self):
+        principal = self.device(True)
+
+        def fn():
+            before = self.write("before.txt")
+            db.execute("UPDATE remote_devices SET can_approve = 0 WHERE id = ?", (principal.id,))
+            return before, self.write("after.txt")
+
+        before, after = self.message(principal, fn)
+        self.assert_ran(before)
+        self.assert_card(after)
+
+
 class OwnerOnlyTests(Base):
     def test_only_the_desktop_can_turn_it_on_and_it_is_never_remembered(self):
         conversation = self.new_conversation("manual")

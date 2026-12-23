@@ -17,7 +17,7 @@ import json
 from typing import Optional
 
 import run_context
-from store import db
+from store import db, remote
 
 MODES = ("manual", "plan", "auto", "full_access")
 DEFAULT_MODE = "manual"
@@ -115,7 +115,7 @@ def live_mode(context: run_context.RunContext) -> str:
         mode = policy.work_mode if policy is not None else _stored(context.conversation_id)
         if context.channel == "scheduler":  # salinan ``context.work_mode`` tidak dipakai: penurunan harus berlaku pada aksi berikutnya
             mode = min([mode, *_job_limits(context)], key=bot_policy.WORK_MODE_ORDER.__getitem__)
-        if mode == "full_access" and _from_others(context):
+        if mode == "full_access" and (_from_others(context) or _view_only(context)):
             return DEFAULT_MODE
         return mode if valid(mode) else DEFAULT_MODE
     except Exception:  # noqa: BLE001 - ragu = jangan longgarkan
@@ -134,6 +134,13 @@ def _job_limits(context: run_context.RunContext) -> list[str]:
         return [job["mode"] if valid(job["mode"]) else DEFAULT_MODE for job in jobs]
     origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (context.conversation_id,))
     return [DEFAULT_MODE] if origin == "scheduler" else []
+
+
+def _view_only(context: run_context.RunContext) -> bool:
+    """Permintaan dari perangkat hanya-lihat: perangkatnya sekarang (hak bisa dicabut di tengah giliran) atau pengirim pesan terakhir."""
+    if context.channel == "web-remote" and not remote.device_can_approve(context.route or ""):
+        return True
+    return remote.sent_by_view_only(context.conversation_id or "")
 
 
 def _from_others(context: run_context.RunContext) -> bool:
