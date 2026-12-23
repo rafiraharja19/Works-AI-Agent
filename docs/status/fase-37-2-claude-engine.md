@@ -65,3 +65,6 @@ Skrip uji ada di luar repo (bisa hilang bila mesin dinyalakan ulang): `C:\Users\
 
 ### 4. Bagian G: selesai
 ADR (bagian uji, keputusan 16 hook proyek), `security-model.md` §21, PROVENANCE, THIRD_PARTY_NOTICES, komentar `shortcut:`. Tes giliran orang lain kini membuktikan `detect` dan `start` mesin tidak dipanggil (gagal bila penjaga dicabut).
+
+### 5. Hook yang gagal: bukan env Works
+Hasil di [ADR](../design/adr-cli-di-chat.md#uji-372-pada-02190). Tanpa panggilan model. Panggilan model nyata sesi 3: 2 dari 3 (dua uji Stop).

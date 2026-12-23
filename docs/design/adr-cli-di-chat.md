@@ -139,6 +139,10 @@ Dijalankan 2026-12-23 di laptop pemilik lewat `cli_engine/claude.py` dengan Clau
 
 **Stop dan `pwsh` Microsoft Store.** Bila Git Bash tidak ketemu, CLI menjalankan hook lewat PowerShell. `pwsh` dari Microsoft Store tidak masuk Job Object, sehingga Stop menyisakan pohon hook. `SdkClient.disconnect` karena itu juga mematikan pohon proses (`taskkill /T`) bila giliran dihentikan atau belum selesai. `shortcut:` anak yang induk hook-nya sudah keluar tetap hidup di jalur itu.
 
+**Hook yang gagal (`error 1`) bukan karena env Works.** Dibandingkan sekali, tanpa panggilan model, hanya hook SessionStart: dengan PATH sesi terminal 2 sukses dan 2 gagal, baik dengan maupun tanpa `env_overrides`; dengan PATH dari registry (tiruan backend desktop) 4 sukses di kedua varian. Penyebabnya urutan PATH: CLI tidak menemukan Git Bash lalu menjalankan hook bersintaks bash lewat PowerShell. Tidak ada perubahan kode.
+
+**Belum ditangani:** PATH registry mesin ini tidak memuat `%USERPROFILE%\.local\bin`, tempat `claude.exe` pemilik. `_find_cli` hanya mencari di PATH (`shortcut:`), jadi backend desktop dengan PATH itu akan melaporkan `not_installed` **[DUGA]**. Selesaikan sebelum mesin didaftarkan.
+
 ## Butir 6 sampai 9: integrasi penuh (K-25)
 
 Bagian ini **rancangan**, belum diuji kecuali disebut.
