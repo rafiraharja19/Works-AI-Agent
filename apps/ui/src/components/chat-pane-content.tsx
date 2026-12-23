@@ -1234,6 +1234,7 @@ export function ChatPaneToolbarActions({
 
   return (
     <ChatToolbarActions
+      conversationId={incognito ? null : (activeConversation?.id ?? null)}
       railOpen={railOpen && !inspectorOff}
       onToggleRail={inspectorOff ? undefined : onToggleRail}
       running={runtime.pending}

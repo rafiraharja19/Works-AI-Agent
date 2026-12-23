@@ -218,13 +218,16 @@ Pemilik memutuskan: tab browser Works menerima **semua skema URL**, dan agen (`b
 * **Skema yang dirender di tab:** `http(s)`, `file`, `data`, `blob`, `view-source`, `ftp`, `chrome`, `about`, `javascript` (sejauh Electron mengizinkan). Tombol "buka di browser sistem", Grab, dan Draw tetap hanya untuk halaman http/https.
 * **Tidak berubah:** `bookmark-import.mjs` dan `browser-history.mjs` (impor dan riwayat tetap http/https; skema lain tidak dicatat).
 
-## 20. Mode Full access (Fase 31d; backend 31d.1 ada, UI 31d.2 belum)
+## 20. Mode Full access (Fase 31d; backend 31d.1, UI 31d.2)
 
 Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop). Kasus yang dulu menurunkan ke kartu sekarang ditolak dengan alasan.
 
 * **Masih berkartu:** menghubungkan server MCP baru, dan `browser_manage` `allow_site`, `enable`, `set_mode` (menambah kemampuan browser yang menetap), juga di jadwal dan kanal.
 * **Penegakan:** `work_mode.full_access_active()` lewat `approval_policy.evaluate`, sesudah batas keras; `tools_local._run_full_access` menjalankan atau menolak. Mode dibaca hidup di setiap panggilan tool: menurunkan berlaku pada aksi berikutnya (juga pada lanjutan otomatis, jadwal, dan subagennya; job yang dihapus berarti Manual), menaikkan pada giliran berikutnya.
 * **Siapa yang menyalakan:** hanya desktop. Kanal yang berlaku: `desktop`, `scheduler`, `telegram`, `whatsapp`, `web-remote`. Percakapan asal email atau webhook tidak pernah Full access, juga sesudah dilanjutkan di desktop. Chat baru tidak mewarisinya. Side chat selalu memakai kartu. Fork membawa asal percakapan serta ikatan Team dan Bot.
+* **Tampilan (31d.2):** Full access dipilih tanpa dialog di pemilih mode chat, pengaturan Team dan Bot, dan jadwal; pilihan yang tidak berlaku nonaktif dengan alasan. Lencana di header chat, Recents, pengaturan Team, dan daftar Bot; penolakan selalu tampil di aktivitas. Lencana hanya penunjuk: penegakan tetap di backend.
+* **Pesan kanal:** progres, jawaban, pertanyaan, dan gagal di Telegram dan WhatsApp berawalan `[Full access]` hanya bila giliran dimulai Full access dan masih berlaku saat dikirim (`channel_progress.full_access_prefix`). Pesan susulan (aksi usulan, notifikasi jadwal) tidak berawalan.
+* **Celah tampilan, bahan audit 31d.9:** `GET`/`PUT` mode percakapan tidak melihat kebijakan Bot (`GET` mengembalikan mode tersimpan; `PUT full_access` di chat Bot berhasil tetapi diabaikan saat jalan). Di Web Remote, chat Bot yang Full access berjalan tanpa kartu tetapi UI remote tidak menampilkan lencananya.
 * **Perangkat web-remote hanya-lihat (`can_approve = 0`):** tidak pernah Full access. Mode percakapan tidak diubah; aksi berisiko menunggu kartu, juga pada lanjutan otomatis, lanjutan kartu, dan subagennya, sampai pihak yang boleh menyetujui mengirim pesan baru (`app_settings`, `view_only_sender:<id>`).
 * **Subagen:** mewarisi kebijakan Bot, mode giliran, dan tanda tercemar induk; yang dibaca subagen menandai induk. Delegate latar (`background: true`) tidak mewarisi mode giliran, jadi aksinya memakai kartu.
 * **Hard Stop:** tray, Settings, dan `/pause` juga menghentikan setiap run yang sedang Full access, beserta subagen dan shell latar depannya. Run Manual, Plan, dan Auto lanjut (K-14). Resume tidak menjalankan ulang run yang dihentikan. Proses yang sudah dilepas (`run_shell` `background=true`, run `coding_agent`) tidak dihentikan.

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ChatModeBadge, ChatToolbarActions } from "@/components/chat-toolbar-actions";
+import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -34,26 +34,5 @@ describe("ChatToolbarActions (5.6 / 33.2)", () => {
     const second = renderWithApp(<ChatToolbarActions railOpen onToggleRail={() => {}} running menu={menu} />);
     await screen.findByRole("button", { name: "Hide session rail" });
     expect(second.container.querySelector("[data-activity-dot]")).not.toBeNull();
-  });
-});
-
-describe("ChatModeBadge", () => {
-  it("mode plan berwarna accent", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ last_mode: "plan", modes: ["manual", "plan", "auto"] }), { status: 200, headers: { "content-type": "application/json" } })));
-    renderWithApp(<ChatModeBadge conversationId={null} />);
-    const badge = await screen.findByText("Plan");
-    expect(badge.className).toContain("text-accent-link");
-  });
-
-  it("mode manual tidak menampilkan lencana; auto tampil", async () => {
-    const reply = (mode: string) => vi.fn(async () => new Response(JSON.stringify({ last_mode: mode, modes: ["manual", "plan", "auto"] }), { status: 200, headers: { "content-type": "application/json" } }));
-    vi.stubGlobal("fetch", reply("manual"));
-    const { container, unmount } = renderWithApp(<ChatModeBadge conversationId={null} />);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(container.querySelector("[data-mode-badge]")).toBeNull();
-    unmount();
-    vi.stubGlobal("fetch", reply("auto"));
-    renderWithApp(<ChatModeBadge conversationId={null} />);
-    expect(await screen.findByText("Auto")).toBeTruthy();
   });
 });

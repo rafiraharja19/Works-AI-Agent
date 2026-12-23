@@ -165,16 +165,16 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 
 | Irisan | Isi | Asal | Sesi |
 |---|---|---|---|
-| 34.1 🔒 | Tool penuh di side chat (backend: KS-1, KS-4, D-1, D-3/O-1, D-4, D-5, D-8, D-9, D-11; status: **PR backend dibuka, menunggu tinjauan keamanan**) — [status/fase-34-1-side-chat-tools.md](../status/fase-34-1-side-chat-tools.md) | lama 28.1 | S-h |
-| 34.2 🔒 | `send_to_main` + kartu "From side chat" + ActionArtifact (PR #855; backend KS-2, KS-3, D-2, D-6, D-7, D-10, D-12; status: **PR backend dibuka, menunggu tinjauan keamanan**, [status/fase-34-2-send-to-main.md](../status/fase-34-2-send-to-main.md); UI menyusul) | lama 28.2, 28.2b | S-h |
-| 34.3 (UI selesai, PR dibuka, menunggu persetujuan pemilik via screenshot) | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
-| 34.4 🔒 (selesai, PR dibuka, menunggu tinjauan keamanan: [status](../status/fase-34-4-terminal-pty.md)) | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
-| 34.5 | Tab terminal xterm (status: **PR dibuka, menunggu persetujuan pemilik**, [status/fase-34-5-terminal-tab.md](../status/fase-34-5-terminal-tab.md)) | lama 28.6 | S-m |
-| 34.5b 🔒 | Server hook + status agent di terminal (KO-2) (status: **PR dibuka, menunggu tinjauan keamanan**, [status/fase-34-5b-agent-hooks.md](../status/fase-34-5b-agent-hooks.md)) | baru 2026-12-09 | S-h |
-| 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) (status: **PR dibuka, menunggu persetujuan screenshot pemilik**, [status/fase-34-5c-agent-cli-terminal.md](../status/fase-34-5c-agent-cli-terminal.md)) | baru 2026-12-09 | S-m |
-| 34.6 🔒 | Tab browser `WebContentsView` (wajib sinkronisasi bounds/visibilitas `WebContentsView` terhadap overlay DOM: menu `+`, `TabContextMenu`, modal Settings) | lama 28.7 (status: **PR dibuka, menunggu persetujuan pemilik via screenshot + tinjauan keamanan**, [status/fase-34-6-browser-tab.md](../status/fase-34-6-browser-tab.md)) | S-h |
-| 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) (status: **PR dibuka, menunggu persetujuan screenshot pemilik**, [status/fase-34-7-browser-new-tab.md](../status/fase-34-7-browser-new-tab.md)) | lama 28.7b | S-m |
-| 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`inspector/sources-card.tsx:125-128`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | PR dibuka (bagian tautan `SourcesCard`; navigasi browser agent di 34.9c), menunggu persetujuan screenshot pemilik: [status/fase-34-8-browser-link-target.md](../status/fase-34-8-browser-link-target.md) | S-h |
+| 34.1 🔒 | Tool penuh di side chat (backend: KS-1, KS-4, D-1, D-3/O-1, D-4, D-5, D-8, D-9, D-11; status: **merge, PR #971**) — [status/fase-34-1-side-chat-tools.md](../status/fase-34-1-side-chat-tools.md) | lama 28.1 | S-h |
+| 34.2 🔒 | `send_to_main` + kartu "From side chat" + ActionArtifact (PR #855; backend KS-2, KS-3, D-2, D-6, D-7, D-10, D-12; status: **merge, PR #973**, [status/fase-34-2-send-to-main.md](../status/fase-34-2-send-to-main.md)) | lama 28.2, 28.2b | S-h |
+| 34.3 (merge, PR #976) | Side chat sebagai jenis tab; drawer `SidePanel` dipensiunkan; pop out ke jendela OS tetap (D1, KP-4) | lama 28.3, 28.4 | S-m |
+| 34.4 🔒 (merge, PR #977: [status](../status/fase-34-4-terminal-pty.md)) | Mesin terminal desktop `node-pty` | lama 28.5 | S-h |
+| 34.5 | Tab terminal xterm (status: **merge, PR #978**, [status/fase-34-5-terminal-tab.md](../status/fase-34-5-terminal-tab.md)) | lama 28.6 | S-m |
+| 34.5b 🔒 | Server hook + status agent di terminal (KO-2) (status: **merge, PR #979**, [status/fase-34-5b-agent-hooks.md](../status/fase-34-5b-agent-hooks.md)) | baru 2026-12-09 | S-h |
+| 34.5c | Agent CLI (Claude Code, Codex, Antigravity) di tab terminal + chip status (KO-2) (status: **merge, PR #981**, [status/fase-34-5c-agent-cli-terminal.md](../status/fase-34-5c-agent-cli-terminal.md)) | baru 2026-12-09 | S-m |
+| 34.6 🔒 | Tab browser `WebContentsView` (wajib sinkronisasi bounds/visibilitas `WebContentsView` terhadap overlay DOM: menu `+`, `TabContextMenu`, modal Settings) | lama 28.7 (status: **merge, PR #982**, [status/fase-34-6-browser-tab.md](../status/fase-34-6-browser-tab.md)) | S-h |
+| 34.7 | Halaman tab baru + Suggested Web + menu ⋯ (D3) (status: **merge, PR #984**, [status/fase-34-7-browser-new-tab.md](../status/fase-34-7-browser-new-tab.md)) | lama 28.7b | S-m |
+| 34.8 🔒 | **Works Browser di tab (D4):** browser agent (`browser_control.py`) dan klik `SourcesCard` (`inspector/sources-card.tsx:125-128`) membuka tab browser Works, bukan browser sistem; `browser-section.tsx` mengatur bawaan | merge, PR #986 (bagian tautan `SourcesCard`; navigasi browser agent di 34.9c): [status/fase-34-8-browser-link-target.md](../status/fase-34-8-browser-link-target.md) | S-h |
 | 34.9 🔒 | Grab element + Draw on screenshot | lama 28.7c | S-h |
 | 34.10 🔒 | Impor bookmark (PR #855) | lama 28.7e | S-m |
 | 34.11 🔒 | Run code block = terminal di kartu | lama 28.8 | S-h |
@@ -182,6 +182,10 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.13 ⏸ | ADR impor cookie (PR #855) | lama 28.7f | S-m |
 | 34.14 🔒 | Impor cookie (PR #855) | lama 28.7g | S-h |
 | 34.15 | Audit + dokumen + uji live + rilis 1.13.1 | lama 28.9 | S-m |
+| 34.18a 🔒 | Baca dan pantau berkas dari disk untuk tab `file-preview`: IPC baca-saja, akses diputuskan backend, berkas di luar folder lewat dialog ([rencana-pratinjau-berkas-tab.md](rencana-pratinjau-berkas-tab.md) §5–§6) | permintaan pemilik 2026-12-23 | S-h |
+| 34.18b | Isi tab berkas: penampil bersama dari modal, bagian atas, keadaan galat, muat ulang otomatis (setelah 34.18a) | permintaan pemilik 2026-12-23 | S-l |
+| 34.18c | Tab sementara pola Orca, tautan berkas dan "Open in tab", loncat ke baris, tampilan Changes (setelah 34.18b) | permintaan pemilik 2026-12-23 | S-m |
+| 34.18d | Alat baca: cari, Outline, tautan dan gambar relatif, front matter, word wrap (setelah 34.18c) | permintaan pemilik 2026-12-23 | S-m |
 
 ### Fase 35 Bot inti + Tim Bot (rilis ditentukan pemilik)
 

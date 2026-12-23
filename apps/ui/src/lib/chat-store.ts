@@ -1128,7 +1128,8 @@ function sameConversationRow(a: ConversationRow | null, b: ConversationRow | nul
     a.unread === b.unread &&
     a.pinned === b.pinned &&
     a.archived === b.archived &&
-    a.active_leaf_id === b.active_leaf_id
+    a.active_leaf_id === b.active_leaf_id &&
+    a.work_mode === b.work_mode
   );
 }
 

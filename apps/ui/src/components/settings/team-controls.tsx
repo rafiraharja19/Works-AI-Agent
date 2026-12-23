@@ -14,17 +14,20 @@ import { cn } from "@/lib/utils";
 
 export const STYLE_OPTIONS = (["short", "balanced", "detailed"] as const).map((value: BotStyle) => ({ value, label: formatStyleLabel(value) }));
 
-/** Settings tidak menyalakan Full access; hanya menampilkannya bila sudah aktif agar bisa diturunkan. */
-const WORK_MODES: BotWorkMode[] = ["manual", "plan", "auto"];
+const WORK_MODES: BotWorkMode[] = ["manual", "plan", "auto", "full_access"];
 
-export function WorkModeControl({ value, onChange }: { value: BotWorkMode; onChange: (next: BotWorkMode) => void }) {
-  const modes = value === "full_access" ? [...WORK_MODES, value] : WORK_MODES;
+/** `fullAccessBlocked` = alasan yang ditulis di pilihan nonaktif (Bot di bawah Tim tidak bisa melebihi Timnya). */
+export function WorkModeControl({ value, onChange, fullAccessBlocked }: { value: BotWorkMode; onChange: (next: BotWorkMode) => void; fullAccessBlocked?: string }) {
   return (
     <SegmentedControl
       variant="pane"
       label="Permission mode"
       value={value}
-      options={modes.map((mode) => ({ value: mode, label: formatWorkModeLabel(mode) }))}
+      options={WORK_MODES.map((mode) =>
+        mode === "full_access" && fullAccessBlocked
+          ? { value: mode, label: `${formatWorkModeLabel(mode)} (${fullAccessBlocked})`, disabled: true }
+          : { value: mode, label: formatWorkModeLabel(mode) },
+      )}
       onChange={onChange}
     />
   );

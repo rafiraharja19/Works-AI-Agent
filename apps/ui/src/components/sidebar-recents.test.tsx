@@ -307,3 +307,26 @@ describe("Recents style (5.3)", () => {
     });
   });
 });
+
+describe("Recents Full access badge (31d.2)", () => {
+  const badge = (title: string) => screen.getByText(title).closest("[data-hit], div")!.querySelector('[data-mode-badge="full_access"]');
+
+  it("marks only chats where Full access applies", async () => {
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [
+          row("a", "Own full", { work_mode: "full_access" }),
+          row("b", "Own manual", { work_mode: "manual" }),
+          row("c", "Mail full", { work_mode: "full_access", origin_channel: "email" }),
+          row("d", "Full bot chat", { work_mode: "manual", bot_id: "b1" }),
+          row("e", "Manual bot chat", { work_mode: "full_access", bot_id: "b2" }),
+        ],
+      },
+      "GET /api/bots": { bots: [{ id: "b1", policy: { work_mode: "full_access" } }, { id: "b2", policy: { work_mode: "manual" } }] },
+    });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await waitFor(() => expect(badge("Full bot chat")).not.toBeNull());
+    expect(badge("Own full")).not.toBeNull();
+    for (const title of ["Own manual", "Mail full", "Manual bot chat"]) expect(badge(title)).toBeNull();
+  });
+});
