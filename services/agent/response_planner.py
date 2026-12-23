@@ -2198,7 +2198,7 @@ def build_response_plan(
                 "QUOTE SNAPSHOT: this is a fast-moving quotation (price, exchange rate, index, or commodity). "
                 "Report it as a snapshot, never as 'the price now'. Write the value with its currency, the name of the "
                 "source, and the quote's date and, when the source shows it, the time and time zone, all taken only from "
-                "the source text (for example 'Rp6.225 per 24 September 2026 pukul 16:14 WIB menurut Ajaib [4]'). Also state the "
+                "the source text (for example 'Rp6.225 per 24 September 2026 pukul 16:14 UTC+07:00 menurut Ajaib [4]'). Also state the "
                 "market status (open, closed, delayed) when a result shows it. When the source shows no date, say explicitly "
                 "that the quote is undated and may be outdated. If sources give different values, list each value with its own "
                 "date, time and source and do not silently pick one. Prefer an exchange or quote page over a news article. "

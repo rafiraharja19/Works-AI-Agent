@@ -126,14 +126,32 @@ def is_team_silenced(team_id: Optional[str], now: Optional[datetime] = None) -> 
     return bool(team.get("muted")) or is_quiet_hours(team, now)
 
 
+# Peristiwa -> jenis di ``bots.notify_prefs`` (35.7b, K12). Peristiwa lain (anggaran, eskalasi) bukan urusan setelan Bot.
+BOT_EVENT_KINDS = {"needs_approval": "needs_attention", "approval_expired": "needs_attention", "completed": "done", "failed": "failed", "missed": "failed"}
+
+
+def is_bot_silenced(bot_id: Optional[str], event: str) -> bool:
+    """True bila Bot dibisukan atau jenis peristiwa ini dimatikan. Data yang hilang = bawaan menyala."""
+    kind = BOT_EVENT_KINDS.get(event)
+    if not bot_id or kind is None:
+        return False
+    prefs = (bots.get_bot(bot_id) or {}).get("notify_prefs")
+    if not isinstance(prefs, Mapping):
+        return False
+    return prefs.get("muted") is True or prefs.get(kind) is False
+
+
 def notification_disposition(
     team_id: Optional[str],
     event: str,
     channel: str,
     *,
     now: Optional[datetime] = None,
+    bot_id: Optional[str] = None,
 ) -> str:
     """Tentukan perlakuan notifikasi Team: ``'send'``, ``'quiet'`` (catat senyap tanpa push), atau ``'suppress'`` (tahan)."""
+    if is_bot_silenced(bot_id, event):  # setelan Bot mengalahkan pengecualian "penting" milik Team
+        return "suppress" if channel in PUSH_CHANNELS else "quiet"
     if not team_id or event in ESSENTIAL_EVENTS:
         return "send"
     if not is_team_silenced(team_id, now):

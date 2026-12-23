@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { notifyAwaitingInput, notifyDesktop } from "@/lib/desktop-notify";
+import { apiJson } from "@/lib/api";
+import { botTeamsApi } from "@/lib/bot-teams-api";
 import type { AskUserQuestionItem } from "@/lib/chat-sse";
 
 function installBridge(events: Record<string, boolean> = {}, notifications = true) {
@@ -9,6 +11,8 @@ function installBridge(events: Record<string, boolean> = {}, notifications = tru
   (window as unknown as { works: unknown }).works = { desktop: { notify, getSettings } };
   return notify;
 }
+
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), apiJson: vi.fn().mockRejectedValue(new Error("offline")) }));
 
 afterEach(() => {
   delete (window as unknown as { works?: unknown }).works;
@@ -51,5 +55,26 @@ describe("notifyAwaitingInput", () => {
     notifyAwaitingInput(q("question"), "c1");
     await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(2));
     expect(notify.mock.calls.map((call) => call[0].category)).toEqual(["needs_approval", "needs_answer"]);
+  });
+});
+
+describe("setelan notifikasi Bot (35.7b)", () => {
+  it("jenis yang dimatikan atau Bot yang dibisukan tidak memanggil IPC", async () => {
+    const notify = installBridge();
+    vi.mocked(apiJson).mockResolvedValue({ conversation: { bot_id: "b1" } });
+    const bot = vi.spyOn(botTeamsApi, "getBot").mockResolvedValue({ bot: { notify_prefs: { done: false } } } as Awaited<ReturnType<typeof botTeamsApi.getBot>>);
+    expect(await notifyDesktop({ category: "response_done", body: "x", conversationId: "c1" })).toBe(false);
+    expect(await notifyDesktop({ category: "needs_approval", body: "x", conversationId: "c1" })).toBe(true);
+    bot.mockResolvedValue({ bot: { notify_prefs: { muted: true } } } as Awaited<ReturnType<typeof botTeamsApi.getBot>>);
+    expect(await notifyDesktop({ category: "needs_approval", body: "x", conversationId: "c1" })).toBe(false);
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+
+  it("bisu Team menahan 'selesai', tetapi bukan permintaan izin", async () => {
+    installBridge();
+    vi.mocked(apiJson).mockResolvedValue({ conversation: { bot_id: "b1" } });
+    vi.spyOn(botTeamsApi, "getBot").mockResolvedValue({ bot: {}, team_silenced: true } as Awaited<ReturnType<typeof botTeamsApi.getBot>>);
+    expect(await notifyDesktop({ category: "response_done", body: "x", conversationId: "c1" })).toBe(false);
+    expect(await notifyDesktop({ category: "needs_approval", body: "x", conversationId: "c1" })).toBe(true);
   });
 });

@@ -1037,7 +1037,7 @@ Seluruh keputusan berikut sudah ditetapkan pemilik dan menjadi pagar rancangan F
 | **35.5b** | `rencana-fase-31b-31d.md` | Tempelan audit B4 (per Team): papan Item / Needs you, pertanyaan + pilihan, *stale after*, antre follow-up saat Bot bekerja. |
 | **35.6b** | `rencana-fase-31b-31d.md` | Tempelan audit S17 + C3 per Bot: Soul + Memory per Bot (lihat, tambah, lupakan, riwayat per sumber, resolusi konflik). |
 | **35.6c** | `rencana-fase-31b-31d.md` | Tempelan audit B5: Look-around per Bot + Memory upkeep per Bot dengan Undo dan mati otomatis setelah 10 gagal berturut-turut. |
-| **35.7b** | `rencana-fase-31b-31d.md` | Tempelan audit S18 + S19: *Who can ask* per Bot (Telegram/WhatsApp/Email) dan notifikasi granular per Bot. |
+| **35.7b** | `rencana-fase-31b-31d.md` | Tempelan audit S19: notifikasi granular per Bot. S18 (*Who can ask*) dipindah ke 35.7c, menunggu ADR (keputusan pemilik 2026-12-22). |
 | **35.8b** | `rencana-fase-31b-31d.md` | Tempelan audit O9 + paket templat tim + bot (reproduksi bug, triase CI, standup, dsb.), disalin sekali, jadwal mulai mati. |
 
 ---
@@ -1371,7 +1371,7 @@ Audit §18.2 menemukan dua jebakan nyata pada kode `main` saat memindahkan layou
    * Ekspor templat `.md` (`35.3`) hanya mengekspor struktur Team, daftar bot, `SOUL`, dan daftar skill/tool — **tidak pernah** mengekspor `MEMORY` bot, catatan pribadi, riwayat chat, atau rahasia.
 4. **Kanal remote (`35.4 🔒`, `35.7b`):**
    * Perintah `/tim <nama>` (alias `/team <nama>`) di Telegram/WhatsApp hanya mengarahkan percakapan kanal ke Team yang ada; jika tidak diatur, diarahkan ke `"umum"`.
-   * *Who can ask* (`35.7b`) dievaluasi di gateway kanal sebelum membuat giliran bot: bawaan `owner_only` (hanya ID pemilik yang terverifikasi); jika allowlist diaktifkan, pengirim luar allowlist ditolak diam-diam/pesan singkat tanpa membocorkan profil bot.
+   * *Who can ask* (`35.7c`, menunggu ADR; belum dibangun) dievaluasi di gateway kanal sebelum membuat giliran bot: bawaan `owner_only` (hanya ID pemilik yang terverifikasi); jika allowlist diaktifkan, pengirim luar allowlist ditolak diam-diam/pesan singkat tanpa membocorkan profil bot.
 
 ---
 

@@ -1,6 +1,6 @@
 /** Settings › Teams & bots (35.7, mockup Layar 2): identitas, bawaan, budget, kanal, catatan, arsip/hapus Tim; tab Bots. */
 
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
@@ -8,7 +8,7 @@ import { AvatarPicker } from "@/components/bots/avatar-picker";
 import { BrandLogo } from "@/components/provider-logo";
 import { FullAccessPill } from "@/components/chat-toolbar-actions";
 import { BotsSection } from "@/components/settings/bots-section";
-import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch, StaleNotice } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS, connectorLogo } from "@/components/settings/team-controls";
 import { TimeField } from "@/components/ui/date-time-field";
@@ -28,6 +28,7 @@ import {
   type TeamDetailResponse,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
+import { isBotPageTarget, SettingsTargetContext } from "@/lib/settings-index";
 import { downloadTextFile } from "@/lib/files/save-file";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,15 @@ export function TeamSection() {
     retry: false,
   });
 
+  // Pencarian ke bagian halaman Bot: buka tab Bots; tanpa Bot terbuka, daftarnya memberi petunjuk.
+  const target = useContext(SettingsTargetContext);
+  const [wanted, setWanted] = useState<string | null>(null);
+  useEffect(() => {
+    if (!target || !isBotPageTarget(target)) return;
+    setTab("bots");
+    setWanted(target.label);
+  }, [target]);
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -68,18 +78,19 @@ export function TeamSection() {
           onChange={setTab}
         />
       </div>
-      <PaneQuery query={detail}>
-        {/* Kartu berjudul (PaneCard) menyerahkan jarak antar kartu ke induk. */}
+      <StaleNotice query={detail} />
+      {detail.data ? (
+        /* Kartu berjudul (PaneCard) menyerahkan jarak antar kartu ke induk. */
         <div className="flex flex-col gap-3">
-        {detail.data ? (
-          tab === "team" ? (
+          {tab === "team" ? (
             <TeamSettings key={detail.data.team.id} data={detail.data} />
           ) : (
-            <BotsSection key={detail.data.team.id} team={detail.data.team} onTeamChange={setTeamId} onOpenTeam={() => setTab("team")} />
-          )
-        ) : null}
+            <BotsSection key={detail.data.team.id} team={detail.data.team} onTeamChange={setTeamId} onOpenTeam={() => setTab("team")} wanted={wanted} onWantedDone={() => setWanted(null)} />
+          )}
         </div>
-      </PaneQuery>
+      ) : (
+        <PaneQuery query={detail}>{null}</PaneQuery>
+      )}
     </>
   );
 }

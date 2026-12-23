@@ -26,7 +26,7 @@ import { PushCard } from "@/components/settings/push-card";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
-import { buildSettingsIndex, findTarget, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
+import { buildSettingsIndex, findTarget, isBotPageTarget, SettingsTargetContext, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
 type ModelsSegment = "pm" | "roles" | "keys" | "google";
@@ -155,8 +155,14 @@ function SettingsPage() {
     body.current?.scrollTo?.({ top: 0 });
     let tries = 0;
     const timer = setInterval(() => {
-      const el = body.current ? findTarget(body.current, pending) : null;
+      // Halaman Bot belum terbuka: petunjuk memilih Bot menjadi targetnya.
+      const el = body.current ? (findTarget(body.current, pending) ?? (isBotPageTarget(pending) ? body.current.querySelector<HTMLElement>("[data-bot-pick-hint]")?.closest("section") ?? null : null)) : null;
       if (el) revealTarget(el, window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+      // Halaman Bot panjang: fokus keyboard ikut ke bagian yang dicari.
+      if (el && pending.paneId === "teams") {
+        el.tabIndex = -1;
+        el.focus({ preventScroll: true });
+      }
       if (el || ++tries >= 30 || pending.kind === "pane") { clearInterval(timer); setPending(null); }
     }, 100);
     return () => clearInterval(timer);
@@ -336,7 +342,9 @@ function SettingsPage() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={body} inert={sheet} onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)} className="settings-scale min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-4 max-md:px-5">
             <div className="mx-auto w-full max-w-180">
-              <Active />
+              <SettingsTargetContext.Provider value={pending}>
+                <Active />
+              </SettingsTargetContext.Provider>
             </div>
           </div>
           {sheet ? <div data-testid="settings-sheet-backdrop" aria-hidden="true" className="absolute inset-0 bg-[var(--overlay)] md:hidden" onClick={() => setSheet(false)} /> : null}

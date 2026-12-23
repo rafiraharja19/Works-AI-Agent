@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -12,7 +12,7 @@ import account_memory
 import prompt_builder
 import response_habit
 import terse_style
-from prompt_builder import WIB, build_prompt
+from prompt_builder import build_prompt
 from schemas import ContextResult, RouteResult
 
 ROUTE = RouteResult(intent="general", complexity="standard", model="m")
@@ -24,7 +24,7 @@ SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "manual" / "terse_mea
 def _prompt(**kwargs) -> str:
     context = ContextResult(recent_history=[], current_intent="general", summary="")
     with mock.patch.object(prompt_builder, "datetime") as fake:
-        fake.now.return_value = datetime(2026, 11, 20, 9, 0, tzinfo=WIB)
+        fake.now.return_value = datetime(2026, 11, 20, 9, 0, tzinfo=timezone(timedelta(hours=7)))
         return build_prompt(message=NORMAL, route=ROUTE, context=context, **kwargs).system_instruction
 
 

@@ -122,10 +122,10 @@ class PromptIntegrationTests(unittest.TestCase):
         # Hash prompt legacy tetap sama persis; kebijakan rich (Phase 280A) punya hash sendiri yang juga dikunci.
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "legacy"}):
             legacy = self._build([])
-        self.assertEqual(legacy.prompt_hash, "f18a74f28dc54d5da331388c12bc05686ad5733a8396fee8deb01a43ada9c7d9")
+        self.assertEqual(legacy.prompt_hash, "70fa67bec597f41d9d30f8050f25c26da5c1ec4a4a673d86271239732ae61e95")
         with mock.patch.dict(os.environ, {"AI_DEPTH_POLICY": "rich"}):
             rich = self._build([])
-        self.assertEqual(rich.prompt_hash, "2432fb0452e75e1c57cac1272ead4c8b5892837bfddad4acd8cdcc7cbb85bc31")
+        self.assertEqual(rich.prompt_hash, "a7614f7383b8968c71740396c87f19e7526a58326f5fd1a7de3b12f4b02a4f25")
 
 
 class SecretReferenceTests(unittest.TestCase):

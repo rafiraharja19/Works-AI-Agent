@@ -3,6 +3,9 @@
  * komponen pane (`PaneCard title`, `Row`/`PaneRow`/`PaneSwitch label`), jadi tidak ada daftar manual yang bisa basi.
  * Label dinamis (bukan string literal) tidak masuk indeks.
  */
+
+import { createContext } from "react";
+
 export type SettingsEntryKind = "pane" | "card" | "option";
 /** `segment`: segmen di dalam pane (Models & keys: pm | roles | keys) yang harus dibuka sebelum target dicari. */
 export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string };
@@ -31,6 +34,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "team-section": "teams",
   "bots-section": "teams",
   "bot-docs": "teams",
+  "bot-alerts": "teams",
   "subagents-section": "subagents",
   "subagents-settings-card": "subagents",
   "subagent-icon-picker": "subagents",
@@ -118,6 +122,12 @@ export function splitMatch(label: string, query: string): { text: string; hit: b
     { text: label.slice(at + q.length), hit: false },
   ].filter((part) => part.text);
 }
+
+/** Kartu yang hanya ada di halaman Bot (pane Teams): tanpa Bot terbuka, pencarian berhenti di daftar Bot. */
+export const BOT_PAGE_SECTIONS: readonly string[] = ["Soul", "Memory", "Notifications", "History"];
+export const isBotPageTarget = (entry: SettingsEntry) => entry.paneId === "teams" && entry.kind === "card" && BOT_PAGE_SECTIONS.includes(entry.label);
+/** Target pencarian yang sedang dituju, untuk pane yang harus membuka sesuatu lebih dulu. */
+export const SettingsTargetContext = createContext<SettingsEntry | null>(null);
 
 /** Elemen target di isi pane: judul kartu (`h2` → `section`) atau label opsi (`label` → baris `Row`). Pane: tanpa target. */
 export function findTarget(root: ParentNode, entry: SettingsEntry): HTMLElement | null {
