@@ -1893,15 +1893,14 @@ button:not(:disabled):active {
   .card-link {
     position: relative;
   }
-  /* Sorotan melebar ke tepi kartu (baris menjorok 20 px); `isolate` di badan kartu menahan z-index -1. */
-  .card-link::before {
+  /* Sorotan melebar ke tepi kartu (baris menjorok 20 px) dan milik tombol, jadi tepinya ikut bisa diklik; `isolate` di badan kartu menahan z-index -1. */
+  .card-link > button::before {
     content: "";
     position: absolute;
     inset: 0 -20px;
     z-index: -1;
-    pointer-events: none;
   }
-  .card-link:hover::before {
+  .card-link > button:hover::before {
     background: color-mix(in srgb, var(--fg) 5%, transparent);
   }
 }

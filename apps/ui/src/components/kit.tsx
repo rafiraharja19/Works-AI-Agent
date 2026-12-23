@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
+import { UnstyledButton } from "@/components/ui/unstyled";
 
 export const inputClass =
   "h-8 w-full min-w-0 rounded-control border-[0.5px] border-emphasis bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground disabled:opacity-60";
@@ -98,18 +99,32 @@ export function PaneCard({ title, icon, note, badge, actions, id, children }: { 
 // Baris menjorok sendiri (mx-5), bukan lewat padding badan kartu: isi tulisan tangan yang sudah berpadding tidak jadi ganda.
 const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-callout first:border-t-0";
 
-/** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 1 px di atas kecuali baris pertama. */
-export function Row({ label, description, htmlFor, icon, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>
+/**
+ * Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 1 px di atas kecuali baris pertama.
+ * Dengan `onClick` (K2) seluruh baris menjadi satu tombol: `children` harus tanpa kontrol interaktif dan `htmlFor` diabaikan.
+ */
+export function Row({ label, description, htmlFor, icon, onClick, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; onClick?: () => void; children?: ReactNode }) {
+  // Di dalam <button> hanya boleh isi frasa, dan <label> tidak boleh.
+  const Box = onClick ? "span" : "div";
+  const Label = onClick ? "span" : "label";
+  const content = (
+    <>
       {icon}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <label htmlFor={htmlFor} className="font-medium text-foreground">
+      <Box className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Label htmlFor={onClick ? undefined : htmlFor} className="font-medium text-foreground">
           {label}
-        </label>
+        </Label>
         {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
-      </div>
-      {children ? <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div> : null}
+      </Box>
+      {children ? <Box className="ml-auto flex shrink-0 items-center gap-1.5">{children}</Box> : null}
+    </>
+  );
+  if (!onClick) return <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>{content}</div>;
+  return (
+    <div className={cn("card-link", ROW_CLASS, "py-0")}>
+      <UnstyledButton type="button" onClick={onClick} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 py-[9px] text-left">
+        {content}
+      </UnstyledButton>
     </div>
   );
 }

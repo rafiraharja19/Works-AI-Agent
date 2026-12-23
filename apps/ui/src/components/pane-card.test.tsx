@@ -199,8 +199,8 @@ describe("CSS kartu (E2)", () => {
   });
 
   it("K2: sorotan melebar 20 px ke tepi kartu, --fg 5%, garis atas hilang saat hover", () => {
-    expect(css).toMatch(/\.card-link::before\s*\{[^}]*inset:\s*0 -20px/);
-    expect(css).toMatch(/\.card-link:hover::before\s*\{[^}]*color-mix\(in srgb, var\(--fg\) 5%, transparent\)/);
+    expect(css).toMatch(/\.card-link > button::before\s*\{[^}]*inset:\s*0 -20px/);
+    expect(css).toMatch(/\.card-link > button:hover::before\s*\{[^}]*color-mix\(in srgb, var\(--fg\) 5%, transparent\)/);
     expect(css).toMatch(/\.card-link:hover,\s*\.card-link:hover \+ \*\s*\{\s*border-top-color:\s*transparent;/);
   });
 });
