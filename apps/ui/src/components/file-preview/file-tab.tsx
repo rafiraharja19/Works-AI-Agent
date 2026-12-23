@@ -1,9 +1,7 @@
 /** Isi tab `file-preview` untuk teks: kode, teks, Markdown, dan CSV (34.18b-1). Gambar, PDF, dan Office: 34.18b-2. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Code,
   Ellipsis,
-  Eye,
   File,
   FileX,
   FolderLock,
@@ -11,7 +9,6 @@ import {
   Lock,
   MessageSquarePlus,
   RotateCw,
-  Table,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -22,7 +19,7 @@ import { CodeViewer, MarkdownViewer } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileRefusal } from "@/lib/api";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
@@ -294,7 +291,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   return (
     <div className="@container flex h-full min-h-0 flex-1 flex-col bg-background">
       <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-border pr-2 pl-2">
-        <Button variant="plain" size={28} aria-label={`Copy path ${fullPath}`} title={fullPath} onClick={() => copyPath(fullPath)} className="min-w-0 justify-start font-mono text-footnote font-normal">
+        <Button variant="plain" size={28} aria-label={`Copy path ${fullPath}`} title={fullPath} onClick={() => copyPath(fullPath)} className="min-w-0 justify-start gap-0 font-mono text-footnote font-normal">
           <span className="truncate text-muted-foreground">{fullPath.slice(0, fullPath.length - name.length)}</span>
           <span className="shrink-0 text-foreground">{name}</span>
         </Button>
@@ -307,16 +304,17 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         </IconButton>
         <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
         {text !== null && modes.length > 1 && (
-          <SegmentedControl<Mode>
-            label="View"
-            variant="pane"
-            className="mr-1 shrink-0"
+          <Select
+            aria-label="View"
+            size="sm"
+            selectorIcon
+            className="mr-1 w-auto shrink-0"
             value={activeMode}
-            onChange={(next) => {
-              remember(key, { mode: next, scrollTop: 0 });
-              setMode(next);
+            options={modes.map((value) => ({ value, label: MODE_LABELS[value] }))}
+            onValueChange={(next) => {
+              remember(key, { mode: next as Mode, scrollTop: 0 });
+              setMode(next as Mode);
             }}
-            options={modes.map((value) => ({ value, ...MODE_META[value] }))}
           />
         )}
         {text !== null && (
@@ -389,11 +387,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   );
 }
 
-const MODE_META: Record<Mode, { label: string; icon: ReactNode }> = {
-  source: { label: "Source", icon: <Code className="icon-sm" aria-hidden="true" /> },
-  preview: { label: "Preview", icon: <Eye className="icon-sm" aria-hidden="true" /> },
-  table: { label: "Table", icon: <Table className="icon-sm" aria-hidden="true" /> },
-};
+const MODE_LABELS: Record<Mode, string> = { source: "Source", preview: "Preview", table: "Table" };
 
 function Notice({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {
   return (

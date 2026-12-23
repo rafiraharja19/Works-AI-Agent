@@ -52,8 +52,9 @@ describe("FileTab (34.18b)", () => {
     render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
     expect(screen.getByText("Loading file…")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Raised bed plan" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Preview" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
+    expect(screen.getByRole("combobox", { name: "View" }).textContent).toContain("Preview");
+    fireEvent.click(screen.getByRole("combobox", { name: "View" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Source" }));
     expect((screen.getByLabelText("README.md")).textContent).toContain("# Raised bed plan");
     expect(screen.queryByRole("heading", { name: "Raised bed plan" })).toBeNull();
   });
@@ -62,7 +63,7 @@ describe("FileTab (34.18b)", () => {
     files.read.mockResolvedValue(content("date,crop\n2026-04-18,Lettuce", "D:\\Garden\\harvest.csv"));
     render(<FileTab tab={tab("D:\\Garden\\harvest.csv")} />);
     expect(await screen.findByRole("columnheader", { name: "crop" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Table" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("combobox", { name: "View" }).textContent).toContain("Table");
   });
 
   it("HTML dan SVG tampil sebagai Source, tanpa iframe", async () => {
@@ -71,7 +72,7 @@ describe("FileTab (34.18b)", () => {
       const view = render(<FileTab tab={tab(`D:\\Garden\\${name}`)} />);
       expect((await screen.findByLabelText(name)).textContent).toContain("<script>x()</script>");
       expect(view.container.querySelector("iframe, script")).toBeNull();
-      expect(screen.queryByRole("radio")).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
       view.unmount();
     }
   });
