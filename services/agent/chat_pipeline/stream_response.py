@@ -613,7 +613,27 @@ async def _stream_chat_response(
             )
         except ValueError as exc:
             raise HTTPException(status_code=403, detail={"code": "bot_memory_forbidden", "message": str(exc)}) from None
+        # 31c.3: daftar tool dasar disusun sebelum prompt supaya tabel "tool untuk tugas" hanya menyebut yang ditawarkan.
+        base_tools = [
+            PERSONAL_REMINDERS_TOOL,
+            WEB_SEARCH_TOOL,
+            CALCULATOR_TOOL,
+        ]
+        if not incognito:
+            base_tools.append(ASK_USER_QUESTION_TOOL)
+            base_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
+            if stored_files:
+                base_tools.append(OPEN_FILE_TOOL)
+        if side_chat_mode and side_chat_id and not incognito:
+            base_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
+
+        def _allowed_tools(tools):
+            if plan_active:
+                tools = plan_mode.filter_tools(tools, effective_conv_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
+            return tools if policy is None else bot_policy_mod.filter_tool_objects(tools, policy)
+
         prompt = build_prompt(
+            tool_names=[d.name for tool in _allowed_tools(base_tools) for d in tool.function_declarations or []],
             message=message,
             route=route,
             context=context,
@@ -626,13 +646,14 @@ async def _stream_chat_response(
             terse_text=terse_text,
             bot_context=bot_prompt_ctx,
             global_memory_text=caps.memory_block,
+            persona_text=caps.persona_block,
+            about_text=caps.about_block,
+            project_text=caps.project_block,
         )
         if policy is not None and policy.bot_id:
             interview = await asyncio.to_thread(bot_kickoff.prompt_block, policy.bot_id, run_context.current().conversation_id)
             if interview:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + interview)
-        if caps.personal_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if status_conversation_id:
             goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
             goal_frame = await asyncio.to_thread(goals.frame, status_conversation_id) if goal_block else None
@@ -654,8 +675,6 @@ async def _stream_chat_response(
         if caps.local_tools:
             # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
-        if caps.project_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
             guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
             if guidance:
@@ -828,18 +847,7 @@ async def _stream_chat_response(
                 "file": {"files": len(file_refs), "resolution": file_resolution.status},
             })
         else:
-            agentic_tools = [
-                PERSONAL_REMINDERS_TOOL,
-                WEB_SEARCH_TOOL,
-                CALCULATOR_TOOL,
-            ]
-            if not incognito:
-                agentic_tools.append(ASK_USER_QUESTION_TOOL)
-                agentic_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
-                if stored_files:
-                    agentic_tools.append(OPEN_FILE_TOOL)
-            if side_chat_mode and side_chat_id and not incognito:
-                agentic_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
+            agentic_tools = list(base_tools)
             if calc_tool_mode:
                 agentic_tools.append(calc_tool.CALC_TOOL)  # Calc v2: rumus interaktif lewat function call
             if artifact_tools_enabled() and prompt.response_plan is not None:
@@ -847,11 +855,9 @@ async def _stream_chat_response(
                 render_tool = render_tool_for(render_tool_kinds(prompt.response_plan, message))
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
-            if plan_active:
-                agentic_tools = plan_mode.filter_tools(agentic_tools, effective_conv_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
+            agentic_tools = _allowed_tools(agentic_tools)
             readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if calc_tool_mode else [])
             if policy is not None:
-                agentic_tools = bot_policy_mod.filter_tool_objects(agentic_tools, policy)
                 readonly_tools = bot_policy_mod.filter_tool_objects(readonly_tools, policy)
             force_calc = calc_tool_mode and calc_tool.should_force(message, route)
 

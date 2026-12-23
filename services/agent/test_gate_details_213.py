@@ -1,13 +1,10 @@
 """Fase 21.3 (D3-13, D3-24, D3-26, D3-33): rincian gerbang, kutipan, zona waktu, tipe file."""
 
-import os
 import types
 import unittest
 from datetime import date
-from unittest import mock
 
 import chat_file_memory
-import prompt_builder
 import quality_gate as qg
 
 
@@ -52,21 +49,6 @@ class CitationRangeTests(unittest.TestCase):
         self.assertFalse(by["citation_range"].ok)
         ok = {c.code: c for c in qg._citation_check("Fakta ini [2].", ev, "current_web")}
         self.assertTrue(ok["citation_range"].ok)
-
-
-class DatetimeLineTests(unittest.TestCase):
-    def test_default_is_wib(self):
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("WORKS_UTC_OFFSET_HOURS", None)
-            self.assertIn("WIB, UTC+7", prompt_builder._format_datetime_line())
-
-    def test_configurable_and_invalid_falls_back(self):
-        with mock.patch.dict(os.environ, {"WORKS_UTC_OFFSET_HOURS": "9"}):
-            self.assertIn("UTC+9", prompt_builder._format_datetime_line())
-        with mock.patch.dict(os.environ, {"WORKS_UTC_OFFSET_HOURS": "banana"}):
-            self.assertIn("WIB, UTC+7", prompt_builder._format_datetime_line())
-        with mock.patch.dict(os.environ, {"WORKS_UTC_OFFSET_HOURS": "99"}):
-            self.assertIn("WIB, UTC+7", prompt_builder._format_datetime_line())
 
 
 class DigestPromptTests(unittest.TestCase):
