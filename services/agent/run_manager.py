@@ -74,6 +74,10 @@ def _frame(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
+LIVE_CARD_PREFIX = 'data: {"type": "ask_user_question", "live_card": true'  # kartu izin yang hanya hidup di memori (cli_engine.live_cards)
+CARD_CLOSED_FRAME = _frame({"type": "card_closed"})  # pengganti frame kartu; klien mengabaikan jenis yang tidak dikenal
+
+
 def sse_event(seq: int, frame: str) -> str:
     """Frame dengan ``id:`` SSE agar klien bisa menyambung lagi lewat ``Last-Event-ID``."""
     return f"id: {seq}\n{frame}"
@@ -107,6 +111,7 @@ class Run:
     bot_id: Optional[str] = None  # id Bot aktif (Fase 35.4)
     context: Optional[run_context.RunContext] = None  # diisi _drive; dibaca Hard Stop untuk mode hidup tugas ini
     hard_stops: int = 0  # jumlah Hard Stop saat tugas dibuat
+    hold_seq: Optional[int] = None  # frame kartu izin hidup yang belum dijawab (37.3): langganan berhenti sesudahnya
 
     @property
     def finished(self) -> bool:
@@ -193,6 +198,7 @@ class RunManager:
         try:
             await self._run_io(task_store.append_events, run.id, batch)
         except Exception as exc:  # event log gagal tidak boleh menjatuhkan tugas; frame tetap ada di memori
+            batch = [(seq, run.events[seq - 1]) for seq, _ in batch]  # frame kartu bisa diganti selagi ditulis (37.3)
             run.unflushed = batch + run.unflushed  # kembalikan ke antrean: dicoba lagi pada siklus berikutnya (21.6-9, H-18)
             logger.warning("gagal menyimpan event tugas: %s", type(exc).__name__)
 
@@ -205,6 +211,27 @@ class RunManager:
             run.unflushed.append((seq, frame))
         for queue in run.subscribers:
             queue.put_nowait((seq, frame))
+
+    async def hold(self, run: Run, frame: str) -> int:
+        """Kirim frame kartu izin hidup; aliran klien berhenti sesudahnya sementara tugas tetap menunggu."""
+        seq = run.hold_seq = len(run.events) + 1
+        await self._emit(run, frame)
+        return seq
+
+    def release(self, run: Run, seq: int, frame: str) -> None:
+        """Ganti frame kartu ``seq`` di memori supaya replay tidak menampilkan kartu mati."""
+        run.events[seq - 1] = frame
+        run.unflushed = [(n, frame if n == seq else old) for n, old in run.unflushed]
+        if run.hold_seq == seq:
+            run.hold_seq = None
+
+    async def persist_frame(self, run: Run, seq: int) -> None:
+        if not run.persistent or not seq:
+            return
+        try:
+            await self._run_io(task_store.replace_event, run.id, seq, run.events[seq - 1])
+        except Exception as exc:  # noqa: BLE001 - replay dari log tetap menyaring frame kartu hidup
+            logger.warning("gagal mengganti frame kartu: %s", type(exc).__name__)
 
     async def _mark_partial(self, run: Run, final_status: str) -> None:
         message_id = run.outcome.get("partial_message_id")
@@ -422,14 +449,19 @@ class RunManager:
             async for item in self._replay_from_store(run_id, last_event_id):
                 yield item
             return
+        if run.hold_seq is not None and last_event_id >= run.hold_seq:
+            return
         queue: asyncio.Queue = asyncio.Queue()
-        backlog = list(enumerate(run.events[last_event_id:], start=last_event_id + 1))
+        backlog = range(last_event_id + 1, len(run.events) + 1)
         finished = run.finished
         if not finished:
             run.subscribers.add(queue)  # tanpa await antara snapshot dan pendaftaran: tidak ada frame yang terlewat/ganda
         try:
-            for seq, frame in backlog:
-                yield sse_event(seq, frame)
+            for seq in backlog:  # isi dibaca saat dikirim: frame kartu yang sudah dijawab tidak ikut
+                held = seq == run.hold_seq
+                yield sse_event(seq, run.events[seq - 1])
+                if held:
+                    return
             if finished:
                 return
             while True:
@@ -440,7 +472,11 @@ class RunManager:
                     continue
                 if item is None:
                     return
-                yield sse_event(*item)
+                seq = item[0]
+                held = seq == run.hold_seq
+                yield sse_event(seq, run.events[seq - 1])
+                if held:
+                    return
         finally:
             run.subscribers.discard(queue)
 
@@ -451,8 +487,8 @@ class RunManager:
         cursor = last_event_id
         while True:  # halaman demi halaman: tugas panjang punya lebih dari satu halaman event (21.6-10, H-19)
             page = await asyncio.to_thread(task_store.events_after, run_id, cursor, REPLAY_PAGE)
-            for seq, frame in page:
-                yield sse_event(seq, frame)
+            for seq, frame in page:  # kartu hidup tidak pernah berlaku di luar proses yang membuatnya
+                yield sse_event(seq, CARD_CLOSED_FRAME if frame.startswith(LIVE_CARD_PREFIX) else frame)
             if len(page) < REPLAY_PAGE:
                 break
             cursor = page[-1][0]

@@ -31,6 +31,10 @@ def append_events(task_id: str, events: list[tuple[int, str]]) -> None:
         )
 
 
+def replace_event(task_id: str, seq: int, frame: str) -> None:
+    db.execute("UPDATE agent_events SET frame = ? WHERE task_id = ? AND seq = ?", (frame, task_id, seq))
+
+
 def finish(task_id: str, status: str, error: Optional[str] = None) -> None:
     now = db.now_iso()
     db.execute(
