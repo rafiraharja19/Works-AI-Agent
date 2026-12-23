@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useBlocker } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
 import { Badge, PaneCard, Row } from "@/components/kit";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { ApiError } from "@/lib/api";
 import { botTeamsApi, extractBotApiError, type BotDetailResponse, type BotDoc, type BotDocKind, type BotDocSource, type BotRecord, type BotRevision } from "@/lib/bot-teams-api";
+import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 
 const KIND_LABEL: Record<BotDocKind, string> = { soul: "Soul", memory: "Memory" };
@@ -150,6 +152,21 @@ export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDeta
   const soulText = draft?.text ?? soul;
   const dirty = draft !== null && draft.text !== soul;
   const lines = entryLines(memory);
+  // N-9: Soul atau catatan yang belum disimpan ditanyakan dulu sebelum pindah halaman.
+  const unsaved = dirty || note.trim() !== "";
+  useBlocker({
+    disabled: !unsaved,
+    enableBeforeUnload: false,
+    shouldBlockFn: async ({ current, next }) => {
+      if (JSON.stringify([current.pathname, current.search]) === JSON.stringify([next.pathname, next.search])) return false;
+      const leave = await confirmAction("Your changes to this bot have not been saved.", { title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true });
+      if (leave) {
+        setDraft(null);
+        setNote("");
+      }
+      return !leave;
+    },
+  });
   const origins = new Map((history.data?.entries ?? []).map((entry) => [entry.text, entry]));
 
   function saveSoul() {

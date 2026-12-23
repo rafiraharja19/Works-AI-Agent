@@ -1,14 +1,19 @@
-/** Settings › Teams & bots (35.7, mockup Layar 2): identitas, bawaan, budget, kanal, catatan, arsip/hapus Tim; tab Bots. */
+/** Settings › Teams & bots tanpa tab (mockup navigasi): daftar → halaman Team (identitas, Bot, bawaan, budget, catatan, template, arsip/hapus) → halaman Bot. */
 
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useBlocker } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
 import { BrandLogo } from "@/components/provider-logo";
 import { FullAccessPill } from "@/components/chat-toolbar-actions";
-import { BotsSection } from "@/components/settings/bots-section";
-import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch, StaleNotice } from "@/components/settings/pane-form";
+import { CreateBotModal } from "@/components/bots/create-bot-modal";
+import { CreateTeamModal } from "@/components/bots/create-team-modal";
+import { BotPage } from "@/components/settings/bots-section";
+import { BotPickHint, BotRows, TeamsList } from "@/components/settings/teams-list";
+import { useTeamsNav, type TeamsPage } from "@/components/settings/teams-nav";
+import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, StaleNotice } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS, connectorLogo } from "@/components/settings/team-controls";
 import { TimeField } from "@/components/ui/date-time-field";
@@ -21,12 +26,14 @@ import {
   BOT_AVATAR_COLORS,
   botTeamsApi,
   teamDisplayName,
+  useBotDetail,
   useBotTeams,
   type BotStyle,
   type BotTeamSummary,
   type BotTeamUpdateInput,
   type TeamDetailResponse,
 } from "@/lib/bot-teams-api";
+import { ApiError } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { isBotPageTarget, SettingsTargetContext } from "@/lib/settings-index";
 import { downloadTextFile } from "@/lib/files/save-file";
@@ -38,64 +45,123 @@ const CHANNELS = [
   ["email", "Email", <Mail aria-hidden="true" className="size-4 text-muted-foreground" />],
 ] as const;
 
+const isGone = (error: unknown) => error instanceof ApiError && error.status === 404;
+
 export function TeamSection() {
-  const { teams } = useBotTeams();
-  const [teamId, setTeamId] = useState("");
-  const [tab, setTab] = useState<"team" | "bots">("team");
-  const selected = teams.find((team) => team.id === teamId) ?? teams[0];
+  const { teams, isFallback } = useBotTeams();
+  const { team: teamId, bot: botId, go } = useTeamsNav();
   const detail = useQuery({
-    queryKey: ["bot-team", selected?.id ?? ""],
-    queryFn: () => botTeamsApi.getTeam(selected!.id),
-    enabled: Boolean(selected),
+    queryKey: ["bot-team", teamId ?? ""],
+    queryFn: () => botTeamsApi.getTeam(teamId!),
+    enabled: Boolean(teamId),
     retry: false,
   });
+  const botDetail = useBotDetail(botId);
+  const [creatingTeam, setCreatingTeam] = useState(false);
+  const [newBotIn, setNewBotIn] = useState<string | null>(null);
 
-  // Pencarian ke bagian halaman Bot: buka tab Bots; tanpa Bot terbuka, daftarnya memberi petunjuk.
+  // Pemberitahuan hanya tampil di halaman induk tempat ia mendarat.
+  const [notice, setNotice] = useState<{ at: string; text: string } | null>(null);
+  const leave = (to: TeamsPage, text: string) => {
+    setNotice({ at: to.team ?? "", text });
+    go(to, { replace: true, force: true });
+  };
+  useEffect(() => {
+    if (!teamId) return;
+    if (isGone(detail.error) || detail.data?.team.archived) leave({}, "That team is no longer available.");
+    else if (botId && (isGone(botDetail.error) || botDetail.data?.bot.archived)) leave({ team: teamId }, "That bot is no longer available.");
+    else if (botId && botDetail.data && botDetail.data.bot.team_id !== teamId) go({ team: botDetail.data.bot.team_id, bot: botId }, { replace: true, force: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `go`/`leave` baru tiap render; pemicunya data di bawah ini.
+  }, [teamId, botId, detail.error, detail.data, botDetail.error, botDetail.data]);
+
+  // Isian yang menyimpan saat ditinggalkan (DraftText) disimpan dulu, juga saat kembali lewat Esc atau tombol mouse.
+  useBlocker({
+    enableBeforeUnload: false,
+    shouldBlockFn: () => {
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      return false;
+    },
+  });
+
+  // Pencarian: bagian halaman Bot tanpa Bot terbuka memberi petunjuk; bagian Team membuka halaman Team.
   const target = useContext(SettingsTargetContext);
   const [wanted, setWanted] = useState<string | null>(null);
   useEffect(() => {
-    if (!target || !isBotPageTarget(target)) return;
-    setTab("bots");
-    setWanted(target.label);
-  }, [target]);
+    if (!target || target.paneId !== "teams" || target.kind === "pane") return;
+    if (isBotPageTarget(target)) setWanted(botId ? null : target.label);
+    else if ((!teamId || botId) && !isFallback) go({ team: teamId ?? teams[0]?.id }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat target baru atau daftar Team selesai dimuat.
+  }, [target, isFallback]);
+  useEffect(() => {
+    if (botId) setWanted(null);
+  }, [botId]);
+
+  // "Open team notes" di halaman Bot: buka halaman Team, gulir ke kartunya, pindahkan fokus.
+  const [toNotes, setToNotes] = useState(false);
+  const team = detail.data?.team;
+  useEffect(() => {
+    if (!toNotes || botId) return;
+    const card = document.getElementById("team-notes");
+    if (!card) return;
+    setToNotes(false);
+    card.tabIndex = -1;
+    card.scrollIntoView?.({ block: "start" });
+    card.focus({ preventScroll: true });
+  }, [toNotes, botId, team]);
+
+  const openBot = (inTeam: string, bot?: string) => go({ team: inTeam, bot });
 
   return (
-    <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <Select
-          aria-label="Team"
-          className={PANE_SELECT}
-          value={selected?.id ?? ""}
-          options={teams.map((team) => ({ value: team.id, label: teamDisplayName(team) }))}
-          onValueChange={setTeamId}
-        />
-        {detail.data?.team.default_work_mode === "full_access" ? <FullAccessPill /> : null}
-        <SegmentedControl
-          variant="pane"
-          label="Team settings view"
-          value={tab}
-          options={[{ value: "team", label: "Team" }, { value: "bots", label: "Bots" }]}
-          onChange={setTab}
-        />
-      </div>
-      <StaleNotice query={detail} />
-      {detail.data ? (
-        /* Kartu berjudul (PaneCard) menyerahkan jarak antar kartu ke induk. */
-        <div className="flex flex-col gap-3">
-          {tab === "team" ? (
-            <TeamSettings key={detail.data.team.id} data={detail.data} />
-          ) : (
-            <BotsSection key={detail.data.team.id} team={detail.data.team} onTeamChange={setTeamId} onOpenTeam={() => setTab("team")} wanted={wanted} onWantedDone={() => setWanted(null)} />
-          )}
-        </div>
+    /* Kartu berjudul (PaneCard) menyerahkan jarak antar kartu ke induk. */
+    <div className="flex flex-col gap-3">
+      {notice && notice.at === (teamId ?? "") && !botId ? <PaneNote role="status">{notice.text}</PaneNote> : null}
+      {!teamId ? (
+        <TeamsList teams={teams} wanted={wanted} onOpen={openBot} onNewBot={setNewBotIn} onNewTeam={() => setCreatingTeam(true)} />
       ) : (
-        <PaneQuery query={detail}>{null}</PaneQuery>
+        <>
+          <StaleNotice query={detail} />
+          {!detail.data || !team ? (
+            <PaneQuery query={detail}>{null}</PaneQuery>
+          ) : botId ? (
+            <BotPage
+              botId={botId}
+              team={team}
+              onMoved={(target) => go({ team: target, bot: botId }, { replace: true, force: true })}
+              onArchived={(name) => leave({ team: team.id }, `${name} was archived.`)}
+              onOpenTeam={() => {
+                setToNotes(true);
+                go({ team: team.id });
+              }}
+            />
+          ) : (
+            <TeamSettings
+              key={team.id}
+              data={detail.data}
+              onRemoved={(text) => leave({}, text)}
+              bots={
+                <PaneCard title="Bots">
+                  {wanted ? <BotPickHint wanted={wanted} /> : null}
+                  <BotRows team={team} limit onOpen={(bot) => openBot(team.id, bot)} onNewBot={() => setNewBotIn(team.id)} />
+                </PaneCard>
+              }
+            />
+          )}
+        </>
       )}
-    </>
+      <CreateTeamModal open={creatingTeam} onOpenChange={setCreatingTeam} onCreated={(created) => go({ team: created.id })} />
+      <CreateBotModal
+        open={newBotIn !== null}
+        onOpenChange={(next) => {
+          if (!next) setNewBotIn(null);
+        }}
+        initialTeamId={newBotIn ?? undefined}
+        onCreated={(created, inTeam) => go({ team: inTeam, bot: created.id })}
+      />
+    </div>
   );
 }
 
-function TeamSettings({ data }: { data: TeamDetailResponse }) {
+function TeamSettings({ data, bots, onRemoved }: { data: TeamDetailResponse; bots: ReactNode; onRemoved: (notice: string) => void }) {
   const { team, ignored } = data;
   const { busy, errors, save, fail } = useSaver();
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -115,7 +181,7 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
     const ok = hard
       ? await confirmAction("The team, its Boss and its notes are removed. Chat history stays.", { title: `Delete ${name}?`, confirmLabel: "Delete team", destructive: true })
       : await confirmAction("The team is hidden from the sidebar. Chat history stays.", { title: `Archive ${name}?`, confirmLabel: "Archive team", destructive: true });
-    if (ok) await save("remove", () => botTeamsApi.removeTeam(team.id, hard));
+    if (ok && (await save("remove", () => botTeamsApi.removeTeam(team.id, hard)))) onRemoved(`${name} was ${hard ? "deleted" : "archived"}.`);
   }
 
   const listCount = (key: "allowed_tools" | "allowed_skills" | "allowed_mcp", available: string[] | undefined) => {
@@ -125,7 +191,7 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
 
   return (
     <>
-      <PaneCard title="Identity">
+      <PaneCard title="Identity" badge={team.default_work_mode === "full_access" ? <FullAccessPill /> : null}>
         <Row label="Photo and color" icon={<EntityAvatar entity={team} name={name} />}>
           <div role="group" aria-label="Team color" className="flex flex-wrap justify-end gap-1.5">
             {BOT_AVATAR_COLORS.map((swatch) => {
@@ -160,6 +226,8 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
         <SaveError message={errors.pinned} />
       </PaneCard>
       <AvatarPicker open={avatarOpen} onOpenChange={setAvatarOpen} botName={name} value={team} onSelect={(avatar) => void patch("photo", avatar)} />
+
+      {bots}
 
       <PaneCard title="Defaults for bots">
         <Row label="Engine and model" description="Engine: Works">
@@ -281,7 +349,7 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
         <SaveError message={errors.channels} />
       </PaneCard>
 
-      <PaneCard title="Team notes">
+      <PaneCard id="team-notes" title="Team notes">
         <PaneNote>Shared by every bot in this team. Quoted as notes, never as instructions.</PaneNote>
         <PaneBlock>
           <DraftText
