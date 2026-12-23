@@ -19,7 +19,7 @@ Do NOT load: `docs/history/`, `docs/contracts/ui-design.md`, or `docs/contracts/
 
 ## PR, CI, Merge & Post-Merge
 1. **PR & CI:** Every worker stops at PR. `ci-ok` (see `.github/workflows/ci.yml`) is the sole CI pass signal (`skipped` via path-filter is a pass).
-2. **Merge gate:** Merge **only** with explicit owner approval per PR when `OPEN` + `CLEAN` + `ci-ok` green (`gh pr merge --merge`, merge commit not squash). Docs-only PRs without CI still wait for owner OK.
+2. **Merge gate:** Merge **only** with explicit owner approval per PR when `OPEN` + `CLEAN` + `ci-ok` green (`gh pr merge --squash`, one PR = one commit on `main`). Docs-only PRs without CI still wait for owner OK.
 3. **Post-merge sync:** Immediately after any PR merges to `main`, run `git -C D:/VSCode/Works-AI-Agent pull --ff-only` so main checkout and `graphify-out/` update (fallback: `graphify update .`; never run `/graphify`).
 4. **Safe worktree cleanup (4 hard conditions, never `--force`):** Remove an old worktree only when (a) PR is merged or 0 commits ahead of `main`, (b) working tree is clean, (c) 0 unpushed commits, and (d) 0 active sessions. Leave uncertain/open worktrees and report to the owner.
 
