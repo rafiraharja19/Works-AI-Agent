@@ -5,15 +5,18 @@ import { useChatMode } from "@/lib/full-access";
 import { MODE_LABEL } from "@/lib/work-mode";
 
 /** Lencana Full access di header pane chat (31d.2): tidak bisa disembunyikan. Plan dan Auto cukup terlihat di composer. */
-export function FullAccessBadge({ conversationId, enabled = true }: { conversationId: string | null; enabled?: boolean }) {
-  const { mode } = useChatMode(conversationId, { enabled });
-  if (mode !== "full_access") return null;
+export function FullAccessPill() {
   return (
-    <span data-mode-badge={mode} className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-status-warning-bg px-2 py-px text-caption font-semibold leading-normal text-status-warning-text">
+    <span data-mode-badge="full_access" className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-status-warning-bg px-2 py-px text-caption font-semibold leading-normal text-status-warning-text">
       <TriangleAlert className="icon-sm" aria-hidden />
-      {MODE_LABEL[mode]}
+      {MODE_LABEL.full_access}
     </span>
   );
+}
+
+export function FullAccessBadge({ conversationId, enabled = true }: { conversationId: string | null; enabled?: boolean }) {
+  const { mode } = useChatMode(conversationId, { enabled });
+  return mode === "full_access" ? <FullAccessPill /> : null;
 }
 
 /**

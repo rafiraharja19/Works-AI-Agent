@@ -6,6 +6,7 @@ import { Mail } from "lucide-react";
 import { PaneCard, Row } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
 import { BrandLogo } from "@/components/provider-logo";
+import { FullAccessPill } from "@/components/chat-toolbar-actions";
 import { BotsSection } from "@/components/settings/bots-section";
 import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
@@ -58,6 +59,7 @@ export function TeamSection() {
           options={teams.map((team) => ({ value: team.id, label: teamDisplayName(team) }))}
           onValueChange={setTeamId}
         />
+        {detail.data?.team.default_work_mode === "full_access" ? <FullAccessPill /> : null}
         <SegmentedControl
           variant="pane"
           label="Team settings view"

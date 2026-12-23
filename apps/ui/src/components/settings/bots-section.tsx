@@ -1,6 +1,7 @@
 /** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; tab Soul & memory (35.6b). */
 
 import { useState, type ReactNode } from "react";
+import { FullAccessPill } from "@/components/chat-toolbar-actions";
 import { BotDocs } from "@/components/settings/bot-docs";
 import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
@@ -23,6 +24,8 @@ import {
   type BotTeamSummary,
   type BotUpdateInput,
   type PolicyField,
+  useTeamBots,
+  type BotPolicyFields,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
 
@@ -38,19 +41,28 @@ export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
   const bots = sortBotsBossFirst(team.bots);
   const open = bots.find((bot) => bot.id === botId);
   const detail = useBotDetail(open?.id);
+  // Bot hanya bisa Full access bila Timnya Full access; asal nilai diambil dari server (`policy.fields.work_mode`).
+  const teamFull = team.default_work_mode === "full_access";
+  const listed = useTeamBots(team.id).data;
+  const modeOf = (id: string) => (teamFull ? (listed?.find((bot) => bot.id === id)?.policy?.fields as BotPolicyFields | undefined)?.work_mode : undefined);
 
   if (!open) {
     return (
       <PaneCard title={`Bots in ${teamDisplayName(team)}`}>
         {bots.length === 0 ? <PaneNote>No bots in this team yet.</PaneNote> : null}
-        {bots.map((bot) => (
-          <Row key={bot.id} label={bot.name} description={formatRoleTag(bot.role_tag)} icon={<EntityAvatar entity={bot} name={bot.name} />}>
-            {bot.is_boss ? <Badge>Boss</Badge> : null}
-            <Button size={24} variant="secondary" aria-label={`Open ${bot.name}`} onClick={() => setBotId(bot.id)}>
-              Open
-            </Button>
-          </Row>
-        ))}
+        {bots.map((bot) => {
+          const mode = modeOf(bot.id);
+          const note = mode && (mode.source === "overridden" ? `Set on the bot: ${formatWorkModeLabel(mode.value)}` : "Inherited from the team");
+          return (
+            <Row key={bot.id} label={bot.name} description={note ? `${formatRoleTag(bot.role_tag)} · ${note}` : formatRoleTag(bot.role_tag)} icon={<EntityAvatar entity={bot} name={bot.name} />}>
+              {mode?.value === "full_access" ? <FullAccessPill /> : null}
+              {bot.is_boss ? <Badge>Boss</Badge> : null}
+              <Button size={24} variant="secondary" aria-label={`Open ${bot.name}`} onClick={() => setBotId(bot.id)}>
+                Open
+              </Button>
+            </Row>
+          );
+        })}
       </PaneCard>
     );
   }
@@ -219,7 +231,7 @@ function BotSettings({
           <SaveError message={errors.mode} />
           <ListSetting
             label="Folders"
-            description={origin(fields.allowed_folders, count)}
+            description={<>{origin(fields.allowed_folders, count)}<span className="block">Full access does not widen folders.</span></>}
             mode="lines"
             selected={fields.allowed_folders.bot_override ?? fields.allowed_folders.value}
             busy={busy}
@@ -238,7 +250,12 @@ function BotSettings({
               key={key}
               label={label}
               icon={key === "mcp" ? connectorLogo : undefined}
-              description={origin(fields[field], count)}
+              description={
+                <>
+                  {origin(fields[field], count)}
+                  {key === "skills" ? null : <span className="block">Full access does not add tools.</span>}
+                </>
+              }
               selected={fields[field].value}
               options={fields[field].team_value}
               busy={busy}
