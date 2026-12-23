@@ -194,16 +194,30 @@ describe("Recents by channel (14b.2c)", () => {
     expect(screen.getByText("Desk chat")).toBeTruthy();
   });
 
-  it("filter memakai ikon kanal dan tombol yang bisa menyusut (26.0)", async () => {
+  it("channel row: All then icons, empty channels hidden, names and tooltips (36.0f)", async () => {
     stubBackend(mixed);
     renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Tele chat");
-    const telegram = screen.getByRole("radio", { name: "Telegram" });
-    expect(telegram.querySelector("svg")).not.toBeNull();
-    expect(telegram.className).toContain("min-w-0");
-    expect(telegram.className).not.toMatch(/(^| )shrink-0/);
-    expect(telegram.querySelector("span")?.className).toContain("truncate");
-    expect(screen.getByRole("radio", { name: "All" }).querySelector("svg")).toBeNull();
+    const radios = screen.getAllByRole("radio");
+    expect(radios.map((radio) => radio.getAttribute("aria-label") ?? radio.textContent)).toEqual(["All", "Desktop", "Telegram"]);
+    for (const radio of radios.slice(1)) {
+      expect(radio.getAttribute("title")).toBe(radio.getAttribute("aria-label"));
+      expect(radio.querySelector("svg")).not.toBeNull();
+      expect(radio.textContent).toBe("");
+    }
+    expect(radios[0]!.textContent).toBe("All");
+    expect(screen.getByRole("radiogroup", { name: "Filter by channel" }).getAttribute("data-variant")).toBe("underline");
+  });
+
+  it("channel row: arrow keys move the choice and filter the list (36.0f)", async () => {
+    stubBackend(mixed);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Tele chat");
+    const all = screen.getByRole("radio", { name: "All" });
+    all.focus();
+    fireEvent.keyDown(all, { key: "ArrowRight" });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Desktop" }).getAttribute("aria-checked")).toBe("true"));
+    expect(screen.queryByText("Tele chat")).toBeNull();
   });
 
   it("stays flat with a single channel", async () => {
