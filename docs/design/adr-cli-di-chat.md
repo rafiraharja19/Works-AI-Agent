@@ -141,6 +141,8 @@ Rancangan 23M-0. Mockup: tab **Engine modes** di [mockup-fase-22.html](mockup-fa
 
 **Peta mesin → id sesi.** Usulan tabel baru `conversation_engine_sessions`: `conversation_id`, `engine`, `session_id`, `work_folder`, `engine_version`, `last_message_id` (pesan terakhir yang sudah dilihat mesin), `created_at`, `last_used_at`; kunci `(conversation_id, engine)`; ikut terhapus bersama percakapan. Migrasi = keputusan 7.
 
+**Pilihan mesin per percakapan (37.2, keputusan koordinator 2A, 2026-12-23).** Kolom `conversations.engine_id` dan `engine_model` (migrasi 0091). NULL berarti loop Works.
+
 **Ukuran paket serah-terima (KM-3).** Maksimal 12.000 karakter: `running_summary` ≤ 3.000, 10 pesan terakhir ≤ 6.000, aktivitas (berkas diubah, perintah, galat terakhir) ≤ 1.500, folder, todo, goal, memori ≤ 1.500. Bagian yang berasal dari web, berkas luar, atau keluaran tool tetap ditandai `untrusted`. Paket bisa dibuka dari pembatas "Switched to … · context passed".
 
 **Sesi kedaluwarsa** bila: resume gagal; CLI tidak lagi menemukan sesi; atau diam lebih dari 30 hari. Lalu sesi baru + paket penuh. Kembali ke sesi yang masih hidup: kirim hanya selisih sejak `last_message_id` dengan batas yang sama.
