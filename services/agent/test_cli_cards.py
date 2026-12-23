@@ -18,6 +18,7 @@ import main  # noqa: F401 - mendaftarkan modul yang ditambal `patch_main`
 import approval_card
 import approval_policy
 import approval_rule_card
+import automation_pause
 import bot_policy
 import channels
 import offline_stubs
@@ -29,7 +30,7 @@ from chat_pipeline import engine_turn
 from cli_engine import live_cards
 from cli_engine.registry import registry
 from cli_engine.session_manager import sessions
-from cli_engine.testing.contract import set_enabled
+from cli_engine.testing.contract import alive, set_enabled
 from cli_engine.testing.fake_engine import FakeEngine
 from conversations import set_engine
 from routers import approvals as approvals_router
@@ -279,6 +280,68 @@ class LifecycleTests(Case):
         seq = live_cards.get(card["pending_id"]).card_seq
         self.assertEqual(await drain(manager.subscribe(run.id, seq)), [])
         self.assertFalse(run.finished)
+
+
+class FullAccessHardStopTests(Case):
+    """Sesi 3: Hard Stop mematikan giliran CLI Full access beserta proses anaknya, di fase mana pun."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        work_mode.set_mode(self.cid, "full_access")
+
+    async def until(self, ready) -> None:
+        async with asyncio.timeout(10):
+            while not ready():
+                await asyncio.sleep(0.05)
+
+    async def pause(self, run) -> None:
+        await asyncio.to_thread(automation_pause.set_paused, True, channel="desktop")
+        await self.done(run)
+        self.assertEqual(run.status, "cancelled")
+
+    async def test_hard_stop_kills_the_engine_child(self) -> None:
+        run = await channels.layer.receive_message(channels.Principal("desktop"), "spawn", conversation_id=self.cid)
+        seen: list[str] = []
+
+        async def watch() -> None:
+            async with aclosing(manager.subscribe(run.id)) as stream:
+                async for chunk in stream:
+                    seen.append(chunk)
+
+        watcher = asyncio.create_task(watch())
+        await self.until(lambda: text(payloads(seen)).strip().isdigit())
+        child = int(text(payloads(seen)))
+        self.assertTrue(alive(child))
+        await self.pause(run)
+        await self.until(lambda: not alive(child))
+        await asyncio.wait_for(watcher, 10)
+
+    async def test_hard_stop_while_a_full_access_card_is_open(self) -> None:
+        run, card = await self.carded("ask:use mcp__works__marker")
+        await self.pause(run)
+        self.assertIsNone(live_cards.get(card["pending_id"]))
+        await self.refused(card["pending_id"], 409)
+
+    async def test_hard_stop_while_the_cli_is_still_starting(self) -> None:
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        pids = Path(folder.name) / "pids.txt"
+        script = Path(folder.name) / "slow_cli.py"
+        script.write_text(  # menjawab ``--version``, tetapi tidak pernah membalas ``initialize``
+            "import os, subprocess, sys, time\n"
+            "if '--version' in sys.argv:\n    print('1.0.0')\n    raise SystemExit\n"
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)\n"
+            f"open({str(pids)!r}, 'w').write(f'{{os.getpid()}} {{child.pid}}')\n"
+            "time.sleep(60)\n",
+            encoding="utf-8")
+        registry._engines.clear()
+        registry.register(FakeEngine(binary=script))
+        run = await channels.layer.receive_message(channels.Principal("desktop"), "halo", conversation_id=self.cid)
+        await self.until(lambda: pids.is_file() and len(pids.read_text().split()) == 2)
+        process, child = map(int, pids.read_text().split())
+        self.assertTrue(alive(process) and alive(child))
+        await self.pause(run)
+        await self.until(lambda: not alive(process) and not alive(child))
 
 
 class AuthorityTests(Case):
