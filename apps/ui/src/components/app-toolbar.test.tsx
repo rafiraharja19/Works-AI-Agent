@@ -199,7 +199,8 @@ describe("every page uses the toolbar", () => {
   it("AppToolbar is the only place that renders an <h1>", () => {
     const files = import.meta.glob("/src/**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const offenders = Object.entries(files)
-      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && /<h1[\s>]/.test(text))
+      // Settings is full-window (36.0a): no AppToolbar, its breadcrumb is the page heading.
+      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && !path.endsWith("/routes/settings.tsx") && /<h1[\s>]/.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
   });
