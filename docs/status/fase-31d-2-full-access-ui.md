@@ -1,44 +1,53 @@
-# 31d.2 UI mode Full access: serah terima (2026-12-23)
+# 31d.2 UI mode Full access: serah terima untuk sesi 3 (2026-12-23)
 
-Branch `fase-31d-2-full-access-ui` (dasar `a5429e47`). Belum ada PR, belum ada CI. Berhenti karena batas 2 compact; main chat diminta memecah sisa pekerjaan.
+Branch `fase-31d-2-full-access-ui` (dasar `a5429e47`). Sesi 1 dan 2 selesai: kode, tes, dan dokumen. Belum ada PR, belum ada CI.
 
 Sumber: `docs/design/adr-31d-full-access.md` (31d.2 dan Keputusan pemilik), `docs/design/mockup-31d-full-access.html` (disetujui), `docs/design/works-design.md`, `docs/contracts/ui-design.md`, `docs/contracts/git-ci-release.md`.
 
-## Selesai (commit `3b9682f6`)
+## Selesai
 
-- Butir 1: pilihan "Full access" tanpa dialog di `chat-mode-picker.tsx`, `team-controls.tsx` (Team dan Bot), dan jadwal (`jobs-tab.tsx`, `tasks-api.ts`).
-- Butir 2: lencana di header chat (`FullAccessBadge`) dan Recents; composer memakai gaya warning pada pemilih mode.
-- Butir 3: pilihan nonaktif beralasan untuk Web Remote, chat baru, chat Bot, asal email/webhook, dan Bot di bawah Team.
-- Butir 5: `refusalText` di `lib/activity/label.ts`, selalu tampil di `activity-group.tsx` dan `activity-compact.tsx`.
-- Butir 6: sudah dipaksa backend (`set_last_mode` menolak `full_access`).
+Sesi 1 (commit `3b9682f6`):
+
+- Pilihan "Full access" tanpa dialog di pemilih mode chat, kontrol Team dan Bot, dan jadwal.
+- Lencana di header chat dan Recents; composer memakai gaya warning pada pemilih mode.
+- Pilihan nonaktif beralasan untuk Web Remote, chat baru, chat Bot, asal email/webhook, dan Bot di bawah Team.
+- Teks penolakan selalu tampil di daftar aktivitas.
 - `ChatModeBadge` dihapus (tidak dirender di mana pun) beserta 3 tesnya; satu tes lama `team-section.test.tsx` diganti.
 
-## Sisa
+Sesi 2:
 
-1. Butir 4: awalan `[Full access]` di pesan kanal. Belum ada kode. Rencana: helper di `services/agent/channel_progress.py` memakai `work_mode.live_mode(run_context.RunContext(conversation_id=..., channel=...))` (sudah mencakup kebijakan Bot dan asal orang lain); pakai pada gelembung progres serta pesan akhir, pertanyaan, dan gagal di `telegram_gateway.py` (`_follow`, sekitar baris 530-583) dan `whatsapp_gateway.py` (`_follow`, sekitar baris 455-485). Di Full access, buang catatan `AUTO_RAN_NOTE` ("Auto mode"). Tes Python dulu, harus gagal; pola ada di `test_telegram_progress.py`.
-2. Vitest untuk lencana Recents dan pilihan jadwal (belum ada).
-3. Jalankan ulang Vitest terfokus: `full-access`, `chat-mode-picker`, `chat-toolbar-actions`, `team-section`, `bots-section`, `sidebar-recents`, `jobs-tab`, `workspace-tab-bar`, `components/activity`.
-4. Build (`rtk vite build`).
-5. `docs/security-model.md` §20 dan baris status ADR.
-6. Electron nyata (`WORKS_DATA_DIR` sementara, `NO_PROXY=127.0.0.1,localhost`), screenshot terang dan gelap di 1280 dan 720 px ke `docs/design/screenshots/31d-2/`, bandingkan dengan mockup, checklist §13 di isi PR.
-7. PR ke `main`, kawal `ci-ok`, JANGAN merge. Perlu persetujuan pemilik lewat screenshot.
+- Awalan `[Full access]` di pesan Telegram dan WhatsApp (`channel_progress.full_access_prefix`), mengikuti mode yang berlaku untuk run itu; run yang dipicu orang lain tidak berawalan.
+- Vitest untuk lencana Recents dan pilihan mode di jadwal.
+- Lencana "Inherited from the team" di daftar Bot, lencana header di pengaturan Team, catatan Folders/Tools/Connectors di pengaturan Bot.
+- `docs/security-model.md` §20 dan baris status ADR.
 
-## Hasil verifikasi
+## Sisa (sesi 3, sesudah PR #1091 merge)
+
+1. Merge `origin/main` bila PR #1091 sudah masuk (tanpa force push).
+2. Electron nyata (`WORKS_DATA_DIR` sementara, `NO_PROXY=127.0.0.1,localhost`), screenshot terang dan gelap di 1280 dan 720 px ke `docs/design/screenshots/31d-2/`, bandingkan dengan mockup, checklist §13 di isi PR.
+3. PR ke `main`, kawal `ci-ok`, JANGAN merge. Perlu persetujuan pemilik lewat screenshot.
+
+## Hasil verifikasi (sesi 2)
 
 - `npm run typecheck -w @works/ui`: bersih.
-- ESLint pada berkas yang diubah: 0 error, 5 peringatan `react-refresh` (belum dibandingkan dengan dasar).
-- Vitest: putaran pertama 105 lulus, 4 gagal dari 109; diperbaiki. Setelah itu `full-access.test.tsx` 11/11 lulus. Gabungan belum dijalankan ulang setelah perbaikan terakhir.
-- Urutan TDD dilanggar: kode UI ditulis sebelum tes dijalankan merah. Diperiksa sesudahnya: pada sumber lama 10 dari 11 tes baru gagal (`lib/full-access.ts` tetap ada karena berkas baru).
+- `npm run lint -w @works/ui`: exit 0. Pada berkas yang diubah: 0 error, 5 peringatan `react-refresh` (tidak dibandingkan dengan dasar).
+- `npm run build -w @works/ui`: exit 0 (ada peringatan ukuran chunk > 500 kB).
+- Vitest terfokus (`full-access`, `chat-mode-picker`, `chat-toolbar-actions`, `team-section`, `bots-section`, `sidebar-recents`, `jobs-tab`, `workspace-tab-bar`, `components/activity`, `design-tokens`): 297 lulus, 0 gagal, 19 berkas.
+- Python (`run_offline_tests.py -k`): `full_access` 60 OK, `work_mode` 12 OK, `telegram` 111 OK, `whatsapp` 46 OK.
+- Python `channel`: 74 tes, 3 gagal, semuanya `test_channel_signin.test_each_channel_rejects_expired_link_after_ten_minutes` (subtes telegram, whatsapp, email). Tes yang sama juga gagal pada ekspor commit `16f01df3`, sebelum perubahan kanal sesi 2 (di sana 2 subtes yang tampil: whatsapp, email). Tidak diperbaiki; periksa di CI.
 - CRLF: tidak ada.
-- Belum dijalankan: build, tes Python, Electron, screenshot, CI.
+- Belum dijalankan: Electron, screenshot, CI.
+- Sesi 1 melanggar urutan TDD: kode UI ditulis sebelum tes dijalankan merah. Diperiksa sesudahnya: pada sumber lama 10 dari 11 tes baru gagal. Tes sesi 2 dijalankan merah lebih dulu atau diperiksa merah pada sumber lama.
 
 ## Beda dari mockup (perlu disebut di PR)
 
 - Web Remote: semua pilihan mode nonaktif (mockup: hanya Full access), karena backend menolak perubahan mode dari remote.
 - Chat baru yang belum terkirim: Full access nonaktif (backend menolak menyimpannya sebagai mode terakhir).
-- Belum dibuat: lencana "Inherited from the team" di daftar Bot, lencana header di pengaturan Team, catatan Folders/Tools/MCP di pengaturan Bot.
+- Kartu "If you lower the mode while it is working" di mockup pengaturan Bot tidak dibuat (tidak termasuk daftar sisa sesi 2).
 
-## Celah backend (dilaporkan, tidak diperbaiki)
+## Celah untuk audit 31d.9 (tidak diperbaiki)
 
 1. `GET`/`PUT` mode percakapan tidak melihat kebijakan Bot: `GET` mengembalikan mode tersimpan, `PUT full_access` di chat Bot berhasil tetapi diabaikan saat jalan.
 2. Web Remote: chat Bot yang Full access berjalan tanpa kartu, tetapi UI remote tidak bisa menampilkan lencananya (`/api/bots` dan rute mode tidak ada di `remote_access.ALLOWED`).
+
+Pesan kanal susulan (aksi yang diusulkan, pemberitahuan jadwal) tidak berawalan `[Full access]`; tercatat di `docs/security-model.md` §20.
