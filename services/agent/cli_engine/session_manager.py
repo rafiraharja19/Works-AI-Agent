@@ -177,7 +177,8 @@ class SessionManager:
         if read_only and event.data.get("kind") not in READ_KINDS:
             decision, failure = permissions.DENY, None  # ditolak tanpa kartu; giliran tetap jalan
         else:
-            decision, failure = await permissions.decide(handler, event, self.limits.permission_seconds, entry.cancelled)
+            own = getattr(handler, "timeout_seconds", None)  # penangan berkartu menentukan sendiri batas tunggunya
+            decision, failure = await permissions.decide(handler, event, own() if own else self.limits.permission_seconds, entry.cancelled)
         assert entry.session is not None
         try:
             await asyncio.wait_for(entry.session.answer_permission(request_id, decision), self.limits.stop_seconds)

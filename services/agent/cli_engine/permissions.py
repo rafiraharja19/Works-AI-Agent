@@ -291,4 +291,10 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
                 approval_policy.remember_session(call.tool, call.args, conversation_id)
         return ALLOW
 
+    def timeout_seconds() -> float:
+        import approval_policy
+
+        return approval_policy.timeout_seconds() + 60  # longgar: kedaluwarsa kartu (tolak, giliran lanjut) harus lebih dulu dari penghentian proses
+
+    handler.timeout_seconds = timeout_seconds
     return handler

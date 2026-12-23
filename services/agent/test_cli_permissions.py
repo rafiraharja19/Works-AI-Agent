@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import approval_card
@@ -216,6 +217,19 @@ class TableTests(Case):
         with mock.patch.object(approval_policy, "timeout_seconds", return_value=0.01):
             self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), "deny")
         self.assertIn("expired", self.rows()[0]["summary"])
+
+    async def test_session_manager_waits_as_long_as_the_card(self) -> None:
+        async def slow(approval):
+            await asyncio.sleep(0.2)
+            return [{"selected": [approval_card.APPROVE_ID]}]
+
+        handler = engine_permissions.make_handler(str(self.work), slow)
+        manager = session_manager.SessionManager(limits=session_manager.Limits(permission_seconds=0.05))
+        answer = mock.AsyncMock()
+        entry = SimpleNamespace(cancelled=asyncio.Event(), session=SimpleNamespace(answer_permission=answer))
+        event = EngineEvent("permission_request", {"request_id": "r1", "name": "Bash", "kind": "shell", "input": {"command": "echo hi"}})
+        self.assertIsNone(await manager._permission(entry, event, handler, False))
+        answer.assert_awaited_once_with("r1", "allow")
 
     async def test_switching_to_plan_while_the_card_is_open_denies(self) -> None:
         async def switch(approval):
