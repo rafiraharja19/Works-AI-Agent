@@ -55,6 +55,17 @@ describe("SegmentedControl", () => {
     expect(beta.className).not.toContain("flex-1");
   });
 
+  it("underline variant: no box or background, active item gets a bottom line (36.0f)", () => {
+    render(<SegmentedControl label="Mode" variant="underline" value="b" options={OPTIONS} onChange={() => {}} />);
+    const group = screen.getByRole("radiogroup", { name: "Mode" });
+    const beta = screen.getByRole("radio", { name: "Beta" });
+    expect(group.className).toContain("border-b");
+    expect(group.className).not.toMatch(/(^| )bg-/);
+    expect(beta.className).toContain("flex-1");
+    expect(beta.className).toContain("data-[state=checked]:after:bg-foreground");
+    expect(beta.className).not.toContain("data-[state=checked]:bg-");
+  });
+
   it("varian default: label tampil penuh satu baris, tidak dipotong (11.2d)", () => {
     render(<SegmentedControl label="Mode" value="a" options={[{ value: "a", label: "A very long segment label" }]} onChange={() => {}} />);
     const item = screen.getByRole("radio", { name: "A very long segment label" });

@@ -55,7 +55,7 @@ const channel = (label) => ({
   route: "#/chat",
   ready: '[aria-label="Filter by channel"] button', // 11.1c: tunggu Recents termuat sebelum klik
   // 11.1c: `.click()` mengembalikan undefined, jadi versi lama `?.click() ?? "..."` selalu menulis catatan "tombol tidak ada" walau klik berhasil.
-  click: `(() => { const b = [...document.querySelectorAll('[aria-label="Filter by channel"] button')].find((x) => x.textContent.trim().toLowerCase() === ${JSON.stringify(label)}); if (!b) return "Works: tombol filter kanal tidak ada (seed tanpa percakapan untuk kanal ini)"; b.click(); return true; })()`,
+  click: `(() => { const b = [...document.querySelectorAll('[aria-label="Filter by channel"] button')].find((x) => (x.getAttribute("aria-label") ?? x.textContent).trim().toLowerCase() === ${JSON.stringify(label)}); if (!b) return "Works: tombol filter kanal tidak ada (seed tanpa percakapan untuk kanal ini)"; b.click(); return true; })()`,
   shot: "aside[data-sidebar-mode]",
 });
 const rail = (title, click = "") => ({ title, rail: true, ready: "[data-session-rail]", click: click ? `(async () => { await new Promise((r) => setTimeout(r, 900)); ${click} return true; })()` : undefined });
