@@ -1,19 +1,13 @@
 # Fase 31c.3: lapisan prompt
-- Status: ditahan
-- Diperbarui: 2026-12-24 06:17 WIB (sesi eab0444b, claude-sonnet-5-6 effort high)
+- Status: menunggu CI dan persetujuan merge (PR #1102)
+- Diperbarui: sesi penutup, claude-sonnet-5-6 effort medium
 - Branch / worktree: fase-31c-3-lapisan-prompt di D:\Works-AI-Agent\fase-31c-3-lapisan-prompt
-- Langkah terakhir selesai: langkah 1-7 tugas (kode + uji) sudah di-commit, sampai 5b0a8ca7
-- Langkah berikutnya: suite luas, dokumen, merge origin/main, PR, kawal `ci-ok`
-- Menunggu: main chat memecah sisa pekerjaan (batas 2 kali compact tercapai)
+- Langkah terakhir selesai: merge origin/main, 480 tes fokus OK, PR #1102
+- Langkah berikutnya: `ci-ok` hijau, lalu pemilik memutuskan merge
+- Menunggu: CI
 - Rencana disetujui: docs/design/adr-31c-konteks-prompt.md bagian 2.3
 - Bahan: services/agent/test_prompt_layers.py
 - Aturan khusus alur: backend saja, tanpa UI; jangan merge; jangan force push
-
-## Sisa pekerjaan
-1. Jalankan suite luas lagi (prompt, response_planner, quality_gate, schedule, bot_memory, personal, project_instructions, stream, resume, context). Terakhir penuh sesudah langkah 2: 1157 tes OK (skipped=1), 68 modul. Sesudah langkah 3-7 baru tes fokus.
-2. Perbarui docs/PLAN.md, ADR bila perlu, dan berkas ini.
-3. `git fetch`, merge origin/main (sudah maju: #1097, #1100), buka PR ke `main`, kawal `ci-ok`. Jangan merge.
-4. Kirim `worker_done`.
 
 Tes berjalan lewat pembungkus yang mengimpor `run_offline_tests` lebih dulu (memberi `WORKS_DATA_DIR` sementara dan env offline CI), lalu `unittest`. `unittest` polos menghasilkan banyak 403 palsu.
 
