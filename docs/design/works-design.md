@@ -21,32 +21,61 @@ Alur saat aturan tidak ada di sini: cari di dokumen ini → mockup terkait → h
 3. **Paling banyak dua tombol per baris.** Aksi utama baris + menu ⋯. Aksi jarang dan berbahaya masuk ⋯.
 4. **Ungkap bertahap.** Yang jarang dipakai terlipat: "Advanced", accordion satu terbuka, grup terlipat dengan hitungan, "Show all N".
 5. **Keputusan bernomor.** Kartu izin dan pertanyaan memakai baris bernomor (kbd 1, 2, 3) yang bisa dipilih dengan keyboard.
-6. **Tiga suara huruf.** Inter untuk antarmuka, Source Serif 4 untuk jawaban agent, JetBrains Mono untuk id, path, perintah, dan kunci.
+6. **Tiga suara huruf.** Geist untuk antarmuka, Source Serif 4 untuk jawaban agent, JetBrains Mono untuk id, path, perintah, dan kunci.
 7. **Keadaan jujur.** Setiap komponen punya keadaan kosong, memuat, gagal, nonaktif, dan selesai yang digambar, bukan hanya keadaan bahagia.
 8. **Kalimat awam dulu, teknis di belakang.** Kalimat satu baris yang menjelaskan akibat; rincian teknis di "Advanced" atau panel terbuka.
 
 ## 2. Warna
 
-Nilai sama di kedua mockup (14b memakai nama `--surface-*`, 22 memakai `--bg`/`--surface`). Kolom terakhir = nama di `apps/ui/src/styles.css`.
+Latar dan kontras mengikuti pola Orca, disetujui pemilik 2026-12-23 ([mockup-kontras-baru.html](mockup-kontras-baru.html), [mockup-settings-baru.html](mockup-settings-baru.html)). Kode belum memakainya: pemasangan bertahap E1–E6, daftar periksanya di [pemasangan-desain-baru.md](pemasangan-desain-baru.md). Kolom "Token" adalah nama di `apps/ui/src/styles.css`; baris bertanda * belum ada di kode dan namanya (diambil dari mockup) boleh disesuaikan di E1.
 
-| Peran | Terang | Gelap | 14b | 22 | Aplikasi |
-|---|---|---|---|---|---|
-| Kartu, sheet, kolom chat | `#ffffff` | `#1c1c1e` | `--surface-2` | `--bg` | `--card`, `--color-card` |
-| Latar pane terkelompok | `#f2f2f7` | `#2c2c2e` | `--surface-1` | `--surface` | `--color-grouped` |
-| Latar dalam, trek, kepala grup hover | `#e5e5ea` | `#3a3a3c` | `--surface-0` | `--surface-2` | `--bg-elev-2` |
-| Teks utama | `#000` | `#fff` | `--text-primary` | `--fg` | `--color-foreground` |
-| Teks kedua | `rgba(60,60,67,.75)` | `rgba(235,235,245,.6)` | `--text-secondary` | `--muted` | `--color-muted-foreground` |
-| Garis | `rgba(60,60,67,.29)` | `rgba(84,84,88,.6)` | `--border` | `--border` | `--border` |
-| Garis kontrol | `rgba(60,60,67,.4)` | `rgba(84,84,88,.9)` | `--border-strong` | `--border-strong` | `--border-strong` |
-| Garis input | `#8e8e93` | `#8e8e93` | `--border-stronger` | `--border-emphasis` | `--border-emphasis` |
-| Aksen (fokus, switch) | `#007aff` | `#0a84ff` | `--border-accent` | `--accent` | `--accent` |
-| Isi tombol primary | `#0066d6` | `#0066d6` | `--fill-accent` | `--primary` | `--color-primary` |
-| Tautan, teks aksen | `#0062cc` | `#4da3ff` | `--text-accent` | `--link` | `--accent-link` |
-| Latar aksen lembut | `rgba(0,122,255,.12)` | `rgba(10,132,255,.18–.2)` | `--bg-accent` | `--bg-accent` | `--color-info-bg` |
-| Bahaya teks / latar / garis | `#bc1b11` / `rgba(215,0,21,.12)` / `#d70015` | `#ff7a72` / `rgba(255,69,58,.18–.2)` / `#ff453a` | `--*-danger` | `--danger-text`, `--bg-danger`, `--danger` | `--color-destructive*` |
-| Berhasil | `#187034` / `rgba(52,199,89,.16)` / `#34c759` | `#30d158` / `rgba(48,209,88,.16–.18)` | `--*-success` | `--success-*` | status success |
-| Peringatan | `#a84b00` / `rgba(255,149,0,.16)` / `#ff9500` | `#ff9f0a` / `rgba(255,159,10,.16–.2)` | `--*-warning` | `--warning-*` | status warning |
-| Scrim | `rgba(0,0,0,.4)` | `rgba(0,0,0,.6)` | — | `--overlay` | `--color-scrim` |
+| Token | Terang | Gelap | Dipakai di mana |
+|---|---|---|---|
+| `--bg` | `#ffffff` | `#0a0a0a` | Latar aplikasi |
+| `--bg-elev` | `#ffffff` | `#171717` | Permukaan terangkat; latar jendela Activity gelap |
+| `--bg-elev-2` | `#f5f5f5` | `#262626` | Latar dalam, trek, meter, latar kode inline |
+| `--card`, `--pop` | `#ffffff` | `#171717` | Kartu, popover, jendela Activity |
+| `--grouped-bg` | `#ffffff` | `#0a0a0a` | Latar halaman Settings dan halaman berkartu |
+| `--grouped-card` | `#ffffff` | `#171717` | Kartu di atas `--grouped-bg` |
+| `--selected` | `#eaeaea` | `#353535` | Baris terpilih |
+| `--shell`* | `#f5f5f5` | `#2a2a2a` | Sidebar kiri, sidebar Settings, kotak jawaban di jendela Activity; tema terang juga seluruh panel kanan |
+| `--shell-hover`* | `#efefef` | `#303030` | Baris sidebar saat disorot |
+| `--shell-selected`* | `#eaeaea` | `#353535` | Baris sidebar aktif, badge di sidebar |
+| `--chat-bg`* | `#ffffff` | `#151515` | Kanvas percakapan |
+| `--chat-fg`* | `#272727` | `#d6d6d6` | Teks percakapan |
+| `--chat-surface`* | `#ffffff` | `#1e1e1e` | Composer dan kartu di dalam percakapan (K3) |
+| `--fg` | `#0a0a0a` | `#f0f0f0` | Teks utama, judul |
+| `--muted` | `#696969` | `#acacac` | Teks kedua, catatan, label bagian, baris Recents yang sudah dibaca |
+| `--border` | `#e5e5e5` | `rgba(255,255,255,.08)` | Garis kartu dan pemisah (hiasan, bukan batas kontrol) |
+| `--border-strong` | `#e5e5e5` | `rgba(255,255,255,.16)` | Tepi jendela mengambang, kartu K4 |
+| `--border-emphasis` | `#8e8e93` | `#737373` | Garis input dan kontrol |
+| `--ctl-line`* | `#8e8e93` | `#7a7a7a` | Garis kontrol di dalam jendela Activity |
+| `--status-info-text` | `#005ab8` | `#5aaaff` | Titik belum dibaca, teks info |
+| `--accent` | `#007aff` | `#e5e5e5` | Fokus, switch (gelap: §2.1) |
+| `--primary` | `#0066d6` | `#e5e5e5` | Isi tombol primary |
+| `--accent-link` | `#0062cc` | `#4da3ff` | Tautan, teks aksen |
+| `--destructive-text` | `#bc1b11` | `#ff7a72` | Teks bahaya |
+| `--status-success-text` / `--status-warning-text` | `#187034` / `#a84b00` | §2.1 | Teks status |
+| `--color-scrim` | `rgba(0,0,0,.4)` | `rgba(0,0,0,.6)` | Scrim dialog |
+
+Warna status (latar lembut dan warna penuh) dan token gelap yang tidak ada di tabel ini memakai §2.1. Tema `tasku-light` dan `data-contrast="more"` tidak diubah oleh keputusan 2026-12-23; keduanya diperiksa ulang saat E1 dan mode kontras tinggi tidak boleh dilunakkan. Blok kode tetap gelap di kedua tema. Terminal tidak diubah.
+
+### 2.0 Ketajaman dan kontras (pemilik 2026-12-23)
+
+- **Urutan ketajaman.** Teks chat tidak boleh lebih tajam daripada teks utama sidebar: kontras `--chat-fg` di atas `--chat-bg` ≤ kontras `--fg` di atas `--shell`. Tangga teks: judul tebal > teks sidebar dan kartu > teks baca panjang (chat) > teks `--muted`.
+- **Teks minimal 4,5:1**, termasuk `--muted` di atas baris terpilih (terang 4,56; gelap 5,40).
+- **Garis kontrol minimal 3:1** terhadap latar di belakangnya (input, saklar mati, kotak jawaban). Di tema terang `#8e8e93` hanya 2,99 di atas `#f5f5f5`, jadi kontrol berbatas garis diletakkan di atas putih (3,26).
+- **Belum dibaca:** judul `--fg` tebal 600 dan titik `--status-info-text`. Baris yang sudah dibaca memakai `--muted` berat 400.
+- **Kontrol sidebar tanpa garis tepi**; keadaan dibedakan dengan latar `--shell-hover` dan `--shell-selected`.
+
+| Pasangan | Terang | Gelap |
+|---|---|---|
+| `--chat-fg` di atas `--chat-bg` | 14,94 | 12,56 |
+| `--fg` di atas `--shell` | 18,16 | 12,60 |
+| `--muted` di atas `--shell` | 5,04 | 6,32 |
+| `--muted` di atas `--card` | 5,49 | 7,90 |
+| `--border-emphasis` di atas `--card` | 3,26 | 3,78 |
+| `--ctl-line` di atas `--shell` | (di atas putih 3,26) | 3,34 |
 
 Aturan:
 - Warna status selalu tiga serangkai: teks gelap di atas latar lembut, garis atau titik dengan warna penuh. Teks status tidak pernah memakai warna penuh di atas putih.
@@ -55,7 +84,7 @@ Aturan:
 
 ### 2.1 Palet Tema Gelap Orca Dark & Matriks Kontras WCAG 2.x (Fase 28.0 — disetujui pemilik 2026-12-09)
 
-> **Status: DISETUJUI pemilik 2026-12-09 (acuan tunggal implementasi 28.1 setelah PR #886 merge).** Ruang lingkup hanya blok tema gelap (`:root, :root[data-theme="dark"]` dan blok gelap `data-contrast="more"` di `apps/ui/src/styles.css`, butir G1). Tema terang (`light`) dan `tasku-light` tidak diubah. Nilai di tabel §2 di atas tetap berlaku di aplikasi sampai irisan 28.1 diterapkan.
+> **Status: DISETUJUI pemilik 2026-12-09 (diterapkan di 28.1).** Ruang lingkup §2.1 hanya blok tema gelap (`:root, :root[data-theme="dark"]` dan blok gelap `data-contrast="more"` di `apps/ui/src/styles.css`, butir G1). Tema terang diatur tabel §2 (diubah 2026-12-23).
 
 #### 2.1.1 Palet Orca Dark (monokrom penuh) dan sumbernya
 
@@ -239,19 +268,23 @@ Keputusan di bawah ditetapkan pemilik pada **2026-12-09** dan menjadi acuan tung
 | `title` | 15 px / 1.35 / 600 | Judul kartu, judul sheet, judul kartu pertanyaan (500) |
 | `voice` | 16 px serif / 1.65 / 400 | Jawaban agent di chat |
 | `section` | 17 px / 1.35 / 600 | Judul bagian di dalam pane (mis. "Popular MCPs") |
-| `pane` | 20 px / 1.3 / 600 | Judul pane Settings, judul halaman |
+| `pane` | 24 px / 1.3 / 600 | Judul halaman tingkat pertama (Settings dan halaman utama), token `--settings-pane-title` |
+| `pane-desc` | 14 px / 1.45 / 400, `--muted` | Deskripsi di bawah judul halaman tingkat pertama |
+| `row` | 14 px / 500 (catatan 12,5 / 400) | Label baris isian di kartu K1 dan K2 |
 | `display` | 26 px / 1.25 / 600 | Halaman induk (landing, judul mockup) |
 | `mono` | 12 px | id model, path, perintah, kunci tersamar "…abcd" |
 
 Tebal hanya 400, 500, 600. Tidak ada huruf kapital semua; tidak ada letter-spacing kecuali label meta (.04em bila perlu).
 
+Font antarmuka adalah **Geist** (`@fontsource-variable/geist`, lisensi OFL-1.1), menggantikan Inter; bawaan setelan font ikut diganti (`apps/ui/src/lib/local-fonts.ts`). Font jawaban chat (Source Serif 4) dan kode (JetBrains Mono) tidak berubah.
+
 ## 4. Spasi, ukuran, radius, garis, bayangan
 
-**Spasi** (paling sering di kedua mockup): 2, 4, 6, **8**, 10, 12, 14, 16, 24 px. Jarak antar kartu dalam pane 12 px; antar seksi halaman 24–40 px.
+**Spasi** (paling sering di kedua mockup): 2, 4, 6, **8**, 10, 12, 14, 16, 24 px. Jarak antar kelompok kartu K1/K2 40 px; jarak antar kartu lain 12 px.
 
 | Ukuran | Nilai |
 |---|---|
-| Baris daftar | `padding 9px 14px`, `min-height 44px` |
+| Baris kartu K1/K2 | `padding 9px 0` di dalam kartu berisi `0 20px`, `min-height 44px` |
 | Kepala kartu | `padding 10px 14px` |
 | Kepala grup | `padding 7px 14px`, latar `surface`, teks 13 tebal + hitungan 12 |
 | Tombol | `padding 5–6px 12px`, tinggi 28–32 px |
@@ -261,13 +294,30 @@ Tebal hanya 400, 500, 600. Tidak ada huruf kapital semua; tidak ada letter-spaci
 | Kolom chat | `--chat-column-width` (± 680 px) |
 | Nav Settings | 256 px (`w-64`, layar penuh) |
 
-**Radius:** 4 (kode inline), 6 (item menu, tombol dalam segmented), **8** (kontrol, callout, input), 10 (kotak ikon 40 px), **12** (kartu, sheet, popover), **16** (dialog, keputusan pemilik 2026-12-10; composer 16 juga), **16 (composer; keputusan pemilik 2026-11-24, bukan 20 seperti mockup 22)**, 999 (badge, chip, switch). Bingkai ponsel 28 hanya di mockup.
+**Radius:** 4 (kode inline), 6 (item menu, tombol dalam segmented), **8** (kontrol, callout, input, baris sidebar), 10 (kotak ikon 40 px), **12** (kartu K4, sheet, popover), **14** (kartu K1–K3, jendela Activity), **16** (dialog, keputusan pemilik 2026-12-10; composer 16 juga, keputusan pemilik 2026-11-24), 999 (badge, chip, switch). Bingkai ponsel 28 hanya di mockup.
 
-**Garis:** semua garis 0,5 px. `border` untuk pemisah, `border-strong` untuk kontrol, `border-emphasis` untuk input.
+**Garis:** tepi dan pemisah kartu K1–K4 1 px (mengikuti mockup 2026-12-23); garis lain 0,5 px. `border` untuk pemisah, `border-strong` untuk kontrol, `border-emphasis` untuk input.
 
 **Bayangan:** kartu datar tanpa bayangan. Benda melayang (menu, popover, sheet, dialog, toast, panel `/`): `0 8px 28px rgba(0,0,0,.18)` terang, `.5` gelap. Segmented aktif: `0 1px 2px rgba(0,0,0,.15)`.
 
 **Lapisan (z-index):** isi 0 · dock composer 2 · menu dan popover 3 · scrim + sheet/dialog 4 · bar atas lengket 5–6.
+
+### 4.1 Anatomi kartu K1–K8 (pemilik 2026-12-23)
+
+Acuan gambar: [mockup-kartu-baru.html](mockup-kartu-baru.html). Warna mockup itu sedikit berbeda (latar `#f2f2f7` terang); yang berlaku tabel §2. "Menjorok" = garis pemisah berhenti sejauh padding kartu dari tepi.
+
+| Kategori | Judul | Garis | Ukuran |
+|---|---|---|---|
+| **K1** kartu isian | 15/600 dan deskripsi 12,5 `--muted`, **di luar** kartu | antar isian menjorok 20 px; baris pertama tanpa garis | radius 14, garis 1 px, isi `0 20px`, baris min 44 px (`9px 0`), judul ke kartu 12 px, antar kelompok 40 px |
+| **K2** daftar yang bisa diklik | sama dengan K1 | sama dengan K1; sorotan `--fg` 5% penuh sampai tepi kartu dan garis di sebelahnya disembunyikan | sama dengan K1 |
+| **K3** kartu di percakapan | 15/600 **di dalam**, jenis 12 `--muted` | header dan footer **penuh**; antar butir menjorok 14 px; sel grid: garis tegak menjorok 10 px atas-bawah | radius 14, latar `--chat-surface`, header dan footer `10px 14px` |
+| **K4** kartu ringkas panel kanan | tombol lipat 13/600 **di dalam** (`aria-expanded`) | antar sumber menjorok 12 px | radius 12, garis `--border-strong`, isi `0 12px`, baris 12–12,5 px |
+| **K5** garis struktur (toolbar, header panel, footer dialog, pemisah sidebar) | tidak berubah | **penuh** | batang `8px 12px` |
+| **K6** tabel, diff, kode, log | tidak berubah | **penuh**, 1 px per sel | tidak berubah |
+| **K7** tanpa kartu (baris datar, banner, chip) | tidak berubah | tidak berubah | tidak berubah |
+| **K8** dialog dan popover | di header mengambang (tidak berubah) | header dan footer **penuh** | radius 16, header dan footer `10px 16px` |
+
+Judul halaman 24/600 dengan deskripsi 14 `--muted` hanya di halaman tingkat pertama (N-2).
 
 ## 5. Gerak
 
@@ -286,8 +336,8 @@ Tebal hanya 400, 500, 600. Tidak ada huruf kapital semua; tidak ada letter-spaci
 
 ## 7. Tata letak
 
-- **Jendela:** sidebar (riwayat, Inbox, Knowledge, Tasks, Settings) · kolom chat · Session rail melayang di kanan. Side chat bertab dari kanan (menciut bila kolom < 860 px).
-- **Settings (36.0a: mengisi seluruh jendela, menggantikan sidebar):** nav 220 px berkelompok (General, Models, Safety, Work, Devices) + pane `surface` dengan judul 20 px, kalimat pembuka 13 px, lalu kartu.
+- **Jendela:** sidebar (riwayat, Inbox, Knowledge, Tasks, Settings) · kolom chat · Session rail melayang di kanan. Side chat bertab dari kanan (menciut bila kolom < 860 px). Activity adalah jendela mengambang di depan isi apa pun (§9), bukan bagian panel sesi.
+- **Settings (36.0a: mengisi seluruh jendela, menggantikan sidebar):** sidebar 256 px `--shell` berkelompok + pane `--grouped-bg` berkolom 720 px: judul 24 px, deskripsi 14 px, lalu kelompok K1/K2 (§4.1).
 - **Pane panjang:** segmented control di puncak pane membagi isi; satu segmen tampil sekaligus.
 - **Lebar uji:** 720, 1280, 1920. Di bawah 760 px nav menjadi strip mendatar di atas. Grid kartu 5 kolom jatuh ke 3 di bawah 900 px.
 - **Chat:** bubble pengguna kanan (latar `surface`, radius 16), jawaban serif tanpa bubble, baris aktivitas 13 px abu-abu di antaranya, dock di bawah (chip, strip, composer).
@@ -306,7 +356,7 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Switch sm | 28×16, knob 12, untuk menu dan rail (`size="sm"`) | nyala, mati, nonaktif |
 | Segmented control | trek `surface-2`, tombol aktif latar kartu + bayangan tipis + 600; varian `fill` lebar penuh | tiap nilai terpilih |
 | Input / Textarea / Select | garis `border-emphasis`, radius 8 | kosong + placeholder, terisi, galat inline, nonaktif |
-| Card | kepala (judul 15 + catatan 12 + aksi kanan) lalu baris dipisah garis rambut; `pnote` 12 px di kaki | isi, kosong (`empty` 28 px tengah) |
+| Card | anatomi per kategori di §4.1; aksi kelompok di kanan judul; `pnote` 12 px di kaki | isi, kosong (`empty` 28 px tengah) |
 | Row | label + sub 12 px + kanan (badge, nilai, ≤ 2 tombol) | biasa, galat (sub merah), nonaktif |
 | Group head | tombol lebar penuh, chevron, nama tebal, hitungan | terlipat, terbuka, saat cari (terbuka otomatis, tidak bisa ditutup) |
 | Accordion row | kepala tombol `aria-expanded`, detail di bawahnya; satu terbuka sekaligus | tertutup, terbuka |
@@ -342,7 +392,7 @@ Baris sakelar di menu dan popover (menu ⋯, rail) memakai `Switch size="sm"` (2
 Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html) (disetujui pemilik 2026-12-23). Aturan ini berlaku untuk pengaturan, panel, dan halaman rincian. Setiap panel, halaman pengaturan, dan halaman rincian baru atau yang diubah wajib memenuhinya (lihat `ui-design.md` butir 7).
 
 - **N-1 Satu daftar.** Halaman pertama sebuah bagian langsung menampilkan semua isinya, dikelompokkan bila bertingkat. Setiap baris dapat diklik dan membuka tujuannya dalam satu klik.
-- **N-2 Satu jejak.** Posisi hanya ditunjukkan oleh satu jejak di header, misalnya `Settings › Teams & bots › Marketing › Scribe`. Setiap induk dapat diklik. Dilarang mengulang posisi lewat judul halaman kedua, tombol "Back to ...", atau pemilih.
+- **N-2 Satu jejak.** Posisi hanya ditunjukkan oleh satu jejak di header, misalnya `Settings › Teams & bots › Marketing › Scribe`. Setiap induk dapat diklik. Dilarang mengulang posisi lewat judul halaman kedua, tombol "Back to ...", atau pemilih. Pengecualian: halaman **tingkat pertama** menampilkan judul 24 px dan deskripsi; halaman rincian hanya jejak.
 - **N-3 Tanpa kontrol perpindahan tambahan.** Tab, segmen, dan dropdown tidak dipakai untuk berpindah halaman atau bagian. Segmen tetap boleh untuk memilih nilai (Short/Balanced/Detailed) dan untuk menyaring satu daftar yang sama.
 - **N-4 Satu halaman panjang.** Rincian ditampilkan sebagai kartu berurutan dalam satu halaman, bukan dipecah ke tab. Isi terpusat di kolom maksimal 720 px.
 - **N-5 Daftar terkendali.** Daftar yang bisa memanjang di dalam halaman rincian menampilkan 5 baris terbaru dengan "Show all <jumlah>" dan "Show less". Tidak ada area gulir di dalam halaman.
@@ -354,6 +404,18 @@ Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html)
 **Batas berlaku:** pengaturan, panel, dan halaman rincian. Halaman kerja yang memang butuh daftar dan rincian berdampingan atau memilih banyak baris (misalnya Inbox dan Tasks) mengikuti N-2, N-5, N-7, N-8, dan N-9; bentuk lainnya diputuskan pemilik setelah audit navigasi 2026-12-23.
 
 **Titik putus N-8:** kode Settings (`apps/ui/src/routes/settings.tsx`) memakai `md:` Tailwind, yaitu 768 px. Angka ini sama dengan N-8.
+
+### Jendela Activity (pemilik 2026-12-23)
+
+Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sidebar Items di [mockup-tim-bot-suplemen.html](mockup-tim-bot-suplemen.html) (K1, K2) **digantikan** oleh jendela ini.
+
+- **AC-1** Satu jendela mengambang di semua tab, di depan isi apa pun (kanan atas, lebar 380 px, radius 14, tepi `--border-strong`, bayangan `0 16px 48px rgba(0,0,0,.45)`). Latar gelap `#171717`, kotak jawaban `#2a2a2a`; terang putih dan `#f5f5f5`.
+- **AC-2** Bagian berurutan: Needs you, Working, Stale (terlipat), Done. Bagian kosong disembunyikan.
+- **AC-3** Item digabung di sini. Tiap baris berlabel asal: Item, Permission, Chat, Agent, atau Schedule.
+- **AC-4** Dibuka dari chat Bot: langsung tersaring ke Team Bot itu. Dari tab lain: semua Team.
+- **AC-5** Ditutup dengan X, Escape, atau klik di luar.
+- **AC-6** Tombolnya ikon berangka: jumlah yang menunggu dari semua Team.
+- **AC-7** Panel sesi tidak ikut terbuka dan hanya berisi kartu sesi.
 
 ## 10. Teks
 
@@ -380,6 +442,8 @@ Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html)
 5. Tiap pilihan visual ditanyakan ke pemilik sebelum digambar (pilihan ganda, rekomendasi pertama). Nomor umpan balik N = foto N.
 6. Diperiksa dengan tangkapan layar (Edge headless atau tab Orca) sebelum PR.
 
+**Gaya 2026-12-23 pada mockup lain.** [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html), [mockup-memory-skills.html](mockup-memory-skills.html), dan mockup Activity mengikuti token, font, dan anatomi kartu baru **tanpa mengubah susunannya**.
+
 ## 13. Checklist review UI (jawab ya/tidak)
 
 1. Hanya satu primary di permukaan ini?
@@ -394,6 +458,14 @@ Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html)
 10. Teks mengikuti §10?
 11. Komponen bersama dipakai (bukan `<button>` mentah)?
 12. Navigasi panel memenuhi N-1 sampai N-9, atau pengecualiannya disetujui pemilik dan dicatat?
+13. Font antarmuka Geist; serif jawaban dan mono kode tidak berubah?
+14. Judul 24 px dan deskripsi hanya di halaman tingkat pertama?
+15. Setiap kartu masuk satu kategori K1–K8 dan mengikuti ukuran serta garis §4.1?
+16. Teks chat tidak lebih tajam daripada teks sidebar (§2.0), di terang dan gelap?
+17. Teks ≥ 4,5:1 dan garis kontrol ≥ 3:1, dihitung terhadap latar tempatnya berada?
+18. Belum dibaca = judul tebal + titik biru; kontrol sidebar tanpa garis tepi?
+19. Tema terang: panel kanan sewarna sidebar kiri dan kartunya putih?
+20. Activity memenuhi AC-1 sampai AC-7?
 
 ## 14. Penyimpangan dari Apple HIG yang disengaja
 
@@ -402,9 +474,9 @@ Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html)
 | Jawaban agent memakai serif 16 px | Sistem sans di seluruh UI |
 | Kartu izin bernomor di dalam kolom chat | Alert modal |
 | Paling banyak dua tombol per baris, sisanya ⋯ | Tidak dibatasi |
-| Garis rambut 0,5 px di semua pemisah | Pemisah sistem |
+| Garis 1 px di kartu, 0,5 px di pemisah lain | Pemisah sistem |
 | Segmented di puncak pane panjang | Tab bar / sidebar bertingkat |
-| Inter + JetBrains Mono | SF Pro + SF Mono |
+| Geist + JetBrains Mono | SF Pro + SF Mono |
 | Progres unduhan di baris daftar | Jendela progres terpisah |
 | Tanpa cincin fokus (`:focus, :focus-visible { outline: none }`) dan tanpa penanda fokus pengganti (keputusan pemilik 2026-11-27, KC-1 / T7 pilihan B; penyimpangan WCAG 2.4.7 disengaja — pengguna papan ketik tidak melihat elemen yang sedang fokus) | Cincin fokus sistem terlihat (`outline` aksen, WCAG 2.4.7) |
 
@@ -421,7 +493,7 @@ Nilai murni Apple tidak semuanya lolos 4.5:1 untuk teks, sehingga dokumen ini me
 | Putih di atas `#0a84ff` (dark) | 3.65 | Sama: `primary` `#0066d6` |
 | `#007aff` sebagai teks di atas putih | 4.02 | Teks/tautan memakai `accent-link` `#0062cc` → ≥ 5.2 |
 | `#0a84ff` sebagai teks di atas `#2c2c2e` | 3.82 | `accent-link` dark `#4da3ff` → 5.31 |
-| Label sekunder Apple light `.6` | 3.44 | `.75` → 5.15 di atas putih, 4.61 di atas `surface` |
+| Teks kedua | lihat §2.0 | Diganti 2026-12-23: `--muted` `#696969` / `#acacac` |
 | Merah `#ff3b30` sebagai teks di atas putih | 3.55 | `destructive-text` `#bc1b11` → 6.36 |
 | Hijau `#34c759` / oranye `#ff9500` sebagai teks di atas putih | 2.22 / 2.20 | `success-text` `#187034` → 6.17; `warning-text` `#a84b00` → 5.72 |
 | Merah `#ff453a` sebagai teks di atas `#2c2c2e` | 4.09 | `destructive-text` dark `#ff7a72` → 5.49 |
@@ -432,9 +504,9 @@ Nilai murni Apple tidak semuanya lolos 4.5:1 untuk teks, sehingga dokumen ini me
 - Teks di atas `surface-2` memakai `foreground`; label sekunder tidak dipakai di atasnya.
 
 #### A2.5 Token tambahan 14b **[14b.6]**
-- **Serif jawaban:** Source Serif 4 (aset lokal, lisensi OFL) hanya untuk teks jawaban asisten (`--font-answer`, leading 1,65). Chrome, label, dan bubble pengguna tetap Inter. Teks percakapan lain tetap `--chat-*`.
+- **Serif jawaban:** Source Serif 4 (aset lokal, lisensi OFL) hanya untuk teks jawaban asisten (`--font-answer`, leading 1,65). Chrome, label, dan bubble pengguna memakai Geist. Teks percakapan lain tetap `--chat-*`.
 - **Hairline dan radius kontrol [4.1]:** utilitas `border-hairline` (0.5px `border`) dan `border-hairline-strong` (0.5px `border-strong`); token `--radius-control` 8px (`rounded-control`). Dipakai pertama di `Button` secondary.
-- **Berat huruf:** 400, 500, dan 600. 500 (`font-medium`) hanya mengikuti mockup 14b (mis. judul kartu pertanyaan 15/500); selebihnya 400 atau 600. JANGAN 700 (`font-bold` menjadi 600).
+- **Berat huruf:** 400, 500, dan 600. 500 (`font-medium`) untuk label baris kartu K1/K2 (§3) dan yang sudah ditunjukkan mockup 14b (mis. judul kartu pertanyaan 15/500); selebihnya 400 atau 600. JANGAN 700 (`font-bold` menjadi 600).
 - **Monospace:** hanya untuk kode, jalur, perintah, dan output tool. Bukan untuk label, lencana, atau judul.
 - **Ukuran kontrol:** ikon kontrol 32 px (`rounded` token kontrol); target klik minimum 24 px; tombol kirim/stop composer 32 px.
 - **Scrollbar global [4.1]:** tipis (lebar 8 px, track transparan, thumb `border-strong` radius 8 dengan batas 2 px transparan sehingga tampak 4 px, hover thumb `muted-foreground`, tanpa panah; `scrollbar-width` hanya di `@supports not selector(::-webkit-scrollbar)`), selalu di tepi paling kanan viewport dan tidak disembunyikan. Area gulir yang tertutup panel melayang memakai `padding-right` selebar panel, bukan menggeser kolom.
@@ -795,3 +867,5 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-10 | Fase 31.10 K4 (pagar token/ukuran; sapuan temuan rendah 29 R1/R3/R4/R6/R9, 30 R7): **[DIPILIH]** (1) ukuran arbitrer literal (`h-[30px]`, `py-[9px]`, `border-t-[0.5px]`, ...) tidak diberi token baru: tiap ukuran yang sengaja dipakai terdaftar di satu daftar pusat `apps/ui/eslint-arbitrary-sizes.js` dengan alasan per entri, aturan lint `works/arbitrary-size` menolak yang tidak terdaftar, tes `arbitrary-sizes.test.ts` menolak entri yatim; (2) semua modal ad hoc berradius 16 px (`rounded-2xl`): `chat-branch-controls`, `key-import-dialog`, `chat-file-preview-panel`, kartu layar penuh `chat-artifact-diagram`, `chat-code-block` (sebelumnya 8/12 px); (3) **offset bawah toast 120 px** bila composer chat ada di halaman (`ui/app-toaster.tsx`, `--offset-bottom`) disahkan sebagai nilai resmi; offset dasar tetap 16 px; (4) tes pemaksa `dialog-description.test.ts` (tiap `Dialog`/`AlertDialog` punya Description; Archive dan Search chats memperoleh Description `sr-only`) dan `size-buttons.test.ts` tidak lagi meloloskan `square` tanpa `size`. `confirm.tsx` tetap punya cadangan `window.confirm` (29 R8 ditunda: empat tes Settings masih menstubnya). | Keputusan pemilik 2026-12-10 (sapuan temuan rendah, `sapuan-temuan-rendah.md`), `audit-fase-29.md` R1/R3/R4/R6/R9, `audit-fase-30.md` R7 | Token ukuran baru menggandakan skala tanpa manfaat; daftar pusat membuat tiap pengecualian terlihat dan bisa ditinjau. Radius 16 memakai token yang sudah ada. Bukti: `docs/design/screenshots/fase-31-10-k4/`. |
 | 2026-12-11 | Fase 32.3 (PWA + kartu notifikasi): **[DIPILIH]** kartu "Notifications" tinggal di halaman Settings versi remote (HP) di bawah catatan "Settings are only on the computer", dengan empat keadaan (Off, On, Blocked, Needs install) dan satu tombol sekunder per keadaan; sidebar menampilkan Settings juga di peramban remote supaya kartu terjangkau, dan lapisan latar Settings tidak dirender di remote (menutupi catatan). Lencana "Notifications" (nada good) di baris perangkat Settings > Remote. Tidak ada logo pihak ketiga baru: Apple/iPhone/Android hanya disebut di kalimat. Ikon PWA 192/512 dirender dari `apps/desktop/assets/icon.svg`. |
 | 2026-12-22 | 36.0a Settings layar penuh (pola Orca): halaman mengisi seluruh jendela dan menggantikan sidebar; sudut membulat, garis tepi, bayangan, jarak 16 px, overlay, `SettingsBackdrop`, dan tombol X dihapus | Permintaan dan persetujuan mockup oleh pemilik 2026-12-22; `mockup-settings-fullscreen.html` | Mencabut "modal layar penuh" 32.7. Bukti: `docs/design/screenshots/36-0a-settings-fullscreen/` |
+| 2026-12-23 | Aturan desain baru: Geist menggantikan Inter; judul halaman 24 px di halaman tingkat pertama; kartu K1–K8 (§4.1); latar dan kontras Orca (§2); belum dibaca = tebal + titik biru; kontrol sidebar tanpa garis tepi | Persetujuan pemilik 2026-12-23; `mockup-settings-baru.html`, `mockup-kontras-baru.html`, `mockup-kartu-baru.html` | Pemasangan E1–E6: `pemasangan-desain-baru.md` |
+| 2026-12-23 | Activity: satu jendela mengambang, Items digabung dengan label asal (§9) | Persetujuan pemilik 2026-12-23; `mockup-activity-mengambang.html` | Menggantikan sidebar Items `mockup-tim-bot-suplemen.html` K1, K2 |

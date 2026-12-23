@@ -235,7 +235,7 @@ function render(){
  document.body.classList.toggle('narrow',S.w==='720');
  const chips=[['Tema','theme',[['light','terang'],['dark','gelap']]],['Lebar','w',[['1280','1280'],['720','720']]],['Font','font',[['geist','Geist'],['inter','Inter']]],['Judul K3','k3',[['in','di dalam (rekomendasi)'],['out','di luar']]],['Garis header/footer','hf',[['full','penuh'],['inset','menjorok']]],['Kategori','cat',[['all','semua'],...Object.keys(SEC).map(k=>[k,k.toUpperCase()])]]];
  document.getElementById('top').innerHTML=chips.map(([l,k,o])=>`<div class="mk-grp"><span>${l}</span>${o.map(([v,t])=>`<button class="mk-chip" data-chip="${k}" data-val="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div>`).join('');
- document.getElementById('page').innerHTML='<div class="mk-flag"><b>MENUNGGU PERSETUJUAN PEMILIK.</b> Mockup kartu per kategori K1–K8. Semua data contoh fiktif. Kolom "Sebelum" meniru kelas di kode main, bukan tangkapan layar aplikasi.</div>'+Object.keys(SEC).filter(k=>S.cat==='all'||S.cat===k).map(k=>SEC[k]()).join('');
+ document.getElementById('page').innerHTML='<div class="mk-flag"><b>DISETUJUI PEMILIK 2026-12-23.</b> Pilihan: K1 dan K2 judul di luar, garis menjorok; K3 judul di dalam, garis header dan footer penuh; K4 judul di dalam, garis menjorok; K5–K8 tidak berubah. Warna yang berlaku ada di works-design.md §2. Mockup kartu per kategori K1–K8. Semua data contoh fiktif. Kolom "Sebelum" meniru kelas di kode main, bukan tangkapan layar aplikasi.</div>'+Object.keys(SEC).filter(k=>S.cat==='all'||S.cat===k).map(k=>SEC[k]()).join('');
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;const d=el.dataset;
  if(d.chip){S[d.chip]=d.val;return render()}
