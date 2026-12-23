@@ -36,6 +36,7 @@ const MODE_LABEL: Record<JobMode, string> = {
   manual: "Ask me when something needs approval",
   plan: "Research and propose a plan (changes nothing)",
   auto: "Run safe actions on its own",
+  full_access: "Full access: never ask",
 };
 const CHANNEL_LABEL: Record<string, string> = { history: "Notification list", desktop: "Desktop notification", telegram: "Telegram" };
 
@@ -179,7 +180,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           </FormRow>
           <SchedulePicker value={schedule} onChange={setSchedule} uid={uid} />
           <SchedulePreview form={schedule} />
-          <FormRow label="How it works unattended" description={mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
+          <FormRow label="How it works unattended" description={mode === "full_access" ? "Each run never asks before acting. Shell commands can reach anything your Windows account can." : mode === "plan" ? "Each run researches and saves a plan you can approve later. Nothing is changed." : mode === "auto" ? "Safe actions inside your allowed folders run without asking and can be rolled back. Anything else waits for you." : "Anything that changes something stops the run and waits for your approval."}>
             <Select aria-label="How it works unattended" value={mode} onValueChange={(next) => setMode(next as JobMode)} options={(Object.keys(MODE_LABEL) as JobMode[]).map((value) => ({ value, label: MODE_LABEL[value] }))} />
           </FormRow>
           <Row label="If the app was off at that time">

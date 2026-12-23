@@ -157,7 +157,16 @@ function TeamSettings({ data }: { data: TeamDetailResponse }) {
           <SegmentedControl variant="pane" label="Answer style" value={team.default_style as BotStyle} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { default_style: style })} />
         </Row>
         <SaveError message={errors.style} />
-        <Row label="Permission mode" description="Full access is never set by a draft or template.">
+        <Row
+          label="Permission mode"
+          description={
+            team.default_work_mode === "full_access" ? (
+              <span className="text-status-warning-text">Bots in this team never ask before acting, including scheduled runs. Shell commands can reach anything your Windows account can.</span>
+            ) : (
+              "Full access is never set by a draft or template."
+            )
+          }
+        >
           <WorkModeControl value={team.default_work_mode} onChange={(mode) => void patch("mode", { default_work_mode: mode })} />
         </Row>
         <SaveError message={errors.mode} />

@@ -135,12 +135,12 @@ describe("TeamSection", () => {
     expect(calls.some((call) => call.key.startsWith("PATCH"))).toBe(false);
   });
 
-  it("never offers Full access, keeps custom channel lists, and names ignored entries", async () => {
+  it("offers Full access on the team (31d.2), keeps custom channel lists, and names ignored entries", async () => {
     const calls = backend({ "PATCH /api/bot-teams/video": { team: TEAM } });
     renderWithApp(<TeamSection />, "/settings");
 
     await screen.findByText(/Not applied \(outside global settings\): gone_tool/);
-    expect(screen.queryByRole("radio", { name: "Full access" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Full access" })).toBeTruthy();
     expect((screen.getByRole("switch", { name: /Default team for Telegram/ }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("switch", { name: /Default team for Email/ }));
@@ -148,7 +148,7 @@ describe("TeamSection", () => {
     expect((screen.getByRole("button", { name: "Delete team" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("shows Full access only when it is already on, so it can be lowered", async () => {
+  it("shows Full access as checked when it is on", async () => {
     backend({}, { ...TEAM, default_work_mode: "full_access" });
     renderWithApp(<TeamSection />, "/settings");
     expect((await screen.findByRole("radio", { name: "Full access" })).getAttribute("aria-checked")).toBe("true");

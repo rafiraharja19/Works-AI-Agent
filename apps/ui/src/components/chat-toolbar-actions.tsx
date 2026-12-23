@@ -1,22 +1,16 @@
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { PanelRight } from "lucide-react";
+import { PanelRight, TriangleAlert } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
-import { MODE_LABEL, workModeApi } from "@/lib/work-mode";
-import { cn } from "@/lib/utils";
+import { useChatMode } from "@/lib/full-access";
+import { MODE_LABEL } from "@/lib/work-mode";
 
-/** Badge Mode di samping judul (mockup `.mode`): sumber tunggal query `["work-mode"]`; Plan berwarna accent. */
-export function ChatModeBadge({ conversationId, enabled = true }: { conversationId: string | null; enabled?: boolean }) {
-  const mode = useQuery({
-    queryKey: ["work-mode", conversationId ?? "new"],
-    queryFn: async () => (conversationId ? (await workModeApi.get(conversationId)).mode : (await workModeApi.lastMode()).last_mode),
-    enabled,
-    retry: false,
-  }).data;
-  // K-08: Manual adalah keadaan biasa; lencana hanya untuk Plan dan Auto.
-  if (!mode || mode === "manual") return null;
+/** Lencana Full access di header pane chat (31d.2): tidak bisa disembunyikan. Plan dan Auto cukup terlihat di composer. */
+export function FullAccessBadge({ conversationId, enabled = true }: { conversationId: string | null; enabled?: boolean }) {
+  const { mode } = useChatMode(conversationId, { enabled });
+  if (mode !== "full_access") return null;
   return (
-    <span data-mode-badge={mode} className={cn("ml-2 shrink-0 rounded-full bg-surface px-2 py-px text-caption leading-normal", mode === "plan" ? "text-accent-link" : "text-muted-foreground")}>
+    <span data-mode-badge={mode} className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-status-warning-bg px-2 py-px text-caption font-semibold leading-normal text-status-warning-text">
+      <TriangleAlert className="icon-sm" aria-hidden />
       {MODE_LABEL[mode]}
     </span>
   );
@@ -27,11 +21,13 @@ export function ChatModeBadge({ conversationId, enabled = true }: { conversation
  * Side chat tidak punya tombol luar: lewat menu `⋯` dan `Ctrl+;`.
  */
 export function ChatToolbarActions({
+  conversationId = null,
   railOpen,
   onToggleRail,
   running = false,
   menu,
 }: {
+  conversationId?: string | null;
   railOpen: boolean;
   /** undefined = inspector mati (New Chat): tombol toggle tidak dirender. */
   onToggleRail?: () => void;
@@ -41,6 +37,7 @@ export function ChatToolbarActions({
 }) {
   return (
     <>
+      {conversationId ? <FullAccessBadge conversationId={conversationId} /> : null}
       {menu}
       {onToggleRail ? (
         <IconButton

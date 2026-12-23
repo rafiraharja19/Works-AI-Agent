@@ -196,9 +196,25 @@ function BotSettings({
             <SegmentedControl variant="pane" label="Answer style" value={fields.style.value} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { style_override: style })} />
           </Row>
           <SaveError message={errors.style} />
-          <Row label="Permission mode" description={origin(fields.work_mode, formatWorkModeLabel)}>
+          <Row
+            label="Permission mode"
+            description={
+              <>
+                {origin(fields.work_mode, formatWorkModeLabel)}
+                {fields.work_mode.value === "full_access" ? (
+                  <span className="block text-status-warning-text">Never asks before acting. Shell commands can reach anything your Windows account can.</span>
+                ) : team.default_work_mode !== "full_access" ? (
+                  <span className="block">{`A bot can never go above its team (${formatWorkModeLabel(team.default_work_mode)}).`}</span>
+                ) : null}
+              </>
+            }
+          >
             {reset(fields.work_mode, "mode", "permission mode", { work_mode_override: null })}
-            <WorkModeControl value={fields.work_mode.value} onChange={(mode) => void patch("mode", { work_mode_override: mode })} />
+            <WorkModeControl
+              value={fields.work_mode.value}
+              fullAccessBlocked={team.default_work_mode === "full_access" ? undefined : `team is ${formatWorkModeLabel(team.default_work_mode)}`}
+              onChange={(mode) => void patch("mode", { work_mode_override: mode })}
+            />
           </Row>
           <SaveError message={errors.mode} />
           <ListSetting

@@ -6,7 +6,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { notify } from "@/lib/notify";
 import { useToolActivityView } from "@/lib/tool-activity-view";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
-import { failureText, groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
+import { failureText, refusalText, groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = {
@@ -134,7 +134,8 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
   const shellOk = item.kind === "shell" && item.status === "ok";
   const cancelled = item.status === "cancelled";
   const Icon = shellOk ? Check : failed ? X : cancelled ? Square : ICONS[item.kind];
-  const failure = failed ? failureText(item) : null;
+  const refusal = refusalText(item);
+  const failure = failed && !refusal ? failureText(item) : null;
   const cardClass = `my-1.5 ml-5 overflow-hidden bg-background border-hairline ${failed ? "rounded-l-none rounded-r-lg border-l-3! border-l-destructive!" : "rounded-lg"}`;
   if (!showTitle) {
     // Satu tool MCP dalam grupnya: judul, status, dan durasi sudah di header grup; kartu hanya memuat rincian.
@@ -143,6 +144,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
         <div data-activity-card={item.kind} className={cardClass}>
           <div>
             {failure ? <p className="px-3 pt-2 activity-detail-text font-semibold text-destructive-text">{failure}</p> : null}
+            {refusal ? <p data-refusal="" className="px-3 py-2 activity-detail-text text-destructive-text">{refusal}</p> : null}
             {cancelled ? <p className="px-3 pt-2 activity-detail-text text-muted-foreground">Stopped</p> : null}
             <ActivityCardBody item={item} />
           </div>
@@ -175,6 +177,7 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
           )}
           <CopyButton text={copyText(item)} />
         </div>
+        {refusal ? <p data-refusal="" className="px-3 pb-2 activity-detail-text text-destructive-text">{refusal}</p> : null}
         {hasBody && open ? (
           <div id={bodyId} className="border-t border-border">
             <ActivityCardBody item={item} />

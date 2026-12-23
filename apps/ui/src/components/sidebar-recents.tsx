@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Clock, Mail, Monitor } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Mail, Monitor, TriangleAlert } from "lucide-react";
+import { isFullAccessChat, useFullAccessBots } from "@/lib/full-access";
 import { TelegramIcon, WhatsAppIcon } from "@/components/icons/channel-icons";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
@@ -101,6 +102,7 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
 }
 
 export function SidebarRecents() {
+  const fullBots = useFullAccessBots();
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
@@ -296,6 +298,11 @@ export function SidebarRecents() {
               </span>
             ) : null}
           </UnstyledButton>
+        )}
+        {isFullAccessChat(conversation, fullBots) && (
+          <span role="img" aria-label="Full access" title="Full access" data-mode-badge="full_access" className="inline-flex flex-none rounded-full bg-status-warning-bg px-1.5 py-px text-status-warning-text">
+            <TriangleAlert className="icon-sm" aria-hidden />
+          </span>
         )}
         {lamp !== "idle" && (
           <span

@@ -50,7 +50,7 @@ export type ScheduleJob = {
   last_run_at: string | null;
 };
 
-export type JobMode = "manual" | "plan" | "auto";
+export type JobMode = "manual" | "plan" | "auto" | "full_access";
 
 export type JobInput = {
   name: string;

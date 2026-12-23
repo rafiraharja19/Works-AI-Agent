@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/lib/notify";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { describeError } from "@/lib/describe-error";
-import { setRuntimePendingMode, useConversationRuntime } from "@/lib/chat-store";
-import { Check, ChevronDown, Hand, ListOrdered, Zap } from "lucide-react";
+import { refreshConversationList, setRuntimePendingMode, useConversationRuntime } from "@/lib/chat-store";
+import { Check, ChevronDown, Hand, ListOrdered, TriangleAlert, Zap } from "lucide-react";
+import { isRemoteBrowser } from "@/lib/api";
+import { useChatMode } from "@/lib/full-access";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { cn } from "@/lib/utils";
-import { autoWarningSeen, markAutoWarningSeen, MODE_HINT, MODE_LABEL, workModeApi, type WorkMode } from "@/lib/work-mode";
+import { autoWarningSeen, markAutoWarningSeen, MODE_HINT, MODE_LABEL, WORK_MODES, workModeApi, type WorkMode } from "@/lib/work-mode";
 
 /**
- * Pemilih mode pengerjaan (Fase 18.6; dipindah ke baris kontrol composer di 14b.10a-R): Manual / Plan / Auto per percakapan. Label mode selalu terlihat di tombol, juga saat Auto diwarisi.
+ * Pemilih mode pengerjaan (Fase 18.6; dipindah ke baris kontrol composer di 14b.10a-R): Manual / Plan / Auto / Full access (31d.2, tanpa dialog) per percakapan. Label mode selalu terlihat di tombol, juga saat Auto diwarisi.
  * Percakapan baru (belum ada id) menyimpan pilihan per runtime pane (tidak bocor antar pane). Saat giliran berjalan, mode di-poll agar perubahan oleh kartu Rencana
  * (Run in Manual / Run in Auto) langsung tampil.
  */
@@ -27,15 +29,10 @@ export function ChatModePicker({
   const queryClient = useQueryClient();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const key = ["work-mode", conversationId ?? "new"] as const;
-  const query = useQuery({
-    queryKey: key,
-    queryFn: async (): Promise<WorkMode> => (conversationId ? (await workModeApi.get(conversationId)).mode : (await workModeApi.lastMode()).last_mode),
-    refetchInterval: streaming ? 2000 : false,
-    retry: false,
-  });
+  const chat = useChatMode(conversationId, { poll: streaming });
   const runtime = useConversationRuntime(!conversationId && runtimeKey ? runtimeKey : null);
   const [confirmAuto, setConfirmAuto] = useState(false);
-  const mode = !conversationId && runtimeKey && runtime.pendingMode ? runtime.pendingMode : (query.data ?? "manual");
+  const mode = !conversationId && runtimeKey && runtime.pendingMode ? runtime.pendingMode : chat.mode;
 
   useEffect(() => {
     if (!streaming) void queryClient.invalidateQueries({ queryKey: key });
@@ -47,6 +44,7 @@ export function ChatModePicker({
       if (conversationId) {
         await workModeApi.set(conversationId, next);
         queryClient.setQueryData(key, next);
+        void refreshConversationList(); // lencana Recents membaca `work_mode` dari daftar
       } else if (runtimeKey) {
         setRuntimePendingMode(runtimeKey, next);
       } else {
@@ -63,9 +61,20 @@ export function ChatModePicker({
     else void apply(next);
   };
 
-  if (query.isError) return null;
-  const modes: WorkMode[] = ["manual", "plan", "auto"];
-  const MODE_ICON = { manual: Hand, plan: ListOrdered, auto: Zap } as const;
+  if (chat.isError) return null;
+  const MODE_ICON = { manual: Hand, plan: ListOrdered, auto: Zap, full_access: TriangleAlert } as const;
+  // Jangan tawarkan yang pasti ditolak backend (ADR 31d "Kontrol UI").
+  const remote = isRemoteBrowser();
+  const lockAll = remote ? "Mode can only be changed in the desktop app." : chat.botFull ? "Set on the Bot. Change it in Settings > Bot." : null;
+  const fullBlocked = remote
+    ? "Turn on from the desktop app."
+    : !conversationId
+      ? "Send a first message, then turn it on."
+      : chat.row?.bot_id
+        ? "Turn it on in this Bot's settings."
+        : chat.row?.origin_channel === "email" || chat.row?.origin_channel === "webhook"
+          ? "Not available for chats from email or webhooks."
+          : null;
   const ModeIcon = MODE_ICON[mode];
   return (
     <>
@@ -79,7 +88,7 @@ export function ChatModePicker({
             aria-label={`Work mode: ${MODE_LABEL[mode]}`}
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-footnote transition-colors hover:bg-surface",
-              mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
+              mode === "full_access" ? "bg-status-warning-bg font-semibold text-status-warning-text hover:bg-status-warning-bg" : mode === "plan" ? "text-accent-link" : mode === "auto" ? "text-status-warning-text" : "text-composer-muted hover:text-composer-foreground",
             )}
           >
             <ModeIcon className="icon-sm shrink-0" aria-hidden />
@@ -97,24 +106,27 @@ export function ChatModePicker({
           }
         }}>
           <DropdownMenuRadioGroup value={mode} onValueChange={(value) => void choose(value as WorkMode)}>
-            {modes.map((item) => {
+            {WORK_MODES.map((item) => {
               const Icon = MODE_ICON[item];
+              const blocked = item === "full_access" && item !== mode ? fullBlocked : null;
               return (
                 <DropdownMenuRadioItem
                   key={item}
                   value={item}
+                  disabled={!!blocked || !!lockAll}
                   className="items-start pl-2 [&>span:first-child]:hidden"
                 >
                   <Icon className="mt-0.5" aria-hidden data-mode-icon={item} />
                   <span className="min-w-0 flex-1">
                     <span className="block">{MODE_LABEL[item]}</span>
-                    <span className="block text-caption leading-[1.35] text-muted-foreground">{MODE_HINT[item]}</span>
+                    <span className="block text-caption leading-[1.35] text-muted-foreground">{blocked ?? MODE_HINT[item]}</span>
                   </span>
                   {item === mode ? <Check className="mt-0.5 ml-auto text-accent-link" aria-hidden data-mode-check="" /> : null}
                 </DropdownMenuRadioItem>
               );
             })}
           </DropdownMenuRadioGroup>
+          {lockAll ? <p className="px-2 py-1 text-caption text-muted-foreground">{lockAll}</p> : null}
         </DropdownMenuContent>
       </DropdownMenu>
       <ConfirmDialog
