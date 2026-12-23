@@ -189,8 +189,10 @@ class TaintTests(Base):
             self.assert_refused(result)
 
     def test_outside_content_cannot_run_resume_or_delete_a_schedule(self):
+        job = job_store.create_job("j", "tulis", "daily", {"time": "08:00"})
+
         def act(action):
-            return tools_local.request_approval("schedule_manage", {"action": action, "job_id": "x"}, action, action)
+            return tools_local.request_approval("schedule_manage", {"action": action, "job_id": job["id"]}, action, action)
 
         def fn():
             untrusted.mark({}, "web:example.com")
