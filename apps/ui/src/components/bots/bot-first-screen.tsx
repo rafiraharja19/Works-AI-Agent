@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { BotAvatarContent } from "@/components/bots/bot-avatar";
 import { BotItemsPanel, useBossItems } from "@/components/bots/bot-items-board";
-import { RAIL_DOCK_QUERY, SESSION_RAIL_INSET_PX, SessionRail } from "@/components/inspector/session-rail";
+import { ITEMS_RAIL_WIDTH_PX, RAIL_DOCK_QUERY, SessionRail, railInsetPx } from "@/components/inspector/session-rail";
 import {
   avatarStyle,
   formatRoleTag,
@@ -356,7 +356,7 @@ export function BotFirstScreen({
     <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-background">
       <div
         className="flex min-h-0 flex-1 flex-col overflow-y-auto transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none"
-        style={{ paddingRight: boss.team && boss.open && docked ? SESSION_RAIL_INSET_PX : 0 }}
+        style={{ paddingRight: boss.team && boss.open && docked ? railInsetPx(ITEMS_RAIL_WIDTH_PX) : 0 }}
       >
         <WorkspaceLandingFrame data-bot-first-screen="" className="max-w-2xl gap-5 py-10 sm:py-12">
           {isBoss ? (
@@ -458,7 +458,7 @@ export function BotFirstScreen({
         </WorkspaceLandingFrame>
       </div>
       {boss.team ? (
-        <SessionRail open={boss.open} docked={docked} onDismiss={toggleItemsPanel} resetKey={boss.team.id}>
+        <SessionRail width={ITEMS_RAIL_WIDTH_PX} open={boss.open} docked={docked} onDismiss={toggleItemsPanel} resetKey={boss.team.id}>
           <BotItemsPanel key={boss.team.id} team={boss.team} onClose={toggleItemsPanel} />
         </SessionRail>
       ) : null}

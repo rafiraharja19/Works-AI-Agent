@@ -38,7 +38,7 @@ import { EnvironmentCard } from "@/components/inspector/environment-card";
 import { FilesCard } from "@/components/inspector/files-card";
 import { BotItemsPanel, useBossItems } from "@/components/bots/bot-items-board";
 import { openItemsPanel, toggleItemsPanel } from "@/lib/bot-items-panel";
-import { RAIL_DOCK_QUERY, SESSION_RAIL_INSET_PX, SESSION_RAIL_PUSH_CSS, SessionRail, railNeedsAutoClose, writeRailOpen } from "@/components/inspector/session-rail";
+import { ITEMS_RAIL_WIDTH_PX, RAIL_DOCK_QUERY, SESSION_RAIL_WIDTH_PX, SessionRail, railInsetPx, railNeedsAutoClose, railPushCss, writeRailOpen } from "@/components/inspector/session-rail";
 import { SourcesCard } from "@/components/inspector/sources-card";
 import { SubagentsCard } from "@/components/inspector/subagents-card";
 import { cardKind } from "@/components/question-card/card-utils";
@@ -596,7 +596,8 @@ export function ChatPaneContent({
     };
   }, []);
 
-  const railNeedsClose = railNeedsAutoClose(railDocked, areaWidth);
+  const railWidth = bossTeam ? ITEMS_RAIL_WIDTH_PX : SESSION_RAIL_WIDTH_PX;
+  const railNeedsClose = railNeedsAutoClose(railDocked, areaWidth, railWidth);
   useEffect(() => {
     setRailAutoClosed(railNeedsClose && railOpen);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya saat kebutuhan menutup berubah
@@ -753,7 +754,7 @@ export function ChatPaneContent({
   }, [pending]);
 
   const liveTodos = useMemo(() => [...messages].reverse().find((message) => message.todos !== undefined)?.todos, [messages]);
-  const railInset = railShown && railDocked ? SESSION_RAIL_INSET_PX : 0;
+  const railInset = railShown && railDocked ? railInsetPx(railWidth) : 0;
   const jumpToArtifactMessage = (messageId: string) => {
     closeFilePreview();
     window.requestAnimationFrame(() => highlightMessage(messageId));
@@ -1086,12 +1087,12 @@ export function ChatPaneContent({
           <div
             ref={chatAreaRef}
             data-chat-area=""
-            style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? SESSION_RAIL_PUSH_CSS : "0px" } as CSSProperties}
+            style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? railPushCss(railWidth) : "0px" } as CSSProperties}
             className="relative h-full min-h-0 w-full min-w-0"
           >
             {centerColumn}
             {!inspectorOff && (
-              <SessionRail open={railShown} docked={railDocked} onDismiss={handleToggleRail} resetKey={conversationId}>
+              <SessionRail width={railWidth} open={railShown} docked={railDocked} onDismiss={handleToggleRail} resetKey={conversationId}>
                 {bossTeam ? <BotItemsPanel key={bossTeam.id} team={bossTeam} onClose={handleToggleRail} /> : null}
                 {cardsOff ? null : [
                   <EnvironmentCard key="env" conversationId={incognito ? null : conversationId} pending={pending} />,

@@ -119,8 +119,8 @@ function Detail({ item, teamId, onChanged }: { item: BotItem; teamId: string; on
         <div className="flex flex-col gap-2">
           <p className="whitespace-pre-wrap break-words text-body text-foreground">{question.text}</p>
           {question.options.map((option, index) => (
-            <Button key={option} type="button" variant="secondary" size={28} disabled={busy} onClick={() => answer({ option: index })}>
-              <span className="truncate">{option}</span>
+            <Button key={option} type="button" variant="secondary" size={28} className="h-auto min-h-7 justify-start whitespace-normal py-1 text-left" disabled={busy} onClick={() => answer({ option: index })}>
+              <span className="min-w-0 break-words">{option}</span>
             </Button>
           ))}
           <form
@@ -204,7 +204,7 @@ export function BotItemsPanel({ team, onClose }: { team: BotTeamSummary; onClose
           className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 py-1 text-left text-callout text-foreground hover:bg-surface-2"
         >
           <Icon className={cn("icon-sm shrink-0", tone)} aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{item.title}</span>
+          <span className={cn("min-w-0 flex-1", open ? "break-words" : "truncate")}>{item.title}</span>
           <Avatar bot={team.bots.find((bot) => bot.id === item.bot_id)} name={item.bot_name} small />
           <span className="sr-only">{item.bot_name}</span>
           <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{formatTeamTime(item.active_at)}</span>
