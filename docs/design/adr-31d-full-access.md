@@ -1,6 +1,6 @@
 # ADR 31d: mode Full access
 
-Status: **draf, menunggu pemilik** (2026-12-22). Belum ada kode fitur. Mockup: [mockup-31d-full-access.html](mockup-31d-full-access.html).
+Status: **disetujui pemilik** (2026-12-22), dengan keputusan 2 yang lebih ketat daripada saran. Backend (31d.1) sudah dibuat; UI (31d.2) belum. Mockup: [mockup-31d-full-access.html](mockup-31d-full-access.html).
 
 Tanda bukti: **[KODE]** = dibaca di kode pada `main` 01c97da8, belum dijalankan. **[DUGA]** = kesimpulan yang belum diverifikasi.
 
@@ -13,14 +13,16 @@ Tanda bukti: **[KODE]** = dibaca di kode pada `main` 01c97da8, belum dijalankan.
 
 Butir ketiga dan keempat berasal dari keputusan 12–15 `adr-cli-di-chat.md` di PR #1074 (belum masuk `main` saat ADR ini ditulis).
 
-## Keadaan kode sekarang
+## Keadaan kode sebelum 31d.1
 
 - `work_mode.MODES` hanya `manual`, `plan`, `auto`; `routers/work_mode.py` juga. Chat biasa belum bisa Full access. [KODE]
 - Bot dan Team **sudah bisa** bernilai `full_access` lewat API desktop. Jalurnya `tools_local.request_approval` (baris 755). Settings (35.7) tidak menawarkannya. [KODE]
 - Jalur Bot itu masih menampilkan kartu untuk giliran tercemar, subagen, argumen `secrets`, hook yang meminta konfirmasi, dan shell WhatsApp. [KODE]
 - Sebaliknya, kartu aksi browser, tulisan Google, `send_message`, `vault_fill`, dan `schedule_manage` dari Bot ber-Full access sudah lolos tanpa kartu lewat baris yang sama. [KODE, dari urutan cabang]
 
-### Celah yang ada sekarang
+### Celah yang ditemukan saat ADR ditulis
+
+G1 ditutup oleh PR #1076. G2 dan G4 ditutup 31d.1. G3 diterima (keputusan 6).
 
 | # | Celah | Bukti | Usul |
 |---|---|---|---|
@@ -49,12 +51,12 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 
 | Permukaan | Berubah di Full access | Tidak berubah |
 |---|---|---|
-| Chat desktop | Tidak ada kartu untuk tool Works, MCP, browser, tulisan Google, kirim pesan | Blocklist, aturan deny, folder, berkas terproteksi, batas browser |
-| Side chat | Sama dengan chat induk bila side chat sendiri disetel Full access; tidak diwarisi otomatis | Taint ikut terbawa ke chat utama (`tools_side_chat.py`) |
+| Chat desktop | Tidak ada kartu untuk tool Works, MCP, browser, tulisan Google, kirim pesan (kecuali keputusan 12) | Blocklist, aturan deny, folder, berkas terproteksi, batas browser |
+| Side chat | Tidak ada: side chat selalu memakai kartu | Taint ikut terbawa ke chat utama (`tools_side_chat.py`) |
 | Jadwal dan otomasi | Job menyimpan modenya; jalan tanpa kartu dan tanpa amplop | Anggaran, Hard Stop, job buatan agent tidak pernah Full access |
 | Kanal (pesan pemilik) | Telegram, WhatsApp, Web Remote jalan tanpa kartu; pesan kanal diawali `Full access` | Menyalakan dari kanal ditolak; shell Telegram/Email yang dimatikan tetap mati |
 | Kanal (dipicu orang lain), webhook, email | Tidak berubah (keputusan 1) | Kartu seperti sekarang; CLI hanya baca |
-| Subagen | Mewarisi mode induk, tanpa kartu | Tidak bisa mendelegasikan lagi; tool yang dilarang tetap dilarang |
+| Subagen | Subagen latar depan mewarisi mode induk, tanpa kartu | Delegate latar (`background: true`) tidak mewarisi mode giliran: aksinya memakai kartu. Tidak bisa mendelegasikan lagi; tool yang dilarang tetap dilarang |
 | Bot | Team/Bot boleh disetel Full access dari desktop | Bot tidak melebihi Team; kebijakan tool, skill, MCP, folder, anggaran Bot tetap; Bot tidak memutuskan kartu (KO-8/T-2) |
 | Chat CLI | Flag lewati izin (37.11c), ditampilkan di Settings > Agents | Dipicu orang lain: hanya baca. Di luar kendali Works untuk tool bawaan CLI |
 
@@ -68,10 +70,28 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 | Berkas terproteksi | `permissions.PROTECTED_RELATIVE`, `is_protected` | `approval_policy.py`, `work_mode.py`, `bot_policy.py`, dan `tools_local.py` tidak terdaftar; 31d.1 menambahkannya. Tetap tidak menahan shell. |
 | Blocklist keras dan aturan deny | `approval_policy.restrictions`, di evaluasi dan di eksekusi | Heuristik teks, bisa diakali [DUGA] |
 | Rahasia tidak ke model | env shell tanpa `WORKS_*` dan kunci penyedia (security-model §15), redaksi keluaran, `vault_fill` | Perintah bisa mengirim rahasia ke luar tanpa lewat model |
-| `untrusted` | `untrusted.mark`, `run_context.mark_tainted` | Hanya menandai; tanpa kartu, tanda ini tidak menahan apa pun kecuali aturan penolakan di bawah |
-| `audit_log` | `tools_local.audit_event` | G4. 31d.1 mencatat `source=full_access`, `channel`, `tainted_by` |
+| `untrusted` | `untrusted.mark`, `run_context.mark_tainted`, `tools_local._full_access_refusal` | Di Full access tanda ini menentukan apa yang ditolak (keputusan 2) |
+| `audit_log` | `tools_local.audit_event` | Ditulis sebelum aksi jalan, dengan `source=full_access`, `mode`, `channel`, `tainted_by`. Gagal menulis = aksi dibatalkan |
 | Aksi browser | `browser_control.plan` (deny), `admit` (100 aksi, 5 tab), situs yang diblokir | Kartu "buka situs baru" dan "submit/unduh" hilang; batas angka tetap |
-| Hard Stop dan Stop | `automation_pause` lewat `budget_guard.block_reason` untuk pemicu otomatis; `cancel_event` dan `run_manager.stop_all` untuk run berjalan | Perintah yang sudah jalan tidak dibatalkan mundur |
+| Hard Stop dan Stop | Hard Stop (`automation_pause.set_paused`: tray, Settings, `/pause`) menahan pemicu otomatis lewat `budget_guard.block_reason` dan menghentikan setiap run yang mode hidupnya Full access (`run_manager.stop_full_access`), termasuk subagen latar depan dan shell latar depan. Stop per run lewat `cancel_event` | Run Manual, Plan, dan Auto tidak dihentikan (K-14). Proses yang sudah dilepas (`run_shell` `background=true`, run `coding_agent`) tidak dihentikan. Yang sudah dikerjakan tidak dibatalkan mundur; Resume tidak menjalankan ulang run yang dihentikan |
+
+## Giliran yang sudah membaca isi luar (keputusan 2)
+
+Berlaku hanya di Full access. Sesudah giliran membaca web, hasil browser, lampiran, berkas unduhan (`Zone.Identifier`), atau hasil tool luar (MCP, skill, tool plugin, agent coding), aksi berikut **ditolak sampai giliran selesai**, tanpa kartu:
+
+- `send_message`, `run_shell`, `execute_code`, `coding_agent`, `vault_fill`;
+- `mcp_call` yang bukan baca-saja, termasuk tulisan Google. Bendera baca-saja tidak ada atau tidak dikenal dianggap bukan baca-saja;
+- `browser_manage` (semua aksi tulis), karena `allow_site`, `enable`, dan `set_mode` melonggarkan batas browser secara permanen.
+
+Pekerjaan lain (baca, tulis dan ubah berkas lokal, aksi di halaman browser) tetap jalan. Penolakan menyebut sebabnya kepada model dan menyarankan pemilik mengirim pesan baru. Tanda ini bertahan saat giliran dijeda lalu dilanjutkan, saat model dipindah, dan turun serta naik lewat subagen; model tidak bisa menghapusnya. Berkas lokal biasa dan keluaran shell sendiri tidak menandai giliran.
+
+### Celah yang diketahui
+
+- `curl` dan sejenisnya lewat shell tidak menandai giliran: isi yang diambil lewat shell tidak dikenali sebagai isi luar.
+- URL `web_search` dan `web_extract` bisa membawa data keluar, juga di giliran tercemar. Hal yang sama berlaku untuk argumen tool MCP baca-saja dari server `trust=read`.
+- Aksi browser tidak dilarang: halaman yang menyuntik instruksi bisa membuat agen mengirim formulir atau mengunggah berkas.
+- Tanda hanya berlaku per giliran. Isi luar tetap ada di riwayat (juga di berkas atau memori yang ditulis agen), jadi giliran berikutnya, sesudah pemilik mengirim pesan baru, boleh menjalankan perintah.
+- Daftar berkas tersimpan di prompt tidak memuat ringkasan selama Full access, jadi lampiran lama tidak menandai giliran. Nama berkas (maksimal 120 karakter) tetap masuk prompt tanpa tanda.
 
 ## Prompt injection tanpa kartu
 
@@ -80,10 +100,10 @@ Sumber: halaman web, isi berkas, hasil MCP, email, pesan grup, payload webhook. 
 Pengaman yang tetap bekerja tanpa kartu:
 
 1. Kanal yang membawa isi orang lain tidak pernah Full access (keputusan 1).
-2. Giliran tercemar tidak boleh memakai rahasia (`run_shell` dengan `secrets`): ditolak (keputusan 3).
+2. Giliran tercemar tidak boleh menjalankan perintah (dengan atau tanpa rahasia) atau mengirim data keluar (keputusan 2 dan 3).
 3. Aturan deny dan blocklist keras mutlak.
 4. Batas angka browser, anggaran, batas langkah dan waktu per run.
-5. Lencana selalu terlihat, Stop, dan Hard Stop.
+5. Lencana selalu terlihat, Stop, dan Hard Stop (juga menghentikan run Full access yang sedang berjalan).
 6. `audit_log` mencatat `tainted_by`, sehingga pemilik bisa menelusuri sesudahnya.
 
 ## Pewarisan global, Team, dan Bot
@@ -92,7 +112,7 @@ Pengaman yang tetap bekerja tanpa kartu:
 - Percakapan baru **tidak** mewarisi Full access dari `last_work_mode` (keputusan 4).
 - Bot tidak melebihi Team. Team boleh melebihi batas global hanya untuk Full access dari desktop (rencana Tim Bot). Pemanggil `bot_policy.resolve` saat ini tidak mengirim `global_work_mode`, jadi batas global praktis tidak ada. [KODE]
 - Job terjadwal milik Bot: mode job dan mode Bot diambil yang lebih rendah.
-- Menurunkan mode saat pekerjaan berjalan: berlaku pada panggilan tool berikutnya. Aksi yang sedang jalan selesai; untuk menghentikannya pakai Stop. Subagen ikut turun.
+- Menurunkan mode saat pekerjaan berjalan: berlaku pada panggilan tool berikutnya. Aksi yang sedang jalan selesai; untuk menghentikannya pakai Stop. Subagen latar depan ikut turun. Delegate latar tidak memakai mode Full access dan dihentikan lewat Cancel di panel Background.
 - Dari kanal boleh **menurunkan** (`/mode manual`), tidak pernah menaikkan.
 
 ## Kontrol UI
@@ -122,9 +142,9 @@ Pengaman yang tetap bekerja tanpa kartu:
 
 | Risiko | Dampak | Penanganan |
 |---|---|---|
-| Injection menjalankan shell | Berkas terhapus, data keluar | Keputusan 1 dan 6; tidak tertutup penuh |
+| Injection menjalankan shell atau mengirim data | Berkas terhapus, data keluar | Keputusan 1 dan 2; celah yang diketahui di atas tetap ada |
 | Shell mengubah `works.db` atau kode Works, termasuk mode dan aturan deny | Batas lain ikut hilang | Dicatat di `security-model.md`; tidak tertutup |
-| Lupa mematikan | Jadwal terus jalan tanpa kartu | Lencana, daftar di Settings, Hard Stop |
+| Lupa mematikan | Jadwal terus jalan tanpa kartu | Lencana, daftar di Settings, Hard Stop (menghentikan run Full access yang sedang berjalan dan menahan pemicu baru) |
 | Pembuat kartu baru lupa memeriksa mode | Kartu muncul di Full access (gagal tertutup) | Uji matriks per tool |
 
 ## Uji per irisan
@@ -148,16 +168,48 @@ Pengaman yang tetap bekerja tanpa kartu:
 
 - `securitymaxxing:diff` atas 31d.1 dan 31d.2; perbarui `security-model.md`; uji nyata dengan data uji (`WORKS_DATA_DIR`) untuk G1 sampai G4.
 
-## Keputusan untuk pemilik
+## Keputusan pemilik (2026-12-22)
 
-1. **Pesan dari orang lain.** Saran: di mesin Works juga, pekerjaan yang dipicu orang lain (grup, email, webhook) tidak pernah Full access. Alternatif: Full access berlaku untuk semua pesan kanal, sesuai catatan audit lama.
-2. **Sesudah membaca web atau berkas.** Saran: tetap tanpa kartu, seperti keputusan Anda; jejaknya dicatat. Alternatif: kirim pesan dan shell ditolak di giliran yang sudah membaca isi luar.
-3. **Perintah yang memakai rahasia.** Saran: jalan tanpa kartu di giliran biasa, ditolak bila giliran sudah membaca isi luar. Alternatif: selalu tanpa kartu.
-4. **Chat baru.** Saran: chat baru tidak otomatis Full access. Alternatif: mengikuti pilihan terakhir seperti mode lain.
-5. **Di luar folder yang diizinkan.** Saran: ditolak dengan pesan, tanpa kartu. Alternatif: diizinkan juga, sehingga batas folder tidak berlaku di mode ini.
-6. **Shell tidak terkurung folder.** Saran: terima, dan tulis terus terang di teks pilihan mode. Alternatif: perintah shell yang menyebut jalur di luar folder ditolak (mudah diakali).
-7. **Hook buatan Anda yang meminta konfirmasi.** Saran: aksi ditolak dengan alasan. Alternatif: tetap tampil kartu.
-8. **Menghubungkan server MCP baru.** Saran: tetap pakai kartu, karena itu menambah kemampuan, bukan menjalankan tugas. Alternatif: tanpa kartu.
-9. **Catatan audit gagal ditulis.** Saran: di Full access, aksinya dibatalkan. Alternatif: tetap jalan seperti sekarang.
-10. **Celah webhook (G1).** Saran: perbaiki sekarang sebagai perbaikan kecil terpisah. Alternatif: tunggu 31d.1.
-11. **Menunggu 31c.** Saran: 31d.1 boleh mulai sekarang. Alternatif: menunggu 31c.2 selesai.
+1. **Pesan dari orang lain.** Pekerjaan yang dipicu orang lain (grup, email, webhook) tidak pernah Full access, juga setelah dilanjutkan dari kartu di desktop.
+2. **Sesudah membaca web atau berkas.** **Lebih ketat daripada saran.** Di giliran yang sudah membaca isi luar, kirim pesan atau data dan perintah shell ditolak; pekerjaan lain tetap jalan. Rinciannya di bagian "Giliran yang sudah membaca isi luar".
+3. **Perintah yang memakai rahasia.** Perintah dengan rahasia jalan tanpa kartu di giliran biasa, ditolak di giliran tercemar.
+4. **Chat baru.** Chat baru tidak otomatis Full access.
+5. **Di luar folder yang diizinkan.** Di luar folder yang diizinkan ditolak tanpa kartu.
+6. **Shell tidak terkurung folder.** Shell tidak terkurung folder; dinyatakan terus terang di teks pilihan mode.
+7. **Hook buatan Anda yang meminta konfirmasi.** Hook yang meminta konfirmasi membuat aksi ditolak.
+8. **Menghubungkan server MCP baru.** Menghubungkan server MCP baru tetap memakai kartu.
+9. **Catatan audit gagal ditulis.** Catatan audit gagal ditulis berarti aksi dibatalkan.
+10. **Celah webhook (G1).** Celah webhook diperbaiki terpisah (PR #1076).
+11. **Menunggu 31c.** 31d.1 tidak menunggu 31c.
+12. **Menambah kemampuan browser yang menetap.** `browser_manage` `allow_site`, `enable`, dan `set_mode` selalu memakai kartu di Full access, sama seperti menghubungkan server MCP baru (keputusan 8). Di giliran tercemar tetap ditolak. Di jadwal atau kanal, kartu menunggu seperti biasa; aksinya tidak jalan sendiri. `disable` dan `forget_site` hanya mengurangi akses, jadi tidak berubah. `browser_manage` tidak punya aksi impor data.
+
+## Penyimpangan dari rancangan saat implementasi (31d.1)
+
+- Side chat selalu memakai kartu, juga bila percakapan induknya Full access (rancangan awal mengizinkannya bila disetel sendiri).
+- Subagen ternyata tidak mewarisi Bot induk sama sekali (tool, skill, folder, mode). Diperbaiki lebih dulu sebagai commit sendiri.
+- Tanda tercemar mentah juga disimpan di checkpoint tool (`chat_pipeline/finalize.py`), bukan hanya di kartu dan auto-continue.
+- `browser_manage` ikut ditolak di giliran tercemar. Tabel rancangan tidak menyebutnya; keputusan 12 menutup giliran bersih.
+- Situs yang dibuka tanpa kartu di Full access tetap diizinkan untuk percakapan itu sampai aplikasi ditutup, juga sesudah mode diturunkan.
+
+## Perbaikan sesudah audit (`docs/status/audit-31d-1.md`)
+
+- Mode jadwal dibaca hidup dari job, juga pada lanjutan otomatis. Job yang dihapus berarti Manual.
+- Lampiran yang dibaca ulang (`open_file`, `view_image`) menandai giliran. Aturan untuk ringkasan berkas tersimpan diganti sesudah pemeriksaan ulang (di bawah).
+- Perangkat web-remote hanya-lihat tidak pernah Full access. Pengirim terakhir disimpan per percakapan di `app_settings` (tanpa migrasi), supaya lanjutan otomatis dan lanjutan kartu ikut tertutup.
+- Fork membawa `origin_channel`, `team_id`, `bot_id`. Ini berlaku di semua mode.
+- Giliran tercemar juga menolak tool buatan yang berjaringan atau bisa menulis folder, skrip skill berjaringan, dan `schedule_manage` selain `pause`.
+
+## Perbaikan sesudah pemeriksaan ulang (`docs/status/audit-31d-1-ulang.md`)
+
+Perubahan Hard Stop dan lampiran disetujui pemilik pada 2026-12-23.
+
+- **Delegate latar tidak mewarisi mode Full access.** Ia lolos dari Stop chat, jadi aksinya memakai kartu. Tanda isi luar tetap ikut. Subagen latar depan tidak berubah.
+- **Penolakan `run_tool` dan `run_skill_script` tercatat di audit log.**
+- **Hard Stop menghentikan run yang sedang Full access** (chat, jadwal, pemicu lain, beserta subagen dan shell latar depan), lewat satu fungsi yang dipakai tray, Settings, dan `/pause`. Ini pengecualian dari K-14; Manual, Plan, dan Auto tetap berjalan. Jeda tetap tersimpan walau satu run gagal dihentikan, dan kegagalannya dicatat di log. Resume tidak menjalankan ulang run yang dihentikan.
+- **Ringkasan lampiran tidak masuk prompt selama Full access.** Daftar berkas tersimpan hanya memuat id, nama, ukuran, dan tanggal, tanpa tanda `ext:attachment`; tanda dipasang saat isi benar-benar dibaca (`open_file`, `view_image`). Lampiran yang dikirim pada giliran itu tetap menandainya. Bila ringkasan sudah ada di prompt sebelum mode dinaikkan ke Full access, giliran itu tetap tercemar. Manual, Plan, dan Auto tidak berubah.
+
+### Batas yang diketahui
+
+- Proses `run_shell` `background=true` dan run `coding_agent` yang sudah dilepas tidak dihentikan Hard Stop maupun Stop chat; hentikan lewat `process_manage` atau `coding_agent` `stop`.
+- Tombol Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya: `run_shell` hanya melihat `cancel_event` induk. Perintah itu selesai; aksi berikutnya tidak dijalankan. Stop chat dan Hard Stop mematikannya.
+

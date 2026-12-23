@@ -27,6 +27,7 @@ from request_context import record_provider_call
 import run_context
 from secret_redaction import redact_secrets
 from store import db, rpc
+import work_mode
 
 import logging
 
@@ -132,9 +133,12 @@ def _one_line(value: Any, limit: int) -> str:
 
 
 def format_stored_files_block(rows: list) -> str:
-    """Teks untuk prompt; string kosong bila tidak ada file."""
+    """Teks untuk prompt; string kosong bila tidak ada file. Full access: tanpa ringkasan, isi berkas baru masuk lewat tool (31d.1)."""
     if not rows:
         return ""
+    bare = work_mode.full_access_active()
+    if not bare and any(row.get("digest") not in (None, "", NO_DIGEST_NOTE) for row in rows):  # ringkasan isi berkas ikut prompt: giliran sudah membaca isi luar (31d.1)
+        run_context.mark_external("attachment")
     lines = []
     for row in rows:
         size_kb = max(1, round(int(row.get("size") or 0) / 1024))
@@ -142,7 +146,7 @@ def format_stored_files_block(rows: list) -> str:
         digest = _one_line(row.get("digest") or "(ringkasan belum tersedia)", MAX_LISTED_DIGEST_CHARS)
         mime = _one_line(base_mime(row.get("mime_type")) or "?", 80)
         name = _one_line(row.get("name"), MAX_LISTED_NAME_CHARS).replace("|", "/")
-        lines.append(f'- id={row["id"]} | {name} | {mime} | {size_kb} KB | {date} | {digest}')
+        lines.append(f'- id={row["id"]} | {name} | {size_kb} KB | {date}' if bare else f'- id={row["id"]} | {name} | {mime} | {size_kb} KB | {date} | {digest}')
     return "\n".join(lines)
 
 
@@ -189,6 +193,7 @@ def dispatch_open_file_tool_call(
         text = ask([OPEN_FILE_MODEL], data, base_mime(row["mime_type"]), f"Nama file: {_one_line(row['name'], MAX_LISTED_NAME_CHARS)}\n\n{question}")
         if not text:
             return {"error": "Gagal membaca file saat ini."}, None
+        run_context.mark_external("attachment")  # isi lampiran masuk giliran ini (31d.1)
         return {"file": row["name"], "answer": text[:ANSWER_MAX_CHARS]}, None
     except Exception as exc:
         logger.warning(f"open_file gagal: {type(exc).__name__}")

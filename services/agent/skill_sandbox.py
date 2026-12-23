@@ -114,6 +114,12 @@ def run_script(name: str, script: str, args: Optional[list[Any]] = None, *, time
         _audit(name, "blocked", "symlink in the skill folder")
         return _error("tampered", "The skill folder contains links, so its scripts were not run.")
     hosts = _reachable_hosts((item or {}).get("api_hosts") or [])
+    if hosts:  # tanpa host: sandbox tanpa jaringan dan salinan hanya-baca
+        import tools_local
+
+        refusal = tools_local.tainted_code_refusal("run_skill_script", name)
+        if refusal:
+            return refusal
     secret_env, withheld = skill_secrets.injectable(row)  # 19.4: hanya untuk item katalog yang disetujui dengan hash yang sama
     limit = min(max(float(timeout or DEFAULT_TIMEOUT_SECONDS), 1.0), MAX_TIMEOUT_SECONDS)
     command = shlex.join([*runtime[1], relative, *arguments])

@@ -17,17 +17,22 @@ import json
 from typing import Optional
 
 import run_context
-from store import db
+from store import db, remote
 
-MODES = ("manual", "plan", "auto")
+MODES = ("manual", "plan", "auto", "full_access")
 DEFAULT_MODE = "manual"
 LAST_MODE_KEY = "last_work_mode"
-REMOTE_CHANNELS = frozenset({"telegram", "web-remote", "email", "whatsapp", "webhook"})  # satu daftar, dipakai juga bot_policy: tidak pernah Full access
+REMOTE_CHANNELS = frozenset({"telegram", "web-remote", "email", "whatsapp", "webhook"})  # kanal jauh: mode Auto/Full access tidak diingat untuk chat baru
 AUTO_CHANNELS = frozenset({"desktop", "scheduler", "telegram"})  # desktop, job (dibuat pemilik), dan Telegram (18.9, lewat konfirmasi tombol); web-remote dan webhook tidak
 
 
 class WorkModeError(ValueError):
     pass
+
+
+FULL_ACCESS_CHANNELS = frozenset({"desktop", "scheduler", "telegram", "whatsapp", "web-remote"})  # kanal tempat mode yang dipasang pemilik tetap berlaku
+OTHERS_CHANNELS = frozenset({"email", "webhook"})  # percakapan yang dibuka orang lain: tidak pernah Full access, juga setelah dilanjutkan di desktop
+TURN_MODE_KEY = "turn_work_mode"  # mode saat giliran dimulai (diisi RunManager): menaikkan mode tidak berlaku di giliran berjalan
 
 
 def valid(mode: object) -> bool:
@@ -43,12 +48,14 @@ def last_mode() -> str:
         value = json.loads(row["value"]) if isinstance(row["value"], str) else row["value"]
     except ValueError:
         return DEFAULT_MODE
-    return value if valid(value) else DEFAULT_MODE
+    return value if valid(value) and value != "full_access" else DEFAULT_MODE
 
 
 def set_last_mode(mode: str) -> None:
     if not valid(mode):
         raise WorkModeError("Unknown mode.")
+    if mode == "full_access":  # chat baru tidak pernah otomatis Full access
+        raise WorkModeError("Full access is never remembered for new chats.")
     db.execute(
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (LAST_MODE_KEY, json.dumps(mode), db.now_iso()),
@@ -56,21 +63,36 @@ def set_last_mode(mode: str) -> None:
 
 
 def allowed_for_channel(mode: str, channel: str) -> bool:
-    """Auto hanya untuk desktop, job terjadwal, dan Telegram; kanal lain tidak."""
+    """Auto hanya untuk desktop, job terjadwal, dan Telegram; Full access hanya di kanal pemilik."""
+    if mode == "full_access":
+        return channel in FULL_ACCESS_CHANNELS
     return not (mode == "auto" and channel not in AUTO_CHANNELS)
 
 
 def get(conversation_id: Optional[str]) -> str:
-    """Mode percakapan ini. Tanpa id (incognito, percakapan belum ada) atau nilai tak dikenal = manual. ``run_context.work_mode`` (jadwal) menimpa."""
+    """Mode percakapan ini. Tanpa id (incognito, percakapan belum ada) atau nilai tak dikenal = manual. ``run_context.work_mode`` (jadwal) menimpa.
+
+    Full access dibaca hidup (celah G2): giliran yang dimulai dengan Full access memakai mode yang berlaku SAAT INI."""
+    current = run_context.current()
+    mode = _resolve(conversation_id, current)
+    if mode == "full_access" and current.task_id and conversation_id == current.conversation_id:
+        return live_mode(current)
+    return mode
+
+
+def _resolve(conversation_id: Optional[str], current: run_context.RunContext) -> str:
     import bot_policy
 
     policy = bot_policy.active_policy()
-    current = run_context.current()
     if policy is not None and (conversation_id is None or conversation_id == current.conversation_id):
         return policy.work_mode
     override = current.work_mode
     if valid(override):
         return override  # type: ignore[return-value]
+    return _stored(conversation_id)
+
+
+def _stored(conversation_id: Optional[str]) -> str:
     if not conversation_id:
         return DEFAULT_MODE
     row = db.row("SELECT work_mode FROM conversations WHERE id = ?", (conversation_id,))
@@ -78,17 +100,82 @@ def get(conversation_id: Optional[str]) -> str:
     return mode if valid(mode) else DEFAULT_MODE
 
 
+def live_mode(context: run_context.RunContext) -> str:
+    """Mode giliran ini dibaca ulang dari sumbernya (Bot: kebijakan Tim/Bot; jadwal: job; selain itu percakapan).
+
+    ``full_access`` hanya keluar untuk pekerjaan pemilik; sisanya turun ke manual. Gagal membaca = manual."""
+    import bot_policy
+
+    try:
+        if context.bot_id:
+            policy = bot_policy.resolve(context.team_id, context.bot_id, context.channel)
+        else:  # awal giliran: RunContext belum membawa Bot percakapan ini
+            conversation = db.row("SELECT * FROM conversations WHERE id = ?", (context.conversation_id,)) if context.conversation_id else None
+            policy = bot_policy.resolve_for_conversation(dict(conversation) if conversation else None, context.channel)
+        mode = policy.work_mode if policy is not None else _stored(context.conversation_id)
+        if context.channel == "scheduler":  # salinan ``context.work_mode`` tidak dipakai: penurunan harus berlaku pada aksi berikutnya
+            mode = min([mode, *_job_limits(context)], key=bot_policy.WORK_MODE_ORDER.__getitem__)
+        if mode == "full_access" and (_from_others(context) or _view_only(context)):
+            return DEFAULT_MODE
+        return mode if valid(mode) else DEFAULT_MODE
+    except Exception:  # noqa: BLE001 - ragu = jangan longgarkan
+        return DEFAULT_MODE
+
+
+def _job_limits(context: run_context.RunContext) -> list[str]:
+    """Mode job SAAT INI yang membatasi run jadwal dan lanjutan otomatisnya. Percakapan hasil jadwal tanpa job (dihapus) = manual.
+
+    ``route`` hanya id job pada eksekusi pertama; lanjutan memakai id tugas lanjutan, jadi job dicari juga lewat ``job_runs``."""
+    jobs = db.rows(
+        "SELECT mode FROM scheduled_jobs WHERE id = ? OR id IN (SELECT job_id FROM job_runs WHERE conversation_id = ?)",
+        (context.route, context.conversation_id),
+    )
+    if jobs:
+        return [job["mode"] if valid(job["mode"]) else DEFAULT_MODE for job in jobs]
+    origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (context.conversation_id,))
+    return [DEFAULT_MODE] if origin == "scheduler" else []
+
+
+def _view_only(context: run_context.RunContext) -> bool:
+    """Permintaan dari perangkat hanya-lihat: perangkatnya sekarang (hak bisa dicabut di tengah giliran) atau pengirim pesan terakhir."""
+    if context.channel == "web-remote" and not remote.device_can_approve(context.route or ""):
+        return True
+    return remote.sent_by_view_only(context.conversation_id or "")
+
+
+def _from_others(context: run_context.RunContext) -> bool:
+    if context.channel not in FULL_ACCESS_CHANNELS:
+        return True
+    origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (context.conversation_id,)) if context.conversation_id else None
+    return origin in OTHERS_CHANNELS
+
+
+def full_access_active() -> bool:
+    """Satu-satunya jawaban "apakah aksi ini boleh jalan tanpa kartu karena Full access"."""
+    try:
+        context = run_context.current()
+        if not context.task_id or context.is_side_chat or context.side_chat_id:
+            return False
+        if context.outcome.get(TURN_MODE_KEY) != "full_access" or run_context.tainted_by() == run_context.WEBHOOK_TAINT:
+            return False
+        return live_mode(context) == "full_access"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def set_mode(conversation_id: str, mode: str, *, channel: str = "desktop", remember: bool = True) -> Optional[str]:
     """Pasang mode percakapan. Mengembalikan mode sebelumnya (None bila percakapan tidak ada). ``remember`` = jadi mode terakhir untuk percakapan baru."""
     if not valid(mode):
         raise WorkModeError("Unknown mode.")
+    if mode == "full_access" and channel != "desktop":
+        raise WorkModeError("Full access can only be turned on in the desktop app.")
     if not allowed_for_channel(mode, channel):
         raise WorkModeError("Auto cannot be turned on from this channel. Use the desktop app or Telegram.")
     row = db.row("SELECT work_mode FROM conversations WHERE id = ?", (conversation_id,))
     if row is None:
         return None
     db.execute("UPDATE conversations SET work_mode = ? WHERE id = ?", (mode, conversation_id))
-    if remember and channel not in REMOTE_CHANNELS:
+    if remember and channel not in REMOTE_CHANNELS and mode != "full_access":
         set_last_mode(mode)
     return row["work_mode"] if valid(row["work_mode"]) else DEFAULT_MODE
 
