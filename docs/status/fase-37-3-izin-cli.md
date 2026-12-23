@@ -1,55 +1,55 @@
-# 37.3 izin satu pintu mesin CLI: serah terima sesi 2b-1 (2026-12-23)
+# 37.3 izin satu pintu mesin CLI: serah terima sesi 3 (2026-12-23)
 
-- Status: sesi 2b-1 selesai (kartu izin hidup, backend dan jalur jawab desktop). Berikutnya sesi 2b-2 (Telegram, WhatsApp, email).
-- Cabang: `fase-37-3-izin-cli`. PR belum dibuka.
+- Status: sesi 3 selesai (penanda isi luar, Full access, Hard Stop). Sisa: sesi 2b-2 (Telegram, WhatsApp, email) dan sesi 4.
+- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `37779920`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 0 dari 8
-- Self-taint `cli_engine`: disetujui koordinator, dikerjakan di sesi 3, belum ada kodenya.
-- Tool bawaan Claude tetap mati: perilaku untuk pemilik belum berubah. Kartu baru dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+- Tool bawaan Claude tetap mati: perilaku untuk pemilik belum berubah. Semua dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
 ## Yang sudah ada
 
-- `tools_local.gate_request` hanya memutuskan; `request_approval` menulis audit dan mengeksekusi; `build_approval` membuat kartu. Urutan gerbang dan isi audit tool Works tidak berubah.
+- `tools_local.gate_request` hanya memutuskan; `request_approval` menulis audit dan mengeksekusi; `build_approval` membuat kartu. Perilaku tool Works tidak berubah.
 - `cli_engine.permissions.make_handler(cwd, ask)`: pemetaan alat CLI ke tool Works, larangan, audit, kartu lewat `ask`, kedaluwarsa, pemeriksaan ulang sesudah jawaban.
-- `SessionManager._permission` memakai `handler.timeout_seconds()` bila ada (batas kartu + 60 detik).
-- Tes: `services/agent/test_cli_permissions.py`.
+- Kartu hidup (`cli_engine/live_cards.py`, 2b-1): registri memori, hanya desktop dan Web Remote (`live_cards.CHANNELS`), mati bersama proses, tanpa "Always allow" (rute aturan 404 untuk id `live-`).
+- Tes: `test_cli_permissions.py`, `test_cli_cards.py`, `test_claude_engine.py`.
 
-## Kartu hidup (sesi 2b-1)
+## Sesi 3
 
-- `cli_engine/live_cards.py`: registri memori, tanpa baris `pending_tool_calls`. Mati bersama proses; replay sesudah restart tidak menampilkan kartu. `ask` dipasang di `chat_pipeline/engine_turn.py`.
-- `run_manager`: aliran berhenti sesudah frame kartu, run tetap hidup. Kartu yang dijawab diganti frame `card_closed` (memori dan store).
-- Jawaban: `POST /api/chat/ask-user-response` mengalirkan run yang sama dari 0; `DELETE /api/pending-tool-calls/{id}` = tolak dan hentikan. UI tidak diubah: diputar dari 0, teks sebelum kartu ikut.
-- Kanal yang mendapat kartu: desktop dan Web Remote (`live_cards.CHANNELS`). Kanal lain = tolak.
-- "Always allow" tidak muncul: rute aturan menjawab 404 untuk id `live-`.
-- Hard Stop menghentikan run berkartu hanya bila run itu boleh bertindak tanpa kartu (K-14). Run Manual dengan kartu terbuka tetap menunggu.
-- Tes: `services/agent/test_cli_cards.py`.
+- Penanda isi luar khusus jalur CLI (`35958f66`): taint sebelum giliran ditambah bendera penangan. Hanya sumber `cli_engine` yang diabaikan, hanya di jalur ini. `LOCAL_TOOLS` = alat lokal; alat lain atau tak dikenal = isi luar, dipasang saat diminta, juga saat CLI mengizinkannya sendiri (`handler.observe` dari `tool_started`). Berkas bertanda unduhan memasang bendera kuat.
+- Dengan itu aturan izinkan, "Allow for this chat", dan Auto berlaku lagi untuk aksi yang tidak tercemar isi luar.
+- Full access (`beeee1e2`): izinkan tanpa kartu sesudah folder kerja, berkas terproteksi, blocklist, aturan tolak, kebijakan Bot, dan isi luar lolos. `_full_access_refusal` dipakai bersama; pesan tolaknya sampai ke model. Audit `source=full_access`; gagal menulis = tolak. `mcp__works__*`, MCP lain, subagen, dan alat tak dikenal tetap berkartu. Mode dibaca hidup.
+- Hard Stop (`a5aaca6a`): run CLI Full access mati beserta proses anaknya, juga saat kartu terbuka dan saat CLI masih dimulai. Tidak butuh perubahan produksi.
+- Tanpa jalan pintas izin (`c26aa395`): tes memastikan bendera bypass tidak pernah dirakit.
 
-## Keputusan sesi ini yang perlu diketahui pemilik
+## Keputusan yang perlu diketahui pemilik
 
 - Auto tidak pernah menulis berkas tanpa kartu lewat mesin CLI: CLI menulis sendiri, jadi tidak ada salinan Roll back.
-- Sebelum self-taint (sesi 3): sesudah teks pertama mesin, giliran tercemar, sehingga aturan izinkan, "Allow for this chat", dan Auto tidak berlaku. Setiap aksi berkartu.
-- Perintah, jalur, atau pola yang sudah diredaksi atau dipotong `session_manager._clean` ditolak, karena yang dinilai bukan yang dijalankan.
-- Alat tak dikenal memakai kartu `tool_gate` tanpa opsi sesi. Untuk bot, `tool_gate` ditolak allowlist.
-- Full access menolak semua alat, termasuk baca.
-- Tulis di luar folder memakai satu kartu `outside_access`, sama seperti Works.
+- Kanal tanpa kartu (Telegram, WhatsApp, email): hanya baca di folder yang lolos. Auto, aturan izinkan, dan Full access juga ditolak di sana sampai 2b-2.
+- `.env` di dalam folder izin bisa ditulis dalam Full access, sama seperti tool Works (yang dijaga hanya `permissions.is_protected`).
+- Unduhan dianggap isi luar kuat di jalur CLI, lebih ketat daripada tanda `ext:` milik tool Works.
+- Perintah, jalur, atau pola yang sudah diredaksi atau dipotong `session_manager._clean` ditolak.
+- Kartu CLI masih bisa membawa penanda `tainted_by: cli_engine` (UI tidak diubah).
 
 ## Batas yang belum ditutup
 
-- `Grep`/`Glob` di dalam folder izin tidak disaring per berkas: `.env` di folder itu bisa terbaca, dan folder kerja yang terlalu lebar (mis. home) ikut mencakup `.ssh`. Junction di bawah segmen wildcard `Glob` tidak diperiksa.
-- Hook `PreToolUse` milik Works (`tool_hooks`) tidak dijalankan untuk alat CLI.
+- `Grep`/`Glob` di dalam folder izin tidak disaring per berkas: `.env` bisa terbaca, folder kerja yang terlalu lebar ikut mencakup `.ssh`, dan junction di bawah segmen wildcard `Glob` tidak diperiksa.
+- Berkas unduhan yang dibaca lewat `Grep` folder atau `cat` di shell tidak memasang bendera (`shortcut:` di `_reads_download`). Perketat bila `PreToolUse` memberi daftar berkas.
+- Hook `PreToolUse` milik Works (`tool_hooks`) tidak dijalankan untuk alat CLI; `tool_hooks` tidak diubah. Hook paksa dalam Full access menolak.
 - Giliran hanya-baca: `session_manager` menolak sebelum penangan, tanpa baris audit.
 - Jalur diperiksa sebelum CLI mengeksekusi; CLI bisa menemui target yang sudah berubah.
+- Hanya Claude yang punya adapter nyata; Codex dan ACP baru tiruan.
 
 ## Sisa
 
 1. Sesi 2b-2: Telegram, WhatsApp, email. Lihat catatan di bawah.
-2. Sesi 3: Full access, Hard Stop, self-taint.
-3. Butir 4, 5, 7: `PreToolUse`, tool bawaan, `_find_cli` dan Git Bash; ADR, `docs/security-model.md`, PR, `ci-ok`. Butir 4 memakai CLI asli; bila `PreToolUse` tidak menangkap perintah yang diizinkan otomatis, berhenti dan tanya. Butir 5 jangan dinyalakan sebelum butir 1 sampai 4 lulus.
+2. Sesi 4 (butir 4, 5, 7): `PreToolUse`, tool bawaan, `_find_cli` dan Git Bash; ADR, `docs/security-model.md`, PR, `ci-ok`. Butir 4 memakai CLI asli; bila `PreToolUse` tidak menangkap perintah yang diizinkan otomatis, berhenti dan tanya. Butir 5 jangan dinyalakan sebelum butir 1 sampai 4 lulus.
+3. UI 31d.2 sudah menawarkan Full access di chat; `docs/security-model.md` belum menjelaskan perilakunya untuk mesin CLI.
 
 ## Catatan untuk sesi 2b-2
 
 - Tambahkan kanal ke `live_cards.CHANNELS` hanya sesudah jalur jawabnya membaca registri hidup: `ChannelLayer.pending_approval` dan `answer_approval`.
 - `_follow` di `telegram_gateway.py`, `whatsapp_gateway.py` berlangganan dari 0; lanjutan kartu perlu `after=card_seq` supaya teks tidak terkirim ulang. `email_gateway.py` juga membaca frame kartu.
+- 31d.2 menambah awalan `[Full access]` di Telegram dan WhatsApp (`channel_progress.full_access_prefix`).
 
 ## Belum diuji atau belum ditangani
 
@@ -61,5 +61,6 @@
 ## Catatan kerja
 
 - Menjalankan suite dengan `unittest` langsung butuh env `run_offline_tests.py` (`WORKS_DISABLE_LOCAL_ACCESS=1`, `WORKS_DB_PATH=:memory:`), kalau tidak tes API gagal 403.
-- `test_claude_engine.SdkClientTests` (2 tes) error di venv worktree ini: `claude_agent_sdk` tidak terpasang.
+- `claude_agent_sdk` tidak ada di venv worktree ini (junction ke main; jangan dipasang di sana). Pasang `claude-agent-sdk==0.2.190` ke folder sementara (`uv pip install --target`) lalu jalankan dengan `PYTHONPATH`.
+- Bocoran urutan tes yang sudah ada sebelumnya: `test_auto_mode` dijalankan sebelum `test_approval_policy` membuat `test_policy_rules_settings_and_session_endpoints` gagal (`cleared` 2, bukan 1). Urutan alfabet lulus.
 - Hal terbuka dari 37.2 (hook pemilik ikut jalan lewat `setting_sources`, sebagian gagal di PowerShell): [status 37.2](fase-37-2-claude-engine.md).
