@@ -97,7 +97,7 @@ from capability_repair import (
 from response_telemetry import MAX_MODEL_SWITCHES, ResponseTelemetry
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from router import classify_message
-from chat_pipeline import engine_turn
+from chat_pipeline import auto_compact, engine_turn
 from store import engine_sessions
 from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
@@ -547,21 +547,32 @@ async def _stream_chat_response(
             history = await asyncio.to_thread(get_recent_messages, conversation_id=conversation["id"], limit=FETCH_TURNS)
         telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=len(history or []))
         side_proposals.taint_from_history(history)  # D-12: kartu bersumber web -> giliran tercemar (gerbang learning.untrusted_source)
-        summary = None if side_chat_mode else conversation.get("running_summary")
-        if summary and tree_mode_enabled() and conversation.get("summary_leaf_id"):
-            path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
-            if str(conversation.get("summary_leaf_id")) not in path_ids:
-                summary = None
-        if summary and conversation.get("compact_upto"):
-            # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
-            history = compaction.visible_history(history, conversation["compact_upto"], conversation.get("summary_upto"))
-        context = await asyncio.to_thread(build_context,
-            current_message=message,
-            history=history,
-            current_intent=route.intent,
-            summary=summary,
-            models=[m for m in (route.model, *route.fallback_models, primary_role_model) if m],
-        )
+        def _turn_context() -> tuple:
+            summary = None if side_chat_mode else conversation.get("running_summary")
+            if summary and tree_mode_enabled() and conversation.get("summary_leaf_id"):
+                path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
+                if str(conversation.get("summary_leaf_id")) not in path_ids:
+                    summary = None
+            turns = history
+            if summary and conversation.get("compact_upto"):
+                # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
+                turns = compaction.visible_history(history, conversation["compact_upto"], conversation.get("summary_upto"))
+            return turns, summary, build_context(
+                current_message=message, history=turns, current_intent=route.intent, summary=summary, models=models,
+            )
+
+        models = [m for m in (route.model, *route.fallback_models, primary_role_model) if m]
+        turns, summary, context = await asyncio.to_thread(_turn_context)
+        # 31c.2: paling banyak sekali per giliran. Incognito/side chat tidak menulis; mesin CLI mengurus konteksnya sendiri.
+        if not (incognito or side_chat_mode or engine_id) and context.history_budget is not None:
+            compaction_frame = await auto_compact.run(
+                conversation, turns, sent=len(context.recent_history), summary=summary, models=models,
+                save_fn=save_conversation_summary, generate_fn=generate_summary_text,
+            )
+            if compaction_frame:
+                yield _sse(compaction_frame)
+                turns, summary, context = await asyncio.to_thread(_turn_context)
+        history = turns
         telemetry.record_context(context)
 
         stages = ["routing", "context"]
