@@ -64,7 +64,6 @@ export const ARBITRARY_SIZES = {
   "py-[5px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "py-[7px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "py-[9px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
-  "right-[18px]": "offset optik piksel eksak (sejajarkan dengan baris/ikon); di antara token spasi",
   "right-[5px]": "offset optik piksel eksak (sejajarkan dengan baris/ikon); di antara token spasi",
   "size-[1.05em]": "mengikuti ukuran font (em) sehingga ikut skala teks",
   "size-[13px]": "dimensi kontrol/ikon/titik padat eksak (piksel genap Apple HIG padat); di antara token size-*",

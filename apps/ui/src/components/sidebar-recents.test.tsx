@@ -118,7 +118,7 @@ describe("Recents (14b.2b)", () => {
     expect(dot("Beta chat")?.className).toContain("bg-warning");
     expect(dot("Beta chat")?.className).not.toContain("animate");
     expect(dot("Gamma chat")?.getAttribute("data-conv-dot")).toBe("unread");
-    expect(dot("Gamma chat")?.className).toContain("bg-muted-foreground");
+    expect(dot("Gamma chat")?.className).toContain("bg-status-info-text");
     expect(dot("Delta chat")).toBeNull();
     expect(container.querySelectorAll("[data-conv-dot]")).toHaveLength(3);
     expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
@@ -143,7 +143,7 @@ describe("Recents (14b.2b)", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("shadow-active-bar");
     expect(recents).not.toContain("bg-accent-soft");
-    expect(recents).toContain("bg-surface-2 text-foreground");
+    expect(recents).toContain("bg-shell-selected text-foreground");
   });
 
   it("moved Archived and Incognito out of the list and off the sidebar (G1)", () => {
@@ -271,7 +271,7 @@ describe("Recents style (5.3)", () => {
     const starred = await screen.findByText("Starred");
     expect(starred.querySelector("svg")).not.toBeNull();
     const header = screen.getByRole("button", { name: /Telegram\s*1/ });
-    expect(header.className).toContain("hover:bg-surface-2");
+    expect(header.className).toContain("hover:bg-shell-hover");
     expect(header.className).toContain("text-footnote");
     expect(header.lastElementChild!.textContent).toBe("1");
   });

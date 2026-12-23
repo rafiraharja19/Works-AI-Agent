@@ -1,6 +1,6 @@
 # ADR: Claude Code, Codex, dan Antigravity sebagai mesin chat Works
 
-Status: **disetujui pemilik 2026-12-22** (arah: 2026-11-17 K-20..K-30 dan 2026-12-09 KM-7). Spike Fase 37.0 dan [studi Orca](#studi-perilaku-orca) 2026-12-22. Isinya: [Keputusan pemilik](#keputusan-pemilik-2026-12-22). Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Kode aplikasi: baru kerangka 37.1 (`services/agent/cli_engine/`, tanpa mesin nyata).
+Status: **disetujui pemilik 2026-12-22** (arah: 2026-11-17 K-20..K-30 dan 2026-12-09 KM-7). Spike Fase 37.0 dan [studi Orca](#studi-perilaku-orca) 2026-12-22. Isinya: [Keputusan pemilik](#keputusan-pemilik-2026-12-22). Pelaksanaan: Fase 37 di [rencana-fase-25-34.md](rencana-fase-25-34.md). Kode aplikasi: kerangka 37.1 dan adapter Claude Code 37.2 (`services/agent/cli_engine/`, belum didaftarkan di registry).
 
 Tanda bukti di dokumen ini: **[UJI]** dijalankan di laptop pemilik 2026-12-22 · **[KUTIP]** dari dokumen resmi, diakses 2026-12-22 · **[DUGA]** kesimpulan yang belum diuji.
 
@@ -114,13 +114,34 @@ Kerangka netral vendor: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md).
 
 | Paket | Versi | Rilis | Lisensi |
 |---|---|---|---|
-| `claude-agent-sdk` | 0.2.202 | 2026-12-22 (belum berumur) | MIT |
+| `claude-agent-sdk` | 0.2.190 | dipasang di 37.2 (pilihan pemilik 2026-12-23, menggantikan 0.2.202) | MIT (biner `_bundled` di wheel bukan bagian lisensi ini) |
 | `openai-codex` | 0.179.0 (menarik `openai-codex-cli-bin==0.179.0`) | 2026-12-17 | Apache-2.0 |
 | `agent-client-protocol` | 1.1.0 | 2026-11-26 | Apache-2.0 (berkas `LICENSE` di paket; metadata PyPI kosong) |
+
+Spike di atas memakai 0.2.202; bagian yang relevan diulang pada 0.2.190 di 37.2 ([hasil](#uji-372-pada-02190)). 0.2.190 membawa `_bundled/claude.exe` 2.1.337 (363 MB); `apps/desktop/scripts/bundle-python.mjs` membuangnya, dan Works selalu memberi `cli_path` milik pemilik. Dependensinya (`anyio`, `jsonschema`, `mcp`, `sniffio`) sudah terkunci.
 
 Cocok dengan `requirements.lock` sekarang: `mcp==2.3.0` (SDK meminta `<3,>=1.23`), `pydantic==2.13.5` (meminta `>=2.12`); `packaging>=26.2` baru **[UJI baca berkas]**, resolusi lock penuh belum dicoba. Rencana lama menyebut `openai-codex` 0.175.0; ganti ke 0.179.0.
 
 **Versi minimum CLI** = versi yang diuji: Claude Code 2.1.355, Codex 0.179.0, `agy` 1.6.2. Versi lebih lama ditampilkan "Update required". Lisensi CLI: ketentuan penyedia masing-masing; Works tidak mendistribusikannya.
+
+## Uji 37.2 pada 0.2.190
+
+Dijalankan 2026-12-23 di laptop pemilik lewat `cli_engine/claude.py` dengan Claude Code 2.1.357. Semua **[UJI]** kecuali yang ditandai. Mesin belum didaftarkan di registry.
+
+| Pokok | Hasil |
+|---|---|
+| Tool dan MCP | `init` nyata melaporkan `tools: []` dan `mcp_servers: []`; server dari `.mcp.json` proyek tidak ikut jalan (`strict_mcp_config`) |
+| Login dan lingkungan | SDK menggabungkan `env` di atas `os.environ`. Nilai kosong untuk `ANTHROPIC_API_KEY` dianggap tidak diset (`apiKeySource: none`) dan login claude.ai tetap jalan. Rahasia palsu (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `WORKS_API_TOKEN`) tidak terlihat di env hook |
+| Resume | `session_id` sama dan cache terbaca. Id palsu gagal di `connect` menjadi `session_not_found`, id tersimpan dibuang, tanpa panggilan model |
+| Stop | Giliran berakhir `interrupted`; CLI dan proses anak dari hook mati (1,04 detik) sesudah perbaikan di bawah. `usage` giliran yang dihentikan dilaporkan CLI sebagai 0 |
+| Pengaturan pemilik | `init` melaporkan 9 plugin, 73 skill, 25 agen. Hook SessionStart, UserPromptSubmit, Stop, dan SessionEnd jalan, termasuk hook folder proyek |
+| `connect` | Baru selesai sesudah hook SessionStart selesai |
+
+**Stop dan `pwsh` Microsoft Store.** Bila Git Bash tidak ketemu, CLI menjalankan hook lewat PowerShell. `pwsh` dari Microsoft Store tidak masuk Job Object, sehingga Stop menyisakan pohon hook. `SdkClient.disconnect` karena itu juga mematikan pohon proses (`taskkill /T`) bila giliran dihentikan atau belum selesai. `shortcut:` anak yang induk hook-nya sudah keluar tetap hidup di jalur itu.
+
+**Hook yang gagal (`error 1`) bukan karena env Works.** Dibandingkan sekali, tanpa panggilan model, hanya hook SessionStart: dengan PATH sesi terminal 2 sukses dan 2 gagal, baik dengan maupun tanpa `env_overrides`; dengan PATH dari registry (tiruan backend desktop) 4 sukses di kedua varian. Penyebabnya urutan PATH: CLI tidak menemukan Git Bash lalu menjalankan hook bersintaks bash lewat PowerShell. Tidak ada perubahan kode.
+
+**Belum ditangani:** PATH registry mesin ini tidak memuat `%USERPROFILE%\.local\bin`, tempat `claude.exe` pemilik. `_find_cli` hanya mencari di PATH (`shortcut:`), jadi backend desktop dengan PATH itu akan melaporkan `not_installed` **[DUGA]**. Selesaikan sebelum mesin didaftarkan.
 
 ## Butir 6 sampai 9: integrasi penuh (K-25)
 
@@ -140,6 +161,8 @@ Bagian ini **rancangan**, belum diuji kecuali disebut.
 Rancangan 23M-0. Mockup: tab **Engine modes** di [mockup-fase-22.html](mockup-fase-22.html).
 
 **Peta mesin → id sesi.** Usulan tabel baru `conversation_engine_sessions`: `conversation_id`, `engine`, `session_id`, `work_folder`, `engine_version`, `last_message_id` (pesan terakhir yang sudah dilihat mesin), `created_at`, `last_used_at`; kunci `(conversation_id, engine)`; ikut terhapus bersama percakapan. Migrasi = keputusan 7.
+
+**Pilihan mesin per percakapan (37.2, keputusan koordinator 2A, 2026-12-23).** Kolom `conversations.engine_id` dan `engine_model` (migrasi 0090). NULL berarti loop Works.
 
 **Ukuran paket serah-terima (KM-3).** Maksimal 12.000 karakter: `running_summary` ≤ 3.000, 10 pesan terakhir ≤ 6.000, aktivitas (berkas diubah, perintah, galat terakhir) ≤ 1.500, folder, todo, goal, memori ≤ 1.500. Bagian yang berasal dari web, berkas luar, atau keluaran tool tetap ditandai `untrusted`. Paket bisa dibuka dari pembatas "Switched to … · context passed".
 
@@ -172,6 +195,7 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 | Claude menjalankan perintah baca tanpa kartu, termasuk membaca berkas rahasia | UJI (echo); baca berkas DUGA | Keputusan 2 |
 | `agy` menulis tanpa izin di folder tepercaya pemilik | UJI | Keputusan 3 |
 | Hook, plugin, skill, dan aturan global pemilik ikut masuk sesi CLI | UJI | Keputusan 4 |
+| Hook folder proyek menjalankan perintah tanpa kartu saat sesi dimulai, juga di proyek dari orang lain | UJI (hook jalan) | Diterima pemilik (keputusan 16); giliran dari orang lain tidak memulai CLI |
 | Perintah anak hidup terus setelah Stop (Codex) | UJI | Job Object + tutup klien |
 | Handler error meninggalkan app-server menggantung | UJI | Waktu habis lalu matikan proses |
 | Kuota habis tampak seperti jawaban sukses (`agy`) | UJI | Deteksi teks, galat K9; rapuh bila teks berubah |
@@ -297,7 +321,7 @@ Serah-terima: Orca memberi 36.000 karakter; Works tetap 12.000 (KM-3, sudah dipu
 
 ## Kode Orca yang layak disalin
 
-Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberitahuan itu. Belum ada yang disalin.
+Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberitahuan itu. Sudah diport: klasifikasi galat autentikasi (37.2, `cli_engine/claude.py`, lihat [PROVENANCE](../PROVENANCE.md)); sisanya belum.
 
 | Berkas (`src/`) | Guna | Fase |
 |---|---|---|
@@ -325,6 +349,7 @@ Lisensi MIT, "Copyright (c) 2026 Lovecast Inc."; bila disalin, sertakan pemberit
 | 13 | Tool Works dan subagen saat chat CLI tanpa kartu | **Tetap memakai kartu izin** sampai Fase 31d selesai |
 | 14 | Pekerjaan CLI yang dipicu orang lain lewat kanal | Selalu hanya bisa membaca, juga bila Full access dinyalakan |
 | 15 | Cakupan keputusan 2 dan 3 | Berlaku di Manual, Plan, dan Auto, bukan hanya Manual |
+| 16 | Pengaturan dan hook folder proyek (diputuskan 2026-12-23) | Ikut jalan, seperti Claude Code dan Orca; `setting_sources` tetap `user`, `project`, `local`. Risikonya: hook di folder proyek menjalankan perintah tanpa kartu saat sesi dimulai, jadi proyek dari orang lain bisa menjalankan perintah. Giliran yang dipicu orang lain tetap ditolak sebelum proses CLI dimulai |
 
 ## Mode izin chat CLI
 

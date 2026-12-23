@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
       data-variant={variant}
       className={cn(
         "inline-flex gap-0.5 p-0.5",
-        pane ? "gap-0 overflow-hidden rounded-lg border-hairline-strong bg-surface-2 p-0" : inbox ? "rounded-control bg-surface" : "rounded-control bg-surface-2",
+        pane ? "gap-0 overflow-hidden rounded-lg border-hairline-strong bg-surface-2 p-0" : inbox ? "rounded-control bg-surface" : compact ? "rounded-control" : "rounded-control bg-surface-2",
         className,
       )}
     >
@@ -55,7 +55,7 @@ export function SegmentedControl<T extends string>({
           title={option.icon || compact ? option.label : undefined}
           className={cn(
             "cursor-pointer whitespace-nowrap disabled:cursor-default disabled:opacity-50",
-            compact && "flex min-h-6 min-w-0 flex-auto items-center justify-center gap-0.5 rounded-item px-1 py-1 text-caption text-foreground data-[state=checked]:bg-background data-[state=checked]:font-semibold",
+            compact && "flex min-h-6 min-w-0 flex-auto items-center justify-center gap-0.5 rounded-item px-1 py-1 text-caption text-foreground data-[state=checked]:bg-shell-selected data-[state=checked]:font-semibold",
             compact && !option.icon && "shrink-0",
             (pane || inbox) && "text-muted-foreground hover:text-foreground",
             !compact && (pane

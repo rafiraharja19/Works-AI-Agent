@@ -236,3 +236,12 @@ Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-acc
 * **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works (juga `approval_policy.py`, `work_mode.py`, `bot_policy.py`, `tools_local.py`, yang hanya terproteksi dari tool berkas).
 * **Celah yang diketahui:** `curl` lewat shell tidak menandai giliran; URL `web_search`/`web_extract` dan argumen tool MCP baca-saja bisa membawa data keluar; aksi browser bisa mengirim formulir atau mengunggah berkas. Tanda tercemar hanya per giliran: isi luar tetap ada di riwayat, jadi giliran berikutnya dari pesan pemilik boleh menjalankan perintah. Situs yang dibuka tanpa kartu tetap diizinkan untuk percakapan itu sampai aplikasi ditutup. Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya (Stop chat dan Hard Stop mematikannya).
 * **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
+
+## 21. Mesin CLI di chat (Fase 37.2; adapter Claude Code, belum didaftarkan)
+
+Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
+
+* **Tool bawaan CLI mati** (`tools=[]`, `strict_mcp_config`) sampai kartu izin ada (37.3).
+* **Hook folder proyek menjalankan perintah (risiko diterima pemilik, 2026-12-23):** pengaturan `user`, `project`, dan `local` ikut berlaku. Hook di folder kerja jalan saat sesi dimulai, tanpa kartu izin, dengan hak akun Windows pemilik. Folder proyek dari orang lain karena itu bisa menjalankan perintah. Pilih folder kerja yang dipercaya.
+* **Giliran dari orang lain** (`webhook`, `email`, `scheduler`) ditolak sebelum proses CLI dimulai, sehingga hook juga tidak jalan (`test_engine_turn.py`).
+* **Lingkungan proses CLI:** kunci API Works dan penyedia dikosongkan; login memakai milik CLI sendiri.

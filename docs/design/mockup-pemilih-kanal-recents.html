@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Switch kanal Recents</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:14px/1.45 var(--font-sans,Geist,system-ui,sans-serif)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:16px;font-size:13px}
+.bar div{display:flex;gap:4px;align-items:center}
+.bar span{color:var(--muted-foreground,#666);margin-right:4px}
+.bar button{padding:4px 10px;border-radius:6px}
+.bar button[aria-pressed=true]{background:var(--accent,#eee);color:var(--accent-foreground,#111);font-weight:500}
+.grid{display:flex;flex-wrap:wrap;gap:24px 20px}
+.opt{max-width:100%}
+.opt h2{font-size:14px;font-weight:600;margin:0}
+.opt p{margin:2px 0 8px;font-size:12.5px;color:var(--muted-foreground,#666);min-height:54px}
+.side{--s:#f5f5f5;--h:#ececec;--a:#e4e4e4;--f:#0a0a0a;--m:#696969;--l:#e5e5e5;background:var(--s);color:var(--f);border:1px solid var(--l);border-radius:10px;padding:10px 8px;height:330px;overflow:hidden;font-size:13px;position:relative}
+.gelap .side{--s:#2a2a2a;--h:#323232;--a:#3d3d3d;--f:#f0f0f0;--m:#acacac;--l:#3a3a3a}
+.krem .side{--s:#f3ecdc;--h:#ece3cd;--a:#e4d8bd;--f:#2b2720;--m:#6a6257;--l:#e2d8c1}
+.side svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.head{display:flex;align-items:center;height:28px;padding:0 4px 0 8px;color:var(--m);gap:6px}
+.head b{font-weight:400;white-space:nowrap}
+.head .sp{flex:1}
+.head .ic{flex:none}
+.sempit .head{gap:3px}
+.sempit .head .ic{width:23px}
+.ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--m)}
+.ic:hover,.pill:hover{background:var(--h)}
+.on,.on:hover{background:var(--a)!important;color:var(--f)!important}
+.row{display:flex;gap:2px;margin:4px 0 6px;padding:0 4px}
+.pill{height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;color:var(--m);white-space:nowrap;font-size:12.5px}
+.eq .pill{flex:1;padding:0}
+.eq{border-bottom:1px solid var(--l);gap:0;padding:0}
+.eq .pill{border-radius:0;height:30px;position:relative}
+.eq .pill:hover{background:none;color:var(--f)}
+.eq .on,.eq .on:hover{background:none!important}
+.eq .on::after{content:"";position:absolute;left:20%;right:20%;bottom:-1px;height:2px;border-radius:2px;background:var(--f)}
+.old .pill{flex:1 1 0;min-width:0;padding:0 5px;font-size:11.5px;gap:4px;color:var(--f)}
+.old .pill span{overflow:hidden;text-overflow:ellipsis}
+.g{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;color:var(--m)}
+.g i{margin-left:auto;font-style:normal;font-size:12px}
+.c{height:30px;line-height:30px;padding:0 8px 0 24px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:7px}
+.flat .c{padding-left:8px}
+.c:hover{background:var(--h)}
+.menu{position:absolute;right:10px;top:40px;width:176px;background:var(--s);border:1px solid var(--l);border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2}
+.menu button{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 8px;border-radius:7px}
+.menu button:hover{background:var(--h)}
+.menu i{margin-left:auto;font-style:normal;color:var(--m);font-size:12px}
+.tag{height:22px;border-radius:6px;background:var(--a);color:var(--f);padding:0 6px;font-size:12px;display:flex;align-items:center;gap:4px}
+.rec.off{background:var(--a);color:var(--m)}
+.rec{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:9px;background:var(--primary,#171717);color:var(--primary-foreground,#fff);margin-left:6px}
+</style></head><body>
+<div class="bar">
+<div data-k="tema"><span>Tema</span><button data-v="">Terang</button><button data-v="gelap">Gelap</button><button data-v="krem">Krem</button></div>
+<div data-k="lebar"><span>Lebar sidebar</span><button data-v="190">190</button><button data-v="245">245</button><button data-v="320">320</button></div>
+</div>
+<div class="grid" id="grid"></div>
+<script>
+var I={
+desktop:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+whatsapp:'<svg viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.6A8.5 8.5 0 1 1 8 19.2z"/><path d="M9 8.5c0 3.5 3 6.500 6.300 6.500l1-1.800-2.200-1.100-1 .9c-1-.5-1.800-1.300-2.200-2.300l.9-1L10.700 7.500z"/></svg>',
+telegram:'<svg viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.500L18 7l-7 7.500 6.500 5z"/><path d="M9 13.500V19l3-3"/></svg>',
+email:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>',
+filter:'<svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>',
+x:'<svg viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+chev:'<svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M6 9l6 6 6-6"/></svg>'};
+var CH=[['desktop','Desktop',['Rencana rilis','Perbaiki parser tanggal','Ringkas laporan']],['whatsapp','WhatsApp',['Tanya jadwal rapat','Foto struk belanja']],['telegram','Telegram',['Cek status server','Catatan perjalanan']],['email','Email',['Balas penawaran']]];
+var O=[
+['now','Sekarang','Lima tombol berebut lebar, jadi nama kanal terpotong.'],
+['A','A. Ikon di baris Recents','Tanpa baris tambahan. Klik ikon untuk menyaring, klik lagi untuk kembali ke semua kanal.'],
+['B','B. Nama hanya di yang aktif','Kanal lain cukup ikon. Nama kanal yang dipilih terbaca penuh; di sidebar sempit tinggal ikon.'],
+['C','C. Satu tombol filter','Paling bersih. Pilihan muncul di menu beserta jumlah chat, tetapi perlu dua klik.'],
+['D','D. Garis bawah','Ikon berjarak sama rata. Yang aktif ditandai garis, tanpa kotak.']];
+var st={tema:'',lebar:'245'},f={},open=false;
+function el(id){return CH.filter(function(c){return c[0]===id})[0]}
+function b(k,id,cls,inner,label){var on=(f[k]||'all')===id;return '<button class="'+cls+(on?' on':'')+'" data-o="'+k+'" data-f="'+id+'" aria-pressed="'+on+'" title="'+label+'" aria-label="'+label+'">'+inner+'</button>'}
+function side(k){
+ var cur=f[k]||'all',h='<div class="head">'+I.chev+'<b>Recents</b><span class="sp"></span>',r='';
+ if(k==='A')h+=CH.map(function(c){return b(k,c[0],'ic',I[c[0]],c[1])}).join('');
+ if(k==='C'){if(cur!=='all')h+='<button class="tag" data-o="C" data-f="all" aria-label="Hapus filter '+el(cur)[1]+'">'+(+st.lebar>=230?el(cur)[1]:I[cur])+I.x+'</button>';h+='<button class="ic'+(open?' on':'')+'" data-menu aria-expanded="'+open+'" aria-label="Filter kanal" title="Filter kanal">'+I.filter+'</button>'}
+ h+='</div>';
+ if(k==='C'&&open)h+='<div class="menu">'+[['all','All channels']].concat(CH).map(function(c){var n=c[0]==='all'?8:c[2].length;return '<button data-o="C" data-f="'+c[0]+'" class="'+(cur===c[0]?'on':'')+'">'+(I[c[0]]||I.filter)+c[1]+'<i>'+n+'</i></button>'}).join('')+'</div>';
+ if(k==='now')r='<div class="row old">'+b(k,'all','pill','All','All')+CH.map(function(c){return b(k,c[0],'pill',I[c[0]]+'<span>'+c[1]+'</span>',c[1])}).join('')+'</div>';
+ if(k==='B')r='<div class="row">'+b(k,'all','pill','All','All')+CH.map(function(c){return b(k,c[0],'pill',I[c[0]]+(cur===c[0]&&+st.lebar>=230?'<span>'+c[1]+'</span>':''),c[1])}).join('')+'</div>';
+ if(k==='D')r='<div class="row eq">'+b(k,'all','pill','All','All')+CH.map(function(c){return b(k,c[0],'pill',I[c[0]],c[1])}).join('')+'</div>';
+ var list=cur==='all'?CH.map(function(c){return '<div class="g">'+I.chev+I[c[0]]+c[1]+'<i>'+c[2].length+'</i></div>'+c[2].map(function(t){return '<div class="c">'+t+'</div>'}).join('')}).join(''):'<div class="flat">'+el(cur)[2].map(function(t){return '<div class="c">'+t+'</div>'}).join('')+'</div>';
+ return h+r+list}
+function draw(){
+ document.querySelectorAll('.bar [data-k]').forEach(function(d){d.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',st[d.dataset.k]===x.dataset.v)})});
+ var g=document.getElementById('grid');g.className='grid '+st.tema+(+st.lebar<230?' sempit':'');
+ g.innerHTML=O.map(function(o){return '<section class="opt" style="width:'+Math.max(+st.lebar,220)+'px"><h2>'+o[1]+(o[0]==='D'?'<span class="rec">Disetujui</span>':'<span class="rec off">Tidak dipilih</span>')+'</h2><p>'+o[2]+'</p><div class="side" style="width:'+st.lebar+'px">'+side(o[0])+'</div></section>'}).join('')}
+document.addEventListener('click',function(e){var x=e.target.closest('button');if(!x)return;
+ if(x.dataset.v!==undefined)st[x.parentNode.dataset.k]=x.dataset.v;
+ else if(x.hasAttribute('data-menu'))open=!open;
+ else if(x.dataset.o){var k=x.dataset.o,id=x.dataset.f;f[k]=(k==='A'&&f[k]===id)?'all':id;open=false}
+ draw()});
+if(location.hash){var p=location.hash.slice(1).split(',');st.tema=p[0];st.lebar=p[1];if(p[2]){['now','A','B','C','D'].forEach(function(k){f[k]=p[2]})}open=p[3]==='1'}
+draw();
+</script></body></html>

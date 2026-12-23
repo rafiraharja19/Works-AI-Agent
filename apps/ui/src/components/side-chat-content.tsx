@@ -100,7 +100,7 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
       data-side-chat=""
       // Teks side chat 2 px lebih kecil dari chat utama (Markdown membaca token ini).
       style={{ "--chat-body-size": "calc(1rem - 2px)", "--chat-body-leading": "1.6" } as React.CSSProperties}
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-card-foreground"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-chat-bg text-card-foreground"
     >
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {tab.messages.length === 0 ? (
