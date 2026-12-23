@@ -66,9 +66,18 @@ class StopTurn(Exception):
 
 
 class _Refused(Exception):
-    def __init__(self, reason: str, tool: str = "tool_gate", stop: bool = False) -> None:
+    def __init__(self, reason: str, tool: str = "tool_gate", stop: bool = False, detail: Optional[dict] = None) -> None:
         super().__init__(reason)
-        self.reason, self.tool, self.stop = reason, tool, stop
+        self.reason, self.tool, self.stop, self.detail = reason, tool, stop, detail  # ``detail`` terisi = penolakan Full access
+
+
+class _Denied(str):
+    """``DENY`` yang membawa alasan untuk model: pesan yang sama dengan tool Works di Full access."""
+
+    def __new__(cls, refusal: str) -> "_Denied":
+        value = super().__new__(cls, DENY)
+        value.message = f"Refused: {refusal} Tell the owner why this step did not run."
+        return value
 
 
 @dataclass(frozen=True)
@@ -173,11 +182,8 @@ def _blocked(call: _Call) -> Optional[str]:
     import plan_mode
     import run_context
     import tools_local
-    import work_mode
 
     conversation_id = run_context.current().conversation_id
-    if work_mode.get(conversation_id) == "full_access":
-        return "Full access is not available for CLI engines yet."  # sesi 3
     policy = bot_policy.active_policy()
     if policy is not None and bot_policy.check_tool_dispatch(call.tool, call.args, policy) is not None:
         return "bot_policy"
@@ -203,6 +209,7 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
     """``(panggilan, "run"|"ask"|"deny", audit)``. Sinkron: dijalankan di thread (DB, dan smart approval memanggil model)."""
     import run_context
     import tools_local
+    import work_mode
     from cli_engine import live_cards
 
     call = _map(cwd, name, kind, data)
@@ -210,13 +217,21 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
     if reason:
         raise _Refused(reason, call.tool)
     if call.read:
-        return call, "run", ("approved", call.summary, {"source": "folder"}, "system")
+        source = "full_access" if work_mode.full_access_active() else "folder"
+        return call, "run", ("approved", call.summary, {"source": source}, "system")
     gate = tools_local.gate_request(call.tool, call.args, call.summary, rollback=False, taint=outside)  # CLI menulis sendiri: tanpa salinan Roll back
     if gate.action in ("run", "full_access") and run_context.current().channel not in live_cards.CHANNELS:
         raise _Refused("this channel cannot approve engine actions yet", call.tool)  # sesi 2b-2
-    if gate.action == "full_access":
-        raise _Refused("Full access is not available for CLI engines yet.", call.tool)
-    return call, gate.action, gate.audit
+    if gate.action != "full_access":
+        return call, gate.action, gate.audit
+    taint = outside()
+    detail = {"source": "full_access", "mode": "full_access", "tainted_by": taint, "channel": run_context.current().channel, **tools_local._audit_args(call.args)}
+    if call.tool == "tool_gate":  # tool Works, MCP lain, subagen, dan yang tak dikenal tetap berkartu (keputusan 13 ADR CLI)
+        return call, "ask", ("asked", call.summary, detail, "agent")
+    refusal = tools_local._full_access_refusal(call.tool, call.args, taint)
+    if refusal:
+        raise _Refused(refusal, call.tool, detail=detail)
+    return call, "run", ("approved", call.summary, detail, "system")
 
 
 def _record(name: str, tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> bool:
@@ -292,10 +307,10 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
             note(name, data)
             call, action, audit = await asyncio.to_thread(_judge, cwd, name, kind, data, outside)
         except _Refused as refused:
-            _record(name, refused.tool, "blocked", refused.reason)
+            _record(name, refused.tool, "blocked", refused.reason, refused.detail)
             if refused.stop:
                 raise StopTurn(refused.reason) from None
-            return DENY
+            return _Denied(refused.reason) if refused.detail else DENY
         except Exception as exc:  # noqa: BLE001 - gagal tertutup, tetap tercatat
             _record(name, "tool_gate", "blocked", f"permission check failed: {type(exc).__name__}")
             raise StopTurn("permission check failed") from exc

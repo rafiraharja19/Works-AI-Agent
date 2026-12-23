@@ -159,6 +159,16 @@ class SdkClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(command._options.permission_prompt_tool_name, "stdio")
         self.assertIn("--tools=", command._build_command())
 
+    async def test_only_true_allows_and_the_refusal_text_reaches_the_model(self) -> None:
+        spec = SessionSpec(mode="manual", read_only=False)
+        for verdict, expected in ((True, ("allow", None)), (False, ("deny", "Denied by the user.")), ("Refused: why", ("deny", "Refused: why"))):
+            async def answer(*_args, value=verdict):
+                return value
+
+            client = claude.SdkClient(spec, {**claude.build_options(spec), "cli_path": sys.executable}, answer)
+            result = await client._transport._options.can_use_tool("Bash", {}, None)
+            self.assertEqual((result.behavior, getattr(result, "message", None)), expected)
+
     @unittest.skipUnless(sys.platform == "win32", "Job Object Windows")
     async def test_job_kills_the_children_of_an_sdk_process(self) -> None:
         python = sys._base_executable  # python venv adalah peluncur: interpreternya anak yang bisa lahir sebelum job

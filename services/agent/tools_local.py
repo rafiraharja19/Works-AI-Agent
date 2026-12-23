@@ -706,13 +706,12 @@ _TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "
 _LASTING_BROWSER_ACTIONS = frozenset({"allow_site", "enable", "set_mode"})
 
 
-def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
-    """Alasan aksi ini ditolak di Full access, atau None bila boleh jalan."""
+def _full_access_refusal(tool: str, args: dict, taint: Optional[str]) -> Optional[str]:
+    """Alasan aksi ini ditolak di Full access, atau None bila boleh jalan. ``taint``: isi luar menurut pemanggil (dipakai juga mesin CLI)."""
     if tool == "outside_access" or (tool == "move_files" and approval_policy.touches_outside(args)):
         return "It touches a path outside your allowed folders. Full access never goes outside them."
     if tool == "tool_gate" or tool_hooks.forced():
         return "A hook asks for confirmation, and Full access has no approval cards."
-    taint = run_context.turn_taint()
     if taint and (
         tool in _TAINT_BLOCKED_TOOLS
         or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))
@@ -741,8 +740,9 @@ def tainted_code_refusal(tool: str, name: str) -> Optional[dict]:
 
 def _run_full_access(tool: str, args: dict, summary: str) -> dict:
     context = run_context.current()
-    refusal = _full_access_refusal(tool, args)
-    detail = {"source": "full_access", "mode": "full_access", "tainted_by": run_context.turn_taint(), **_audit_args(args)}
+    tainted = run_context.turn_taint()
+    refusal = _full_access_refusal(tool, args, tainted)
+    detail = {"source": "full_access", "mode": "full_access", "tainted_by": tainted, **_audit_args(args)}
     if refusal:
         audit_event(tool, "blocked", refusal, {**detail, "channel": context.channel})
         return _error("denied_in_full_access", f"Refused: {refusal} Tell the owner why this step did not run.")
@@ -790,7 +790,7 @@ def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, 
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
     if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: menjalankan atau menolak; satu-satunya kartu ada di bawah
-        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args):
+        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args, (taint or run_context.turn_taint)()):
             return Gate("full_access", "full_access")
         verdict = approval_policy.Verdict("ask")
     if _card_only(context.channel, tool) and verdict.kind in ("allow", "session"):  # 21.9-1 (R-01): tool exec dari WhatsApp selalu kartu; blocklist/aturan tolak tetap menang

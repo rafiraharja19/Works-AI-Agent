@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
+import json
 import os
 import subprocess
 import tempfile
@@ -13,6 +15,7 @@ from unittest import mock
 
 import approval_card
 import approval_policy
+import bot_policy
 import permissions
 import run_context
 import secret_redaction
@@ -107,8 +110,8 @@ class TableTests(Case):
                         self.answer = answer
                         kind = "mcp" if label == "mcp" else None
                         result = await self.run_tool(name, data, kind=kind)
-                        if mode == "full_access":
-                            expected, card = "deny", False
+                        if mode == "full_access":  # baris percakapan saja, giliran tidak dimulai dengan Full access: sama seperti Manual
+                            expected, card = ("allow" if answer == approval_card.APPROVE_ID or label == "read_in" else "deny"), label in carded
                         elif label == "read_in":
                             expected, card = "allow", False
                         elif mode == "plan":
@@ -328,6 +331,116 @@ class OutsideContentTests(Case):
                 self.cards.clear()
                 await self.use(handler)
                 self.assertEqual(len(self.cards), 1)
+
+
+class FullAccessTests(Case):
+    def setUp(self) -> None:
+        super().setUp()
+        work_mode.set_mode(self.conversation, "full_access")
+        run_context.current().outcome[work_mode.TURN_MODE_KEY] = "full_access"
+
+    handler = OutsideContentTests.handler
+    use = OutsideContentTests.use
+
+    def refusal(self) -> str:
+        return self.rows()[0]["summary"]
+
+    async def test_local_actions_run_without_a_card_and_are_audited(self) -> None:
+        handler = self.handler()
+        for name, data in (
+            ("Bash", {"command": "echo hi"}),
+            ("Write", {"file_path": "new.txt", "content": "x"}),
+            ("Edit", {"file_path": "a.txt", "old_string": "a", "new_string": "b"}),
+            ("Read", {"file_path": "a.txt"}),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(await self.use(handler, name, data), "allow")
+                row = self.rows()[0]
+                self.assertEqual((row["decision"], json.loads(row["detail"])["source"]), ("approved", "full_access"))
+        self.assertEqual(self.cards, [])
+
+    async def test_a_failed_audit_denies(self) -> None:
+        with mock.patch.object(audit, "record", side_effect=OSError("disk")):
+            self.assertEqual(await self.use(self.handler()), "deny")
+        self.assertEqual(self.cards, [])
+
+    async def test_limits_that_need_no_card_still_apply(self) -> None:
+        approval_policy.add_rule("deny", "run_shell", "git push")
+        handler = self.handler()
+        locked = mock.patch.object(permissions, "protected_paths", return_value=[self.work / "locked.txt"])
+        locked.start()
+        self.addCleanup(locked.stop)
+        for name, data in (
+            ("Read", {"file_path": str(self.outside / "b.txt")}),
+            ("Write", {"file_path": str(self.outside / "n.txt"), "content": "x"}),
+            ("Write", {"file_path": "locked.txt", "content": "x"}),  # berkas terproteksi
+            ("Bash", {"command": "git push origin main"}),
+            ("Bash", {"command": "format c:"}),
+        ):
+            with self.subTest(data=data):
+                self.assertEqual(await self.use(handler, name, data), "deny")
+        self.assertEqual(self.cards, [])
+
+    async def test_after_outside_content_the_shell_is_refused_with_the_works_message(self) -> None:
+        handler = self.handler()
+        self.answer = approval_card.DENY_ID
+        await self.use(handler, "WebFetch", {"url": "https://example.invalid"})
+        self.cards.clear()
+        verdict = await self.use(handler)
+        self.assertEqual(verdict, "deny")
+        expected = tl._full_access_refusal("run_shell", {}, "cli_tool:WebFetch")
+        self.assertEqual(self.refusal(), expected)
+        self.assertEqual(verdict.message, f"Refused: {expected} Tell the owner why this step did not run.")
+        self.assertEqual(await self.use(handler, "Write", {"file_path": "new.txt", "content": "x"}), "allow")
+        self.assertEqual(await self.use(handler), "deny")  # tidak bisa dihapus dalam giliran ini
+        self.assertEqual(self.cards, [])
+        self.assertEqual(await self.use(self.handler()), "allow")
+
+    async def test_taint_from_before_the_turn_survives_the_engine_taint(self) -> None:
+        run_context.mark_external("download")  # ``cli_engine`` menimpanya di ``run_context``
+        self.assertEqual(await self.use(self.handler()), "deny")
+        self.assertIn("ext:download", self.refusal())
+
+    async def test_works_tools_other_mcp_and_subagents_keep_a_card(self) -> None:
+        handler = self.handler()
+        for name in ("mcp__works__marker", "mcp__srv__do", "Task", "Agent", "WebFetch", "Frobnicate"):
+            with self.subTest(name=name):
+                self.cards.clear()
+                self.assertEqual(await self.use(handler, name, {"x": 1}), "allow")
+                self.assertEqual([card["tool"] for card in self.cards], ["tool_gate"])
+
+    async def test_lowering_the_mode_mid_turn_brings_the_cards_back(self) -> None:
+        handler = self.handler()
+        await self.use(handler)
+        work_mode.set_mode(self.conversation, "manual")
+        await self.use(handler)
+        self.assertEqual(len(self.cards), 1)
+
+    async def test_raising_the_mode_mid_turn_does_not_apply(self) -> None:
+        run_context.current().outcome[work_mode.TURN_MODE_KEY] = "manual"
+        await self.use(self.handler())
+        self.assertEqual(len(self.cards), 1)
+
+    async def test_a_bot_with_a_stricter_mode_is_not_raised(self) -> None:
+        with mock.patch.object(bot_policy, "resolve_for_conversation", return_value=SimpleNamespace(work_mode="manual")):
+            await self.use(self.handler())
+        self.assertEqual(len(self.cards), 1)
+
+    async def test_a_conversation_opened_by_someone_else_is_never_full_access(self) -> None:
+        db.execute("UPDATE conversations SET origin_channel = 'webhook' WHERE id = ?", (self.conversation,))
+        await self.use(self.handler())
+        self.assertEqual(len(self.cards), 1)
+
+    async def test_a_channel_without_cards_stays_refused(self) -> None:
+        for channel in ("telegram", "whatsapp", "email"):
+            with self.subTest(channel=channel):
+                context = dataclasses.replace(run_context.current(), channel=channel)
+                token = run_context.set_current(context)
+                try:
+                    self.assertEqual(await self.use(self.handler()), "deny")
+                finally:
+                    run_context._current.reset(token)
+        self.assertEqual(self.cards, [])
 
 
 class PathTests(Case):

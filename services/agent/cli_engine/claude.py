@@ -259,7 +259,7 @@ class ClaudeSession(EngineSession):
     def engine_version(self) -> Optional[str]:
         return self._translator.version
 
-    async def can_use_tool(self, name: str, args: dict[str, Any], context: Any) -> bool:
+    async def can_use_tool(self, name: str, args: dict[str, Any], context: Any) -> "bool | str":
         """``context`` = ``ToolPermissionContext`` SDK, atau id permintaan pada tiruan."""
         request_id = context if isinstance(context, str) else context.tool_use_id
         if self._closed or not request_id:
@@ -273,7 +273,7 @@ class ClaudeSession(EngineSession):
         answer = self._pending.pop(request_id, None)
         if answer is None or answer.done():
             raise EngineError("unknown_permission_request")
-        answer.set_result(decision == "allow")
+        answer.set_result(True if decision == "allow" else getattr(decision, "message", False))  # hanya ``True`` yang mengizinkan
 
     async def send(self, text: str) -> None:
         self._translator.interrupted = False
@@ -342,9 +342,10 @@ class SdkClient:
         from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
         async def permission(name: str, args: dict[str, Any], context: Any) -> Any:
-            if await can_use_tool(name, args, context):
+            verdict = await can_use_tool(name, args, context)  # ``True``, ``False``, atau alasan tolak
+            if verdict is True:
                 return PermissionResultAllow(updated_input=args)
-            return PermissionResultDeny(message="Denied by the user.")
+            return PermissionResultDeny(message=verdict or "Denied by the user.")
 
         class Transport(SubprocessCLITransport):
             job: Any = None
