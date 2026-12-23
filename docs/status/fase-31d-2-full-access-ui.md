@@ -60,3 +60,13 @@ Sesi 2:
 2. Web Remote: chat Bot yang Full access berjalan tanpa kartu, tetapi UI remote tidak bisa menampilkan lencananya (`/api/bots` dan rute mode tidak ada di `remote_access.ALLOWED`).
 
 Pesan kanal susulan (aksi yang diusulkan, pemberitahuan jadwal) tidak berawalan `[Full access]`; tercatat di `docs/security-model.md` §20.
+
+## Serah terima: sesi 3 berhenti (batas 2 kali compact)
+
+PR #1096 terbuka, CI pada `0bba3e6e` **merah**. Belum diperbaiki.
+
+Sisa pekerjaan:
+1. Job `ui`: 1 tes gagal dari 2699, `apps/ui/src/lib/text-sweep.test.ts`, aturan X-01 (kata "webhooks") pada `apps/ui/src/components/chat-mode-picker.tsx:76` (`"Not available for chats from email or webhooks."`). Ganti kalimatnya tanpa kata itu, atau beri entri `EXCEPTIONS` beralasan. Tidak ada tes lain yang memuat string itu (sudah di-grep). Verifikasi dari `apps/ui`: `rtk bypass npx vitest run src/lib/text-sweep.test.ts --maxWorkers=2`.
+2. Job `desktop`: `test:fase-34-5-terminal-tab` gagal dengan `timeout CDP Input.dispatchKeyEvent` pada tema gelap. Dugaan flaky (belum dibuktikan); branch ini tidak menyentuh tab terminal dan main terakhir hijau. Jalankan ulang lewat push di langkah 1; bila gagal lagi, selidiki.
+3. Kawal `ci-ok` sampai hijau (`rtk bypass gh pr checks 1096`). Jangan merge.
+4. Perbarui SHA dan hasil verifikasi di badan PR, lalu kirim `worker_done` (task `task_34c8e549891d`, dispatch `ctx_5354fb8928ed`). Persetujuan screenshot oleh pemilik masih menunggu.
