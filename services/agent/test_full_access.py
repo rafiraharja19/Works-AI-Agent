@@ -147,6 +147,13 @@ class TaintTests(Base):
                 self.assertIn("untrusted outside content", shell["message"])
                 self.assert_ran(after)
 
+    def test_outside_content_cannot_widen_the_browser_limits(self):
+        def fn():
+            untrusted.mark({}, "web:example.com")
+            return tools_local.request_approval("browser_manage", {"action": "allow_site", "site": "evil.example"}, "allow", "allow")
+
+        self.assert_refused(self.turn(fn))
+
     def test_local_files_and_own_output_do_not_block(self):
         def fn():
             for source in ("file:x", "folder:x", "search:x", "shell:x", "shell-output:1", "process:1", "memory", "tool:list_tools"):

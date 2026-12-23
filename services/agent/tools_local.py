@@ -699,7 +699,8 @@ def _card_only(channel: str, tool: str) -> bool:
 
 
 # Keputusan 2 (ADR 31d): giliran yang sudah membaca isi luar tidak boleh menjalankan perintah atau mengirim data keluar tanpa kartu.
-_TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "coding_agent", "vault_fill"})
+# ``browser_manage`` ikut: ``allow_site`` dan ``set_mode`` melonggarkan batas browser secara permanen.
+_TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "coding_agent", "vault_fill", "browser_manage"})
 
 
 def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
@@ -711,7 +712,7 @@ def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
     taint = run_context.turn_taint()
     if taint and (tool in _TAINT_BLOCKED_TOOLS or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))):
         return (
-            f"This turn has read untrusted outside content ({taint}), so commands and sending data out are refused until the turn ends. "
+            f"This turn has read untrusted outside content ({taint}), so commands, sending data out, and browser permission changes are refused until the turn ends. "
             "Other work can continue. The owner can send a new message to do this step."
         )
     return None
