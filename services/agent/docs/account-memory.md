@@ -8,7 +8,7 @@ ke database mana pun; lihat "Verifikasi database"). Belum di-push/deploy.
 ## Tiga lapis konteks
 | Lapis | Modul | Isi |
 |---|---|---|
-| Recent turns | `context_manager.py` | jendela ADAPTIF berbasis token budget (`AI_HISTORY_TOKEN_BUDGET`, default 6000; minimum 4 pesan terbaru selalu ikut); `FETCH_TURNS = 40` pesan diambil dari DB. `AI_CONTEXT_BUDGET=legacy` kembali ke enam pesan terakhir. |
+| Recent turns | `context_manager.py` | jendela ADAPTIF berbasis token budget (mengikuti jendela model, 6000-48000; `AI_HISTORY_TOKEN_BUDGET` menimpa; minimum 4 pesan terbaru selalu ikut); `FETCH_TURNS = 200` pesan diambil dari DB. `AI_CONTEXT_BUDGET=legacy` kembali ke enam pesan terakhir. |
 | Ringkasan percakapan | `conversation_summary.py` | kolom EXISTING `conversations.running_summary` / `summary_upto` (tanpa tabel/kolom baru). |
 | Preferensi akun | `account_memory.py` + tabel `account_preferences` | preferensi eksplisit, lintas chat, per `user_id`. |
 

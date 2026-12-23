@@ -31,7 +31,7 @@ from google.genai import types
 
 from ask_user_args import sanitize_ask_args, sanitize_model_ask_args, validate_ask_args
 from providers.base import TOOL_MODE_ANY, TOOL_MODE_NONE, TurnRequest
-from providers.errors import classify_error, model_unfit
+from providers.errors import classify_error, context_overflow, model_unfit
 from providers.gemini import is_empty_text_part as _is_empty_text_part, legacy_contents_to_neutral
 from providers.messages import Message, from_turns, message, text_part, tool_result_part
 from providers.tools import Tool, declaration_names
@@ -860,7 +860,7 @@ def _switch_reason_for_error(exc: BaseException, kind: str) -> str:
     if code is None:
         code = getattr(exc, "code", None)
     text = str(exc).lower()
-    if code == 413 or "request too large" in text or "payload too large" in text:
+    if code == 413 or "request too large" in text or "payload too large" in text or context_overflow(exc):
         return "payload_too_large"
     if model_unfit(exc):
         return "model_unavailable"

@@ -11,12 +11,16 @@
 Jendela recent turns ADAPTIF berbasis token budget, bukan lagi enam pesan tetap:
 
 ```python
-FETCH_TURNS = 40            # pesan yang diambil dari Supabase
+FETCH_TURNS = 200           # pesan yang diambil dari DB (= fetch_limit ringkasan)
 MIN_RECENT_TURNS = 4        # selalu ikut walau besar
-DEFAULT_HISTORY_TOKEN_BUDGET = 6000   # AI_HISTORY_TOKEN_BUDGET (1000-30000)
+DEFAULT_HISTORY_TOKEN_BUDGET = 6000   # batas bawah; dipakai bila jendela model tidak diketahui
+MAX_HISTORY_TOKEN_BUDGET = 48000
+# anggaran = min(jepit(10% x jendela model utama, 6000, 48000), 40% x jendela terkecil di rantai cadangan)
+# AI_HISTORY_TOKEN_BUDGET (1000-48000) menimpa penuh
 
 def select_recent_turns(history, budget_tokens=None, min_turns=MIN_RECENT_TURNS): ...
-def build_context(current_message, history, current_intent=None, summary=None): ...
+def history_token_budget(models=()): ...   # models: utama lalu cadangan
+def build_context(current_message, history, current_intent=None, summary=None, models=()): ...
 ```
 
 `AI_CONTEXT_BUDGET=legacy` (atau kohort rollout legacy) mengembalikan enam pesan terakhir (`MAX_RECENT_TURNS = 6`, `get_recent_history`).
@@ -48,7 +52,7 @@ Sumber: `Backend/ai/context_manager.py` (`build_context`, `select_recent_turns`)
 ```mermaid
 flowchart TD
     H["Riwayat: get_recent_messages(limit=40) atau history klien (incognito)"] --> AD{"adaptive_enabled()? (AI_CONTEXT_BUDGET bukan legacy dan bukan kohort legacy)"}
-    AD -- "ya" --> SEL["select_recent_turns: token budget (AI_HISTORY_TOKEN_BUDGET, default 6000), minimum 4 turn"]
+    AD -- "ya" --> SEL["select_recent_turns: token budget (10% jendela model 6000-48000, pagar 40% jendela terkecil), minimum 4 turn"]
     AD -- "tidak" --> LEG["get_recent_history: 6 pesan terakhir"]
     SEL & LEG --> CTX["ContextResult(recent_history, current_intent, summary)"]
     SUM[("conversations.running_summary / summary_upto")] --> CTX
