@@ -1,0 +1,201 @@
+{
+  "checks": {
+    "section order, Archive last": {
+      "ok": true,
+      "detail": [
+        "Profile",
+        "Settings",
+        "Soul",
+        "Memory",
+        "Memory layers",
+        "Notifications",
+        "History",
+        "Archive"
+      ]
+    },
+    "no segmented Bot page control": {
+      "ok": true
+    },
+    "collapsed: 5 memories, counted buttons, History has no own scroll": {
+      "ok": true,
+      "detail": {
+        "memory": 5,
+        "buttons": [
+          "Show all 11",
+          "Show all 14"
+        ]
+      }
+    },
+    "terlipat page fits light 1280": {
+      "ok": true
+    },
+    "terlipat page fits dark 1280": {
+      "ok": true
+    },
+    "terlipat page fits light 720": {
+      "ok": true
+    },
+    "terlipat: theme changes background": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "expanded: every row, Show less": {
+      "ok": true,
+      "detail": 11
+    },
+    "terbuka page fits light 1280": {
+      "ok": true
+    },
+    "terbuka page fits dark 1280": {
+      "ok": true
+    },
+    "terbuka page fits light 720": {
+      "ok": true
+    },
+    "terbuka: theme changes background": {
+      "ok": true,
+      "detail": {
+        "light": "rgb(255, 255, 255)",
+        "dark": "rgb(10, 10, 10)"
+      }
+    },
+    "collapses again": {
+      "ok": true
+    },
+    "add: new row visible, focus kept": {
+      "ok": true,
+      "detail": "New memory"
+    },
+    "forget: focus moves to the neighbouring row": {
+      "ok": true,
+      "detail": "Forget: Ask before quoting a customer."
+    },
+    "no horizontal overflow 1280x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x600": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "draft survives saving notifications": {
+      "ok": true,
+      "detail": "Unsaved soul draft"
+    },
+    "the write itself succeeded": {
+      "ok": true
+    },
+    "failed refetch keeps the page and the draft": {
+      "ok": true,
+      "detail": [
+        "Profile",
+        "Settings",
+        "Soul",
+        "Memory",
+        "Memory layers",
+        "Notifications",
+        "History",
+        "Archive"
+      ]
+    },
+    "failed refetch shows a notice": {
+      "ok": true
+    },
+    "Retry clears the notice": {
+      "ok": true
+    },
+    "draft survives leaving the bot page": {
+      "ok": true,
+      "detail": "Unsaved soul draft"
+    },
+    "conflict dialog opens": {
+      "ok": true
+    },
+    "cancel keeps the draft and Settings stays open": {
+      "ok": true
+    },
+    "search \"Notifications\" scrolls and focuses": {
+      "ok": true,
+      "detail": {
+        "focused": true,
+        "visible": true,
+        "active": "SECTION NotificationsMute ScribeThe sidebar dot "
+      }
+    },
+    "search \"Soul\" scrolls and focuses": {
+      "ok": true,
+      "detail": {
+        "focused": true,
+        "visible": true,
+        "active": "SECTION SoulWho this bot is. Added to its instru"
+      }
+    },
+    "search \"History\" scrolls and focuses": {
+      "ok": true,
+      "detail": {
+        "focused": true,
+        "visible": true,
+        "active": "SECTION HistoryAllSources: You, Chat, Upkeep, Im"
+      }
+    },
+    "draft survives searching": {
+      "ok": true,
+      "detail": "Unsaved soul draft"
+    },
+    "search \"Soul\" from list without a bot: list with hint": {
+      "ok": true,
+      "detail": "Bots in MarketingChoose a bot to see its Soul.BMBoss MarketingBossBossOpenSCScri"
+    },
+    "search \"Memory\" from team without a bot: list with hint": {
+      "ok": true,
+      "detail": "Bots in MarketingChoose a bot to see its Memory.BMBoss MarketingBossBossOpenSCSc"
+    },
+    "search \"History\" from pane without a bot: list with hint": {
+      "ok": true,
+      "detail": "Bots in GeneralChoose a bot to see its History.BGBoss GeneralBossBossOpen"
+    },
+    "search \"Notifications\" from pane without a bot: list with hint": {
+      "ok": true,
+      "detail": "Bots in GeneralChoose a bot to see its Notifications.BGBoss GeneralBossBossOpen"
+    },
+    "failed history leaves the other sections": {
+      "ok": true,
+      "detail": [
+        "Profile",
+        "Settings",
+        "Soul",
+        "Memory",
+        "Memory layers",
+        "Notifications",
+        "History",
+        "Archive"
+      ]
+    },
+    "0 unexpected console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "expectedRejections": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "terlipatScreens": 4,
+  "terbukaScreens": 5.2
+}

@@ -1,11 +1,11 @@
-/** Tab "Soul & memory" (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
+/** Soul, memori, dan riwayat Bot (35.6b, mockup suplemen): Soul disimpan manual, satu baris memori = satu entri, riwayat + Restore, konflik per versi (K5, K6). */
 
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { BotDocConflict } from "@/components/bots/bot-doc-conflict";
 import { Badge, PaneCard, Row } from "@/components/kit";
-import { paneInput, paneTextarea, PANE_SELECT, PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { paneInput, paneTextarea, PANE_SELECT, PaneBlock, PaneNote, PaneQuery, StaleNotice } from "@/components/settings/pane-form";
 import { SaveError } from "@/components/settings/team-form";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -35,7 +35,26 @@ const describe = (revision: BotRevision) =>
 /** `mine` = dokumen utuh yang ditolak; `done` membersihkan draf setelah pemilik memilih. */
 type Conflict = { kind: BotDocKind; mine: string; summary: string; theirs: BotDoc; done: () => void };
 
-export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse["docs"] }) {
+type SoulDraft = { text: string; base: number } | null;
+/** Draf Soul hidup selama aplikasi, bukan selama komponen: pindah Team atau menutup halaman Bot tidak membuangnya. */
+const soulDrafts = new WeakMap<QueryClient, Map<string, SoulDraft>>();
+
+const PREVIEW = 5;
+
+/** Tombol lipat/buka; hanya ada bila barisnya lebih dari `PREVIEW`. */
+function ShowAll({ total, open, onToggle }: { total: number; open: boolean; onToggle: () => void }) {
+  if (total <= PREVIEW) return null;
+  return (
+    <PaneBlock>
+      <Button size={24} variant="plain" aria-expanded={open} onClick={onToggle}>
+        {open ? "Show less" : `Show all ${total}`}
+      </Button>
+    </PaneBlock>
+  );
+}
+
+/** `children` disisipkan di antara Memory dan History (halaman Bot satu halaman). */
+export function BotDocs({ bot, docs, children }: { bot: BotRecord; docs: BotDetailResponse["docs"]; children?: ReactNode }) {
   const client = useQueryClient();
   const history = useQuery({ queryKey: ["bot-history", bot.id], queryFn: () => botTeamsApi.botHistory(bot.id), retry: false });
   const soul = docs?.soul?.content ?? "";
@@ -44,12 +63,33 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
   const memoryVersion = docs?.memory?.version ?? 0;
 
   // `base` = versi saat mulai mengetik: muat ulang di belakang layar tidak boleh membuat simpan menimpa diam-diam.
-  const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
+  const drafts = soulDrafts.get(client) ?? new Map<string, SoulDraft>();
+  soulDrafts.set(client, drafts);
+  const [draft, setDraftState] = useState<SoulDraft>(() => drafts.get(bot.id) ?? null);
+  const setDraft = (next: SoulDraft | ((current: SoulDraft) => SoulDraft)) => {
+    const value = typeof next === "function" ? next(drafts.get(bot.id) ?? null) : next;
+    drafts.set(bot.id, value);
+    setDraftState(value);
+  };
   const [note, setNote] = useState("");
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<BotDocKind | "history", string>>>({});
   const [conflict, setConflict] = useState<Conflict | null>(null);
+
+  const [allNotes, setAllNotes] = useState(false);
+  const [allHistory, setAllHistory] = useState(false);
+  // Tombol dinonaktifkan selagi menyimpan lalu barisnya bisa hilang: kembalikan fokus sesudahnya (label pertama yang masih ada).
+  const noteInput = useRef<HTMLInputElement>(null);
+  const memoryList = useRef<HTMLDivElement>(null);
+  const [refocus, setRefocus] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (busy || conflict || !refocus) return;
+    setRefocus(null);
+    const buttons = [...(memoryList.current?.querySelectorAll("button") ?? [])];
+    const found = refocus.map((label) => buttons.find((button) => button.getAttribute("aria-label") === label)).find(Boolean);
+    (found ?? noteInput.current)?.focus();
+  }, [busy, conflict, refocus]);
 
   const refresh = () => Promise.all([["bot-detail", bot.id], ["bot-history", bot.id]].map((queryKey) => client.invalidateQueries({ queryKey })));
 
@@ -121,17 +161,20 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
   function addNote() {
     const text = note.trim();
     if (!text) return;
+    noteInput.current?.focus();
     const before = memory.replace(/\n+$/, "");
     void write("memory", before ? `${before}\n${text}` : text, memoryVersion, "Added 1 memory", () => setNote((current) => (current.trim() === text ? "" : current)));
   }
 
   function forget(index: number) {
+    setRefocus([lines[index], lines[index + 1], lines[index - 1]].filter(Boolean).map((line) => `Forget: ${line}`));
     let seen = -1;
     const next = memory.split("\n").filter((line) => !line.trim() || ++seen !== index);
     void write("memory", next.join("\n"), memoryVersion, "Forgot 1 memory", () => {});
   }
 
   const revisions = (history.data?.revisions ?? []).filter((revision) => filter === "all" || revision.doc_kind === filter);
+  const firstNote = allNotes ? 0 : Math.max(0, lines.length - PREVIEW);
   const currentVersion: Record<BotDocKind, number> = { soul: soulVersion, memory: memoryVersion };
   const soulSaved = history.data?.revisions.find((revision) => revision.doc_kind === "soul" && revision.version === soulVersion);
   const theirsSource = conflict && history.data?.revisions.find((revision) => revision.doc_kind === conflict.kind && revision.version === conflict.theirs.version)?.source;
@@ -180,14 +223,16 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
               addNote();
             }}
           >
-            <input aria-label="New memory" className={paneInput} placeholder="Add something to remember" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
+            <input ref={noteInput} aria-label="New memory" className={paneInput} placeholder="Add something to remember" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
             <Button size={24} variant="secondary" type="submit" disabled={!note.trim() || busy}>
               Add
             </Button>
           </form>
         </PaneBlock>
         {lines.length === 0 ? <PaneNote>Nothing remembered yet. Add a note above.</PaneNote> : null}
-        {lines.map((line, index) => {
+        <div ref={memoryList}>
+        {lines.slice(firstNote).map((line, shown) => {
+          const index = firstNote + shown;
           const origin = origins.get(line);
           return (
             <Row
@@ -201,18 +246,23 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
             </Row>
           );
         })}
+        </div>
+        <ShowAll total={lines.length} open={allNotes} onToggle={() => setAllNotes((open) => !open)} />
         <SaveError message={errors.memory} />
       </PaneCard>
+
+      {children}
 
       <PaneCard
         title="History"
         actions={<Select aria-label="Show history for" className={PANE_SELECT} value={filter} options={FILTERS} onValueChange={setFilter} />}
       >
         <PaneNote>Sources: You, Chat, Upkeep, Import, Undo.</PaneNote>
-        <PaneQuery query={history}>
+        <StaleNotice query={history} />
+        <PaneQuery query={history.data ? { isPending: false, isError: false, error: null } : history}>
           {revisions.length === 0 ? <PaneNote>No changes yet.</PaneNote> : null}
-          <div className="max-h-96 overflow-y-auto">
-            {revisions.map((revision) => {
+          <div>
+            {revisions.slice(0, allHistory ? undefined : PREVIEW).map((revision) => {
               const badge = SOURCE_BADGE[revision.source];
               const current = revision.version === currentVersion[revision.doc_kind];
               const name = `${KIND_LABEL[revision.doc_kind]} version ${revision.version}`;
@@ -236,6 +286,7 @@ export function BotDocs({ bot, docs }: { bot: BotRecord; docs: BotDetailResponse
               );
             })}
           </div>
+          <ShowAll total={revisions.length} open={allHistory} onToggle={() => setAllHistory((open) => !open)} />
         </PaneQuery>
         <SaveError message={errors.history} />
       </PaneCard>

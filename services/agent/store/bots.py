@@ -32,6 +32,7 @@ STALE_AFTER_MAX_HOURS = 720
 
 DEFAULT_WHO_CAN_ASK: dict[str, Any] = {"mode": "owner_only", "allowlist": []}
 DEFAULT_NOTIFY_PREFS: dict[str, Any] = {}
+NOTIFY_PREF_KEYS = ("muted", "needs_attention", "done", "failed")
 DEFAULT_LOOK_AROUND_CFG: dict[str, Any] = {"enabled": False}
 DEFAULT_UPKEEP_CFG: dict[str, Any] = {"enabled": False, "consecutive_failures": 0}
 
@@ -143,6 +144,13 @@ def _validate_bot_doc_content(value: Any, field: str = "content") -> str:
     if len(normalized) > BOT_DOC_MAX_CHARS:
         raise ValueError("bot_doc_too_long")
     return normalized
+
+
+def _validate_notify_prefs(value: Any) -> dict[str, bool]:
+    """Setelan notifikasi per Bot (35.7b): hanya kunci yang dikenal, semuanya boolean. Kunci yang tidak ada berarti bawaan."""
+    if not isinstance(value, dict) or any(key not in NOTIFY_PREF_KEYS or not isinstance(item, bool) for key, item in value.items()):
+        raise ValueError("invalid_notify_prefs")
+    return dict(value)
 
 
 def _validate_override_style(value: Any) -> Optional[str]:
@@ -270,10 +278,7 @@ def create_bot(
         who_can_ask if who_can_ask is not None else DEFAULT_WHO_CAN_ASK,
         "who_can_ask",
     )
-    clean_notify = bot_teams.validate_json_object(
-        notify_prefs if notify_prefs is not None else DEFAULT_NOTIFY_PREFS,
-        "notify_prefs",
-    )
+    clean_notify = _validate_notify_prefs(notify_prefs if notify_prefs is not None else DEFAULT_NOTIFY_PREFS)
     clean_look_around = bot_teams.validate_json_object(
         look_around_cfg if look_around_cfg is not None else DEFAULT_LOOK_AROUND_CFG,
         "look_around_cfg",
@@ -461,7 +466,8 @@ def update_bot(
         )
     for key in ("who_can_ask", "notify_prefs", "look_around_cfg", "upkeep_cfg"):
         if key in payload:
-            updates[key] = bot_teams.dump_json(bot_teams.validate_json_object(payload[key], key))
+            clean = _validate_notify_prefs(payload[key]) if key == "notify_prefs" else bot_teams.validate_json_object(payload[key], key)
+            updates[key] = bot_teams.dump_json(clean)
     if "stale_after_hours" in payload:
         updates["stale_after_hours"] = bot_teams.validate_int_range(
             payload["stale_after_hours"], "stale_after_hours", STALE_AFTER_MIN_HOURS, STALE_AFTER_MAX_HOURS

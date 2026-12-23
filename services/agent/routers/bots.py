@@ -19,6 +19,7 @@ import permissions
 from api_errors import api_error
 from routers.bot_avatars import STORED_NAME_RE, remove_unreferenced
 from routers.bot_teams import audit_write, check_remote_full_access, raise_store_error, request_channel
+import team_runtime
 from store import audit, bot_teams, bots
 
 router = APIRouter()
@@ -270,6 +271,7 @@ async def get_bot(request: Request, bot_id: str) -> dict[str, Any]:
             raise ValueError("bot_not_found")
         return {
             "bot": bot,
+            "team_silenced": team_runtime.is_team_silenced(bot.get("team_id")),
             "policy": _policy_metadata_for(bot, channel),
             "docs": {
                 "soul": bots.get_bot_doc(bot_id, "soul"),
