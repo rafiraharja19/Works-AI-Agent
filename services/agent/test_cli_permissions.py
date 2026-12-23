@@ -1,0 +1,270 @@
+"""Fase 37.3 sesi 2a: keputusan izin mesin CLI (tanpa kartu hidup, tanpa model, tanpa CLI asli)."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import approval_card
+import approval_policy
+import permissions
+import run_context
+import smart_approval
+import tools_local as tl
+import work_mode
+from cli_engine import permissions as engine_permissions
+from cli_engine.events import EngineEvent
+from store import audit, chat_data, checkpoints, db
+
+KINDS = {"Bash": "shell", "Write": "edit", "Edit": "edit", "NotebookEdit": "edit", "Read": "read", "Grep": "search", "Glob": "search"}
+STOP = "stop"
+
+
+class Case(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.work = self.root / "kerja"
+        self.outside = self.root / "luar"
+        self.data = self.root / "data"
+        for folder in (self.work, self.outside, self.data / "engine-workspace"):
+            folder.mkdir(parents=True)
+        (self.work / "a.txt").write_text("a", encoding="utf-8")
+        (self.outside / "b.txt").write_text("b", encoding="utf-8")
+        patched = mock.patch.object(db, "data_dir", return_value=self.data)
+        patched.start()
+        self.addCleanup(patched.stop)
+        for patcher in (
+            mock.patch.object(smart_approval, "_light_model", return_value="light-uji"),
+            mock.patch.object(smart_approval, "_generate", return_value='{"risk": "low"}'),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        audit.add_folder(str(self.work), "readwrite")
+        self.conversation = db.insert("conversations", {})["id"]
+        approval_policy.clear_session()
+        permissions.clear_session_grants()
+        self.addCleanup(approval_policy.clear_session)
+        self.addCleanup(permissions.clear_session_grants)
+        token = run_context.set_current(run_context.RunContext(conversation_id=self.conversation, task_id="t1"))
+        self.addCleanup(run_context._current.reset, token)
+        self.cards: list[dict] = []
+        self.answer: object = approval_card.APPROVE_ID
+
+    async def ask(self, approval: dict):
+        self.cards.append(approval)
+        return [{"selected": [self.answer]}]
+
+    async def run_tool(self, name: str, data: object, cwd: Path | None = None, kind: str | None = None) -> str:
+        handler = engine_permissions.make_handler(str(cwd or self.work), self.ask)
+        event = EngineEvent("permission_request", {"request_id": "r1", "name": name, "kind": kind or KINDS.get(name, "other"), "input": data})
+        try:
+            return await handler(event)
+        except engine_permissions.StopTurn:
+            return STOP
+
+    def rows(self) -> list[dict]:
+        return audit.recent(50)
+
+    def offered(self) -> list[str]:
+        return [option["id"] for option in self.cards[-1]["question"]["questions"][0]["options"]]
+
+
+class TableTests(Case):
+    def calls(self) -> dict[str, tuple[str, dict]]:
+        return {
+            "shell": ("Bash", {"command": "echo hi"}),
+            "write": ("Write", {"file_path": str(self.work / "new.txt"), "content": "x"}),
+            "edit": ("Edit", {"file_path": str(self.work / "a.txt"), "old_string": "a", "new_string": "b"}),
+            "read_in": ("Read", {"file_path": str(self.work / "a.txt")}),
+            "read_out": ("Read", {"file_path": str(self.outside / "b.txt")}),
+            "unknown": ("Frobnicate", {"x": 1}),
+            "mcp": ("mcp__srv__do", {}),
+            "web": ("WebFetch", {"url": "https://example.invalid"}),
+            "subagent": ("Task", {"prompt": "p"}),
+        }
+
+    async def test_mode_by_kind_by_answer(self) -> None:
+        carded = {"shell", "write", "edit", "read_out", "unknown", "mcp", "web", "subagent"}
+        for mode in ("manual", "auto", "plan", "full_access"):
+            for label, (name, data) in self.calls().items():
+                for answer in (approval_card.APPROVE_ID, approval_card.DENY_ID):
+                    with self.subTest(mode=mode, kind=label, answer=answer):
+                        approval_policy.clear_session()
+                        work_mode.set_mode(self.conversation, mode)
+                        self.cards.clear()
+                        self.answer = answer
+                        kind = "mcp" if label == "mcp" else None
+                        result = await self.run_tool(name, data, kind=kind)
+                        if mode == "full_access":
+                            expected, card = "deny", False
+                        elif label == "read_in":
+                            expected, card = "allow", False
+                        elif mode == "plan":
+                            expected, card = "deny", False  # termasuk outside_access
+                        elif mode == "auto" and label == "shell":
+                            expected, card = "allow", False  # folder izin, risiko rendah
+                        else:
+                            expected, card = ("allow" if answer == approval_card.APPROVE_ID else "deny"), label in carded
+                        self.assertEqual((result, bool(self.cards)), (expected, card))
+
+    async def test_every_decision_is_audited_and_a_failed_audit_denies(self) -> None:
+        for name, data in self.calls().values():
+            with self.subTest(name=name):
+                before = len(self.rows())
+                await self.run_tool(name, data)
+                self.assertGreater(len(self.rows()), before)
+                self.cards.clear()
+                with mock.patch.object(audit, "record", side_effect=OSError("disk")):
+                    self.assertEqual(await self.run_tool(name, data), "deny")
+                self.assertEqual(self.cards, [])
+
+    async def test_audit_failing_after_the_answer_denies(self) -> None:
+        real = audit.record
+
+        def record(tool, tier, decision, **kwargs):
+            if kwargs.get("actor") == "user":
+                raise OSError("disk")
+            return real(tool, tier, decision, **kwargs)
+
+        with mock.patch.object(audit, "record", side_effect=record):
+            self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), "deny")
+
+    async def test_card_arguments_follow_works_tools(self) -> None:
+        await self.run_tool("Bash", {"command": "echo hi"})
+        self.assertEqual((self.cards[-1]["tool"], self.cards[-1]["args"]), ("run_shell", {"command": "echo hi", "cwd": str(self.work)}))
+        await self.run_tool("Write", {"file_path": "sub/new.txt", "content": "x"})
+        card = self.cards[-1]
+        self.assertEqual((card["tool"], card["args"]), ("write_file", {"path": os.path.join(str(self.work), "sub/new.txt")}))
+        self.assertEqual(self.offered(), [approval_card.APPROVE_ID, approval_card.SESSION_ID, approval_card.DENY_ID])
+        await self.run_tool("Frobnicate", {"x": 1})
+        self.assertEqual(self.offered(), [approval_card.APPROVE_ID, approval_card.DENY_ID])
+
+    async def test_allow_for_this_chat_is_remembered(self) -> None:
+        self.answer = approval_card.SESSION_ID
+        self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), "allow")
+        self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), "allow")
+        self.assertEqual(len(self.cards), 1)
+        self.assertEqual(await self.run_tool("Read", {"file_path": str(self.outside / "b.txt")}), "allow")
+        self.assertEqual(await self.run_tool("Read", {"file_path": str(self.outside / "b.txt")}), "allow")
+        self.assertEqual(len(self.cards), 2)
+
+    async def test_answer_outside_the_offered_options_denies_and_stops(self) -> None:
+        for answer in ("yes", "", approval_card.SESSION_ID):
+            with self.subTest(answer=answer):
+                self.answer = answer
+                self.assertEqual(await self.run_tool("Frobnicate", {}), STOP)
+
+        async def broken(approval):
+            return None
+
+        self.ask = broken
+        self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), STOP)
+
+    async def test_missing_or_broken_input_denies_and_stops(self) -> None:
+        cases = (("Bash", None), ("Bash", {}), ("Bash", {"command": " "}), ("Bash", {"command": 5}), ("Write", {}),
+                 ("Write", {"file_path": 3}), ("Read", {"file_path": "a\x00b"}), ("Edit", "a.txt"), ("Glob", {}), ("Grep", {"pattern": "x", "path": 4}))
+        for name, data in cases:
+            with self.subTest(name=name, data=data):
+                before = len(self.rows())
+                self.assertEqual(await self.run_tool(name, data), STOP)
+                self.assertGreater(len(self.rows()), before)
+        self.assertEqual(self.cards, [])
+
+    async def test_blocklist_and_deny_rule_beat_the_card(self) -> None:
+        self.assertEqual(await self.run_tool("Bash", {"command": "format c:"}), "deny")
+        approval_policy.add_rule("shell", "echo no*", "deny")
+        self.assertEqual(await self.run_tool("Bash", {"command": "echo nope"}), "deny")
+        self.assertEqual(self.cards, [])
+
+    async def test_card_expires(self) -> None:
+        async def never(approval):
+            await asyncio.sleep(5)
+
+        self.ask = never
+        with mock.patch.object(approval_policy, "timeout_seconds", return_value=0.01):
+            self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), "deny")
+        self.assertIn("expired", self.rows()[0]["summary"])
+
+    async def test_switching_to_plan_while_the_card_is_open_denies(self) -> None:
+        async def switch(approval):
+            work_mode.set_mode(self.conversation, "plan")
+            return [{"selected": [approval_card.APPROVE_ID]}]
+
+        self.ask = switch
+        self.assertEqual(await self.run_tool("Bash", {"command": "echo hi"}), "deny")
+
+    async def test_auto_never_runs_a_cli_file_write_without_a_rollback_copy(self) -> None:
+        work_mode.set_mode(self.conversation, "auto")
+        with mock.patch.object(checkpoints, "ready", return_value=True):
+            self.assertEqual(await self.run_tool("Write", {"file_path": str(self.work / "n.txt")}), "allow")
+        self.assertEqual(len(self.cards), 1)
+
+
+class PathTests(Case):
+    async def decided(self, name: str, data: dict, cwd: Path | None = None) -> tuple[str, str | None]:
+        self.cards.clear()
+        self.answer = approval_card.DENY_ID
+        result = await self.run_tool(name, data, cwd=cwd)
+        return result, self.cards[-1]["tool"] if self.cards else None
+
+    async def test_relative_dotdot_and_case(self) -> None:
+        self.assertEqual(await self.decided("Read", {"file_path": "a.txt"}), ("allow", None))
+        self.assertEqual(await self.decided("Read", {"file_path": "../luar/b.txt"}), ("deny", "outside_access"))
+        self.assertEqual(await self.decided("Read", {"file_path": str(self.work / ".." / "luar" / "b.txt")}), ("deny", "outside_access"))
+        self.assertEqual(await self.decided("Write", {"file_path": "../luar/c.txt"}), ("deny", "outside_access"))
+        if os.name == "nt":
+            self.assertEqual(await self.decided("Read", {"file_path": str(self.work / "a.txt").upper()}), ("allow", None))
+
+    async def test_search_path_and_pattern(self) -> None:
+        self.assertEqual(await self.decided("Grep", {"pattern": "a"}), ("allow", None))
+        self.assertEqual(await self.decided("Glob", {"pattern": "**/*.txt"}), ("allow", None))
+        self.assertEqual(await self.decided("Grep", {"pattern": "a", "path": str(self.outside)}), ("deny", "outside_access"))
+        self.assertEqual(await self.decided("Glob", {"pattern": str(self.outside / "*.txt")}), ("deny", "outside_access"))
+        for pattern in ("../luar/*", "**/../../*", "{..,x}/*", "~/*"):
+            with self.subTest(pattern=pattern):
+                self.assertEqual((await self.decided("Glob", {"pattern": pattern}))[1], "tool_gate")
+
+    @unittest.skipUnless(os.name == "nt", "junction Windows")
+    async def test_junction_is_followed(self) -> None:
+        link = self.work / "jalan"
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(self.outside)], check=True, capture_output=True)
+        self.addCleanup(os.rmdir, link)
+        self.assertEqual(await self.decided("Read", {"file_path": "jalan/b.txt"}), ("deny", "outside_access"))
+
+    async def test_protected_files_are_always_denied(self) -> None:
+        protected = Path(tl.__file__).resolve()
+        audit.add_folder(str(protected.parent), "readwrite")
+        self.assertEqual(await self.decided("Write", {"file_path": str(protected)}), ("deny", None))
+        self.assertEqual(await self.decided("Read", {"file_path": str(Path.home() / ".ssh" / "id_rsa")}), ("deny", None))
+        self.assertEqual(await self.decided("Read", {"file_path": str(self.outside / ".env")}), ("deny", None))
+        self.assertEqual(await self.decided("Write", {"file_path": str(self.work / ".env")}, cwd=self.work), ("deny", "write_file"))
+
+    async def test_only_the_engine_workspace_is_exempt_from_forbidden_prefixes(self) -> None:
+        workspace = self.data / "engine-workspace"
+        (workspace / "n.txt").write_text("n", encoding="utf-8")
+        self.assertEqual(await self.decided("Read", {"file_path": "n.txt"}, cwd=workspace), ("allow", None))
+        self.assertEqual(await self.decided("Write", {"file_path": "baru.txt"}, cwd=workspace), ("deny", "write_file"))
+        self.assertEqual(await self.decided("Bash", {"command": "echo hi"}, cwd=workspace), ("deny", "run_shell"))
+        for path in ("../works.db", str(self.data / "works.db"), str(self.data / "engine-workspace-2" / "x"), ".env"):
+            with self.subTest(path=path):
+                self.assertEqual(await self.decided("Read", {"file_path": path}, cwd=workspace), ("deny", None))
+        # Folder kerja lain tidak membuka workspace, dan cwd di bawah data Works selain workspace ditolak.
+        self.assertEqual(await self.decided("Read", {"file_path": str(workspace / "n.txt")}), ("deny", None))
+        self.assertEqual(await self.decided("Bash", {"command": "echo hi"}, cwd=self.data), ("deny", None))
+
+    async def test_chat_work_folder_counts_as_inside(self) -> None:
+        with mock.patch.object(chat_data, "get_work_folder", return_value=str(self.outside)):
+            self.assertEqual(await self.decided("Read", {"file_path": "b.txt"}, cwd=self.outside), ("allow", None))
+
+
+if __name__ == "__main__":
+    unittest.main()
