@@ -1,10 +1,39 @@
 # Desain baru, tahap E1: token warna dan font Geist
 
-- Status: berjalan, berhenti di batas 2 kali compact (2026-12-23). Perlu sesi lanjutan.
+- Status: sesi A selesai (2026-12-23). Menunggu sesi B (komponen, dokumen, Electron "sesudah", PR).
 - Branch: `desain-e1-token-font` · Worktree: `D:\Works-AI-Agent\desain-e1-token-font` · PR: belum dibuka.
-- Selesai: skrip Electron dan screenshot "sebelum" (commit `c0c3d9bb`, 36 layar, 0 kegagalan).
-- Belum: **tidak ada kode UI sumber yang diubah.** typecheck, lint, Vitest, screenshot "sesudah" belum jalan.
-- Lanjut dari: token di `apps/ui/src/styles.css` (langkah 1 di bawah).
+- Selesai: langkah 1, 3, 4, 5 (commit `983ea143` token, `f718ca69` font, `e0b42b78` desktop); skrip Electron dan
+  screenshot "sebelum" (`c0c3d9bb`).
+- Gerbang lokal pada `e0b42b78`: Vitest terfokus 258 lulus (6 berkas), typecheck lulus, lint 0 error / 86 warning,
+  build lulus, tes unit desktop 309/309.
+- Lanjut dari: langkah 2 di bawah.
+
+## Token baru (sudah ada di `styles.css`)
+
+| Token | Utilitas Tailwind | Status pemasangan |
+|---|---|---|
+| `--shell`, `--shell-hover`, `--shell-selected` | `bg-shell`, `bg-shell-hover`, `bg-shell-selected` | sesi B (langkah 2) |
+| `--chat-bg` | `bg-chat-bg` | sesi B |
+| `--chat-fg` | `text-chat-fg` | sudah dipakai `.chat-prose` dan teks bubble pengguna |
+| `--chat-surface` | `bg-chat-surface` | composer sudah (`--color-composer`); kartu panel kanan sesi B |
+| `--ctl-line` | `border-ctl-line` | sesi B / E2 (belum dipakai) |
+| `--code-inline-bg` | `bg-code-inline` | sesi B (`inline-code.tsx`, sekarang `bg-surface`) |
+| `--surface-fill` | `bg-surface` (dan `hover:bg-surface`) | sudah, tanpa menyunting komponen |
+
+- `--surface-fill`: terang `#f2f2f2` supaya sorotan dan isian `bg-surface` tidak hilang saat `--bg-elev` putih;
+  gelap dan tasku-light tetap `var(--bg-elev)`.
+- Bubble pengguna: `--color-chat-bubble` sekarang `var(--bg-elev-2)`.
+- tasku-light: `--muted` `#6b6358` menjadi `#6a6257` (yang lama 4,46:1 di atas `--shell-selected`), sama di `theme.mjs`.
+- Geist bawaan; stack ada di tiga tempat yang harus sama: `styles.css`, `lib/appearance.ts`, `public/theme-init.js`.
+
+## Belum diperiksa
+
+- Tidak ada pemeriksaan visual atau Electron sesudah perubahan; kontras tinggi hanya lewat tes token.
+- Tema terang: hover `bg-surface` (`#f2f2f2`) sedikit lebih gelap daripada `active:bg-surface-2` (`#f5f5f5`).
+- Kartu ber-`bg-surface` tetap abu muda di tema terang (bentuk kartu adalah E2).
+- Pengguna yang dulu memilih preset "Default (Inter)" tidak bisa dibedakan dari yang tidak pernah memilih: mendapat Geist.
+- `works-design.md` §2: baris `--accent-link` gelap (`#4da3ff`) dan `--color-scrim` gelap (`.6`) bentrok dengan K28-1
+  dan mockup (`#e5e5e5`, `.72`). Kode tidak diubah untuk dua nilai itu; perlu keputusan.
 
 ## Yang sudah ada
 
@@ -19,28 +48,11 @@
 
 ## Temuan
 
-- Geist **sudah** dibundel: `@font-face "Geist"` di `styles.css` (~L37-44, `@fontsource-variable/geist`, sudah di
-  `THIRD_PARTY_NOTICES.md`). Tidak perlu dependensi baru. Inter lewat `apps/ui/src/main.tsx:8`.
-- Aplikasi tidak pernah menyetel `data-contrast` sendiri; jalur nyata kontras tinggi adalah
-  `@media (prefers-contrast: more)`. Ubah **dua** salinan blok (atribut dan media).
-- Risiko regresi terang: `--bg-elev` menjadi putih, jadi sekitar 40 `hover:bg-surface` (31 berkas) kehilangan
-  umpan balik hover dan isian `bg-surface` hilang di atas putih. Saran: `hover:bg-surface-2`. Periksa pasangan yang
-  dasarnya sudah surface: `bot-first-screen.tsx:379`, `cross-team-activity-popover.tsx:180`,
-  `chat-file-preview-panel.tsx:624,635`, `question-card.tsx:824,856`, `rule-panel.tsx:187`,
-  `local-model-catalog.tsx:502`, `providers-section.tsx:632`, `subagents-section.tsx:190`.
-- `--border-emphasis` terang `#8e8e93` hanya 2,99 di atas `#f5f5f5`: kontrol berbatas garis diletakkan di atas putih.
+- `--border-emphasis`/`--ctl-line` terang `#8e8e93` hanya 2,99 di atas `#f5f5f5`: kontrol berbatas garis diletakkan di
+  atas putih.
 
-## Sisa langkah
+## Sisa langkah (sesi B)
 
-1. **Token** (`styles.css`): nilai tabel `works-design.md` §2 untuk terang dan gelap; token baru `--shell`,
-   `--shell-hover`, `--shell-selected`, `--chat-bg`, `--chat-fg`, `--chat-surface`, latar kode inline (terang
-   `#f5f5f5`, gelap `#1e1e1e`); petakan di `@theme inline` (L96-200); `.chat-prose` (~L1451) memakai `--chat-fg`;
-   cek `font-feature-settings "cv11","ss01"` (fitur Inter) di `body`.
-   - tasku-light: shell `#f3ecdc`, shell-hover `#ece3cd`, shell-selected `#e9dfc8`, chat-bg `#faf3e1`,
-     chat-fg `#353129`, chat-surface `#fffaee`.
-   - Kontras tinggi (tidak dilunakkan): gelap `--shell: var(--bg-elev)`, `--shell-hover: var(--bg-elev-2)`,
-     `--shell-selected: var(--selected)`, `--chat-bg: var(--bg)`, `--chat-fg: var(--fg)`,
-     `--chat-surface: var(--bg-elev)`; terang `--fg: #000000`, `--chat-fg: var(--fg)`; tasku `--chat-fg: var(--fg)`.
 2. **Komponen:**
    - `app-sidebar.tsx`: aside ~L370 dan overlay ~L302 `bg-shell`; rowClass ~L135 pakai shell-hover/selected;
      cek InboxBadge ~L163.
@@ -53,16 +65,7 @@
      `bg-background` (mockup), jadi overlay tombol jendela tidak berubah.
    - Composer (`chat-composer.tsx` ~L954, `--color-composer`) dan kartu panel kanan
      (`inspector/session-rail.tsx` ~L108-140) `chat-surface`; tema terang: panel kanan `--shell` + garis kiri.
-   - `inline-code.tsx` latar kode inline; bubble pengguna `--color-chat-bubble` ke `--bg-elev-2`.
-3. **Font:** `--font-sans`/`--font-display` menjadi `"Geist", "Inter Variable", "Inter", ...`;
-   `lib/appearance.ts:64` `DEFAULT_SANS_FALLBACK` sama, tetapi pilihan eksplisit "Inter" harus tetap menjadi
-   Inter Variable; `appearance-section.tsx:63` "Default (Geist)" dan ~L167-205 sembunyikan "geist" (bukan
-   "inter") dari daftar lokal. Font jawaban chat tidak berubah (`"sans"` tetap Inter, `"match"` ikut antarmuka).
-4. **Desktop:** `apps/desktop/src/theme.mjs` terang fg `#0a0a0a`, muted `#696969` (bg tetap, tidak ada kedip).
-   Cek `apps/desktop/test/units.test.mjs`.
-5. **Tes:** `fonts.test.ts` (~L94 mengharapkan "Inter Variable"), `appearance-section.test.tsx`,
-   `lib/appearance.test.ts`; `design-tokens.test.ts` tambah token baru ke REQUIRED/TEXT_PAIRS, garis kontrol 3:1,
-   dan kontras chat ≤ sidebar (terang dan gelap).
+   - `inline-code.tsx` `bg-surface` menjadi `bg-code-inline` (bubble pengguna sudah selesai lewat token).
 6. **Dokumen:** `works-design.md` §2 (hapus catatan "belum ada di kode"), keputusan tasku-light dan kontras tinggi
    + Lampiran A §11; baris E1 di `pemasangan-desain-baru.md`.
 7. **Verifikasi:** typecheck, lint, Vitest (`--maxWorkers=2`), build; jalankan skrip `after`; lihat semua
@@ -70,8 +73,3 @@
 8. Baca `docs/contracts/git-ci-release.md` (belum dibaca), buka PR ke `main` (jangan merge), kawal `ci-ok`.
 
 `chat-artifact-webapp.tsx` memuat Inter dari Google Fonts di iframe widget: di luar cakupan, sebutkan di PR.
-
-## Saran pemecahan
-
-- Sesi A: langkah 1, 3, 4, 5 (token, font, tes). Sesi B: langkah 2, 6, 7, 8 (komponen, dokumen, Electron, PR).
-  Berurutan di branch ini.
