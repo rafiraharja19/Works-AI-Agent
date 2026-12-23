@@ -440,7 +440,7 @@ export function SidebarRecents() {
               <div className="sticky top-0 z-(--z-raised) bg-shell">
                 <SegmentedControl
                   label="Filter by channel"
-                  variant="compact"
+                  variant="underline"
                   value={activeFilter}
                   onChange={setFilter}
                   options={filterOptions.map((entry) => ({

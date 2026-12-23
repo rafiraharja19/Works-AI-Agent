@@ -5,7 +5,7 @@
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray, WebContentsView } from "electron";
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
@@ -36,6 +36,7 @@ import { createLocalApps } from "./local-apps.mjs";
 import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
 import { AGENT_PARTITION, BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
+import { createFilePreview } from "./file-preview-ipc.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -963,7 +964,34 @@ function pathDeps() {
   return { shell, dialog, spawn, platform: process.platform, window: state.window, testPick, home: app.getPath("home") };
 }
 
+/** 34.18a: proses utama membaca berkas sendiri; backend hanya memutuskan boleh atau tidak (folder kerja/izin + jalur terlarang). */
+function createFilePreviewIpc() {
+  let protectedRoot = dataRoot;
+  try {
+    protectedRoot = realpathSync.native(dataRoot);
+  } catch {
+    // folder data belum ada: tidak ada yang bisa dibaca di sana
+  }
+  return createFilePreview({
+    getMain: () => state.window,
+    isTrustedUrl,
+    authorize: async (path, conversationId) => {
+      const response = await backendFetch("/api/permissions/file-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, conversation_id: conversationId }) });
+      return response.ok ? response.json() : null;
+    },
+    showOpenDialog: async (options) => {
+      const { testPick } = pathDeps();
+      if (testPick !== undefined) return { canceled: !testPick, filePaths: testPick ? [testPick] : [] };
+      return dialog.showOpenDialog(state.window ?? undefined, options);
+    },
+    grantsFile: join(app.getPath("userData"), "file-preview-grants.json"),
+    protectedRoots: [protectedRoot],
+  });
+}
+
 function registerIpc() {
+  const filePreview = createFilePreviewIpc();
+  for (const name of ["read", "watch", "unwatch", "pick"]) ipcMain.handle(`file:${name}`, (event, ...args) => filePreview[name](event, ...args));
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
   });

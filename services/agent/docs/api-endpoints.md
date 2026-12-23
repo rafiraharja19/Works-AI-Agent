@@ -84,6 +84,7 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/tasks/{task_id}` | Bearer | Status satu tugas (`running`/`completed`/`failed`/`cancelled`/`interrupted`/`budget_exceeded`) | 401, 404 |
 | `GET /api/tasks/{task_id}/events` | Bearer | Ikuti event tugas (SSE, tiap frame membawa `id:`); sambung ulang dengan header `Last-Event-ID` atau `?after=` | 401, 404 |
 | `POST /api/tasks/{task_id}/stop` | Bearer | Hentikan tugas yang berjalan | 401, 404, 409 (sudah selesai) |
+| `POST /api/permissions/file-access` | Bearer | 34.18a: keputusan akses pratinjau berkas (`path` nyata, `conversation_id` opsional) → `{inside, forbidden, canonical}`; tidak pernah mengembalikan isi berkas; tidak untuk perangkat remote | 400, 401, 422 |
 | `GET /api/permissions/folders` | Bearer | Daftar folder yang diizinkan untuk tool file/shell | 401 |
 | `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`); dicatat di audit sebagai aksi pengguna | 400, 401, 422 |
 | `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |

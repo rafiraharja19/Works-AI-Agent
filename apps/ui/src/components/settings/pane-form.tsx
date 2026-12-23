@@ -5,7 +5,7 @@ import { QueryState, Row } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-const ROW = "border-t-[0.5px] border-border px-3.5 first:border-t-0";
+const ROW = "mx-5 border-t border-border first:border-t-0";
 
 /** Input dan textarea di dalam `FormRow`: tinggi 32, teks 13 (callout), sama dengan kontrol baris foto 3. */
 export const paneInput =
@@ -21,7 +21,7 @@ export function PaneNote({ children, className, role }: { children: ReactNode; c
   );
 }
 
-/** Blok bebas di dalam kartu (daftar, form, pratinjau) dengan garis 0,5 px di atas. */
+/** Blok bebas di dalam kartu (daftar, form, pratinjau) dengan garis 1 px di atas. */
 export function PaneBlock({ children, className, role, "aria-label": ariaLabel }: { children: ReactNode; className?: string; role?: string; "aria-label"?: string }) {
   return (
     <div role={role} aria-label={ariaLabel} className={cn(ROW, "py-3", className)}>
