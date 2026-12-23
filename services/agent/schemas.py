@@ -60,6 +60,7 @@ class ContextResult:
     recent_history: list
     current_intent: Optional[str] = None
     summary: Optional[str] = None
+    history_budget: Optional[int] = None  # anggaran yang dipakai; ringkasan latar memakai nilai sama (31c.1)
 
 
 @dataclass(frozen=True)

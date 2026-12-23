@@ -134,6 +134,8 @@ from routers.agent_import import router as agent_import_router
 from routers.plugin_commands import router as plugin_commands_router
 from routers.tools_catalog import router as tools_catalog_router
 from routers.external_agents import router as external_agents_router
+from routers.engines import router as engines_router
+from cli_engine.session_manager import sessions as cli_sessions
 from routers.prompt_rules import router as prompt_rules_router
 from routers.tasks import router as tasks_router
 from routers.stt import router as stt_router
@@ -432,6 +434,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             catalog_task.cancel()
             await asyncio.gather(catalog_task, return_exceptions=True)
         await _guarded("mcp_serve.stop", app.state.mcp_serve.stop)
+        await _guarded("cli_engine.stop_all", cli_sessions.stop_all)
         await _guarded_thread("process_manager.stop_all", process_manager.stop_all)
         await _guarded_thread("browser_control.stop", browser_control.stop)
         await _guarded_thread("mcp_manager.shutdown", mcp_manager.manager.shutdown)
@@ -483,6 +486,7 @@ app.include_router(agent_import_router)
 app.include_router(plugin_commands_router)
 app.include_router(tools_catalog_router)
 app.include_router(external_agents_router)
+app.include_router(engines_router)
 app.include_router(prompt_rules_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
