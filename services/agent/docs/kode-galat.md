@@ -25,6 +25,8 @@ Dipetakan oleh `providers/errors.py::error_frame_code` (status "belum ada penyed
 | `network` | Jaringan putus / `TimeoutError` / `ConnectionError` / galat transien tanpa status | ya | |
 | `unknown` | Sisa galat tak dikenali | ya (sekali) | |
 | *kode `HTTPException` jalur chat* | Penolakan sebelum/di tengah stream, kode dari `detail.code`, mis. `image_generation_unavailable`; tanpa kode: `http_<status>` | tergantung | `{"type":"error","code":"image_generation_unavailable",...}` |
+| `engine_owner_only`, `engine_attachments_unsupported` | Percakapan bermesin CLI: giliran bukan dari pemilik, atau membawa lampiran (ditolak sebelum disimpan) | tidak | |
+| `engine_disabled`, `not_installed`, `version_too_old`, `not_signed_in`, `quota_exhausted`, `busy`, `provider_error`, dan kode kerangka `cli_engine` lain | Mesin CLI mati, tidak dikenal, atau gagal; percakapan tidak dipindah ke loop Works | tergantung | `{"type":"error","code":"engine_disabled",...}` |
 
 Catatan: `TimeoutError` di frame galat stream tetap `network` (kode itu dipakai UI `answer-retry.ts`). Kode `timeout` khusus untuk `task_status` (bagian 2).
 
