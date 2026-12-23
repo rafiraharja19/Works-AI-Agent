@@ -61,3 +61,4 @@
 - Skrip: `apps/desktop/test/desain-e1-interaksi.mjs <before|after> [outDir]`, perlu `apps/ui/dist` yang sudah dibangun;
   `E1_TABS_ONLY=1` hanya layar tab.
 - Keputusan koordinator (2026-12-23): `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72` dipertahankan.
+- Perbaikan sesudah PR (permintaan koordinator): kartu Subagents di panel kanan memakai `border-rail bg-chat-surface`; screenshot rail terang dan gelap diambil ulang.
