@@ -257,7 +257,7 @@ Tebal hanya 400, 500, 600. Tidak ada huruf kapital semua; tidak ada letter-spaci
 | Tombol | `padding 5–6px 12px`, tinggi 28–32 px |
 | Input | `padding 6px 10px`, tinggi 32–36 px |
 | Target sentuh dan klik minimum | 28 px (desktop), 44 px untuk baris |
-| Kolom pane Settings | `max-width 600px` (900 px untuk grid kartu) |
+| Kolom pane Settings | `max-width 720px` (N-4; 900 px untuk grid kartu) |
 | Kolom chat | `--chat-column-width` (± 680 px) |
 | Nav Settings | 220 px |
 
@@ -329,13 +329,31 @@ Baris sakelar di menu dan popover (menu ⋯, rail) memakai `Switch size="sm"` (2
 
 ## 9. Pola
 
-- **Daftar panjang:** cari selalu ada dengan hitungan "N of M"; kelompok terlipat; 8 baris pertama lalu "Show all N"; saat cari, grup yang punya hasil terbuka otomatis.
-- **Detail di tempat:** klik baris membuka accordion; satu terbuka sekaligus; "Save changes" + ⋯ di kaki detail.
-- **Tambah:** tombol secondary di kepala kartu; untuk alur bertahap, sheet "Step N of M".
+- **Daftar panjang:** cari selalu ada dengan hitungan "N of M"; kelompok terlipat; 5 baris terbaru lalu "Show all N" (N-5 untuk daftar di halaman rincian); saat cari, grup yang punya hasil terbuka otomatis.
+- **Detail:** klik baris membuka halaman rincinya (N-1); accordion hanya untuk isi singkat yang tetap di halaman itu, satu terbuka sekaligus; "Save changes" + ⋯ di kaki detail.
+- **Tambah:** "New ..." di akhir daftar yang ditambahnya (N-7); untuk alur bertahap, sheet "Step N of M".
 - **Berbahaya:** di ⋯ dengan teks merah dan "…", selalu ConfirmDialog.
 - **Izin:** kartu bernomor di kolom chat, juga di Inbox dan rail bila datang dari latar.
 - **Progres panjang:** progres di baris itu sendiri, kepala kartu menampilkan "1 downloading"; satu proses berat sekaligus.
 - **Advanced:** satu tombol lipat "Advanced ▾" di kaki kartu, berisi pilihan jarang dan rincian teknis.
+
+### Navigasi panel (kontrak, pemilik 2026-12-23)
+
+Mockup acuan: [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html) (disetujui pemilik 2026-12-23). Aturan ini berlaku untuk pengaturan, panel, dan halaman rincian. Setiap panel, halaman pengaturan, dan halaman rincian baru atau yang diubah wajib memenuhinya (lihat `ui-design.md` butir 7).
+
+- **N-1 Satu daftar.** Halaman pertama sebuah bagian langsung menampilkan semua isinya, dikelompokkan bila bertingkat. Setiap baris dapat diklik dan membuka tujuannya dalam satu klik.
+- **N-2 Satu jejak.** Posisi hanya ditunjukkan oleh satu jejak di header, misalnya `Settings › Teams & bots › Marketing › Scribe`. Setiap induk dapat diklik. Dilarang mengulang posisi lewat judul halaman kedua, tombol "Back to ...", atau pemilih.
+- **N-3 Tanpa kontrol perpindahan tambahan.** Tab, segmen, dan dropdown tidak dipakai untuk berpindah halaman atau bagian. Segmen tetap boleh untuk memilih nilai (Short/Balanced/Detailed) dan untuk menyaring satu daftar yang sama.
+- **N-4 Satu halaman panjang.** Rincian ditampilkan sebagai kartu berurutan dalam satu halaman, bukan dipecah ke tab. Isi terpusat di kolom maksimal 720 px.
+- **N-5 Daftar terkendali.** Daftar yang bisa memanjang di dalam halaman rincian menampilkan 5 baris terbaru dengan "Show all <jumlah>" dan "Show less". Tidak ada area gulir di dalam halaman.
+- **N-6 Urutan tetap.** Identitas, isi atau anggota, pengaturan, catatan, riwayat, lalu tindakan yang merusak selalu paling bawah.
+- **N-7 Aksi tambah di tempatnya.** "New ..." berada di akhir daftar yang ditambahnya.
+- **N-8 Jendela sempit.** Di bawah 768 px jejak menjadi panah kembali, induk langsung, dan halaman aktif.
+- **N-9 Kembali tanpa kehilangan.** Kembali memulihkan posisi gulir dan saringan. Editan yang belum disimpan tidak hilang tanpa peringatan. Tautan langsung dan pencarian membuka halaman, menggulir ke bagiannya, dan memindahkan fokus keyboard.
+
+**Batas berlaku:** pengaturan, panel, dan halaman rincian. Halaman kerja yang memang butuh daftar dan rincian berdampingan atau memilih banyak baris (misalnya Inbox dan Tasks) mengikuti N-2, N-5, N-7, N-8, dan N-9; bentuk lainnya diputuskan pemilik setelah audit navigasi 2026-12-23.
+
+**Titik putus N-8:** kode Settings (`apps/ui/src/routes/settings.tsx`) memakai `md:` Tailwind, yaitu 768 px. Angka ini sama dengan N-8.
 
 ## 10. Teks
 
@@ -375,6 +393,7 @@ Baris sakelar di menu dan popover (menu ⋯, rail) memakai `Switch size="sm"` (2
 9. Keyboard dan pembaca layar menjangkau semuanya?
 10. Teks mengikuti §10?
 11. Komponen bersama dipakai (bukan `<button>` mentah)?
+12. Navigasi panel memenuhi N-1 sampai N-9, atau pengecualiannya disetujui pemilik dan dicatat?
 
 ## 14. Penyimpangan dari Apple HIG yang disengaja
 
@@ -486,14 +505,14 @@ Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolo
 #### A3.2 Struktur 14b **[14b.2 – 14b.11]**
 - **Sidebar gabungan [14b.2]:** tiga keadaan `expanded | rail | hidden` (`Ctrl+\` bersiklus). Urutan: logo W, New chat (berlabel), Search, Inbox (badge), Knowledge, Tasks, Recents (bagian Starred di atas; grup per kanal Desktop, WhatsApp, Telegram, Email dan Scheduler/Webhook bila ada), lalu Settings di bawah. Kolom riwayat terpisah dihapus. Di bawah ±900 px sidebar menjadi overlay. Menu ⋯ baris: Star, Rename, Archive, Delete. **Ukuran baku [G1, N14b-24]** (mockup 14b `#sidebar-kanal`): lebar 280 px expanded (diubah dari 240 px, 11.1f) dan 56 px rail; header = logo "W" 24 px (kotak aksen) + kata Works (rail: logo saja); New chat berikon `+` saja (tanpa chevron; New incognito chat ada di menu ⋯ toolbar chat, Archived chats di Settings › Data); baris navigasi 34 px (teks 14 px), baris riwayat 30 px (teks 13 px), label grup dan tanggal 12 px. Ikon kanal WhatsApp dan Telegram buatan sendiri di `components/icons/channel-icons.tsx` (`icon-sm`, `currentColor`); ikon lucide `MessageCircle` dan `Send` tidak boleh mewakili kanal.
 - **Peta halaman [14b.11]:** **Inbox** adalah satu-satunya tempat keputusan (Approve / Deny / Answer). **Knowledge** = Memory + Skills & tools (Installed / Catalog / Waiting / Sources). **Tasks** = Scheduled, Reminders, Workflows, Activity (Audit log hanya di Developer mode). Tab Search di Knowledge dihapus; pencarian ada di modal Search sidebar.
-- **Settings [14b.4]:** modal besar di atas chat (daftar pane kiri; di bawah 900 px daftar lalu detail), `/settings?section=` tetap sebagai deep link, tutup kembali ke halaman asal. Toggle **Developer mode** menyembunyikan pane Developer, kartu kompresi, token/commit di Diagnostics, dan Tasks › Audit log.
+- **Settings [14b.4]:** modal besar di atas chat (daftar pane kiri; di bawah 768 px daftar lalu detail; N-8), `/settings?section=` tetap sebagai deep link, tutup kembali ke halaman asal. Toggle **Developer mode** menyembunyikan pane Developer, kartu kompresi, token/commit di Diagnostics, dan Tasks › Audit log.
 - **Session rail [14b.5]** (dulu "inspector"): panel kartu **melayang** di kanan atas. Ia tidak memindahkan atau mempersempit kolom chat; area gulir diberi `padding-right` selebar rail (K3). Urutan ikon toolbar chat (sesuai `chat-toolbar-actions.tsx`, 22.0): **Globe · Folder · Terminal · ⋯ · Session rail**. Toggle **Hide/Show session rail** adalah ikon terakhir bilah ikon kanan atas (`aria-pressed`). Side chat tidak punya tombol luar: lewat menu ⋯ dan Ctrl+;. Posisi Export: perlu konfirmasi pemilik. Tertutup bawaan, pilihan diingat. Kartu: Environment, Context, Connectors, Changes, Background tasks, Files, Sources (paling bawah), Subagents; header kartu = label + chevron + ringkasan abu di kanan; kartu kosong disembunyikan.
 - **Side chat [14b.10c]:** tab seperti browser, tiap tab menyimpan konteks percakapan sebelum tab dibuka dan tidak memengaruhi main chat kecuali dikirim lewat "Send to main chat"; tab tersimpan otomatis per percakapan. Tata letak: kiri, kanan (bawaan), atas, bawah (bisa diubah ukurannya), Fill, Split, mengapung di dalam Works, dan jendela OS (satu tab per jendela, hanya Electron). Tombol panel: + (tab baru), Perbesar (membuka menu mode), X (tutup). Aksi jawaban dan timestamp (side chat dan main chat) hanya tampil saat hover atau fokus; jawaban yang berjalan menampilkan strip aktivitas tanpa tombol batal. `Ctrl+;` membuka, `Ctrl+W` menutup tab, `Esc` kembali ke composer. **Chapters:** aksi Pin as chapter di jawaban, pembatas chapter, daftar Chapters melayang (menciut jadi tombol bila kolom < 860 px).
 - **Dock bawah chat [14b.16]:** footer sticky di area gulir (K1); kartu pertanyaan dan izin tampil **inline di kolom chat** (K2), bukan di dock.
 
 ### A4. Komponen
 - **Tombol:** `primary` (isi `primary`, putih), `secondary`, `plain`, `destructive`. WAJIB: paling banyak **satu** primary per tampilan. Bawaan `type="button"`; disabled = opasitas 40%; ada state `active:`.
-- **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab hanya bila isi tiap tab berbeda jenis dan banyak. Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
+- **Pilihan:** segmented control untuk 2–5 pilihan setara pada satu tampilan; tab tidak dipakai untuk berpindah halaman atau bagian (N-3). Toggle untuk pengaturan yang langsung berlaku; checkbox untuk pilihan yang dikirim bersama form.
 - **Kontrol formulir resmi [14b.17]:** menu pilihan = `Select`/`Combobox` (`components/ui/select`); toggle nyala/mati yang langsung berlaku = `Switch`/`SwitchRow`; pilihan yang dikirim bersama form atau dicentang dalam daftar = `Checkbox`; tanggal dan jam = `DateTimeField`/`TimeField`; berkas = `FilePickButton`; dialog masukan teks = `PromptDialog`. JANGAN `<select>`, `NativeSelect` (sudah dihapus), atau `<input type="checkbox|datetime-local|time|file">` di luar `components/ui`. Dikunci tiga lapis: ESLint `no-restricted-syntax`, `raw-buttons.test.tsx`, dan `controls-gate.test.tsx` (`Checkbox` hanya di daftar berkas pengecualian beralasan; toggle baru memakai `SwitchRow`); sapuan Electron `kontrol-seragam` memeriksa tiap layar.
 - **Lapisan:** popover untuk aksi ringan terikat pada pemicunya; sheet/dialog untuk keputusan yang memblokir; inspector untuk detail berdampingan. JANGAN dialog bersarang.
 - **Menu:** menu (DropdownMenu, navigasi panah) untuk daftar aksi; context menu untuk aksi pada objek. JANGAN menu buatan sendiri. Semua kartu dropdown memakai gaya kartu dropdown di A11 (2026-11-27).
@@ -693,6 +712,7 @@ Baris bertanda "sudah ada" diambil dari `useShortcut(...)` di `apps/ui/src` per 
 | 2026-12-09 | Fase 30 (7): New Chat, inspector mati total (`inspectorOff` di `routes/chat.tsx`) | Keputusan pemilik (item 94) | Sesi baru belum punya isi untuk inspector |
 | 2026-12-09 | Fase 30 (8): batas lampiran 20 per pesan dan total 60 MB tetap; `MAX_SHELL_ARTIFACTS` tetap 5 dengan total 50 MB (PR #914); Side Chat memakai `gateAttachFiles` dari `upload-limits` (PR #915) | Keputusan pemilik (item 94) | Satu sumber batas lampiran di UI dan backend |
 | 2026-12-09 | Fase 30 (9): logo pihak ketiga memakai dasar opsi B (pemakaian pribadi, tidak dipublikasikan); aturan wajib logo di `ui-design.md` butir 6; lisensi wajib ditinjau ulang sebelum rilis publik | Keputusan pemilik (item 90); `apps/ui/src/assets/logos/PROVENANCE.md`, `THIRD_PARTY_NOTICES.md` | Aplikasi tidak didistribusikan; teks lisensi MIT penuh sudah dimuat di `THIRD_PARTY_NOTICES.md` |
+| 2026-12-23 | Kontrak navigasi panel (N-1 sampai N-9, §9): mockup `mockup-navigasi-teams-bots.html` disetujui pemilik dengan jejak satu baris, satu daftar, tanpa tab perpindahan, dan kolom 720 px. Penyesuaian aturan lama: §9 daftar panjang 8 → 5 baris; §9 detail klik baris membuka halaman, accordion hanya isi singkat; §9 tambah pindah ke "New ..." di akhir daftar; §4 tab tidak untuk berpindah bagian; §7 kolom Settings 600 → 720 px; Settings sempit 900 → 768 px (sesuai `md:` kode) | Keputusan pemilik 2026-12-23 | Kontrak ini menang atas aturan lama yang bertentangan; mockup lama tidak diubah |
 | 2026-12-22 | 35.6f: dialog "Choose photo" mengunggah segera setelah berkas dipilih (bukan saat Create bot), sehingga penolakan server tampil di dialog; unggah lewat `FilePickButton` di bawah grid templat, bukan ubin di dalam grid; avatar Team belum memakai foto | works-design §8 (kontrol berkas resmi); rencana-tim-bot TB-11/TB-15 | Galat dapat diperbaiki di tempat; berkas yang tidak jadi dipakai disapu server setelah 24 jam |
 
 | 2026-11-24 | Acuan desain Works baru (`works-design.md`) disusun dari mockup 14b dan Fase 22; `apple-design.md` dipensiunkan dan isinya yang masih berlaku dipindah ke Lampiran A; radius composer 16 px | Keputusan pemilik (item 4, PR rencana induk 25–34) | Works punya bahasa desain sendiri; Apple HIG hanya rujukan untuk kasus yang belum diatur |
