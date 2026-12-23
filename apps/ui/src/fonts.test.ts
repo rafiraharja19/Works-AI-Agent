@@ -97,6 +97,7 @@ describe("paket font lokal offline (Fase 28.2)", () => {
 
     const sansLine = css.match(/--font-sans\s*:\s*([^;]+);/)?.[1] ?? "";
     const monoLine = css.match(/--font-mono\s*:\s*([^;]+);/)?.[1] ?? "";
+    expect(sansLine.trim().startsWith('"Geist"')).toBe(true); // bawaan antarmuka (works-design.md §3)
     expect(sansLine).toContain('"Inter Variable"');
     expect(sansLine).toContain('"Noto Sans Symbols 2"');
     expect(monoLine).toContain('"JetBrains Mono Variable"');

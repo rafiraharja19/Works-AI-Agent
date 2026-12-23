@@ -17,7 +17,7 @@ export type BundledFontConfig = {
 
 /** Konfigurasi font bundel (termasuk paket lokal Fase 28.2) yang bisa diperluas tanpa menyentuh styles.css. */
 export const BUNDLED_FONTS: readonly BundledFontConfig[] = [
-  { family: "Inter", label: "Inter", kind: "ui", alwaysAvailable: true },
+  { family: "Inter Variable", label: "Inter", kind: "ui", alwaysAvailable: true },
   { family: "Geist", label: "Geist", kind: "ui", alwaysAvailable: true },
   { family: "Source Serif 4", label: "Source Serif 4", kind: "ui", alwaysAvailable: true },
   { family: "JetBrains Mono", label: "JetBrains Mono", kind: "code", alwaysAvailable: true },

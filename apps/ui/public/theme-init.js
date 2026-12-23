@@ -68,7 +68,7 @@
         .join(", ");
       if (uiCss) {
         root.setAttribute("data-ui-font-custom", "");
-        root.style.setProperty("--font-sans", uiCss + ', "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif');
+        root.style.setProperty("--font-sans", uiCss + ', "Geist", "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif');
         root.style.setProperty("--font-display", "var(--font-sans)");
       }
     }

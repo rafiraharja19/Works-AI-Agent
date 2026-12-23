@@ -18,7 +18,7 @@ describe("local-fonts", () => {
   });
   it("normalizeFontList dan getBundledFonts membaca konfigurasi font bundel yang bisa diperluas", () => {
     expect(normalizeFontList(["Segoe UI", "arial", "Arial", "bad;font", ""])).toEqual(["arial", "Segoe UI"]);
-    expect(getBundledFonts("ui").map((f) => f.family)).toEqual(expect.arrayContaining(["Inter", "Geist", "Source Serif 4"]));
+    expect(getBundledFonts("ui").map((f) => f.family)).toEqual(expect.arrayContaining(["Inter Variable", "Geist", "Source Serif 4"]));
     expect(getBundledFonts("code").map((f) => f.family)).toEqual(expect.arrayContaining(["JetBrains Mono", "Geist Mono", "Fira Code"]));
     const extended = [...BUNDLED_FONTS, { family: "Custom Bundled", label: "Custom Bundled", kind: "ui" as const, alwaysAvailable: true }];
     expect(getBundledFonts("ui", extended).map((f) => f.family)).toContain("Custom Bundled");

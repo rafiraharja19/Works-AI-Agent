@@ -8,7 +8,7 @@ Tahap E2 mengubah tampilan baris E3–E5 yang memakai komponen bersama; baris it
 
 | Tahap | Isi | Baris diubah | Baris dikecualikan |
 |---|---|---|---|
-| E1 | Token warna dan font (`styles.css`, `local-fonts.ts`); dipasang sendiri dalam satu PR | — | — |
+| E1 | Token warna dan font (`styles.css`, `local-fonts.ts`); dan komponen yang memakainya (sidebar, Recents, kanvas chat, panel kanan, sidebar Settings); dipasang sendiri dalam satu PR. Terpasang (#1091) | — | — |
 | E2 | Komponen bersama (`kit.tsx`, `ui/switch.tsx`) | 2 | 4 |
 | E3 | Baris Settings yang ditulis tangan | 102 | 11 |
 | E4 | Halaman lain (Inbox, Tasks, Knowledge, komponen Bot) | 25 | 28 |

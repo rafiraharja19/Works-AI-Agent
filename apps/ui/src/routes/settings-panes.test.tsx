@@ -244,7 +244,7 @@ describe("Settings pane column", () => {
 
     const fade = scroller!.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"].bg-gradient-to-b');
     expect(fade).toBeTruthy();
-    expect(fade!.className).toContain("from-surface");
+    expect(fade!.className).toContain("from-shell");
     expect(fade!.className).toContain("to-transparent");
     expect(fade!.className).toContain("pointer-events-none");
 

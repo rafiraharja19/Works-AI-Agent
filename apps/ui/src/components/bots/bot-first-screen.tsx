@@ -305,7 +305,7 @@ export function BotFirstScreen({
   };
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-y-auto bg-background">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-y-auto bg-chat-bg">
       <WorkspaceLandingFrame data-bot-first-screen="" className="max-w-2xl gap-5 py-10 sm:py-12">
         <div className="flex flex-col items-center gap-3">
           <span
