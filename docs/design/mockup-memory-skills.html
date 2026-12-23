@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup Memory dan Skills &amp; tools</title><style>
+:root{--bg:#ffffff;--bg-elev:#f2f2f7;--bg-elev-2:#e5e5ea;--grouped-bg:#f2f2f7;--grouped-card:#ffffff;--fg:#000000;--muted:rgba(60,60,67,.75);
+--border:rgba(60,60,67,.29);--border-strong:rgba(60,60,67,.4);--border-emphasis:#8e8e93;--switch-off:#86868b;--switch-knob:#ffffff;
+--accent:#007aff;--primary:#0066d6;--primary-foreground:#ffffff;--destructive-text:#ab170e;
+--status-success:#34c759;--status-success-text:#187034;--status-success-bg:rgba(52,199,89,.12);
+--status-warning:#ff9500;--status-warning-text:#a84b00;--status-warning-bg:rgba(255,149,0,.12);
+--status-danger-text:#bc1b11;--status-danger-bg:rgba(255,59,48,.12);
+--status-info-text:#005ab8;--status-info-bg:rgba(0,122,255,.12);--overlay:rgba(0,0,0,.4);--disabled-fg:#636366;--disabled-bg:#e5e5ea;
+--pop:#f2f2f7;--shadow-pop:0 8px 28px rgba(0,0,0,.18);--sans:"Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+--r-control:8px;--r-card:12px;--r-dialog:16px;color-scheme:light}
+:root[data-theme=dark]{--bg:#0a0a0a;--bg-elev:#171717;--bg-elev-2:#262626;--grouped-bg:#0a0a0a;--grouped-card:#171717;--fg:#f0f0f0;--muted:#acacac;
+--border:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.16);--border-emphasis:#737373;--switch-off:#737373;--switch-knob:#171717;
+--accent:#e5e5e5;--primary:#e5e5e5;--primary-foreground:#171717;--destructive-text:#ff7a72;
+--status-success:#30d158;--status-success-text:#30d158;--status-success-bg:rgba(48,209,88,.18);
+--status-warning:#ff9f0a;--status-warning-text:#ff9f0a;--status-warning-bg:rgba(255,159,10,.18);
+--status-danger-text:#ff7a72;--status-danger-bg:rgba(255,69,58,.18);
+--status-info-text:#5aaaff;--status-info-bg:rgba(10,132,255,.18);--overlay:rgba(0,0,0,.72);--disabled-fg:#9e9e9e;--disabled-bg:#171717;
+--pop:#171717;--shadow-pop:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--fg);background:var(--bg-elev-2);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code{font-family:var(--mono);font-size:12px}
+.mk-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--bg);border-bottom:.5px solid var(--border)}
+.mk-top h1{font-size:15px;margin:0}
+.mk-grp{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.mk-grp>span{font-size:12px;color:var(--muted)}
+.mk-chip{border:.5px solid var(--border-strong);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12px}
+.mk-chip[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.mk-wrap{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.mk-flag{border-left:3px solid var(--status-warning);background:var(--status-warning-bg);padding:8px 12px;border-radius:var(--r-control);font-size:13px;max-width:1280px}
+.mk-doc{max-width:1280px;width:100%;display:flex;flex-direction:column;gap:12px}
+.mk-doc section{background:var(--bg);border:.5px solid var(--border);border-radius:var(--r-card);padding:12px 14px;font-size:13px;overflow-x:auto}
+.mk-doc h2{font-size:14px;margin:0 0 6px}
+.mk-doc p,.mk-doc li,.mk-doc td{color:var(--muted)}
+.mk-doc ul{margin:0;padding-left:18px}
+.mk-doc b{color:var(--fg)}
+.mk-doc table{border-collapse:collapse;width:100%;font-size:12px}
+.mk-doc td,.mk-doc th{border-top:.5px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top}
+body.shot{background:var(--grouped-bg)}
+body.shot .mk-top,body.shot .mk-flag,body.shot .mk-doc{display:none}
+body.shot .mk-wrap{padding:0}
+body.shot .app{border:0;border-radius:0}
+
+.app{position:relative;display:flex;background:var(--grouped-bg);width:1280px;min-height:760px;border:.5px solid var(--border-strong);border-radius:var(--r-card);overflow:hidden}
+.app.narrow{width:720px}
+/* Sidebar O-35-1: nav atas + Team ter-pin + Recents, 245 px, rail 56 px */
+.sb{width:245px;flex:none;background:var(--bg-elev);border-right:.5px solid var(--border);display:flex;flex-direction:column;gap:1px;padding:8px;font-size:13px}
+.sbi{display:flex;align-items:center;gap:8px;min-height:28px;padding:2px 8px;border-radius:6px;border:0;background:transparent;text-align:left;width:100%}
+.sbi.on{background:var(--bg-elev-2)}
+.sbi .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbi.sub{padding-left:24px}
+.sbh{padding:10px 8px 2px;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted)}
+.sbfoot{margin-top:auto;border-top:.5px solid var(--border);padding-top:6px;display:flex;gap:4px;align-items:center}
+.app.narrow .sb{width:56px;padding:8px 6px}
+.app.narrow .lbl{display:none}
+.app.narrow .sbi{justify-content:center;padding:2px 0}
+.app.narrow .sbfoot{flex-direction:column}
+.app.narrow .sbfoot .btn{width:36px;min-width:0;padding:4px 0;justify-content:center}
+.glyph{width:18px;height:18px;flex:none;display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.av{position:relative;flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff}
+.av.l{width:36px;height:36px;font-size:12px}
+.dot{position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg-elev);background:var(--status-warning)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 20px;border-bottom:.5px solid var(--border)}
+.hd h1{font-size:17px;margin:0}
+.hd .sp{flex:1}
+.pane{padding:16px 24px 32px}
+.pane-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.app.narrow .pane{padding:12px 12px 24px}
+.app.narrow .hd{padding:10px 12px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:.5px solid var(--border)}
+.tabs button{border:0;background:transparent;padding:6px 10px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+.pc{background:var(--grouped-card);border:.5px solid var(--border-strong);border-radius:var(--r-card);font-size:13px}
+.pc>header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}
+.pc>header h2{font-size:14px;font-weight:600;margin:0}
+.pc>header small{color:var(--muted);font-size:12px;flex-basis:100%;order:3}
+.pc>header .act{margin-left:auto;display:flex;gap:6px}
+.rowx{display:flex;align-items:center;gap:8px 10px;padding:8px 14px;border-top:.5px solid var(--border);min-height:44px;flex-wrap:wrap}
+.rowx .tx{flex:1;min-width:200px;display:flex;flex-direction:column}
+.rowx .tx small,.pc .foot{font-size:12px;color:var(--muted)}
+.rowx .ctl{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.body{border-top:.5px solid var(--border);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.sw{width:32px;height:18px;border-radius:9px;background:var(--switch-off);position:relative;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--switch-knob)}
+.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{left:16px}
+.sw:disabled{opacity:.45}
+.btn{min-height:24px;border:.5px solid var(--border-strong);background:var(--grouped-card);border-radius:var(--r-control);padding:1px 10px;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.dng{color:var(--destructive-text)}
+.btn:disabled{color:var(--disabled-fg);background:var(--disabled-bg);border-color:var(--border)}
+.btn.l{min-height:32px;font-size:13px;padding:2px 14px}
+.inp,textarea.ed{border:.5px solid var(--border-strong);border-radius:var(--r-control);background:var(--bg);padding:4px 8px;font-size:13px;min-width:0}
+textarea.ed{width:100%;min-height:128px;font:12px/1.5 var(--mono);resize:vertical}
+.badge,.chip{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;background:var(--bg-elev-2);color:var(--muted)}
+.ok{background:var(--status-success-bg);color:var(--status-success-text)}
+.warn{background:var(--status-warning-bg);color:var(--status-warning-text)}
+.bad{background:var(--status-danger-bg);color:var(--status-danger-text)}
+.info{background:var(--status-info-bg);color:var(--status-info-text)}
+.msg{padding:8px 10px;border-radius:var(--r-control);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg>span{flex:1;min-width:200px}
+.empty{border:1px dashed var(--border-emphasis);border-radius:var(--r-card);padding:20px;text-align:center;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.empty b{color:var(--fg)}
+/* Papan Item (CSS .board/.itm/.ask dari mockup-tim-bot.html) */
+.board{padding:16px 20px 24px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-content:start}
+.app.narrow .board{grid-template-columns:minmax(0,1fr);padding:12px}
+.col h3{font-size:12px;text-transform:uppercase;color:var(--muted);margin:8px 0 6px}
+.itm{border:.5px solid var(--border-strong);border-radius:10px;background:var(--grouped-card);padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.itm small{color:var(--muted);font-size:12px}
+.itm .top{display:flex;gap:8px;align-items:center}
+.itm .top b{flex:1;min-width:0}
+.itm a{color:var(--status-info-text);font-size:12px}
+.ask{border-top:.5px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.ask .opt{justify-content:flex-start;min-height:28px;white-space:normal;text-align:left}
+.line{display:flex;gap:6px}
+.line .inp{flex:1}
+/* Chat + antrean */
+.tr{flex:1;padding:16px 24px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:820px}
+.um{align-self:flex-end;background:var(--bg-elev-2);border-radius:14px;padding:8px 12px;max-width:75%}
+.dock{padding:0 24px 16px;max-width:820px;width:100%;display:flex;flex-direction:column;gap:6px}
+.qc{display:flex;align-items:center;gap:8px;border:.5px solid var(--border-strong);border-radius:10px;padding:6px 10px;background:var(--grouped-card);font-size:13px}
+.qc .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.qc .n{color:var(--muted);font-size:12px}
+.comp{border:.5px solid var(--border-strong);border-radius:14px;background:var(--grouped-card);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.comp .bar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.app.narrow .tr,.app.narrow .dock{padding-left:12px;padding-right:12px}
+/* Dialog, popover */
+.dlg-bg{position:absolute;inset:0;background:var(--overlay);display:flex;justify-content:center;align-items:flex-start;padding-top:96px;z-index:6}
+.dlg{background:var(--grouped-card);border-radius:var(--r-dialog);padding:18px;width:520px;max-width:92%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow-pop);font-size:13px}
+.dlg h2{font-size:15px;margin:0}
+.dlg p{margin:0;color:var(--muted)}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.app.narrow .vs{grid-template-columns:1fr}
+.ver{border:.5px solid var(--border-strong);border-radius:var(--r-control);padding:8px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ver pre{margin:0;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.ver ins{display:block;text-decoration:none}
+.pop{position:absolute;left:8px;bottom:48px;width:300px;background:var(--pop);border:.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-pop);font-size:13px;z-index:5}
+.app.narrow .pop{left:60px;bottom:8px}
+.pop header{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:.5px solid var(--border)}
+.pop header b{flex:1}
+.pop .u{padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+.pop .u>div:first-child{display:flex;justify-content:space-between;gap:8px}
+.pop small{color:var(--muted);font-size:11px}
+.ubar{height:4px;border-radius:2px;background:var(--bg-elev-2);overflow:hidden}
+.ubar i{display:block;height:100%;background:var(--primary)}
+.ubar.hi i{background:var(--status-warning)}
+.k{font:600 11px/1.4 var(--mono);border:.5px solid var(--status-warning);color:var(--status-warning-text);border-radius:4px;padding:0 4px;white-space:nowrap}
+
+/* v2: tab strip biasa + sidebar kanan Items (pola Orca) */
+.ts{display:flex;align-items:center;gap:4px;height:40px;padding:0 8px;border-bottom:.5px solid var(--border);flex:none}
+.ts .tab{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:.5px solid transparent;border-radius:8px;background:transparent;font-size:13px;color:var(--muted);max-width:190px}
+.ts .tab.on{background:var(--bg-elev-2);border-color:var(--border-strong);color:var(--fg)}
+.ts .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts .sp{flex:1}
+.ib{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--muted);flex:none}
+.ib:hover,.ib[aria-pressed=true]{background:var(--bg-elev-2);color:var(--fg)}
+.ib .ct{position:absolute;top:-2px;right:-4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:10px;font-weight:600;line-height:15px;text-align:center}
+.split{position:relative;flex:1;display:flex;min-height:0}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.land{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.land h1{font-size:24px;margin:0;text-align:center}
+.land .comp{width:100%;max-width:540px}
+.sug{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.rp{width:320px;flex:none;border-left:.5px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;font-size:13px;overflow:auto}
+.app.narrow .rp{position:absolute;top:0;right:0;bottom:0;z-index:5;box-shadow:-8px 0 24px rgba(0,0,0,.28)}
+.rph{display:flex;align-items:center;gap:8px;padding:10px 8px 8px 12px}
+.rph .tx{flex:1;min-width:0}.rph b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rph small{color:var(--muted);font-size:12px}
+.rpf{padding:0 12px 8px}.rpf .inp{width:100%}
+.rg{padding:0 6px 8px}
+.rg>h3,.rg>.fold{display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:4px 6px;border:0;background:transparent;font-size:12px;font-weight:600;color:var(--muted);text-align:left}
+.ri{border-radius:8px}
+.ri.open{background:var(--grouped-card);border:.5px solid var(--border-strong);margin:2px 0}
+.rr{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:3px 6px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:13px;color:var(--fg)}
+.rr:hover{background:var(--bg-elev-2)}
+.rr .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr time{color:var(--muted);font-size:12px;flex:none}
+.rr .av{width:18px;height:18px;font-size:8px}
+.st{width:14px;height:14px;flex:none}
+.st.n{color:var(--status-warning-text)}.st.w{color:var(--status-info-text)}.st.s{color:var(--muted)}.st.d{color:var(--status-success-text)}
+.rd{padding:0 8px 8px 28px;display:flex;flex-direction:column;gap:6px}
+.rd small{color:var(--muted);font-size:12px}
+.rd .ask{border:0;padding:0;margin:0}
+.rd .opt{white-space:normal;text-align:left;justify-content:flex-start;min-height:26px}
+.rd .line{display:flex;gap:6px}.rd .line .inp{flex:1}
+/* v3: Team = pengaturan, Boss = pusat kerja */
+.tm{display:flex;align-items:center;border-radius:6px}
+.tm.on{background:var(--bg-elev-2)}
+.tm .sbi{flex:1;min-width:0}
+.tm .ib{width:24px;height:24px}
+.app.narrow .tm .ib{display:none}
+.sbi .nb{min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:10px;font-weight:600;line-height:16px;text-align:center}
+.app.narrow .sbi .nb{display:none}
+
+.sn{width:256px;flex:none;background:var(--bg-elev);border-right:.5px solid var(--border);padding:8px 12px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.ni{display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);text-align:left}
+.ni.on{background:var(--bg-elev-2);color:var(--fg);font-weight:500}
+.nh{padding:10px 10px 2px;font-size:11px;color:var(--muted)}
+.srch{display:flex;align-items:center;gap:8px;height:32px;margin:4px 0;padding:0 10px;border:.5px solid var(--border-strong);border-radius:8px;background:var(--bg);color:var(--muted)}
+.sm{flex:1;min-width:0;display:flex;flex-direction:column}
+.sh{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 24px}
+.app.narrow .sh{padding:0 12px}
+.cb{display:flex;align-items:center;gap:4px;font-size:13px;min-width:0}
+.cb button{border:0;background:transparent;padding:4px 6px;margin:0 -2px;border-radius:6px;color:var(--muted)}
+.cb button:hover{background:var(--bg-elev-2);color:var(--fg)}
+.cb b{padding:4px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb .mut,.sepc{color:var(--muted)}.sepc{display:inline-flex}
+.sc{padding:8px 24px 40px}.app.narrow .sc{padding:8px 12px 32px}
+.col{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.lnk{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 14px;border:0;border-top:.5px solid var(--border);background:transparent;text-align:left;font-size:13px}
+.lnk:hover{background:var(--bg-elev-2)}
+.pc>.lnk:first-child{border-top:0;border-radius:var(--r-card) var(--r-card) 0 0;min-height:56px}
+.pc>.lnk:last-child{border-radius:0 0 var(--r-card) var(--r-card)}
+.lnk .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.lnk small{color:var(--muted);font-size:12px}
+.lnk .cv{color:var(--muted);display:inline-flex}
+.lnk.add{color:var(--muted);min-height:36px}
+.cr{color:var(--status-warning-text);margin-right:4px;vertical-align:-2px;display:inline-block}
+.who{display:flex;align-items:center;gap:10px}
+.ib2{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:transparent}
+.rowx>textarea.ed{flex:1}
+/* Tambahan untuk mockup ini saja */
+.pc{overflow:hidden}
+.pc>header h2 .badge{margin-left:6px}
+.lnk .tx{overflow-wrap:anywhere}
+.lnk>.badge{flex:none}
+.wrow{border-top:.5px solid var(--border);display:flex;align-items:center;gap:8px 10px;padding:8px 14px;flex-wrap:wrap}
+.wrow .go{flex:1;min-width:240px;border:0;background:transparent;text-align:left;padding:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.wrow .go small{color:var(--muted);font-size:12px}
+.wrow .ctl{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools .inp.q{flex:1;min-width:200px;min-height:30px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-control);background:var(--bg-elev-2);flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:6px;padding:2px 10px;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--grouped-card);font-weight:600}
+.note{color:var(--muted);font-size:12px}
+pre.code{margin:0;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg-elev);border-radius:var(--r-control);padding:8px 10px}
+pre.code .add{color:var(--status-success-text)}pre.code .del{color:var(--status-danger-text)}
+dl.kv{margin:0;display:grid;grid-template-columns:10rem minmax(0,1fr);gap:4px 16px}
+dl.kv dt{color:var(--muted)}dl.kv dd{margin:0;overflow-wrap:anywhere}
+.app.narrow dl.kv{grid-template-columns:minmax(0,1fr)}
+.mono{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.full{width:100%}
+.dlg-bg{position:fixed;z-index:60}
+.mk-wrap .app{max-width:100%}
+.mk-k{font:600 11px var(--mono);border:.5px solid var(--status-warning);color:var(--status-warning-text);border-radius:4px;padding:0 4px}
+</style></head>
+<body>
+<div class="mk-top"><h1>Memory dan Skills &amp; tools</h1>
+<div class="mk-grp" id="g-screen"><span>Halaman</span></div><div class="mk-grp" id="g-data"><span>Data</span></div><div class="mk-grp" id="g-theme"><span>Tema</span></div><div class="mk-grp" id="g-w"><span>Lebar</span></div></div>
+<div class="mk-wrap"><div class="mk-flag"><b>MENUNGGU PERSETUJUAN PEMILIK.</b> Klik sidebar, baris, jejak, dan tombol untuk mencoba. Semua nama dan data adalah contoh fiktif. Tautan "Halaman", "Data", "Tema", "Lebar" hanya alat mockup.</div><div class="app" id="app"></div></div>
+
+<div class="mk-wrap"><div class="mk-doc">
+<section><h2>Pilihan untuk pemilik</h2>
+<ol>
+<li><b>Rumah usulan memori.</b> Sekarang antreannya di Settings › Learning ("Waiting for you"). (a) Pindah ke puncak Memory; usulan skill dari Learning masuk "Waiting for your approval" di Skills &amp; tools; Settings menyimpan pengaturan dan "Learned recently" serta satu tautan. <b>(Disarankan)</b> Satu rumah, sesuai "isi di halaman, aturan di Settings". (b) Tampil di kedua tempat.</li>
+<li><b>Kelompok Connectors.</b> (a) Didaftar di Skills &amp; tools, diatur tetap di Settings › Access. <b>(Disarankan)</b> Tidak memindahkan pengaturan. (b) Pindahkan seluruh pengaturan connector ke halaman ini (menambah cakupan).</li>
+<li><b>Approve di daftar menunggu.</b> (a) Semua jenis: Approve aktif setelah halaman tinjaunya dibuka. <b>(Disarankan)</b> Sekarang skill sudah begitu; tool dan plugin menampilkan izin di baris yang sama, yang di daftar ringkas tidak lagi terlihat. (b) Tool dan plugin boleh disetujui langsung dari daftar.</li>
+<li><b>Ctrl+3 "Go to Knowledge".</b> (a) Menjadi "Go to Memory"; Skills &amp; tools tanpa pintasan baru. <b>(Disarankan)</b> (b) Tambah pintasan untuk keduanya, yang menggeser Ctrl+4 (Tasks).</li>
+</ol></section>
+
+<section><h2>Alamat lama dan tautan (usulan)</h2>
+<table><tr><th>Alamat atau tautan lama</th><th>Tujuan baru</th></tr>
+<tr><td><code>/knowledge</code>, <code>/knowledge?tab=memory</code></td><td><code>/memory</code></td></tr>
+<tr><td><code>/knowledge?tab=skills</code> (juga <code>&amp;view=installed</code>)</td><td><code>/skills-tools</code></td></tr>
+<tr><td><code>…&amp;view=waiting</code></td><td><code>/skills-tools?section=waiting</code> (gulir dan fokus ke bagian itu, N-9)</td></tr>
+<tr><td><code>…&amp;view=catalog[&amp;item=x]</code>, <code>/knowledge?tab=catalog</code></td><td><code>/skills-tools/catalog[/x]</code></td></tr>
+<tr><td><code>…&amp;view=sources</code></td><td><code>/skills-tools/catalog/sources</code></td></tr>
+<tr><td><code>/skills-tools?tab=installed|waiting|catalog|sources</code></td><td>Sama dengan empat baris di atas; <code>/skills-tools</code> menjadi halaman asli, bukan pengalihan</td></tr>
+<tr><td><code>/settings?section=plugins</code></td><td><code>/skills-tools?type=plugin</code></td></tr>
+<tr><td>Inbox: usulan skill, skill katalog, tool, plugin</td><td><code>/skills-tools/review/&lt;jenis&gt;/&lt;nama&gt;</code> (memperbaiki tautan yang sekarang membuka Installed)</td></tr>
+<tr><td>Inbox: usulan memori (bila ada barisnya)</td><td><code>/memory?section=suggested</code></td></tr>
+<tr><td>Hasil Search berupa memori</td><td><code>/memory/&lt;id&gt;</code></td></tr>
+<tr><td>Kartu aktivitas "Open Knowledge" di chat</td><td>"Open Memory", <code>/memory</code></td></tr>
+<tr><td>Kartu Environment "Connect GitHub"</td><td><code>/skills-tools/catalog/github</code></td></tr>
+<tr><td>Settings › Browser "Skills &amp; tools"</td><td><code>/skills-tools</code></td></tr>
+</table></section>
+
+<section><h2>Fungsi lama, tempat baru</h2>
+<table id="map"><tr><th>Fungsi sekarang</th><th>Tempat di mockup</th></tr></table></section>
+
+<section><h2>Catatan perilaku</h2><ul>
+<li>N-2 satu jejak di header; N-8 di bawah 768 px jadi panah kembali, induk, halaman aktif; sidebar jadi rail 56 px.</li>
+<li>N-9: saat diimplementasi, kata cari, saringan, "Show all", dan posisi gulir dipulihkan saat kembali; editan memori yang belum disimpan diperingatkan (bisa dicoba di mockup).</li>
+<li>Saat mencari, semua hasil kelompok tampil (tanpa batas 5) dan kelompok kosong disembunyikan.</li>
+<li>Logo pihak ketiga (GitHub dan lain-lain) memakai <code>BrandLogo</code> saat implementasi; mockup memakai kotak inisial netral.</li>
+<li>Satu antrean menunggu yang gagal dimuat tidak menyembunyikan antrean lain (perilaku sekarang dipertahankan).</li>
+</ul></section>
+</div></div>
+
+<script>
+const q=new URLSearchParams(location.search);
+const S={path:q.get('screen')||'memory',theme:q.get('theme')||'light',w:q.get('w')||'wide',data:q.get('data')||'normal',mq:q.get('mq')||'',mtype:'',mlimit:10,sq:q.get('sq')||'',stype:'all',all:{},seen:{},edit:false,dirty:false,dlg:null,form:'folder',cq:'',ck:'all',cs:'all',cw:'all',co:'all',climit:6,auto:false,ver:false,ctool:false};
+if(q.get('seen'))S.seen[q.get('seen')]=true;
+if(q.get('shot'))document.body.classList.add('shot');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const svg=(d,s)=>`<svg width="${s||16}" height="${s||16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m12 19-7-7 7-7M19 12H5"/>',plus:'<path d="M5 12h14M12 5v14"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/>',zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',crown:'<path d="m2 6 4 5 6-7 6 7 4-5-2 13H4z"/>',chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+brain:'<path d="M12 5a3 3 0 1 0-5.99.13 4 4 0 0 0-2.53 5.77 4 4 0 0 0 .56 6.59A4 4 0 1 0 12 18ZM12 5a3 3 0 1 1 5.99.13 4 4 0 0 1 2.53 5.77 4 4 0 0 1-.56 6.59A4 4 0 1 1 12 18Z"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.5-.5-.5-2.5z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',tasks:'<path d="m3 6 2 2 3-3M3 17l2 2 3-3M12 6h9M12 12h9M12 18h9"/>'};
+const btn=(l,a,c)=>`<button class="btn ${c||''}" ${a||''}>${l}</button>`;
+const row=(l,d,c)=>`<div class="rowx"><div class="tx"><span>${l}</span>${d?`<small>${d}</small>`:''}</div>${c?`<div class="ctl">${c}</div>`:''}</div>`;
+const card=(h,b,sub,act,id)=>`<section class="pc" ${id?`id="${id}"`:''}>${h?`<header><h2>${h}</h2>${act?`<div class="act">${act}</div>`:''}${sub?`<small>${sub}</small>`:''}</header>`:''}${b}</section>`;
+const body=b=>`<div class="body">${b}</div>`;
+const badge=(t,c)=>`<span class="badge ${c||''}">${t}</span>`;
+const link=(go,title,sub,right)=>`<button class="lnk" data-go="${go}"><span class="tx"><span>${title}</span>${sub?`<small>${sub}</small>`:''}</span>${right||''}<span class="cv">${svg(I.chev)}</span></button>`;
+const add=(a,l)=>`<button class="lnk add" ${a}>${svg(I.plus)}<span class="tx">${l}</span></button>`;
+const sel=(key,label,opts,val)=>`<select class="inp" data-sel="${key}" aria-label="${label}">${opts.map(([v,l])=>`<option value="${v}" ${v===val?'selected':''}>${l}</option>`).join('')}</select>`;
+const sw=(on,a,l)=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${l}" ${a}></button>`;
+const logo=n=>`<span class="badge" aria-hidden="true">${n[0].toUpperCase()}</span> `;
+const empty=(t,b,a)=>`<div class="empty"><b>${t}</b>${b?`<span>${b}</span>`:''}${a||''}</div>`;
+const failed=what=>`<div class="msg bad" role="alert"><span>Couldn't load ${what}.</span>${btn('Retry','data-act="retry"')}</div>`;
+const code=c=>`<pre class="code">${c}</pre>`;
+
+/* ---------- data fiktif ---------- */
+const KINDS={preference:['Preference','How you like things done'],fact:['Fact','Something true about you or your work'],procedure:['Procedure','A way of doing something'],episode:['Episode','Something that happened']};
+let MEM=[
+['I prefer short answers in Indonesian.','preference','you','2 days ago',14,''],
+['The bakery newsletter goes out every Tuesday morning.','fact','Works','3 days ago',6,''],
+['To publish the menu: export to PDF, then upload to the shared folder.','procedure','you','last week',3,''],
+['Use metric units in recipes.','preference','you','last week',9,''],
+['The oven at the second shop runs 10 degrees hot.','fact','Works','last week',2,''],
+['Price list was revised after the flour increase in March.','episode','Works','2 weeks ago',1,''],
+['Do not use exclamation marks in subject lines.','preference','you','2 weeks ago',4,''],
+['Supplier invoices are filed by month, then by supplier name.','procedure','Works','3 weeks ago',0,''],
+['My accountant is called Dewi.','fact','you','last month',2,''],
+['Weekly stock count happens on Sunday evening.','procedure','Works','last month',0,'stale'],
+['The old delivery app is no longer used.','episode','Works','2 months ago',0,'archived'],
+['Start reports with the number that changed most.','preference','you','2 months ago',5,''],
+['The shop closes at 18:00 on public holidays.','fact','Works','3 months ago',1,''],
+['Back up the recipe folder before editing it.','procedure','you','3 months ago',0,'']
+].map((m,i)=>({id:'m'+(i+1),c:m[0],k:m[1],by:m[2],when:m[3],use:m[4],state:m[5]}));
+let SUG=[
+{id:'s1',c:'You want invoices rounded to the nearest thousand.',why:'Saved to memory when you approve.'},
+{id:'s2',c:'Your flour supplier is Northfield Mills.',why:'Not saved automatically: this chat read a web page. Check that it is really about you.'}];
+let WAIT=[
+{id:'w1',t:'skill',n:'weekly-report',sub:'Update · proposed by Works',d:'Summarise the week from sales files.'},
+{id:'w2',t:'catalog',n:'pdf-forms',sub:'Skill from the catalog · Runs code · python · MIT',d:'Fill and check PDF forms.'},
+{id:'w3',t:'tool',n:'price-rounder',sub:'Tool · New · v1 · proposed by Works',d:'Round invoice totals to the nearest thousand.'},
+{id:'w4',t:'plugin',n:'shop-helpers',sub:'Plugin · New · 0.3.0 · MIT',d:'Two skills, one connector, and one slash command.'},
+{id:'w5',t:'lesson',n:'Label allergen notes',sub:'Skill suggestion from Learning',d:'Add the allergen line to every new recipe.'}];
+const TYPES=[['skill','Skills'],['tool','Tools'],['plugin','Plugins'],['connector','Connectors']];
+let INST=[
+['skill','weekly-report','Summarise the week from sales files.','On · rev 3 · used 12×'],
+['skill','invoice-check','Compare invoices with delivery notes.','Changed on disk: blocked','bad'],
+['skill','menu-layout','Lay out the printed menu.','On · rev 1 · used 4×'],
+['skill','reply-tone','Write customer replies calmly.','On · rev 2 · used 31×'],
+['skill','web-clipper','Save a page as a clean note.','Off · rev 1 · from the catalog'],
+['skill','stock-count','Walk through the Sunday stock count.','On · rev 1 · used 2×'],
+['skill','recipe-scaler','Scale a recipe to another batch size.','On · rev 4 · used 7×'],
+['tool','label-printer','Print shelf labels from a list.','Made by Works · v2 · Active','','made'],
+['tool','csv-merge','Join monthly sales exports.','Made by Works · v1 · Active','','made'],
+['tool','Read files','Open files in your work folder.','Built in','','built'],
+['tool','Write files','Create and change files. Always asks first.','Built in','','built'],
+['tool','Search the web','Find pages on the web.','Built in','','built'],
+['tool','Run commands','Run a command. Always asks first.','Built in','','built'],
+['tool','List issues','Read issues from a repository.','From connector GitHub','','conn'],
+['plugin','kitchen-pack','Skills and a connector for kitchen work.','1.2.0 · MIT'],
+['connector','GitHub','Repositories, issues and pull requests.','Connected · 8 tools'],
+['connector','Postbox','Read and draft email.','Needs sign in','warn'],
+['connector','Acme Docs','Search shared documents.','Connected · 3 tools']
+].map(x=>({t:x[0],n:x[1],d:x[2],s:x[3],tone:x[4]||'',from:x[5]||'',on:!x[3].startsWith('Off')}));
+let DELETED=[['old-newsletter','Draft the old newsletter format.','deleted last week']];
+let CAT=[
+['github','connector','Repositories, issues and pull requests.','approved','ok','bundled'],
+['pdf-forms','skill','Fill and check PDF forms.','queued','needs_bins','bundled'],
+['web-clipper','skill','Save a page as a clean note.','approved','ok','bundled'],
+['calendar-notes','skill','Turn calendar events into notes.','available','ok','bundled'],
+['image-resize','plugin','Resize product photos in a batch.','rejected','ok','bundled'],
+['shell-reports','skill','Reports from shell scripts.','available','unsupported','bundled'],
+['receipt-reader','skill','Read totals from receipt photos.','available','ok','folder'],
+['team-calendar','connector','Read a shared calendar.','new','ok','bundled']
+].map(x=>({n:x[0],k:x[1],d:x[2],st:x[3],win:x[4],src:x[5]}));
+const ST={available:'Not installed',queued:'Waiting for review',approved:'Installed',rejected:'Rejected',new:'Changed, review again'};
+const WIN={ok:'Works on Windows',needs_bins:'Needs extra programs',unsupported:'Not for Windows'};
+const KIND={skill:'Skill',connector:'Connector',plugin:'Plugin'};
+
+/* ---------- Memory ---------- */
+const memMeta=m=>[badge(KINDS[m.k][0]),m.state==='stale'?badge('Not used for a while','warn'):'',m.state==='archived'?badge('Archived: hidden from Works','warn'):'',`${m.by==='you'?'added by you':'learned by Works'} · ${m.when}${m.use?` · used ${m.use}×`:''}`].join(' ');
+function memoryList(){
+ if(S.data==='error')return failed('memories');
+ if(S.data==='empty')return card('',empty('No memories yet','Works saves things when you ask it to remember them.')+add('data-go="memory/new"','New memory'));
+ const n=S.mq.trim().toLowerCase();
+ const found=MEM.filter(m=>(!n||m.c.toLowerCase().includes(n))&&(!S.mtype||m.k===S.mtype));
+ const shown=n?found:found.slice(0,S.mlimit);
+ const sug=!n&&SUG.length?card(`Suggested memories ${badge(SUG.length,'warn')}`,SUG.map(s=>`<div class="wrow"><div class="go"><span>${s.c}</span><small>${s.why}</small></div><div class="ctl">${btn('Reject',`data-sug="${s.id}" data-ok="0"`)}${btn('Approve',`data-sug="${s.id}" data-ok="1"`)}</div></div>`).join(''),'Nothing here is used until you approve it.','','suggested'):'';
+ const tools=`<div class="tools"><input class="inp q" data-input="mq" value="${esc(S.mq)}" placeholder="Search memories…" aria-label="Search memories">${sel('mtype','Type',[['','All types'],...Object.entries(KINDS).map(([k,v])=>[k,v[0]])],S.mtype)}<span class="note">${found.length} of ${MEM.length}</span></div>`;
+ const list=found.length?card('Saved memories',shown.map(m=>link('memory/'+m.id,esc(m.c),memMeta(m))).join('')+(found.length>shown.length?`<button class="lnk add" data-act="moremem"><span class="tx">Show more (${shown.length} of ${found.length})</span></button>`:'')+add('data-go="memory/new"','New memory'),'What Works remembers about you between conversations.'):empty(n?`Nothing matches "${esc(S.mq)}"`:'Nothing matches','Try another word or type.',btn('Clear search','data-act="clearmem"'))+card('',add('data-go="memory/new"','New memory'));
+ return sug+tools+list;
+}
+function memoryForm(m){
+ return card(m?'Memory':'New memory',body(`${m?`<span class="note">${memMeta(m)}</span>`:'<span class="note">Something for Works to keep in mind. Never put passwords or keys here.</span>'}<textarea class="ed full" data-dirty aria-label="Memory" maxlength="2000" placeholder="I prefer short answers in Indonesian.">${m?esc(m.c):''}</textarea>`)+row('Type',KINDS[m?m.k:'preference'][1],sel('x','Type',Object.entries(KINDS).map(([k,v])=>[k,v[0]]),m?m.k:'preference'))+row('Importance','1 is low, 5 is high.',sel('x','Importance',[1,2,3,4,5].map(v=>[String(v),String(v)]),'3'))+row('','',btn('Cancel','data-go="memory"','ghost')+btn(m?'Save changes':'Save memory','data-act="savemem"','pri')))
+ +(m&&(m.state==='stale'||m.state==='archived')?card('State',row('Restore','Works can use this memory again.',btn('Restore','data-act="restoremem"'))):'')
+ +(m?card('Delete',row('Delete memory','Works will forget it completely.',btn('Delete memory','data-dlg="delmem"','dng'))):'');
+}
+
+/* ---------- Skills & tools ---------- */
+const itemGo=x=>'skills/item/'+x.t+'/'+encodeURIComponent(x.n);
+function waitingCard(){
+ if(!WAIT.length)return '';
+ return card(`Waiting for your approval ${badge(WAIT.length,'warn')}`,WAIT.map(w=>`<div class="wrow"><button class="go" data-go="skills/review/${w.id}"><span><b>${w.n}</b></span><small>${w.sub}</small><small>${w.d}</small></button><div class="ctl">${btn('Review',`data-go="skills/review/${w.id}"`)}${decide(w)}</div></div>`).join(''),'Nothing here is active until you approve it.','','waiting');
+}
+const okLabel=w=>w.t==='lesson'?'Send to safety checks':w.t==='plugin'?'Approve and install':'Approve';
+const decide=w=>btn('Reject',`data-wait="${w.id}" data-ok="0"`)+btn(okLabel(w),`data-wait="${w.id}" data-ok="1" ${S.seen[w.id]?'':'disabled title="Review the contents first"'}`);
+function installed(){
+ const n=S.sq.trim().toLowerCase();
+ const match=x=>!n||(x.n+' '+x.d).toLowerCase().includes(n);
+ const total=INST.length,hit=INST.filter(x=>match(x)&&(S.stype==='all'||x.t===S.stype)).length;
+ const tools=`<div class="tools"><input class="inp q" data-input="sq" value="${esc(S.sq)}" placeholder="Search skills and tools…" aria-label="Search skills and tools"><div class="seg" role="group" aria-label="Filter by type">${[['all','All'],...TYPES].map(([v,l])=>`<button data-type="${v}" aria-pressed="${S.stype===v}">${l}</button>`).join('')}</div><span class="note">${hit} of ${total}</span></div>`;
+ const head='<div class="note"><b>Installed</b> · What Works can use now. Tools that write, run, or send always ask first.</div>';
+ const adds={skill:add('data-go="skills/add-skill"','Add skill'),tool:add('data-go="skills/new-tool"','New tool'),plugin:add('data-go="skills/add-plugin"','Add plugin'),connector:add('data-act="access"','Manage connectors in Settings')};
+ const groups=TYPES.filter(([t])=>S.stype==='all'||t===S.stype).map(([t,l])=>{
+  const all=INST.filter(x=>x.t===t&&match(x));
+  if(n&&!all.length)return '';
+  const open=S.all[t]||n,shown=open?all:all.slice(0,5);
+  return card(`${l} ${badge(all.length)}`,(all.length?shown.map(x=>link(itemGo(x),`${t==='connector'||t==='plugin'?logo(x.n):''}${x.n}`,x.d,badge(x.s,x.tone))).join(''):`<div class="rowx"><span class="note">No ${l.toLowerCase()} installed yet.</span></div>`)+(!n&&all.length>5?`<button class="lnk add" data-all="${t}"><span class="tx">${S.all[t]?'Show less':`Show all ${all.length}`}</span></button>`:'')+adds[t]);
+ }).join('');
+ const del=(S.stype==='all'||S.stype==='skill')&&!n&&DELETED.length?card(`Deleted skills ${badge(DELETED.length)}`,DELETED.map(d=>row(d[0],d[2]+' · '+d[1],btn('Restore','data-act="restoreskill"'))).join(''),'Skills Works asked to delete. Nothing is lost.'):'';
+ return tools+head+(hit?groups:empty(`Nothing matches "${esc(S.sq)}"`,'Try another word or type.',btn('Clear search','data-act="clearsk"')))+del;
+}
+function skillsPage(){
+ if(S.data==='error')return failed('skills and tools')+catalogLink();
+ if(S.data==='empty')return card('Installed',empty('Nothing installed yet','Add a skill, tool or plugin, or pick one from the catalog.')+add('data-go="skills/add-skill"','Add skill')+add('data-go="skills/new-tool"','New tool')+add('data-go="skills/add-plugin"','Add plugin'))+catalogLink();
+ return (S.sq.trim()?'':waitingCard())+installed()+catalogLink();
+}
+const catalogLink=()=>card('',link('skills/catalog','Add from catalog','Skills, connectors and plugins checked by the Works team.'));
+
+const PERMS='<dl class="kv"><dt>Internet</dt><dd>none</dd><dt>Folders</dt><dd>D:\\Shop\\invoices (read only)</dd><dt>Environment variables</dt><dd>ROUNDING_KEY</dd><dt>Functions</dt><dd>round_total</dd><dt>Limits</dt><dd>cpu seconds 10 · memory mb 128</dd></dl>';
+const skillMd=code('# Weekly report\n1. Read the sales files for the week.\n2. Lead with the number that changed most.\n3. Keep it under one page.');
+const envCard=()=>card('Values it needs',body('<span class="note">Stored encrypted and given only to this tool\'s container. Never shown again.</span>')+row('<span class="mono">ROUNDING_KEY</span>',badge('Not set','warn'),'<input class="inp" type="password" aria-label="ROUNDING_KEY value" placeholder="Value">'+btn('Save')));
+function review(id){
+ const w=WAIT.find(x=>x.id===id); if(!w)return empty('This item is no longer waiting','',btn('Back to Skills & tools','data-go="skills"'));
+ S.seen[id]=true;
+ let c=card(w.n,body(`<span class="note">${w.sub}</span><span>${w.d}</span>`));
+ if(w.t==='skill')c+=card('Changes from the current version',body(code('  1. Read the sales files for the week.\n<span class="del">- 2. List every product.</span>\n<span class="add">+ 2. Lead with the number that changed most.</span>')))+card('SKILL.md',body(skillMd+'<span class="note">Files: SKILL.md (412 B)</span>'))+card('Requests',body('<span class="note">Asks for tools: Read files (a request only; it does not grant any permission).</span><div class="msg warn"><span>The instructions mention a folder outside your work folder.</span></div>'));
+ if(w.t==='catalog')c+=card('Source',body('<span class="mono">https://github.com/example-org/pdf-forms · skills/pdf @ 9f2c1ab</span><dl class="kv"><dt>Risk</dt><dd>Runs code (python)</dd><dt>Talks to</dt><dd>api.example.com</dd><dt>Reads</dt><dd>PDF_API_KEY</dd><dt>License</dt><dd>MIT</dd></dl><div class="msg warn"><span>A version is already installed (revision 1); approving replaces it.</span></div>'))+card('What the scripts do',body('<span class="mono">fill.py:12 · file write</span><span class="mono">fill.py:30 · network request</span>'))+card('SKILL.md',body(code('# PDF forms\nFill a form, then check every required field.')+'<span class="note">Files: SKILL.md (220 B), fill.py (1840 B)</span>'));
+ if(w.t==='tool')c+=card('Permissions',body(PERMS+'<div class="msg warn"><span>This version asks for more than the active one: new folders D:\\Shop\\invoices (ro).</span></div>'))+card('Checks',body(`<div class="tools">${['static','tests','review'].map(t=>badge(t+' passed','ok')).join('')}</div><span class="note">A tool with a failed or missing check cannot be approved; the reason is listed here.</span>`))+envCard();
+ if(w.t==='plugin')c+=card('Source',body('<span class="mono">https://github.com/example-org/shop-helpers</span>'))+card('Skills (2)',body('<span><span class="mono">order-notes</span>: Turn orders into prep notes.</span><span><span class="mono">shelf-check</span> (installs as <span class="mono">shelf-check-2</span>, because that name is already taken): Check shelf labels.</span>'))+card('Connectors (1)',body('<span>These programs will run on your computer.</span><span>'+logo('postbox')+'<span class="mono">postbox</span> '+badge('stdio')+'</span>'+code('npx -y @example/postbox-server')+'<span class="note">Reads from your environment: POSTBOX_TOKEN</span>'))+card('Slash commands and hooks',body('<span><span class="mono">/prep</span>: Make the prep list.</span><span class="note">Typing it sends its prompt as your message. Nothing runs.</span><span>Before <span class="mono">Write files</span>: <span class="mono">python check.py</span></span><span class="note">Hooks are added switched off; you approve each one in Approvals & safety.</span><span class="note">Not imported (never run): postinstall script</span>'));
+ if(w.t==='lesson')c+=card('Instructions',body(code('After writing a recipe, add the allergen line under the title.')+'<span class="note">Approving only sends it to the safety checks; it is not turned on until you approve it again.</span>'));
+ return c+card('Your decision',row('','',decide(w)));
+}
+function itemPage(t,name){
+ const x=INST.find(i=>i.t===t&&i.n===name); if(!x)return empty('Not installed','This item was removed.',btn('Back to Skills & tools','data-go="skills"'));
+ const id=(extra)=>card(t==='connector'||t==='plugin'?logo(x.n)+x.n:x.n,body(`<span>${x.d}</span><span>${badge(x.s,x.tone)}</span>`)+(extra||''));
+ if(t==='skill'){const cat=x.n==='web-clipper',bad=x.tone==='bad';
+  return id(row('Enabled','Works loads it when a task matches.',sw(x.on,'data-act="toggle"','Enabled')))+(bad?'<div class="msg bad" role="alert"><span>The files no longer match what you approved, so Works cannot use this skill. Roll back or reinstall it.</span></div>':'')
+  +card('Contents',body((x.n==='weekly-report'?skillMd:code('# '+x.n+'\n'+x.d))+'<dl class="kv"><dt>Files</dt><dd>SKILL.md (412 B)</dd><dt>Asks for tools</dt><dd>Read files (a request only)</dd></dl>'))
+  +(cat?card('From the catalog',body('<dl class="kv"><dt>Risk</dt><dd>Reads the web</dd><dt>Runs</dt><dd>Instructions only</dd><dt>License</dt><dd>Apache-2.0</dd><dt>Source</dt><dd class="mono">https://github.com/example-org/clipper @ 41be07d</dd><dt>Talks to</dt><dd>example.com (only inside the sandbox)</dd><dt>Reads</dt><dd>nothing</dd><dt>Approval</dt><dd>Auto-approved</dd></dl>')):'')
+  +card('Versions',row('Revision 2','Kept for roll back',btn('Roll back','data-dlg="rollback"'))+row('Revision 3',badge('Current','ok'),''))
+  +card('History',row('Used 12×','worked 11 · failed 1',''))
+  +card('Delete',(cat?row('Remove from catalog','The skill stays installed; the catalog forgets it.',btn('Remove from catalog','data-act="rmcat"','dng')):'')+row('Delete skill','Deleted with its history.',btn('Delete skill','data-dlg="delskill"','dng')));}
+ if(t==='tool'){ if(x.from==='made')return id()+card('Permissions',body(PERMS))+card('Checks',body(`<div class="tools">${['static','tests','review'].map(k=>badge(k+' passed','ok')).join('')}</div>`))+envCard()+card('Versions',row('v2',badge('Active','ok'),'')+row('v1','Becomes active again if you withdraw v2.',''))+card('Withdraw',row('Withdraw tool','Approved tools run one call at a time in a locked-down container. Withdrawing takes effect immediately.',btn('Withdraw tool','data-dlg="withdraw"','dng')));
+  return id()+card('Details',body(`<dl class="kv"><dt>Tool id</dt><dd class="mono">${x.n.toLowerCase().replace(/ /g,'_')}</dd><dt>Source</dt><dd>${x.s}</dd><dt>Who can use it</dt><dd>Set per team and bot in Settings › Teams & bots.</dd></dl>`));}
+ if(t==='plugin')return id()+card('Skills (2)',body('<span class="mono">prep-list, waste-log</span>'))+card('Connectors (1)',body(code('python -m kitchen_server')+'<span class="note">Reads from your environment: KITCHEN_TOKEN</span>'))+card('Slash commands and hooks',body('<span class="mono">/waste</span><span class="note">No hooks.</span>'))+card('Remove',row('Remove plugin','Removed along with its skills and connectors.',btn('Remove plugin','data-dlg="delplugin"','dng')));
+ return id()+card('Tools',body('<span>List issues, Read a pull request, Search code</span>'))+card('Settings',row('Sign in, address and permissions','Connectors are managed in Settings › Access.',btn('Open Settings','data-act="access"')));
+}
+function addForm(plugin){
+ const src=[['folder','Folder on this computer'],['zip','Zip file on this computer'],['git','Git repository URL (https)']];
+ const git=S.form==='git';
+ return card(plugin?'Add a plugin':'Add a skill',row('Source','',sel('form','Source',src,S.form))+row(git?'Repository URL':S.form==='zip'?'Zip file path':'Folder path',git?'Only https:// URLs; no hooks are run.':'Full path on this computer.',`<input class="inp" style="width:280px" aria-label="Location" data-dirty placeholder="${git?'https://github.com/owner/name':'D:\\skills\\my-skill'}">${git?'':btn('Browse…')}`)+(git&&!plugin?row('Subfolder','Optional: where the skill lives inside the repository.','<input class="inp" aria-label="Subfolder">'):'')+body(`<span class="note">${plugin?'A plugin bundles skills and connectors.':'Skills are only instructions: they never get permissions of their own.'} Nothing is active until you approve it.</span>`)+row('','',btn('Cancel','data-go="skills"','ghost')+btn(plugin?'Review plugin':'Check and queue','data-act="queued"','pri')));
+}
+function newTool(){
+ const f=(l,d,area,ph)=>`<div class="body"><label for="f-${l}">${l}</label><small class="note">${d}</small>${area?`<textarea class="ed" id="f-${l}" data-dirty></textarea>`:`<input class="inp full" id="f-${l}" data-dirty placeholder="${ph||''}">`}</div>`;
+ return card('New tool',f('Name','Lowercase letters, digits, and -.')+f('Functions','Names from the code below that become tools, separated by commas.',0,'add, multiply')+f('What it does','One or two sentences. The reviewer checks the code against this.')+f('Code (server.py)','Python standard library only.',1)+f('Tests (tests/test_tool.py)','A unittest file that checks the functions. Required.',1)+f('Allowed websites','Optional. Leave empty for no network access.',0,'api.example.com')+f('Environment names','Optional. Names it reads, never values.',0,'EXAMPLE_TOKEN')+row('','It is checked and tested first, then waits for your approval.',btn('Cancel','data-go="skills"','ghost')+btn('Submit for review','data-act="queued"','pri')));
+}
+
+/* ---------- Catalog ---------- */
+const catState=x=>x.st==='available'?'':badge(ST[x.st],x.st==='approved'?'ok':'');
+const canInstall=x=>x.st==='available'&&x.win!=='unsupported';
+function catalog(){
+ const sources=card('',link('skills/catalog/sources','Catalog sources','Your manifest folder, automatic approval, and import from a repository.'));
+ if(S.data==='error')return failed('the catalog')+sources;
+ if(S.data==='empty')return card('Recommended',empty('No recommended items yet',''))+sources;
+ const n=S.cq.trim().toLowerCase();
+ const all=CAT.filter(x=>(!n||(x.n+' '+x.d).toLowerCase().includes(n))&&(S.ck==='all'||x.k===S.ck)&&(S.cs==='all'||x.st===S.cs)&&(S.cw==='all'||x.win===S.cw)&&(S.co==='all'||x.src===S.co));
+ const shown=all.slice(0,S.climit);
+ const tools=`<div class="tools"><input class="inp q" data-input="cq" value="${esc(S.cq)}" placeholder="Search the catalog…" aria-label="Search the catalog">${sel('ck','Kind',[['all','All kinds'],['skill','Skills'],['connector','Connectors'],['plugin','Plugins']],S.ck)}${sel('cs','Status',[['all','Any status'],...Object.entries(ST)],S.cs)}${sel('cw','Windows',[['all','Any system'],...Object.entries(WIN)],S.cw)}${sel('co','Source',[['all','Any source'],['bundled','Bundled'],['folder','From your folder']],S.co)}<span class="note">${all.length} of ${CAT.length}</span></div>`;
+ const rows=shown.map(x=>`<div class="wrow"><button class="go" data-go="skills/catalog/${x.n}"><span>${logo(x.n)}<b>${x.n}</b> <span class="note">${KIND[x.k]}</span></span><small>${x.d}</small></button><div class="ctl">${catState(x)}${x.st==='rejected'?btn('Reset',`data-cat="${x.n}" data-to="available"`):''}${canInstall(x)?btn('Install',`data-cat="${x.n}" data-to="queued"`):''}<button class="ib" data-go="skills/catalog/${x.n}" aria-label="Details for ${x.n}">${svg(I.chev)}</button></div></div>`).join('');
+ return tools+(all.length?card('Recommended',rows+(all.length>shown.length?`<button class="lnk add" data-act="morecat"><span class="tx">Show more (${shown.length} of ${all.length})</span></button>`:''),'Install only queues an item; you still review and approve it before anything runs. List shipped with this version of Works.',btn('Check for updates','data-act="updates"')):empty('Nothing matches','Try another word or filter.',btn('Clear filters','data-act="clearcat"')))+sources;
+}
+function catItem(name){
+ const x=CAT.find(c=>c.n===name); if(!x)return empty('Not in the catalog','',btn('Back to Catalog','data-go="skills/catalog"'));
+ return card(logo(x.n)+x.n,body(`<span>${x.d}</span><div class="tools">${badge(KIND[x.k])}${badge('Tier 1')}${badge('MIT')}${badge(WIN[x.win],x.win==='ok'?'ok':x.win==='unsupported'?'bad':'warn')}${badge(ST[x.st],x.st==='approved'?'ok':'')}${x.src==='folder'?badge('From your folder'):''}</div>`)+row('','',(x.st==='rejected'?btn('Reset',`data-cat="${x.n}" data-to="available"`):'')+(canInstall(x)?btn('Install',`data-cat="${x.n}" data-to="queued"`,'pri'):'')+(x.st==='queued'?btn('Review',`data-go="skills/review/w2"`,'pri'):'')))
+ +card('Source',body(`<span class="mono">https://github.com/example-org/${x.n} @ 9f2c1ab</span>${x.win==='needs_bins'?'<div class="msg warn"><span>Missing: pdftk (install it and add it to PATH)</span></div>':''}${x.st==='approved'?'<span class="note">A newer version exists upstream. It arrives with the next app update and must be approved again.</span>':''}${x.st==='rejected'?'<span class="note">You rejected this item. Reset lets Install and Sync consider it again.</span>':''}`));
+}
+function sourcesPage(){
+ return card('Your manifest folder',body('<span class="note">Put manifest files (.json) in this folder and sync. Every item is checked by machine first (source, license, pinned and old-enough packages, no install scripts, no hidden instructions or secrets). Servers are registered but never started automatically.</span>')+row('Folder sync','Check the folder for new or changed manifests.',btn('Sync now','data-act="sync"'))+row('Automatic approval','Off by default. <span class="mono">D:\\Shop\\works-catalog</span> · 3 valid items',sw(S.auto,'data-act="auto"','Approve verified items automatically'))+row('Your own catalog folder','Absolute path. Leave empty to use the default.','<input class="inp" style="width:260px" aria-label="Catalog folder" value="D:\\Shop\\works-catalog">'+btn('Browse…'))+body('<span class="mono">labels.json · label-kit: license is missing</span><b>Last sync</b><span class="note"><span class="mono">receipt-reader</span> · Waiting for you: needs your review</span><span class="note"><span class="mono">stock-tools</span> · Already installed</span>')+row('Auto-approved items','Removes everything approved automatically and not changed by you.',btn('Revoke','data-dlg="revoke"','dng')),'Add items without waiting for an app update.')
+ +card('Import from a repository',body('<span class="note">Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says.</span>')+row('Repository URL','https:// only. Up to 50 skills per repository.','<input class="inp" style="width:280px" aria-label="Repository URL" placeholder="https://github.com/user/skills">')+row('Subfolder','Optional: only scan this folder.','<input class="inp" aria-label="Subfolder">')+row('','',btn('Scan repository','data-act="queued"','pri'))+body('<b>Skipped (2)</b><span class="mono">drafts/notes · no skill file</span><span class="mono">tools/big · too large</span><span class="note">With more than 50 skills, only the first 50 are checked.</span>'),'Nothing is installed until you approve it.');
+}
+
+/* ---------- kerangka ---------- */
+function parts(){
+ const p=S.path.split('/');
+ if(p[0]==='memory')return {root:'memory',c:[['Memory','memory'],...(p[1]?[[p[1]==='new'?'New memory':short((MEM.find(m=>m.id===p[1])||{c:'Memory'}).c),S.path]]:[])],view:()=>p[1]?memoryForm(MEM.find(m=>m.id===p[1])):memoryList()};
+ const c=[['Skills & tools','skills']];let view=skillsPage;
+ if(p[1]==='catalog'){c.push(['Catalog','skills/catalog']);view=catalog;if(p[2]==='sources'){c.push(['Catalog sources',S.path]);view=sourcesPage;}else if(p[2]){c.push([p[2],S.path]);view=()=>catItem(p[2]);}}
+ else if(p[1]==='item'){const n=decodeURIComponent(p[3]);c.push([n,S.path]);view=()=>itemPage(p[2],n);}
+ else if(p[1]==='review'){c.push([(WAIT.find(w=>w.id===p[2])||{n:'Review'}).n,S.path]);view=()=>review(p[2]);}
+ else if(p[1]){const m={'add-skill':['Add skill',()=>addForm(false)],'add-plugin':['Add plugin',()=>addForm(true)],'new-tool':['New tool',newTool]}[p[1]];c.push([m[0],S.path]);view=m[1];}
+ return {root:'skills',c,view};
+}
+const short=s=>s.length>36?s.slice(0,35).trim()+'…':s;
+function crumb(c){
+ const narrow=S.w==='narrow'&&c.length>1,show=narrow?c.slice(-2):c;
+ return `${narrow?`<button class="ib2" data-go="${c[c.length-2][1]}" aria-label="Back to ${c[c.length-2][0]}">${svg(I.back)}</button>`:''}<nav class="cb" aria-label="Breadcrumb">${show.map(([n,g],i)=>i===show.length-1?`<b aria-current="page">${n}</b>`:`<button data-go="${g}">${n}</button><span class="sepc">${svg(I.chev,14)}</span>`).join('')}</nav>`;
+}
+function side(root){
+ const nav=(icon,label,go,extra)=>`<button class="sbi${go===root?' on':''}" ${go?`data-go="${go}"`:''} ${go===root?'aria-current="page"':''} aria-label="${label}"><span class="glyph">${svg(I[icon])}</span><span class="grow lbl">${label}</span>${extra||''}</button>`;
+ const n=c=>c&&S.data==='normal'?`<span class="nb">${c}</span>`:'';
+ const team=(k,t,c)=>`<button class="sbi" aria-label="${t}"><span class="av" style="background:${c}" aria-hidden="true">${k}</span><span class="grow lbl">${t}</span></button>`;
+ return `<aside class="sb">${nav('plus','New chat')}${nav('search','Search','','<span class="lbl note">Ctrl K</span>')}${nav('bell','Inbox','',n(3))}${nav('brain','Memory','memory',n(SUG.length))}${nav('wrench','Skills & tools','skills',n(WAIT.length))}${nav('tasks','Tasks')}<div class="sbh lbl">Teams</div>${team('BK','Bakery','#0066d6')}${team('GE','General','#55555c')}<div class="sbh lbl">Recents</div><button class="sbi lbl"><span class="grow">Plan the holiday menu</span></button><button class="sbi lbl"><span class="grow">Check the flour invoice</span></button><div class="sbfoot">${S.w==='narrow'?`<button class="ib2" aria-label="Settings">${svg(I.gear)}</button>`:btn('Settings','','ghost')}</div></aside>`;
+}
+const DLG={delmem:['Delete memory?','Works will forget it completely.','Delete'],delskill:['Delete skill?','It is deleted with its history.','Delete'],rollback:['Roll back skill?','It returns to its previous version.','Roll back'],withdraw:['Withdraw tool?','Works can no longer run it (the previous version becomes active again).','Withdraw'],delplugin:['Remove plugin?','It is removed along with its skills and connectors.','Remove'],revoke:['Revoke auto-approved items?','Items you approved yourself are not touched.','Revoke'],auto:['Approve verified items automatically?','Items from your folder that pass every check will be installed without asking you. Tool calls still ask, servers are not started for you, and you can revoke everything with one click.','Turn on'],leave:['Discard your changes?','Your edits are not saved.','Discard'],approve:['Approve this item?','Works will be able to use it with the permissions listed on its review page.','Approve']};
+function dialog(){if(!S.dlg)return'';const d=DLG[S.dlg.k];return `<div class="dlg-bg"><div class="dlg" role="alertdialog" aria-modal="true" aria-label="${d[0]}"><h2>${d[0]}</h2><p>${d[1]}</p><footer>${btn('Cancel','data-act="dlgcancel"')}${btn(d[2],'data-act="dlgok"',/Turn on|Approve|Roll/.test(d[2])?'pri':'dng')}</footer></div></div>`;}
+let toast='';
+function chips(id,l,k){const g=document.getElementById(id);g.querySelectorAll('button').forEach(b=>b.remove());l.forEach(([v,t])=>{const b=document.createElement('button');b.className='mk-chip';b.textContent=t;b.setAttribute('aria-pressed',k==='path'?S.path===v:S[k]===v);b.onclick=()=>{S[k]=v;S.dlg=null;S.dirty=false;toast='';render();};g.appendChild(b);});}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ chips('g-screen',[['memory','Memory'],['memory/m10','Rincian memori'],['skills','Skills & tools'],['skills/review/w3','Tinjau'],['skills/item/skill/weekly-report','Rincian skill'],['skills/catalog','Catalog'],['skills/catalog/sources','Sources']],'path');
+ chips('g-data',[['normal','Normal'],['empty','Kosong'],['error','Gagal muat']],'data');chips('g-theme',[['light','Terang'],['dark','Gelap']],'theme');chips('g-w',[['wide','1280'],['narrow','720']],'w');
+ const a=document.getElementById('app'),p=parts();a.className='app'+(S.w==='narrow'?' narrow':'');
+ a.innerHTML=side(p.root)+`<main class="sm"><div class="sh">${crumb(p.c)}</div><div class="sc"><div class="col">${toast?`<div class="msg ok" role="status"><span>${toast}</span></div>`:''}${p.view()}</div></div></main>`+dialog();
+ const f=a.querySelector('.dlg .btn');if(f)f.focus();
+}
+function go(path){S.path=path;S.dirty=false;S.form='folder';toast='';render();window.scrollTo(0,0);}
+function ask(k,fn){S.dlg={k,fn};render();}
+const drop=(list,f)=>{const i=list.findIndex(f);if(i>=0)list.splice(i,1);};
+const app=document.getElementById('app');
+app.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
+ if(d.act==='dlgcancel'){S.dlg=null;return render();}
+ if(d.act==='dlgok'){const fn=S.dlg.fn;S.dlg=null;fn();return;}
+ if(d.go){if(S.dirty&&d.go!==S.path)return ask('leave',()=>go(d.go));return go(d.go);}
+ const say=m=>{toast=m;render();};
+ if(d.sug){const s=SUG.find(x=>x.id===d.sug);if(d.ok==='1')MEM.unshift({id:'m'+d.sug,c:s.c,k:'fact',by:'Works',when:'just now',use:0,state:''});drop(SUG,x=>x.id===d.sug);return say(d.ok==='1'?'Suggestion approved':'Suggestion rejected');}
+ if(d.wait){const fin=()=>{drop(WAIT,w=>w.id===d.wait);S.path='skills';say(d.ok==='1'?'Approved':'Rejected');};return d.ok==='1'?ask('approve',fin):fin();}
+ if(d.type){S.stype=d.type;return render();}
+ if(d.all){S.all[d.all]=!S.all[d.all];return render();}
+ if(d.cat){CAT.find(c=>c.n===d.cat).st=d.to;return say(d.to==='queued'?'Queued for review. Nothing is active yet.':'Reset. You can install it again.');}
+ if(d.dlg){const back={delmem:()=>{drop(MEM,m=>'memory/'+m.id===S.path);go('memory');},delskill:()=>{drop(INST,x=>itemGo(x)===S.path);go('skills');},delplugin:()=>{drop(INST,x=>itemGo(x)===S.path);go('skills');},withdraw:()=>{drop(INST,x=>itemGo(x)===S.path);go('skills');},rollback:()=>say('Rolled back'),revoke:()=>say('Auto-approved items revoked')};return ask(d.dlg,back[d.dlg]);}
+ const act={
+  moremem:()=>{S.mlimit+=10;render();},clearmem:()=>{S.mq='';S.mtype='';render();},clearsk:()=>{S.sq='';S.stype='all';render();},clearcat:()=>{S.cq='';S.ck=S.cs=S.cw=S.co='all';render();},morecat:()=>{S.climit+=30;render();},
+  retry:()=>{S.data='normal';render();},savemem:()=>{S.dirty=false;S.path='memory';say('Memory saved');},restoremem:()=>{MEM.find(m=>'memory/'+m.id===S.path).state='';say('Memory restored');},
+  toggle:()=>{const x=INST.find(i=>itemGo(i)===S.path);x.on=!x.on;x.s=x.s.replace(/^(On|Off)/,x.on?'On':'Off');say(x.on?'Skill turned on':'Skill turned off');},
+  restoreskill:()=>{const d0=DELETED.shift();INST.push({t:'skill',n:d0[0],d:d0[1],s:'On · rev 1',tone:'',from:'',on:true});say('Skill restored');},
+  queued:()=>{S.dirty=false;S.path='skills';say('Checked and queued. It waits for your approval.');},
+  rmcat:()=>say('Item removed'),updates:()=>say('Checked for updates'),sync:()=>say('Sync started'),access:()=>say('Opens Settings › Access'),
+  auto:()=>S.auto?(S.auto=false,say('Auto-approve off')):ask('auto',()=>{S.auto=true;say('Auto-approve on');})
+ }[d.act];
+ if(act)act();
+});
+app.addEventListener('input',e=>{
+ const k=e.target.dataset.input;
+ if(k){const at=e.target.selectionStart;S[k]=e.target.value;render();const n=app.querySelector(`[data-input="${k}"]`);n.focus();n.setSelectionRange(at,at);return;}
+ if(e.target.matches('[data-dirty]'))S.dirty=true;
+});
+app.addEventListener('change',e=>{const k=e.target.dataset.sel;if(!k)return;if(k==='x'){S.dirty=true;return;}S[k]=e.target.value;render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.dlg){S.dlg=null;render();}});
+
+[
+['Tab Memory / Skills & tools','Dua baris sidebar: Memory, Skills & tools'],
+['Memory: cari saat mengetik, saringan Type, lencana "match"','Memory: kotak cari dan saringan di atas daftar (lencana match tetap di baris saat hasil pencarian semantik)'],
+['Add memory (tombol kepala, form di atas daftar)','"New memory" di akhir daftar, halaman Memory › New memory'],
+['Edit, Delete, Restore per baris memori','Halaman rincian memori; Delete paling bawah'],
+['Show more (50 per halaman), penanda stale/archived, asal, tanggal, pemakaian','Daftar Memory (mockup memakai 10 agar terlihat)'],
+['Antrean usulan memori (Settings › Learning)','Memory › Suggested memories (pilihan 1)'],
+['Usulan skill dari Learning','Skills & tools › Waiting (Skill suggestion)'],
+['Tab Waiting: skill, skill katalog, tool, plugin; hitungan','Skills & tools, kartu paling atas + angka di sidebar; hanya tampil bila ada isi'],
+['Review contents, diff, SKILL.md, daftar berkas, peringatan, asal','Halaman tinjau per butir'],
+['Izin tool, hasil uji, blocker, "cannot run yet", nilai variabel (Save/Remove)','Halaman tinjau tool dan rincian tool'],
+['Komponen plugin (skills, connectors, commands, hooks, ignored, warnings)','Halaman tinjau plugin dan rincian plugin'],
+['Menu "Add…": Skill, Plugin (folder, zip, git)','"Add skill" / "Add plugin" di akhir kelompoknya, jadi halaman'],
+['Create tool (form)','"New tool" di akhir Tools'],
+['Kartu Tools (bawaan, connector) dan cari tool; Manage connectors','Kelompok Tools dengan satu kotak cari; "Manage connectors" di akhir Connectors'],
+['Tools made by Works: versi, Withdraw','Kelompok Tools; Withdraw di dasar rincian'],
+['Installed skills: On/Off, Versions, Roll back, Delete, tampered, pemakaian','Kelompok Skills; semuanya di rincian skill'],
+['Deleted skills, Restore','Kartu "Deleted skills" di bawah daftar terpasang'],
+['Installed plugins, Remove','Kelompok Plugins; Remove di dasar rincian'],
+['Catalog: Recommended, cari, 4 saringan, hitungan, Show more, Install, Reset, Check for updates, info daftar','Skills & tools › Catalog (lewat "Add from catalog")'],
+['Rincian baris katalog (tier, lisensi, Windows, repo, kekurangan, pembaruan)','Catalog › nama butir'],
+['Installed from the catalog: risiko, host, variabel, auto-approved, Remove from catalog','Rincian skill terpasang, kartu "From the catalog" (daftar ganda dihapus)'],
+['Sorot butir katalog dari tautan (item=)','Tautan langsung ke Catalog › nama butir'],
+['Sources: folder manifest, Sync, auto-approve, Revoke, galat, hasil sync','Catalog › Catalog sources'],
+['Import from a repository, daftar Skipped','Catalog › Catalog sources'],
+['Pengalihan /skills-tools','Lihat tabel alamat lama']
+].forEach(([a,b])=>document.getElementById('map').insertAdjacentHTML('beforeend',`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`));
+render();
+</script></body></html>
