@@ -5,9 +5,9 @@ Branch `fase-35-5b-bot-items`. PR ke `main`, tidak di-merge worker.
 ## UI versi 3 (handoff koordinator, mockup disetujui 2026-12-22)
 Mockup: docs/design/mockup-tim-bot-suplemen.html (= v3). Satu PR; JANGAN merge; kawal ci-ok; `worker_done` sekali.
 - [x] merge origin/main (b3a06f52); fix tool declaration + option index; mockup + rencana/ARCHITECTURE.
-- [ ] 3 klik Team = Settings > Teams & bots (Team terpilih); panah terpisah buka/tutup (keyboard + nama aksesibel; juga rail).
-- [ ] 4 hapus jalur chat ke Team (kode, bukan data); percakapan lama Team tanpa Bot tetap terbuka dari Recents.
-- [ ] 5 ruang kerja pindah saat klik Bot (layout per Team pulih); "New chat" tidak mewarisi team_id/bot_id.
+- [x] 3 klik Team = Settings > Teams & bots (Team terpilih); panah terpisah buka/tutup (keyboard + nama aksesibel; juga rail). `dbe427b8`
+- [x] 4 hapus jalur chat ke Team (kode, bukan data); percakapan lama Team tanpa Bot tetap terbuka dari Recents. `dbe427b8`
+- [x] 5 ruang kerja pindah saat klik Bot (layout per Team pulih); "New chat" tidak mewarisi team_id/bot_id. `f69dafc0`
 - [ ] 6+7 hapus pemilih Chat/Items; sidebar kanan di chat Boss saja (pakai panel kanan yang ada, jangan tumpuk); ringkas, bisa dibuka; Needs you, Working, Stale terlipat, Done; filter bot; tutup -> tombol + jumlah; angka sama di baris Boss; 720 px menutupi chat.
 - [ ] 8 layar awal chat Boss (tanpa janji Boss membagi tugas; Fase 39).
 - [ ] tes 3-7; tes lama klik Team disesuaikan; skrip Electron 35.5, 35.5d, 35.6, 35.6d, 35.6e, 35.8b diperiksa.
@@ -66,3 +66,29 @@ Risiko terbuka:
 - "Stop holds the queue"/"Send again" gagal di 2 dari ~5 run Electron: pesan antrean tidak terkirim tetapi status "paused" tidak muncul. Belum didiagnosis (dugaan: `cancelStream` tidak memanggil `holdBotQueue`, atau modal menutupi tombol Stop). Perilaku Stop JANGAN dianggap terverifikasi.
 - Modal "Create bot" kadang tetap terbuka >8 dtk di skrip.
 - Belum dijalankan setelah merge v3: build UI, typecheck, lint, Vitest penuh. PR belum dibuka.
+
+## Serah terima worker ketiga (batas 2 kali compact, 2026-12-23)
+
+Selesai: opsi A (`9c5ad4ed`, `FirstMessageConversationTests` + berkas `test_bot_kickoff` 20 tes OK), diagnosis Stop (`9b391f8b`), butir 5 (`f69dafc0`), butir 3+4 (`dbe427b8`). Menggantikan daftar "Sisa" dan "Risiko terbuka" lama untuk butir tersebut.
+
+Gerbang pada `dbe427b8`: `tsc` bersih; lint hanya warning; Vitest `src/lib/workspace` 40 lulus; `src/components/bots src/components/settings/team-section src/routes src/components/sidebar` 138 lulus. BELUM: Vitest penuh wilayah terdampak (pola tadi mungkin tidak mencakup `sidebar-recents`/`app-sidebar`). Build UI terakhir sebelum tahap 3: bangun ulang sebelum Electron.
+
+### Butir 6-8: belum ada kode, rancangan sudah diputuskan
+- `SessionRail` (`components/inspector/session-rail.tsx`) jadi sidebar; JANGAN panel kedua. Chat Boss: `BotItemsPanel` (ubah dari `bot-items-board.tsx`) kartu paling atas; kartu sesi lain tetap di bawahnya, tidak tampil di layar awal. Lebar rail 258px (mockup 320: catat di PR).
+- Status buka/tutup panel Items sendiri (hook kecil `useSyncExternalStore` + localStorage; default buka bila jendela >= 1280).
+- `useBossTeam(botId)`; botId = `runtime.conversation?.bot_id ?? tab.botId`.
+- `chat-pane-content.tsx`: `inspectorOff` false untuk Boss (rail sekitar baris 384-414, 468-469, 1084-1113; `ChatPaneToolbarActions` 1131+).
+- Tombol rail Boss: label "Items" / "Items, N need you", badge saat tertutup, pertahankan `data-rail-toggle`. Juga untuk tab `bot-chat` (`routes/chat.tsx` `renderPaneActions` ~214-233) dan `bot-first-screen.tsx` merender rail sendiri.
+- `routes/chat.tsx`: hapus `SegmentedControl` "Team view", `BotItemsBoard`, state `view/showItems` (~baris 7-9, 72-79, 196-212).
+- Chat Bot anggota: tanpa panel dan tombol Items.
+- Badge jumlah di baris Boss `team-list.tsx` (lebar dan rail) lewat `useBotItems(team.id, true)`.
+- Panel: kepala (avatar Boss, "N need you · M working" / "Nothing running" / "Items unavailable", "Close items"), filter "Filter by bot", Needs you, Working, "Stale N" terlipat, Done, baris ringkas klik untuk detail (pertanyaan/opsi/Send, tautan PR, Resume/Mark done, "Open chat"), "No items for this bot.", "No items yet", galat + Retry.
+- Butir 8 (mockup ~baris 317): judul "What should the team work on?", placeholder `Message {nama Boss}`, 4 chip tanpa janji delegasi: "Plan this week", "What is stuck?", "Summarize progress", "Review open items". Ganti `starterPromptsForBot` Boss (menjanjikan pembagian tugas). Pertahankan `data-bot-first-screen`/`data-bot-first-name`. Layar anggota tidak berubah.
+- Tes yang disesuaikan: 4 tes `BotItemsBoard` di `bot-items.test.tsx`; `create-team-bot.test.tsx` ~325 (`getByLabelText("Team boss")`).
+
+### Sesudahnya (tahap 4)
+- works-design Lampiran A §11.
+- Skrip Electron pemakai klik Team: 35.5, 35.5d, 35.6, 35.6d, 35.6e, 35.6f, 35.8b. Skrip 35-5b tulis ulang bagian papan; cek "pull request link" (~baris 300) wajib `waitFor` (flaky: gagal di 7 dari 11 run).
+- Screenshot (Boss terang/gelap 1280 + 720, sidebar tertutup, bot anggota, pengaturan Team, kosong, gagal), lihat sendiri.
+- Gerbang lokal, merge origin/main bila bergerak, cek migrasi 0090 vs 35.7, PR, `ci-ok`. JANGAN merge.
+- Catatan PR: beda mockup (rail 258px, tanpa "Chat with Boss" di Settings karena wilayah 36.0a, kartu sesi di bawah Items); cacat kedua tab `bot-chat`; kegagalan Stop tidak tereproduksi; modal "Create bot" kadang terbuka >8 dtk di skrip.
