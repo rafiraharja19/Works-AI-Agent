@@ -263,6 +263,7 @@ def refresh_summary(
     focus: Optional[str] = None,
     keep_last: Optional[int] = None,
     raise_if_busy: bool = False,
+    history_budget: Optional[int] = None,
 ) -> Optional[SummaryOutcome]:
     """Ringkas turn yang sudah keluar dari jendela recent dan belum terangkum. None bila belum perlu.
 
@@ -279,7 +280,7 @@ def refresh_summary(
     try:
         return _refresh_summary_locked(
             conversation_id, previous_summary, summary_upto, summary_leaf_id,
-            fetch_fn=fetch_fn, save_fn=save_fn, generate_fn=generate_fn, redact=redact, fetch_limit=fetch_limit, focus=focus, flush_fn=flush_fn, keep_last=keep_last,
+            fetch_fn=fetch_fn, save_fn=save_fn, generate_fn=generate_fn, redact=redact, fetch_limit=fetch_limit, focus=focus, flush_fn=flush_fn, keep_last=keep_last, history_budget=history_budget,
         )
     finally:
         with _refresh_guard:
@@ -300,11 +301,12 @@ def _refresh_summary_locked(
     focus: Optional[str] = None,
     flush_fn: Optional[Callable[[list], int]] = None,
     keep_last: Optional[int] = None,
+    history_budget: Optional[int] = None,
 ) -> Optional[SummaryOutcome]:
     from context_manager import select_recent_turns
 
     messages = fetch_fn(conversation_id, fetch_limit)
-    window = select_recent_turns(messages) if keep_last is None else (messages[-keep_last:] if keep_last > 0 else [])
+    window = select_recent_turns(messages, history_budget) if keep_last is None else (messages[-keep_last:] if keep_last > 0 else [])
     from tree_mode import enabled as tree_mode_enabled
     if tree_mode_enabled():
         # Ringkasan cabang lain tidak boleh ikut konteks atau ditimpa secara
