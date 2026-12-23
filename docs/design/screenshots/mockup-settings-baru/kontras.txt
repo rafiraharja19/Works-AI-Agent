@@ -1,0 +1,81 @@
+== gaya baru, terang
+  19.80  ok   teks di kanvas
+  19.80  ok   teks di kartu
+   5.49  ok   redup di kanvas
+   5.49  ok   redup di kartu
+   4.94  ok   redup di baris disorot
+  17.80  ok   teks di baris disorot
+   4.82  ok   redup di chip/ikon/jejak disorot
+  19.80  ok   segmen terpilih
+  16.46  ok   sidebar item aktif
+   5.42  ok   tombol utama
+   7.34  ok   tombol merusak
+   7.34  ok   tombol merusak di dialog
+   5.59  ok   lencana hijau
+   6.15  ok   lencana jingga
+  10.59  ok   sidebar item
+  10.13  ok   sidebar item disorot
+   6.11  ok   sidebar judul kelompok
+   5.49  ok   cari sidebar
+   5.99  (info) teks nonaktif di kartu; dikecualikan WCAG
+   3.26  (info) garis kontrol di kartu, ambang 3
+== gaya baru, gelap
+  17.37  ok   teks di kanvas
+  15.73  ok   teks di kartu
+   8.72  ok   redup di kanvas
+   7.90  ok   redup di kartu
+   7.02  ok   redup di baris disorot
+  13.99  ok   teks di baris disorot
+   6.67  ok   redup di chip/ikon/jejak disorot
+   9.24  ok   segmen terpilih
+  10.76  ok   sidebar item aktif
+  14.23  ok   tombol utama
+   7.07  ok   tombol merusak
+   7.07  ok   tombol merusak di dialog
+   6.31  ok   lencana hijau
+   6.20  ok   lencana jingga
+   8.61  ok   sidebar item
+   7.85  ok   sidebar item disorot
+   6.23  ok   sidebar judul kelompok
+   8.72  ok   cari sidebar
+   6.69  (info) teks nonaktif di kartu; dikecualikan WCAG
+   3.78  (info) garis kontrol di kartu, ambang 3
+== gaya sekarang, terang
+  18.82  ok   teks di kanvas
+  21.00  ok   teks di kartu
+   4.82  ok   redup di kanvas
+   5.37  ok   redup di kartu
+   4.28  GAGAL  redup di baris disorot
+  16.73  ok   teks di baris disorot
+   4.28  GAGAL  redup di chip/ikon/jejak disorot
+  21.00  ok   segmen terpilih
+  16.73  ok   sidebar item aktif
+   5.42  ok   tombol utama
+   7.34  ok   tombol merusak
+   7.34  ok   tombol merusak di dialog
+   5.59  ok   lencana hijau
+   6.15  ok   lencana jingga
+   4.82  ok   sidebar item dan judul
+   4.28  GAGAL  sidebar item disorot
+   5.99  (info) teks nonaktif di kartu; dikecualikan WCAG
+   3.26  (info) garis kontrol di kartu, ambang 3
+== gaya sekarang, gelap
+  17.37  ok   teks di kanvas
+  15.73  ok   teks di kartu
+   8.72  ok   redup di kanvas
+   7.90  ok   redup di kartu
+   6.67  ok   redup di baris disorot
+  13.28  ok   teks di baris disorot
+   6.67  ok   redup di chip/ikon/jejak disorot
+   9.24  ok   segmen terpilih
+  13.28  ok   sidebar item aktif
+  14.23  ok   tombol utama
+   7.07  ok   tombol merusak
+   7.07  ok   tombol merusak di dialog
+   6.31  ok   lencana hijau
+   6.20  ok   lencana jingga
+   7.90  ok   sidebar item dan judul
+   6.67  ok   sidebar item disorot
+   6.69  (info) teks nonaktif di kartu; dikecualikan WCAG
+   3.78  (info) garis kontrol di kartu, ambang 3
+di bawah 4,5: [('now', 'light', 'redup di baris disorot', 4.28), ('now', 'light', 'redup di chip/ikon/jejak disorot', 4.28), ('now', 'light', 'sidebar item disorot', 4.28)]
