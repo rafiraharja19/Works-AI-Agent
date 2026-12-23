@@ -15,6 +15,15 @@ export function steerLabel(state: SteerState, engine?: string): string {
   return state === "queued" && engine ? `Steer · sent when ${engine} finishes this turn` : LABEL[state];
 }
 
+/** 31c.2: pemberitahuan satu baris di awal jawaban; token label sama dengan SteerNote. */
+export function ContextNote({ text }: { text: string }) {
+  return (
+    <p role="status" data-context-note="" className="activity-enter text-footnote text-muted-foreground">
+      {text}
+    </p>
+  );
+}
+
 /** Catatan pengguna di tengah giliran: gelembung user dengan label kecil di atas teks (mockup `steerView`). */
 export function SteerNote({ text, state, engine }: { text: string; state: SteerState; engine?: string }) {
   return (

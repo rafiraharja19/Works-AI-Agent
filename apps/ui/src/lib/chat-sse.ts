@@ -243,6 +243,8 @@ export type SseFrame =
   /** 14c-2: potongan keluaran langsung (stdout/stderr) panggilan `id` yang masih berjalan; digabung tiap 50 ms, paling besar 8 KB. */
   /** 14c-6: giliran selesai sebelum catatan steer disisipkan; klien mengirimnya sebagai pesan biasa. */
   | { type: "steer_unused"; items: Array<{ id: string; text: string }> }
+  /** 31c.2: riwayat lama dipadatkan sebelum giliran (atau gagal dipadatkan); paling banyak sekali per giliran. */
+  | { type: "context_compaction"; status: "compacted" | "failed"; messages: number; message: string }
   | { type: "tool_output"; id: string; stream: "stdout" | "stderr"; text: string }
   /** R4c: potongan reasoning; `final` menutup blok berpikir dengan durasi akhir. */
   | ReasoningFrame
