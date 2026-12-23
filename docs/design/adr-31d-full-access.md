@@ -1,6 +1,6 @@
 # ADR 31d: mode Full access
 
-Status: **draf, menunggu pemilik** (2026-12-22). Belum ada kode fitur. Mockup: [mockup-31d-full-access.html](mockup-31d-full-access.html).
+Status: **disetujui pemilik** (2026-12-22), dengan keputusan 2 yang lebih ketat daripada saran. Backend (31d.1) sudah dibuat; UI (31d.2) belum. Mockup: [mockup-31d-full-access.html](mockup-31d-full-access.html).
 
 Tanda bukti: **[KODE]** = dibaca di kode pada `main` 01c97da8, belum dijalankan. **[DUGA]** = kesimpulan yang belum diverifikasi.
 
@@ -13,14 +13,16 @@ Tanda bukti: **[KODE]** = dibaca di kode pada `main` 01c97da8, belum dijalankan.
 
 Butir ketiga dan keempat berasal dari keputusan 12–15 `adr-cli-di-chat.md` di PR #1074 (belum masuk `main` saat ADR ini ditulis).
 
-## Keadaan kode sekarang
+## Keadaan kode sebelum 31d.1
 
 - `work_mode.MODES` hanya `manual`, `plan`, `auto`; `routers/work_mode.py` juga. Chat biasa belum bisa Full access. [KODE]
 - Bot dan Team **sudah bisa** bernilai `full_access` lewat API desktop. Jalurnya `tools_local.request_approval` (baris 755). Settings (35.7) tidak menawarkannya. [KODE]
 - Jalur Bot itu masih menampilkan kartu untuk giliran tercemar, subagen, argumen `secrets`, hook yang meminta konfirmasi, dan shell WhatsApp. [KODE]
 - Sebaliknya, kartu aksi browser, tulisan Google, `send_message`, `vault_fill`, dan `schedule_manage` dari Bot ber-Full access sudah lolos tanpa kartu lewat baris yang sama. [KODE, dari urutan cabang]
 
-### Celah yang ada sekarang
+### Celah yang ditemukan saat ADR ditulis
+
+G1 ditutup oleh PR #1076. G2 dan G4 ditutup 31d.1. G3 diterima (keputusan 6).
 
 | # | Celah | Bukti | Usul |
 |---|---|---|---|
@@ -68,10 +70,26 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 | Berkas terproteksi | `permissions.PROTECTED_RELATIVE`, `is_protected` | `approval_policy.py`, `work_mode.py`, `bot_policy.py`, dan `tools_local.py` tidak terdaftar; 31d.1 menambahkannya. Tetap tidak menahan shell. |
 | Blocklist keras dan aturan deny | `approval_policy.restrictions`, di evaluasi dan di eksekusi | Heuristik teks, bisa diakali [DUGA] |
 | Rahasia tidak ke model | env shell tanpa `WORKS_*` dan kunci penyedia (security-model §15), redaksi keluaran, `vault_fill` | Perintah bisa mengirim rahasia ke luar tanpa lewat model |
-| `untrusted` | `untrusted.mark`, `run_context.mark_tainted` | Hanya menandai; tanpa kartu, tanda ini tidak menahan apa pun kecuali aturan penolakan di bawah |
-| `audit_log` | `tools_local.audit_event` | G4. 31d.1 mencatat `source=full_access`, `channel`, `tainted_by` |
+| `untrusted` | `untrusted.mark`, `run_context.mark_tainted`, `tools_local._full_access_refusal` | Di Full access tanda ini menentukan apa yang ditolak (keputusan 2) |
+| `audit_log` | `tools_local.audit_event` | Ditulis sebelum aksi jalan, dengan `source=full_access`, `mode`, `channel`, `tainted_by`. Gagal menulis = aksi dibatalkan |
 | Aksi browser | `browser_control.plan` (deny), `admit` (100 aksi, 5 tab), situs yang diblokir | Kartu "buka situs baru" dan "submit/unduh" hilang; batas angka tetap |
 | Hard Stop dan Stop | `automation_pause` lewat `budget_guard.block_reason` untuk pemicu otomatis; `cancel_event` dan `run_manager.stop_all` untuk run berjalan | Perintah yang sudah jalan tidak dibatalkan mundur |
+
+## Giliran yang sudah membaca isi luar (keputusan 2)
+
+Berlaku hanya di Full access. Sesudah giliran membaca web, hasil browser, lampiran, berkas unduhan (`Zone.Identifier`), atau hasil tool luar (MCP, skill, tool plugin, agent coding), aksi berikut **ditolak sampai giliran selesai**, tanpa kartu:
+
+- `send_message`, `run_shell`, `execute_code`, `coding_agent`, `vault_fill`;
+- `mcp_call` yang bukan baca-saja, termasuk tulisan Google. Bendera baca-saja tidak ada atau tidak dikenal dianggap bukan baca-saja;
+- `browser_manage` (menyalakan browser, ganti mode, izinkan situs), karena melonggarkan batas browser secara permanen.
+
+Pekerjaan lain (baca, tulis dan ubah berkas lokal, aksi di halaman browser) tetap jalan. Penolakan menyebut sebabnya kepada model dan menyarankan pemilik mengirim pesan baru. Tanda ini bertahan saat giliran dijeda lalu dilanjutkan, saat model dipindah, dan turun serta naik lewat subagen; model tidak bisa menghapusnya. Berkas lokal biasa dan keluaran shell sendiri tidak menandai giliran.
+
+### Celah yang diketahui
+
+- `curl` dan sejenisnya lewat shell tidak menandai giliran: isi yang diambil lewat shell tidak dikenali sebagai isi luar.
+- URL `web_search` dan `web_extract` bisa membawa data keluar, juga di giliran tercemar. Hal yang sama berlaku untuk argumen tool MCP baca-saja dari server `trust=read`.
+- Aksi browser tidak dilarang: halaman yang menyuntik instruksi bisa membuat agen mengirim formulir atau mengunggah berkas.
 
 ## Prompt injection tanpa kartu
 
@@ -80,7 +98,7 @@ Sumber: halaman web, isi berkas, hasil MCP, email, pesan grup, payload webhook. 
 Pengaman yang tetap bekerja tanpa kartu:
 
 1. Kanal yang membawa isi orang lain tidak pernah Full access (keputusan 1).
-2. Giliran tercemar tidak boleh memakai rahasia (`run_shell` dengan `secrets`): ditolak (keputusan 3).
+2. Giliran tercemar tidak boleh menjalankan perintah (dengan atau tanpa rahasia) atau mengirim data keluar (keputusan 2 dan 3).
 3. Aturan deny dan blocklist keras mutlak.
 4. Batas angka browser, anggaran, batas langkah dan waktu per run.
 5. Lencana selalu terlihat, Stop, dan Hard Stop.
@@ -122,7 +140,7 @@ Pengaman yang tetap bekerja tanpa kartu:
 
 | Risiko | Dampak | Penanganan |
 |---|---|---|
-| Injection menjalankan shell | Berkas terhapus, data keluar | Keputusan 1 dan 6; tidak tertutup penuh |
+| Injection menjalankan shell atau mengirim data | Berkas terhapus, data keluar | Keputusan 1 dan 2; celah yang diketahui di atas tetap ada |
 | Shell mengubah `works.db` atau kode Works, termasuk mode dan aturan deny | Batas lain ikut hilang | Dicatat di `security-model.md`; tidak tertutup |
 | Lupa mematikan | Jadwal terus jalan tanpa kartu | Lencana, daftar di Settings, Hard Stop |
 | Pembuat kartu baru lupa memeriksa mode | Kartu muncul di Full access (gagal tertutup) | Uji matriks per tool |
@@ -148,16 +166,23 @@ Pengaman yang tetap bekerja tanpa kartu:
 
 - `securitymaxxing:diff` atas 31d.1 dan 31d.2; perbarui `security-model.md`; uji nyata dengan data uji (`WORKS_DATA_DIR`) untuk G1 sampai G4.
 
-## Keputusan untuk pemilik
+## Keputusan pemilik (2026-12-22)
 
-1. **Pesan dari orang lain.** Saran: di mesin Works juga, pekerjaan yang dipicu orang lain (grup, email, webhook) tidak pernah Full access. Alternatif: Full access berlaku untuk semua pesan kanal, sesuai catatan audit lama.
-2. **Sesudah membaca web atau berkas.** Saran: tetap tanpa kartu, seperti keputusan Anda; jejaknya dicatat. Alternatif: kirim pesan dan shell ditolak di giliran yang sudah membaca isi luar.
-3. **Perintah yang memakai rahasia.** Saran: jalan tanpa kartu di giliran biasa, ditolak bila giliran sudah membaca isi luar. Alternatif: selalu tanpa kartu.
-4. **Chat baru.** Saran: chat baru tidak otomatis Full access. Alternatif: mengikuti pilihan terakhir seperti mode lain.
-5. **Di luar folder yang diizinkan.** Saran: ditolak dengan pesan, tanpa kartu. Alternatif: diizinkan juga, sehingga batas folder tidak berlaku di mode ini.
-6. **Shell tidak terkurung folder.** Saran: terima, dan tulis terus terang di teks pilihan mode. Alternatif: perintah shell yang menyebut jalur di luar folder ditolak (mudah diakali).
-7. **Hook buatan Anda yang meminta konfirmasi.** Saran: aksi ditolak dengan alasan. Alternatif: tetap tampil kartu.
-8. **Menghubungkan server MCP baru.** Saran: tetap pakai kartu, karena itu menambah kemampuan, bukan menjalankan tugas. Alternatif: tanpa kartu.
-9. **Catatan audit gagal ditulis.** Saran: di Full access, aksinya dibatalkan. Alternatif: tetap jalan seperti sekarang.
-10. **Celah webhook (G1).** Saran: perbaiki sekarang sebagai perbaikan kecil terpisah. Alternatif: tunggu 31d.1.
-11. **Menunggu 31c.** Saran: 31d.1 boleh mulai sekarang. Alternatif: menunggu 31c.2 selesai.
+1. **Pesan dari orang lain.** Pekerjaan yang dipicu orang lain (grup, email, webhook) tidak pernah Full access, juga setelah dilanjutkan dari kartu di desktop.
+2. **Sesudah membaca web atau berkas.** **Lebih ketat daripada saran.** Di giliran yang sudah membaca isi luar, kirim pesan atau data dan perintah shell ditolak; pekerjaan lain tetap jalan. Rinciannya di bagian "Giliran yang sudah membaca isi luar".
+3. **Perintah yang memakai rahasia.** Perintah dengan rahasia jalan tanpa kartu di giliran biasa, ditolak di giliran tercemar.
+4. **Chat baru.** Chat baru tidak otomatis Full access.
+5. **Di luar folder yang diizinkan.** Di luar folder yang diizinkan ditolak tanpa kartu.
+6. **Shell tidak terkurung folder.** Shell tidak terkurung folder; dinyatakan terus terang di teks pilihan mode.
+7. **Hook buatan Anda yang meminta konfirmasi.** Hook yang meminta konfirmasi membuat aksi ditolak.
+8. **Menghubungkan server MCP baru.** Menghubungkan server MCP baru tetap memakai kartu.
+9. **Catatan audit gagal ditulis.** Catatan audit gagal ditulis berarti aksi dibatalkan.
+10. **Celah webhook (G1).** Celah webhook diperbaiki terpisah (PR #1076).
+11. **Menunggu 31c.** 31d.1 tidak menunggu 31c.
+
+## Penyimpangan dari rancangan saat implementasi (31d.1)
+
+- Subagen ternyata tidak mewarisi Bot induk sama sekali (tool, skill, folder, mode). Diperbaiki lebih dulu sebagai commit sendiri.
+- Tanda tercemar mentah juga disimpan di checkpoint tool (`chat_pipeline/finalize.py`), bukan hanya di kartu dan auto-continue.
+- `browser_manage` ikut ditolak di giliran tercemar. Tabel rancangan tidak menyebutnya, padahal `allow_site` dan `set_mode` melonggarkan batas browser secara permanen.
+- Situs yang dibuka tanpa kartu di Full access tetap diizinkan untuk percakapan itu sampai aplikasi ditutup, juga sesudah mode diturunkan.

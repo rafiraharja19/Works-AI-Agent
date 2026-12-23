@@ -1,8 +1,6 @@
-# 31d.1 Backend mode Full access: serah terima (2026-12-22)
+# 31d.1 Backend mode Full access: status (2026-12-23)
 
-Sesi berhenti karena sudah 2 kali compact. **Belum ada kode, tes, atau dokumen lain yang diubah.** Yang selesai hanya pembacaan kode dan desain di bawah. Branch `fase-31d-1-full-access-backend`, basis `eb2f85cb`. `origin/main` sudah maju (#1074, 37.1 cli_engine) dan belum di-merge.
-
-Task Orca: `task_51e711b91823`. Koordinator: `orca_session_id:e34f1880-146d-48b0-8fdd-6c018bbb6c50`. PR ke `main`, JANGAN merge.
+Desain A–J di bawah sudah diimplementasikan dan diuji; ADR, `security-model.md` §20, dan mockup berstatus disetujui. Penyimpangan dicatat di bagian akhir ADR. Tinggal: PR ke `main` sampai `ci-ok` hijau (JANGAN merge). UI (31d.2) belum: `chat-mode-picker.tsx` belum mengenal `full_access`.
 
 ## Keputusan
 
@@ -53,9 +51,4 @@ J. `tools_connect` tetap memakai kartu; `tools_plan` tidak berubah.
 
 ## Sisa pekerjaan
 
-1. `rtk git merge origin/main`, lalu implementasi A-J.
-2. Tes tiap baris "Uji per irisan" 31d.1 dan keputusan 1-9, terutama jalur ditolak: tercemar di tengah giliran, mode diturunkan saat giliran berjalan (chat, jadwal, Bot, subagen), pewarisan Team/Bot, Manual/Plan/Auto tidak berubah, chat baru tidak mewarisi.
-3. Jalankan tes izin, `bot_policy`, `work_mode`, jadwal, subagen, `test_docs_sync`, `test_repo_hygiene`, `test_logging_privacy` (`WORKS_DISABLE_LOCAL_ACCESS=1`).
-4. Ubah status ADR, `security-model.md` §20, `docs/design/mockup-31d-full-access.html` menjadi disetujui; tulis keputusan 2 baru dan sesuaikan bagian yang bertentangan.
-5. PR ke `main` (cek templat) dengan bagian "Yang perlu diputuskan pemilik" dan audit keamanan mandiri; kawal `ci-ok`; JANGAN merge; tanpa force push.
-6. Kirim `worker_done` satu kali.
+PR ke `main`, kawal `ci-ok`, lalu `worker_done`.

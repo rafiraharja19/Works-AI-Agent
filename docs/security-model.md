@@ -218,9 +218,15 @@ Pemilik memutuskan: tab browser Works menerima **semua skema URL**, dan agen (`b
 * **Skema yang dirender di tab:** `http(s)`, `file`, `data`, `blob`, `view-source`, `ftp`, `chrome`, `about`, `javascript` (sejauh Electron mengizinkan). Tombol "buka di browser sistem", Grab, dan Draw tetap hanya untuk halaman http/https.
 * **Tidak berubah:** `bookmark-import.mjs` dan `browser-history.mjs` (impor dan riwayat tetap http/https; skema lain tidak dicatat).
 
-## 20. Mode Full access (Fase 31d, direncanakan; belum ada di kode untuk chat biasa)
+## 20. Mode Full access (Fase 31d; backend 31d.1 ada, UI 31d.2 belum)
 
-Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop).
+Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop). Kasus yang dulu menurunkan ke kartu sekarang ditolak dengan alasan.
 
-* **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works.
+* **Penegakan:** `work_mode.full_access_active()` lewat `approval_policy.evaluate`, sesudah batas keras; `tools_local._run_full_access` menjalankan atau menolak. Mode dibaca hidup di setiap panggilan tool: menurunkan berlaku pada aksi berikutnya, menaikkan pada giliran berikutnya.
+* **Siapa yang menyalakan:** hanya desktop. Kanal yang berlaku: `desktop`, `scheduler`, `telegram`, `whatsapp`, `web-remote`. Percakapan asal email atau webhook tidak pernah Full access, juga sesudah dilanjutkan di desktop. Chat baru tidak mewarisinya.
+* **Subagen:** mewarisi kebijakan Bot, mode giliran, dan tanda tercemar induk; yang dibaca subagen menandai induk.
+* **Isi luar:** giliran yang sudah membaca web, lampiran, unduhan, atau hasil tool luar tidak boleh mengirim pesan, menjalankan perintah atau kode, mengisi vault, memanggil MCP yang bukan baca-saja (termasuk tulisan Google), atau mengubah izin browser. Manual, Plan, dan Auto tidak berubah.
+* **Audit:** ditulis sebelum aksi, dengan mode, kanal, dan `tainted_by`. Gagal menulis = aksi dibatalkan.
+* **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works (juga `approval_policy.py`, `work_mode.py`, `bot_policy.py`, `tools_local.py`, yang hanya terproteksi dari tool berkas).
+* **Celah yang diketahui:** `curl` lewat shell tidak menandai giliran; URL `web_search`/`web_extract` dan argumen tool MCP baca-saja bisa membawa data keluar; aksi browser bisa mengirim formulir atau mengunggah berkas. Situs yang dibuka tanpa kartu tetap diizinkan untuk percakapan itu sampai aplikasi ditutup.
 * **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
