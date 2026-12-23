@@ -95,15 +95,16 @@ export function PaneCard({ title, icon, note, badge, actions, id, children }: { 
   );
 }
 
-const ROW_CLASS = "border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0";
+// Baris menjorok sendiri (mx-5), bukan lewat padding badan kartu: isi tulisan tangan yang sudah berpadding tidak jadi ganda.
+const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-callout first:border-t-0";
 
-/** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 0,5 px di atas kecuali baris pertama. */
+/** Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 1 px di atas kecuali baris pertama. */
 export function Row({ label, description, htmlFor, icon, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; children?: ReactNode }) {
   return (
     <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>
       {icon}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <label htmlFor={htmlFor} className="text-foreground">
+        <label htmlFor={htmlFor} className="font-medium text-foreground">
           {label}
         </label>
         {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
@@ -127,7 +128,7 @@ export function FormRow({ label, description, htmlFor, children }: { label: stri
   return (
     <div className={cn("flex flex-col gap-2", ROW_CLASS)}>
       <div className="flex min-w-0 flex-col gap-0.5">
-        <label htmlFor={htmlFor} className="text-foreground">
+        <label htmlFor={htmlFor} className="font-medium text-foreground">
           {label}
         </label>
         {description ? <span className="text-footnote leading-[1.45] text-muted-foreground">{description}</span> : null}
