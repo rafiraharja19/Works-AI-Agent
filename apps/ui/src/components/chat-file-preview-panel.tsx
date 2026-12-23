@@ -24,9 +24,9 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { ChatNotebookPreview } from "@/components/chat-notebook-preview";
 import { ChatTablePreview } from "@/components/chat-table-preview";
-import { CodeSelectionMenu } from "@/components/code-selection-menu";
-import { CodeView } from "@/components/code-view";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { copyText } from "@/components/file-preview/copy-text";
+import { CodeViewer, MarkdownViewer } from "@/components/file-preview/viewers";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { SaveMenu } from "@/components/files/save-menu";
 import { IconButton } from "@/components/icon-button";
@@ -36,7 +36,6 @@ import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { artifactFallbackText } from "@/lib/chat-segments";
 import { useChatStore } from "@/lib/chat-store";
-import { normalizeCodeLanguage } from "@/lib/code-block-meta";
 import { downloadChatFile, downloadCheckpointFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
 import {
   fileKindLabel,
@@ -74,31 +73,6 @@ type State =
   | { status: "loading" }
   | { status: "error"; error: LoadError }
   | ({ status: "ready" } & Loaded);
-
-async function copyText(text: string): Promise<boolean> {
-  if (!text) return false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fallback ke textarea sementara
-  }
-  try {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
 
 async function copyImage(blob: Blob, fallbackName: string): Promise<boolean> {
   try {
@@ -760,38 +734,15 @@ function FilePreviewModal({
         />
       )}
 
-      {ready && kind === "markdown" &&
-        (mdMode === "preview" ? (
-          <article className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline bg-background p-5">
-            <ChatMarkdown text={ready.text ?? ""} />
-          </article>
-        ) : (
-          <CodeView
-            code={(ready.text ?? "").replace(/\n$/, "")}
-            language="markdown"
-            lineNumbers={showLineNumbers}
-            wrap
-            label={file.name}
-            className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
-          />
-        ))}
+      {ready && kind === "markdown" && (
+        <MarkdownViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} source={mdMode !== "preview"} />
+      )}
 
       {ready && kind === "csv" && <ChatTablePreview text={ready.text} name={file.name} />}
 
       {ready && kind === "notebook" && <ChatNotebookPreview text={ready.text} name={file.name} />}
 
-      {ready && kind === "text" && (
-        <CodeSelectionMenu name={file.name}>
-        <CodeView
-          code={(ready.text ?? "").replace(/\n$/, "")}
-          language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
-          lineNumbers={showLineNumbers}
-          wrap
-          label={file.name}
-          className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
-        />
-        </CodeSelectionMenu>
-      )}
+      {ready && kind === "text" && <CodeViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} />}
 
       {ready && isOffice && (
         <Suspense
