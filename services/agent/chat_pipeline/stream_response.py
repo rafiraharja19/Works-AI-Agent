@@ -553,6 +553,7 @@ async def _stream_chat_response(
             history=history,
             current_intent=route.intent,
             summary=summary,
+            models=[m for m in (route.model, *route.fallback_models, primary_role_model) if m],
         )
         telemetry.record_context(context)
 
@@ -1156,6 +1157,7 @@ async def _stream_chat_response(
                     save_fn=save_conversation_summary,
                     generate_fn=generate_summary_text,
                     redact=redact_secrets,
+                    history_budget=context.history_budget,  # jendela sama dengan yang dikirim: tidak ada pesan jatuh di celah
                     flush_fn=(lambda pending: len(_memory_extract.extract_from_turns(pending, conversation_id=conversation["id"]))) if _memory_extract.enabled() else None,
                 )
             except Exception:

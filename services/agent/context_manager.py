@@ -1,22 +1,40 @@
 import os
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from schemas import ContextResult
 
 
 MAX_RECENT_TURNS = 6  # jendela minimum lama; sekarang hanya dasar/kompatibilitas
-FETCH_TURNS = 40  # jumlah pesan yang diambil dari DB; jendela akhir ditentukan token budget
+FETCH_TURNS = 200  # pesan yang diambil dari DB (= fetch_limit ringkasan); jendela akhir ditentukan token budget
 MIN_RECENT_TURNS = 4  # selalu dipertahankan agar koherensi lokal tidak hilang
-DEFAULT_HISTORY_TOKEN_BUDGET = 6000
+DEFAULT_HISTORY_TOKEN_BUDGET = 6000  # juga batas bawah 10% jendela; dipakai bila jendela model tidak diketahui
+MAX_HISTORY_TOKEN_BUDGET = 48000
 LEGACY_ENV = "AI_CONTEXT_BUDGET"  # "legacy"/"off": kembali ke enam pesan terakhir
 
 
-def history_token_budget() -> int:
+def _window(model: str) -> Optional[int]:
+    import context_usage
+
+    limit, source = context_usage.limit_for(model)
+    # ``estimate`` = maksimum arsitektur Ollama, bukan num_ctx efektif: diperlakukan tidak diketahui.
+    return None if source == "estimate" else limit
+
+
+def history_token_budget(models: Sequence[str] = ()) -> int:
+    """Anggaran riwayat (ADR 31c §2.1). ``models``: model utama lalu cadangannya; ``AI_HISTORY_TOKEN_BUDGET`` menimpa penuh.
+
+    10% jendela model utama (6.000-48.000), dipagari 40% jendela terkecil yang diketahui di rantai.
+    """
     try:
-        value = int(os.getenv("AI_HISTORY_TOKEN_BUDGET", str(DEFAULT_HISTORY_TOKEN_BUDGET)))
+        return max(1000, min(int(os.getenv("AI_HISTORY_TOKEN_BUDGET", "")), MAX_HISTORY_TOKEN_BUDGET))
     except ValueError:
-        value = DEFAULT_HISTORY_TOKEN_BUDGET
-    return max(1000, min(value, 30000))
+        pass
+    windows = [_window(model) for model in models]
+    budget = DEFAULT_HISTORY_TOKEN_BUDGET
+    if windows and windows[0]:
+        budget = max(budget, min(windows[0] // 10, MAX_HISTORY_TOKEN_BUDGET))
+    known = [window for window in windows if window]
+    return min(budget, min(known) * 2 // 5) if known else budget
 
 
 def adaptive_enabled() -> bool:
@@ -71,9 +89,12 @@ def build_context(
     history: List[Dict],
     current_intent: Optional[str] = None,
     summary: Optional[str] = None,
+    models: Sequence[str] = (),
 ) -> ContextResult:
+    budget = None
     if adaptive_enabled():
-        recent_history = select_recent_turns(history)
+        budget = history_token_budget(models)
+        recent_history = select_recent_turns(history, budget)
     else:
         recent_history = get_recent_history(history)
 
@@ -81,4 +102,5 @@ def build_context(
         recent_history=recent_history,
         current_intent=current_intent,
         summary=summary,
+        history_budget=budget,
     )
