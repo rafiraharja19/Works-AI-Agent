@@ -32,8 +32,6 @@
 - Tema terang: hover `bg-surface` (`#f2f2f2`) sedikit lebih gelap daripada `active:bg-surface-2` (`#f5f5f5`).
 - Kartu ber-`bg-surface` tetap abu muda di tema terang (bentuk kartu adalah E2).
 - Pengguna yang dulu memilih preset "Default (Inter)" tidak bisa dibedakan dari yang tidak pernah memilih: mendapat Geist.
-- `works-design.md` §2: baris `--accent-link` gelap (`#4da3ff`) dan `--color-scrim` gelap (`.6`) bentrok dengan K28-1
-  dan mockup (`#e5e5e5`, `.72`). Kode tidak diubah untuk dua nilai itu; perlu keputusan.
 
 ## Yang sudah ada
 
@@ -52,6 +50,10 @@
   atas putih.
 
 ## Sisa langkah (sesi B)
+
+- Keputusan koordinator (2026-12-23): pertahankan `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72`
+  (`works-design.md` §2.1 K28-1 Opsi A adalah acuan tunggal). Pada langkah 6, betulkan dua baris tabel §2 yang masih
+  `#4da3ff` (`--accent-link`) dan `rgba(0,0,0,.6)` (`--color-scrim`).
 
 2. **Komponen:**
    - `app-sidebar.tsx`: aside ~L370 dan overlay ~L302 `bg-shell`; rowClass ~L135 pakai shell-hover/selected;
