@@ -6,9 +6,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from cli_engine import session_manager
-from cli_engine.base import SessionSpec
+from cli_engine.base import EngineError, SessionSpec
 from cli_engine.registry import Registry
 from cli_engine.testing.contract import set_enabled
 from cli_engine.testing.fake_engine import FakeEngine
@@ -66,6 +67,21 @@ class RestartTests(unittest.IsolatedAsyncioTestCase):
             events = [event async for event in second.run_turn(conversation, "fake", spec, "state", None)]
             await second.stop_all()
         self.assertIn('"resume_id": "fake-session-1"', "".join(str(event.data.get("text", "")) for event in events))
+
+    async def test_session_not_found_is_forgotten(self) -> None:
+        db.reset(":memory:")
+        engine = FakeEngine()
+        registry = Registry()
+        registry.register(engine)
+        set_enabled("fake", True)
+        conversation = db.insert("conversations", {})["id"]
+        engine_sessions.save(conversation, "fake", "stale", None, None)
+        manager = session_manager.SessionManager(registry)
+        spec = SessionSpec(mode="manual", read_only=False)
+        with mock.patch.object(engine, "start", side_effect=EngineError("session_not_found")):
+            events = [event async for event in manager.run_turn(conversation, "fake", spec, "hello", None)]
+        self.assertEqual(events[0].data, {"code": "session_not_found"})
+        self.assertIsNone(engine_sessions.load(conversation, "fake", None))
 
 
 if __name__ == "__main__":

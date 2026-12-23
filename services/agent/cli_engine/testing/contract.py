@@ -63,6 +63,8 @@ class EngineContract:
 
     def setUp(self) -> None:
         db.reset(":memory:")
+        for conversation in ("c1", "manual", "plan", "auto"):  # id resume terikat ke baris percakapan
+            db.insert("conversations", {"id": conversation})
         self.engine = self.make_engine()
         self.registry = Registry()
         self.registry.register(self.engine)
