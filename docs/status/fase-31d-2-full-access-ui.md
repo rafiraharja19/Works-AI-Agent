@@ -33,6 +33,7 @@ Sesi 2:
 - `npm run lint -w @works/ui`: exit 0. Pada berkas yang diubah: 0 error, 5 peringatan `react-refresh` (tidak dibandingkan dengan dasar).
 - `npm run build -w @works/ui`: exit 0 (ada peringatan ukuran chunk > 500 kB).
 - Vitest terfokus (`full-access`, `chat-mode-picker`, `chat-toolbar-actions`, `team-section`, `bots-section`, `sidebar-recents`, `jobs-tab`, `workspace-tab-bar`, `components/activity`, `design-tokens`): 297 lulus, 0 gagal, 19 berkas.
+- `vitest related` untuk semua berkas UI yang berubah di branch: 1214 lulus, 0 gagal, 142 berkas.
 - Python (`run_offline_tests.py -k`): `full_access` 60 OK, `work_mode` 12 OK, `telegram` 111 OK, `whatsapp` 46 OK.
 - Python `channel`: 74 tes, 3 gagal, semuanya `test_channel_signin.test_each_channel_rejects_expired_link_after_ten_minutes` (subtes telegram, whatsapp, email). Tes yang sama juga gagal pada ekspor commit `16f01df3`, sebelum perubahan kanal sesi 2 (di sana 2 subtes yang tampil: whatsapp, email). Tidak diperbaiki; periksa di CI.
 - CRLF: tidak ada.
