@@ -27,7 +27,7 @@ Alur saat aturan tidak ada di sini: cari di dokumen ini → mockup terkait → h
 
 ## 2. Warna
 
-Latar dan kontras mengikuti pola Orca, disetujui pemilik 2026-12-23 ([mockup-kontras-baru.html](mockup-kontras-baru.html), [mockup-settings-baru.html](mockup-settings-baru.html)). Kode belum memakainya: pemasangan bertahap E1–E6, daftar periksanya di [pemasangan-desain-baru.md](pemasangan-desain-baru.md). Kolom "Token" adalah nama di `apps/ui/src/styles.css`; baris bertanda * belum ada di kode dan namanya (diambil dari mockup) boleh disesuaikan di E1.
+Latar dan kontras mengikuti pola Orca, disetujui pemilik 2026-12-23 ([mockup-kontras-baru.html](mockup-kontras-baru.html), [mockup-settings-baru.html](mockup-settings-baru.html)). Token warna dan font terpasang di E1; bentuk kartu dan komponen menyusul di E2–E6, daftar periksanya di [pemasangan-desain-baru.md](pemasangan-desain-baru.md). Kolom "Token" adalah nama di `apps/ui/src/styles.css` (`--color-scrim` bernilai dari `--overlay`).
 
 | Token | Terang | Gelap | Dipakai di mana |
 |---|---|---|---|
@@ -38,27 +38,27 @@ Latar dan kontras mengikuti pola Orca, disetujui pemilik 2026-12-23 ([mockup-kon
 | `--grouped-bg` | `#ffffff` | `#0a0a0a` | Latar halaman Settings dan halaman berkartu |
 | `--grouped-card` | `#ffffff` | `#171717` | Kartu di atas `--grouped-bg` |
 | `--selected` | `#eaeaea` | `#353535` | Baris terpilih |
-| `--shell`* | `#f5f5f5` | `#2a2a2a` | Sidebar kiri, sidebar Settings, kotak jawaban di jendela Activity; tema terang juga seluruh panel kanan |
-| `--shell-hover`* | `#efefef` | `#303030` | Baris sidebar saat disorot |
-| `--shell-selected`* | `#eaeaea` | `#353535` | Baris sidebar aktif, badge di sidebar |
-| `--chat-bg`* | `#ffffff` | `#151515` | Kanvas percakapan |
-| `--chat-fg`* | `#272727` | `#d6d6d6` | Teks percakapan |
-| `--chat-surface`* | `#ffffff` | `#1e1e1e` | Composer dan kartu di dalam percakapan (K3) |
+| `--shell` | `#f5f5f5` | `#2a2a2a` | Sidebar kiri, sidebar Settings, kotak jawaban di jendela Activity; tema terang juga seluruh panel kanan |
+| `--shell-hover` | `#efefef` | `#303030` | Baris sidebar saat disorot |
+| `--shell-selected` | `#eaeaea` | `#353535` | Baris sidebar aktif, badge di sidebar |
+| `--chat-bg` | `#ffffff` | `#151515` | Kanvas percakapan |
+| `--chat-fg` | `#272727` | `#d6d6d6` | Teks percakapan |
+| `--chat-surface` | `#ffffff` | `#1e1e1e` | Composer dan kartu di dalam percakapan (K3) |
 | `--fg` | `#0a0a0a` | `#f0f0f0` | Teks utama, judul |
 | `--muted` | `#696969` | `#acacac` | Teks kedua, catatan, label bagian, baris Recents yang sudah dibaca |
 | `--border` | `#e5e5e5` | `rgba(255,255,255,.08)` | Garis kartu dan pemisah (hiasan, bukan batas kontrol) |
 | `--border-strong` | `#e5e5e5` | `rgba(255,255,255,.16)` | Tepi jendela mengambang, kartu K4 |
 | `--border-emphasis` | `#8e8e93` | `#737373` | Garis input dan kontrol |
-| `--ctl-line`* | `#8e8e93` | `#7a7a7a` | Garis kontrol di dalam jendela Activity |
+| `--ctl-line` | `#8e8e93` | `#7a7a7a` | Garis kontrol di dalam jendela Activity |
 | `--status-info-text` | `#005ab8` | `#5aaaff` | Titik belum dibaca, teks info |
 | `--accent` | `#007aff` | `#e5e5e5` | Fokus, switch (gelap: §2.1) |
 | `--primary` | `#0066d6` | `#e5e5e5` | Isi tombol primary |
-| `--accent-link` | `#0062cc` | `#4da3ff` | Tautan, teks aksen |
+| `--accent-link` | `#0062cc` | `#e5e5e5` | Tautan, teks aksen |
 | `--destructive-text` | `#bc1b11` | `#ff7a72` | Teks bahaya |
 | `--status-success-text` / `--status-warning-text` | `#187034` / `#a84b00` | §2.1 | Teks status |
-| `--color-scrim` | `rgba(0,0,0,.4)` | `rgba(0,0,0,.6)` | Scrim dialog |
+| `--color-scrim` | `rgba(0,0,0,.4)` | `rgba(0,0,0,.72)` | Scrim dialog |
 
-Warna status (latar lembut dan warna penuh) dan token gelap yang tidak ada di tabel ini memakai §2.1. Tema `tasku-light` dan `data-contrast="more"` tidak diubah oleh keputusan 2026-12-23; keduanya diperiksa ulang saat E1 dan mode kontras tinggi tidak boleh dilunakkan. Blok kode tetap gelap di kedua tema. Terminal tidak diubah.
+Warna status (latar lembut dan warna penuh) dan token gelap yang tidak ada di tabel ini memakai §2.1. Diperiksa di E1: `tasku-light` tetap hangat (token `--shell*` dan `--chat-*` dengan nilai krem sendiri; `--muted` digelapkan ke `#6a6257` agar 4,5:1 di atas `--shell-selected`). Mode kontras tinggi (`data-contrast="more"`) tidak dilunakkan: `--chat-fg` = `--fg`, `--shell` = `--bg-elev`. Blok kode tetap gelap di kedua tema. Terminal tidak diubah.
 
 ### 2.0 Ketajaman dan kontras (pemilik 2026-12-23)
 
@@ -869,3 +869,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-22 | 36.0a Settings layar penuh (pola Orca): halaman mengisi seluruh jendela dan menggantikan sidebar; sudut membulat, garis tepi, bayangan, jarak 16 px, overlay, `SettingsBackdrop`, dan tombol X dihapus | Permintaan dan persetujuan mockup oleh pemilik 2026-12-22; `mockup-settings-fullscreen.html` | Mencabut "modal layar penuh" 32.7. Bukti: `docs/design/screenshots/36-0a-settings-fullscreen/` |
 | 2026-12-23 | Aturan desain baru: Geist menggantikan Inter; judul halaman 24 px di halaman tingkat pertama; kartu K1–K8 (§4.1); latar dan kontras Orca (§2); belum dibaca = tebal + titik biru; kontrol sidebar tanpa garis tepi | Persetujuan pemilik 2026-12-23; `mockup-settings-baru.html`, `mockup-kontras-baru.html`, `mockup-kartu-baru.html` | Pemasangan E1–E6: `pemasangan-desain-baru.md` |
 | 2026-12-23 | Activity: satu jendela mengambang, Items digabung dengan label asal (§9) | Persetujuan pemilik 2026-12-23; `mockup-activity-mengambang.html` | Menggantikan sidebar Items `mockup-tim-bot-suplemen.html` K1, K2 |
+| 2026-12-23 | E1 terpasang: token latar (`--shell*`, `--chat-*`, `--surface-fill`, `--code-inline-bg`) dan Geist. Tema terang dan `tasku-light`: panel kanan yang menempel menjadi kolom sewarna sidebar, digambar sebagai latar kanvas chat supaya scrollbar chat tetap terlihat; panel yang melayang (jendela sempit) tidak berubah. `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72` dipertahankan (§2.1 K28-1 Opsi A) | §2, `mockup-kontras-baru.html`; keputusan koordinator 2026-12-23 | Bentuk kartu, penempatan judul, dan garis menjorok tetap E2–E3. Bukti: `docs/design/screenshots/desain-e1/` |

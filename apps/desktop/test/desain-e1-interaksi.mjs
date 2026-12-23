@@ -115,10 +115,14 @@ const truncatedText = () =>
 /** Keluarga font yang benar-benar dipakai Chromium untuk menggambar elemen (bukan sekadar nilai CSS). */
 async function renderedFonts(selector) {
   const { root } = await page.send("DOM.getDocument", { depth: -1 });
-  const { nodeId } = await page.send("DOM.querySelector", { nodeId: root.nodeId, selector });
-  if (!nodeId) return [];
-  const { fonts } = await page.send("CSS.getPlatformFontsForNode", { nodeId });
-  return fonts.map((font) => font.familyName);
+  // Teks berwarna (blok kode) berada di span anak, dan Chromium hanya melaporkan font untuk teks langsung.
+  const { nodeIds } = await page.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: `${selector}, ${selector} *` });
+  const families = new Set();
+  for (const nodeId of nodeIds.slice(0, 40)) {
+    const { fonts } = await page.send("CSS.getPlatformFontsForNode", { nodeId });
+    fonts.forEach((font) => families.add(font.familyName));
+  }
+  return [...families];
 }
 
 async function inspect(themeKey, name, width) {
@@ -266,6 +270,21 @@ try {
     }
     const headings = await ev(`getComputedStyle(document.body).fontFamily`);
     console.log(`body font-family: ${headings}`);
+
+    // Baris aktif dan baris yang disorot: dua keadaan yang tidak tertangkap oleh layar diam.
+    for (const themeKey of ["light", "dark", "tasku-light"]) {
+      await open({ themeKey, hash: `#/chat?c=${ids.code}`, ready: ".chat-prose pre" });
+      const row = (id) => `document.querySelector('[data-recent-chat="${id}"]')`;
+      const token = (name) => ev(`(() => { const p = document.createElement("div"); document.body.append(p); p.style.color = getComputedStyle(document.documentElement).getPropertyValue("${name}"); const c = getComputedStyle(p).color; p.remove(); return c; })()`);
+      const bg = (id) => ev(`getComputedStyle(${row(id)}).backgroundColor`);
+      const point = await ev(`(() => { const el = ${row(ids.rail)}; el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.x + 24, y: r.y + r.height / 2 }; })()`);
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
+      const hover = await token("--shell-hover");
+      await waitFor(async () => (await bg(ids.rail)) === hover, "warna sorotan", 4_000).catch(() => {});
+      check(`${themeKey}: baris disorot = --shell-hover`, (await bg(ids.rail)) === hover, `${await bg(ids.rail)} vs ${hover}`);
+      check(`${themeKey}: baris aktif = --shell-selected`, (await bg(ids.code)) === (await token("--shell-selected")), await bg(ids.code));
+      await shot(`${themeKey}-hover-1280`);
+    }
   }
   check("tanpa exception renderer", runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(" | "));
 } catch (error) {

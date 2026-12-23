@@ -1813,6 +1813,22 @@ button:not(:disabled):active {
   --railpush: 0px; /* 11.2p: geser kolom chat saat rail terbuka (diisi chat.tsx) */
   --dock-h: 0px; /* 30.2: tinggi dock chat mengambang (diisi ResizeObserver di chat.tsx) */
 }
+/* E1: di tema terang, panel kanan yang docked menjadi kolom sewarna sidebar. Digambar sebagai latar (bukan lapisan di atas)
+   supaya scrollbar chat di tepi kanan tetap terlihat. Dock menutupi area yang sama, jadi ia menggambar kolom itu juga. */
+:root:is([data-theme="light"], [data-theme="tasku-light"]) [data-rail-column] {
+  &,
+  & [data-chat-dock] {
+    background-image: linear-gradient(to left, var(--shell) calc(var(--insw) - 1px), var(--border) 0 var(--insw), var(--chat-bg) 0);
+  }
+  & [data-dock] {
+    background-color: transparent;
+  }
+  /* Push kolom chat mentok di 276 px, kolom panel 282 px: tanpa inset ini fade menembus garis. */
+  & [data-dock] > [aria-hidden] {
+    left: 7px;
+    right: 7px;
+  }
+}
 
 /* Frasa ber-catatan Explain (CSS Highlight API, 14b 7.9a): garis bawah 1.5px dotted accent. */
 ::highlight(explain-note) {

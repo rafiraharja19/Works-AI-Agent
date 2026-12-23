@@ -37,8 +37,8 @@ export function ChatDock({
   children: ReactNode;
 }) {
   return (
-    <div data-dock="" className="relative z-(--z-raised) w-full shrink-0 bg-background">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-6 bg-gradient-to-t from-background to-transparent" />
+    <div data-dock="" className="relative z-(--z-raised) w-full shrink-0 bg-chat-bg">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full mx-auto h-6 max-w-(--chat-column-width) bg-gradient-to-t from-chat-bg to-transparent" />
       {showJump ? (
         <UnstyledButton
           type="button"

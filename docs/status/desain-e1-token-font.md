@@ -1,77 +1,63 @@
 # Desain baru, tahap E1: token warna dan font Geist
 
-- Status: sesi A selesai (2026-12-23). Menunggu sesi B (komponen, dokumen, Electron "sesudah", PR).
+- Status: sesi B terhenti pada batas 2 kali compact (2026-12-23). Komponen, dokumen, dan Electron "sesudah" selesai.
+  **Belum: PR dan `ci-ok`.**
 - Branch: `desain-e1-token-font` · Worktree: `D:\Works-AI-Agent\desain-e1-token-font` · PR: belum dibuka.
-- Selesai: langkah 1, 3, 4, 5 (commit `983ea143` token, `f718ca69` font, `e0b42b78` desktop); skrip Electron dan
-  screenshot "sebelum" (`c0c3d9bb`).
-- Gerbang lokal pada `e0b42b78`: Vitest terfokus 258 lulus (6 berkas), typecheck lulus, lint 0 error / 86 warning,
-  build lulus, tes unit desktop 309/309.
-- Lanjut dari: langkah 2 di bawah.
+- Sesi A: `983ea143` token, `f718ca69` font, `e0b42b78` desktop; skrip Electron dan screenshot "sebelum" `c0c3d9bb`.
+- Sesi B: shell kiri dan Settings (`bg-shell`), baris aktif/hover, unread tebal dengan titik biru, kanvas chat
+  (`data-chat-canvas`, `bg-chat-bg`), panel kanan tema terang satu warna dengan sidebar (`[data-rail-column]` di
+  `styles.css`), kartu `bg-chat-surface`, kode inline `bg-code-inline`, `works-design.md` §2 dan Lampiran A, baris E1 di
+  `pemasangan-desain-baru.md` (nomor PR belum diisi).
 
-## Token baru (sudah ada di `styles.css`)
+## Gerbang lokal sesi B
 
-| Token | Utilitas Tailwind | Status pemasangan |
-|---|---|---|
-| `--shell`, `--shell-hover`, `--shell-selected` | `bg-shell`, `bg-shell-hover`, `bg-shell-selected` | sesi B (langkah 2) |
-| `--chat-bg` | `bg-chat-bg` | sesi B |
-| `--chat-fg` | `text-chat-fg` | sudah dipakai `.chat-prose` dan teks bubble pengguna |
-| `--chat-surface` | `bg-chat-surface` | composer sudah (`--color-composer`); kartu panel kanan sesi B |
-| `--ctl-line` | `border-ctl-line` | sesi B / E2 (belum dipakai) |
-| `--code-inline-bg` | `bg-code-inline` | sesi B (`inline-code.tsx`, sekarang `bg-surface`) |
-| `--surface-fill` | `bg-surface` (dan `hover:bg-surface`) | sudah, tanpa menyunting komponen |
+| Gerbang | Hasil |
+|---|---|
+| Vitest terfokus (`--maxWorkers=2`, 27 berkas) | 406 lulus, 1 gagal (`inline-code.test.tsx`, asersi kelas lama) |
+| `inline-code.test.tsx` sesudah asersi dibetulkan | lulus; 27 berkas tidak diulang penuh |
+| Typecheck | lulus |
+| Lint | 0 error, 86 warning |
+| Build UI | lulus |
+| Tes unit desktop (`units.test.mjs`) | lulus (exit 0) |
+| `desain-e1-interaksi.mjs after` | 42 layar, 0 kegagalan; font terpakai Geist, Source Serif 4, JetBrains Mono |
 
-- `--surface-fill`: terang `#f2f2f2` supaya sorotan dan isian `bg-surface` tidak hilang saat `--bg-elev` putih;
-  gelap dan tasku-light tetap `var(--bg-elev)`.
-- Bubble pengguna: `--color-chat-bubble` sekarang `var(--bg-elev-2)`.
-- tasku-light: `--muted` `#6b6358` menjadi `#6a6257` (yang lama 4,46:1 di atas `--shell-selected`), sama di `theme.mjs`.
-- Geist bawaan; stack ada di tiga tempat yang harus sama: `styles.css`, `lib/appearance.ts`, `public/theme-init.js`.
+## Sisa langkah
+
+1. **Tanya pemilik/koordinator (sumber bentrok):** brief meminta "fokus keyboard tetap terlihat", tetapi
+   `works-design.md` (KC-1, T7 opsi B, 2026-11-27) melarang cincin fokus dan penggantinya, dan `styles.css` memasang
+   `outline: none`. Sesi B tidak mengubah perilaku fokus.
+2. Baca `docs/contracts/git-ci-release.md` (belum dibaca), buka PR ke `main` (jangan merge), kawal `ci-ok`. Isi PR:
+   daftar periksa `works-design.md` §13, ringkasan banding mockup, dan catatan bahwa `chat-artifact-webapp.tsx` masih
+   memuat Inter dari Google Fonts di iframe widget (di luar cakupan).
+3. Isi nomor PR di `pemasangan-desain-baru.md`.
+4. Kirim screenshot ke pemilik sebelum merge. Enam pasangan (`docs/design/screenshots/desain-e1/before|after/`):
+   `light-landing-1280`, `dark-landing-1280`, `light-chat-code-1280`, `dark-chat-code-1280`, `light-rail-1280`,
+   `dark-rail-1280`.
+
+## Cacat yang masih terlihat
+
+- Chip filter sidebar terpotong ("De...", "Wha..."); sudah ada sebelum E1. `truncated-after.json` hanya berkurang
+  dibanding `before` (Geist lebih sempit), selain teks data seed dan path sementara di tab berkas. Tema kontras tidak
+  punya pembanding `before`.
+- Tema terang: composer dan chip saran sangat samar (sesuai mockup: putih, garis `#e5e5e5`).
+- Gelap dan tasku-light: tab bar dan kanvas chat dua warna (tab bar tetap `--bg`, sesuai mockup).
+- Tema terang: header blok kode dan kartu `bg-surface` masih abu (bentuk kartu adalah E2).
 
 ## Belum diperiksa
 
-- Tidak ada pemeriksaan visual atau Electron sesudah perubahan; kontras tinggi hanya lewat tes token.
-- Tema terang: hover `bg-surface` (`#f2f2f2`) sedikit lebih gelap daripada `active:bg-surface-2` (`#f5f5f5`).
-- Kartu ber-`bg-surface` tetap abu muda di tema terang (bentuk kartu adalah E2).
-- Pengguna yang dulu memilih preset "Default (Inter)" tidak bisa dibedakan dari yang tidak pernah memilih: mendapat Geist.
+- Tombol jendela native (tidak tertangkap screenshot CDP; hanya tes unit).
+- Kilatan saat membuka aplikasi (tidak direkam; hanya tes unit).
+- Fokus keyboard (lihat sisa langkah 1).
+- Tab editor tidak ada di aplikasi (`WORKSPACE_TAB_KINDS`); hanya tab file-preview yang dicek.
+- Zoom garis panel kanan sesudah inset fade diubah 6px ke 7px tidak dilihat ulang (skrip lulus).
 
-## Yang sudah ada
+## Catatan teknis
 
-- `apps/desktop/test/desain-e1-interaksi.mjs <before|after> [outDir]`. Perlu `apps/ui/dist` yang sudah dibangun.
-  `after` memeriksa token, font sebenarnya (CDP `CSS.getPlatformFontsForNode`), titik belum dibaca, gulir
-  horizontal, dan error renderer. `E1_TABS_ONLY=1` hanya layar tab.
-- `after` butuh atribut **`data-chat-canvas`** pada kanvas chat. Atribut itu belum ada; tambahkan di langkah 2.
-- `docs/design/screenshots/desain-e1/before/` dan `truncated-before.json` (pembanding teks terpotong).
-- Teks terpotong yang sudah ada sebelum perubahan: chip filter sidebar ("D...", "Wh...", "Tel...").
-- Tidak ada tab editor di aplikasi (`WORKSPACE_TAB_KINDS`); "editor" hanya bisa dicek lewat tab file-preview,
-  yang isinya "This tab view will be enabled in a future update."
-
-## Temuan
-
-- `--border-emphasis`/`--ctl-line` terang `#8e8e93` hanya 2,99 di atas `#f5f5f5`: kontrol berbatas garis diletakkan di
-  atas putih.
-
-## Sisa langkah (sesi B)
-
-- Keputusan koordinator (2026-12-23): pertahankan `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72`
-  (`works-design.md` §2.1 K28-1 Opsi A adalah acuan tunggal). Pada langkah 6, betulkan dua baris tabel §2 yang masih
-  `#4da3ff` (`--accent-link`) dan `rgba(0,0,0,.6)` (`--color-scrim`).
-
-2. **Komponen:**
-   - `app-sidebar.tsx`: aside ~L370 dan overlay ~L302 `bg-shell`; rowClass ~L135 pakai shell-hover/selected;
-     cek InboxBadge ~L163.
-   - `sidebar-recents.tsx`: ~L229 titik unread `bg-status-info-text`; ~L253 baris shell-hover/selected; judul
-     unread `font-semibold text-foreground` (~L290).
-   - `bots/team-list.tsx:308,359` `bg-shell-selected`.
-   - `routes/settings.tsx:227` nav `bg-shell`, "Back to app" hover shell-hover.
-   - Kanvas chat: `chat-pane-content.tsx:1076` `bg-chat-bg` + `data-chat-canvas`; juga
-     `side-chat-content.tsx:103`, `bots/bot-first-screen.tsx:308`, `chat-landing-state.tsx`. Tab bar tetap
-     `bg-background` (mockup), jadi overlay tombol jendela tidak berubah.
-   - Composer (`chat-composer.tsx` ~L954, `--color-composer`) dan kartu panel kanan
-     (`inspector/session-rail.tsx` ~L108-140) `chat-surface`; tema terang: panel kanan `--shell` + garis kiri.
-   - `inline-code.tsx` `bg-surface` menjadi `bg-code-inline` (bubble pengguna sudah selesai lewat token).
-6. **Dokumen:** `works-design.md` §2 (hapus catatan "belum ada di kode"), keputusan tasku-light dan kontras tinggi
-   + Lampiran A §11; baris E1 di `pemasangan-desain-baru.md`.
-7. **Verifikasi:** typecheck, lint, Vitest (`--maxWorkers=2`), build; jalankan skrip `after`; lihat semua
-   screenshot; bandingkan `truncated-before.json` dengan `truncated-after.json`.
-8. Baca `docs/contracts/git-ci-release.md` (belum dibaca), buka PR ke `main` (jangan merge), kawal `ci-ok`.
-
-`chat-artifact-webapp.tsx` memuat Inter dari Google Fonts di iframe widget: di luar cakupan, sebutkan di PR.
+- Token: `--shell*`, `--chat-bg`, `--chat-fg`, `--chat-surface`, `--code-inline-bg`, `--surface-fill` terpasang.
+  `--ctl-line` belum dipakai (E2).
+- Geist bawaan; stack ada di tiga tempat yang harus sama: `styles.css`, `lib/appearance.ts`, `public/theme-init.js`.
+  Pengguna yang dulu memilih "Default (Inter)" sekarang mendapat Geist.
+- tasku-light: `--muted` `#6a6257`. `--border-emphasis`/`--ctl-line` terang `#8e8e93` hanya 2,99 di atas `#f5f5f5`.
+- Skrip: `apps/desktop/test/desain-e1-interaksi.mjs <before|after> [outDir]`, perlu `apps/ui/dist` yang sudah dibangun;
+  `E1_TABS_ONLY=1` hanya layar tab.
+- Keputusan koordinator (2026-12-23): `--accent-link` gelap `#e5e5e5` dan overlay gelap `.72` dipertahankan.
