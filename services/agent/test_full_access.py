@@ -315,7 +315,12 @@ class ScheduleTests(Base):
         return job_store.create_job("j", "tulis", "daily", {"time": "08:00"}, mode=mode)
 
     def run_job(self, job, fn, mode="full_access", origin="scheduler"):
-        return self.turn(fn, conversation=self.new_conversation("manual", origin), channel="scheduler", route=job["id"], work_mode=mode)
+        # produksi: ``receive_message`` memasang mode job pada percakapan barunya
+        return self.turn(fn, conversation=self.new_conversation(mode, origin), channel="scheduler", route=job["id"], work_mode=mode)
+
+    def continuation(self, conversation, fn):
+        """Lanjutan otomatis: ``route`` = id tugas lanjutan, bukan id job; mode beku = full_access."""
+        return self.turn(fn, conversation=conversation, channel="scheduler", route="task-1", work_mode="full_access")
 
     def test_a_full_access_job_runs_and_lowering_it_applies_mid_run(self):
         job = self.job("full_access")
@@ -332,6 +337,35 @@ class ScheduleTests(Base):
     def test_a_manual_job_or_a_webhook_conversation_never_gets_it(self):
         self.assert_card(self.run_job(self.job("manual"), self.write, mode="manual"))
         self.assert_card(self.run_job(self.job("full_access"), self.write, origin="webhook"))
+
+    def lowered_mid_run(self, run, lower):
+        def fn():
+            conversation = run_context.current().conversation_id
+            first = self.write(f"{conversation}-a.txt")
+            lower(conversation)
+            return first, self.write(f"{conversation}-b.txt"), self.shell()
+
+        first, write, shell = run(fn)
+        self.assert_ran(first)
+        self.assert_card(write)
+        self.assert_card(shell)
+
+    def test_lowering_the_conversation_applies_to_an_auto_continuation(self):
+        self.lowered_mid_run(lambda fn: self.continuation(self.conversation, fn), lambda c: work_mode.set_mode(c, "manual"))
+
+    def test_lowering_the_conversation_or_deleting_the_job_applies_to_a_running_job(self):
+        job, gone = self.job("full_access"), self.job("full_access")
+        self.lowered_mid_run(lambda fn: self.run_job(job, fn), lambda c: work_mode.set_mode(c, "manual"))
+        self.lowered_mid_run(lambda fn: self.run_job(gone, fn), lambda _c: job_store.delete_job(gone["id"]))
+
+    def test_a_job_lowered_before_the_continuation_still_caps_it(self):
+        job = self.job("full_access")
+        conversation = self.new_conversation("full_access", "scheduler")
+        run = job_store.create_run(job["id"], "schedule", None)
+        job_store.finish_run(run["id"], "budget_exceeded", conversation_id=conversation)
+        self.assert_ran(self.continuation(conversation, self.write))
+        job_store.update_job(job["id"], {"mode": "manual"})
+        self.assert_card(self.continuation(conversation, lambda: self.write("b.txt")))
 
 
 class SubagentTests(test_subagents.DbCase):
@@ -360,6 +394,17 @@ class SubagentTests(test_subagents.DbCase):
     def test_what_the_child_reads_taints_the_parent(self):
         _, parent = self.delegate({work_mode.TURN_MODE_KEY: "full_access"}, lambda: untrusted.mark({}, "web:example.com"))
         self.assertEqual(parent[run_context.TAINT_KEY], "ext:subagent")
+
+    def test_a_child_of_a_scheduled_turn_follows_a_lowered_conversation(self):
+        def inside():
+            before = work_mode.full_access_active()
+            work_mode.set_mode("c1", "manual")
+            return before, work_mode.full_access_active(), work_mode.get("c1")
+
+        context = dataclasses.replace(run_context.current(), channel="scheduler", route="task-1", work_mode="full_access")
+        run_context.set_current(context)
+        seen, _ = self.delegate({work_mode.TURN_MODE_KEY: "full_access"}, inside)
+        self.assertEqual(seen, (True, False, "manual"))
 
     def test_a_child_of_a_manual_turn_is_not_full_access(self):
         seen, _ = self.delegate({work_mode.TURN_MODE_KEY: "manual"}, work_mode.full_access_active)

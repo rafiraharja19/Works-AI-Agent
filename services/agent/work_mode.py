@@ -112,22 +112,28 @@ def live_mode(context: run_context.RunContext) -> str:
         else:  # awal giliran: RunContext belum membawa Bot percakapan ini
             conversation = db.row("SELECT * FROM conversations WHERE id = ?", (context.conversation_id,)) if context.conversation_id else None
             policy = bot_policy.resolve_for_conversation(dict(conversation) if conversation else None, context.channel)
-        if policy is not None:
-            mode = policy.work_mode
-        elif context.channel == "scheduler" and valid(context.work_mode):
-            mode = context.work_mode
-        else:
-            mode = _stored(context.conversation_id)
-        if context.channel == "scheduler" and context.route:  # jadwal: tidak lebih longgar dari job yang berlaku sekarang
-            job = db.row("SELECT mode FROM scheduled_jobs WHERE id = ?", (context.route,))
-            if job is not None:
-                ceiling = job["mode"] if valid(job["mode"]) else DEFAULT_MODE
-                mode = min(mode, ceiling, key=bot_policy.WORK_MODE_ORDER.__getitem__)
+        mode = policy.work_mode if policy is not None else _stored(context.conversation_id)
+        if context.channel == "scheduler":  # salinan ``context.work_mode`` tidak dipakai: penurunan harus berlaku pada aksi berikutnya
+            mode = min([mode, *_job_limits(context)], key=bot_policy.WORK_MODE_ORDER.__getitem__)
         if mode == "full_access" and _from_others(context):
             return DEFAULT_MODE
         return mode if valid(mode) else DEFAULT_MODE
     except Exception:  # noqa: BLE001 - ragu = jangan longgarkan
         return DEFAULT_MODE
+
+
+def _job_limits(context: run_context.RunContext) -> list[str]:
+    """Mode job SAAT INI yang membatasi run jadwal dan lanjutan otomatisnya. Percakapan hasil jadwal tanpa job (dihapus) = manual.
+
+    ``route`` hanya id job pada eksekusi pertama; lanjutan memakai id tugas lanjutan, jadi job dicari juga lewat ``job_runs``."""
+    jobs = db.rows(
+        "SELECT mode FROM scheduled_jobs WHERE id = ? OR id IN (SELECT job_id FROM job_runs WHERE conversation_id = ?)",
+        (context.route, context.conversation_id),
+    )
+    if jobs:
+        return [job["mode"] if valid(job["mode"]) else DEFAULT_MODE for job in jobs]
+    origin = db.scalar("SELECT origin_channel FROM conversations WHERE id = ?", (context.conversation_id,))
+    return [DEFAULT_MODE] if origin == "scheduler" else []
 
 
 def _from_others(context: run_context.RunContext) -> bool:
