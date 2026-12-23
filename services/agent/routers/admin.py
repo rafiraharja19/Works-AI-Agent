@@ -125,7 +125,7 @@ def _file_access(path: str, conversation_id: Optional[str]) -> dict:
 async def file_access(body: FileAccessRequest) -> dict:
     """34.18a: keputusan saja untuk pratinjau berkas; isi dibaca proses utama Electron. Tidak ada di daftar putih perangkat remote."""
     if "\x00" in body.path:
-        raise HTTPException(status_code=400, detail="invalid path")
+        raise api_error(400, "invalid_path", "That path is not valid.")
     return await asyncio.to_thread(_file_access, body.path, body.conversation_id)
 
 
