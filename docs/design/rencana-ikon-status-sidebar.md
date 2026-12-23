@@ -27,8 +27,9 @@ Lampu pada chip Team, Bot, dan riwayat chat di sidebar kiri berpijar dan hanya d
 |---|---|---|
 | IS-1 | Sidebar kiri, tab, Activity, dan arsip memakai satu komponen ikon | Disetujui 2026-12-23 |
 | IS-2 | "Butuh Anda" dibagi tiga: bertanya, minta izin, gagal/budget habis | Disetujui 2026-12-23 |
-| IS-3 | Hanya spinner yang bergerak; judul memudar (L7.4) dihentikan | Disetujui 2026-12-23 |
-| IS-4 | Belum dibaca tetap titik biru diam + judul tebal (keputusan 2026-12-23) | Tetap |
+| IS-3 | *(direvisi pemilik 2026-12-23)* Bertanya, minta izin, gagal, dan belum dibaca **bergerak atau berkedip** supaya diperhatikan; bekerja berputar. Tanpa pijar; judul memudar (L7.4) dihentikan | Permintaan pemilik 2026-12-23 |
+| IS-7 | Gaya gerak: A gerak khas tiap keadaan (disarankan) atau B semua berkedip | Menunggu |
+| IS-4 | Belum dibaca tetap titik biru + judul tebal (keputusan 2026-12-23); titiknya kini bergerak (IS-3) | Tetap |
 | IS-5 | Ikon terisi, bukan garis, supaya terbaca di 13–16 px. Perisai dibuat polos karena tanda tanya di dalamnya tidak terbaca di ukuran itu dan mirip ikon "bertanya" | Menunggu |
 | IS-6 | Tanda Full access di Recents memakai `Zap` (sudah dipakai baris Team), bukan `TriangleAlert`, supaya tidak tertukar dengan "gagal" | Menunggu |
 
@@ -48,7 +49,24 @@ Prioritas dari atas ke bawah; Team dan rail mengambil yang tertinggi dari Bot-ny
 - Baris (Recents, tab, Activity, arsip): 16 px di kanan judul atau di awal baris Activity.
 - Avatar: lencana 18 px di Team dan rail, 16 px di Bot, beralas warna baris (biasa, hover, terpilih).
 - Tooltip dan `aria-label` memuat jumlah, misalnya "2 need your approval". Status tidak hanya disampaikan lewat warna.
-- Gerak dikurangi: spinner diam dan bentuknya tetap berbeda dari ikon lain.
+- Titik warna tab pilihan pengguna tidak ikut bergerak.
+
+### Gerak
+
+| Keadaan | A. Gerak khas (siklus 2,4 detik, bergerak ±0,9 detik lalu diam) | B. Berkedip |
+|---|---|---|
+| Minta izin | melompat kecil dua kali (3 px) | opasitas 1 → 0,25 → 1, 1,4 detik |
+| Bertanya | miring kiri dan kanan (20°) | sama |
+| Gagal | bergetar mendatar (2 px) | sama |
+| Belum dibaca | titik membesar sekali (1,55×) | sama |
+
+- Berlangsung sampai chat dibuka atau dijawab. Kedip tetap di bawah 3 kali per detik (WCAG 2.3.1).
+- Team yang terbuka: ikon Team diam dan hanya ikon Bot yang bergerak.
+- Hanya `transform` dan `opacity`; durasi menjadi token di `styles.css`.
+- `data-motion="reduced"` dan `prefers-reduced-motion`: semua diam, keadaan tetap terbaca dari bentuk. Ini juga menjadi cara pengguna menghentikan gerak (WCAG 2.2.2).
+
+### Lain-lain
+
 - Titik warna tab pilihan pengguna (`WorkspaceTabColorDot`) tidak berubah.
 
 ## 4. Irisan
@@ -58,7 +76,7 @@ Urutan: `36.0g → 36.0h`, setelah PR #1083 merge (PR itu mengubah `team-list.ts
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
 | 36.0g | **Jenis menunggu dan gagal.** Backend mengirim `waiting_kind` (`question`/`approval`) dari `kind` di kolom `questions` tabel `pending_tool_calls` (pola `_decision` di `routers/inbox.py`), tanpa migrasi; nilai kosong dianggap `question`. Sinyal Team dipecah menjadi enam keadaan §3; gagal tidak lagi menjadi "belum dibaca" | `services/agent/store/activity.py`, `services/agent/routers/inbox.py`, daftar percakapan, `lib/cross-team-signals.ts`, `lib/conversation-status.ts` | Tiap keadaan dan prioritasnya benar; toast dan jam tenang tidak berubah | pytest, Vitest | S-m |
-| 36.0h | **Komponen `StatusIcon`** di semua tempat §1; hapus `cross-team-dot--*`, `conv-lamp*`, `workspace-tab-working`, `title-fade`; catat di `works-design.md` (Status dot, §9, Lampiran A) | `components/ui/status-icon.tsx` *(baru)*, `team-list.tsx`, `sidebar-recents.tsx`, `tab-meta.tsx`, `cross-team-activity-popover.tsx`, `conversation-status-dot.tsx`, `app-toolbar.tsx`, `styles.css` | Sesuai mockup | Vitest, Electron terang + gelap, 1280 dan 720 | S-m |
+| 36.0h | **Komponen `StatusIcon`** di semua tempat §1; hapus `cross-team-dot--*`, `conv-lamp*`, `workspace-tab-working`, `title-fade`; catat di `works-design.md` (Status dot, §9, Lampiran A) | `components/ui/status-icon.tsx` *(baru)*, `team-list.tsx`, `sidebar-recents.tsx`, `tab-meta.tsx`, `cross-team-activity-popover.tsx`, `conversation-status-dot.tsx`, `app-toolbar.tsx`, `styles.css` | Sesuai mockup, termasuk gerak dan gerak dikurangi | Vitest, Electron terang + gelap, 1280 dan 720 | S-m |
 
 Skrip uji yang mencari titik lama ikut diperbarui: `35-5d-cross-team-signals-interaksi`, `l7-4-pudar-judul-interaksi`, `audit-14b-c-activity`, `p5-5-riwayat-interaksi`, `desain-e1-interaksi`.
 

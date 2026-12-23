@@ -1,7 +1,7 @@
 # Status: Ikon status pengganti lampu berpijar (36.0g, 36.0h)
 
-- **Tahap:** audit, draf rencana, dan mockup selesai; menunggu persetujuan pemilik (2026-12-23).
+- **Tahap:** audit, draf rencana, dan mockup selesai; revisi 1 (gerak perhatian) menunggu persetujuan pemilik (2026-12-23).
 - **Rencana:** [rencana-ikon-status-sidebar.md](../design/rencana-ikon-status-sidebar.md)
 - **Mockup:** [mockup-ikon-status-sidebar.html](../design/mockup-ikon-status-sidebar.html)
-- **Pemeriksaan mockup:** uji interaksi jsdom 50 lulus, 0 gagal; kontras ikon terendah 4,56:1 (dihitung). Belum dilihat di browser atau Electron.
+- **Pemeriksaan mockup:** uji interaksi jsdom 54 lulus, 0 gagal; kontras ikon terendah 4,56:1 (dihitung). Belum dilihat di browser atau Electron.
 - **Bergantung pada:** PR #1083 merge sebelum kode dikerjakan.
