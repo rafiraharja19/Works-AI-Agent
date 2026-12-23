@@ -12,13 +12,17 @@ export const FILE_FILTERS = {
   images: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
 };
 
-// CON, NUL, COM1 dst. tetap perangkat walau diberi ekstensi atau spasi di belakang.
+// CON, NUL, COM1 dst. (dicocokkan ke satu komponen; titik/spasi di belakang dibuang Windows).
 const SPECIAL_NAME = /^(con|prn|aux|nul|conin\$|conout\$|clock\$|(com|lpt)[0-9\u00b9\u00b2\u00b3])$/i;
 
-/** Galat bila jalur memuat nama perangkat Windows atau aliran data NTFS (`a.txt::$DATA`). Tidak menyentuh disk. */
-export function rejectDevicePath(path) {
+/**
+ * Galat bila jalur memuat nama perangkat Windows atau aliran data NTFS (`a.txt::$DATA`). Tidak menyentuh disk.
+ * `withExtension`: `aux.txt` juga dianggap perangkat (ketat, untuk pratinjau berkas); tanpa itu hanya komponen yang seluruhnya nama perangkat.
+ */
+export function rejectDevicePath(path, { withExtension = true } = {}) {
   if (/^[a-z]:/i.test(path) && path.slice(2).includes(":")) throw new Error("aliran data tidak diizinkan");
-  if (path.split(/[\\/]/).some((part) => SPECIAL_NAME.test(part.split(".")[0].trimEnd()))) throw new Error("nama khusus Windows tidak diizinkan");
+  const name = (part) => (withExtension ? part.split(".")[0].trimEnd() : part.replace(/[. ]+$/, ""));
+  if (path.split(/[\\/]/).some((part) => SPECIAL_NAME.test(name(part)))) throw new Error("nama khusus Windows tidak diizinkan");
 }
 
 /**
@@ -30,7 +34,7 @@ export function validatePath(value, kind = "dir") {
   if (typeof value !== "string" || !value || value.length > MAX_PATH || value.includes("\0")) throw new Error("jalur tidak valid");
   if (/^[\\/]{2}/.test(value)) throw new Error("jalur jaringan/perangkat tidak diizinkan");
   if (!isAbsolute(value)) throw new Error("jalur harus absolut");
-  rejectDevicePath(value);
+  rejectDevicePath(value, { withExtension: false });
   const path = resolve(value);
   let info;
   try {

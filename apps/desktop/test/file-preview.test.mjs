@@ -133,6 +133,19 @@ test("file-preview: folder dan berkas di atas 50 MB ditolak; tepat 50 MB boleh",
   }
 });
 
+test("validatePath: berkas sah bernama mirip perangkat tetap bisa dibuka; nama perangkat utuh ditolak", { skip: process.platform !== "win32" }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "works-nama-"));
+  try {
+    for (const name of ["aux.txt", "con.md", "aux.ts"]) {
+      writeFileSync(join(dir, name), "x");
+      assert.equal(validatePath(join(dir, name), "file"), join(dir, name));
+    }
+    for (const name of ["CON", "nul", "aux ", "COM1.", "LPT9"]) assert.throws(() => validatePath(join(dir, name), "any"), /nama khusus/, name);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("file-preview: biner dikenali dari byte NUL di 8 KB pertama dan isinya tidak dikirim", async () => {
   const t = setup();
   try {
