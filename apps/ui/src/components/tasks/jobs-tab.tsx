@@ -175,7 +175,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
           <FormRow label="Name" htmlFor={`${uid}-name`}>
             <input id={`${uid}-name`} className={pageInput} value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} placeholder="Morning summary" />
           </FormRow>
-          <FormRow label="What should Works do?" htmlFor={`${uid}-instruction`} description="It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running.">
+          <FormRow label="What should Works do?" htmlFor={`${uid}-instruction`} description={mode === "full_access" ? "It runs unattended." : "It runs unattended with the same permissions as chat. Risky actions wait for your approval instead of running."}>
             <textarea id={`${uid}-instruction`} className={pageTextarea} value={instruction} onChange={(e) => setInstruction(e.target.value)} required maxLength={8000} placeholder="Summarize the files in my notes folder and list anything due this week." />
           </FormRow>
           <SchedulePicker value={schedule} onChange={setSchedule} uid={uid} />

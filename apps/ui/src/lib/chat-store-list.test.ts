@@ -70,6 +70,15 @@ describe("daftar riwayat (S2-7)", () => {
     expect(result.current.conversations.find((item) => item.id === "c2")?.title).toBe("Baru");
   });
 
+  it("daftar yang hanya beda work_mode tetap diterapkan (lencana Full access di Recents, 31d.2)", async () => {
+    const { refreshConversationList, useChatStore } = await import("@/lib/chat-store");
+    api.listConversations.mockResolvedValueOnce([{ ...row("c1"), work_mode: "manual" }]).mockResolvedValue([{ ...row("c1"), work_mode: "full_access" }]);
+    const { result } = renderHook(() => useChatStore());
+    await act(() => refreshConversationList());
+    await act(() => refreshConversationList());
+    expect(result.current.conversations[0]?.work_mode).toBe("full_access");
+  });
+
   it("arsip di tengah pemuatan tetap membuang hasil daftar basi (tidak mengembalikan baris arsip)", async () => {
     const { refreshConversationList, archiveConversation, useChatStore } = await import("@/lib/chat-store");
     let resolveList!: (rows: unknown[]) => void;
