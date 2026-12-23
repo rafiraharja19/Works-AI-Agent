@@ -1,6 +1,6 @@
 # Audit navigasi Settings (2026-12-23)
 
-Patokan: aturan navigasi panel N-1 sampai N-9 di [works-design.md](works-design.md) §9 "Navigasi panel" dan mockup `mockup-navigasi-teams-bots.html` (disetujui pemilik 2026-12-23). Keduanya ditambahkan lewat PR terpisah. Diperiksa pada cabang 36.0a (PR #1080), dari kode dan sebagian screenshot. Aplikasi tidak dijalankan.
+Patokan: aturan navigasi panel N-1 sampai N-9 di [works-design.md](works-design.md) §9 "Navigasi panel" dan [mockup-navigasi-teams-bots.html](mockup-navigasi-teams-bots.html) (disetujui pemilik 2026-12-23). Halaman di luar Settings: [audit-navigasi-halaman.md](audit-navigasi-halaman.md). Diperiksa pada cabang 36.0a (PR #1080), dari kode dan sebagian screenshot. Aplikasi tidak dijalankan.
 
 | Nomor | Aturan singkat |
 |---|---|
