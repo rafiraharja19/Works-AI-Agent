@@ -16,6 +16,7 @@ from unittest import mock
 import anyio
 
 import process_manager
+import work_mode
 from cli_engine import claude
 from cli_engine.base import EngineError, SessionSpec
 from cli_engine.testing import fake_claude as fake
@@ -23,6 +24,9 @@ from cli_engine.testing.contract import FAKE_SECRETS, EngineContract, alive
 from store import db
 
 FIXTURES = Path(__file__).parent / "cli_engine" / "testing" / "fixtures"
+# Jalan pintas "tanpa izin" milik Claude, Codex, dan ACP. Tidak satu pun boleh dirakit, di mode apa pun (sesi 37.3).
+BYPASS = ("bypassPermissions", "dangerously-skip-permissions", "dangerously_skip", "dangerously-bypass-approvals-and-sandbox", "danger-full-access",
+          "dangerFullAccess", "approval_policy=never", "approvalPolicy", "ask-for-approval", "--full-auto", "--yolo", "allow_all", "dontAsk")
 
 
 class ClaudeContractTests(EngineContract, unittest.IsolatedAsyncioTestCase):
@@ -169,6 +173,16 @@ class SdkClientTests(unittest.IsolatedAsyncioTestCase):
             result = await client._transport._options.can_use_tool("Bash", {}, None)
             self.assertEqual((result.behavior, getattr(result, "message", None)), expected)
 
+    async def test_no_work_mode_builds_a_bypass_flag(self) -> None:
+        for mode in work_mode.MODES:
+            for read_only in (False, True):
+                spec = SessionSpec(mode=mode, read_only=read_only)
+                client = claude.SdkClient(spec, {**claude.build_options(spec), "cli_path": sys.executable}, self.refuse)
+                command = " ".join(client._transport._build_command())
+                self.assertIn("--permission-mode", command)
+                for needle in BYPASS:
+                    self.assertNotIn(needle, command, f"{mode} read_only={read_only}")
+
     @unittest.skipUnless(sys.platform == "win32", "Job Object Windows")
     async def test_job_kills_the_children_of_an_sdk_process(self) -> None:
         python = sys._base_executable  # python venv adalah peluncur: interpreternya anak yang bisa lahir sebelum job
@@ -217,6 +231,14 @@ class SdkClientTests(unittest.IsolatedAsyncioTestCase):
 
 
 class BoundaryTests(unittest.TestCase):
+    def test_no_engine_source_knows_a_bypass_flag(self) -> None:
+        sources = [path for path in Path(claude.__file__).parent.rglob("*.py") if "testing" not in path.parts]
+        self.assertIn("claude.py", [path.name for path in sources])
+        for path in sources:
+            source = path.read_text(encoding="utf-8")
+            for needle in BYPASS:
+                self.assertNotIn(needle, source, path.name)
+
     def test_adapter_never_reads_credentials_or_registers_itself(self) -> None:
         source = Path(claude.__file__).read_text(encoding="utf-8")
         for needle in (".credentials", "credentials.json", "open(", "read_text", "registry.register"):
