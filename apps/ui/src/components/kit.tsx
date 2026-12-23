@@ -104,7 +104,7 @@ const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-c
  * Dengan `onClick` (K2) seluruh baris menjadi satu tombol: `children` harus tanpa kontrol interaktif dan `htmlFor` diabaikan.
  */
 export function Row({ label, description, htmlFor, icon, onClick, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; onClick?: () => void; children?: ReactNode }) {
-  // Di dalam <button> hanya boleh isi frasa, dan <label> tidak boleh.
+  // Di dalam tombol hanya boleh isi frasa, dan label tidak boleh.
   const Box = onClick ? "span" : "div";
   const Label = onClick ? "span" : "label";
   const content = (
