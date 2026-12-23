@@ -1,6 +1,6 @@
 # 37.2 mesin Claude Code: serah terima sesi 2 ke sesi berikutnya (2026-12-23)
 
-Cabang `fase-37-2-claude-engine`, belum ada PR. Rencana teknis: [rencana](../design/rencana-fase-37-2-claude-engine.md). Sesi 2 berhenti karena batas 2 kali compact.
+Cabang `fase-37-2-claude-engine`. **Sesi 3 (di bawah) menutup daftar "Sisa"; tinggal PR ke `main`: kawal `ci-ok`, jangan merge.** Rencana teknis: [rencana](../design/rencana-fase-37-2-claude-engine.md). Sesi 2 berhenti karena batas 2 kali compact.
 
 ## Selesai
 - Sesi 1, bagian A sampai E: `05559dbb`, `06eff840`, `2532320d`, `cbe8b582`, `bd252a26`.
