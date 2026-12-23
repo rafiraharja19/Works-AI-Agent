@@ -86,8 +86,8 @@
  */
 
 @theme inline {
-  --font-display: "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Symbols 2", sans-serif;
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Symbols 2", sans-serif;
+  --font-display: "Geist", "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Symbols 2", sans-serif;
+  --font-sans: "Geist", "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Symbols 2", sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", "Symbols Nerd Font Mono", "Noto Sans Symbols 2", monospace;
   --font-serif: "Source Serif 4", "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", "Noto Sans Symbols 2", serif;
 
@@ -108,8 +108,16 @@
   --radius-full: 9999px;
 
   --color-background: var(--bg);
-  --color-surface: var(--bg-elev);
+  --color-surface: var(--surface-fill);
   --color-surface-2: var(--bg-elev-2);
+  --color-shell: var(--shell);
+  --color-shell-hover: var(--shell-hover);
+  --color-shell-selected: var(--shell-selected);
+  --color-chat-bg: var(--chat-bg);
+  --color-chat-fg: var(--chat-fg);
+  --color-chat-surface: var(--chat-surface);
+  --color-ctl-line: var(--ctl-line);
+  --color-code-inline: var(--code-inline-bg);
   --color-paper: var(--paper);
   --color-scrim: var(--scrim);
   --color-foreground: var(--fg);
@@ -182,9 +190,9 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --color-chat-bubble: var(--bg-elev);
-  --color-chat-bubble-foreground: var(--fg);
-  --color-composer: var(--bg-elev);
+  --color-chat-bubble: var(--bg-elev-2);
+  --color-chat-bubble-foreground: var(--chat-fg);
+  --color-composer: var(--chat-surface);
   --color-composer-foreground: var(--fg);
   --color-composer-muted: var(--muted); /* = --text-muted mockup (_root); kontras di atas --bg-elev dijaga tes token */
 
@@ -331,24 +339,33 @@
   --code-match-active-ring: #fde68a;
   --code-line-highlight-bg: rgba(250, 204, 21, 0.12);
   --code-line-highlight-bar: #facc15;
+  --shell: #2a2a2a; /* sidebar kiri dan sidebar Settings (§2) */
+  --shell-hover: #303030;
+  --shell-selected: #353535;
+  --chat-bg: #151515; /* kanvas percakapan */
+  --chat-fg: #d6d6d6; /* teks percakapan; tidak lebih tajam dari --fg di --shell (§2.0) */
+  --chat-surface: #1e1e1e; /* composer dan kartu di dalam percakapan */
+  --ctl-line: #7a7a7a; /* garis kontrol di jendela Activity */
+  --code-inline-bg: #1e1e1e; /* latar kode sebaris */
+  --surface-fill: var(--bg-elev); /* isi utilitas bg-surface (hover, isian) */
 }
 
 /* Light */
 :root[data-theme="light"] {
   --bg: #ffffff;
-  --bg-elev: #f2f2f7;
-  --bg-elev-2: #e5e5ea;
-  --card: #f2f2f7;
-  --pop: #f2f2f7;
-  --pop-hl: #e5e5ea;
-  --selected: var(--bg-elev-2); /* baris selected = surface-2 seperti sebelum 28.9b */
-  --grouped-bg: var(--bg-elev); /* abu #f2f2f7 */
+  --bg-elev: #ffffff;
+  --bg-elev-2: #f5f5f5;
+  --card: #ffffff;
+  --pop: #ffffff;
+  --pop-hl: var(--shell-hover);
+  --selected: #eaeaea; /* baris terpilih */
+  --grouped-bg: var(--bg); /* putih, kartu dibedakan garis */
   --grouped-card: var(--bg); /* kartu putih */
-  --fg: #000000;
-  --muted: rgba(60, 60, 67, 0.75);
+  --fg: #0a0a0a;
+  --muted: #696969;
   --tertiary: rgba(60, 60, 67, 0.3);
-  --border: rgba(60, 60, 67, 0.29);
-  --border-strong: rgba(60, 60, 67, 0.4);
+  --border: #e5e5e5;
+  --border-strong: #e5e5e5;
   --border-emphasis: #8e8e93; /* batas kontrol interaktif >= 3:1 */
   --switch-on: var(--accent);
   --switch-off: #86868b;
@@ -404,6 +421,15 @@
   --code-match-active-ring: #fde68a;
   --code-line-highlight-bg: rgba(250, 204, 21, 0.12);
   --code-line-highlight-bar: #facc15;
+  --shell: #f5f5f5; /* sidebar kiri dan sidebar Settings (§2) */
+  --shell-hover: #efefef;
+  --shell-selected: #eaeaea;
+  --chat-bg: #ffffff; /* kanvas percakapan */
+  --chat-fg: #272727; /* teks percakapan; tidak lebih tajam dari --fg di --shell (§2.0) */
+  --chat-surface: #ffffff; /* composer dan kartu di dalam percakapan */
+  --ctl-line: #8e8e93; /* garis kontrol di jendela Activity */
+  --code-inline-bg: var(--bg-elev-2); /* latar kode sebaris */
+  --surface-fill: #f2f2f2; /* bg-surface: tetap terlihat di atas putih, teks di atas tint di atasnya >= 4,5:1 */ /* isi utilitas bg-surface (hover, isian) */
 }
 
 /* Tasku light (P27): terang, krem hangat + terakota; gaya Works tetap (docs/design/tasku-light/laporan.md §2, §4) */
@@ -418,7 +444,7 @@
   --grouped-bg: var(--bg);
   --grouped-card: #fffaee;
   --fg: #1a1610;
-  --muted: #6b6358;
+  --muted: #6a6257; /* 4,5:1 di atas --shell-selected */
   --tertiary: rgba(26, 22, 16, 0.3);
   --border: rgba(26, 22, 16, 0.12);
   --border-strong: rgba(26, 22, 16, 0.24);
@@ -477,6 +503,15 @@
   --code-match-active-ring: #fde68a;
   --code-line-highlight-bg: rgba(250, 204, 21, 0.12);
   --code-line-highlight-bar: #facc15;
+  --shell: #f3ecdc; /* sidebar kiri dan sidebar Settings (§2) */
+  --shell-hover: #ece3cd;
+  --shell-selected: #e9dfc8;
+  --chat-bg: #faf3e1; /* kanvas percakapan */
+  --chat-fg: #353129; /* teks percakapan; tidak lebih tajam dari --fg di --shell (§2.0) */
+  --chat-surface: #fffaee; /* composer dan kartu di dalam percakapan */
+  --ctl-line: var(--border-emphasis); /* garis kontrol di jendela Activity */
+  --code-inline-bg: #ece3cd; /* latar kode sebaris */
+  --surface-fill: var(--bg-elev); /* isi utilitas bg-surface (hover, isian) */
 }
 
 /* Mode kontras lebih (OS atau fixture dev): menguatkan teks sekunder, aksen, dan seluruh batas kontrol. */
@@ -489,6 +524,13 @@
   --border-strong: #b8b8b8;
   --border-emphasis: #e5e5e5;
   --disabled-fg: #d4d4d4;
+  --shell: var(--bg-elev);
+  --shell-hover: var(--bg-elev-2);
+  --shell-selected: var(--selected);
+  --chat-bg: var(--bg);
+  --chat-fg: var(--fg);
+  --chat-surface: var(--bg-elev);
+  --ctl-line: var(--border-emphasis);
 }
 
 :root[data-theme="tasku-light"][data-contrast="more"] {
@@ -500,6 +542,8 @@
   --border-strong: #4e473c;
   --border-emphasis: #2d281f;
   --disabled-fg: #3d362b;
+  --chat-fg: var(--fg);
+  --ctl-line: var(--border-emphasis);
 }
 
 :root[data-theme="light"][data-contrast="more"] {
@@ -511,6 +555,9 @@
   --border-strong: #48484a;
   --border-emphasis: #1c1c1e;
   --disabled-fg: #3a3a3c;
+  --fg: #000000;
+  --chat-fg: var(--fg);
+  --ctl-line: var(--border-emphasis);
 }
 
 @media (prefers-contrast: more) {
@@ -523,6 +570,13 @@
     --border-strong: #b8b8b8;
     --border-emphasis: #e5e5e5;
     --disabled-fg: #d4d4d4;
+    --shell: var(--bg-elev);
+    --shell-hover: var(--bg-elev-2);
+    --shell-selected: var(--selected);
+    --chat-bg: var(--bg);
+    --chat-fg: var(--fg);
+    --chat-surface: var(--bg-elev);
+    --ctl-line: var(--border-emphasis);
   }
 
   :root[data-theme="tasku-light"] {
@@ -534,6 +588,8 @@
     --border-strong: #4e473c;
     --border-emphasis: #2d281f;
     --disabled-fg: #3d362b;
+    --chat-fg: var(--fg);
+    --ctl-line: var(--border-emphasis);
   }
 
   :root[data-theme="light"] {
@@ -545,6 +601,9 @@
     --border-strong: #48484a;
     --border-emphasis: #1c1c1e;
     --disabled-fg: #3a3a3c;
+    --fg: #000000;
+    --chat-fg: var(--fg);
+    --ctl-line: var(--border-emphasis);
   }
 }
 
@@ -1451,6 +1510,9 @@ button:not(:disabled):active {
  */
 @layer components {
   /* Di layer components agar utilitas heading (jarak atas/bawah per level) tetap menang atas jarak blok umum. */
+  .chat-prose {
+    color: var(--chat-fg);
+  }
   .chat-prose > * + * {
     margin-top: var(--chat-block-gap);
   }
