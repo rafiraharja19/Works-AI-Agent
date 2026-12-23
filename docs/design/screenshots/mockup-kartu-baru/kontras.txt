@@ -1,0 +1,45 @@
+geist light 1280 k3=in hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 1280 k3=in hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 1280 k3=out hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 1280 k3=out hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 720 k3=in hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 720 k3=in hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 720 k3=out hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist light 720 k3=out hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 1280 k3=in hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 1280 k3=in hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 1280 k3=out hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 1280 k3=out hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 720 k3=in hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 720 k3=in hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 720 k3=out hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+geist dark 720 k3=out hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:unloaded,MockGeist:loaded
+inter light 1280 k3=in hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 1280 k3=in hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 1280 k3=out hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 1280 k3=out hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 720 k3=in hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 720 k3=in hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 720 k3=out hf=full: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter light 720 k3=out hf=inset: kontras min usulan 4.92 ("Klik tombol untuk membuka."), sebelum 4.53 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 1280 k3=in hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 1280 k3=in hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 1280 k3=out hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 1280 k3=out hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 720 k3=in hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 720 k3=in hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 720 k3=out hf=full: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+inter dark 720 k3=out hf=inset: kontras min usulan 5.75 ("On"), sebelum 5.45 ("On"); gulir samping 0; terpotong 0; fonts MockInter:loaded,MockGeist:unloaded
+klik tombol gelap: OK
+klik lebar 720: OK
+klik font Inter: OK
+klik judul K3 di luar: OK
+klik garis menjorok: OK
+klik saklar: OK
+klik baris K2: OK
+klik lipat K4: OK
+klik dialog buka: OK
+klik Escape tutup: OK
+klik popover: OK
+klik penggeser: OK
+error halaman: 0; kegagalan: 0
