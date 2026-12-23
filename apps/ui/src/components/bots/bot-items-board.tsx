@@ -189,7 +189,7 @@ export function BotItemsPanel({ team, onClose }: { team: BotTeamSummary; onClose
   const summary = failed
     ? "Items unavailable"
     : !query.data
-      ? "Loading…"
+      ? "Checking items…"
       : [needYou ? `${needYou} need you` : "", working ? `${working} working` : ""].filter(Boolean).join(" · ") || "Nothing running";
 
   const row = (item: BotItem) => {

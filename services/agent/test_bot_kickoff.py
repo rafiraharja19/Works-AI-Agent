@@ -273,6 +273,7 @@ class FirstMessageConversationTests(Base):
             mock.patch.object(stream_response, "set_ai_status"),
             mock.patch.object(stream_response, "schedule_summary_refresh"),
             mock.patch.object(stream_response, "web_search_configured", return_value=False),
+            mock.patch.object(stream_response, "_maybe_generate_title", return_value=None),  # judul memanggil model
         ):
             res = self.client.post("/api/chat/stream", data={"message": "hello", "conversation_id": conversation_id})
         self.assertEqual(res.status_code, 200, res.text)
