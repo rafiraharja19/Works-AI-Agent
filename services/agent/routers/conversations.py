@@ -13,6 +13,9 @@ import learning
 import memory_extract
 import provider_router
 import tools_todo
+from cli_engine.registry import registry as engine_registry
+from routers.engines import MODEL_ID
+from run_manager import manager as run_manager
 from store import audit, chat_data
 from store import chapters as chapters_store
 
@@ -58,6 +61,13 @@ class CompactRequest(BaseModel):
 class ModelBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    model: Optional[str] = Field(default=None, max_length=128)
+
+
+class EngineBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    engine: Optional[str] = Field(max_length=40)  # wajib: body kosong tidak boleh mengosongkan diam-diam
     model: Optional[str] = Field(default=None, max_length=128)
 
 
@@ -321,6 +331,46 @@ async def put_conversation_model(conversation_id: str, body: ModelBody) -> dict:
         summary="ganti model percakapan", detail={"conversation_id": conversation_id, "from": result["previous"], "to": result["model"]}, actor="user",
     )
     return {"model": result["model"], "cache_reset": result["cache_reset"]}
+
+
+@router.get("/api/conversations/{conversation_id}/engine")
+async def get_conversation_engine(conversation_id: str) -> dict:
+    """Mesin CLI percakapan ini (``null`` = loop Works) dan modelnya (37.2)."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation
+
+        conversation = get_or_create_conversation(conversation_id)
+        return {"engine": conversation.get("engine_id"), "model": conversation.get("engine_model")}
+
+    return await asyncio.to_thread(work)
+
+
+@router.put("/api/conversations/{conversation_id}/engine")
+async def put_conversation_engine(conversation_id: str, body: EngineBody) -> dict:
+    """Pilih mesin CLI yang dinyalakan untuk SATU percakapan; ``engine: null`` kembali ke loop Works."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation, set_engine
+
+        conversation = get_or_create_conversation(conversation_id)
+        engine = body.engine or None
+        model = (body.model or None) if engine else None
+        if engine is not None and not engine_registry.is_enabled(engine):
+            raise api_error(400, "engine_unavailable", "That engine is not available.")
+        if model is not None and not MODEL_ID.match(model):
+            raise api_error(400, "invalid_model", "That model name is not valid.")
+        set_engine(conversation_id, engine, model)
+        return {"previous": conversation.get("engine_id"), "engine": engine, "model": model}
+
+    if run_manager.active_for(conversation_id):
+        raise api_error(409, "run_active", "Stop the run before changing the engine.")
+    result = await asyncio.to_thread(work)
+    await asyncio.to_thread(
+        audit.record, "conversation:engine", "admin", "approved",
+        summary="ganti mesin percakapan", detail={"conversation_id": conversation_id, "from": result["previous"], "to": result["engine"], "model": result["model"]}, actor="user",
+    )
+    return {"engine": result["engine"], "model": result["model"]}
 
 
 @router.delete("/api/conversations/{conversation_id}")

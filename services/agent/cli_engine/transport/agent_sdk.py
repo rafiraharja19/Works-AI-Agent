@@ -1,7 +1,7 @@
-"""Lingkungan untuk Claude Agent SDK (adapter 37.2; SDK belum dipasang).
+"""Lingkungan untuk Claude Agent SDK (adapter 37.2).
 
 SDK menggabungkan ``env`` di atas ``os.environ`` backend, jadi variabel di luar daftar yang diizinkan harus ditimpa kosong.
-shortcut: perilaku gabung itu dan nilai kosong = tidak diset BELUM diverifikasi terhadap SDK terpasang; wajib diuji di 37.2.
+shortcut: nilai kosong = tidak diset terbukti pada SDK 0.2.190 hanya untuk ``ANTHROPIC_API_KEY``; uji ulang saat menaikkan versi.
 """
 
 from __future__ import annotations

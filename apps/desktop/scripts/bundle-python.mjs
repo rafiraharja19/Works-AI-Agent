@@ -55,10 +55,12 @@ function prune(folder) {
   }
 }
 prune(out);
+// Wheel claude-agent-sdk membawa claude.exe sendiri (ratusan MB, lisensi Claude Code, bukan MIT): Works hanya memakai CLI milik pemilik.
+rmSync(join(out, "Lib", "site-packages", "claude_agent_sdk", "_bundled"), { recursive: true, force: true });
 
 // 4. Uji asap: impor modul yang dibutuhkan backend memakai Python bundel itu sendiri (bukan Python mesin).
 const bundled = join(out, "python.exe");
-const check = run(bundled, ["-I", "-c", "import sys, fastapi, uvicorn, mcp, sqlite_vec, cryptography, google.genai, sqlite3; print(sys.version.split()[0], 'ok')"], { env: { ...process.env, PYTHONPATH: "", PYTHONHOME: "" } });
+const check = run(bundled, ["-I", "-c", "import sys, fastapi, uvicorn, mcp, sqlite_vec, cryptography, google.genai, sqlite3, claude_agent_sdk; print(sys.version.split()[0], 'ok')"], { env: { ...process.env, PYTHONPATH: "", PYTHONHOME: "" } });
 console.log(`Uji asap: ${check}`);
 
 let bytes = 0;

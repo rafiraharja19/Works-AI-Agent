@@ -97,6 +97,8 @@ from capability_repair import (
 from response_telemetry import MAX_MODEL_SWITCHES, ResponseTelemetry
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from router import classify_message
+from chat_pipeline import engine_turn
+from store import engine_sessions
 from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
@@ -495,7 +497,12 @@ async def _stream_chat_response(
             prefers_brief=prefers_brief,
         )
         edit_sources: list = []
-        if route.task_kind in ("TEXT", "IMAGE_GEN") and not side_chat_mode:
+        # 37.2: percakapan bermesin tidak pernah jatuh ke loop Works; incognito dan side chat tetap loop Works.
+        engine_id = None if (incognito or side_chat_mode) else conversation.get("engine_id")
+        if engine_id:
+            engine_turn.check_turn(has_files=bool(file_refs or upload_candidates))
+            route = engine_turn.route_for(route, engine_id, conversation.get("engine_model"))
+        if route.task_kind in ("TEXT", "IMAGE_GEN") and not side_chat_mode and not engine_id:
             # 15.2-f: permintaan mengubah gambar (lampiran atau gambar buatan sebelumnya) masuk jalur IMAGE_GEN sebagai edit.
             edit_sources = await asyncio.to_thread(image_edit.resolve_sources, message, upload_candidates, conversation["id"])
             if edit_sources and route.task_kind != "IMAGE_GEN":
@@ -503,7 +510,7 @@ async def _stream_chat_response(
         if route.task_kind == "TTS":  # kata kunci TTS ("bacakan") tidak punya jalur sendiri: giliran ini teks biasa, jadi /model dan peran tetap berlaku (21.7-8, AB-03-17)
             route = dataclasses.replace(route, task_kind="TEXT")
         primary_role_model = None
-        if route.task_kind == "TEXT":
+        if route.task_kind == "TEXT" and not engine_id:
             turn_has_image = provider_router.turn_has_image(file_refs)
             primary_role_model = await asyncio.to_thread(provider_router.primary_role_model, turn_has_image)
             # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.
@@ -738,7 +745,7 @@ async def _stream_chat_response(
                     logger.warning(f"simpan otomatis dilewati: {type(exc).__name__}")
 
         response_outline = None
-        if (outline_enabled() and rollout_cohort != COHORT_LEGACY and route.task_kind != "IMAGE_GEN"
+        if (outline_enabled() and rollout_cohort != COHORT_LEGACY and route.task_kind != "IMAGE_GEN" and not engine_id
                 and not (file_resolution is not None and file_resolution.needs_clarification)):
             response_outline = validate_outline(getattr(prompt, "response_outline", None))
         if response_outline is not None:
@@ -759,7 +766,17 @@ async def _stream_chat_response(
             images_private=incognito,
         )
 
-        if route.task_kind == "IMAGE_GEN":
+        engine_usage: dict = {}
+        if engine_id:
+            async with aclosing(engine_turn.stream(
+                engine_id, conversation.get("engine_model"), conversation["id"], message, finalizer, engine_usage,
+            )) as engine_frames:
+                async for frame in engine_frames:
+                    yield _sse(frame)
+            leftover_steer = steer_inbox.clear(conversation["id"])
+            if leftover_steer:
+                yield _sse({"type": "steer_unused", "items": leftover_steer})
+        elif route.task_kind == "IMAGE_GEN":
             try:
                 image_bytes = await asyncio.to_thread(generate_image, message, telemetry=telemetry, **({"source_images": edit_sources} if edit_sources else {}))
             except ImageGenerationError as exc:
@@ -1074,7 +1091,7 @@ async def _stream_chat_response(
         if route.task_kind != "IMAGE_GEN":
             for segment_event in finalizer.iter_empty_notice():
                 yield _sse(segment_event)
-        final_events, finalized = finalizer.finalize(allow_action_artifact=route.task_kind != "IMAGE_GEN" and not side_chat_mode)
+        final_events, finalized = finalizer.finalize(allow_action_artifact=route.task_kind != "IMAGE_GEN" and not side_chat_mode and not engine_id)
         for segment_event in final_events:
             yield _sse(segment_event)
         clean_message = finalized.content
@@ -1095,6 +1112,8 @@ async def _stream_chat_response(
         save_failed = False
         turn_usage = _message_usage(telemetry, route.model)  # R4a: angka yang sama dipersist dan dikirim di frame penutup
         actual_model = turn_usage.pop("actual_model", None) or route.model
+        if engine_id:
+            turn_usage.update(engine_usage, cost_usd=None)  # langganan CLI: biaya tidak diketahui Works
 
         # Konten (teks + artifact) sudah sukses dikirim ke klien di atas.
         # Kegagalan menyimpan ke database di titik ini TIDAK BOLEH ditampilkan
@@ -1151,6 +1170,8 @@ async def _stream_chat_response(
                 await asyncio.to_thread(touch_conversation, conversation["id"])
                 assistant_message_id = assistant_message["id"]
                 assistant_created_at = assistant_message.get("created_at")
+                if engine_id:
+                    await asyncio.to_thread(engine_sessions.mark_seen, conversation["id"], engine_id, assistant_message_id)
                 schedule_summary_refresh(
                     conversation,
                     fetch_fn=lambda cid, limit: get_recent_messages(conversation_id=cid, limit=limit),

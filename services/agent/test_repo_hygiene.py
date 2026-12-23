@@ -196,5 +196,10 @@ class RepoHygieneTests(unittest.TestCase):
         self.assertEqual(hits, [], f"Rujukan apple-design.md (pensiun) masih ada di aturan aktif/kode: {hits}")
 
 
+    def test_desktop_bundle_drops_the_cli_shipped_inside_the_agent_sdk(self) -> None:
+        """Wheel ``claude-agent-sdk`` membawa ``claude.exe`` (lisensi terpisah); installer tidak boleh memuatnya."""
+        script = (REPO_ROOT / "apps" / "desktop" / "scripts" / "bundle-python.mjs").read_text(encoding="utf-8")
+        self.assertRegex(script, r'rmSync\(join\(out, "Lib", "site-packages", "claude_agent_sdk", "_bundled"\)')
+
 if __name__ == "__main__":
     unittest.main()
