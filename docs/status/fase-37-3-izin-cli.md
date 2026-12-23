@@ -1,11 +1,11 @@
-# 37.3 izin satu pintu mesin CLI: serah terima sesi 2a (2026-12-23)
+# 37.3 izin satu pintu mesin CLI: serah terima sesi 2b-1 (2026-12-23)
 
-- Status: sesi 2a selesai (fungsi keputusan). Berikutnya sesi 2b (kartu hidup).
-- Cabang: `fase-37-3-izin-cli`, dasar `c0e1dc2e`. PR belum dibuka.
+- Status: sesi 2b-1 selesai (kartu izin hidup, backend dan jalur jawab desktop). Berikutnya sesi 2b-2 (Telegram, WhatsApp, email).
+- Cabang: `fase-37-3-izin-cli`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 0 dari 8
 - Self-taint `cli_engine`: disetujui koordinator, dikerjakan di sesi 3, belum ada kodenya.
-- `engine_turn.py` belum memakai penangan (masih `None`).
+- Tool bawaan Claude tetap mati: perilaku untuk pemilik belum berubah. Kartu baru dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
 ## Yang sudah ada
 
@@ -14,11 +14,15 @@
 - `SessionManager._permission` memakai `handler.timeout_seconds()` bila ada (batas kartu + 60 detik).
 - Tes: `services/agent/test_cli_permissions.py`.
 
-## Cara memasang di sesi 2b
+## Kartu hidup (sesi 2b-1)
 
-- `cwd` = `SessionSpec.cwd`; penangan diberikan ke `sessions.run_turn` di `chat_pipeline/engine_turn.py`, di dalam `run_context` giliran (butuh `task_id` dan `conversation_id`).
-- `ask(approval)` menerima approval berbentuk sama dengan Works (`approval["question"]`) dan mengembalikan `[{"selected": [id atau label]}]`. Kedaluwarsa dan pembatalan sudah ditangani penangan; `ask` cukup menunggu.
-- Penangan melempar `StopTurn` untuk "tolak dan hentikan"; `permissions.decide` mengubahnya menjadi `permission_handler_error`.
+- `cli_engine/live_cards.py`: registri memori, tanpa baris `pending_tool_calls`. Mati bersama proses; replay sesudah restart tidak menampilkan kartu. `ask` dipasang di `chat_pipeline/engine_turn.py`.
+- `run_manager`: aliran berhenti sesudah frame kartu, run tetap hidup. Kartu yang dijawab diganti frame `card_closed` (memori dan store).
+- Jawaban: `POST /api/chat/ask-user-response` mengalirkan run yang sama dari 0; `DELETE /api/pending-tool-calls/{id}` = tolak dan hentikan. UI tidak diubah: diputar dari 0, teks sebelum kartu ikut.
+- Kanal yang mendapat kartu: desktop dan Web Remote (`live_cards.CHANNELS`). Kanal lain = tolak.
+- "Always allow" tidak muncul: rute aturan menjawab 404 untuk id `live-`.
+- Hard Stop menghentikan run berkartu hanya bila run itu boleh bertindak tanpa kartu (K-14). Run Manual dengan kartu terbuka tetap menunggu.
+- Tes: `services/agent/test_cli_cards.py`.
 
 ## Keputusan sesi ini yang perlu diketahui pemilik
 
@@ -38,22 +42,24 @@
 
 ## Sisa
 
-1. Sesi 2b: kartu hidup (desktop, Telegram, kedaluwarsa, Stop, restart, jawaban ganda, percakapan lain, `DELETE`); pastikan tidak ada "Always allow". Lihat catatan di bawah.
+1. Sesi 2b-2: Telegram, WhatsApp, email. Lihat catatan di bawah.
 2. Sesi 3: Full access, Hard Stop, self-taint.
 3. Butir 4, 5, 7: `PreToolUse`, tool bawaan, `_find_cli` dan Git Bash; ADR, `docs/security-model.md`, PR, `ci-ok`. Butir 4 memakai CLI asli; bila `PreToolUse` tidak menangkap perintah yang diizinkan otomatis, berhenti dan tanya. Butir 5 jangan dinyalakan sebelum butir 1 sampai 4 lulus.
 
-## Catatan untuk kartu hidup (dari membaca, belum diuji)
+## Catatan untuk sesi 2b-2
 
-- CLI tiruan tidak mengirim `name`/`input` di permintaan izin (`cli_engine/testing/fake_engine.py`, `fake_claude.py`). Input hilang = tolak dan hentikan.
-- `task_id == run.id` gagal pada run lanjutan (mewarisi `task_id`). Cari run lewat `run.context is run_context.current()`.
-- Tanpa baris DB: `ChannelLayer.pending_approval` (Telegram, WhatsApp), `validate_answers`, `_prepare_ask_user_response`, dan `DELETE` harus membaca registri hidup dulu. `bot_policy.assert_can_decide_approval` tetap dipanggil di jalur hidup.
+- Tambahkan kanal ke `live_cards.CHANNELS` hanya sesudah jalur jawabnya membaca registri hidup: `ChannelLayer.pending_approval` dan `answer_approval`.
 - `_follow` di `telegram_gateway.py`, `whatsapp_gateway.py` berlangganan dari 0; lanjutan kartu perlu `after=card_seq` supaya teks tidak terkirim ulang. `email_gateway.py` juga membaca frame kartu.
-- Desktop: `runResumeStream` (`apps/ui/src/lib/chat-store.ts`) mulai dari akumulator kosong. Lanjut dari `card_seq` diduga menghilangkan teks sebelum kartu sampai `done`. Kandidat: desktop memutar ulang dari 0 (frame kartu sudah diganti status). Cek `applySegmentEvent` di `lib/chat-segments.ts` dulu.
-- UI menganggap `ask_user_question` frame terminal (`lib/chat-sse.ts`), jadi aliran boleh berhenti sesudah kartu tanpa reconnect.
-- Run persisten menulis `run.events` ke store tiap 0,5 detik; penggantian frame kartu di memori tidak mengubah baris yang sudah tertulis.
+
+## Belum diuji atau belum ditangani
+
+- Sesudah muat ulang, penemuan `pending-question` tidak mengembalikan kartu hidup; UI mengandalkan `reattachLiveTask`.
+- Kartu kedaluwarsa tanpa pelanggan: balasan run sesudahnya mungkin baru tampil sesudah muat ulang.
+- `ai_status` sidebar tidak menjadi menunggu input untuk kartu hidup.
+- Opsi yang tidak ditawarkan = tolak dan hentikan (bukan 422 seperti kartu biasa).
 
 ## Catatan kerja
 
 - Menjalankan suite dengan `unittest` langsung butuh env `run_offline_tests.py` (`WORKS_DISABLE_LOCAL_ACCESS=1`, `WORKS_DB_PATH=:memory:`), kalau tidak tes API gagal 403.
-- `origin/main` sudah maju (`1ae76d6c`, #1094); belum di-merge.
+- `test_claude_engine.SdkClientTests` (2 tes) error di venv worktree ini: `claude_agent_sdk` tidak terpasang.
 - Hal terbuka dari 37.2 (hook pemilik ikut jalan lewat `setting_sources`, sebagian gagal di PowerShell): [status 37.2](fase-37-2-claude-engine.md).
