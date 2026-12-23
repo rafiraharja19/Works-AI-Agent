@@ -1,6 +1,6 @@
-# 31d.2 UI mode Full access: serah terima untuk sesi 3 (2026-12-23)
+# 31d.2 UI mode Full access (2026-12-23)
 
-Branch `fase-31d-2-full-access-ui` (dasar `a5429e47`). Sesi 1 dan 2 selesai: kode, tes, dan dokumen. Belum ada PR, belum ada CI.
+Branch `fase-31d-2-full-access-ui` (dasar `a5429e47`). Sesi 1 sampai 3 selesai. PR ke `main` menunggu `ci-ok` dan persetujuan pemilik; jangan merge tanpa itu.
 
 Sumber: `docs/design/adr-31d-full-access.md` (31d.2 dan Keputusan pemilik), `docs/design/mockup-31d-full-access.html` (disetujui), `docs/design/works-design.md`, `docs/contracts/ui-design.md`, `docs/contracts/git-ci-release.md`.
 
@@ -21,11 +21,19 @@ Sesi 2:
 - Lencana "Inherited from the team" di daftar Bot, lencana header di pengaturan Team, catatan Folders/Tools/Connectors di pengaturan Bot.
 - `docs/security-model.md` §20 dan baris status ADR.
 
-## Sisa (sesi 3, sesudah PR #1091 merge)
+## Sesi 3
 
-1. Merge `origin/main` bila PR #1091 sudah masuk (tanpa force push).
-2. Electron nyata (`WORKS_DATA_DIR` sementara, `NO_PROXY=127.0.0.1,localhost`), screenshot terang dan gelap di 1280 dan 720 px ke `docs/design/screenshots/31d-2/`, bandingkan dengan mockup, checklist §13 di isi PR.
-3. PR ke `main`, kawal `ci-ok`, JANGAN merge. Perlu persetujuan pemilik lewat screenshot.
+- `origin/main` digabung (`27d7c008`, PR #1091 dan #1093). Satu konflik di `segmented-control.tsx`: token E1 dan pilihan nonaktif dipertahankan.
+- Electron nyata: `apps/desktop/test/full-access-31d2-interaksi.mjs`, 42 screenshot di `docs/design/screenshots/31d-2/`, 0 kegagalan.
+- Dua cacat ditemukan lewat Electron dan diperbaiki (tes merah dulu): lencana Recents tidak berubah saat mode diganti (`sameConversationRow` mengabaikan `work_mode`); petunjuk jadwal masih menjanjikan persetujuan saat Full access dipilih.
+
+### Verifikasi sesi 3
+
+- `vitest related` semua berkas UI yang berubah, sesudah merge: 1244 lulus, 142 berkas. Sesudah dua perbaikan, `related` untuk berkasnya: 818 lulus, 97 berkas.
+- Typecheck, build, lint: exit 0 (lint penuh sesudah merge: 0 error, 86 peringatan; sesudah perbaikan hanya berkas yang diubah).
+- Python: `full_access` 60 OK, `work_mode` 12 OK, `channel` 74 dengan 3 gagal di worktree ini, 74 OK dari salinan kode yang sama di jalur lain.
+- **Koreksi atas catatan sesi 2 soal `test_channel_signin` expired-link:** bukan cacat produk. `_assert_not_leaked` menolak teks `access-` di log, dan jalur worktree ini (`...full-access-ui...`) muncul di traceback. Di `origin/main` lulus. Tes tidak diubah.
+- Venv bersama belum punya `claude-agent-sdk` (#1093); dipasang ke folder sementara dan dipakai lewat `PYTHONPATH`, venv tidak diubah.
 
 ## Hasil verifikasi (sesi 2)
 
