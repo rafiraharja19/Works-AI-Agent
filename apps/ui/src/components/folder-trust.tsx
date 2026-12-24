@@ -236,7 +236,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
               {warnings.length ? (
                 <ul data-folder-trust-warnings="" className="space-y-1 text-body text-warning">
                   {warnings.map((warning, index) => (
-                    <li key={index} className="break-all">
+                    <li key={index} className="wrap-anywhere">
                       {visible(warning)}
                     </li>
                   ))}
