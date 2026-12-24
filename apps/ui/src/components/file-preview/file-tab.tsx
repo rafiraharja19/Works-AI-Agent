@@ -1,5 +1,5 @@
-/** Isi tab `file-preview` untuk teks: kode, teks, Markdown, dan CSV (34.18b-1). Gambar, PDF, dan Office: 34.18b-2. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+/** Isi tab `file-preview`: kode, teks, Markdown, CSV (34.18b-1), gambar, PDF, dan Office (34.18b-2). */
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Ellipsis,
   File,
@@ -7,27 +7,49 @@ import {
   FolderLock,
   Loader2,
   Lock,
+  Maximize,
   MessageSquarePlus,
+  Minus,
+  Plus,
   RotateCw,
+  Scan,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
-import { CodeViewer, MarkdownViewer } from "@/components/file-preview/viewers";
+import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
-import { apiJson, type FileRefusal } from "@/lib/api";
+import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
+import { formatBytes } from "@/lib/compress";
 import { notify } from "@/lib/notify";
 import { useShowLineNumbers } from "@/lib/use-code-theme";
 import type { WorkspaceTab } from "@/lib/workspace";
 
+const ChatOfficePreview = lazy(() => import("@/components/chat-office-preview").then((module) => ({ default: module.ChatOfficePreview })));
+
 const MAX_TABLE_BYTES = 5 * 1024 * 1024;
+const OOXML = "application/vnd.openxmlformats-officedocument.";
+const MIME: Record<FileMedia, string> = {
+  png: "image/png",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  bmp: "image/bmp",
+  pdf: "application/pdf",
+  docx: `${OOXML}wordprocessingml.document`,
+  xlsx: `${OOXML}spreadsheetml.sheet`,
+  pptx: `${OOXML}presentationml.presentation`,
+};
+/** Sama dengan `mediaByName` di proses utama: ekstensi ini tanpa `media` berarti isinya tidak cocok. */
+const MEDIA_NAME = /\.(png|jpe?g|gif|webp|avif|bmp|pdf|docx|xlsx|pptx)$/i;
 /** Sama dengan daftar `openFile` di proses utama. */
 const OPENABLE = /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|json|log|png|jpe?g|gif|webp|bmp)$/i;
 
@@ -65,6 +87,10 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const sequence = useRef(0);
   const noteTimer = useRef<number | undefined>(undefined);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState<number | null>(() => remembered.get(key)?.zoom ?? null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [broken, setBroken] = useState<Blob | null>(null);
+  const [object, setObject] = useState<{ blob: Blob; url: string } | null>(null);
   const showLineNumbers = useShowLineNumbers();
 
   const flash = useCallback((text: string) => {
@@ -87,7 +113,19 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     if (turn !== sequence.current) return;
     setWorkFolder(folder);
     if (answer.ok) {
-      const data: Data = { path: answer.path, size: answer.size, binary: answer.binary, content: answer.content };
+      const before = remembered.get(key)?.data;
+      // Berkas yang sama: pertahankan byte lama supaya penampil tidak dimuat ulang (PDF kembali ke halaman 1).
+      const same = before?.path === answer.path && before.size === answer.size && before.mtimeMs === answer.mtimeMs;
+      const data: Data = {
+        path: answer.path,
+        size: answer.size,
+        mtimeMs: answer.mtimeMs,
+        binary: answer.binary,
+        content: answer.content,
+        media: answer.media,
+        bytes: (same && before.bytes) || answer.bytes,
+        granted: answer.granted,
+      };
       remember(key, { data, banner: undefined });
       setView({ status: "ready", data });
       setWatchPath(data.path);
@@ -154,6 +192,21 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const text = data && !data.binary ? (data.content ?? "") : null;
   const relativePath = relativeTo(workFolder, fullPath);
   const openable = OPENABLE.test(name);
+  const media = data?.media;
+  const bytes = data?.bytes;
+  const blob = useMemo(() => (media && bytes ? new Blob([bytes], { type: MIME[media] }) : null), [media, bytes]);
+  const office = media === "docx" || media === "xlsx" || media === "pptx" ? media : null;
+  const image = !!media && !office && media !== "pdf";
+  const url = object && object.blob === blob ? object.url : null;
+  const attachment = text !== null ? () => new Blob([text], { type: "text/plain" }) : blob ? () => blob : null;
+
+  // URL objek hidup selama isinya tampil: dilepas saat isi berganti atau tab ditutup.
+  useEffect(() => {
+    if (!blob || office) return;
+    const next = URL.createObjectURL(blob);
+    setObject({ blob, url: next });
+    return () => URL.revokeObjectURL(next);
+  }, [blob, office]);
 
   // Gulir dipulihkan saat tab dibuka lagi; muat ulang tidak mengganti elemen penggulir.
   const scroller = () => bodyRef.current?.querySelector<HTMLElement>("[data-table-preview] > div") ?? bodyRef.current;
@@ -191,6 +244,38 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     if (same) await load();
   };
 
+  const stopShowing = async () => {
+    try {
+      await files!.revoke(data!.path);
+    } catch {
+      return notify.error("Could not stop showing this file.");
+    }
+    remembered.delete(key); // juga bila berkasnya sudah hilang: versi terakhir tidak boleh tetap tampil
+    await load();
+  };
+  const changeZoom = (next: number | null) => {
+    remember(key, { zoom: next });
+    setZoom(next);
+  };
+  const stepZoom = (direction: 1 | -1) => {
+    const shown = bodyRef.current?.querySelector("img")?.clientWidth ?? 0;
+    const current = zoom ?? (size ? (shown / size.w) * 100 : 100);
+    const steps = direction === 1 ? [...ZOOM_STEPS] : [...ZOOM_STEPS].reverse();
+    const next = steps.find((step) => (step - current) * direction > 0.5);
+    if (next) changeZoom(next);
+  };
+  const external = (
+    <Button variant="secondary" size={28} onClick={() => void (openable ? openWith() : reveal())}>
+      {openable ? "Open with default app" : "Show in File Explorer"}
+    </Button>
+  );
+  const loading = (label: string) => (
+    <div role="status" className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
+      <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      {label}
+    </div>
+  );
+
   const tryAgain = (
     <Button variant="secondary" size={28} onClick={() => void reload()}>
       Try again
@@ -201,12 +286,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   if (!files) {
     body = <Notice icon={File} title="Open Works on this computer to see this file." />;
   } else if (view.status === "loading") {
-    body = (
-      <div role="status" className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
-        <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        Loading file…
-      </div>
-    );
+    body = loading("Loading file…");
   } else if (view.status === "refused") {
     if (view.code === "denied") {
       body = (
@@ -225,9 +305,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           {tryAgain}
         </Notice>
       );
-    } else if (view.code === "too_large") {
+    } else if (view.code === "too_large" || view.code === "expands_too_much") {
+      // Angka sama dengan MEDIA_LIMITS dan MAX_ZIP_EXPANDED di proses utama.
+      const limit = /\.(docx|xlsx|pptx)$/i.test(name) ? "Works shows Office files up to 25 MB." : "Works shows files up to 50 MB.";
       body = (
-        <Notice icon={File} title="This file is too large to show" text="Works shows files up to 50 MB.">
+        <Notice icon={File} title="This file is too large to show" text={view.code === "expands_too_much" ? "It unpacks to more than 200 MB." : limit}>
           {tryAgain}
         </Notice>
       );
@@ -239,12 +321,46 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         </Notice>
       );
     }
-  } else if (text === null) {
+  } else if (image && broken === blob) {
     body = (
-      <Notice icon={File} title="This file can’t be shown here" text="It is not a text file, so Works can’t show it in this tab.">
-        <Button variant="secondary" size={28} onClick={() => void (openable ? openWith() : reveal())}>
-          {openable ? "Open with default app" : "Show in File Explorer"}
-        </Button>
+      <Notice icon={TriangleAlert} title="This file is damaged" text="Works couldn’t show this image.">
+        {external}
+      </Notice>
+    );
+  } else if (image) {
+    body = url ? (
+      <ImageViewer
+        src={url}
+        alt={name}
+        width={zoom === null || !size ? undefined : `${Math.round((size.w * zoom) / 100)}px`}
+        onSize={setSize}
+        onError={() => setBroken(blob)}
+        className={zoom === null ? "h-full min-h-0 rounded-none border-0" : "w-max min-w-full rounded-none border-0"}
+      />
+    ) : (
+      loading("Loading file…")
+    );
+  } else if (media === "pdf") {
+    body = url ? <PdfViewer url={url} page={1} title={name} className="min-h-0 rounded-none border-0" /> : loading("Loading file…");
+  } else if (office) {
+    body = (
+      <Suspense fallback={loading("Preparing Office preview…")}>
+        <ChatOfficePreview
+          blob={blob!}
+          kind={office}
+          name={name}
+          downloadAction={external}
+          errorText="This file could not be previewed. It may be damaged or password protected."
+          initialSheet={remembered.get(key)?.sheet}
+          onSheetChange={(sheet) => remember(key, { sheet })}
+        />
+      </Suspense>
+    );
+  } else if (text === null) {
+    const reason = MEDIA_NAME.test(name) ? `It is damaged, or its content does not match the .${extension} extension.` : "It is not a text file, so Works can’t show it in this tab.";
+    body = (
+      <Notice icon={File} title="This file can’t be shown here" text={reason}>
+        {external}
       </Notice>
     );
   } else if (activeMode === "table") {
@@ -317,14 +433,14 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             }}
           />
         )}
-        {text !== null && (
+        {attachment && (
           <Button
             variant="secondary"
             size={28}
             className="shrink-0"
             disabled={data!.size > MAX_ADD_FILE}
             title={data!.size > MAX_ADD_FILE ? "Too large to attach (over 1 MB)." : "Add to chat"}
-            onClick={() => addFileToChat(new Blob([text], { type: "text/plain" }), name)}
+            onClick={() => addFileToChat(attachment(), name)}
           >
             <MessageSquarePlus className="icon-sm" aria-hidden="true" />
             <span className="@max-[600px]:sr-only">Add to chat</span>
@@ -351,6 +467,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             <DropdownMenuItem disabled={!files} onSelect={() => void reload()}>
               Reload from disk
             </DropdownMenuItem>
+            {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -383,6 +500,24 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
       >
         {body}
       </div>
+
+      {image && url && broken !== blob && (
+        <div className="flex h-10 shrink-0 items-center gap-0.5 border-t border-border px-2">
+          <IconButton label="Zoom out" size={28} disabled={!size || zoom === ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}>
+            <Minus className="icon-md" aria-hidden="true" />
+          </IconButton>
+          <span className="min-w-11 text-center text-footnote tabular-nums">{zoom === null ? "Fit" : `${zoom}%`}</span>
+          <IconButton label="Zoom in" size={28} disabled={!size || zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)}>
+            <Plus className="icon-md" aria-hidden="true" />
+          </IconButton>
+          <IconButton label={zoom === null ? "Actual size" : "Fit to window"} size={28} showTooltip disabled={!size} onClick={() => changeZoom(zoom === null ? 100 : null)}>
+            {zoom === null ? <Scan className="icon-md" aria-hidden="true" /> : <Maximize className="icon-md" aria-hidden="true" />}
+          </IconButton>
+          <span className="min-w-0 flex-1 truncate pl-2 text-footnote tabular-nums text-muted-foreground">
+            {size ? `${size.w} × ${size.h} · ${formatBytes(data!.size)}` : ""}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

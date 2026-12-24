@@ -34,10 +34,14 @@ function docxSource(html: string, css: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"><style>${css}</style></head><body>${html}</body></html>`;
 }
 
-function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
+function Spreadsheet({ sheets, initialSheet, onSheetChange }: { sheets: OfficeSheet[]; initialSheet: number; onSheetChange?: (index: number) => void }) {
   // Tanpa efek reset: `sheets` baru selalu lewat keadaan loading (komponen ini dipasang ulang), dan efek mount yang
   // tertunda pernah menimpa pilihan sheet kembali ke 0.
-  const [sheetIndex, setSheetIndex] = useState(0);
+  const [sheetIndex, setIndex] = useState(initialSheet);
+  const setSheetIndex = (index: number) => {
+    setIndex(index);
+    onSheetChange?.(index);
+  };
   const sheet = sheets[sheetIndex] ?? sheets[0];
   if (!sheet)
     return <p className="p-4 text-body text-muted-foreground">There is no data to show.</p>;
@@ -134,6 +138,9 @@ export function ChatOfficePreview({
   name,
   downloadAction,
   onTextReady,
+  errorText = "This Office file could not be previewed. Download it to open it in a compatible app.",
+  initialSheet = 0,
+  onSheetChange,
 }: {
   blob: Blob;
   kind: OfficeKind;
@@ -141,6 +148,10 @@ export function ChatOfficePreview({
   /** Tombol simpan bersama (SaveMenu) untuk keadaan galat. */
   downloadAction: ReactNode;
   onTextReady?: (text: string) => void;
+  errorText?: string;
+  /** Lembar yang terbuka; tab berkas mengingatnya supaya muat ulang otomatis tidak melompat ke lembar pertama. */
+  initialSheet?: number;
+  onSheetChange?: (index: number) => void;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [themeVersion, setThemeVersion] = useState(0);
@@ -185,9 +196,7 @@ export function ChatOfficePreview({
         role="alert"
         className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border-hairline bg-background p-6 text-center"
       >
-        <p className="max-w-sm text-body text-muted-foreground">
-          This Office file could not be previewed. Download it to open it in a compatible app.
-        </p>
+        <p className="max-w-sm text-body text-muted-foreground">{errorText}</p>
         {downloadAction}
       </div>
     );
@@ -204,7 +213,7 @@ export function ChatOfficePreview({
     );
   }
   if (preview.kind === "xlsx" || preview.kind === "csv")
-    return <Spreadsheet sheets={preview.sheets} />;
+    return <Spreadsheet sheets={preview.sheets} initialSheet={initialSheet} onSheetChange={onSheetChange} />;
   return (
     <div className="h-full overflow-auto space-y-3 rounded-lg border-hairline bg-background p-3">
       <p className="text-footnote text-muted-foreground">Images and layout are not shown.</p>
