@@ -37,6 +37,7 @@ import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
 import { AGENT_PARTITION, BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { createFilePreview } from "./file-preview-ipc.mjs";
+import { createFolderGrant } from "./folder-confirm.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -1079,6 +1080,12 @@ function registerIpc() {
     return openFileInRoots(pathDeps(), path, roots);
   });
   ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
+  const grantFolder = createFolderGrant({
+    assertTrusted: (event) => assertTrusted(event),
+    connect: () => ({ origin: state.backend.origin, token: state.connection.token, secret: state.backend.folderSecret }),
+    confirm: (options) => ask(options, "WORKS_TEST_FOLDER_CONFIRM"),
+  });
+  ipcMain.handle("desktop:grant-folder", (event, request) => grantFolder(event, request));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
   ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
   // KL-4 (25.8): buka LM Studio dari jalur yang dipin; semua argumen dari renderer diabaikan.

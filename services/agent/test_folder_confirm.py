@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import os
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -179,6 +180,19 @@ class NoBypassTest(Base):
             and any(call in path.read_text(encoding="utf-8") for call in ("audit.add_folder", "set_work_folder(", "INTO allowed_folders", "SET work_folder"))
         }
         self.assertEqual(callers, {"routers/admin.py", "routers/conversations.py", "store/audit.py", "store/chat_data.py", "folder_gate.py"})
+
+
+class SecretNeverInheritedTest(unittest.TestCase):
+    def test_backend_drops_the_secret_so_child_processes_never_see_it(self):
+        code = (
+            "import os, subprocess, sys, main, folder_gate\n"
+            "child = subprocess.run([sys.executable, '-c', 'import os; print(sorted(os.environ.items()))'], capture_output=True, text=True, check=True).stdout\n"
+            "print(folder_gate._SECRET == 'rahasia-anak', 'WORKS_FOLDER_CONFIRM_SECRET' in os.environ, 'rahasia-anak' in child)\n"
+        )
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as data:
+            env = {**os.environ, "WORKS_FOLDER_CONFIRM_SECRET": "rahasia-anak", "WORKS_DATA_DIR": data}
+            run = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent, env=env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(run.stdout.strip().splitlines()[-1:], ["True False False"], run.stderr[-2000:])
 
 
 class DevAndTestWithoutDesktopTest(Base):

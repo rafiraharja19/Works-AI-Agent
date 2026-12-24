@@ -134,6 +134,8 @@ export type CookieProfileResult = Exclude<CookiePickResult, { status: "rejected"
 export type CookieImportResult = { imported: number; skipped: number; failed: number; domains: number };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean; bookmarks?: boolean };
 
+export type FolderGrantRequest = { kind: "allowed"; path: string; access: "read" | "readwrite" } | { kind: "work"; path: string; conversationId: string };
+
 export type DesktopBridge = {
   version: string;
   platform: string;
@@ -159,6 +161,8 @@ export type DesktopBridge = {
   files?: DesktopFiles;
   /** Buka aplikasi desktop LM Studio dari jalur yang dipin di proses utama (25.8, KL-4); tanpa argumen. */
   openLmStudio?(): Promise<{ ok: boolean; code?: "not_installed" | "open_failed" | "unsupported" }>;
+  /** Tambah folder izin / folder kerja sesudah dialog Windows; proses utama yang memanggil backend (bukti tidak pernah ke renderer). */
+  grantFolder?(request: FolderGrantRequest): Promise<{ ok: true } | { cancelled: true } | { error: { code: string; message: string } }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
   pickFolder(defaultPath?: string): Promise<string | null>;
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
