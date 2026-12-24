@@ -100,6 +100,8 @@ function BotSettings({
       </Button>
     ) : null;
   const count = (value: string[]) => `${value.length} allowed`;
+  // Mode tersimpan bisa di atas batas bila Team diturunkan belakangan; `value` = mode yang berlaku.
+  const storedMode = fields?.work_mode.bot_override;
   const usd = (value: number | null) => (value == null ? "no limit" : `$${value}`);
 
   return (
@@ -155,6 +157,9 @@ function BotSettings({
             description={
               <>
                 {origin(fields.work_mode, formatWorkModeLabel)}
+                {storedMode && storedMode !== fields.work_mode.value ? (
+                  <span className="block">{`${formatWorkModeLabel(storedMode)} is not applied. In effect: ${formatWorkModeLabel(fields.work_mode.value)}.`}</span>
+                ) : null}
                 {fields.work_mode.value === "full_access" ? (
                   <span className="block text-status-warning-text">Never asks before acting. Shell commands can reach anything your Windows account can.</span>
                 ) : team.default_work_mode !== "full_access" ? (
@@ -165,8 +170,8 @@ function BotSettings({
           >
             {reset(fields.work_mode, "mode", "permission mode", { work_mode_override: null })}
             <WorkModeControl
-              value={fields.work_mode.value}
-              fullAccessBlocked={team.default_work_mode === "full_access" ? undefined : `team is ${formatWorkModeLabel(team.default_work_mode)}`}
+              value={storedMode ?? fields.work_mode.value}
+              teamMode={team.default_work_mode}
               onChange={(mode) => void patch("mode", { work_mode_override: mode })}
             />
           </Row>

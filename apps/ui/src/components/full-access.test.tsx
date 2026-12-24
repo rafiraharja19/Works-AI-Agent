@@ -114,7 +114,7 @@ describe("Full access badge", () => {
 
 describe("Permission mode in Settings", () => {
   it("disables Full access with the reason when blocked", async () => {
-    renderWithApp(<WorkModeControl value="auto" onChange={() => undefined} fullAccessBlocked="team is Auto" />);
+    renderWithApp(<WorkModeControl value="auto" onChange={() => undefined} teamMode="auto" />);
     fireEvent.click(await screen.findByRole("combobox", { name: "Permission mode" }));
     const locked = screen.getByRole("option", { name: /^Full access.*Locked: team is Auto/ });
     expect(locked.getAttribute("aria-disabled")).toBe("true");

@@ -7,7 +7,7 @@ import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avata
 import { PANE_SELECT } from "@/components/settings/pane-form";
 import { Select } from "@/components/ui/select";
 import { apiJson } from "@/lib/api";
-import { avatarStyle, formatStyleLabel, formatWorkModeLabel, getTeamInitials, type BotStyle, type BotWorkMode } from "@/lib/bot-teams-api";
+import { avatarStyle, formatStyleLabel, formatWorkModeLabel, getTeamInitials, WORK_MODE_RANK, type BotStyle, type BotWorkMode } from "@/lib/bot-teams-api";
 import type { SelectableModel } from "@/lib/model-command";
 import { cn } from "@/lib/utils";
 
@@ -22,16 +22,16 @@ const WORK_MODE_HINTS: Record<BotWorkMode, string> = {
   full_access: "Never asks before acting",
 };
 
-/** `fullAccessBlocked` = alasan yang ditulis di pilihan nonaktif (Bot di bawah Tim tidak bisa melebihi Timnya). */
-export function WorkModeControl({ value, onChange, fullAccessBlocked }: { value: BotWorkMode; onChange: (next: BotWorkMode) => void; fullAccessBlocked?: string }) {
+/** `teamMode` (halaman Bot): mode di atas batas Team ditolak server, jadi tampil nonaktif. */
+export function WorkModeControl({ value, onChange, teamMode }: { value: BotWorkMode; onChange: (next: BotWorkMode) => void; teamMode?: BotWorkMode }) {
   return (
     <Select
       aria-label="Permission mode"
       className={PANE_SELECT}
       value={value}
       options={WORK_MODES.map((mode) => {
-        const locked = mode === "full_access" && Boolean(fullAccessBlocked);
-        return { value: mode, label: formatWorkModeLabel(mode), description: locked ? `Locked: ${fullAccessBlocked}` : WORK_MODE_HINTS[mode], wrapDescription: true, disabled: locked };
+        const locked = teamMode !== undefined && WORK_MODE_RANK[mode] > WORK_MODE_RANK[teamMode];
+        return { value: mode, label: formatWorkModeLabel(mode), description: locked ? `Locked: team is ${formatWorkModeLabel(teamMode)}` : WORK_MODE_HINTS[mode], wrapDescription: true, disabled: locked };
       })}
       // Memilih ulang nilai sekarang tidak menyimpan: di Bot itu akan membuat timpaan palsu.
       onValueChange={(next) => next !== value && onChange(next as BotWorkMode)}

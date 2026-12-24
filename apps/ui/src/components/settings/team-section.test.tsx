@@ -146,6 +146,34 @@ describe("TeamSection", () => {
     confirm.mockRestore();
   });
 
+  it("locks every mode above the team limit on the bot", async () => {
+    backend({}, { ...TEAM, default_work_mode: "plan" });
+    await openBot();
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
+    for (const name of ["Manual", "Auto", "Full access"]) {
+      const locked = screen.getByRole("option", { name: new RegExp(`^${name}`) });
+      expect(locked.getAttribute("aria-disabled")).toBe("true");
+      expect(locked.textContent).toContain("Locked: team is Plan");
+    }
+    expect(screen.getByRole("option", { name: /^Plan/ }).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("keeps a stored mode above the lowered team limit readable, with the mode in effect and Reset", async () => {
+    const calls = backend(
+      { "GET /api/bots/b1": { bot: BOT, policy: { fields: { ...FIELDS, work_mode: field("plan", "overridden", "plan", "auto") } } }, "PATCH /api/bots/b1": {} },
+      { ...TEAM, default_work_mode: "plan" },
+    );
+    await openBot();
+    expect(screen.getByRole("combobox", { name: "Permission mode" }).textContent).toBe("Auto");
+    expect(screen.getByText("Auto is not applied. In effect: Plan.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Plan/ }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/bots/b1")?.body).toEqual({ work_mode_override: "plan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset permission mode" }));
+    await waitFor(() => expect(calls.filter((call) => call.key === "PATCH /api/bots/b1").at(-1)?.body).toEqual({ work_mode_override: null }));
+  });
+
   it("locks Full access on the bot while the team is not on it", async () => {
     backend();
     await openBot();

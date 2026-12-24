@@ -234,6 +234,68 @@ try {
   await waitFor(`!!${q('[aria-label="Reset answer style"]')}`);
   await shots("bot");
 
+  // Team diturunkan ke Plan saat Bot menyimpan Auto: nilai terbaca, mode berlaku disebut, Reset jalan.
+  const reopenBot = async () => {
+    await page.send("Page.reload", {});
+    await sleep(1000);
+    await openPane();
+    await click(row("Marketing"));
+    await click(row("Scribe"));
+    await waitFor(`!!${q("#bot-budget")}`);
+  };
+  await api("PATCH", `/api/bot-teams/${teamId}`, { default_work_mode: "auto" });
+  await api("PATCH", `/api/bots/${botId}`, { work_mode_override: "auto", style_override: null, model_override: null });
+  await api("PATCH", `/api/bot-teams/${teamId}`, { default_work_mode: "plan" });
+  await reopenBot();
+  check("lowered team: stored mode readable", (await ev(value("Permission mode"))) === "Auto", await ev(value("Permission mode")));
+  check("lowered team: mode in effect shown", await ev(has("Auto is not applied. In effect: Plan.")));
+  await open("Permission mode");
+  const lowered = await options();
+  check("lowered team: only Plan allowed", lowered.filter((o) => !o.disabled).map((o) => o.text.split(" | ")[0]).join() === "Plan" && lowered.filter((o) => o.disabled).every((o) => o.text.includes("Locked: team is Plan")), lowered);
+  await close();
+  await click(q('[aria-label="Reset permission mode"]'));
+  check("lowered team: Reset follows the team", await waitFor(`${value("Permission mode")} === "Plan" && !${q('[aria-label="Reset permission mode"]')}`));
+
+  // Screenshot untuk pemilik: halaman utuh (jendela ditinggikan sampai tidak perlu gulir) dan dropdown terbuka.
+  const overflow = () => ev(`Math.max(0, ...[...document.querySelectorAll("*")].filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.contains(document.querySelector('[role=combobox][aria-label="Permission mode"]'))).map((el) => el.scrollHeight - el.clientHeight))`);
+  const full = async (name) => {
+    for (const theme of ["light", "dark"]) {
+      await setTheme(theme);
+      await viewport(1280, 800);
+      await viewport(1280, 800 + (await overflow()));
+      check(`${name} ${theme}: whole page visible`, (await overflow()) === 0, await overflow());
+      await shot(`full-${name}-${theme}-1280`);
+    }
+    const rows = await ev(`[...document.querySelectorAll("[data-settings-page] [role=radiogroup], [data-settings-page] [role=radio], [data-settings-page] [role=tablist]")].map((el) => el.getAttribute("aria-label") ?? el.textContent)`);
+    check(`${name}: no segmented buttons left`, rows.length === 0, rows);
+    await setTheme("light");
+    await viewport(1280, 800);
+  };
+  await api("PATCH", `/api/bot-teams/${teamId}`, { default_work_mode: "auto" });
+  await reopenBot();
+  await full("bot");
+  await viewport(1280, 800);
+  await open("Answer style");
+  await shot("bot-answer-style-open-light-1280");
+  await close();
+  await openPane();
+  await click(row("Marketing"));
+  await waitFor(`!!${q(combo("Permission mode"))}`);
+  await full("team");
+  await api("PATCH", `/api/bot-teams/${teamId}`, { default_work_mode: "plan" });
+  await reopenBot();
+  for (const theme of ["light", "dark"]) {
+    await setTheme(theme);
+    await viewport(1280, 800);
+    await open("Permission mode");
+    check(`plan team ${theme}: no clipped option text`, (await clipped()).length === 0, await clipped());
+    await shot(`bot-plan-team-permission-${theme}-1280`);
+    await close();
+  }
+  await setTheme("light");
+  await api("PATCH", `/api/bots/${botId}`, { style_override: "short" });
+  await reopenBot();
+
   // Galat simpan: nilai tidak tampak tersimpan.
   await ev(`(() => { const real = window.fetch; window.fetch = (input, init) => init?.method === "PATCH" ? Promise.resolve(new Response(JSON.stringify({ detail: { code: "internal_error", message: "Disk is full." } }), { status: 500, headers: { "Content-Type": "application/json" } })) : real(input, init); window.__restore = () => (window.fetch = real); })()`);
   await open("Answer style");
