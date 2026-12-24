@@ -188,6 +188,14 @@ class OptionsTests(unittest.TestCase):
             self.assertEqual(options["env"][name], "1")
             self.assertEqual(json.loads(options["settings"])["env"][name], "1")
 
+    def test_slash_at_paths_and_background_tasks_stay_off_trusted_or_not(self) -> None:
+        for reason in (None, "belum dipercaya"):
+            with self.subTest(reason=reason), mock.patch.object(claude.project_hooks, "blocked", return_value=reason):
+                options = self.options(builtin_tools=True)
+                self.assertIn("disable-slash-commands", options["extra_args"])
+                for name in ("CLAUDE_CODE_DISABLE_ATTACHMENTS", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"):
+                    self.assertEqual((options["env"][name], json.loads(options["settings"])["env"][name]), ("1", "1"))
+
     def test_permission_mode_never_bypasses(self) -> None:
         expected = {"manual": "default", "plan": "plan", "auto": "acceptEdits", "full_access": "default"}
         for mode, value in expected.items():
