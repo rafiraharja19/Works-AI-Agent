@@ -39,3 +39,7 @@
 - Sesuai mockup, langkah deskripsi dan daftar templat tidak lagi punya tombol Cancel (tutup lewat X atau Esc); "Stop drafting" tetap ada saat draf berjalan.
 - Judul langkah: "Describe the team", "Choose a template".
 - Menutup dialog New team/New bot dengan isian tetap tanpa peringatan (perilaku lama).
+
+### Sesi 4: tujuh koreksi tampilan (7d4b1cef)
+- Show all, kepala grup ToolList, garis `paneNumber`, Advanced di kartu Limits, `TEAM_STARTERS` dihapus, "Choose photo" di bawah swatch, kartu templat gaya baru.
+- Lokal: Vitest terdampak 285/285, typecheck, eslint (0 error), build, skrip Electron T5 0 gagal. `subagents-dekat.png` ada di folder lembar. Perakit lembar tidak tersimpan; lembar dirakit ulang dengan PIL.
