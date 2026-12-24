@@ -6,14 +6,19 @@
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah.
 
-## Serah terima: CI merah (batas 2 compact)
+## Audit #1115, bagian 1 (selesai)
 
-Sisa pekerjaan hanya menghijaukan `ci-ok`.
+- K1/F1: `disable-slash-commands`. `/compact` di jalur mesin kini dijawab CLI "isn't available" tanpa permintaan model; riwayat utuh, composer memakai ringkasan Works.
+- K2/T1: `CLAUDE_CODE_DISABLE_ATTACHMENTS` dan `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` dipaksa; Hard Stop menutup sesi Full access beserta pohon prosesnya.
+- K2b/F4: impor `@` di berkas memori (folder kerja dan semua induknya) ke berkas rahasia atau terlarang membuat folder tidak bisa dipercaya. Pengurainya lebih ketat daripada CLI: blok kode dan komentar ikut dihitung. `CLAUDE.md` di subfolder tidak diperiksa karena tidak dimuat selama lampiran CLI mati.
+- S1/R1: blocklist mengenali `/c/...`, `${HOME}`, `~/.`, `rd /s/q`, variabel folder sistem, `(...) |`, dan `find <akar> -delete` (termasuk yang memakai `-name`). Daftar pipa tersaring ekstensi (`-Filter *.pyc`) tidak diblokir mutlak. Batas: `cd ~ && rm -rf .` dan `[IO.Directory]::Delete` lolos blocklist.
+- Bukti: 367 tes (11 suite wajib) lulus; CLI asli dengan API tiruan `test_cli_real` 6/6 (dilewati di CI).
 
-- Run CI pada `02dac3ab`: backend shard 4/4 gagal 1 dari 1917 tes, `test_browser_attack.MutationTests.test_without_turn_taint_injection_runs_with_an_allow_rule` (`AssertionError: True is not false`). Job lain lulus.
-- Sebab: `tools_local.gate_request` kini membaca `strong_taint((taint or run_context.turn_taint)())`, bukan `run_context.tainted_by()`. Mutasi di `test_browser_attack.py:195` masih menambal `tainted_by`, jadi lapisan taint tidak ikut mati. Perilaku gerbang tidak berubah.
-- Perbaikan (sudah dicoba di memori, lulus; belum ditulis): di baris 195 ganti `"tainted_by"` menjadi `"turn_taint"`. Jangan ubah baris 207 (lulus di CI).
-- Sesudah itu: jalankan `test_browser_attack`, push, kawal `ci-ok`, lalu `worker_done`. Jangan merge.
+## Sisa (sesi berikutnya)
+
+- F2, F3, F5, F6, F7, F9: dialog dan rute percaya. Teks dialog belum disesuaikan untuk temuan berkas memori (tidak diperiksa di UI).
+- Dokumen keamanan akhir: `security-model.md` bagian 21 belum memuat perbaikan di atas.
+- Kawal `ci-ok` PR #1115. Jangan merge tanpa audit.
 
 ## Bukti
 
