@@ -819,6 +819,9 @@ svg.lucide {
 .hover\:bg-shell-hover:hover .status-icon {
   --status-row: var(--shell-hover);
 }
+.hover\:bg-surface-2:hover .status-icon {
+  --status-row: var(--bg-elev-2);
+}
 .bg-shell-selected .status-icon {
   --status-row: var(--shell-selected);
 }

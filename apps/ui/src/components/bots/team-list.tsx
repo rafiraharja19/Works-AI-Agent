@@ -22,8 +22,8 @@ import {
   useCrossTeamSignals,
   type StatusCounts,
   type TeamSignal,
-  type TeamSignalSnapshot,
 } from "@/lib/cross-team-signals";
+import { StatusIcon } from "@/components/ui/status-icon";
 import { statusLabel } from "@/lib/conversation-status";
 import type { ConversationRow } from "@/lib/conversations";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
@@ -76,40 +76,29 @@ function signalText(signal: Exclude<TeamSignal, "idle">, counts?: StatusCounts, 
   return statusLabel(signal, count, { budget: signal === "failed" && budgetCount === count });
 }
 
-function botText(snap: TeamSignalSnapshot | undefined, botId: string): string | undefined {
-  const signal = snap?.byBot.get(botId);
-  return signal && signal !== "idle" ? signalText(signal, snap?.byBotCounts.get(botId)) : undefined;
-}
-
 function SignalDot({
   signal,
-  label: text,
+  counts,
+  budgetCount,
+  still,
   dataAttr,
 }: {
-  label?: string;
   signal: TeamSignal;
+  counts?: StatusCounts;
+  budgetCount?: number;
+  still?: boolean;
   dataAttr: "team" | "bot";
 }) {
   if (signal === "idle") return null;
-  const label = text ?? signalText(signal);
-  const colorClass =
-    signal === "approval" || signal === "question" || signal === "failed"
-      ? "cross-team-dot--attention bg-status-warning"
-      : signal === "unread"
-        ? "bg-status-info-text"
-        : "cross-team-dot--working bg-status-success";
+  const count = counts?.[signal] ?? 1;
   return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      {...(dataAttr === "team"
-        ? { "data-team-signal-dot": signal }
-        : { "data-bot-signal-dot": signal })}
-      className={cn(
-        "pointer-events-none absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface",
-        colorClass,
-      )}
+    <StatusIcon
+      state={signal}
+      count={count}
+      budget={signal === "failed" && budgetCount === count}
+      still={still}
+      size={`badge-${dataAttr}`}
+      {...{ [`data-${dataAttr}-signal-dot`]: signal }}
     />
   );
 }
@@ -122,7 +111,9 @@ function TeamAvatar({
   active = false,
   signal = "idle",
   signalTarget = "team",
-  signalLabel,
+  counts,
+  budgetCount,
+  still,
   avatar,
 }: {
   name: string;
@@ -132,7 +123,9 @@ function TeamAvatar({
   active?: boolean;
   signal?: TeamSignal;
   signalTarget?: "team" | "bot";
-  signalLabel?: string;
+  counts?: StatusCounts;
+  budgetCount?: number;
+  still?: boolean;
   avatar?: AvatarFields;
 }) {
   const styleInfo = avatarStyle(colorFrom, colorTo);
@@ -162,7 +155,7 @@ function TeamAvatar({
       >
         <BotAvatarContent avatar={avatar} fallback={initials} />
       </span>
-      <SignalDot signal={signal} label={signalLabel} dataAttr={signalTarget} />
+      <SignalDot signal={signal} counts={counts} budgetCount={budgetCount} still={still} dataAttr={signalTarget} />
     </span>
   );
 }
@@ -341,7 +334,9 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   size="rail"
                   active={isActive}
                   signal={signal}
-                  signalLabel={signal !== "idle" ? signalText(signal, snap?.counts, snap?.budgetCount) : undefined}
+                  counts={snap?.counts}
+                  budgetCount={snap?.budgetCount}
+                  still={expanded}
                 />
               </UnstyledButton>
               <IconButton
@@ -373,7 +368,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         colorTo={bot.color_to}
                         size="sm"
                         signal={snap?.byBot.get(bot.id) ?? "idle"}
-                        signalLabel={botText(snap, bot.id)}
+                        counts={snap?.byBotCounts.get(bot.id)}
                         signalTarget="bot"
                         avatar={bot}
                       />
@@ -445,7 +440,9 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               colorTo={team.color_to}
               active={isActive}
               signal={teamSignal}
-              signalLabel={teamSignal !== "idle" ? signalText(teamSignal, snap?.counts, snap?.budgetCount) : undefined}
+              counts={snap?.counts}
+              budgetCount={snap?.budgetCount}
+              still={expanded}
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
@@ -467,7 +464,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               </span>
               <span className="truncate text-caption text-muted-foreground">
                 {workingCount > 0 ? (
-                  <span className="mr-1 font-medium text-status-success-text">
+                  <span className="mr-1 font-medium text-muted-foreground">
                     {`${workingCount} working`}
                   </span>
                 ) : null}
@@ -535,7 +532,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       colorTo={bot.color_to}
                       size="sm"
                       signal={botSignal}
-                      signalLabel={botText(snap, bot.id)}
+                      counts={snap?.byBotCounts.get(bot.id)}
                       signalTarget="bot"
                       avatar={bot}
                     />

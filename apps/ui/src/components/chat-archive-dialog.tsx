@@ -3,8 +3,8 @@ import { Archive, ArchiveRestore, Pin, Trash2 } from "lucide-react";
 import { notify } from "@/lib/notify";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ConversationStatusDot } from "@/components/conversation-status-dot";
-import { lampFor } from "@/lib/conversation-status";
+import { StatusIcon } from "@/components/ui/status-icon";
+import { conversationState } from "@/lib/conversation-status";
 import { listArchivedConversations, type ConversationRow } from "@/lib/conversations";
 import {
   archiveAllConversations,
@@ -170,19 +170,12 @@ export function ChatArchiveDialog({
             )}
             <ul className="space-y-2">
               {rows.map((row) => {
-                const lamp = lampFor(row, {
-                  viewingId: conversationId,
-                  liveIds: liveConversationIds,
-                  now: Date.now(),
-                });
-                const label = lamp === "generating" ? "Writing an answer" : lamp === "awaiting_input" ? "Waiting for your answer" : lamp === "unread" ? "New answer not read yet" : "Not answering";
                 return (
                   <li
                     key={row.id}
                     className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border-hairline p-2"
                     data-archive-row={row.id}
                   >
-                    <ConversationStatusDot lamp={lamp} label={label} />
                     {row.pinned && (
                       <Pin
                         className="size-4 shrink-0 text-muted-foreground"
@@ -202,6 +195,9 @@ export function ChatArchiveDialog({
                     >
                       <span className="truncate">{row.title || "New chat"}</span>
                     </Button>
+                    <StatusIcon
+                      state={conversationState(row, { viewingId: conversationId, liveIds: liveConversationIds, now: Date.now() })}
+                    />
                     <IconButton
                       variant="secondary"
                       data-archive-action=""
