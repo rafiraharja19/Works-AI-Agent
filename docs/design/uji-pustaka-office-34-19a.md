@@ -171,3 +171,28 @@ Word ratusan halaman tetap memakai sekitar 1,4 GB. Pada komputer dengan memori t
 - Installer asli dan muat malas per format.
 - Font di luar contoh, teks kanan-ke-kiri dan CJK, berkas berkata sandi, gambar EMF/WMF.
 - Tes repo, lint, dan suite penuh: tidak dijalankan karena tidak ada kode produk yang berubah.
+
+## 9. Hasil `@docx-editor.dev` 2.46.0 (sesi 2)
+
+Electron, skema, dan CSP sama dengan §2. Suntingan diketik lewat `webContents.insertText`. Word 16 yang ada di komputer dijalankan sebagai instans sendiri dengan `OpenAndRepair: false`, peringatan dimatikan, dan makro dinonaktifkan.
+
+### 9.1 Simpan ulang
+
+Contoh: `contoh.docx` (komentar, lacak perubahan, catatan kaki, header/footer, grafik dan buku kerja tersemat, gambar, penomoran, gaya), `kaya.docx` (5 kontrol isi, daftar isi, tautan, bookmark, persamaan, kotak teks, bentuk, WordArt, SmartArt, bagian melintang dua kolom, catatan akhir, font tersemat, `customXml`, glossary), `makro.docm` (proyek VBA sungguhan dari `Zotero.dotm`), `ttd.docx` (tanda tangan **palsu**), `besar.docx` (111 halaman), `raksasa.docx` (474 halaman).
+
+**Simpan tanpa mengubah (6 berkas): lulus.**
+
+- Tidak ada bagian yang hilang atau ditambah. Jumlah elemen, atribut, dan teks XML sama.
+- Media, font tersemat, buku kerja grafik, dan `vbaProject.bin` sama.
+- Byte XML **tidak** sama: deklarasi `<?xml ...?>` dibuang dan prefix namespace ditulis ulang. Hanya 3 dari 31 bagian `contoh.docx` yang identik per byte.
+- Ekspor PDF Word: jumlah halaman sama dan **0 halaman berbeda piksel** (3, 2, 3, 111, dan 474 halaman).
+
+**Sesudah satu kata diketik (6 berkas):**
+
+- Satu-satunya beda isi XML adalah teks yang diketik.
+- **Temuan: berkas `.rels` milik bagian biner dibuang.** `word/_rels/vbaProject.bin.rels` hilang dari `.docm` (`vbaData.xml` jadi yatim). `_xmlsignatures/_rels/origin.sigs.rels` hilang dari berkas bertanda tangan. Word tetap membuka keduanya tanpa dialog, tetapi ikatan data makro (dan tanda tangan proyek VBA bila ada) putus. `.rels` milik grafik dan `customXml` selamat.
+- Halaman berbeda piksel sesuai suntingan (halaman 1 saja; pada `besar` dan `raksasa` teks mengalir ulang ke semua halaman).
+
+**Buka di Word:** `contoh`, `kaya`, `makro`, `besar`, `raksasa` (asli, simpan ulang, suntingan) terbuka tanpa dialog perbaikan. Jumlah komentar, revisi, catatan kaki, kontrol isi, dan bentuk sama. Kontrol positif: `rusak-xml.docx` ditolak Word. `ttd.docx` asli dan hasil simpan ulangnya ditolak Word ("Command failed") karena tanda tangannya palsu; hasil suntingannya terbuka karena ikatan tanda tangan hilang. **Tanda tangan asli belum diuji**: XML ditulis ulang, jadi tanda tangan pasti tidak sah lagi.
+
+`save()` memakan 33 sampai 80 ms (111 dan 474 halaman termasuk), 230 sampai 280 ms untuk `kaya.docx`.
