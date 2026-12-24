@@ -4,7 +4,6 @@ import { PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
 import { VOICE_LANGUAGE_OPTIONS, useVoiceSettings } from "@/components/chat-composer";
 import { PANE_SELECT, PaneNote, PaneSwitch } from "@/components/settings/pane-form";
 import { useShowStyleDashboard } from "@/components/style-dashboard";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { listPreferences, updatePreference } from "@/lib/account-memory";
 import { apiJson } from "@/lib/api";
@@ -66,10 +65,10 @@ export function ChatSection() {
       <PaneHeading>Messages</PaneHeading>
       <PaneCard>
         <Row label="Tool activity" description="Whether the activity list under an answer starts open or closed.">
-          <SegmentedControl label="Tool activity" variant="pane" value={view} options={OPTIONS} onChange={(next) => !busy && void save(next)} />
+          <Select aria-label="Tool activity" className={PANE_SELECT} value={view} options={[...OPTIONS]} onValueChange={(next) => next !== view && !busy && void save(next as ToolActivityView)} />
         </Row>
         <Row label="Answer length" description={prefs.data?.enabled === false ? "Turned off: Works is not saving preferences." : LENGTH_NOTE[lengthValue]}>
-          <SegmentedControl label="Answer length" variant="pane" value={lengthValue} options={LENGTHS} onChange={(next) => !busy && prefs.data?.enabled !== false && void saveLength(next)} />
+          <Select aria-label="Answer length" className={PANE_SELECT} value={lengthValue} options={[...LENGTHS]} onValueChange={(next) => next !== lengthValue && !busy && prefs.data?.enabled !== false && void saveLength(next as Length)} />
         </Row>
         {length?.source_conversation_id ? <p className="px-3.5 pb-3 text-footnote text-muted-foreground">{fromChatNote(length.updated_at)}</p> : null}
         <PaneSwitch

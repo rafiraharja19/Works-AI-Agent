@@ -4,7 +4,6 @@ import { IconButton } from "@/components/icon-button";
 import { CodeThemePicker } from "@/components/settings/code-theme-picker";
 import { FontAutocomplete, type FontOption } from "@/components/settings/font-autocomplete";
 import { PaneCard, PaneHeading, Row } from "@/components/kit";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -232,12 +231,16 @@ export function AppearanceSection() {
       <PaneHeading>General</PaneHeading>
       <PaneCard>
         <Row label="Theme">
-          <SegmentedControl
-            label="Theme"
-            variant="pane"
+          <span data-testid="theme-icon" aria-hidden="true" className="flex text-muted-foreground">
+            {THEME_OPTIONS.find((option) => option.value === theme)?.icon}
+          </span>
+          <Select
+            aria-label="Theme"
+            className={SELECT_CLASS}
             value={theme}
-            options={THEME_OPTIONS}
-            onChange={(next) => {
+            options={[...THEME_OPTIONS]}
+            onValueChange={(choice) => {
+              const next = choice as ThemeChoice;
               setThemeChoice(next);
               setTheme(next);
             }}
@@ -268,12 +271,13 @@ export function AppearanceSection() {
           />
         </Row>
         <Row label="Interface text size" description="Sidebar, toolbar, menus and cards. Chat text has its own setting.">
-          <SegmentedControl
-            label="Interface text size"
-            variant="pane"
+          <Select
+            aria-label="Interface text size"
+            className={SELECT_CLASS}
             value={uiSize}
-            options={UI_SIZE_OPTIONS}
-            onChange={(next) => {
+            options={[...UI_SIZE_OPTIONS]}
+            onValueChange={(choice) => {
+              const next = choice as UiSize;
               setUiSize(next);
               setUi(next);
             }}
@@ -295,12 +299,13 @@ export function AppearanceSection() {
         </Row>
         <Row label="Transcript text size" description={`Answers, your messages and the composer (${TEXT_SIZE_MIN}–${TEXT_SIZE_MAX} px). Hold Ctrl and scroll to adjust by 1 px.`}>
           <div className="flex flex-col items-end gap-1.5">
-            <SegmentedControl
-              label="Transcript text size"
-              variant="pane"
+            <Select
+              aria-label="Transcript text size"
+              className={SELECT_CLASS}
               value={textSizeSegment}
-              options={TEXT_SIZE_OPTIONS}
-              onChange={(next) => {
+              options={[...TEXT_SIZE_OPTIONS]}
+              onValueChange={(choice) => {
+                const next = choice as TextSizeSegment;
                 if (next === "custom") {
                   setCustomOpen(true);
                   setCustomDraft(String(textSize));
@@ -367,36 +372,39 @@ export function AppearanceSection() {
           </div>
         </Row>
         <Row label="Transcript width" description="Message column, dock and composer: 672, 768 or 896 px.">
-          <SegmentedControl
-            label="Transcript width"
-            variant="pane"
+          <Select
+            aria-label="Transcript width"
+            className={SELECT_CLASS}
             value={chatWidth}
-            options={CHAT_WIDTH_OPTIONS}
-            onChange={(next) => {
+            options={[...CHAT_WIDTH_OPTIONS]}
+            onValueChange={(choice) => {
+              const next = choice as Appearance["chatWidth"];
               setAppearance({ chatWidth: next });
               setWidth(next);
             }}
           />
         </Row>
         <Row label="Card size" description="Size of cards in chat. Code blocks follow Code font size.">
-          <SegmentedControl
-            label="Card size"
-            variant="pane"
+          <Select
+            aria-label="Card size"
+            className={SELECT_CLASS}
             value={cardSize}
-            options={CARD_SIZE_OPTIONS}
-            onChange={(next) => {
+            options={[...CARD_SIZE_OPTIONS]}
+            onValueChange={(choice) => {
+              const next = choice as Appearance["cardSize"];
               setAppearance({ cardSize: next });
               setCardSize(next);
             }}
           />
         </Row>
         <Row label="Motion" description="System follows your operating system.">
-          <SegmentedControl
-            label="Motion"
-            variant="pane"
+          <Select
+            aria-label="Motion"
+            className={SELECT_CLASS}
             value={motion}
-            options={MOTION_OPTIONS}
-            onChange={(next) => {
+            options={[...MOTION_OPTIONS]}
+            onValueChange={(choice) => {
+              const next = choice as Appearance["motion"];
               setAppearance({ motion: next });
               setMotion(next);
             }}
