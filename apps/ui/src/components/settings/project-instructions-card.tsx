@@ -15,6 +15,8 @@ export function ProjectInstructionsCard() {
   const query = useQuery({ queryKey: ["project-instructions"], queryFn: projectInstructionsApi.get });
   const { busy, run } = useAction();
   const folders = (query.data?.folders ?? []).filter((folder) => folder.files.length > 0);
+  const limit = query.data?.max_folders ?? 3;
+  const on = (query.data?.folders ?? []).filter((folder) => folder.enabled).length;
 
   return (
     <PaneCard title="Project instructions">
@@ -42,7 +44,7 @@ export function ProjectInstructionsCard() {
                     <Switch
                       aria-label="Add to the prompt"
                       checked={folder.enabled}
-                      disabled={busy || (!usable && !folder.enabled)}
+                      disabled={busy || (!folder.enabled && (!usable || on >= limit))}
                       onCheckedChange={async (enabled) => (await run(() => projectInstructionsApi.set(folder.path, enabled), enabled ? "Project instructions on" : "Project instructions off")) && (await queryClient.invalidateQueries({ queryKey: ["project-instructions"] }))}
                     />
                   </Row>
@@ -51,7 +53,14 @@ export function ProjectInstructionsCard() {
             })}
           </ul>
         )}
-        <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-muted-foreground">Up to {query.data?.max_folders ?? 3} folders. They never override safety rules or approvals.</p>
+        {on > limit ? (
+          <p role="status" className="mx-5 border-t border-border py-[9px] text-footnote text-warning">
+            {on} folders are on, more than the limit of {limit}. They stay on; turn some off before adding another.
+          </p>
+        ) : null}
+        <p className="mx-5 border-t border-border py-[9px] text-footnote text-muted-foreground">
+          {on} of {limit} folders on. They never override safety rules or approvals.
+        </p>
       </QueryState>
     </PaneCard>
   );

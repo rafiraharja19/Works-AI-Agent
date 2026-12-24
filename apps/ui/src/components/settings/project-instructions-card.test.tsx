@@ -43,4 +43,13 @@ describe("Project instructions card", () => {
     renderWithApp(<ProjectInstructionsCard />);
     expect(await screen.findByText(/None of your allowed folders has an AGENTS.md/)).toBeTruthy();
   });
+
+  it("keeps folders over a lowered limit on, says so, and blocks turning more on", async () => {
+    const on = (path: string) => ({ path, access: "read", enabled: true, files: [file("AGENTS.md")] });
+    stubBackend({ "GET /api/project-instructions": { max_folders: 1, folders: [on("D:\\Work\\a"), on("D:\\Work\\b"), OVERVIEW.folders[0]] } });
+    renderWithApp(<ProjectInstructionsCard />);
+    expect(await screen.findByText(/2 folders are on, more than the limit of 1/)).toBeTruthy();
+    const boxes = screen.getAllByRole("switch") as HTMLButtonElement[];
+    expect(boxes.map((box) => [box.getAttribute("aria-checked"), box.disabled])).toEqual([["true", false], ["true", false], ["false", true]]);
+  });
 });
