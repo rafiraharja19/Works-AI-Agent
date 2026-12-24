@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { listPreferences, updatePreference } from "@/lib/account-memory";
@@ -348,13 +348,14 @@ export function StyleDashboard({
               <span>Answer style</span>
               <small className="text-caption font-normal text-muted-foreground">Caveman</small>
             </h4>
-            <SegmentedControl
-              label="Answer style"
-              variant="pane"
+            <Select
+              aria-label="Answer style"
+              size="sm"
+              selectorIcon
               value={answerLevel}
-              options={ANSWER_OPTIONS}
-              onChange={(next) => void saveAnswer(next)}
-              className={cn("flex w-full [&>button]:flex-1", prefsDisabled && "opacity-50")}
+              options={[...ANSWER_OPTIONS]}
+              onValueChange={(next) => void saveAnswer(next as typeof answerLevel)}
+              disabled={prefsDisabled}
             />
             {prefsDisabled ? (
               <p className="mt-1.5 text-footnote text-muted-foreground">Turned off: Works is not saving preferences.</p>
@@ -380,13 +381,13 @@ export function StyleDashboard({
               <span>Coding rules</span>
               <small className="text-caption font-normal text-muted-foreground">Ponytail</small>
             </h4>
-            <SegmentedControl
-              label="Coding rules"
-              variant="pane"
+            <Select
+              aria-label="Coding rules"
+              size="sm"
+              selectorIcon
               value={codingLevel}
-              options={CODING_OPTIONS}
-              onChange={(next) => void saveCoding(next)}
-              className="flex w-full [&>button]:flex-1"
+              options={[...CODING_OPTIONS]}
+              onValueChange={(next) => void saveCoding(next as typeof codingLevel)}
             />
             <div className="mt-1.5">
               {stats.isPending ? (
