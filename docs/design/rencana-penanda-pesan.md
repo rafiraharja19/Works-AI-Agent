@@ -1,6 +1,6 @@
 # Rencana: penanda pesan pengguna di tepi kanan chat (38.2h)
 
-Status: **menunggu persetujuan pemilik** (2026-12-24). Mockup: [mockup-penanda-pesan.html](mockup-penanda-pesan.html).
+Status: **disetujui pemilik 2026-12-24**; belum ada kode. Mockup: [mockup-penanda-pesan.html](mockup-penanda-pesan.html).
 
 ## 1. Tujuan
 
@@ -39,10 +39,10 @@ Berbeda dari Orca:
 
 | # | Keputusan | Status |
 |---|---|---|
-| PP-1 | Mengikuti perilaku Orca di §3 | Diminta pemilik 2026-12-24 |
-| PP-2 | Dipisah dari 38.2d menjadi 38.2h dan boleh dikerjakan sekarang. Tidak bergantung pada 37.11 atau composer. Sisa 38.2d tidak berubah | Diusulkan |
-| PP-3 | Selalu tampil mulai dari satu pesan, tanpa saklar di Settings (sama dengan Orca) | Diusulkan |
-| PP-4 | Berlaku di chat utama dan setiap pane split. Side chat menyusul bila lebarnya cukup, memakai komponen yang sama | Diusulkan |
+| PP-1 | Mengikuti perilaku Orca di §3 | Disetujui 2026-12-24 |
+| PP-2 | Dipisah dari 38.2d menjadi 38.2h dan boleh dikerjakan sekarang. Tidak bergantung pada 37.11 atau composer. Sisa 38.2d tidak berubah | Disetujui 2026-12-24 |
+| PP-3 | Selalu tampil mulai dari satu pesan, tanpa saklar di Settings (sama dengan Orca) | Disetujui 2026-12-24 |
+| PP-4 | Berlaku di chat utama dan setiap pane split. Side chat menyusul bila lebarnya cukup, memakai komponen yang sama | Disetujui 2026-12-24 |
 
 ## 5. Irisan
 
