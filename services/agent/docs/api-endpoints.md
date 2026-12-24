@@ -86,7 +86,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/tasks/{task_id}/stop` | Bearer | Hentikan tugas yang berjalan | 401, 404, 409 (sudah selesai) |
 | `POST /api/permissions/file-access` | Bearer | 34.18a: keputusan akses pratinjau berkas (`path` nyata, `conversation_id` opsional) → `{inside, forbidden, canonical}`; tidak pernah mengembalikan isi berkas; tidak untuk perangkat remote | 400, 401, 422 |
 | `GET /api/permissions/folders` | Bearer | Daftar folder yang diizinkan untuk tool file/shell | 401 |
-| `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`); dicatat di audit sebagai aksi pengguna | 400, 401, 422 |
+| `POST /api/permissions/folders` | Bearer | Izinkan folder (`path`, `access`: `read`/`readwrite`, `proof` dari konfirmasi Windows); baris baru atau akses yang naik tanpa bukti sah ditolak `folder_confirmation_required`, lokasi sensitif `folder_not_allowed`; dicatat di audit | 400, 401, 403, 422 |
+| `POST /api/permissions/folders/prepare` | Bearer | Untuk proses utama desktop sebelum dialog: (`path`, `access`, `kind`: `allowed`/`work`, `conversation_id`) → `{path, subject, needs_confirmation}`; `path` = jalur akhir sesudah junction dan nama pendek diselesaikan | 400, 401, 403, 404, 422 |
+| `POST /api/permissions/folders/declined` | Bearer | Mencatat di audit bahwa dialog konfirmasi folder dibatalkan | 401, 422 |
 | `DELETE /api/permissions/folders` | Bearer | Cabut izin folder (`?path=`) | 401, 404 |
 | `GET /api/audit` | Bearer | Log audit append-only (`?limit=`, `?tool=`) | 401 |
 | `POST /api/audit/desktop-action` | Bearer | Catat Stop aplikasi lokal dari desktop (34.7b): body whitelist `tool` (`local_app:stop`), `process` (≤64), `port`, `result` (`stopped`/`refused`/`failed`); tanpa command line/judul; tidak diteruskan ke akses jarak jauh | 401, 422 |

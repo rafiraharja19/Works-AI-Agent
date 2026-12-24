@@ -1,0 +1,136 @@
+"""Gerbang penambahan folder (keputusan pemilik 24 Des 2026): folder izin dan folder kerja baru butuh bukti dari dialog Windows.
+
+Bukti = HMAC atas (jenis, akses, jalur kanonik, percakapan, kedaluwarsa, nonce) dengan rahasia yang hanya dimiliki proses utama Electron dan
+backend (``apps/desktop/src/folder-confirm.mjs``). Renderer memegang token lokal yang sama dengan UI, tetapi tidak memegang rahasia ini.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import re
+import threading
+import time
+from pathlib import Path
+from typing import Any, Optional
+
+import local_access
+from permissions import _is_within, _original_case
+from store import audit, chat_data, db
+
+# Dibaca sekali lalu dibuang dari lingkungan supaya tidak pernah terwariskan ke proses anak.
+_SECRET = os.environ.pop("WORKS_FOLDER_CONFIRM_SECRET", "")
+MAX_TTL_SECONDS = 120
+_BIDI = re.compile("[\x00-\x1f\x7f؜‎‏‪-‮⁦-⁩]")
+_used: dict[str, int] = {}
+_lock = threading.Lock()
+
+
+class GateError(Exception):
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
+def _refused(message: str) -> GateError:
+    return GateError(400, "folder_not_allowed", message)
+
+
+def resolve(path: str) -> str:
+    """Jalur akhir (junction dan nama pendek diselesaikan) bila boleh diizinkan sama sekali, walau nanti dikonfirmasi."""
+    if not isinstance(path, str) or not path.strip() or _BIDI.search(path):
+        raise _refused("Path is not valid.")
+    if not os.path.isabs(os.path.expanduser(path)):
+        raise _refused("Path must be absolute.")
+    real = _original_case(path)
+    for candidate in (path, real):
+        if candidate.startswith(("\\\\", "//")):
+            raise _refused("Network (UNC) folders cannot be allowed.")
+    if _BIDI.search(real):
+        raise _refused("Path is not valid.")
+    if chat_data._drive_type(real) not in (chat_data.DRIVE_FIXED, chat_data.DRIVE_REMOVABLE):  # noqa: SLF001
+        raise _refused("Network or unknown drives cannot be allowed.")
+    if not os.path.isdir(real):
+        raise _refused("Folder does not exist.")
+    canonical = audit.normalize(real)
+    if Path(canonical).parent == Path(canonical):
+        raise _refused("A whole drive cannot be allowed; choose a specific folder.")
+    windows = audit.normalize(os.environ.get("SystemRoot") or "C:/Windows")
+    data = audit.normalize(str(db.data_dir()))
+    home = audit.normalize("~")
+    # "guarded di dalam canonical" = folder itu sendiri atau induknya (C:\Users, AppData): mengizinkannya ikut membuka yang dijaga.
+    if any(_is_within(guarded, canonical) for guarded in (windows, data, home)) or any(_is_within(canonical, guarded) for guarded in (windows, data)):
+        raise _refused("Your user folder, Windows, and Works data cannot be allowed. Choose a more specific folder.")
+    return real
+
+
+def covered(path: str, access: str, grants: Optional[list[dict[str, Any]]] = None) -> bool:
+    """True bila ``path`` berada di dalam folder izin dengan akses yang tidak lebih sempit dari ``access``."""
+    canonical = audit.normalize(path)
+    rows = audit.list_folders() if grants is None else grants
+    return any(_is_within(canonical, row["path"]) and (access == "read" or row["access"] == "readwrite") for row in rows)
+
+
+def needs_confirmation(kind: str, real: str, access: str) -> bool:
+    if kind == "work":
+        return not covered(real, "readwrite")
+    # Baris izin baru selalu dikonfirmasi (walau di dalam induk yang diizinkan): ia tetap berlaku sesudah induknya dicabut.
+    canonical = audit.normalize(real)
+    return not any(row["path"] == canonical and (access == "read" or row["access"] == "readwrite") for row in audit.list_folders())
+
+
+def _proof_ok(proof: Any, kind: str, access: str, real: str, conversation_id: str) -> bool:
+    if not _SECRET or not isinstance(proof, dict):
+        return False
+    nonce, exp, mac = proof.get("nonce"), proof.get("exp"), proof.get("mac")
+    if not (isinstance(nonce, str) and nonce and isinstance(exp, int) and isinstance(mac, str)):
+        return False
+    now = int(time.time())
+    if not now < exp <= now + MAX_TTL_SECONDS:
+        return False
+    message = "\n".join([kind, access, audit.normalize(real), conversation_id, str(exp), nonce])
+    expected = hmac.new(_SECRET.encode(), message.encode("utf-8", "surrogatepass"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected.encode(), mac.encode("utf-8", "surrogatepass")):
+        return False
+    with _lock:
+        for old in [key for key, until in _used.items() if until <= now]:
+            del _used[old]
+        if nonce in _used:
+            return False
+        _used[nonce] = exp
+    return True
+
+
+def _record(kind: str, decision: str, summary: str, path: str, access: str, conversation_id: str) -> None:
+    audit.record_quietly(
+        "work_folder" if kind == "work" else "allowed_folders", "admin", decision, summary=summary,
+        detail={"path": path[:500], "access": access}, conversation_id=conversation_id or None, actor="user",
+    )
+
+
+def declined(kind: str, path: str, access: str, conversation_id: str = "") -> None:
+    _record(kind, "denied", "konfirmasi folder dibatalkan", path, access, conversation_id)
+
+
+def authorize(kind: str, path: str, access: str, proof: Any = None, conversation_id: str = "") -> str:
+    """Jalur akhir bila penambahan sah; selain itu ``GateError`` (tercatat di audit). ``kind``: ``allowed`` atau ``work``."""
+    try:
+        if access not in ("read", "readwrite"):
+            raise _refused("access must be 'read' or 'readwrite'")
+        real = resolve(path)
+    except GateError as exc:
+        _record(kind, "denied", f"folder ditolak: {exc.message}", str(path), access, conversation_id)
+        raise
+    if not needs_confirmation(kind, real, access):
+        return real
+    # Tanpa rahasia = tidak dijalankan aplikasi desktop (tes, pengembangan backend saja): hanya sakelar lama yang membuka, dan
+    # ``backendEnv`` selalu membuangnya serta selalu mengisi rahasia.
+    if not _SECRET and local_access.disabled():
+        return real
+    if not _proof_ok(proof, kind, access, real, conversation_id):
+        _record(kind, "denied", "folder ditolak: tanpa konfirmasi Windows yang sah", real, access, conversation_id)
+        raise GateError(403, "folder_confirmation_required", "Confirm this folder in the Works desktop app.")
+    if kind == "work":
+        _record(kind, "approved", "folder kerja dikonfirmasi lewat dialog Windows", real, access, conversation_id)
+    return real

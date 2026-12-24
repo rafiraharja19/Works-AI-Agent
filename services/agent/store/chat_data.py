@@ -112,9 +112,8 @@ def get_work_folder(conversation_id: str) -> Optional[str]:
     return next((f["path"] for f in audit.list_folders() if f["access"] == "readwrite"), None)
 
 
-def set_work_folder(conversation_id: str, path: str) -> Optional[str]:
-    """Validasi lalu simpan folder kerja (huruf asli). ``None`` bila percakapan tidak ada; ``WorkFolderError`` bila ditolak."""
-    from store import audit
+def check_work_folder_path(path: str) -> str:
+    """Jalur folder kerja yang sah (huruf asli, symlink diselesaikan); ``WorkFolderError`` bila ditolak."""
     import permissions
 
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
@@ -124,6 +123,14 @@ def set_work_folder(conversation_id: str, path: str) -> Optional[str]:
     _check_work_folder(path)
     real = permissions._original_case(path)
     _check_work_folder(real)  # symlink/junction: periksa ulang jalur sebenarnya
+    return real
+
+
+def set_work_folder(conversation_id: str, path: str) -> Optional[str]:
+    """Validasi lalu simpan folder kerja. ``None`` bila percakapan tidak ada. Rute HTTP melewati ``folder_gate`` dulu."""
+    from store import audit
+
+    real = check_work_folder_path(path)
     if get_conversation(conversation_id) is None:
         return None
     db.execute("UPDATE conversations SET work_folder = ? WHERE id = ?", (real, conversation_id))
