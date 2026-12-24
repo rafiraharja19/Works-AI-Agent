@@ -178,6 +178,15 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
         app_settings.trust_folder(str(self.work), project_hooks.find(str(self.work))[1])
         self.assertIsNone(project_hooks.blocked(str(self.work)))
 
+    # K2b / F4: impor ``@`` di memori proyek
+    async def test_memory_that_imports_a_secret_is_not_loaded(self) -> None:
+        self.put(".env", "TOKEN=ENV-SECRET")
+        self.put("CLAUDE.md", "MEMORY-MARKER\n@.env\n")
+        self.put(".claude/rules/r.md", "- @../../.env\n")
+        await self.turn("go", mode="full_access")
+        self.assertNotIn("ENV-SECRET", self.seen())
+        self.assertNotIn("MEMORY-MARKER", self.seen())
+
 
 if __name__ == "__main__":
     unittest.main()

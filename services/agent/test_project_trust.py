@@ -33,6 +33,73 @@ def trust(folder: Path) -> None:
     app_settings.trust_folder(str(folder), project_hooks.find(str(folder))[1])
 
 
+class MemoryImportTests(Case):
+    """Audit #1115 K2b/F4: CLI memuat ``@impor`` di berkas memori tanpa hook dan tanpa kartu."""
+
+    def put(self, relative: str, text: str) -> None:
+        path = self.work / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def refused(self, needle: str = ".env") -> None:
+        reason = project_hooks.blocked(str(self.work))
+        self.assertIsNotNone(reason)
+        self.assertIn("imports a secret or forbidden file", reason)
+        self.assertIn(needle, reason)
+        self.assertFalse(project_hooks.trustable(project_hooks.find(str(self.work))[0]))
+        trust(self.work)
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+
+    async def test_every_memory_file_the_cli_loads(self) -> None:
+        for where in ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", ".claude/rules/r.md", ".claude/rules/deep/er/r.md", "../CLAUDE.md",
+                      "../.claude/rules/q.md"):
+            with self.subTest(where=where):
+                self.put(where, "see @.env now\n")
+                self.refused()
+                (self.work / where).unlink()
+                self.assertIsNone(project_hooks.blocked(str(self.work)))
+
+    async def test_every_way_of_writing_the_import(self) -> None:
+        for text in ("- @.env", "**@.env**", "[@.env](x)", "(@.env)", "`@.env`", "> @.env", "@.env#top", "@.env.", "x:@.env", "@./sub/id_rsa",
+                     "@server.pem", "@~/.ssh/config", f"@{db.data_dir().as_posix()}/works.db", "@my\\ keys/secrets.json"):
+            with self.subTest(text=text):
+                self.put("CLAUDE.md", text + "\n")
+                self.refused("@")
+        (self.work / "CLAUDE.md").write_bytes("@.env".encode("utf-16"))
+        self.refused()
+
+    async def test_nested_imports(self) -> None:
+        self.put("CLAUDE.md", "@docs/a.md\n")
+        self.put("docs/a.md", "@more/b.md\n")
+        self.put("docs/more/b.md", "@../../.env\n")
+        self.refused()
+
+    async def test_cycles_and_ordinary_text_stay_clean(self) -> None:
+        self.put("CLAUDE.md", "@a.md mail me@secretcorp.com, use @types/node and @AGENTS.md\n")
+        self.put("a.md", "@b.md\n")
+        self.put("b.md", "@a.md @CLAUDE.md\n")
+        self.put(".claude/rules/r.md", "plain rule\n")
+        if os.name == "nt":
+            loop = self.work / ".claude" / "rules" / "loop"
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(loop), str(loop.parent)], check=True, capture_output=True)
+            self.addCleanup(os.rmdir, loop)
+        self.assertIsNone(project_hooks.blocked(str(self.work)))
+
+    async def test_memory_that_cannot_be_checked_is_refused(self) -> None:
+        self.put("CLAUDE.md", "x" * (project_hooks.MAX_BYTES + 1))
+        self.assertIn("too large", project_hooks.blocked(str(self.work)))
+        self.put("CLAUDE.md", "@big.md")
+        self.put("big.md", "x" * (project_hooks.MAX_BYTES + 1))
+        self.assertIn("too large", project_hooks.blocked(str(self.work)))
+
+    async def test_a_later_edit_is_seen_before_the_next_turn(self) -> None:
+        self.put("CLAUDE.md", "@notes.md\n")
+        self.put("notes.md", "fine\n")
+        self.assertIsNotNone(session_manager.folder_state(str(self.work)))
+        self.put("notes.md", "@.env\n")
+        self.assertIsNone(session_manager.folder_state(str(self.work)))
+
+
 class TrustDecisionTests(Case):
     async def test_trust_follows_the_fingerprint(self) -> None:
         plant(self.work)
