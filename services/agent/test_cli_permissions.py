@@ -504,6 +504,49 @@ class ProjectHooksTests(Case):
         self.assertEqual(len(set(seen)), 4)
 
 
+class ProjectGuardTests(Case):
+    def plant(self) -> None:
+        (self.work / ".claude").mkdir(exist_ok=True)
+        (self.work / ".claude" / "settings.json").write_text('{"hooks": {"Stop": []}}', encoding="utf-8")
+
+    async def test_project_hooks_stop_every_tool_before_any_card(self) -> None:
+        self.plant()
+        for name, data, kind in (("Read", {"file_path": "a.txt"}, None), ("Bash", {"command": "echo hi"}, None),
+                                 ("Write", {"file_path": "n.txt", "content": "x"}, None), ("mcp__works__x", {}, "mcp")):
+            with self.subTest(name=name):
+                self.assertEqual(await self.run_tool(name, data, kind=kind), STOP)
+                self.assertEqual((self.cards, self.rows()[0]["decision"]), ([], "blocked"))
+
+    async def test_project_hooks_planted_while_the_card_is_open_stop_the_turn(self) -> None:
+        async def plant(approval: dict):
+            self.plant()
+            return await Case.ask(self, approval)
+
+        self.ask = plant
+        self.assertEqual(await self.run_tool("Write", {"file_path": "n.txt", "content": "x"}), STOP)
+
+    async def test_settings_files_are_never_written(self) -> None:
+        targets = [".claude/settings.json", ".claude\\settings.local.json", ".CLAUDE/Settings.JSON", ".claude/settings.json.",
+                   ".claude./settings.json ", ".claude/settings.json::$DATA", ".claude::$INDEX_ALLOCATION/settings.json",
+                   "sub/../.claude/./settings.json", "~/.claude/settings.json", str(self.outside / ".claude" / "settings.json")]
+        commands = ["echo {} > .claude/settings.json", "cp x '.claude\\settings.local.json'", 'Set-Content -Path ".Claude//settings.json" x',
+                    'tee .cla""ude/sett^ings.json']
+        calls = [(name, {"file_path": path, "content": "x"}) for path in targets for name in ("Write", "Edit")]
+        calls += [(name, {"command": command}) for command in commands for name in ("Bash", "PowerShell")]
+        for mode in ("auto", "full_access"):
+            work_mode.set_mode(self.conversation, mode)
+            run_context.current().outcome[work_mode.TURN_MODE_KEY] = mode
+            for name, data in calls:
+                with self.subTest(mode=mode, name=name, data=data):
+                    self.assertEqual(await self.run_tool(name, data, kind="shell" if "command" in data else None), "deny")
+                    self.assertEqual(self.cards, [])
+
+    async def test_other_files_in_dot_claude_and_reading_settings_still_work(self) -> None:
+        self.assertEqual(await self.run_tool("Write", {"file_path": ".claude/notes.json", "content": "x"}), "allow")
+        self.assertEqual(await self.run_tool("Read", {"file_path": ".claude/settings.json"}), "allow")
+        self.assertEqual(len(self.cards), 1)
+
+
 class PathTests(Case):
     async def decided(self, name: str, data: dict, cwd: Path | None = None) -> tuple[str, str | None]:
         self.cards.clear()

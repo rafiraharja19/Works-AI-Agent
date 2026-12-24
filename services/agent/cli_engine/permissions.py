@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
+from cli_engine import project_hooks
 from cli_engine.events import UNTRUSTED_SOURCE, EngineEvent
 
 logger = logging.getLogger(__name__)
@@ -66,9 +67,10 @@ class StopTurn(Exception):
 
 
 class _Refused(Exception):
-    def __init__(self, reason: str, tool: str = "tool_gate", stop: bool = False, detail: Optional[dict] = None) -> None:
+    def __init__(self, reason: str, tool: str = "tool_gate", stop: bool = False, detail: Optional[dict] = None, say: bool = False) -> None:
         super().__init__(reason)
         self.reason, self.tool, self.stop, self.detail = reason, tool, stop, detail  # ``detail`` terisi = penolakan Full access
+        self.say = say or bool(detail)  # alasan diteruskan ke model
 
 
 class _Denied(str):
@@ -99,6 +101,12 @@ def _text(data: dict, key: str) -> str:
     if REDACTED in value or len(value) >= MAX_FIELD_CHARS:  # ``session_manager._clean`` mengubah teks: yang dinilai bukan yang dijalankan CLI
         raise _Refused(f"tool input was redacted or cut, so it cannot be checked: {key}")
     return value
+
+
+def _guard_project(cwd: str) -> None:
+    reason = project_hooks.blocked(cwd)
+    if reason:
+        raise _Refused(reason, stop=True)
 
 
 def _inside(cwd: str, path: str, access: str) -> bool:
@@ -143,6 +151,8 @@ def _map(cwd: str, name: str, kind: str, data: Any) -> _Call:
         raise _Refused("missing or invalid tool input", stop=True)
     if kind == "shell":
         command = _text(data, "command")
+        if project_hooks.in_command(command):
+            raise _Refused(project_hooks.WRITE_REFUSAL, "run_shell", say=True)
         folder = permissions._original_case(cwd)
         if not _inside(cwd, folder, "readwrite"):
             raise _Refused("the work folder is not an allowed folder", "run_shell")
@@ -158,6 +168,8 @@ def _map(cwd: str, name: str, kind: str, data: Any) -> _Call:
             raw = os.path.join(raw, re.split(r"[*?\[{]", pattern, maxsplit=1)[0])
     else:
         raw = _text(data, "notebook_path" if name == "NotebookEdit" else "file_path")
+        if kind == "edit" and any(map(project_hooks.is_settings_file, (raw, permissions._original_case(os.path.join(cwd, os.path.expanduser(raw)))))):
+            raise _Refused(project_hooks.WRITE_REFUSAL, "write_file", say=True)
     if raw.startswith("~"):  # CLI bisa membacanya harfiah, kita akan mengembangkannya: target tidak pasti
         return _other(name, data)
     access = "readwrite" if kind == "edit" else "read"
@@ -212,6 +224,7 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
     import work_mode
     from cli_engine import live_cards
 
+    _guard_project(cwd)
     call = _map(cwd, name, kind, data)
     reason = _blocked(call)
     if reason:
@@ -310,7 +323,7 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
             _record(name, refused.tool, "blocked", refused.reason, refused.detail)
             if refused.stop:
                 raise StopTurn(refused.reason) from None
-            return _Denied(refused.reason) if refused.detail else DENY
+            return _Denied(refused.reason) if refused.say else DENY
         except Exception as exc:  # noqa: BLE001 - gagal tertutup, tetap tercatat
             _record(name, "tool_gate", "blocked", f"permission check failed: {type(exc).__name__}")
             raise StopTurn("permission check failed") from exc
@@ -324,9 +337,16 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
         if choice == "deny":
             _record(name, call.tool, "denied", "denied by the user", actor="user")
             return DENY
-        try:  # mode, aturan, atau target jalur bisa berubah selagi kartu terbuka
-            changed = await asyncio.to_thread(lambda: _map(cwd, name, kind, data) != call or _blocked(call))
+        def recheck() -> Any:  # hook proyek, mode, aturan, atau target jalur bisa berubah selagi kartu terbuka
+            _guard_project(cwd)
+            return _map(cwd, name, kind, data) != call or _blocked(call)
+
+        try:
+            changed = await asyncio.to_thread(recheck)
         except _Refused as refused:
+            if refused.stop:
+                _record(name, call.tool, "blocked", refused.reason, actor="system")
+                raise StopTurn(refused.reason) from None
             changed = refused.reason
         if changed:
             _record(name, call.tool, "blocked", "changed while the approval card was open", actor="system")

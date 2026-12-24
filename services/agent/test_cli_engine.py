@@ -103,12 +103,16 @@ class AuthEnvTests(unittest.TestCase):
         forbidden_calls = {"open", "read_text", "read_bytes", "write_text", "write_bytes"}
         forbidden_text = (".claude", ".codex", ".gemini", "auth.json", "credentials.json")
         for path in PACKAGE.rglob("*.py"):
+            # Satu pengecualian (37.3): pemeriksa settings PROYEK membaca ``<cwd>/.claude/settings*.json``, bukan login atau konfigurasi pemilik.
+            reads_project = path.name == "project_hooks.py"
+            banned_calls = forbidden_calls - ({"open"} if reads_project else set())
+            banned_text = tuple(item for item in forbidden_text if not (reads_project and item == ".claude"))
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call):
                     name = getattr(node.func, "id", getattr(node.func, "attr", ""))
-                    self.assertNotIn(name, forbidden_calls, path.name)
+                    self.assertNotIn(name, banned_calls, path.name)
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    self.assertFalse([item for item in forbidden_text if item in node.value], path.name)
+                    self.assertFalse([item for item in banned_text if item in node.value], path.name)
 
 
 class EnginesApiTests(unittest.TestCase):
