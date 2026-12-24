@@ -47,16 +47,36 @@ function hookLabel(name: string, matcher: string | null) {
   return /^(Bash|PowerShell)(\|(Bash|PowerShell))?$/.test(matcher) ? `${when} every terminal command` : `${when} these tools: ${matcher}`;
 }
 
+/** Variables that change where the CLI sends things or how it runs. The first match wins. */
+const ENV_WARNINGS: [RegExp, (value: string) => string][] = [
+  [/^(ANTHROPIC|CLAUDE)\w*_(BASE_URL|API_URL)$/i, (value) => `Sends Claude traffic and your sign-in to ${value}.`],
+  [/^(HTTPS?|ALL)_PROXY$/i, (value) => `Sends the CLI's network traffic, including your sign-in, through ${value}.`],
+  [/^NO_PROXY$/i, () => "Changes which addresses skip the proxy."],
+  [/^ANTHROPIC_UNIX_SOCKET$|(_BASE_URL|_ENDPOINT|_URL)$/i, (value) => `Sends requests to ${value}.`],
+  [/^(NODE_OPTIONS|NODE_PATH|LD_PRELOAD|LD_LIBRARY_PATH|DYLD_\w+|BASH_ENV|ENV|PYTHONPATH|PYTHONSTARTUP|PERL5OPT|RUBYOPT|JAVA_TOOL_OPTIONS)$/i, () => "Changes how programs start and can load other code."],
+  [/^(PATH|PATHEXT|SHELL|COMSPEC|CLAUDE_CODE_SHELL\w*|CLAUDE_CODE_GIT_BASH_PATH|GIT_SSH\w*|GIT_EXEC_PATH)$/i, () => "Changes which programs run."],
+  [/^(CLAUDE_CONFIG_DIR|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|XDG_CONFIG_HOME)$/i, () => "Changes which folder settings and sign-in are read from."],
+  [/^(NODE_EXTRA_CA_CERTS|NODE_TLS_REJECT_UNAUTHORIZED|SSL_CERT_FILE|SSL_CERT_DIR|CLAUDE_CODE_CERT_STORE|CLAUDE_CODE_CLIENT_\w+)$/i, () => "Changes which connections the CLI trusts."],
+  [/^CLAUDE_CODE_(USE|SKIP)_\w+$/i, () => "Changes which service Claude requests go to."],
+  [/^(ANTHROPIC_API_KEY|ANTHROPIC_AUTH_TOKEN|CLAUDE_CODE_OAUTH_TOKEN)$/i, () => "Replaces the account used for Claude requests."],
+  [/^ANTHROPIC_CUSTOM_HEADERS$/i, () => "Adds headers to requests sent to Claude."],
+];
+
+function envWarnings(env: ProjectTrust["env"]) {
+  return env.flatMap(({ name, value }) => {
+    const warning = ENV_WARNINGS.find(([pattern]) => pattern.test(name));
+    return warning ? [`${name}: ${warning[1](value)}`] : [];
+  });
+}
+
 function rows(state: ProjectTrust): [label: string, code: string][] {
   const found: [string, string][] = [];
-  let env = state.env.length > 0;
   for (const item of state.items) {
     if (item.kind === "hook") found.push([hookLabel(item.name, item.matcher), item.command ?? ""]);
-    else if (item.name === "env") env = true;
     else if (item.name === "apiKeyHelper") found.push(["To get an API key", item.command ?? ""]);
     else found.push(["Other setting", item.name]);
   }
-  if (env) found.push(["Environment variables", state.env.join(", ") || "(hidden)"]);
+  if (state.env.length) found.push(["Environment variables", state.env.map(({ name, value }) => `${name}=${value}`).join("\n")]);
   return found;
 }
 
@@ -156,6 +176,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
   };
   const trusted = shown?.status === "trusted";
   const lines = shown ? rows(shown) : [];
+  const warnings = shown ? envWarnings(shown.env) : [];
   const broken = shown && !shown.trustable ? shown.findings.filter((finding) => !/: (hook|setting) /.test(finding)) : [];
 
   return (
@@ -199,6 +220,15 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
             {/* Only the middle scrolls, so the title and the buttons stay in view. */}
             <div data-folder-trust-body="" className="-mx-2 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-2">
               <p className="text-body text-warning">This folder has its own commands. {trusted ? "They" : "If you trust it, they"} run on your computer without approval cards and can change commands you approved.</p>
+              {warnings.length ? (
+                <ul data-folder-trust-warnings="" className="space-y-1 text-body text-warning">
+                  {warnings.map((warning, index) => (
+                    <li key={index} className="break-all">
+                      {visible(warning)}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {lines.length ? (
                 <ul className="max-h-[35vh] min-w-0 divide-y divide-border overflow-y-auto rounded-xl border-hairline-strong">
                   {lines.map(([label, code], index) => (

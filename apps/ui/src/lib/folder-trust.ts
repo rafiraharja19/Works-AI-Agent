@@ -9,7 +9,7 @@ export type ProjectTrust = {
   sha256: string | null;
   findings: string[];
   items: { file: string; kind: "hook" | "setting"; name: string; matcher: string | null; command: string | null }[];
-  env: string[];
+  env: { file: string; name: string; value: string }[];
   files: { name: string; content: string | null; truncated: boolean; readable: boolean }[];
 };
 

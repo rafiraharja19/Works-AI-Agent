@@ -4,7 +4,6 @@ Hanya pemilik di aplikasi desktop (token akses lokal). Tidak ada di ``remote_acc
 Folder selalu diambil dari percakapan di server, tidak pernah dari klien."""
 
 import asyncio
-import json
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
@@ -15,8 +14,6 @@ from store import app_settings, audit, chat_data
 
 router = APIRouter()
 URL = "/api/conversations/{conversation_id}/project-trust"
-MAX_SHOWN_CHARS = 20_000  # per berkas; lebih dari ini dipotong dan ditandai ``truncated``
-MASK = "***"
 
 
 class TrustBody(BaseModel):
@@ -37,75 +34,16 @@ def _folder(conversation_id: str, request: Request) -> Optional[str]:
     return chat_data.get_work_folder(conversation_id)
 
 
-def _text(value: Any) -> str:
-    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-
-
-def _items(label: str, data: dict) -> list[dict]:
-    """Satu baris per hal yang bisa jalan: kapan (event hook) dan perintahnya. Bentuk yang tidak dikenal ditampilkan utuh, tidak dibuang."""
-    found: list[dict] = []
-    for key, value in data.items():
-        if key in ("$schema", "permissions") or (key == "hooks" and value == {}):
-            continue
-        if key != "hooks" or not isinstance(value, dict):
-            command = _text(value) if key == "apiKeyHelper" else None
-            found.append({"file": label, "kind": "setting", "name": key, "matcher": None, "command": command})
-            continue
-        for event, groups in value.items():
-            for group in groups if isinstance(groups, list) else [groups]:
-                hooks = group.get("hooks") if isinstance(group, dict) else None
-                matcher = _text(group["matcher"]) if isinstance(group, dict) and group.get("matcher") else None
-                for hook in hooks if isinstance(hooks, list) and hooks else [group]:
-                    if isinstance(hook, dict):  # ``args`` dan lainnya ikut bila ada: yang tampil = yang jalan
-                        main = next((hook[name] for name in ("command", "url", "prompt") if name in hook), None)
-                        command = _text(main) if main is not None and set(hook) <= {"type", "command", "url", "prompt", "timeout"} else _text(hook)
-                    else:
-                        command = _text(hook)
-                    found.append({"file": label, "kind": "hook", "name": event, "matcher": matcher, "command": command})
-    return found
-
-
-def _mask_env(value: Any, names: set[str]) -> Any:
-    """Salinan tanpa nilai variabel lingkungan (kunci ``env`` di kedalaman mana pun); nama variabelnya dikumpulkan."""
-    if isinstance(value, list):
-        return [_mask_env(item, names) for item in value]
-    if not isinstance(value, dict):
-        return value
-    masked = {}
-    for key, item in value.items():
-        if key != "env":
-            masked[key] = _mask_env(item, names)
-        elif isinstance(item, dict):
-            names.update(item)
-            masked[key] = dict.fromkeys(item, MASK)
-        else:
-            masked[key] = MASK
-    return masked
-
-
 def _state(folder: Optional[str]) -> dict:
     state: dict[str, Any] = {"folder": folder, "status": "untrusted", "trustable": False, "sha256": None, "findings": [], "items": [], "env": [], "files": []}
     if not folder:
         return state
     findings, sha256, files = project_hooks.inspect(folder)
-    names: set[str] = set()
-    for label, raw in files:
-        try:
-            data = json.loads(raw.decode("utf-8-sig"))
-            if len(raw) > project_hooks.MAX_BYTES or not isinstance(data, dict):
-                raise ValueError
-            masked = _mask_env(data, names)
-            # Ditulis ulang dari nilai yang berlaku (kunci ganda: yang terakhir), supaya nilai ``env`` yang tertimpa tidak ikut terkirim.
-            text = json.dumps(masked, indent=2, ensure_ascii=False)
-        except (ValueError, RecursionError):  # tidak bisa diurai = tidak bisa disamarkan: isinya tidak dikirim
-            state["files"].append({"name": label, "content": None, "truncated": False, "readable": False})
-            continue
-        state["items"] += _items(label, masked)
-        state["files"].append({"name": label, "content": text[:MAX_SHOWN_CHARS], "truncated": len(text) > MAX_SHOWN_CHARS, "readable": True})
+    state["files"], state["items"], state["env"], _ = project_hooks.view(files)
     stored = app_settings.trusted_folders().get(audit.normalize(folder))
     if stored is not None:
         state["status"] = "trusted" if project_hooks.is_trusted(folder, findings, sha256) else "changed"
-    state.update(findings=findings, sha256=sha256, env=sorted(names), trustable=project_hooks.trustable(findings))
+    state.update(findings=findings, sha256=sha256, trustable=project_hooks.trustable(findings))
     return state
 
 

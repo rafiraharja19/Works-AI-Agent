@@ -15,10 +15,16 @@ import hashlib
 import json
 import os
 import re
-from typing import Optional
+from typing import Any, Optional
 
 FILES = ("settings.json", "settings.local.json")
 MAX_BYTES = 1_000_000
+MAX_SHOWN_CHARS = 20_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
+MASK = "***"
+_SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|PWD|AUTH|CREDENTIAL|COOKIE|BEARER|HEADERS|_PAT$", re.IGNORECASE)
+_USERINFO = re.compile(r"""(?<=://)[^/?#\\\s"']*@""")
+_BARE_USERINFO = re.compile(r"""^[^/?#\\\s"'@:]*:[^/?#\\\s"']*@""")  # proxy tanpa skema: ``nama:sandi@host``
+_ORIGIN = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*://)(?:[^/?#\\\s]*@)?((?:\[[0-9A-Fa-f:.]+\]|[^/?#\\\s@:\[]+)(?::\d+)?)(?=[/?#\\]|$)")
 MEMORY_MAX_DEPTH = 8  # CLI berhenti di 4 lompatan (diuji); lebih dalam di sini dengan sengaja
 MEMORY_MAX_FILES = 200
 MEMORY_MAX_IMPORTS = 2_000
@@ -68,6 +74,8 @@ def inspect(cwd: Optional[str]) -> tuple[list[str], str, list[tuple[str, bytes]]
         digest.update(f"{name}:{len(raw)};".encode() + raw)
         files.append((label, raw))
         findings.extend(f"{label}: {reason}" for reason in _reasons(raw))
+    if findings:  # ada yang akan dipercaya: semuanya harus bisa dibaca pemilik di layar percaya
+        findings += view(files)[3]
     findings[:0] = _memory_findings(cwd)  # di depan: alasan ``blocked`` hanya memuat tiga pertama
     return findings, digest.hexdigest(), files
 
@@ -186,6 +194,128 @@ def _memory_findings(cwd: str) -> list[str]:
     return findings
 
 
+def _text(value: Any) -> str:
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def _is_secret(name: str, value: str) -> bool:
+    if name.upper().endswith("TOKENS") and value.isdigit():  # batas jumlah token, bukan token
+        return False
+    return bool(_SECRET_NAME.search(name))
+
+
+def _env_value(name: str, value: Any) -> str:
+    """Nilai yang boleh tampil: rahasia menurut nama disamarkan (URL: tujuannya tetap terlihat), userinfo URL selalu disamarkan."""
+    text = _text(value)
+    if _is_secret(name, text):
+        origin = _ORIGIN.match(text.strip())
+        return f"{origin[1]}{origin[2]}/{MASK}" if origin else MASK
+    return _BARE_USERINFO.sub(f"{MASK}@", _USERINFO.sub(f"{MASK}@", text))
+
+
+def _collect_secrets(value: Any, found: set[str]) -> None:
+    """Nilai rahasia dari setiap kunci ``env`` di kedalaman mana pun, supaya salinannya di tempat lain ikut disamarkan."""
+    for key, item in value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ():
+        if key == "env" and isinstance(item, dict):
+            for name, raw in item.items():
+                text = _text(raw)
+                userinfo = [match[0][:-1] for pattern in (_USERINFO, _BARE_USERINFO) for match in pattern.finditer(text)]
+                found.update(userinfo + [part.partition(":")[2] for part in userinfo] + ([text] if _is_secret(name, text) else []))
+        _collect_secrets(item, found)
+
+
+def _masked(value: Any, secrets: list[str], env: list[dict], label: str, problems: set[str]) -> Any:
+    """Salinan untuk layar. Apa pun yang tersembunyi di luar slot ``env`` dicatat: perintah yang tidak tampil utuh tidak bisa dipercaya."""
+    if isinstance(value, str):
+        text = value
+        for secret in secrets:
+            text = text.replace(secret, MASK)
+        text = _USERINFO.sub(f"{MASK}@", text)
+        if text != value:
+            problems.add("hides a secret value outside env, so it can't be shown in full")
+        return text
+    if isinstance(value, list):
+        return [_masked(item, secrets, env, label, problems) for item in value]
+    if not isinstance(value, dict):
+        return value
+    out = {}
+    for key, item in value.items():
+        if key != "env":
+            out[_masked(key, secrets, env, label, problems)] = _masked(item, secrets, env, label, problems)
+        elif isinstance(item, dict):
+            out[key] = {}
+            for name, raw in item.items():
+                shown = _env_value(name, raw)
+                if not _is_secret(name, _text(raw)):
+                    shown = _masked(shown, secrets, env, label, problems)
+                out[key][name] = shown
+                env.append({"file": label, "name": name, "value": shown})
+        else:
+            problems.add("env is not a set of names and values")
+            out[key] = MASK
+    return out
+
+
+def _items(label: str, data: dict) -> list[dict]:
+    """Satu baris per hal yang bisa jalan: kapan (event hook) dan perintahnya. Bentuk yang tidak dikenal ditampilkan utuh, tidak dibuang."""
+    found: list[dict] = []
+    for key, value in data.items():
+        if key in ("$schema", "env", "permissions") or (key == "hooks" and value == {}):
+            continue
+        if key != "hooks" or not isinstance(value, dict):
+            found.append({"file": label, "kind": "setting", "name": key, "matcher": None, "command": _text(value) if key == "apiKeyHelper" else None})
+            continue
+        for event, groups in value.items():
+            for group in groups if isinstance(groups, list) else [groups]:
+                hooks = group.get("hooks") if isinstance(group, dict) else None
+                matcher = _text(group["matcher"]) if isinstance(group, dict) and group.get("matcher") else None
+                for hook in hooks if isinstance(hooks, list) and hooks else [group]:
+                    if isinstance(hook, dict):  # ``args`` dan lainnya ikut bila ada: yang tampil = yang jalan
+                        main = next((hook[name] for name in ("command", "url", "prompt") if name in hook), None)
+                        command = _text(main) if main is not None and set(hook) <= {"type", "command", "url", "prompt", "timeout"} else _text(hook)
+                    else:
+                        command = _text(hook)
+                    found.append({"file": label, "kind": "hook", "name": event, "matcher": matcher, "command": command})
+    return found
+
+
+def view(files: list[tuple[str, bytes]]) -> tuple[list[dict], list[dict], list[dict], list[str]]:
+    """``(berkas, items, env, temuan)`` untuk layar percaya. Temuan di sini = isinya tidak bisa ditampilkan seluruhnya."""
+    parsed: list[tuple[str, Optional[dict]]] = []
+    found: set[str] = set()
+    for label, raw in files:
+        try:
+            data = json.loads(raw.decode("utf-8-sig")) if len(raw) <= MAX_BYTES else None
+            data = data if isinstance(data, dict) else None
+            _collect_secrets(data, found)
+        except (ValueError, RecursionError):  # tidak bisa diurai = tidak bisa disamarkan: isinya tidak dikirim
+            data = None
+        parsed.append((label, data))
+    secrets = sorted((item for item in found if len(item) >= 4), key=len, reverse=True)
+    shown: list[dict] = []
+    items: list[dict] = []
+    env: list[dict] = []
+    findings: list[str] = []
+    for label, data in parsed:
+        problems: set[str] = set()
+        text = None
+        if data is not None:
+            try:
+                masked = _masked(data, secrets, env, label, problems)
+                # Ditulis ulang dari nilai yang berlaku (kunci ganda: yang terakhir), supaya nilai ``env`` yang tertimpa tidak ikut terkirim.
+                text = json.dumps(masked, indent=2, ensure_ascii=False)
+                text.encode("utf-8")  # surrogate tunggal tidak bisa dikirim
+                items += _items(label, masked)
+            except (UnicodeError, RecursionError):
+                text = None
+                problems.add("contains text that can't be shown")
+                env = [item for item in env if item["file"] != label]
+        cut = text is not None and len(text) > MAX_SHOWN_CHARS
+        shown.append({"name": label, "content": None if text is None else text[:MAX_SHOWN_CHARS], "truncated": cut, "readable": text is not None})
+        findings += [f"{label}: {problem}" for problem in sorted(problems)]
+    return shown, items, env, findings
+
+
 def _reasons(raw: bytes) -> list[str]:
     if len(raw) > MAX_BYTES:
         return ["file is too large to check"]
@@ -203,4 +333,4 @@ def _reasons(raw: bytes) -> list[str]:
             reasons.extend(f"hook {event}"[:120] for event in value)
         else:
             reasons.append(f"setting {key}"[:120])
-    return reasons
+    return [reason.encode("utf-8", "backslashreplace").decode() for reason in reasons]
