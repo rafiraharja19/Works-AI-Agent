@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { providersApi, subagentsApi, type SubagentProfile, type SubagentSettings, type SubagentTool, type ToolWarning } from "@/lib/settings-api";
 import { skillsApi, type Skill } from "@/lib/knowledge-api";
 import { PROFILE_ID_RE, importPayload, parseProfileFile, planImport, type ImportPlanItem } from "@/lib/profile-import";
-import { Badge, CardButton, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
+import { Badge, CARD_LINE, CardButton, Checkbox, FormRow, PaneCard, Row, useAction } from "@/components/kit";
 import { Trail } from "@/components/trail";
 import { PaneBlock, PaneQuery, PANE_SELECT, paneInput, paneNumber, paneTextarea } from "@/components/settings/pane-form";
 import { Bot, ChevronRight, MoreHorizontal, Search, TriangleAlert } from "lucide-react";
@@ -248,7 +248,6 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
   );
 }
 
-const ROW_LINE = "border-t-[0.5px] border-border";
 const NEW_KEY = "__new__"; // bukan id profil yang sah (id: huruf kecil, angka, -)
 const SHOWN_FIRST = 5;
 
@@ -283,7 +282,7 @@ function SuggestionsStrip({ profiles }: { profiles: SubagentProfile[] }) {
 
   return (
     <section aria-label="Suggested profiles" className="overflow-hidden rounded-xl border-hairline bg-grouped-card">
-      <header className="flex flex-wrap items-center gap-x-2 bg-accent-soft px-3.5 py-2 text-footnote">
+      <header className="flex flex-wrap items-center gap-x-2 bg-accent-soft px-5 py-2 text-footnote">
         <b className="font-semibold text-foreground">Suggested by Works</b>
         <span className="text-muted-foreground">
           {proposals.length} {proposals.length === 1 ? "suggestion" : "suggestions"} · a profile you create starts turned off
@@ -294,7 +293,7 @@ function SuggestionsStrip({ profiles }: { profiles: SubagentProfile[] }) {
         const warnings = [...(proposal.warnings ?? []), ...(proposal.availability_warnings ?? [])];
         return (
           <Fragment key={proposal.id}>
-            <div className={cn("flex items-center gap-2.5 px-3.5 py-2", ROW_LINE)}>
+            <div className={cn("flex items-center gap-2.5 py-2", CARD_LINE)}>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-callout font-medium">{proposal.fields.name}</span>
@@ -318,7 +317,7 @@ function SuggestionsStrip({ profiles }: { profiles: SubagentProfile[] }) {
               </DropdownMenu>
             </div>
             {warnings.length ? (
-              <div className="px-3.5 pb-2">
+              <div className="px-5 pb-2">
                 {warnings.map((warning) => (
                   <p key={`${warning.code}-${warning.message}`} role="alert" className="text-footnote text-warning-text">
                     <WarningText>{warning.message}</WarningText>

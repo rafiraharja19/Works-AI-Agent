@@ -148,6 +148,14 @@ describe("Subagents: suggested profiles", () => {
     expect(screen.getByText(/1 suggestion · a profile you create starts turned off/)).toBeTruthy();
   });
 
+  it("keeps the divider between suggestions inset from the card edges (K1)", async () => {
+    stubBackend(base([suggestion()]));
+    renderWithApp(<SubagentsSection />);
+    const row = (await screen.findByText("Email summarizer")).closest("section > div")!;
+    for (const name of ["mx-5", "border-t", "border-border"]) expect(row.classList.contains(name)).toBe(true);
+    expect(row.classList.contains("px-3.5")).toBe(false);
+  });
+
   it("shows no strip at all when there are no suggestions", async () => {
     stubBackend(base([]));
     renderWithApp(<SubagentsSection />);
