@@ -124,6 +124,7 @@ Kode khusus Explain: `explain_timeout` (504), `explain_model_failed`/`explain_in
 | `memory_not_found` | 404 | `routers/search_memory.py` |
 | `message_not_found` | 404 | `explain_notes.py` dkk. |
 | `method_not_allowed` | 405 | `remote_access.py` |
+| `mode_set_on_bot` | 409 | `routers/work_mode.py` |
 | `name_invalid` | — | `catalog_import.py` |
 | `needs_approval` | — | `subagents.py` |
 | `no_approvable_action` | 400 | `routers/chat_actions.py` |

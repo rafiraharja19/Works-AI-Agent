@@ -21,6 +21,8 @@ export type ConversationRow = {
   team_id?: string | null;
   bot_id?: string | null;
   work_mode?: string | null;
+  /** Hanya chat Bot: mode yang berlaku menurut kebijakan Bot, untuk peminta ini. */
+  effective_work_mode?: string | null;
   origin_channel?: "desktop" | "web-remote" | "telegram" | "whatsapp" | "email" | "scheduler" | "webhook";
 };
 

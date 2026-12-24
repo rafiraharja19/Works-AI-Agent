@@ -215,6 +215,7 @@ Perubahan Hard Stop dan lampiran disetujui pemilik pada 2026-12-23.
 - **Langkah yang terputus** (aplikasi ditutup selagi berjalan) dijalankan ulang dalam keadaan tercemar, karena tidak diketahui apa yang sudah dibacanya.
 - `{{input}}` hanya diisi pemilik dari desktop; tidak ada pemicu luar yang memulai workflow.
 - Manual, Plan, dan Auto tidak berubah: tanda `ext:` hanya dilihat gerbang Full access.
+- **F1 dan F2, mode chat Bot.** `GET` mode dan baris percakapan (`effective_work_mode`) mengembalikan mode yang berlaku menurut kebijakan Tim/Bot, diturunkan ke Manual untuk percakapan orang lain atau perangkat jauh yang tidak boleh menyetujui. `PUT` mode di chat Bot ditolak `409 mode_set_on_bot`, dan pemilih mode terkunci di semua tingkat. Web Remote membaca baris percakapan saja; tidak ada rute Bot atau `…/mode` yang dibuka.
 
 ### Batas yang diketahui
 

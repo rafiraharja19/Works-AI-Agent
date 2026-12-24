@@ -65,13 +65,13 @@ export function ChatModePicker({
   const MODE_ICON = { manual: Hand, plan: ListOrdered, auto: Zap, full_access: TriangleAlert } as const;
   // Jangan tawarkan yang pasti ditolak backend (ADR 31d "Kontrol UI").
   const remote = isRemoteBrowser();
-  const lockAll = remote ? "Mode can only be changed in the desktop app." : chat.botFull ? "Set on the Bot. Change it in Settings > Bot." : null;
+  const lockAll = remote ? "Mode can only be changed in the desktop app." : chat.row?.bot_id ? "Set on the Bot. Change it in Settings > Bot." : null;
   const fullBlocked = remote
     ? "Turn on from the desktop app."
     : !conversationId
       ? "Send a first message, then turn it on."
       : chat.row?.bot_id
-        ? "Turn it on in this Bot's settings."
+        ? null // seluruh pemilih sudah dikunci `lockAll`
         : chat.row?.origin_channel === "email" || chat.row?.origin_channel === "webhook"
           ? "Not available for chats started by email or another app."
           : null;
