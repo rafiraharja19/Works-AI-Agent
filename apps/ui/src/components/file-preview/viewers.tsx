@@ -25,7 +25,7 @@ export function MarkdownViewer({ text, name, lineNumbers, source, className, hig
   }
   return (
     <article className={cn(CARD, "bg-background p-5", className)}>
-      <ChatMarkdown text={text} />
+      <ChatMarkdown fileLinks={false} text={text} />
     </article>
   );
 }

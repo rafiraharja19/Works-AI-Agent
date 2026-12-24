@@ -152,7 +152,7 @@ function ArtifactBody({
     case "audio":
       return <ChatArtifactAudio artifact={artifact} />;
     default:
-      return <ChatMarkdown text={artifactFallbackText(artifact)} />;
+      return <ChatMarkdown fileLinks={false} text={artifactFallbackText(artifact)} />;
   }
 }
 
