@@ -26,6 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
+import { useLineRequest } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
 import { notify } from "@/lib/notify";
@@ -188,7 +189,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const name = baseName(fullPath);
   const extension = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
   const modes: Mode[] = ["md", "markdown"].includes(extension) ? ["source", "preview"] : ["csv", "tsv"].includes(extension) ? ["source", "table"] : ["source"];
-  const activeMode = mode && modes.includes(mode) ? mode : modes[modes.length - 1];
+  const request = useLineRequest(key);
+  // Permintaan baris yang baru memaksa Source sekali; sesudahnya pilihan tampilan bebas lagi.
+  const jumping = request !== null && request.seq !== remembered.get(key)?.lineSeq;
+  const activeMode = jumping ? "source" : mode && modes.includes(mode) ? mode : modes[modes.length - 1];
+  const marked = useMemo(() => (request ? [request.line] : undefined), [request]);
   const text = data && !data.binary ? (data.content ?? "") : null;
   const relativePath = relativeTo(workFolder, fullPath);
   const openable = OPENABLE.test(name);
@@ -215,6 +220,13 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     const element = scroller();
     if (ready && element) element.scrollTop = remembered.get(key)?.scrollTop ?? 0;
   }, [ready, activeMode, key]);
+  // Sesudah pemulihan gulir di atas, supaya baris yang diminta yang menang.
+  useLayoutEffect(() => {
+    if (!ready || !request || request.seq === remembered.get(key)?.lineSeq) return;
+    remember(key, { lineSeq: request.seq, mode: "source" });
+    setMode("source");
+    bodyRef.current?.querySelector(`[data-line="${request.line}"]`)?.scrollIntoView?.({ block: "center" });
+  }, [ready, request, key]);
 
   const reload = async () => {
     setReloading(true);
@@ -371,7 +383,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
       </div>
     );
   } else {
-    const shown = text.slice(0, limit);
+    // Potongan diperpanjang sampai baris yang diminta.
+    const shown = text.slice(0, Math.max(limit, request ? text.split("\n", request.line).join("\n").length : 0));
     body = (
       <>
         {["md", "markdown"].includes(extension) ? (
@@ -380,19 +393,20 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             name={name}
             lineNumbers={showLineNumbers}
             source={activeMode === "source"}
+            highlightLines={marked}
             className={activeMode === "source" ? "max-w-none rounded-none border-0!" : "max-w-190 border-0! px-8.5 pt-6.5 pb-15 @max-[600px]:p-5"}
           />
         ) : (
-          <CodeViewer text={shown} name={name} lineNumbers={showLineNumbers} className="max-w-none rounded-none border-0!" />
+          <CodeViewer text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
         )}
-        {text.length > limit && (
+        {text.length > shown.length && (
           <div className="flex justify-center p-3">
             <Button
               variant="secondary"
               size={28}
               onClick={() => {
-                remember(key, { limit: limit + PAGE_CHARS });
-                setLimit(limit + PAGE_CHARS);
+                remember(key, { limit: shown.length + PAGE_CHARS });
+                setLimit(shown.length + PAGE_CHARS);
               }}
             >
               Show more

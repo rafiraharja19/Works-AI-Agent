@@ -7,15 +7,16 @@ import { cn } from "@/lib/utils";
 
 const CARD = "mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline";
 
-type ViewerProps = { text: string; name: string; lineNumbers: boolean; className?: string };
+type ViewerProps = { text: string; name: string; lineNumbers: boolean; className?: string; highlightLines?: readonly number[] };
 
-export function MarkdownViewer({ text, name, lineNumbers, source, className }: ViewerProps & { source: boolean }) {
+export function MarkdownViewer({ text, name, lineNumbers, source, className, highlightLines }: ViewerProps & { source: boolean }) {
   if (source) {
     return (
       <CodeView
         code={text.replace(/\n$/, "")}
         language="markdown"
         lineNumbers={lineNumbers}
+        highlightLines={highlightLines}
         wrap
         label={name}
         className={cn(CARD, className)}
@@ -29,13 +30,14 @@ export function MarkdownViewer({ text, name, lineNumbers, source, className }: V
   );
 }
 
-export function CodeViewer({ text, name, lineNumbers, className }: ViewerProps) {
+export function CodeViewer({ text, name, lineNumbers, className, highlightLines }: ViewerProps) {
   return (
     <CodeSelectionMenu name={name}>
       <CodeView
         code={text.replace(/\n$/, "")}
         language={normalizeCodeLanguage(name.includes(".") ? name.split(".").pop() : undefined)}
         lineNumbers={lineNumbers}
+        highlightLines={highlightLines}
         wrap
         label={name}
         className={cn(CARD, className)}

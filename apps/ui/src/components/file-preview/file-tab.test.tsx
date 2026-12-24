@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopFiles, FileRefusal } from "@/lib/api";
-import type { WorkspaceTab } from "@/lib/workspace";
+import { openFileInTab } from "@/lib/file-preview";
+import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore, type WorkspaceTab } from "@/lib/workspace";
 import { FileTab } from "./file-tab";
 import { PAGE_CHARS, remembered } from "./remembered";
 
@@ -240,5 +241,43 @@ describe("FileTab (34.18b)", () => {
     delete window.works;
     render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
     expect(screen.getByText("Open Works on this computer to see this file.")).toBeTruthy();
+  });
+});
+
+describe("FileTab: loncat ke baris (34.18c)", () => {
+  const scrolled: (string | null)[] = [];
+  beforeEach(() => {
+    scrolled.length = 0;
+    resetWorkspaceStore(createDefaultWorkspaceLayout());
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute("data-line"));
+    };
+  });
+  const open = (line?: number) => {
+    openFileInTab("D:\\Garden\\README.md", { line, preview: true });
+    return getActiveTab(getWorkspaceLayout())!;
+  };
+  const highlighted = () => [...document.querySelectorAll('[data-line-highlight="true"]')].map((el) => el.getAttribute("data-line"));
+
+  it("Markdown dengan nomor baris membuka Source, menggulir sekali, dan menyorot; permintaan baru menggulir lagi", async () => {
+    files.read.mockResolvedValue(content("# Judul\n\ndua\ntiga\nempat"));
+    render(<FileTab tab={open(3)} />);
+    await waitFor(() => expect(highlighted()).toEqual(["3"]));
+    expect(screen.getByRole("combobox", { name: "View" }).textContent).toContain("Source");
+    expect(scrolled).toEqual(["3"]);
+    fireEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+    expect(await screen.findByText("Reloaded")).toBeTruthy();
+    expect(scrolled).toEqual(["3"]);
+    act(() => void open(5));
+    await waitFor(() => expect(highlighted()).toEqual(["5"]));
+    expect(scrolled).toEqual(["3", "5"]);
+  });
+
+  it("baris di luar potongan 'Show more' tetap tercapai", async () => {
+    const long = `${"x".repeat(PAGE_CHARS)}\ny\nsasaran`;
+    files.read.mockResolvedValue(content(long, "D:\\Garden\\README.md"));
+    render(<FileTab tab={open(3)} />);
+    await waitFor(() => expect(highlighted()).toEqual(["3"]));
+    expect(scrolled).toEqual(["3"]);
   });
 });

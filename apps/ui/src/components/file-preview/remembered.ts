@@ -18,7 +18,7 @@ export type Data = {
 };
 export type Banner = "deleted" | "stale";
 export type Mode = "source" | "preview" | "table";
-type Saved = { data?: Data; banner?: Banner; mode?: Mode; scrollTop?: number; limit?: number; zoom?: number | null; sheet?: number };
+type Saved = { data?: Data; banner?: Banner; mode?: Mode; scrollTop?: number; limit?: number; zoom?: number | null; sheet?: number; lineSeq?: number };
 
 // Tab tersembunyi dilepas dari DOM: isi terakhir, pilihan tampilan, dan posisi gulir disimpan di sini.
 export const remembered = new Map<string, Saved>();

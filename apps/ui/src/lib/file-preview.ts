@@ -5,6 +5,7 @@
  * cara menampilkan file. Dokumen Office modern diproses lokal secara lazy saat panel dibuka.
  */
 import { useSyncExternalStore } from "react";
+import { getActiveTab, openOrFocusWorkspaceTab } from "@/lib/workspace";
 
 export type PreviewKind =
   | "image"
@@ -210,4 +211,45 @@ export function useFilePreview(): PreviewTarget | null {
     () => current,
     () => null,
   );
+}
+
+export type LineRequest = { line: number; seq: number };
+/** Baris yang diminta per tab; tidak disimpan, jadi restart membuka berkas tanpa sorotan. */
+const lineRequests = new Map<string, LineRequest>();
+let lineSeq = 0;
+
+export function useLineRequest(tabKey: string): LineRequest | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => lineRequests.get(tabKey) ?? null,
+    () => null,
+  );
+}
+
+/** Audio, video, dan notebook tetap di modal: tab tidak bisa menampilkannya. Di luar desktop tab tidak bisa membaca berkas. */
+export function canOpenInTab(filePath: string): boolean {
+  return Boolean(window.works?.desktop?.files) && !["audio", "video", "notebook"].includes(previewKind(filePath));
+}
+
+export type OpenFileOptions = {
+  /** Mulai dari 1. Tab membuka Source, menggulir ke baris itu, dan menyorotnya. */
+  line?: number;
+  /** Tab sementara (tautan, kartu Files). Bawaan tab tetap (Browse, jalur yang diketik). */
+  preview?: boolean;
+  conversationId?: string | null;
+  groupId?: string;
+};
+
+/** Satu-satunya pembuka tab berkas. Jalurnya tidak memberi izin apa pun: proses utama yang memutuskan saat membaca. */
+export function openFileInTab(filePath: string, { line, preview = false, conversationId, groupId }: OpenFileOptions = {}) {
+  const model = openOrFocusWorkspaceTab(
+    { kind: "file-preview", filePath, isPreview: preview, conversationId: conversationId ?? undefined },
+    { groupId },
+  );
+  const tab = getActiveTab(model);
+  if (!tab) return;
+  const key = `${tab.id}\n${tab.filePath}`;
+  if (line && line > 0) lineRequests.set(key, { line, seq: ++lineSeq });
+  else lineRequests.delete(key);
+  emit();
 }
