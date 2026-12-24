@@ -441,5 +441,18 @@ export async function apiJson<T>(path: string, init: RequestInit & { json?: unkn
   return (await response.json()) as T;
 }
 
+/** Menambah folder izin atau folder kerja. Desktop: lewat jembatan (dialog Windows + bukti); tanpa jembatan langsung ke API dan backend yang memutuskan. `false` = dibatalkan di dialog. */
+export async function grantFolder(request: FolderGrantRequest): Promise<boolean> {
+  const bridge = window.works?.desktop?.grantFolder;
+  if (!bridge) {
+    if (request.kind === "allowed") await apiJson("/api/permissions/folders", { method: "POST", json: { path: request.path, access: request.access } });
+    else await apiJson(`/api/conversations/${encodeURIComponent(request.conversationId)}/work-folder`, { method: "PUT", json: { path: request.path } });
+    return true;
+  }
+  const result = await bridge(request);
+  if ("error" in result) throw new ApiError("http", result.error.message, undefined, result.error.code);
+  return !("cancelled" in result);
+}
+
 /** Tombol globe di toolbar chat (3.8): memunculkan jendela browser Works. Galat 409 `browser_disabled`/`browser_personal_mode` tidak menyalakan apa pun. */
 export const showBrowser = () => apiJson<{ started: boolean; mode: string }>("/api/browser/show", { method: "POST" });
