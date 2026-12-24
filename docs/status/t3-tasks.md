@@ -59,7 +59,7 @@ Branch `t3-tasks` (dasar `main` 2b647ff7). Acuan: `docs/design/audit-navigasi-ha
 Data contoh di `WORKS_DATA_DIR` sementara. 14 gambar: daftar, rincian jadwal, editor Workflow, tambah pengingat, Activity, Audit log (1280 px), dan daftar 720 px; gelap dan terang.
 
 - Lembar (tidak di-commit): `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tasks-gelap.png` dan `tasks-terang.png`.
-- Pemeriksaan DOM: tidak ada tombol tab atau luapan horizontal; jarak kelompok daftar 40 px. Sebagian gambar diperiksa dengan mata, bukan keempat belas satu per satu.
+- Pemeriksaan DOM: tidak ada tombol tab atau luapan horizontal; jarak kelompok daftar 40 px. Keempat belas gambar diperiksa dengan mata lewat kedua lembar: tidak ada teks terpotong.
 - Diperbaiki: halaman rincian jadwal punya jarak 20 px sebelum "Edit ..." dan "Permissions", kini sama dengan yang lain (`55a07ef2`).
 - Beda dengan mockup, tidak diubah: form punya tombol Cancel/Close dan kolom lebih banyak; halaman rincian tanpa h1 (hanya jejak).
 - Sesudah perbaikan: Vitest `tasks.test.tsx`, `components/tasks`, `pages.test.tsx` 56 lulus; typecheck bersih; ESLint 0 galat, 1 peringatan; build berhasil. `text-sweep`, `primary-buttons`, `design-tokens` tidak diulang lokal (CI).
