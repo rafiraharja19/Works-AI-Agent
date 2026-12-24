@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fastapi import HTTPException
 
@@ -190,21 +191,46 @@ class ProofTest(Base):
         self.assertEqual((len(info["outside"]), info["inside"]), (1, 5))
         self.assertIn("moved5.txt", info["outside"][0])
 
-    def test_more_outside_paths_than_the_dialog_shows_cannot_be_approved(self):
-        approval = self.six_moves(folder_gate.MAX_OUTSIDE_SHOWN + 1)
+    def test_the_dialog_still_refuses_a_card_with_more_outside_paths_than_it_shows(self):
+        approval = self.six_moves(2)
         pending_id = self.save(approval)
         url = f"/api/permissions/cards/{pending_id}"
-        for res in (self.client.get(url), self.client.post(f"{url}/confirm", json={"scope": "once", "proof": None})):
-            self.assertEqual((res.status_code, res.json()["detail"]["code"]), (400, "too_many_outside_paths"), res.json())
-            self.assertIn("Split", res.json()["detail"]["message"])
+        with mock.patch.object(folder_gate, "MAX_OUTSIDE_SHOWN", 1):
+            for res in (self.client.get(url), self.client.post(f"{url}/confirm", json={"scope": "once", "proof": None})):
+                self.assertEqual((res.status_code, res.json()["detail"]["code"]), (400, "too_many_outside_paths"), res.json())
+                self.assertIn("Split", res.json()["detail"]["message"])
         self.assertEqual(self.run_card(approval, pending_id).get("error"), "desktop_confirmation_required")
 
+    def outside_call(self, name, count):
+        targets = [self.outside / f"o{index}.txt" for index in range(count)]
+        for target in targets:
+            target.write_text("a", encoding="utf-8")
+        if name == "apply_patch":
+            return self.call(name, {"changes": [{"path": str(target), "old_text": "a", "new_text": "b"} for target in targets]})
+        return self.call(name, {"moves": [{"from": str(target), "to": str(self.outside / f"moved-{target.name}")} for target in targets]})
+
+    def test_more_than_ten_outside_paths_get_no_card_and_ask_to_split(self):
+        limit = folder_gate.MAX_OUTSIDE_SHOWN
+        for name in ("apply_patch", "move_files"):
+            with self.subTest(name):
+                self.assertIn("__approval__", self.outside_call(name, limit))
+                result = self.outside_call(name, limit + 1)
+                self.assertNotIn("__approval__", result)
+                self.assertEqual((result["error"], result["message"]), ("too_many_outside_paths", "At most 10 paths outside your allowed folders per action. Split it into smaller actions."))
+
+    def test_inside_allowed_folders_there_is_no_new_limit(self):
+        targets = [self.work / f"i{index}.txt" for index in range(folder_gate.MAX_OUTSIDE_SHOWN + 5)]
+        for target in targets:
+            target.write_text("a", encoding="utf-8")
+        self.assertIn("__approval__", self.call("apply_patch", {"changes": [{"path": str(t), "old_text": "a", "new_text": "b"} for t in targets]}))
+        self.assertIn("__approval__", self.call("move_files", {"moves": [{"from": str(t), "to": str(self.work / f"m-{t.name}")} for t in targets]}))
+
     def test_every_outside_path_is_on_the_card(self):
-        moves = [{"from": str(self.target), "to": str(self.work / "a.txt")}]
+        moves = []
         for index in range(60):
-            source = self.outside / f"f{index}.txt"
+            source = (self.outside if index >= 50 else self.work) / f"f{index}.txt"
             source.write_text("x", encoding="utf-8")
-            moves.append({"from": str(source), "to": str(self.work / f"f{index}.txt")})
+            moves.append({"from": str(source), "to": str(self.work / f"moved{index}.txt")})
         approval = self.card("move_files", {"moves": moves})
         self.assertIn("f59.txt", approval["question"]["questions"][0]["detail"]["text"])
 

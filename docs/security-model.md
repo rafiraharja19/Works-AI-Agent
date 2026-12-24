@@ -303,7 +303,7 @@ Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bis
 Skrip UI memegang token yang sama dengan UI, jadi tanpa gerbang ini ia bisa menjawab sendiri kartunya.
 
 * **Aturan:** backend menolak jawaban setuju dengan 403 `desktop_confirmation_required`; kartu tetap menunggu. Persetujuan butuh bukti sekali pakai dari proses utama sesudah dialog Windows dijawab Allow. Cancel tidak mengirim jawaban apa pun. Menolak (Deny) tidak butuh bukti.
-* **Isi dialog:** SEMUA jalur di luar folder izin beserta jumlahnya (`move_files`: tiap pasangan yang salah satu sisinya di luar), lalu jumlah jalur di dalam. Lebih dari 10 jalur luar ditolak (400 `too_many_outside_paths`, pesan menyuruh membagi tindakan); teks lebih dari 30 baris juga ditolak. Tidak pernah ditampilkan sebagian. Spasi beruntun tampil sebagai `<U+0020>`; baris sambungan jalur panjang diawali `↳`.
+* **Isi dialog:** SEMUA jalur di luar folder izin beserta jumlahnya (`move_files`: tiap pasangan yang salah satu sisinya di luar), lalu jumlah jalur di dalam. Lebih dari 10 jalur luar ditolak (400 `too_many_outside_paths`, pesan menyuruh membagi tindakan); teks lebih dari 30 baris juga ditolak. Tidak pernah ditampilkan sebagian. `move_files` dan `apply_patch` dengan lebih dari 10 jalur luar ditolak sebelum kartu dibuat. Izin yang dicabut sesudah dialog, sehingga ada jalur luar yang tidak ditampilkan, menggagalkan seluruh tindakan. Spasi beruntun tampil sebagai `<U+0020>`; baris sambungan jalur panjang diawali `↳`.
 * **Tempat menyetujui:** hanya aplikasi desktop. Web Remote, Inbox, Telegram, WhatsApp, dan email hanya bisa menolak (email tidak bisa menjawab kartu).
 
 ### Batas

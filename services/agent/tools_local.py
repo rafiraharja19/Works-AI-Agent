@@ -395,6 +395,16 @@ def _paths_of(name: str, args: dict[str, Any]) -> list[str]:
     return [str(args.get("path") or "")]
 
 
+def _too_many_outside(tool: str, args: dict[str, Any]) -> Optional[dict]:
+    """Kartu yang jalur luarnya tidak muat di dialog tidak pernah bisa disetujui: tolak sebelum dibuat supaya model membagi tindakannya."""
+    import folder_gate
+
+    info = folder_gate.card_info({"tool": tool, "args": args}, run_context.current().conversation_id)  # hitungan yang sama dengan dialog
+    if info is None or len(info["outside"]) <= folder_gate.MAX_OUTSIDE_SHOWN:
+        return None
+    return _error("too_many_outside_paths", f"At most {folder_gate.MAX_OUTSIDE_SHOWN} paths outside your allowed folders per action. Split it into smaller actions.")
+
+
 def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
     """Kartu persetujuan untuk akses di luar folder izin. Jalur terlarang tidak sampai sini (``resolve_path`` menolaknya lebih dulu)."""
     if name not in OUTSIDE_TOOLS:
@@ -416,7 +426,8 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
     preview = "These paths are not in an allowed folder:\n" + "\n".join(shown) + f"\n\nTool: {name}\n{_preview(str(args))}"
     grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
     access = "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read"
-    return request_approval("outside_access", {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}, summary, preview)
+    card = {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}
+    return _too_many_outside("outside_access", card) or request_approval("outside_access", card, summary, preview)
 
 
 def _run_outside(args: dict[str, Any]) -> dict[str, Any]:
@@ -1415,7 +1426,7 @@ def _prepare_move(args: dict) -> dict:
     notes.append("Each file is copied first so it can be restored by a rollback." if total <= MOVE_CHECKPOINT_MAX_BYTES else f"Total {total // (1024 * 1024)} MB: NO copy for rollback (too large).")
     summary = f"Move {len(plan)} file(s)" + (" (some outside your allowed folders)" if outside else "")
     clean = {"moves": [{"from": str(source), "to": str(dest)} for source, dest in plan]}  # kartu memakai jalur kanonik yang sudah diperiksa
-    return request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
+    return _too_many_outside("move_files", clean) or request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
 
 
 def _do_move(args: dict) -> dict:
