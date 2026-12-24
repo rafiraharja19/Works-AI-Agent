@@ -58,3 +58,28 @@ Status: **butir 1 dan 2 selesai.** Berhenti sebelum butir 3 karena compact perta
 - Vitest `workspace`, `bots`, `app-toolbar`, `cross-team`, `lib/workspace`, `design-tokens`, `text-sweep`, `motion` (`--maxWorkers=2`): 36 berkas, 393 tes lulus, 0 gagal. `src/routes` lulus pada putaran sebelumnya.
 - Typecheck lulus; eslint berkas yang diubah: 0 temuan.
 - Build UI, Electron, screenshot: belum dijalankan.
+
+## 36.0h: serah terima (sesi 3, 2026-12-25)
+
+Status: **butir 1 sampai 5 selesai. Butir 6 (badan PR #1127 dan `ci-ok`) belum.** Berhenti karena compact kedua. Daftar "Sisa" sesi 2 di atas sudah tidak berlaku.
+
+### Selesai
+- Merge `origin/main` (`ac43f5be`).
+- Tombol Activity kembali ke AC-6: tombol ikon 28 px, ikon keadaan tertinggi + angka yang menunggu; label lengkap di tooltip dan `aria-label` (`2510fb11`, `fe1956e2`).
+- CSS lama, `TITLE_FADE_DURATION`, dan `conv-lamp-contrast.test.ts` dihapus; skrip uji disesuaikan (`4c99a1f6`). `git grep` nama lama kosong di `apps services scripts`.
+- `works-design.md` (`a3872234`).
+- Skrip Electron `apps/desktop/test/36-0h-ikon-status-interaksi.mjs [outDir]` (`97014124`). Selalu beri `outDir` di luar repo supaya gambar tidak ikut ter-commit.
+
+### Verifikasi
+- Vitest terkait: 52 berkas, 567 lulus, 0 gagal. Setelah perbaikan tipe: `activity-window` + `cross-team-signals` 16 lulus.
+- Typecheck: sempat gagal (2 error di popover Activity), lulus setelah `fe1956e2`. ESLint berkas yang diubah: 0 temuan. Build UI lulus (peringatan ukuran chunk).
+- Lima skrip §4, `35-5b`, dan `l7-2`: hanya `node --check`, tidak dijalankan.
+- Electron: LULUS pada putaran terakhir (gelap dan terang; 1280x800, 720x800, 720x600; gerak dikurangi diam; tanpa error konsol). Putaran sebelumnya gagal karena seed dan selektor skrip, satu kali `timeout CDP Runtime.evaluate`.
+- Recents tidak punya keadaan "gagal" (datanya tidak menyimpannya).
+- Lembar: `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/ikon-gelap.png` dan `ikon-terang.png`. Menunggu persetujuan pemilik.
+- Suite penuh: diserahkan ke CI.
+
+### Sisa (untuk sesi baru)
+1. Ganti judul dan badan PR #1127 agar mencakup 36.0g dan 36.0h (badan lama hanya 36.0g dan menyebut "no new visuals").
+2. Tunggu `ci-ok` hijau pada SHA terakhir. Bila check tidak muncul, periksa `gh run list --branch fase-36-0g-status`.
+3. Jangan merge sebelum pemilik menyetujui screenshot.
