@@ -40,7 +40,7 @@ class AutoCompactionTests(ModelSwitchBase):
         conv = conversations.get_or_create_conversation(None)
         for index in range(count):
             row = conversations.insert_message(conversation_id=conv["id"], role="user" if index % 2 == 0 else "assistant", content=f"pesan {index} " + "isi " * (size // 4))
-            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (f"2026-01-01T00:{index:02d}:00.000000+00:00", row["id"]))
+            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (f"2026-01-01T{index // 60:02d}:{index % 60:02d}:00.000000+00:00", row["id"]))
         return conv
 
     def _row(self, conv: dict) -> dict:
@@ -232,6 +232,32 @@ class AutoCompactionTests(ModelSwitchBase):
             row = conversations.insert_message(conversation_id=conv["id"], role="user", content=f"baru {index}")
         self.assertEqual([e["status"] for e in self._events(self._turn(conv, generate=_bad))], ["failed"])
         self.assertGreater(len(self.prompts), first)
+
+    def test_messages_beyond_the_last_200_are_summarized_before_the_boundary_passes_them(self) -> None:  # A4
+        conv = self._conversation(count=300, size=400)
+        rows = self._message_rows(conv)
+        uptos = []
+        for _ in range(2):
+            self._turn(conversations.get_or_create_conversation(conv["id"]))
+            state = self._row(conv)
+            uptos.append(state["compact_upto"])
+            self.assertEqual(state["summary_upto"], state["compact_upto"])
+            seen = "".join(self.prompts)
+            self.assertEqual([i for i, row in enumerate(rows) if row["created_at"] <= uptos[-1] and f"pesan {i} " not in seen], [])
+        self.assertGreater(uptos[1], uptos[0])  # bertahap sampai terkejar
+
+    def test_background_refresh_also_goes_in_batches_from_the_oldest_message(self) -> None:  # A4
+        conv = self._conversation(count=300, size=400)
+        rows = self._message_rows(conv)
+        saved: list[str] = []
+        conversation_summary.refresh_summary(
+            conv["id"], None, None,
+            fetch_fn=lambda cid, limit: conversations.get_recent_messages(conversation_id=cid, limit=limit),
+            save_fn=lambda cid, summary, upto, leaf=None: saved.append(upto),
+            generate_fn=lambda prompt: (self.prompts.append(prompt), GOOD_SUMMARY)[1],
+        )
+        self.assertIn("pesan 0 ", self.prompts[0])
+        self.assertEqual(saved, [rows[199]["created_at"]])
 
     def test_resume_path_never_compacts(self) -> None:
         self.assertNotIn("auto_compact", inspect.getsource(resume_response))

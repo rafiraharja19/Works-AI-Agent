@@ -12,7 +12,7 @@ import context_manager
 import context_usage
 import conversation_summary
 import memory_extract
-from conversations import get_or_create_conversation, set_compact_upto
+from conversations import get_or_create_conversation, get_recent_messages, set_compact_upto
 from store import audit, db
 
 logger = logging.getLogger(__name__)
@@ -51,6 +51,15 @@ def _waiting_card_cut(conversation_id: str, history: list) -> Optional[str]:
     return max(asked, default="")  # tidak ketemu: tidak ada pesan yang aman dipadatkan
 
 
+def _with_older(conversation_id: str, turns: list) -> list:
+    """Riwayat giliran hanya pesan-pesan terbaru: yang lebih lama harus ikut diringkas sebelum batas boleh melewatinya (31c.10, A4)."""
+    if not turns:
+        return turns
+    first = str(turns[0].get("created_at") or "")
+    stored = get_recent_messages(conversation_id, conversation_summary.ALL_MESSAGES)
+    return [m for m in stored if str(m.get("created_at") or "") < first] + turns
+
+
 async def run(
     conversation: dict,
     history: list,
@@ -82,7 +91,7 @@ async def run(
         return compaction.compact_conversation(
             conversation,
             None,
-            fetch_fn=lambda _cid, _limit: turns,  # persis jalur giliran ini (juga edit/regenerate)
+            fetch_fn=lambda cid, _limit: _with_older(cid, turns),  # jalur giliran ini (juga edit/regenerate) plus yang lebih lama
             save_fn=save_fn,
             set_compact_fn=commit,
             generate_fn=lambda prompt: None if state["abandoned"] else generate_fn(prompt),

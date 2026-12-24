@@ -31,6 +31,7 @@ SUMMARY_MODELS = ("gemini-3.1-flash-lite",)  # cadangan; model sebenarnya dari p
 MAX_SUMMARY_CHARS = 3500
 MIN_TOKENS_TO_SUMMARIZE = 1200  # turn di luar jendela yang belum terangkum
 MIN_MESSAGES_TO_SUMMARIZE = 6
+ALL_MESSAGES = 1_000_000  # ambil seluruh percakapan: ``summary_upto`` tidak boleh melompati pesan yang belum diringkas (31c.10, A4)
 MAX_PROTECTED_CHARS = 2500  # butir keputusan/unknown yang wajib bertahan: hanya yang terbaru yang muat (31c.10, A1)
 RETRY_AFTER_MESSAGES = 10  # sesudah gagal, coba lagi hanya bila ada pesan baru sebanyak ini atau sebesar RETRY_AFTER_TOKENS
 RETRY_AFTER_TOKENS = MIN_TOKENS_TO_SUMMARIZE
@@ -343,8 +344,9 @@ def _refresh_summary_locked(
 ) -> Optional[SummaryOutcome]:
     from context_manager import select_recent_turns
 
-    messages = fetch_fn(conversation_id, fetch_limit)
-    window = select_recent_turns(messages, history_budget) if keep_last is None else (messages[-keep_last:] if keep_last > 0 else [])
+    messages = fetch_fn(conversation_id, ALL_MESSAGES)
+    # jendela = yang benar-benar dikirim: paling banyak ``fetch_limit`` pesan terbaru
+    window = select_recent_turns(messages[-fetch_limit:], history_budget) if keep_last is None else (messages[-keep_last:] if keep_last > 0 else [])
     from tree_mode import enabled as tree_mode_enabled
     if tree_mode_enabled():
         # Ringkasan cabang lain tidak boleh ikut konteks atau ditimpa secara
@@ -360,6 +362,7 @@ def _refresh_summary_locked(
             return None
     elif not should_summarize(pending):
         return None
+    pending = pending[:fetch_limit]  # bertahap, dari yang terlama; sisanya giliran berikutnya
     flushed = 0
     if flush_fn is not None:
         try:
