@@ -3,7 +3,8 @@
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Wadah terang di dalam root gelap (tema pratinjau berkas, 34.18e) tidak ikut `dark:`. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *):not(:where([data-theme] [data-theme="light"], [data-theme] [data-theme="light"] *)));
 
 /*
  * Font diagram teks self-host (Phase 203): subset DejaVu Sans Mono 17 KB (scripts/build-diagram-font.py).
@@ -269,6 +270,7 @@
 /* === THEME VARIABLES === */
 
 /* Dark (bawaan — palet Orca Dark, works-design.md §2.1, keputusan pemilik K28-1..K28-5) */
+[data-theme] [data-theme="dark"],
 :root,
 :root[data-theme="dark"] {
   --bg: #0a0a0a;
@@ -352,6 +354,7 @@
 }
 
 /* Light */
+[data-theme] [data-theme="light"],
 :root[data-theme="light"] {
   --bg: #ffffff;
   --bg-elev: #ffffff;
@@ -516,6 +519,7 @@
 }
 
 /* Mode kontras lebih (OS atau fixture dev): menguatkan teks sekunder, aksen, dan seluruh batas kontrol. */
+:root[data-contrast="more"] [data-theme="dark"],
 :root[data-contrast="more"]:not([data-theme="light"], [data-theme="tasku-light"]) {
   --muted: #d4d4d4;
   --accent: #ffffff;
@@ -547,6 +551,7 @@
   --ctl-line: var(--border-emphasis);
 }
 
+:root[data-contrast="more"] [data-theme="light"],
 :root[data-theme="light"][data-contrast="more"] {
   --muted: #3a3a3c;
   --accent: #0040dd;
@@ -562,6 +567,7 @@
 }
 
 @media (prefers-contrast: more) {
+  :root [data-theme="dark"],
   :root:not([data-theme="light"], [data-theme="tasku-light"]) {
     --muted: #d4d4d4;
     --accent: #ffffff;
@@ -593,6 +599,7 @@
     --ctl-line: var(--border-emphasis);
   }
 
+  :root [data-theme="light"],
   :root[data-theme="light"] {
     --muted: #3a3a3c;
     --accent: #0040dd;

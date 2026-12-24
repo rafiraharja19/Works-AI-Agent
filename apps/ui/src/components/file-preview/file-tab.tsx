@@ -1,5 +1,5 @@
 /** Isi tab `file-preview`: kode, teks, Markdown, CSV (34.18b-1), gambar, PDF, dan Office (34.18b-2). */
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import {
   Ellipsis,
   File,
@@ -28,7 +28,7 @@ import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } f
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
@@ -38,7 +38,9 @@ import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
 import { notify } from "@/lib/notify";
-import { useShowLineNumbers } from "@/lib/use-code-theme";
+import type { CodeThemeMode } from "@/lib/code-themes";
+import { PreviewThemeContext, useShowLineNumbers } from "@/lib/use-code-theme";
+import { cn } from "@/lib/utils";
 import type { WorkspaceTab } from "@/lib/workspace";
 
 const ChatOfficePreview = lazy(() => import("@/components/chat-office-preview").then((module) => ({ default: module.ChatOfficePreview })));
@@ -70,6 +72,28 @@ function useViewFlag(key: string) {
     setOn(next);
   };
   return [on, change] as const;
+}
+
+const PREVIEW_THEME_KEY = "works.filePreviewTheme";
+const PREVIEW_THEME_EVENT = "works:file-preview-theme";
+const readPreviewTheme = (): CodeThemeMode | null => {
+  const value = localStorage.getItem(PREVIEW_THEME_KEY);
+  return value === "light" || value === "dark" ? value : null;
+};
+const onPreviewTheme = (notify: () => void) => {
+  window.addEventListener(PREVIEW_THEME_EVENT, notify);
+  return () => window.removeEventListener(PREVIEW_THEME_EVENT, notify);
+};
+
+/** Tema isi berkas (34.18e), dipakai bersama semua tab: split view menampilkan dua sekaligus. null = ikut Works. */
+function usePreviewTheme() {
+  const theme = useSyncExternalStore(onPreviewTheme, readPreviewTheme);
+  const change = (next: string) => {
+    if (next === "light" || next === "dark") localStorage.setItem(PREVIEW_THEME_KEY, next);
+    else localStorage.removeItem(PREVIEW_THEME_KEY);
+    window.dispatchEvent(new Event(PREVIEW_THEME_EVENT));
+  };
+  return [theme, change] as const;
 }
 
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
@@ -119,6 +143,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const showLineNumbers = useShowLineNumbers();
   const [wrap, setWrap] = useViewFlag("works.fileWrap");
   const [frontMatter, setFrontMatter] = useViewFlag("works.fileFrontMatter");
+  const [previewTheme, setPreviewTheme] = usePreviewTheme();
   const docPath = view.status === "ready" ? view.data.path : null;
   // Objek stabil: identitas baru membuat ChatMarkdown memasang ulang semua gambar.
   const doc = useMemo(() => (docPath ? markdownDoc(docPath, conversationId) : undefined), [docPath, conversationId]);
@@ -627,6 +652,16 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
                 Front matter
               </DropdownMenuCheckboxItem>
             )}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Preview theme</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={previewTheme ?? "works"} onValueChange={setPreviewTheme}>
+                  <DropdownMenuRadioItem value="works">Same as Works</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -646,24 +681,31 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         </div>
       )}
 
-      <div className="relative flex min-h-0 flex-1">
-      <div
-        ref={bodyRef}
-        className="min-h-0 min-w-0 flex-1 overflow-auto"
-        onScrollCapture={(event) => {
-          if (event.target === scroller()) remember(key, { scrollTop: (event.target as HTMLElement).scrollTop });
-        }}
-        // Jaring pengaman: `<a>` relatif yang lolos (mis. hyperlink di dokumen Office) tidak boleh memindahkan jendela aplikasi.
-        onClickCapture={(event) => {
-          const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
-          if (href && !/^(https?:|mailto:|#)/i.test(href)) event.preventDefault();
-        }}
-      >
-        {body}
-      </div>
-      {outline && outlineReady && <Outline root={bodyRef} onClose={() => changeOutline(false)} />}
-      {finding && searchable && <FindInFile root={bodyRef} onClose={closeFind} />}
-      </div>
+      {/* Hanya isi berkas yang memakai tema pratinjau (34.18e); bar, banner, dan menu tetap tema Works. */}
+      <PreviewThemeContext.Provider value={previewTheme}>
+        <div
+          data-theme={previewTheme ?? undefined}
+          className={cn("relative flex min-h-0 flex-1", previewTheme && "bg-background text-foreground")}
+          style={previewTheme ? { colorScheme: previewTheme } : undefined}
+        >
+        <div
+          ref={bodyRef}
+          className="min-h-0 min-w-0 flex-1 overflow-auto"
+          onScrollCapture={(event) => {
+            if (event.target === scroller()) remember(key, { scrollTop: (event.target as HTMLElement).scrollTop });
+          }}
+          // Jaring pengaman: `<a>` relatif yang lolos (mis. hyperlink di dokumen Office) tidak boleh memindahkan jendela aplikasi.
+          onClickCapture={(event) => {
+            const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
+            if (href && !/^(https?:|mailto:|#)/i.test(href)) event.preventDefault();
+          }}
+        >
+          {body}
+        </div>
+        {outline && outlineReady && <Outline root={bodyRef} onClose={() => changeOutline(false)} />}
+        {finding && searchable && <FindInFile root={bodyRef} onClose={closeFind} />}
+        </div>
+      </PreviewThemeContext.Provider>
 
       {image && url && broken !== blob && (
         <div className="flex h-10 shrink-0 items-center gap-0.5 border-t border-border px-2">
