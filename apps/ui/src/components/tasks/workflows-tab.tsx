@@ -1,16 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Workflow as WorkflowIcon } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Badge, FormRow, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { Badge, FormRow, Row, pageInput, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote } from "@/components/settings/pane-form";
 import { confirmAction } from "@/lib/confirm";
 import { WorkflowStepsEditor } from "@/components/tasks/workflow-steps-editor";
 import { fromDrafts, newDraft, toDrafts, validateDrafts, type StepDraft } from "@/lib/workflow-steps";
-import { ListToolbar } from "@/components/ui/list-toolbar";
-import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { workflowsApi, type Workflow, type WorkflowRun, type WorkflowRunStatus } from "@/lib/workflows-api";
 import { formatWhen } from "@/lib/format-when";
 import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
@@ -137,127 +133,10 @@ export function WorkflowEditor({ workflow, onDone }: { workflow: Workflow | null
         <Button type="button" size={28} variant="secondary" onClick={onDone}>
           Close
         </Button>
-        <Button variant="secondary" type="submit" size={28} disabled={busy || !name.trim()}>
-          {workflow ? "Save workflow" : "Create workflow"}
+        <Button variant="primary" type="submit" size={28} disabled={busy || !name.trim()}>
+          {workflow ? "Save changes" : "Create workflow"}
         </Button>
       </PaneBlock>
     </form>
-  );
-}
-
-export function WorkflowsTab() {
-  const queryClient = useQueryClient();
-  const workflows = useQuery({ queryKey: ["workflows"], queryFn: workflowsApi.list });
-  const runs = useQuery({
-    queryKey: ["workflow-runs"],
-    queryFn: workflowsApi.runs,
-    refetchInterval: (state) => (state.state.data?.some((run) => run.status === "running") ? 3000 : false),
-  });
-  const { busy, run } = useAction({ quiet: true });
-  const [editing, setEditing] = useState<Workflow | "new" | null>(null);
-  const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [search, setSearch] = useState("");
-  const [runSearch, setRunSearch] = useState("");
-  const [runStatus, setRunStatus] = useState("all");
-  const allWorkflows = workflows.data?.workflows ?? [];
-  const wfNeedle = search.trim().toLowerCase();
-  const shownWorkflows = allWorkflows.filter((workflow) => matchText(wfNeedle, workflow.name));
-  const allRuns = runs.data ?? [];
-  const runNeedle = runSearch.trim().toLowerCase();
-  const shownRuns = allRuns.filter((item) => (runStatus === "all" || item.status === runStatus) && matchText(runNeedle, item.name));
-  const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: ["workflows"] });
-    await queryClient.invalidateQueries({ queryKey: ["workflow-runs"] });
-  };
-
-  return (
-    <div>
-      <PaneHeading note="Steps Works follows in order; a step can wait for your approval. Progress is saved after every step, so you can resume after a restart.">Workflows</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={workflows}>
-          {editing ? (
-            <WorkflowEditor
-              key={editing === "new" ? "new" : editing.id}
-              workflow={editing === "new" ? null : editing}
-              onDone={() => {
-                setEditing(null);
-                void refresh();
-              }}
-            />
-          ) : (
-            <>
-              {allWorkflows.length > LIST_TOOLBAR_MIN || wfNeedle !== "" ? (
-                <PaneBlock>
-                  <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search workflows" placeholder="Search workflows…" count={`${shownWorkflows.length} of ${allWorkflows.length}`} />
-                </PaneBlock>
-              ) : null}
-              {shownWorkflows.length > 0 ? (
-                shownWorkflows.map((workflow) => (
-                  <Row key={workflow.id} label={<span className="font-semibold">{workflow.name}</span>} description={`${workflow.steps.length} steps`}>
-                    <input
-                      aria-label={`Input for ${workflow.name}`}
-                      className={`${pageInput} w-44`}
-                      placeholder="Input (optional)"
-                      value={inputs[workflow.id] ?? ""}
-                      maxLength={2000}
-                      onChange={(event) => setInputs({ ...inputs, [workflow.id]: event.target.value })}
-                    />
-                    <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => workflowsApi.start(workflow.id, inputs[workflow.id] ?? ""), "Workflow started")) && (await refresh())}>
-                      Run
-                    </Button>
-                    <Button size={28} variant="secondary" disabled={busy} onClick={() => setEditing(workflow)}>
-                      Edit
-                    </Button>
-                    <Button
-                      size={28}
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={async () => {
-                        if ((await confirmAction("Runs that already started keep going with their own copy.", { title: `Delete ${workflow.name}?`, confirmLabel: "Delete", destructive: true })) && (await run(() => workflowsApi.remove(workflow.id), "Workflow deleted"))) await refresh();
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  </Row>
-                ))
-              ) : (
-                <PaneBlock>
-                  <EmptyState icon={WorkflowIcon}>{allWorkflows.length === 0 ? "No workflows yet." : "No results"}</EmptyState>
-                </PaneBlock>
-              )}
-              <PaneBlock className="flex justify-end">
-                <Button size={28} variant="primary" onClick={() => setEditing("new")}>
-                  New workflow
-                </Button>
-              </PaneBlock>
-            </>
-          )}
-        </PaneQuery>
-      </PaneCard>
-      <PaneHeading>Runs</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={runs}>
-          {allRuns.length > LIST_TOOLBAR_MIN || runNeedle !== "" || runStatus !== "all" ? (
-            <PaneBlock>
-              <ListToolbar
-                query={runSearch}
-                onQueryChange={setRunSearch}
-                searchLabel="Search runs"
-                placeholder="Search runs…"
-                filter={{ label: "Status", groups: [{ label: "Status", value: runStatus, all: "all", onChange: setRunStatus, options: [{ value: "all", label: "All" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))] }] }}
-                count={`${shownRuns.length} of ${allRuns.length}`}
-              />
-            </PaneBlock>
-          ) : null}
-          {shownRuns.length > 0 ? (
-            shownRuns.map((item) => <RunCard key={item.id} run={item} />)
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={WorkflowIcon}>{allRuns.length === 0 ? "Nothing has run yet." : "No results"}</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
-    </div>
   );
 }

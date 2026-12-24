@@ -4,40 +4,56 @@ Branch `t3-tasks` (dasar `main` 2b647ff7). Acuan: `docs/design/audit-navigasi-ha
 
 ## Status (2026-12-24)
 
-- Butir 1 selesai: commit `34b3bbd0`, sudah di-push.
-- Butir 2 dan 3 belum dikerjakan (tidak ada perubahan kode). Compact pertama terjadi tepat setelah butir 2 baru dibuka dengan satu pencarian tautan (hanya membaca), sehingga aturan berhenti diterapkan. Hasil pencarian itu ada di bagian "Tautan masuk".
-- Belum ada PR, Electron, dan screenshot (sesi 2).
+- Butir 1 selesai: commit `34b3bbd0`. `origin/main` (`1bdb9ceb`) sudah di-merge (`c52fc86c`).
+- Butir 2 selesai (commit sesudah merge itu).
+- Butir 3 belum dikerjakan. Compact pertama terjadi di tengah butir 2, sehingga aturan berhenti diterapkan.
+- Belum ada PR, CI, Electron, dan screenshot (sesi 2).
+
+## Butir 2: yang ada sekarang
+
+- `/tasks` (`components/tasks/tasks-list.tsx`): Scheduled, Reminders, Workflows, Activity, dan baris Audit log (Developer mode). 5 baris, "Show all N", baris "New ..." di akhir. "Show all" dan gulir tersimpan (`components/tasks/list-view.ts`).
+- `/tasks/activity`: cari, saringan status dan tipe, "Mark all read", Stop, "Review changes", dan "Show steps" untuk run workflow. Cari, saringan, dan gulir tersimpan.
+- `/tasks/audit` (Developer mode): saringan nama alat tersimpan; gulir tidak disimpan.
+- Alamat lama: `?tab=activity` ke `/tasks/activity`, `audit` ke `/tasks/audit`, `notifications` ke `/inbox`, `scheduled|reminders|workflows` ke `/tasks?section=`. Parameter `section` tetap ada di URL.
+- `JobsTab`, `RemindersTab`, dan `WorkflowsTab` dihapus. Berkas `*-tab.tsx` kini hanya berisi form dan komponen run; nama berkas tidak diubah.
+
+## Keputusan koordinator (mockup menang atas tugas)
+
+1. Halaman utama tanpa kotak cari dan saringan. Yang disimpan hanya "Show all" dan gulir.
+2. "See all activity" membuka `/tasks/activity`; baris Audit log membuka `/tasks/audit`.
+3. Run dari workflow yang sudah dihapus dijangkau lewat "Show steps" di Activity.
+4. Centang cepat reminder tetap di daftar; Run now, Pause, History, dan input + Run cukup di halaman rincian.
+5. Label tombol form mengikuti mockup, tombol simpan primer; simpan kembali ke bagiannya.
+6. `cross-team-activity-popover.tsx` tidak diubah (PR #1083); `?tab=activity` lama tetap dialihkan.
+
+## Fungsi yang hilang atau berpindah
+
+- Cari dan saringan status di daftar job, reminder, dan run workflow dihapus (keputusan 1), berikut tesnya (`tasks-search.test.tsx`).
+- Daftar "Runs" gabungan diganti run di halaman rincian workflow dan "Show steps" di Activity.
+- Run now, Pause/Resume, History, input + Run, Edit, dan Delete hanya ada di halaman rincian.
+- Form masih memiliki tombol Cancel/Close walaupun mockup tidak.
 
 ## Yang sudah ada (butir 1)
 
 - Rute `/tasks/$kind/$id` (`routes/tasks.$kind.$id.tsx`), `kind` = `job`, `reminder`, atau `workflow`; `id` = `new` untuk tambah.
 - `components/tasks/task-detail-page.tsx`: jejak Tasks, rincian, tambah, Delete paling bawah dengan konfirmasi.
 - `JobForm`, `RunsList`, `ReminderForm`, `WorkflowEditor` (dulu `Editor`), dan `RunCard` kini diekspor. Tiga form memakai `useUnsavedPrompt`.
-- `routes/tasks.tsx` menjadi `routes/tasks.index.tsx`, isinya masih bertab. Daftar lama utuh, dan belum ada yang menautkan ke halaman rincian.
+- `routes/tasks.tsx` menjadi `routes/tasks.index.tsx`.
 - Tes: `routes/tasks.test.tsx` (7 tes halaman rincian).
 
-## Verifikasi (pada `34b3bbd0`)
+## Verifikasi (butir 2)
 
 | Perintah | Hasil |
 |---|---|
-| Vitest `routes/tasks.test.tsx`, `tabs-toolbar.test.tsx`, `components/tasks`, `pages.test.tsx` | 10 berkas, 60 tes lulus |
+| Tes baru sebelum implementasi | 13 gagal, 6 lulus (gagal sesuai harapan) |
+| Vitest `routes/tasks.test.tsx`, `tabs-toolbar.test.tsx`, `components/tasks`, `components/pages.test.tsx` | 9 berkas, 58 tes lulus |
 | Vitest `text-sweep`, `primary-buttons`, `design-tokens` | 3 berkas, 203 tes lulus |
 | `npm run typecheck` (apps/ui) | tanpa galat |
-| ESLint berkas yang diubah | tanpa temuan |
-| `npm run build -w @works/ui` | berhasil; hanya peringatan ukuran chunk (`npm run build` di akar tidak ada) |
+| ESLint berkas yang diubah | 0 galat, 10 peringatan `react-refresh/only-export-components` |
+| `npm run build -w @works/ui` | berhasil; hanya peringatan ukuran chunk |
 | Suite penuh, CI, Electron, screenshot | tidak dijalankan |
 
-`origin/main` sudah bergerak satu commit (`1bdb9ceb`, #1114) dan belum di-merge ke branch ini.
-
 ## Sisa pekerjaan
-
-### Butir 2: satu halaman Tasks
-
-- Pola: `components/knowledge/skills-tools-list.tsx` (`WeakMap<QueryClient, View>` untuk cari, saringan, gulir; `LIMIT = 5`; "Show all N"; baris "New ..." di akhir) dan `routes/skills-tools.index.tsx` (`beforeLoad` untuk alamat lama).
-- Alamat lama: `?tab=scheduled|reminders|workflows|activity|audit` ke bagiannya; `tab=notifications` tetap ke `/inbox`; `audit` hanya Developer mode.
-- Hapus `search: { tab: "scheduled" }` di tiga navigasi `task-detail-page.tsx` (sementara, karena rute lama mewajibkannya). Sekarang simpan reminder atau workflow kembali ke tab Scheduled.
-- Label tombol form masih label lama ("Add reminder", "Save", "Create workflow", "Close"). Mockup memakai "Create reminder", "Save changes", "Create workflow", dan tombol simpan primer; sekarang `secondary`.
-- Tulis ulang tes "Tasks page" dan tes sumber `toContain("SegmentedControl")` di `routes/tabs-toolbar.test.tsx`.
 
 ### Butir 3: tautan masuk (hasil pencarian)
 
@@ -55,8 +71,4 @@ Indeks Settings, Search, dan kartu chat belum diperiksa tersendiri; pencarian ha
 
 Skrip Electron di `apps/desktop/test/` masih memakai `?tab=` dan grup "Task sections" (antara lain `l4-7a`, `l4-7b`, `l4-7c`, `l3-7c`, `p11-2t1`, `adopsi-17c`); sesi 2 perlu menyesuaikannya.
 
-## Hal yang perlu diputuskan atau dijaga
-
-- **Run dari workflow yang sudah dihapus.** Halaman rincian hanya menampilkan run milik workflow itu. Bila daftar "Runs" lama dibuang, run yatim tidak terjangkau. Usul: di baris Activity dengan `source === "workflow_run"`, tambahkan "Show steps" yang merender `RunCard` (id entri Activity sama dengan id run, lihat `run_status.py:104`).
-- **Mockup lawan tugas.** Mockup tidak punya kotak cari di halaman utama dan Activity memakai "See all activity" (`/tasks/activity`, dengan cari, saringan status, "Mark all read"). Tugas meminta satu kotak cari dan saringan lewat menu. Usul: ikuti tugas untuk halaman utama, ikuti mockup untuk halaman Activity dan baris Audit log (`/tasks/audit`). Rute statis menang atas `$kind.$id`.
-- **Fungsi lama yang tidak punya tempat di mockup:** centang cepat di baris reminder; Run now, Pause, dan History di baris job (sudah ada di rincian); input + Run di baris workflow (sudah ada di rincian); saringan kategori Activity, "Stop", dan "Review changes"; saringan nama alat di Audit log.
+Tautan di atas masih berfungsi karena alamat lama dialihkan. `search={{ tab: ... }}` masih lolos typecheck karena `tab` masih diterima rute `/tasks`.

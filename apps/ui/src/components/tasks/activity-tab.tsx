@@ -2,8 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Badge, PaneCard, PaneHeading, Row, useAction } from "@/components/kit";
+import { Badge, PaneCard, Row, useAction } from "@/components/kit";
+import { useListView } from "@/components/tasks/list-view";
+import { TasksShell } from "@/components/tasks/task-detail-page";
+import { RunCard } from "@/components/tasks/workflows-tab";
+import { workflowsApi } from "@/lib/workflows-api";
 import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { ListChecks } from "lucide-react";
@@ -60,17 +63,18 @@ const SOURCE_LABEL: Record<string, string> = {
   process: "Process",
 };
 
-const FILTERS: { id: "all" | ActivityStatus; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "waiting", label: "Waiting" },
-  { id: "running", label: "Running" },
-  { id: "failed", label: "Failed" },
+const STATUS_FILTERS: { value: "all" | ActivityStatus; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "waiting", label: "Waiting" },
+  { value: "running", label: "Running" },
+  { value: "done", label: "Done" },
+  { value: "failed", label: "Failed" },
 ];
 
 type Category = "all" | "chat" | "job" | "sub" | "code";
 
 const CATEGORIES: { id: Category; label: string; sources: readonly string[] }[] = [
-  { id: "all", label: "All", sources: [] },
+  { id: "all", label: "All types", sources: [] },
   { id: "chat", label: "Chats", sources: ["task"] },
   { id: "job", label: "Jobs", sources: ["job_run", "workflow_run", "background_run"] },
   { id: "sub", label: "Subagents", sources: ["subagent_run"] },
@@ -117,15 +121,24 @@ function AgentRunDialog({ item, onClose }: { item: ActivityItem; onClose: () => 
   );
 }
 
-function ActivityRow({ item }: { item: ActivityItem }) {
+function RunSteps({ id }: { id: string }) {
+  const runs = useQuery({ queryKey: ["workflow-runs"], queryFn: workflowsApi.runs });
+  const run = runs.data?.find((entry) => entry.id === id);
+  if (run) return <RunCard run={run} />;
+  return <PaneQuery query={runs}><PaneBlock className="text-callout text-muted-foreground">These steps are no longer available.</PaneBlock></PaneQuery>;
+}
+
+export function ActivityRow({ item }: { item: ActivityItem }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const [detail, setDetail] = useState(false);
+  const [steps, setSteps] = useState(false);
   // "Approval" sudah ada di label jenis; "Needs approval" mengulanginya.
   const reason = item.reason && !(item.source === "pending" && item.reason === "approval") ? REASON_LABEL[item.reason] ?? item.reason : null;
   const summary = friendlySummary(item);
   const when = formatWhen(item.updated_at);
   return (
+    <>
     <Row
       label={
         <span className="flex flex-wrap items-center gap-2">
@@ -145,6 +158,11 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         </>
       }
     >
+      {item.source === "workflow_run" ? (
+        <Button size={28} variant="secondary" aria-expanded={steps} onClick={() => setSteps(!steps)}>
+          {steps ? "Hide steps" : "Show steps"}
+        </Button>
+      ) : null}
       {item.source === "agent_run" ? (
         <Button size={28} variant="secondary" onClick={() => setDetail(true)}>
           Review changes
@@ -162,20 +180,21 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         </Button>
       ) : null}
     </Row>
+    {steps ? <RunSteps id={item.id} /> : null}
+    </>
   );
 }
 
 export function ActivityTab() {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
-  const [filter, setFilter] = useState<"all" | ActivityStatus>("all");
-  const [category, setCategory] = useState<Category>("all");
-  const [search, setSearch] = useState("");
   const query = useQuery({
     queryKey: ["activity"],
     queryFn: () => activityApi.list(100),
     refetchInterval: (q) => (q.state.data?.items.some((item) => item.status === "running" || item.status === "waiting") ? 2000 : 8000),
   });
+  const { view, set, scroll } = useListView("activity", { status: "all" as "all" | ActivityStatus, category: "all" as Category, search: "" }, !query.isPending);
+  const { status: filter, category, search } = view;
   const all = query.data?.items ?? [];
   const needle = search.trim().toLowerCase();
   const matching = all.filter((item) => (filter === "all" || item.status === filter) && (!needle || `${item.title} ${item.summary}`.toLowerCase().includes(needle)));
@@ -183,39 +202,35 @@ export function ActivityTab() {
   const items = matching.filter((item) => inCategory(item, category));
   const unread = (query.data?.items ?? []).filter((item) => item.unread && READABLE.has(item.source));
   return (
-    <div>
-      <PaneHeading note="Everything Works is working on or finished, in one list. Anything waiting for you comes first.">Activity</PaneHeading>
-      <PaneCard>
-        <PaneBlock className="flex flex-wrap items-center gap-2">
-          <SegmentedControl
-            label="Filter activity"
-            variant="inbox"
-            value={filter}
-            onChange={setFilter}
-            options={FILTERS.map((entry) => ({ value: entry.id, label: entry.id === "waiting" && query.data?.waiting_count ? `${entry.label} (${query.data.waiting_count})` : entry.label }))}
-          />
+    <TasksShell title="Activity" scroll={scroll}>
+      <ListToolbar
+        query={search}
+        onQueryChange={(next) => set({ search: next })}
+        searchLabel="Search activity"
+        placeholder="Search activity…"
+        filter={{
+          label: "Filter",
+          groups: [
+            { label: "Status", value: filter, all: "all", onChange: (next) => set({ status: next as "all" | ActivityStatus }), options: STATUS_FILTERS.map((entry) => (entry.value === "waiting" && query.data?.waiting_count ? { ...entry, label: `Waiting (${query.data.waiting_count})` } : entry)) },
+            { label: "Type", value: category, all: "all", onChange: (next) => set({ category: next as Category }), options: CATEGORIES.map(({ id, label }) => ({ value: id, label })) },
+          ],
+        }}
+        count={`${items.length} of ${all.length}`}
+      />
+      <PaneCard
+        title="Activity"
+        note="Anything waiting for you comes first."
+        actions={
           <Button
             size={28}
             variant="secondary"
-            className="ml-auto"
             disabled={busy || unread.length === 0}
             onClick={async () => (await run(() => activityApi.markRead(unread.map((item) => ({ source: item.source, id: item.id }))), "Marking as read…")) && (await queryClient.invalidateQueries({ queryKey: ["activity"] }))}
           >
-            Mark read
+            Mark all read
           </Button>
-        </PaneBlock>
-        <PaneBlock>
-          <ListToolbar
-            query={search}
-            onQueryChange={setSearch}
-            searchLabel="Search activity"
-            placeholder="Search activity…"
-            filter={{ label: "Type", groups: [{ label: "Type", value: category, all: "all", onChange: (next) => setCategory(next as Category), options: CATEGORIES.map(({ id, label }) => ({ value: id, label })) }] }}
-            count={`${items.length} of ${all.length}`}
-          />
-        </PaneBlock>
-      </PaneCard>
-      <PaneCard>
+        }
+      >
         <PaneQuery query={query}>
           {items.length > 0 ? (
             items.map((item) => <ActivityRow key={`${item.source}:${item.id}`} item={item} />)
@@ -226,6 +241,6 @@ export function ActivityTab() {
           )}
         </PaneQuery>
       </PaneCard>
-    </div>
+    </TasksShell>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
@@ -9,6 +9,7 @@ import { PageShell } from "@/components/page-shell";
 import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { JobForm, RunsList } from "@/components/tasks/jobs-tab";
 import { ReminderForm } from "@/components/tasks/reminders-tab";
+import type { TaskSection } from "@/components/tasks/tasks-list";
 import { RunCard, WorkflowEditor } from "@/components/tasks/workflows-tab";
 import { Trail } from "@/components/trail";
 import { Button } from "@/components/ui/button";
@@ -21,9 +22,9 @@ import { workflowsApi, type Workflow } from "@/lib/workflows-api";
 const short = (text: string) => (text.length > 36 ? `${text.slice(0, 36)}…` : text);
 
 /** Halaman anak Tasks: satu jejak di header (N-2) dengan tombol kembali di layar sempit (N-8). */
-export function TasksShell({ title, children }: { title: string; children: ReactNode }) {
+export function TasksShell({ title, scroll, children }: { title: string; scroll?: { scrollRef: Ref<HTMLDivElement>; onScroll: (top: number) => void }; children: ReactNode }) {
   const navigate = useNavigate();
-  const home = () => void navigate({ to: "/tasks", search: { tab: "scheduled" } });
+  const home = () => void navigate({ to: "/tasks" });
   return (
     <>
       <AppToolbar
@@ -37,7 +38,7 @@ export function TasksShell({ title, children }: { title: string; children: React
           </nav>
         }
       />
-      <PageShell>
+      <PageShell {...scroll}>
         <h1 className="sr-only">{title}</h1>
         {/* Tanpa bungkus ini h1 tersembunyi ikut dihitung saudara: kartu pertama mendapat jarak antar kelompok. */}
         <div>{children}</div>
@@ -47,12 +48,12 @@ export function TasksShell({ title, children }: { title: string; children: React
 }
 
 /** Simpan, Cancel, dan Delete adalah keputusan sadar: tidak perlu peringatan "belum disimpan". */
-function useDone(queryKey: string) {
+function useDone(queryKey: string, section: TaskSection) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return () => {
     // Pergi dulu: setelah daftar dimuat ulang, halaman ini bisa tidak punya butir lagi.
-    void navigate({ to: "/tasks", search: { tab: "scheduled" }, ignoreBlocker: true });
+    void navigate({ to: "/tasks", search: { section }, ignoreBlocker: true });
     void queryClient.invalidateQueries({ queryKey: [queryKey] });
   };
 }
@@ -95,7 +96,7 @@ function Item<T extends { id: string }>({ title, newTitle, id, name, query, item
           ) : (
             <PaneBlock className="flex flex-wrap items-center justify-between gap-2">
               <span>This {noun} no longer exists.</span>
-              <Button size={28} variant="secondary" onClick={() => void navigate({ to: "/tasks", search: { tab: "scheduled" } })}>
+              <Button size={28} variant="secondary" onClick={() => void navigate({ to: "/tasks" })}>
                 Back to Tasks
               </Button>
             </PaneBlock>
@@ -139,7 +140,7 @@ function JobStatus({ job }: { job: ScheduleJob }) {
 
 function JobPage({ id }: { id: string }) {
   const query = useQuery({ queryKey: ["jobs"], queryFn: scheduleApi.list, refetchInterval: 10_000 });
-  const done = useDone("jobs");
+  const done = useDone("jobs", "scheduled");
   return (
     <Item
       id={id}
@@ -178,7 +179,7 @@ function ReminderDone({ reminder }: { reminder: Reminder }) {
 
 function ReminderPage({ id }: { id: string }) {
   const query = useQuery({ queryKey: ["reminders"], queryFn: () => remindersApi.list("all") });
-  const done = useDone("reminders");
+  const done = useDone("reminders", "reminders");
   return (
     <Item
       id={id}
@@ -243,7 +244,7 @@ function WorkflowDetail({ workflow, onDone }: { workflow: Workflow; onDone: () =
 
 function WorkflowPage({ id }: { id: string }) {
   const query = useQuery({ queryKey: ["workflows"], queryFn: workflowsApi.list });
-  const done = useDone("workflows");
+  const done = useDone("workflows", "workflows");
   return (
     <Item
       id={id}

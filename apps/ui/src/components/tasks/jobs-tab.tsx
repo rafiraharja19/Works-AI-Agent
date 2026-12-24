@@ -4,15 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
-import { CalendarClock, MoreHorizontal } from "lucide-react";
-import { IconButton } from "@/components/icon-button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { EmptyState } from "@/components/ui/empty-state";
 import {
   EMPTY_SCHEDULE,
   WEEKDAYS,
   buildScheduleSpec,
-  describeSchedule,
   scheduleApi,
   scheduleFormFrom,
   type JobInput,
@@ -22,11 +17,8 @@ import {
   type ScheduleJob,
   type ScheduleKind,
 } from "@/lib/tasks-api";
-import { confirmAction } from "@/lib/confirm";
 import { JobPermissions } from "@/components/tasks/job-permissions";
 import { Select } from "@/components/ui/select";
-import { ListToolbar } from "@/components/ui/list-toolbar";
-import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
 import { formatWhen } from "@/lib/format-when";
 import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
@@ -41,7 +33,7 @@ const MODE_LABEL: Record<JobMode, string> = {
 };
 const CHANNEL_LABEL: Record<string, string> = { history: "Notification list", desktop: "Desktop notification", telegram: "Telegram" };
 
-const STATUS: Record<ScheduleJob["status"], { label: string; tone: "good" | "warn" | "neutral" }> = {
+export const STATUS: Record<ScheduleJob["status"], { label: string; tone: "good" | "warn" | "neutral" }> = {
   active: { label: "Active", tone: "good" },
   paused: { label: "Paused", tone: "warn" },
   done: { label: "Done", tone: "neutral" },
@@ -228,7 +220,7 @@ export function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: ()
             <Button type="button" size={28} variant="secondary" onClick={onDone}>
               Cancel
             </Button>
-            <Button variant="secondary" type="submit" size={28} disabled={busy || invalid}>
+            <Button variant="primary" type="submit" size={28} disabled={busy || invalid}>
               {editing ? "Save changes" : "Create task"}
             </Button>
           </PaneBlock>
@@ -282,123 +274,5 @@ export function RunsList({ job }: { job: ScheduleJob }) {
         </PaneBlock>
       )}
     </PaneQuery>
-  );
-}
-
-export function JobsTab() {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["jobs"], queryFn: scheduleApi.list, refetchInterval: 10_000 });
-  const { busy, run } = useAction({ quiet: true });
-  const [editing, setEditing] = useState<ScheduleJob | "new" | null>(null);
-  const [openRuns, setOpenRuns] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["jobs"] });
-  const all = query.data ?? [];
-  const needle = search.trim().toLowerCase();
-  const jobs = all.filter((job) => (statusFilter === "all" || job.status === statusFilter) && matchText(needle, job.name, job.instruction));
-  const filtering = needle !== "" || statusFilter !== "all";
-
-  return (
-    <div>
-      <PaneHeading note="Works runs these on its own while the app is open and tells you how they went.">Scheduled tasks</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={query}>
-          {all.length > LIST_TOOLBAR_MIN || filtering ? (
-            <PaneBlock>
-              <ListToolbar
-                query={search}
-                onQueryChange={setSearch}
-                searchLabel="Search scheduled tasks"
-                placeholder="Search scheduled tasks…"
-                filter={{ label: "Status", groups: [{ label: "Status", value: statusFilter, all: "all", onChange: setStatusFilter, options: [{ value: "all", label: "All" }, { value: "active", label: "Active" }, { value: "paused", label: "Paused" }, { value: "done", label: "Done" }] }] }}
-                count={`${jobs.length} of ${all.length}`}
-              />
-            </PaneBlock>
-          ) : null}
-          {jobs.length > 0 ? (
-            jobs.map((job) => (
-              <div key={job.id} className="border-t-[0.5px] border-border first:border-t-0">
-                <Row
-                  label={
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">{job.name}</span>
-                      <Badge tone={STATUS[job.status].tone}>{STATUS[job.status].label}</Badge>
-                    </span>
-                  }
-                  description={
-                    <>
-                      <span className="block">{describeSchedule(job.schedule_kind, job.schedule_spec)}</span>
-                      <span className="block">
-                        {job.next_run_at && job.status === "active" ? `Next: ${formatWhen(job.next_run_at, { time: true })}` : "No upcoming run"}
-                        {job.last_run_at ? ` · Last: ${formatWhen(job.last_run_at, { time: true })}` : ""}
-                      </span>
-                      <span className="line-clamp-2 block whitespace-pre-wrap break-words text-foreground">{job.instruction}</span>
-                    </>
-                  }
-                >
-                  <Button
-                    variant="secondary"
-                    size={28}
-                    disabled={busy}
-                    onClick={async () => {
-                      if (await run(() => scheduleApi.runNow(job.id), "Started")) {
-                        setOpenRuns(job.id);
-                        await queryClient.invalidateQueries({ queryKey: ["job-runs", job.id] });
-                        await refresh();
-                      }
-                    }}
-                  >
-                    Run now
-                  </Button>
-                  {job.status === "active" ? (
-                    <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.pause(job.id), "Paused")) && (await refresh())}>
-                      Pause
-                    </Button>
-                  ) : null}
-                  {job.status === "paused" ? (
-                    <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => scheduleApi.resume(job.id), "Resumed")) && (await refresh())}>
-                      Resume
-                    </Button>
-                  ) : null}
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <IconButton size={28} label={`More actions for ${job.name}`}>
-                        <MoreHorizontal />
-                      </IconButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => setEditing(job)}>Edit…</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setOpenRuns(openRuns === job.id ? null : job.id)}>{openRuns === job.id ? "Hide history" : "History"}</DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        disabled={busy}
-                        className="text-destructive-text"
-                        onSelect={async () => {
-                          if ((await confirmAction(`"${job.name}" and its history are deleted.`, { title: "Delete scheduled task?", confirmLabel: "Delete", destructive: true })) && (await run(() => scheduleApi.remove(job.id), "Deleted"))) await refresh();
-                        }}
-                      >
-                        Delete…
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </Row>
-                {openRuns === job.id ? <RunsList job={job} /> : null}
-              </div>
-            ))
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={CalendarClock}>{all.length === 0 ? "No scheduled tasks yet. Create one to have Works work on a schedule." : "No results"}</EmptyState>
-            </PaneBlock>
-          )}
-          <PaneBlock className="flex justify-end">
-            <Button variant="primary" size={28} onClick={() => setEditing("new")}>
-              New scheduled task
-            </Button>
-          </PaneBlock>
-        </PaneQuery>
-      </PaneCard>
-      {editing ? <JobForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} /> : null}
-    </div>
   );
 }

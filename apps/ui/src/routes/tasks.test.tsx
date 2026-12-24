@@ -127,8 +127,9 @@ describe("Reminder page", () => {
   it("adds a reminder and returns to Tasks", async () => {
     const { router, calls } = await renderAt("/tasks/reminder/new", { "POST /api/reminders": reminder("r2") });
     fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Buy flour" } });
-    await click("Add reminder");
+    await click("Create reminder");
     await waitFor(() => expect(path(router)).toBe("/tasks"));
+    expect(router.state.location.search).toEqual({ section: "reminders" });
     expect(sent(calls, "POST /api/reminders")).toBe(true);
   });
 });
@@ -156,6 +157,94 @@ describe("Workflow page", () => {
     fireEvent.change(screen.getByLabelText("Step 1 instruction"), { target: { value: "Read" } });
     await click("Create workflow");
     await waitFor(() => expect(path(router)).toBe("/tasks"));
+    expect(router.state.location.search).toEqual({ section: "workflows" });
     expect(sent(calls, "POST /api/workflows")).toBe(true);
+  });
+});
+
+const six = [1, 2, 3, 4, 5, 6];
+const activity = (id: string, extra: Record<string, unknown> = {}) => ({ source: "task", id, title: `Work ${id}`, summary: "", status: "done", reason: null, unread: false, conversation_id: null, updated_at: "2026-12-01T00:00:00Z", ...extra });
+const list = (extra: Record<string, unknown> = {}) => ({
+  "GET /api/schedule/jobs": { jobs: six.map((n) => job(`j${n}`)) },
+  "GET /api/audit": { entries: [] },
+  "GET /api/activity": { items: six.map((n) => activity(`a${n}`)), waiting_count: 0 },
+  ...extra,
+});
+const sections = () => screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent);
+
+describe("Tasks page", () => {
+  it("shows every section on one page, five rows each, without tabs or a search box", async () => {
+    const { router } = await renderAt("/tasks", list());
+    expect(await screen.findByText("Job j5")).toBeTruthy();
+    expect(screen.queryByText("Job j6")).toBeNull();
+    expect(await screen.findByText("Work a5")).toBeTruthy();
+    expect(screen.queryByText("Work a6")).toBeNull();
+    expect(sections()).toEqual(["Scheduled", "Reminders", "Workflows", "Activity"]);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    for (const name of [/New scheduled task/, /New reminder/, /New workflow/, /See all activity/]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    await click(/New reminder/);
+    await waitFor(() => expect(path(router)).toBe("/tasks/reminder/new"));
+  });
+
+  it("shows the Audit log row only in Developer mode", async () => {
+    window.localStorage.setItem("works.developerMode", "1");
+    const { router } = await renderAt("/tasks", list());
+    await click(/Audit log/);
+    await waitFor(() => expect(path(router)).toBe("/tasks/audit"));
+    expect(await screen.findByLabelText("Filter by tool name")).toBeTruthy();
+  });
+
+  it("keeps Show all and the scroll position when coming back", async () => {
+    const { router } = await renderAt("/tasks", list());
+    await click("Show all 6");
+    const scroller = () => screen.getByText("Job j1").closest<HTMLElement>(".overflow-y-auto")!;
+    scroller().scrollTop = 120;
+    fireEvent.scroll(scroller());
+    await click(/Job j6/);
+    await waitFor(() => expect(path(router)).toBe("/tasks/job/j6"));
+    void router.navigate({ to: "/tasks" });
+    expect(await screen.findByText("Job j6")).toBeTruthy();
+    await waitFor(() => expect(scroller().scrollTop).toBe(120));
+  });
+
+  it("ticks a reminder from the list", async () => {
+    const { calls } = await renderAt("/tasks", list({ "POST /api/reminders/r1/complete": reminder("r1") }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: 'Mark "Reminder r1" as done' }));
+    await waitFor(() => expect(calls.some((call) => call.key.includes("/api/reminders/r1"))).toBe(true));
+  });
+
+  it.each([
+    ["/tasks?tab=scheduled", "/tasks", { section: "scheduled" }],
+    ["/tasks?tab=reminders", "/tasks", { section: "reminders" }],
+    ["/tasks?tab=workflows", "/tasks", { section: "workflows" }],
+    ["/tasks?tab=activity", "/tasks/activity", {}],
+    ["/tasks?tab=notifications", "/inbox", null],
+    ["/tasks?tab=audit", "/tasks", {}],
+    ["/tasks/audit", "/tasks", {}],
+  ])("sends the old address %s to %s", async (from, to, search) => {
+    const { router } = await renderAt(from, list());
+    await waitFor(() => expect(path(router)).toBe(to));
+    if (search) await waitFor(() => expect(router.state.location.search).toEqual(search));
+  });
+});
+
+describe("Activity page", () => {
+  it("searches, filters by menu, marks all read, and shows the steps of a deleted workflow's run", async () => {
+    const items = [activity("run9", { source: "workflow_run", title: "Flow gone", unread: true }), activity("a2")];
+    const { calls } = await renderAt(
+      "/tasks/activity",
+      list({ "GET /api/activity": { items, waiting_count: 0 }, "GET /api/workflows/runs": { runs: [run("run9", { workflow_id: "gone" })] }, "POST /api/activity/read": {} }),
+    );
+    expect(await screen.findByText("Flow gone")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.getByRole("button", { name: /filter/i })).toBeTruthy();
+    expect(trail().textContent).toContain("Activity");
+    await click("Show steps");
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search activity" }), { target: { value: "Work a2" } });
+    expect(screen.queryByText("Flow gone")).toBeNull();
+    await click("Mark all read");
+    await waitFor(() => expect(calls.some((call) => call.key.startsWith("POST /api/activity"))).toBe(true));
   });
 });

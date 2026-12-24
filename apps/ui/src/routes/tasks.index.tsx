@@ -1,69 +1,27 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { RouteError } from "@/components/route-pages";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { ActivityTab } from "@/components/tasks/activity-tab";
-import { JobsTab } from "@/components/tasks/jobs-tab";
-import { AuditTab } from "@/components/tasks/log-tabs";
-import { RemindersTab } from "@/components/tasks/reminders-tab";
-import { WorkflowsTab } from "@/components/tasks/workflows-tab";
-import { PageShell } from "@/components/page-shell";
-import { AppToolbar } from "@/components/app-toolbar";
-import { useDeveloperMode } from "@/components/settings/diagnostics-section";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TASK_SECTIONS, TasksList, type TaskSection } from "@/components/tasks/tasks-list";
 
-const TABS = [
-  { id: "scheduled", label: "Scheduled", component: JobsTab },
-  { id: "reminders", label: "Reminders", component: RemindersTab },
-  { id: "workflows", label: "Workflows", component: WorkflowsTab },
-  { id: "activity", label: "Activity", component: ActivityTab },
-  { id: "audit", label: "Audit log", component: AuditTab },
-] as const;
-
-type TabId = (typeof TABS)[number]["id"];
+// `tab` hanya alamat lama (halaman bertab): dibaca sekali oleh beforeLoad lalu dibuang dari URL.
+type Search = { section?: TaskSection; tab?: string };
 
 export const Route = createFileRoute("/tasks/")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { tab: TabId | "notifications" } => ({
-    // "notifications" = tautan lama (KT-2); dialihkan ke Inbox (beforeLoad).
-    tab: search.tab === "notifications" || TABS.some((tab) => tab.id === search.tab) ? (search.tab as TabId | "notifications") : "scheduled",
+  validateSearch: (search: Record<string, unknown>): Search => ({
+    ...(TASK_SECTIONS.includes(search.section as TaskSection) ? { section: search.section as TaskSection } : {}),
+    ...(typeof search.tab === "string" ? { tab: search.tab } : {}),
   }),
-  beforeLoad: ({ search }) => {
-    if (search.tab === "notifications") throw redirect({ to: "/inbox", replace: true });
+  beforeLoad: ({ search: { tab } }) => {
+    if (tab === undefined) return;
+    // "notifications" = tautan lama (KT-2).
+    if (tab === "notifications") throw redirect({ to: "/inbox", replace: true });
+    if (tab === "activity") throw redirect({ to: "/tasks/activity", replace: true });
+    if (tab === "audit") throw redirect({ to: "/tasks/audit", replace: true });
+    throw redirect({ to: "/tasks", search: TASK_SECTIONS.includes(tab as TaskSection) ? { section: tab as TaskSection } : {}, replace: true });
   },
   component: TasksPage,
 });
 
 function TasksPage() {
-  const { tab } = Route.useSearch();
-  const navigate = useNavigate({ from: "/tasks/" });
-  // Audit log hanya di Developer mode (mockup L0.3); tab=audit tanpa itu jatuh ke Scheduled.
-  const devMode = useDeveloperMode();
-  const tabs = TABS.filter((item) => item.id !== "audit" || devMode);
-  const active = tabs.find((item) => item.id === tab) ?? tabs[0];
-  // K-06: tab=audit tanpa Developer mode dinormalkan di URL, bukan hanya di tampilan.
-  useEffect(() => {
-    if (tab !== active.id) void navigate({ search: { tab: active.id }, replace: true });
-  }, [tab, active.id, navigate]);
-  const Active = active.component;
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <AppToolbar
-        title="Tasks"
-        tabs={
-          <SegmentedControl
-            label="Task sections"
-            value={active.id}
-            options={tabs.map(({ id, label }) => ({ value: id, label }))}
-            onChange={(id) => void navigate({ search: { tab: id }, replace: true })}
-            variant="pane"
-            className="page-scale min-w-max"
-          />
-        }
-      />
-      <PageShell>
-        <Active />
-      </PageShell>
-    </div>
-  );
+  return <TasksList section={Route.useSearch().section} />;
 }
