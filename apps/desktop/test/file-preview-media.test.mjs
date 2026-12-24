@@ -207,6 +207,35 @@ test("media: XML Office yang diurai di renderer dibatasi per jenis, gambar di da
   }
 });
 
+test("media: gambar berpiksel raksasa ditolak walau berkasnya kecil", async () => {
+  const t = setup();
+  try {
+    // Header minimal per jenis dengan lebar dan tinggi yang diminta.
+    const bytes = (length, ...writes) => {
+      const out = Buffer.alloc(length);
+      for (const [offset, value, size = value.length, big = false] of writes) {
+        if (typeof value === "number") out[big ? "writeUIntBE" : "writeUIntLE"](value, offset, size);
+        else out.write(value, offset, "latin1");
+      }
+      return out;
+    };
+    const images = {
+      png: (w, h) => bytes(33, [0, "\x89PNG\r\n\x1a\n"], [12, "IHDR"], [16, w, 4, true], [20, h, 4, true]),
+      jpg: (w, h) => bytes(30, [0, "\xff\xd8\xff\xe0"], [4, 4, 2, true], [8, "\xff\xc2"], [10, 11, 2, true], [13, h, 2, true], [15, w, 2, true]),
+      gif: (w, h) => bytes(13, [0, "GIF89a"], [6, w, 2], [8, h, 2]),
+      bmp: (w, h) => bytes(54, [0, "BM"], [14, 40, 4], [18, w, 4], [22, 2 ** 32 - h, 4]),
+      webp: (w, h) => bytes(30, [0, "RIFF"], [8, "WEBPVP8X"], [24, w - 1, 3], [27, h - 1, 3]),
+      avif: (w, h) => bytes(48, [3, "\x1c"], [4, "ftypavif"], [28, "ispe"], [36, w, 4, true], [40, h, 4, true]),
+    };
+    for (const [ext, image] of Object.entries(images)) {
+      assert.ok((await t.read(t.put(`foto.${ext}`, image(12000, 9000)))).media, ext);
+      assert.deepEqual(await t.read(t.put(`raksasa.${ext}`, image(12000, 12000))), { ok: false, code: "expands_too_much" }, ext);
+    }
+  } finally {
+    t.done();
+  }
+});
+
 test("media: berkas yang ditukar saat dibaca tidak terbaca", async () => {
   const t = setup();
   try {
