@@ -42,7 +42,7 @@ Satu tempat untuk melihat apa yang dijalankan Works di PC ini, berapa CPU dan me
 | RM-8 | Tidak tersedia di web remote |
 | RM-9 | Pembersihan worktree (39.5b) dan hibernasi (39.8b) tetap di Fase 39, lalu tampil di panel ini |
 | RM-10 | **Tombol di kaki sidebar** (posisi A), di sebelah Settings dan Usage |
-| RM-11 | **Dua tampilan**, dipilih lewat menu di kepala panel (N-3, bukan tab): **Works** (bawaan) hanya Works dan yang dijalankannya; **This PC** semua program di PC seperti Task Manager. Pilihan diingat |
+| RM-11 | **Dua tampilan**, dipilih lewat sakelar di kepala panel, logo Works di kiri dan ikon desktop di kanan (permintaan pemilik; pengecualian N-3): **Works** (bawaan) hanya Works dan yang dijalankannya; **This PC** semua program di PC seperti Task Manager. Pilihan diingat |
 | RM-12 | Kolom memori memakai *private working set*, ukuran yang sama dengan kolom Memory di Task Manager, dan CPU dihitung terhadap seluruh inti. Berlaku di kedua tampilan. Berbeda dari Orca, yang memakai *working set* |
 
 ## 4. Posisi tombol
@@ -95,5 +95,5 @@ Urutan: `36.10a 🔒 → 36.10b 🔒 → 36.10c → 36.10d`. Tidak menunggu Fase
 
 ## 9. Verifikasi
 
-- **Mockup:** uji interaksi jsdom 53 lulus, 0 gagal; kontras teks minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
+- **Mockup:** uji interaksi jsdom 55 lulus, 0 gagal; kontras teks minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
 - **Kode (oleh worker):** tabel proses palsu, PID dipakai ulang, proses anak, uji penolakan Stop, ukuran CPU selama panel terbuka, Vitest, Electron.
