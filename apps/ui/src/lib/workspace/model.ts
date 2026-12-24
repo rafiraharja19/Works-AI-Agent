@@ -342,6 +342,8 @@ function isSameTabTarget(existing: WorkspaceTab, input: OpenTabInput): boolean {
     case "side-chat":
       return Boolean(input.sideChatId) && existing.sideChatId === input.sideChatId;
     case "file-preview":
+      // Folder (jalur relatif) dan tampilan Changes milik satu percakapan.
+      if (input.conversationId && existing.conversationId && input.conversationId !== existing.conversationId) return false;
       return Boolean(input.filePath) && comparablePath(existing.filePath) === comparablePath(input.filePath);
     case "bot-settings":
       return Boolean(input.botId) && existing.botId === input.botId;

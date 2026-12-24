@@ -51,6 +51,20 @@ describe("tab sementara", () => {
     expect(tabFor(model, "C:\\Kerja\\a.ts").id).toBe(id);
   });
 
+  it("jalur relatif yang sama dari percakapan lain tidak memakai tab percakapan sebelumnya", () => {
+    const from = (model: WorkspaceLayoutModel, conversationId: string | undefined, isPreview: boolean) =>
+      openOrFocusTab(model, { kind: "file-preview", filePath: "src/a.ts", conversationId, isPreview });
+    const owners = (model: WorkspaceLayoutModel) => model.groups.g0!.tabs.filter((tab) => tab.kind === "file-preview").map((tab) => tab.conversationId);
+    let model = from(createDefaultWorkspaceLayout(), "c1", true);
+    model = from(model, "c2", true);
+    expect(owners(model)).toEqual(["c2"]);
+    model = from(model, "c2", false);
+    model = from(model, "c1", true);
+    expect(owners(model)).toEqual(["c2", "c1"]);
+    // Pembuka tanpa percakapan (Browse) tetap memfokuskan yang sudah ada.
+    expect(owners(from(model, undefined, false))).toEqual(["c2", "c1"]);
+  });
+
   it("satu tab sementara per grup, juga saat tab dipindah", () => {
     let model = file(createDefaultWorkspaceLayout(), "C:\\a.ts", true);
     model = splitGroup(model, "g0", "horizontal", { newGroupId: "g1" });

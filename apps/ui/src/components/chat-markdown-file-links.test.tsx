@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as filePreview from "@/lib/file-preview";
+import { FileLinkScope } from "./chat-file-link";
 import { ChatMarkdown } from "./chat-markdown";
 
 const openFile = vi.fn();
@@ -64,6 +65,25 @@ describe("ChatMarkdown: tautan berkas (34.18c)", () => {
   it("di luar desktop, jalur tampil sebagai teks tanpa href", () => {
     delete window.works;
     render(<ChatMarkdown text={"[plan](docs/plan.md) `src/a.ts`"} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(hrefs()).toEqual([]);
+  });
+
+  it("tautan membawa percakapan pemilik teks; jendela pop-out (tanpa tab) tidak membuat tautan", () => {
+    const view = render(
+      <FileLinkScope conversationId="c2">
+        <ChatMarkdown text={"[plan](docs/plan.md)"} />
+      </FileLinkScope>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "plan" }));
+    expect(inTab).toHaveBeenCalledWith("docs/plan.md", { line: undefined, preview: true, conversationId: "c2" });
+    view.rerender(
+      <FileLinkScope conversationId={false}>
+        <FileLinkScope conversationId="c2">
+          <ChatMarkdown text={"[plan](docs/plan.md) `src/a.ts`"} />
+        </FileLinkScope>
+      </FileLinkScope>,
+    );
     expect(screen.queryByRole("button")).toBeNull();
     expect(hrefs()).toEqual([]);
   });

@@ -12,6 +12,7 @@ import { LearningRows } from "@/components/activity/learning-rows";
 import { ChatFileChanges } from "@/components/chat-file-changes";
 import { MessageAttachmentTiles } from "@/components/chat-attachment-tile";
 import { ChatBotResponse } from "@/components/chat-bot-response";
+import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatSuggestionChips } from "@/components/chat-suggestions";
 import { ChatUserMessage } from "@/components/chat-user-message";
 import { ChatBranchControls, ChatForkButton } from "./chat-branch-controls";
@@ -157,105 +158,107 @@ export function ChatMessageItem({
     (m.errorCode === MAIN_CHAT_BUSY_FOLDER ||
       Boolean(m.toolActivity?.some((item) => item.error_code === MAIN_CHAT_BUSY_FOLDER)));
   return (
-    <div
-      id={`msg-${m.id}`}
-      data-answer-select={selectable ? "" : undefined}
-      {...selectProps}
-      className={cn(
-        "group group/message scroll-mt-4 space-y-2",
-        selectable && "cursor-pointer rounded-lg",
-      )}
-    >
-      {m.role === "user" && (
-        <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
-      )}
-      {m.contextNote && <ContextNote text={m.contextNote} />}
-      {plainWait && !reasoning && <ThinkingIndicator />}
-      {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
-      {m.role === "bot" && topBlocks.map((block) => <Fragment key={`activity-${block.items[0]!.id}`}>{renderBlock(block)}</Fragment>)}
-      {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
-      {m.role === "bot" && (
-        <ChatBotResponse
-          message={m}
-          activityInserts={activityInserts}
-          pending={pending}
-          canRetry={canRetry}
-          allowSectionActions={!m.source}
-          canSendSectionFollowup={canUseSectionFollowup({
-            enabled: true,
-            pending,
-            treeBusy,
-            treeStale,
-            activeQuestion,
-          })}
-          reduceMotion={reduceMotion}
-          onRetry={() => onRetry(m.id)}
-          onSend={onSend}
-          onRepairDiagram={
-            canRepairDiagram
-              ? (failedCode, error) => void onRepairDiagram?.(m.id, failedCode, error)
-              : undefined
-          }
-          onOpenPanel={onOpenPanel}
-          onRespondToAction={(decisions) => onRespondToAction(m.id, decisions)}
-          onDisplayedVersionChange={handleDisplayedVersionChange}
-        />
-      )}
-      {busyFolder ? (
-        <p role="status" data-chat-busy-folder="" className="text-footnote text-muted-foreground">
-          Another chat is currently working in this folder, so file and command changes were blocked. Try again when it finishes.
-        </p>
-      ) : null}
-      {m.role === "user" && userHasText && (
-        <ChatUserMessage
-          message={m}
-          runtimeKey={runtimeKey}
-          leadingAction={placement === "user-row" ? forkButton : undefined}
-        />
-      )}
-      {placement === "user-row" && !userHasText && (
-        <div className="flex justify-end pr-1">{forkButton}</div>
-      )}
-      {tree && treeMessage && (
-        <ChatBranchControls
-          tree={tree}
-          messageId={m.id}
-          disabled={forkDisabled}
-          onSelect={(id) => selectConversationBranch(id, runtimeKey)}
-        />
-      )}
-      {m.role === "bot" && (final || m.streamStatus === "cancelled") && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
-      {m.role === "bot" && <LearningRows preferences={m.savedPreferences} learned={m.learned} />}
-      {m.role === "bot" && final && isLast && !incognito && turnStartedAt !== undefined && (
-        <ChatFileChanges variant="footer" conversationId={conversationId} pending={pending} turnStartedAt={turnStartedAt} />
-      )}
-      {placement === "standalone" && <div className="flex pl-1">{forkButton}</div>}
-      {botActionBarVisible && (
-        <ChatActionBar
-          messageId={m.id}
-          createdAt={m.createdAt}
-          text={displayedBotText}
-          canRetry={canRetry}
-          onRetry={() => onRetry(m.id)}
-          onFork={placement === "action-bar" ? () => void forkConversationAt(m.id, runtimeKey) : undefined}
-          forkDisabled={forkDisabled}
-          model={m.model}
-          inputTokens={m.inputTokens}
-          outputTokens={m.outputTokens}
-          costUsd={m.costUsd}
-          conversationId={incognito ? null : conversationId}
-          turnNo={turnNo}
-        />
-      )}
-      {m.suggestions && (
-        <ChatSuggestionChips
-          suggestions={m.suggestions}
-          note={m.note}
-          disabled={pending}
-          onPick={onSend}
-        />
-      )}
-      {m.role === "bot" && <GoalDivider goal={m.goal} />}
-    </div>
+    <FileLinkScope conversationId={conversationId}>
+      <div
+        id={`msg-${m.id}`}
+        data-answer-select={selectable ? "" : undefined}
+        {...selectProps}
+        className={cn(
+          "group group/message scroll-mt-4 space-y-2",
+          selectable && "cursor-pointer rounded-lg",
+        )}
+      >
+        {m.role === "user" && (
+          <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
+        )}
+        {m.contextNote && <ContextNote text={m.contextNote} />}
+        {plainWait && !reasoning && <ThinkingIndicator />}
+        {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
+        {m.role === "bot" && topBlocks.map((block) => <Fragment key={`activity-${block.items[0]!.id}`}>{renderBlock(block)}</Fragment>)}
+        {m.role === "bot" && <DelegationRows subagents={m.subagents} background={m.background} conversationId={conversationId} />}
+        {m.role === "bot" && (
+          <ChatBotResponse
+            message={m}
+            activityInserts={activityInserts}
+            pending={pending}
+            canRetry={canRetry}
+            allowSectionActions={!m.source}
+            canSendSectionFollowup={canUseSectionFollowup({
+              enabled: true,
+              pending,
+              treeBusy,
+              treeStale,
+              activeQuestion,
+            })}
+            reduceMotion={reduceMotion}
+            onRetry={() => onRetry(m.id)}
+            onSend={onSend}
+            onRepairDiagram={
+              canRepairDiagram
+                ? (failedCode, error) => void onRepairDiagram?.(m.id, failedCode, error)
+                : undefined
+            }
+            onOpenPanel={onOpenPanel}
+            onRespondToAction={(decisions) => onRespondToAction(m.id, decisions)}
+            onDisplayedVersionChange={handleDisplayedVersionChange}
+          />
+        )}
+        {busyFolder ? (
+          <p role="status" data-chat-busy-folder="" className="text-footnote text-muted-foreground">
+            Another chat is currently working in this folder, so file and command changes were blocked. Try again when it finishes.
+          </p>
+        ) : null}
+        {m.role === "user" && userHasText && (
+          <ChatUserMessage
+            message={m}
+            runtimeKey={runtimeKey}
+            leadingAction={placement === "user-row" ? forkButton : undefined}
+          />
+        )}
+        {placement === "user-row" && !userHasText && (
+          <div className="flex justify-end pr-1">{forkButton}</div>
+        )}
+        {tree && treeMessage && (
+          <ChatBranchControls
+            tree={tree}
+            messageId={m.id}
+            disabled={forkDisabled}
+            onSelect={(id) => selectConversationBranch(id, runtimeKey)}
+          />
+        )}
+        {m.role === "bot" && (final || m.streamStatus === "cancelled") && <TurnSummary items={m.toolActivity} durationMs={m.durationMs} />}
+        {m.role === "bot" && <LearningRows preferences={m.savedPreferences} learned={m.learned} />}
+        {m.role === "bot" && final && isLast && !incognito && turnStartedAt !== undefined && (
+          <ChatFileChanges variant="footer" conversationId={conversationId} pending={pending} turnStartedAt={turnStartedAt} />
+        )}
+        {placement === "standalone" && <div className="flex pl-1">{forkButton}</div>}
+        {botActionBarVisible && (
+          <ChatActionBar
+            messageId={m.id}
+            createdAt={m.createdAt}
+            text={displayedBotText}
+            canRetry={canRetry}
+            onRetry={() => onRetry(m.id)}
+            onFork={placement === "action-bar" ? () => void forkConversationAt(m.id, runtimeKey) : undefined}
+            forkDisabled={forkDisabled}
+            model={m.model}
+            inputTokens={m.inputTokens}
+            outputTokens={m.outputTokens}
+            costUsd={m.costUsd}
+            conversationId={incognito ? null : conversationId}
+            turnNo={turnNo}
+          />
+        )}
+        {m.suggestions && (
+          <ChatSuggestionChips
+            suggestions={m.suggestions}
+            note={m.note}
+            disabled={pending}
+            onPick={onSend}
+          />
+        )}
+        {m.role === "bot" && <GoalDivider goal={m.goal} />}
+      </div>
+    </FileLinkScope>
   );
 }
