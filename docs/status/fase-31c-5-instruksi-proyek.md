@@ -10,7 +10,7 @@ Branch `fase-31c-5-instruksi-proyek`. Acuan: `docs/design/adr-31c-konteks-prompt
 - "Fast tasks": "Titles, summaries, and the Auto mode risk check".
 
 ## Sisa
-- CI PR, screenshot Electron, persetujuan pemilik. Jangan merge.
+- PR #1129: status CI dibaca di PR. Screenshot sudah diambil (di luar repo). Tinggal persetujuan pemilik; jangan merge.
 
 ## Temuan di luar cakupan
 - `test_answer_style` lalu `test_b3_data.ContextTests` dalam satu proses gagal satu tes (`7 not greater than 146`); masing-masing lolos sendiri. Tidak melibatkan perubahan 31c.5.
