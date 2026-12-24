@@ -1,8 +1,8 @@
 # Fase 34.18b-2: gambar, PDF, dan Office di tab berkas
 
-Status (24 Des 2026): **belum selesai.** Batas sudah diukur dan diterapkan, uji Electron nyata lulus, screenshot sudah dibuat dan dilihat. Dokumen keamanan, satu cacat tampilan, gerbang akhir, dan PR belum dikerjakan. Sesi worker penutup berhenti karena sudah 2 kali compact.
+Status (24 Des 2026): **selesai di branch, menunggu audit PR.** Bilah gulir Word sudah diperbaiki, `docs/security-model.md` §22 sudah ditulis, gerbang lokal lulus.
 
-Branch `fase-34-18b-2-gambar-pdf-office`. Belum ada PR. JANGAN merge tanpa audit terpisah.
+Branch `fase-34-18b-2-gambar-pdf-office`. JANGAN merge tanpa audit terpisah.
 
 ## Sudah ada
 
@@ -81,14 +81,16 @@ Dekat batas:
 
 ## Hasil verifikasi
 
+Sesudah merge origin/main (`6f9e2bc2`):
+
 | Pemeriksaan | Hasil |
 |---|---|
-| Skrip Electron | 57 dari 57, tiga kali berturut-turut |
-| `node --test` media + file-preview (setelah batas piksel) | 28 lulus, 0 gagal |
-| `rtk vitest run src/components/file-preview` (setelah batas XML) | 34 dari 34 |
-| `npm run build` apps/ui (setelah teks baru) | Lulus |
-| `npm test` apps/desktop (SEBELUM perubahan kode sesi penutup) | 336: 335 lulus, 1 dilewati. Ulangi |
-| Typecheck, lint, Vitest terkait (SEBELUM perubahan kode) | Lulus; lint 0 error, 86 peringatan; 47 dari 47. Ulangi |
+| `npm test` apps/desktop | 338: 337 lulus, 1 dilewati |
+| Typecheck apps/ui | Lulus |
+| Lint apps/ui | 0 error, 87 peringatan |
+| Vitest terkait (file-preview, office, dokumen, settings) | 572 dari 572 |
+| Build apps/ui | Lulus |
+| Skrip Electron | 57 dari 57 |
 
 Satu kali jalan skrip Electron gagal menunggu popover New tab terbuka (`document.activeElement` bukan INPUT). Tidak terulang di tiga jalan berikutnya, sebabnya belum diketahui. `FP_FAIL=<folder>` menyimpan screenshot saat gagal.
 
@@ -98,16 +100,13 @@ Bilah zoom, tinggi PDF/Office, tab lembar Excel, 720 px, dan teks galat baik. Li
 
 Catatan tampilan:
 
-- **Cacat:** `word-gelap-1280` menampilkan scrollbar putih. `documentThemeCss()` di `apps/ui/src/components/chat-office-preview.tsx` tidak menyetel `color-scheme` untuk iframe.
+- Bilah gulir putih di pratinjau Word tema gelap: diperbaiki. `color-scheme` saja tidak cukup di Electron, jadi iframe memakai gaya bilah gulir aplikasi.
 - Sel tabel Word tinggi (margin paragraf bawaan); tidak diubah.
 - PDF di 720 px: panel thumbnail memakan setengah lebar dan halaman perlu gulir horizontal di dalam penampil. Ini perilaku penampil Chromium.
 
 ## Sisa pekerjaan
 
-1. Perbaiki scrollbar Word di tema gelap: tulis tes yang gagal dulu, lalu tambahkan `color-scheme` sesuai tema induk di `documentThemeCss()` (induk menyetel `documentElement.style.colorScheme` di `apps/ui/src/lib/theme.ts`; contoh pola iframe di `chat-artifact-webapp.tsx` `readThemeCss`). Jalankan ulang skrip Electron dan lihat `word-gelap-1280`.
-2. `docs/security-model.md` §22 (baris 250): jenis byte, batas di atas, cek zip, cabut izin, temuan PDF. Pertimbangkan `works-design.md` Lampiran A.
-3. Gerbang akhir, satu per satu: `npm test` apps/desktop, Vitest terkait (`--maxWorkers=2`), typecheck, lint (dari apps/ui), build, skrip Electron.
-4. Merge origin/main bila main bergerak, lalu PR ke `main`, kawal `ci-ok` pada SHA terakhir. Jangan merge.
+Hanya audit PR terpisah.
 
 ## Belum diperiksa
 

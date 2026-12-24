@@ -19,6 +19,8 @@ describe("ChatOfficePreview: tema dokumen Word", () => {
     render(<ChatOfficePreview blob={new Blob()} kind="docx" name="plan.docx" downloadAction={null} />);
     const frame = await screen.findByTitle("plan.docx");
     expect(frame.getAttribute("srcdoc")).toContain("color-scheme:dark");
+    // color-scheme saja tidak menggelapkan bilah gulir iframe di Electron; jalurnya harus digaya.
+    expect(frame.getAttribute("srcdoc")).toContain("::-webkit-scrollbar-track{background:transparent}");
     document.documentElement.dataset.theme = "tasku-light";
     await waitFor(() => expect(frame.getAttribute("srcdoc")).toContain("color-scheme:light"));
   });
