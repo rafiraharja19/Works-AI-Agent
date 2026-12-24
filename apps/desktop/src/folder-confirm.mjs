@@ -10,13 +10,16 @@ const MAX_COOLDOWN_MS = 60_000;
 const FORGET_MS = 600_000;
 const KINDS = ["allowed", "work"];
 const SCOPES = ["once", "session"];
-const SHOWN_PATHS = 5;
+// Baris teks yang masih menyisakan tombol di layar 720 px; lebih dari ini ditolak, tidak dipotong.
+const MAX_LINES = 30;
 // Kontrol, bidi, format, spasi non-biasa, dan karakter tak terlihat lain ditampilkan sebagai kode. `<` `>` tidak sah di jalur Windows.
 const HIDDEN = /(?! )[\p{Cc}\p{Cf}\p{Cs}\p{Zs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
-export const visiblePath = (path) => path.replace(HIDDEN, (ch) => `<U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>`);
+// Spasi beruntun juga jadi kode: deretan spasi bisa mendorong sisa nama ke baris baru yang menyerupai teks dialog.
+export const visiblePath = (path) => path.replace(HIDDEN, (ch) => `<U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>`).replace(/ {2,}/g, (run) => "<U+0020>".repeat(run.length));
 
-const wrap = (path) => visiblePath(path).match(new RegExp(`.{1,${LINE}}`, "gu")).join("\n");
+// Baris sambungan diberi tanda supaya potongan jalur tidak terbaca sebagai baris tersendiri.
+const wrap = (path, first = "", indent = "") => `${first}${visiblePath(path).match(new RegExp(`.{1,${LINE}}`, "gu")).join(`\n${indent}\u21B3 `)}`;
 const accessLine = (access) => `Access: ${access === "readwrite" ? "Read and write" : "Read only"}`;
 const dialogOptions = (message, detail) => ({ type: "warning", noLink: true, buttons: ["Cancel", "Allow"], defaultId: 0, cancelId: 0, title: "Works", message, detail });
 
@@ -25,13 +28,19 @@ export function confirmOptions(kind, path, access) {
   return dialogOptions(message, `${wrap(path)}\n\n${accessLine(access)}`);
 }
 
-/** Dialog satu kartu akses di luar folder. `info` dari backend; jalur banyak diringkas karena kartunya sudah memuat semua. */
+/** Satu baris daftar; pasangan pindah ("asal -> tujuan") dipisah supaya tujuan selalu mulai di baris sendiri. */
+function entry(text, index) {
+  const [from, to] = text.split(" -> ");
+  const head = wrap(from, `${index + 1}. `, "   ");
+  return to === undefined ? head : `${head}\n${wrap(to, "   -> ", "   ")}`;
+}
+
+/** Dialog satu kartu akses di luar folder. `info` dari backend: SEMUA jalur luar (dibatasi backend) dan jumlah jalur di dalam folder. */
 function cardOptions(info, scope) {
-  const more = info.paths.length - SHOWN_PATHS;
   const detail = [
     info.action,
-    info.paths.slice(0, SHOWN_PATHS).map(wrap).join("\n\n"),
-    more > 0 && `...and ${more} more. The card in Works lists all of them.`,
+    `Outside your allowed folders (${info.outside.length}):\n${info.outside.map(entry).join("\n")}`,
+    info.inside > 0 && `Also inside your allowed folders: ${info.inside}`,
     scope === "session" && `For the rest of this conversation, everything in this folder is allowed:\n${wrap(info.folder)}`,
     accessLine(info.access),
   ];
@@ -97,11 +106,14 @@ export function createFolderGrant({ assertTrusted, connect, confirm, fetchImpl =
     const first = await call("GET", url);
     if (!first.scopes.includes(scope)) return failure("folder_request_invalid", "This card does not offer that choice.");
     if (coolingDown()) return cooldown();
-    if ([...first.paths, first.folder ?? ""].some((path) => visiblePath(path).length > MAX_SHOWN)) return failure("folder_path_too_long", "This path is too long to show in a confirmation dialog.");
+    const options = cardOptions(first, scope);
+    if ([...first.outside, first.folder ?? ""].some((path) => visiblePath(path).length > MAX_SHOWN) || options.detail.split("\n").length > MAX_LINES) {
+      return failure("folder_path_too_long", "This action is too long to show in a confirmation dialog. Split it into smaller actions.");
+    }
     // Batal = tidak ada jawaban sama sekali: kartu tetap menunggu.
-    if (!(await allowed(cardOptions(first, scope)))) return { cancelled: true };
+    if (!(await allowed(options))) return { cancelled: true };
     const again = await call("GET", url);
-    if (again.subject !== first.subject) return failure("folder_changed", "The files changed while the dialog was open. Nothing was approved.");
+    if (again.subject !== first.subject || String(again.outside) !== String(first.outside)) return failure("folder_changed", "The files changed while the dialog was open. Nothing was approved.");
     const proof = signProof(connect().secret, { kind: `card:${scope}`, access: first.access, subject: first.subject, conversationId: pendingId }, now());
     await call("POST", `${url}/confirm`, { scope, proof });
     return { ok: true };

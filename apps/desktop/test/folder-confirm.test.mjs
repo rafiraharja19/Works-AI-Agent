@@ -166,7 +166,7 @@ test("tampilan jalur: karakter tak terlihat jadi kode, jalur panjang dibungkus d
   const long = "C:\\" + "x".repeat(400);
   const { detail } = confirmOptions("allowed", long, "read");
   assert.ok(detail.split("\n").every((line) => line.length <= 80));
-  assert.ok(detail.replaceAll("\n", "").includes(long));
+  assert.ok(detail.replaceAll("\n\u21B3 ", "").includes(long));
   const s = setup({ resolve: () => "C:\\" + "y".repeat(700) });
   assert.equal((await s.grant(ADD)).error.code, "folder_path_too_long");
   assert.equal(s.dialogs.length, 0);
@@ -174,7 +174,7 @@ test("tampilan jalur: karakter tak terlihat jadi kode, jalur panjang dibungkus d
 
 // --- kartu akses di luar folder izin (paket B) ---
 
-const CARD = { action: "Read a file outside your allowed folders", paths: ["C:\\Luar\\a.txt"], folder: "C:\\Luar", access: "read", subject: "abc", scopes: ["once", "session"] };
+const CARD = { action: "Read a file outside your allowed folders", outside: ["C:\\Luar\\a.txt"], inside: 0, folder: "C:\\Luar", access: "read", subject: "abc", scopes: ["once", "session"] };
 
 function cardSetup({ answers = [1], card = () => CARD, confirm } = {}) {
   const calls = [];
@@ -240,19 +240,38 @@ test("kartu: tindakan berubah saat dialog terbuka ditolak; dialog tidak menumpuk
   assert.equal(posts(s.calls).length, 0);
 });
 
-test("kartu: banyak jalur diringkas, karakter tak terlihat jadi kode, jalur terlalu panjang tidak bisa disetujui", async () => {
-  const paths = Array.from({ length: 12 }, (_, i) => `C:\\Luar\\f${i}\u202E.txt -> C:\\Luar\\g${i}`);
-  const s = cardSetup({ card: () => ({ ...CARD, paths, folder: null, access: "readwrite", scopes: ["once"] }) });
+test("kartu: semua jalur luar tampil dan dihitung, jalur dalam hanya dihitung, karakter tak terlihat jadi kode", async () => {
+  const outside = Array.from({ length: 10 }, (_, i) => `C:\\Luar\\f${i}\u202E.txt`);
+  const s = cardSetup({ card: () => ({ ...CARD, outside, inside: 5, folder: null, access: "readwrite", scopes: ["once"] }) });
   await s.approve(APPROVE);
   const { detail } = s.dialogs[0];
-  assert.match(detail, /f0<U\+202E>\.txt/);
-  assert.match(detail, /f4/);
-  assert.doesNotMatch(detail, /f5/);
-  assert.match(detail, /7 more/);
+  assert.match(detail, /Outside your allowed folders \(10\):/);
+  for (let i = 0; i < 10; i += 1) assert.match(detail, new RegExp(`f${i}<U\\+202E>\\.txt`));
+  assert.match(detail, /Also inside your allowed folders: 5/);
+  assert.doesNotMatch(detail, /more|card/i);
   assert.match(detail, /Read and write/);
-  const long = cardSetup({ card: () => ({ ...CARD, paths: ["C:\\" + "y".repeat(700)] }) });
-  assert.equal((await long.approve(APPROVE)).error.code, "folder_path_too_long");
-  assert.equal(long.dialogs.length, 0);
+});
+
+test("kartu: spasi beruntun jadi kode, baris sambungan bertanda, pasangan pindah dipisah", async () => {
+  const long = `C:\\Luar\\${"y".repeat(100)}`;
+  const s = cardSetup({ card: () => ({ ...CARD, outside: [`C:\\Luar\\a     Read only -> ${long}`], folder: null }) });
+  await s.approve(APPROVE);
+  const lines = s.dialogs[0].detail.split("\n");
+  assert.ok(lines.includes("1. C:\\Luar\\a<U+0020><U+0020><U+0020><U+0020><U+0020>Read only"), lines.join("|"));
+  const to = lines.findIndex((line) => line.startsWith("   -> C:\\Luar\\y"));
+  assert.ok(to > 0 && lines[to + 1].startsWith("   \u21B3 y"), lines.join("|"));
+});
+
+test("kartu: jalur atau teks yang terlalu panjang tidak bisa disetujui, tidak dipotong", async () => {
+  const cases = [
+    { outside: ["C:\\" + "y".repeat(700)] },
+    { outside: Array.from({ length: 10 }, (_, i) => `C:\\${"y".repeat(200)}${i}`) },
+  ];
+  for (const change of cases) {
+    const s = cardSetup({ card: () => ({ ...CARD, ...change }) });
+    assert.equal((await s.approve(APPROVE)).error.code, "folder_path_too_long");
+    assert.equal(s.dialogs.length, 0);
+  }
 });
 
 test("kartu: pengirim tak dipercaya, argumen salah, dan lingkup yang tidak ditawarkan ditolak", async () => {

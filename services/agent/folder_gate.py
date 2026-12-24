@@ -23,6 +23,7 @@ from store import audit, chat_data, db
 # Dibaca sekali lalu dibuang dari lingkungan supaya tidak pernah terwariskan ke proses anak.
 _SECRET = os.environ.pop("WORKS_FOLDER_CONFIRM_SECRET", "")
 MAX_TTL_SECONDS = 120
+MAX_OUTSIDE_SHOWN = 10  # jalur luar folder per dialog (layar 720 px); lebih dari ini tidak bisa disetujui
 _BIDI = re.compile("[\x00-\x1f\x7f؜‎‏‪-‮⁦-⁩]")
 _used: dict[str, int] = {}
 # kartu akses luar folder yang sudah dikonfirmasi lewat dialog: id kartu -> (lingkup, akses, sidik tindakan, kedaluwarsa)
@@ -186,6 +187,7 @@ def authorize(kind: str, path: str, access: str, proof: Any = None, conversation
 def card_info(approval: Any, conversation_id: Optional[str]) -> Optional[dict[str, Any]]:
     """Isi dialog untuk kartu yang hanya boleh disetujui di komputer, atau None untuk kartu lain. ``subject`` mengikat jalur akhir."""
     import approval_policy
+    import permissions
     import tools_local
 
     if not isinstance(approval, dict):
@@ -194,8 +196,12 @@ def card_info(approval: Any, conversation_id: Optional[str]) -> Optional[dict[st
     folder = None
     if tool == "outside_access":
         name, inner = str(args.get("tool") or ""), args.get("args") if isinstance(args.get("args"), dict) else {}
-        keys = shown = [_original_case(path) for path in tools_local._paths_of(name, inner) if path]
+        keys = [_original_case(path) for path in tools_local._paths_of(name, inner) if path]
         access = "readwrite" if args.get("access") == "readwrite" else "read"
+        unique = list(dict.fromkeys(keys))
+        flagged = {audit.normalize(str(path)) for path in args.get("paths") or []}  # yang membuat kartu ini muncul (termasuk lingkup Bot)
+        outside = [path for path in unique if audit.normalize(path) in flagged or not permissions.inside_allowed(path, access, conversation_id)]
+        inside = len(unique) - len(outside)
         action = f"{tools_local.OUTSIDE_ACTIONS.get(name, name)} outside your allowed folders"
         scopes = ["once"]
         if isinstance(args.get("grant_dir"), str):
@@ -205,20 +211,30 @@ def card_info(approval: Any, conversation_id: Optional[str]) -> Optional[dict[st
         name = ""
         pairs = [[_original_case(str(item.get(key) or "")) for key in ("from", "to")] for item in args.get("moves") or [] if isinstance(item, dict)]
         keys = [path for pair in pairs for path in pair]
-        shown = [f"{source} -> {dest}" for source, dest in pairs]
+        leaves = [any(not permissions.inside_allowed(path, "readwrite", conversation_id) for path in pair) for pair in pairs]
+        outside = [f"{source} -> {dest}" for (source, dest), out in zip(pairs, leaves) if out]
+        inside = len(pairs) - len(outside)
         access, scopes = "readwrite", ["once"]
         action = f"Move {len(pairs)} file(s), some outside your allowed folders"
     else:
         return None
     subject = hashlib.sha256("\n".join([tool, name, *(audit.normalize(key) for key in keys)]).encode("utf-8", "surrogatepass")).hexdigest()
-    return {"action": action, "paths": shown, "folder": folder, "access": access, "scopes": scopes, "subject": subject}
+    return {"action": action, "outside": outside, "inside": inside, "folder": folder, "access": access, "scopes": scopes, "subject": subject}
+
+
+def dialog_info(approval: Any, conversation_id: Optional[str]) -> dict[str, Any]:
+    """``card_info`` untuk dialog: kartu yang jalur luarnya tidak muat ditolak utuh, tidak pernah ditampilkan sebagian."""
+    info = card_info(approval, conversation_id)
+    if info is None:
+        raise GateError(404, "card_not_found", "This card does not need a confirmation.")
+    if len(info["outside"]) > MAX_OUTSIDE_SHOWN:
+        raise GateError(400, "too_many_outside_paths", f"This action touches {len(info['outside'])} paths outside your allowed folders; one dialog can show {MAX_OUTSIDE_SHOWN}. Split the action into smaller ones.")
+    return info
 
 
 def confirm_card(pending_id: str, approval: Any, conversation_id: Optional[str], scope: str, proof: Any) -> None:
     """Catat konfirmasi dialog untuk satu kartu dan satu lingkup. Bukti salah = ``GateError`` (tercatat)."""
-    info = card_info(approval, conversation_id)
-    if info is None:
-        raise GateError(404, "card_not_found", "This card does not need a confirmation.")
+    info = dialog_info(approval, conversation_id)
     if scope not in info["scopes"]:
         raise GateError(400, "invalid_scope", "This card does not offer that choice.")
     if not _proof_ok(proof, f"card:{scope}", info["access"], info["subject"], pending_id):

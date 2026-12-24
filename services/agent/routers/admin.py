@@ -152,12 +152,12 @@ async def card_to_confirm(pending_id: str) -> dict:
     """Isi dialog Windows untuk kartu akses luar folder. Tidak mengubah apa pun."""
 
     def work() -> dict:
-        info = folder_gate.card_info(*_waiting_card(pending_id))
-        if info is None:
-            raise api_error(404, "card_not_found", "This card does not need a confirmation.")
-        return info
+        return folder_gate.dialog_info(*_waiting_card(pending_id))
 
-    return await asyncio.to_thread(work)
+    try:
+        return await asyncio.to_thread(work)
+    except folder_gate.GateError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
 
 
 @router.post("/api/permissions/cards/{pending_id}/confirm")

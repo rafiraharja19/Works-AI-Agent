@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from fastapi import HTTPException
 
@@ -100,7 +101,7 @@ class ProofTest(Base):
         pending_id = self.save(self.card())
         info = self.client.get(f"/api/permissions/cards/{pending_id}").json()
         self.assertIn("Write the file", info["action"])
-        self.assertEqual([p.lower() for p in info["paths"]], [str(self.outside / "baru.txt").lower()])
+        self.assertEqual([p.lower() for p in info["outside"]], [str(self.outside / "baru.txt").lower()])
         self.assertEqual((info["access"], info["scopes"]), ("readwrite", ["once", "session"]))
         self.assertEqual(info["folder"].lower(), str(self.outside).lower())
 
@@ -156,12 +157,47 @@ class ProofTest(Base):
         pending_id = self.save(approval)
         self.assertEqual(self.run_card(approval, pending_id).get("error"), "desktop_confirmation_required")
         info = self.client.get(f"/api/permissions/cards/{pending_id}").json()
-        self.assertEqual((info["scopes"], len(info["paths"])), (["once"], 1))
-        self.assertIn(" -> ", info["paths"][0])
+        self.assertEqual((info["scopes"], len(info["outside"]), info["inside"]), (["once"], 1, 0))
+        self.assertIn(" -> ", info["outside"][0])
         self.assertEqual(self.confirm(pending_id, "session").status_code, 400)
         self.assertEqual(self.confirm(pending_id).status_code, 200)
         self.assertNotIn("error", self.run_card(approval, pending_id))
         self.assertFalse(self.target.exists())
+
+    def test_apply_patch_lists_the_one_outside_file_after_five_inside(self):
+        changes = []
+        for target in [self.work / f"n{index}.txt" for index in range(5)] + [self.outside / "startup.bat"]:
+            target.write_text("a", encoding="utf-8")
+            changes.append({"path": str(target), "old_text": "a", "new_text": "b"})
+        approval = self.card("apply_patch", {"changes": changes})
+        pending_id = self.save(approval)
+        info = self.client.get(f"/api/permissions/cards/{pending_id}").json()
+        self.assertEqual(([Path(p).name for p in info["outside"]], info["inside"]), (["startup.bat"], 5))
+        self.assertEqual(self.confirm(pending_id).status_code, 200)
+        self.assertNotIn("error", self.run_card(approval, pending_id))
+        self.assertEqual((self.outside / "startup.bat").read_text(encoding="utf-8"), "b")
+
+    def six_moves(self, outside_count=1):
+        moves = []
+        for index in range(5 + outside_count):
+            source = self.work / f"m{index}.txt"
+            source.write_text("x", encoding="utf-8")
+            moves.append({"from": str(source), "to": str((self.work if index < 5 else self.outside) / f"moved{index}.txt")})
+        return self.card("move_files", {"moves": moves})
+
+    def test_move_lists_the_sixth_pair_that_leaves_the_folder(self):
+        info = self.client.get(f"/api/permissions/cards/{self.save(self.six_moves())}").json()
+        self.assertEqual((len(info["outside"]), info["inside"]), (1, 5))
+        self.assertIn("moved5.txt", info["outside"][0])
+
+    def test_more_outside_paths_than_the_dialog_shows_cannot_be_approved(self):
+        approval = self.six_moves(folder_gate.MAX_OUTSIDE_SHOWN + 1)
+        pending_id = self.save(approval)
+        url = f"/api/permissions/cards/{pending_id}"
+        for res in (self.client.get(url), self.client.post(f"{url}/confirm", json={"scope": "once", "proof": None})):
+            self.assertEqual((res.status_code, res.json()["detail"]["code"]), (400, "too_many_outside_paths"), res.json())
+            self.assertIn("Split", res.json()["detail"]["message"])
+        self.assertEqual(self.run_card(approval, pending_id).get("error"), "desktop_confirmation_required")
 
     def test_every_outside_path_is_on_the_card(self):
         moves = [{"from": str(self.target), "to": str(self.work / "a.txt")}]
