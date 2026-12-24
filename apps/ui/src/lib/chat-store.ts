@@ -1126,6 +1126,7 @@ function sameConversationRow(a: ConversationRow | null, b: ConversationRow | nul
     a.title === b.title &&
     a.updated_at === b.updated_at &&
     a.ai_status === b.ai_status &&
+    a.waiting_kind === b.waiting_kind &&
     a.unread === b.unread &&
     a.pinned === b.pinned &&
     a.archived === b.archived &&
@@ -1289,6 +1290,7 @@ export function startConversationStatusSync(): () => void {
           (!current ||
             current.updated_at !== row.updated_at ||
             current.ai_status !== row.ai_status ||
+            current.waiting_kind !== row.waiting_kind ||
             current.active_leaf_id !== row.active_leaf_id)
         )
           applyConversationChange({ eventType: "UPDATE", new: row, old: {} });

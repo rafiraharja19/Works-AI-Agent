@@ -18,10 +18,13 @@ import {
 import { countNeedsYou, useBotItems } from "@/components/bots/bot-items-board";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import {
-  SIGNAL_LABEL,
+  
   useCrossTeamSignals,
+  type StatusCounts,
   type TeamSignal,
+  type TeamSignalSnapshot,
 } from "@/lib/cross-team-signals";
+import { statusLabel } from "@/lib/conversation-status";
 import type { ConversationRow } from "@/lib/conversations";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -68,17 +71,29 @@ export function setSidebarTeamOpen(teamId: string, open: boolean) {
   writeOpenTeams({ ...current, [teamId]: open });
 }
 
+function signalText(signal: Exclude<TeamSignal, "idle">, counts?: StatusCounts, budgetCount = 0): string {
+  const count = counts?.[signal] ?? 1;
+  return statusLabel(signal, count, { budget: signal === "failed" && budgetCount === count });
+}
+
+function botText(snap: TeamSignalSnapshot | undefined, botId: string): string | undefined {
+  const signal = snap?.byBot.get(botId);
+  return signal && signal !== "idle" ? signalText(signal, snap?.byBotCounts.get(botId)) : undefined;
+}
+
 function SignalDot({
   signal,
+  label: text,
   dataAttr,
 }: {
+  label?: string;
   signal: TeamSignal;
   dataAttr: "team" | "bot";
 }) {
   if (signal === "idle") return null;
-  const label = SIGNAL_LABEL[signal];
+  const label = text ?? signalText(signal);
   const colorClass =
-    signal === "attention"
+    signal === "approval" || signal === "question" || signal === "failed"
       ? "cross-team-dot--attention bg-status-warning"
       : signal === "unread"
         ? "bg-status-info-text"
@@ -107,6 +122,7 @@ function TeamAvatar({
   active = false,
   signal = "idle",
   signalTarget = "team",
+  signalLabel,
   avatar,
 }: {
   name: string;
@@ -116,6 +132,7 @@ function TeamAvatar({
   active?: boolean;
   signal?: TeamSignal;
   signalTarget?: "team" | "bot";
+  signalLabel?: string;
   avatar?: AvatarFields;
 }) {
   const styleInfo = avatarStyle(colorFrom, colorTo);
@@ -145,7 +162,7 @@ function TeamAvatar({
       >
         <BotAvatarContent avatar={avatar} fallback={initials} />
       </span>
-      <SignalDot signal={signal} dataAttr={signalTarget} />
+      <SignalDot signal={signal} label={signalLabel} dataAttr={signalTarget} />
     </span>
   );
 }
@@ -298,7 +315,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           const isActive = team.id === activeTeamId;
           const snap = signalsByTeam.get(team.id);
           const signal = snap?.signal ?? "idle";
-          const ariaLabel = `${name} settings${signal !== "idle" ? ` (${SIGNAL_LABEL[signal]})` : ""}`;
+          const ariaLabel = `${name} settings${signal !== "idle" ? ` (${signalText(signal, snap?.counts, snap?.budgetCount)})` : ""}`;
           const expanded = isTeamExpanded(team.id);
           const accordionId = `team-rail-bots-${team.id}`;
           const Chevron = expanded ? ChevronDown : ChevronRight;
@@ -324,6 +341,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   size="rail"
                   active={isActive}
                   signal={signal}
+                  signalLabel={signal !== "idle" ? signalText(signal, snap?.counts, snap?.budgetCount) : undefined}
                 />
               </UnstyledButton>
               <IconButton
@@ -355,6 +373,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         colorTo={bot.color_to}
                         size="sm"
                         signal={snap?.byBot.get(bot.id) ?? "idle"}
+                        signalLabel={botText(snap, bot.id)}
                         signalTarget="bot"
                         avatar={bot}
                       />
@@ -414,7 +433,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           <UnstyledButton
             type="button"
             data-team-select={team.id}
-            aria-label={`${name} settings${teamSignal !== "idle" ? ` (${SIGNAL_LABEL[teamSignal]})` : ""}`}
+            aria-label={`${name} settings${teamSignal !== "idle" ? ` (${signalText(teamSignal, snap?.counts, snap?.budgetCount)})` : ""}`}
             title="Team settings"
             aria-current={isActive ? "true" : undefined}
             onClick={() => openTeamSettings(team.id)}
@@ -426,6 +445,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               colorTo={team.color_to}
               active={isActive}
               signal={teamSignal}
+              signalLabel={teamSignal !== "idle" ? signalText(teamSignal, snap?.counts, snap?.budgetCount) : undefined}
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
@@ -515,6 +535,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       colorTo={bot.color_to}
                       size="sm"
                       signal={botSignal}
+                      signalLabel={botText(snap, bot.id)}
                       signalTarget="bot"
                       avatar={bot}
                     />

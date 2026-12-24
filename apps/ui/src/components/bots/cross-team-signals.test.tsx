@@ -191,7 +191,7 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     const { unmount } = renderWithMiniRouter(<TeamList />);
 
     await waitFor(() => {
-      expect(document.querySelector('[data-team-row="coding"] [data-team-signal-dot="attention"]')).toBeTruthy();
+      expect(document.querySelector('[data-team-row="coding"] [data-team-signal-dot="question"]')).toBeTruthy();
       expect(document.querySelector('[data-team-row="video"] [data-team-signal-dot="unread"]')).toBeTruthy();
     });
 
@@ -218,7 +218,7 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     // Rail mode shows dot on coding avatar
     renderWithMiniRouter(<TeamList rail />);
     await waitFor(() => {
-      expect(document.querySelector('[data-team-rail-item="coding"] [data-team-signal-dot="attention"]')).toBeTruthy();
+      expect(document.querySelector('[data-team-rail-item="coding"] [data-team-signal-dot="question"]')).toBeTruthy();
     });
   });
 

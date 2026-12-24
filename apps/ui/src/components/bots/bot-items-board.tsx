@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { botItemsApi, type BotItem } from "@/lib/bot-items-api";
+import { botItemsKey, botItemsApi, type BotItem } from "@/lib/bot-items-api";
 
-export const botItemsKey = (teamId: string) => ["bot-items", teamId] as const;
+export { botItemsKey };
 
 export function useBotItems(teamId: string, enabled: boolean) {
   return useQuery({
