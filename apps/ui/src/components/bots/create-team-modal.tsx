@@ -246,8 +246,8 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
                   key={starter.id}
                   type="button"
                   size={24}
-                  variant={active ? "primary" : "secondary"}
                   pressed={active}
+                  className={cn(active && "border-primary")}
                   onClick={() => applyStarter(starter)}
                 >
                   {starter.label}

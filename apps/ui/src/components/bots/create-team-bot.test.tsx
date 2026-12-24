@@ -170,6 +170,17 @@ describe("CreateTeamModal", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("marks the chosen starter with a readable pressed style, not a second primary button", async () => {
+    stubBackend({ "GET /api/bot-teams": { teams: [] } });
+    renderWithApp(<CreateTeamModal open onOpenChange={vi.fn()} />, "/chat");
+    const blank = await screen.findByRole("button", { name: "Blank" });
+    // primary + pressed memberi teks putih di atas bg-border (tidak terbaca)
+    expect(blank.getAttribute("aria-pressed")).toBe("true");
+    expect(blank.getAttribute("data-variant")).toBe("secondary");
+    expect(blank.classList.contains("border-primary")).toBe(true);
+    expect(screen.getByRole("button", { name: "Coding" }).classList.contains("border-primary")).toBe(false);
+  });
+
   it("shows friendly inline error when team slug already exists", async () => {
     const onOpenChange = vi.fn();
     stubBackend({
