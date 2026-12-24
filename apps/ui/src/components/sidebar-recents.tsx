@@ -54,6 +54,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { useBotTeams } from "@/lib/bot-teams-api";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, useActiveTeamId } from "@/lib/workspace";
 import {
   CHAT_DRAG_MIME,
@@ -106,9 +107,14 @@ export function SidebarRecents() {
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
-  const teamConversations = conversations.filter(
-    (conversation) => (conversation.team_id || DEFAULT_TEAM_ID) === activeTeamId,
-  );
+  const { teams, isFallback } = useBotTeams();
+  // Team tanpa Bot tidak bisa diaktifkan lagi (35.5b): percakapan lamanya tampil di Works biasa.
+  const reachable = new Set(teams.filter((team) => team.bots.length > 0).map((team) => team.id));
+  const teamConversations = conversations.filter((conversation) => {
+    const teamId = conversation.team_id || DEFAULT_TEAM_ID;
+    if (teamId === activeTeamId) return true;
+    return activeTeamId === DEFAULT_TEAM_ID && !isFallback && !reachable.has(teamId);
+  });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(

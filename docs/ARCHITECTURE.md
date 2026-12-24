@@ -1023,7 +1023,7 @@ Seluruh keputusan berikut sudah ditetapkan pemilik dan menjadi pagar rancangan F
 | **TB-2** | `rencana-tim-bot.md` §4 | Satu bot milik **satu Team**; pakai ulang lewat Duplikat atau Pindah. |
 | **TB-3** | `rencana-tim-bot.md` §4 | **Memori tiga lapis:** global Works (dibaca semua Team), catatan Team (bersama dalam Team), MEMORY bot; catatan Team lain tidak terbaca. |
 | **TB-4** | `rencana-tim-bot.md` §4 | Ruang tim menyusul di irisan `35.10 ⏸`–`35.11 🔒` (pola Orca Bot group: `replyMode` bot/all/mentions). |
-| **TB-5** | `rencana-tim-bot.md` §4 | Daftar Team di sidebar (avatar, nama, waktu, pesan terakhir, titik belum dibaca; hanya Team yang di-pin); klik Team membuka accordion bot-nya dan memulihkan layout terakhir Team itu; klik lagi melipat. |
+| **TB-5** | `rencana-tim-bot.md` §4 | Daftar Team di sidebar (avatar, nama, waktu, pesan terakhir, titik belum dibaca; hanya Team yang di-pin); *(direvisi 2026-12-22)* klik profil Team membuka pengaturan Team itu, panah terpisah melipat/membuka daftar bot; Team tidak bisa diajak chat; klik bot memindahkan ruang kerja dan memulihkan layout Team-nya; "New chat" selalu Works biasa. Items (35.5b, K1/K2 versi 3) = sidebar kanan di chat Boss. |
 | **TB-6** | `rencana-tim-bot.md` §4 | Tim bawaan **"Umum"** (tidak bisa dihapus) untuk chat biasa dan bot lama; ganti Team mengganti daftar bot, Recents, layout tab/split, dan setelan aktif. |
 | **TB-7** | `rencana-tim-bot.md` §4 | Setelan per Team: identitas & mesin bawaan; izin, folder, whitelist; budget, notifikasi, kanal; templat tim. Bot mewarisi dan dapat menimpa. |
 | **TB-8** | `rencana-tim-bot.md` §4 | Tim Bot masuk langsung sebagai revisi Fase 35 agar skema bot tidak dimigrasi dua kali. |

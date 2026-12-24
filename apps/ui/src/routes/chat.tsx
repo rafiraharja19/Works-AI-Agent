@@ -185,7 +185,7 @@ function BotPage() {
         <WorkspaceSplitView
           renderPaneActions={({ groupId, isActive, activeTab, isTopRow, isRightEdge }) => {
             const showActivity = isTopRow && isRightEdge;
-            const showChatActions = Boolean(activeTab && activeTab.kind === "chat" && activeTab.dormant !== true);
+            const showChatActions = Boolean(activeTab && (activeTab.kind === "chat" || activeTab.kind === "bot-chat") && activeTab.dormant !== true);
             if (!showActivity && !showChatActions) return undefined;
             return (
               <>
@@ -199,7 +199,12 @@ function BotPage() {
                     onOpenChapters={() => openChaptersFor(groupId)}
                   />
                 ) : null}
-                {showActivity ? <CrossTeamActivityPopover /> : null}
+                {showActivity ? (
+                  <CrossTeamActivityPopover
+                    botId={showChatActions && activeTab && "botId" in activeTab ? activeTab.botId : undefined}
+                    conversationId={showChatActions && activeTab && "conversationId" in activeTab ? activeTab.conversationId : undefined}
+                  />
+                ) : null}
               </>
             );
           }}

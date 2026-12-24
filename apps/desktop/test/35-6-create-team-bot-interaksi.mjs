@@ -147,6 +147,7 @@ const setTheme = async (theme) => {
 try {
   page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
   await page.send("Runtime.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }); // jendela tertutup = "hidden": animasi keluar tidak jalan
   page.on((evt) => {
     if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") {
       const msg = (evt.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" ");
@@ -169,7 +170,7 @@ try {
   const teamModalOpen = Boolean(await waitFor(() => ev(`!!document.querySelector('[data-create-team-modal]')`), 5000));
   check("CreateTeamModal opens", teamModalOpen);
 
-  await setInputValue('[data-create-team-modal] input', "Video creation");
+  await setInputValue('[data-create-team-modal] input[placeholder="Podcast studio"]', "Video creation");
   await setInputValue('[data-create-team-modal] textarea', "Educational YouTube scripts, cuts, and fact checks.");
   await clickSelector('[data-create-team-modal] [data-color-swatch="orange"]');
   await sleep(250);
