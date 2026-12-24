@@ -1,10 +1,34 @@
 # 37.3 izin satu pintu mesin CLI: serah terima sesi 3 (2026-12-23)
 
-- Status: sesi 3 selesai (penanda isi luar, Full access, Hard Stop). Sisa: sesi 2b-2 (Telegram, WhatsApp, email) dan sesi 4.
-- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `37779920`. PR belum dibuka.
+- Status: sesi 4a BERHENTI di pembuktian `PreToolUse`, menunggu keputusan (lihat "Sesi 4a"). Sisa: sesi 2b-2 (Telegram, WhatsApp, email), sesi 4a langkah 3 sampai 6, dan sesi 4b.
+- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `14245c2e`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
-- Panggilan model nyata: 0 dari 8
-- Tool bawaan Claude tetap mati: perilaku untuk pemilik belum berubah. Semua dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+- Panggilan model nyata: 4 dari 8
+- Tool bawaan Claude tetap mati: perilaku untuk pemilik belum berubah. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+
+## Sesi 4a: pembuktian `PreToolUse` (2026-12-24)
+
+Merge `origin/main` (`14245c2e`): konflik impor di `routers/conversations.py` selesai; 10 suite terkait lulus (cli_permissions 38, cli_cards 22, cli_engine 32, claude_engine 39, engine_turn 11, full_access 74, approval_policy 26, bot_policy 14, run_manager 21, remote_access 37).
+
+Percobaan memakai CLI asli 2.1.357, SDK 0.2.190, model haiku, folder sementara. Satu panggilan = satu sesi CLI (beberapa giliran model). Panggilan pertama gagal karena susunan percobaan. Tiap baris di bawah teramati sekali.
+
+Terbukti:
+
+- `echo hi` dan Read di luar folder kerja sampai ke hook `PreToolUse` SDK.
+- Tolak dari hook menghentikan Bash dan Write, walau hook pemilik menjawab izinkan.
+- Hook yang gagal atau melewati batas waktu memblokir alat (`on_failure="block"`).
+- Bila hook memutuskan `allow` atau `deny`, `can_use_tool` dan hook `PermissionRequest` tidak dipanggil.
+- `PostToolUse` memperlihatkan input yang benar-benar dijalankan.
+
+Tidak terbukti atau terbantah:
+
+- "Sebelum hook milik pemilik": salah. Semua hook `PreToolUse` berjalan paralel; hook pemilik atau proyek mengeksekusi perintahnya sebelum kartu dijawab.
+- Kartu di `can_use_tool` tidak aman: hook `PermissionRequest` (pemilik atau proyek) yang menjawab izinkan mengalahkan tolak yang lambat. `.env` terbaca dan berkas tertulis walau ditolak. Kartu harus berada di dalam `PreToolUse`.
+- Hook lain bisa mengganti perintah yang sudah disetujui lewat `updatedInput`. Mengirim input asli sebagai `updatedInput` hanya menang bila hook Works selesai paling akhir.
+
+Belum diuji: `permissions.allow` proyek (diabaikan CLI karena folder belum dipercaya), tolak untuk PowerShell, hook pemilik yang menjawab `ask`.
+
+Catatan butir 6: CLI mencari Git Bash dari letak `git` di PATH. `<Git>\ucrt64\bin\git.exe` di depan PATH membuat Bash hilang (PowerShell yang muncul) dan perintah hook berjalan di PowerShell. Bila Bash ditemukan, `init.tools` tidak memuat PowerShell.
 
 ## Yang sudah ada
 
