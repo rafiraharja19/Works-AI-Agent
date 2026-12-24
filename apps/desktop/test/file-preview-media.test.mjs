@@ -1,13 +1,15 @@
 // 34.18b-2: byte gambar, PDF, dan Office untuk tab file-preview, dan pencabutan izin berkas pilihan.
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import test from "node:test";
-import { deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync } from "node:zlib";
 
+import { checkMedia, mediaByName } from "../src/file-media.mjs";
 import { MAX_ZIP_EXPANDED, MEDIA_LIMITS, createFilePreview } from "../src/file-preview-ipc.mjs";
 
 const SECRET = "rahasia-TOKEN";
@@ -42,30 +44,42 @@ function setup(extra = {}) {
 }
 
 /** Zip minimal. `declared` menimpa ukuran asli yang ditulis di header (zip yang berbohong). */
-function zip(entries) {
+function zip(entries, { descriptor = false } = {}) {
   const locals = [];
   const central = [];
   let offset = 0;
-  for (const { name, data, declared } of entries) {
+  for (const { name, data, declared, localName = name, extra = Buffer.alloc(0) } of entries) {
     const packed = deflateRawSync(data);
     const id = Buffer.from(name);
+    const localId = Buffer.from(localName);
     const size = declared ?? data.length;
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(8, 8);
-    local.writeUInt32LE(packed.length, 18);
-    local.writeUInt32LE(size, 22);
-    local.writeUInt16LE(id.length, 26);
+    // Data descriptor (bit 3): ukuran di local header nol, ditulis sesudah data.
+    const trailer = Buffer.alloc(descriptor ? 16 : 0);
+    if (descriptor) {
+      local.writeUInt16LE(8, 6);
+      trailer.writeUInt32LE(0x08074b50, 0);
+      trailer.writeUInt32LE(packed.length, 8);
+      trailer.writeUInt32LE(size, 12);
+    } else {
+      local.writeUInt32LE(packed.length, 18);
+      local.writeUInt32LE(size, 22);
+    }
+    local.writeUInt16LE(localId.length, 26);
     const head = Buffer.alloc(46);
     head.writeUInt32LE(0x02014b50, 0);
     head.writeUInt16LE(8, 10);
     head.writeUInt32LE(packed.length, 20);
     head.writeUInt32LE(size, 24);
     head.writeUInt16LE(id.length, 28);
+    head.writeUInt16LE(extra.length, 30);
     head.writeUInt32LE(offset, 42);
-    locals.push(local, id, packed);
-    central.push(head, id);
-    offset += 30 + id.length + packed.length;
+    if (descriptor) head.writeUInt16LE(8, 8);
+    locals.push(local, localId, packed, trailer);
+    central.push(head, id, extra);
+    offset += 30 + localId.length + packed.length + trailer.length;
   }
   const directory = Buffer.concat(central);
   const end = Buffer.alloc(22);
@@ -166,6 +180,101 @@ test("media: zip yang mengembang berlebihan ditolak, juga bila header berbohong"
   } finally {
     t.done();
   }
+});
+
+/** Salinan `bytes` dengan jumlah entri di EOCD diubah (`at` 8: di disk ini, 10: total). */
+const lieCount = (bytes, value, ...at) => {
+  const out = Buffer.from(bytes);
+  for (const offset of at) out.writeUInt16LE(value, out.length - 22 + offset);
+  return out;
+};
+
+/** Extra field Info-ZIP Unicode Path (0x7075); JSZip memakainya sebagai nama entri. */
+const unicodePath = (rawName, unicodeName) => {
+  const name = Buffer.from(unicodeName);
+  const field = Buffer.alloc(9);
+  field.writeUInt16LE(0x7075, 0);
+  field.writeUInt16LE(5 + name.length, 2);
+  field.writeUInt8(1, 4);
+  field.writeUInt32LE(crc32(Buffer.from(rawName)), 5);
+  return Buffer.concat([field, name]);
+};
+
+test("media: jumlah entri palsu di akhir zip ditolak", async () => {
+  const t = setup();
+  try {
+    for (const [ext, main] of [["docx", "word/document.xml"], ["xlsx", "xl/workbook.xml"], ["pptx", "ppt/presentation.xml"]]) {
+      const honest = office(main, { name: "a.bin", data: Buffer.alloc(10) });
+      for (const [label, bytes] of Object.entries({ disk: lieCount(honest, 2, 8), total: lieCount(honest, 2, 10), dua: lieCount(honest, 2, 8, 10) })) {
+        const result = await t.read(t.put(`${label}.${ext}`, bytes));
+        assert.equal(result.bytes, undefined, `${label}.${ext}`);
+      }
+    }
+  } finally {
+    t.done();
+  }
+});
+
+test("media: nama entri yang dibaca pengurai harus sama dengan nama di central directory", async () => {
+  const t = setup();
+  try {
+    const data = Buffer.from("<x/>");
+    const cases = {
+      "lokal.docx": office("word/document.xml", { name: "junk.bin", localName: "word/document.xml", data }),
+      "unicode.docx": office("word/document.xml", { name: "junk.bin", data, extra: unicodePath("junk.bin", "word/document.xml") }),
+    };
+    for (const [name, bytes] of Object.entries(cases)) assert.equal((await t.read(t.put(name, bytes))).bytes, undefined, name);
+    const same = office("word/document.xml", { name: "a.bin", data, extra: unicodePath("a.bin", "a.bin") });
+    assert.equal((await t.read(t.put("sama.docx", same))).media, "docx");
+  } finally {
+    t.done();
+  }
+});
+
+test("media: total byte terkompresi yang dibaca tidak melebihi berkas", async () => {
+  const t = setup();
+  try {
+    const base = office("word/document.xml", { name: "a.bin", data: randomBytes(10_000) });
+    const end = base.length - 22;
+    const directory = base.readUInt32LE(end + 16);
+    // Catatan central terakhir diulang: semuanya menunjuk data yang sama.
+    const last = base.subarray(base.lastIndexOf("PK\x01\x02", end, "latin1"), end);
+    const tail = Buffer.from(base.subarray(end));
+    tail.writeUInt16LE(6, 8);
+    tail.writeUInt16LE(6, 10);
+    tail.writeUInt32LE(end - directory + 3 * last.length, 12);
+    const overlapping = Buffer.concat([base.subarray(0, end), last, last, last, tail]);
+    assert.equal((await t.read(t.put("tumpuk.docx", overlapping))).bytes, undefined);
+    const descriptor = zip([{ name: "word/document.xml", data: randomBytes(10_000) }], { descriptor: true });
+    assert.equal((await t.read(t.put("descriptor.docx", descriptor))).media, "docx");
+  } finally {
+    t.done();
+  }
+});
+
+test("media: GIF dibatasi menurut layar dan tiap frame; GIF rusak tidak dibaca di luar datanya", async () => {
+  const t = setup();
+  try {
+    const u16 = (value) => [value & 0xff, value >> 8];
+    const frame = (w, h) => [0x2c, 0, 0, 0, 0, ...u16(w), ...u16(h), 0x80, 0, 0, 0, 0, 0, 0, 2, 1, 0x44, 0];
+    // Layar 1x1 dengan tabel warna global, satu extension, lalu frame.
+    const gif = (...frames) => Buffer.from([...Buffer.from("GIF89a"), 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0x21, 0xf9, 4, 0, 0, 0, 0, 0, ...frames.flat(), 0x3b]);
+    assert.equal((await t.read(t.put("kecil.gif", gif(frame(100, 100))))).media, "gif");
+    for (const [name, bytes] of Object.entries({ satu: gif(frame(12000, 12000)), kedua: gif(frame(1, 1), frame(12000, 12000)) })) {
+      assert.deepEqual(await t.read(t.put(`${name}.gif`, bytes)), { ok: false, code: "expands_too_much" }, name);
+    }
+    const big = gif(frame(12000, 12000));
+    for (let length = 6; length <= big.length; length += 1) {
+      const result = await checkMedia("gif", big.subarray(0, length));
+      assert.ok(["ok", "expands_too_much"].includes(result), `${length}: ${result}`);
+    }
+  } finally {
+    t.done();
+  }
+});
+
+test("media: ekstensi bernama properti objek bukan jenis media", () => {
+  for (const name of ["a.constructor", "a.__proto__", "a.toString"]) assert.equal(mediaByName(name), null, name);
 });
 
 test("media: batas ukuran per jenis", async () => {

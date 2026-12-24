@@ -388,6 +388,28 @@ async function interact() {
     await sleep(800);
     await fills("Word", word);
     await shots("word");
+    // Klik tautan di dokumen: isi pratinjau harus tetap ada. Iframe sandbox punya proses dan target CDP sendiri.
+    const inFrame = async (expression) => {
+      const target = (await listTargets(port)).find((t) => t.type === "iframe");
+      if (!target) return null;
+      const socket = new WebSocket(target.webSocketDebuggerUrl);
+      await new Promise((ok, fail) => (socket.addEventListener("open", ok), socket.addEventListener("error", fail)));
+      const reply = new Promise((ok) => socket.addEventListener("message", (m) => ok(JSON.parse(m.data))));
+      socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } }));
+      const { result } = await reply;
+      socket.close();
+      return result?.result?.value;
+    };
+    const link = await inFrame(`(() => { const a = [...document.links, ...document.querySelectorAll("a")].find((e) => e.textContent === "Open the planting guide"); if (!a) return null; const r = a.getBoundingClientRect(); return { href: a.getAttribute("href"), x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    check("Word: tautan ada di pratinjau, tanpa href", !!link && link.href === null, JSON.stringify(link));
+    if (link) {
+      const area = await rect(word);
+      await clickAt(area.x + link.x, area.y + link.y);
+      await sleep(2500);
+      const text = await inFrame(`document.body.innerText`);
+      check("Word: klik tautan tidak mengosongkan pratinjau", !!text?.includes("Four raised beds"), String(text).slice(0, 80));
+      await shot("word-sesudah-klik-tautan");
+    }
 
     // Excel: tab lembar, diingat setelah muat ulang.
     const sheetTab = (name) => byText('[role="tablist"][aria-label="Sheets"] [role="tab"]', name);

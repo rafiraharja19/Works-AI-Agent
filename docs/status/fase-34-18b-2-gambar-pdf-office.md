@@ -85,12 +85,12 @@ Sesudah merge origin/main (`6f9e2bc2`):
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `npm test` apps/desktop | 338: 337 lulus, 1 dilewati |
+| `npm test` apps/desktop | 343: 342 lulus, 1 dilewati |
 | Typecheck apps/ui | Lulus |
 | Lint apps/ui | 0 error, 87 peringatan |
-| Vitest terkait (file-preview, office, dokumen, settings) | 572 dari 572 |
+| Vitest terkait (file-preview, office, dokumen, settings) | 573 dari 573 |
 | Build apps/ui | Lulus |
-| Skrip Electron | 57 dari 57 |
+| Skrip Electron | 59 dari 59 |
 
 Satu kali jalan skrip Electron gagal menunggu popover New tab terbuka (`document.activeElement` bukan INPUT). Tidak terulang di tiga jalan berikutnya, sebabnya belum diketahui. `FP_FAIL=<folder>` menyimpan screenshot saat gagal.
 
@@ -103,6 +103,10 @@ Catatan tampilan:
 - Bilah gulir putih di pratinjau Word tema gelap: diperbaiki. `color-scheme` saja tidak cukup di Electron, jadi iframe memakai gaya bilah gulir aplikasi.
 - Sel tabel Word tinggi (margin paragraf bawaan); tidak diubah.
 - PDF di 720 px: panel thumbnail memakan setengah lebar dan halaman perlu gulir horizontal di dalam penampil. Ini perilaku penampil Chromium.
+
+## Perbaikan audit PR #1111
+
+T1, T2, T3, T4, T5, T7 diperbaiki (tes merah dulu). T6 dan T8 dibiarkan. Berkas contoh Office, juga versi data descriptor, tetap `ok`.
 
 ## Sisa pekerjaan
 

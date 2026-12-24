@@ -276,7 +276,8 @@ Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlak
 | Excel: XML lembar + `sharedStrings.xml` | 6 MB |
 | PowerPoint: XML slide | 2 MB |
 
-* **Zip dan XML:** diperiksa di proses utama sebelum renderer menerima byte. Ditolak: zip64, data di depan arsip, metode selain 0/8, dan entri di luar berkas. Ukuran mengembang dihitung dengan benar-benar mengembangkan tiap entri (yang terbesar antara itu dan angka di header), karena header bisa berbohong.
+* **Zip dan XML:** diperiksa di proses utama sebelum renderer menerima byte. Ditolak: zip64, data di depan arsip, metode selain 0/8, entri di luar berkas, jumlah entri yang tidak cocok dengan central directory, nama entri yang berbeda antara local header, central directory, dan extra field Unicode, serta total byte terkompresi yang melebihi panjang berkas (entri bertumpuk). Ukuran mengembang dihitung dengan benar-benar mengembangkan tiap entri (yang terbesar antara itu dan angka di header), karena header bisa berbohong.
+* **GIF dan Word:** batas piksel GIF memakai yang terbesar antara logical screen dan tiap frame. Tautan di pratinjau Word tidak punya `href`, jadi tidak bisa diklik.
 * **Batas yang diketahui:** batas XML dan piksel hanya mencegah jendela beku. Bagian XML yang diganti nama atau header gambar yang tidak lazim melewatinya; batas ukuran berkas dan zip tetap berlaku.
 * **Tampilan:** Word di iframe `sandbox=""` dengan CSP `default-src 'none'`; sumber dari internet tidak diambil dan rumus Excel tidak dihitung (`office-preview.test.ts`).
 * **Cabut izin:** "Stop showing this file" (hanya untuk berkas pilihan dialog) memanggil `file:revoke`. IPC itu hanya menghapus jalur dari daftar izin, tidak pernah menambah; pembacaan berikutnya ditolak.

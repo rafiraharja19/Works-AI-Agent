@@ -121,6 +121,9 @@ def pptx_text(path, megabytes, run_properties=""):
 
 def samples(folder):
     from docx import Document
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
     from openpyxl import Workbook
     from PIL import Image, ImageDraw
     from reportlab.pdfgen.canvas import Canvas
@@ -161,6 +164,15 @@ def samples(folder):
     document = Document()
     document.add_heading("Raised bed plan", 0)
     document.add_paragraph("Four raised beds, planted from March to June.")
+    # Tautan: kliknya tidak boleh mengosongkan pratinjau.
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), document.part.relate_to("https://example.com/planting-guide", RELATIONSHIP_TYPE.HYPERLINK, is_external=True))
+    run = OxmlElement("w:r")
+    text = OxmlElement("w:t")
+    text.text = "Open the planting guide"
+    run.append(text)
+    link.append(run)
+    document.add_paragraph()._p.append(link)
     document.add_heading("Beds", 1)
     table = document.add_table(rows=1, cols=3)
     table.style = "Table Grid"

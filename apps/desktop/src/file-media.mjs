@@ -19,7 +19,10 @@ const EXTENSIONS = { png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "w
 const MAIN_PART = { docx: "word/document.xml", xlsx: "xl/workbook.xml", pptx: "ppt/presentation.xml" };
 
 /** Jenis yang dijanjikan ekstensi, atau `null`. */
-export const mediaByName = (path) => EXTENSIONS[path.slice(path.lastIndexOf(".") + 1).toLowerCase()] ?? null;
+export const mediaByName = (path) => {
+  const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+  return Object.hasOwn(EXTENSIONS, ext) ? EXTENSIONS[ext] : null;
+};
 
 const at = (data, offset, text) => data.toString("latin1", offset, offset + text.length) === text;
 
@@ -37,11 +40,32 @@ const SIGNATURES = {
 // Gambar terurai memakai ~4 byte per piksel di renderer, sekecil apa pun berkasnya: 120 MP ≈ 480 MB.
 const MAX_PIXELS = 120e6;
 
+/** Piksel GIF: yang terbesar antara logical screen dan tiap image descriptor. */
+function gifPixels(d) {
+  let largest = d.readUInt16LE(6) * d.readUInt16LE(8);
+  const table = (flags) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
+  let i = 13 + table(d[10]);
+  const skipBlocks = () => {
+    while (i < d.length && d[i]) i += d[i] + 1;
+    i += 1;
+  };
+  while (i < d.length) {
+    if (d[i] === 0x21) {
+      i += 2;
+    } else if (d[i] === 0x2c && i + 10 <= d.length) {
+      largest = Math.max(largest, d.readUInt16LE(i + 5) * d.readUInt16LE(i + 7));
+      i += 11 + table(d[i + 9]); // 11: descriptor 10 byte + ukuran kode LZW
+    } else break;
+    skipBlocks();
+  }
+  return largest;
+}
+
 /** Lebar x tinggi menurut header; 0 bila tidak terbaca (shortcut: header janggal lolos, batas byte tetap berlaku). */
 function pixels(media, d) {
   try {
     if (media === "png") return d.readUInt32BE(16) * d.readUInt32BE(20);
-    if (media === "gif") return d.readUInt16LE(6) * d.readUInt16LE(8);
+    if (media === "gif") return gifPixels(d);
     if (media === "bmp") return d.readUInt32LE(14) === 12 ? d.readUInt16LE(18) * d.readUInt16LE(20) : Math.abs(d.readInt32LE(18) * d.readInt32LE(22));
     if (media === "webp") {
       if (at(d, 12, "VP8X")) return (d.readUIntLE(24, 3) + 1) * (d.readUIntLE(27, 3) + 1);
@@ -87,31 +111,48 @@ function inflatedSize(packed, budget) {
   });
 }
 
+/** `true` bila extra field Unicode Path (0x7075, dipakai JSZip sebagai nama) membawa nama lain. */
+function renamedByExtra(extra, name) {
+  for (let i = 0; i + 4 < extra.length; i += 4 + extra.readUInt16LE(i + 2)) {
+    if (extra.readUInt16LE(i) === 0x7075 && !extra.subarray(i + 9, i + 4 + extra.readUInt16LE(i + 2)).equals(name)) return true;
+  }
+  return false;
+}
+
 /**
  * Daftar isi zip dibaca dari central directory, sama seperti JSZip dan fflate. Bentuk yang bisa membuat mereka membaca
- * daftar lain (data di depan, zip64) ditolak. Mengembalikan nama entri; melempar bila rusak.
+ * daftar lain (data di depan, zip64, jumlah entri palsu, dua nama untuk satu entri) ditolak. Mengembalikan nama entri; melempar bila rusak.
  */
 async function checkZip(data, [parsedLimit, parsedPart]) {
   const end = data.lastIndexOf("PK\x05\x06", data.length - 22, "latin1");
   if (end < 0 || (end >= 20 && at(data, end - 20, "PK\x06\x07"))) throw new Error("zip");
   const count = data.readUInt16LE(end + 10);
   let offset = data.readUInt32LE(end + 16);
-  if (offset + data.readUInt32LE(end + 12) !== end) throw new Error("zip");
+  // fflate membaca jumlah entri di end+8, JSZip mengabaikan jumlahnya: keduanya harus sama dengan yang diperiksa di sini.
+  if (offset + data.readUInt32LE(end + 12) !== end || data.readUInt16LE(end + 8) !== count) throw new Error("zip");
   if (count > MAX_ZIP_ENTRIES) throw new ExpandsTooMuch();
   const names = new Set();
   let total = 0;
   let parsed = 0;
+  let packed = 0;
   for (let index = 0; index < count; index += 1) {
     if (!at(data, offset, "PK\x01\x02")) throw new Error("zip");
     const method = data.readUInt16LE(offset + 10);
     const packedSize = data.readUInt32LE(offset + 20);
     const nameLength = data.readUInt16LE(offset + 28);
     const local = data.readUInt32LE(offset + 42);
-    const name = data.toString("utf8", offset + 46, offset + 46 + nameLength);
+    const rawName = data.subarray(offset + 46, offset + 46 + nameLength);
+    const extra = data.subarray(offset + 46 + nameLength, offset + 46 + nameLength + data.readUInt16LE(offset + 30));
+    const name = rawName.toString("utf8");
     names.add(name);
     if (!at(data, local, "PK\x03\x04")) throw new Error("zip");
-    const start = local + 30 + data.readUInt16LE(local + 26) + data.readUInt16LE(local + 28);
-    if (start + packedSize > data.length || (method !== 0 && method !== 8)) throw new Error("zip");
+    const localNameLength = data.readUInt16LE(local + 26);
+    const start = local + 30 + localNameLength + data.readUInt16LE(local + 28);
+    // Entri yang bertumpuk membuat data yang sama dikembangkan berulang kali.
+    packed += packedSize;
+    if (start + packedSize > data.length || packed > data.length || (method !== 0 && method !== 8)) throw new Error("zip");
+    // JSZip memakai nama di local header atau di extra field, bukan yang dibatasi di sini.
+    if (!data.subarray(local + 30, local + 30 + localNameLength).equals(rawName) || renamedByExtra(extra, rawName)) throw new Error("zip");
     const declared = data.readUInt32LE(offset + 24);
     // Pengurai bisa memesan memori sebesar ukuran yang ditulis, jadi yang terbesar dari keduanya yang dihitung.
     const actual = method === 0 ? packedSize : await inflatedSize(data.subarray(start, start + packedSize), MAX_ZIP_EXPANDED - total);
@@ -121,6 +162,7 @@ async function checkZip(data, [parsedLimit, parsedPart]) {
     if (total > MAX_ZIP_EXPANDED || parsed > parsedLimit) throw new ExpandsTooMuch();
     offset += 46 + nameLength + data.readUInt16LE(offset + 30) + data.readUInt16LE(offset + 32);
   }
+  if (offset !== end) throw new Error("zip");
   return names;
 }
 

@@ -34,8 +34,15 @@ function documentThemeCss(): string {
   return `:root{color-scheme:${scheme}}${scrollbar}html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
 }
 
+// Klik tautan di iframe ber-CSP mengosongkan pratinjau. DOM, bukan regex, supaya teks `href="..."` tetap utuh.
+function withoutLinks(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  for (const link of body.querySelectorAll("[href]")) link.removeAttribute("href");
+  return body.innerHTML;
+}
+
 function docxSource(html: string, css: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"><style>${css}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"><style>${css}</style></head><body>${withoutLinks(html)}</body></html>`;
 }
 
 function Spreadsheet({ sheets, initialSheet, onSheetChange }: { sheets: OfficeSheet[]; initialSheet: number; onSheetChange?: (index: number) => void }) {
