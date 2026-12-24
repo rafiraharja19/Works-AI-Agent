@@ -8,7 +8,7 @@ import { ChatBlock } from "@/components/chat-block";
 import { Badge } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 
 type ActionOperationData = {
   id: string;
@@ -291,14 +291,15 @@ export function ChatArtifactAction({
                       onChange={(next) => setOverride(op.id, { due_at: next ? new Date(next).toISOString() : null })}
                       className="mt-2 h-7 w-56 text-footnote"
                     />
-                    <div className="mt-2 flex flex-wrap items-center gap-2 md:flex-nowrap">
-                      <SegmentedControl
-                        label="Category"
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Select
+                        aria-label="Category"
+                        size="sm"
+                        selectorIcon
+                        className="w-auto shrink-0"
                         value={categoryValue}
-                        onChange={(next) => setOverride(op.id, { category: next })}
+                        onValueChange={(next) => setOverride(op.id, { category: next })}
                         options={[{ value: "", label: "No category" }, ...CATEGORY_OPTIONS]}
-                        // Dari 768 px satu baris dengan tombol (mockup): segmen dirapatkan, digulir mendatar bila kolom lebih sempit.
-                        className="flex-wrap *:flex-auto md:min-w-0 md:flex-nowrap md:overflow-x-auto md:overflow-y-hidden md:*:px-2"
                       />
                       {doneButton}
                     </div>
