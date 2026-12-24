@@ -1,7 +1,7 @@
 # Fase 34.18e: pilihan tema pratinjau berkas
 
 Acuan: `docs/design/rencana-pratinjau-berkas-tab.md`. Disetujui pemilik 24 Desember 2026.
-Branch `fase-34-18e-tema-pratinjau`. Sesi 1 berhenti karena batas 2 kali compact. Kode dan tes selesai; Electron, screenshot, dokumen, PR, dan CI belum.
+Branch `fase-34-18e-tema-pratinjau`, PR #1122. Kode, tes, Electron, screenshot, dan dokumen selesai. Menunggu `ci-ok` dan persetujuan pemilik; jangan merge.
 
 ## Yang selesai (commit `9a4d9c1e`)
 
@@ -18,15 +18,12 @@ Branch `fase-34-18e-tema-pratinjau`. Sesi 1 berhenti karena batas 2 kali compact
 - Vitest `lib/text-sweep`, `styles-4-1`, `lib/theme`, `chat-code-block`, `components/workspace`: 102/102.
 - Sesudah perbaikan lint: file-preview dan diagram 75/75.
 - `npm run typecheck` di `apps/ui`: lulus. ESLint berkas sumber yang diubah: bersih. `npm run build` di `apps/ui`: berhasil.
-- Electron, screenshot, CI: **tidak dijalankan**.
+- CI: lihat PR #1122.
 
-## Sisa pekerjaan
+## Verifikasi sesi 2
 
-1. Jalankan `node test/34-18e-tema-pratinjau-interaksi.mjs` dari `apps/desktop` (`FP_OUT` = folder tangkapan layar). Skrip ini **belum pernah dijalankan**; hanya lolos `node --check`. Build ulang UI dulu, tunggu memori bebas minimal 700 MB, satu Electron saja. Butuh `python-docx` di venv agen untuk contoh Word.
-2. Periksa sendiri kontras dan batas antara wadah dan bar, submenu tidak terpotong (`DropdownMenuSubContent` tidak di-portal), lebar 720.
-3. Lembar PNG berlabel bahasa Indonesia: `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tema-pratinjau.png` (contoh perakit `lembar.py` di folder itu, Python dari `services/agent/.venv` checkout utama, hanya baca). Gambar jangan di-commit.
-4. `docs/design/works-design.md` Lampiran A: catat keputusan. `docs/design/rencana-pratinjau-berkas-tab.md`: ubah PB-7 (warna mengikuti tema aktif kecuali pemilik memilih lain), tambah baris 34.18e di §5, tulis batas PDF.
-5. PR ke `main` (checklist §13), kawal `ci-ok` sampai hijau. JANGAN merge.
+- `test/34-18e-tema-pratinjau-interaksi.mjs`: 38/38. Perbaikan skrip saja (klik menunggu menu diam, pilih sesudah tangkapan layar lewat `choose()`, `#fff` setara `#ffffff`); kode produk tidak berubah.
+- Probe sementara (kode, Markdown, CSV, Changes; isi terang dan gelap; dengan hasil cari): teks ≥ 4,5:1 kecuali tampilan Changes, yaitu penanda `+` 4,09 (terang) serta `+` 4,22 dan nomor baris 4,31 (gelap). Warna itu berasal dari token yang dipakai tema Works sendiri, tidak diubah di irisan ini. Iframe Word tidak ikut probe.
 
 ## Batas yang diketahui
 

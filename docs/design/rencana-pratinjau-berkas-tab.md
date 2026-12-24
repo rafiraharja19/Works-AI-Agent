@@ -33,7 +33,7 @@ Sumber: `stablyai/orca` @ `2309103a`, dibaca dari kode; aplikasinya tidak dijala
 | PB-4 | Jalur terlarang dan berkas rahasia (`forbidden_reason`: `.env`, kunci, sertifikat, data Works, profil browser) tidak ditampilkan walau dipilih sendiri. Lebih ketat dari Orca | Disetujui 2026-12-23 |
 | PB-5 | Berkas dibaca proses utama Electron; backend hanya memutuskan boleh atau tidak. Tidak ada rute isi berkas baru, dan perangkat remote tidak mendapat fitur ini | Disetujui 2026-12-23 |
 | PB-6 | Penampil di modal dipecah menjadi komponen bersama. Modal tetap ada dan mendapat tombol "Open in tab" | Disetujui 2026-12-23 |
-| PB-7 | Warna kode mengikuti tema aktif dan tema kode pilihan pemilik di Settings (jalur `CodeView` sekarang) | Disetujui 2026-12-23 |
+| PB-7 | Warna isi mengikuti tema aktif kecuali pemilik memilih lain lewat "Preview theme" (Same as Works, Light, Dark); warna kode tetap mengikuti tema kode pilihan di Settings (jalur `CodeView`) | Disetujui 2026-12-23; diubah 2026-12-24 (34.18e) |
 
 ## 4. Perilaku
 
@@ -48,7 +48,7 @@ Sumber: `stablyai/orca` @ `2309103a`, dibaca dari kode; aplikasinya tidak dijala
 
 ## 5. Irisan
 
-Urutan: `34.18a 🔒 → 34.18b-1 → 34.18b-2 → 34.18c → 34.18d`. Tiga irisan yang disetujui dipecah menjadi empat, supaya alat baca tidak bercampur dengan perubahan model tab. 34.18b lalu dipecah menjadi b-1 dan b-2 (pemilik 2026-12-24).
+Urutan: `34.18a 🔒 → 34.18b-1 → 34.18b-2 → 34.18c → 34.18d`. Tiga irisan yang disetujui dipecah menjadi empat, supaya alat baca tidak bercampur dengan perubahan model tab. 34.18b lalu dipecah menjadi b-1 dan b-2 (pemilik 2026-12-24). 34.18e ditambahkan sesudah 34.18d (pemilik 2026-12-24).
 
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
@@ -57,6 +57,7 @@ Urutan: `34.18a 🔒 → 34.18b-1 → 34.18b-2 → 34.18c → 34.18d`. Tiga iris
 | 34.18b-2 | **Isi tab: gambar, PDF, Office** (butuh cara baca byte); daftar dan tombol cabut izin berkas pilihan (audit 34.18a T6, butuh IPC baru) | `file-preview-ipc.mjs`, `preload.cjs`, `components/file-preview/*` | Sesuai mockup | Vitest, Electron | S-m |
 | 34.18c | **Tab sementara dan pembuka.** `isPreview` di model dan penyimpanan tab; tautan berkas di chat, kartu Files, Changed files, tombol "Open in tab" di modal; loncat ke baris; tampilan Changes | `lib/workspace/{types,model,persistence}.ts`, `workspace-tab-pill.tsx`, `workspace-tab-context-menu.tsx`, `files-card.tsx`, `chat-file-changes.tsx`, `lib/file-preview.ts` | Klik beruntun memakai satu tab; klik dua kali menahannya; tata letak lama tetap terbaca | Vitest, Electron | S-m |
 | 34.18d | **Alat baca.** Cari di berkas, Outline, tautan dan gambar relatif di Markdown, front matter, word wrap | `components/file-preview/*`, `code-view.tsx` | Sesuai mockup | Vitest, Electron | S-m |
+| 34.18e | **Tema pratinjau.** Submenu radio "Preview theme" di menu tab berkas; `localStorage` `works.filePreviewTheme`, berlaku untuk semua tab berkas; hanya area isi (termasuk Outline dan kotak cari) yang berganti. PDF memakai penampil Chromium dan tidak mengikuti pilihan ini | `components/file-preview/*`, `styles.css`, `lib/use-code-theme.ts` | Bar, menu, sidebar, dan modal chat tidak berubah; isi terbaca di kedua tema | Vitest, Electron | S-l |
 
 Saklar untuk mematikan tab sementara masuk 36.3 (Appearance › Workspace & Tabs).
 
