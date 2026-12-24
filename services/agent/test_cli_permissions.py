@@ -673,7 +673,8 @@ class PowerShellTests(Case):
 
     async def test_blocklist_applies_like_bash(self) -> None:
         commands = ("Remove-Item -Recurse -Force C:\\", "rm -r C:\\", "ri -rec -fo C:\\", "Remove-Item -Path:C:\\ -Recurse", "rm -Recurse:$true C:\\",
-                    "del -r ~\\", "Stop-Computer", 'powershell -Command "Stop-Computer"')
+                    "del -r ~\\", "Stop-Computer", 'powershell -Command "Stop-Computer"',
+                    "Format-Volume -DriveLetter C", "Clear-Disk -Number 0", "gci ~ | ri -r", "Get-ChildItem C:\\ -Recurse | Remove-Item -Force")
         for mode in ("manual", "auto", "full_access"):
             self.mode(mode)
             for command in commands:

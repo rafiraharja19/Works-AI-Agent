@@ -16,6 +16,7 @@ import os
 import re
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 
 from store import audit, db
@@ -51,18 +52,30 @@ _PREFIXES = frozenset({"sudo", "doas", "nohup", "time", "call", "exec", "command
 _INLINE_FLAGS = frozenset({"-c", "-command", "/c", "/k", "-lc"})
 _DELETE_COMMANDS = frozenset({"rm", "del", "erase", "rd", "rmdir", "remove-item", "ri"})
 _RECURSIVE_FLAGS = frozenset({"-r", "-recurse", "/s", "--recursive"})
-_ROOT_TARGET = re.compile(r"^(?:/|/\*|~[\\/]?|\$home[\\/]?|%userprofile%\\?)$", re.IGNORECASE)
+_ROOT_TARGET = re.compile(r"^(?:/|/\*|(?:~|\$home|\$env:userprofile|\$\{env:userprofile\}|%userprofile%)(?:[\\/](?:\*(?:\.\*)?)?)?)$", re.IGNORECASE)
 _WINDOWS_TARGET = re.compile(
     r"^[a-z]:[\\/]?(?:\*(?:\.\*)?)?$|^[a-z]:[\\/](?:windows(?:[\\/]system32)?|users|program files(?: \(x86\))?|programdata)[\\/]?(?:\*(?:\.\*)?)?$",
     re.IGNORECASE,
 )
 _FORK_BOMB = re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:")
+# Hapus lewat pipa: tahap awal mendaftar akar drive atau folder pengguna, tahap sesudahnya menghapus.
+_LIST_COMMANDS = frozenset({"get-childitem", "gci", "ls", "dir", "get-item", "gi"})
+_EACH_COMMANDS = frozenset({"%", "foreach", "foreach-object"})
+_DELETE_WORD = re.compile(r"(?<![\w$-])(?:rm|del|erase|rd|rmdir|remove-item|ri|delete)(?![\w-])", re.IGNORECASE)
+_MERGE_REDIRECT = re.compile(r"\d?>&\d")  # ``2>&1`` bukan pemisah perintah
+_DISK_COMMANDS = frozenset({"clear-disk", "initialize-disk", "remove-partition"})
 _POWER_COMMANDS = frozenset({"shutdown", "restart-computer", "stop-computer", "reboot", "poweroff", "halt"})
 
 
 def _segments(command: str) -> list[list[str]]:
     """Pecah perintah menjadi segmen (pemisah ``; | & newline`` di luar kutip) dan tiap segmen menjadi token tanpa kutip."""
+    return [tokens for _, tokens in _split(command)]
+
+
+def _split(command: str) -> list[tuple[bool, list[str]]]:
+    """``_segments`` plus penanda apakah segmen menerima pipa dari segmen sebelumnya."""
     segments: list[list[str]] = [[]]
+    piped: list[bool] = [False]
     token: list[str] = []
     quote = ""
     in_token = False
@@ -87,13 +100,16 @@ def _segments(command: str) -> list[list[str]]:
             end_token()
             if segments[-1]:
                 segments.append([])
+                piped.append(char == "|")
+            elif char != "\n":  # baris baru sesudah ``|`` melanjutkan pipa
+                piped[-1] = char == "|"
         elif char.isspace():
             end_token()
         else:
             token.append(char)
             in_token = True
     end_token()
-    return [segment for segment in segments if segment]
+    return [(flag, segment) for flag, segment in zip(piped, segments) if segment]
 
 
 def _program(tokens: list[str]) -> tuple[str, list[str]]:
@@ -107,19 +123,27 @@ def _program(tokens: list[str]) -> tuple[str, list[str]]:
     return name, tokens[index + 1 :]
 
 
-def _is_critical(target: str) -> bool:
-    return bool(_ROOT_TARGET.match(target) or _WINDOWS_TARGET.match(target))
+def _is_critical(arg: str) -> bool:
+    target = re.sub(r"^-[A-Za-z]+:", "", arg)  # PowerShell: ``-Path:C:\``
+    if _ROOT_TARGET.match(target) or _WINDOWS_TARGET.match(target):
+        return True
+    folder = re.sub(r"(?:/\*(?:\.\*)?|/)$", "", target.replace("\\", "/"))
+    return folder.lower() == str(Path.home()).replace("\\", "/").lower()
+
+
+def _recurses(name: str, args: list[str]) -> bool:
+    flags = [arg.lower().split(":")[0] for arg in args]  # PowerShell: ``-rec``, ``-Recurse:$true``
+    return any(flag in _RECURSIVE_FLAGS or (len(flag) > 1 and "-recurse".startswith(flag)) or (name == "rm" and re.fullmatch(r"-[a-z]*r[a-z]*", flag) is not None) for flag in flags)
 
 
 def _segment_reason(name: str, args: list[str]) -> Optional[str]:
     lowered = [arg.lower() for arg in args]
-    if name in _DELETE_COMMANDS:
-        flags = [arg.split(":")[0] for arg in lowered]  # PowerShell: ``-rec``, ``-Recurse:$true``, ``-Path:C:\``
-        recursive = any(flag in _RECURSIVE_FLAGS or (len(flag) > 1 and "-recurse".startswith(flag)) or (name == "rm" and re.fullmatch(r"-[a-z]*r[a-z]*", flag) is not None) for flag in flags)
-        if recursive and any(_is_critical(re.sub(r"^-[A-Za-z]+:", "", arg)) for arg in args):
-            return "delete_root"
-    if name == "format" and any(re.fullmatch(r"[a-z]:\\?", arg, re.IGNORECASE) for arg in args):
+    if name in _DELETE_COMMANDS and _recurses(name, args) and any(_is_critical(arg) for arg in args):
+        return "delete_root"
+    if name == "format-volume" or (name == "format" and any(re.fullmatch(r"[a-z]:\\?", arg, re.IGNORECASE) for arg in args)):
         return "format_drive"
+    if name in _DISK_COMMANDS:
+        return "wipe_disk"
     if name.startswith("mkfs"):
         return "make_filesystem"
     if name == "dd" and any(re.match(r"of=(?:/dev/|\\\\\.\\)", arg, re.IGNORECASE) for arg in args):
@@ -140,8 +164,18 @@ def _segment_reason(name: str, args: list[str]) -> Optional[str]:
 
 
 def _scan(command: str, depth: int = 0) -> Optional[str]:
-    for tokens in _segments(command):
+    critical = recursed = False  # sifat tahap-tahap sebelumnya di pipa yang sama
+    for piped, tokens in _split(_MERGE_REDIRECT.sub(" ", command)):
         name, args = _program(tokens)
+        if not piped:
+            critical = recursed = False
+        deletes = name in _DELETE_COMMANDS or (name in _EACH_COMMANDS and _DELETE_WORD.search(" ".join(args)) is not None)
+        if critical and deletes and (recursed or _recurses(name, args)):
+            return "delete_root"
+        if name in _LIST_COMMANDS:
+            critical = critical or any(_is_critical(arg) for arg in args)
+            flags = [arg.lower().split(":")[0] for arg in args]  # ``-s`` alias -Recurse; ``-Depth`` menyiratkannya
+            recursed = recursed or _recurses(name, args) or any(flag == "-s" or (len(flag) > 3 and "-depth".startswith(flag)) for flag in flags)
         reason = _segment_reason(name, args)
         if reason:
             return reason
@@ -156,8 +190,9 @@ def _scan(command: str, depth: int = 0) -> Optional[str]:
 
 
 BLOCKLIST_DESCRIPTIONS: dict[str, str] = {
-    "delete_root": "Recursive delete of a drive root, the home folder, or a system folder (rm -rf /, del /s C:\\, Remove-Item C:\\ -Recurse)",
-    "format_drive": "Formatting a drive (format C:)",
+    "delete_root": "Recursive delete of a drive root, the home folder, or a system folder, also through a pipe (rm -rf /, del /s C:\\, Get-ChildItem C:\\ -Recurse | Remove-Item)",
+    "format_drive": "Formatting a drive (format C:, Format-Volume)",
+    "wipe_disk": "Erasing a disk or partition (Clear-Disk, Initialize-Disk, Remove-Partition)",
     "make_filesystem": "Creating a filesystem on a device (mkfs)",
     "write_device": "Writing straight to a disk device (dd of=/dev/...)",
     "diskpart": "Disk partitioning (diskpart)",

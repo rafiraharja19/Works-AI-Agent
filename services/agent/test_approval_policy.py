@@ -48,6 +48,9 @@ class PolicyCase(unittest.TestCase):
         return tl.dispatch_local_tool_call("run_shell", {"command": command, "cwd": str(self.work)})[0]
 
 
+HOME = str(Path.home())
+
+
 class HardBlocklistTests(PolicyCase):
     BLOCKED = [
         "rm -rf /", "rm -rf /*", "sudo rm -rf --no-preserve-root /", "rm -fr ~", "rm -rf ~/",
@@ -57,12 +60,26 @@ class HardBlocklistTests(PolicyCase):
         "mkfs.ext4 /dev/sda1", "dd if=/dev/zero of=/dev/sda bs=1M", "diskpart", "cipher /w:C:",
         "vssadmin delete shadows /all", "bcdedit /delete {current}", "reg delete HKLM\\SOFTWARE /f",
         ":(){ :|:& };:", "shutdown /s /t 0", "Restart-Computer -Force", "Stop-Computer",
+        "Format-Volume -DriveLetter C", "FORMAT-VOLUME -DriveLetter D -Force", "Clear-Disk -Number 0 -RemoveData", "clear-disk 1",
+        "Initialize-Disk -Number 1", "Remove-Partition -DiskNumber 0 -PartitionNumber 2", "Get-Disk 1 | Clear-Disk -RemoveData",
+        "powershell -Command \"Storage\\Format-Volume -DriveLetter C\"",
+        # hapus rekursif lewat pipa pada akar drive atau folder pengguna
+        "Get-ChildItem C:\\ -Recurse | Remove-Item -Force", "gci ~ | ri -r", "GCI ~ | RI -R", "dir C:\\ -r | del", "ls $HOME -Recurse | rmdir",
+        "Get-ChildItem -Path C:\\ | Remove-Item -Recurse", "gci -Path:C:\\ -rec | erase", "gci C:\\Users -s | rm", "Get-ChildItem D:\\ -Depth 3 | rd",
+        "gci $env:USERPROFILE -r | rm -fo", "gci ~\\* | ri -r", "gci C:\\ -r -File | Where-Object Length -gt 1 | Remove-Item", "gci C:\\ -r |\n  ri -fo",
+        "gci C:\\ -r 2>&1 | ri", "gci C:\\ -r | % { Remove-Item $_.FullName }", "gci ~ -r | ForEach-Object Delete", "gci ~ -r | % { $_.Delete() }",
+        "dir /s /b C:\\ | del", "powershell -Command \"gci C:\\ -r | ri\"", f"gci {HOME} -r | ri", f"Remove-Item '{HOME}' -Recurse", "rm -rf ~/*",
     ]
     ALLOWED = [
         "rm -rf ./build", "rm -rf node_modules", "rm -rf build/", "del temp.txt", "del /s /q .\\build", "rd /s /q build",
         "Remove-Item .\\dist -Recurse -Force", "Remove-Item C:\\Users\\saya\\proyek\\tmp.txt", "echo format C:", "git format-patch -1",
         "python -c \"print('format c:')\"", "ls /", "dd if=a.bin of=b.bin", "cat /etc/hosts", "Get-ChildItem C:\\",
         "npm run format", "type format.txt",
+        "Get-Volume", "Get-Disk", "Get-Help Format-Volume", "echo Clear-Disk",
+        "Get-ChildItem dist | Remove-Item -Recurse", "gci .\\build -Recurse | ri -Force", "Get-ChildItem C:\\Users\\saya\\proyek\\dist -Recurse | Remove-Item",
+        f"gci '{HOME}\\proyek\\dist' -r | ri", "Get-ChildItem dist | ForEach-Object { Remove-Item $_ -Recurse }", "Get-ChildItem C:\\ -Recurse | Select-String foo",
+        "gci ~ -r | % { $_.Name }", "gci C:\\ -File | Remove-Item", "gci C:\\ -r > a.txt; Remove-Item dist -Recurse", "gci ~ -r | sort Name\nRemove-Item dist -Recurse",
+        "gci C:\\ -r && rm -r build", "gci ~ -r 2>&1; ri dist -r",
     ]
 
     def test_dangerous_commands_are_blocked(self):  # C12-04
