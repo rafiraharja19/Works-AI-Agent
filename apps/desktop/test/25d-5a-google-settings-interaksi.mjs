@@ -161,12 +161,12 @@ try {
   await setViewport(1280, 800);
   await setTheme("light");
 
-  // 1. Remote > Email: verifikasi form client diganti tautan ke Models & keys > Google
+  // 1. Remote > Email: verifikasi form client diganti tautan ke Settings > Google
   await ev(`location.hash = "#/settings?section=remote"`);
-  await waitFor(() => ev(`document.body.innerText.includes("Set up in Models & keys › Google")`), 20000);
+  await waitFor(() => ev(`document.body.innerText.includes("Set up in Settings › Google")`), 20000);
   const emailHasSecretInput = await ev(`!!document.getElementById("email-client-secret")`);
   check("email-client-form-replaced-with-link", !emailHasSecretInput, { emailHasSecretInput });
-  await clickExpr(byText("a", "Set up in Models & keys › Google"));
+  await clickExpr(byText("a", "Set up in Settings › Google"));
   const landedGoogle = await waitFor(
     () => ev(`location.hash.includes("section=google") && document.body.innerText.includes("Google sign-in")`),
     15000,
