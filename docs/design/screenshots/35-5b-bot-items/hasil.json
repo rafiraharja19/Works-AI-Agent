@@ -15,7 +15,7 @@
     },
     "Team click opens its settings": {
       "ok": true,
-      "detail": "#/settings?section=teams&team=909684b6-c58e-4fa6-9a31-fdfce62204ca"
+      "detail": "#/settings?section=teams&team=a544db1b-5b1d-48a0-b10a-14ec27c48fd7"
     },
     "team notes shown": {
       "ok": true
@@ -26,36 +26,39 @@
     "boss start screen": {
       "ok": true
     },
-    "Items sidebar is in the Boss chat": {
+    "Boss chat has no Items sidebar": {
+      "ok": true
+    },
+    "Activity button is in the Boss chat": {
       "ok": true
     },
     "empty state": {
       "ok": true
     },
+    "Activity does not open the session rail": {
+      "ok": true
+    },
     "empty no overflow": {
+      "ok": true
+    },
+    "Escape closes Activity": {
       "ok": true
     },
     "first message lands in the Boss conversation": {
       "ok": true,
       "detail": {
-        "id": "c91e2bb6-7984-4b96-a1b3-5fbb9d5d58bb",
-        "bot_id": "1df2ad0e-20f4-4049-9ed2-9e6a127c8173",
-        "team_id": "909684b6-c58e-4fa6-9a31-fdfce62204ca"
+        "id": "322b9951-2238-4052-acab-dcf839e692fc",
+        "bot_id": "251cb0bb-0a52-41d1-9b31-9814d0c16f03",
+        "team_id": "a544db1b-5b1d-48a0-b10a-14ec27c48fd7"
       }
     },
     "Boss SOUL applies from the first turn": {
       "ok": true
     },
-    "sidebar stays after the first message": {
-      "ok": true
-    },
-    "plain chat has no Items sidebar": {
-      "ok": true
-    },
     "New chat stays plain Works": {
       "ok": true,
       "detail": {
-        "id": "55512f22-bbc8-4913-872e-e8131e1ad3eb",
+        "id": "6620440b-ac9e-4362-9008-d1a081e479ba",
         "bot_id": null,
         "team_id": "umum"
       }
@@ -77,12 +80,12 @@
     "legacy team chat opens from Recents": {
       "ok": true,
       "detail": {
-        "hash": "#/chat?c=4c394ab9-ad6c-45f8-bbdd-4639c7e01de4",
+        "hash": "#/chat?c=9db8a3b1-a8e1-413d-afa6-5ac6542402b9",
         "recent": true,
-        "text": "FOld team chatFNotedActivityThis branch has no saved answer yet. Edit the last message to continue.legacy team message08:49AaStandard·</>Rules offSupported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 20 fi"
+        "text": "FOld team chatFNotedThis branch has no saved answer yet. Edit the last message to continue.legacy team message18:48AaStandard·</>Rules offSupported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 20 files per "
       }
     },
-    "member bot chat has no Items sidebar": {
+    "recap marked done": {
       "ok": true
     },
     "cards created": {
@@ -107,8 +110,216 @@
         [
           "Compare trail maps",
           "stale"
+        ],
+        [
+          "Publish issue 6 recap",
+          "done"
         ]
       ]
+    },
+    "stale items are computed": {
+      "ok": true
+    },
+    "count covers every Team": {
+      "ok": true,
+      "detail": "Activity, 2 waiting"
+    },
+    "plain chat shows all teams": {
+      "ok": true,
+      "detail": "All teams"
+    },
+    "window title is fully visible": {
+      "ok": true,
+      "detail": {
+        "w": 219,
+        "sw": 219,
+        "text": "Activity"
+      }
+    },
+    "four sections in order": {
+      "ok": true,
+      "detail": [
+        "needs_you",
+        "working",
+        "stale",
+        "done"
+      ]
+    },
+    "Stale starts folded": {
+      "ok": true
+    },
+    "session rail stays closed": {
+      "ok": true
+    },
+    "activity-all dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-all dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-all light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-all light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-all dark 720 no overflow": {
+      "ok": true
+    },
+    "activity-all dark 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-all light 720 no overflow": {
+      "ok": true
+    },
+    "activity-all light 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "X closes Activity": {
+      "ok": true
+    },
+    "Escape closes Activity again": {
+      "ok": true
+    },
+    "outside click closes Activity": {
+      "ok": true
+    },
+    "Bot chat filters to its Team": {
+      "ok": true,
+      "detail": "Video"
+    },
+    "activity-bot dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-bot dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-bot light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-bot light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-bot dark 720 no overflow": {
+      "ok": true
+    },
+    "activity-bot dark 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-bot light 720 no overflow": {
+      "ok": true
+    },
+    "activity-bot light 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "terminal tab opens": {
+      "ok": true
+    },
+    "terminal tab shows all teams": {
+      "ok": true,
+      "detail": "All teams"
+    },
+    "activity-terminal dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-terminal dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 482,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-terminal light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-terminal light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 482,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
     },
     "three queued": {
       "ok": true,
@@ -136,7 +347,10 @@
     "queue waits while the bot works": {
       "ok": true
     },
-    "queue no overflow": {
+    "queue dark 1280 no overflow": {
+      "ok": true
+    },
+    "queue light 1280 no overflow": {
       "ok": true
     },
     "queue drains in order": {
@@ -156,17 +370,17 @@
       "ok": true,
       "detail": "2"
     },
-    "sidebar summary has the same count": {
-      "ok": true
-    },
-    "sidebar closes": {
-      "ok": true
-    },
-    "toggle shows the same count": {
+    "Activity button shows the same count": {
       "ok": true,
-      "detail": "Items, 2 need you"
+      "detail": "Activity, 2 waiting"
     },
-    "sidebar reopens": {
+    "no Items sidebar in the Boss chat": {
+      "ok": true
+    },
+    "boss dark 1280 no overflow": {
+      "ok": true
+    },
+    "boss light 1280 no overflow": {
       "ok": true
     },
     "model text stays text": {
@@ -177,31 +391,82 @@
     },
     "question, options, and titles are not cut": {
       "ok": true,
-      "detail": {
-        "open": [],
-        "rows": []
-      }
+      "detail": []
     },
-    "boss light 1280 no overflow": {
+    "activity-answer dark 1280 no overflow": {
       "ok": true
     },
-    "boss dark 1280 no overflow": {
-      "ok": true
-    },
-    "720: sidebar overlays the chat inside the window": {
+    "activity-answer dark 1280: Activity in front, inside the window": {
       "ok": true,
       "detail": {
-        "overlay": true,
-        "left": 374,
-        "right": 710,
-        "width": 720
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 705.2000122070312,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
       }
     },
-    "boss light 720 no overflow": {
+    "activity-answer light 1280 no overflow": {
       "ok": true
+    },
+    "activity-answer light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 705.2000122070312,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-answer dark 720 no overflow": {
+      "ok": true
+    },
+    "activity-answer dark 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 705.2000122070312,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-answer light 720 no overflow": {
+      "ok": true
+    },
+    "activity-answer light 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 705.2000122070312,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
     },
     "720x600 no overflow": {
       "ok": true
+    },
+    "720x600: Activity inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 588,
+        "width": 720,
+        "height": 600,
+        "inFront": true
+      }
     },
     "option answer returns to Working": {
       "ok": true
@@ -219,13 +484,10 @@
     "answer lands in the origin chat": {
       "ok": true,
       "detail": {
-        "id": "4f945215-69e9-4de3-a25a-82f5d70e0284",
-        "bot_id": "99907d43-329b-45de-b630-0f4c9e5046a7",
-        "team_id": "909684b6-c58e-4fa6-9a31-fdfce62204ca"
+        "id": "b77dce06-7f71-4a9d-ae77-0efa96a7f7f1",
+        "bot_id": "edcbe886-9ddd-41a8-9410-c10db4044363",
+        "team_id": "a544db1b-5b1d-48a0-b10a-14ec27c48fd7"
       }
-    },
-    "stale items are computed": {
-      "ok": true
     },
     "Resume returns to Working": {
       "ok": true
@@ -358,6 +620,5 @@
       }
     ]
   },
-  "clippedRows": [],
   "expectedBlockedLogs": []
 }
