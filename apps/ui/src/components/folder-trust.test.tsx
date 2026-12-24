@@ -81,7 +81,7 @@ describe("Folder trust", () => {
       "Environment variables",
       "API_URL=http://api.example",
       "GREETING=hi",
-      "Works asks again if these settings change.",
+      "Works asks again if these settings change, but not if the scripts they run change.",
     ])
       expect(dialog.textContent).toContain(text);
     expect(screen.getByRole("button", { name: "Trust folder" })).toBeTruthy();

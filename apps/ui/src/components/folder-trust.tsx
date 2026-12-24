@@ -263,7 +263,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
                 </div>
               ) : null}
               <SettingsFiles key={shown.sha256} files={shown.files} />
-              <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}Works asks again if these settings change.</p>
+              <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}Works asks again if these settings change, but not if the scripts they run change.</p>
               {message ? (
                 <p role="alert" className="text-footnote text-destructive-text">
                   {message}
