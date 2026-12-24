@@ -255,6 +255,30 @@ Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-ber
 * **Urutan pemeriksaan:** teks jalur (hanya huruf drive; UNC, `\\?\`, jalur perangkat, nama khusus Windows, dan aliran `::$DATA` ditolak), target tiap symlink/junction (UNC ditolak sebelum diikuti), `realpath`, keputusan backend atas jalur nyata, lalu baca dari satu handle. Identitas handle dicocokkan dengan jalur yang diperiksa; berkas yang ditukar ditolak (`changed`). Backend tidak menjawab = tolak.
 * **Izin:** di dalam folder izin atau folder kerja percakapan terbuka langsung. Di luar itu hanya berkas yang dipilih pemilik lewat dialog; izinnya untuk jalur nyata berkas itu saja (`desktop/file-preview-grants.json` di folder data, maks 500). Berkas izin itu tidak bisa diisi lewat IPC, tetapi folder izin dan folder kerja percakapan bisa ditambah oleh UI lewat API yang sudah ada.
 * **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
-* **Batas:** 50 MB; 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
+* **Batas:** 50 MB (Office 25 MB, lihat tabel di bawah); 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
 * **UI yang disusupi bisa memperluas akar tanpa dialog (audit T1):** `PUT /api/conversations/{id}/work-folder` (menerima juga akar drive) atau `POST /api/permissions/folders`, lalu `file:read`. Jadi janji PB-3 "berkas di luar folder hanya lewat dialog" tidak berlaku terhadap UI yang disusupi. `forbidden_reason` tetap berlaku.
-* **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak. Karena isi biner ditahan, gambar, PDF, dan Office belum bisa dipratinjau dari disk; 34.18b perlu memutuskan daftar tipe yang boleh dikirim sebagai byte.
+* **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak.
+
+### Byte gambar, PDF, dan Office (34.18b-2)
+
+Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlaku.
+
+* **Byte yang dikirim:** hanya PNG, JPEG, GIF, WebP, AVIF, BMP, PDF, DOCX, XLSX, dan PPTX. Biner lain tidak dikirim isinya.
+* **Cara menentukan jenis:** ekstensi jalur nyata DAN isi. Gambar dan PDF dicocokkan tanda awal berkasnya; Office harus zip yang memuat bagian utamanya (`word/document.xml`, `xl/workbook.xml`, `ppt/presentation.xml`). Tidak cocok = tanpa byte, dan tidak dikirim sebagai teks, jadi `.env` yang diganti nama menjadi `.png` tidak terbaca.
+
+| Hal | Batas |
+|---|---|
+| Gambar dan PDF (ukuran berkas) | 50 MB |
+| Word, Excel, PowerPoint (ukuran berkas) | 25 MB |
+| Gambar (lebar x tinggi menurut header) | 120 megapiksel |
+| Isi zip setelah mengembang | 200 MB, 5000 entri |
+| Word: `word/document.xml` | 2 MB |
+| Excel: XML lembar + `sharedStrings.xml` | 6 MB |
+| PowerPoint: XML slide | 2 MB |
+
+* **Zip dan XML:** diperiksa di proses utama sebelum renderer menerima byte. Ditolak: zip64, data di depan arsip, metode selain 0/8, entri di luar berkas, jumlah entri yang tidak cocok dengan central directory, nama entri yang berbeda antara local header, central directory, dan extra field Unicode, serta total byte terkompresi yang melebihi panjang berkas (entri bertumpuk). Ukuran mengembang dihitung dengan benar-benar mengembangkan tiap entri (yang terbesar antara itu dan angka di header), karena header bisa berbohong.
+* **GIF dan Word:** batas piksel GIF memakai gabungan logical screen dan tiap frame berikut posisinya. Zip Office dengan nama entri `.`, `..`, `//`, UTF-8 tidak sah, atau extra field 0x7075 yang terpotong ditolak. Tautan di pratinjau Word tidak punya `href`, jadi tidak bisa diklik.
+* **Batas yang diketahui:** batas XML dan piksel hanya mencegah jendela beku. Bagian XML yang diganti nama atau header gambar yang tidak lazim melewatinya; batas ukuran berkas dan zip tetap berlaku.
+* **Tampilan:** Word di iframe `sandbox=""` dengan CSP `default-src 'none'`; sumber dari internet tidak diambil dan rumus Excel tidak dihitung (`office-preview.test.ts`).
+* **Cabut izin:** "Stop showing this file" (hanya untuk berkas pilihan dialog) memanggil `file:revoke`. IPC itu hanya menghapus jalur dari daftar izin, tidak pernah menambah; pembacaan berikutnya ditolak.
+* **Temuan PDF** (diuji di Electron, iframe URL blob, CSP aplikasi): JavaScript dalam PDF tidak berjalan dan membuka berkas tidak memunculkan dialog atau navigasi. Klik tautan `http` meminta jendela utama berpindah; `will-navigate` membatalkannya dan hanya meneruskan `https://` ke browser sistem. Jadi satu klik pemilik pada tautan `https://` di PDF membuka browser. Klik tautan `file:` tidak menghasilkan navigasi. PDF rusak menampilkan pesan bawaan penampil.

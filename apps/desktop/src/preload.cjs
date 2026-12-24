@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld("works", {
       watch: (path, conversationId) => ipcRenderer.invoke("file:watch", path, conversationId),
       unwatch: (id) => ipcRenderer.invoke("file:unwatch", id),
       pick: () => ipcRenderer.invoke("file:pick"),
+      revoke: (path) => ipcRenderer.invoke("file:revoke", path),
       onChanged: (listener) => {
         const handler = (_event, id) => listener(Number(id));
         ipcRenderer.on("file:changed", handler);

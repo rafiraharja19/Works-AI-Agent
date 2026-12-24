@@ -26,7 +26,7 @@ import { ChatNotebookPreview } from "@/components/chat-notebook-preview";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { FeatureBoundary } from "@/components/feature-boundary";
 import { copyText } from "@/components/file-preview/copy-text";
-import { CodeViewer, MarkdownViewer } from "@/components/file-preview/viewers";
+import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { SaveMenu } from "@/components/files/save-menu";
 import { IconButton } from "@/components/icon-button";
@@ -55,7 +55,6 @@ import { useShowLineNumbers } from "@/lib/use-code-theme";
 
 const MAX_TEXT_CHARS = 200_000;
 const MAX_TABLE_BYTES = 5 * 1024 * 1024;
-const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300] as const;
 const MARKDOWN_MODES = [
   { value: "preview", label: "Preview" },
   { value: "source", label: "Source" },
@@ -709,30 +708,10 @@ function FilePreviewModal({
       )}
 
       {ready && kind === "image" && (
-        <div className="flex min-h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
-          <img
-            src={ready.url}
-            alt={file.name}
-            onLoad={(event) => {
-              const img = event.currentTarget;
-              if (img.naturalWidth && img.naturalHeight) {
-                setImageDims({ w: img.naturalWidth, h: img.naturalHeight });
-              }
-            }}
-            style={zoom === 100 ? undefined : { width: `${zoom}%`, maxWidth: "none" }}
-            className={zoom === 100 ? "max-h-full max-w-full rounded object-contain" : "h-auto rounded object-contain"}
-          />
-        </div>
+        <ImageViewer src={ready.url} alt={file.name} width={zoom === 100 ? undefined : `${zoom}%`} onSize={setImageDims} />
       )}
 
-      {ready && kind === "pdf" && (
-        <iframe
-          key={`${ready.url}#page=${pdfPage}`}
-          src={`${ready.url}#page=${pdfPage}`}
-          title={file.name}
-          className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-paper"
-        />
-      )}
+      {ready && kind === "pdf" && <PdfViewer url={ready.url} page={pdfPage} title={file.name} />}
 
       {ready && kind === "markdown" && (
         <MarkdownViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} source={mdMode !== "preview"} />
