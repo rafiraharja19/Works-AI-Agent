@@ -1086,6 +1086,7 @@ function registerIpc() {
     confirm: (options) => ask(options, "WORKS_TEST_FOLDER_CONFIRM"),
   });
   ipcMain.handle("desktop:grant-folder", (event, request) => grantFolder(event, request));
+  ipcMain.handle("desktop:approve-card", (event, request) => grantFolder.card(event, request));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
   ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
   // KL-4 (25.8): buka LM Studio dari jalur yang dipin; semua argumen dari renderer diabaikan.

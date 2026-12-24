@@ -9,23 +9,33 @@ const COOLDOWN_MS = 5000;
 const MAX_COOLDOWN_MS = 60_000;
 const FORGET_MS = 600_000;
 const KINDS = ["allowed", "work"];
+const SCOPES = ["once", "session"];
+const SHOWN_PATHS = 5;
 // Kontrol, bidi, format, spasi non-biasa, dan karakter tak terlihat lain ditampilkan sebagai kode. `<` `>` tidak sah di jalur Windows.
 const HIDDEN = /(?! )[\p{Cc}\p{Cf}\p{Cs}\p{Zs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
 export const visiblePath = (path) => path.replace(HIDDEN, (ch) => `<U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}>`);
 
+const wrap = (path) => visiblePath(path).match(new RegExp(`.{1,${LINE}}`, "gu")).join("\n");
+const accessLine = (access) => `Access: ${access === "readwrite" ? "Read and write" : "Read only"}`;
+const dialogOptions = (message, detail) => ({ type: "warning", noLink: true, buttons: ["Cancel", "Allow"], defaultId: 0, cancelId: 0, title: "Works", message, detail });
+
 export function confirmOptions(kind, path, access) {
-  const shown = visiblePath(path).match(new RegExp(`.{1,${LINE}}`, "gu")).join("\n");
-  return {
-    type: "warning",
-    noLink: true,
-    buttons: ["Cancel", "Allow"],
-    defaultId: 0,
-    cancelId: 0,
-    title: "Works",
-    message: kind === "allowed" ? "Allow Works to access this folder?" : "Use this folder as the working folder?",
-    detail: `${shown}\n\nAccess: ${access === "readwrite" ? "Read and write" : "Read only"}`,
-  };
+  const message = kind === "allowed" ? "Allow Works to access this folder?" : "Use this folder as the working folder?";
+  return dialogOptions(message, `${wrap(path)}\n\n${accessLine(access)}`);
+}
+
+/** Dialog satu kartu akses di luar folder. `info` dari backend; jalur banyak diringkas karena kartunya sudah memuat semua. */
+function cardOptions(info, scope) {
+  const more = info.paths.length - SHOWN_PATHS;
+  const detail = [
+    info.action,
+    info.paths.slice(0, SHOWN_PATHS).map(wrap).join("\n\n"),
+    more > 0 && `...and ${more} more. The card in Works lists all of them.`,
+    scope === "session" && `For the rest of this conversation, everything in this folder is allowed:\n${wrap(info.folder)}`,
+    accessLine(info.access),
+  ];
+  return dialogOptions("Allow this access outside your allowed folders?", detail.filter(Boolean).join("\n\n"));
 }
 
 function signProof(secret, { kind, access, subject, conversationId }, nowMs) {
@@ -36,6 +46,11 @@ function signProof(secret, { kind, access, subject, conversationId }, nowMs) {
 }
 
 const failure = (code, message) => ({ error: { code, message } });
+
+function parseCard(request) {
+  const { pendingId, scope } = request ?? {};
+  return typeof pendingId === "string" && /^[\w-]{1,128}$/.test(pendingId) && SCOPES.includes(scope) ? { pendingId, scope } : null;
+}
 
 function parse(request) {
   const { kind, path, access, conversationId } = request ?? {};
@@ -53,10 +68,43 @@ export function createFolderGrant({ assertTrusted, connect, confirm, fetchImpl =
 
   async function call(method, path, body) {
     const { origin, token } = connect();
-    const response = await fetchImpl(`${origin}${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+    const response = await fetchImpl(`${origin}${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
     const data = await response.json().catch(() => null);
     if (response.ok) return data;
     throw Object.assign(new Error(data?.detail?.message ?? `Request failed (${response.status}).`), { code: data?.detail?.code ?? "folder_request_failed" });
+  }
+
+  function coolingDown() {
+    if (now() - declinedAt > FORGET_MS) declines = 0;
+    return declines && now() - declinedAt < Math.min(COOLDOWN_MS * 2 ** (declines - 1), MAX_COOLDOWN_MS);
+  }
+
+  /** Tampilkan dialog; `false` = dibatalkan (memulai jeda). */
+  async function allowed(options) {
+    if ((await confirm(options)) !== 1) {
+      declines += 1;
+      declinedAt = now();
+      return false;
+    }
+    declines = 0;
+    return true;
+  }
+
+  const cooldown = () => failure("folder_confirm_cooldown", "You just cancelled a confirmation. Wait a moment and try again.");
+
+  async function runCard({ pendingId, scope }) {
+    const url = `/api/permissions/cards/${pendingId}`;
+    const first = await call("GET", url);
+    if (!first.scopes.includes(scope)) return failure("folder_request_invalid", "This card does not offer that choice.");
+    if (coolingDown()) return cooldown();
+    if ([...first.paths, first.folder ?? ""].some((path) => visiblePath(path).length > MAX_SHOWN)) return failure("folder_path_too_long", "This path is too long to show in a confirmation dialog.");
+    // Batal = tidak ada jawaban sama sekali: kartu tetap menunggu.
+    if (!(await allowed(cardOptions(first, scope)))) return { cancelled: true };
+    const again = await call("GET", url);
+    if (again.subject !== first.subject) return failure("folder_changed", "The files changed while the dialog was open. Nothing was approved.");
+    const proof = signProof(connect().secret, { kind: `card:${scope}`, access: first.access, subject: first.subject, conversationId: pendingId }, now());
+    await call("POST", `${url}/confirm`, { scope, proof });
+    return { ok: true };
   }
 
   async function run({ kind, path, access, conversationId }) {
@@ -64,18 +112,12 @@ export function createFolderGrant({ assertTrusted, connect, confirm, fetchImpl =
     const first = await call("POST", "/api/permissions/folders/prepare", check);
     let proof;
     if (first.needs_confirmation) {
-      if (now() - declinedAt > FORGET_MS) declines = 0;
-      if (declines && now() - declinedAt < Math.min(COOLDOWN_MS * 2 ** (declines - 1), MAX_COOLDOWN_MS)) {
-        return failure("folder_confirm_cooldown", "You just cancelled a folder request. Wait a moment and try again.");
-      }
+      if (coolingDown()) return cooldown();
       if (visiblePath(first.path).length > MAX_SHOWN) return failure("folder_path_too_long", "This path is too long to show in a confirmation dialog.");
-      if ((await confirm(confirmOptions(kind, first.path, access))) !== 1) {
-        declines += 1;
-        declinedAt = now();
+      if (!(await allowed(confirmOptions(kind, first.path, access)))) {
         await call("POST", "/api/permissions/folders/declined", { ...check, path: first.path }).catch(() => undefined);
         return { cancelled: true };
       }
-      declines = 0;
       // Junction yang ditukar selagi dialog terbuka: jalur permintaan harus masih berujung di tempat yang ditampilkan.
       const again = await call("POST", "/api/permissions/folders/prepare", check);
       if (again.subject !== first.subject) return failure("folder_changed", "The folder changed while the dialog was open. Nothing was added.");
@@ -86,20 +128,25 @@ export function createFolderGrant({ assertTrusted, connect, confirm, fetchImpl =
     return { ok: true, data };
   }
 
-  /** IPC `desktop:grant-folder`. Hasil: `{ ok, data }` | `{ cancelled }` | `{ error: { code, message } }`. */
-  return async function grant(event, request) {
+  const handler = (parseRequest, work) => async (event, request) => {
     assertTrusted(event);
-    const parsed = parse(request);
-    if (!parsed) return failure("folder_request_invalid", "The folder request is not valid.");
-    // Satu permintaan pada satu waktu: permintaan beruntun tidak boleh menumpuk dialog.
-    if (busy) return failure("folder_confirm_busy", "Answer the open folder dialog first.");
+    const parsed = parseRequest(request);
+    if (!parsed) return failure("folder_request_invalid", "The request is not valid.");
+    // Satu permintaan pada satu waktu (folder dan kartu bersama): permintaan beruntun tidak boleh menumpuk dialog.
+    if (busy) return failure("folder_confirm_busy", "Answer the open confirmation dialog first.");
     busy = true;
     try {
-      return await run(parsed);
+      return await work(parsed);
     } catch (error) {
       return failure(error?.code && typeof error.code === "string" ? error.code : "folder_request_failed", String(error?.message ?? error));
     } finally {
       busy = false;
     }
   };
+
+  /** IPC `desktop:grant-folder`. Hasil: `{ ok, data }` | `{ cancelled }` | `{ error: { code, message } }`. */
+  const grant = handler(parse, run);
+  /** IPC `desktop:approve-card`. Hasil: `{ ok }` | `{ cancelled }` | `{ error }`; jawaban kartunya dikirim renderer sesudah `ok`. */
+  grant.card = handler(parseCard, runCard);
+  return grant;
 }

@@ -171,3 +171,97 @@ test("tampilan jalur: karakter tak terlihat jadi kode, jalur panjang dibungkus d
   assert.equal((await s.grant(ADD)).error.code, "folder_path_too_long");
   assert.equal(s.dialogs.length, 0);
 });
+
+// --- kartu akses di luar folder izin (paket B) ---
+
+const CARD = { action: "Read a file outside your allowed folders", paths: ["C:\\Luar\\a.txt"], folder: "C:\\Luar", access: "read", subject: "abc", scopes: ["once", "session"] };
+
+function cardSetup({ answers = [1], card = () => CARD, confirm } = {}) {
+  const calls = [];
+  const dialogs = [];
+  let time = NOW;
+  const grant = createFolderGrant({
+    assertTrusted: (event) => {
+      if (!event.trusted) throw new Error("pengirim tidak dipercaya");
+    },
+    connect: () => ({ origin: "http://127.0.0.1:1", token: "tok", secret: SECRET }),
+    confirm: confirm ?? (async (options) => (dialogs.push(options), answers.shift() ?? 0)),
+    now: () => time,
+    fetchImpl: async (url, init) => {
+      const path = new URL(url).pathname;
+      calls.push({ path, method: init.method, body: init.body && JSON.parse(init.body) });
+      return { ok: true, json: async () => (init.method === "GET" ? card() : { ok: true }) };
+    },
+  });
+  return { approve: (request, event = { trusted: true }) => grant.card(event, request), grant: (request) => grant({ trusted: true }, request), calls, dialogs, advance: (ms) => (time += ms) };
+}
+
+const APPROVE = { pendingId: "3f2a-9c", scope: "once" };
+const posts = (calls) => calls.filter((call) => call.method === "POST");
+
+test("kartu: dialog, bukti terikat kartu dan lingkup, dikirim proses utama", async () => {
+  for (const scope of ["once", "session"]) {
+    const s = cardSetup();
+    assert.deepEqual(await s.approve({ ...APPROVE, scope }), { ok: true });
+    const [post] = posts(s.calls);
+    assert.equal(post.path, "/api/permissions/cards/3f2a-9c/confirm");
+    assert.equal(post.body.scope, scope);
+    const { nonce, exp, mac } = post.body.proof;
+    assert.equal(mac, createHmac("sha256", SECRET).update([`card:${scope}`, "read", "abc", "3f2a-9c", String(exp), nonce].join("\n")).digest("hex"));
+    const [options] = s.dialogs;
+    assert.deepEqual(options.buttons, ["Cancel", "Allow"]);
+    assert.equal(options.defaultId, 0);
+    assert.equal(options.cancelId, 0);
+    assert.match(options.detail, /Read a file outside[\s\S]*C:\\Luar\\a\.txt[\s\S]*Read only/);
+    // izin per percakapan membuka seluruh folder: folder itu harus terbaca di dialog, dan tidak disebut saat sekali saja
+    assert.equal(/conversation[\s\S]*C:\\Luar(?!\\)/.test(options.detail), scope === "session");
+  }
+});
+
+test("kartu: batal tidak mengirim apa pun ke backend, lalu jeda (dipakai bersama folder)", async () => {
+  const s = cardSetup({ answers: [0] });
+  assert.deepEqual(await s.approve(APPROVE), { cancelled: true });
+  assert.equal(posts(s.calls).length, 0);
+  assert.equal((await s.approve(APPROVE)).error.code, "folder_confirm_cooldown");
+  assert.equal(s.dialogs.length, 1);
+});
+
+test("kartu: tindakan berubah saat dialog terbuka ditolak; dialog tidak menumpuk dengan dialog folder", async () => {
+  let subject = "abc";
+  let answer;
+  const s = cardSetup({ card: () => ({ ...CARD, subject }), confirm: () => new Promise((done) => (answer = done)) });
+  const first = s.approve(APPROVE);
+  await new Promise((done) => setImmediate(done));
+  assert.equal((await s.approve(APPROVE)).error.code, "folder_confirm_busy");
+  assert.equal((await s.grant(ADD)).error.code, "folder_confirm_busy");
+  subject = "lain";
+  answer(1);
+  assert.equal((await first).error.code, "folder_changed");
+  assert.equal(posts(s.calls).length, 0);
+});
+
+test("kartu: banyak jalur diringkas, karakter tak terlihat jadi kode, jalur terlalu panjang tidak bisa disetujui", async () => {
+  const paths = Array.from({ length: 12 }, (_, i) => `C:\\Luar\\f${i}\u202E.txt -> C:\\Luar\\g${i}`);
+  const s = cardSetup({ card: () => ({ ...CARD, paths, folder: null, access: "readwrite", scopes: ["once"] }) });
+  await s.approve(APPROVE);
+  const { detail } = s.dialogs[0];
+  assert.match(detail, /f0<U\+202E>\.txt/);
+  assert.match(detail, /f4/);
+  assert.doesNotMatch(detail, /f5/);
+  assert.match(detail, /7 more/);
+  assert.match(detail, /Read and write/);
+  const long = cardSetup({ card: () => ({ ...CARD, paths: ["C:\\" + "y".repeat(700)] }) });
+  assert.equal((await long.approve(APPROVE)).error.code, "folder_path_too_long");
+  assert.equal(long.dialogs.length, 0);
+});
+
+test("kartu: pengirim tak dipercaya, argumen salah, dan lingkup yang tidak ditawarkan ditolak", async () => {
+  const s = cardSetup({ card: () => ({ ...CARD, scopes: ["once"] }) });
+  await assert.rejects(s.approve(APPROVE, { trusted: false }), /tidak dipercaya/);
+  for (const bad of [null, { ...APPROVE, pendingId: "../folders" }, { ...APPROVE, pendingId: 1 }, { ...APPROVE, scope: "always" }]) {
+    assert.equal((await s.approve(bad)).error.code, "folder_request_invalid");
+  }
+  assert.equal(s.calls.length, 0);
+  assert.equal((await s.approve({ ...APPROVE, scope: "session" })).error.code, "folder_request_invalid");
+  assert.equal(s.dialogs.length, 0);
+});
