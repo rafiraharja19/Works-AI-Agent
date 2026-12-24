@@ -547,6 +547,57 @@ class ProjectGuardTests(Case):
         self.assertEqual(len(self.cards), 1)
 
 
+class SecretFileTests(Case):
+    def paths(self) -> list[str]:
+        workspace = self.data / "engine-workspace"
+        return [str(self.work / ".env"), str(self.work / "server.KEY"), str(self.work / "key.pem::$DATA"), str(self.work / "key.pem. "),
+                str(self.outside / "credentials.json"), str(workspace / ".env")]
+
+    def cwd_for(self, path: str) -> Path:
+        return self.data / "engine-workspace" if "engine-workspace" in path else self.work
+
+    async def test_secret_files_always_ask_in_card_modes(self) -> None:
+        for mode in ("manual", "auto"):
+            work_mode.set_mode(self.conversation, mode)
+            for path in self.paths():
+                for name in ("Read", "Write", "Edit"):
+                    for answer in (approval_card.APPROVE_ID, approval_card.DENY_ID):
+                        with self.subTest(mode=mode, path=path, name=name, answer=answer):
+                            self.cards.clear()
+                            self.answer = answer
+                            result = await self.run_tool(name, {"file_path": path}, cwd=self.cwd_for(path))
+                            self.assertEqual((result, len(self.cards)), ("allow" if answer == approval_card.APPROVE_ID else "deny", 1))
+                            self.assertNotIn(approval_card.SESSION_ID, self.offered())
+
+    async def test_search_of_a_secret_file_and_an_earlier_session_grant_still_ask(self) -> None:
+        self.answer = approval_card.SESSION_ID
+        await self.run_tool("Write", {"file_path": str(self.work / "n.txt"), "content": "x"})
+        self.answer = approval_card.APPROVE_ID
+        for name, data in (("Write", {"file_path": str(self.work / ".env"), "content": "x"}), ("Grep", {"pattern": "a", "path": str(self.work / ".env")})):
+            with self.subTest(name=name):
+                self.cards.clear()
+                self.assertEqual((await self.run_tool(name, data), len(self.cards)), ("allow", 1))
+
+    async def test_full_access_refuses_with_a_clear_message(self) -> None:
+        work_mode.set_mode(self.conversation, "full_access")
+        run_context.current().outcome[work_mode.TURN_MODE_KEY] = "full_access"
+        for path in self.paths():
+            for name in ("Read", "Write"):
+                with self.subTest(path=path, name=name):
+                    handler = engine_permissions.make_handler(str(self.cwd_for(path)), self.ask)
+                    result = await handler(EngineEvent("permission_request", {"request_id": "r1", "name": name, "kind": KINDS[name], "input": {"file_path": path}}))
+                    self.assertEqual((result, self.cards), ("deny", []))
+                    self.assertIn("secret", result.message)
+
+    async def test_protected_secret_files_stay_refused(self) -> None:
+        for path in (Path.home() / ".ssh" / "id_rsa", self.data / ".env", Path(tl.__file__).resolve().parent / ".env"):
+            with self.subTest(path=path):
+                audit.add_folder(str(self.work), "readwrite")
+                self.assertEqual((await self.run_tool("Write", {"file_path": str(path), "content": "x"}), self.cards), ("deny", []))
+        with mock.patch.object(permissions, "outside_enabled", return_value=False):
+            self.assertEqual((await self.run_tool("Read", {"file_path": str(self.outside / ".env")}), self.cards), ("deny", []))
+
+
 class PathTests(Case):
     async def decided(self, name: str, data: dict, cwd: Path | None = None) -> tuple[str, str | None]:
         self.cards.clear()
@@ -583,8 +634,7 @@ class PathTests(Case):
         audit.add_folder(str(protected.parent), "readwrite")
         self.assertEqual(await self.decided("Write", {"file_path": str(protected)}), ("deny", None))
         self.assertEqual(await self.decided("Read", {"file_path": str(Path.home() / ".ssh" / "id_rsa")}), ("deny", None))
-        self.assertEqual(await self.decided("Read", {"file_path": str(self.outside / ".env")}), ("deny", None))
-        self.assertEqual(await self.decided("Write", {"file_path": str(self.work / ".env")}, cwd=self.work), ("deny", "write_file"))
+        self.assertEqual(await self.decided("Read", {"file_path": str(self.data / "id_rsa")}), ("deny", None))
 
     async def test_only_the_engine_workspace_is_exempt_from_forbidden_prefixes(self) -> None:
         workspace = self.data / "engine-workspace"
@@ -592,7 +642,7 @@ class PathTests(Case):
         self.assertEqual(await self.decided("Read", {"file_path": "n.txt"}, cwd=workspace), ("allow", None))
         self.assertEqual(await self.decided("Write", {"file_path": "baru.txt"}, cwd=workspace), ("deny", "write_file"))
         self.assertEqual(await self.decided("Bash", {"command": "echo hi"}, cwd=workspace), ("deny", "run_shell"))
-        for path in ("../works.db", str(self.data / "works.db"), str(self.data / "engine-workspace-2" / "x"), ".env"):
+        for path in ("../works.db", str(self.data / "works.db"), str(self.data / "engine-workspace-2" / "x"), str(self.data / ".env")):
             with self.subTest(path=path):
                 self.assertEqual(await self.decided("Read", {"file_path": path}, cwd=workspace), ("deny", None))
         # Folder kerja lain tidak membuka workspace, dan cwd di bawah data Works selain workspace ditolak.

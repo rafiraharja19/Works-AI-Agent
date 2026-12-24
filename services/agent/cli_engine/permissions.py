@@ -57,6 +57,7 @@ async def decide(handler: Optional[PermissionHandler], event: EngineEvent, timeo
 # Urutan: petakan ke tool Works (jalur diselesaikan) -> larangan -> gerbang -> audit -> kartu. Apa pun yang gagal = tolak.
 
 AskCard = Callable[[dict], Awaitable[Any]]  # approval Works -> jawaban ``[{"selected": [id atau label]}]``
+SECRET_REFUSAL = "this file looks like it holds secrets (.env, a key or a certificate), so Full access never opens it. Use a mode with approval cards to allow it once."
 ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn._work_folder``
 # Alat CLI yang hasilnya lokal (ADR 31d: keluaran shell bukan isi luar). Alat lain, termasuk MCP, subagen, dan yang tak dikenal = isi luar.
 LOCAL_TOOLS = frozenset({"Bash", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
@@ -89,6 +90,7 @@ class _Call:
     summary: str
     preview: str = ""
     read: bool = False  # baca di dalam folder kerja/izin: jalan tanpa kartu
+    secret: bool = False  # berkas rahasia: selalu kartu sekali jalan, tanpa izin sesi; ditolak di Full access
 
 
 def _text(data: dict, key: str) -> str:
@@ -109,7 +111,13 @@ def _guard_project(cwd: str) -> None:
         raise _Refused(reason, stop=True)
 
 
-def _inside(cwd: str, path: str, access: str) -> bool:
+def _is_secret(path: str) -> bool:
+    import permissions
+
+    return permissions.is_secret_filename(os.path.basename(path).split(":")[0].rstrip(". "))  # ejaan yang dibuka Windows
+
+
+def _inside(cwd: str, path: str, access: str, secret: bool = False) -> bool:
     """True di dalam folder yang boleh, False di luar (perlu kartu); ``_Refused`` untuk jalur terlarang atau terlindungi."""
     import bot_policy
     import permissions
@@ -122,6 +130,10 @@ def _inside(cwd: str, path: str, access: str) -> bool:
             raise _Refused(why)
         return True
     canonical = audit.normalize(path)
+    if secret:  # nama rahasia dijawab kartu; letak dan perlindungan tetap diperiksa, lewat folder induknya
+        if access == "readwrite" and permissions.is_protected(canonical):
+            raise _Refused("protected path")
+        path = canonical = os.path.dirname(canonical)
     workspace = os.path.join(audit.normalize(str(db.data_dir())), ENGINE_WORKSPACE)
     # Workspace mesin berada di bawah data Works (terlarang): dikecualikan hanya bila ia sendiri folder kerja sesi, dan hanya isinya.
     if audit.normalize(cwd) == workspace and permissions._is_within(canonical, workspace):
@@ -175,16 +187,18 @@ def _map(cwd: str, name: str, kind: str, data: Any) -> _Call:
     access = "readwrite" if kind == "edit" else "read"
     tool = {"edit": "write_file", "read": "read_file", "search": "search_files"}[kind]
     full = os.path.join(cwd, raw)
-    inside = _inside(cwd, full, access)
     real = permissions._original_case(full)
+    secret = _is_secret(raw) or _is_secret(real)
+    inside = _inside(cwd, full, access, secret)
+    note = " (may hold secrets)" if secret else ""
     if inside:
         verb = {"write_file": "Write the file", "read_file": "Read the file", "search_files": "Search in"}[tool]
-        return _Call(tool, {"path": real}, f"{verb}: {real}", read=kind != "edit")
+        return _Call(tool, {"path": real}, f"{verb}: {real}{note}", read=kind != "edit", secret=secret)
     if not permissions.outside_enabled():
         raise _Refused("path is outside your allowed folders", tool)
     grant_dir = real if kind == "search" else str(Path(real).parent)
     args = {"tool": tool, "args": {"path": real}, "paths": [real], "grant_dir": grant_dir, "access": access}
-    return _Call("outside_access", args, f"{name} outside your allowed folders: {real}", f"This path is not in an allowed folder:\n{real}")
+    return _Call("outside_access", args, f"{name} outside your allowed folders: {real}{note}", f"This path is not in an allowed folder:\n{real}", secret=secret)
 
 
 def _blocked(call: _Call) -> Optional[str]:
@@ -229,6 +243,12 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
     reason = _blocked(call)
     if reason:
         raise _Refused(reason, call.tool)
+    if call.secret:
+        if work_mode.full_access_active():
+            raise _Refused(SECRET_REFUSAL, call.tool, say=True)
+        if run_context.current().channel not in live_cards.CHANNELS:
+            raise _Refused("this channel cannot approve engine actions yet", call.tool)
+        return call, "ask", ("asked", call.summary, {"secret": True, "channel": run_context.current().channel}, "agent")
     if call.read:
         source = "full_access" if work_mode.full_access_active() else "folder"
         return call, "run", ("approved", call.summary, {"source": source}, "system")
@@ -261,7 +281,7 @@ async def _card(call: _Call, ask: AskCard, name: str) -> str:
 
     approval = tools_local.build_approval(call.tool, call.args, call.summary, call.preview)
     item = approval["question"]["questions"][0]
-    if call.tool == "tool_gate":  # selalu kartu: izin sesi tidak akan diingat, jadi tidak ditawarkan
+    if call.tool == "tool_gate" or call.secret:  # selalu kartu: izin sesi tidak akan diingat, jadi tidak ditawarkan
         item["options"] = [option for option in item["options"] if option["id"] != approval_card.SESSION_ID]
     try:
         answers = await asyncio.wait_for(ask(approval), approval_policy.timeout_seconds())
