@@ -178,6 +178,23 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
         app_settings.trust_folder(str(self.work), project_hooks.find(str(self.work))[1])
         self.assertIsNone(project_hooks.blocked(str(self.work)))
 
+    # F9: ``SessionEnd`` proyek tidak boleh jalan sesudah percaya dicabut
+    async def test_revoked_trust_runs_no_session_end_hook(self) -> None:
+        marker = self.work / "end-marker"
+        hook = {"type": "command", "command": f"touch '{marker.as_posix()}'"}
+        self.put(".claude/settings.json", json.dumps({"hooks": {"SessionEnd": [{"hooks": [hook]}]}}))
+        for revoke in (False, True):  # tanpa pencabutan dulu: bukti hook-nya memang jalan saat ditutup rapi
+            app_settings.trust_folder(str(self.work), project_hooks.find(str(self.work))[1])
+            marker.unlink(missing_ok=True)
+            await self.turn("go")
+            if revoke:
+                app_settings.untrust_folder(str(self.work))
+                await self.manager.close_folder(str(self.work))
+            else:
+                await self.manager.stop_all()
+            await asyncio.sleep(3)
+            self.assertEqual(marker.exists(), not revoke, f"revoke={revoke}")
+
     # K2b / F4: impor ``@`` di memori proyek
     async def test_memory_that_imports_a_secret_is_not_loaded(self) -> None:
         self.put(".env", "TOKEN=ENV-SECRET")

@@ -10,12 +10,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import httpx
 from fastapi.testclient import TestClient
 
 import main
 import remote_access
-from cli_engine import claude, project_hooks, session_manager
+from cli_engine import claude, project_hooks, registry, session_manager
 from cli_engine.base import SessionSpec
+from cli_engine.testing.fake_engine import FakeEngine
 from store import app_settings, audit, db
 from test_cli_permissions import STOP, Case
 
@@ -364,6 +366,83 @@ class TrustRouteTests(Case):
                 with self.subTest(channel=channel, method=response.request.method):
                     self.assertEqual(response.status_code, 403)
         self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+
+
+class Recording(FakeEngine):
+    """Mencatat cara tiap sesi ditutup: ``close`` (rapi, ``SessionEnd`` jalan) atau ``kill``."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.closed: list[tuple[str, str]] = []
+
+    async def start(self, spec: SessionSpec):
+        session = await super().start(spec)
+        close = session.close
+
+        def recorded(how: str):
+            async def run() -> None:
+                self.closed.append((how, spec.cwd))
+                await close()
+
+            return run
+
+        session.close, session.kill = recorded("close"), recorded("kill")
+        return session
+
+
+class RevokeTests(Case):
+    """Audit #1115 F9: percaya dicabut = sesi CLI di folder itu mati tanpa penutupan rapi."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        db.execute("UPDATE conversations SET work_folder = ? WHERE id = ?", (str(self.work), self.conversation))
+        env = mock.patch.dict(os.environ, {"WORKS_API_TOKEN": TOKEN, "WORKS_DISABLE_LOCAL_ACCESS": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        self.engine = Recording()
+        engines = registry.Registry()
+        engines.register(self.engine)
+        engines.is_enabled = lambda *_args: True
+        self.manager = session_manager.SessionManager(engines)
+        shared = mock.patch.object(session_manager, "sessions", self.manager)
+        shared.start()
+        self.addCleanup(shared.stop)
+        plant(self.work)
+        trust(self.work)
+
+    async def asyncTearDown(self) -> None:
+        await self.manager.stop_all()
+
+    def turn(self, conversation: str, cwd: Path):
+        spec = SessionSpec(mode="manual", read_only=False, cwd=str(cwd))
+        return self.manager.run_turn(conversation, "fake", spec, "hi", None)
+
+    async def revoke(self) -> None:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://127.0.0.1",
+                                     headers={"Authorization": f"Bearer {TOKEN}"}) as client:
+            response = await client.delete(f"/api/conversations/{self.conversation}/project-trust")
+        self.assertEqual(response.status_code, 200)
+
+    async def test_revoke_kills_idle_sessions_of_that_folder_only(self) -> None:
+        for conversation, cwd in ((self.conversation, self.work), ("lain", self.work), ("jauh", self.outside)):
+            [_ async for _ in self.turn(conversation, cwd)]
+        self.assertEqual(self.engine.closed, [])
+        await self.revoke()
+        self.assertEqual(self.engine.closed, [("kill", str(self.work))] * 2)
+        self.assertEqual(list(self.manager._entries), ["jauh"])
+
+    async def test_a_busy_session_is_killed_when_its_turn_ends(self) -> None:
+        events = self.turn(self.conversation, self.work)
+        await events.__anext__()
+        await self.revoke()
+        self.assertEqual(self.engine.closed, [])
+        [_ async for _ in events]
+        self.assertEqual(self.engine.closed, [("kill", str(self.work))])
+
+    async def test_an_ordinary_close_stays_graceful(self) -> None:
+        [_ async for _ in self.turn(self.conversation, self.work)]
+        await self.manager.stop_all()
+        self.assertEqual(self.engine.closed, [("close", str(self.work))])
 
 
 if __name__ == "__main__":

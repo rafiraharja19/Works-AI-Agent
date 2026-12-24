@@ -9,7 +9,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
-from cli_engine import project_hooks
+from cli_engine import project_hooks, session_manager
 from store import app_settings, audit, chat_data
 
 router = APIRouter()
@@ -78,4 +78,7 @@ async def delete_project_trust(conversation_id: str, request: Request) -> dict:
                                  detail={"path": folder}, conversation_id=conversation_id, actor="user")
         return _state(folder)
 
-    return await asyncio.to_thread(work)
+    state = await asyncio.to_thread(work)
+    if state["folder"]:
+        await session_manager.sessions.close_folder(state["folder"])  # di event loop: sesi terikat padanya
+    return state

@@ -344,6 +344,10 @@ class ClaudeSession(EngineSession):
         self._translator.interrupted = True
         await self.client.interrupt()
 
+    async def kill(self) -> None:
+        self.client._stopped = True  # ``disconnect`` mematikan pohonnya selagi CLI masih hidup
+        await self.close()
+
     async def close(self) -> None:
         if self._closed:
             return

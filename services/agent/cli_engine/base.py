@@ -104,6 +104,10 @@ class EngineSession(ABC):
     @abstractmethod
     async def close(self) -> None: ...
 
+    async def kill(self) -> None:
+        """``close`` tanpa penutupan rapi: hook penutup proyek (``SessionEnd``) tidak boleh sempat jalan."""
+        await self.close()
+
     async def answer_permission(self, request_id: str, decision: str) -> None:
         raise EngineError("unsupported")
 

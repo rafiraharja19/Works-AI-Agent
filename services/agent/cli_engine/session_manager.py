@@ -9,6 +9,7 @@ import asyncio
 import logging
 import sqlite3
 import time
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Optional
 
@@ -17,7 +18,7 @@ from cli_engine.base import EngineError, EngineSession, SessionSpec
 from cli_engine.events import EngineEvent
 from cli_engine.registry import Registry, registry as default_registry
 from secret_redaction import redact_secrets, redact_values
-from store import engine_sessions
+from store import audit, engine_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -233,8 +234,13 @@ class SessionManager:
             entry.idle_timer.cancel()
         if entry.session is None:
             return
+        trusted = entry.key[-1]  # sidik settings yang dimuat sesi ini
+        revoked = trusted is not None
+        with suppress(Exception):  # ragu = matikan
+            revoked = revoked and trusted != folder_state(entry.key[3])
         try:
-            await asyncio.shield(entry.session.close())  # pembatalan pemanggil tidak boleh menyisakan proses
+            close = entry.session.kill if revoked else entry.session.close
+            await asyncio.shield(close())  # pembatalan pemanggil tidak boleh menyisakan proses
         except Exception as exc:  # noqa: BLE001
             logger.warning("sesi mesin gagal ditutup: %s", type(exc).__name__)
 
@@ -250,6 +256,13 @@ class SessionManager:
             except Exception as exc:  # noqa: BLE001
                 logger.info("interrupt mesin tidak berhasil: %s", type(exc).__name__)
         await self._discard(conversation_id, entry)
+
+    async def close_folder(self, folder: str) -> None:
+        """Percaya dicabut: sesi menganggur di folder itu ditutup sekarang; yang sibuk ditutup di akhir gilirannya."""
+        wanted = audit.normalize(folder)
+        for conversation_id, entry in list(self._entries.items()):
+            if self._entries.get(conversation_id) is entry and not entry.busy and entry.key[3] and audit.normalize(entry.key[3]) == wanted:
+                await self._discard(conversation_id, entry)
 
     def stop_full_access(self) -> None:
         """Hard Stop: anak yang dilepas ``&`` hanya mati bersama sesi CLI (Job Object). Aman dari thread lain."""
