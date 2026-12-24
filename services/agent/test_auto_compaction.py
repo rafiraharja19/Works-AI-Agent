@@ -50,7 +50,7 @@ class AutoCompactionTests(ModelSwitchBase):
         return db.rows("SELECT id, content, created_at FROM messages WHERE conversation_id = ? AND content LIKE 'pesan %' ORDER BY created_at", (conv["id"],))
 
     def _turn(self, conv: dict, *, model: str = "unknown", generate=None, **kwargs) -> list[dict]:
-        _model(model, {"big": 100_000}.get(model))
+        _model(model, {"big": 100_000, "small": 8_000}.get(model))
         route = RouteResult(
             intent="general", complexity="simple", task_kind="TEXT", model=model, routing_mode="role",
             task_class="chat", gate_level="direct", gate_reasons=(),
@@ -116,11 +116,22 @@ class AutoCompactionTests(ModelSwitchBase):
         self.assertEqual((self.prompts, self._events(frames), self._row(conv)["compact_upto"]), ([], [], None))
 
     def test_trigger_a_at_eighty_percent_of_the_smallest_window(self) -> None:
-        conv = self._conversation(count=10, size=100)
+        conv = self._conversation(count=10, size=1400)
         with mock.patch.object(context_usage, "usage", return_value={"used_tokens": 80_000}):
             frames = self._turn(conv, model="big")
         self.assertEqual([e["status"] for e in self._events(frames)], ["compacted"])
         self.assertEqual(self._row(conv)["compact_upto"], self._message_rows(conv)[5]["created_at"])
+
+    def test_overhead_over_the_window_compacts_once_not_every_turn(self) -> None:  # A2
+        conv = self._conversation(count=8, size=100)
+        for row in self._message_rows(conv)[:4]:
+            db.execute("UPDATE messages SET content = content || ? WHERE id = ?", (" isi" * 500, row["id"]))
+        statuses = []
+        with mock.patch.object(context_usage, "usage", return_value={"used_tokens": 10_000}):  # prompt + tool + instruksi proyek
+            for _ in range(4):
+                statuses += [e["status"] for e in self._events(self._turn(conversations.get_or_create_conversation(conv["id"]), model="small"))]
+        self.assertEqual(statuses, ["compacted"])
+        self.assertEqual(len(self.prompts), 1)
 
     def test_unknown_window_disables_trigger_a(self) -> None:
         conv = self._conversation(count=10, size=100)

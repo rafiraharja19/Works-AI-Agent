@@ -33,6 +33,10 @@ def _triggered(conversation: dict, history: list, sent: int, summary: Optional[s
     windows = [window for window in map(context_manager._window, models) if window]
     if not windows:
         return False
+    # hanya riwayat yang bisa dikecilkan: overhead prompt/tool/instruksi sendiri tidak boleh memicu tiap giliran (31c.10, A2)
+    older = [t for t in history[: -compaction.KEEP_LAST] if str(t.get("created_at") or "") > covered]
+    if sum(conversation_summary.estimate_tokens(str(t.get("text") or "")) for t in older) < conversation_summary.MIN_TOKENS_TO_SUMMARIZE:
+        return False
     rows = [{"id": t.get("id"), "role": t.get("role"), "content": t.get("text"), "created_at": t.get("created_at")} for t in history]
     used = context_usage.usage({**conversation, "running_summary": summary}, rows)["used_tokens"]
     return used >= min(windows) * TRIGGER_RATIO
