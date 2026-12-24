@@ -11,11 +11,12 @@ export type ProjectTrust = {
   items: { file: string; kind: "hook" | "setting"; name: string; matcher: string | null; command: string | null }[];
   env: { file: string; name: string; value: string }[];
   files: { name: string; content: string | null; truncated: boolean; readable: boolean }[];
+  instructions: string[];
 };
 
 export const OPEN_EVENT = "works:folder-trust";
 
-/** Ada settings proyek yang bisa menjalankan sesuatu (dipercaya atau belum). */
+/** Ada settings atau petunjuk proyek yang perlu dipercaya (sudah atau belum). */
 export const hasProjectSettings = (state: ProjectTrust | null): state is ProjectTrust => Boolean(state?.folder && state.findings.length);
 
 export function openFolderTrust(conversationId: string, returnTo?: HTMLElement | null) {

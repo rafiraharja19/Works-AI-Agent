@@ -41,6 +41,7 @@ function trustState(extra: Partial<ProjectTrust> = {}): ProjectTrust {
     ],
     env: [variable("API_URL", "http://api.example"), variable("GREETING", "hi")],
     files: [{ name: ".claude/settings.json", content: '{"note": "<img src=x> **bold**"}', truncated: false, readable: true }],
+    instructions: [],
     ...extra,
   };
 }
@@ -127,13 +128,14 @@ describe("Folder trust", () => {
         items: [{ file: "s", kind: "hook", name: "PreToolUse", matcher: `Read${hidden}`, command: `echo ${hidden}` }],
         env: [variable(`A${hidden}`, hidden)],
         files: [{ name: ".claude/settings.json", content: hidden, truncated: false, readable: true }],
+        instructions: [`rules/${hidden}.md`],
       }),
     );
     show();
     await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: "View settings files" }));
     const text = screen.getByRole("dialog").textContent ?? "";
-    for (const part of [`CLAUDE.md: imports ${shown}`, `Before these tools: Read${shown}`, `echo ${shown}`, `A${shown}=${shown}`]) expect(text).toContain(part);
+    for (const part of [`CLAUDE.md: imports ${shown}`, `Before these tools: Read${shown}`, `echo ${shown}`, `A${shown}=${shown}`, `rules/${shown}.md`]) expect(text).toContain(part);
     for (const char of hidden) expect(text).not.toContain(char);
   });
 
@@ -228,6 +230,30 @@ describe("Folder trust", () => {
     expect(screen.getByRole("dialog").textContent).toContain(".claude/settings.json: not valid JSON");
     fireEvent.click(screen.getByRole("button", { name: "View settings files" }));
     expect(screen.getByRole("dialog").textContent).toContain("This file can't be shown.");
+  });
+
+  const LOADS = "Its instruction files can load other files in this folder, including secrets like .env, without asking.";
+  const NAMES = ["CLAUDE.md", "../AGENTS.md"];
+  const instructionOnly = () => trustState({ findings: NAMES.map((name) => `instructions: ${name}`), instructions: NAMES, items: [], env: [], files: [] });
+
+  it("asks about instruction files without talking about commands or broken files", async () => {
+    backend(instructionOnly());
+    show();
+    const dialog = await screen.findByRole("dialog", { name: "Trust this folder?" });
+    for (const text of ["Instruction files", "CLAUDE.md\n../AGENTS.md", LOADS, "Works does not ask again when instruction files change or new ones are added."]) expect(dialog.textContent).toContain(text);
+    for (const text of ["commands", "can't be trusted", "settings"]) expect(dialog.textContent).not.toContain(text);
+    expect((screen.getByRole("button", { name: "Trust folder" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("button", { name: "View settings files" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(await screen.findByText(OFF)).toBeTruthy();
+  });
+
+  it("says both things when a folder has commands and instruction files", async () => {
+    backend(trustState({ findings: [".claude/settings.json: hook SessionStart", "instructions: CLAUDE.md"], instructions: ["CLAUDE.md"] }));
+    show();
+    const dialog = await screen.findByRole("dialog");
+    for (const text of ["This folder has its own commands.", LOADS, "Instruction files", "Works asks again if these settings change"]) expect(dialog.textContent).toContain(text);
+    expect(screen.getByRole("button", { name: "View settings files" })).toBeTruthy();
   });
 
   it("scrolls only the middle: the title and the buttons stay outside", async () => {

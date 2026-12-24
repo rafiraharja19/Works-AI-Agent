@@ -84,6 +84,7 @@ function envWarnings(env: ProjectTrust["env"]) {
 
 function rows(state: ProjectTrust): [label: string, code: string][] {
   const found: [string, string][] = [];
+  if (state.instructions.length) found.push(["Instruction files", state.instructions.join("\n")]);
   for (const item of state.items) {
     if (item.kind === "hook") found.push([hookLabel(item.name, item.matcher), item.command ?? ""]);
     else if (item.name === "apiKeyHelper") found.push(["To get an API key", item.command ?? ""]);
@@ -190,7 +191,8 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
   const trusted = shown?.status === "trusted";
   const lines = shown ? rows(shown) : [];
   const warnings = shown ? envWarnings(shown.env) : [];
-  const broken = shown && !shown.trustable ? shown.findings.filter((finding) => !/: (hook|setting) /.test(finding)) : [];
+  const settings = shown?.findings.some((finding) => !finding.startsWith("instructions: ")) ?? false;
+  const broken = shown && !shown.trustable ? shown.findings.filter((finding) => !/^instructions: |: (hook|setting) /.test(finding)) : [];
 
   return (
     <>
@@ -232,7 +234,10 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
             </DialogHeader>
             {/* Only the middle scrolls, so the title and the buttons stay in view. */}
             <div data-folder-trust-body="" className="-mx-2 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-2">
-              <p className="text-body text-warning">This folder has its own commands. {trusted ? "They" : "If you trust it, they"} run on your computer without approval cards and can change commands you approved.</p>
+              {settings ? (
+                <p className="text-body text-warning">This folder has its own commands. {trusted ? "They" : "If you trust it, they"} run on your computer without approval cards and can change commands you approved.</p>
+              ) : null}
+              {shown.instructions.length ? <p className="text-body text-warning">Its instruction files can load other files in this folder, including secrets like .env, without asking.</p> : null}
               {warnings.length ? (
                 <ul data-folder-trust-warnings="" className="space-y-1 text-body text-warning">
                   {warnings.map((warning, index) => (
@@ -263,7 +268,9 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
                 </div>
               ) : null}
               <SettingsFiles key={shown.sha256} files={shown.files} />
-              <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}Works asks again if these settings change, but not if the scripts they run change.</p>
+              <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}
+                {settings ? "Works asks again if these settings change, but not if the scripts they run change." : "Works does not ask again when instruction files change or new ones are added."}
+              </p>
               {message ? (
                 <p role="alert" className="text-footnote text-destructive-text">
                   {message}

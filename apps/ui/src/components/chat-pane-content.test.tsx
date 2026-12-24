@@ -335,7 +335,7 @@ describe("37.3: dialog percaya folder sebelum giliran pertama", () => {
       "GET /api/conversations/c1/work-folder": { work_folder: "D:\\Projects\\toko" },
       "GET /api/conversations/c1/project-trust": {
         folder: "D:\\Projects\\toko", status: "untrusted", trustable: true, sha256: "aaa",
-        findings: [".claude/settings.json: hook SessionStart"], items: [], env: [], files: [],
+        findings: [".claude/settings.json: hook SessionStart"], items: [], env: [], files: [], instructions: [],
       },
       "GET /api/models": { selectable: [] },
     });
