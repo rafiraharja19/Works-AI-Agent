@@ -1,6 +1,6 @@
 # 37.3 izin satu pintu mesin CLI (2026-12-24)
 
-- Status: kode, dokumen, dan gerbang lokal selesai; PR [#1115](https://github.com/rafiraharja19/Works-AI-Agent/pull/1115) menunggu pemeriksaan ulang auditor, belum di-merge. Telegram, WhatsApp, dan email (sesi 2b-2) memakai PR terpisah.
+- Status: empat temuan audit akhir ditutup (bagian paling bawah); PR [#1115](https://github.com/rafiraharja19/Works-AI-Agent/pull/1115) belum di-merge. Telegram, WhatsApp, dan email (sesi 2b-2) memakai PR terpisah.
 - Cabang: `fase-37-3-izin-cli`
 - Rencana: [rencana](../design/rencana-fase-37-3-izin-cli.md). Keputusan: [ADR CLI](../design/adr-cli-di-chat.md). Aturan dan batas yang berlaku: [security-model.md bagian 21](../security-model.md).
 - Panggilan model nyata: 7 dari 8
@@ -144,3 +144,21 @@ Status dan bukti di bagian atas dokumen ini belum memuat hasil putaran ini. Paka
 1. Vitest `folder-trust`, `chat-pane-content`, `text-sweep`; typecheck; ESLint; build UI. (Sesudah perbaikan klik, baru `folder-trust` 24/24 dan build UI yang dijalankan ulang.)
 2. Perbarui badan PR #1115 (draf belum dikirim).
 3. Kawal `ci-ok` sampai hijau pada SHA terakhir. Jangan merge; auditor memeriksa sesudahnya.
+
+## Empat temuan audit akhir (25 Desember 2026)
+
+Bagian ini yang berlaku bila bertentangan dengan bagian di atas. Sumber: `audit-1115-d.md` di folder chat-scratch di atas.
+
+| Butir | Perbaikan | Commit |
+|---|---|---|
+| 1. Sidik tidak mengikat folder | sidik mencakup jalur kanonik folder; `PUT` dengan sidik folder lain 409 | `14bbce7c` |
+| 2. Perintah tersembunyi di nilai `env` | spasi putih apa pun dan metakarakter shell menampilkan nilai; nilai tersamar yang disebut setelan lain membuat folder tidak bisa dipercaya | `49e1778a` |
+| 3. Sesi lama sesudah percaya dicabut | id sesi yang memuat isi tepercaya ditandai `\|trusted` (tanpa ubah skema) dan dilupakan saat percaya hilang atau folder diganti | `044b9f11` |
+| 4. Dialog | catatan kaki selalu lengkap; `.claude/rules/` per berkas, maks 20 | `28d3745a` |
+
+- Tidak ada pola catatan sistem di chat, jadi hilangnya konteks CLI hanya ditulis di [security-model.md bagian 21](../security-model.md).
+- Cabut lalu percaya lagi sebelum ada giliran tetap meneruskan sesi lama (pelupaan terjadi saat sesi berikutnya dimulai).
+- Sesudah merge `origin/main` (`d00cec62`, hash kontrak rute dihitung ulang): `test_project_trust` 44, `test_claude_engine` 56, `test_cli_engine` 33, `test_cli_permissions` 61, `test_cli_cards` 22, `test_engine_turn` 11, `test_engine_sessions` 7, `test_engine_api` 6, `test_approval_policy` 26, `test_auto_mode` 18, `test_repo_hygiene` 10, `test_route_inventory` 3, `test_docs_sync` 4 lulus; `test_cli_real` 11/11 (CLI asli, API tiruan).
+- UI: Vitest `folder-trust`, `chat-pane-content`, `text-sweep` 35/35; typecheck; ESLint 0 error (92 peringatan se-workspace); build.
+- Panggilan model nyata di putaran ini: 0.
+
