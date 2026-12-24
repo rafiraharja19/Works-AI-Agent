@@ -73,7 +73,7 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 | `untrusted` | `untrusted.mark`, `run_context.mark_tainted`, `tools_local._full_access_refusal` | Di Full access tanda ini menentukan apa yang ditolak (keputusan 2) |
 | `audit_log` | `tools_local.audit_event` | Ditulis sebelum aksi jalan, dengan `source=full_access`, `mode`, `channel`, `tainted_by`. Gagal menulis = aksi dibatalkan |
 | Aksi browser | `browser_control.plan` (deny), `admit` (100 aksi, 5 tab), situs yang diblokir | Kartu "buka situs baru" dan "submit/unduh" hilang; batas angka tetap |
-| Hard Stop dan Stop | Hard Stop (`automation_pause.set_paused`: tray, Settings, `/pause`) menahan pemicu otomatis lewat `budget_guard.block_reason` dan menghentikan setiap run yang mode hidupnya Full access (`run_manager.stop_full_access`), termasuk subagen latar depan dan shell latar depan. Stop per run lewat `cancel_event` | Run Manual, Plan, dan Auto tidak dihentikan (K-14). Proses yang sudah dilepas (`run_shell` `background=true`, run `coding_agent`) tidak dihentikan. Yang sudah dikerjakan tidak dibatalkan mundur; Resume tidak menjalankan ulang run yang dihentikan |
+| Hard Stop dan Stop | Hard Stop (`automation_pause.set_paused`: tray, Settings, `/pause`) menahan pemicu otomatis lewat `budget_guard.block_reason` dan menghentikan setiap run yang mode hidupnya Full access (`run_manager.stop_full_access`), termasuk subagen latar depan dan shell latar depan. Stop per run lewat `cancel_event` | Run Manual, Plan, dan Auto tidak dihentikan (K-14). Proses lepas (`run_shell` `background=true`, run `coding_agent`) yang dimulai saat Full access ikut dihentikan (keputusan 2026-12-24). Yang sudah dikerjakan tidak dibatalkan mundur; Resume tidak menjalankan ulang run yang dihentikan |
 
 ## Giliran yang sudah membaca isi luar (keputusan 2)
 
@@ -212,8 +212,23 @@ Perubahan Hard Stop dan lampiran disetujui pemilik pada 2026-12-23.
 - **Hard Stop menghentikan run yang sedang Full access** (chat, jadwal, pemicu lain, beserta subagen dan shell latar depan), lewat satu fungsi yang dipakai tray, Settings, dan `/pause`. Ini pengecualian dari K-14; Manual, Plan, dan Auto tetap berjalan. Jeda tetap tersimpan walau satu run gagal dihentikan, dan kegagalannya dicatat di log. Resume tidak menjalankan ulang run yang dihentikan.
 - **Ringkasan lampiran tidak masuk prompt selama Full access.** Daftar berkas tersimpan hanya memuat id, nama, ukuran, dan tanggal, tanpa tanda `ext:attachment`; tanda dipasang saat isi benar-benar dibaca (`open_file`, `view_image`). Lampiran yang dikirim pada giliran itu tetap menandainya. Bila ringkasan sudah ada di prompt sebelum mode dinaikkan ke Full access, giliran itu tetap tercemar. Manual, Plan, dan Auto tidak berubah.
 
+## Perbaikan sesudah audit akhir (`docs/status/audit-31d-9.md`)
+
+- **F3, rantai workflow.** Semua langkah satu workflow run berbagi satu percakapan, jadi isi luar yang dibaca satu langkah sampai ke langkah sesudahnya lewat riwayat, dirujuk `{{steps.X.output}}` atau tidak. Aturannya: sekali satu giliran di run itu membaca isi luar, semua langkah sesudahnya mulai tercemar (`ext:workflow`). Langkah persetujuan, kartu, jeda, dan aplikasi yang dimulai ulang tidak membersihkannya; hanya run baru (percakapan baru) yang mulai bersih. Tandanya disimpan di JSON `workflow_runs.results` (`tainted`), tanpa migrasi. Jawaban kartu dan pesan di percakapan itu selagi run dijeda juga dihitung.
+- **Akibatnya:** workflow Full access yang membaca web lebih dulu tidak bisa menjalankan shell atau mengirim data di langkah berikutnya. Letakkan langkah shell sebelum langkah yang membaca isi luar.
+- **Langkah yang terputus** (aplikasi ditutup selagi berjalan) dijalankan ulang dalam keadaan tercemar, karena tidak diketahui apa yang sudah dibacanya.
+- `{{input}}` hanya diisi pemilik dari desktop; tidak ada pemicu luar yang memulai workflow.
+- Manual, Plan, dan Auto tidak berubah: tanda `ext:` hanya dilihat gerbang Full access.
+- **F1 dan F2, mode chat Bot.** `GET` mode dan baris percakapan (`effective_work_mode`) mengembalikan mode yang berlaku menurut kebijakan Tim/Bot, diturunkan ke Manual untuk percakapan orang lain atau perangkat jauh yang tidak boleh menyetujui. `PUT` mode di chat Bot ditolak `409 mode_set_on_bot`, dan pemilih mode terkunci di semua tingkat. Web Remote membaca baris percakapan saja; tidak ada rute Bot atau `…/mode` yang dibuka.
+
 ### Batas yang diketahui
 
-- Proses `run_shell` `background=true` dan run `coding_agent` yang sudah dilepas tidak dihentikan Hard Stop maupun Stop chat; hentikan lewat `process_manage` atau `coding_agent` `stop`.
+- Proses `run_shell` `background=true` dan run `coding_agent` yang sudah dilepas tidak dihentikan Stop chat. Hard Stop menghentikan yang dimulai saat Full access; sisanya lewat `process_manage` atau `coding_agent` `stop`.
 - Tombol Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya: `run_shell` hanya melihat `cancel_event` induk. Perintah itu selesai; aksi berikutnya tidak dijalankan. Stop chat dan Hard Stop mematikannya.
 
+## Keputusan pemilik sebelum rilis (2026-12-24)
+
+- **Hard Stop ikut menghentikan program latar belakang yang dimulai saat Full access**, beserta pohon anaknya, juga sesudah gilirannya selesai atau modenya diturunkan. Run `coding_agent` menjadi dibatalkan; worktree dan perubahannya tidak dihapus. Yang dimulai di Manual, Plan, atau Auto lanjut (K-14). Penanda dicatat di `process_manager.start` dari `work_mode.full_access_active()`.
+- **Dua batas diterima untuk rilis pertama:** Stop pada satu subagen tidak memutus shell yang sedang jalan, dan tanda isi luar hanya berlaku per giliran.
+- **F4 diperbaiki:** `POST /api/conversations` memakai kanal permintaan, jadi percakapan dari Web Remote mulai sebagai Manual.
+- **Batas jangkauan:** program yang dipisahkan sendiri oleh perintah latar depan atau lewat layanan lain (Task Scheduler, WMI) tidak terjangkau. Sisa proses dari sesi backend sebelumnya mati bersama backend (Job Object `KILL_ON_JOB_CLOSE`) atau dibunuh `reap_orphans` saat mulai; yang gagal dibunuh di sana dicoba lagi pada start berikutnya dan tidak dijangkau Hard Stop.

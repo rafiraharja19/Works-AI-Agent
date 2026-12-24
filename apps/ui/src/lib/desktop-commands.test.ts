@@ -46,6 +46,14 @@ describe("shortcut registry", () => {
     expect([search.mock.calls.length, toggle.mock.calls.length, navigate.mock.calls.length]).toEqual([1, 1, 0]);
   });
 
+  it("Ctrl+3 goes to Memory", () => {
+    const navigate = vi.fn();
+    const [, command] = GLOBAL_SHORTCUTS.find(([combo]) => combo === "mod+3")!;
+    expect(appCommands.find((item) => item.command === command)?.label).toBe("Go to Memory");
+    runAppCommand(command, navigate as never, vi.fn());
+    expect(navigate).toHaveBeenCalledWith({ to: "/memory" });
+  });
+
   it("UI-handled menu commands are menu-only and dispatch the app-command event", async () => {
     expect(GLOBAL_SHORTCUTS.map(([, command]) => command)).not.toContain("shortcuts");
     expect(GLOBAL_SHORTCUTS.map(([, command]) => command)).not.toContain("side-chat");

@@ -628,6 +628,7 @@ def run_subagent(
         conversation_id=parent.conversation_id,
         max_steps=profile["max_steps"],
         cancel_event=parent.cancel_event,
+        hard_stop=parent.hard_stop,
         subagent=True,
         work_mode=parent.work_mode,
         side_chat_id=parent.side_chat_id,

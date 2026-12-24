@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * (docs/design/works-design.md §8 dan Lampiran A A4). Panah naik/turun menggeser sorotan, Enter memilih, Esc menutup, Home/End ke ujung. Pilihan
  * memakai `role="option"` dengan `aria-selected`; pemicu `role="combobox"` membawa `aria-expanded`.
  */
-export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean; /** Pratinjau: baris opsi ditulis dengan font ini (pemilih font). */ fontFamily?: string; /** Alasan opsi dinonaktifkan atau penjelasan panjang; tampil sebagai tooltip bawaan. */ title?: string };
+export type SelectOption = { value: string; label: string; description?: string; /** Deskripsi dibungkus ke baris berikut, tidak dipotong. */ wrapDescription?: boolean; disabled?: boolean; /** Pratinjau: baris opsi ditulis dengan font ini (pemilih font). */ fontFamily?: string; /** Alasan opsi dinonaktifkan atau penjelasan panjang; tampil sebagai tooltip bawaan. */ title?: string };
 
 type SelectProps = {
   value: string;
@@ -115,7 +115,7 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-foreground" style={option.fontFamily ? { fontFamily: option.fontFamily } : undefined}>{option.label}</span>
-              {option.description ? <span className="block truncate text-caption leading-[1.35] text-muted-foreground">{option.description}</span> : null}
+              {option.description ? <span className={cn("block text-caption leading-[1.35] text-muted-foreground", !option.wrapDescription && "truncate")}>{option.description}</span> : null}
             </span>
             {option.value === value ? <Check aria-hidden="true" className="mt-0.5 icon-sm shrink-0 text-accent-link" /> : null}
           </div>

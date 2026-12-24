@@ -271,7 +271,7 @@ try {
         check(`[${theme} ${w}x${h}] Esc menutup panel samping saja`, (await inSettings()) && (await ev(`document.querySelector('[aria-label="Browse settings"]').getAttribute("aria-expanded")`)) === "false");
       }
     }
-    // kolom tengah: semua pane, termasuk Teams & bots (Team, Bots Profile, Soul & memory)
+    // kolom tengah: semua pane, termasuk Teams & bots (daftar, halaman Team, halaman Bot)
     for (const w of [1280, 1920]) {
       await size(w, w === 1920 ? 1080 : 800);
       const panes = await ev(`document.querySelectorAll('[data-settings-page] nav a').length`);
@@ -282,19 +282,20 @@ try {
       }
       await ev(`location.hash = "#/settings?section=teams"`);
       await sleep(1_200);
-      await centered(`[${theme} ${w}] kolom tengah: Team`);
+      await centered(`[${theme} ${w}] kolom tengah: daftar Teams & bots`);
       await shot(`${theme}-teams-${w}`);
-      check(`[${theme} ${w}] segmen Bots`, await click(byText("[data-settings-page] .settings-scale button, [data-settings-page] .settings-scale [role=radio]", "Bots")));
+      check(`[${theme} ${w}] buka Team`, await click(`document.querySelector("[data-settings-page] .settings-scale .card-link button")`));
       await sleep(1_200);
-      check(`[${theme} ${w}] buka bot`, await click(byText("[data-settings-page] .settings-scale button", "Open")));
+      await centered(`[${theme} ${w}] kolom tengah: Team`);
+      await shot(`${theme}-team-${w}`);
+      check(`[${theme} ${w}] buka bot`, await click(`[...document.querySelectorAll("[data-settings-page] .settings-scale section")].find((s) => s.querySelector("h2")?.textContent.trim() === "Bots")?.querySelector(".card-link button")`));
       await sleep(1_200);
-      await centered(`[${theme} ${w}] kolom tengah: Bots Profile`);
-      await shot(`${theme}-bots-profile-${w}`);
-      check(`[${theme} ${w}] segmen Soul & memory`, await click(byText("[data-settings-page] .settings-scale button, [data-settings-page] .settings-scale [role=radio]", "Soul & memory")));
-      await sleep(1_200);
-      await centered(`[${theme} ${w}] kolom tengah: Soul & memory`);
-      await shot(`${theme}-bots-soul-${w}`);
+      await centered(`[${theme} ${w}] kolom tengah: Bot`);
+      await shot(`${theme}-bot-${w}`);
     }
+    // Di halaman Team/Bot, Esc naik satu tingkat: kembali ke daftar dulu.
+    await ev(`location.hash = "#/settings?section=teams"`);
+    await sleep(600);
     await size(1280, 800);
     await key("Escape", 27);
     check(`[${theme}] Esc dari tautan langsung keluar dari Settings`, await waitFor(async () => !(await inSettings()), 8_000), await ev(`location.hash`));

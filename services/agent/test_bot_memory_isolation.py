@@ -6,7 +6,7 @@ import asyncio
 import os
 import re
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import agent_memory
@@ -44,7 +44,7 @@ def _make_conv(title: str, messages=(), *, team_id: str = "umum", bot_id: str | 
 
 def _build(message="Halo", *, route=ROUTE, summary="Ringkasan chat", prefs="Bahasa Indonesia.", stored="", bot_context=None, global_memory_text="", when=None, file_context=None):
     ctx = ContextResult(recent_history=[], current_intent="general", summary=summary)
-    fixed = when or datetime(2026, 12, 20, 10, 0, tzinfo=prompt_builder.WIB)
+    fixed = when or datetime(2026, 12, 20, 10, 0, tzinfo=timezone(timedelta(hours=7)))
     with mock.patch.object(prompt_builder, "datetime") as fake_dt:
         fake_dt.now.return_value = fixed
         return prompt_builder.build_prompt(
@@ -179,7 +179,7 @@ class PromptLayoutTests(BotMemoryBaseCase):
         self.assertEqual(text[match.end():].strip(), "")
 
         # Prefix caching: two turns with different messages & clocks share stable_part including <bot_soul>
-        other = _build("Pertanyaan kedua", bot_context=bot_ctx, stored="- id f1: plan.md", when=datetime(2026, 12, 21, 8, 15, tzinfo=prompt_builder.WIB))
+        other = _build("Pertanyaan kedua", bot_context=bot_ctx, stored="- id f1: plan.md", when=datetime(2026, 12, 21, 8, 15, tzinfo=timezone(timedelta(hours=7))))
         self.assertEqual(stable, other.system_instruction[: other.stable_prefix_chars])
         self.assertNotEqual(result.prompt_hash, _build("Rangkum sprint alpha").prompt_hash)
 

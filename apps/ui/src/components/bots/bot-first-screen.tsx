@@ -301,7 +301,8 @@ export function BotFirstScreen({
       onOpenSettings();
       return;
     }
-    void navigate({ to: "/settings", search: { section: "models" } });
+    const id = botId ?? resolvedBot?.id;
+    void navigate({ to: "/settings", search: { section: "teams", ...(id && resolvedTeam ? { team: resolvedTeam.id, bot: id } : {}) } });
   };
 
   return (

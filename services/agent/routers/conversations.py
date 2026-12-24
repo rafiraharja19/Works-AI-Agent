@@ -3,7 +3,7 @@
 import asyncio
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
@@ -13,6 +13,9 @@ import learning
 import memory_extract
 import provider_router
 import tools_todo
+import run_context
+import work_mode
+from channels import principal_for
 from cli_engine import live_cards
 from cli_engine.registry import registry as engine_registry
 from routers.engines import MODEL_ID
@@ -78,18 +81,33 @@ def _found(row: Optional[dict]) -> dict:
     return row
 
 
+def _with_shown_mode(rows: list[dict], request: Request) -> None:
+    """Chat Bot: tambahkan ``effective_work_mode`` (Web Remote tidak boleh membaca rute Bot maupun `…/mode`)."""
+    principal = principal_for(request)
+    for row in rows:
+        shown = work_mode.shown_mode(row, principal.channel, principal.id)
+        if shown:
+            row["effective_work_mode"] = shown
+
+
 # Rute statis dideklarasikan sebelum rute `{conversation_id}`.
 
 
 @router.get("/api/conversations")
 async def list_conversations(
+    request: Request,
     archived: bool = False,
     q: str = Query(default="", max_length=200),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     channel: Optional[Literal["desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook"]] = None,
 ) -> dict:
-    return await asyncio.to_thread(lambda: chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel))
+    def work() -> dict:
+        page = chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel)
+        _with_shown_mode(page["conversations"], request)
+        return page
+
+    return await asyncio.to_thread(work)
 
 
 @router.get("/api/conversations/latest")
@@ -118,23 +136,27 @@ async def delete_all(confirm: str = Query(default="")) -> dict:
 
 
 @router.post("/api/conversations", status_code=201)
-async def create_conversation() -> dict:
+async def create_conversation(request: Request) -> dict:
+    channel = principal_for(request).channel
     def work() -> dict:
         created = chat_data.create_conversation()
         try:
-            import work_mode
-
-            work_mode.inherit_for_new(created["id"])  # percakapan baru memakai mode terakhir (Fase 18.1), sama seperti yang dibuat lewat chat
+            work_mode.inherit_for_new(created["id"], channel)  # mode terakhir hanya untuk desktop (Fase 18.1), sama seperti yang dibuat lewat chat
             return {**created, "work_mode": work_mode.get(created["id"])}
         except Exception:  # noqa: BLE001 - pewarisan mode tidak boleh menggagalkan pembuatan percakapan
             return created
 
-    return {"conversation": await asyncio.to_thread(work)}
+    return {"conversation": await asyncio.to_thread(run_context.run_in_channel, channel, work)}
 
 
 @router.get("/api/conversations/{conversation_id}")
-async def read_conversation(conversation_id: str) -> dict:
-    return {"conversation": _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))}
+async def read_conversation(conversation_id: str, request: Request) -> dict:
+    def work() -> dict:
+        row = _found(chat_data.get_conversation(conversation_id))
+        _with_shown_mode([row], request)
+        return {"conversation": row}
+
+    return await asyncio.to_thread(work)
 
 
 @router.patch("/api/conversations/{conversation_id}")

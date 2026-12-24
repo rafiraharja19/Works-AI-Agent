@@ -119,7 +119,7 @@ try {
   check("Ctrl+K membuka Search", Boolean(await waitFor(searchOpen, 5000)));
   writeFileSync(join(outDir, "g2-search.png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
   await closeSearch();
-  for (const [digit, route] of [["1", "#/chat"], ["2", "#/inbox"], ["3", "#/knowledge"], ["4", "#/tasks"]]) {
+  for (const [digit, route] of [["1", "#/chat"], ["2", "#/inbox"], ["3", "#/memory"], ["4", "#/tasks"]]) {
     await key(digit, `Digit${digit}`, 48 + Number(digit));
     check(`Ctrl+${digit} → ${route}`, Boolean(await waitFor(async () => (await hash()).startsWith(route), 5000)), await hash());
   }

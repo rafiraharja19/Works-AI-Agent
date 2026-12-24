@@ -18,6 +18,8 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideChatWindowRouteImport } from './routes/side-chat-window'
 import { Route as SkillsToolsRouteImport } from './routes/skills-tools'
 import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as MemoryIndexRouteImport } from './routes/memory.index'
+import { Route as MemoryIdRouteImport } from './routes/memory.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +66,16 @@ const TasksRoute = TasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MemoryIndexRoute = MemoryIndexRouteImport.update({
+  id: '/memory/',
+  path: '/memory/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemoryIdRoute = MemoryIdRouteImport.update({
+  id: '/memory/$id',
+  path: '/memory/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +87,8 @@ export interface FileRoutesByFullPath {
   '/side-chat-window': typeof SideChatWindowRoute
   '/skills-tools': typeof SkillsToolsRoute
   '/tasks': typeof TasksRoute
+  '/memory/$id': typeof MemoryIdRoute
+  '/memory/': typeof MemoryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +100,8 @@ export interface FileRoutesByTo {
   '/side-chat-window': typeof SideChatWindowRoute
   '/skills-tools': typeof SkillsToolsRoute
   '/tasks': typeof TasksRoute
+  '/memory/$id': typeof MemoryIdRoute
+  '/memory': typeof MemoryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +114,8 @@ export interface FileRoutesById {
   '/side-chat-window': typeof SideChatWindowRoute
   '/skills-tools': typeof SkillsToolsRoute
   '/tasks': typeof TasksRoute
+  '/memory/$id': typeof MemoryIdRoute
+  '/memory/': typeof MemoryIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +129,8 @@ export interface FileRouteTypes {
     | '/side-chat-window'
     | '/skills-tools'
     | '/tasks'
+    | '/memory/$id'
+    | '/memory/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +142,8 @@ export interface FileRouteTypes {
     | '/side-chat-window'
     | '/skills-tools'
     | '/tasks'
+    | '/memory/$id'
+    | '/memory'
   id:
     | '__root__'
     | '/'
@@ -133,6 +155,8 @@ export interface FileRouteTypes {
     | '/side-chat-window'
     | '/skills-tools'
     | '/tasks'
+    | '/memory/$id'
+    | '/memory/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +169,8 @@ export interface RootRouteChildren {
   SideChatWindowRoute: typeof SideChatWindowRoute
   SkillsToolsRoute: typeof SkillsToolsRoute
   TasksRoute: typeof TasksRoute
+  MemoryIdRoute: typeof MemoryIdRoute
+  MemoryIndexRoute: typeof MemoryIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +238,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/memory/': {
+      id: '/memory/'
+      path: '/memory'
+      fullPath: '/memory/'
+      preLoaderRoute: typeof MemoryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/memory/$id': {
+      id: '/memory/$id'
+      path: '/memory/$id'
+      fullPath: '/memory/$id'
+      preLoaderRoute: typeof MemoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +265,8 @@ const rootRouteChildren: RootRouteChildren = {
   SideChatWindowRoute: SideChatWindowRoute,
   SkillsToolsRoute: SkillsToolsRoute,
   TasksRoute: TasksRoute,
+  MemoryIdRoute: MemoryIdRoute,
+  MemoryIndexRoute: MemoryIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -46,23 +46,23 @@ function backend(overview = OVERVIEW) {
 }
 
 describe("Learning card (moved to Personal)", () => {
-  it("explains why a memory is waiting, per source, and drops the 'moved here' note", async () => {
-    const kinds = { web: "this chat read a web page", browser: "this chat used the browser", attachment: "this chat looked at an attachment", outside_file: "this chat read a file outside your work folder" };
-    for (const [kind, text] of Object.entries(kinds)) {
-      waiting = [{ ...HELD, source_kind: kind }];
-      backend();
-      renderWithApp(<LearningCard />);
-      expect(await screen.findByText(`Not saved automatically: ${text}. Check that it is really about you.`)).toBeTruthy();
-      expect(screen.queryByText(/moved here from/)).toBeNull();
-      cleanup();
-    }
-  });
-
-  it("keeps the plain text for a waiting memory with no reason", async () => {
-    waiting = [{ ...HELD, reason: null, source_kind: null }];
+  it("keeps memory suggestions out and links to them in Memory with a count", async () => {
+    waiting = [HELD, { ...HELD, id: 4 }, ...PENDING];
     backend();
     renderWithApp(<LearningCard />);
-    expect(await screen.findByText("Saved to memory when you approve.")).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Review 2 in Memory" });
+    expect(link.getAttribute("href")).toBe("/memory?section=suggested");
+    expect(screen.getByText("laporan-jumat")).toBeTruthy();
+    expect(screen.queryByText(HELD.payload.content)).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
+  });
+
+  it("shows the Memory link, not the empty state, when only memories wait", async () => {
+    waiting = [HELD];
+    backend();
+    renderWithApp(<LearningCard />);
+    expect(await screen.findByRole("link", { name: "Review 1 in Memory" })).toBeTruthy();
+    expect(screen.queryByText("No suggestions waiting for you.")).toBeNull();
   });
 
   it("is on by default with no daily limit, and shows what was learned and what waits", async () => {

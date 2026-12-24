@@ -133,8 +133,8 @@ Tahap E2 mengubah tampilan baris E3–E5 yang memakai komponen bersama; baris it
 | S112 | routes/settings.tsx:322 | toolbar | K5 | dikecualikan | E3 | tidak perlu | garis struktur, tetap penuh |
 | S113 | components/settings/pane-nav.tsx:59 | nav "On this pane" sticky | K5 | dikecualikan | E3 | tidak perlu | garis struktur, tetap penuh |
 | H1 | kit.tsx:25-61 | Card (@deprecated) | K7 | dikecualikan | E2 | tidak perlu | tanpa kartu atau tanpa garis isian; hanya ikut token |
-| H2 | kit.tsx:75-90 | PaneCard | K1 | diubah | E2 | belum | judul keluar kartu, garis menjorok |
-| H3 | kit.tsx:92-132 | Row, PaneRow, FormRow | K1 | diubah | E2 | belum | judul keluar kartu, garis menjorok |
+| H2 | kit.tsx:75-90 | PaneCard | K1 | diubah | E2 | terpasang (#1097) | judul keluar kartu, garis menjorok |
+| H3 | kit.tsx:92-132 | Row, PaneRow, FormRow | K1 | diubah | E2 | terpasang (#1097) | judul keluar kartu, garis menjorok |
 | H4 | kit.tsx:152 | Badge | K7 | dikecualikan | E2 | tidak perlu | tanpa kartu atau tanpa garis isian; hanya ikut token |
 | H5 | kit.tsx:64 | PaneHeading | K1 | dikecualikan | E2 | tidak perlu | PaneHeading sudah di luar kartu |
 | H6 | ui/switch.tsx:62 | SwitchRow | K7 | dikecualikan | E2 | tidak perlu | tanpa kartu atau tanpa garis isian; hanya ikut token |

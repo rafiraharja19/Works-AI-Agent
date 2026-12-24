@@ -45,7 +45,11 @@ export type BotRecord = BotSummary & {
   team_id: string;
   description: string;
   policy?: Record<string, unknown> | null;
+  notify_prefs?: BotNotifyPrefs | null;
 };
+
+/** Notifikasi per Bot (35.7b). Kunci yang tidak ada berarti bawaan: tidak dibisukan, ketiga jenis menyala. */
+export type BotNotifyPrefs = { muted?: boolean; needs_attention?: boolean; done?: boolean; failed?: boolean };
 
 /** `FieldPolicy` dari `bot_policy` (server): UI menampilkannya apa adanya, tidak menghitung ulang. */
 export type PolicyField<T> = {
@@ -132,6 +136,7 @@ export type BotTeamUpdateInput = Partial<
 >;
 
 export type BotUpdateInput = Partial<AvatarFields> & {
+  notify_prefs?: BotNotifyPrefs;
   name?: string;
   description?: string;
   color_from?: string;
@@ -196,6 +201,8 @@ export type BotTeamCreateResponse = {
 
 export type BotDetailResponse = {
   bot: BotRecord;
+  /** Team sedang dibisukan atau dalam jam tenang (dihitung server). */
+  team_silenced?: boolean;
   policy: (Record<string, unknown> & { fields?: BotPolicyFields }) | null;
   docs?: {
     soul?: BotDoc | null;
@@ -323,6 +330,9 @@ export function formatRoleTag(roleTag: string | null | undefined): string {
     .map((part) => (part.length <= 2 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
     .join(" ");
 }
+
+/** Urutan batas mode kerja; harus sama dengan `bot_policy.WORK_MODE_ORDER` (dijaga work-mode-rank.test.ts). */
+export const WORK_MODE_RANK: Record<BotWorkMode, number> = { plan: 0, manual: 1, auto: 2, full_access: 3 };
 
 export function formatWorkModeLabel(mode: string | null | undefined): string {
   switch (mode) {

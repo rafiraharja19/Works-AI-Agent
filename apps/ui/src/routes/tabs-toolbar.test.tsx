@@ -51,33 +51,6 @@ describe("AppToolbar tabs slot", () => {
   });
 });
 
-describe("Knowledge page", () => {
-  it("shows its sections as a segmented control in the toolbar and switches with the URL", async () => {
-    const router = await renderAt("/knowledge?tab=memory");
-    const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Memory", "Skills & tools"]);
-    expect(within(group).getByRole("radio", { name: "Memory" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("heading", { level: 1 }).closest("header")!.contains(group)).toBe(true);
-    fireEvent.click(within(group).getByRole("radio", { name: "Skills & tools" }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "skills" }));
-    expect(router.state.location.pathname).toBe("/knowledge");
-  });
-
-  it("the removed Search tab link falls back to Memory", async () => {
-    const router = await renderAt("/knowledge?tab=search");
-    const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
-    expect(within(group).queryByRole("radio", { name: "Search" })).toBeNull();
-    expect(within(group).getByRole("radio", { name: "Memory" }).getAttribute("aria-checked")).toBe("true");
-    expect(router.state.location.pathname).toBe("/knowledge");
-  });
-
-  it("has no underlined tab strip any more", async () => {
-    await renderAt("/knowledge?tab=memory");
-    await screen.findByRole("radiogroup", { name: "Knowledge sections" });
-    expect(screen.queryByRole("navigation", { name: "Knowledge sections" })).toBeNull();
-  });
-});
-
 describe("Tasks page", () => {
   it("shows four sections, and Audit log only in Developer mode", async () => {
     window.localStorage.removeItem("works.developerMode");
@@ -111,8 +84,8 @@ describe("Tasks page", () => {
 describe("source", () => {
   const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta.url), "utf8");
 
-  it("knowledge.tsx and tasks.tsx no longer draw underlined tabs", () => {
-    for (const file of ["knowledge.tsx", "tasks.tsx"]) {
+  it("skills-tools.tsx and tasks.tsx no longer draw underlined tabs", () => {
+    for (const file of ["skills-tools.tsx", "tasks.tsx"]) {
       const source = read(file);
       expect(source, file).toContain("SegmentedControl");
       expect(source, file).not.toContain("border-b-2");

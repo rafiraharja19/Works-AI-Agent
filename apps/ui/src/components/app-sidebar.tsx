@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ChevronDown, ChevronRight, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
+import { Brain, ChevronDown, ChevronRight, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Wrench, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
+import { useMemorySuggestions } from "@/components/knowledge/memory-data";
+import { useWaitingCount } from "@/components/knowledge/tab-counts";
 import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
@@ -20,7 +22,7 @@ import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
 /**
- * Sidebar navigasi aplikasi (docs/design/works-design.md §7, Lampiran A A3.1): Chat, Inbox (dengan badge), Knowledge, Tasks; Settings di
+ * Sidebar navigasi aplikasi (docs/design/works-design.md §7, Lampiran A A3.1): Chat, Inbox, Memory, Skills & tools (ketiganya dengan angka), Tasks; Settings di
  * bawah. Di layar ≥ 900 px menempel di kiri; di layar sempit tampil sebagai overlay modal yang dibuka dari bilah atas.
  */
 type AppSidebarProps = {
@@ -151,11 +153,11 @@ function SidebarLogo({ wordmark = true }: { wordmark?: boolean }) {
 }
 
 /** Rail: badge teks pindah ke sudut ikon (`top:2px; right:0`, mockup `.rail .bd`). */
-function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean }) {
-  if (pending <= 0) return null;
+function CountBadge({ count, noun = "waiting", rail = false }: { count: number; noun?: string; rail?: boolean }) {
+  if (count <= 0) return null;
   return (
     <span
-      aria-label={`${pending} waiting`}
+      aria-label={`${count} ${noun}`}
       className={cn(
         "inline-flex items-center justify-center rounded-full text-caption",
         rail
@@ -163,7 +165,7 @@ function InboxBadge({ pending, rail = false }: { pending: number; rail?: boolean
           : "ml-auto min-w-[18px] bg-shell-selected [.active_&]:bg-shell px-1.5 py-px text-foreground",
       )}
     >
-      {pending > 99 ? "99+" : pending}
+      {count > 99 ? "99+" : count}
     </span>
   );
 }
@@ -174,6 +176,8 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
   const [sections, toggleSection] = useSidebarSections();
   const [createTeamOpen, setCreateTeamOpen] = useState(false);
   const [createBotTeamId, setCreateBotTeamId] = useState<string | null>(null);
+  const suggested = useMemorySuggestions(30_000).data?.length ?? 0;
+  const waiting = useWaitingCount(30_000);
   const railClass = rail ? "items-center [&_a]:relative [&_a]:size-9 [&_a]:min-h-9 [&_button]:size-9 [&_button]:min-h-9 [&_a]:justify-center [&_button]:justify-center [&_a]:p-0 [&_button]:p-0 [&_.nav-label]:sr-only" : "";
   return (
     <>
@@ -210,11 +214,17 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         <Link to="/inbox" className={rowClass} onClick={onNavigate}>
           <Inbox aria-hidden="true" />
           <span className="nav-label">Inbox</span>
-          <InboxBadge pending={pending} rail={rail} />
+          <CountBadge count={pending} rail={rail} />
         </Link>
-        <Link to="/knowledge" search={{ tab: "memory" }} className={rowClass} onClick={onNavigate}>
-          <BookOpen aria-hidden="true" />
-          <span className="nav-label">Knowledge</span>
+        <Link to="/memory" className={rowClass} onClick={onNavigate}>
+          <Brain aria-hidden="true" />
+          <span className="nav-label">Memory</span>
+          <CountBadge count={suggested} noun="suggested" rail={rail} />
+        </Link>
+        <Link to="/skills-tools" search={{ tab: "installed" }} activeOptions={{ includeSearch: false }} className={rowClass} onClick={onNavigate}>
+          <Wrench aria-hidden="true" />
+          <span className="nav-label">Skills &amp; tools</span>
+          <CountBadge count={waiting} rail={rail} />
         </Link>
         <Link to="/tasks" search={{ tab: "scheduled" }} className={rowClass} onClick={onNavigate}>
           <ListChecks aria-hidden="true" />

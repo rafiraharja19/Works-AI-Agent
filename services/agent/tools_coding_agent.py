@@ -221,6 +221,10 @@ def _watch(run_id: str, info: process_manager.ProcInfo) -> None:
                 tampered = _repo_tampered(run_id)
                 _complete(run_id, "failed", error="The agent ran out of time and was stopped." + (" " + TAMPER_MESSAGE if tampered else ""), error_kind="repo_tampered" if tampered else "timeout", exit_code=info.exit_code)
                 return
+        if info.hard_stopped:  # Hard Stop: dihentikan pemilik, bukan gagal; worktree dibiarkan
+            agent_runs.finish(run_id, "cancelled")
+            _audit("executed", f"Hard Stop menghentikan agent {run_id[:8]}", {"run_id": run_id})
+            return
         output = process_manager.output(info, max_chars=external_agents.MAX_OUTPUT_CHARS)["output"]
         result = external_agents.parse_result(output, info.exit_code)
         if _repo_tampered(run_id):
@@ -260,7 +264,7 @@ def _complete(run_id: str, status: str, *, summary: str = "", error: Optional[st
     body = redact_secrets(f"{row.get('title', '')}: {row.get('summary') or row.get('error') or ''}")[:NOTIFY_BODY_CHARS]
     for channel in NOTIFY_CHANNELS:
         try:
-            job_store.add_notification(channel, event, title, body, dedupe_key=run_status.dedupe_key("agent_run", run_id, status))
+            job_store.add_notification(channel, event, title, body, dedupe_key=run_status.dedupe_key("agent_run", run_id, status), conversation_id=row.get("conversation_id"))
         except Exception as exc:  # noqa: BLE001
             logger.warning("notifikasi agent coding gagal: %s", type(exc).__name__)
 

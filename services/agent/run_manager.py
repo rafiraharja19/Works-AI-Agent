@@ -109,6 +109,7 @@ class Run:
     is_side_chat: bool = False
     team_id: Optional[str] = None  # id Tim Bot aktif (Fase 35.4)
     bot_id: Optional[str] = None  # id Bot aktif (Fase 35.4)
+    hard_stop: threading.Event = field(default_factory=threading.Event)
     context: Optional[run_context.RunContext] = None  # diisi _drive; dibaca Hard Stop untuk mode hidup tugas ini
     hard_stops: int = 0  # jumlah Hard Stop saat tugas dibuat
     hold_seq: Optional[int] = None  # frame kartu izin hidup yang belum dijawab (37.3): langganan berhenti sesudahnya
@@ -246,7 +247,7 @@ class RunManager:
         status, error = "completed", None
         saw_error = False
         budget = None
-        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat, team_id=run.team_id, bot_id=run.bot_id))
+        run_context.set_current(run_context.RunContext(channel=run.channel, task_id=run.task_id or run.id, conversation_id=run.conversation_id, max_steps=run.max_steps, cancel_event=run.cancel_event, hard_stop=run.hard_stop, route=run.route, work_mode=run.work_mode, envelope=run.envelope, outcome=run.outcome, side_chat_id=run.side_chat_id, is_side_chat=run.is_side_chat, team_id=run.team_id, bot_id=run.bot_id))
         if run.tainted_by:
             untrusted.mark_tainted(run.tainted_by)
         started = run.context = run_context.current()
@@ -306,6 +307,13 @@ class RunManager:
                     await asyncio.to_thread(side_proposals.flush_queue, run.conversation_id)
                 except Exception as exc:  # noqa: BLE001 - kegagalan flush tidak boleh mengubah status Run; antrean tetap `queued`
                     logger.warning("flush antrean side chat gagal: %s", type(exc).__name__)
+                if run.outcome.get(run_context.TAINT_KEY):
+                    try:  # ADR 31d: isi luar di percakapan workflow mewarisi ke langkah berikutnya
+                        import workflows  # impor lokal: hindari siklus impor saat startup
+
+                        await asyncio.to_thread(workflows.note_taint, run.conversation_id)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("tanda isi luar workflow tidak tersimpan: %s", type(exc).__name__)
             for queue in run.subscribers:
                 queue.put_nowait(None)
             asyncio.get_running_loop().call_later(keep_seconds(), self.runs.pop, run.id, None)
@@ -414,6 +422,7 @@ class RunManager:
         """Hard Stop (31d.1, pengecualian K-14): hentikan tugas yang sekarang boleh bertindak tanpa kartu. Aman dari thread lain."""
         self._hard_stops += 1
         for run in list(self.runs.values()):
+            run.hard_stop.set()  # juga untuk tugas selesai: thread tool-nya bisa masih memulai proses
             if run.finished or run.task is None or run.context is None:
                 continue
             try:

@@ -6,6 +6,7 @@ dapat dilakukan pengguna lewat UI/API, bukan oleh model dan bukan lewat kanal ch
 
 import asyncio
 import logging
+import os
 import sqlite3
 import threading
 from typing import Any, Literal, Optional
@@ -20,6 +21,7 @@ import mcp_manager
 import mcp_oauth
 import mcp_secrets
 import osv_check
+import permissions
 import secret_store
 from store import audit, db
 from store import mcp as mcp_store
@@ -33,6 +35,13 @@ class FolderRequest(BaseModel):
 
     path: str = Field(min_length=1, max_length=1024)
     access: Literal["read", "readwrite"] = "read"
+
+
+class FileAccessRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=1, max_length=4096)
+    conversation_id: Optional[str] = Field(default=None, max_length=64)
 
 
 class McpServerRequest(BaseModel):
@@ -100,6 +109,24 @@ async def remove_folder(path: str = Query(min_length=1)) -> dict:
     await asyncio.to_thread(db.execute, "DELETE FROM instruction_folders WHERE path = ?", (audit.normalize(path),))  # instruksi proyek ikut mati (15.4-f)
     await asyncio.to_thread(_record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
     return {"removed": True}
+
+
+def _file_access(path: str, conversation_id: Optional[str]) -> dict:
+    canonical = audit.normalize(path)
+    return {
+        "inside": permissions.inside_allowed(canonical, "read", conversation_id),
+        "forbidden": permissions.forbidden_reason(canonical) is not None,
+        # False = jalur masih lewat tautan/``..`` atau berubah sejak diselesaikan proses utama: keputusan ini bukan untuk berkas yang akan dibuka.
+        "canonical": os.path.normcase(path) == canonical,
+    }
+
+
+@router.post("/api/permissions/file-access")
+async def file_access(body: FileAccessRequest) -> dict:
+    """34.18a: keputusan saja untuk pratinjau berkas; isi dibaca proses utama Electron. Tidak ada di daftar putih perangkat remote."""
+    if "\x00" in body.path:
+        raise api_error(400, "invalid_path", "That path is not valid.")
+    return await asyncio.to_thread(_file_access, body.path, body.conversation_id)
 
 
 @router.get("/api/audit")

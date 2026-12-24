@@ -790,6 +790,20 @@ Agar Fase 33 tetap terisolasi dan tidak memutus fitur side chat sebelum Fase 34 
   - Komponen drawer lama `components/side-chat-layout.tsx`, `components/side-chat-layout-menu.tsx`, `lib/side-chat/layout.ts` (mode kiri/kanan/atas/bawah/mengambang lama) **dipensiunkan dan dihapus**, bersama rujukan `sidePanelOpen` di `routes/chat.tsx` (`marginCardsAllowed`).
   - `apps/desktop/src/side-chat-window.mjs`, `apps/ui/src/components/side-chat-window.tsx`, dan `apps/ui/src/routes/side-chat-window.tsx` **dipertahankan** untuk aksi `Pop out to window` (KP-4), dengan header teks baru (mengganti "nothing here is added to it") dan komponen konten side chat yang sama dengan tab `side-chat`.
 
+#### 7. Baca dan pantau berkas untuk `file-preview` (34.18a, PB-1 sampai PB-5)
+Renderer hanya meminta; proses utama membaca (`apps/desktop/src/file-preview-ipc.mjs`); backend hanya memutuskan. Jembatan: `window.works.desktop.files` (tipe `DesktopFiles` di `apps/ui/src/lib/api.ts`). Tab belum menampilkan isi (34.18b).
+
+| IPC | Argumen | Hasil |
+|---|---|---|
+| `file:read` | `path`, `conversationId` | `{ok, path, size, mtimeMs, binary, content}`; `content` = `null` bila biner |
+| `file:watch` | `path`, `conversationId` | `{ok, id}`; peristiwa `file:changed` hanya membawa `id` |
+| `file:unwatch` | `id` | - |
+| `file:pick` | tanpa argumen | `{ok, path}`; satu-satunya cara memberi izin per berkas di luar folder |
+
+Gagal: `{ok:false, code}` dengan `invalid_path`, `denied`, `forbidden`, `not_found`, `not_file`, `too_large`, `changed`, `unreadable`, `unavailable`, `limit`, `canceled`.
+
+Keputusan akses: `POST /api/permissions/file-access` menjawab `{inside, forbidden, canonical}` dari folder izin, folder kerja percakapan, dan `forbidden_reason`; tidak pernah mengembalikan isi dan tidak ada di daftar rute perangkat remote. Folder izin dan folder kerja sendiri bisa ditambah oleh UI lewat API yang sudah ada, tanpa dialog ([security-model.md](security-model.md) §22).
+
 ---
 
 ### 15.3 Rincian teknis Side Chat, Terminal & Browser (Fase 34)
@@ -1023,7 +1037,7 @@ Seluruh keputusan berikut sudah ditetapkan pemilik dan menjadi pagar rancangan F
 | **35.5b** | `rencana-fase-31b-31d.md` | Tempelan audit B4 (per Team): papan Item / Needs you, pertanyaan + pilihan, *stale after*, antre follow-up saat Bot bekerja. |
 | **35.6b** | `rencana-fase-31b-31d.md` | Tempelan audit S17 + C3 per Bot: Soul + Memory per Bot (lihat, tambah, lupakan, riwayat per sumber, resolusi konflik). |
 | **35.6c** | `rencana-fase-31b-31d.md` | Tempelan audit B5: Look-around per Bot + Memory upkeep per Bot dengan Undo dan mati otomatis setelah 10 gagal berturut-turut. |
-| **35.7b** | `rencana-fase-31b-31d.md` | Tempelan audit S18 + S19: *Who can ask* per Bot (Telegram/WhatsApp/Email) dan notifikasi granular per Bot. |
+| **35.7b** | `rencana-fase-31b-31d.md` | Tempelan audit S19: notifikasi granular per Bot. S18 (*Who can ask*) dipindah ke 35.7c, menunggu ADR (keputusan pemilik 2026-12-22). |
 | **35.8b** | `rencana-fase-31b-31d.md` | Tempelan audit O9 + paket templat tim + bot (reproduksi bug, triase CI, standup, dsb.), disalin sekali, jadwal mulai mati. |
 
 ---
@@ -1357,7 +1371,7 @@ Audit §18.2 menemukan dua jebakan nyata pada kode `main` saat memindahkan layou
    * Ekspor templat `.md` (`35.3`) hanya mengekspor struktur Team, daftar bot, `SOUL`, dan daftar skill/tool — **tidak pernah** mengekspor `MEMORY` bot, catatan pribadi, riwayat chat, atau rahasia.
 4. **Kanal remote (`35.4 🔒`, `35.7b`):**
    * Perintah `/tim <nama>` (alias `/team <nama>`) di Telegram/WhatsApp hanya mengarahkan percakapan kanal ke Team yang ada; jika tidak diatur, diarahkan ke `"umum"`.
-   * *Who can ask* (`35.7b`) dievaluasi di gateway kanal sebelum membuat giliran bot: bawaan `owner_only` (hanya ID pemilik yang terverifikasi); jika allowlist diaktifkan, pengirim luar allowlist ditolak diam-diam/pesan singkat tanpa membocorkan profil bot.
+   * *Who can ask* (`35.7c`, menunggu ADR; belum dibangun) dievaluasi di gateway kanal sebelum membuat giliran bot: bawaan `owner_only` (hanya ID pemilik yang terverifikasi); jika allowlist diaktifkan, pengirim luar allowlist ditolak diam-diam/pesan singkat tanpa membocorkan profil bot.
 
 ---
 

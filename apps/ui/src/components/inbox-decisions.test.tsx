@@ -90,15 +90,15 @@ describe("Inbox decisions (8.4)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/supervisor/tools/csv_diff/approve")).toBe(true));
   });
-  it("links a waiting tool and a skill proposal to Knowledge's Waiting view, where Approve is", async () => {
+  it("links a waiting tool and a skill proposal to the Waiting view of Skills & tools, where Approve is", async () => {
     const tool = { id: "tool:csv_diff", kind: "tool", title: "Tool: csv_diff", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
     const skill = { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
     stubBackend({ "GET /api/inbox": { count: 2, items: [tool, skill] } });
     renderWithApp(<InboxPage />);
     const review = await screen.findByRole("link", { name: "Review" });
     const install = screen.getByRole("link", { name: "Review and install" });
-    expect(review.getAttribute("href")).toBe("/knowledge?tab=skills&view=waiting");
-    expect(install.getAttribute("href")).toBe("/knowledge?tab=skills&view=waiting");
+    expect(review.getAttribute("href")).toBe("/skills-tools?tab=waiting");
+    expect(install.getAttribute("href")).toBe("/skills-tools?tab=waiting");
   });
   it("clamps the description to two lines with the full text in a tooltip, and shows the target in mono", async () => {
     const long = "Run a very long command. ".repeat(30).trim();

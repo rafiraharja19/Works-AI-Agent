@@ -285,6 +285,7 @@ def add_notification(
     *,
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
+    conversation_id: Optional[str] = None,
     now: Optional[datetime] = None,
 ) -> int:
     """Tulis satu notifikasi. Dengan ``dedupe_key`` (lihat ``run_status.dedupe_key``) kunci yang sama pada kanal yang sama tidak ditulis dua kali dan hasilnya 0.
@@ -294,7 +295,9 @@ def add_notification(
         return 0
     import team_runtime
 
-    disposition = team_runtime.notification_disposition(team_id, event, channel, now=now)
+    if bot_id is None and conversation_id:  # pemanggil yang hanya tahu percakapannya: setelan Bot-nya tetap berlaku (35.7b)
+        bot_id = db.scalar("SELECT bot_id FROM conversations WHERE id = ?", (conversation_id,))
+    disposition = team_runtime.notification_disposition(team_id, event, channel, now=now, bot_id=bot_id)
     if disposition == "suppress":
         return 0
     delivered_at = db.now_iso() if disposition == "quiet" else None

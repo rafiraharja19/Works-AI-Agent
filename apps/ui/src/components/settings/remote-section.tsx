@@ -342,7 +342,7 @@ function Telegram() {
 
 export function RemoteSection() {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-10">
       <Telegram />
       <RemoteAccess />
       <EmailCard />

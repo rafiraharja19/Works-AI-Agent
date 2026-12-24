@@ -1,0 +1,170 @@
+<!-- Disetujui pemilik 2026-12-24 -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings tanpa tab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:14px/1.45 Geist,var(--font-sans,system-ui),sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:12px;font-size:13px;align-items:center}
+.bar span{color:var(--muted-foreground,#666);margin-right:4px}
+.bar button{padding:4px 10px;border-radius:6px}
+.bar button[aria-pressed=true]{background:var(--accent,#eee);color:var(--accent-foreground,#111);font-weight:500}
+.app{--bg:#fff;--card:#fff;--sh:#f5f5f5;--hv:#efefef;--ac:#eaeaea;--fg:#0a0a0a;--mu:#696969;--ln:#e5e5e5;--ctl:#8e8e93;--chip:#f2f2f2;--pri:#0066d6;--prif:#fff;--red:#c0271d;--ok:#1a7f37;--okb:#e6f4ea;--wa:#9a5200;--wab:#fff1e0;--link:#0062cc;
+background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:216px minmax(0,1fr);font-size:13.5px;min-height:760px}
+.app.d{--bg:#0a0a0a;--card:#171717;--sh:#2a2a2a;--hv:#303030;--ac:#3a3a3a;--fg:#f0f0f0;--mu:#acacac;--ln:#2c2c2c;--ctl:#737373;--chip:#262626;--pri:#e5e5e5;--prif:#171717;--red:#ff6b62;--ok:#4cc26b;--okb:#13301c;--wa:#ffb357;--wab:#3a2809;--link:#e5e5e5}
+.app.n{grid-template-columns:minmax(0,1fr);max-width:560px}
+.app.n aside{display:none}
+aside{background:var(--sh);padding:12px 8px;border-right:1px solid var(--ln)}
+aside button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border-radius:8px}
+aside button:hover{background:var(--hv)}
+aside button.on{background:var(--ac)}
+aside i,.cnt{margin-left:auto;font-style:normal;font-size:12px;background:var(--ac);border-radius:9px;padding:1px 7px;color:var(--fg)}
+aside .new{margin-left:auto;font-size:11px;color:var(--mu)}
+aside h6{margin:16px 10px 4px;font-size:12px;font-weight:400;color:var(--mu)}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:22px;height:22px;border-radius:6px;background:var(--pri);color:var(--prif);display:grid;place-items:center;font-weight:600;font-size:12px}
+main{min-width:0;padding:0 24px 40px}
+.crumb{height:46px;display:flex;align-items:center;gap:6px;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden}
+.crumb button:hover{color:var(--fg);text-decoration:underline}
+.crumb b{color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.col{max-width:680px;margin:0 auto}
+h1{font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:10px 0 4px}
+.sub{color:var(--mu);margin:0}
+.grp{margin-top:36px}
+.gh{display:flex;align-items:flex-end;gap:12px;margin-bottom:12px}
+.gh div{flex:1;min-width:0}
+h2{font-size:15px;font-weight:600;margin:0;display:flex;gap:8px;align-items:center}
+h2 .cnt{margin-left:0;font-weight:500}
+.gh p{margin:2px 0 0;font-size:12.5px;color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.r{display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:0 20px;min-height:44px;padding:9px 0;border-top:1px solid var(--ln);position:relative}
+.r:first-child{border-top-color:transparent}
+.r>span:first-of-type{flex:1;min-width:0}
+.r b{font-weight:500;display:block}
+.r small{display:block;color:var(--mu);font-size:12.5px}
+button.r::before{content:"";position:absolute;inset:-1px -20px 0;background:transparent;pointer-events:none}
+button.r:hover::before{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+button.r:hover,button.r:hover+.r{border-top-color:transparent}
+.add{color:var(--mu)}.add:hover{color:var(--fg)}
+.more{color:var(--link)}
+.ch{color:var(--mu);width:14px;height:14px}
+.tag{display:inline-block;font-size:11.5px;border-radius:6px;padding:1px 7px;background:var(--chip);color:var(--mu);font-weight:400;white-space:nowrap}
+.tag.ok{background:var(--okb);color:var(--ok)}.tag.wa{background:var(--wab);color:var(--wa)}.tag.er{color:var(--red)}
+.btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--hv)}
+.btn.p{background:var(--pri);color:var(--prif);border-color:transparent}
+.btn.x{color:var(--red)}
+.f{height:32px;border:1px solid var(--ctl);border-radius:8px;background:var(--bg);padding:0 10px;max-width:100%}
+textarea.f{height:84px;padding:8px 10px;width:100%;resize:vertical}
+.tools{display:flex;gap:8px;margin-top:20px}
+.tools input{flex:1;min-width:0}
+.sw{width:32px;height:19px;border-radius:10px;background:var(--ctl);position:relative;flex:none}
+.sw::after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .12s}
+.sw.on{background:#0a84ff}.app.d .sw.on{background:#e5e5e5}.sw.on::after{left:15px}.app.d .sw.on::after{background:#171717}
+.toast{position:sticky;bottom:12px;width:max-content;margin:16px auto 0;background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:9px;font-size:13px}
+.back{display:none}.app.n .back{display:block}.app.n main{padding:0 16px 32px}
+.app{position:relative}
+.r>small{flex:none}
+.mw{position:relative;flex:none}
+.pick{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px 0 12px;border:1px solid var(--ctl);border-radius:8px;background:var(--bg);font-size:13px;white-space:nowrap}
+.pick:hover{background:var(--hv)}
+.pop{position:absolute;right:0;top:36px;z-index:5;min-width:230px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.2);display:block}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:8px}
+.pop button:hover{background:var(--hv)}
+.pop button>span{flex:1}.pop b{font-weight:400;display:block}.pop small{display:block;color:var(--mu);font-size:12px}
+.card:has(.pop){overflow:visible}.r:has(.pop){z-index:3}
+main:has(.pop){padding-bottom:230px}
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:start center;padding:70px 16px;z-index:9}
+.dg{background:var(--bg);border:1px solid var(--ln);border-radius:16px;padding:16px 20px 20px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dh{display:flex;align-items:center;gap:8px;margin-bottom:14px}.dh h2{font-size:17px}
+.ib{width:30px;height:30px;border-radius:8px;display:grid;place-items:center}.ib:hover{background:var(--hv)}
+.lb{display:block;font-weight:500;margin-top:14px}.lb .f,.lb .mw{margin-top:6px;font-weight:400;width:100%;display:block}.lb .pick{width:100%;justify-content:space-between}
+.ft{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+</style></head><body>
+<div class="bar">
+<div data-k="t"><span>Tema</span><button data-v="">Terang</button><button data-v="d">Gelap</button></div>
+<div data-k="w"><span>Jendela</span><button data-v="">Lebar</button><button data-v="n">Sempit</button></div>
+</div>
+<div id="app"></div>
+<script>
+var P={plus:'M12 5v14M5 12h14',ch:'M9 6l6 6-6 6',back:'M15 6l-6 6 6 6',dn:'M7 10l5 5 5-5',ok:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',tpl:'M4 5h7v6H4zM13 5h7v14h-7zM4 13h7v6H4z',pen:'M4 20l4-1L19 8l-3-3L5 16z'};
+function ic(n,c){return '<svg viewBox="0 0 24 24" class="'+(c||'')+'" aria-hidden="true"><path d="'+P[n]+'"/></svg>'}
+var S={t:'',w:'',p:'models',open:{},m:'',v:{},sw:{},dlg:'',toast:''};
+var SIDE=[['General',['Chat','Appearance','Notifications','Personal']],['Models',['Models & keys','Google','Usage & budget']],['Safety',['Approvals & safety','Access']],['Work',['Automations','Teams & bots','Subagents','Coding agents']]];
+var ID={'Models & keys':'models','Google':'google','Appearance':'appearance','Subagents':'subagents','Teams & bots':'teams'};
+var PROV=[['Google Gemini','Connected · 6 models','Active'],['Anthropic','Connected · 3 models','Active'],['Groq','Key rejected','Failed']];
+var MOD=[['Gemini 3 Flash','Google Gemini · $0.30 in, $2.50 out'],['Gemini 3 Pro','Google Gemini · $2.00 in, $12.00 out'],['Claude Sonnet 5.6','Anthropic · $3.00 in, $15.00 out'],['Claude Haiku 5.5','Anthropic · $1.00 in, $5.00 out'],['Gemini Flash Lite','Google Gemini · $0.10 in, $0.40 out'],['Claude Opus 5.6','Anthropic · $5.00 in, $25.00 out'],['Gemini Embedding','Google Gemini']];
+var SUB=[['Local researcher','Default model · 3 tools',true],['Summarizer','Default model · no tools',true],['Web researcher','Default model · 2 tools',true],['Coder','Default model · no tools',false]];
+var TP=[['Video creation','Boss, script writer, and fact checker'],['Coding','Boss, builder, and reviewer'],['Research','Boss and two researchers']];
+function tag(s){return '<span class="tag '+({Active:'ok',Failed:'er'}[s]||'')+'">'+s+'</span>'}
+function row(t,d,go,x){return '<button class="r" data-go="'+go+'"><span><b>'+t+'</b>'+(d?'<small>'+d+'</small>':'')+'</span>'+(x||'')+ic('ch','ch')+'</button>'}
+function add(t,a){return '<button class="r add" '+a+'>'+ic('plus')+'<span>'+t+'</span></button>'}
+function list(k,a,f,ad){var o=S.open[k],n=o?a:a.slice(0,5);return '<div class="card">'+n.map(f).join('')+(a.length>5?'<button class="r more" data-open="'+k+'"><span>'+(o?'Show less':'Show all '+a.length)+'</span></button>':'')+(ad||'')+'</div>'}
+function grp(h,p,b,x){return '<section class="grp"><div class="gh"><div><h2>'+h+'</h2>'+(p?'<p>'+p+'</p>':'')+'</div>'+(x||'')+'</div>'+b+'</section>'}
+function card(){return '<div class="card">'+[].join.call(arguments,'')+'</div>'}
+function head(t,p){return '<h1>'+t+'</h1><p class="sub">'+p+'</p>'}
+function fr(l,c,d){return '<div class="r"><span><b>'+l+'</b>'+(d?'<small>'+d+'</small>':'')+'</span>'+(c||'')+'</div>'}
+function inp(a,v,h){return '<input class="f" aria-label="'+a+'" value="'+(v||'')+'" placeholder="'+(h||'')+'">'}
+/* menu pilihan: satu tombol berisi nilai sekarang; daftar terbuka di bawahnya */
+function menu(k,o){var i=S.v[k]||0,op=S.m===k;return '<span class="mw"><button class="pick" data-m="'+k+'" aria-haspopup="listbox" aria-expanded="'+op+'" aria-label="'+k+': '+o[i][0]+'">'+o[i][0]+ic('dn','ch')+'</button>'+(op?'<span class="pop" role="listbox" aria-label="'+k+'">'+o.map(function(x,n){return '<button role="option" aria-selected="'+(n===i)+'" data-pick="'+n+'"><span><b>'+x[0]+'</b>'+(x[1]?'<small>'+x[1]+'</small>':'')+'</span>'+(n===i?ic('ok'):'')+'</button>'}).join('')+'</span>':'')+'</span>'}
+function sw(k,d){var on=S.sw[k]===undefined?d:S.sw[k];return '<button class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" aria-label="'+k+'" data-sw="'+k+'" data-d="'+d+'"></button>'}
+function btn(t,m,c){return '<button class="btn '+(c||'')+'" data-t="'+m+'">'+t+'</button>'}
+function save(t){return '<div style="display:flex;justify-content:flex-end;margin-top:16px">'+btn(t,'Mockup: tersimpan','p')+'</div>'}
+var DM=[['Built-in default','Works picks the model'],['Gemini 3 Flash'],['Claude Sonnet 5.6']];
+var V={
+models:function(){return head('Models & keys','Which models Works can use, and what each one does.')
++grp('What each model does','The next model takes over when the first one fails.',card(row('Chat','Main chat and tool steps','models/role/Chat','<small>Built-in default</small>'),row('Fast tasks','Titles and the Auto mode risk check','models/role/Fast tasks','<small>Built-in default</small>'),row('Images','Understanding images','models/role/Images','<small>Gemini 3 Flash</small>'),row('Subagents','','models/role/Subagents','<small>Built-in default</small>')))
++grp('Providers','Each provider keeps its own key.',list('prov',PROV,function(x){return row(x[0],x[1],'models/provider/'+x[0],x[2]==='Failed'?tag('Failed'):'')},add('Add provider','data-go="models/provider/New provider"')))
++grp('Models','USD per million tokens',list('mod',MOD,function(x){return row(x[0],x[1],'models/model/'+x[0])},add('Add model by hand','data-go="models/model/New model"')))
++grp('Other keys','Encrypted on this computer and never shown again.',card(row('Tavily','Main web search','models/key/Tavily','<span class="tag">Not set</span>'),row('Brave Search','Used when Tavily is not answering','models/key/Brave Search','<span class="tag">Not set</span>'),row('Claude Code token','For coding agents','models/key/Claude Code token','<span class="tag">Not set</span>')))
++grp('Model catalog','',card(fr('Prices and capabilities',btn('Refresh','Mockup: katalog diperbarui'),'Updated 2 min ago'),fr('Refresh automatically',sw('Refresh automatically',true))))},
+role:function(n){return grp(n,'Works tries these from top to bottom.',card(fr('First model',menu(n+' model',DM)),fr('If it fails',menu(n+' fallback',[['None'],['Gemini Flash Lite'],['Claude Haiku 5.5']]))))},
+provider:function(n){var w=n==='New provider';return grp(w?'New provider':'Connection','',card(w?fr('Provider',menu('Provider',[['OpenRouter'],['OpenAI'],['Groq'],['Local model','Runs on this computer']])):'',fr('API key',w?inp('API key','','Paste the key'):btn('Replace key','Mockup: kolom kunci terbuka'),'Encrypted on this computer.')))+(w?save('Add provider'):grp('Models from '+n,'',card(MOD.filter(function(m){return m[1].indexOf(n)===0}).slice(0,4).map(function(m){return row(m[0],'','models/model/'+m[0])}).join('')||fr('No models yet','','Fix the key first.')))+grp('Remove','',card(fr('Remove this provider',btn('Remove','Mockup: konfirmasi muncul dulu','x'),'Its key is deleted from this computer.'))))},
+model:function(n){return grp('Details','',card(fr('Enabled',sw('en'+n,true)),fr('Price source',menu('Price source',[['Provider price'],['OpenRouter','What OpenRouter charges'],['Set by you']])),fr('Daily limit',inp('Daily limit','','No limit'),'Requests per day')))+save('Save changes')},
+key:function(n){return grp(n,'Encrypted on this computer and never shown again.',card(fr('API key',inp('API key','','Paste the key'))))+save('Save key')},
+google:function(){return head('Google','Sign-in and Drive for every Google feature in Works.')+grp('Google sign-in','Create the client in your own Google Cloud project.',card(fr('Client ID',inp('Client ID','','123-abc.apps.googleusercontent.com')),fr('Client secret',inp('Client secret'))))+save('Save client')+grp('Google Drive','Works only sees files you pick or files it saves.',card(fr('Picker API key',inp('Picker API key')),fr('App ID',inp('App ID'))))},
+subagents:function(){return head('Subagents','Helpers that Works can hand smaller jobs to.')
++grp('Profiles','',list('sub',SUB,function(x){return row(x[0],x[1],'subagents/profile/'+x[0],x[2]?'':'<span class="tag">Off</span>')},add('New profile','data-go="subagents/profile/New profile"')))
++grp('How they run','',card(fr('Let Works use subagents',sw('use',true)),fr('Running at the same time',menu('Running at the same time',[['2'],['3'],['4']])),fr('Suggest new profiles',sw('sug',true),'A suggested profile starts turned off.')))
++grp('More','',card(row('Import profiles','From a JSON file','subagents/profile/Import'),fr('Restore built-in profiles',btn('Restore','Mockup: konfirmasi muncul dulu'),'Your own profiles stay.')))},
+profile:function(n){var w=n==='New profile';return grp('Profile','',card(fr('Name',inp('Name',w?'':n)),'<div class="r"><span><b>Instruction</b><small>What this helper is and how it reports back.</small><textarea class="f" aria-label="Instruction"></textarea></span></div>',fr('Model',menu('Profile model',DM)),w?'':fr('Enabled',sw('en'+n,true))))+grp('Limits','',card(fr('Time limit',inp('Time limit','120'),'Seconds'),fr('Steps',inp('Steps','12'))))+save(w?'Create profile':'Save changes')+(w?'':grp('Delete','',card(fr('Delete this profile',btn('Delete','Mockup: konfirmasi muncul dulu','x')))))},
+appearance:function(){return head('Appearance','Theme, fonts, and sizes.')+grp('General','',card(
+fr('Theme',menu('Theme',[['Light'],['Dark'],['Warm'],['Match Windows']])),
+fr('Interface text size',menu('Interface text size',[['Default'],['Small'],['Large']]),'Sidebar, menus, and cards.'),
+fr('Chat text size',menu('Chat text size',[['Medium'],['Very small'],['Small'],['Large'],['Custom…']]),'Hold Ctrl and scroll to adjust.'),
+fr('Chat width',menu('Chat width',[['Medium','768 px'],['Narrow','672 px'],['Wide','896 px']])),
+fr('Motion',menu('Motion',[['Match Windows'],['Reduced'],['Full']]))))
++grp('The same menu elsewhere','Examples from Teams & bots.',card(
+fr('Answer style',menu('Answer style',[['Balanced'],['Short'],['Detailed']])),
+fr('Permission mode',menu('Permission mode',[['Manual','Every risky action asks you first'],['Plan','Only researches and writes a plan'],['Auto','Runs safe actions on its own'],['Full access','Never asks before acting']]))))},
+teams:function(){return head('Teams & bots','Try "New team" and "New bot" below.')+grp('Teams','',card(row('General','2 bots','!'),add('New bot','data-dlg="bot"'),add('New team','data-dlg="team"')))}};
+var NM={models:'Models & keys',google:'Google',subagents:'Subagents',appearance:'Appearance',teams:'Teams & bots'};
+function dialog(){var a=S.dlg.split('/'),b=a[0]==='bot',W=b?'bot':'team',m=a[1]||'';
+ var back=m?'<button class="ib" data-dlg="'+a[0]+'" aria-label="Back">'+ic('back')+'</button>':'';
+ var T=m==='template'?'Choose a template':m==='describe'?'Describe the team':'New '+W,body;
+ if(m==='template')body='<div class="card">'+(b?[['Script writer','Writes and trims video scripts'],['Reviewer','Checks work before it goes out']]:TP).map(function(x){return '<button class="r" data-t="Mockup: template dibuka untuk ditinjau sebelum dibuat"><span><b>'+x[0]+'</b><small>'+x[1]+'</small></span>'+ic('ch','ch')+'</button>'}).join('')+'</div>';
+ else if(m==='describe')body='<label class="lb">What should this team do?<textarea class="f" placeholder="Plan and write weekly videos about physics"></textarea></label><p class="sub" style="font-size:12.5px;margin-top:8px">Works drafts the team. Nothing is created until you approve it.</p><div class="ft">'+btn('Draft team','Mockup: draf muncul untuk ditinjau','p')+'</div>';
+ else body='<div class="card">'+(b?'':'<button class="r" data-dlg="team/describe">'+ic('pen')+'<span><b>Describe it instead</b><small>Works drafts the team for you</small></span>'+ic('ch','ch')+'</button>')+'<button class="r" data-dlg="'+W+'/template">'+ic('tpl')+'<span><b>Use a template</b><small>'+(b?'Start from a ready-made bot':'Video creation, coding, research')+'</small></span>'+ic('ch','ch')+'</button></div><label class="lb">Name<input class="f" placeholder="'+(b?'Scribe':'Marketing')+'"></label><label class="lb">Description<textarea class="f"></textarea></label>'+(b?'<div class="lb">Permission mode'+menu('Bot permission mode',[['Same as the team'],['Manual'],['Plan'],['Auto']])+'</div>':'')+'<div class="ft"><button class="btn" data-dlg="">Cancel</button>'+btn('Create '+W,'Mockup: dibuat','p')+'</div>';
+ return '<div class="ov"><div class="dg" role="dialog" aria-modal="true" aria-label="'+T+'"><div class="dh">'+back+'<h2>'+T+'</h2><button class="ib" style="margin-left:auto" data-dlg="" aria-label="Close">'+ic('x')+'</button></div>'+body+'</div></div>'}
+function draw(){
+ document.querySelectorAll('.bar [data-k]').forEach(function(d){d.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',S[d.dataset.k]===b.dataset.v)})});
+ var a=S.p.split('/'),r=a[0],n=a.slice(2).join('/'),c=[];
+ if(S.w!=='n')c.push('Settings ›');
+ if(n)c.push((S.w==='n'?'<button data-go="'+r+'" aria-label="Back">'+ic('back')+'</button>':'')+'<button data-go="'+r+'">'+NM[r]+'</button> › <b>'+n+'</b>');else c.push('<b>'+NM[r]+'</b>');
+ var side=SIDE.map(function(g){return '<h6>'+g[0]+'</h6>'+g[1].map(function(x){var i=ID[x];return '<button class="'+(i===r?'on':'')+'" '+(i?'data-go="'+i+'"':'data-t="Halaman ini tidak termasuk mockup"')+'>'+x+(x==='Google'?'<span class="new">new</span>':'')+'</button>'}).join('')}).join('');
+ document.getElementById('app').innerHTML='<div class="app '+S.t+' '+S.w+'"><aside><button data-t="Mockup">'+ic('back')+'Back to app</button>'+side+'</aside><main><nav class="crumb" aria-label="Breadcrumb">'+c.join(' ')+'</nav><div class="col">'+(n?V[a[1]](n):V[r]())+'</div>'+(S.toast?'<div class="toast" role="status">'+S.toast+'</div>':'')+'</main>'+(S.dlg?dialog():'')+'</div>'}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b){if(S.m){S.m='';draw()}return}var d=b.dataset;S.toast='';
+ if(d.v!==undefined)S[b.parentNode.dataset.k]=d.v;
+ else if(d.m!==undefined){S.m=S.m===d.m?'':d.m;draw();return}
+ else if(d.pick!==undefined)S.v[S.m]=+d.pick;
+ else if(d.dlg!==undefined)S.dlg=d.dlg;
+ else if(d.open)S.open[d.open]=!S.open[d.open];
+ else if(d.sw)S.sw[d.sw]=!(S.sw[d.sw]===undefined?d.d==='true':S.sw[d.sw]);
+ else if(d.go&&d.go!=='!')S.p=d.go;else if(d.t){S.toast=d.t;S.dlg=''}
+ S.m='';draw()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(S.m||S.dlg)){if(S.m)S.m='';else S.dlg='';draw()}});
+if(location.hash){var h=decodeURIComponent(location.hash.slice(1)).split('|');S.p=h[0];S.t=h[1]||'';S.w=h[2]||'';S.m=h[3]||'';S.dlg=h[4]||''}
+draw();
+</script></body></html>

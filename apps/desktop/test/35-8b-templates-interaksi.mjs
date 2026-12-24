@@ -96,10 +96,10 @@ const tabVisible = () =>
   ev(`(() => { const box = ${q("[data-settings-pane-scroll]")}; const el = box?.querySelector('[aria-current="page"]'); if (!el) return null;
     const b = box.getBoundingClientRect(), e = el.getBoundingClientRect(); return { ok: e.left >= b.left && e.right <= Math.min(b.right, innerWidth), label: el.textContent.trim(), left: Math.round(e.left), right: Math.round(e.right), box: [Math.round(b.left), Math.round(b.right)] }; })()`);
 const cardGaps = () =>
-  ev(`(() => { const s = [...${q('[aria-label="Team settings view"]')}.closest(".settings-scale").querySelectorAll("section")].map((x) => x.getBoundingClientRect()); return s.slice(1).map((r, i) => Math.round(r.top - s[i].bottom)); })()`);
+  ev(`(() => { const s = [...${q(".settings-scale")}.querySelectorAll("section")].map((x) => x.getBoundingClientRect()); return s.slice(1).map((r, i) => Math.round(r.top - s[i].bottom)); })()`);
 const openPane = async (section) => {
   await ev(`location.hash = "#/settings?section=${section}"`);
-  if (!(await waitFor(`!!${q('[aria-label="Team settings view"]')}`, 30_000))) throw new Error("pane did not load");
+  if (!(await waitFor(`!!${q("#team-name")}`, 30_000))) throw new Error("pane did not load");
   await sleep(600);
 };
 
@@ -164,8 +164,8 @@ try {
   const after = (await api("/api/bot-teams")).teams.find((item) => item.id === team.id);
   check("bot count grew by one", after.non_boss_count === team.non_boss_count + 1, after.non_boss_count);
 
-  // Settings: jarak kartu, kartu Template, tab aktif di 720.
-  await openPane("teams");
+  // Settings: jarak kartu, kartu Template (halaman Team), tab aktif di 720.
+  await openPane(`teams&team=${team.id}`);
   for (const theme of ["light", "dark"]) {
     await setTheme(theme);
     await viewport(1280, 800);
@@ -186,7 +186,7 @@ try {
   // Dibuka langsung pada lebar 720.
   await ev(`location.hash = "#/chat"`);
   await sleep(500);
-  await openPane("teams");
+  await openPane(`teams&team=${team.id}`);
   // Jendela uji tersembunyi menahan timer (gulir ulang 300 ms): tunggu sampai terjadi, jangan ukur sekali.
   let opened = await tabVisible();
   for (let i = 0; i < 20 && !opened?.ok; i++) { await frame(); await sleep(200); opened = await tabVisible(); }
