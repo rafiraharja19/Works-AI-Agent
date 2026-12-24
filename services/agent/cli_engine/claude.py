@@ -43,6 +43,9 @@ HOOKS_CHANGED = "Works blocks settings changes during a session."
 # ``@jalur`` di pesan dibaca tanpa hook; tugas latar hidup sesudah giliran dan Hard Stop (audit #1115 K2 dan T1).
 FORCED_ENV = {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}
 
+# Belum dipercaya: petunjuk (``CLAUDE.md``, ``AGENTS.md``) tidak dimuat sama sekali; ``@``-nya bisa memuat ``.env`` tanpa kartu.
+UNTRUSTED_ENV = {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1"}
+
 _PERMISSION_MODES = {"plan": "plan", "auto": "acceptEdits"}  # selain itu "default"; bypass tidak pernah dipakai
 _KINDS = {"Bash": "shell", "PowerShell": "shell", "Edit": "edit", "Write": "edit", "NotebookEdit": "edit",
           "Read": "read", "Grep": "search", "Glob": "search"}
@@ -74,19 +77,20 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
     bash = _find_git_bash()
     if bash:  # CLI hanya menebak dari letak ``git`` di PATH dan meleset untuk ``ucrt64\\bin``; jalur bukan rahasia
         env["CLAUDE_CODE_GIT_BASH_PATH"] = bash
-    env.update(FORCED_ENV)
+    forced = FORCED_ENV if clean else {**FORCED_ENV, **UNTRUSTED_ENV}
+    env.update(forced)
     return {
         "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
         # ``/nama`` menjalankan ``!`cmd` `` dan hook frontmatter proyek tanpa lewat ``PreToolUse`` (audit #1115 F1).
         "extra_args": {"disable-slash-commands": None},
-        # Hook SessionStart/UserPromptSubmit proyek jalan tanpa kartu saat tersambung; ``CLAUDE.md`` proyek ikut tidak dimuat.
+        # Hook SessionStart/UserPromptSubmit proyek jalan tanpa kartu saat tersambung.
         "setting_sources": ["user", "project", "local"] if clean else ["user"],
         "system_prompt": preset,
         "include_partial_messages": True,
         "permission_mode": "plan" if spec.read_only else _PERMISSION_MODES.get(spec.mode, "default"),
         "env": env_overrides(env),
-        "settings": json.dumps({"env": FORCED_ENV}),  # ``env`` di settings user/proyek menimpa env proses; lapisan flag menang
+        "settings": json.dumps({"env": forced}),  # ``env`` di settings user/proyek menimpa env proses; lapisan flag menang
         "cwd": spec.cwd,
         "model": spec.model,
         "resume": spec.resume_id,

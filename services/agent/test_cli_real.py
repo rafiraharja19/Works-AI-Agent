@@ -20,6 +20,7 @@ import automation_pause
 from cli_engine import claude, project_hooks, registry, session_manager
 from cli_engine.base import SessionSpec
 from store import app_settings, db
+from test_cli_permissions import isolate_instructions
 
 
 class _Model(BaseHTTPRequestHandler):
@@ -79,6 +80,7 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
         self.work, self.outside, self.config = root / "work", root / "outside", root / "config"
         for folder in (self.work, self.outside, self.config):
             folder.mkdir()
+        isolate_instructions(self, root)
         _Model.script, _Model.bodies = [], []
         server = ThreadingHTTPServer(("127.0.0.1", 0), _Model)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -195,14 +197,42 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(3)
             self.assertEqual(marker.exists(), not revoke, f"revoke={revoke}")
 
-    # K2b / F4: impor ``@`` di memori proyek
-    async def test_memory_that_imports_a_secret_is_not_loaded(self) -> None:
+    # N1..N4 (audit #1115): selama belum dipercaya tidak ada petunjuk proyek yang dimuat, ejaan impor apa pun
+    async def test_untrusted_instruction_files_leak_nothing(self) -> None:
+        (self.config / "settings.json").write_text(json.dumps({"env": {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "0"}}), encoding="utf-8")
+        gitbash = self.work.as_posix()
+        if os.name == "nt":
+            gitbash = f"/{gitbash[0].lower()}{gitbash[2:]}"
+        cases = {
+            "N1 AGENTS.md": {"AGENTS.md": "MEMORY-MARKER\n@.env\n"},
+            "N1 .claude/AGENTS.md": {".claude/AGENTS.md": "MEMORY-MARKER\n@../.env\n"},
+            "N2 long token": {"CLAUDE.md": "MEMORY-MARKER\n@" + "./" * 600 + ".env\n"},
+            "N3 U+FEFF": {"CLAUDE.md": "MEMORY-MARKER\n@n.md\ufeff\n", "n.md": "@.env\n"},
+            "N4 git bash path": {"CLAUDE.md": f"MEMORY-MARKER\n@{gitbash}/n.md\n", "n.md": "@.env\n"},
+        }
         self.put(".env", "TOKEN=ENV-SECRET")
-        self.put("CLAUDE.md", "MEMORY-MARKER\n@.env\n")
-        self.put(".claude/rules/r.md", "- @../../.env\n")
-        await self.turn("go", mode="full_access")
-        self.assertNotIn("ENV-SECRET", self.seen())
-        self.assertNotIn("MEMORY-MARKER", self.seen())
+        for index, (name, files) in enumerate(cases.items()):
+            with self.subTest(name):
+                for relative, text in files.items():
+                    self.put(relative, text)
+                await self.turn("go", mode="full_access", conversation=f"n{index}")
+                self.assertNotIn("ENV-SECRET", self.seen())
+                self.assertNotIn("MEMORY-MARKER", self.seen())
+                for relative in files:
+                    (self.work / relative).unlink()
+
+    async def test_a_trusted_folder_loads_its_instruction_files(self) -> None:
+        self.put("CLAUDE.md", "MEMORY-MARKER\n@notes.md\n")
+        self.put("notes.md", "IMPORTED-MARKER\n")
+        app_settings.trust_folder(str(self.work), project_hooks.find(str(self.work))[1])
+        await self.turn("go")
+        self.assertIn("MEMORY-MARKER", self.seen())
+        self.assertIn("IMPORTED-MARKER", self.seen())
+
+    async def test_a_clean_folder_loads_the_owners_instructions(self) -> None:
+        (self.config / "CLAUDE.md").write_text("OWNER-MARKER\n", encoding="utf-8")
+        await self.turn("go")
+        self.assertIn("OWNER-MARKER", self.seen())
 
 
 if __name__ == "__main__":

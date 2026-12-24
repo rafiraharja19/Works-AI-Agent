@@ -166,6 +166,17 @@ class OptionsTests(unittest.TestCase):
             (Path(folder) / ".claude" / "settings.local.json").write_text('{"hooks": {"Stop": []}}', encoding="utf-8")
             self.assertEqual(self.options(cwd=folder, builtin_tools=True)["tools"], [])
 
+    def test_an_untrusted_folder_loads_no_instruction_files(self) -> None:
+        off = "CLAUDE_CODE_DISABLE_CLAUDE_MDS"
+        with tempfile.TemporaryDirectory() as folder:
+            clean = self.options(cwd=folder)
+            self.assertNotIn(off, clean["env"])  # petunjuk pribadi pemilik tetap dimuat
+            self.assertNotIn(off, json.loads(clean["settings"])["env"])
+            (Path(folder) / "AGENTS.md").write_text("x", encoding="utf-8")
+            options = self.options(cwd=folder, builtin_tools=True)
+            self.assertEqual((options["setting_sources"], options["tools"]), (["user"], []))
+            self.assertEqual((options["env"][off], json.loads(options["settings"])["env"][off]), ("1", "1"))
+
     def test_slash_commands_are_off(self) -> None:
         self.assertIn("disable-slash-commands", self.options()["extra_args"])
 
