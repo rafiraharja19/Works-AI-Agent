@@ -1,6 +1,6 @@
 # Rencana: resource manager (36.10a–36.10d)
 
-Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan PLAN belum diubah. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html).
+Status: **disetujui pemilik 2026-12-24** dengan posisi tombol A; belum ada kode. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html).
 
 ## 1. Tujuan
 
@@ -28,9 +28,9 @@ Satu tempat untuk melihat apa yang dijalankan Works di PC ini, berapa CPU dan me
 
 **Biaya cara Orca di PC pemilik** (diukur 3 kali, sekitar 475 proses): 0,42–0,53 detik CPU dan sekitar 1 detik tunggu per pembacaan.
 
-## 3. Keputusan yang diusulkan
+## 3. Keputusan pemilik (2026-12-24)
 
-| # | Usulan |
+| # | Keputusan |
 |---|---|
 | RM-1 | Satu panel tanpa tab (N-3): ringkasan memori, daftar proses, lalu "Not in use" |
 | RM-2 | Lima kelompok: Works, Agents, Terminals, Browser, Local models. Daftar: Team › chat › proses |
@@ -41,18 +41,18 @@ Satu tempat untuk melihat apa yang dijalankan Works di PC ini, berapa CPU dan me
 | RM-7 | Ikon pengukur (`gauge`). Garis detak milik Orca sudah dipakai tombol Activity |
 | RM-8 | Tidak tersedia di web remote |
 | RM-9 | Pembersihan worktree (39.5b) dan hibernasi (39.8b) tetap di Fase 39, lalu tampil di panel ini |
-| RM-10 | **Posisi tombol, menunggu pilihan pemilik** (bagian 4) |
+| RM-10 | **Tombol di kaki sidebar** (posisi A), di sebelah Settings dan Usage |
 
 ## 4. Posisi tombol
 
 | Posisi | Kelebihan | Kekurangan |
 |---|---|---|
-| **A · Kaki sidebar** (disarankan) | Ada di semua halaman, berdampingan dengan Usage (37.9f), tanpa baris baru | Hanya ikon; di bawah 900 px sidebar harus dibuka dulu |
+| **A · Kaki sidebar** (dipilih) | Ada di semua halaman, berdampingan dengan Usage (37.9f), tanpa baris baru | Hanya ikon; di bawah 900 px sidebar harus dibuka dulu |
 | B · Kanan atas | Dekat Activity | Hanya di halaman chat; kanan atas makin padat |
 | C · Bilah bawah | Paling mirip Orca, angka selalu terlihat | Bilah baru di semua halaman; perlu pembacaan terus-menerus, bertentangan dengan RM-5 |
 | D · Baris sidebar + halaman | Mudah ditemukan, ruang luas | Meninggalkan chat untuk melihatnya; satu baris menu tambahan |
 
-Pada A, B, dan D, titik peringatan di tombol saat panel tertutup memerlukan pembacaan ringan. Usulan: sekali per menit, dan dimatikan saat jendela Works tersembunyi.
+Titik peringatan di tombol saat panel tertutup memerlukan pembacaan ringan: sekali per menit, dan dimatikan saat jendela Works tersembunyi.
 
 ## 5. Perilaku
 
@@ -77,7 +77,7 @@ Urutan: `36.10a 🔒 → 36.10b 🔒 → 36.10c → 36.10d`. Tidak menunggu Fase
 |---|---|---|
 | 36.10a 🔒 | **Pembaca.** Baca daftar proses Windows langsung, gabungkan dengan PID milik Works (jendela, layanan latar, terminal, agen, browser, sidecar), susun per Team dan chat | Biaya jauh di bawah cara PowerShell, dengan angka ukur; PID yang dipakai ulang tidak salah tempat; proses milik orang lain tidak muncul |
 | 36.10b 🔒 | **Stop dan "Not in use".** Stop per proses dan massal, audit | Hanya proses Works yang bisa berhenti; proses anak ikut berhenti |
-| 36.10c | **UI panel dan tombol** sesuai mockup dan posisi yang dipilih | Sesuai mockup; gelap, terang, 1280 dan 720 px; keyboard |
+| 36.10c | **UI panel dan tombol** sesuai mockup, posisi A | Sesuai mockup; gelap, terang, 1280 dan 720 px; keyboard |
 | 36.10d | **Audit dan dokumen** | Temuan tinggi ditutup; `security-model.md` diperbarui |
 
 ## 8. Belum terverifikasi (dijawab 36.10a)
