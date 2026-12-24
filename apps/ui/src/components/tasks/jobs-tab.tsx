@@ -29,6 +29,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField, TimeField } from "@/components/ui/date-time-field";
 import { formatWhen } from "@/lib/format-when";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 
 const KIND_LABEL: Record<ScheduleKind, string> = { once: "Once", interval: "Every N minutes", daily: "Every day", weekly: "Certain weekdays", cron: "Cron expression" };
 const EVENT_LABEL: Record<NotifyEvent, string> = { completed: "Finished", failed: "Failed", needs_approval: "Needs my approval", missed: "Missed (app was off)" };
@@ -125,7 +126,7 @@ function SchedulePreview({ form }: { form: ScheduleForm }) {
   );
 }
 
-function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => void }) {
+export function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => void }) {
   const uid = useId();
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
@@ -140,6 +141,9 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
   const [maxSteps, setMaxSteps] = useState(String(initial?.max_steps ?? 4));
   const [notifyChannels, setNotifyChannels] = useState<string[]>(initial?.notify.channels ?? ["history"]);
   const [notifyOn, setNotifyOn] = useState<NotifyEvent[]>(initial?.notify.on ?? ["completed", "failed", "needs_approval"]);
+  const draft = JSON.stringify([name, instruction, schedule, catchUp, mode, maxSeconds, maxSteps, notifyChannels, notifyOn]);
+  const [saved] = useState(draft);
+  useUnsavedPrompt(draft !== saved);
   const spec = buildScheduleSpec(schedule);
   const seconds = Number.parseInt(maxSeconds, 10);
   const steps = Number.parseInt(maxSteps, 10);
@@ -235,7 +239,7 @@ function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: () => voi
   );
 }
 
-function RunsList({ job }: { job: ScheduleJob }) {
+export function RunsList({ job }: { job: ScheduleJob }) {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["job-runs", job.id], queryFn: () => scheduleApi.runs(job.id), refetchInterval: (q) => (q.state.data?.some((run) => run.status === "running") ? 2500 : false) });
   const { busy, run } = useAction({ quiet: true });

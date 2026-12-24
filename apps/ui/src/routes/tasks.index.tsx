@@ -21,7 +21,7 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-export const Route = createFileRoute("/tasks")({
+export const Route = createFileRoute("/tasks/")({
   errorComponent: RouteError,
   validateSearch: (search: Record<string, unknown>): { tab: TabId | "notifications" } => ({
     // "notifications" = tautan lama (KT-2); dialihkan ke Inbox (beforeLoad).
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/tasks")({
 
 function TasksPage() {
   const { tab } = Route.useSearch();
-  const navigate = useNavigate({ from: "/tasks" });
+  const navigate = useNavigate({ from: "/tasks/" });
   // Audit log hanya di Developer mode (mockup L0.3); tab=audit tanpa itu jatuh ke Scheduled.
   const devMode = useDeveloperMode();
   const tabs = TABS.filter((item) => item.id !== "audit" || devMode);

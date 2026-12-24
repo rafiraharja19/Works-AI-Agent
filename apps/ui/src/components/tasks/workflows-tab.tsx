@@ -13,6 +13,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { workflowsApi, type Workflow, type WorkflowRun, type WorkflowRunStatus } from "@/lib/workflows-api";
 import { formatWhen } from "@/lib/format-when";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 
 const STATUS_LABEL: Record<WorkflowRunStatus, string> = { running: "Running", waiting: "Waiting for you", paused: "Paused", completed: "Finished", failed: "Failed", cancelled: "Cancelled" };
 const STATUS_TONE: Record<WorkflowRunStatus, "good" | "warn" | "bad" | "neutral"> = { running: "warn", waiting: "warn", paused: "warn", completed: "good", failed: "bad", cancelled: "neutral" };
@@ -23,7 +24,7 @@ const PAUSE_REASON: Record<string, string> = {
   needs_approval: "A step is waiting for your answer in its conversation. Answer it there, then resume.",
 };
 
-function RunCard({ run }: { run: WorkflowRun }) {
+export function RunCard({ run }: { run: WorkflowRun }) {
   const queryClient = useQueryClient();
   const { busy, run: act } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["workflow-runs"] });
@@ -95,12 +96,16 @@ function RunCard({ run }: { run: WorkflowRun }) {
   );
 }
 
-function Editor({ workflow, onDone }: { workflow: Workflow | null; onDone: () => void }) {
+export function WorkflowEditor({ workflow, onDone }: { workflow: Workflow | null; onDone: () => void }) {
   const uid = useId();
   const { busy, run } = useAction({ quiet: true });
   const [name, setName] = useState(workflow?.name ?? "");
   const [steps, setSteps] = useState<StepDraft[]>(() => (workflow ? toDrafts(workflow.steps) : [newDraft([])]));
   const [parseError, setParseError] = useState<string | null>(null);
+
+  const draft = JSON.stringify([name, steps]);
+  const [saved] = useState(draft);
+  useUnsavedPrompt(draft !== saved);
 
   const submit = async () => {
     const problem = validateDrafts(steps);
@@ -171,7 +176,7 @@ export function WorkflowsTab() {
       <PaneCard>
         <PaneQuery query={workflows}>
           {editing ? (
-            <Editor
+            <WorkflowEditor
               key={editing === "new" ? "new" : editing.id}
               workflow={editing === "new" ? null : editing}
               onDone={() => {

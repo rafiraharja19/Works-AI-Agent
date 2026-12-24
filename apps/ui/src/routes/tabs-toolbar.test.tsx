@@ -84,8 +84,8 @@ describe("Tasks page", () => {
 describe("source", () => {
   const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta.url), "utf8");
 
-  it("tasks.tsx no longer draws underlined tabs", () => {
-    const source = read("tasks.tsx");
+  it("tasks.index.tsx no longer draws underlined tabs", () => {
+    const source = read("tasks.index.tsx");
     expect(source).toContain("SegmentedControl");
     expect(source).not.toContain("border-b-2");
     expect(source).not.toContain("<nav");

@@ -12,11 +12,12 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { formatWhen } from "@/lib/format-when";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 
 const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
 const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
 
-function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDone: () => void; onCancel?: () => void }) {
+export function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDone: () => void; onCancel?: () => void }) {
   const uid = useId();
   const { busy, run } = useAction({ quiet: true });
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -24,6 +25,9 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
   const [due, setDue] = useState(isoToLocalInput(initial?.due_at ?? null));
   const [priority, setPriority] = useState<Reminder["priority"]>(initial?.priority ?? "medium");
   const [recurrence, setRecurrence] = useState<Reminder["recurrence"]>(initial?.recurrence ?? "none");
+  const draft = JSON.stringify([title, detail, due, priority, recurrence]);
+  const [saved] = useState(draft);
+  useUnsavedPrompt(draft !== saved);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
