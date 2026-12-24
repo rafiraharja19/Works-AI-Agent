@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pickOption } from "@/test/pick-option";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { QuestionCard } from "@/components/question-card/question-card";
@@ -101,6 +102,15 @@ describe("kartu izin: Always allow (26.4)", () => {
     fireEvent.click(save());
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit).toHaveBeenCalledWith(expect.any(Array), { pattern: "npm test*", scope: "folder", tool: "run_shell", folder: "D:\\Code\\invoices" });
+  });
+
+  it("Where dipilih lewat menu (T6)", async () => {
+    const onSubmit = mount();
+    await openPanel();
+    pickOption("Where", "Everywhere");
+    await waitFor(() => expect(save().disabled).toBe(false));
+    fireEvent.click(save());
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ scope: "everywhere" })));
   });
 
   it("pola yang diubah ditahan sampai pratinjaunya tiba", async () => {

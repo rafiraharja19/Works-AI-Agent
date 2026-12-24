@@ -8,6 +8,7 @@ import { driveSink } from "@/lib/files/sinks/drive";
 import * as officePreview from "@/lib/office-preview";
 import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
 import { localSink } from "@/lib/files/sinks/local";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
 
@@ -156,11 +157,10 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
       expect(screen.queryByRole("status")).toBeNull();
     });
 
-    expect(screen.getByRole("radio", { name: "Preview" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Source" }).getAttribute("aria-checked")).toBe("false");
+    expect(selectedLabel("Markdown view")).toBe("Preview");
 
-    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
-    expect(screen.getByRole("radio", { name: "Source" }).getAttribute("aria-checked")).toBe("true");
+    pickOption("Markdown view", "Source");
+    expect(selectedLabel("Markdown view")).toBe("Source");
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => {
