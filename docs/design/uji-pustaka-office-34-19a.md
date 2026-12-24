@@ -73,7 +73,7 @@ Berkas bertanda tangan dan `.xlsm` terbuka. Pustaka hanya membaca, jadi makro ti
 | Word contoh, 3 halaman | 602 / 759 | 209 / 69 | 227 / 246 |
 | Excel contoh | 304 / 448 | 67 / 66 | 210 / 224 |
 | PowerPoint contoh | 307 / 297 | 60 / 0 | 162 / 164 |
-| CSV contoh | 122 / belum diuji | 93 / belum diuji | 129 / belum diuji |
+| CSV contoh | 122 / 255 | 93 / 62 | 129 / 145 |
 | Word 111 halaman | 3.910 / 3.933 | 213 / 59 | 517 / 513 |
 | Word 474 halaman (41 KB) | 15.502 / 15.362 | 363 / 60 | 1.339 / 1.387 |
 | PowerPoint 60 slide | 423 / 456 | 61 / 0 | 214 / 233 |
@@ -85,7 +85,7 @@ Berkas bertanda tangan dan `.xlsm` terbuka. Pustaka hanya membaca, jadi makro ti
 
 ### 4.4 Berkas rusak dan zip bom
 
-Semua berkas bom di bawah **lolos** pemeriksaan `file-media.mjs`.
+Semua berkas bom (bom XML, sel jauh, gambar raksasa) **lolos** pemeriksaan `file-media.mjs`. XML rusak juga lolos; ZIP terpotong sudah ditolaknya (`mismatch`).
 
 | Berkas | Hasil dengan batas bawaan |
 |---|---|
