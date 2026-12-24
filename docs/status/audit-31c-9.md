@@ -4,20 +4,27 @@ Basis: `main` `0f803f3e`. Auditor, bukan penulis: tidak ada kode produk yang diu
 
 ## Putusan
 
-**Belum layak ditutup.** Dua temuan di kompaksi otomatis (A1, A2) melanggar kriteria "tidak berputar". Perbaikannya kecil (satu sub-fase). Kriteria prompt terburuk (A3) juga tidak terpenuhi, tetapi sebagian besar berasal dari prompt dasar yang sudah ada sebelum 31c; pemilik yang memutuskan apakah itu menahan penutupan.
+**Layak ditutup, dengan satu sisa yang diputuskan pemilik (A3).** Putusan awal pada `0f803f3e` adalah "belum layak ditutup" karena A1 dan A2. Keenam temuan diperbaiki di 31c.10, dalam PR yang sama; A1, A2, A4, A5, A6 tertutup, A3 tertutup **sebagian**.
 
-Sisanya lolos: anggaran riwayat, urutan lapisan, batas cache, gaya jawaban, dan instruksi proyek.
+Sisa A3: prompt dasar ditambah tool masih lebih besar dari jendela 8.000, dan itu di luar cakupan 31c.10 (butuh tugas terpisah). Jendela 32.000 dengan 50 tool dan instruksi proyek maksimum juga masih di atas jendela: dari angka tabel A3, sekitar 35.000 token (hitungan, tidak diukur ulang).
 
 ## Temuan
 
-| ID | Tingkat | Cara | Bukti |
-|---|---|---|---|
-| A1 | Sedang | diuji | `services/agent/conversation_summary.py:145-159,186-210` |
-| A2 | Sedang | diuji | `services/agent/chat_pipeline/auto_compact.py:27-38` |
-| A3 | Sedang | diuji | `services/agent/project_instructions.py:24`, `chat_pipeline/stream_response.py:574-696` |
-| A4 | Rendah | diuji | `services/agent/conversation_summary.py:290-340`, `context_manager.py:8` |
-| A5 | Rendah | diuji | `services/agent/response_planner.py:1553-1615`, `response_profile.py:199-217` |
-| A6 | Rendah (hanya tes) | diuji | `services/agent/account_memory.py:38-73` |
+| ID | Tingkat | Cara | Bukti (pada `0f803f3e`) | Perbaikan |
+|---|---|---|---|---|
+| A1 | Sedang | diuji | `services/agent/conversation_summary.py:145-159,186-210` | `4aa382c7` |
+| A2 | Sedang | diuji | `services/agent/chat_pipeline/auto_compact.py:27-38` | `7d5a6410` |
+| A3 | Sedang | diuji | `services/agent/project_instructions.py:24`, `chat_pipeline/stream_response.py:574-696` | `942facb5` (sebagian) |
+| A4 | Rendah | diuji | `services/agent/conversation_summary.py:290-340`, `context_manager.py:8` | `ccaaf2f6` |
+| A5 | Rendah | diuji | `services/agent/response_planner.py:1553-1615`, `response_profile.py:199-217` | `310579e9` |
+| A6 | Rendah (hanya tes) | diuji | `services/agent/account_memory.py:38-73` | `a6e94b94` |
+
+Rincian di bawah adalah keadaan **sebelum** perbaikan. Yang berbeda dari saran auditor:
+
+- A1: selain batas 2.500 karakter (sisanya dihitung di ringkasan, "N older decisions not listed"), kompaksi yang gagal tidak dicoba lagi sampai ada 10 pesan atau 1.200 token baru. Jeda ini disimpan di memori proses; `/compact` manual tidak pernah dijeda.
+- A4: ringkasan bertahap, 200 pesan tertua dulu. Percakapan yang batasnya **sudah terlanjur melompat** tidak dimasukkan ulang: tidak ada catatan pesan mana yang benar-benar diringkas, jadi tidak bisa dideteksi dengan murah. Pesannya tetap ada di database.
+- A5: dipasang sebagai saringan terpisah (penyangkalan Inggris dan Indonesia, serta "arti 'brief'" dan "ringkas dokumen"), dengan tabel 27 kalimat.
+- A6: cache dibuang di `db.reset` (`db.on_reset`), bukan di `setUp` satu berkas tes. Cache jeda A1 ikut dibuang.
 
 ### A1. Percakapan padat keputusan gagal diringkas di setiap giliran, selamanya
 
@@ -82,12 +89,12 @@ Token perkiraan (`estimate_tokens`), jendela 8.000 dan 32.000 memberi angka yang
 
 | Butir | Hasil |
 |---|---|
-| 1. Anggaran riwayat dan kompaksi (31c.1, 31c.2) | Model kecil, besar, dan jendela tidak diketahui: lolos (tes). Kartu menunggu dan gagal meringkas tidak merusak percakapan: lolos (tes). Pesan terakhir, lampiran, hasil alat: kompaksi hanya menggeser batas dan tidak menghapus pesan (dibaca). "Tidak berputar": **gagal** (A1, A2). 300 pesan: A4. |
+| 1. Anggaran riwayat dan kompaksi (31c.1, 31c.2) | Model kecil, besar, dan jendela tidak diketahui: lolos (tes). Kartu menunggu dan gagal meringkas tidak merusak percakapan: lolos (tes). Pesan terakhir, lampiran, hasil alat: kompaksi hanya menggeser batas dan tidak menghapus pesan (dibaca). "Tidak berputar": gagal saat audit (A1, A2), diperbaiki. 300 pesan: A4, diperbaiki. |
 | 2. Lapisan dan cache (31c.3) | Urutan lapisan lolos (tes). Prefiks stabil identik bait demi bait dua giliran, chat biasa dan Team Bot: lolos. Ringkasan, digest berkas, dan memori dibungkus sebagai data (dibaca). |
 | 3. Gaya jawaban (31c.4) | Rantai pesan > Bot > Team > akun, incognito, dan topik berisiko: lolos. Jadwal dan kanal memakai jalur yang sama (`scheduler.py:108`, `channels.py:67-80`), side chat juga (dibaca). Lengkap identik dengan sebelum #1128 pada `build_prompt`: 96 kombinasi (12 pesan, 2 set konteks, rich/legacy, planner hidup/mati) bait demi bait sama dengan `884e7bfc`. |
 | 4. Instruksi proyek (31c.5) | Batas per berkas, pagar total, injeksi ditolak, nilai rusak, folder dicabut: lolos (22 tes). |
-| 5. Gabungan terburuk | **Gagal** di jendela kecil (A3). |
-| 6. Tes saling memengaruhi | Penyebab ditemukan (A6). |
+| 5. Gabungan terburuk | **Gagal** di jendela kecil (A3); diperbaiki sebagian, lihat Putusan. |
+| 6. Tes saling memengaruhi | Penyebab ditemukan (A6), diperbaiki. |
 
 ## Verifikasi yang dijalankan
 
@@ -96,6 +103,10 @@ Semua `OK`: `test_history_budget` 9, `test_auto_compaction` 9, `test_compaction`
 Gagal yang disengaja direproduksi: `test_answer_style test_b3_data.ContextTests` tanpa `AI_CANARY_MODE` (23 lolos, 1 gagal).
 
 `unittest` langsung tanpa lingkungan `run_offline_tests.py` memberi galat palsu; jangan dibaca sebagai kegagalan produk.
+
+## Verifikasi perbaikan (31c.10)
+
+Tiap tes A1 sampai A6 ditulis lebih dulu dan gagal dengan skenario auditor sebelum perbaikan. Semua lewat runner offline dengan `WORKS_DATA_DIR` sementara dan model tiruan. Reproduksi A6 (`test_answer_style test_b3_data.ContextTests` tanpa `AI_CANARY_MODE`) kini 26 tes `OK`. Hasil gerbang sesudah merge `origin/main` ada di badan PR.
 
 ## Belum diperiksa
 
