@@ -64,12 +64,35 @@ describe("Full access in the mode picker", () => {
     expect(screen.getByText("Turn on from the desktop app.")).toBeTruthy();
   });
 
-  it("is disabled in a Bot chat below full access", async () => {
-    stubBackend({ "GET /api/conversations/c1/mode": { mode: "manual" }, "GET /api/conversations/c1": chat({ bot_id: "b1" }), "GET /api/bot-teams": TEAMS("auto"), "GET /api/bots": BOTS });
+  // F2: backend menolak setiap PUT mode di chat Bot, jadi pemilih tidak menawarkan satu pun.
+  it("is locked in a Bot chat at any mode", async () => {
+    stubBackend({ "GET /api/conversations/c1/mode": { mode: "auto" }, "GET /api/conversations/c1": chat({ bot_id: "b1" }), "GET /api/bot-teams": TEAMS("auto"), "GET /api/bots": { bots: [] } });
     renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
     await open();
-    expect(await screen.findByText("Turn it on in this Bot's settings.")).toBeTruthy();
-    expect(disabled(fullItem())).toBe(true);
+    expect(await screen.findByText("Set on the Bot. Change it in Settings > Teams & bots.")).toBeTruthy();
+    for (const item of screen.getAllByRole("menuitemradio")) expect(disabled(item)).toBe(true);
+  });
+});
+
+// F1: Web Remote tidak boleh membaca rute Bot maupun `…/mode`; baris percakapan membawa mode yang berlaku.
+describe("Bot chat in Web Remote", () => {
+  const botRow = (effective: string, stored: string) => chat({ bot_id: "b1", work_mode: stored, effective_work_mode: effective });
+
+  it("shows the full access badge the Bot gives it", async () => {
+    remote = true;
+    const calls = stubBackend({ "GET /api/conversations/c1": botRow("full_access", "manual") });
+    renderWithApp(<FullAccessBadge conversationId="c1" />);
+    expect(await screen.findByText("Full access")).toBeTruthy();
+    expect(calls.every((c) => c.key === "GET /api/conversations/c1")).toBe(true);
+    expect(isFullAccessChat({ work_mode: "manual", bot_id: "b1", effective_work_mode: "full_access" }, new Set())).toBe(true);
+  });
+
+  it("shows the mode that applies, not the stored one", async () => {
+    remote = true;
+    stubBackend({ "GET /api/conversations/c1": botRow("plan", "full_access") });
+    renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
+    expect(await screen.findByRole("button", { name: "Work mode: Plan" })).toBeTruthy();
+    expect(isFullAccessChat({ work_mode: "full_access", bot_id: "b1", effective_work_mode: "plan" }, new Set())).toBe(false);
   });
 });
 
@@ -114,5 +137,24 @@ describe("Full access refusal in chat", () => {
   it.each([true, false])("is readable without opening anything (streaming=%s)", async (streaming) => {
     renderWithApp(<ActivityGroup items={[item]} streaming={streaming} />);
     expect(await screen.findByText(/blocked\. Send a new message/)).toBeTruthy();
+  });
+
+  const views = [["shell", true], ["shell", false], ["mcp", true], ["mcp", false]] as const;
+  const toggle = () => document.querySelector("[data-activity-card] button[aria-expanded], [data-compact-row] button[aria-expanded]");
+  it.each(views)("shows the plain sentence only, the technical text behind the toggle (%s, streaming=%s)", async (kind, streaming) => {
+    renderWithApp(<ActivityGroup items={[{ ...(item as object), kind } as never]} streaming={streaming} />);
+    await screen.findByText(/blocked\. Send a new message/);
+    expect(screen.queryByText(/This turn has read untrusted/)).toBeNull();
+    fireEvent.click(toggle()!);
+    expect(screen.getByText(/This turn has read untrusted/)).toBeTruthy();
+  });
+
+  it.each([true, false])("does not repeat a reason that the plain sentence already says in full (streaming=%s)", async (streaming) => {
+    const other = { ...(item as object), result_preview: "Refused: It touches a path outside your allowed folders. Tell the owner why this step did not run." } as never;
+    renderWithApp(<ActivityGroup items={[other]} streaming={streaming} />);
+    await screen.findByText(/outside your allowed folders/);
+    const button = toggle();
+    if (button) fireEvent.click(button);
+    expect(screen.getAllByText(/outside your allowed folders/)).toHaveLength(1);
   });
 });

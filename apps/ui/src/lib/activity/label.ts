@@ -124,6 +124,11 @@ export function refusalText(item: { error_code?: string | null; result_preview?:
   return preview.replace(/\s*Tell the owner why this step did not run\.?\s*$/, "") || "Refused: this step is not allowed in Full access.";
 }
 
+/** Rincian kartu penolakan: teks teknis dibuang bila kalimat biasanya sudah memuat seluruhnya. */
+export function withoutRepeatedRefusal<T extends { result_preview?: string | null }>(item: T, refusal: string | null): T {
+  return refusal && item.result_preview?.startsWith(refusal) ? { ...item, result_preview: null } : item;
+}
+
 export function failureText(item: { exit_code?: number | null; error_code?: string | null }): string {
   if (typeof item.exit_code === "number" && item.exit_code !== 0) return `exit ${item.exit_code}`;
   if (item.error_code === "approval_expired") return "Expired. The action was not run.";

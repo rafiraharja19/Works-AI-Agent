@@ -208,6 +208,15 @@ Perubahan Hard Stop dan lampiran disetujui pemilik pada 2026-12-23.
 - **Hard Stop menghentikan run yang sedang Full access** (chat, jadwal, pemicu lain, beserta subagen dan shell latar depan), lewat satu fungsi yang dipakai tray, Settings, dan `/pause`. Ini pengecualian dari K-14; Manual, Plan, dan Auto tetap berjalan. Jeda tetap tersimpan walau satu run gagal dihentikan, dan kegagalannya dicatat di log. Resume tidak menjalankan ulang run yang dihentikan.
 - **Ringkasan lampiran tidak masuk prompt selama Full access.** Daftar berkas tersimpan hanya memuat id, nama, ukuran, dan tanggal, tanpa tanda `ext:attachment`; tanda dipasang saat isi benar-benar dibaca (`open_file`, `view_image`). Lampiran yang dikirim pada giliran itu tetap menandainya. Bila ringkasan sudah ada di prompt sebelum mode dinaikkan ke Full access, giliran itu tetap tercemar. Manual, Plan, dan Auto tidak berubah.
 
+## Perbaikan sesudah audit akhir (`docs/status/audit-31d-9.md`)
+
+- **F3, rantai workflow.** Semua langkah satu workflow run berbagi satu percakapan, jadi isi luar yang dibaca satu langkah sampai ke langkah sesudahnya lewat riwayat, dirujuk `{{steps.X.output}}` atau tidak. Aturannya: sekali satu giliran di run itu membaca isi luar, semua langkah sesudahnya mulai tercemar (`ext:workflow`). Langkah persetujuan, kartu, jeda, dan aplikasi yang dimulai ulang tidak membersihkannya; hanya run baru (percakapan baru) yang mulai bersih. Tandanya disimpan di JSON `workflow_runs.results` (`tainted`), tanpa migrasi. Jawaban kartu dan pesan di percakapan itu selagi run dijeda juga dihitung.
+- **Akibatnya:** workflow Full access yang membaca web lebih dulu tidak bisa menjalankan shell atau mengirim data di langkah berikutnya. Letakkan langkah shell sebelum langkah yang membaca isi luar.
+- **Langkah yang terputus** (aplikasi ditutup selagi berjalan) dijalankan ulang dalam keadaan tercemar, karena tidak diketahui apa yang sudah dibacanya.
+- `{{input}}` hanya diisi pemilik dari desktop; tidak ada pemicu luar yang memulai workflow.
+- Manual, Plan, dan Auto tidak berubah: tanda `ext:` hanya dilihat gerbang Full access.
+- **F1 dan F2, mode chat Bot.** `GET` mode dan baris percakapan (`effective_work_mode`) mengembalikan mode yang berlaku menurut kebijakan Tim/Bot, diturunkan ke Manual untuk percakapan orang lain atau perangkat jauh yang tidak boleh menyetujui. `PUT` mode di chat Bot ditolak `409 mode_set_on_bot`, dan pemilih mode terkunci di semua tingkat. Web Remote membaca baris percakapan saja; tidak ada rute Bot atau `…/mode` yang dibuka.
+
 ### Batas yang diketahui
 
 - Proses `run_shell` `background=true` dan run `coding_agent` yang sudah dilepas tidak dihentikan Hard Stop maupun Stop chat; hentikan lewat `process_manage` atau `coding_agent` `stop`.

@@ -8,6 +8,7 @@ const TEXT: Record<string, readonly [title: string, hint: string]> = {
   provider_unconfigured: ["No model provider set up", "Add an API key in Settings, Models."],
   provider_rejected: ["Provider rejected the key", "Check the API key in Settings, Models."],
   provider_permission_denied: ["Provider denied access", "Check that the API is enabled for your project and available in your region."],
+  mode_set_on_bot: ["This chat's mode is set on the Bot", "Change it in Settings > Teams & bots."],
   model_not_found: ["Model not found", "Check the model name or choose another model in Settings, Models."],
   provider_bad_request: ["Provider rejected the request", "Check the selected model and settings in Settings, Models."],
   rate_limited: ["Rate limit reached", "Wait a moment, then try again."],
