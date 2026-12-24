@@ -148,7 +148,7 @@ function ImportForm({ onImported }: { onImported: (result: CatalogImport) => voi
         <input id={`${uid}-subdir`} className={pageInput} value={subdir} onChange={(e) => setSubdir(e.target.value)} spellCheck={false} />
       </FormRow>
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button type="submit" size={28} disabled={busy || !url.trim()}>
+        <Button type="submit" size={28} variant="secondary" disabled={busy || !url.trim()}>
           Scan repository
         </Button>
       </PaneBlock>
@@ -286,6 +286,7 @@ export function CatalogItemDetail({ id }: { id: string }) {
           {item.state === "queued" && item.catalog_id ? (
             <Button
               size={28}
+              variant="secondary"
               onClick={() =>
                 // Plugin ditinjau lewat usulan plugin di kotak Waiting, bukan lewat baris katalognya.
                 void (item.kind === "plugin" ? navigate({ to: "/skills-tools", search: { section: "waiting" } }) : navigate({ to: "/skills-tools/review/$kind/$name", params: { kind: "catalog", name: item.catalog_id as string } }))
