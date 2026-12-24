@@ -186,7 +186,8 @@ try {
   // Ubah nilai Team, muat ulang, tetap.
   await type("#team-description", "Launch campaigns.");
   await type("#team-budget", "10");
-  await click(byText("[role=radiogroup][aria-label='Answer style'] *", "Detailed"));
+  await click(q('[role=combobox][aria-label="Answer style"]'));
+  await click(byText('[role="option"]', "Detailed"));
   await click(q('[aria-label="Mute this team"]'));
   await sleep(500);
   await reload();

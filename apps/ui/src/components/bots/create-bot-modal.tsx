@@ -27,19 +27,13 @@ import {
   slugifyEntityName,
   teamDisplayName,
   useBotTeams,
+  WORK_MODE_RANK,
   type BotRecord,
   type BotStyle,
   type BotWorkMode,
 } from "@/lib/bot-teams-api";
 import { cn } from "@/lib/utils";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
-
-const WORK_MODE_RANK: Record<BotWorkMode, number> = {
-  plan: 0,
-  manual: 1,
-  auto: 2,
-  full_access: 3,
-};
 
 const STYLE_OPTIONS = [
   { value: "short", label: "Short", description: "Concise replies" },

@@ -148,4 +148,9 @@ Urutan T1 → T6. Path relatif terhadap `apps/ui/src/`. Daftar berkas adalah per
 | T5 Subagents, New team, New bot | Segmen "Subagents view" dan "How to create" hilang; pilihan lewat baris di jendela | `components/settings/subagents-section.tsx`, `components/bots/create-team-modal.tsx`, `create-bot-modal.tsx`, tesnya | Vitest: tiap cara membuat tetap bisa dicapai dan Back kembali; screenshot Subagents dan kedua jendela | S |
 | T6 Menu pilihan nilai di semua halaman | Semua segmen pemilih nilai dan saringan menjadi `components/ui/select`; varian `SegmentedControl` yang tidak terpakai dihapus (varian `underline` tetap untuk Recents) | `components/settings/{appearance,chat,approvals,browser,external-agents,access,usage,providers}-section.tsx`, `learning-card.tsx`, `progress-updates.tsx`, `components/style-dashboard.tsx`, `chat-file-preview-panel.tsx`, `chat-artifact-action.tsx`, `chat-calc-tools.tsx`, `question-card/rule-panel.tsx`, `ui/segmented-control.tsx`, `apps/desktop/test/29-2-kontrol-pilihan-interaksi.mjs` | Vitest: nilai tersimpan lewat menu, keyboard jalan, `SegmentedControl` hanya diimpor Recents; screenshot Appearance, Chat, tab berkas, kartu izin | B |
 
-Belum diputuskan, tanyakan pemilik sebelum T6: tab lembar pada pratinjau spreadsheet (`components/chat-office-preview.tsx`) dan tab "Compare versions" di layar sempit (`components/chat-branch-controls.tsx`). Keduanya berpindah isi di dalam satu kartu, bukan halaman.
+Bagian Teams & bots dari T6 selesai lebih dulu (2026-12-24, revisi pemilik): Answer style dan Permission mode di halaman Team dan Bot sudah menjadi `components/ui/select`. Jendela New team dan New bot tetap di T5; segmen halaman lain tetap di T6.
+
+Keputusan pemilik untuk T6 (2026-12-24), tentang dua pemilih yang berpindah isi di dalam satu kartu:
+
+1. Tab lembar Excel pada pratinjau spreadsheet (`components/chat-office-preview.tsx`) tetap.
+2. "Compare versions" di jendela sempit (`components/chat-branch-controls.tsx`) menampilkan kedua versi bersusun, tanpa tab.

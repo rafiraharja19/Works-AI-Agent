@@ -10,7 +10,6 @@ import { PANE_SELECT, PaneNote, PaneQuery, StaleNotice } from "@/components/sett
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import {
   botTeamsApi,
@@ -21,6 +20,7 @@ import {
   useBotDetail,
   useBotTeams,
   type BotDetailResponse,
+  type BotStyle,
   type BotTeamSummary,
   type BotUpdateInput,
   type PolicyField,
@@ -100,6 +100,8 @@ function BotSettings({
       </Button>
     ) : null;
   const count = (value: string[]) => `${value.length} allowed`;
+  // Mode tersimpan bisa di atas batas bila Team diturunkan belakangan; `value` = mode yang berlaku.
+  const storedMode = fields?.work_mode.bot_override;
   const usd = (value: number | null) => (value == null ? "no limit" : `$${value}`);
 
   return (
@@ -147,7 +149,7 @@ function BotSettings({
           <SaveError message={errors.model} />
           <Row label="Answer style" description={origin(fields.style, formatStyleLabel)}>
             {reset(fields.style, "style", "answer style", { style_override: null })}
-            <SegmentedControl variant="pane" label="Answer style" value={fields.style.value} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { style_override: style })} />
+            <Select aria-label="Answer style" className={PANE_SELECT} value={fields.style.value} options={STYLE_OPTIONS} onValueChange={(style) => style !== fields.style.value && void patch("style", { style_override: style as BotStyle })} />
           </Row>
           <SaveError message={errors.style} />
           <Row
@@ -155,6 +157,9 @@ function BotSettings({
             description={
               <>
                 {origin(fields.work_mode, formatWorkModeLabel)}
+                {storedMode && storedMode !== fields.work_mode.value ? (
+                  <span className="block">{`${formatWorkModeLabel(storedMode)} is not applied. In effect: ${formatWorkModeLabel(fields.work_mode.value)}.`}</span>
+                ) : null}
                 {fields.work_mode.value === "full_access" ? (
                   <span className="block text-status-warning-text">Never asks before acting. Shell commands can reach anything your Windows account can.</span>
                 ) : team.default_work_mode !== "full_access" ? (
@@ -165,8 +170,8 @@ function BotSettings({
           >
             {reset(fields.work_mode, "mode", "permission mode", { work_mode_override: null })}
             <WorkModeControl
-              value={fields.work_mode.value}
-              fullAccessBlocked={team.default_work_mode === "full_access" ? undefined : `team is ${formatWorkModeLabel(team.default_work_mode)}`}
+              value={storedMode ?? fields.work_mode.value}
+              teamMode={team.default_work_mode}
               onChange={(mode) => void patch("mode", { work_mode_override: mode })}
             />
           </Row>
