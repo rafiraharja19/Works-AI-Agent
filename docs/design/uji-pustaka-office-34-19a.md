@@ -322,3 +322,37 @@ Sebabnya: hitung otomatis hanya hidup bila buku punya paling banyak 1.000 rumus 
 - **Excel menolak membuka hasilnya.**
 
 Sama atau tidak dengan Excel di berkas yang hitung otomatisnya hidup: `SUM`, `IF`, rujukan antar lembar, dan `#NAME?` diuji; daftar panjang rumus di atas hanya teruji lewat jalur `recalculate()`.
+
+### 10.3 Suntingan dasar: tulis ulang penuh merusak berkas
+
+| Yang diminta | Hasil |
+|---|---|
+| Isi sel, rumus baru (`=A1+A2` diketik) | Bisa. Berkas ditambal, bagian lain utuh, Excel membuka |
+| Undo, redo (`Ctrl+Z`, `Ctrl+Y`, dan API) | Bisa untuk isi sel. Undo semua mengembalikan isi asli |
+| **Sisip atau hapus baris dan kolom** | **Tidak ada.** Tidak ada di controller maupun menu klik kanan, jadi geser rumus tidak bisa diuji |
+| Format sel, gabung sel, lembar baru, tempel | Jalan di layar, tetapi **menulis ulang seluruh berkas** (lihat bawah) |
+| Salin dari Excel | Nilai masuk ke sel yang benar. Diuji dengan tiruan isi clipboard, bukan clipboard Excel asli |
+
+Antarmuka bawaan hanya punya nama berkas, zoom, unduh, tab lembar, dan menu klik kanan (potong, salin, undo, redo, tempel, sunting, hapus isi, gabung, pilih). Tidak ada bilah rumus atau bilah format.
+
+**Tulis ulang penuh.** Sesudah tempel, ubah format, gabung sel, atau tambah lembar, pustaka tidak lagi menambal berkas asli:
+
+| Berkas sumber | Sesudah disimpan |
+|---|---|
+| `kaya.xlsx` (tempel, tebal, lembar baru, gabung) | **Excel menolak membuka.** 29 bagian jadi 25 atau 26 |
+| `contoh-makro-dasar.xlsm` (tebal) | **Excel menolak membuka.** Jenis isi berubah menjadi `.xlsx` |
+| `kaya-makro.xlsm` (tebal) | **Makro terhapus** (`vbaProject.bin` hilang), jenis isi menjadi `.xlsx` |
+| `contoh.xlsx` (grafik, pivot; tebal) | Terbuka. Hilang: `docProps`, `calcChain`, satu format bersyarat (data bar) |
+| `sederhana.xlsx` | Terbuka. Hilang: `docProps`, `calcChain` |
+
+Yang juga hilang pada `kaya.xlsx`: komentar berutas, pengaturan printer, satu validasi data, sparkline, dan sandi proteksi lembar. Penyebab Excel menolak `kaya.xlsx` tidak didiagnosis. Pustaka tidak memberi peringatan apa pun.
+
+**Temuan lain:**
+
+- **Proteksi lembar tidak ditegakkan.** Sel di lembar terkunci bisa diubah dan tersimpan.
+- Di sel berformat umum, `00127` menjadi `127` (diketik maupun ditempel), dan angka 16 digit kehilangan presisi. Excel berperilaku sama. Di sel berformat teks, nol di depan tetap.
+- `setCellValue` dengan `=A1+1` menyimpan teks, bukan rumus. Lewat editor sel di layar, rumus jadi rumus.
+- Rumus baru di buku yang hitung otomatisnya mati tersimpan tanpa nilai.
+- 0 pelanggaran CSP di semua kasus suntingan.
+
+Tidak diuji: hapus isi, potong, sembunyikan baris, urutkan, dan ubah pivot.
