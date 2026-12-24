@@ -202,6 +202,8 @@ export function ProviderKeysRow({
   const subtitleParts: string[] = [];
   if (totalKeys === 0) {
     subtitleParts.push("No keys yet");
+  } else if (!hasAnyKey) {
+    subtitleParts.push("No key");
   } else {
     subtitleParts.push(`${totalKeys} ${totalKeys === 1 ? "key" : "keys"}`);
     if (coolingCount > 0) subtitleParts.push(`${coolingCount} cooling down`);
@@ -324,7 +326,7 @@ export function ProviderKeysRow({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border bg-surface py-2 pl-8 pr-3.5">
+          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border py-2 pl-8 pr-3.5">
             <Button size={24} variant="secondary" disabled={busy} onClick={() => onOpenImport(provider)}>
               Import keys
             </Button>
@@ -590,7 +592,7 @@ export function KeysSection() {
     : (query.data?.secrets ?? []).filter((secret) => !HIDDEN.has(secret.name) && !owned.has(secret.name)).sort((a, b) => rank(a.name) - rank(b.name));
 
   return (
-    <PaneCard title="Other keys" note="Encrypted on this computer and never shown again.">
+    <PaneCard id="models-keys" title="Other keys" note="Encrypted on this computer and never shown again.">
       {dev ? <p className="px-3.5 pb-2 text-footnote leading-[1.45] text-muted-foreground">The key saved here wins over the .env file and applies immediately.</p> : null}
       <QueryState query={query}>
         {secrets.length ? (

@@ -206,6 +206,7 @@ function ProvidersCard({ autoOpen = false, onOpen }: { autoOpen?: boolean; onOpe
               {rejected ? <Badge tone="bad">Failed</Badge> : null}
               {isLocal ? <Badge tone="info">Local</Badge> : null}
               {ollamaHasCloud ? <Badge tone="neutral">Cloud</Badge> : null}
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             </Row>
           );
         })}
@@ -472,6 +473,7 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
 
   return (
     <PaneCard
+      id="models-models"
       title="Models"
       note="USD per M tokens, in / out"
       actions={
@@ -510,7 +512,7 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
                   aria-expanded={expanded}
                   disabled={Boolean(needle)}
                   onClick={() => ui.setGroupOpen({ ...ui.groupOpen, [group.id]: !expanded })}
-                  className="flex w-full items-center gap-2 border-t-[0.5px] border-border bg-surface px-3.5 py-1.5 text-left text-callout hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-surface"
+                  className="flex w-full items-center gap-2 border-t-[0.5px] border-border px-3.5 py-1.5 text-left text-callout hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
                 >
                   {expanded ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                   <ProviderLogo providerId={group.id} />
@@ -774,7 +776,7 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
   const rows: Array<{ role: string; label: string; hint?: string }> = [...ROLE_ROWS, ...Object.keys(roles).filter((role) => !known.has(role)).map((role) => ({ role, label: role }))];
 
   return (
-    <PaneCard title="Roles" note="which model does what">
+    <PaneCard id="models-roles" title="Roles" note="which model does what">
       <QueryState query={query}>
         <ul>
           {rows.map((row) => (
@@ -1017,17 +1019,11 @@ export function ProvidersSection({ at, openAdd = false, providerId, onProviderCh
 
   return (
     <div className="flex flex-col gap-3">
-      <div id="models-roles">
-        <RolesCard onSetPrice={showModel} />
-      </div>
+      <RolesCard onSetPrice={showModel} />
       <ProvidersCard autoOpen={openAdd} onOpen={(id) => onProviderChange?.(id)} />
-      <div id="models-models">
-        <ModelsCard ui={ui} />
-      </div>
+      <ModelsCard ui={ui} />
       {hasOllama ? ollamaCatalog : null}
-      <div id="models-keys">
-        <KeysSection />
-      </div>
+      <KeysSection />
       <CatalogCard />
     </div>
   );

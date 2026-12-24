@@ -117,6 +117,14 @@ describe("Models & keys pane (8.2b)", () => {
   const REJECTED = { ...SINGLE, id: "anthropic", name: "Anthropic", keys: [{ ref: "env:A", primary: true, state: "disabled", reason: "http_401", cooldown_seconds: 0, has_key: true }] };
   const MODEL = { model_id: "alpha/one", provider_id: "solo", remote_name: "alpha/one", capabilities: { max_output_tokens: 1000 }, input_usd_per_mtok: null, output_usd_per_mtok: null };
 
+  it("says No key, not 1 key, on a provider page without a saved key", async () => {
+    const empty = { ...SINGLE, has_key: false, keys: [{ ...SINGLE.keys[0], has_key: false }] };
+    stubBackend({ "GET /api/providers": { providers: [empty] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection providerId="solo" />);
+    expect(await screen.findAllByText("No key")).toHaveLength(2); // subjudul kartu dan status baris kunci
+    expect(screen.queryByText("1 key")).toBeNull();
+  });
+
   it("counts connected providers and flags a rejected key", async () => {
     stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE, REJECTED] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
     renderWithApp(<ProvidersSection />);
