@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccessSection } from "@/components/settings/access-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -108,7 +109,8 @@ describe("MCP list, filter and detail dialog (L3.6)", () => {
     expect(screen.getByText("Waiting for approval")).toBeTruthy();
     expect(screen.queryByText("3 tools")).toBeNull(); // detail hanya di dialog
     expect(screen.getByText("4 of 4")).toBeTruthy();
-    for (const label of ["All 4", "Connected 1", "Needs sign-in 1", "Error 1", "Pending 1"]) expect(screen.getByRole("radio", { name: label })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "Filter servers by status" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["All 4", "Connected 1", "Needs sign-in 1", "Error 1", "Pending 1"]);
   });
 
   it.each([
@@ -118,7 +120,7 @@ describe("MCP list, filter and detail dialog (L3.6)", () => {
     ["Pending 1", ["sentry"]],
   ])("filters by %s", async (name, expected) => {
     await renderList();
-    fireEvent.click(screen.getByRole("radio", { name }));
+    pickOption("Filter servers by status", name);
     expect(rows()).toEqual(expected);
     expect(screen.getByText(`${expected.length} of 4`)).toBeTruthy();
   });
