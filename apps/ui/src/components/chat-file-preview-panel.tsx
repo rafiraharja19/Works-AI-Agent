@@ -297,14 +297,14 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
   );
 });
 
-function OpenInTabButton({ filePath, conversationId, onClose }: { filePath?: string; conversationId?: string | null; onClose: () => void }) {
+function OpenInTabButton({ filePath, conversationId, changes, onClose }: { filePath?: string; conversationId?: string | null; changes?: boolean; onClose: () => void }) {
   if (!filePath || !canOpenInTab(filePath)) return null;
   return (
     <Button
       variant="secondary"
       size={24}
       onClick={() => {
-        openFileInTab(filePath, { conversationId });
+        openFileInTab(filePath, { conversationId, changes });
         onClose();
       }}
     >
@@ -344,7 +344,7 @@ const DiffPreviewModal = memo(function DiffPreviewModal({
 
   const actions = (
     <>
-      <OpenInTabButton filePath={target.filePath} conversationId={effectiveConversationId} onClose={onClose} />
+      <OpenInTabButton filePath={target.filePath} conversationId={effectiveConversationId} changes onClose={onClose} />
       {target.diff && (
         <Button variant="secondary" size={24} onClick={handleCopy}>
           {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}

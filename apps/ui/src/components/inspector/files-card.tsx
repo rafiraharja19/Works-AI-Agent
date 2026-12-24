@@ -5,12 +5,12 @@ import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { SaveMenuItems } from "@/components/files/save-menu";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { InspectorCard } from "@/components/inspector/session-rail";
-import { checkpointBaseName, findMatchingFileArtifact, openCheckpointInPreview } from "@/lib/checkpoint-preview";
+import { checkpointBaseName, findMatchingFileArtifact, openCheckpointFile } from "@/lib/checkpoint-preview";
 import { checkpointsApi, type CheckpointFile } from "@/lib/checkpoints-api";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { canOpenInTab, isArtifactPreview, isDiffPreview, openFileInTab, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
+import { isArtifactPreview, isDiffPreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -265,11 +265,7 @@ export function FilesCard({
                       name={name}
                       meta={sizeValue ? formatBytes(sizeValue) : undefined}
                       active={active}
-                      onPrimary={() =>
-                        canOpenInTab(file.path)
-                          ? openFileInTab(file.path, { preview: true, conversationId })
-                          : void openCheckpointInPreview(file, { entries, conversationId })
-                      }
+                      onPrimary={() => openCheckpointFile(file, { entries, conversationId })}
                       actions={[]}
                       menuLabel=""
                     />

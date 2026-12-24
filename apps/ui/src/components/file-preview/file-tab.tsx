@@ -16,6 +16,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
+import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
@@ -26,6 +27,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
+import { invertRestoreDiff } from "@/lib/checkpoint-preview";
+import { checkpointsApi, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { useLineRequest } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
@@ -57,6 +60,7 @@ const OPENABLE = /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|json|log|png|jpe?g|gif
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
 
 const isAbsolutePath = (path: string) => /^[a-z]:[\\/]/i.test(path) || path.startsWith("/");
+const samePath = (a: string, b: string) => a.replace(/\//g, "\\").toLowerCase() === b.replace(/\//g, "\\").toLowerCase();
 const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
 const dirName = (path: string) => path.slice(0, path.length - baseName(path).length).replace(/(?<!:)[\\/]$/, "");
 
@@ -79,6 +83,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const [mode, setMode] = useState<Mode | undefined>(() => remembered.get(key)?.mode);
   const [limit, setLimit] = useState(() => remembered.get(key)?.limit ?? PAGE_CHARS);
   const [workFolder, setWorkFolder] = useState<string | null>(null);
+  const [turns, setTurns] = useState<CheckpointTurn[]>([]);
+  const [diff, setDiff] = useState<{ id: number; text?: string; message?: string } | null>(null);
   const [watchPath, setWatchPath] = useState<string | null>(null);
   const [watchFailed, setWatchFailed] = useState(false);
   const [watchAttempt, setWatchAttempt] = useState(0);
@@ -104,15 +110,19 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const load = useCallback(async () => {
     if (!files) return;
     const turn = ++sequence.current;
-    const folder = conversationId
-      ? await apiJson<{ work_folder: string | null }>(`/api/conversations/${encodeURIComponent(conversationId)}/work-folder`)
-          .then((answer) => answer.work_folder)
-          .catch(() => null)
-      : null;
+    const [folder, changes] = conversationId
+      ? await Promise.all([
+          apiJson<{ work_folder: string | null }>(`/api/conversations/${encodeURIComponent(conversationId)}/work-folder`)
+            .then((answer) => answer.work_folder)
+            .catch(() => null),
+          checkpointsApi.list(conversationId).catch(() => []),
+        ])
+      : [null, []];
     const path = isAbsolutePath(filePath) ? filePath : folder ? `${folder.replace(/[\\/]+$/, "")}\\${filePath.replace(/^\.[\\/]/, "").replace(/\//g, "\\")}` : filePath;
     const answer = await files.read(path, conversationId).catch(() => ({ ok: false as const, code: "unreadable" as const }));
     if (turn !== sequence.current) return;
     setWorkFolder(folder);
+    setTurns(changes ?? []);
     if (answer.ok) {
       const before = remembered.get(key)?.data;
       // Berkas yang sama: pertahankan byte lama supaya penampil tidak dimuat ulang (PDF kembali ke halaman 1).
@@ -188,13 +198,38 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const fullPath = data?.path ?? (isAbsolutePath(filePath) || !workFolder ? filePath : `${workFolder}\\${filePath}`);
   const name = baseName(fullPath);
   const extension = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
-  const modes: Mode[] = ["md", "markdown"].includes(extension) ? ["source", "preview"] : ["csv", "tsv"].includes(extension) ? ["source", "table"] : ["source"];
+  const baseModes: Mode[] = ["md", "markdown"].includes(extension) ? ["source", "preview"] : ["csv", "tsv"].includes(extension) ? ["source", "table"] : ["source"];
+  const text = data && !data.binary ? (data.content ?? "") : null;
+  // Checkpoint terbaru yang isinya masih berbeda. Berkas ditolak atau rahasia tidak pernah memperlihatkan diff.
+  const changed = turns.flatMap((turn) => turn.files).find((file) => file.status !== "unchanged" && (samePath(file.path, fullPath) || samePath(file.path, filePath)));
+  const gone = view.status === "refused" && view.code === "not_found";
+  const modes: Mode[] = changed && (text !== null || gone) ? [...baseModes, "changes"] : baseModes;
   const request = useLineRequest(key);
   // Permintaan baris yang baru memaksa Source sekali; sesudahnya pilihan tampilan bebas lagi.
   const jumping = request !== null && request.seq !== remembered.get(key)?.lineSeq;
-  const activeMode = jumping ? "source" : mode && modes.includes(mode) ? mode : modes[modes.length - 1];
-  const marked = useMemo(() => (request ? [request.line] : undefined), [request]);
-  const text = data && !data.binary ? (data.content ?? "") : null;
+  const wanted: Mode | undefined = jumping ? (request.changes ? "changes" : "source") : mode;
+  const activeMode = wanted && modes.includes(wanted) ? wanted : baseModes[baseModes.length - 1]!;
+  const marked = useMemo(() => (request?.line ? [request.line] : undefined), [request]);
+  const changeId = activeMode === "changes" ? changed?.id : undefined;
+  const mtime = data?.mtimeMs;
+
+  useEffect(() => {
+    if (changeId === undefined) return;
+    let closed = false;
+    void checkpointsApi
+      .diff(changeId)
+      .then((answer) => {
+        if (closed) return;
+        if (answer.binary) return setDiff({ id: changeId, message: "No preview for binary files." });
+        if (!answer.diff) return setDiff({ id: changeId, message: answer.truncated ? "This file is too large to preview." : "No preview available." });
+        setDiff({ id: changeId, text: invertRestoreDiff(answer.diff).trimEnd() });
+      })
+      .catch(() => !closed && setDiff({ id: changeId, message: "Couldn't load the changes." }));
+    return () => {
+      closed = true;
+    };
+  }, [changeId, mtime]);
+  const shownDiff = diff && diff.id === changeId ? diff : null;
   const relativePath = relativeTo(workFolder, fullPath);
   const openable = OPENABLE.test(name);
   const media = data?.media;
@@ -223,9 +258,10 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   // Sesudah pemulihan gulir di atas, supaya baris yang diminta yang menang.
   useLayoutEffect(() => {
     if (!ready || !request || request.seq === remembered.get(key)?.lineSeq) return;
-    remember(key, { lineSeq: request.seq, mode: "source" });
-    setMode("source");
-    bodyRef.current?.querySelector(`[data-line="${request.line}"]`)?.scrollIntoView?.({ block: "center" });
+    const next: Mode = request.changes ? "changes" : "source";
+    remember(key, { lineSeq: request.seq, mode: next });
+    setMode(next);
+    if (request.line) bodyRef.current?.querySelector(`[data-line="${request.line}"]`)?.scrollIntoView?.({ block: "center" });
   }, [ready, request, key]);
 
   const reload = async () => {
@@ -299,6 +335,14 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = <Notice icon={File} title="Open Works on this computer to see this file." />;
   } else if (view.status === "loading") {
     body = loading("Loading file…");
+  } else if (changeId !== undefined) {
+    body = !shownDiff ? (
+      loading("Loading changes…")
+    ) : shownDiff.text ? (
+      <ChatDiffView diff={shownDiff.text} label="Changes by the agent" maxHeight="none" className="rounded-none! border-0!" />
+    ) : (
+      <Notice icon={File} title={shownDiff.message!} />
+    );
   } else if (view.status === "refused") {
     if (view.code === "denied") {
       body = (
@@ -384,7 +428,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     );
   } else {
     // Potongan diperpanjang sampai baris yang diminta.
-    const shown = text.slice(0, Math.max(limit, request ? text.split("\n", request.line).join("\n").length : 0));
+    const shown = text.slice(0, Math.max(limit, request?.line ? text.split("\n", request.line).join("\n").length : 0));
     body = (
       <>
         {["md", "markdown"].includes(extension) ? (
@@ -434,7 +478,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <RotateCw className={`icon-md ${reloading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
         </IconButton>
         <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-        {text !== null && modes.length > 1 && (
+        {modes.length > 1 && (text !== null || gone) && (
           <Select
             aria-label="View"
             size="sm"
@@ -472,6 +516,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
               Show in File Explorer
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => copyPath(fullPath)}>Copy path</DropdownMenuItem>
+            {shownDiff?.text && (
+              <DropdownMenuItem onSelect={() => void copyText(shownDiff.text!).then((ok) => (ok ? flash("Changes copied") : notify.error("Could not copy the changes.")))}>Copy changes</DropdownMenuItem>
+            )}
             <DropdownMenuItem disabled={!relativePath} onSelect={() => copyPath(relativePath!)}>
               Copy relative path
             </DropdownMenuItem>
@@ -537,7 +584,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   );
 }
 
-const MODE_LABELS: Record<Mode, string> = { source: "Source", preview: "Preview", table: "Table" };
+const MODE_LABELS: Record<Mode, string> = { source: "Source", preview: "Preview", table: "Table", changes: "Changes by the agent" };
 
 function Notice({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {
   return (

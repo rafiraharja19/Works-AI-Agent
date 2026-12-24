@@ -4,7 +4,7 @@
  * dan membuka berkas checkpoint di modal tengah 25c.4 lewat `openFilePreview`.
  */
 import { checkpointsApi, type CheckpointDiff, type CheckpointFile } from "@/lib/checkpoints-api";
-import { openFilePreview, previewKind, type ArtifactEntry, type PreviewKind } from "@/lib/file-preview";
+import { canOpenInTab, openFileInTab, openFilePreview, previewKind, type ArtifactEntry, type PreviewKind } from "@/lib/file-preview";
 
 const VISUAL_PREVIEW_KINDS = new Set<PreviewKind>([
   "pdf",
@@ -198,4 +198,10 @@ export async function openCheckpointInPreview(
     conversationId: options?.conversationId ?? null,
     diff: invertRestoreDiff(diffData.diff).trimEnd(),
   });
+}
+
+/** Klik di kartu Files atau Changes: tab sementara di tampilan Changes; tanpa tab (web, audio, video, notebook) tetap modal. */
+export function openCheckpointFile(file: CheckpointFile, options?: Parameters<typeof openCheckpointInPreview>[1]): void {
+  if (canOpenInTab(file.path)) openFileInTab(file.path, { preview: true, changes: true, conversationId: options?.conversationId });
+  else void openCheckpointInPreview(file, options);
 }

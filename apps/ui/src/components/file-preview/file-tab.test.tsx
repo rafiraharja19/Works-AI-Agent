@@ -281,3 +281,66 @@ describe("FileTab: loncat ke baris (34.18c)", () => {
     expect(scrolled).toEqual(["3"]);
   });
 });
+
+describe("FileTab: tampilan Changes (34.18c)", () => {
+  const PATH = "D:\\Garden\\plan.ts";
+  // Diff backend berarah "sekarang -> lama": baris `-` adalah tambahan agen.
+  const DIFF = "--- a/plan.ts\n+++ b/plan.ts\n@@ -1 +1 @@\n-const beds = 4;\n+const beds = 2;\n";
+  const turns = (status = "changed") => [{ id: "turn-1", created_at: "2026-12-24T01:00:00Z", tools: ["edit_file"], files: [{ id: 9, path: "d:/garden/plan.ts", existed: true, tool: "edit_file", size: 20, status }] }];
+  const serve = (list: unknown[]) =>
+    apiJson.mockImplementation(async (url: string) =>
+      url.startsWith("/api/checkpoints?") ? { turns: list } : url === "/api/checkpoints/9/diff" ? { diff: DIFF, binary: false, truncated: false } : { work_folder: "D:\\Garden" },
+    );
+  const view = () => screen.queryByRole("combobox", { name: "View" });
+  const changesTab = () => {
+    resetWorkspaceStore();
+    openFileInTab(PATH, { preview: true, changes: true, conversationId: "c1" });
+    return getActiveTab(getWorkspaceLayout())!;
+  };
+
+  it("pilihan Changes muncul hanya bila agen mengubah berkas itu", async () => {
+    files.read.mockResolvedValue(content("const beds = 4;", PATH));
+    serve(turns());
+    render(<FileTab tab={tab(PATH, { conversationId: "c1" })} />);
+    await waitFor(() => expect(view()?.textContent).toContain("Source"));
+    fireEvent.click(view()!);
+    fireEvent.click(await screen.findByRole("option", { name: "Changes by the agent" }));
+    expect(await screen.findByText("const beds = 2;", { exact: false })).toBeTruthy();
+    expect(apiJson).toHaveBeenCalledWith("/api/checkpoints/9/diff");
+  });
+
+  it.each([["tanpa checkpoint", []], ["isi sudah sama dengan sebelumnya", turns("unchanged")]])("%s: tidak ada pilihan Changes", async (_, list) => {
+    files.read.mockResolvedValue(content("const beds = 4;", PATH));
+    serve(list);
+    render(<FileTab tab={changesTab()} />);
+    expect((await screen.findByLabelText("plan.ts")).textContent).toContain("const beds = 4;");
+    expect(view()).toBeNull();
+  });
+
+  it("dibuka dengan changes: langsung menampilkan diff, arah tambah dan hapus dari sudut agen", async () => {
+    files.read.mockResolvedValue(content("const beds = 4;", PATH));
+    serve(turns());
+    render(<FileTab tab={changesTab()} />);
+    await waitFor(() => expect(view()?.textContent).toContain("Changes by the agent"));
+    const diffView = await screen.findByRole("group", { name: "Changes by the agent" });
+    expect(diffView.textContent).toMatch(/\+\s*const beds = 4;/);
+    expect(diffView.textContent).toMatch(/\u2212\s*const beds = 2;/);
+  });
+
+  it("berkas terhapus tetap memperlihatkan perubahan; berkas yang ditolak tidak", async () => {
+    serve(turns());
+    files.read.mockResolvedValue(refused("not_found"));
+    const first = render(<FileTab tab={changesTab()} />);
+    expect(await screen.findByText(/const beds = 2;/)).toBeTruthy();
+    first.unmount();
+    for (const code of ["denied", "forbidden"] as const) {
+      remembered.clear();
+      files.read.mockResolvedValue(refused(code));
+      const shown = render(<FileTab tab={changesTab()} />);
+      await waitFor(() => expect(screen.queryByText("Loading file…")).toBeNull());
+      expect(screen.queryByText(/const beds/)).toBeNull();
+      expect(view()).toBeNull();
+      shown.unmount();
+    }
+  });
+});

@@ -213,8 +213,8 @@ export function useFilePreview(): PreviewTarget | null {
   );
 }
 
-export type LineRequest = { line: number; seq: number };
-/** Baris yang diminta per tab; tidak disimpan, jadi restart membuka berkas tanpa sorotan. */
+export type LineRequest = { line?: number; changes?: boolean; seq: number };
+/** Baris atau tampilan Changes yang diminta per tab; tidak disimpan, jadi restart membuka berkas apa adanya. */
 const lineRequests = new Map<string, LineRequest>();
 let lineSeq = 0;
 
@@ -234,6 +234,8 @@ export function canOpenInTab(filePath: string): boolean {
 export type OpenFileOptions = {
   /** Mulai dari 1. Tab membuka Source, menggulir ke baris itu, dan menyorotnya. */
   line?: number;
+  /** Tab langsung membuka tampilan Changes bila agen mengubah berkas itu. */
+  changes?: boolean;
   /** Tab sementara (tautan, kartu Files). Bawaan tab tetap (Browse, jalur yang diketik). */
   preview?: boolean;
   conversationId?: string | null;
@@ -241,7 +243,7 @@ export type OpenFileOptions = {
 };
 
 /** Satu-satunya pembuka tab berkas. Jalurnya tidak memberi izin apa pun: proses utama yang memutuskan saat membaca. */
-export function openFileInTab(filePath: string, { line, preview = false, conversationId, groupId }: OpenFileOptions = {}) {
+export function openFileInTab(filePath: string, { line, changes, preview = false, conversationId, groupId }: OpenFileOptions = {}) {
   const model = openOrFocusWorkspaceTab(
     { kind: "file-preview", filePath, isPreview: preview, conversationId: conversationId ?? undefined },
     { groupId },
@@ -249,7 +251,7 @@ export function openFileInTab(filePath: string, { line, preview = false, convers
   const tab = getActiveTab(model);
   if (!tab) return;
   const key = `${tab.id}\n${tab.filePath}`;
-  if (line && line > 0) lineRequests.set(key, { line, seq: ++lineSeq });
+  if ((line && line > 0) || changes) lineRequests.set(key, { line: line && line > 0 ? line : undefined, changes, seq: ++lineSeq });
   else lineRequests.delete(key);
   emit();
 }

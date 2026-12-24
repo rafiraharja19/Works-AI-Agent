@@ -243,6 +243,7 @@ describe("FilesCard", () => {
 
   it("berkas buatan AI dengan jalur disk membuka tab sementara di desktop (34.18c)", async () => {
     const openSpy = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    const tabSpy = vi.spyOn(filePreview, "openFileInTab");
     resetWorkspaceStore(createDefaultWorkspaceLayout());
     (window as unknown as { works?: unknown }).works = { desktop: { files: {} } };
     try {
@@ -264,6 +265,7 @@ describe("FilesCard", () => {
       const tab = getActiveTab(getWorkspaceLayout());
       expect([tab?.filePath, tab?.isPreview, tab?.conversationId]).toEqual(["d:\\kerja\\kalkulator.py", true, "c1"]);
       expect(openSpy).not.toHaveBeenCalled();
+      expect(tabSpy).toHaveBeenCalledWith("d:\\kerja\\kalkulator.py", { preview: true, changes: true, conversationId: "c1" });
     } finally {
       delete (window as unknown as { works?: unknown }).works;
     }
