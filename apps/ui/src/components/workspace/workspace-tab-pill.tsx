@@ -142,7 +142,7 @@ export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps
             title={displayTitle}
           />
           <WorkspaceTabColorDot color={tab.color} />
-          <span className="truncate">{displayTitle}</span>
+          <span className={cn("truncate", tab.isPreview && "italic")}>{displayTitle}</span>
           <WorkspaceTabStatusDot status={tab.status} />
           {tab.kind === "terminal" && tab.shellId === "agent-cli" ? <AgentStatusChip tabId={tab.id} compact /> : null}
           {tab.isPinned ? (
