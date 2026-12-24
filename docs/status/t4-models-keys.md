@@ -67,3 +67,4 @@ Alat (di luar repo): `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf
 - Electron (gelap dan terang): semua garis terukur 21/21 px (border 1 px + 20 px), jarak antarkelompok 40 px, tanpa gulir horizontal. Sorot hover tidak diukur di Electron.
 - Gambar di `chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/`: `models-gelap.png`, `models-terang.png`, `models-garis.png`.
 - Sisa: persetujuan gambar dan merge oleh pemilik.
+- CI pertama (`26219577`) merah: `pane-card.test.tsx` mencocokkan daftar selektor hover K2. Selektor tambahan dipindah ke aturan CSS sendiri; 21 berkas tes pembaca `styles.css` 396/396.

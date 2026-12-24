@@ -1921,7 +1921,9 @@ button:not(:disabled):active {
 }
 /* Tanpa layer: harus menang atas utilitas border-border pada baris. */
 .card-link:hover,
-.card-link:hover + *,
+.card-link:hover + * {
+  border-top-color: transparent;
+}
 .card-link:hover + ul > :first-child {
   border-top-color: transparent;
 }
