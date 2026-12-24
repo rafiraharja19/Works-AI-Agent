@@ -83,3 +83,7 @@ Status: **butir 1 sampai 5 selesai. Butir 6 (badan PR #1127 dan `ci-ok`) belum.*
 1. Ganti judul dan badan PR #1127 agar mencakup 36.0g dan 36.0h (badan lama hanya 36.0g dan menyebut "no new visuals").
 2. Tunggu `ci-ok` hijau pada SHA terakhir. Bila check tidak muncul, periksa `gh run list --branch fase-36-0g-status`.
 3. Jangan merge sebelum pemilik menyetujui screenshot.
+
+### CI merah yang harus dibereskan lebih dulu
+- Run `51652214227` (`fe1956e2`), job `backend (shard 1/4)`: `KeyError: 'waiting_kind'` pada `test_conversations_store.py`, `test_waiting_conversations_carry_the_kind_of_their_main_card` (786 tes, 1 error).
+- Dugaan (belum direproduksi): tes tidak stabil. Baris terakhir tes mengambil `latest_conversation()["waiting_kind"]`, padahal baris "idle" tidak punya kunci itu. Bila "idle" yang terpilih sebagai percakapan terbaru, tes error. Perbaikan yang disarankan: pakai `.get("waiting_kind")` di sisi kiri, atau pastikan baris terbaru yang diharapkan.
