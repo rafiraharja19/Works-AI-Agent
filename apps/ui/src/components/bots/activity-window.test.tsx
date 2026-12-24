@@ -113,6 +113,30 @@ describe("Activity window", () => {
     expect(origin("Allow npm install?")).toBe("Permission");
   });
 
+  it("shows the 5 newest Done rows, one per conversation for finished runs", async () => {
+    const done = (id: string, conversation: string, title: string, minutesAgo: number, status = "done") => ({
+      ...running(id, "task", conversation, title),
+      status,
+      updated_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+      unread: true,
+    });
+    const items = [
+      done("d1", "c7", "Weekly digest", 1),
+      done("d2", "c7", "Weekly digest, older run", 2),
+      done("d3", "c7", "Weekly digest, failed run", 3, "failed"),
+      ...[1, 2, 3, 4, 5].map((n) => done(`e${n}`, `d${n}`, `Report ${n}`, 10 + n)),
+    ];
+    stub({ "GET /api/activity": { items, total: items.length, waiting_count: 0, unread_count: items.length } });
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    await waitFor(() => expect(titles()).toContain("Weekly digest"));
+    await waitFor(() => expect(titles()).toContain("Plant list"));
+    const doneTitles = [...document.querySelectorAll('[data-activity-section="done"] [data-activity-title]')].map((node) => node.textContent);
+    // "Sent issue" is the Done Item (active now); it counts toward the 5.
+    expect(doneTitles).toEqual(["Sent issue", "Weekly digest", "Report 1", "Report 2", "Report 3"]);
+    expect(screen.getByRole("button", { name: "Open full activity" })).toBeTruthy();
+  });
+
   it("opens filtered to the Team of the Bot chat, while the button still counts every Team", async () => {
     stub();
     renderWithApp(<CrossTeamActivityPopover botId="b1" />, "/chat");

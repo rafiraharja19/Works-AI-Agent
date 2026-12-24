@@ -40,6 +40,9 @@ type Row = {
   signal?: CrossTeamActivityItem;
 };
 
+/** Sisanya lewat "Open full activity". */
+const DONE_LIMIT = 5;
+
 const SECTIONS: Array<{ id: Section; title: string; icon: LucideIcon; tone: string }> = [
   { id: "needs_you", title: "Needs you", icon: CircleHelp, tone: "text-status-warning-text" },
   { id: "working", title: "Working", icon: CircleDot, tone: "text-accent-link" },
@@ -92,7 +95,17 @@ function buildRows(items: Array<{ teamId: string; item: BotItem }>, signals: Cro
       signal,
     });
   }
-  return [...itemRows, ...rows].sort((a, b) => (Date.parse(b.at ?? "") || 0) - (Date.parse(a.at ?? "") || 0));
+  const merged = new Set<string>();
+  return [...itemRows, ...rows]
+    .sort((a, b) => (Date.parse(b.at ?? "") || 0) - (Date.parse(a.at ?? "") || 0))
+    .filter((row) => {
+      // Run selesai dari satu percakapan jadi satu baris: yang terbaru.
+      const id = row.section === "done" && !row.item && row.origin !== "Permission" ? row.signal?.conversationId : null;
+      if (!id) return true;
+      if (merged.has(id)) return false;
+      merged.add(id);
+      return true;
+    });
 }
 
 /**
@@ -309,7 +322,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
               <p className="px-1.5 py-4 text-center text-footnote text-muted-foreground">Nothing is running and nothing needs you.</p>
             ) : null}
             {SECTIONS.map((section) => {
-              const list = shown.filter((row) => row.section === section.id);
+              const list = shown.filter((row) => row.section === section.id).slice(0, section.id === "done" ? DONE_LIMIT : undefined);
               if (list.length === 0) return null;
               const folded = section.id === "stale";
               const Fold = staleOpen ? ChevronDown : ChevronRight;
