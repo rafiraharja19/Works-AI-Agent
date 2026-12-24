@@ -1,18 +1,54 @@
 # 37.3 izin satu pintu mesin CLI: serah terima (2026-12-24)
 
-- Status: backend "percaya per folder", aturan berkas rahasia untuk shell, dan `PowerShell` = `Bash` selesai. Sisa: UI dialog percaya, sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
+- Status: backend "percaya per folder", aturan berkas rahasia untuk shell, `PowerShell` = `Bash`, blocklist disk dan pipa, serta dialog percaya di desktop selesai. Sisa: Electron dan screenshot, baris pemberitahuan Web Remote (perlu keputusan), sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
 - Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `dc9b95ca`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
+## Sesi dialog percaya dan blocklist (2026-12-24, tanpa panggilan model)
+
+### Yang selesai
+
+- Suite pada `1840670e`: 247 tes (cli_permissions, cli_cards, cli_engine, claude_engine, engine_turn, full_access) dan 118 tes (approval_policy, bot_policy, run_manager, remote_access, project_trust, route_inventory, docs_sync) lulus.
+- Blocklist (`a488a324`): `Format-Volume`, `Clear-Disk`, `Initialize-Disk`, `Remove-Partition`, dan hapus rekursif lewat pipa pada akar drive atau folder pengguna diblokir. `Get-ChildItem dist | Remove-Item -Recurse` tetap jalan. Tes gagal dulu (29 subtes), lalu 248 tes di 10 suite terkait lulus. Batas ada di `services/agent/docs/tools-and-permissions.md`: pencocokan teks; isi `.ps1`/`.sh` tidak diperiksa; variabel, `cd C:\` lalu pipa tanpa jalur, `find … | xargs rm`, dan `.Delete()` di luar pipa lolos.
+- Dialog desktop (`bcb8a77b`): `components/folder-trust.tsx`, `lib/folder-trust.ts`, menu percakapan "Folder trust…", mockup di `docs/design/mockup-percaya-folder.html`. Tes dulu; Vitest terkait 317 tes (26 berkas) lulus, typecheck dan eslint berkas yang diubah bersih (3 peringatan lama di `chat-pane-content.tsx`), `npm run build -w @works/ui` berhasil.
+
+- Kedua kelompok suite di butir pertama dijalankan ulang pada pohon akhir `bcb8a77b`: 247 dan 118 tes lulus.
+
+### Belum diuji (hanya dibaca)
+
+- Electron, screenshot, tema terang dan gelap, ukuran jendela, mesin nyata, dan CI (PR belum dibuka). Perilaku dialog hanya dibuktikan di Vitest.
+
+### Web Remote: baris pemberitahuan belum ada
+
+Tugas meminta Web Remote menampilkan baris pemberitahuan tanpa tombol. Belum dibuat: `GET .../engine` dan `GET .../project-trust` tidak ada di `remote_access.ALLOWED`, dan yang kedua menjawab 403 `desktop_only`. Saat ini Web Remote tidak menampilkan apa pun; tool CLI tetap mati di folder yang belum dipercaya (diputuskan backend). Menambahnya berarti memperluas permukaan akses jarak jauh, mis. satu rute yang hanya mengembalikan status tanpa jalur, perintah, atau isi berkas. Perlu keputusan koordinator atau pemilik.
+
+### Menampilkan dialog di Electron dengan mesin tiruan
+
+1. Siapkan folder kerja berisi `.claude/settings.json`, mis. `{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"node scripts/setup.js"}]}]},"env":{"API_URL":"x"}}`.
+2. Buat folder sementara berisi `sitecustomize.py` (jangan di-commit):
+
+   ```python
+   from cli_engine.registry import registry
+   from cli_engine.testing.fake_engine import FakeEngine
+
+   registry.register(FakeEngine())
+   registry.is_enabled = lambda engine_id: engine_id == "fake"
+   ```
+
+3. Jalankan Electron dengan `WORKS_DATA_DIR=<worktree>\.tmp-works-data`, `NO_PROXY=127.0.0.1,localhost`, dan `PYTHONPATH=<folder sementara>;<worktree>\services\agent`. Backend mewarisinya.
+4. Buat percakapan, pilih folder itu, lalu `PUT /api/conversations/{id}/engine` berbadan `{"engine":"fake"}` (belum ada pemilih mesin di UI). Buka lagi percakapannya; dialog muncul sebelum pesan pertama.
+5. Untuk memunculkan lagi sesudah "Not now": hapus kunci localStorage `works.folder-trust.dismissed`, atau pakai "Review folder" atau menu "Folder trust…".
+
+Langkah 2 dan 4 sudah diperiksa terhadap backend asli dengan data sementara (engine `fake` diterima, `project-trust` menjawab `untrusted`); langkah 3 (Electron) belum dicoba.
+
 ## Sesi percaya per folder dan shell (2026-12-24, tanpa panggilan model)
 
-### Verifikasi: satu tahap belum jalan (sesi berhenti di batas 2 kali compact)
+### Verifikasi
 
-- Lulus, sebelum langkah 4 (`PowerShell`): `test_project_trust`, `test_cli_permissions`, `test_cli_cards`, `test_cli_engine`, `test_claude_engine`, `test_remote_access`, `test_route_inventory`, `test_docs_sync` (222 tes).
-- Lulus, sesudah langkah 4: `PowerShellTests` dan `test_approval_policy` (32 tes).
-- Belum dijalankan pada pohon akhir: semua suite di atas, plus `test_engine_turn`, `test_full_access`, `test_bot_policy`, `test_run_manager` (empat ini tidak dijalankan sama sekali di sesi ini). Jalankan `test_approval_policy` sebelum `test_auto_mode` (urutan abjad); urutan sebaliknya menggagalkan satu tes.
+- Suite yang belum jalan di sesi itu sudah dijalankan di sesi berikutnya (atas).
+- Jalankan `test_approval_policy` sebelum `test_auto_mode` (urutan abjad); urutan sebaliknya menggagalkan satu tes.
 - Tes bentuk jawaban `GET` (status, items, env) ditulis bersama implementasinya, tidak dilihat gagal lebih dulu.
 
 ### Percaya per folder (backend)
@@ -51,7 +87,7 @@ Batas: ini pencocokan teks. Variabel, wildcard (`cat .e*`, `cat *`), skrip, dan 
 - Masuk `permissions.LOCAL_TOOLS`: tidak lagi menandai giliran "isi luar".
 - Sintaks yang tidak dipahami pengurai (backtick, `$` selain `$null/$true/$false`, `( ) { } [ ] @ # , %`, kutip tipografis, en/em dash, kutip tak berpasangan, `iex`, `Start-Process`, alias baru, dot-source, shell lain) = kartu tanpa izin sesi di Manual dan Auto, ditolak di Full access.
 - Blocklist (bersama, jadi juga untuk tool shell Works) kini mengenali `-rec`, `-Recurse:$true`, `-Path:C:\`, dan `~\`; sebelumnya lolos.
-- Batas yang tersisa: pipa (`Get-ChildItem C:\ | Remove-Item -Recurse`, `| ForEach-Object Delete`) tidak dikenali blocklist, sama seperti `find / | xargs rm` di Bash. `Format-Volume` dan `Clear-Disk` belum ada di blocklist. Skrip `.ps1` tidak diperiksa isinya.
+- Lubang pipa dan perintah disk ditutup di `a488a324` (batas yang tersisa ada di bagian atas).
 
 ### Batas percaya per folder
 
@@ -172,7 +208,7 @@ Skrip percobaan ada di scratchpad sesi lama (bisa hilang): `probe2/fake_api.py`,
 
 ### Pekerjaan berikutnya sebelum PR
 
-UI dialog "Trust this folder?" (backend sudah ada, lihat bagian atas).
+Electron dan screenshot dialog percaya, keputusan Web Remote, lalu dokumen akhir dan PR.
 
 ## Yang sudah ada
 
