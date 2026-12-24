@@ -1,6 +1,6 @@
 /**
  * Fase 35.5d — Uji interaksi Electron nyata & screenshot untuk Sinyal lintas Team
- * (dot attention > unread > working, toast lintas Team + Switch, popover Activity).
+ * (dot question > unread > working, toast lintas Team + Switch, popover Activity).
  *
  * Penggunaan:
  *   node apps/desktop/test/35-5d-cross-team-signals-interaksi.mjs [outDir]
@@ -240,7 +240,7 @@ try {
 
   // Seed conversations & background run in isolated SQLite DB:
   // - Video Creation: Narrator unread + Auditor generating -> team dot MUST be `unread` (unread > working)
-  // - Coding (muted): Backend awaiting_input + unread -> team dot MUST be `attention` (attention > unread)
+  // - Coding (muted): Backend awaiting_input + unread -> team dot MUST be `question` (question > unread)
   // - Research: Collector generating + background run -> team dot MUST be `working`
   const seedSignals = `
 import os, sys, json
@@ -279,13 +279,13 @@ print(json.dumps({"c_vid_u": c_vid_u["id"], "c_cod": c_cod["id"], "c_res": c_res
   await waitFor(
     () =>
       ev(
-        `!window.__preReload && !!document.querySelector('[data-team-row="${seeded.codingId}"] [data-team-signal-dot="attention"]') && !!document.querySelector('[data-team-row="${seeded.videoId}"] [data-team-signal-dot="unread"]') && !!document.querySelector('[data-team-row="${seeded.researchId}"] [data-team-signal-dot="working"]')`,
+        `!window.__preReload && !!document.querySelector('[data-team-row="${seeded.codingId}"] [data-team-signal-dot="question"]') && !!document.querySelector('[data-team-row="${seeded.videoId}"] [data-team-signal-dot="unread"]') && !!document.querySelector('[data-team-row="${seeded.researchId}"] [data-team-signal-dot="working"]')`,
       ),
     30_000,
   );
   await sleep(300);
 
-  // 1. Verify single priority dot per Team row (attention > unread > working)
+  // 1. Verify single priority dot per Team row (question > unread > working)
   const dots = await ev(`({
     coding: Array.from(document.querySelectorAll('[data-team-row="${seeded.codingId}"] [data-team-signal-dot]')).map(e => e.getAttribute('data-team-signal-dot')),
     video: Array.from(document.querySelectorAll('[data-team-row="${seeded.videoId}"] [data-team-signal-dot]')).map(e => e.getAttribute('data-team-signal-dot')),
@@ -293,8 +293,8 @@ print(json.dumps({"c_vid_u": c_vid_u["id"], "c_cod": c_cod["id"], "c_res": c_res
     general: Array.from(document.querySelectorAll('[data-team-row="umum"] [data-team-signal-dot]')).map(e => e.getAttribute('data-team-signal-dot')),
   })`);
   check(
-    "priority dots attention > unread > working (1 dot each)",
-    dots.coding.length === 1 && dots.coding[0] === "attention" &&
+    "priority dots question > unread > working (1 dot each)",
+    dots.coding.length === 1 && dots.coding[0] === "question" &&
     dots.video.length === 1 && dots.video[0] === "unread" &&
     dots.research.length === 1 && dots.research[0] === "working" &&
     dots.general.length === 0,
