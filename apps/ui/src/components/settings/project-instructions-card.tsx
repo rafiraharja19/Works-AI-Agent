@@ -98,7 +98,7 @@ export function ProjectInstructionsCard() {
           </p>
         ) : null}
         <p className="mx-5 border-t border-border py-[9px] text-footnote text-muted-foreground">
-          {on} of {limit} folders on. They never override safety rules or approvals.
+          {on <= limit ? `Folders on: ${on} of ${limit}. ` : ""}They never override safety rules or approvals.
         </p>
       </QueryState>
     </PaneCard>
