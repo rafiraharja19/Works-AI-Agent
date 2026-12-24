@@ -146,7 +146,15 @@ try {
 
   const size = (width, height = 800) => page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   const mouse = async (expression, { clicks = 1 } = {}) => {
-    const box = await waitFor(() => ev(`(() => { const e = ${expression}; if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getClientRects()[0]; return r?.width ? { x: r.x + Math.min(r.width / 2, 40), y: r.y + r.height / 2 } : null; })()`));
+    const measure = () => ev(`(() => { const e = ${expression}; if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getClientRects()[0]; return r?.width ? { x: r.x + Math.min(r.width / 2, 40), y: r.y + r.height / 2 } : null; })()`);
+    // Menu masih bergeser selama animasi buka: klik baru sesudah posisinya diam.
+    let last;
+    const box = await waitFor(async () => {
+      const now = await measure();
+      const still = now && JSON.stringify(now) === last;
+      last = JSON.stringify(now);
+      return still && now;
+    });
     if (!box) throw new Error(`elemen tidak ada: ${expression.slice(0, 160)}`);
     await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...box });
     for (let clickCount = 1; clickCount <= clicks; clickCount += 1) {
@@ -243,8 +251,10 @@ try {
     check("menu: tiga pilihan, Same as Works tercentang", (await checked()) === "Same as Works", await checked());
     check("menu: submenu utuh di dalam jendela dan tidak terpotong", await ev(`[...document.querySelectorAll('[role="menuitemradio"]')].every((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.right <= innerWidth && r.bottom <= innerHeight && e.contains(top); })`));
     await shot("menu");
-    await mouse(byText('[role="menuitemradio"]', "Light"));
+    // Tutup dulu lalu pilih lewat choose(): submenu kadang tertutup sesudah tangkapan layar.
+    for (let i = 0; i < 2; i += 1) for (const type of ["rawKeyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await waitFor(() => ev(`!document.querySelector('[role="menu"]')`), 5_000);
+    await choose("Light");
     check("Light: wadah mendapat data-theme=light", await waitFor(() => ev(`${SCOPE}?.dataset.theme === "light"`), 5_000));
     check("Light: pilihan tersimpan", (await stored()) === "light", await stored());
     await sleep(600);
@@ -285,7 +295,7 @@ try {
   await section("word", async () => {
     await open(single([file(word)]));
     await ready.word();
-    check("Word: dokumen di iframe terang", (await wordStyle()).startsWith("light #ffffff #0a0a0a"), await wordStyle());
+    check("Word: dokumen di iframe terang", /^light #fff(fff)? #0a0a0a/.test(await wordStyle()), await wordStyle());
     await shot("gelap-word");
     await choose("Same as Works");
     check("Word: Same as Works kembali gelap", await waitFor(async () => (await wordStyle()).startsWith("dark #0a0a0a"), 5_000), await wordStyle());
@@ -333,7 +343,7 @@ try {
     const scopeBg = () => ev(`getComputedStyle(${SCOPE}).getPropertyValue("--bg").trim()`);
     check("tasku-light: Same as Works tidak berubah", !(await ev(`!!${SCOPE}`)));
     await choose("Light");
-    check("tasku-light: Light memakai token light", (await scopeBg()) === "#ffffff", await scopeBg());
+    check("tasku-light: Light memakai token light", /^#fff(fff)?$/.test(await scopeBg()), await scopeBg());
   });
 
   for (const width of [720]) {
@@ -343,7 +353,7 @@ try {
         await ready.md();
         check(`${width}x${height}: tanpa gulir mendatar`, await ev("document.scrollingElement.scrollWidth <= innerWidth"));
         await openThemeMenu();
-        check(`${width}x${height}: submenu terlihat utuh`, await ev(`[...document.querySelectorAll('[role="menuitemradio"]')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })`));
+        check(`${width}x${height}: submenu terlihat utuh`, (await checked()) !== "" && await ev(`[...document.querySelectorAll('[role="menuitemradio"]')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })`));
         await shot(`menu-${width}x${height}`);
       });
     }
