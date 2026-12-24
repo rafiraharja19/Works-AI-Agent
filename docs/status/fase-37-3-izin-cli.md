@@ -1,10 +1,38 @@
 # 37.3 izin satu pintu mesin CLI: serah terima sesi 3 (2026-12-23)
 
-- Status: sesi 4a berhenti karena batas 2 kali compact. Keputusan sudah turun dan kelayakan sudah dibuktikan; kode langkah 3 sampai 6 belum ditulis (lihat "Serah terima 4a"). Sisa: 4a langkah 3 sampai 6, sesi "percaya per folder", sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
+- Status: sesi 4a-2 selesai (butir 1 sampai 5 rancangan). Sisa: hook proyek saat tersambung (lihat "Sesi 4a-2"), butir 6, uji nyata, sesi "percaya per folder", sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
 - Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `14245c2e`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 4 dari 8
-- Tool bawaan Claude tetap mati: perilaku untuk pemilik belum berubah. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+- Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+
+## Sesi 4a-2: penjaga `PreToolUse` dan pemeriksa hook proyek (2026-12-24)
+
+### Temuan yang harus diputuskan sebelum mesin boleh menyala
+
+Hook proyek tetap jalan saat sesi tersambung walau tool bawaan mati. Terbukti dengan CLI asli: folder dengan hook `SessionStart` dan `UserPromptSubmit` di `.claude/settings.json` menjalankannya, tanpa kartu. Asalnya 37.2 (`setting_sources` memuat `project` dan `local`), tidak diubah di sesi ini. Akibatnya hook yang ditanam agen lewat shell jalan di sesi berikutnya. Usul: bila `project_hooks.blocked(cwd)`, pakai `setting_sources=["user"]` (konsekuensi: `CLAUDE.md`, skill, dan permissions proyek folder itu juga tidak dimuat), atau tolak memulai sesi sampai folder dipercaya.
+
+### Yang selesai
+
+- `cli_engine/project_hooks.py`: daftar temuan dan sidik isi. Daftar izin ketat: selain `$schema`, `permissions`, dan `hooks` kosong dihitung temuan, jadi `env`, `apiKeyHelper`, dan plugin juga mematikan tool (lebih ketat daripada spec).
+- `permissions.py`: hook proyek diperiksa lagi sebelum setiap alat dan sesudah jawaban kartu; tulisan `.claude/settings*.json` ditolak; berkas rahasia selalu lewat kartu, ditolak di Full access dan di kanal tanpa kartu.
+- `claude.py` dan `session_manager.py`: `builtin_tools`, hook `PreToolUse` (kartu menunggu di sini) dan `ConfigChange` (selalu `block`), `can_use_tool` memakai vonis yang sama, `init` disaring, hasil sukses tanpa vonis menghentikan sesi (`tool_unguarded`).
+- `test_cli_engine.py`: tes larangan menyentuh berkas konfigurasi CLI kini mengecualikan `project_hooks.py` saja, hanya untuk `open` dan `.claude`.
+
+### Terbukti ujung ke ujung (CLI asli 2.1.357, adapter dan penangan asli, API tiruan, `CLAUDE_CONFIG_DIR` sementara)
+
+- Read di folder izin jalan tanpa kartu; Write, Edit, PowerShell, dan `.env` lewat satu kartu, tanpa kartu ganda. Tolak menghentikan alat dan alasannya sampai ke model.
+- Aturan `permissions.allow` user dan `defaultMode: acceptEdits` tidak memintas penjaga. `disableAllHooks: true` di settings user tidak mematikan hook SDK.
+- Hook yang ditanam lewat PowerShell dengan jalur tersamar tidak jalan di sesi itu, dan alat berikutnya menghentikan giliran.
+
+### Belum diuji atau batas
+
+- Tidak ada panggilan model nyata. Aplikasi dan UI tidak dijalankan.
+- Tool `Bash` tidak tersedia di uji ini ("No such tool available: Bash", Git Bash tidak ketemu oleh CLI): butir 6. Jalur Bash hanya diuji dengan tiruan.
+- Aturan berkas rahasia hanya untuk tool berkas. `cat .env` lewat shell hanya melewati aturan shell biasa.
+- Penolakan tulisan settings lewat shell hanya pencocokan teks; tool berkas MCP Works tidak dicakup.
+- Hook tingkat user tetap paralel dan bisa menulis ulang input (contoh: rtk).
+- Folder yang hook-nya dihapus di tengah sesi tetap tanpa tool sampai sesi itu berakhir.
 
 ## Sesi 4a: pembuktian `PreToolUse` (2026-12-24)
 
