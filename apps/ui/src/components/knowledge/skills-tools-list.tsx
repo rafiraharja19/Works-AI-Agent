@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Plus, Search, Sparkles } from "lucide-react";
 import { AppToolbar } from "@/components/app-toolbar";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
+import { useSkillSuggestions } from "@/components/knowledge/memory-data";
 import type { DetailKind } from "@/components/knowledge/skills-tools-detail";
 import { connectorOf, pluginsQuery, skillState, toolState, useToolItems } from "@/components/knowledge/skills-tools-data";
 import { PageShell } from "@/components/page-shell";
@@ -16,6 +17,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { formatWhen } from "@/lib/format-when";
 import { catalogApi, skillsApi } from "@/lib/knowledge-api";
 import { pluginsApi } from "@/lib/plugins-api";
+import { learningApi } from "@/lib/settings-api";
 import { toolsApi } from "@/lib/tools-api";
 
 const LIMIT = 5;
@@ -33,7 +35,7 @@ const views = new WeakMap<QueryClient, View>();
 type Item = { name: string; label: string; description: string; search: string; badge: ReactNode };
 type Load = { isPending: boolean; isError: boolean; error: unknown };
 
-type Waiting = { key: string; kind: "skill" | "catalog" | "tool" | "plugin"; id: string; name: string; meta: string; description: string; reject: () => Promise<unknown>; done: string; refresh: QueryKey };
+type Waiting = { key: string; kind: "skill" | "lesson" | "catalog" | "tool" | "plugin"; id: string; name: string; meta: string; description: string; reject: () => Promise<unknown>; done: string; refresh: QueryKey };
 
 /** Antrean persetujuan: hanya Review dan Reject; Approve ada di halaman tinjau. */
 function WaitingBox({ focus }: { focus: boolean }) {
@@ -44,16 +46,18 @@ function WaitingBox({ focus }: { focus: boolean }) {
   const catalog = useQuery({ queryKey: ["catalog", "queued"], queryFn: () => catalogApi.list("queued") });
   const tools = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
   const plugins = useQuery(pluginsQuery);
+  const lessons = useSkillSuggestions(8000);
   const box = useRef<HTMLDivElement>(null);
 
   const rows: Waiting[] = [
     ...(skills.data ?? []).map((p): Waiting => ({ key: `skill-${p.name}`, kind: "skill", id: p.name, name: p.name, meta: `Skill · ${p.kind === "update" ? "Update" : "New"} · ${p.proposed_by === "user" ? "from you" : "proposed by Works"}`, description: p.description, reject: () => skillsApi.reject(p.name), done: "Proposal rejected", refresh: ["skill-proposals"] })),
+    ...(lessons.data ?? []).map((p): Waiting => ({ key: `lesson-${p.id}`, kind: "lesson", id: String(p.id), name: p.payload.name ?? "Untitled skill", meta: "Skill · Suggested by Learning", description: p.payload.description ?? "", reject: () => learningApi.reject(p.id), done: "Suggestion rejected", refresh: ["learning-proposals"] })),
     ...(catalog.data ?? []).map((item): Waiting => ({ key: `catalog-${item.id}`, kind: "catalog", id: item.id, name: item.name, meta: "Skill · From the catalog", description: item.source, reject: () => catalogApi.reject(item.id), done: "Rejected", refresh: ["catalog"] })),
     ...(tools.data?.waiting ?? []).map((card): Waiting => ({ key: `tool-${card.name}`, kind: "tool", id: card.name, name: card.name, meta: `Tool · ${card.changes.is_new ? "New" : "Update"} · v${card.version} · proposed by Works`, description: card.description ?? "", reject: () => toolsApi.reject(card.name), done: "Tool rejected", refresh: ["supervisor-tools"] })),
     ...(plugins.data?.proposals ?? []).map((p): Waiting => ({ key: `plugin-${p.name}`, kind: "plugin", id: p.name, name: p.name, meta: `Plugin · ${p.kind === "update" ? "Update" : "New"} · ${p.version}`, description: p.description, reject: () => pluginsApi.reject(p.name), done: "Plugin rejected", refresh: ["plugins"] })),
   ];
   // Satu antrean yang gagal tidak menyembunyikan yang lain; baris gagalnya muncul di bawah.
-  const failed = [skills, catalog, tools, plugins].find((query) => query.isError);
+  const failed = [skills, lessons, catalog, tools, plugins].find((query) => query.isError);
   const shown = rows.length > 0 || Boolean(failed);
 
   useEffect(() => {

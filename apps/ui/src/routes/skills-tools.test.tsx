@@ -85,6 +85,14 @@ describe("Skills & tools page", () => {
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
 
+  it("a skill suggested by Learning: Review opens its page, Reject rejects it", async () => {
+    const { router, calls } = await renderAt("/skills-tools", { "POST /api/learning/proposals/10/reject": {} });
+    fireEvent.click(await screen.findByRole("button", { name: "Reject label-allergens" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/learning/proposals/10/reject")).toBe(true));
+    fireEvent.click(button("Review label-allergens"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools/review/lesson/10"));
+  });
+
   it("hides the waiting card when nothing waits", async () => {
     await renderAt("/skills-tools", { "GET /api/plugins": { installed: [plugin], proposals: [] }, "GET /api/skill-proposals": { proposals: [] }, "GET /api/supervisor/tools": { tools: [], waiting: [] }, "GET /api/learning/proposals": { proposals: [] } });
     await screen.findByText("kitchen-pack");
