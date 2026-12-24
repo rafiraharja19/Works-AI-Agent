@@ -28,6 +28,7 @@ import {
   swapGroups,
   toggleFillGroup,
   closeGroup,
+  keepTab,
   togglePinTab,
   wakeDormantTab,
 } from "./model";
@@ -295,6 +296,10 @@ export function setWorkspaceTabColor(
   color: WorkspaceTabColor,
 ): WorkspaceLayoutModel {
   return commitModel(setTabColor(getWorkspaceLayout(), groupId, tabId, color));
+}
+
+export function keepWorkspaceTab(groupId: string, tabId: string): WorkspaceLayoutModel {
+  return commitModel(keepTab(getWorkspaceLayout(), groupId, tabId));
 }
 
 export function togglePinWorkspaceTab(groupId: string, tabId: string): WorkspaceLayoutModel {

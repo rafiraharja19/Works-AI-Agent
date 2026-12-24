@@ -84,12 +84,10 @@ describe("Tasks page", () => {
 describe("source", () => {
   const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta.url), "utf8");
 
-  it("skills-tools.tsx and tasks.tsx no longer draw underlined tabs", () => {
-    for (const file of ["skills-tools.tsx", "tasks.tsx"]) {
-      const source = read(file);
-      expect(source, file).toContain("SegmentedControl");
-      expect(source, file).not.toContain("border-b-2");
-      expect(source, file).not.toContain("<nav");
-    }
+  it("tasks.tsx no longer draws underlined tabs", () => {
+    const source = read("tasks.tsx");
+    expect(source).toContain("SegmentedControl");
+    expect(source).not.toContain("border-b-2");
+    expect(source).not.toContain("<nav");
   });
 });

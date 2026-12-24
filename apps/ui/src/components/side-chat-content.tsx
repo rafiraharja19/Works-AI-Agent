@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatArtifactAction } from "@/components/chat-artifact-action";
 import { ChatComposer } from "@/components/chat-composer";
+import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { SideProposalCard } from "@/components/side-proposal-card";
 import { Button } from "@/components/ui/button";
@@ -106,7 +107,9 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
         {tab.messages.length === 0 ? (
           <p className="px-1 py-2 text-footnote text-muted-foreground">Ask anything about the answer this tab was opened on. Use Send to main chat to share a result with the main chat.</p>
         ) : (
-          tab.messages.map((message) => <SideChatBubble key={message.id} tab={tab} message={message} />)
+          <FileLinkScope conversationId={conversationId}>
+            {tab.messages.map((message) => <SideChatBubble key={message.id} tab={tab} message={message} />)}
+          </FileLinkScope>
         )}
         {tab.question ? (
           <div data-side-chat-question="">

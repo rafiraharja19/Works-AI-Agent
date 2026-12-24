@@ -82,7 +82,7 @@ describe("AppSidebar (docked)", () => {
     renderWithApp(<AppSidebar {...base} mode={mode} />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect((await within(nav).findByLabelText("1 suggested")).closest("a")!.getAttribute("href")).toBe("/memory");
-    expect((await within(nav).findByLabelText("2 waiting")).closest("a")!.getAttribute("href")).toContain("/skills-tools");
+    expect((await within(nav).findByLabelText("3 waiting")).closest("a")!.getAttribute("href")).toContain("/skills-tools");
   });
 
   it("caps the badge at 99+", async () => {

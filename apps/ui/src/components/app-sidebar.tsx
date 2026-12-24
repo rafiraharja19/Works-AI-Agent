@@ -221,7 +221,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           <span className="nav-label">Memory</span>
           <CountBadge count={suggested} noun="suggested" rail={rail} />
         </Link>
-        <Link to="/skills-tools" search={{ tab: "installed" }} activeOptions={{ includeSearch: false }} className={rowClass} onClick={onNavigate}>
+        <Link to="/skills-tools" activeOptions={{ includeSearch: false }} className={rowClass} onClick={onNavigate}>
           <Wrench aria-hidden="true" />
           <span className="nav-label">Skills &amp; tools</span>
           <CountBadge count={waiting} rail={rail} />

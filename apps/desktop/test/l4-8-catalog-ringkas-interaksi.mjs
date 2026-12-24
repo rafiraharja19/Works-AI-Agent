@@ -66,28 +66,29 @@ try {
     console.log(`
 == ${theme} · 1280 ==`);
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
-    await ev(`location.hash = "#/skills-tools?tab=catalog"`);
+    await ev(`location.hash = "#/skills-tools/catalog"`);
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    const rows = await waitFor(() => ev(`document.querySelectorAll("[data-catalog-item]").length`));
+    const BUTTONS = `document.querySelectorAll('main button[aria-label^="Details for "]')`;
+    const rows = await waitFor(() => ev(`${BUTTONS}.length`));
     check("Catalog memuat baris ringkas (maks 30 pertama)", rows > 0 && rows <= 30, String(rows));
-    const total = await ev(`(document.body.innerText.match(/([0-9]+) of ([0-9]+)/) || [])[2] || ""`);
-    console.log("  total item:", total);
-    const height = await ev(`(document.querySelector("[data-page-scroll]") || document.querySelector("main") || document.scrollingElement).scrollHeight`);
-    const maxRowH = await ev(`Math.max(...[...document.querySelectorAll("[data-catalog-item]")].map((e) => e.getBoundingClientRect().height))`);
-    check("baris satu baris (tinggi <= 48 px)", maxRowH <= 48, String(maxRowH));
+    const total = Number(await ev(`(document.body.innerText.match(/([0-9]+) of ([0-9]+)/) || [])[2] || 0`));
+    check("Show more muncul bila item lebih dari 30", total <= 30 || Boolean(await ev(`/Show more \\(30 of/.test(document.body.innerText)`)), String(total));
+    // Nama + jenis di satu baris, ringkasan paling banyak dua baris.
+    const maxRowH = await ev(`Math.max(...[...${BUTTONS}].map((e) => e.parentElement.parentElement.getBoundingClientRect().height))`);
+    check("baris ringkas (tinggi <= 80 px)", maxRowH <= 80, String(maxRowH));
     check("URL/SHA tidak tampil di daftar", Boolean(await ev(`!/@ [0-9a-f]{7}/.test(document.body.innerText)`)));
-    const pageH = await ev(`(() => { let m = 0; for (const e of document.querySelectorAll("*")) { if (e.scrollHeight > m && e.clientHeight > 300) m = e.scrollHeight; } return m; })()`);
-    check("halaman < 3 viewport (800 px)", pageH < 2400, String(pageH));
     await sleep(300);
     await shot(`${theme}-catalog-ringkas`);
-    check("buka detail baris pertama", await click(`document.querySelector('[data-catalog-item] button[aria-expanded]')`));
-    check("detail menampilkan repo @ SHA", Boolean(await waitFor(() => ev(`/@ [0-9a-f]{7}/.test(document.body.innerText)`))));
+    const first = await ev(`${BUTTONS}[0].getAttribute("aria-label").slice("Details for ".length)`);
+    check("buka halaman butir pertama", await click(`${BUTTONS}[0]`));
+    check("halaman butir menampilkan repo @ SHA", Boolean(await waitFor(() => ev(`location.hash.startsWith("#/skills-tools/catalog/") && /@ [0-9a-f]{7}/.test(document.body.innerText)`))));
     await sleep(300);
     await shot(`${theme}-catalog-detail`);
-    const first = await ev(`document.querySelector("[data-catalog-item]").dataset.catalogItem`);
-    check("cari menyaring daftar", (await click(`document.querySelector('input[type=search], [role=search] input')`)) && (await (async () => { await page.send("Input.insertText", { text: first }); return true; })()) && Boolean(await waitFor(() => ev(`document.querySelectorAll("[data-catalog-item]").length >= 1 && document.querySelectorAll("[data-catalog-item]").length < ${rows}`))));
+    await ev(`location.hash = "#/skills-tools/catalog"`);
+    await waitFor(() => ev(`${BUTTONS}.length === ${rows}`));
+    check("cari menyaring daftar", (await click(`document.querySelector('[aria-label="Search the catalog"]')`)) && (await (async () => { await page.send("Input.insertText", { text: first }); return true; })()) && Boolean(await waitFor(() => ev(`${BUTTONS}.length >= 1 && ${BUTTONS}.length < ${rows}`))));
     await sleep(300);
     await shot(`${theme}-catalog-cari`);
   }

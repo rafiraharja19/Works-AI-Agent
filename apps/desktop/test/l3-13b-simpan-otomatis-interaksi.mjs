@@ -67,7 +67,7 @@ try {
     console.log(`
 == ${theme} · 1280 ==`);
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
-    await ev(`location.hash = "#/skills-tools?tab=sources"`);
+    await ev(`location.hash = "#/skills-tools/catalog/sources"`);
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
@@ -80,12 +80,13 @@ try {
     check("folder tersimpan (muncul di baris Approve verified items)", Boolean(await waitFor(() => ev(`document.body.innerText.includes("Folder: ") && document.body.innerText.includes("works-l313b-manifest") && document.body.innerText.includes(${JSON.stringify(theme)} + " ")  || /works-l313b-manifest[^ ]*[\\/]${theme}/.test(document.body.innerText)`))));
     await sleep(400);
     await shot(`${theme}-sources-folder`);
-    await ev(`location.hash = "#/skills-tools?tab=waiting"`);
-    check("Waiting: form Install a skill", await waitFor(() => ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Install a skill"); b?.click(); return !!b; })()`)));
+    await ev(`location.hash = "#/skills-tools/add/skill"`);
     check("Install a skill: Folder path memakai PathPicker (Browse…)", Boolean(await waitFor(() => ev(`(() => { const i = document.querySelector('input[id$="-location"]'); return !!i && [...i.parentElement.querySelectorAll("button")].some((b) => b.textContent.trim() === "Browse…"); })()`))));
     await ev(`document.querySelector('input[id$="-location"]')?.scrollIntoView({ block: "center" })`);
     await sleep(400);
-    await shot(`${theme}-waiting-install-picker`);
+    await shot(`${theme}-add-skill-picker`);
+    await ev(`location.hash = "#/skills-tools/add/plugin"`);
+    await waitFor(() => ev(`!!document.querySelector("#plugin-location")`));
     check("Add a plugin: Path memakai PathPicker (Browse…)", Boolean(await ev(`(() => { const i = document.querySelector("#plugin-location"); return !!i && [...i.parentElement.querySelectorAll("button")].some((b) => b.textContent.trim() === "Browse…"); })()`)));
   }
 } catch (error) {
