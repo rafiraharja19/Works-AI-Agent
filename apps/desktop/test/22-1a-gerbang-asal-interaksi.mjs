@@ -1,5 +1,5 @@
 /**
- * Uji interaksi 22.1-a (kartu "Waiting for you" menampilkan alasan dari source_kind) di Electron nyata lewat CDP, terang+gelap, 720/1280/1920.
+ * Uji interaksi 22.1-a (halaman Memory menampilkan alasan dari source_kind; Settings hanya menautkan ke sana) di Electron nyata lewat CDP, terang+gelap, 720/1280/1920.
  * Data seed SEMENTARA (WORKS_DATA_DIR). Foto: <G1A_OUT>/22-1a-<tema>-<lebar>.png
  *
  *   node test/22-1a-gerbang-asal-interaksi.mjs   (butuh `npx vite build` di apps/ui; G1A_ELECTRON_FROM = package.json yang punya node_modules/electron)
@@ -20,7 +20,7 @@ const python = [process.env.WORKS_PYTHON, join(repoRoot, "services", "agent", ".
 if (!python) throw new Error("Python backend tidak ditemukan (isi WORKS_PYTHON)");
 
 const dataDir = mkdtempSync(join(tmpdir(), "works-g1a-"));
-execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe" });
+execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { stdio: "pipe", env: { ...process.env, WORKS_DATA_DIR: dataDir } });
 const SEED = `
 import sqlite3, json, sys
 con = sqlite3.connect(sys.argv[1])
@@ -75,23 +75,22 @@ try {
     await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector("button")`), 30_000);
     await sleep(1500);
     await ev(`[...document.querySelectorAll("a")].find((a) => a.getAttribute("href")?.includes("/settings")).click()`);
-    check(`${theme}: modal terbuka`, !!(await waitFor(() => ev(`!!${modal}`), 10_000)));
+    check(`${theme}: Settings terbuka`, !!(await waitFor(() => ev(`!!${modal}`), 10_000)));
     await ev(`[...${modal}.querySelectorAll("nav a")].find((a) => a.textContent.trim().startsWith("Personal")).click()`);
-    await sleep(1200);
-    const text = await ev(`${modal}.innerText`);
-    check(`${theme}: tanpa catatan "moved here from"`, !/moved here from/.test(text));
+    const link = `[...document.querySelectorAll("a")].find((a) => a.textContent.trim() === "Review 4 in Memory")`;
+    check(`${theme}: Settings menautkan 4 usulan ke Memory`, !!(await waitFor(() => ev(`!!${link}`), 10_000)));
+    check(`${theme}: usulan memori tidak tampil di Settings`, !(await ev(`${modal}.innerText.includes("Prefers invoices as PDF")`)));
+    await ev(`${link}.click()`);
+    check(`${theme}: tautan membuka Memory dengan fokus di usulan`, !!(await waitFor(() => ev(`location.hash === "#/memory?section=suggested" && (document.activeElement?.innerText ?? "").includes("Suggested memories")`), 10_000)));
+    const text = await ev(`document.querySelector("main").innerText`);
     for (const reason of REASONS) check(`${theme}: alasan "${reason}"`, text.includes(`Not saved automatically: ${reason}. Check that it is really about you.`));
     for (const w of [720, 1280, 1920]) {
       await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
       await sleep(500);
       check(`${theme} ${w}: tanpa gulir horizontal`, !(await ev(`document.documentElement.scrollWidth > innerWidth`)));
-      await ev(`[...${modal}.querySelectorAll("h2")].find((h) => h.textContent.trim() === "Waiting for you")?.scrollIntoView()`);
-      await sleep(200);
       await shot(theme, w);
     }
     await page.send("Emulation.clearDeviceMetricsOverride");
-    await ev(`${modal}.querySelector("button").click()`);
-    await sleep(500);
   }
 } catch (error) {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
