@@ -161,6 +161,24 @@ describe("Activity window", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/bot-teams/t1/items/i2/resume")).toBe(true));
   });
 
+  it("uses the 14px card radius and marks rows of a muted or quiet Team", async () => {
+    stub({
+      "GET /api/bot-teams": {
+        teams: [{ ...teams[0], muted: true }, { ...teams[1], muted: false, quiet_hours: { enabled: true, start: "00:00", end: "23:59", timezone: "UTC" } }],
+      },
+    });
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-24T12:00:00Z"));
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    await waitFor(() => expect(titles()).toContain("Plant list"));
+    const mark = (title: string) => screen.getByText(title).closest("[data-activity-item]")?.querySelector("[data-activity-silenced]")?.textContent;
+    expect(mark("River survey")).toBe("Muted");
+    expect(mark("Plant list")).toBe("Quiet hours active");
+    const panel = screen.getByRole("dialog", { name: "Activity" });
+    expect(panel.className).toContain("rounded-(--radius-card)");
+    expect(panel.className).not.toContain("rounded-xl");
+  });
+
   it("closes with the X button", async () => {
     stub();
     renderWithApp(<CrossTeamActivityPopover />, "/chat");

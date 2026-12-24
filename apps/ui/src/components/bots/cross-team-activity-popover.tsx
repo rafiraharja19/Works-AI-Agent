@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Activity, ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, Clock, Square, X, type LucideIcon } from "lucide-react";
+import { Activity, BellOff, ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, Clock, Square, X, type LucideIcon } from "lucide-react";
 import { ItemDetail } from "@/components/bots/activity-item-detail";
 import { BotAvatarContent } from "@/components/bots/bot-avatar";
 import { botItemsKey } from "@/components/bots/bot-items-board";
@@ -107,7 +107,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [staleOpen, setStaleOpen] = useState(false);
   const [stoppingKey, setStoppingKey] = useState<string | null>(null);
-  const { teams, activityItems } = useCrossTeamSignals();
+  const { teams, byTeam, activityItems } = useCrossTeamSignals();
   const { conversations } = useChatStore();
   // shortcut: satu request per Team (belum ada endpoint Item lintas Team); tambah endpoint bila Team sampai puluhan.
   const itemQueries = useQueries({
@@ -202,6 +202,8 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
     const team = teams.find((entry) => entry.id === row.teamId);
     const bot = team?.bots.find((entry) => entry.id === row.botId);
     const avatar = avatarStyle(bot?.color_from, bot?.color_to);
+    const snapshot = byTeam.get(row.teamId);
+    const silence = snapshot?.silenced ? (snapshot.silenceReason === "quiet_hours" ? "Quiet hours active" : "Muted") : null;
     return (
       <div key={row.key} data-activity-item={row.key} data-activity-team={row.teamId} className={cn("rounded-control border-[0.5px]", expanded ? "border-border-strong bg-surface" : "border-transparent")}>
         <UnstyledButton
@@ -223,6 +225,12 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
               style={{ background: avatar.background }}
             >
               <BotAvatarContent avatar={bot} fallback={getTeamInitials(bot.name)} />
+            </span>
+          ) : null}
+          {silence ? (
+            <span data-activity-silenced="" title={silence} className="shrink-0 text-muted-foreground">
+              <BellOff className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only">{silence}</span>
             </span>
           ) : null}
           <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{row.at ? formatTeamTime(row.at) : ""}</span>
@@ -270,7 +278,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
         tone="panel"
         aria-label="Activity"
         data-cross-team-activity-popover=""
-        className="flex max-h-(--radix-popover-content-available-height) w-95 max-w-[calc(100vw-24px)] flex-col border-border-strong shadow-window"
+        className="flex max-h-(--radix-popover-content-available-height) w-95 max-w-[calc(100vw-24px)] flex-col rounded-(--radius-card) border-border-strong shadow-window"
       >
         <div className="flex items-center gap-2 border-b-[0.5px] border-border py-2 pl-3.5 pr-2">
           <h2 className="min-w-0 flex-1 truncate text-callout font-semibold text-foreground">Activity</h2>
