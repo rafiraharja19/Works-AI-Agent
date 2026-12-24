@@ -6,6 +6,15 @@
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah.
 
+## Serah terima: CI merah (batas 2 compact)
+
+Sisa pekerjaan hanya menghijaukan `ci-ok`.
+
+- Run CI pada `02dac3ab`: backend shard 4/4 gagal 1 dari 1917 tes, `test_browser_attack.MutationTests.test_without_turn_taint_injection_runs_with_an_allow_rule` (`AssertionError: True is not false`). Job lain lulus.
+- Sebab: `tools_local.gate_request` kini membaca `strong_taint((taint or run_context.turn_taint)())`, bukan `run_context.tainted_by()`. Mutasi di `test_browser_attack.py:195` masih menambal `tainted_by`, jadi lapisan taint tidak ikut mati. Perilaku gerbang tidak berubah.
+- Perbaikan (sudah dicoba di memori, lulus; belum ditulis): di baris 195 ganti `"tainted_by"` menjadi `"turn_taint"`. Jangan ubah baris 207 (lulus di CI).
+- Sesudah itu: jalankan `test_browser_attack`, push, kawal `ci-ok`, lalu `worker_done`. Jangan merge.
+
 ## Bukti
 
 - Backend pada `b2f260c0`: 247 tes (cli_permissions, cli_cards, cli_engine, claude_engine, engine_turn, full_access) dan 118 tes (approval_policy, bot_policy, run_manager, remote_access, project_trust, route_inventory, docs_sync) lulus.
