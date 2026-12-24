@@ -105,6 +105,16 @@ class HardBlocklistTests(PolicyCase):
         "gci C:\\ -rec -Filter:*.log | Remove-Item -Force", "gci ~ -r -filt thumbs.db | % { Remove-Item $_.FullName }",
     ]
 
+    # audit #1115 N7: $USERPROFILE dan ``..``
+    BLOCKED += [
+        'rm -rf "$USERPROFILE"', "rm -rf $USERPROFILE/*", "rm -rf ${USERPROFILE}", "rm -rf $USERPROFILE/..", "rm -rf $env:USERPROFILE/..",
+        "rm -rf $HOME/..", "rm -rf ~/..", "rm -rf ~/proyek/../..", "rm -rf /c/Windows/../Windows", "rm -rf /c/..", "rd /s/q %USERPROFILE%\\..",
+    ]
+    ALLOWED += [
+        "rm -rf $USERPROFILE/proyek/build", "rm -rf ~/proyek/../proyek/build", "rm -rf /c/Windows/../proyek", "rm -rf build/..",
+        "rm -rf $USERPROFILEBACKUP",
+    ]
+
     def test_dangerous_commands_are_blocked(self):  # C12-04
         for command in self.BLOCKED:
             with self.subTest(command):

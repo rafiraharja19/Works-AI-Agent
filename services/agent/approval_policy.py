@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import ntpath
 import re
 import threading
 from dataclasses import dataclass
@@ -52,7 +53,8 @@ _PREFIXES = frozenset({"sudo", "doas", "nohup", "time", "call", "exec", "command
 _INLINE_FLAGS = frozenset({"-c", "-command", "/c", "/k", "-lc"})
 _DELETE_COMMANDS = frozenset({"rm", "del", "erase", "rd", "rmdir", "remove-item", "ri"})
 _RECURSIVE_FLAGS = frozenset({"-r", "-recurse", "/s", "--recursive"})
-_ROOT_TARGET = re.compile(r"^(?:/|/\*|(?:~|\$home|\$\{home\}|\$env:userprofile|\$\{env:userprofile\}|%userprofile%)(?:[\\/](?:\*(?:\.\*)?)?)?)$", re.IGNORECASE)
+_HOME_NAME = r"(?:~|\$home|\$\{home\}|\$userprofile|\$\{userprofile\}|\$env:userprofile|\$\{env:userprofile\}|%userprofile%)"
+_ROOT_TARGET = re.compile(rf"^(?:/|/\*|{_HOME_NAME}(?:[\\/](?:\*(?:\.\*)?)?)?)$", re.IGNORECASE)
 _WINDOWS_TARGET = re.compile(
     r"^[a-z]:[\\/]?(?:\*(?:\.\*)?)?$|^[a-z]:[\\/](?:windows(?:[\\/]system32)?|users|program files(?: \(x86\))?|programdata)[\\/]?(?:\*(?:\.\*)?)?$",
     re.IGNORECASE,
@@ -147,7 +149,11 @@ def _is_critical(arg: str) -> bool:
     target = re.sub(r"/\.(?=/|$)", "", target) or "/"  # ``~/.`` dan ``/.``
     if _ROOT_TARGET.match(target) or _WINDOWS_TARGET.match(target):
         return True
-    target = re.sub(r"^(?:\$\{home\}|\$home|~)(?=/|$)", lambda _: str(Path.home()).replace("\\", "/"), target, flags=re.IGNORECASE)
+    target = re.sub(rf"^{_HOME_NAME}(?=/|$)", lambda _: str(Path.home()).replace("\\", "/"), target, flags=re.IGNORECASE)
+    if ".." in target.split("/"):  # ``~/..``, ``c:/windows/../windows``: nilai lagi sesudah dirapikan
+        target = ntpath.normpath(target).replace("\\", "/")
+        if _ROOT_TARGET.match(target) or _WINDOWS_TARGET.match(target):
+            return True
     folder = re.sub(r"(?:/\*(?:\.\*)?|/)$", "", target)
     return folder.lower() == str(Path.home()).replace("\\", "/").lower()
 

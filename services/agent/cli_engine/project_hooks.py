@@ -22,6 +22,8 @@ FILES = ("settings.json", "settings.local.json")
 MAX_BYTES = 1_000_000
 MAX_SHOWN_CHARS = 100_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
 MASK = "***"
+_COMMAND_LIKE = re.compile(r"[ |;&<>$`]")
+_ALWAYS_SECRET = re.compile(r"HEADERS|COOKIE|BEARER|AUTH", re.IGNORECASE)
 _SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|PWD|AUTH|CREDENTIAL|COOKIE|BEARER|HEADERS|_PAT$", re.IGNORECASE)
 _USERINFO = re.compile(r"""(?<=://)[^/?#\\\s"']*@""")
 _BARE_USERINFO = re.compile(r"""^[^/?#\\\s"'@:]*:[^/?#\\\s"']*@""")  # proxy tanpa skema: ``nama:sandi@host``
@@ -172,6 +174,9 @@ def _text(value: Any) -> str:
 
 def _is_secret(name: str, value: str) -> bool:
     if name.upper().endswith("TOKENS") and value.isdigit():  # batas jumlah token, bukan token
+        return False
+    # Nilai yang bisa dijalankan (``eval "$EVAL_KEY"``) harus terbaca pemilik di layar percaya.
+    if _COMMAND_LIKE.search(value) and not _ALWAYS_SECRET.search(name):
         return False
     return bool(_SECRET_NAME.search(name))
 
