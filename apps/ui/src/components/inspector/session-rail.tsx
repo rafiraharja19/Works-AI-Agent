@@ -12,20 +12,14 @@ import { cn } from "@/lib/utils";
  * 5.8: kartu mengambang tanpa latar/border; buka-tutup memakai opacity + translateX(24px) dan kartu masuk bertahap (STAGGER).
  */
 export const SESSION_RAIL_WIDTH_PX = 258;
-/** Sidebar Items (35.5b, mockup v3) lebih lebar: di 258 px judul dan pilihan terpotong. */
-export const ITEMS_RAIL_WIDTH_PX = 320;
-/** Jendela selebar ini atau lebih: rail menempel; lebih sempit: melayang menutupi chat. */
-export const RAIL_DOCK_QUERY = "(min-width: 1280px)";
 /** `--insw` (mockup side-chat v3): lebar rail + jarak kanan 18 + celah 6; ruang yang dicadangkan kolom gulir dan dock. */
 export const SESSION_RAIL_INSET_PX = 282;
-export const railInsetPx = (width: number) => width + SESSION_RAIL_INSET_PX - SESSION_RAIL_WIDTH_PX;
 /** 11.2p: kolom tetap terpusat di area penuh dan hanya bergeser sejauh perlu agar tepi kanannya + 24 px tidak melewati tepi kiri rail (lebar 258 + kanan 18). Nilai = tambahan padding kanan (2 x geser, maksimal 276 = kolom menyempit alih-alih menimpa rail); `100%` = lebar area. */
-export const railPushCss = (width: number) => `min(${width + 18}px, max(0px, calc(2 * (${width}px + 18px + 24px) + var(--chat-column-width) - 100%)))`;
-export const SESSION_RAIL_PUSH_CSS = railPushCss(SESSION_RAIL_WIDTH_PX);
+export const SESSION_RAIL_PUSH_CSS = "min(276px, max(0px, calc(2 * (258px + 18px + 24px) + var(--chat-column-width) - 100%)))";
 /** Kolom chat minimum (diukur dengan rail terbuka) sebelum rail yang docked menutup otomatis (mockup 5.8a). */
 export const RAIL_MIN_COLUMN_PX = 620;
-export function railNeedsAutoClose(docked: boolean, areaWidth: number, width = SESSION_RAIL_WIDTH_PX): boolean {
-  return docked && areaWidth > 0 && areaWidth - railInsetPx(width) < RAIL_MIN_COLUMN_PX;
+export function railNeedsAutoClose(docked: boolean, areaWidth: number): boolean {
+  return docked && areaWidth > 0 && areaWidth - SESSION_RAIL_INSET_PX < RAIL_MIN_COLUMN_PX;
 }
 const RAIL_KEY = "works.sessionRail";
 
@@ -61,7 +55,7 @@ const KEEP_OPEN_SELECTOR = "[data-session-rail],[data-rail-toggle],[role=menu],[
  * 5.8b (mockup 5.8a): `docked=false` (jendela < 1280) membuat rail menjadi panel overlay di atas kolom chat (tanpa menggeser kolom).
  * Esc atau klik di luar memanggil `onDismiss`; fokus masuk ke rail saat dibuka pengguna dan kembali ke toggle saat Esc.
  */
-export function SessionRail({ open, docked = true, onDismiss, resetKey, children, className, width = SESSION_RAIL_WIDTH_PX }: { width?: number; open: boolean; docked?: boolean; onDismiss?: () => void; resetKey?: unknown; children: ReactNode; className?: string }) {
+export function SessionRail({ open, docked = true, onDismiss, resetKey, children, className }: { open: boolean; docked?: boolean; onDismiss?: () => void; resetKey?: unknown; children: ReactNode; className?: string }) {
   // Tetap terpasang sampai transisi tutup selesai; `shown` menyalakan transisi masuk satu frame setelah dipasang.
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
@@ -115,7 +109,7 @@ export function SessionRail({ open, docked = true, onDismiss, resetKey, children
       data-docked={docked ? "" : undefined}
       data-state={shown ? "open" : "closed"}
       inert={!shown}
-      style={{ width: docked ? width : width + 16 }}
+      style={{ width: docked ? SESSION_RAIL_WIDTH_PX : SESSION_RAIL_WIDTH_PX + 16 }}
       className={cn(
         "absolute right-3 top-1 z-(--z-rail) flex max-h-[calc(100%-8px)] max-w-[85%] flex-col gap-2 overflow-y-auto transition-[opacity,transform] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none",
         !docked && "right-2.5 rounded-lg bg-surface-2 p-2 shadow-popover outline-none",

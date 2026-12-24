@@ -146,6 +146,21 @@ describe("Activity window", () => {
     expect(screen.getByRole("button", { name: "Open chat" })).toBeTruthy();
   });
 
+  it("renders model text as plain text and offers Resume and Mark done on a stale Item", async () => {
+    const calls = stub({
+      "GET /api/bot-teams/t1/items": { items: [item({ id: "i2", status: "stale", title: "<img src=x>", question: null })] },
+      "POST /api/bot-teams/t1/items/i2/resume": {},
+    });
+    renderWithApp(<CrossTeamActivityPopover botId="b1" />, "/chat");
+    await open(/^Activity/);
+    fireEvent.click(await screen.findByRole("button", { name: "Stale 1" }));
+    await openRow("<img src=x>");
+    expect(document.querySelector("img[src=x]")).toBeNull();
+    expect(screen.getByRole("button", { name: "Mark done" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/bot-teams/t1/items/i2/resume")).toBe(true));
+  });
+
   it("closes with the X button", async () => {
     stub();
     renderWithApp(<CrossTeamActivityPopover />, "/chat");
