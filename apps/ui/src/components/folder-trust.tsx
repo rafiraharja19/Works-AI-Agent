@@ -1,0 +1,253 @@
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
+import { CodeView } from "@/components/code-view";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ApiError, apiJson } from "@/lib/api";
+import { hasProjectSettings, OPEN_EVENT, trustUrl, useProjectTrust, type ProjectTrust } from "@/lib/folder-trust";
+import { cn } from "@/lib/utils";
+
+const DISMISSED_KEY = "works.folder-trust.dismissed";
+
+function readDismissed(): Record<string, string> {
+  try {
+    return JSON.parse(window.localStorage.getItem(DISMISSED_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function dismiss(conversationId: string, sha256: string | null) {
+  if (!sha256) return;
+  try {
+    window.localStorage.setItem(DISMISSED_KEY, JSON.stringify({ ...readDismissed(), [conversationId]: sha256 }));
+  } catch {
+    // penyimpanan penuh atau diblokir: paling buruk ditanya lagi
+  }
+}
+
+/** Karakter pembalik arah teks ditampilkan sebagai kode: perintah yang dibaca harus sama dengan yang dijalankan. */
+const visible = (text: string) => text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`);
+
+const EVENTS: Record<string, string> = {
+  SessionStart: "When a chat starts",
+  SessionEnd: "When a chat ends",
+  UserPromptSubmit: "When you send a message",
+  Stop: "When a reply ends",
+  SubagentStop: "When a helper finishes",
+  Notification: "When it sends a notification",
+  PreCompact: "Before history is shortened",
+};
+
+function hookLabel(name: string, matcher: string | null) {
+  if (name !== "PreToolUse" && name !== "PostToolUse") return EVENTS[name] ?? `On ${name}`;
+  const when = name === "PreToolUse" ? "Before" : "After";
+  if (!matcher || matcher === "*") return `${when} every tool`;
+  return /^(Bash|PowerShell)(\|(Bash|PowerShell))?$/.test(matcher) ? `${when} every terminal command` : `${when} these tools: ${matcher}`;
+}
+
+function rows(state: ProjectTrust): [label: string, code: string][] {
+  const found: [string, string][] = [];
+  let env = state.env.length > 0;
+  for (const item of state.items) {
+    if (item.kind === "hook") found.push([hookLabel(item.name, item.matcher), item.command ?? ""]);
+    else if (item.name === "env") env = true;
+    else if (item.name === "apiKeyHelper") found.push(["To get an API key", item.command ?? ""]);
+    else found.push(["Other setting", item.name]);
+  }
+  if (env) found.push(["Environment variables", state.env.join(", ") || "(hidden)"]);
+  return found;
+}
+
+function SettingsFiles({ files }: { files: ProjectTrust["files"] }) {
+  const [open, setOpen] = useState(false);
+  if (!files.length) return null;
+  return (
+    <div className="min-w-0">
+      <Button variant="plain" size={24} className="-ml-2 text-accent-link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        View settings files
+        <ChevronRight className={cn("icon-sm", open && "rotate-90")} aria-hidden="true" />
+      </Button>
+      {open
+        ? files.map((file) => (
+            <div key={file.name} className="mt-2 min-w-0">
+              <p className="mb-1 font-mono text-footnote text-muted-foreground">{file.name}</p>
+              {file.content === null ? (
+                <p className="text-footnote text-muted-foreground">This file can't be shown.</p>
+              ) : (
+                <CodeView code={visible(file.content)} label={file.name} variant="compact" wrap maxHeight="30vh" className="rounded-control border-hairline" />
+              )}
+              {file.truncated ? <p className="mt-1 text-footnote text-warning">Cut off: only the first 20,000 characters are shown.</p> : null}
+            </div>
+          ))
+        : null}
+    </div>
+  );
+}
+
+/**
+ * Baris pemberitahuan di atas composer dan dialog "Trust this folder?" (mockup `docs/design/mockup-percaya-folder.html`).
+ * Dialog memegang salinan yang sedang dibaca pemilik: `PUT` mengirim sidik salinan itu, jadi perubahan di belakang layar dijawab 409.
+ */
+export function FolderTrust({ conversationId, active, pending }: { conversationId: string | null; active: boolean; pending: boolean }) {
+  const queryClient = useQueryClient();
+  const state = useProjectTrust(conversationId);
+  const [shown, setShown] = useState<ProjectTrust | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const returnRef = useRef<HTMLElement | null>(null);
+  const safeRef = useRef<HTMLButtonElement>(null);
+  const off = hasProjectSettings(state) && state.status !== "trusted";
+
+  // Hook bisa ditulis selama giliran: baca ulang begitu selesai (`invalidate` tidak menyentuh query yang mati).
+  useEffect(() => {
+    if (!pending) void queryClient.invalidateQueries({ queryKey: ["project-trust", conversationId] });
+  }, [pending, conversationId, queryClient]);
+
+  useEffect(() => {
+    if (!conversationId || !active || pending || !off || readDismissed()[conversationId] === state?.sha256) return;
+    returnRef.current = document.activeElement as HTMLElement | null;
+    setShown((current) => current ?? state);
+  }, [conversationId, active, pending, off, state]);
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ conversationId: string; returnTo?: HTMLElement | null }>).detail;
+      if (detail.conversationId !== conversationId || !hasProjectSettings(state)) return;
+      returnRef.current = detail.returnTo ?? (document.activeElement as HTMLElement | null);
+      setShown(state);
+    };
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
+  }, [conversationId, state]);
+
+  if (!conversationId) return null;
+
+  const remember = (next: ProjectTrust) => queryClient.setQueriesData({ queryKey: ["project-trust", conversationId] }, next);
+  const close = () => {
+    setShown(null);
+    setMessage(null);
+  };
+  const notNow = () => {
+    if (shown && shown.status !== "trusted") dismiss(conversationId, shown.sha256);
+    close();
+  };
+  const save = async (method: "PUT" | "DELETE") => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      const next = await apiJson<ProjectTrust>(trustUrl(conversationId), method === "PUT" ? { method, json: { sha256: shown?.sha256 } } : { method });
+      if (method === "DELETE") dismiss(conversationId, next.sha256);
+      remember(next);
+      close();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        const fresh = await apiJson<ProjectTrust>(trustUrl(conversationId)).catch(() => null);
+        if (fresh) {
+          remember(fresh);
+          setShown(hasProjectSettings(fresh) ? fresh : null);
+        }
+        setMessage(error.code === "settings_changed" ? "These settings changed. Review them again." : "This folder can't be trusted.");
+      } else setMessage("Could not save your choice. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const trusted = shown?.status === "trusted";
+  const lines = shown ? rows(shown) : [];
+  const broken = shown && !shown.trustable ? shown.findings.filter((finding) => !/: (hook|setting) /.test(finding)) : [];
+
+  return (
+    <>
+      {off ? (
+        <div data-folder-trust="" role="status" className="mx-auto mb-1.5 flex w-full max-w-(--chat-column-width) items-center gap-2.5 rounded-xl border-hairline bg-surface px-3 py-2 text-body">
+          <span className="min-w-0 flex-1">
+            {state?.status === "changed" ? "Project settings changed. Claude Code tools are off until you review them." : "Claude Code tools and project instructions are off in this folder."}
+          </span>
+          <Button
+            variant="secondary"
+            size={24}
+            data-hit
+            onClick={(event) => {
+              returnRef.current = event.currentTarget;
+              setShown(state);
+            }}
+          >
+            Review folder
+          </Button>
+        </div>
+      ) : null}
+      <Dialog open={Boolean(shown)} onOpenChange={(open) => !open && notNow()}>
+        {shown ? (
+          <DialogContent
+            size="md"
+            className="max-h-[85vh] overflow-y-auto"
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              safeRef.current?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (returnRef.current?.isConnected) returnRef.current.focus();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>Trust this folder?</DialogTitle>
+              <DialogDescription className="break-all font-mono text-footnote">{visible(shown.folder ?? "")}</DialogDescription>
+            </DialogHeader>
+            <p className="text-body text-warning">This folder has its own commands. If you trust it, they run on your computer without approval cards and can change commands you approved.</p>
+            {lines.length ? (
+              <ul className="max-h-[35vh] min-w-0 divide-y divide-border overflow-y-auto rounded-xl border-hairline-strong">
+                {lines.map(([label, code], index) => (
+                  <li key={index} className="px-3.5 py-2">
+                    <p className="text-body font-medium">{label}</p>
+                    <code className="block whitespace-pre-wrap break-all font-mono text-footnote text-muted-foreground">{visible(code)}</code>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {broken.length ? (
+              <div id="folder-trust-reason" className="text-footnote text-destructive-text">
+                <p>This folder can't be trusted until these files are fixed:</p>
+                {broken.map((finding) => (
+                  <p key={finding} className="break-all">
+                    {finding}
+                  </p>
+                ))}
+              </div>
+            ) : null}
+            <SettingsFiles key={shown.sha256} files={shown.files} />
+            <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}Works asks again if these settings change.</p>
+            {message ? (
+              <p role="alert" className="text-footnote text-destructive-text">
+                {message}
+              </p>
+            ) : null}
+            <DialogFooter>
+              {trusted ? (
+                <>
+                  <Button variant="secondary" disabled={saving} onClick={() => void save("DELETE")}>
+                    Stop trusting
+                  </Button>
+                  <Button ref={safeRef} variant="secondary" onClick={notNow}>
+                    Done
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button ref={safeRef} variant="secondary" onClick={notNow}>
+                    Not now
+                  </Button>
+                  <Button variant="primary" disabled={saving || !shown.trustable} aria-describedby={broken.length ? "folder-trust-reason" : undefined} onClick={() => void save("PUT")}>
+                    Trust folder
+                  </Button>
+                </>
+              )}
+            </DialogFooter>
+          </DialogContent>
+        ) : null}
+      </Dialog>
+    </>
+  );
+}

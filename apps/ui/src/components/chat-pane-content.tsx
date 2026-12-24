@@ -29,6 +29,7 @@ import { ChatToolbarActions } from "@/components/chat-toolbar-actions";
 import { ConversationMenu } from "@/components/conversation-menu";
 import { DockHint } from "@/components/dock-hint";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { FolderTrust } from "@/components/folder-trust";
 import { FromSideChatCard } from "@/components/from-side-chat-card";
 import { BackgroundTasksCard } from "@/components/inspector/background-tasks-card";
 import { BrowserActivityCard } from "@/components/inspector/browser-activity-card";
@@ -1038,6 +1039,7 @@ export function ChatPaneContent({
                     </UnstyledButton>
                   </div>
                 ) : null}
+                {!incognito ? <FolderTrust key={conversationId ?? ""} conversationId={conversationId} active={isActive} pending={pending} /> : null}
                 <ChatComposer
                   runtimeKey={runtimeKey}
                   isActivePane={isActive}
