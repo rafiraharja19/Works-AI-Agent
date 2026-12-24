@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import type { ModelEntry } from "@/lib/settings-api";
+import { fullBleedLines } from "@/test/card-lines";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -62,26 +63,25 @@ const backend = (list: ModelEntry[], roles: Record<string, string[]> = {}, extra
 const group = (name: string) => screen.getByRole("group", { name });
 const header = (name: string) => within(group(name)).getAllByRole("button")[0] as HTMLElement;
 
-describe("segments", () => {
-  it("shows the four segments, Providers & models first, and one segment at a time", async () => {
+describe("one page (T4: no segments)", () => {
+  it("shows roles, providers, models, other keys and the catalog on one page, without a segment bar", async () => {
     backend(models(2, 0));
     renderWithApp(<ProvidersSection />);
-    const bar = await screen.findByRole("radiogroup", { name: "Models and keys" });
-    expect(within(bar).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Providers & models", "Roles", "API keys", "Google"]);
-    expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Models" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Model catalog" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Roles" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Roles" }));
-    expect(await screen.findByRole("heading", { name: "Roles" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Providers" })).toBeNull();
+    await screen.findByRole("heading", { name: "Other keys" });
+    expect(screen.queryByRole("radiogroup", { name: "Models and keys" })).toBeNull();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    const order = ["Roles", "Providers", "Models", "Other keys", "Model catalog"];
+    expect(headings.filter((h) => order.includes(h ?? ""))).toEqual(order);
   });
 
-  it("starts on the requested segment", async () => {
+  it.each([["keys", "Other keys"]] as const)("at=%s scrolls to %s", async (at, heading) => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
     backend([]);
-    stubBackend({ "GET /api/secrets": { secrets: [], storage: "x" } });
-    renderWithApp(<ProvidersSection initialSegment="keys" />);
-    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+    renderWithApp(<ProvidersSection at={at} />);
+    await waitFor(() => expect(scrolled).toHaveLength(1));
+    await waitFor(() => expect(within(scrolled[0] as HTMLElement).getByRole("heading", { name: heading })).toBeTruthy());
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
   it("Add provider is the only primary action and opens no form by default", async () => {
@@ -221,26 +221,14 @@ describe("Models card: accordion", () => {
 });
 
 describe("Providers card and catalog frame", () => {
-  it("puts Enabled switch at the top of Edit provider dialog and states up to 49 extra keys (25c.1)", async () => {
+  it("puts Enabled switch at the top of the provider settings and states up to 49 extra keys (25c.1)", async () => {
     backend([]);
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Alpha")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
-    const enabledSwitch = within(dialog).getByRole("switch", { name: "Enabled" });
-    const idInput = within(dialog).getByLabelText("ID");
+    renderWithApp(<ProvidersSection providerId="alpha" />);
+    const enabledSwitch = await screen.findByRole("switch", { name: "Enabled" });
+    const idInput = screen.getByLabelText("ID");
     expect((enabledSwitch.compareDocumentPosition(idInput) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
-    expect(within(dialog).getByText(/up to 49/)).toBeTruthy();
-    expect(within(dialog).queryByText(/up to 7/)).toBeNull();
-  });
-
-  it("keeps provider rows to two buttons and Delete… in the ⋯ menu", async () => {
-    backend([]);
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Alpha")).closest("li") as HTMLElement;
-    expect(within(row).getAllByRole("button").length).toBeLessThanOrEqual(2);
-    fireEvent.keyDown(within(row).getByRole("button", { name: "More actions for Alpha" }), { key: "Enter" });
-    expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeTruthy();
+    expect(screen.getByText(/up to 49/)).toBeTruthy();
+    expect(screen.queryByText(/up to 7/)).toBeNull();
   });
 
   it("shows live Model catalog card: fresh, refresh, auto-refresh toggle, failed fallback, and Old badge", async () => {
@@ -328,10 +316,30 @@ describe("Providers card and catalog frame", () => {
   });
 });
 
-describe("Roles segment", () => {
+describe("card separators are inset (K1)", () => {
+  it("has no full-width line on the list page, with roles, a model and Advanced open", async () => {
+    backend(models(10, 1), {}, { "GET /api/secrets": { secrets: [{ name: "tavily_api_key", label: "Tavily", known: true, stored: false, decryptable: true, source: "none", env_name: "TAVILY_API_KEY", last4: null }], storage: "test" } });
+    const { container } = renderWithApp(<ProvidersSection />);
+    await screen.findByRole("button", { name: "Add key for Tavily" });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Fallbacks" }))[0]!);
+    fireEvent.click(header("Alpha"));
+    fireEvent.click(screen.getByRole("button", { name: /^a-1/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Advanced/ }));
+    expect(fullBleedLines(container)).toEqual([]);
+  });
+
+  it("has no full-width line on a provider page", async () => {
+    backend(models(2, 0));
+    const { container } = renderWithApp(<ProvidersSection providerId="alpha" />);
+    fireEvent.click(await screen.findByRole("button", { name: /^a-1/ }));
+    expect(fullBleedLines(container)).toEqual([]);
+  });
+});
+
+describe("Roles card", () => {
   it("does not repeat a role's title in its description", async () => {
     backend([]);
-    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    renderWithApp(<ProvidersSection />);
     expect(await screen.findByText("Fast tasks")).toBeTruthy();
     expect(screen.getByText("Titles and the Auto mode risk check")).toBeTruthy();
     expect(screen.queryByText(/Cheap, fast tasks/)).toBeNull();

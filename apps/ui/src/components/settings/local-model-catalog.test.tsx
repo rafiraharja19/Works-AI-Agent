@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetLocalPullStore } from "@/components/settings/local-model-catalog";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import type { LocalCatalogModel, LocalModelsResponse, ModelEntry, Provider, ProviderPreset } from "@/lib/settings-api";
+import { fullBleedLines } from "@/test/card-lines";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -202,6 +203,16 @@ describe("Get Ollama models accordion and specs", () => {
   });
 });
 
+describe("card separators are inset (K1)", () => {
+  it("has no full-width line in the Ollama catalog card", async () => {
+    setupPane();
+    const { container } = renderWithApp(<ProvidersSection />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /qwen2\.5-coder:7b.*needs 8 GB RAM/ }));
+    expect(fullBleedLines(container)).toEqual([]);
+  });
+});
+
 describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient disk", () => {
   it("shows ConfirmDialog with disk space and streams progress until done, then registers the model", async () => {
     const stream = sseStream();
@@ -303,8 +314,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Download qwen2.5-coder:7b" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Download" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByText(/Another model is already downloading/)).toBeTruthy();
+    expect((await screen.findByText(/Another model is already downloading/)).getAttribute("role")).toBe("alert");
   });
 });
 

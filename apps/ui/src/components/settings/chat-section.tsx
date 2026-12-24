@@ -26,9 +26,9 @@ type Length = (typeof LENGTHS)[number]["value"];
 
 const LENGTH_NOTE: Record<Length, string> = {
   terse: "Shortest answers: no greetings, filler, or recap. Warnings and saved content stay in full.",
-  brief: "Short answers without extra background.",
-  standard: "Works decides how much to say.",
-  detailed: "Fuller explanations with steps and reasons.",
+  brief: "Direct, short answers without extra background.",
+  standard: "A direct answer, then only as much explanation as the question needs.",
+  detailed: "Full, layered answers that explain from the basics.",
 };
 
 /** "Set from a chat yesterday" / "Set from a chat on Nov 12": relatif bila formatWhen memberi kata relatif. */

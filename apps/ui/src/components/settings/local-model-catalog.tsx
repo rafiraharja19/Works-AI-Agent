@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ProviderLogo } from "@/components/provider-logo";
+import { cn } from "@/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Badge, PaneCard, QueryState, inputClass } from "@/components/kit";
+import { Badge, CARD_LINE, CardButton, PaneCard, QueryState, inputClass } from "@/components/kit";
 import { StartLocalButton } from "@/components/settings/start-local-button";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -450,7 +451,7 @@ export function LocalModelCatalog({
   const content = (
     <>
       {!ollamaReachable ? (
-        <div role="status" className={`flex flex-wrap items-center gap-2 rounded-control border-hairline bg-warning-bg px-3 py-2 text-footnote text-warning ${mode === "card" ? "mx-3.5 mb-2.5" : "mt-2"}`}>
+        <div role="status" className={`flex flex-wrap items-center gap-2 rounded-control border-hairline bg-warning-bg px-3 py-2 text-footnote text-warning ${mode === "card" ? "mx-5 mb-2.5" : "mt-2"}`}>
           <span className="min-w-0 flex-1">Ollama is not running. Start it to download models.</span>
           <span className="shrink-0 [&>div]:mt-0">
             <StartLocalButton
@@ -465,7 +466,7 @@ export function LocalModelCatalog({
       ) : null}
 
       {mode === "card" ? (
-        <div className="flex items-center gap-2.5 px-3.5 pb-2.5">
+        <div className="flex items-center gap-2.5 px-5 pb-2.5">
           <input
             type="search"
             aria-label="Search the Ollama catalog"
@@ -480,26 +481,26 @@ export function LocalModelCatalog({
 
       <div className={mode === "sheet" ? "mt-2 overflow-hidden rounded-control border-hairline" : ""}>
         {hits.length === 0 ? (
-          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground first:border-t-0">
+          <div className={cn(CARD_LINE, "flex flex-wrap items-center gap-2 py-3 text-callout text-muted-foreground first:border-t-0")}>
             <span>{`No model matches “${q.trim()}”.`}</span>
             <Button size={24} variant="plain" onClick={() => setQ("")}>
               Clear search
             </Button>
           </div>
         ) : (
-          groups.map((group) => {
+          groups.map((group, index) => {
             const expanded = isGroupOpen(group.name, group.rows);
             const installedCount = group.rows.filter((entry) => (entry.runs_on === "cloud" ? isCloudAdded(entry) : isInstalled(entry))).length;
             const activePullEntry = pull?.state === "running" ? group.rows.find((entry) => entry.ref === pull.model) : undefined;
             const groupProg = activePullEntry && pull ? progressCaption(pull) : null;
             return (
-              <div key={group.name} role="group" aria-label={group.name} className="border-t-[0.5px] border-border first:border-t-0">
-                <UnstyledButton
-                  type="button"
+              <div key={group.name} role="group" aria-label={group.name}>
+                <CardButton
+                  line={index ? CARD_LINE : "mx-5"}
                   aria-expanded={expanded}
                   disabled={Boolean(needle)}
                   onClick={() => setGroupOpen((current) => ({ ...current, [group.name]: !expanded }))}
-                  className="flex w-full items-center gap-2 bg-surface px-3.5 py-1.5 text-left text-callout hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-surface"
+                  className="gap-2 py-1.5 text-callout"
                 >
                   {expanded ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                   <span className="font-medium">{group.name}</span>
@@ -526,10 +527,10 @@ export function LocalModelCatalog({
                       </span>
                     </span>
                   ) : null}
-                </UnstyledButton>
+                </CardButton>
 
                 {group.name === "Cloud" && expanded ? (
-                  <div className="mx-3.5 my-2 flex flex-wrap items-center gap-2 rounded-control border-hairline bg-info-bg px-3 py-2 text-footnote text-info">
+                  <div className="mx-5 my-2 flex flex-wrap items-center gap-2 rounded-control border-hairline bg-info-bg px-3 py-2 text-footnote text-info">
                     <span className="min-w-0 flex-1">
                       {state.signinRequired
                         ? "Sign in to Ollama to use cloud models. Your messages and what Works reads are then sent to Ollama."
@@ -590,8 +591,8 @@ export function LocalModelCatalog({
                       const prog = isDownloading && pull ? progressCaption(pull) : null;
 
                       return (
-                        <li key={entry.ref} className="border-t-[0.5px] border-border">
-                          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2">
+                        <li key={entry.ref} className={CARD_LINE}>
+                          <div className="flex flex-wrap items-center gap-2 py-2">
                             <UnstyledButton
                               type="button"
                               aria-expanded={isOpen}
@@ -667,7 +668,7 @@ export function LocalModelCatalog({
                           </div>
 
                           {isDownloading && prog ? (
-                            <div className="px-3.5 pb-2.5">
+                            <div className="pb-2.5">
                               <div
                                 role="progressbar"
                                 aria-label={`Downloading ${entry.ref}`}
@@ -687,13 +688,13 @@ export function LocalModelCatalog({
                           ) : null}
 
                           {isFailed && pull ? (
-                            <p role="alert" className="mx-3.5 mb-2.5 rounded-control border-hairline bg-status-danger-bg px-3 py-2 text-footnote text-destructive-text">
+                            <p role="alert" className="mb-2.5 rounded-control border-hairline bg-status-danger-bg px-3 py-2 text-footnote text-destructive-text">
                               {pullErrorMessage(pull)}
                             </p>
                           ) : null}
 
                           {isJustDone && mode === "card" ? (
-                            <p className="flex flex-wrap items-center gap-1.5 px-3.5 pb-2.5 text-footnote text-muted-foreground">
+                            <p className="flex flex-wrap items-center gap-1.5 pb-2.5 text-footnote text-muted-foreground">
                               <span>Added to Models. Not used by any role yet.</span>
                               {onChooseRole ? (
                                 <Button size={24} variant="plain" onClick={onChooseRole}>
@@ -707,7 +708,7 @@ export function LocalModelCatalog({
                             <div
                               role="group"
                               aria-label={`Details of ${entry.ref}`}
-                              className="grid grid-cols-1 gap-x-4 gap-y-2 border-t-[0.5px] border-border bg-surface/40 px-3.5 py-2.5 text-footnote sm:grid-cols-2"
+                              className="grid grid-cols-1 gap-x-4 gap-y-2 border-t-[0.5px] border-border py-2.5 text-footnote sm:grid-cols-2"
                             >
                               <div>
                                 <span className="block text-muted-foreground">Parameters</span>
@@ -826,7 +827,7 @@ export function OllamaCatalogCard({
   return (
     <PaneCard id="ollama-catalog-card" title="Get Ollama models" icon={<ProviderLogo providerId="ollama" />} note={note}>
       <LocalModelCatalog mode="card" registeredIds={registeredIds} onModelReady={onModelReady} onChooseRole={onChooseRole} />
-      <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
+      <p className={cn(CARD_LINE, "py-2 text-footnote text-muted-foreground")}>
         {`Downloads go to Ollama's model folder${diskFree != null ? `, ${formatBytes(diskFree)} free` : ""}. Only models in this list can be downloaded here.`}
       </p>
     </PaneCard>
