@@ -59,10 +59,15 @@ def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, 
     options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("label")]
     if first.get("kind") != "approval" or not options or first.get("input_type"):
         return None
+    desktop_only = bool(first.get("desktop_only"))  # paket B: hanya disetujui lewat dialog di kartunya; Inbox hanya menolak
+    if desktop_only:
+        options = [o for o in options if o.get("id") == "deny"]
+        if not options:
+            return None
     tool = str(first.get("tool") or "")
     detail = first.get("detail") if isinstance(first.get("detail"), dict) else {}
     grant = None
-    if job_id:  # 8.4b: "Add to job permissions" hanya untuk izin dari job terjadwal
+    if job_id and not desktop_only:  # 8.4b: "Add to job permissions" hanya untuk izin dari job terjadwal
         import job_envelope
 
         grant = job_envelope.propose_grant(str(job_id), tool, str(first.get("target") or ""), str(detail.get("text") or "") if detail.get("type") == "command" else "")

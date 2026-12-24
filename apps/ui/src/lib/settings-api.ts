@@ -413,7 +413,6 @@ export type AllowedFolder = { path: string; access: "read" | "readwrite"; create
 
 export const foldersApi = {
   list: async () => (await apiJson<{ folders: AllowedFolder[] }>("/api/permissions/folders")).folders,
-  add: (path: string, access: AllowedFolder["access"]) => apiJson("/api/permissions/folders", { method: "POST", json: { path, access } }),
   remove: (path: string) => apiJson(`/api/permissions/folders?path=${enc(path)}`, { method: "DELETE" }),
 };
 

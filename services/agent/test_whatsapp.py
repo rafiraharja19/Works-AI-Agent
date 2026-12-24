@@ -199,6 +199,23 @@ class ApprovalTests(Case):
         self.assertEqual(pending["options"], ["Allow once", "Deny"])
         self.assertEqual(pending["answers"], ["approve", "deny"])
 
+    def test_outside_folder_card_can_only_be_denied_from_whatsapp(self):
+        card = {**APPROVAL, "questions": [{**APPROVAL["questions"][0], "desktop_only": True}]}
+        gateway = self.gateway([card])
+        self.deliver(gateway, dm("baca berkas luar"))
+        menu = self.texts()[-1]
+        self.assertIn("Allow the agent to write a file?", menu)
+        self.assertIn("Approve this on your computer.", menu)
+        self.assertIn("1. Deny", menu)
+        self.assertNotIn("Allow once", menu)
+        self.assertEqual(gateway.pending[OWNER]["answers"], ["deny"])
+        self.deliver(gateway, dm("2"))
+        self.assertEqual(self.layer.answers, [])
+        self.deliver(gateway, dm("1"))
+        self.assertEqual(self.layer.answers[0][2][0]["selected"], ["deny"])
+        entry = db.row("SELECT decision FROM audit_log WHERE tool = 'whatsapp_approval' ORDER BY id DESC LIMIT 1")
+        self.assertEqual(entry["decision"], "denied")
+
     def test_the_number_alone_approves_or_denies(self):
         gateway, pending = self.start_approval()
         self.deliver(gateway, dm("1"))

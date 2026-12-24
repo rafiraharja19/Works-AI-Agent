@@ -98,11 +98,15 @@ class InboxTests(InboxCase):
         import os
         import tempfile
 
+        from store import audit
+
         conversation = create_conversation()
         job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
         run = job_store.create_run(job["id"], "manual", None, status="needs_approval")
         job_store.finish_run(run["id"], "needs_approval", conversation_id=conversation["id"])
         with tempfile.TemporaryDirectory() as folder:
+            audit.add_folder(folder, "readwrite")  # amplop hanya menerima folder yang sudah diizinkan
+            self.addCleanup(audit.remove_folder, folder)
             target = os.path.join(folder, "a.txt")
             card = {"question": "Write?", "kind": "approval", "tool": "write_file", "target": target, "options": [{"id": "approve", "label": "Allow once"}]}
             db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p7', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
@@ -115,6 +119,18 @@ class InboxTests(InboxCase):
         card = {"question": "Write?", "kind": "approval", "tool": "write_file", "target": "D:\\x\\a.txt", "options": [{"id": "approve", "label": "Allow once"}]}
         db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p8', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
         self.assertIsNone(self.inbox()["items"][0]["decision"]["grant"])
+
+    def test_outside_folder_card_offers_only_deny(self):
+        conversation = create_conversation()
+        job = job_store.create_job("Nightly backup", "Back up", "interval", {"every_minutes": 60})
+        run = job_store.create_run(job["id"], "manual", None, status="needs_approval")
+        job_store.finish_run(run["id"], "needs_approval", conversation_id=conversation["id"])
+        card = {"question": "Read?", "kind": "approval", "tool": "outside_access", "target": "D:\\x\\a.txt", "desktop_only": True,
+                "options": [{"id": "approve", "label": "Allow once"}, {"id": "approve_session", "label": "Allow for this chat"}, {"id": "deny", "label": "Deny"}]}
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES ('p9', ?, 'ask_user_question', '{}', ?)", (conversation["id"], json.dumps([card])))
+        decision = self.inbox()["items"][0]["decision"]
+        self.assertEqual([o["id"] for o in decision["options"]], ["deny"])
+        self.assertIsNone(decision["grant"])
 
     def test_plain_question_has_no_decision_buttons(self):
         conversation = create_conversation()

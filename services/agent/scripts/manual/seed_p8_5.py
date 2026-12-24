@@ -58,6 +58,9 @@ def main() -> None:
 
     enveloped = job_store.create_job("Archive backups", "Archive", "interval", {"every_minutes": 60})
     backup = Path(__file__).resolve().parents[4] / "docs"  # folder tulis amplop harus ada dan tidak terlindungi (folder Temp ditolak); tidak ada yang ditulis ke sana
+    from store import audit
+
+    audit.add_folder(str(backup), "readwrite")  # amplop hanya menerima folder yang sudah diizinkan
     job_envelope.set_envelope(enveloped["id"], {"read_folders": [], "write_folders": [str(backup)], "tools": ["run_shell"], "shell_patterns": ["^npm test$"]})
     job_envelope.approve(enveloped["id"], job_envelope.status(enveloped["id"])["hash"])
     cmd = "npm run build"  # pola amplop dibatasi 200 karakter: perintah tanpa jalur panjang
