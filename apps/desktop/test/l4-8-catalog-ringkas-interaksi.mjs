@@ -66,7 +66,7 @@ try {
     console.log(`
 == ${theme} · 1280 ==`);
     await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
-    await ev(`location.hash = "#/skills-tools?tab=catalog"`);
+    await ev(`location.hash = "#/skills-tools/catalog"`);
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));

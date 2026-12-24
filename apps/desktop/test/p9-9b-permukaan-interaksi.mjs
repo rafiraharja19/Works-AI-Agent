@@ -77,6 +77,8 @@ const clickText = (scope, re) => click(`[...document.querySelectorAll(${JSON.str
 const probe = (scope) => ev(`(() => { const pre = document.querySelector(${JSON.stringify(scope)}); if (!pre) return null; const doc = document.documentElement; return { theme: pre.dataset.codeTheme, hl: pre.dataset.codeHighlighted, bg: getComputedStyle(pre).backgroundColor, rows: pre.querySelectorAll("[data-line]").length, nums: pre.querySelectorAll("[data-line-number]").length, colors: new Set([...pre.querySelectorAll("span[style*='color']")].map((s) => s.style.color)).size, font: getComputedStyle(pre).fontSize, hscroll: doc.scrollWidth > doc.clientWidth + 1, rawPre: document.querySelectorAll("pre:not([data-code-view])").length }; })()`);
 const convId = (title) => ev(`(async () => { const r = await fetch(window.works.apiBase + "/api/conversations?limit=100", { headers: { Authorization: "Bearer " + window.works.token } }); const b = await r.json(); return (b.conversations.find((c) => c.title === ${JSON.stringify(title)}) || {}).id; })()`);
 
+const catalogId = (name) => ev(`(async () => { const r = await fetch(window.works.apiBase + "/api/catalog?status=queued", { headers: { Authorization: "Bearer " + window.works.token } }); const b = await r.json(); return (b.items.find((i) => i.name === ${JSON.stringify(name)}) || {}).id; })()`);
+
 async function verify(tag, scope, theme, { highlighted = true, tint = false } = {}) {
   const ok = await waitFor(async () => {
     const v = await probe(scope);
@@ -152,10 +154,10 @@ async function suite(theme) {
   for (const width of VIEWPORTS) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await chatSuite(theme, width, id);
-    // L4.4a/b: Skills dan Catalog pindah ke Skills & tools; antrean update skill (diff) dan item katalog yang diantre ada di tab Waiting.
-    await pageSuite(theme, width, "skills-tools?tab=waiting", "Waiting", /Review contents/, `pre[data-code-view][aria-label="Changes from the current version"]`, "skill-diff", { tint: true, highlighted: false });
+    // Antrean update skill (diff) dan item katalog yang diantre punya halaman tinjau sendiri.
+    await pageSuite(theme, width, `skills-tools/review/skill/${titles.skill}`, null, null, `pre[data-code-view][aria-label="Changes from the current version"]`, "skill-diff", { tint: true, highlighted: false });
     await shotScope(`pre[data-code-view][aria-label="SKILL.md"]`, `skill-md-${theme}-${width}`);
-    await pageSuite(theme, width, "skills-tools?tab=waiting", "Waiting", /Review contents/, `pre[data-code-view][aria-label="SKILL.md"]`, "katalog");
+    await pageSuite(theme, width, `skills-tools/review/catalog/${await catalogId(titles.catalog)}`, null, null, `pre[data-code-view][aria-label="SKILL.md"]`, "katalog");
     await pageSuite(theme, width, "tasks", "Audit log", /^\s*(Details|Show details)\s*$/, `pre[data-code-view][aria-label="Details"], dl[aria-label="Details"] pre[data-code-view]`, "log"); // L4.7b: rincian audit terstruktur (dl); CodeView hanya untuk bidang blok, berlabel nama bidang
   }
 }

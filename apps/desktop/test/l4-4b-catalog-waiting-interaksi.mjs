@@ -74,35 +74,32 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    const tabs = await waitFor(() => ev(`JSON.stringify([...document.querySelectorAll('[role=radiogroup][aria-label="Skills and tools sections"] [role=radio]')].map((r) => r.textContent.split(" · ")[0]))`));
-    check("empat tab", tabs === JSON.stringify(["Installed", "Catalog", "Waiting", "Sources"]), String(tabs));
-    const installed = await waitFor(() => ev(`/Installed skills/.test(document.body.innerText) && /Installed plugins/.test(document.body.innerText) && !/Install a skill/.test(document.body.innerText) ? "ok" : ""`));
-    check("Installed: skill + plugin, tanpa form Install/antrean", Boolean(installed));
+    check("tanpa tab atau segmen", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('[data-page-scroll] [role=radiogroup], [data-page-scroll] [role=tablist]')`))));
+    check("daftar tanpa form Install", Boolean(await waitFor(() => ev(`!document.querySelector('input[id$="-location"], #plugin-location')`))));
     await sleep(400);
-    await shot(`${theme}-installed`);
-    for (const [tab, label, pattern] of [
-      ["waiting", "Waiting", "Install a skill[^]*Add a plugin"],
-      ["catalog", "Catalog", "Recommended"],
-      ["sources", "Sources", "Your manifest folder[^]*Import from a repository"],
+    await shot(`${theme}-daftar`);
+    for (const [name, hash, pattern] of [
+      ["add-skill", "#/skills-tools/add/skill", "Nothing is active until you approve it"],
+      ["add-plugin", "#/skills-tools/add/plugin", "Add plugin"],
+      ["catalog", "#/skills-tools/catalog", "Recommended"],
+      ["sources", "#/skills-tools/catalog/sources", "Your manifest folder[^]*Import from a repository"],
     ]) {
-      check(`klik tab ${label}`, await click(`[...document.querySelectorAll('[role=radio]')].find((r) => r.textContent === "${label}")`));
-      const ok = await waitFor(() => ev(`location.hash.includes("tab=${tab}") && new RegExp(${JSON.stringify(pattern)}).test(document.body.innerText)`));
-      check(`tab ${label} menampilkan isinya`, Boolean(ok));
+      await open(hash);
+      const ok = await waitFor(() => ev(`new RegExp(${JSON.stringify(pattern)}).test(document.body.innerText)`));
+      check(`halaman ${name} menampilkan isinya`, Boolean(ok));
       await sleep(400);
-      await shot(`${theme}-${tab}`);
+      await shot(`${theme}-${name}`);
     }
-    for (const [name, from, to] of [
-      ["knowledge-skills", "#/knowledge?tab=skills", "/skills-tools"],
-      ["settings-plugins", "#/settings?section=plugins", "/skills-tools"],
-      ["knowledge-catalog", "#/knowledge?tab=catalog&item=github", "/skills-tools"],
+    for (const [name, from, to, pattern] of [
+      ["knowledge-skills", "#/knowledge?tab=skills", "/skills-tools", "Add skill"],
+      ["settings-plugins", "#/settings?section=plugins", "/skills-tools", "Add plugin"],
+      ["knowledge-catalog", "#/knowledge?tab=catalog&item=github", "/skills-tools/catalog/github", "Recommended"],
     ]) {
       await open(from);
-      const ok = await waitFor(() => ev(`location.hash.startsWith("#${to}") && /Installed skills|Recommended/.test(document.body.innerText)`));
+      const ok = await waitFor(() => ev(`location.hash.startsWith("#${to}") && /${pattern}/.test(document.body.innerText)`));
       check(`tautan lama ${from} -> ${to}`, Boolean(ok), await ev("location.hash"));
       await shot(`${theme}-tautan-${name}`);
     }
-    await open("#/knowledge?tab=memory");
-    check("Knowledge: segmen Skills & tools membuka halaman baru", (await click(`[...document.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Skills & tools")`)) && Boolean(await waitFor(() => ev(`location.hash.startsWith("#/skills-tools")`))));
   }
 } catch (error) {
   check("uji berjalan sampai selesai", false, String(error?.stack ?? error));

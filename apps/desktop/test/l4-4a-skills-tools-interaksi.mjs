@@ -74,26 +74,25 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    const tabs = await waitFor(() => ev(`JSON.stringify([...document.querySelectorAll('[role=radiogroup][aria-label="Skills and tools sections"] [role=radio]')].map((r) => r.textContent.split(" · ")[0]))`));
-    check("empat tab", tabs === JSON.stringify(["Installed", "Catalog", "Waiting", "Sources"]), String(tabs));
-    const text = await waitFor(() => ev(`/Installed skills/.test(document.body.innerText) && /Tools/.test(document.body.innerText) && /Installed plugins/.test(document.body.innerText) ? document.body.innerText : ""`));
-    check("Installed memuat skill, Tools, dan plugin", Boolean(text));
+    check("tanpa tab atau segmen", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('[data-page-scroll] [role=radiogroup], [data-page-scroll] [role=tablist]')`))));
+    check("daftar memuat empat jenis", Boolean(await waitFor(() => ev(`["Add skill", "Add plugin", "New tool", "Manage connectors in Settings", "Add from catalog"].every((t) => document.body.innerText.includes(t))`))));
     await sleep(500);
-    await shot(`${theme}-installed`);
-    check("klik tab Catalog", await click(`[...document.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Catalog")`));
-    check("tab Catalog kosong (kerangka)", Boolean(await waitFor(() => ev(`location.hash.includes("tab=catalog") && !!document.querySelector("[data-empty-tile]") && !/Installed skills/.test(document.body.innerText)`))));
-    await shot(`${theme}-catalog-kosong`);
-    for (const [name, from, to] of [
-      ["knowledge-skills", "#/knowledge?tab=skills", "/skills-tools"],
-      ["settings-plugins", "#/settings?section=plugins", "/skills-tools"],
+    await shot(`${theme}-daftar`);
+    const catalogRow = `[...document.querySelectorAll("[data-page-scroll] button")].find((b) => b.textContent.startsWith("Add from catalog"))`;
+    await ev(`${catalogRow}?.scrollIntoView({ block: "center" })`);
+    await sleep(300);
+    check("klik Add from catalog", await click(catalogRow));
+    check("halaman Catalog terbuka", Boolean(await waitFor(() => ev(`location.hash.startsWith("#/skills-tools/catalog") && /Recommended/.test(document.body.innerText)`))));
+    await shot(`${theme}-catalog`);
+    for (const [name, from, to, pattern] of [
+      ["knowledge-skills", "#/knowledge?tab=skills", "/skills-tools", "Add skill"],
+      ["settings-plugins", "#/settings?section=plugins", "/skills-tools?type=plugin", "Add plugin"],
     ]) {
       await open(from);
-      const ok = await waitFor(() => ev(`location.hash.startsWith("#${to}") && /Installed skills/.test(document.body.innerText)`));
+      const ok = await waitFor(() => ev(`location.hash.startsWith("#${to}") && /${pattern}/.test(document.body.innerText)`));
       check(`tautan lama ${from} -> ${to}`, Boolean(ok), await ev("location.hash"));
       await shot(`${theme}-tautan-${name}`);
     }
-    await open("#/knowledge?tab=memory");
-    check("Knowledge: segmen Skills & tools membuka halaman baru", (await click(`[...document.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Skills & tools")`)) && Boolean(await waitFor(() => ev(`location.hash.startsWith("#/skills-tools")`))));
   }
 } catch (error) {
   check("uji berjalan sampai selesai", false, String(error?.stack ?? error));

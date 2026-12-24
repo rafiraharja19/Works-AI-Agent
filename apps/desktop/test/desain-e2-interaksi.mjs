@@ -188,7 +188,7 @@ const SCREENS = [
   { name: "inbox", hash: () => "#/inbox", ready: "main h1" },
   ...["scheduled", "reminders", "workflows", "activity", "audit"].map((tab) => ({ name: `tasks-${tab}`, hash: () => `#/tasks?tab=${tab}`, ready: "main h1" })),
   { name: "know-memory", hash: () => "#/knowledge?tab=memory", ready: "main h1" },
-  ...["installed", "catalog", "waiting", "sources"].map((view) => ({ name: `know-skills-${view}`, hash: () => `#/knowledge?tab=skills&view=${view}`, ready: "main h1" })),
+  ...[["installed", ""], ["catalog", "/catalog"], ["waiting", "?section=waiting"], ["sources", "/catalog/sources"]].map(([view, path]) => ({ name: `know-skills-${view}`, hash: () => `#/skills-tools${path}`, ready: "main h1" })),
   // Kontrol: chat dan panel kanan (K3, K4) tidak boleh berubah.
   { name: "chat-card", hash: (ids) => `#/chat?c=${ids.card}`, ready: "[data-question-card]", control: true },
   { name: "chat-rail", hash: (ids) => `#/chat?c=${ids.rail}`, ready: ".chat-prose", control: true, prep: async () => { if (!(await ev(`!!document.querySelector("[data-session-rail]")`))) await click(`document.querySelector('[data-rail-toggle][aria-pressed="false"]')`, "tombol rail"); } },
