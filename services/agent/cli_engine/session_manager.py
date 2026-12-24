@@ -73,6 +73,7 @@ class SessionManager:
         self.limits = limits
         self._entries: dict[str, _Entry] = {}
         self._closing: set[asyncio.Task] = set()
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
 
     async def run_turn(self, conversation_id: str, engine_id: str, spec: SessionSpec, text: str,
                        handler: Optional[permissions.PermissionHandler]) -> AsyncIterator[EngineEvent]:
@@ -143,6 +144,7 @@ class SessionManager:
                 yield EngineEvent("turn_done", {"reason": "error"})
 
     async def _claim(self, conversation_id: str, engine_id: str, spec: SessionSpec) -> _Entry:
+        self._loop = asyncio.get_running_loop()
         key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions, spec.builtin_tools,
                folder_state(spec.cwd))  # status atau isi settings folder berubah = sesi baru; harus tetap di akhir
         entry = self._entries.get(conversation_id)
@@ -248,6 +250,20 @@ class SessionManager:
             except Exception as exc:  # noqa: BLE001
                 logger.info("interrupt mesin tidak berhasil: %s", type(exc).__name__)
         await self._discard(conversation_id, entry)
+
+    def stop_full_access(self) -> None:
+        """Hard Stop: anak yang dilepas ``&`` hanya mati bersama sesi CLI (Job Object). Aman dari thread lain."""
+        if self._loop is None or self._loop.is_closed():
+            return
+
+        def close() -> None:
+            for conversation_id, entry in list(self._entries.items()):
+                if entry.key[1] == "full_access":  # kunci = mode saat giliran; alat tanpa kartu hanya jalan di giliran Full access
+                    task = asyncio.ensure_future(self.cancel(conversation_id))
+                    self._closing.add(task)
+                    task.add_done_callback(self._closing.discard)
+
+        self._loop.call_soon_threadsafe(close)
 
     async def stop_all(self) -> None:
         """Penutupan aplikasi: semua sesi, termasuk yang sedang start (``_start`` menutupnya sendiri)."""

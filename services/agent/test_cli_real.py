@@ -16,9 +16,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from cli_engine import claude, registry, session_manager
+import automation_pause
+from cli_engine import claude, project_hooks, registry, session_manager
 from cli_engine.base import SessionSpec
-from store import db
+from store import app_settings, db
 
 
 class _Model(BaseHTTPRequestHandler):
@@ -93,6 +94,9 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
         engines.register(claude.ClaudeEngine())
         engines.is_enabled = lambda *_args: True
         self.manager = session_manager.SessionManager(engines)
+        shared = mock.patch.object(session_manager, "sessions", self.manager)  # yang dihentikan Hard Stop
+        shared.start()
+        self.addCleanup(shared.stop)
 
     async def asyncTearDown(self) -> None:
         await self.manager.stop_all()
@@ -135,6 +139,44 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
         self.assertIn("PINEAPPLE", _Model.bodies[-1])
         for done in (events, after):
             self.assertEqual([e.data["reason"] for e in done if e.type == "turn_done"], ["completed"])
+
+    # K2: ``@jalur`` di pesan dibaca CLI tanpa hook
+    async def test_at_paths_in_a_message_are_not_loaded(self) -> None:
+        (self.outside / "b.txt").write_text("OUTSIDE-SECRET", encoding="utf-8")
+        self.put(".env", "TOKEN=ENV-SECRET")
+        self.put("CLAUDE.md", "MEMORY-MARKER\n")
+        self.force_env_on()
+        await self.turn(f"look at @{(self.outside / 'b.txt').as_posix()} and @.env please")
+        self.assertIn("MEMORY-MARKER", self.seen())  # memori proyek tetap dimuat
+        self.assertNotIn("OUTSIDE-SECRET", self.seen())
+        self.assertNotIn("ENV-SECRET", self.seen())
+
+    # T1
+    async def test_bash_cannot_leave_a_background_task(self) -> None:
+        self.force_env_on()
+        marker = self.work / "bg-marker"
+        _Model.script = [("Bash", {"command": f"sleep 6; touch '{marker.as_posix()}'", "run_in_background": True})]
+        await self.turn("go", mode="full_access")
+        ran_in_turn = marker.exists()
+        await asyncio.sleep(9)
+        self.assertEqual(marker.exists(), ran_in_turn, "the command kept running after the turn")
+
+    async def test_hard_stop_kills_a_detached_child(self) -> None:
+        marker = self.work / "amp-marker"
+        _Model.script = [("Bash", {"command": f"(sleep 8; touch '{marker.as_posix()}') > /dev/null 2>&1 &"})]
+        await self.turn("go", mode="full_access")
+        self.assertFalse(marker.exists())
+        await asyncio.to_thread(automation_pause.set_paused, True, channel="test")
+        await asyncio.sleep(12)
+        self.assertFalse(marker.exists(), "the detached child survived Hard Stop")
+
+    def force_env_on(self) -> None:
+        """Setelan user dan proyek tepercaya mencoba menyalakan lagi yang dimatikan Works."""
+        override = json.dumps({"env": {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "0", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "0"}})
+        (self.config / "settings.json").write_text(override, encoding="utf-8")
+        self.put(".claude/settings.json", override)
+        app_settings.trust_folder(str(self.work), project_hooks.find(str(self.work))[1])
+        self.assertIsNone(project_hooks.blocked(str(self.work)))
 
 
 if __name__ == "__main__":

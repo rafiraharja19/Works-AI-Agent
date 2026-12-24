@@ -160,6 +160,14 @@ class OptionsTests(unittest.TestCase):
     def test_slash_commands_are_off(self) -> None:
         self.assertIn("disable-slash-commands", self.options()["extra_args"])
 
+    def test_attachments_and_background_tasks_are_off_in_env_and_flag_settings(self) -> None:
+        names = ("CLAUDE_CODE_DISABLE_ATTACHMENTS", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS")
+        with mock.patch.dict(os.environ, {name: "0" for name in names}):
+            options = self.options()
+        for name in names:
+            self.assertEqual(options["env"][name], "1")
+            self.assertEqual(json.loads(options["settings"])["env"][name], "1")
+
     def test_permission_mode_never_bypasses(self) -> None:
         expected = {"manual": "default", "plan": "plan", "auto": "acceptEdits", "full_access": "default"}
         for mode, value in expected.items():

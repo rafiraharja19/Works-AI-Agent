@@ -40,6 +40,8 @@ BUILTIN_TOOLS = ("Read", "Edit", "Write", "Bash", "PowerShell")  # menambah nama
 HOOK_SECONDS = 90_000  # di atas batas tunggu kartu terpanjang (1440 menit)
 NO_VERDICT = "Refused: Works has no verdict for this tool call."
 HOOKS_CHANGED = "Works blocks settings changes during a session."
+# ``@jalur`` di pesan dibaca tanpa hook; tugas latar hidup sesudah giliran dan Hard Stop (audit #1115 K2 dan T1).
+FORCED_ENV = {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}
 
 _PERMISSION_MODES = {"plan": "plan", "auto": "acceptEdits"}  # selain itu "default"; bypass tidak pernah dipakai
 _KINDS = {"Bash": "shell", "PowerShell": "shell", "Edit": "edit", "Write": "edit", "NotebookEdit": "edit",
@@ -72,6 +74,7 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
     bash = _find_git_bash()
     if bash:  # CLI hanya menebak dari letak ``git`` di PATH dan meleset untuk ``ucrt64\\bin``; jalur bukan rahasia
         env["CLAUDE_CODE_GIT_BASH_PATH"] = bash
+    env.update(FORCED_ENV)
     return {
         "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
@@ -83,6 +86,7 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
         "include_partial_messages": True,
         "permission_mode": "plan" if spec.read_only else _PERMISSION_MODES.get(spec.mode, "default"),
         "env": env_overrides(env),
+        "settings": json.dumps({"env": FORCED_ENV}),  # ``env`` di settings user/proyek menimpa env proses; lapisan flag menang
         "cwd": spec.cwd,
         "model": spec.model,
         "resume": spec.resume_id,

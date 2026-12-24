@@ -13,9 +13,10 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+import automation_pause
 import main
 import run_context
-from cli_engine import auth_env, registry as registry_module
+from cli_engine import auth_env, registry as registry_module, session_manager
 from cli_engine.base import Availability, EngineCapabilities, EngineError, ModelInfo, SessionSpec
 from cli_engine.events import EngineEvent, to_frames
 from cli_engine.registry import Registry
@@ -31,6 +32,14 @@ PACKAGE = Path(__file__).parent / "cli_engine"
 class FakeEngineContractTests(EngineContract, unittest.IsolatedAsyncioTestCase):
     def make_engine(self) -> FakeEngine:
         return FakeEngine()
+
+    async def test_hard_stop_closes_only_full_access_sessions(self) -> None:
+        await self.turn("hi", mode="full_access")
+        await self.turn("hi", conversation="manual")
+        with mock.patch.object(session_manager, "sessions", self.manager):
+            await asyncio.to_thread(automation_pause.set_paused, True, channel="test")  # rute jeda jalan di thread lain
+            await asyncio.sleep(0.2)
+        self.assertEqual(list(self.manager._entries), ["manual"])
 
 
 class RegistryTests(unittest.TestCase):
