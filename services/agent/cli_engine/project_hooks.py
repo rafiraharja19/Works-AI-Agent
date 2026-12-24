@@ -6,7 +6,7 @@ plugin, dan kunci baru juga bisa menjalankan perintah. Apa pun yang tidak bisa d
 Berkas petunjuk (``CLAUDE.md``, ``AGENTS.md``, rules) bisa memuat berkas lain lewat ``@`` tanpa hook dan tanpa kartu. Isinya tidak
 diperiksa: KEBERADAANNYA saja sudah temuan, dan folder yang dipercaya dimuat CLI sepenuhnya (keputusan pemilik 2026-12-24).
 
-Pemilik boleh mempercayai satu folder untuk satu sidik berkas settings (``store.app_settings.trust_folder``); temuan settings hanya bisa
+Pemilik boleh mempercayai satu folder untuk satu sidik (jalur folder + berkas settings) (``store.app_settings.trust_folder``); temuan settings hanya bisa
 dipercaya bila isinya terbaca utuh.
 """
 
@@ -46,7 +46,7 @@ def in_command(command: str) -> bool:
 
 
 def find(cwd: Optional[str]) -> tuple[list[str], str]:
-    """``(temuan, sha256)``. Temuan kosong = bersih. Sidik mengikuti isi kedua berkas (untuk "percaya per folder")."""
+    """``(temuan, sha256)``. Temuan kosong = bersih. Sidik mengikuti jalur folder dan isi kedua berkas (untuk "percaya per folder")."""
     return inspect(cwd)[:2]
 
 
@@ -57,6 +57,7 @@ def inspect(cwd: Optional[str]) -> tuple[list[str], str, list[tuple[str, bytes]]
     files: list[tuple[str, bytes]] = []
     if not cwd or not os.path.isdir(cwd):
         return ["no work folder to check"], digest.hexdigest(), files
+    digest.update(_canon(cwd).encode("utf-8", "surrogatepass") + b"\0")  # sidik folder lain tidak boleh cocok
     for name in FILES:
         label = f".claude/{name}"
         try:

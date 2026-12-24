@@ -349,6 +349,17 @@ class TrustRouteTests(Case):
                 self.assertIsNotNone(project_hooks.blocked(str(self.work)))
                 self.assertEqual(self.client.put(self.url, json={"sha256": body["sha256"]}).status_code, 409)
 
+    async def test_the_fingerprint_of_one_folder_cannot_trust_another(self) -> None:  # audit d, temuan 1
+        other = self.root / "lain"
+        other.mkdir()
+        for folder in (self.work, other):
+            (folder / "CLAUDE.md").write_text("x", encoding="utf-8")
+        seen = self.client.get(self.url).json()["sha256"]
+        db.execute("UPDATE conversations SET work_folder = ? WHERE id = ?", (str(other), self.conversation))
+        put = self.client.put(self.url, json={"sha256": seen})
+        self.assertEqual((put.status_code, put.json()["detail"]["code"]), (409, "settings_changed"))
+        self.assertIsNotNone(project_hooks.blocked(str(other)))
+
     async def test_put_after_a_change_is_409(self) -> None:
         plant(self.work)
         seen = self.client.get(self.url).json()["sha256"]
