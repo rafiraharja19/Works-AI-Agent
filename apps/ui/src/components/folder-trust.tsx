@@ -27,8 +27,21 @@ function dismiss(conversationId: string, sha256: string | null) {
   }
 }
 
-/** Karakter pembalik arah teks ditampilkan sebagai kode: perintah yang dibaca harus sama dengan yang dijalankan. */
-const visible = (text: string) => text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`);
+/** Invisible, bidi, tag and odd space characters. Newline and tab stay. */
+const HIDDEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]|(?! )\p{Zs}/gu;
+
+function asCode(char: string) {
+  if (char === "\n" || char === "\t") return char;
+  const hex = char.codePointAt(0)!.toString(16);
+  return hex.length > 4 ? `\\u{${hex}}` : `\\u${hex.padStart(4, "0")}`;
+}
+
+/** Yang dibaca harus sama dengan yang dijalankan: karakter tersembunyi jadi kode, ruang kosong panjang diringkas supaya ekor perintah tidak terdorong keluar layar. */
+const visible = (text: string) =>
+  text
+    .replace(HIDDEN, asCode)
+    .replace(/\n(?:[ \t]*\n){3,}/g, (run) => `\n[${run.split("\n").length - 2} blank lines]\n`)
+    .replace(/[ \t]{40,}/g, (run) => `[${run.length} spaces]`);
 
 const EVENTS: Record<string, string> = {
   SessionStart: "When a chat starts",
@@ -41,7 +54,7 @@ const EVENTS: Record<string, string> = {
 };
 
 function hookLabel(name: string, matcher: string | null) {
-  if (name !== "PreToolUse" && name !== "PostToolUse") return EVENTS[name] ?? `On ${name}`;
+  if (name !== "PreToolUse" && name !== "PostToolUse") return Object.hasOwn(EVENTS, name) ? EVENTS[name] : `On ${name}`; // "__proto__" is a valid event name in a settings file
   const when = name === "PreToolUse" ? "Before" : "After";
   if (!matcher || matcher === "*") return `${when} every tool`;
   return /^(Bash|PowerShell)(\|(Bash|PowerShell))?$/.test(matcher) ? `${when} every terminal command` : `${when} these tools: ${matcher}`;
@@ -92,7 +105,7 @@ function SettingsFiles({ files }: { files: ProjectTrust["files"] }) {
       {open
         ? files.map((file) => (
             <div key={file.name} className="mt-2 min-w-0">
-              <p className="mb-1 font-mono text-footnote text-muted-foreground">{file.name}</p>
+              <p className="mb-1 font-mono text-footnote text-muted-foreground">{visible(file.name)}</p>
               {file.content === null ? (
                 <p className="text-footnote text-muted-foreground">This file can't be shown.</p>
               ) : (
@@ -244,7 +257,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
                   <p>This folder can't be trusted until these files are fixed:</p>
                   {broken.map((finding) => (
                     <p key={finding} className="break-all">
-                      {finding}
+                      {visible(finding)}
                     </p>
                   ))}
                 </div>
