@@ -57,7 +57,7 @@ export function isLocalWithoutKeys(provider: Provider): boolean {
   return false;
 }
 
-function ownedSecretNames(providers: Provider[]): Set<string> {
+export function ownedSecretNames(providers: Provider[]): Set<string> {
   const names = new Set<string>();
   for (const provider of providers) {
     const refs = [provider.api_key_ref, ...(provider.extra_key_refs ?? []), ...provider.keys.map((k) => k.ref)];

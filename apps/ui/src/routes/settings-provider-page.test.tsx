@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConfirmHost } from "@/lib/confirm";
 import { routeTree } from "@/routeTree.gen";
@@ -22,6 +23,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const GROQ = {
@@ -42,13 +44,19 @@ const GROQ = {
 const EMPTY = { ...GROQ, id: "empty", name: "Empty", api_key_ref: "secret:empty_key", has_key: false, keys: [{ ref: "secret:empty_key", primary: true, state: "active", reason: null, cooldown_seconds: 0, has_key: false }] };
 const MODEL = { model_id: "llama-x", provider_id: "groq", remote_name: "llama-x", capabilities: {}, input_usd_per_mtok: 1, output_usd_per_mtok: 2 };
 
-async function renderAt(url: string, providers: unknown[] = [GROQ]) {
+const SAVED = { secrets: [{ name: "groq_api_key", label: "groq_api_key", env_name: "GROQ_API_KEY", known: true, stored: true, decryptable: true, source: "gui", last4: "9f2a" }], storage: "x" };
+const fail = () => new Response(JSON.stringify({ detail: { code: "boom", message: "Boom." } }), { status: 500, headers: { "Content-Type": "application/json" } });
+
+async function renderAt(url: string, providers: unknown[] = [GROQ], extra: Record<string, unknown> = {}) {
   const calls = stubBackend({
     "GET /api/providers": { providers },
     "GET /api/models": { models: [MODEL] },
     "GET /api/roles": { roles: {} },
     "PUT /api/secrets/groq_api_key": {},
     "DELETE /api/providers/groq": { ok: true },
+    "GET /api/secrets": SAVED,
+    "DELETE /api/secrets/groq_api_key": { removed: true },
+    ...extra,
   });
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [url] }) });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -101,6 +109,47 @@ describe("Settings › Models & keys › provider", () => {
     expect(calls.some((call) => call.key === "DELETE /api/providers/groq")).toBe(false);
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/providers/groq")).toBe(true));
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("provider"));
+  });
+
+  async function confirmRemove() {
+    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const text = dialog.textContent ?? "";
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+    return text;
+  }
+  const writes = (calls: { key: string }[]) => calls.map((call) => call.key).filter((key) => key.startsWith("DELETE"));
+
+  it("deletes the saved key with the provider when nothing else uses it", async () => {
+    const { calls } = await renderAt("/settings?section=models&provider=groq");
+    expect(await screen.findByText(/Its key is deleted from this computer\./)).toBeTruthy();
+    expect(await confirmRemove()).toContain("Its key is deleted from this computer.");
+    await waitFor(() => expect(writes(calls)).toEqual(["DELETE /api/providers/groq", "DELETE /api/secrets/groq_api_key"]));
+  });
+
+  it("keeps a key another provider also reads, and says so", async () => {
+    const other = { ...GROQ, id: "two", name: "Groq two", api_key_ref: "env:GROQ_API_KEY", keys: [] };
+    const { calls, router } = await renderAt("/settings?section=models&provider=groq", [GROQ, other]);
+    expect(await confirmRemove()).toContain("Its key stays on this computer because Groq two uses it too.");
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("provider"));
+    expect(writes(calls)).toEqual(["DELETE /api/providers/groq"]);
+  });
+
+  it("leaves the key alone when the provider could not be removed", async () => {
+    const error = vi.spyOn(toast, "error");
+    const { calls, router } = await renderAt("/settings?section=models&provider=groq", [GROQ], { "DELETE /api/providers/groq": fail });
+    await confirmRemove();
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    expect(writes(calls)).toEqual(["DELETE /api/providers/groq"]);
+    expect(router.state.location.search).toHaveProperty("provider", "groq");
+  });
+
+  it("says the key is still saved when only the key delete fails", async () => {
+    const error = vi.spyOn(toast, "error");
+    const { router } = await renderAt("/settings?section=models&provider=groq", [GROQ], { "DELETE /api/secrets/groq_api_key": fail });
+    await confirmRemove();
+    await waitFor(() => expect(error).toHaveBeenCalledWith("Groq was removed, but its saved key could not be deleted. It is still under Other keys."));
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty("provider"));
   });
 });

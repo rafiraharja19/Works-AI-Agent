@@ -9,19 +9,20 @@ import { IconButton } from "@/components/icon-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ReorderList } from "@/components/ui/reorder-list";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { providersApi, type KeyStrategy, type LocalCatalogModel, type ModelCatalogError, type ModelCatalogStatus, type ModelEntry, type PriceSource, type PriceSourceChoice, type Provider, type ProviderKind } from "@/lib/settings-api";
+import { providersApi, secretsApi, type SecretStatus, type KeyStrategy, type LocalCatalogModel, type ModelCatalogError, type ModelCatalogStatus, type ModelEntry, type PriceSource, type PriceSourceChoice, type Provider, type ProviderKind } from "@/lib/settings-api";
 import { isRemoteBrowser } from "@/lib/api";
 import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { confirmAction } from "@/lib/confirm";
+import { errorCode } from "@/lib/notify";
 import { formatWhen } from "@/lib/format-when";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { KeysSection, ProviderKeysRow, isLocalWithoutKeys } from "@/components/settings/keys-section";
+import { KeysSection, ProviderKeysRow, isLocalWithoutKeys, ownedSecretNames } from "@/components/settings/keys-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { GoogleSection } from "@/components/settings/google-section";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
@@ -787,6 +788,27 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
   );
 }
 
+/**
+ * Kunci yang ikut terhapus bersama provider: tersimpan di aplikasi dan tidak dibaca provider lain (`env:NAMA` = `secret:nama`).
+ * shortcut: hanya provider yang dicek; kunci yang juga dipakai server MCP ikut terhapus. Tambah cek itu bila ada yang berbagi.
+ */
+function keyRemoval(target: Provider, providers: Provider[], secrets: SecretStatus[]) {
+  const others = providers.filter((item) => item.id !== target.id);
+  const stored = [...ownedSecretNames([target])].filter((name) => secrets.some((secret) => secret.name === name && secret.stored));
+  const shared = stored.filter((name) => ownedSecretNames(others).has(name));
+  const doomed = stored.filter((name) => !shared.includes(name));
+  const users = others.filter((item) => shared.some((name) => ownedSecretNames([item]).has(name))).map((item) => item.name);
+  const list = users.join(", ");
+  const note = !stored.length
+    ? ""
+    : !shared.length
+      ? doomed.length === 1 ? " Its key is deleted from this computer." : " Its keys are deleted from this computer."
+      : !doomed.length
+        ? `${shared.length === 1 ? " Its key stays" : " Its keys stay"} on this computer because ${list} ${users.length === 1 ? "uses" : "use"} ${shared.length === 1 ? "it" : "them"} too.`
+        : ` Its keys are deleted from this computer, except those ${list} ${users.length === 1 ? "uses" : "use"} too.`;
+  return { doomed, note };
+}
+
 /** Halaman satu provider (T4): kunci, model, pengaturan, lalu hapus di paling bawah. */
 function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi; onRemoved: () => void; /** Katalog unduhan Ollama. */ catalog?: ReactNode }) {
   const queryClient = useQueryClient();
@@ -797,6 +819,7 @@ function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi
   const { busy, run } = useAction();
   const [importing, setImporting] = useState(false);
   const [mountedAtMs] = useState(() => Date.now());
+  const secrets = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   const provider = query.data?.find((item) => item.id === id);
   const models = (modelsQuery.data ?? []).filter((model) => model.provider_id === id);
   const usedBy = (modelId: string) => Object.entries(roles.data ?? {}).filter(([, ids]) => ids.includes(modelId)).map(([role]) => ROLE_SHORT[role] ?? role);
@@ -839,10 +862,21 @@ function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi
   }
 
   async function remove(target: Provider) {
-    if (!(await confirmAction(`"${target.name}" and its models are deleted.`, { title: "Remove provider?", confirmLabel: "Remove", destructive: true }))) return;
+    // Dibaca ulang sebelum konfirmasi: teksnya harus sama dengan yang benar-benar dihapus. Gagal baca = tidak ada yang dihapus.
+    let plan = { doomed: [] as string[], note: "" };
+    const read = await run(async () => {
+      const [providers, saved] = await Promise.all([providersApi.list(), secretsApi.list()]);
+      plan = keyRemoval(target, providers, saved.secrets);
+    });
+    if (!read) return;
+    if (!(await confirmAction(`"${target.name}" and its models are deleted.${plan.note}`, { title: "Remove provider?", confirmLabel: "Remove", destructive: true }))) return;
     if (!(await run(() => providersApi.remove(target.id), "Provider removed"))) return;
+    const results = await Promise.allSettled(plan.doomed.map((name) => secretsApi.remove(name)));
+    if (results.some((result) => result.status === "rejected" && errorCode(result.reason) !== "secret_not_stored")) {
+      toast.error(`${target.name} was removed, but its saved key could not be deleted. It is still under Other keys.`);
+    }
     onRemoved();
-    await Promise.all(["providers", "models", "roles", "setup-status"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+    await Promise.all(["providers", "models", "roles", "secrets", "setup-status"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
   }
 
   if (!provider) {
@@ -896,7 +930,7 @@ function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi
       </PaneCard>
       {provider.builtin ? null : (
         <PaneCard title="Remove">
-          <Row label="Remove this provider" description="Its models are removed too.">
+          <Row label="Remove this provider" description={`Its models are removed too.${keyRemoval(provider, query.data ?? [], secrets.data?.secrets ?? []).note}`}>
             <Button size={24} variant="secondary" className="text-destructive-text" disabled={busy} onClick={() => void remove(provider)}>
               Remove
             </Button>
