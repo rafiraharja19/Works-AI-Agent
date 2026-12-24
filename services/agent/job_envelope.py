@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import folder_gate
 import permissions
 from store import audit, checkpoints, db
 from store import jobs as job_store
@@ -107,6 +108,16 @@ def validate(raw: Any) -> dict[str, Any]:
     return {"read_folders": read_folders, "write_folders": write_folders, "tools": tools, "shell_patterns": [item.strip() for item in patterns], "max_actions": max_actions}
 
 
+def _require_allowed(envelope: dict[str, Any], saved: Optional[dict[str, Any]]) -> None:
+    """Folder baru atau yang diperlebar harus di dalam folder izin; folder lama yang tidak berubah dibiarkan."""
+    old_write = set((saved or {}).get("write_folders") or [])
+    old_read = old_write | set((saved or {}).get("read_folders") or [])
+    for key, access, old in (("read_folders", "read", old_read), ("write_folders", "readwrite", old_write)):
+        for folder in envelope[key]:
+            if folder not in old and not folder_gate.covered(folder, access):
+                raise EnvelopeError(f"{folder} is not one of your allowed folders with that access. Add it in Settings first.")
+
+
 def content_hash(job: dict[str, Any], envelope: dict[str, Any]) -> str:
     """Hash isi job yang disetujui: instruksi, jadwal, mode, dan amplop."""
     payload = {"i": job.get("instruction"), "k": job.get("schedule_kind"), "s": job.get("schedule_spec"), "m": job.get("mode"), "e": envelope}
@@ -164,6 +175,7 @@ def set_envelope(job_id: str, raw: Any) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     envelope = validate(raw)
+    _require_allowed(envelope, status(job_id)["envelope"])
     db.execute("UPDATE scheduled_jobs SET envelope = ?, envelope_hash = NULL, envelope_approved_at = NULL WHERE id = ?", (json.dumps(envelope, ensure_ascii=False), job_id))
     audit.record("job_envelope", "admin", "asked", summary="amplop izin jadwal disimpan, menunggu persetujuan", detail={"job_id": job_id, "hash": status(job_id)["hash"]}, actor="user")
     return status(job_id)
@@ -274,6 +286,7 @@ def propose_grant(job_id: str, tool: str, target: str, command: str = "") -> Opt
         for key, values in adds.items():
             merged[key] = list(merged[key]) + values
         envelope = validate(merged)
+        _require_allowed(envelope, saved)
     except (EnvelopeError, OSError, ValueError):
         return None
     if not any(adds.values()):

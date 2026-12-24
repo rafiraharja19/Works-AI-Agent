@@ -10,6 +10,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import approval_policy
+import folder_gate
 import job_envelope
 import main
 import remote_access
@@ -37,6 +38,10 @@ class EnvelopeCase(unittest.TestCase):
         (self.dl / "a.pdf").write_text("a", encoding="utf-8")
         (self.dl / "b.jpg").write_text("b", encoding="utf-8")
         (self.elsewhere / "rahasia.txt").write_text("jangan", encoding="utf-8")
+        # Aturan "folder amplop harus diizinkan" diuji di AllowedFolderRuleTests; sisanya menguji mekanika amplop di luar folder izin.
+        self.covered = mock.patch.object(folder_gate, "covered", return_value=True)
+        self.covered.start()
+        self.addCleanup(mock.patch.stopall)
         self.job = job_store.create_job("sortir", "Sortir Downloads", "daily", SPEC)
         self.envelope = {
             "read_folders": [str(self.dl)],
@@ -95,6 +100,37 @@ class ValidationTests(EnvelopeCase):
             job_envelope.validate({**self.envelope, "tambahan": 1})
         with self.assertRaises(job_envelope.EnvelopeError):
             job_envelope.validate({**self.envelope, "tools": ["write_file"], "write_folders": [], "read_folders": [str(self.dl)]})
+
+
+class AllowedFolderRuleTests(EnvelopeCase):
+    """Folder baru atau yang diperlebar di amplop harus berada di dalam folder izin."""
+
+    def setUp(self):
+        super().setUp()
+        self.covered.stop()
+        for folder in (self.dl, self.sorted):
+            audit.add_folder(str(folder), "readwrite")
+
+    def refused(self, **change):
+        with self.assertRaises(job_envelope.EnvelopeError):
+            job_envelope.set_envelope(self.job["id"], {**self.envelope, **change})
+
+    def test_new_or_wider_folders_must_be_allowed(self):
+        self.refused(write_folders=[str(self.elsewhere)])
+        self.refused(read_folders=[str(self.elsewhere)])
+        audit.add_folder(str(self.elsewhere), "read")
+        self.refused(write_folders=[str(self.elsewhere)])
+        self.assertIsNotNone(job_envelope.set_envelope(self.job["id"], {**self.envelope, "read_folders": [str(self.elsewhere)]}))
+
+    def test_an_old_envelope_keeps_its_outside_folder_until_it_changes(self):
+        old = {**self.envelope, "read_folders": [str(self.elsewhere)]}
+        db.execute("UPDATE scheduled_jobs SET envelope = ? WHERE id = ?", (json.dumps(job_envelope.validate(old)), self.job["id"]))
+        self.assertIsNotNone(job_envelope.set_envelope(self.job["id"], {**old, "max_actions": 7}))
+        self.refused(read_folders=[str(self.elsewhere)], write_folders=[str(self.elsewhere)])
+
+    def test_a_suggested_grant_never_names_an_outside_folder(self):
+        self.assertIsNone(job_envelope.propose_grant(self.job["id"], "write_file", str(self.elsewhere / "x.txt")))
+        self.assertIsNotNone(job_envelope.propose_grant(self.job["id"], "write_file", str(self.sorted / "x.txt")))
 
 
 class ApprovalBindingTests(EnvelopeCase):
@@ -238,6 +274,7 @@ class WiringTests(unittest.IsolatedAsyncioTestCase):
         with mock.patch("channels.layer", SimpleNamespace(receive_message=fake_receive)):
             await scheduler.default_start_run(job_store.get_job(job["id"]))
             self.assertIsNone(captured["envelope"])
+            audit.add_folder(str(folder), "readwrite")
             status = job_envelope.set_envelope(job["id"], {"read_folders": [str(folder)], "write_folders": [str(folder)], "tools": ["write_file"], "shell_patterns": [], "max_actions": 3})
             await scheduler.default_start_run(job_store.get_job(job["id"]))
             self.assertIsNone(captured["envelope"])  # disimpan tetapi belum disetujui
