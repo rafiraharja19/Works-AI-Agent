@@ -32,6 +32,19 @@ contextBridge.exposeInMainWorld("works", {
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     openFile: (path, conversationId) => ipcRenderer.invoke("desktop:open-file", path, conversationId),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
+    // Pratinjau berkas (34.18a). Proses utama memeriksa izin pada setiap pembacaan; `pick` tanpa argumen (izin hanya dari dialog sistem).
+    files: {
+      read: (path, conversationId) => ipcRenderer.invoke("file:read", path, conversationId),
+      watch: (path, conversationId) => ipcRenderer.invoke("file:watch", path, conversationId),
+      unwatch: (id) => ipcRenderer.invoke("file:unwatch", id),
+      pick: () => ipcRenderer.invoke("file:pick"),
+      revoke: (path) => ipcRenderer.invoke("file:revoke", path),
+      onChanged: (listener) => {
+        const handler = (_event, id) => listener(Number(id));
+        ipcRenderer.on("file:changed", handler);
+        return () => ipcRenderer.removeListener("file:changed", handler);
+      },
+    },
     openLmStudio: () => ipcRenderer.invoke("local-app:open-lm-studio"),
     pickFolder: (defaultPath) => ipcRenderer.invoke("desktop:pick-folder", defaultPath),
     pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),

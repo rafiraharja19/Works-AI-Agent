@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Clock, Mail, Monitor } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Mail, Monitor, TriangleAlert } from "lucide-react";
+import { isFullAccessChat, useFullAccessBots } from "@/lib/full-access";
 import { TelegramIcon, WhatsAppIcon } from "@/components/icons/channel-icons";
 import { useEffect, useRef, useState } from "react";
 import { isToday, isYesterday, subDays } from "date-fns";
@@ -102,6 +103,7 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
 }
 
 export function SidebarRecents() {
+  const fullBots = useFullAccessBots();
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
@@ -235,7 +237,7 @@ export function SidebarRecents() {
   const dotClass: Partial<Record<ConversationLamp, string>> = {
     generating: "bg-accent-link",
     awaiting_input: "bg-warning",
-    unread: "bg-muted-foreground",
+    unread: "bg-status-info-text",
   };
   // `indent`: baris di bawah judul kanal menjorok 28px (mockup `.chat`).
   const renderConversation = (
@@ -256,7 +258,7 @@ export function SidebarRecents() {
           event.dataTransfer.setData("text/plain", title);
         }}
         onDragEnd={clearActiveWorkspaceDrag}
-        className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-control ${indent ? "pl-7 pr-2.5" : "px-2.5"} py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground"}`}
+        className={`group/history-row flex min-h-[30px] items-center gap-1.5 rounded-control ${indent ? "pl-7 pr-2.5" : "px-2.5"} py-0 text-callout transition-colors ${conversation.id === conversationId ? "bg-shell-selected text-foreground" : lamp === "unread" ? "text-foreground hover:bg-shell-hover" : "text-muted-foreground hover:bg-shell-hover hover:text-foreground"}`}
       >
         {editingId === conversation.id ? (
           <input
@@ -293,7 +295,7 @@ export function SidebarRecents() {
             aria-current={
               conversation.id === conversationId ? "page" : undefined
             }
-            className={`min-h-6 min-w-0 flex-1 truncate py-0.5 text-left${lamp === "awaiting_input" ? " title-fade" : ""}`}
+            className={`min-h-6 min-w-0 flex-1 truncate py-0.5 text-left${lamp === "awaiting_input" ? " title-fade" : ""}${lamp === "unread" ? " font-semibold" : ""}`}
           >
             {conversation.title || "New chat"}
             {conversation.forked_from_id ? (
@@ -302,6 +304,11 @@ export function SidebarRecents() {
               </span>
             ) : null}
           </UnstyledButton>
+        )}
+        {isFullAccessChat(conversation, fullBots) && (
+          <span role="img" aria-label="Full access" title="Full access" data-mode-badge="full_access" className="inline-flex flex-none rounded-full bg-status-warning-bg px-1.5 py-px text-status-warning-text">
+            <TriangleAlert className="icon-sm" aria-hidden />
+          </span>
         )}
         {lamp !== "idle" && (
           <span
@@ -436,10 +443,10 @@ export function SidebarRecents() {
             )}
             {showFilter && (
               // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
-              <div className="sticky top-0 z-(--z-raised) bg-surface">
+              <div className="sticky top-0 z-(--z-raised) bg-shell">
                 <SegmentedControl
                   label="Filter by channel"
-                  variant="compact"
+                  variant="underline"
                   value={activeFilter}
                   onChange={setFilter}
                   options={filterOptions.map((entry) => ({
@@ -469,7 +476,7 @@ export function SidebarRecents() {
                       type="button"
                       aria-expanded={!isCollapsed}
                       onClick={() => toggleChannel(channel.id)}
-                      className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-footnote text-muted-foreground hover:bg-surface-2"
+                      className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-footnote text-muted-foreground hover:bg-shell-hover"
                     >
                       {isCollapsed ? (
                         <ChevronRight className="icon-sm" aria-hidden="true" />

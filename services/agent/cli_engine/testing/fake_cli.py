@@ -56,6 +56,12 @@ def turn(text: str, state: dict) -> None:
             event("text_delta", text=".")
     elif name == "hang":
         time.sleep(60)
+    elif name == "stall":  # satu baris lalu diam: untuk Stop di tengah giliran
+        event("text_delta", text=f"{os.getpid()}\n")
+        time.sleep(60)
+    elif name == "usage":
+        event("usage", input_tokens=12, output_tokens=3, cached_tokens=5, cache_write_tokens=2)
+        event("text_delta", text=argument)
     elif name == "crash":
         raise SystemExit(1)
     elif name == "spawn":

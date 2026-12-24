@@ -177,7 +177,7 @@ add("search-grep", "Pencarian", "Search berkas (grep)", async () => {
   await tool("s1", "search", "search_files", "Search files", "parseISO", "ok", { result_preview: "src/parser.ts:22: return parseISO(value)" });
   await tok("Ada di parser.ts."); await done("Ada di parser.ts.", 2000);
 });
-add("search-memori", "Pencarian", "Recalled memories + Open Knowledge", async () => {
+add("search-memori", "Pencarian", "Recalled memories + Open Memory", async () => {
   await tool("s1", "search", "memory_search", "Search memories", "preferensi tes", "ok", { result_preview: JSON.stringify({ memories: [{ content: "Jalankan tes sebelum push" }, { content: "Pakai UTC" }] }) });
   await tok("Saya ingat preferensi Anda."); await done("Saya ingat preferensi Anda.", 3000);
 });

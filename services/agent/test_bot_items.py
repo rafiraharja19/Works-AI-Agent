@@ -250,8 +250,8 @@ class QueueTests(ItemBase):
         self.assertIsNone(self.claim())
 
 
-class Migration0090Tests(unittest.TestCase):
-    def test_upgrade_from_0089_adds_tables_and_keeps_rows(self) -> None:
+class Migration0091Tests(unittest.TestCase):
+    def test_upgrade_from_0089_reaches_0091_and_keeps_rows(self) -> None:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
             subset = root / "until-0089"
@@ -270,6 +270,8 @@ class Migration0090Tests(unittest.TestCase):
             self.assertEqual(db.scalar("SELECT title FROM conversations WHERE id = 'c1'"), "keep me")
             self.assertEqual(db.scalar("SELECT count(*) FROM bot_items"), 0)
             self.assertEqual(db.scalar("SELECT count(*) FROM bot_item_queue"), 0)
+            self.assertEqual(db.scalar("SELECT count(*) FROM conversation_engine_sessions"), 0)  # 0090
+            self.assertEqual(migrate.current_version(db.connection()), 91)
 
 
 if __name__ == "__main__":

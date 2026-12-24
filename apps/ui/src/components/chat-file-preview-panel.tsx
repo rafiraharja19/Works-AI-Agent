@@ -24,9 +24,9 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { ChatNotebookPreview } from "@/components/chat-notebook-preview";
 import { ChatTablePreview } from "@/components/chat-table-preview";
-import { CodeSelectionMenu } from "@/components/code-selection-menu";
-import { CodeView } from "@/components/code-view";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { copyText } from "@/components/file-preview/copy-text";
+import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { SaveMenu } from "@/components/files/save-menu";
 import { IconButton } from "@/components/icon-button";
@@ -36,7 +36,6 @@ import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { artifactFallbackText } from "@/lib/chat-segments";
 import { useChatStore } from "@/lib/chat-store";
-import { normalizeCodeLanguage } from "@/lib/code-block-meta";
 import { downloadChatFile, downloadCheckpointFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
 import {
   fileKindLabel,
@@ -56,7 +55,6 @@ import { useShowLineNumbers } from "@/lib/use-code-theme";
 
 const MAX_TEXT_CHARS = 200_000;
 const MAX_TABLE_BYTES = 5 * 1024 * 1024;
-const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300] as const;
 const MARKDOWN_MODES = [
   { value: "preview", label: "Preview" },
   { value: "source", label: "Source" },
@@ -74,31 +72,6 @@ type State =
   | { status: "loading" }
   | { status: "error"; error: LoadError }
   | ({ status: "ready" } & Loaded);
-
-async function copyText(text: string): Promise<boolean> {
-  if (!text) return false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fallback ke textarea sementara
-  }
-  try {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
 
 async function copyImage(blob: Blob, fallbackName: string): Promise<boolean> {
   try {
@@ -735,63 +708,20 @@ function FilePreviewModal({
       )}
 
       {ready && kind === "image" && (
-        <div className="flex min-h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
-          <img
-            src={ready.url}
-            alt={file.name}
-            onLoad={(event) => {
-              const img = event.currentTarget;
-              if (img.naturalWidth && img.naturalHeight) {
-                setImageDims({ w: img.naturalWidth, h: img.naturalHeight });
-              }
-            }}
-            style={zoom === 100 ? undefined : { width: `${zoom}%`, maxWidth: "none" }}
-            className={zoom === 100 ? "max-h-full max-w-full rounded object-contain" : "h-auto rounded object-contain"}
-          />
-        </div>
+        <ImageViewer src={ready.url} alt={file.name} width={zoom === 100 ? undefined : `${zoom}%`} onSize={setImageDims} />
       )}
 
-      {ready && kind === "pdf" && (
-        <iframe
-          key={`${ready.url}#page=${pdfPage}`}
-          src={`${ready.url}#page=${pdfPage}`}
-          title={file.name}
-          className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-paper"
-        />
-      )}
+      {ready && kind === "pdf" && <PdfViewer url={ready.url} page={pdfPage} title={file.name} />}
 
-      {ready && kind === "markdown" &&
-        (mdMode === "preview" ? (
-          <article className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline bg-background p-5">
-            <ChatMarkdown text={ready.text ?? ""} />
-          </article>
-        ) : (
-          <CodeView
-            code={(ready.text ?? "").replace(/\n$/, "")}
-            language="markdown"
-            lineNumbers={showLineNumbers}
-            wrap
-            label={file.name}
-            className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
-          />
-        ))}
+      {ready && kind === "markdown" && (
+        <MarkdownViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} source={mdMode !== "preview"} />
+      )}
 
       {ready && kind === "csv" && <ChatTablePreview text={ready.text} name={file.name} />}
 
       {ready && kind === "notebook" && <ChatNotebookPreview text={ready.text} name={file.name} />}
 
-      {ready && kind === "text" && (
-        <CodeSelectionMenu name={file.name}>
-        <CodeView
-          code={(ready.text ?? "").replace(/\n$/, "")}
-          language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
-          lineNumbers={showLineNumbers}
-          wrap
-          label={file.name}
-          className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
-        />
-        </CodeSelectionMenu>
-      )}
+      {ready && kind === "text" && <CodeViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} />}
 
       {ready && isOffice && (
         <Suspense

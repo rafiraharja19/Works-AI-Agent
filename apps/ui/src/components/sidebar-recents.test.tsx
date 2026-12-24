@@ -118,7 +118,7 @@ describe("Recents (14b.2b)", () => {
     expect(dot("Beta chat")?.className).toContain("bg-warning");
     expect(dot("Beta chat")?.className).not.toContain("animate");
     expect(dot("Gamma chat")?.getAttribute("data-conv-dot")).toBe("unread");
-    expect(dot("Gamma chat")?.className).toContain("bg-muted-foreground");
+    expect(dot("Gamma chat")?.className).toContain("bg-status-info-text");
     expect(dot("Delta chat")).toBeNull();
     expect(container.querySelectorAll("[data-conv-dot]")).toHaveLength(3);
     expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
@@ -143,7 +143,7 @@ describe("Recents (14b.2b)", () => {
     const recents = readFileSync(new NodeURL("./sidebar-recents.tsx", import.meta.url), "utf8");
     expect(recents).not.toContain("shadow-active-bar");
     expect(recents).not.toContain("bg-accent-soft");
-    expect(recents).toContain("bg-surface-2 text-foreground");
+    expect(recents).toContain("bg-shell-selected text-foreground");
   });
 
   it("moved Archived and Incognito out of the list and off the sidebar (G1)", () => {
@@ -194,16 +194,30 @@ describe("Recents by channel (14b.2c)", () => {
     expect(screen.getByText("Desk chat")).toBeTruthy();
   });
 
-  it("filter memakai ikon kanal dan tombol yang bisa menyusut (26.0)", async () => {
+  it("channel row: All then icons, empty channels hidden, names and tooltips (36.0f)", async () => {
     stubBackend(mixed);
     renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Tele chat");
-    const telegram = screen.getByRole("radio", { name: "Telegram" });
-    expect(telegram.querySelector("svg")).not.toBeNull();
-    expect(telegram.className).toContain("min-w-0");
-    expect(telegram.className).not.toMatch(/(^| )shrink-0/);
-    expect(telegram.querySelector("span")?.className).toContain("truncate");
-    expect(screen.getByRole("radio", { name: "All" }).querySelector("svg")).toBeNull();
+    const radios = screen.getAllByRole("radio");
+    expect(radios.map((radio) => radio.getAttribute("aria-label") ?? radio.textContent)).toEqual(["All", "Desktop", "Telegram"]);
+    for (const radio of radios.slice(1)) {
+      expect(radio.getAttribute("title")).toBe(radio.getAttribute("aria-label"));
+      expect(radio.querySelector("svg")).not.toBeNull();
+      expect(radio.textContent).toBe("");
+    }
+    expect(radios[0]!.textContent).toBe("All");
+    expect(screen.getByRole("radiogroup", { name: "Filter by channel" }).getAttribute("data-variant")).toBe("underline");
+  });
+
+  it("channel row: arrow keys move the choice and filter the list (36.0f)", async () => {
+    stubBackend(mixed);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Tele chat");
+    const all = screen.getByRole("radio", { name: "All" });
+    all.focus();
+    fireEvent.keyDown(all, { key: "ArrowRight" });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Desktop" }).getAttribute("aria-checked")).toBe("true"));
+    expect(screen.queryByText("Tele chat")).toBeNull();
   });
 
   it("stays flat with a single channel", async () => {
@@ -271,7 +285,7 @@ describe("Recents style (5.3)", () => {
     const starred = await screen.findByText("Starred");
     expect(starred.querySelector("svg")).not.toBeNull();
     const header = screen.getByRole("button", { name: /Telegram\s*1/ });
-    expect(header.className).toContain("hover:bg-surface-2");
+    expect(header.className).toContain("hover:bg-shell-hover");
     expect(header.className).toContain("text-footnote");
     expect(header.lastElementChild!.textContent).toBe("1");
   });
@@ -305,5 +319,28 @@ describe("Recents style (5.3)", () => {
       expect(getActiveTab(getWorkspaceLayout(), "g1")?.conversationId).toBe("c2");
       expect(router.state.location.pathname).toBe("/chat");
     });
+  });
+});
+
+describe("Recents Full access badge (31d.2)", () => {
+  const badge = (title: string) => screen.getByText(title).closest("[data-hit], div")!.querySelector('[data-mode-badge="full_access"]');
+
+  it("marks only chats where Full access applies", async () => {
+    stubBackend({
+      "GET /api/conversations": {
+        conversations: [
+          row("a", "Own full", { work_mode: "full_access" }),
+          row("b", "Own manual", { work_mode: "manual" }),
+          row("c", "Mail full", { work_mode: "full_access", origin_channel: "email" }),
+          row("d", "Full bot chat", { work_mode: "manual", bot_id: "b1" }),
+          row("e", "Manual bot chat", { work_mode: "full_access", bot_id: "b2" }),
+        ],
+      },
+      "GET /api/bots": { bots: [{ id: "b1", policy: { work_mode: "full_access" } }, { id: "b2", policy: { work_mode: "manual" } }] },
+    });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await waitFor(() => expect(badge("Full bot chat")).not.toBeNull());
+    expect(badge("Own full")).not.toBeNull();
+    for (const title of ["Own manual", "Mail full", "Manual bot chat"]) expect(badge(title)).toBeNull();
   });
 });

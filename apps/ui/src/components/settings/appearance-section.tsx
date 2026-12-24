@@ -61,7 +61,7 @@ const SANS_STACK = "var(--font-sans)";
 const SYSTEM_STACK = 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 const UI_FONT_OPTIONS = [
-  { value: "default", label: "Default (Inter)", fontFamily: SANS_STACK },
+  { value: "default", label: "Default (Geist)", fontFamily: SANS_STACK },
   { value: "system", label: "System UI", fontFamily: SYSTEM_STACK },
   { value: "serif", label: "Serif", fontFamily: "var(--font-serif)" },
 ] as const satisfies readonly { value: Appearance["uiFont"]; label: string; fontFamily: string }[];
@@ -69,7 +69,7 @@ const UI_FONT_OPTIONS = [
 const RESPONSE_FONT_OPTIONS = [
   { value: "serif", label: "Serif", description: "Default", fontFamily: "var(--font-serif)" },
   { value: "match", label: "Match interface", fontFamily: SANS_STACK },
-  { value: "sans", label: "Sans", fontFamily: SANS_STACK },
+  { value: "sans", label: "Sans", fontFamily: '"Inter Variable", "Inter", sans-serif' },
   { value: "system", label: "System", fontFamily: SYSTEM_STACK },
 ] as const satisfies readonly { value: Appearance["responseFont"]; label: string; description?: string; fontFamily: string }[];
 
@@ -172,6 +172,7 @@ export function AppearanceSection() {
       group: "Presets",
     }));
     const seen = new Set<string>(["inter", "source serif 4"]);
+    if (uiFontFamily.toLowerCase() !== "geist") seen.add("geist");
     for (const bundled of getBundledFonts("ui")) {
       const key = bundled.family.toLowerCase();
       if (seen.has(key)) continue;

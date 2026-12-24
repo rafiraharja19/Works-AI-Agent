@@ -313,8 +313,8 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                 title={ariaLabel}
                 onClick={() => openTeamSettings(team.id)}
                 className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors duration-(--duration-fast) ease-(--ease-standard)",
-                  isActive ? "border-border-strong bg-selected" : "border-transparent hover:bg-surface-2",
+                  "flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+                  isActive ? "bg-shell-selected" : "hover:bg-shell-hover",
                 )}
               >
                 <TeamAvatar
@@ -347,7 +347,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       aria-label={bot.is_boss ? undefined : bot.name}
                       title={bot.name}
                       onClick={() => handleSelectBot(team, bot)}
-                      className="relative flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-surface-2"
+                      className="relative flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-shell-hover"
                     >
                       <TeamAvatar
                         name={bot.name}
@@ -408,7 +408,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           data-team-signal={teamSignal !== "idle" ? teamSignal : undefined}
           className={cn(
             "group/team-row flex items-center gap-0.5 rounded-control px-1 py-1 transition-colors duration-(--duration-fast) ease-(--ease-standard)",
-            isActive ? "bg-selected text-foreground" : "text-foreground hover:bg-surface-2",
+            isActive ? "bg-shell-selected text-foreground" : "text-foreground hover:bg-shell-hover",
           )}
         >
           <UnstyledButton

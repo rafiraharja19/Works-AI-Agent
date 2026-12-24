@@ -17,14 +17,15 @@ import { formatWhen } from "@/lib/format-when";
 
 const btnClass = "inline-flex h-[30px] items-center rounded-control border-hairline-strong bg-transparent px-3 text-footnote hover:bg-surface-2";
 
-/** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Knowledge, Settings, chat). */
+/** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Skills & tools, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
   const { link } = item;
   // Mockup: kartu pertanyaan chat memakai "Open chat"; semua tombol Inbox netral (tanpa isi biru).
   const label = item.actionable ? (item.kind === "skill" ? "Review and install" : item.kind === "question" ? "Open chat" : "Review") : "Details";
   const linkClass = btnClass;
   if (link.route === "chat") return <Link to="/chat" search={{ c: link.conversation }} className={linkClass}>{label}</Link>;
-  if (link.route === "knowledge") return link.tab && link.tab !== "skills" ? <Link to="/knowledge" search={{ tab: link.tab as "memory" }} className={linkClass}>{label}</Link> : <Link to="/skills-tools" search={{ tab: "installed" }} className={linkClass}>{label}</Link>;
+  // Rute backend "knowledge" = Skills & tools: "waiting" untuk kandidat yang menunggu persetujuan, selain itu "installed".
+  if (link.route === "knowledge") return <Link to="/skills-tools" search={{ tab: link.tab === "waiting" ? "waiting" : "installed" }} className={linkClass}>{label}</Link>;
   if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
   return <Link to="/settings" search={{ section: (link.section ?? "models") as "models" }} className={linkClass}>{label}</Link>;
 }

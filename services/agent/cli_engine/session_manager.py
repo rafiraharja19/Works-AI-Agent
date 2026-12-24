@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 import time
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Optional
@@ -16,6 +17,7 @@ from cli_engine.base import EngineError, EngineSession, SessionSpec
 from cli_engine.events import EngineEvent
 from cli_engine.registry import Registry, registry as default_registry
 from secret_redaction import redact_secrets, redact_values
+from store import engine_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +67,6 @@ class SessionManager:
         self.registry = registry
         self.limits = limits
         self._entries: dict[str, _Entry] = {}
-        self._resume: dict[tuple[str, str], str] = {}  # (percakapan, mesin) → id sesi; persisten mulai 37.2
         self._closing: set[asyncio.Task] = set()
 
     async def run_turn(self, conversation_id: str, engine_id: str, spec: SessionSpec, text: str,
@@ -75,6 +76,7 @@ class SessionManager:
             raise EngineError("engine_disabled")
         entry = await self._claim(conversation_id, engine_id, spec)
         finished = False
+        lost = False  # CLI tidak lagi mengenal sesi yang di-resume
         failure: Optional[str] = None
         try:
             session = entry.session
@@ -101,6 +103,7 @@ class SessionManager:
                 data = _clean(event.data, secrets)
                 if event.type == "error":
                     data = {"code": str(data.get("code") or "engine_error")[:60]}  # detail mentah tidak diteruskan
+                    lost = lost or data["code"] == "session_not_found"
                 event = EngineEvent(event.type, data)
                 finished = event.type == "turn_done"
                 yield event
@@ -116,10 +119,13 @@ class SessionManager:
             logger.warning("giliran mesin %s gagal: %s", engine_id, type(exc).__name__)
             failure = "engine_error"
         finally:
-            if finished and failure is None and not entry.cancelled.is_set():
-                self._release(conversation_id, engine_id, entry)
+            lost = lost or failure == "session_not_found"
+            if finished and failure is None and not lost and not entry.cancelled.is_set():
+                self._release(conversation_id, entry)
             else:  # galat, batal, atau pemanggil berhenti membaca
                 await self._discard(conversation_id, entry)
+            if lost:  # sesudah _discard, yang menyimpan id sesi itu lagi
+                engine_sessions.forget(conversation_id, engine_id)
         if entry.cancelled.is_set() and not finished:
             yield EngineEvent("turn_done", {"reason": "interrupted"})
         elif failure is not None:
@@ -154,7 +160,7 @@ class SessionManager:
 
     async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry) -> EngineSession:
         engine = self.registry.get(engine_id)
-        resume_id = spec.resume_id or self._resume.get((conversation_id, engine_id))
+        resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd)
         if resume_id and engine.capabilities.resume:
             spec = replace(spec, resume_id=resume_id)
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
@@ -180,13 +186,12 @@ class SessionManager:
             return failure or "permission_reply_failed"
         return failure
 
-    def _release(self, conversation_id: str, engine_id: str, entry: _Entry) -> None:
+    def _release(self, conversation_id: str, entry: _Entry) -> None:
         if self._entries.get(conversation_id) is not entry:
             return
         entry.busy = False
         entry.used_at = time.monotonic()
-        if entry.session and entry.session.session_id:
-            self._resume[(conversation_id, engine_id)] = entry.session.session_id
+        self._remember(conversation_id, entry)
         entry.idle_timer = asyncio.get_running_loop().call_later(self.limits.idle_seconds, self._expire, conversation_id, entry)
 
     def _expire(self, conversation_id: str, entry: _Entry) -> None:
@@ -198,9 +203,17 @@ class SessionManager:
     async def _discard(self, conversation_id: str, entry: _Entry) -> None:
         if self._entries.get(conversation_id) is entry:
             del self._entries[conversation_id]
-        if entry.session and entry.session.session_id:
-            self._resume[(conversation_id, entry.key[0])] = entry.session.session_id
+        self._remember(conversation_id, entry)
         await self._close_session(entry)
+
+    def _remember(self, conversation_id: str, entry: _Entry) -> None:
+        session = entry.session
+        if session and session.session_id:
+            engine_id, cwd = entry.key[0], entry.key[3]
+            try:
+                engine_sessions.save(conversation_id, engine_id, session.session_id, cwd, getattr(session, "engine_version", None))
+            except sqlite3.Error as exc:  # resume hilang lebih baik daripada sesi yang tidak tertutup
+                logger.warning("id sesi mesin tidak tersimpan: %s", type(exc).__name__)
 
     async def _close_session(self, entry: _Entry) -> None:
         if entry.idle_timer:

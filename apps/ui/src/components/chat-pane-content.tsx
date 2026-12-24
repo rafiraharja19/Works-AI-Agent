@@ -1101,15 +1101,16 @@ export function ChatPaneContent({
   );
 
   return (
-    <ChatDropZone runtimeKey={runtimeKey} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-background">
+    <ChatDropZone runtimeKey={runtimeKey} className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-chat-bg">
       {isActive ? <SetupBanner /> : null}
       <div className="relative z-(--z-raised) flex min-h-0 flex-1 overflow-hidden">
         <div className="min-h-0 min-w-0 flex-1">
           <div
             ref={chatAreaRef}
             data-chat-area=""
+            data-chat-canvas=""
             style={{ "--insw": `${railInset}px`, "--railpush": railInset > 0 ? railPushCss(railWidth) : "0px" } as CSSProperties}
-            className="relative h-full min-h-0 w-full min-w-0"
+            className="relative h-full min-h-0 w-full min-w-0 bg-chat-bg"
           >
             {centerColumn}
             {!inspectorOff && (
@@ -1268,6 +1269,7 @@ export function ChatPaneToolbarActions({
 
   return (
     <ChatToolbarActions
+      conversationId={incognito ? null : (activeConversation?.id ?? null)}
       railOpen={boss.team ? boss.open : railOpen && !inspectorOff}
       onToggleRail={boss.team ? toggleItemsPanel : inspectorOff ? undefined : onToggleRail}
       needYou={itemsNeedYou}

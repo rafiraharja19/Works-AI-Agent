@@ -3,9 +3,13 @@
  * komponen pane (`PaneCard title`, `Row`/`PaneRow`/`PaneSwitch label`), jadi tidak ada daftar manual yang bisa basi.
  * Label dinamis (bukan string literal) tidak masuk indeks.
  */
+
+import { createContext } from "react";
+
 export type SettingsEntryKind = "pane" | "card" | "option";
 /** `segment`: segmen di dalam pane (Models & keys: pm | roles | keys) yang harus dibuka sebelum target dicari. */
-export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string };
+/** `page`: pane Teams saja; halaman tempat kartunya tampil (halaman Team atau halaman Bot). */
+export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string; page?: "team" | "bot" };
 export type SettingsPaneInfo = { id: string; label: string };
 
 /** Berkas sumber pane (selain `*-section.tsx` pane itu sendiri) → id pane tempat kartunya tampil. */
@@ -31,6 +35,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "team-section": "teams",
   "bots-section": "teams",
   "bot-docs": "teams",
+  "bot-alerts": "teams",
   "subagents-section": "subagents",
   "subagents-settings-card": "subagents",
   "subagent-icon-picker": "subagents",
@@ -86,7 +91,8 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
         if (seen.has(key)) continue;
         seen.add(key);
         const segment = segmentOf(file, label);
-        entries.push(segment ? { kind, paneId, label, segment } : { kind, paneId, label });
+        const page = paneId !== "teams" ? undefined : file === "team-section" ? "team" : "bot";
+        entries.push({ kind, paneId, label, ...(segment && { segment }), ...(page && { page }) });
       }
     }
   }
@@ -118,6 +124,11 @@ export function splitMatch(label: string, query: string): { text: string; hit: b
     { text: label.slice(at + q.length), hit: false },
   ].filter((part) => part.text);
 }
+
+/** Target di halaman Bot: tanpa Bot terbuka, pencarian berhenti di daftar Bot. */
+export const isBotPageTarget = (entry: SettingsEntry) => entry.page === "bot";
+/** Target pencarian yang sedang dituju, untuk pane yang harus membuka sesuatu lebih dulu. */
+export const SettingsTargetContext = createContext<SettingsEntry | null>(null);
 
 /** Elemen target di isi pane: judul kartu (`h2` → `section`) atau label opsi (`label` → baris `Row`). Pane: tanpa target. */
 export function findTarget(root: ParentNode, entry: SettingsEntry): HTMLElement | null {

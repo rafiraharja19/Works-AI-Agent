@@ -49,7 +49,7 @@ async function renderAt(url: string) {
 
 describe("Skills & tools page", () => {
   it("shows the four tabs and Installed lists skills, tools and plugins", async () => {
-    await renderAt("/knowledge?tab=skills");
+    await renderAt("/skills-tools");
     for (const name of [/^Installed/, "Catalog", /^Waiting/, "Sources"]) expect(await screen.findByRole("radio", { name })).toBeTruthy();
     expect(await screen.findByText("pdf")).toBeTruthy();
     const builtinToggle = await screen.findByRole("button", { name: /^Built-in, 1 tools/ });
@@ -60,7 +60,7 @@ describe("Skills & tools page", () => {
   });
 
   it("search narrows all three sources", async () => {
-    await renderAt("/knowledge?tab=skills");
+    await renderAt("/skills-tools");
     await screen.findByText("github-plugin");
     fireEvent.change(screen.getByRole("searchbox", { name: "Search skills and tools" }), { target: { value: "web" } });
     await waitFor(() => expect(screen.queryByText("pdf")).toBeNull());
@@ -69,7 +69,7 @@ describe("Skills & tools page", () => {
   });
 
   it("Waiting is one queue with a kind label per row and a single primary (Add…)", async () => {
-    await renderAt("/knowledge?tab=skills&view=waiting");
+    await renderAt("/skills-tools?tab=waiting");
     expect(await screen.findByText("queued-skill")).toBeTruthy();
     expect(await screen.findByText("queued-plugin")).toBeTruthy();
     expect(screen.getByText("Waiting for your approval (2)")).toBeTruthy();
@@ -83,17 +83,17 @@ describe("Skills & tools page", () => {
   });
 
   it("Installed no longer shows the queues", async () => {
-    await renderAt("/knowledge?tab=skills");
+    await renderAt("/skills-tools");
     await screen.findByText("pdf");
     expect(screen.queryByText("queued-skill")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add…" })).toBeNull();
   });
 
   it("Catalog and Sources show their own cards", async () => {
-    await renderAt("/knowledge?tab=skills&view=catalog");
+    await renderAt("/skills-tools?tab=catalog");
     expect(await screen.findByText("Recommended")).toBeTruthy();
     cleanup();
-    await renderAt("/knowledge?tab=skills&view=sources");
+    await renderAt("/skills-tools?tab=sources");
     expect(await screen.findByText("Your manifest folder")).toBeTruthy();
     expect(screen.getByText("Import from a repository")).toBeTruthy();
   });
@@ -101,7 +101,7 @@ describe("Skills & tools page", () => {
 
 describe("tab counts and Tools card link", () => {
   it("counts only what the user installed (built-in tools excluded); Waiting counts the queues", async () => {
-    await renderAt("/knowledge?tab=skills");
+    await renderAt("/skills-tools");
     // 1 skill + 1 plugin installed (the built-in tool is not counted); waiting: 1 skill + 1 plugin
     expect(await screen.findByRole("radio", { name: "Installed · 2" })).toBeTruthy();
     expect(await screen.findByRole("radio", { name: "Waiting · 2" })).toBeTruthy();
@@ -109,46 +109,16 @@ describe("tab counts and Tools card link", () => {
   });
 
   it("Tools card links to Settings › Access", async () => {
-    await renderAt("/knowledge?tab=skills");
+    await renderAt("/skills-tools");
     const link = await screen.findByRole("link", { name: "Manage connectors" });
     expect(link.getAttribute("href")).toContain("section=access");
-  });
-});
-
-describe("old links redirect to the Skills & tools sub-tabs of Knowledge", () => {
-  it.each([
-    ["/skills-tools", "installed"],
-    ["/skills-tools?tab=waiting", "waiting"],
-    ["/settings?section=plugins", "installed"],
-  ])("%s", async (from, view) => {
-    const router = await renderAt(from);
-    await waitFor(() => expect(router.state.location.pathname, JSON.stringify(router.state.location.search)).toBe("/knowledge"));
-    expect(router.state.location.search).toMatchObject({ tab: "skills", view });
-  });
-
-  it("/knowledge?tab=catalog&item=github keeps the highlighted item", async () => {
-    const router = await renderAt("/knowledge?tab=catalog&item=github");
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "skills", view: "catalog", item: "github" }));
-    expect(router.state.location.pathname).toBe("/knowledge");
-  });
-
-  it("the segment goes from Skills & tools back to Memory and forth", async () => {
-    const router = await renderAt("/knowledge?tab=skills&view=waiting");
-    const group = await screen.findByRole("radiogroup", { name: "Knowledge sections" });
-    fireEvent.click(within(group).getByRole("radio", { name: "Memory" }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "memory" }));
-    expect(router.state.location.pathname).toBe("/knowledge");
-    expect(screen.queryByRole("radiogroup", { name: "Skills and tools sections" })).toBeNull();
-    fireEvent.click(within(group).getByRole("radio", { name: "Skills & tools" }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "skills" }));
-    expect(await screen.findByRole("radiogroup", { name: "Skills and tools sections" })).toBeTruthy();
   });
 });
 
 describe("Add… forms use PathPicker", () => {
   it("skill form offers Browse on desktop for folder and zip", async () => {
     (window as { works?: unknown }).works = { desktop: { pickFolder: async () => "E:/skills/x", pickFile: async () => "E:/skills/x.zip" } };
-    await renderAt("/knowledge?tab=skills&view=waiting");
+    await renderAt("/skills-tools?tab=waiting");
     fireEvent.keyDown(await screen.findByRole("button", { name: "Add…" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Skill…" }));
     expect((await screen.findAllByRole("button", { name: "Browse…" })).length).toBe(1);
@@ -158,7 +128,7 @@ describe("Add… forms use PathPicker", () => {
   });
 
   it("Add… › Plugin… opens the plugin form", async () => {
-    await renderAt("/knowledge?tab=skills&view=waiting");
+    await renderAt("/skills-tools?tab=waiting");
     fireEvent.keyDown(await screen.findByRole("button", { name: "Add…" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Plugin…" }));
     expect(await screen.findByRole("button", { name: "Review plugin" })).toBeTruthy();

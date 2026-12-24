@@ -62,7 +62,7 @@ function Shell() {
     search: "Search conversations and memory",
     "go-chat": "Go to Chat",
     "go-inbox": "Go to Inbox",
-    "go-knowledge": "Go to Knowledge",
+    "go-memory": "Go to Memory",
     "go-tasks": "Go to Tasks",
   }, openSearch);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);

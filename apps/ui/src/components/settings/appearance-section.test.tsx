@@ -158,6 +158,16 @@ describe("fonts and motion", () => {
     expect(saved).toMatchObject({ uiFont: "system", responseFont: "match" });
   });
 
+  it("Interface font: Geist is the default and Inter stays selectable with its registered face", () => {
+    resetLocalFontsCache();
+    render(<AppearanceSection />);
+    const box = screen.getByRole("combobox", { name: "Interface font" });
+    expect(box.textContent).toBe("Default (Geist)");
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("option", { name: "Inter" }));
+    expect(html.style.getPropertyValue("--font-sans").startsWith('"Inter Variable"')).toBe(true);
+  });
+
   it("Code font size picks 11-16 px (13 default) and sets data-code-size", () => {
     render(<AppearanceSection />);
     fireEvent.click(screen.getByRole("combobox", { name: "Code font size" }));

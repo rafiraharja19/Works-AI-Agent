@@ -21,7 +21,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 import run_context
 from store import audit, bot_teams, bots, usage_calls
-from work_mode import REMOTE_CHANNELS
+from work_mode import FULL_ACCESS_CHANNELS
 
 WORK_MODE_ORDER: dict[str, int] = {
     "plan": 0,
@@ -148,7 +148,7 @@ class EffectiveBotPolicy:
     @property
     def is_full_access(self) -> bool:
         # Giliran webhook yang dilanjutkan dari kartu berjalan di kanal ``desktop``: taint-nya tetap menutup Full access.
-        return self.work_mode == "full_access" and self.channel not in REMOTE_CHANNELS and run_context.tainted_by() != run_context.WEBHOOK_TAINT
+        return self.work_mode == "full_access" and self.channel in FULL_ACCESS_CHANNELS and run_context.tainted_by() != run_context.WEBHOOK_TAINT
 
     def allows_tool(self, name: str) -> bool:
         # propose_bot_config hanya menulis usulan pending untuk bot ini sendiri (35.6e): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff.available()
@@ -276,7 +276,7 @@ def validate_work_mode_change(mode: str, channel: Optional[str] = None) -> str:
     if not isinstance(mode, str) or mode not in WORK_MODE_ORDER:
         raise BotPolicyError("invalid_work_mode", f"Unknown work mode: {mode!r}.", status_code=400)
     ch = _normalize_channel(channel)
-    if mode == "full_access" and ch in REMOTE_CHANNELS:
+    if mode == "full_access" and ch != "desktop":
         raise BotPolicyError(
             "remote_full_access_forbidden",
             "full_access cannot be enabled from a remote channel. Use the desktop app.",
@@ -598,20 +598,19 @@ def _narrow_work_mode(
     dropped: list[str] = []
     team_effective = team_mode
 
-    # Batas kanal: remote tidak pernah menjalankan full_access; auto hanya di AUTO_CHANNELS.
-    if team_effective == "full_access" and channel in REMOTE_CHANNELS:
+    # Batas kanal: full_access hanya di kanal pemilik (bukan email/webhook); auto hanya di AUTO_CHANNELS.
+    if team_effective == "full_access" and channel not in FULL_ACCESS_CHANNELS:
         dropped.append("team:full_access->manual(remote_channel)")
         team_effective = "manual"
     elif team_effective == "auto" and not work_mode_mod.allowed_for_channel("auto", channel):
         dropped.append(f"team:auto->manual(channel:{channel})")
         team_effective = "manual"
 
-    # Batas global opsional (kecuali full_access eksplisit pemilik di desktop; ADR §18.5).
+    # Batas global opsional (kecuali full_access eksplisit pemilik; ADR 31d).
     if global_work_mode is not None:
         if global_work_mode not in WORK_MODE_ORDER:
             raise BotPolicyError("invalid_work_mode", f"Unknown global work mode: {global_work_mode!r}.", status_code=400)
-        owner_desktop_full = team_effective == "full_access" and channel == "desktop"
-        if not owner_desktop_full and WORK_MODE_ORDER[team_effective] > WORK_MODE_ORDER[global_work_mode]:
+        if team_effective != "full_access" and WORK_MODE_ORDER[team_effective] > WORK_MODE_ORDER[global_work_mode]:
             dropped.append(f"team:{team_effective}->{global_work_mode}(global_cap)")
             team_effective = global_work_mode
 

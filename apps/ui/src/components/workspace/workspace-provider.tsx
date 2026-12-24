@@ -67,7 +67,7 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 
 /**
  * Mengelola sinkronisasi WorkspaceLayoutModel ↔ percakapan aktif serta pintasan Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+W.
- * Dipasang di Shell utama (__root.tsx) agar tab tetap bertahan saat berpindah ke /inbox, /knowledge, /tasks, atau /settings.
+ * Dipasang di Shell utama (__root.tsx) agar tab tetap bertahan saat berpindah ke /inbox, /memory, /tasks, atau /settings.
  */
 export function WorkspaceProvider({
   children,

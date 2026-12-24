@@ -76,6 +76,28 @@ export interface RunPrepared {
   /** Always allow (E-8) sudah dicatat proses utama untuk percakapan + bahasa ini. */
   preapproved: boolean;
 }
+
+/** Alasan proses utama menolak (34.18a). `denied` = di luar folder yang diizinkan (bisa dipilih lewat `pick`); `forbidden` = tidak pernah bisa. */
+export type FileRefusal = "invalid_path" | "denied" | "forbidden" | "not_found" | "not_file" | "too_large" | "changed" | "unreadable" | "unavailable" | "limit" | "canceled" | "expands_too_much";
+export type FileMedia = "png" | "jpeg" | "gif" | "webp" | "avif" | "bmp" | "pdf" | "docx" | "xlsx" | "pptx";
+type FileAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileRefusal }>;
+
+export interface DesktopFiles {
+  /**
+   * `path` = jalur nyata. Berkas biner (byte NUL di 8 KB pertama): `content` = `null`. Ekstensi gambar/PDF/Office tidak pernah
+   * memberi teks; `media` + `bytes` ada hanya bila isinya cocok. `granted` = terbaca karena dipilih lewat dialog.
+   */
+  read(path: string, conversationId?: string | null): FileAnswer<{ path: string; size: number; mtimeMs: number; binary: boolean; content: string | null; media?: FileMedia; bytes?: Uint8Array<ArrayBuffer>; granted?: boolean }>;
+  /** Hanya tanda perubahan lewat `onChanged(id)`; baca ulang dengan `read`. Lepas dengan `unwatch` saat tab ditutup atau tersembunyi. */
+  watch(path: string, conversationId?: string | null): FileAnswer<{ id: number }>;
+  unwatch(id: number): Promise<void>;
+  /** Dialog berkas sistem; berkas yang dipilih boleh dibaca walau di luar folder. */
+  pick(): FileAnswer<{ path: string }>;
+  /** Cabut izin berkas yang dipilih lewat dialog. Tidak pernah menambah izin. */
+  revoke(path: string): Promise<void>;
+  onChanged(listener: (id: number) => void): () => void;
+}
+
 export interface LocalAppsResult {
   supported: boolean;
   enabled: boolean;
@@ -133,6 +155,8 @@ export type DesktopBridge = {
   openFile(path: string, conversationId?: string | null): Promise<string>;
   /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
   openTerminal(path?: string): Promise<{ pid: number | null }>;
+  /** Baca dan pantau berkas untuk tab pratinjau (34.18a); hanya jendela utama. Tidak ada di perangkat remote. */
+  files?: DesktopFiles;
   /** Buka aplikasi desktop LM Studio dari jalur yang dipin di proses utama (25.8, KL-4); tanpa argumen. */
   openLmStudio?(): Promise<{ ok: boolean; code?: "not_installed" | "open_failed" | "unsupported" }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */

@@ -39,7 +39,7 @@ import mcp_oauth
 import secret_store
 import team_runtime
 import upload_limits
-from channel_progress import ProgressBubble, ProgressState, render as render_progress
+from channel_progress import ProgressBubble, ProgressState, full_access_prefix, render as render_progress
 from channels import CHANNEL_TELEGRAM, Principal, layer as default_layer
 from store import audit, remote
 from store import jobs as job_store
@@ -542,7 +542,8 @@ class TelegramGateway:
                     kind = payload.get("type")
                     if level != "off" and kind in ("tool_activity", "tool_output", "status"):
                         state.feed(payload)
-                        bubble.update(render_progress(state, level))  # teks sama dengan yang tampil tidak dikirim ulang
+                        prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_TELEGRAM)
+                        bubble.update(prefix + render_progress(state, level))  # teks sama dengan yang tampil tidak dikirim ulang
                     if kind == "token":
                         text += str(payload.get("text", ""))
                     elif kind == "ask_user_question":
@@ -570,13 +571,14 @@ class TelegramGateway:
             text = failure
         if not text.strip() and documents:  # jawaban hanya berupa artefak: Telegram tidak menampilkannya, kirim isinya sebagai teks
             text = "\n\n".join(documents)
-        note = f"\n\n{AUTO_RAN_NOTE}" if ran_auto else ""
+        prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_TELEGRAM)
+        note = f"\n\n{AUTO_RAN_NOTE}" if ran_auto and not prefix else ""
         if question is not None:
-            await self._send_question(chat_id, question, preface=text.rstrip() + note if text.strip() else "")
+            await self._send_question(chat_id, question, preface=(prefix + text).rstrip() + note)
         elif status is not None and status.get("status") in ("cancelled", "interrupted", "budget_exceeded", "failed"):
-            await self._send(chat_id, str(status.get("message") or "The task did not finish.") + note)
+            await self._send(chat_id, prefix + str(status.get("message") or "The task did not finish.") + note)
         else:
-            for part in split_text(text.rstrip() + note if text.strip() else text):
+            for part in split_text(prefix + text.rstrip() + note if text.strip() else text):
                 await self._send(chat_id, part)
             await self._voice_reply(chat_id, text, from_voice)
         if actions is not None and question is None:
@@ -711,7 +713,7 @@ class TelegramGateway:
             if age > NOTIFICATION_MAX_AGE_SECONDS:
                 await asyncio.to_thread(job_store.mark_delivered, row["id"])
                 continue
-            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram") != "send":
+            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram", bot_id=row.get("bot_id")) != "send":
                 continue  # Team sedang dibisukan atau dalam jam tenang; tahan pengiriman sampai selesai
             text = split_text(f"{row['title']}\n{row['body']}".strip(), max_parts=1)[0]
             delivered = False

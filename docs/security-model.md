@@ -218,9 +218,67 @@ Pemilik memutuskan: tab browser Works menerima **semua skema URL**, dan agen (`b
 * **Skema yang dirender di tab:** `http(s)`, `file`, `data`, `blob`, `view-source`, `ftp`, `chrome`, `about`, `javascript` (sejauh Electron mengizinkan). Tombol "buka di browser sistem", Grab, dan Draw tetap hanya untuk halaman http/https.
 * **Tidak berubah:** `bookmark-import.mjs` dan `browser-history.mjs` (impor dan riwayat tetap http/https; skema lain tidak dicatat).
 
-## 20. Mode Full access (Fase 31d, direncanakan; belum ada di kode untuk chat biasa)
+## 20. Mode Full access (Fase 31d; backend 31d.1, UI 31d.2)
 
-Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop).
+Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-access.md). Mode ini menghapus kartu izin, bukan batas lain (folder, berkas terproteksi, blocklist, aturan deny, batas browser, audit, Hard Stop). Kasus yang dulu menurunkan ke kartu sekarang ditolak dengan alasan.
 
-* **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works.
+* **Masih berkartu:** menghubungkan server MCP baru, dan `browser_manage` `allow_site`, `enable`, `set_mode` (menambah kemampuan browser yang menetap), juga di jadwal dan kanal.
+* **Penegakan:** `work_mode.full_access_active()` lewat `approval_policy.evaluate`, sesudah batas keras; `tools_local._run_full_access` menjalankan atau menolak. Mode dibaca hidup di setiap panggilan tool: menurunkan berlaku pada aksi berikutnya (juga pada lanjutan otomatis, jadwal, dan subagennya; job yang dihapus berarti Manual), menaikkan pada giliran berikutnya.
+* **Siapa yang menyalakan:** hanya desktop. Kanal yang berlaku: `desktop`, `scheduler`, `telegram`, `whatsapp`, `web-remote`. Percakapan asal email atau webhook tidak pernah Full access, juga sesudah dilanjutkan di desktop. Chat baru tidak mewarisinya. Side chat selalu memakai kartu. Fork membawa asal percakapan serta ikatan Team dan Bot.
+* **Tampilan (31d.2):** Full access dipilih tanpa dialog di pemilih mode chat, pengaturan Team dan Bot, dan jadwal; pilihan yang tidak berlaku nonaktif dengan alasan. Lencana di header chat, Recents, pengaturan Team, dan daftar Bot; penolakan selalu tampil di aktivitas. Lencana hanya penunjuk: penegakan tetap di backend.
+* **Pesan kanal:** progres, jawaban, pertanyaan, dan gagal di Telegram dan WhatsApp berawalan `[Full access]` hanya bila giliran dimulai Full access dan masih berlaku saat dikirim (`channel_progress.full_access_prefix`). Pesan susulan (aksi usulan, notifikasi jadwal) tidak berawalan.
+* **Mode chat Bot:** `GET` mode dan baris percakapan mengembalikan mode yang berlaku menurut kebijakan Bot (`effective_work_mode`), sehingga lencana Full access tampil di desktop dan Web Remote; perangkat hanya-baca dan percakapan dari email atau webhook ditampilkan Manual. `PUT` mode di chat Bot ditolak `409 mode_set_on_bot`. Web Remote tetap tidak bisa membaca daftar Bot atau mengubah mode. Lencana di Web Remote yang diam baru diperbarui saat jendela difokuskan lagi, percakapan dibuka ulang, atau giliran berjalan.
+* **Perangkat web-remote hanya-lihat (`can_approve = 0`):** tidak pernah Full access. Mode percakapan tidak diubah; aksi berisiko menunggu kartu, juga pada lanjutan otomatis, lanjutan kartu, dan subagennya, sampai pihak yang boleh menyetujui mengirim pesan baru (`app_settings`, `view_only_sender:<id>`).
+* **Subagen:** mewarisi kebijakan Bot, mode giliran, dan tanda tercemar induk; yang dibaca subagen menandai induk. Delegate latar (`background: true`) tidak mewarisi mode giliran, jadi aksinya memakai kartu.
+* **Hard Stop:** tray, Settings, dan `/pause` juga menghentikan setiap run yang sedang Full access, beserta subagen dan shell latar depannya. Run Manual, Plan, dan Auto lanjut (K-14). Resume tidak menjalankan ulang run yang dihentikan. Proses lepas (`run_shell` `background=true`, run `coding_agent`, juga dari subagen, jadwal, dan workflow) yang dimulai saat Full access berlaku ikut dihentikan beserta pohon anaknya, walau gilirannya sudah selesai atau modenya sesudah itu diturunkan; run `coding_agent` menjadi `cancelled` dan worktree-nya tetap ada. Proses yang dimulai di Manual, Plan, atau Auto (termasuk yang disetujui lewat kartu) lanjut. Tidak terjangkau: program yang dipisahkan sendiri oleh perintah latar depan atau lewat layanan lain (Task Scheduler, WMI), dan sisa dari sesi backend sebelumnya (dibersihkan saat aplikasi mulai, bukan oleh Hard Stop). Stop chat tetap tidak mematikan proses lepas.
+* **Isi luar:** giliran yang sudah membaca web, lampiran, unduhan, atau hasil tool luar tidak boleh mengirim pesan, menjalankan perintah atau kode, mengisi vault, memanggil MCP yang bukan baca-saja (termasuk tulisan Google), atau mengubah izin browser. Juga ditolak: `schedule_manage` selain `pause`, tool buatan yang punya jaringan atau folder yang bisa ditulis, dan skrip skill berjaringan. Membaca ulang lampiran (`open_file`, `view_image`) menandai giliran. Selama Full access, daftar berkas tersimpan di prompt hanya memuat id, nama, ukuran, dan tanggal, tanpa ringkasan dan tanpa tanda; ringkasan yang sudah ada di prompt sebelum mode dinaikkan tetap menandai. Nama berkas masuk prompt tanpa tanda. Manual, Plan, dan Auto tidak berubah.
+* **Workflow:** langkah satu run berbagi percakapan, jadi sesudah satu giliran membaca isi luar, semua langkah berikutnya mulai tercemar, juga sesudah langkah persetujuan, kartu, atau restart. Run baru mulai bersih. Langkah shell harus diletakkan sebelum langkah yang membaca isi luar.
+* **Audit:** ditulis sebelum aksi, dengan mode, kanal, dan `tainted_by`. Gagal menulis = aksi dibatalkan.
+* **Bukan sandbox:** `run_shell` hanya membatasi folder kerja; perintahnya bisa menjangkau apa pun yang dijangkau akun Windows, termasuk data dan berkas Works (juga `approval_policy.py`, `work_mode.py`, `bot_policy.py`, `tools_local.py`, yang hanya terproteksi dari tool berkas).
+* **Celah yang diketahui:** `curl` lewat shell tidak menandai giliran; URL `web_search`/`web_extract` dan argumen tool MCP baca-saja bisa membawa data keluar; aksi browser bisa mengirim formulir atau mengunggah berkas. Tanda tercemar hanya per giliran: isi luar tetap ada di riwayat, jadi giliran berikutnya dari pesan pemilik boleh menjalankan perintah. Ringkasan otomatis (kompaksi) juga bisa membawa isi luar ke instruksi sistem giliran berikutnya tanpa tanda; riwayat mentah sudah membawa isi yang sama. Situs yang dibuka tanpa kartu tetap diizinkan untuk percakapan itu sampai aplikasi ditutup. Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya (Stop chat dan Hard Stop mematikannya).
 * **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
+
+## 21. Mesin CLI di chat (Fase 37.2; adapter Claude Code, belum didaftarkan)
+
+Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
+
+* **Tool bawaan CLI mati** (`tools=[]`, `strict_mcp_config`) sampai kartu izin ada (37.3).
+* **Hook folder proyek menjalankan perintah (risiko diterima pemilik, 2026-12-23):** pengaturan `user`, `project`, dan `local` ikut berlaku. Hook di folder kerja jalan saat sesi dimulai, tanpa kartu izin, dengan hak akun Windows pemilik. Folder proyek dari orang lain karena itu bisa menjalankan perintah. Pilih folder kerja yang dipercaya.
+* **Giliran dari orang lain** (`webhook`, `email`, `scheduler`) ditolak sebelum proses CLI dimulai, sehingga hook juga tidak jalan (`test_engine_turn.py`).
+* **Lingkungan proses CLI:** kunci API Works dan penyedia dikosongkan; login memakai milik CLI sendiri.
+
+## 22. Baca dan pantau berkas untuk tab pratinjau (Fase 34.18a, PB-1 sampai PB-5)
+
+Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-berkas-tab.md) §6. Kontrak IPC: [ARCHITECTURE.md](ARCHITECTURE.md) §15.2.
+
+* **Hanya baca.** Tidak ada IPC tulis. Pengirim harus frame utama jendela utama Works; tab browser, popout side chat, dan subframe ditolak.
+* **Urutan pemeriksaan:** teks jalur (hanya huruf drive; UNC, `\\?\`, jalur perangkat, nama khusus Windows, dan aliran `::$DATA` ditolak), target tiap symlink/junction (UNC ditolak sebelum diikuti), `realpath`, keputusan backend atas jalur nyata, lalu baca dari satu handle. Identitas handle dicocokkan dengan jalur yang diperiksa; berkas yang ditukar ditolak (`changed`). Backend tidak menjawab = tolak.
+* **Izin:** di dalam folder izin atau folder kerja percakapan terbuka langsung. Di luar itu hanya berkas yang dipilih pemilik lewat dialog; izinnya untuk jalur nyata berkas itu saja (`desktop/file-preview-grants.json` di folder data, maks 500). Berkas izin itu tidak bisa diisi lewat IPC, tetapi folder izin dan folder kerja percakapan bisa ditambah oleh UI lewat API yang sudah ada.
+* **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
+* **Batas:** 50 MB (Office 25 MB, lihat tabel di bawah); 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
+* **UI yang disusupi bisa memperluas akar tanpa dialog (audit T1):** `PUT /api/conversations/{id}/work-folder` (menerima juga akar drive) atau `POST /api/permissions/folders`, lalu `file:read`. Jadi janji PB-3 "berkas di luar folder hanya lewat dialog" tidak berlaku terhadap UI yang disusupi. `forbidden_reason` tetap berlaku.
+* **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak.
+
+### Byte gambar, PDF, dan Office (34.18b-2)
+
+Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlaku.
+
+* **Byte yang dikirim:** hanya PNG, JPEG, GIF, WebP, AVIF, BMP, PDF, DOCX, XLSX, dan PPTX. Biner lain tidak dikirim isinya.
+* **Cara menentukan jenis:** ekstensi jalur nyata DAN isi. Gambar dan PDF dicocokkan tanda awal berkasnya; Office harus zip yang memuat bagian utamanya (`word/document.xml`, `xl/workbook.xml`, `ppt/presentation.xml`). Tidak cocok = tanpa byte, dan tidak dikirim sebagai teks, jadi `.env` yang diganti nama menjadi `.png` tidak terbaca.
+
+| Hal | Batas |
+|---|---|
+| Gambar dan PDF (ukuran berkas) | 50 MB |
+| Word, Excel, PowerPoint (ukuran berkas) | 25 MB |
+| Gambar (lebar x tinggi menurut header) | 120 megapiksel |
+| Isi zip setelah mengembang | 200 MB, 5000 entri |
+| Word: `word/document.xml` | 2 MB |
+| Excel: XML lembar + `sharedStrings.xml` | 6 MB |
+| PowerPoint: XML slide | 2 MB |
+
+* **Zip dan XML:** diperiksa di proses utama sebelum renderer menerima byte. Ditolak: zip64, data di depan arsip, metode selain 0/8, entri di luar berkas, jumlah entri yang tidak cocok dengan central directory, nama entri yang berbeda antara local header, central directory, dan extra field Unicode, serta total byte terkompresi yang melebihi panjang berkas (entri bertumpuk). Ukuran mengembang dihitung dengan benar-benar mengembangkan tiap entri (yang terbesar antara itu dan angka di header), karena header bisa berbohong.
+* **GIF dan Word:** batas piksel GIF memakai gabungan logical screen dan tiap frame berikut posisinya. Zip Office dengan nama entri `.`, `..`, `//`, UTF-8 tidak sah, atau extra field 0x7075 yang terpotong ditolak. Tautan di pratinjau Word tidak punya `href`, jadi tidak bisa diklik.
+* **Batas yang diketahui:** batas XML dan piksel hanya mencegah jendela beku. Bagian XML yang diganti nama atau header gambar yang tidak lazim melewatinya; batas ukuran berkas dan zip tetap berlaku.
+* **Tampilan:** Word di iframe `sandbox=""` dengan CSP `default-src 'none'`; sumber dari internet tidak diambil dan rumus Excel tidak dihitung (`office-preview.test.ts`).
+* **Cabut izin:** "Stop showing this file" (hanya untuk berkas pilihan dialog) memanggil `file:revoke`. IPC itu hanya menghapus jalur dari daftar izin, tidak pernah menambah; pembacaan berikutnya ditolak.
+* **Temuan PDF** (diuji di Electron, iframe URL blob, CSP aplikasi): JavaScript dalam PDF tidak berjalan dan membuka berkas tidak memunculkan dialog atau navigasi. Klik tautan `http` meminta jendela utama berpindah; `will-navigate` membatalkannya dan hanya meneruskan `https://` ke browser sistem. Jadi satu klik pemilik pada tautan `https://` di PDF membuka browser. Klik tautan `file:` tidak menghasilkan navigasi. PDF rusak menampilkan pesan bawaan penampil.

@@ -43,7 +43,7 @@ class Migration0086BotsTeamsTests(unittest.TestCase):
             self.assertEqual(row["team_id"], "umum")
             self.assertIsNone(row["bot_id"])
 
-        # O-35-2: bot_items dan bot_item_queue baru dibuat di 0090 (35.5b), bukan 0086.
+        # O-35-2: bot_items dan bot_item_queue baru dibuat di 0091 (35.5b), bukan 0086.
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         for required in ("bot_teams", "bot_team_docs", "bots", "bot_docs", "bot_doc_revisions", "bot_proposals", "bot_items", "bot_item_queue"):
             self.assertIn(required, tables)

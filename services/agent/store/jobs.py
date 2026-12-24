@@ -10,7 +10,7 @@ import schedule
 from store import app_settings, db
 
 JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode", "team_id", "bot_id")
-JOB_MODES = ("manual", "plan", "auto")
+JOB_MODES = ("manual", "plan", "auto", "full_access")
 
 NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop", "telegram")  # telegram: dikirim gateway ke ID yang diizinkan (Fase 12.5)
 NOTIFY_CHANNELS_PLANNED: tuple = ()
@@ -67,7 +67,7 @@ def _validated(fields: dict[str, Any]) -> dict[str, Any]:
         out["instruction"] = text
     if "mode" in fields:
         if fields["mode"] not in JOB_MODES:
-            raise JobError("mode must be manual, plan or auto.")
+            raise JobError("mode must be manual, plan, auto or full_access.")
         out["mode"] = fields["mode"]
     if "catch_up" in fields:
         if fields["catch_up"] not in ("skip", "run_once"):
@@ -285,6 +285,7 @@ def add_notification(
     *,
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
+    conversation_id: Optional[str] = None,
     now: Optional[datetime] = None,
 ) -> int:
     """Tulis satu notifikasi. Dengan ``dedupe_key`` (lihat ``run_status.dedupe_key``) kunci yang sama pada kanal yang sama tidak ditulis dua kali dan hasilnya 0.
@@ -294,7 +295,9 @@ def add_notification(
         return 0
     import team_runtime
 
-    disposition = team_runtime.notification_disposition(team_id, event, channel, now=now)
+    if bot_id is None and conversation_id:  # pemanggil yang hanya tahu percakapannya: setelan Bot-nya tetap berlaku (35.7b)
+        bot_id = db.scalar("SELECT bot_id FROM conversations WHERE id = ?", (conversation_id,))
+    disposition = team_runtime.notification_disposition(team_id, event, channel, now=now, bot_id=bot_id)
     if disposition == "suppress":
         return 0
     delivered_at = db.now_iso() if disposition == "quiet" else None

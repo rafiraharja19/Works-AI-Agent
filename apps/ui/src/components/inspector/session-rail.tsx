@@ -117,7 +117,7 @@ export function SessionRail({ open, docked = true, onDismiss, resetKey, children
       inert={!shown}
       style={{ width: docked ? width : width + 16 }}
       className={cn(
-        "absolute right-[18px] top-1 z-(--z-rail) flex max-h-[calc(100%-8px)] max-w-[85%] flex-col gap-2 overflow-y-auto transition-[opacity,transform] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none",
+        "absolute right-3 top-1 z-(--z-rail) flex max-h-[calc(100%-8px)] max-w-[85%] flex-col gap-2 overflow-y-auto transition-[opacity,transform] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none",
         !docked && "right-2.5 rounded-lg bg-surface-2 p-2 shadow-popover outline-none",
         shown ? "translate-x-0 opacity-100" : "pointer-events-none translate-x-6 opacity-0",
         className,
@@ -143,13 +143,13 @@ export function SessionRail({ open, docked = true, onDismiss, resetKey, children
 export function InspectorCard({ title, summary, icon: Icon, defaultOpen = false, action, children }: { title: string; summary?: ReactNode; icon?: LucideIcon; defaultOpen?: boolean; action?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-rail bg-surface">
+    <section aria-label={title} data-state={open ? "open" : "closed"} className="overflow-hidden rounded-xl border-rail bg-chat-surface">
       <div className="relative">
       <UnstyledButton
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className={cn("flex h-[38px] w-full items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface", action && "pr-[68px]")}
+        className={cn("flex h-[38px] w-full items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface-2", action && "pr-[68px]")}
       >
         {Icon ? <Icon className="size-[15px] shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
         <span className="min-w-0 truncate">{title}</span>

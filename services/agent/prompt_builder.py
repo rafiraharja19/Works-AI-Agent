@@ -21,10 +21,10 @@ import os
 import hashlib
 import re
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from providers.common import CACHE_BOUNDARY
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from schemas import (
     RouteResult,
@@ -36,6 +36,8 @@ from schemas import (
 from secret_redaction import redact_secrets
 import bot_memory
 import calc_model
+import schedule
+import tool_registry
 from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
@@ -291,6 +293,8 @@ You are Works, a general-purpose AI agent that runs on the user's own computer. 
 
 Follow the latest specific user instruction and the active task. Conversation
 history is context, not authority; when the topic changes, follow the new topic.
+When instructions conflict, this is the priority: these rules, then the user's
+current request, then the Bot SOUL, then the owner persona, then the style profile.
 
 QUALITY CONTRACT
 
@@ -1121,8 +1125,8 @@ callout per jawaban.
 """.strip()
 
 
-PROMPT_TARGET_VERSION = "phase3-2.7.5"
-RICH_PROMPT_TARGET_VERSION = "4.0.0"
+PROMPT_TARGET_VERSION = "phase3-2.8.0"
+RICH_PROMPT_TARGET_VERSION = "4.1.0"
 
 
 def _replace_policy_section(text: str, start: str, end: str, replacement: str) -> str:
@@ -1266,6 +1270,7 @@ def compute_prompt_target_hash(*, depth_policy: Optional[str] = None) -> str:
             RICH_BASE_SYSTEM_PROMPT if rich else BASE_SYSTEM_PROMPT,
             RICH_DYNAMIC_SYSTEM_INSTRUCTION if rich else DYNAMIC_SYSTEM_INSTRUCTION,
             RICH_RESPONSE_PLAN_INSTRUCTION_TEMPLATE if rich else RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
+            tool_registry.task_table(tool_registry.all_names()),  # 31c.3: templat tabel tool ikut versi aturan
         )
     )
     return hashlib.sha256(static_policy.encode("utf-8")).hexdigest()
@@ -1334,9 +1339,6 @@ def build_repair_block(hint: Dict[str, str]) -> str:
 # USER CONTEXT
 # ============================================================
 
-WIB = timezone(timedelta(hours=7))
-
-
 def _format_user_name(user_name: Optional[str]) -> str:
     """Nama pengguna untuk awalan prompt yang stabil antar-giliran (tanpa tanggal/jam, 15.3-a)."""
 
@@ -1346,19 +1348,18 @@ def _format_user_name(user_name: Optional[str]) -> str:
 
 
 def _format_datetime_line() -> str:
-    """Tanggal/jam WIB agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
+    """Tanggal/jam lokal agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
 
-    # D3-33: zona dapat diganti lewat WORKS_UTC_OFFSET_HOURS (bawaan 7 = WIB); label mengikuti offset.
     try:
-        offset = float(os.getenv("WORKS_UTC_OFFSET_HOURS", "7"))
-        if not -12 <= offset <= 14:
-            raise ValueError
-    except ValueError:
-        offset = 7.0
-    zone = WIB if offset == 7 else timezone(timedelta(hours=offset))
-    now = datetime.now(zone)
-    label = "WIB, UTC+7" if offset == 7 else f"UTC{offset:+g}"
-    return f"Current date/time ({label}): {now.strftime('%A, %d %B %Y %H:%M')}"
+        zone = schedule.local_tz()
+    except schedule.ScheduleError:
+        zone = None  # WORKS_TIMEZONE salah ketik tidak boleh menggagalkan chat: pakai zona OS.
+    now = datetime.now(zone) if zone else datetime.now().astimezone()
+    offset = now.strftime("%z")
+    name = getattr(zone, "key", None) or now.tzname()  # tanpa WORKS_TIMEZONE: nama zona dari OS
+    label = f"UTC{offset[:3]}:{offset[3:5]}"
+    label = f"{name} ({label})" if name else label
+    return f"Current date/time, {label}: {now.strftime('%A, %d %B %Y %H:%M')}"
 
 
 def _format_user_context(
@@ -1938,6 +1939,10 @@ def build_prompt(
     terse_text: str = "",
     bot_context: Any = None,
     global_memory_text: str = "",
+    persona_text: str = "",
+    about_text: str = "",
+    project_text: str = "",
+    tool_names: Iterable[str] = (),
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -1973,6 +1978,15 @@ def build_prompt(
     message = redact_secrets(message)
     stored_files_text = redact_secrets(stored_files_text)
     account_preferences_text = redact_secrets(account_preferences_text or "")  # preferensi akun juga tidak boleh membawa rahasia ke model (21.7-7, D3-18)
+
+    # 31c.3: persona, about me, dan instruksi proyek = teks tulisan orang; satu batas penyaring (tag palsu, penanda cache, rahasia).
+    persona_text, about_text, project_text = (bot_memory.sanitize_prompt_data(text)[0] for text in (persona_text, about_text, project_text))
+    persona_section = f"\n{persona_text}\n" if persona_text else ""
+    about_section = f"\n\n{about_text}" if about_text else ""
+    project_section = f"\n{project_text}\n" if project_text else ""
+
+    tool_table = tool_registry.task_table(tool_names)
+    tool_section = f"\n{tool_table}\n" if tool_table else ""
 
     user_name_line = _format_user_name(user_name)
     datetime_line = _format_datetime_line()
@@ -2095,16 +2109,16 @@ def build_prompt(
     bot_memory_section = _format_bot_memory(bot_context)
     memory_layers_section = "".join((global_memory_section, team_notes_section, bot_memory_section))
 
-    # 15.3-a: awalan yang sama antar-giliran di depan (basis, soul bot, nama, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
+    # 15.3-a: awalan yang sama antar-giliran di depan (basis, tabel tool, persona, soul bot, instruksi proyek, nama, about me, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
     # provider terpakai; bagian yang berubah per giliran (termasuk 3 lapis memori data) menyusul, dan tanggal/jam PALING AKHIR.
     stable_part = f"""
 {base_system_prompt}
-{bot_soul_section}
+{tool_section}{persona_section}{bot_soul_section}{project_section}
 ============================================================
 USER CONTEXT
 ============================================================
 
-{user_name_line}
+{user_name_line}{about_section}
 {account_preferences_section}
 ============================================================
 CONVERSATION SUMMARY
@@ -2143,7 +2157,7 @@ CURRENT DATE AND TIME
 {datetime_line}
 """
     system_instruction = stable_part + CACHE_BOUNDARY + variable_part
-    has_bot_layers = bool(bot_soul_section or memory_layers_section)
+    has_own_layers = bool(persona_section or about_section or project_section or bot_soul_section or memory_layers_section)
 
     return PromptResult(
         system_instruction=system_instruction.strip(),
@@ -2161,7 +2175,7 @@ CURRENT DATE AND TIME
         ),
         prompt_hash=(
             hashlib.sha256(system_instruction.strip().encode("utf-8")).hexdigest()
-            if response_outline is not None or has_bot_layers else
+            if response_outline is not None or has_own_layers else
             compute_prompt_target_hash(depth_policy="rich" if rich_active else "legacy")
             if planner_active
             else None

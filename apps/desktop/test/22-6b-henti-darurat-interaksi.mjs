@@ -105,7 +105,7 @@ try {
       r.sinceText = await ev(`(document.body.innerText.match(/Paused since [^.]*\./) ?? [null])[0]`);
       r.pausedBadges = await ev(`[...document.querySelectorAll("[data-settings-page] span")].filter((e) => e.textContent.trim() === "Paused").length`);
       r.overdue = await ev(`/runs once after you resume|skipped after you resume/.test(document.body.innerText)`);
-      r.note = await ev(`/Tasks that are already running continue/.test(document.body.innerText)`);
+      r.note = await ev(`/Running Full access tasks are stopped/.test(document.body.innerText)`);
       await shot(`paused-${tag}`);
       await click(`[...document.querySelectorAll("[data-settings-page] button")].find((b) => b.textContent.trim() === "Customize")`);
       await sleep(300);

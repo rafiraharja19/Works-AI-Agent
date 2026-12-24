@@ -280,6 +280,24 @@ def set_can_approve(device_id: str, can_approve: bool) -> bool:
     return db.execute("UPDATE remote_devices SET can_approve = ? WHERE id = ? AND revoked_at IS NULL", (int(bool(can_approve)), device_id)).rowcount == 1
 
 
+def device_can_approve(device_id: str) -> bool:
+    """Perangkat tak dikenal atau dicabut dianggap hanya-lihat."""
+    return bool(db.scalar("SELECT can_approve FROM remote_devices WHERE id = ? AND revoked_at IS NULL", (device_id,)))
+
+
+def note_sender(conversation_id: str, *, view_only: bool) -> None:
+    """Catat apakah pesan terakhir percakapan dikirim perangkat hanya-lihat (31d.1): berlaku juga bagi lanjutannya."""
+    key = f"view_only_sender:{conversation_id}"
+    if view_only:
+        _save_key(key, True)
+    else:
+        db.execute("DELETE FROM app_settings WHERE key = ?", (key,))
+
+
+def sent_by_view_only(conversation_id: str) -> bool:
+    return bool(_load_key(f"view_only_sender:{conversation_id}", False))
+
+
 def revoke_device(device_id: str) -> bool:
     revoked = db.execute("UPDATE remote_devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (_at(), device_id)).rowcount == 1
     if revoked:

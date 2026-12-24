@@ -4,20 +4,23 @@ import { URL as NodeURL } from "node:url";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
-import { renderWithApp } from "@/test/render";
+import { renderWithApp, stubBackend } from "@/test/render";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const base = { pending: 0, showSettings: true, overlayOpen: false, onOverlayClose: () => undefined };
 
 describe("AppSidebar (docked)", () => {
-  it("lists New chat and Search, then Inbox, Knowledge, Tasks, with Settings last", async () => {
+  it("lists New chat and Search, then Inbox, Memory, Skills & tools, Tasks, with Settings last", async () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
-    expect(labels).toEqual(["Inbox", "Knowledge", "Tasks"]);
+    expect(labels).toEqual(["Inbox", "Memory", "Skills & tools", "Tasks"]);
     expect(within(nav).getAllByRole("button").map((button) => button.querySelector(".nav-label")?.textContent?.trim())).toEqual(["New chat", "Search"]);
     const all = screen.getAllByRole("link").map((link) => link.textContent?.replace(/\d+\+?\s*waiting/, "").trim());
     expect(all[all.length - 1]).toBe("Settings");
@@ -33,7 +36,7 @@ describe("AppSidebar (docked)", () => {
   it("keeps the active row at normal weight, styled by surface and text color only", async () => {
     renderWithApp(<AppSidebar {...base} />, "/inbox");
     const inbox = await screen.findByRole("link", { name: "Inbox" });
-    expect(inbox.className).toContain("[&.active]:bg-selected");
+    expect(inbox.className).toContain("[&.active]:bg-shell-selected");
     expect(inbox.className).toContain("[&.active]:text-foreground");
     expect(inbox.className).not.toContain("font-semibold");
     expect(inbox.className).toContain("rounded-control");
@@ -60,12 +63,26 @@ describe("AppSidebar (docked)", () => {
   it("expanded badge is a tinted pill; rail badge stays a solid circle", async () => {
     const { unmount } = renderWithApp(<AppSidebar {...base} pending={3} />, "/chat");
     const pill = await screen.findByLabelText("3 waiting");
-    expect(pill.className).toContain("bg-accent-soft");
-    expect(pill.className).toContain("text-accent");
+    expect(pill.className).toContain("bg-shell-selected");
+    expect(pill.className).toContain("text-foreground");
     expect(pill.className).not.toContain("bg-primary");
     unmount();
     renderWithApp(<AppSidebar {...base} pending={3} mode="rail" />, "/chat");
     expect((await screen.findByLabelText("3 waiting")).className).toContain("bg-primary");
+  });
+
+  it.each(["expanded", "rail"] as const)("counts suggested memories and waiting skills on their rows (%s)", async (mode) => {
+    stubBackend({
+      "GET /api/learning/proposals": { proposals: [{ id: 1, kind: "memory", payload: { content: "a" } }, { id: 2, kind: "skill", payload: { name: "b" } }] },
+      "GET /api/skill-proposals": { proposals: [{ name: "s" }] },
+      "GET /api/supervisor/tools": { tools: [], waiting: [{}] },
+      "GET /api/plugins": { installed: [], proposals: [] },
+      "GET /api/catalog": { items: [] },
+    });
+    renderWithApp(<AppSidebar {...base} mode={mode} />, "/chat");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect((await within(nav).findByLabelText("1 suggested")).closest("a")!.getAttribute("href")).toBe("/memory");
+    expect((await within(nav).findByLabelText("2 waiting")).closest("a")!.getAttribute("href")).toContain("/skills-tools");
   });
 
   it("caps the badge at 99+", async () => {
@@ -102,7 +119,7 @@ describe("AppSidebar (overlay on narrow screens)", () => {
     renderWithApp(<AppSidebar {...base} overlayOpen />, "/chat");
     const dialog = await screen.findByRole("dialog", { name: "Main navigation" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(within(dialog).getAllByRole("link").length).toBe(4);
+    expect(within(dialog).getAllByRole("link").length).toBe(5);
   });
 
   it("closes on Escape, on backdrop click, and after choosing a link", async () => {
@@ -133,7 +150,7 @@ describe("AppSidebar (rail)", () => {
     renderWithApp(<AppSidebar {...base} mode="rail" />, "/chat");
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(nav.getAttribute("data-rail")).toBe("true");
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Inbox", "Knowledge", "Tasks"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent?.trim())).toEqual(["Inbox", "Memory", "Skills & tools", "Tasks"]);
     expect(nav.className).toContain("[&_.nav-label]:sr-only");
     expect(nav.closest("aside")?.getAttribute("data-sidebar-mode")).toBe("rail");
   });
@@ -145,7 +162,7 @@ describe("AppSidebar container (5.1)", () => {
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const aside = nav.closest("aside")!;
     expect(aside.style.width).toBe("245px");
-    expect(aside.className).toContain("bg-surface");
+    expect(aside.className).toContain("bg-shell");
     expect(aside.className).toContain("ease-(--ease-standard)");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
   });

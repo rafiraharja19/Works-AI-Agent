@@ -1,80 +1,52 @@
-/** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; tab Soul & memory (35.6b). */
+/** Halaman Bot (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; satu halaman panjang. */
 
 import { useState, type ReactNode } from "react";
+import { FullAccessPill } from "@/components/chat-toolbar-actions";
+import { BotAlerts } from "@/components/settings/bot-alerts";
 import { BotDocs } from "@/components/settings/bot-docs";
 import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
-import { PANE_SELECT, PaneNote, PaneQuery } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneNote, PaneQuery, StaleNotice } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import {
   botTeamsApi,
   formatRoleTag,
   formatStyleLabel,
   formatWorkModeLabel,
-  sortBotsBossFirst,
   teamDisplayName,
   useBotDetail,
   useBotTeams,
   type BotDetailResponse,
+  type BotStyle,
   type BotTeamSummary,
   type BotUpdateInput,
   type PolicyField,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
 
-const BOT_TABS: { value: "profile" | "docs"; label: string }[] = [
-  { value: "profile", label: "Profile" },
-  { value: "docs", label: "Soul & memory" },
-];
+type Props = {
+  botId: string;
+  team: BotTeamSummary;
+  onMoved: (teamId: string) => void;
+  onArchived: (name: string) => void;
+  onOpenTeam: () => void;
+};
 
-type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void };
-
-export function BotsSection({ team, onTeamChange, onOpenTeam }: Props) {
-  const [botId, setBotId] = useState<string | null>(null);
-  const bots = sortBotsBossFirst(team.bots);
-  const open = bots.find((bot) => bot.id === botId);
-  const detail = useBotDetail(open?.id);
-
-  if (!open) {
-    return (
-      <PaneCard title={`Bots in ${teamDisplayName(team)}`}>
-        {bots.length === 0 ? <PaneNote>No bots in this team yet.</PaneNote> : null}
-        {bots.map((bot) => (
-          <Row key={bot.id} label={bot.name} description={formatRoleTag(bot.role_tag)} icon={<EntityAvatar entity={bot} name={bot.name} />}>
-            {bot.is_boss ? <Badge>Boss</Badge> : null}
-            <Button size={24} variant="secondary" aria-label={`Open ${bot.name}`} onClick={() => setBotId(bot.id)}>
-              Open
-            </Button>
-          </Row>
-        ))}
-      </PaneCard>
-    );
-  }
-
+/** Halaman Bot: satu halaman panjang. Jejak di header menggantikan judul dan tombol kembali. */
+export function BotPage({ botId, team, onMoved, onArchived, onOpenTeam }: Props) {
+  const detail = useBotDetail(botId);
   return (
     <>
-      <div className="mb-3 flex items-center gap-2">
-        <Button size={24} variant="plain" onClick={() => setBotId(null)}>
-          Back to bots
-        </Button>
-        <h2 className="text-headline font-semibold">{open.name}</h2>
-      </div>
-      <PaneQuery query={detail}>
-        {detail.data ? (
-          <BotSettings
-            key={open.id}
-            data={detail.data}
-            team={team}
-            onMoved={(teamId) => onTeamChange(teamId)}
-            onArchived={() => setBotId(null)}
-            onOpenTeam={onOpenTeam}
-          />
-        ) : null}
-      </PaneQuery>
+      {/* Muat ulang yang gagal tidak mengosongkan halaman yang sudah terisi. */}
+      <StaleNotice query={detail} />
+      {detail.data ? (
+        <BotSettings key={botId} data={detail.data} team={team} onMoved={onMoved} onArchived={() => onArchived(detail.data.bot.name)} onOpenTeam={onOpenTeam} />
+      ) : (
+        <PaneQuery query={detail}>{null}</PaneQuery>
+      )}
     </>
   );
 }
@@ -97,12 +69,9 @@ function BotSettings({
   const { teams } = useBotTeams();
   const { busy, errors, save, fail } = useSaver();
   const [avatarOpen, setAvatarOpen] = useState(false);
-  const [tab, setTab] = useState<"profile" | "docs">("profile");
-  const memory = data.docs?.memory?.content ?? "";
   const patch = (key: string, changes: BotUpdateInput) => save(key, () => botTeamsApi.updateBot(bot.id, changes));
   const teamName = teamDisplayName(team);
   const others = teams.filter((item) => item.id !== team.id).map((item) => ({ value: item.id, label: teamDisplayName(item) }));
-  const notes = memory.split("\n").filter((line) => line.trim()).length;
 
   async function archive() {
     const ok = await confirmAction("The bot is hidden from its team. Chat history stays.", { title: `Archive ${bot.name}?`, confirmLabel: "Archive bot", destructive: true });
@@ -131,26 +100,13 @@ function BotSettings({
       </Button>
     ) : null;
   const count = (value: string[]) => `${value.length} allowed`;
+  // Mode tersimpan bisa di atas batas bila Team diturunkan belakangan; `value` = mode yang berlaku.
+  const storedMode = fields?.work_mode.bot_override;
   const usd = (value: number | null) => (value == null ? "no limit" : `$${value}`);
-
-  const tabs = (
-    <div className="mb-3">
-      <SegmentedControl variant="pane" label="Bot page" value={tab} options={BOT_TABS} onChange={setTab} />
-    </div>
-  );
-  if (tab === "docs") {
-    return (
-      <>
-        {tabs}
-        <BotDocs bot={bot} docs={data.docs} />
-      </>
-    );
-  }
 
   return (
     <>
-      {tabs}
-      <PaneCard title="Bot">
+      <PaneCard title="Profile" badge={fields?.work_mode.value === "full_access" ? <FullAccessPill /> : null}>
         <Row label="Photo" icon={<EntityAvatar entity={bot} name={bot.name} />}>
           <Button size={24} variant="secondary" aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
             Change
@@ -193,17 +149,36 @@ function BotSettings({
           <SaveError message={errors.model} />
           <Row label="Answer style" description={origin(fields.style, formatStyleLabel)}>
             {reset(fields.style, "style", "answer style", { style_override: null })}
-            <SegmentedControl variant="pane" label="Answer style" value={fields.style.value} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { style_override: style })} />
+            <Select aria-label="Answer style" className={PANE_SELECT} value={fields.style.value} options={STYLE_OPTIONS} onValueChange={(style) => style !== fields.style.value && void patch("style", { style_override: style as BotStyle })} />
           </Row>
           <SaveError message={errors.style} />
-          <Row label="Permission mode" description={origin(fields.work_mode, formatWorkModeLabel)}>
+          <Row
+            label="Permission mode"
+            description={
+              <>
+                {origin(fields.work_mode, formatWorkModeLabel)}
+                {storedMode && storedMode !== fields.work_mode.value ? (
+                  <span className="block">{`${formatWorkModeLabel(storedMode)} is not applied. In effect: ${formatWorkModeLabel(fields.work_mode.value)}.`}</span>
+                ) : null}
+                {fields.work_mode.value === "full_access" ? (
+                  <span className="block text-status-warning-text">Never asks before acting. Shell commands can reach anything your Windows account can.</span>
+                ) : team.default_work_mode !== "full_access" ? (
+                  <span className="block">{`A bot can never go above its team (${formatWorkModeLabel(team.default_work_mode)}).`}</span>
+                ) : null}
+              </>
+            }
+          >
             {reset(fields.work_mode, "mode", "permission mode", { work_mode_override: null })}
-            <WorkModeControl value={fields.work_mode.value} onChange={(mode) => void patch("mode", { work_mode_override: mode })} />
+            <WorkModeControl
+              value={storedMode ?? fields.work_mode.value}
+              teamMode={team.default_work_mode}
+              onChange={(mode) => void patch("mode", { work_mode_override: mode })}
+            />
           </Row>
           <SaveError message={errors.mode} />
           <ListSetting
             label="Folders"
-            description={origin(fields.allowed_folders, count)}
+            description={<>{origin(fields.allowed_folders, count)}<span className="block">Full access does not widen folders.</span></>}
             mode="lines"
             selected={fields.allowed_folders.bot_override ?? fields.allowed_folders.value}
             busy={busy}
@@ -222,7 +197,12 @@ function BotSettings({
               key={key}
               label={label}
               icon={key === "mcp" ? connectorLogo : undefined}
-              description={origin(fields[field], count)}
+              description={
+                <>
+                  {origin(fields[field], count)}
+                  {key === "skills" ? null : <span className="block">Full access does not add tools.</span>}
+                </>
+              }
               selected={fields[field].value}
               options={fields[field].team_value}
               busy={busy}
@@ -265,21 +245,19 @@ function BotSettings({
         </PaneCard>
       ) : null}
 
-      <PaneCard title="Memory layers">
-        <Row label="Works memory" description="Read by every team.">
-          <Badge>Read only</Badge>
-        </Row>
-        <Row label="Team notes" description={`${teamName} notes, quoted as notes.`}>
-          <Button size={24} variant="secondary" aria-label="Open team notes" onClick={onOpenTeam}>
-            Open
-          </Button>
-        </Row>
-        <Row label="This bot's memory" description={`${notes} ${notes === 1 ? "note" : "notes"}`}>
-          <Button size={24} variant="secondary" aria-label="Open this bot's memory" onClick={() => setTab("docs")}>
-            Open
-          </Button>
-        </Row>
-      </PaneCard>
+      <BotDocs bot={bot} docs={data.docs}>
+        <PaneCard title="Memory layers">
+          <Row label="Works memory" description="Read by every team.">
+            <Badge>Read only</Badge>
+          </Row>
+          <Row label="Team notes" description={`${teamName} notes, quoted as notes.`}>
+            <Button size={24} variant="secondary" aria-label="Open team notes" onClick={onOpenTeam}>
+              Open
+            </Button>
+          </Row>
+        </PaneCard>
+        <BotAlerts bot={bot} quietHours={team.quiet_hours} />
+      </BotDocs>
 
       {bot.is_boss ? null : (
         <PaneCard title="Archive">

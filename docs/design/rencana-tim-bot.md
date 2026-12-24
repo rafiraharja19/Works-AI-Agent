@@ -130,7 +130,7 @@ Pemilik menyetujui K1–K14 di [mockup-tim-bot-suplemen.html](mockup-tim-bot-sup
 
 ## 8. Irisan Fase 35 (revisi)
 
-Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 35.3c 🔒 → 35.4 🔒 → 35.4b ∥ 35.5 → 35.5d → 35.6 → 35.6f 🔒 → 35.6d 🔒 ∥ 35.6e 🔒 → 35.7 → (35.5b, 35.6b, 35.6c, 35.7b, 35.8, 35.8b) → 35.8c 🔒 → 35.9 → 35.10 ⏸ → 35.11 🔒` · Fase 39: 39.5b 🔒 → 39.5c 🔒
+Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 35.3c 🔒 → 35.4 🔒 → 35.4b ∥ 35.5 → 35.5d → 35.6 → 35.6f 🔒 → 35.6d 🔒 ∥ 35.6e 🔒 → 35.7 → (35.5b, 35.6b, 35.6c, 35.7b, 35.7c, 35.8, 35.8b) → 35.8c 🔒 → 35.9 → 35.10 ⏸ → 35.11 🔒` · Fase 39: 39.5b 🔒 → 39.5c 🔒
 
 | Irisan | Isi | Berkas | Selesai bila | Test | Sesi |
 |---|---|---|---|---|---|
@@ -155,6 +155,30 @@ Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 3
 | 35.10 ⏸ | ADR ruang tim (Orca Bot group: `replyMode` bot/all/mentions, thread, batas oper Bot↔Bot selaras Fase 39) | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
 | 35.11 🔒 | Ruang tim: satu chat tim, balasan sesuai `replyMode`, Stop per bot | `routers/bot_teams.py`, `components/bots/team-room.tsx` *(baru)* | Narator → video → auditor saling oper di satu ruang | Test replyMode, Stop | S-h |
 | 39.5c 🔒 *(Fase 39)* | **Boss = coordinator Team** memakai 39.2b dan `dispatch_bot` 39.5b: oper tugas hanya ke anggota Team sendiri; Full access = otomatis penuh, Auto = aksi berisiko minta izin, Manual/Plan = tiap oper minta izin; tanpa Boss↔Boss | `orchestration/`, `bot_policy.py` | Boss memecah dan mengoper tugas sesuai mode | Test per mode izin; panggilan ke Team lain ditolak | S-h |
+
+### 8.1 Pecahan 35.7b (keputusan pemilik 2026-12-22)
+
+Susunan (keputusan pemilik 2026-12-23): halaman Bot satu halaman panjang tanpa tab. Notifications adalah kartu di halaman itu; bagian Automation (35.6c) nanti juga kartu, bukan tab.
+
+| Irisan | Isi | Status |
+|---|---|---|
+| 35.7b | Notifikasi per Bot: bisukan, perlu izin atau jawaban, tugas selesai, tugas gagal; semua menyala secara bawaan; bisu dan jam tenang Team tetap berlaku | Dikerjakan |
+| 35.7c | Akses tamu per Bot lewat kanal (*Who can ask*) | **Menunggu ADR**; belum dimulai |
+
+Temuan yang mendasari pemecahan:
+
+- Daftar global (`telegram_allowed_ids`, `whatsapp_allowed_numbers`, `email_allowed_senders`) adalah identitas pemilik dengan hak penuh: menyetujui kartu izin, `/mode auto`, `/tim`; pairing menambah ke daftar itu. Daftar ini dan perilakunya tidak diubah.
+- Percakapan kanal hanya membawa `team_id`; `bot_id` kosong. Pesan kanal tidak pernah masuk ke Bot mana pun dan berjalan dengan kebijakan global.
+- Verifikasi pengirim email sudah ada: `email_gateway.authenticated()` menuntut `Authentication-Results` teratas dari `mx.google.com` dengan `dkim=pass` dan `dmarc=pass` yang selaras dengan domain pengirim, ditambah satu header `From`.
+
+Rancangan tamu yang diusulkan untuk ADR (belum disetujui):
+
+- Orang di `who_can_ask` sebuah Bot diterima sebagai **tamu** hanya untuk Bot itu: percakapan terpisah ber-`bot_id` dengan kebijakan Bot.
+- Tamu tidak punya perintah garis miring, tidak bisa menyetujui kartu (kartu menunggu di desktop), dan tidak memakai Auto.
+- Isi pesan tamu ditandai tidak tepercaya. Memori pemilik, Team, dan Bot tidak masuk prompt; chat pemilik tidak terbaca.
+- Satu identitas per kanal hanya pada satu Bot aktif. Daftar diubah hanya oleh pemilik di desktop; nomor dan alamat dinormalkan; identitas tidak masuk log biasa.
+- Daftar yang sudah tersimpan tidak boleh aktif tanpa konfirmasi ulang pemilik.
+- Ini **memperluas** permukaan masuk dibanding sekarang, berlawanan dengan syarat "daftar per Bot hanya mempersempit"; karena itu perlu ADR.
 
 Tempelan audit 35.5b, 35.6b, 35.6c, 35.7b, dan 35.8 tetap ada, tetapi kini berlingkup per tim; nilai bawaannya diambil dari tim.
 

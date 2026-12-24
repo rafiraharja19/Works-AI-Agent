@@ -70,3 +70,18 @@ describe("JobsTab row actions (T-01, KU-1)", () => {
     expect(screen.getAllByRole("button", { name: "New scheduled task" })).toHaveLength(1);
   });
 });
+
+describe("JobsTab Full access (31d.2)", () => {
+  it("offers Full access, warns about it, and sends it with the new task", async () => {
+    const calls = await openForm();
+    pickOption("Repeat", "Every day");
+    fireEvent.change(screen.getByRole("textbox", { name: "Time" }), { target: { value: "07:15" } });
+    fireEvent.blur(screen.getByRole("textbox", { name: "Time" }));
+    pickOption("How it works unattended", "Full access: never ask");
+    expect(screen.getByText(/never asks before acting/)).toBeTruthy();
+    expect(screen.queryByText(/wait for your approval/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create task" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/schedule/jobs")).toBe(true));
+    expect(calls.find((call) => call.key === "POST /api/schedule/jobs")?.body).toMatchObject({ mode: "full_access" });
+  });
+});

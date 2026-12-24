@@ -283,7 +283,7 @@ async function suite(theme) {
   check("pembatas goal ada di akhir giliran (G3): sesudah ringkasan giliran dan baris belajar", await ev(`(() => { const d = document.querySelector("[data-goal-divider]"); const s = document.querySelector("[data-turn-summary]"); const l = document.querySelector("[data-learning-rows]"); const f = Node.DOCUMENT_POSITION_FOLLOWING; return !!d && (!s || !!(s.compareDocumentPosition(d) & f)) && (!l || !!(l.compareDocumentPosition(d) & f)); })()`));
   await click(`document.querySelector("[data-activity-group] > button")`);
   await sleep(300);
-  check("memory_search tampil sebagai 'Recalled 2 memories' dengan Open Knowledge", await ev(`(() => { const t = document.querySelector("[data-activity-group]")?.innerText ?? ""; return /Recalled 2 memories/.test(t) && /Open Knowledge/.test(t); })()`));
+  check("memory_search tampil sebagai 'Recalled 2 memories' dengan Open Memory", await ev(`(() => { const t = document.querySelector("[data-activity-group]")?.innerText ?? ""; return /Recalled 2 memories/.test(t) && /Open Memory/.test(t); })()`));
   check("grup yang berjalan tanpa izin memakai lencana Auto", await ev(`!!document.querySelector("[data-auto-badge]")`));
   check("preferensi: 'Saved preference: Language: Indonesian' dengan Undo", await ev(`/Saved preference: Language: Indonesian/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "") && /Undo/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`));
   check("belajar otomatis ditarik ulang: 'Remembered: Suka kopi' dengan Undo", await ev(`/Remembered: Suka kopi/.test(document.querySelector("[data-learning-rows]")?.innerText ?? "")`), String(await ev(`document.querySelector("[data-learning-rows]")?.innerText ?? null`)));

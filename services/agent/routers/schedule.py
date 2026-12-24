@@ -33,7 +33,7 @@ class JobCreate(BaseModel):
     max_seconds: int = Field(default=600, ge=10, le=3600)
     max_steps: int = Field(default=4, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
-    mode: Literal["manual", "plan", "auto"] = "manual"  # Fase 18.5: Plan = meneliti lalu menyimpan rencana; Auto hanya dari desktop (pemilik membuat/mengubah job)
+    mode: Literal["manual", "plan", "auto", "full_access"] = "manual"  # Fase 18.5: Plan = meneliti lalu menyimpan rencana; Auto hanya dari desktop (pemilik membuat/mengubah job)
     team_id: Optional[str] = None
     bot_id: Optional[str] = None
 
@@ -49,7 +49,7 @@ class JobUpdate(BaseModel):
     max_seconds: Optional[int] = Field(default=None, ge=10, le=3600)
     max_steps: Optional[int] = Field(default=None, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
-    mode: Optional[Literal["manual", "plan", "auto"]] = None
+    mode: Optional[Literal["manual", "plan", "auto", "full_access"]] = None
     team_id: Optional[str] = None
     bot_id: Optional[str] = None
 

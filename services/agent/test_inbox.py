@@ -39,9 +39,9 @@ class InboxTests(InboxCase):
         kinds = {item["kind"]: item for item in body["items"]}
         self.assertEqual(set(kinds), {"skill", "mcp", "plugin"})
         self.assertEqual(body["count"], 3)
-        self.assertEqual(kinds["skill"]["link"], {"route": "knowledge", "tab": "skills"})
+        self.assertEqual(kinds["skill"]["link"], {"route": "knowledge", "tab": "waiting"})
         self.assertEqual(kinds["mcp"]["link"], {"route": "settings", "section": "access"})
-        self.assertEqual(kinds["plugin"]["link"], {"route": "settings", "section": "plugins"})
+        self.assertEqual(kinds["plugin"]["link"], {"route": "knowledge", "tab": "waiting"})
         self.assertTrue(all(item["actionable"] for item in body["items"]))
 
     def test_tool_candidates_show_their_blockers(self):
@@ -49,7 +49,7 @@ class InboxTests(InboxCase):
         with mock.patch("routers.supervisor.waiting_tool_cards", return_value=[card]):
             item = self.inbox()["items"][0]
         self.assertEqual((item["kind"], item["title"], item["detail"]), ("tool", "Tool: summer", "Not ready yet: penilai"))
-        self.assertEqual(item["link"], {"route": "knowledge", "tab": "skills"})
+        self.assertEqual(item["link"], {"route": "knowledge", "tab": "waiting"})
 
     def test_pending_question_links_to_its_conversation(self):
         conversation = create_conversation()

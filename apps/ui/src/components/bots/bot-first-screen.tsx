@@ -327,7 +327,8 @@ export function BotFirstScreen({
       onOpenSettings();
       return;
     }
-    void navigate({ to: "/settings", search: { section: "models" } });
+    const id = botId ?? resolvedBot?.id;
+    void navigate({ to: "/settings", search: { section: "teams", ...(id && resolvedTeam ? { team: resolvedTeam.id, bot: id } : {}) } });
   };
 
   const composer = (
@@ -353,7 +354,7 @@ export function BotFirstScreen({
   );
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-background">
+    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col bg-chat-bg">
       <div
         className="flex min-h-0 flex-1 flex-col overflow-y-auto transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none"
         style={{ paddingRight: boss.team && boss.open && docked ? railInsetPx(ITEMS_RAIL_WIDTH_PX) : 0 }}

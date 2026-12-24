@@ -27,11 +27,11 @@ describe("Automations pane (22.6-b)", () => {
     renderWithApp(<AutomationsSection />);
     const box = await screen.findByRole("switch", { name: "Pause automations" });
     expect(box.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByText(/Also in the tray menu, and as \/pause in Telegram and WhatsApp/)).toBeTruthy();
+    expect(screen.getByText(/and background programs started in Full access, in one step\. Also in the tray menu, and as \/pause in Telegram and WhatsApp/)).toBeTruthy();
     await waitFor(() => expect((box as HTMLButtonElement).disabled).toBe(false)); // sampai setelan terbaca
     fireEvent.click(box);
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ automation_paused: true }));
-    expect(await screen.findByText(/Tasks that are already running continue/)).toBeTruthy();
+    expect(await screen.findByText(/Running Full access tasks are stopped, and so are background programs started in Full access\./)).toBeTruthy();
     expect((await screen.findByRole("switch", { name: "Pause automations" })).getAttribute("aria-checked")).toBe("true");
   });
 

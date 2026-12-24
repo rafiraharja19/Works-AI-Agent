@@ -146,7 +146,7 @@ function RunCard({ run, profile, now, onStop }: { run: SubagentRun; profile?: Su
       data-status={run.status}
       data-active={highlighted ? "" : undefined}
       data-state={open ? "open" : "closed"}
-      className={cn("overflow-hidden rounded-xl border-hairline bg-background transition-colors duration-(--duration-fast) motion-reduce:transition-none", highlighted && "border-accent")}
+      className={cn("overflow-hidden rounded-xl border-rail bg-chat-surface transition-colors duration-(--duration-fast) motion-reduce:transition-none", highlighted && "border-accent")}
     >
       <div className="relative">
         <UnstyledButton type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface", running && "pr-11")}>
@@ -226,7 +226,7 @@ export function SubagentsCard({ conversationId, pending }: { conversationId: str
         <RunCard key={run.id} run={run} profile={profileOf(run)} now={now} onStop={(id) => stop.mutate(id)} />
       ))}
       {finished.length > 0 ? (
-        <section aria-label="Subagents" data-subagent-group="" data-state={groupOpen ? "open" : "closed"} className="overflow-hidden rounded-xl border-hairline bg-background">
+        <section aria-label="Subagents" data-subagent-group="" data-state={groupOpen ? "open" : "closed"} className="overflow-hidden rounded-xl border-rail bg-chat-surface">
           <UnstyledButton type="button" aria-expanded={groupOpen} onClick={() => setGroupOpen((v) => !v)} className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 text-left text-callout text-foreground hover:bg-surface">
             <span aria-hidden="true" className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-surface text-muted-foreground">
               <Users className="size-[13px]" />

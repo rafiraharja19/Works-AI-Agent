@@ -1,0 +1,126 @@
+OK    terang-190 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    terang-190 All: tema dan lebar terpasang - light 189
+OK    terang-190 All: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    terang-190 All: garis 2px hanya di yang aktif - [["rgb(10, 10, 10)","2px"]]
+OK    terang-190 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    terang-190 All: tooltip ikon
+OK    terang-190 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    terang-190 WhatsApp: tema dan lebar terpasang - light 189
+OK    terang-190 WhatsApp: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    terang-190 WhatsApp: garis 2px hanya di yang aktif - [["rgb(10, 10, 10)","2px"]]
+OK    terang-190 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    terang-190 WhatsApp: tooltip ikon
+OK    terang-245 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    terang-245 All: tema dan lebar terpasang - light 244
+OK    terang-245 All: tidak terpotong, satu baris - [[44,14,15],[44,14,14],[44,14,14],[44,14,14],[44,14,14]]
+OK    terang-245 All: garis 2px hanya di yang aktif - [["rgb(10, 10, 10)","2px"]]
+OK    terang-245 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    terang-245 All: tooltip ikon
+OK    terang-245 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    terang-245 WhatsApp: tema dan lebar terpasang - light 244
+OK    terang-245 WhatsApp: tidak terpotong, satu baris - [[44,14,15],[44,14,14],[44,14,14],[44,14,14],[44,14,14]]
+OK    terang-245 WhatsApp: garis 2px hanya di yang aktif - [["rgb(10, 10, 10)","2px"]]
+OK    terang-245 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    terang-245 WhatsApp: tooltip ikon
+OK    terang-360 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    terang-360 All: tema dan lebar terpasang - light 359
+OK    terang-360 All: tidak terpotong, satu baris - [[67,14,15],[67,14,14],[67,14,14],[67,14,14],[67,14,14]]
+OK    terang-360 All: garis 2px hanya di yang aktif - [["rgb(10, 10, 10)","2px"]]
+OK    terang-360 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    terang-360 All: tooltip ikon
+OK    terang-360 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    terang-360 WhatsApp: tema dan lebar terpasang - light 359
+OK    terang-360 WhatsApp: tidak terpotong, satu baris - [[67,14,15],[67,14,14],[67,14,14],[67,14,14],[67,14,14]]
+OK    terang-360 WhatsApp: garis 2px hanya di yang aktif - [["rgb(10, 10, 10)","2px"]]
+OK    terang-360 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    terang-360 WhatsApp: tooltip ikon
+OK    gelap-190 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-190 All: tema dan lebar terpasang - dark 189
+OK    gelap-190 All: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    gelap-190 All: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-190 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-190 All: tooltip ikon
+OK    gelap-190 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-190 WhatsApp: tema dan lebar terpasang - dark 189
+OK    gelap-190 WhatsApp: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    gelap-190 WhatsApp: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-190 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-190 WhatsApp: tooltip ikon
+OK    gelap-245 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-245 All: tema dan lebar terpasang - dark 244
+OK    gelap-245 All: tidak terpotong, satu baris - [[44,14,15],[44,14,14],[44,14,14],[44,14,14],[44,14,14]]
+OK    gelap-245 All: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-245 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-245 All: tooltip ikon
+OK    gelap-245 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-245 WhatsApp: tema dan lebar terpasang - dark 244
+OK    gelap-245 WhatsApp: tidak terpotong, satu baris - [[44,14,15],[44,14,14],[44,14,14],[44,14,14],[44,14,14]]
+OK    gelap-245 WhatsApp: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-245 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-245 WhatsApp: tooltip ikon
+OK    gelap-360 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-360 All: tema dan lebar terpasang - dark 359
+OK    gelap-360 All: tidak terpotong, satu baris - [[67,14,15],[67,14,14],[67,14,14],[67,14,14],[67,14,14]]
+OK    gelap-360 All: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-360 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-360 All: tooltip ikon
+OK    gelap-360 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-360 WhatsApp: tema dan lebar terpasang - dark 359
+OK    gelap-360 WhatsApp: tidak terpotong, satu baris - [[67,14,15],[67,14,14],[67,14,14],[67,14,14],[67,14,14]]
+OK    gelap-360 WhatsApp: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-360 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-360 WhatsApp: tooltip ikon
+OK    krem-190 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    krem-190 All: tema dan lebar terpasang - tasku-light 189
+OK    krem-190 All: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    krem-190 All: garis 2px hanya di yang aktif - [["rgb(26, 22, 16)","2px"]]
+OK    krem-190 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    krem-190 All: tooltip ikon
+OK    krem-190 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    krem-190 WhatsApp: tema dan lebar terpasang - tasku-light 189
+OK    krem-190 WhatsApp: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    krem-190 WhatsApp: garis 2px hanya di yang aktif - [["rgb(26, 22, 16)","2px"]]
+OK    krem-190 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    krem-190 WhatsApp: tooltip ikon
+OK    krem-245 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    krem-245 All: tema dan lebar terpasang - tasku-light 244
+OK    krem-245 All: tidak terpotong, satu baris - [[44,14,15],[44,14,14],[44,14,14],[44,14,14],[44,14,14]]
+OK    krem-245 All: garis 2px hanya di yang aktif - [["rgb(26, 22, 16)","2px"]]
+OK    krem-245 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    krem-245 All: tooltip ikon
+OK    krem-245 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    krem-245 WhatsApp: tema dan lebar terpasang - tasku-light 244
+OK    krem-245 WhatsApp: tidak terpotong, satu baris - [[44,14,15],[44,14,14],[44,14,14],[44,14,14],[44,14,14]]
+OK    krem-245 WhatsApp: garis 2px hanya di yang aktif - [["rgb(26, 22, 16)","2px"]]
+OK    krem-245 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    krem-245 WhatsApp: tooltip ikon
+OK    krem-360 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    krem-360 All: tema dan lebar terpasang - tasku-light 359
+OK    krem-360 All: tidak terpotong, satu baris - [[67,14,15],[67,14,14],[67,14,14],[67,14,14],[67,14,14]]
+OK    krem-360 All: garis 2px hanya di yang aktif - [["rgb(26, 22, 16)","2px"]]
+OK    krem-360 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    krem-360 All: tooltip ikon
+OK    krem-360 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    krem-360 WhatsApp: tema dan lebar terpasang - tasku-light 359
+OK    krem-360 WhatsApp: tidak terpotong, satu baris - [[67,14,15],[67,14,14],[67,14,14],[67,14,14],[67,14,14]]
+OK    krem-360 WhatsApp: garis 2px hanya di yang aktif - [["rgb(26, 22, 16)","2px"]]
+OK    krem-360 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    krem-360 WhatsApp: tooltip ikon
+OK    gelap-kontras-190 All: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-kontras-190 All: tema dan lebar terpasang - dark 189
+OK    gelap-kontras-190 All: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    gelap-kontras-190 All: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-kontras-190 All: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-kontras-190 All: tooltip ikon
+OK    gelap-kontras-190 WhatsApp: urutan - All,Desktop,WhatsApp,Telegram,Email
+OK    gelap-kontras-190 WhatsApp: tema dan lebar terpasang - dark 189
+OK    gelap-kontras-190 WhatsApp: tidak terpotong, satu baris - [[33,14,15],[33,14,14],[33,14,14],[33,14,14],[33,14,14]]
+OK    gelap-kontras-190 WhatsApp: garis 2px hanya di yang aktif - [["rgb(240, 240, 240)","2px"]]
+OK    gelap-kontras-190 WhatsApp: tanpa latar, garis tipis di bawah baris - 0.8px
+OK    gelap-kontras-190 WhatsApp: tooltip ikon
+OK    latar berubah antar tema - rgb(255, 255, 255) rgb(10, 10, 10) rgb(243, 236, 220)
+OK    hover: warna teks utama, tanpa latar dan tanpa garis - {"name":"Telegram","title":"Telegram","checked":false,"top":427,"color":"rgb(10, 10, 10)","bg":"rgba(0, 0, 0, 0)","line":"rgba(0, 0, 0, 0)","lineH":"2px","fits":true,"sizes":[44,14,14]}
+OK    papan ketik ArrowRight memilih Desktop
+OK    papan ketik ArrowLeft memilih All
+OK    tanpa cincin fokus
+LULUS: 0 gagal

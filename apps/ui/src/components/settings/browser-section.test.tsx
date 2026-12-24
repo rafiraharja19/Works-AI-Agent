@@ -72,7 +72,7 @@ describe("Browser & vault pane", () => {
     renderWithApp(<BrowserSection />);
     expect(await screen.findByText("Not found")).toBeTruthy();
     expect(screen.getByText("Not connected")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Knowledge › Skills & tools" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Skills & tools" })).toBeTruthy();
     expect((screen.getByRole("switch", { name: "Allow Works to use a browser" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

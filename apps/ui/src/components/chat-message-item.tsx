@@ -6,7 +6,7 @@ import { ActivityGroup } from "@/components/activity/activity-group";
 import { ReasoningRow, ThinkingIndicator } from "@/components/activity/reasoning-row";
 import { DelegationRows } from "@/components/activity/delegation-rows";
 import { ApprovalRow } from "@/components/activity/approval-row";
-import { SteerNote } from "@/components/activity/steer-note";
+import { ContextNote, SteerNote } from "@/components/activity/steer-note";
 import { TurnSummary } from "@/components/activity/turn-summary";
 import { LearningRows } from "@/components/activity/learning-rows";
 import { ChatFileChanges } from "@/components/chat-file-changes";
@@ -169,6 +169,7 @@ export function ChatMessageItem({
       {m.role === "user" && (
         <MessageAttachmentTiles attachments={m.attachments} fileNames={m.fileNames} />
       )}
+      {m.contextNote && <ContextNote text={m.contextNote} />}
       {plainWait && !reasoning && <ThinkingIndicator />}
       {reasoning && reasoningTop && <ReasoningRow reasoning={reasoning} streaming={streaming} />}
       {m.role === "bot" && topBlocks.map((block) => <Fragment key={`activity-${block.items[0]!.id}`}>{renderBlock(block)}</Fragment>)}

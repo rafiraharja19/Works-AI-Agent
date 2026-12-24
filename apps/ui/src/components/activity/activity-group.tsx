@@ -6,7 +6,7 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { notify } from "@/lib/notify";
 import { useToolActivityView } from "@/lib/tool-activity-view";
 import { currentActivityCommand, subscribeActivityCommand } from "@/lib/activity-collapse";
-import { failureText, groupLabelParts, listedCount, mcpTitle } from "@/lib/activity/label";
+import { failureText, refusalText, groupLabelParts, listedCount, mcpTitle, withoutRepeatedRefusal } from "@/lib/activity/label";
 import { AUTO_CLOSE_MS, collapseRepeats, formatStepDuration, keepsOpen, recalledCount, summarizeGroup, type ToolActivityItem, type ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = {
@@ -49,9 +49,9 @@ export function useActivityCommand(apply: (open: boolean) => void): void {
 const restOpen = (item: ToolActivityItem) => item.kind !== "shell" && item.kind !== "read";
 
 /** Buka/tutup isi satu kartu: terbuka selama berjalan atau error; selesai OK kembali ke bawaan jenisnya ±600 ms kemudian; pilihan pengguna menang. */
-function useRowOpen(item: ToolActivityItem): [boolean, () => void] {
-  const keeps = keepsOpen(item);
-  const rest = restOpen(item);
+function useRowOpen(item: ToolActivityItem, closed = false): [boolean, () => void] {
+  const keeps = !closed && keepsOpen(item);
+  const rest = !closed && restOpen(item);
   const [held, setHeld] = useState(keeps || rest);
   const [manual, setManual] = useState<boolean | null>(null);
   useActivityCommand(setManual);
@@ -123,9 +123,12 @@ function RowTitle({ item, summary }: { item: ToolActivityItem; summary: string }
 
 /** Satu kartu langsung di bawah grup (G4a): kepala = ikon status, judul, "(×N)", exit/galat, durasi; isi hanya bila ada rincian. */
 function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivityItem; repeat: number; durationMs: number; showTitle: boolean }) {
-  const [open, toggle] = useRowOpen(item);
+  // Penolakan sudah dijelaskan satu kalimat: rincian tertutup, dan dibuang bila isinya hanya kalimat yang sama.
+  const refusal = refusalText(item);
+  const detail = withoutRepeatedRefusal(item, refusal);
+  const [open, toggle] = useRowOpen(item, !!refusal);
   const bodyId = useId();
-  const hasBody = hasCardBody(item);
+  const hasBody = hasCardBody(detail);
   const running = item.status === "running";
   const failed = item.status === "error";
   const elapsed = useElapsed(running);
@@ -134,9 +137,9 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
   const shellOk = item.kind === "shell" && item.status === "ok";
   const cancelled = item.status === "cancelled";
   const Icon = shellOk ? Check : failed ? X : cancelled ? Square : ICONS[item.kind];
-  const failure = failed ? failureText(item) : null;
+  const failure = failed && !refusal ? failureText(item) : null;
   const cardClass = `my-1.5 ml-5 overflow-hidden bg-background border-hairline ${failed ? "rounded-l-none rounded-r-lg border-l-3! border-l-destructive!" : "rounded-lg"}`;
-  if (!showTitle) {
+  if (!showTitle && !refusal) {
     // Satu tool MCP dalam grupnya: judul, status, dan durasi sudah di header grup; kartu hanya memuat rincian.
     return (
       <li data-activity-row={item.kind} data-status={item.status}>
@@ -175,9 +178,10 @@ function ActivityRow({ item, repeat, durationMs, showTitle }: { item: ToolActivi
           )}
           <CopyButton text={copyText(item)} />
         </div>
+        {refusal ? <p data-refusal="" className="px-3 pb-2 activity-detail-text text-destructive-text">{refusal}</p> : null}
         {hasBody && open ? (
           <div id={bodyId} className="border-t border-border">
-            <ActivityCardBody item={item} />
+            <ActivityCardBody item={detail} />
           </div>
         ) : null}
       </div>
@@ -222,8 +226,8 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
         )}
         {item.auto ? <span data-auto-badge="" className="rounded-full border-hairline px-1.5 activity-detail-text">Auto</span> : null}
         {n > 0 ? (
-          <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
-            Open Knowledge
+          <UnstyledButton type="button" onClick={() => (window.location.hash = "#/memory")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
+            Open Memory
           </UnstyledButton>
         ) : null}
       </div>

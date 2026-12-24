@@ -28,6 +28,7 @@ import run_context
 import skill_requirements
 import tool_registry
 import untrusted
+import work_mode
 from tool_activity import ActivityTracker
 from providers.tools import FunctionDeclaration, Tool
 from store import audit
@@ -627,11 +628,22 @@ def run_subagent(
         conversation_id=parent.conversation_id,
         max_steps=profile["max_steps"],
         cancel_event=parent.cancel_event,
+        hard_stop=parent.hard_stop,
         subagent=True,
         work_mode=parent.work_mode,
         side_chat_id=parent.side_chat_id,
         is_side_chat=parent.is_side_chat,
+        team_id=parent.team_id,
+        bot_id=parent.bot_id,
+        bot_policy=parent.bot_policy,
+        route=parent.route,
+        # Full access anak mengikuti giliran induk: mode awal dan taint induk ikut turun (31d.1).
+        outcome={key: parent.outcome[key] for key in (work_mode.TURN_MODE_KEY, run_context.TAINT_KEY) if key in parent.outcome},
     )
+    policy = parent.bot_policy
+    if policy is not None:  # subagen tidak boleh lebih luas daripada Bot induknya (31d.1); folder dan mode ikut lewat context
+        tool_names = [name for name in tool_names if policy.allows_declared_tool(name)]
+        profile = {**profile, "skills": [name for name in profile.get("skills") or [] if policy.allows_skill(name)]}
     task = task_title(instruction)
     outcome: dict[str, Any] = {"profile": profile["id"], "status": "failed", "run_id": row["id"], "task": task}
     stop_event = _STOPS.setdefault(row["id"], threading.Event())
@@ -694,6 +706,8 @@ def run_subagent(
                     time.sleep(min(float(item[1]), 5.0))
         finally:
             run_context._current.reset(token)
+            if context.outcome.get(run_context.TAINT_KEY) and parent.task_id:  # hasil anak kembali ke induk: taint ikut naik (lemah)
+                parent.outcome.setdefault(run_context.TAINT_KEY, run_context.EXTERNAL_TAINT + "subagent")
             close = getattr(stream, "close", None)
             if close is not None:
                 close()

@@ -300,7 +300,7 @@ Semua Keputusan terbuka §5 dijawab pemilik lewat tanya-jawab di sesi audit. Tek
 | K-11 | Perangkat lama tetap bisa menyetujui; perangkat baru memilih saat pairing, bawaan "can approve" | ya |
 | K-12 | ADR dan spike di HP pemilik dulu | ya |
 | K-13 | OSV tidak terjangkau: lanjut dengan peringatan; advisori `MAL-` selalu menolak | ya |
-| K-14 | Henti darurat mencakup jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh | ya |
+| K-14 | Henti darurat mencakup jadwal, proactive, webhook, belajar latar, pesan masuk kanal; tugas berjalan tidak dibunuh. Pengecualian (disetujui 2026-12-23, [ADR 31d](adr-31d-full-access.md)): tugas yang sedang Full access ikut dihentikan | ya |
 | K-15 | Diagnostik hanya-baca, dijalankan manual | ya |
 | K-16 | Brave Search API sebagai cadangan | ya |
 | K-17 | Opsi 1 digabung opsi 3: notifikasi pada 80% dan 100%; pada 100% pemicu otomatis berhenti, chat yang diketik tetap jalan | ya (notifikasi sudah ada di 22.6-d) |
