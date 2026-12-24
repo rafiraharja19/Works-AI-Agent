@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetLocalPullStore } from "@/components/settings/local-model-catalog";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import type { LocalCatalogModel, LocalModelsResponse, ModelEntry, Provider, ProviderPreset } from "@/lib/settings-api";
+import { fullBleedLines } from "@/test/card-lines";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -199,6 +200,16 @@ describe("Get Ollama models accordion and specs", () => {
     expect(screen.getByText("1 of 3")).toBeTruthy();
     expect(screen.getByText("llama3.2:1b")).toBeTruthy();
     expect(screen.getByText("Installed")).toBeTruthy();
+  });
+});
+
+describe.skip("card separators are inset (K1)", () => {
+  it("has no full-width line in the Ollama catalog card", async () => {
+    setupPane();
+    const { container } = renderWithApp(<ProvidersSection />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /qwen2\.5-coder:7b.*needs 8 GB RAM/ }));
+    expect(fullBleedLines(container)).toEqual([]);
   });
 });
 

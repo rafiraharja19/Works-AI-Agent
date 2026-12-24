@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProvidersSection } from "@/components/settings/providers-section";
 import type { ModelEntry } from "@/lib/settings-api";
+import { fullBleedLines } from "@/test/card-lines";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -312,6 +313,26 @@ describe("Providers card and catalog frame", () => {
     fireEvent.click(screen.getByRole("button", { name: /^a-2/ }));
     const group2 = await screen.findByRole("radiogroup", { name: "Price source" });
     expect(within(group2).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Manual", "models.dev"]);
+  });
+});
+
+describe.skip("card separators are inset (K1)", () => {
+  it("has no full-width line on the list page, with roles, a model and Advanced open", async () => {
+    backend(models(10, 1));
+    const { container } = renderWithApp(<ProvidersSection />);
+    await screen.findByRole("heading", { name: "Other keys" });
+    fireEvent.click((await screen.findAllByRole("button", { name: "Fallbacks" }))[0]!);
+    fireEvent.click(header("Alpha"));
+    fireEvent.click(screen.getByRole("button", { name: /^a-1/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Advanced/ }));
+    expect(fullBleedLines(container)).toEqual([]);
+  });
+
+  it("has no full-width line on a provider page", async () => {
+    backend(models(2, 0));
+    const { container } = renderWithApp(<ProvidersSection providerId="alpha" />);
+    fireEvent.click(await screen.findByRole("button", { name: /^a-1/ }));
+    expect(fullBleedLines(container)).toEqual([]);
   });
 });
 
