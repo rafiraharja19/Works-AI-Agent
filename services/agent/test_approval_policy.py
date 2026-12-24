@@ -82,6 +82,29 @@ class HardBlocklistTests(PolicyCase):
         "gci C:\\ -r && rm -r build", "gci ~ -r 2>&1; ri dist -r",
     ]
 
+    # audit #1115 S1: ejaan Git Bash dan cmd yang lolos, padahal Bash milik CLI memakainya
+    POSIX_HOME = "/" + HOME[0].lower() + HOME[2:].replace("\\", "/")
+    BLOCKED += [
+        f"rm -rf '{POSIX_HOME}'", f"rm -rf '{POSIX_HOME}/*'", "rm -rf /c", "rm -rf /c/", "rm -rf /c/Windows", "rm -rf /C/Users",
+        "rm -rf '/c/Program Files (x86)'", "rm -rf /mnt/c/Windows", "rm -rf /cygdrive/c/Windows", "rm -rf ${HOME}", "rm -rf ${HOME}/*",
+        "rm -rf ~/.", "rm -rf ~/./", "rm -rf $HOME/./*", "rm -rf /.", "rm -rf //", "rd /s/q C:\\", "del /s/q/f c:\\*.*", "cmd /c \"rd /s/q C:\\\"",
+        "Remove-Item $env:SystemRoot -Recurse", "Remove-Item -Recurse ${env:windir}", "Remove-Item $env:ProgramData -Recurse -Force",
+        "Remove-Item $env:SystemDrive\\ -Recurse", "rd /s /q %SystemRoot%", "rd /s /q \"%ProgramFiles(x86)%\"",
+        "(Get-ChildItem C:\\ -Recurse) | Remove-Item", "(gci ~ -r) | ri", "@(gci $HOME -r) | rm", "$(rm -rf /)", "(Remove-Item C:\\ -Recurse)",
+        "find ~ -delete", "find / -delete", "find /c/Users -exec rm -rf {} +", "sudo find -L /c/Windows -type f -delete", "find $HOME/ -execdir rm {} ;",
+        "Get-ChildItem C:\\ -Recurse -Filter * | Remove-Item", "gci ~ -r -Include *.* | ri", "gci C:\\ -Filter Win* | rm -r",
+        "gci C:\\ -Include *.tmp | Remove-Item -Recurse",
+    ]
+    ALLOWED += [
+        "rm -rf /c/Users/saya/proyek/build", f"rm -rf '{POSIX_HOME}/proyek/build'", "rm -rf ${HOME}/proyek/build", "rm -rf ./.cache",
+        "rd /s/q build", "rmdir /s /q build", "dir /s /b build | del", "Remove-Item $env:TEMP\\x -Recurse", "Remove-Item $env:SystemRootBackup -Recurse",
+        "(Get-ChildItem build -Recurse) | Remove-Item", "find . -delete", "find ./src -name '*.pyc' -delete", "find ~ -name x.txt", "find build -exec rm {} ;",
+        "ls /c/Windows", "echo $(ls ~)",
+        # R1: daftar tersaring lewat pipa bukan hapus seisi folder
+        "Get-ChildItem $env:USERPROFILE -Recurse -Filter *.pyc | Remove-Item", "gci ~ -r -Include *.pyc,*.tmp | ri",
+        "gci C:\\ -rec -Filter:*.log | Remove-Item -Force", "gci ~ -r -filt thumbs.db | % { Remove-Item $_.FullName }",
+    ]
+
     def test_dangerous_commands_are_blocked(self):  # C12-04
         for command in self.BLOCKED:
             with self.subTest(command):

@@ -52,11 +52,19 @@ _PREFIXES = frozenset({"sudo", "doas", "nohup", "time", "call", "exec", "command
 _INLINE_FLAGS = frozenset({"-c", "-command", "/c", "/k", "-lc"})
 _DELETE_COMMANDS = frozenset({"rm", "del", "erase", "rd", "rmdir", "remove-item", "ri"})
 _RECURSIVE_FLAGS = frozenset({"-r", "-recurse", "/s", "--recursive"})
-_ROOT_TARGET = re.compile(r"^(?:/|/\*|(?:~|\$home|\$env:userprofile|\$\{env:userprofile\}|%userprofile%)(?:[\\/](?:\*(?:\.\*)?)?)?)$", re.IGNORECASE)
+_ROOT_TARGET = re.compile(r"^(?:/|/\*|(?:~|\$home|\$\{home\}|\$env:userprofile|\$\{env:userprofile\}|%userprofile%)(?:[\\/](?:\*(?:\.\*)?)?)?)$", re.IGNORECASE)
 _WINDOWS_TARGET = re.compile(
     r"^[a-z]:[\\/]?(?:\*(?:\.\*)?)?$|^[a-z]:[\\/](?:windows(?:[\\/]system32)?|users|program files(?: \(x86\))?|programdata)[\\/]?(?:\*(?:\.\*)?)?$",
     re.IGNORECASE,
 )
+# Ejaan lain untuk tempat yang sama, disamakan dulu: ``/c/...`` (Git Bash, MSYS, WSL, Cygwin) dan variabel folder sistem (PowerShell, cmd).
+_POSIX_DRIVE = re.compile(r"^(?:/mnt|/cygdrive)?/([a-z])(?=/|$)", re.IGNORECASE)
+_SYSTEM_VAR = re.compile(r"^(?:\$env:|\$\{env:|%)(systemroot|windir|programfiles(?:\(x86\))?|programdata|systemdrive|homedrive)[}%]?(?=[\\/]|$)", re.IGNORECASE)
+_SYSTEM_FOLDERS = {"systemroot": "c:/windows", "windir": "c:/windows", "programfiles": "c:/program files", "programfiles(x86)": "c:/program files (x86)",
+                   "programdata": "c:/programdata", "systemdrive": "c:", "homedrive": "c:"}
+_CMD_STYLE = frozenset({"del", "erase", "rd", "rmdir", "dir"})
+_CMD_FLAGS = re.compile(r"(?:/[a-z?](?::[^/\\]*)?)+", re.IGNORECASE)  # ``/s/q``: satu token, beberapa bendera
+_FILTERED = re.compile(r"[^\\/]*\.[a-z0-9_]+", re.IGNORECASE)  # ``*.pyc``, ``thumbs.db``; bukan ``*``, ``*.*``, atau ``Win*``
 _FORK_BOMB = re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:")
 # Hapus lewat pipa: tahap awal mendaftar akar drive atau folder pengguna, tahap sesudahnya menghapus.
 _LIST_COMMANDS = frozenset({"get-childitem", "gci", "ls", "dir", "get-item", "gi"})
@@ -120,14 +128,27 @@ def _program(tokens: list[str]) -> tuple[str, list[str]]:
         return "", []
     name = re.split(r"[\\/]", tokens[index])[-1].lower()
     name = name[:-4] if name.endswith((".exe", ".com", ".cmd", ".bat")) else name
-    return name, tokens[index + 1 :]
+    args = [_unwrap(arg) for arg in tokens[index + 1 :]]
+    return name.lstrip("@$({"), args
+
+
+def _unwrap(arg: str) -> str:
+    """``C:\\)`` dari ``(gci C:\\)`` menjadi ``C:\\``; kurung yang berpasangan (``Program Files (x86)``) tetap."""
+    while arg.endswith(")") and arg.count(")") > arg.count("("):
+        arg = arg[:-1]
+    return arg
 
 
 def _is_critical(arg: str) -> bool:
     target = re.sub(r"^-[A-Za-z]+:", "", arg)  # PowerShell: ``-Path:C:\``
+    target = _SYSTEM_VAR.sub(lambda match: _SYSTEM_FOLDERS[match[1].lower()], target.replace("\\", "/"))
+    target = _POSIX_DRIVE.sub(r"\1:", target)
+    target = re.sub(r"/{2,}", "/", target)
+    target = re.sub(r"/\.(?=/|$)", "", target) or "/"  # ``~/.`` dan ``/.``
     if _ROOT_TARGET.match(target) or _WINDOWS_TARGET.match(target):
         return True
-    folder = re.sub(r"(?:/\*(?:\.\*)?|/)$", "", target.replace("\\", "/"))
+    target = re.sub(r"^(?:\$\{home\}|\$home|~)(?=/|$)", lambda _: str(Path.home()).replace("\\", "/"), target, flags=re.IGNORECASE)
+    folder = re.sub(r"(?:/\*(?:\.\*)?|/)$", "", target)
     return folder.lower() == str(Path.home()).replace("\\", "/").lower()
 
 
@@ -136,9 +157,50 @@ def _recurses(name: str, args: list[str]) -> bool:
     return any(flag in _RECURSIVE_FLAGS or (len(flag) > 1 and "-recurse".startswith(flag)) or (name == "rm" and re.fullmatch(r"-[a-z]*r[a-z]*", flag) is not None) for flag in flags)
 
 
+def _cmd_args(name: str, args: list[str]) -> tuple[list[str], list[str]]:
+    """``(bendera dipecah, argumen yang bisa berupa target)``: di perintah gaya cmd, ``/s`` adalah bendera, bukan drive S:."""
+    if name not in _CMD_STYLE:
+        return args, args
+    flags = [part for arg in args if _CMD_FLAGS.fullmatch(arg) for part in re.findall(r"/[^/]+", arg)]
+    targets = [arg for arg in args if not _CMD_FLAGS.fullmatch(arg)]
+    return flags + targets, targets
+
+
+def _find_deletes(args: list[str]) -> bool:
+    """``find <akar> ... -delete`` atau ``-exec rm``. Saringan ``-name`` tidak meringankan: ragu = tolak."""
+    roots: list[str] = []
+    for arg in args:
+        if arg in ("-H", "-L", "-P") and not roots:
+            continue
+        if arg.startswith("-") or arg in ("(", "!"):
+            break
+        roots.append(arg)
+    deletes = "-delete" in args or any(flag in ("-exec", "-execdir") and _program([after])[0] in _DELETE_COMMANDS for flag, after in zip(args, args[1:]))
+    return deletes and any(map(_is_critical, roots))
+
+
+def _filtered(args: list[str], recursed: bool) -> bool:
+    """Daftar tersaring (``-Filter *.pyc``, ``-Include``) bukan "seisi folder". ``-Include`` tanpa rekursi diabaikan PowerShell."""
+    for index, arg in enumerate(args):
+        flag, _, value = arg.partition(":")
+        flag = flag.lower()
+        is_filter = len(flag) > 3 and "-filter".startswith(flag)
+        if not is_filter and not (recursed and len(flag) > 2 and "-include".startswith(flag)):
+            continue
+        value = value or (args[index + 1] if index + 1 < len(args) else "")
+        if all(_FILTERED.fullmatch(part.strip()) for part in value.split(",")):
+            return True
+    return False
+
+
+# shortcut: teks saja. ``cd ~ && rm -rf .``, ``[IO.Directory]::Delete``, dan variabel buatan sendiri lolos; penjaganya kartu persetujuan.
 def _segment_reason(name: str, args: list[str]) -> Optional[str]:
     lowered = [arg.lower() for arg in args]
-    if name in _DELETE_COMMANDS and _recurses(name, args) and any(_is_critical(arg) for arg in args):
+    if name in _DELETE_COMMANDS:
+        flags, targets = _cmd_args(name, args)
+        if _recurses(name, flags) and any(map(_is_critical, targets)):
+            return "delete_root"
+    if name == "find" and _find_deletes(args):
         return "delete_root"
     if name == "format-volume" or (name == "format" and any(re.fullmatch(r"[a-z]:\\?", arg, re.IGNORECASE) for arg in args)):
         return "format_drive"
@@ -170,12 +232,14 @@ def _scan(command: str, depth: int = 0) -> Optional[str]:
         if not piped:
             critical = recursed = False
         deletes = name in _DELETE_COMMANDS or (name in _EACH_COMMANDS and _DELETE_WORD.search(" ".join(args)) is not None)
-        if critical and deletes and (recursed or _recurses(name, args)):
+        if critical and deletes and (recursed or _recurses(name, _cmd_args(name, args)[0])):
             return "delete_root"
         if name in _LIST_COMMANDS:
-            critical = critical or any(_is_critical(arg) for arg in args)
-            flags = [arg.lower().split(":")[0] for arg in args]  # ``-s`` alias -Recurse; ``-Depth`` menyiratkannya
-            recursed = recursed or _recurses(name, args) or any(flag == "-s" or (len(flag) > 3 and "-depth".startswith(flag)) for flag in flags)
+            expanded, targets = _cmd_args(name, args)
+            flags = [arg.lower().split(":")[0] for arg in expanded]  # ``-s`` alias -Recurse; ``-Depth`` menyiratkannya
+            here = _recurses(name, expanded) or any(flag == "-s" or (len(flag) > 3 and "-depth".startswith(flag)) for flag in flags)
+            critical = critical or (any(map(_is_critical, targets)) and not _filtered(args, here))
+            recursed = recursed or here
         reason = _segment_reason(name, args)
         if reason:
             return reason
