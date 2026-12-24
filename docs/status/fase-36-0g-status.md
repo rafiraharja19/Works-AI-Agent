@@ -87,3 +87,9 @@ Status: **butir 1 sampai 5 selesai. Butir 6 (badan PR #1127 dan `ci-ok`) belum.*
 ### CI merah yang harus dibereskan lebih dulu
 - Run `51652214227` (`fe1956e2`), job `backend (shard 1/4)`: `KeyError: 'waiting_kind'` pada `test_conversations_store.py`, `test_waiting_conversations_carry_the_kind_of_their_main_card` (786 tes, 1 error).
 - Dugaan (belum direproduksi): tes tidak stabil. Baris terakhir tes mengambil `latest_conversation()["waiting_kind"]`, padahal baris "idle" tidak punya kunci itu. Bila "idle" yang terpilih sebagai percakapan terbaru, tes error. Perbaikan yang disarankan: pakai `.get("waiting_kind")` di sisi kiri, atau pastikan baris terbaru yang diharapkan.
+
+## 36.0h: sesi 4 (2026-12-25)
+
+- Angka tombol Activity dipindah ke samping ikon (28x43 px untuk satu angka, maksimum "99+"); tes backend `waiting_kind` dibuat pasti (20/20 lulus).
+- Lembar `ikon-gelap.png`, `ikon-terang.png`, `ikon-tombol.png` diperbarui. Badan PR #1127 mencakup 36.0g dan 36.0h.
+- Menunggu persetujuan screenshot pemilik; jangan merge sebelum itu.
