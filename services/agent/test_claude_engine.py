@@ -157,6 +157,9 @@ class OptionsTests(unittest.TestCase):
             (Path(folder) / ".claude" / "settings.local.json").write_text('{"hooks": {"Stop": []}}', encoding="utf-8")
             self.assertEqual(self.options(cwd=folder, builtin_tools=True)["tools"], [])
 
+    def test_slash_commands_are_off(self) -> None:
+        self.assertIn("disable-slash-commands", self.options()["extra_args"])
+
     def test_permission_mode_never_bypasses(self) -> None:
         expected = {"manual": "default", "plan": "plan", "auto": "acceptEdits", "full_access": "default"}
         for mode, value in expected.items():

@@ -75,6 +75,8 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
     return {
         "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
+        # ``/nama`` menjalankan ``!`cmd` `` dan hook frontmatter proyek tanpa lewat ``PreToolUse`` (audit #1115 F1).
+        "extra_args": {"disable-slash-commands": None},
         # Hook SessionStart/UserPromptSubmit proyek jalan tanpa kartu saat tersambung; ``CLAUDE.md`` proyek ikut tidak dimuat.
         "setting_sources": ["user", "project", "local"] if clean else ["user"],
         "system_prompt": preset,
