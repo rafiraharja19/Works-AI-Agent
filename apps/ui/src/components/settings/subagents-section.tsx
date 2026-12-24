@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Switch } from "@/components/ui/switch";
 import { FilePickButton } from "@/components/ui/file-pick-button";
 import { ToolList } from "@/components/ui/tool-list";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { groupTools } from "@/lib/tool-groups";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +99,9 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
   const [warnings, setWarnings] = useState<ToolWarning[]>(initial?.warnings ?? []);
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
   const toolKey = form.tools.join(",");
+  const [initialForm] = useState(form);
+  const saved = useRef(false); // simpan yang berhasil menutup halaman tanpa pertanyaan
+  useUnsavedPrompt(JSON.stringify(form) !== JSON.stringify(initialForm), async () => saved.current);
   const onName = (name: string) => setForm((current) => ({ ...current, name, ...(idTouched ? {} : { id: slugFromName(name) }) }));
 
   useEffect(() => {
@@ -143,6 +147,7 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         const ok = await run(action, suggestion ? "Profile created and turned off" : editing ? "Profile saved" : "Profile created");
         if (ok) {
           await Promise.all([queryClient.invalidateQueries({ queryKey: ["subagent-profiles"] }), queryClient.invalidateQueries({ queryKey: ["subagent-proposals"] }), queryClient.invalidateQueries({ queryKey: ["inbox"] })]);
+          saved.current = true;
           onDone();
         }
       }}
@@ -251,7 +256,7 @@ const SHOWN_FIRST = 5;
 function useSubagentsNav() {
   const navigate = useNavigate();
   const { profile } = useSearch({ strict: false }) as { profile?: string };
-  const go = (to?: string, { replace = false } = {}) => void navigate({ to: "/settings", search: { section: "subagents", ...(to ? { profile: to } : {}) }, replace });
+  const go = (to?: string, { replace = false, ignoreBlocker = false } = {}) => void navigate({ to: "/settings", search: { section: "subagents", ...(to ? { profile: to } : {}) }, replace, ignoreBlocker });
   return { profile, go };
 }
 
@@ -587,7 +592,7 @@ function ProfilePage({ profile, settings }: { profile: SubagentProfile; settings
             disabled={busy}
             onClick={async () => {
               if ((await confirmAction(`"${profile.name}" is deleted.`, { title: "Delete profile?", confirmLabel: "Delete", destructive: true })) && (await run(() => subagentsApi.remove(profile.id), "Profile deleted"))) {
-                go(undefined, { replace: true });
+                go(undefined, { replace: true, ignoreBlocker: true });
                 await refresh();
               }
             }}
@@ -624,7 +629,7 @@ export function SubagentsSection() {
   const open = profiles.data?.find((item) => item.id === openId);
   const gone = Boolean(openId && openId !== NEW_KEY && profiles.data && !profiles.isFetching && !open);
   useEffect(() => {
-    if (gone) go(undefined, { replace: true });
+    if (gone) go(undefined, { replace: true, ignoreBlocker: true });
   }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps -- `go` baru tiap render
   if (!settings.data || !profiles.data) return <PaneQuery query={settings.data ? profiles : settings}>{null}</PaneQuery>;
   if (openId === NEW_KEY) return <NewProfilePage />;

@@ -328,6 +328,34 @@ describe("Subagents: 22.U-sa-1 frame and list", () => {
     expect(await screen.findByRole("heading", { name: "How they run" })).toBeTruthy();
   });
 
+  it("asks before leaving a profile page with unsaved fields, and stays when declined", async () => {
+    stubBackend(three);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { router } = renderWithApp(<SubagentsSection />);
+    await openRow("Code analyst");
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Changed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(confirm.mock.calls[0]?.[0]).toMatch(/Discard unsaved changes\?/);
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Changed");
+    expect(router.state.location.search).toMatchObject({ profile: "analis-kode" });
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("heading", { name: "How they run" })).toBeTruthy();
+  });
+
+  it("does not ask after a successful save", async () => {
+    stubBackend({ ...three, "PATCH /api/subagents/profiles/analis-kode": profile() });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithApp(<SubagentsSection />);
+    await openRow("Code analyst");
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Changed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("heading", { name: "How they run" })).toBeTruthy();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("goes back to the list when the address names a profile that is gone", async () => {
     stubBackend(three);
     const { router } = renderWithApp(<SubagentsSection />, "/settings?section=subagents&profile=hilang");
