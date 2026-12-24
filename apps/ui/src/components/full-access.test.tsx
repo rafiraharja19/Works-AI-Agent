@@ -138,4 +138,23 @@ describe("Full access refusal in chat", () => {
     renderWithApp(<ActivityGroup items={[item]} streaming={streaming} />);
     expect(await screen.findByText(/blocked\. Send a new message/)).toBeTruthy();
   });
+
+  const views = [["shell", true], ["shell", false], ["mcp", true], ["mcp", false]] as const;
+  const toggle = () => document.querySelector("[data-activity-card] button[aria-expanded], [data-compact-row] button[aria-expanded]");
+  it.each(views)("shows the plain sentence only, the technical text behind the toggle (%s, streaming=%s)", async (kind, streaming) => {
+    renderWithApp(<ActivityGroup items={[{ ...(item as object), kind } as never]} streaming={streaming} />);
+    await screen.findByText(/blocked\. Send a new message/);
+    expect(screen.queryByText(/This turn has read untrusted/)).toBeNull();
+    fireEvent.click(toggle()!);
+    expect(screen.getByText(/This turn has read untrusted/)).toBeTruthy();
+  });
+
+  it.each([true, false])("does not repeat a reason that the plain sentence already says in full (streaming=%s)", async (streaming) => {
+    const other = { ...(item as object), result_preview: "Refused: It touches a path outside your allowed folders. Tell the owner why this step did not run." } as never;
+    renderWithApp(<ActivityGroup items={[other]} streaming={streaming} />);
+    await screen.findByText(/outside your allowed folders/);
+    const button = toggle();
+    if (button) fireEvent.click(button);
+    expect(screen.getAllByText(/outside your allowed folders/)).toHaveLength(1);
+  });
 });
