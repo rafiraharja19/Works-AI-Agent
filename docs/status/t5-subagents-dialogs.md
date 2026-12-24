@@ -1,23 +1,32 @@
 # T5: Subagents satu halaman, New team dan New bot tanpa segmen
 
 - Status: ditahan
-- Diperbarui: 2026-12-25 WIB (sesi 2, claude-sonnet-5-6 effort high)
+- Diperbarui: 2026-12-25 WIB (sesi 3, claude-sonnet-5-6 effort high; sesi berhenti di batas 2 kali compact)
 - Branch / worktree: t5-subagents-dialogs di D:\Works-AI-Agent\t5-subagents-dialogs
-- Langkah terakhir selesai: butir 2 (New team, New bot) dan peringatan isian belum disimpan di halaman profil Subagents. Vitest components/bots, subagents-section, settings-subagents-page, team-section, text-sweep, primary-buttons, design-tokens, a11y, dialog: 23 berkas, 355/355 lulus; typecheck lulus; eslint berkas berubah 0 galat (1 peringatan lama `react-refresh/only-export-components` di team-draft-review.tsx). Electron, screenshot, build, PR, dan CI belum dijalankan.
-- Langkah berikutnya: sesi 3: Electron, screenshot, dan PR.
-- Menunggu: koordinator menugaskan sesi berikutnya
+- Langkah terakhir selesai: build, PR #1130, Electron, screenshot gelap dan terang, dan perbaikan tiga cacat yang terlihat.
+- Langkah berikutnya: pastikan `ci-ok` PR #1130 hijau pada SHA terakhir (`rtk gh pr checks 1130`), lalu pemilik melihat screenshot. JANGAN merge tanpa persetujuan.
+- Menunggu: persetujuan screenshot oleh pemilik
 - Rencana disetujui: docs/design/audit-navigasi-halaman.md §7 baris T5 dan catatan T6
 - Bahan: docs/design/mockup-settings-tanpa-tab.html (hanya bagian Subagents, New team, New bot)
 - Aturan khusus alur: satu commit dan push per butir, tes dulu, JANGAN merge; tidak ada tombol tab/segmen dan tidak ada cincin fokus baru
 
 ## Catatan
 
-### Belum dikerjakan
-Electron, screenshot, build, PR, CI.
+### Sesi 3: Electron, screenshot, PR
+- PR: https://github.com/rafiraharja19/Works-AI-Agent/pull/1130
+- Skrip: `node apps/desktop/test/t5-subagents-interaksi.mjs <folderKeluaran>` (gelap/terang × 1280/720, 52 screenshot). Jalan terakhir exit 0 tanpa kegagalan. Catatan "info terpotong ['']" di daftar/pengaturan/lainnya adalah elemen tanpa teks (belum dipastikan elemen apa).
+- 22-sa-1 dan 22-sa-2 disesuaikan ke UI baru, keduanya exit 0 tanpa kegagalan. Pemeriksaan lama untuk segmen diingat, menu baris/pane "More actions", dan ukuran pane dibuang.
+- Lembar (tidak di-commit): `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/subagents-gelap.png` dan `subagents-terang.png`.
+- Cacat diperbaiki (tes dulu): garis saran "Suggested by Works" kini menjorok; input berkas tersembunyi Import tidak lagi membuat seluruh layout bisa tergulir (`FilePickButton` diberi `relative`); chip awal New team yang terpilih kini terbaca (cacat ini sudah ada di main).
+- Terlihat, tidak diubah: swatch warna avatar New bot menyisakan satu di baris kedua (sudah ada di main); baris "Make default" dan "Duplicate profile…" tidak punya tombol/chevron terlihat.
+
+### Belum dijalankan
+- Skrip Electron 35-6, 35-6d, 35-6e (selector 35-6d sudah diganti sesi 2).
+- Skrip 25b-18 dan 25c-1; tombol "New profile" masih ada di kode, skripnya sendiri tidak diuji.
+- Typecheck lokal tidak diulang setelah perbaikan chip (diserahkan ke CI). Suite penuh diserahkan ke CI.
 
 ### Butir 1: Subagents (selesai)
 - Alamat: `?section=subagents&profile=<id>` (New profile: `profile=__new__`). `seg=settings` lama dibuang oleh normalisasi rute; `profile` tak dikenal dibuang.
-- apps/desktop/test/22-sa-1-interaksi.mjs dan 22-sa-2-interaksi.mjs masih merujuk segmen lama dan label "Save profile"; periksa juga tombol "New profile" di 25b-18 dan 25c-1. Perbarui sebelum Electron.
 - Meninggalkan halaman profil dengan isian belum disimpan kini bertanya dulu (`useUnsavedPrompt`). Menghapus profil tidak bertanya.
 
 ### Beda dari mockup
@@ -30,4 +39,3 @@ Electron, screenshot, build, PR, CI.
 - Sesuai mockup, langkah deskripsi dan daftar templat tidak lagi punya tombol Cancel (tutup lewat X atau Esc); "Stop drafting" tetap ada saat draf berjalan.
 - Judul langkah: "Describe the team", "Choose a template".
 - Menutup dialog New team/New bot dengan isian tetap tanpa peringatan (perilaku lama).
-- Selector 35-6d-team-draft-interaksi.mjs sudah diganti, belum dijalankan; 35-6 dan 35-6e belum dijalankan.
