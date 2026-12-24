@@ -114,14 +114,29 @@ def _entries(folder: str, names: tuple[str, ...]) -> Optional[list[str]]:
         return None
 
 
-def instruction_files(cwd: str) -> list[str]:
-    """Berkas petunjuk yang akan dimuat CLI dari ``cwd`` dan semua induknya, relatif ke ``cwd``. Folder tak terbaca = dianggap ada."""
-    home = os.path.normcase(os.path.realpath(os.path.expanduser("~")))
+def _canon(path: str) -> str:
+    return os.path.normcase(os.path.realpath(path))
+
+
+def _chain(path: str) -> dict[str, None]:
+    """``path`` dan semua induknya, lewat jalur tertulis dan jalur aslinya."""
     folders: dict[str, None] = {}
-    for folder in (os.path.abspath(cwd), os.path.realpath(cwd)):
+    for folder in (os.path.abspath(path), os.path.realpath(path)):
         while folder not in folders:
             folders[folder] = None
             folder = os.path.dirname(folder)
+    return folders
+
+
+def instruction_files(cwd: str) -> list[str]:
+    """Berkas petunjuk yang akan dimuat CLI dari ``cwd`` dan induknya, relatif ke ``cwd``. Folder tak terbaca = dianggap ada.
+
+    Yang tepat di folder profil pengguna atau di atasnya milik pemilik sendiri: tidak dihitung, kecuali folder kerjanya folder itu.
+    """
+    profile = os.path.expanduser("~")
+    home = _canon(profile)
+    owners = {_canon(folder) for folder in _chain(profile)} - {_canon(cwd)}
+    folders = [folder for folder in _chain(cwd) if _canon(folder) not in owners]
     found: dict[str, str] = {}
 
     def add(path: str, suffix: str = "") -> None:
@@ -129,7 +144,7 @@ def instruction_files(cwd: str) -> list[str]:
             label = os.path.relpath(path, cwd).replace("\\", "/")
         except ValueError:  # beda drive
             label = path.replace("\\", "/")
-        found.setdefault(os.path.normcase(os.path.realpath(path)), (label + suffix).encode("utf-8", "backslashreplace").decode())
+        found.setdefault(_canon(path), (label + suffix).encode("utf-8", "backslashreplace").decode())
 
     for folder in folders:
         names = _entries(folder, ("claude.md", "claude.local.md", "agents.md", ".claude"))
@@ -141,7 +156,7 @@ def instruction_files(cwd: str) -> list[str]:
             if name.lower() != ".claude":
                 add(path)
                 continue
-            if os.path.normcase(os.path.realpath(folder)) == home:  # ``~/.claude`` memori pemilik: dimuat sumber "user" apa pun putusan di sini
+            if _canon(folder) == home:  # ``~/.claude`` memori pemilik: dimuat sumber "user" apa pun putusan di sini
                 continue
             inside = _entries(path, ("claude.md", "agents.md", "rules"))
             if inside is None:

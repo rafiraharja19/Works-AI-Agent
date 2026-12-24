@@ -89,6 +89,47 @@ class InstructionFileTests(Case):
             self.put("../.claude/rules/r.md")
             self.assertIsNone(project_hooks.blocked(str(self.work)))
 
+    def profile(self, home: Path):
+        return mock.patch.dict(os.environ, {"USERPROFILE": str(home), "HOME": str(home)})
+
+    async def test_files_at_or_above_the_profile_folder_are_the_owners(self) -> None:
+        home = self.root / "rumah"
+        project = home / "induk" / "proyek"
+        project.mkdir(parents=True)
+        for where in (self.root / "AGENTS.md", self.root / ".claude" / "rules" / "r.md", home / "CLAUDE.md", home / "AGENTS.md"):
+            where.parent.mkdir(parents=True, exist_ok=True)
+            where.write_text("x", encoding="utf-8")
+        with self.profile(home):
+            self.assertEqual(project_hooks.find(str(project))[0], [])
+            for where in (project / "AGENTS.md", home / "induk" / "AGENTS.md"):
+                with self.subTest(where=where):
+                    where.write_text("x", encoding="utf-8")
+                    findings = project_hooks.find(str(project))[0]
+                    self.assertEqual([item.startswith("instructions: ") for item in findings], [True], findings)
+                    where.unlink()
+
+    async def test_the_profile_folder_as_work_folder_asks(self) -> None:
+        (self.work / "AGENTS.md").write_text("x", encoding="utf-8")
+        with self.profile(self.work):
+            self.assertEqual(project_hooks.find(str(self.work))[0], ["instructions: AGENTS.md"])
+
+    async def test_the_engine_workspace_runs_without_a_question(self) -> None:
+        (self.root / "AGENTS.md").write_text("x", encoding="utf-8")
+        with self.profile(self.root):
+            self.assertIsNone(project_hooks.blocked(str(self.data / "engine-workspace")))
+
+    @unittest.skipUnless(sys.platform == "win32", "junction")
+    async def test_the_profile_folder_is_compared_canonically(self) -> None:
+        home = self.root / "Rumah"
+        (home / "proyek").mkdir(parents=True)
+        (home / "AGENTS.md").write_text("x", encoding="utf-8")
+        link = self.root / "tautan"
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(home)], check=True, capture_output=True)
+        self.addCleanup(os.rmdir, link)
+        for profile, cwd in ((link, home / "proyek"), (home, link / "proyek"), (str(home).upper(), home / "proyek")):
+            with self.subTest(profile=profile, cwd=cwd), self.profile(profile):
+                self.assertEqual(project_hooks.find(str(cwd))[0], [])
+
     async def test_a_new_file_asks_before_the_next_turn(self) -> None:
         self.assertIsNotNone(session_manager.folder_state(str(self.work)))
         self.put("AGENTS.md")
