@@ -16,9 +16,7 @@ const PROVIDER = { id: "groq", kind: "openai_compat", name: "Groq", base_url: "h
 describe("Providers pane controls (14b.17b)", () => {
   it("offers the Gemini type as disabled with its reason as a tooltip, and saves the Enabled switch", async () => {
     const calls = stubBackend({ "GET /api/providers": { providers: [PROVIDER] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} }, "PUT /api/providers/groq": { provider: PROVIDER } });
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    renderWithApp(<ProvidersSection providerId="groq" />);
     fireEvent.click(await screen.findByRole("combobox", { name: "Type" }));
     const gemini = within(screen.getByRole("listbox")).getByRole("option", { name: /Google Gemini/ });
     expect(gemini.getAttribute("aria-disabled")).toBe("true");
@@ -41,7 +39,7 @@ describe("Providers pane controls (14b.17b)", () => {
       "GET /api/roles": { roles: { light: [] } },
       "PUT /api/roles/light": { models: [] },
     });
-    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    renderWithApp(<ProvidersSection />);
     const light = (await screen.findByText("Fast tasks")).closest("li") as HTMLElement;
     fireEvent.click(within(light).getByRole("button", { name: "Fallbacks" }));
     await screen.findByRole("combobox", { name: "Add a model to light" });

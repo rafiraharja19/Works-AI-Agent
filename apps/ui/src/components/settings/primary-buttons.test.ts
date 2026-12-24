@@ -46,7 +46,7 @@ describe("22.2-r: Add provider adalah satu-satunya primary pane Models & keys", 
     const source = readFileSync(join(DIR, "providers-section.tsx"), "utf8");
     const primaries = openingTags(source, "Button").filter((tag) => /\bvariant="primary"/.test(tag));
     expect(primaries).toHaveLength(1);
-    expect(source).toMatch(/variant="primary" onClick=\{\(\) => setEditing\("new"\)\}>Add provider</);
+    expect(source).toMatch(/variant="primary" onClick=\{\(\) => setAdding\(true\)\}>Add provider</);
   });
 });
 

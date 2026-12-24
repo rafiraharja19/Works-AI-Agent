@@ -1,6 +1,6 @@
 /** Komponen kecil bersama untuk halaman Pengaturan (8c): kartu, kolom form, penanda, dan pembungkus aksi dengan toast. */
 
-import { useState, type HTMLAttributes, type ReactNode } from "react";
+import { useState, type ComponentProps, type HTMLAttributes, type ReactNode } from "react";
 import { toast } from "sonner";
 import { errorCode } from "@/lib/notify";
 import { describeError } from "@/lib/describe-error";
@@ -93,6 +93,18 @@ export function PaneCard({ title, icon, note, badge, actions, id, children }: { 
         {children}
       </div>
     </section>
+  );
+}
+
+/** Garis pemisah kartu (works-design.md §4.1 K1): menjorok 20 px di kiri dan kanan; isi baris sejajar dengan ujung garis. */
+export const CARD_LINE = "mx-5 border-t border-border";
+
+/** Baris-tombol di luar `Row` (K2): garis menjorok, sorotan selebar kartu lewat `card-link` di styles.css. */
+export function CardButton({ line = CARD_LINE, className, ...props }: ComponentProps<typeof UnstyledButton> & { line?: string }) {
+  return (
+    <div className={cn("card-link", line)}>
+      <UnstyledButton type="button" {...props} className={cn("flex w-full items-center text-left disabled:cursor-default disabled:before:hidden", className)} />
+    </div>
   );
 }
 

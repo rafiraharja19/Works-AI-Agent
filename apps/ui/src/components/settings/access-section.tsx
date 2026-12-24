@@ -213,7 +213,7 @@ export function McpForm({ onDone }: { onDone: () => void }) {
           />
         </>
       )}
-      <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from the API keys tab; nothing else is passed to the server."}>
+      <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from keys saved in Models & keys; nothing else is passed to the server."}>
         <textarea className={textareaClass} value={form.env} onChange={(e) => set("env", e.target.value)} spellCheck={false} aria-invalid={Boolean(env.error)} />
       </Field>
       <Field label="Trust" hint="“Ask” means every tool call needs your approval; “Read” lets read-only tools run on their own.">

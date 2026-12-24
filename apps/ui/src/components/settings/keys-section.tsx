@@ -1,15 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
-import { Badge, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, CARD_LINE, CardButton, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
-import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { confirmAction } from "@/lib/confirm";
+import { cn } from "@/lib/utils";
 import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
 import { BrandLogo, ProviderLogo } from "@/components/provider-logo";
 
@@ -21,9 +20,7 @@ function statusBadge(secret: SecretStatus) {
   return <Badge>Not set</Badge>;
 }
 
-type KeyGroup = "AI models" | "Web search" | "Coding agents";
-
-/** Kelompok per kegunaan (22.2-r). Token Telegram (Remote) dan rahasia Google OAuth/Drive (segmen Google) tidak tampil di sini. */
+/** Token Telegram (Remote) dan rahasia Google OAuth/Drive (segmen Google) tidak tampil di sini. */
 const HIDDEN = new Set([
   "telegram_bot_token",
   "gmail_oauth_client_id",
@@ -34,8 +31,6 @@ const HIDDEN = new Set([
 ]);
 const WEB_SEARCH = new Set(["tavily_api_key", "brave_api_key"]);
 const CODING = new Set(["claude_code_oauth_token"]);
-const groupOf = (name: string): KeyGroup => (WEB_SEARCH.has(name) ? "Web search" : CODING.has(name) ? "Coding agents" : "AI models");
-const GROUPS: KeyGroup[] = ["AI models", "Web search", "Coding agents"];
 
 /** Nama pendek dan keterangan satu baris per kunci; kunci yang tidak dikenal memakai nama dan keterangan umum. */
 const KEY_TEXT: Record<string, { label: string; hint: string }> = {
@@ -50,14 +45,14 @@ const KEY_TEXT: Record<string, { label: string; hint: string }> = {
 /** Kunci bawaan yang milik penyedia model → `provider_id` untuk logo (30.5b); layanan pencarian/token agen tanpa logo. */
 const KEY_PROVIDER: Record<string, string> = { gemini_api_key: "gemini", groq_api_key: "groq", anthropic_api_key: "anthropic" };
 
-function isLocalWithoutKeys(provider: Provider): boolean {
+export function isLocalWithoutKeys(provider: Provider): boolean {
   if (provider.keys.length > 0 || provider.api_key_ref) return false;
   if (provider.id === "ollama" || provider.id === "lmstudio") return true;
   if (provider.base_url && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(provider.base_url)) return true;
   return false;
 }
 
-function ownedSecretNames(providers: Provider[]): Set<string> {
+export function ownedSecretNames(providers: Provider[]): Set<string> {
   const names = new Set<string>();
   for (const provider of providers) {
     const refs = [provider.api_key_ref, ...(provider.extra_key_refs ?? []), ...provider.keys.map((k) => k.ref)];
@@ -107,27 +102,57 @@ function useCooldownClock(active: boolean): number {
   return nowMs;
 }
 
-/** Baris provider yang dapat dibuka menjadi daftar kunci pool (25.9, mockup-fase-25-34.html tab D1). */
-function ProviderKeysRow({
+/** Nama rahasia di penyimpanan untuk sebuah referensi kunci (`env:NAMA` membaca rahasia GUI `nama`); null bila tak bisa diisi dari aplikasi. */
+function secretNameOf(ref: string): string | null {
+  const name = ref.startsWith("secret:") ? ref.slice(7) : ref.startsWith("env:") ? ref.slice(4).toLowerCase() : "";
+  return SECRET_NAME_PATTERN.test(name) ? name : null;
+}
+
+/** Isi nilai baru untuk satu referensi kunci; nilai tersimpan tidak pernah dibaca. */
+function ReplaceKeyForm({ name, label, onDone }: { name: string; label: string; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [value, setValue] = useState("");
+  return (
+    <form
+      className="flex basis-full flex-wrap gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!value.trim()) return;
+        if (await run(() => secretsApi.save(name, value.trim()), "Key saved")) {
+          onDone();
+          await Promise.all(["providers", "secrets", "setup-status"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+        }
+      }}
+    >
+      <input className={`${inputClass} min-w-0 flex-1`} type="password" autoComplete="off" placeholder="Paste the key" aria-label={`New value for ${label}`} value={value} onChange={(event) => setValue(event.target.value)} />
+      <Button size={24} type="submit" variant="secondary" disabled={busy || !value.trim()}>
+        Save key
+      </Button>
+      <Button size={24} type="button" variant="secondary" onClick={onDone}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
+/** Daftar kunci pool satu provider di halaman provider (25.9, mockup-fase-25-34.html tab D1). */
+export function ProviderKeysRow({
   provider,
   allProviders,
-  open,
-  onToggle,
   onOpenImport,
   fetchedAtMs,
 }: {
   provider: Provider;
   allProviders: Provider[];
-  open: boolean;
-  onToggle: () => void;
   onOpenImport: (provider: Provider) => void;
   fetchedAtMs: number;
 }) {
   const dev = useDeveloperMode();
   const queryClient = useQueryClient();
-  const panelId = useId();
   const { busy, run } = useAction();
   const [showAll, setShowAll] = useState(false);
+  const [replacing, setReplacing] = useState<string | null>(null);
 
   const hasCoolingInData = provider.keys.some((key) => key.state === "cooldown");
   const nowMs = useCooldownClock(hasCoolingInData);
@@ -177,6 +202,8 @@ function ProviderKeysRow({
   const subtitleParts: string[] = [];
   if (totalKeys === 0) {
     subtitleParts.push("No keys yet");
+  } else if (!hasAnyKey) {
+    subtitleParts.push("No key");
   } else {
     subtitleParts.push(`${totalKeys} ${totalKeys === 1 ? "key" : "keys"}`);
     if (coolingCount > 0) subtitleParts.push(`${coolingCount} cooling down`);
@@ -184,7 +211,6 @@ function ProviderKeysRow({
     if (strategyNote) subtitleParts.push(strategyNote);
   }
 
-  const collapsedHint = !open && totalKeys === 1 ? liveKeys[0]?.key.hint : null;
   const visibleKeys = showAll ? liveKeys : liveKeys.slice(0, KEYS_PAGE_SIZE);
 
   async function handleResetCooldowns() {
@@ -248,30 +274,20 @@ function ProviderKeysRow({
     }
   }
 
-  return (
-    <li className="border-t-[0.5px] border-border first:border-t-0">
-      <div className="flex flex-wrap items-center gap-2 px-3.5 py-[9px] text-callout">
-        <UnstyledButton
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-          className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-control py-0.5 text-left hover:text-foreground"
-        >
-          {open ? (
-            <ChevronDown className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
-          ) : (
-            <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
-          )}
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="inline-flex items-center gap-1.5 text-foreground">
-              <ProviderLogo providerId={provider.id} />
-              {provider.name}
-            </span>
-            <span className="text-footnote text-muted-foreground">{subtitleParts.join(" · ")}</span>
+  const title = (
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            <ProviderLogo providerId={provider.id} />
+            {provider.name}
           </span>
-        </UnstyledButton>
-        {collapsedHint ? <span className="font-mono text-footnote text-muted-foreground">{collapsedHint}</span> : null}
+          <span className="text-footnote text-muted-foreground">{subtitleParts.join(" · ")}</span>
+        </span>
+  );
+
+  return (
+    <li>
+      <div className="flex flex-wrap items-center gap-2 px-5 py-[9px] text-callout">
+        <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 py-0.5">{title}</div>
         {!hasAnyKey ? (
           <Badge>Not set</Badge>
         ) : allAtLimit ? (
@@ -298,20 +314,19 @@ function ProviderKeysRow({
         </DropdownMenu>
       </div>
 
-      {open ? (
-        <div id={panelId} role="region" aria-label={`Keys for ${provider.name}`}>
+        <div role="region" aria-label={`Keys for ${provider.name}`}>
           {allAtLimit ? (
-            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">
+            <p className="mx-5 mb-2 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">
               All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} at their limit. Chat uses the fallback model from Roles until a key is ready
               {shortestCooldown > 0 ? `, in about ${shortestCooldown} ${shortestCooldown === 1 ? "second" : "seconds"}` : ""}.
             </p>
           ) : allDisabled ? (
-            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
+            <p className="mx-5 mb-2 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
               All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} disabled. Chat uses the fallback model from Roles until you import new keys or re-enable them.
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border bg-surface py-2 pl-8 pr-3.5">
+          <div className={cn(CARD_LINE, "flex flex-wrap items-center gap-2 py-2")}>
             <Button size={24} variant="secondary" disabled={busy} onClick={() => onOpenImport(provider)}>
               Import keys
             </Button>
@@ -348,7 +363,7 @@ function ProviderKeysRow({
                 return (
                   <li
                     key={key.ref}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t-[0.5px] border-border py-2 pl-8 pr-3.5 text-footnote"
+                    className={cn(CARD_LINE, "flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-footnote")}
                   >
                     <span className="inline-flex min-w-40 items-center gap-1.5 text-foreground">
                       <span aria-hidden className={`size-2 shrink-0 rounded-full ${dotClass}`} />
@@ -359,6 +374,11 @@ function ProviderKeysRow({
                       {calls} {calls === 1 ? "call" : "calls"}
                     </span>
                     <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompactTokens(tokens)} tokens</span>
+                    {secretNameOf(key.ref) ? (
+                      <Button size={24} variant="secondary" aria-expanded={replacing === key.ref} aria-label={`${key.has_key ? "Replace" : "Add"} key ${hintLabel}`} onClick={() => setReplacing((current) => (current === key.ref ? null : key.ref))}>
+                        {key.has_key ? "Replace key" : "Add key"}
+                      </Button>
+                    ) : null}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <IconButton size={28} label={`More actions for key ${hintLabel}`}>
@@ -371,28 +391,27 @@ function ProviderKeysRow({
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    {replacing === key.ref ? <ReplaceKeyForm name={secretNameOf(key.ref)!} label={`key ${hintLabel}`} onDone={() => setReplacing(null)} /> : null}
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="border-t-[0.5px] border-border py-2.5 pl-8 pr-3.5 text-footnote text-muted-foreground">
+            <p className={cn(CARD_LINE, "py-2.5 text-footnote text-muted-foreground")}>
               No keys yet. Click Import keys to paste one or more keys.
             </p>
           )}
 
           {totalKeys > KEYS_PAGE_SIZE ? (
-            <UnstyledButton
-              type="button"
+            <CardButton
               onClick={() => setShowAll((current) => !current)}
-              className="flex w-full items-center justify-between border-t-[0.5px] border-border py-2 pl-8 pr-3.5 text-left text-footnote text-muted-foreground hover:bg-surface hover:text-foreground"
+              className="justify-between py-2 text-footnote text-muted-foreground hover:text-foreground"
             >
               <span>{showAll ? "Show fewer" : `Show all ${totalKeys} keys`}</span>
               {showAll ? <ChevronUp className="icon-sm shrink-0" aria-hidden /> : <ChevronDown className="icon-sm shrink-0" aria-hidden />}
-            </UnstyledButton>
+            </CardButton>
           ) : null}
         </div>
-      ) : null}
     </li>
   );
 }
@@ -416,7 +435,7 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
   const hasMenu = secret.stored || secret.source !== "none";
 
   return (
-    <li className="flex flex-col gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0">
+    <li className={cn(CARD_LINE, "flex flex-col gap-2 py-[9px] text-callout first:border-t-0")}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="inline-flex items-center gap-1.5 text-foreground">
@@ -527,7 +546,7 @@ function AddSecretForm({ storage }: { storage?: string }) {
         }
       }}
     >
-      <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">
+      <p className={cn(CARD_LINE, "py-[9px] text-footnote leading-[1.45] text-muted-foreground")}>
         Add a key under a name of your choice, then enter secret:{name || "name"} as the key reference of a provider you add by hand. Use lowercase letters, digits and _ (for example openrouter_api_key).
       </p>
       <FormRow label="New key name" htmlFor="new-key-name">
@@ -543,11 +562,11 @@ function AddSecretForm({ storage }: { storage?: string }) {
           onChange={(event) => setName(event.target.value)}
         />
       </FormRow>
-      {name !== "" && !nameValid ? <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-destructive-text">Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
+      {name !== "" && !nameValid ? <p className={cn(CARD_LINE, "py-[9px] text-footnote text-destructive-text")}>Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
       <FormRow label="New key value" htmlFor="new-key-value">
         <input id="new-key-value" className={inputClass} type="password" autoComplete="off" placeholder="Paste the API key" aria-label="New key value" value={value} onChange={(event) => setValue(event.target.value)} />
       </FormRow>
-      <div className="flex items-center justify-between gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
+      <div className={cn(CARD_LINE, "flex items-center justify-between gap-2 py-[9px]")}>
         <p className="text-footnote text-muted-foreground">{storage ? `Storage: ${storage}. Backups never include keys.` : "Backups never include keys."}</p>
         <Button size={24} type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
           Add key
@@ -557,77 +576,43 @@ function AddSecretForm({ storage }: { storage?: string }) {
   );
 }
 
+/** "Other keys" (T4): kunci yang tidak dibaca provider mana pun. Kunci provider ada di halaman provider-nya. */
 export function KeysSection() {
   const dev = useDeveloperMode();
   const query = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list, retry: false });
   const [advanced, setAdvanced] = useState(false);
-  const [openProviders, setOpenProviders] = useState<Record<string, boolean>>({});
-  const [importingId, setImportingId] = useState<string | null>(null);
-  const [mountedAtMs] = useState(() => Date.now());
 
-  const allProviders = useMemo(() => providersQuery.data ?? [], [providersQuery.data]);
-  const keyProviders = useMemo(() => allProviders.filter((provider) => !isLocalWithoutKeys(provider)), [allProviders]);
-  const owned = useMemo(() => ownedSecretNames(keyProviders), [keyProviders]);
-  const secrets = (query.data?.secrets ?? []).filter((secret) => !HIDDEN.has(secret.name));
-  const importingProvider = importingId ? allProviders.find((provider) => provider.id === importingId) ?? null : null;
-  const hasAnyRows = keyProviders.length > 0 || secrets.length > 0;
+  const owned = ownedSecretNames(providersQuery.data ?? []);
+  const rank = (name: string) => (WEB_SEARCH.has(name) ? 0 : CODING.has(name) ? 1 : 2);
+  // Tunggu daftar provider agar kunci miliknya tidak sempat tampil; bila gagal dimuat, semua kunci tampil.
+  const secrets = providersQuery.isPending
+    ? []
+    : (query.data?.secrets ?? []).filter((secret) => !HIDDEN.has(secret.name) && !owned.has(secret.name)).sort((a, b) => rank(a.name) - rank(b.name));
 
   return (
-    <div className="flex flex-col gap-3">
-      <PaneCard title="API keys">
-        <p className="px-3.5 pb-2 text-footnote leading-[1.45] text-muted-foreground">Keys are encrypted on this computer and never shown again. {dev ? "The key saved here wins over the .env file and applies immediately." : "A key saved here applies immediately."}</p>
-        <QueryState query={query}>
-          {hasAnyRows ? (
-            GROUPS.map((group) => {
-              const providerRows = group === "AI models" ? keyProviders : [];
-              const secretRows = secrets.filter((secret) => {
-                if (groupOf(secret.name) !== group) return false;
-                if (group === "AI models" && owned.has(secret.name)) return false;
-                return true;
-              });
-              if (providerRows.length === 0 && secretRows.length === 0) return null;
-              return (
-                <div key={group} role="group" aria-label={group}>
-                  <h3 className="border-t-[0.5px] border-border px-3.5 pb-1 pt-2.5 text-caption font-medium text-muted-foreground">{group}</h3>
-                  <ul>
-                    {providerRows.map((provider) => (
-                      <ProviderKeysRow
-                        key={provider.id}
-                        provider={provider}
-                        allProviders={allProviders}
-                        open={Boolean(openProviders[provider.id])}
-                        onToggle={() => setOpenProviders((current) => ({ ...current, [provider.id]: !current[provider.id] }))}
-                        onOpenImport={(target) => setImportingId(target.id)}
-                        fetchedAtMs={providersQuery.dataUpdatedAt || mountedAtMs}
-                      />
-                    ))}
-                    {secretRows.map((secret) => (
-                      <SecretRow key={secret.name} secret={secret} />
-                    ))}
-                  </ul>
-                </div>
-              );
-            })
-          ) : (
-            <div className="border-t-[0.5px] border-border px-3.5 py-3">
-              <EmptyState icon={KeyRound}>No keys yet. When you add a provider, its key is kept here.</EmptyState>
-            </div>
-          )}
-          <div className="border-t-[0.5px] border-border px-3.5 py-2">
-            <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
-              Advanced
-              {advanced ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-            </Button>
+    <PaneCard id="models-keys" title="Other keys" note="Encrypted on this computer and never shown again.">
+      {dev ? <p className="px-5 pb-2 text-footnote leading-[1.45] text-muted-foreground">The key saved here wins over the .env file and applies immediately.</p> : null}
+      <QueryState query={query}>
+        {secrets.length ? (
+          <ul>
+            {secrets.map((secret) => (
+              <SecretRow key={secret.name} secret={secret} />
+            ))}
+          </ul>
+        ) : providersQuery.isPending ? null : (
+          <div className={cn(CARD_LINE, "py-3 first:border-t-0")}>
+            <EmptyState icon={KeyRound}>No other keys yet. A provider’s key is kept on its own page.</EmptyState>
           </div>
-          {advanced ? <AddSecretForm storage={query.data?.storage} /> : null}
-        </QueryState>
-      </PaneCard>
-      <KeyImportDialog
-        provider={importingProvider}
-        onClose={() => setImportingId(null)}
-        onImported={(providerId) => setOpenProviders((current) => ({ ...current, [providerId]: true }))}
-      />
-    </div>
+        )}
+        <div className={cn(CARD_LINE, "py-2")}>
+          <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
+            Advanced
+            {advanced ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+          </Button>
+        </div>
+        {advanced ? <AddSecretForm storage={query.data?.storage} /> : null}
+      </QueryState>
+    </PaneCard>
   );
 }
