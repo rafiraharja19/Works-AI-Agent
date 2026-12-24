@@ -253,6 +253,61 @@ class DetectTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.detect({"--version": version, "auth": "boom"})).reason, "detection_failed")
 
 
+@unittest.skipUnless(sys.platform == "win32", "jalur pemasangan Windows")
+class DiscoveryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        empty = str(self.root / "none")
+        self.patch(mock.patch.dict(os.environ, {"USERPROFILE": str(self.root / "home"), "ProgramFiles": empty, "ProgramFiles(x86)": empty,
+                                                "LOCALAPPDATA": empty, "CLAUDE_CODE_GIT_BASH_PATH": ""}))
+        self.which: dict = {}
+        self.patch(mock.patch.object(claude.shutil, "which", lambda name, *a, **k: self.which.get(name)))
+        self.patch(mock.patch.object(claude, "_registry_git", lambda: []))
+
+    def patch(self, patcher) -> None:
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def file(self, *parts: str) -> str:
+        path = self.root.joinpath(*parts)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"")
+        return str(path)
+
+    def test_cli_is_found_outside_path(self) -> None:
+        self.assertIsNone(claude._find_cli())
+        native = self.file("home", ".local", "bin", "claude.exe")
+        self.assertEqual(claude._find_cli(), native)
+        self.which["claude.exe"] = "on-path.exe"
+        self.assertEqual(claude._find_cli(), "on-path.exe")
+
+    def test_git_bash_is_found_from_git_on_path_registry_or_standard_folders(self) -> None:
+        self.assertIsNone(claude._find_git_bash())
+        bash = self.file("local", "Programs", "Git", "bin", "bash.exe")
+        with mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.root / "local")}):
+            self.assertEqual(claude._find_git_bash(), bash)
+        bash = self.file("reg", "bin", "bash.exe")
+        with mock.patch.object(claude, "_registry_git", lambda: [str(self.root / "reg")]):
+            self.assertEqual(claude._find_git_bash(), bash)
+        bash = self.file("git", "bin", "bash.exe")
+        for where in ("cmd", "bin", "mingw64/bin", "ucrt64/bin"):
+            self.which["git.exe"] = self.file("git", *where.split("/"), "git.exe")
+            self.assertEqual(claude._find_git_bash(), bash, where)
+        own = self.file("own", "bash.exe")
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_GIT_BASH_PATH": own}):
+            self.assertEqual(claude._find_git_bash(), own)
+
+    def test_git_bash_reaches_the_child_without_backend_secrets(self) -> None:
+        bash = self.file("git", "bin", "bash.exe")
+        self.which["git.exe"] = self.file("git", "cmd", "git.exe")
+        with mock.patch.dict(os.environ, FAKE_SECRETS):
+            env = claude.build_options(SessionSpec(mode="manual", read_only=False))["env"]
+        self.assertEqual(env["CLAUDE_CODE_GIT_BASH_PATH"], bash)
+        self.assertEqual([env.get(name) for name in FAKE_SECRETS], [""] * len(FAKE_SECRETS))
+
+
 class SdkClientTests(unittest.IsolatedAsyncioTestCase):
     async def refuse(*_args) -> bool:
         return False

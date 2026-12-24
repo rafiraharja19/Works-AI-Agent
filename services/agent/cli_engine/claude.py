@@ -18,6 +18,7 @@ import subprocess
 import sys
 from contextlib import suppress
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, AsyncIterator, Callable, Optional
 
@@ -67,6 +68,10 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
     if spec.append_instructions:
         preset["append"] = spec.append_instructions
     clean = project_hooks.blocked(spec.cwd) is None  # tanpa folder kerja = temuan
+    env = _base_env()
+    bash = _find_git_bash()
+    if bash:  # CLI hanya menebak dari letak ``git`` di PATH dan meleset untuk ``ucrt64\\bin``; jalur bukan rahasia
+        env["CLAUDE_CODE_GIT_BASH_PATH"] = bash
     return {
         "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
@@ -75,7 +80,7 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
         "system_prompt": preset,
         "include_partial_messages": True,
         "permission_mode": "plan" if spec.read_only else _PERMISSION_MODES.get(spec.mode, "default"),
-        "env": env_overrides(_base_env()),
+        "env": env_overrides(env),
         "cwd": spec.cwd,
         "model": spec.model,
         "resume": spec.resume_id,
@@ -445,8 +450,41 @@ class SdkClient:
 
 
 def _find_cli() -> Optional[str]:
-    # shortcut: hanya PATH; installer native menaruh claude.exe di ~/.local/bin. Shim npm ``claude.cmd`` ditolak SDK di Windows.
-    return shutil.which("claude.exe" if sys.platform == "win32" else "claude")
+    # PATH dulu, lalu folder installer native. Shim npm ``claude.cmd`` ditolak SDK di Windows.
+    name = "claude.exe" if sys.platform == "win32" else "claude"
+    native = Path.home() / ".local" / "bin" / name
+    return shutil.which(name) or (str(native) if native.is_file() else None)
+
+
+def _registry_git() -> list[str]:
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    found = []
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        with suppress(OSError), winreg.OpenKey(hive, r"SOFTWARE\GitForWindows") as key:
+            found.append(str(winreg.QueryValueEx(key, "InstallPath")[0]))
+    return found
+
+
+def _find_git_bash() -> Optional[str]:
+    """``bash.exe`` Git for Windows untuk tool Bash CLI: setelan pemilik, ``git`` di PATH, registri, lalu folder pemasangan baku.
+
+    ``bash`` di PATH sengaja tidak dipakai (bisa milik WSL).
+    """
+    if sys.platform != "win32":
+        return None
+    own = os.environ.get("CLAUDE_CODE_GIT_BASH_PATH")
+    if own and os.path.isfile(own):
+        return own
+    git = shutil.which("git.exe")
+    roots = list(Path(git).parents)[1:3] if git else []  # ``<root>\cmd`` atau ``<root>\mingw64\bin``
+    roots += map(Path, _registry_git())
+    roots += [Path(base, "Git") for base in map(os.environ.get, ("ProgramFiles", "ProgramFiles(x86)")) if base]
+    if local := os.environ.get("LOCALAPPDATA"):
+        roots.append(Path(local, "Programs", "Git"))
+    return next((str(root / "bin" / "bash.exe") for root in roots if (root / "bin" / "bash.exe").is_file()), None)
 
 
 def _run(argv: list[str], env: dict[str, str]) -> str:
