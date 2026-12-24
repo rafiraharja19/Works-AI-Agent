@@ -1,6 +1,6 @@
 # Rencana: banyak akun untuk agen eksternal dan panel kuota (37.9b–37.9h)
 
-Status: **disetujui pemilik 2026-12-24**; belum ada kode. **Revisi hari yang sama** (MA-4, MA-5, 37.9h): Antigravity banyak akun seperti Orca; revisi mockup menunggu persetujuan. Mockup: [mockup-multi-akun-kuota.html](mockup-multi-akun-kuota.html).
+Status: **disetujui pemilik 2026-12-24**; belum ada kode. **Revisi hari yang sama** (MA-4, MA-5, 37.9h): Antigravity banyak akun seperti Orca; mockup revisi disetujui. Mockup: [mockup-multi-akun-kuota.html](mockup-multi-akun-kuota.html).
 
 ## 1. Hasil audit
 
