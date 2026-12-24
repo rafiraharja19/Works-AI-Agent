@@ -6,13 +6,13 @@
  *   FP_MEASURE="png-5 pdf-5 xlsx-5" node test/34-18b-2-media-interaksi.mjs   (ukur memori dan beku, satu berkas per aplikasi)
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { freemem, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { connectBrowser, freePort, waitForPage } from "./cdp.mjs";
+import { connectBrowser, freePort, listTargets, waitForPage } from "./cdp.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -84,7 +84,15 @@ audit.add_folder(sys.argv[2], "read")`;
       for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
     };
     const click = async (selector) => {
-      const box = await waitFor(() => ev(`(() => { const e = ${selector}; if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`), 20_000);
+      // Posisi harus diam dulu: daftar "New tab" bergeser saat daftar shell selesai dimuat, dan klik bisa meleset.
+      let last = "";
+      const box = await waitFor(async () => {
+        const now = await ev(`(() => { const e = ${selector}; if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+        const same = now && JSON.stringify(now) === last;
+        last = JSON.stringify(now);
+        if (!same) await sleep(200);
+        return same ? now : null;
+      }, 20_000);
       await clickAt(box.x, box.y);
     };
     const button = (name) => `document.querySelector('button[aria-label=${JSON.stringify(name).replaceAll("\\", "\\\\")}]')`;
@@ -94,7 +102,11 @@ audit.add_folder(sys.argv[2], "read")`;
     /** Buka lewat kotak "New tab": jalur diketik, lalu pilih "Open file". `before` jalan tepat sebelum klik. */
     const openFile = async (path, before) => {
       await click(`document.querySelector('[data-pane-group] button[aria-label="New tab"]')`);
-      await waitFor(() => ev("document.activeElement?.tagName === 'INPUT'"), 10_000);
+      await waitFor(() => ev("document.activeElement?.tagName === 'INPUT'"), 10_000).catch(async (error) => {
+        if (process.env.FP_FAIL) writeFileSync(join(process.env.FP_FAIL, "newtab.png"), Buffer.from((await page.send("Page.captureScreenshot")).data, "base64"));
+        console.log(`  catatan fokus: ${await ev("document.activeElement?.outerHTML.slice(0, 160)")}`);
+        throw error;
+      });
       await page.send("Input.insertText", { text: path });
       const option = `[...document.querySelectorAll('[role="option"], [role="menuitem"], button')].find((e) => e.textContent.includes(${JSON.stringify(`Open file: ${path}`)}))`;
       await waitFor(() => ev(`!!(${option})`), 10_000);
@@ -231,5 +243,203 @@ try {
 }
 
 async function interact() {
-  throw new Error("belum ada");
+  const outDir = process.env.FP_OUT ?? join(repoRoot, "docs", "design", "screenshots", "34-18b-2");
+  mkdirSync(outDir, { recursive: true });
+  generate(garden, "contoh", "docx-teks-3");
+  const file = (name) => join(garden, name);
+  const signature = Buffer.from("89504e470d0a1a0a", "hex");
+  writeFileSync(file("broken.png"), Buffer.concat([signature, Buffer.from("not an image")]));
+  writeFileSync(file("broken.pdf"), "%PDF-1.7\nnot a document");
+  writeFileSync(file("cut.docx"), readFileSync(file("plan.docx")).subarray(0, 900));
+  execFileSync(python, ["-I", "-c", "import sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],'w')\nz.writestr('xl/workbook.xml','<not-a-workbook')\nz.close()", file("broken.xlsx")]);
+  writeFileSync(file("huge.png"), signature);
+  truncateSync(file("huge.png"), 51 * 1048576);
+  const old = join(outside, "old-plan.png");
+  writeFileSync(old, readFileSync(file("garden.png")));
+
+  await withApp("interact", old, async ({ port, page, ev, size, click, clickAt, button, byText, hasText, openFile }) => {
+    const events = [];
+    // Iframe PDF memuat blob-nya sendiri (blob:, about:blank); yang dicari hanya dialog dan permintaan keluar.
+    page.on((event) => {
+      if (/javascriptDialogOpening/.test(event.method)) events.push(`dialog ${event.params.message}`);
+      if (/frame(Requested|Started)Navigati/.test(event.method) && /^(https?|file):/.test(event.params.url)) events.push(`navigasi ${event.params.url}`);
+    });
+    const theme = async (value) => {
+      await ev(`(localStorage.setItem("works.theme", "${value}"), document.documentElement.dataset.theme = "${value}", window.works.desktop.setTheme("${value}"), true)`);
+      await sleep(400);
+    };
+    const shot = async (name) => writeFileSync(join(outDir, `${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    const noScroll = async (label) => {
+      const wide = await ev(`(() => { const out = []; if (document.scrollingElement.scrollWidth > innerWidth) out.push("halaman"); const head = ${button("More actions")}?.parentElement; if (head && head.scrollWidth > head.clientWidth) out.push("kepala berkas"); return out; })()`);
+      check(`${label}: tanpa gulir mendatar`, wide.length === 0, wide.join(", "));
+    };
+    /** Terang 1280, gelap 1280, terang 720, dan cek 720x600. */
+    const shots = async (name) => {
+      for (const [mode, width, height, suffix] of [["light", 1280, 800, "terang-1280"], ["dark", 1280, 800, "gelap-1280"], ["light", 720, 800, "terang-720"], ["light", 720, 600, null]]) {
+        await size(width, height);
+        await theme(mode);
+        await sleep(900); // penampil PDF menata ulang halamannya
+        await noScroll(`${name} ${width}x${height} ${mode}`);
+        if (suffix) await shot(`${name}-${suffix}`);
+      }
+      await size(1280, 800);
+      await theme("light");
+    };
+    const rect = (selector) => ev(`(() => { const e = ${selector}; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, inner: innerHeight }; })()`);
+    const fills = async (label, selector) => {
+      const box = await rect(selector);
+      check(`${label}: mengisi tinggi tab`, box && box.inner - box.bottom <= 2 && box.height > box.inner * 0.75, JSON.stringify(box));
+    };
+    const shows = (name, ready) => waitFor(() => ev(ready), 30_000).then(() => check(`${name} tampil`, true), async () => (await shot("gagal"), check(`${name} tampil`, false)));
+    const says = async (label, text) => check(label, await waitFor(() => hasText(text), 20_000).catch(() => false), text);
+
+    await size(1280, 800);
+    await theme("light");
+
+    // Gambar: bilah zoom.
+    const img = `document.querySelector('img[alt="garden.png"]')`;
+    await openFile(file("garden.png"));
+    await shows("gambar", `!!${img}?.naturalWidth`);
+    await says("gambar: ukuran piksel di bilah", "1600 × 1000");
+    const label = () => ev(`${button("Zoom in")}.previousElementSibling.textContent`);
+    check("gambar: mulai Fit dan muat di tab", (await label()) === "Fit" && (await ev(`${img}.clientWidth`)) < 1600, `${await label()} ${await ev(`${img}.clientWidth`)}`);
+    const bar = await rect(`${button("Zoom in")}.parentElement`);
+    check("bilah zoom menempel di bawah", bar && bar.inner - bar.bottom <= 1, JSON.stringify(bar));
+    await shots("gambar");
+    await click(button("Actual size"));
+    check("ukuran asli 100%", (await label()) === "100%" && (await ev(`${img}.clientWidth`)) === 1600, `${await label()} ${await ev(`${img}.clientWidth`)}`);
+    await shot("gambar-100-terang-1280");
+    await click(button("Zoom in"));
+    check("perbesar ke 125%", (await label()) === "125%" && (await ev(`${img}.clientWidth`)) === 2000, await label());
+    await click(button("Zoom out"));
+    await click(button("Zoom out"));
+    check("perkecil ke 75%", (await label()) === "75%", await label());
+    await click(button("Fit to window"));
+    check("kembali Fit", (await label()) === "Fit", await label());
+
+    // Muat ulang otomatis lalu dihapus.
+    await sleep(700);
+    execFileSync(python, ["-I", "-c", "import sys\nfrom PIL import Image\nImage.new('RGB',(900,600),(40,90,160)).save(sys.argv[1])", file("garden.png")]);
+    await says("gambar: muat ulang otomatis", "900 × 600");
+    await sleep(700);
+    rmSync(file("garden.png"));
+    await says("gambar dihapus: keterangan", "deleted from disk");
+    check("gambar dihapus: versi terakhir tetap", await ev(`${img}?.naturalWidth === 900`));
+    await shot("dihapus-terang-1280");
+
+    // PDF: JavaScript tidak jalan, tautan tidak memindahkan jendela.
+    const pdf = `document.querySelector('iframe[title="plan.pdf"]')`;
+    events.length = 0;
+    await openFile(file("plan.pdf"));
+    await shows("PDF", `!!${pdf}`);
+    await sleep(8000);
+    check("PDF: JavaScript dan tautan tidak bereaksi sendiri", events.length === 0, events.join(" | "));
+    await fills("PDF", pdf);
+    await shots("pdf");
+    await size(1280, 1400); // tautan ada di bawah halaman pertama
+    await sleep(2500);
+    const box = await rect(pdf);
+    const findLinks = async () => {
+    const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+    return ev(`(async () => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob("${data}"), (c) => c.charCodeAt(0))]));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+      canvas.drawImage(bitmap, 0, 0);
+      const box = ${JSON.stringify(box)};
+      const pixels = canvas.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const lines = [];
+      for (let y = Math.ceil(box.y) + 60; y < box.bottom; y += 1) {
+        const xs = [];
+        for (let x = Math.ceil(box.x) + 310; x < box.x + box.width; x += 1) { // lewati gambar kecil di bilah samping
+          const i = (y * bitmap.width + x) * 4;
+          if (pixels[i] < 70 && pixels[i + 1] < 70 && pixels[i + 2] > 150) xs.push(x);
+        }
+        if (!xs.length) continue;
+        const last = lines.at(-1);
+        if (last && y - last.bottom <= 4) Object.assign(last, { bottom: y, left: Math.min(last.left, xs[0]), right: Math.max(last.right, xs.at(-1)) });
+        else lines.push({ top: y, bottom: y, left: xs[0], right: xs.at(-1) });
+      }
+      return lines.filter((l) => l.right - l.left > 40).map((l) => ({ x: (l.left + l.right) / 2, y: (l.top + l.bottom) / 2 }));
+    })()`);
+    };
+    const links = await waitFor(async () => {
+      const found = await findLinks();
+      return found.length >= 2 && found;
+    }, 20_000).catch(() => []);
+    check("PDF: dua tautan terlihat", links.length >= 2, JSON.stringify(links));
+    const targets = (await listTargets(port)).filter((t) => t.type === "page").length;
+    for (const [index, what] of [[0, "web"], [1, "berkas lokal"]]) {
+      if (!links[index]) continue;
+      events.length = 0;
+      await clickAt(links[index].x, links[index].y);
+      await sleep(4000);
+      // Tautan web sampai ke jendela utama (bukti klik kena) lalu dibatalkan `will-navigate`; tautan file: ditahan penampil PDF sendiri.
+      if (index === 0) check("PDF: klik tautan web meminta navigasi", events.some((e) => e.includes("planting-guide")), events.join(" | "));
+      else console.log(`  catatan tautan ${what}: ${events.join(" | ") || "tidak ada permintaan navigasi"}`);
+      check(`PDF: klik tautan ${what} tidak memindahkan jendela`, (await ev(`location.href.startsWith("app://works/") && !!${pdf}`)) && (await listTargets(port)).filter((t) => t.type === "page").length === targets);
+    }
+
+    await size(1280, 800);
+
+    // Word.
+    const word = `document.querySelector('iframe[title="plan.docx"]')`;
+    await openFile(file("plan.docx"));
+    await shows("Word", `!!${word}`);
+    await sleep(800);
+    await fills("Word", word);
+    await shots("word");
+
+    // Excel: tab lembar, diingat setelah muat ulang.
+    const sheetTab = (name) => byText('[role="tablist"][aria-label="Sheets"] [role="tab"]', name);
+    const firstCell = () => ev(`document.querySelector('[data-pane-group] table tbody td')?.textContent`);
+    await openFile(file("harvest.xlsx"));
+    await shows("Excel", `!!${sheetTab("Seeds")}`);
+    check("Excel: lembar pertama", (await firstCell()) === "Harvest 1", await firstCell());
+    await click(sheetTab("Seeds"));
+    check("Excel: pindah lembar", (await firstCell()) === "Seeds 1", await firstCell());
+    const tabs = await rect(`document.querySelector('[role="tablist"][aria-label="Sheets"]')`);
+    check("Excel: tab lembar terlihat di layar", tabs && tabs.bottom <= tabs.inner && tabs.height > 0, JSON.stringify(tabs));
+    await click(button("Reload from disk"));
+    await sleep(1500);
+    check("Excel: lembar diingat setelah muat ulang", (await firstCell()) === "Seeds 1", await firstCell());
+    await shots("excel");
+
+    // PowerPoint.
+    await openFile(file("season.pptx"));
+    await shows("PowerPoint", `[...document.querySelectorAll('article h3')].some((h) => h.textContent === 'Slide 8')`);
+    await shots("powerpoint");
+
+    // Rusak dan terlalu besar. Tombol "Open with default app" tidak diklik: itu membuka aplikasi milik komputer ini.
+    const hasButton = (text) => ev(`!!${byText("button", text)}`);
+    await openFile(file("broken.png"));
+    await says("PNG rusak", "This file is damaged");
+    await shot("galat-gambar-rusak");
+    await openFile(file("cut.docx"));
+    await says("docx terpotong", "It is damaged, or its content does not match the .docx extension.");
+    await openFile(file("broken.xlsx"));
+    await says("xlsx rusak", "This file could not be previewed. It may be damaged or password protected.");
+    await shot("galat-excel-rusak");
+    await openFile(file("broken.pdf"));
+    await shows("PDF rusak (pesan penampil)", `!!document.querySelector('iframe[title="broken.pdf"]')`);
+    await sleep(3000);
+    await shot("galat-pdf-rusak");
+    await openFile(file("huge.png"));
+    await says("gambar 51 MB", "Works shows files up to 50 MB.");
+    await openFile(file("docx-teks-3.docx"));
+    await says("docx penuh teks", "It has too much content to show here.");
+    check("penolakan menawarkan aplikasi bawaan", await hasButton("Open with default app"));
+    await shot("galat-terlalu-besar");
+
+    // Di luar folder: pilih lewat dialog, lalu cabut.
+    await openFile(old);
+    await says("di luar folder", "This file is outside your folders");
+    await click(byText("button", "Choose file…"));
+    await shows("berkas pilihan", `!!document.querySelector('img[alt="old-plan.png"]')?.naturalWidth`);
+    await click(button("More actions"));
+    await waitFor(() => ev(`!!${byText('[role="menuitem"]', "Stop showing this file")}`), 10_000);
+    await shot("menu-cabut-terang-1280");
+    await click(byText('[role="menuitem"]', "Stop showing this file"));
+    await says("cabut izin: isi hilang", "This file is outside your folders");
+    check("cabut izin: gambar tidak tampil", await ev(`!document.querySelector('img[alt="old-plan.png"]')`));
+  });
 }
