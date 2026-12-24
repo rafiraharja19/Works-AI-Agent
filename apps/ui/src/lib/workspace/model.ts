@@ -164,6 +164,7 @@ function buildTab(id: string, input: OpenTabInput): WorkspaceTab {
   if (input.agentCliId !== undefined) tab.agentCliId = input.agentCliId;
   if (input.url !== undefined) tab.url = input.url;
   if (input.filePath !== undefined) tab.filePath = input.filePath;
+  if (input.isPreview && input.kind === "file-preview" && !tab.isPinned) tab.isPreview = true;
   return tab;
 }
 
@@ -318,6 +319,11 @@ export function createDefaultWorkspaceLayout(options?: { initialTab?: OpenTabInp
   };
 }
 
+/** Jalur Windows tidak membedakan huruf besar atau arah garis miring. */
+function comparablePath(filePath = ""): string {
+  return /^[a-z]:/i.test(filePath) ? filePath.replace(/\//g, "\\").toLowerCase() : filePath;
+}
+
 function isSameTabTarget(existing: WorkspaceTab, input: OpenTabInput): boolean {
   if (input.id && existing.id === input.id) return true;
   if (existing.kind !== input.kind) return false;
@@ -336,7 +342,7 @@ function isSameTabTarget(existing: WorkspaceTab, input: OpenTabInput): boolean {
     case "side-chat":
       return Boolean(input.sideChatId) && existing.sideChatId === input.sideChatId;
     case "file-preview":
-      return Boolean(input.filePath) && existing.filePath === input.filePath;
+      return Boolean(input.filePath) && comparablePath(existing.filePath) === comparablePath(input.filePath);
     case "bot-settings":
       return Boolean(input.botId) && existing.botId === input.botId;
     case "browser":
@@ -434,10 +440,9 @@ export function openTab(
   const match = findMatchingTab(model, input, dedupeByTarget);
 
   if (match) {
-    const baseModel =
-      options.openParallel && model.filledGroupId !== null
-        ? { ...model, filledGroupId: null }
-        : model;
+    // Membuka tetap berkas yang sedang di tab sementara menahannya.
+    const held = input.isPreview ? model : keepTab(model, match.groupId, match.tab.id);
+    const baseModel = options.openParallel && held.filledGroupId !== null ? { ...held, filledGroupId: null } : held;
 
     if (options.openParallel) {
       const visible = collectLeafGroupIds(baseModel.root);
@@ -465,7 +470,13 @@ export function openTab(
 
   const id = input.id?.trim() || nextTabId(nextModel, options.teamId);
   const newTab = buildTab(id, input);
-  const updatedGroup = insertTabIntoGroup(targetGroup, newTab, activate);
+  // Satu tab sementara per grup: yang baru menempati tempat yang lama.
+  const slot = newTab.isPreview ? targetGroup.tabs.findIndex((t) => t.isPreview) : -1;
+  const updatedGroup =
+    slot < 0
+      ? insertTabIntoGroup(targetGroup, newTab, activate)
+      : insertTabIntoGroup({ ...targetGroup, tabs: targetGroup.tabs.filter((t) => !t.isPreview) }, newTab, activate, slot);
+  if (!activate && slot >= 0 && !updatedGroup.tabs.some((t) => t.id === updatedGroup.activeTabId)) updatedGroup.activeTabId = newTab.id;
 
   return {
     ...nextModel,
@@ -649,7 +660,8 @@ export function moveTabToGroup(
     ? resolveFallbackActiveTab(nextSourceTabs, nextSourceRecent)
     : source.activeTabId;
 
-  const movedTab: WorkspaceTab = tab.status === "unread" ? { ...tab, status: "idle" } : tab;
+  const movedTab: WorkspaceTab = tab.status === "unread" ? { ...tab, status: "idle" } : { ...tab };
+  if (target.tabs.some((t) => t.isPreview)) delete movedTab.isPreview;
   const nextTarget = insertTabIntoGroup(target, movedTab, true, targetIndex);
 
   return {
@@ -769,7 +781,19 @@ export function setTabColor(
 export function togglePinTab(model: WorkspaceLayoutModel, groupId: string, tabId: string): WorkspaceLayoutModel {
   return updateTabInGroup(model, groupId, tabId, (tab) => {
     if (tab.isPinnedHome) return tab;
-    return { ...tab, isPinned: !tab.isPinned };
+    const next = { ...tab, isPinned: !tab.isPinned };
+    delete next.isPreview;
+    return next;
+  });
+}
+
+/** Menahan tab sementara menjadi tab tetap (klik dua kali atau "Keep open"). */
+export function keepTab(model: WorkspaceLayoutModel, groupId: string, tabId: string): WorkspaceLayoutModel {
+  return updateTabInGroup(model, groupId, tabId, (tab) => {
+    if (!tab.isPreview) return tab;
+    const next = { ...tab };
+    delete next.isPreview;
+    return next;
   });
 }
 
