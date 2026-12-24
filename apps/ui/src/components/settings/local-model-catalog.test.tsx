@@ -303,8 +303,7 @@ describe("Download ConfirmDialog, SSE progress, cancel, fail, and insufficient d
     fireEvent.click(await screen.findByRole("button", { name: /^Coding/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Download qwen2.5-coder:7b" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Download" }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByText(/Another model is already downloading/)).toBeTruthy();
+    expect((await screen.findByText(/Another model is already downloading/)).getAttribute("role")).toBe("alert");
   });
 });
 

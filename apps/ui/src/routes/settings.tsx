@@ -30,20 +30,16 @@ import { IconButton } from "@/components/icon-button";
 import { buildSettingsIndex, findTarget, isBotPageTarget, SettingsTargetContext, revealTarget, searchSettings, splitMatch, PLUGINS_ENTRY, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
-type ModelsSegment = "pm" | "roles" | "keys" | "google";
-const MODELS_SEGMENTS: readonly string[] = ["pm", "roles", "keys", "google"];
-
-/** Pane Models & keys (22.2-r): segmen aktif ada di URL (`?section=models&seg=keys`) supaya tautan dan Search settings membuka segmen yang benar. */
+/** Pane Models & keys: satu halaman; `at` menggulir ke satu bagiannya, `provider` membuka halaman provider. */
 function ModelsAndKeys() {
-  const { seg, add, provider } = Route.useSearch();
+  const { at, add, provider } = Route.useSearch();
   const router = useRouter();
   return (
     <ProvidersSection
-      initialSegment={seg}
+      at={at}
       openAdd={add}
       providerId={provider}
       onProviderChange={(id) => void router.navigate({ to: "/settings", search: id ? { section: "models", provider: id } : { section: "models" } })}
-      onSegmentChange={(next) => void router.navigate({ to: "/settings", search: { section: "models", seg: next }, replace: true })}
     />
   );
 }
@@ -84,20 +80,22 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean; team?: string; bot?: string; provider?: string } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys" | "google"; add?: boolean; team?: string; bot?: string; provider?: string } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
     if (raw === "plugins") return { section: raw as PaneId };
-    // Alias lama: section=keys membuka Models & keys di segmen API keys (22.2-r).
-    if (raw === "keys") return { section: "models", seg: "keys" };
+    // Alias lama: section=keys membuka Models & keys di bagian Other keys.
+    if (raw === "keys") return { section: "models", at: "keys" };
     const section = PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id;
-    // add=1 (banner "Finish setup", P-03) membuka sheet Add provider di segmen Providers & models.
-    if (section === "models" && (search.add === "1" || search.add === 1 || search.add === true)) return { section, seg: "pm", add: true };
+    // add=1 (banner "Finish setup", P-03) membuka sheet Add provider.
+    if (section === "models" && (search.add === "1" || search.add === 1 || search.add === true)) return { section, add: true };
     if (section === "models" && typeof search.provider === "string" && search.provider) return { section, provider: search.provider };
     // Sub-halaman Teams & bots: `team`, lalu `bot` di dalamnya (bot tanpa team diabaikan).
     if (section === "teams" && search.team) return { section, team: String(search.team), ...(search.bot ? { bot: String(search.bot) } : {}) };
-    return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
+    // Alamat lama `seg=` (segmen yang sudah dihapus) tetap membuka bagian yang sama.
+    const at = search.at ?? search.seg;
+    return section === "models" && (at === "keys" || at === "google") ? { section, at } : { section };
   },
   beforeLoad: ({ search }) => {
     if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { type: "plugin" }, replace: true });
@@ -126,13 +124,13 @@ function SettingsRoute() {
 }
 
 function SettingsPage() {
-  const { section, seg, team, bot, provider } = Route.useSearch();
+  const { section, at, team, bot, provider } = Route.useSearch();
   const router = useRouter();
   // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
   useEffect(() => {
     const params = new URLSearchParams(router.history.location.search);
-    if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: { section, seg, team, bot, provider }, replace: true });
-  }, [router, section, seg, team, bot, provider]);
+    if (params.get("section") !== section || params.get("at") !== (at ?? null) || params.has("seg")) void router.navigate({ to: "/settings", search: { section, at, team, bot, provider }, replace: true });
+  }, [router, section, at, team, bot, provider]);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const devMode = useDeveloperMode();
   const panes = useMemo(() => PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode)), [devMode]);
@@ -234,7 +232,7 @@ function SettingsPage() {
     const section = entry.paneId as PaneId;
     // Target di halaman Team atau Bot: tetap di halaman terbuka; TeamSection berpindah bila halamannya lain.
     const open = entry.paneId === "teams" && entry.kind !== "pane" ? { team, bot } : {};
-    void router.navigate({ to: "/settings", search: entry.segment ? { section, seg: entry.segment as ModelsSegment } : { section, ...open }, replace: true });
+    void router.navigate({ to: "/settings", search: { section, ...open }, replace: true });
   };
   // Tutup = keluar dari Settings, melewati semua sub-halaman yang ditumpuk di riwayat; tanpa halaman sebelumnya ke beranda.
   const enteredAt = useRef(router.history.location.state.__TSR_index);

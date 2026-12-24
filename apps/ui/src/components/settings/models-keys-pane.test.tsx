@@ -62,26 +62,25 @@ const backend = (list: ModelEntry[], roles: Record<string, string[]> = {}, extra
 const group = (name: string) => screen.getByRole("group", { name });
 const header = (name: string) => within(group(name)).getAllByRole("button")[0] as HTMLElement;
 
-describe("segments", () => {
-  it("shows the four segments, Providers & models first, and one segment at a time", async () => {
+describe("one page (T4: no segments)", () => {
+  it("shows roles, providers, models, other keys and the catalog on one page, without a segment bar", async () => {
     backend(models(2, 0));
     renderWithApp(<ProvidersSection />);
-    const bar = await screen.findByRole("radiogroup", { name: "Models and keys" });
-    expect(within(bar).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Providers & models", "Roles", "API keys", "Google"]);
-    expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Models" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Model catalog" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Roles" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "Roles" }));
-    expect(await screen.findByRole("heading", { name: "Roles" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Providers" })).toBeNull();
+    await screen.findByRole("heading", { name: "Other keys" });
+    expect(screen.queryByRole("radiogroup", { name: "Models and keys" })).toBeNull();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    const order = ["Roles", "Providers", "Models", "Other keys", "Model catalog", "Google sign-in"];
+    expect(headings.filter((h) => order.includes(h ?? ""))).toEqual(order);
   });
 
-  it("starts on the requested segment", async () => {
+  it.each([["keys", "Other keys"], ["google", "Google sign-in"]] as const)("at=%s scrolls to %s", async (at, heading) => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
     backend([]);
-    stubBackend({ "GET /api/secrets": { secrets: [], storage: "x" } });
-    renderWithApp(<ProvidersSection initialSegment="keys" />);
-    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+    renderWithApp(<ProvidersSection at={at} />);
+    await waitFor(() => expect(scrolled).toHaveLength(1));
+    await waitFor(() => expect(within(scrolled[0] as HTMLElement).getByRole("heading", { name: heading })).toBeTruthy());
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
   it("Add provider is the only primary action and opens no form by default", async () => {
@@ -316,10 +315,10 @@ describe("Providers card and catalog frame", () => {
   });
 });
 
-describe("Roles segment", () => {
+describe("Roles card", () => {
   it("does not repeat a role's title in its description", async () => {
     backend([]);
-    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    renderWithApp(<ProvidersSection />);
     expect(await screen.findByText("Fast tasks")).toBeTruthy();
     expect(screen.getByText("Titles and the Auto mode risk check")).toBeTruthy();
     expect(screen.queryByText(/Cheap, fast tasks/)).toBeNull();

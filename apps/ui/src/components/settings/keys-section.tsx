@@ -1,6 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
+import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,7 +8,6 @@ import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
 import { Badge, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
-import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { confirmAction } from "@/lib/confirm";
 import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
 import { BrandLogo, ProviderLogo } from "@/components/provider-logo";
@@ -21,9 +20,7 @@ function statusBadge(secret: SecretStatus) {
   return <Badge>Not set</Badge>;
 }
 
-type KeyGroup = "AI models" | "Web search" | "Coding agents";
-
-/** Kelompok per kegunaan (22.2-r). Token Telegram (Remote) dan rahasia Google OAuth/Drive (segmen Google) tidak tampil di sini. */
+/** Token Telegram (Remote) dan rahasia Google OAuth/Drive (segmen Google) tidak tampil di sini. */
 const HIDDEN = new Set([
   "telegram_bot_token",
   "gmail_oauth_client_id",
@@ -34,8 +31,6 @@ const HIDDEN = new Set([
 ]);
 const WEB_SEARCH = new Set(["tavily_api_key", "brave_api_key"]);
 const CODING = new Set(["claude_code_oauth_token"]);
-const groupOf = (name: string): KeyGroup => (WEB_SEARCH.has(name) ? "Web search" : CODING.has(name) ? "Coding agents" : "AI models");
-const GROUPS: KeyGroup[] = ["AI models", "Web search", "Coding agents"];
 
 /** Nama pendek dan keterangan satu baris per kunci; kunci yang tidak dikenal memakai nama dan keterangan umum. */
 const KEY_TEXT: Record<string, { label: string; hint: string }> = {
@@ -141,25 +136,20 @@ function ReplaceKeyForm({ name, label, onDone }: { name: string; label: string; 
   );
 }
 
-/** Baris provider yang dapat dibuka menjadi daftar kunci pool (25.9, mockup-fase-25-34.html tab D1). Tanpa `onToggle` (halaman provider) daftar selalu terbuka dan tiap kunci bisa diganti. */
+/** Daftar kunci pool satu provider di halaman provider (25.9, mockup-fase-25-34.html tab D1). */
 export function ProviderKeysRow({
   provider,
   allProviders,
-  open,
-  onToggle,
   onOpenImport,
   fetchedAtMs,
 }: {
   provider: Provider;
   allProviders: Provider[];
-  open: boolean;
-  onToggle?: () => void;
   onOpenImport: (provider: Provider) => void;
   fetchedAtMs: number;
 }) {
   const dev = useDeveloperMode();
   const queryClient = useQueryClient();
-  const panelId = useId();
   const { busy, run } = useAction();
   const [showAll, setShowAll] = useState(false);
   const [replacing, setReplacing] = useState<string | null>(null);
@@ -219,7 +209,6 @@ export function ProviderKeysRow({
     if (strategyNote) subtitleParts.push(strategyNote);
   }
 
-  const collapsedHint = !open && totalKeys === 1 ? liveKeys[0]?.key.hint : null;
   const visibleKeys = showAll ? liveKeys : liveKeys.slice(0, KEYS_PAGE_SIZE);
 
   async function handleResetCooldowns() {
@@ -296,25 +285,7 @@ export function ProviderKeysRow({
   return (
     <li className="border-t-[0.5px] border-border first:border-t-0">
       <div className="flex flex-wrap items-center gap-2 px-3.5 py-[9px] text-callout">
-        {onToggle ? (
-          <UnstyledButton
-            type="button"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={onToggle}
-            className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-control py-0.5 text-left hover:text-foreground"
-          >
-            {open ? (
-              <ChevronDown className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
-            ) : (
-              <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
-            )}
-            {title}
-          </UnstyledButton>
-        ) : (
-          <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 py-0.5">{title}</div>
-        )}
-        {collapsedHint ? <span className="font-mono text-footnote text-muted-foreground">{collapsedHint}</span> : null}
+        <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 py-0.5">{title}</div>
         {!hasAnyKey ? (
           <Badge>Not set</Badge>
         ) : allAtLimit ? (
@@ -341,8 +312,7 @@ export function ProviderKeysRow({
         </DropdownMenu>
       </div>
 
-      {open ? (
-        <div id={panelId} role="region" aria-label={`Keys for ${provider.name}`}>
+        <div role="region" aria-label={`Keys for ${provider.name}`}>
           {allAtLimit ? (
             <p className="mx-3.5 mb-2 ml-8 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">
               All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} at their limit. Chat uses the fallback model from Roles until a key is ready
@@ -402,7 +372,7 @@ export function ProviderKeysRow({
                       {calls} {calls === 1 ? "call" : "calls"}
                     </span>
                     <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompactTokens(tokens)} tokens</span>
-                    {!onToggle && secretNameOf(key.ref) ? (
+                    {secretNameOf(key.ref) ? (
                       <Button size={24} variant="secondary" aria-expanded={replacing === key.ref} aria-label={`${key.has_key ? "Replace" : "Add"} key ${hintLabel}`} onClick={() => setReplacing((current) => (current === key.ref ? null : key.ref))}>
                         {key.has_key ? "Replace key" : "Add key"}
                       </Button>
@@ -441,7 +411,6 @@ export function ProviderKeysRow({
             </UnstyledButton>
           ) : null}
         </div>
-      ) : null}
     </li>
   );
 }
@@ -606,77 +575,43 @@ function AddSecretForm({ storage }: { storage?: string }) {
   );
 }
 
+/** "Other keys" (T4): kunci yang tidak dibaca provider mana pun. Kunci provider ada di halaman provider-nya. */
 export function KeysSection() {
   const dev = useDeveloperMode();
   const query = useQuery({ queryKey: ["secrets"], queryFn: secretsApi.list });
   const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list, retry: false });
   const [advanced, setAdvanced] = useState(false);
-  const [openProviders, setOpenProviders] = useState<Record<string, boolean>>({});
-  const [importingId, setImportingId] = useState<string | null>(null);
-  const [mountedAtMs] = useState(() => Date.now());
 
-  const allProviders = useMemo(() => providersQuery.data ?? [], [providersQuery.data]);
-  const keyProviders = useMemo(() => allProviders.filter((provider) => !isLocalWithoutKeys(provider)), [allProviders]);
-  const owned = useMemo(() => ownedSecretNames(keyProviders), [keyProviders]);
-  const secrets = (query.data?.secrets ?? []).filter((secret) => !HIDDEN.has(secret.name));
-  const importingProvider = importingId ? allProviders.find((provider) => provider.id === importingId) ?? null : null;
-  const hasAnyRows = keyProviders.length > 0 || secrets.length > 0;
+  const owned = ownedSecretNames(providersQuery.data ?? []);
+  const rank = (name: string) => (WEB_SEARCH.has(name) ? 0 : CODING.has(name) ? 1 : 2);
+  // Tunggu daftar provider agar kunci miliknya tidak sempat tampil; bila gagal dimuat, semua kunci tampil.
+  const secrets = providersQuery.isPending
+    ? []
+    : (query.data?.secrets ?? []).filter((secret) => !HIDDEN.has(secret.name) && !owned.has(secret.name)).sort((a, b) => rank(a.name) - rank(b.name));
 
   return (
-    <div className="flex flex-col gap-3">
-      <PaneCard title="API keys">
-        <p className="px-3.5 pb-2 text-footnote leading-[1.45] text-muted-foreground">Keys are encrypted on this computer and never shown again. {dev ? "The key saved here wins over the .env file and applies immediately." : "A key saved here applies immediately."}</p>
-        <QueryState query={query}>
-          {hasAnyRows ? (
-            GROUPS.map((group) => {
-              const providerRows = group === "AI models" ? keyProviders : [];
-              const secretRows = secrets.filter((secret) => {
-                if (groupOf(secret.name) !== group) return false;
-                if (group === "AI models" && owned.has(secret.name)) return false;
-                return true;
-              });
-              if (providerRows.length === 0 && secretRows.length === 0) return null;
-              return (
-                <div key={group} role="group" aria-label={group}>
-                  <h3 className="border-t-[0.5px] border-border px-3.5 pb-1 pt-2.5 text-caption font-medium text-muted-foreground">{group}</h3>
-                  <ul>
-                    {providerRows.map((provider) => (
-                      <ProviderKeysRow
-                        key={provider.id}
-                        provider={provider}
-                        allProviders={allProviders}
-                        open={Boolean(openProviders[provider.id])}
-                        onToggle={() => setOpenProviders((current) => ({ ...current, [provider.id]: !current[provider.id] }))}
-                        onOpenImport={(target) => setImportingId(target.id)}
-                        fetchedAtMs={providersQuery.dataUpdatedAt || mountedAtMs}
-                      />
-                    ))}
-                    {secretRows.map((secret) => (
-                      <SecretRow key={secret.name} secret={secret} />
-                    ))}
-                  </ul>
-                </div>
-              );
-            })
-          ) : (
-            <div className="border-t-[0.5px] border-border px-3.5 py-3">
-              <EmptyState icon={KeyRound}>No keys yet. When you add a provider, its key is kept here.</EmptyState>
-            </div>
-          )}
-          <div className="border-t-[0.5px] border-border px-3.5 py-2">
-            <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
-              Advanced
-              {advanced ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-            </Button>
+    <PaneCard title="Other keys" note="Encrypted on this computer and never shown again.">
+      {dev ? <p className="px-3.5 pb-2 text-footnote leading-[1.45] text-muted-foreground">The key saved here wins over the .env file and applies immediately.</p> : null}
+      <QueryState query={query}>
+        {secrets.length ? (
+          <ul>
+            {secrets.map((secret) => (
+              <SecretRow key={secret.name} secret={secret} />
+            ))}
+          </ul>
+        ) : providersQuery.isPending ? null : (
+          <div className="border-t-[0.5px] border-border px-3.5 py-3">
+            <EmptyState icon={KeyRound}>No other keys yet. A provider’s key is kept on its own page.</EmptyState>
           </div>
-          {advanced ? <AddSecretForm storage={query.data?.storage} /> : null}
-        </QueryState>
-      </PaneCard>
-      <KeyImportDialog
-        provider={importingProvider}
-        onClose={() => setImportingId(null)}
-        onImported={(providerId) => setOpenProviders((current) => ({ ...current, [providerId]: true }))}
-      />
-    </div>
+        )}
+        <div className="border-t-[0.5px] border-border px-3.5 py-2">
+          <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
+            Advanced
+            {advanced ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+          </Button>
+        </div>
+        {advanced ? <AddSecretForm storage={query.data?.storage} /> : null}
+      </QueryState>
+    </PaneCard>
   );
 }

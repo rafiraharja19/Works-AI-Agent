@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Trail } from "@/components/trail";
@@ -111,7 +111,7 @@ function ProviderForm({ initial, onDone, onBack, inline = false }: { initial?: P
       <FormRow label="Base URL" description={form.kind === "openai_compat" ? "Required, e.g. https://api.groq.com/openai/v1" : "Optional"}>
         <input aria-label="Base URL" className={inputClass} value={form.base_url} onChange={(e) => set("base_url", e.target.value)} required={form.kind === "openai_compat"} inputMode="url" placeholder="https://api.groq.com/openai/v1" />
       </FormRow>
-      <FormRow label="Key reference" description={dev ? "env:NAME reads the saved key (or .env); secret:name reads only the saved key. See the API keys tab." : "secret:name reads a key saved under API keys."}>
+      <FormRow label="Key reference" description={dev ? "env:NAME reads the saved key (or .env); secret:name reads only the saved key." : "secret:name reads a key saved in the app."}>
         <input aria-label="Key reference" className={inputClass} value={form.api_key_ref} onChange={(e) => set("api_key_ref", e.target.value)} placeholder={dev ? "env:GROQ_API_KEY" : "secret:groq_api_key"} />
       </FormRow>
       <FormRow label="Extra keys (rotation)" description="Optional, one reference per line (up to 49). Calls take turns between keys. A key that hits its rate limit rests for a while; a key that is rejected (401 or 402) is turned off until you fix it.">
@@ -892,7 +892,7 @@ function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi
       {isLocalWithoutKeys(provider) ? null : (
         <PaneCard title="API keys" note="Encrypted on this computer and never shown again.">
           <ul>
-            <ProviderKeysRow provider={provider} allProviders={query.data ?? []} open onOpenImport={() => setImporting(true)} fetchedAtMs={query.dataUpdatedAt || mountedAtMs} />
+            <ProviderKeysRow provider={provider} allProviders={query.data ?? []} onOpenImport={() => setImporting(true)} fetchedAtMs={query.dataUpdatedAt || mountedAtMs} />
           </ul>
         </PaneCard>
       )}
@@ -951,40 +951,41 @@ export function ProviderTrail() {
   return <Trail crumbs={[{ label: "Models & keys", onClick: () => void navigate({ to: "/settings", search: { section: "models" } }) }, { label: name }]} />;
 }
 
-type Segment = "pm" | "roles" | "keys" | "google";
-const SEGMENTS: Array<{ value: Segment; label: string }> = [
-  { value: "pm", label: "Providers & models" },
-  { value: "roles", label: "Roles" },
-  { value: "keys", label: "API keys" },
-  { value: "google", label: "Google" },
-];
+/** Bagian halaman yang bisa dituju alamat lama atau tautan (`?section=models&at=keys`); Google masih di halaman ini sampai punya pane sendiri. */
+type Anchor = "roles" | "models" | "keys" | "google";
 
-/** Pane Models & keys (22.2-r): segmented control di puncak, satu segmen tampil sekaligus; bawaan Providers & models. `initialSegment` datang dari `?section=keys` atau hasil Search settings. */
-export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openAdd = false, providerId, onProviderChange }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean; /** Halaman provider yang dibuka. */ providerId?: string; onProviderChange?: (id?: string) => void }) {
+export function ProvidersSection({ at, openAdd = false, providerId, onProviderChange }: { at?: "keys" | "google"; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean; /** Halaman provider yang dibuka. */ providerId?: string; onProviderChange?: (id?: string) => void }) {
   const queryClient = useQueryClient();
   const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
   const hasOllama = Boolean(providersQuery.data?.some((provider) => provider.id === "ollama"));
   const ollamaRegistered = new Set((modelsQuery.data ?? []).filter((model) => model.provider_id === "ollama").map((model) => model.model_id));
 
-  const [segment, setSegmentState] = useState<Segment>(initialSegment);
-  useEffect(() => setSegmentState(initialSegment), [initialSegment]);
-  const setSegment = (next: Segment) => {
-    setSegmentState(next);
-    onSegmentChange?.(next);
-  };
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Editing>(null);
   const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
   const [groupAll, setGroupAll] = useState<Record<string, boolean>>({});
   const ui: ModelsUi = { q, setQ, open, setOpen, groupOpen, setGroupOpen, groupAll, setGroupAll };
-  // "No price set" di Roles membuka model itu di segmen Providers & models, dengan grupnya terbuka dan barisnya terlihat.
+  // Tujuan gulir yang menunggu: isi di atasnya harus selesai dimuat dulu (dan halaman provider kembali ke daftar).
+  const jump = useRef<Anchor | undefined>(undefined);
+  const rolesQuery = useQuery({ queryKey: ["roles"], queryFn: providersApi.roles });
+  const ready = !providersQuery.isPending && !modelsQuery.isPending && !rolesQuery.isPending;
+  const scrollTo = (anchor: Anchor) => document.getElementById(`models-${anchor}`)?.scrollIntoView?.({ block: "start" });
+  useEffect(() => {
+    jump.current = at;
+  }, [at]);
+  useEffect(() => {
+    if (!jump.current || !ready || providerId) return;
+    scrollTo(jump.current);
+    jump.current = undefined;
+  });
+  // "No price set" di Roles membuka model itu di kartu Models, dengan grupnya terbuka dan barisnya terlihat.
   const showModel = (entry: ModelEntry) => {
     setQ("");
     setGroupOpen({ ...groupOpen, [entry.provider_id]: true });
     setGroupAll({ ...groupAll, [entry.provider_id]: true });
     setOpen(entry.model_id);
-    setSegment("pm");
+    jump.current = "models";
   };
 
   async function registerOllamaModel(entry: LocalCatalogModel) {
@@ -1005,7 +1006,11 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openA
     }
   }
 
-  const ollamaCatalog = <OllamaCatalogCard registeredIds={ollamaRegistered} onModelReady={registerOllamaModel} onChooseRole={() => setSegment("roles")} />;
+  const ollamaCatalog = <OllamaCatalogCard registeredIds={ollamaRegistered} onModelReady={registerOllamaModel} onChooseRole={() => {
+    if (!providerId) return void scrollTo("roles");
+    jump.current = "roles";
+    onProviderChange?.();
+  }} />;
 
   if (providerId) {
     return <ProviderPage key={providerId} id={providerId} ui={ui} onRemoved={() => onProviderChange?.()} catalog={providerId === "ollama" ? ollamaCatalog : null} />;
@@ -1013,21 +1018,22 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openA
 
   return (
     <div className="flex flex-col gap-3">
-      <SegmentedControl<Segment> variant="pane" label="Models and keys" value={segment} onChange={setSegment} options={SEGMENTS} className="self-start" />
-      {segment === "pm" ? (
-        <>
-          <ProvidersCard autoOpen={openAdd} onOpen={(id) => onProviderChange?.(id)} />
-          <ModelsCard ui={ui} />
-          {hasOllama ? ollamaCatalog : null}
-          <CatalogCard />
-        </>
-      ) : segment === "roles" ? (
+      <div id="models-roles">
         <RolesCard onSetPrice={showModel} />
-      ) : segment === "keys" ? (
+      </div>
+      <ProvidersCard autoOpen={openAdd} onOpen={(id) => onProviderChange?.(id)} />
+      <div id="models-models">
+        <ModelsCard ui={ui} />
+      </div>
+      {hasOllama ? ollamaCatalog : null}
+      <div id="models-keys">
         <KeysSection />
-      ) : (
+      </div>
+      <CatalogCard />
+      {/* shortcut: kartu Google tinggal di halaman ini sampai pane Google dibuat. */}
+      <div id="models-google">
         <GoogleSection />
-      )}
+      </div>
     </div>
   );
 }

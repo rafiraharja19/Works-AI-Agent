@@ -34,16 +34,13 @@ describe("settings-index", () => {
     for (const file of Object.keys(SOURCE_PANE)) expect(sources[file], `${file} tidak ada`).toBeDefined();
   });
 
-  it("entri Models & keys membawa segmennya (22.2-r)", () => {
+  it("Models & keys satu halaman: tanpa segmen, kartu halaman provider tidak diindeks", () => {
     const index = buildSettingsIndex(sources, panes);
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Providers", segment: "pm" });
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Model catalog", segment: "pm" });
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Roles", segment: "roles" });
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "API keys", segment: "keys" });
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Google sign-in", segment: "google" });
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Google Drive", segment: "google" });
-    expect(index).toContainEqual({ kind: "card", paneId: "models", label: "Checklist", segment: "google" });
-    expect(index.filter((e) => e.paneId !== "models" && e.segment)).toEqual([]);
+    for (const label of ["Providers", "Model catalog", "Roles", "Other keys", "Google sign-in", "Google Drive", "Checklist"]) {
+      expect(index).toContainEqual({ kind: "card", paneId: "models", label });
+    }
+    const labels = index.filter((e) => e.paneId === "models").map((e) => e.label);
+    for (const label of ["API keys", "Provider settings", "Remove", "Remove this provider", "LM Studio", "Enabled"]) expect(labels).not.toContain(label);
   });
 
   it("pane yang tersembunyi tidak ikut", () => {

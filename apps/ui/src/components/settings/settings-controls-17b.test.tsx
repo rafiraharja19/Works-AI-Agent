@@ -39,7 +39,7 @@ describe("Providers pane controls (14b.17b)", () => {
       "GET /api/roles": { roles: { light: [] } },
       "PUT /api/roles/light": { models: [] },
     });
-    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    renderWithApp(<ProvidersSection />);
     const light = (await screen.findByText("Fast tasks")).closest("li") as HTMLElement;
     fireEvent.click(within(light).getByRole("button", { name: "Fallbacks" }));
     await screen.findByRole("combobox", { name: "Add a model to light" });

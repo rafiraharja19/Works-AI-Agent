@@ -26,7 +26,7 @@ describe("Email channel card", () => {
     const link = (await screen.findByRole("link", { name: /Set up in Models & keys › Google/ })) as HTMLAnchorElement;
     expect(link.getAttribute("href")).toContain("/settings");
     expect(link.getAttribute("href")).toContain("section=models");
-    expect(link.getAttribute("href")).toContain("seg=google");
+    expect(link.getAttribute("href")).toContain("at=google");
     expect(screen.queryByLabelText(/^Google client secret/)).toBeNull();
   });
 

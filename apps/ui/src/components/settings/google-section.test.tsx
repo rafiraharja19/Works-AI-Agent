@@ -227,14 +227,13 @@ describe("GoogleSection (D8 states)", () => {
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/google/drive/disconnect")).toBe(true));
   });
 
-  it("opens Google segment inside ProvidersSection via initialSegment='google'", async () => {
+  it("shows the Google cards on the Models page", async () => {
     stubBackend({
       "GET /api/providers": { providers: [] },
       "GET /api/models": { models: [] },
       "GET /api/google": EMPTY,
     });
-    renderWithApp(<ProvidersSection initialSegment="google" />);
+    renderWithApp(<ProvidersSection />);
     expect(await screen.findByRole("heading", { name: "Google sign-in" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Google" }).getAttribute("aria-checked")).toBe("true");
   });
 });

@@ -98,31 +98,26 @@ describe("Settings pane list", () => {
     expect(screen.queryByRole("radiogroup", { name: "Theme" })).toBeNull();
   });
 
-  it("Models & keys opens on Providers & models and shows one segment at a time", async () => {
+  it("Models & keys is one page: providers, roles and other keys together", async () => {
     await renderAt("/settings?section=models");
-    expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Providers & models" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByRole("heading", { name: "API keys" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Roles" })).toBeNull();
+    for (const name of ["Roles", "Providers", "Other keys"]) expect(await screen.findByRole("heading", { name })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Models and keys" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "On this pane" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "API keys" }));
-    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Providers" })).toBeNull();
   });
 
-  it("the old ?section=keys opens Models & keys on the API keys segment", async () => {
-    const router = await renderAt("/settings?section=keys");
-    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+  it.each([
+    ["section=keys", "?section=models&at=keys"],
+    ["section=models&seg=keys", "?section=models&at=keys"],
+    ["section=models&seg=google", "?section=models&at=google"],
+    ["section=models&seg=roles", "?section=models"],
+    ["section=models&seg=pm", "?section=models"],
+  ])("the old address ?%s is redirected", async (from, to) => {
+    const router = await renderAt(`/settings?${from}`);
+    expect(await screen.findByRole("heading", { name: "Other keys" })).toBeTruthy();
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
-    await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=keys"));
-  });
-
-  it("?section=models&seg=google opens Models & keys on the Google segment", async () => {
-    const router = await renderAt("/settings?section=models&seg=google");
-    expect(await screen.findByRole("heading", { name: "Google sign-in" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Google" }).getAttribute("aria-checked")).toBe("true");
-    await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=google"));
+    await waitFor(() => expect(router.history.location.search).toBe(to));
+    expect(router.history.length).toBe(1);
   });
 
   it.each(["nope"])("unknown section %s opens the first pane and normalizes the URL with replace", async (name) => {

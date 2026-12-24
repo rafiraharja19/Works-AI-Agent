@@ -147,7 +147,7 @@ describe("Models & keys pane (8.2b)", () => {
       "GET /api/roles": { roles: { agent_step: ["alpha/one"] } },
       "PUT /api/roles/agent_step": { models: [] },
     });
-    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    renderWithApp(<ProvidersSection />);
     await screen.findByRole("combobox", { name: "Chat model" });
     pickOption("Chat model", "beta/two");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["beta/two", "alpha/one"] }));
@@ -176,6 +176,7 @@ describe("Setup status invalidation on provider mutations", () => {
       "GET /api/providers": { providers: [SINGLE] },
       "GET /api/models": { models: [] },
       "GET /api/roles": { roles: {} },
+      "GET /api/secrets": { secrets: [], storage: "x" },
       "PUT /api/providers/solo": { provider: SINGLE },
       "DELETE /api/providers/solo": { ok: true },
     });

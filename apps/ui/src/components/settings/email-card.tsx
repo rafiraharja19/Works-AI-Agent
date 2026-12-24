@@ -50,7 +50,7 @@ export function EmailCard() {
               >
                 <Badge tone="neutral">Not set</Badge>
                 <Button size={24} variant="secondary" asChild>
-                  <Link to="/settings" search={{ section: "models", seg: "google" }} replace>
+                  <Link to="/settings" search={{ section: "models", at: "google" }} replace>
                     Set up in Models &amp; keys › Google
                   </Link>
                 </Button>
@@ -93,7 +93,7 @@ export function EmailCard() {
                   </Button>
                 )}
                 <Button size={24} variant="plain" asChild>
-                  <Link to="/settings" search={{ section: "models", seg: "google" }} replace>
+                  <Link to="/settings" search={{ section: "models", at: "google" }} replace>
                     Manage client
                   </Link>
                 </Button>
