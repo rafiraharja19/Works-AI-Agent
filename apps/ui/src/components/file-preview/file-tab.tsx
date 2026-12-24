@@ -28,7 +28,7 @@ import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } f
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
@@ -61,6 +61,16 @@ const MIME: Record<FileMedia, string> = {
 const MEDIA_NAME = /\.(png|jpe?g|gif|webp|avif|bmp|pdf|docx|xlsx|pptx)$/i;
 /** Sama dengan daftar `openFile` di proses utama. */
 const OPENABLE = /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|json|log|png|jpe?g|gif|webp|bmp)$/i;
+
+/** Pilihan tampilan yang berlaku untuk semua tab berkas. Hanya satu tab berkas terpasang pada satu waktu. */
+function useViewFlag(key: string) {
+  const [on, setOn] = useState(() => localStorage.getItem(key) === "1");
+  const change = (next: boolean) => {
+    localStorage.setItem(key, next ? "1" : "0");
+    setOn(next);
+  };
+  return [on, change] as const;
+}
 
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
 
@@ -107,6 +117,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const [broken, setBroken] = useState<Blob | null>(null);
   const [object, setObject] = useState<{ blob: Blob; url: string } | null>(null);
   const showLineNumbers = useShowLineNumbers();
+  const [wrap, setWrap] = useViewFlag("works.fileWrap");
+  const [frontMatter, setFrontMatter] = useViewFlag("works.fileFrontMatter");
   const docPath = view.status === "ready" ? view.data.path : null;
   // Objek stabil: identitas baru membuat ChatMarkdown memasang ulang semua gambar.
   const doc = useMemo(() => (docPath ? markdownDoc(docPath, conversationId) : undefined), [docPath, conversationId]);
@@ -354,7 +366,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = !shownDiff ? (
       loading("Loading changes…")
     ) : shownDiff.text ? (
-      <ChatDiffView diff={shownDiff.text} label="Changes by Works" maxHeight="none" className="rounded-none! border-0!" />
+      <ChatDiffView diff={shownDiff.text} wrap={wrap} label="Changes by Works" maxHeight="none" className="rounded-none! border-0!" />
     ) : (
       <Notice icon={File} title={shownDiff.message!} />
     );
@@ -450,6 +462,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <FileLinkScope conversationId={conversationId}>
           <MarkdownViewer
             doc={doc}
+            wrap={wrap}
+            frontMatter={frontMatter}
             text={shown}
             name={name}
             lineNumbers={showLineNumbers}
@@ -459,7 +473,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           />
           </FileLinkScope>
         ) : (
-          <CodeViewer text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
+          <CodeViewer wrap={wrap} text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
         )}
         {text.length > shown.length && (
           <div data-find-skip="" className="flex justify-center p-3">
@@ -496,12 +510,21 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     setFinding(false);
     rootRef.current?.focus({ preventScroll: true });
   };
+  const changeMode = (next: Mode) => {
+    remember(key, { mode: next, scrollTop: 0 });
+    setMode(next);
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented) return;
     const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
     const pressed = event.key.toLowerCase();
     if (ctrl && !event.shiftKey && pressed === "f" && searchable) openFind();
     else if (event.key === "Escape" && finding) closeFind();
+    else if (ctrl && event.shiftKey && pressed === "v" && markdown && text !== null && !(event.target instanceof HTMLInputElement)) {
+      changeMode(activeMode === "preview" ? "source" : "preview");
+      // Elemen yang berfokus bisa hilang bersama tampilan lama; pintasan harus tetap hidup.
+      rootRef.current?.focus({ preventScroll: true });
+    }
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -533,10 +556,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             className="mr-1 w-auto shrink-0"
             value={activeMode}
             options={modes.map((value) => ({ value, label: MODE_LABELS[value] }))}
-            onValueChange={(next) => {
-              remember(key, { mode: next as Mode, scrollTop: 0 });
-              setMode(next as Mode);
-            }}
+            onValueChange={(next) => changeMode(next as Mode)}
           />
         )}
         {markdown && text !== null && (
@@ -598,6 +618,15 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             >
               Find in file
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem checked={wrap} onCheckedChange={setWrap}>
+              Word wrap
+            </DropdownMenuCheckboxItem>
+            {markdown && (
+              <DropdownMenuCheckboxItem checked={frontMatter} onCheckedChange={setFrontMatter}>
+                Front matter
+              </DropdownMenuCheckboxItem>
+            )}
             {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>

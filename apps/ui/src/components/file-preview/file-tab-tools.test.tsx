@@ -200,3 +200,49 @@ describe("Tautan dan gambar relatif (34.18d)", () => {
     for (const alt of ["Up", "Net", "Disk", "Unc"]) expect(screen.getByText(`[Image not shown: ${alt}]`)).toBeTruthy();
   });
 });
+
+describe("Front matter, Word wrap, dan Ctrl+Shift+V (34.18d)", () => {
+  const menuToggle = async (name: string) => {
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name }));
+  };
+  const lineSpace = (view: HTMLElement) => view.querySelector<HTMLElement>("[data-line] > span:last-child")!.style.whiteSpace;
+  const toggleView = (target: Element) => fireEvent.keyDown(target, { key: "V", ctrlKey: true, shiftKey: true });
+
+  it("Word wrap mati secara bawaan, menyala dari menu, dan diingat", async () => {
+    const first = await open("const a = 1;", "D:\\Garden\\a.ts");
+    expect(lineSpace(first.container)).toBe("pre");
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Front matter" })).toBeNull();
+    await menuToggle("Word wrap");
+    expect(lineSpace(first.container)).toBe("pre-wrap");
+    cleanup();
+    remembered.clear();
+    const again = await open("const a = 1;", "D:\\Garden\\b.ts");
+    expect(lineSpace(again.container)).toBe("pre-wrap");
+  });
+
+  it("front matter disembunyikan di Preview sampai dinyalakan dari menu", async () => {
+    const view = await open("---\ntitle: Plan\ntags: a\n---\n\n# Body");
+    expect(screen.getByRole("heading", { name: "Body" })).toBeTruthy();
+    expect(view.container.textContent).not.toContain("title: Plan");
+    await menuToggle("Front matter");
+    expect(view.container.querySelector("[data-front-matter]")!.textContent).toBe("title: Plan\ntags: a");
+  });
+
+  it("garis pemisah di awal dokumen bukan front matter", async () => {
+    await open("---\n\nKeep me\n\n---\n\nAfter");
+    expect(screen.getByText("Keep me")).toBeTruthy();
+  });
+
+  it("Ctrl+Shift+V mengganti Preview dan Source untuk Markdown", async () => {
+    const view = await open("# Body");
+    const source = () => view.container.querySelector("[data-code-view]");
+    toggleView(screen.getByRole("heading", { name: "Body" }));
+    expect(source()).not.toBeNull();
+    toggleView(source()!);
+    expect(source()).toBeNull();
+    ctrlF(screen.getByRole("heading", { name: "Body" }));
+    toggleView(input());
+    expect(source()).toBeNull();
+  });
+});
