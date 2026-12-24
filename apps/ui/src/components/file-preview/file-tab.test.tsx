@@ -32,6 +32,7 @@ beforeEach(() => {
     watch: vi.fn().mockResolvedValue({ ok: true, id: 7 }),
     unwatch: vi.fn().mockResolvedValue(undefined),
     pick: vi.fn(),
+    revoke: vi.fn(),
     onChanged: vi.fn((listener: (id: number) => void) => {
       emitChange = listener;
       return offChanged;

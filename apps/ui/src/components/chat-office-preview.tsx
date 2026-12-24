@@ -27,17 +27,32 @@ function documentThemeCss(): string {
   const background = safeThemeValue(styles.getPropertyValue("--bg").trim()) || "Canvas";
   const foreground = safeThemeValue(styles.getPropertyValue("--fg").trim()) || "CanvasText";
   const border = safeThemeValue(styles.getPropertyValue("--border").trim()) || "GrayText";
-  return `html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
+  // Gaya bilah gulir aplikasi tidak menembus iframe; tanpa ini jalurnya putih di tema gelap.
+  const thumb = safeThemeValue(styles.getPropertyValue("--border-strong").trim()) || "GrayText";
+  const scrollbar = `::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:${thumb};border-radius:8px;border:2px solid transparent;background-clip:content-box}`;
+  const scheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return `:root{color-scheme:${scheme}}${scrollbar}html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
+}
+
+// Klik tautan di iframe ber-CSP mengosongkan pratinjau. DOM, bukan regex, supaya teks `href="..."` tetap utuh.
+function withoutLinks(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  for (const link of body.querySelectorAll("[href]")) link.removeAttribute("href");
+  return body.innerHTML;
 }
 
 function docxSource(html: string, css: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"><style>${css}</style></head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"><style>${css}</style></head><body>${withoutLinks(html)}</body></html>`;
 }
 
-function Spreadsheet({ sheets }: { sheets: OfficeSheet[] }) {
+function Spreadsheet({ sheets, initialSheet, onSheetChange }: { sheets: OfficeSheet[]; initialSheet: number; onSheetChange?: (index: number) => void }) {
   // Tanpa efek reset: `sheets` baru selalu lewat keadaan loading (komponen ini dipasang ulang), dan efek mount yang
   // tertunda pernah menimpa pilihan sheet kembali ke 0.
-  const [sheetIndex, setSheetIndex] = useState(0);
+  const [sheetIndex, setIndex] = useState(initialSheet);
+  const setSheetIndex = (index: number) => {
+    setIndex(index);
+    onSheetChange?.(index);
+  };
   const sheet = sheets[sheetIndex] ?? sheets[0];
   if (!sheet)
     return <p className="p-4 text-body text-muted-foreground">There is no data to show.</p>;
@@ -134,6 +149,9 @@ export function ChatOfficePreview({
   name,
   downloadAction,
   onTextReady,
+  errorText = "This Office file could not be previewed. Download it to open it in a compatible app.",
+  initialSheet = 0,
+  onSheetChange,
 }: {
   blob: Blob;
   kind: OfficeKind;
@@ -141,6 +159,10 @@ export function ChatOfficePreview({
   /** Tombol simpan bersama (SaveMenu) untuk keadaan galat. */
   downloadAction: ReactNode;
   onTextReady?: (text: string) => void;
+  errorText?: string;
+  /** Lembar yang terbuka; tab berkas mengingatnya supaya muat ulang otomatis tidak melompat ke lembar pertama. */
+  initialSheet?: number;
+  onSheetChange?: (index: number) => void;
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [themeVersion, setThemeVersion] = useState(0);
@@ -185,9 +207,7 @@ export function ChatOfficePreview({
         role="alert"
         className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border-hairline bg-background p-6 text-center"
       >
-        <p className="max-w-sm text-body text-muted-foreground">
-          This Office file could not be previewed. Download it to open it in a compatible app.
-        </p>
+        <p className="max-w-sm text-body text-muted-foreground">{errorText}</p>
         {downloadAction}
       </div>
     );
@@ -204,7 +224,7 @@ export function ChatOfficePreview({
     );
   }
   if (preview.kind === "xlsx" || preview.kind === "csv")
-    return <Spreadsheet sheets={preview.sheets} />;
+    return <Spreadsheet sheets={preview.sheets} initialSheet={initialSheet} onSheetChange={onSheetChange} />;
   return (
     <div className="h-full overflow-auto space-y-3 rounded-lg border-hairline bg-background p-3">
       <p className="text-footnote text-muted-foreground">Images and layout are not shown.</p>

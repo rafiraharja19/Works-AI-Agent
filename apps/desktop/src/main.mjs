@@ -991,7 +991,7 @@ function createFilePreviewIpc() {
 
 function registerIpc() {
   const filePreview = createFilePreviewIpc();
-  for (const name of ["read", "watch", "unwatch", "pick"]) ipcMain.handle(`file:${name}`, (event, ...args) => filePreview[name](event, ...args));
+  for (const name of ["read", "watch", "unwatch", "pick", "revoke"]) ipcMain.handle(`file:${name}`, (event, ...args) => filePreview[name](event, ...args));
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
   });
