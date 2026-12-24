@@ -28,7 +28,8 @@ export function SkillsToolsShell({ title, parent, children }: { title: string; p
       />
       <PageShell>
         <h1 className="sr-only">{title}</h1>
-        {children}
+        {/* Tanpa bungkus ini h1 tersembunyi ikut dihitung saudara: kartu pertama mendapat jarak antar kelompok. */}
+        <div>{children}</div>
       </PageShell>
     </>
   );

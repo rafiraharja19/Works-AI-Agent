@@ -592,32 +592,29 @@ function LeftInCatalogCard() {
 export function CatalogTab({ view }: { view: "catalog" | "sources" }) {
   const [lastImport, setLastImport] = useState<CatalogImport | null>(null);
 
+  // Tanpa bungkus: kartu "Catalog sources" di halaman harus bersaudara dengan kartu daftar agar mendapat jarak.
+  if (view === "catalog") return <RecommendedView />;
   return (
     <div>
-      {view === "catalog" ? <RecommendedView /> : null}
-      {view === "sources" ? (
-        <>
-          <AutoApproveCard />
-          <PaneCard title="Import from a repository" note="Nothing is installed until you approve it.">
-            <PaneNote>Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says.</PaneNote>
-            <ImportForm onImported={setLastImport} />
-            {lastImport && lastImport.skipped.length > 0 ? (
-              <PaneBlock>
-                <p className="font-semibold">Skipped ({lastImport.skipped.length})</p>
-                <ul className="mt-1 space-y-0.5 text-footnote text-muted-foreground">
-                  {lastImport.skipped.map((entry) => (
-                    <li key={entry.path}>
-                      <span className="font-mono">{entry.path}</span> · {entry.code.replace(/_/g, " ")}
-                    </li>
-                  ))}
-                </ul>
-                {lastImport.truncated ? <p className="mt-1 text-footnote text-warning-text">The repository has more than 50 skills; only the first 50 were checked.</p> : null}
-              </PaneBlock>
-            ) : null}
-          </PaneCard>
-          <LeftInCatalogCard />
-        </>
-      ) : null}
+      <AutoApproveCard />
+      <PaneCard title="Import from a repository" note="Nothing is installed until you approve it.">
+        <PaneNote>Works downloads the repository, checks every skill in it, and rates each script by what its code does, not by what its README says.</PaneNote>
+        <ImportForm onImported={setLastImport} />
+        {lastImport && lastImport.skipped.length > 0 ? (
+          <PaneBlock>
+            <p className="font-semibold">Skipped ({lastImport.skipped.length})</p>
+            <ul className="mt-1 space-y-0.5 text-footnote text-muted-foreground">
+              {lastImport.skipped.map((entry) => (
+                <li key={entry.path}>
+                  <span className="font-mono">{entry.path}</span> · {entry.code.replace(/_/g, " ")}
+                </li>
+              ))}
+            </ul>
+            {lastImport.truncated ? <p className="mt-1 text-footnote text-warning-text">The repository has more than 50 skills; only the first 50 were checked.</p> : null}
+          </PaneBlock>
+        ) : null}
+      </PaneCard>
+      <LeftInCatalogCard />
     </div>
   );
 }

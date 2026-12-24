@@ -233,6 +233,17 @@ describe("old addresses", () => {
     expect(await screen.findByText("Your manifest folder")).toBeTruthy();
     expect(screen.getByText("Import from a repository")).toBeTruthy();
   });
+
+  // Jarak kartu datang dari pemilih saudara di styles.css: kartu harus bersaudara langsung, dan kartu pertama tanpa saudara di depannya.
+  it("spaces cards by sibling rules: Catalog sources follows the list card, a first card has nothing before it", async () => {
+    await renderAt("/skills-tools/catalog");
+    const sources = (await screen.findByText("Catalog sources")).closest("section") as HTMLElement;
+    expect(sources.previousElementSibling).toBe(card(/^Recommended$/));
+    cleanup();
+    await renderAt("/skills-tools/add/skill");
+    const first = (await screen.findByRole("heading", { level: 2, name: "Add skill" })).closest("section") as HTMLElement;
+    expect(first.previousElementSibling).toBeNull();
+  });
 });
 
 const rec = (id: string, extra: Record<string, unknown> = {}) => ({ id, kind: "skill", repo: "https://github.com/acme/skills", path: id, commit_sha: "0123456789abcdef0123456789abcdef01234567", license: "MIT", tier: 1, windows: "ok", summary: `Summary of ${id}`, suggested_profiles: [], state: "available", installable: true, unmet: [], ...extra });

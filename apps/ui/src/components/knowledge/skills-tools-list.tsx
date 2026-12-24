@@ -215,7 +215,7 @@ export function SkillsToolsList({ focusWaiting = false, initialType }: { focusWa
                     </Row>
                   ))}
                   {total === 0 ? (
-                    <PaneBlock className="text-muted-foreground">No {label.toLowerCase()} installed yet.</PaneBlock>
+                    <PaneBlock className="text-callout text-muted-foreground">No {label.toLowerCase()} installed yet.</PaneBlock>
                   ) : null}
                   {!needle && total > LIMIT ? (
                     <PaneBlock className="flex justify-end py-1.5">
