@@ -121,6 +121,8 @@ describe("Activity window", () => {
     expect(titles()).not.toContain("Plant list");
     expect(titles()).not.toContain("Allow npm install?");
     expect(screen.getByRole("combobox", { name: "Team" }).textContent).toContain("Field Notes");
+    // Menu Team selebar isinya: `w-full` menjepit judul "Activity" sampai lebar 0.
+    expect(screen.getByRole("combobox", { name: "Team" }).className).not.toMatch(/(^| )w-full( |$)/);
     expect(screen.getByRole("button", { name: "Activity, 3 waiting" }).textContent).toBe("3");
   });
 

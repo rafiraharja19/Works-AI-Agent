@@ -439,6 +439,8 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, sy
   check("count covers every Team", Boolean(await waitFor(async () => (await triggerLabel()) === "Activity, 2 waiting")), await triggerLabel());
   await openActivity();
   check("plain chat shows all teams", (await teamFilter()) === "All teams", await teamFilter());
+  const title = await ev(`(() => { const h = document.querySelector("${POP} h2"); return h && { w: h.clientWidth, sw: h.scrollWidth, text: h.textContent }; })()`);
+  check("window title is fully visible", title?.text === "Activity" && title.w > 0 && title.sw <= title.w + 1, title);
   check("four sections in order", Boolean(await waitFor(async () => (await sections()).join() === "needs_you,working,stale,done")), await sections());
   check("Stale starts folded", await exists(`${POP} [data-activity-section="stale"] > button[aria-expanded="false"]`));
   check("session rail stays closed", !(await exists("[data-session-rail]")));

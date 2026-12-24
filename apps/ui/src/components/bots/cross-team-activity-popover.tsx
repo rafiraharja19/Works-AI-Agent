@@ -275,6 +275,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
       <PopoverContent
         align="end"
         sideOffset={6}
+        collisionPadding={12}
         tone="panel"
         aria-label="Activity"
         data-cross-team-activity-popover=""
@@ -285,6 +286,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
           <Select
             aria-label="Team"
             size="sm"
+            className="w-auto shrink-0"
             value={filter}
             onValueChange={setFilter}
             options={[{ value: "all", label: "All teams" }, ...teams.map((team) => ({ value: team.id, label: teamDisplayName(team) }))]}
