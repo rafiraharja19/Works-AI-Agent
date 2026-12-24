@@ -187,6 +187,63 @@ describe("Activity window", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Activity" })).toBeNull());
   });
 
+  const dialog = () => screen.queryByRole("dialog", { name: "Activity" });
+
+  it("closes with Escape and gives focus back to the button", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(dialog()).toBeNull());
+    await waitFor(() => expect(document.activeElement?.getAttribute("data-cross-team-activity-trigger")).toBe(""));
+  });
+
+  it("closes on a click outside, not on a click inside", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    // Radix starts listening for outside presses one tick after opening.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    fireEvent.pointerDown(screen.getByRole("heading", { name: "Activity" }));
+    expect(dialog()).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(document.body);
+    await waitFor(() => expect(dialog()).toBeNull());
+  });
+
+  it("filters by the Team menu, and Escape there closes only the menu", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    await waitFor(() => expect(titles()).toContain("River survey"));
+    const team = screen.getByRole("combobox", { name: "Team" });
+    fireEvent.click(team);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["All teams", "Field Notes", "Garden Club"]);
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(dialog()).toBeTruthy();
+    fireEvent.click(team);
+    fireEvent.click(screen.getByRole("option", { name: "Garden Club" }));
+    expect(titles()).toContain("Plant list");
+    expect(titles()).not.toContain("River survey");
+    expect(dialog()).toBeTruthy();
+  });
+
+  it("puts focus on the Team menu first, then Close, the rows and the footer", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    await waitFor(() => expect(titles()).toContain("River survey"));
+    const team = screen.getByRole("combobox", { name: "Team" });
+    await waitFor(() => expect(document.activeElement).toBe(team));
+    const order = [...dialog()!.querySelectorAll<HTMLElement>("button, input, a[href]")];
+    expect(order.every((node) => node.tabIndex >= 0)).toBe(true);
+    expect(order[0]).toBe(team);
+    expect(order[1]).toBe(screen.getByRole("button", { name: "Close" }));
+    expect(order[2].closest("[data-activity-item]")).not.toBeNull();
+    expect(order.at(-1)!.textContent).toBe("Open full activity");
+  });
+
   it("says when Items could not be loaded and can retry", async () => {
     const calls = stubBackend({ "GET /api/bot-teams": { teams }, "GET /api/inbox": { count: 0, items: [] }, "GET /api/activity": { items: [], total: 0, waiting_count: 0, unread_count: 0 } });
     renderWithApp(<CrossTeamActivityPopover />, "/chat");
