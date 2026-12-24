@@ -1,6 +1,6 @@
 /**
  * Fase 35.5d — Uji interaksi Electron nyata & screenshot untuk Sinyal lintas Team
- * (dot question > unread > working, toast lintas Team + Switch, popover Activity).
+ * (ikon status per Team: question > unread > working, toast lintas Team + Switch, popover Activity).
  *
  * Penggunaan:
  *   node apps/desktop/test/35-5d-cross-team-signals-interaksi.mjs [outDir]

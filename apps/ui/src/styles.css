@@ -212,7 +212,6 @@
   --default-transition-timing-function: var(--ease-standard);
   /* Animasi sekitar (bukan transisi): durasi ada di token, bukan angka di tiap aturan. Pulse = skeleton (mockup pulse 1.2 dtk). */
   --duration-pulse: 1200ms;
-  --duration-lamp: 1100ms;
   --duration-blink: 1000ms;
   --duration-highlight: 1500ms;
   --duration-status-attention: 2400ms;
@@ -796,16 +795,6 @@ svg.lucide {
   animation: subagent-line-in var(--duration-base) var(--ease-standard);
 }
 
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.1;
-  }
-}
-
 /* Ikon status (36.0h, components/ui/status-icon.tsx): bentuk terisi, tanda di dalamnya sewarna latar baris. */
 .status-icon {
   --status-row: var(--shell);
@@ -965,18 +954,6 @@ svg.lucide {
   }
 }
 
-.workspace-tab-working {
-  animation: blink var(--duration-pulse) ease-in-out infinite;
-}
-:root[data-motion="reduced"] .workspace-tab-working {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .workspace-tab-working {
-    animation: none;
-  }
-}
-
 /* Permukaan jawaban (kartu pertanyaan & saran file): batas kontrol >= 3:1,
  * tombol nonaktif tetap terbaca (tanpa opacity), input tanpa outline global. */
 .ask-surface [data-variant="secondary"] {
@@ -1064,64 +1041,6 @@ svg.lucide {
   color: var(--bg) !important;
   background: var(--accent);
   border-color: var(--accent);
-}
-
-/* Lampu status percakapan di sidebar riwayat /bot. Dibedakan juga lewat bentuk (cincin kosong vs terisi), bukan warna saja. */
-.conv-lamp {
-  flex: none;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  box-sizing: border-box;
-  border-radius: var(--radius-full);
-}
-.conv-lamp--idle {
-  border: 1.5px solid var(--muted);
-}
-.conv-lamp--unread {
-  background: var(--status-success);
-}
-/* "Sedang bekerja" memakai spinner (conversation-status-dot.tsx), jadi tidak ada gaya lampu generating. */
-.conv-lamp--awaiting_input {
-  /* Varian teks: lebih gelap di terang, lebih terang di gelap, supaya titik tetap >= 3:1 saat kedip (N14b-90). */
-  background: var(--status-info-text);
-  animation: conv-lamp-blink var(--duration-lamp) ease-in-out infinite;
-}
-/* Judul percakapan menunggu input (L7.4): pudar 1 -> .45 -> 1. Reduced motion = judul statis (titik waiting tetap jadi penanda). */
-:root {
-  --title-fade-duration: 1200ms;
-}
-.title-fade {
-  animation: title-fade var(--title-fade-duration) ease-in-out infinite;
-}
-@keyframes title-fade {
-  50% {
-    opacity: 0.45;
-  }
-}
-:root[data-motion="reduced"] .title-fade {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .title-fade {
-    animation: none;
-  }
-}
-@keyframes conv-lamp-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.75;
-  }
-}
-:root[data-motion="reduced"] .conv-lamp--awaiting_input {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .conv-lamp--awaiting_input {
-    animation: none;
-  }
 }
 
 /* Archive List Item */
@@ -2011,43 +1930,6 @@ button:not(:disabled):active {
   }
   to {
     left: 100%;
-  }
-}
-
-/* Sinyal lintas Team (Fase 35.5d, mockup-tim-bot.html): perhatian oranye berkedip lembut, bekerja hijau halus. */
-@keyframes cross-team-attention-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px var(--status-warning-bg), 0 0 6px var(--status-warning);
-  }
-  50% {
-    box-shadow: 0 0 0 4px var(--status-warning-bg), 0 0 11px var(--status-warning);
-  }
-}
-@keyframes cross-team-working-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-.cross-team-dot--attention {
-  box-shadow: 0 0 0 2px var(--status-warning-bg);
-  animation: cross-team-attention-glow var(--duration-lamp) ease-in-out infinite;
-}
-.cross-team-dot--working {
-  animation: cross-team-working-pulse var(--duration-pulse) ease-in-out infinite;
-}
-:root[data-motion="reduced"] .cross-team-dot--attention,
-:root[data-motion="reduced"] .cross-team-dot--working {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .cross-team-dot--attention,
-  :root:not([data-motion="full"]) .cross-team-dot--working {
-    animation: none;
   }
 }
 

@@ -118,10 +118,10 @@ describe("Recents (14b.2b)", () => {
     }
     expect(dot("Delta chat")).toBeNull();
     expect(container.querySelectorAll("[data-conv-dot]")).toHaveLength(3);
-    expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
+    expect(container.querySelector("[data-conv-spinner]")).toBeNull();
   });
 
-  it("waiting: ikon status per jenis, judul tidak memudar (36.0h)", async () => {
+  it("waiting: ikon status per jenis (36.0h)", async () => {
     const waiting = (waiting_kind: string | null) => ({ ai_status: "awaiting_input", ai_status_at: new Date().toISOString(), waiting_kind });
     stubBackend({
       "GET /api/conversations": {
@@ -133,7 +133,6 @@ describe("Recents (14b.2b)", () => {
     const icon = (title: string) => within(screen.getByText(title).closest<HTMLElement>("[data-recent-chat]")!).getByRole("img");
     expect(icon("Alpha chat").getAttribute("aria-label")).toBe("Needs your approval");
     expect(icon("Beta chat").getAttribute("aria-label")).toBe("Has a question for you");
-    expect(screen.getByText("Beta chat").className).not.toContain("title-fade");
   });
 
   it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
