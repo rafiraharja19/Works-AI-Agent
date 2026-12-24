@@ -1,0 +1,1 @@
+[{"xy":[124,177],"count":2,"wait":600},{"key":"A","mods":["control"]},{"chars":"=A1+A2"},{"key":"Return","wait":800},{"shot":"ui-rumus"},{"save":"ui-f.xlsx"},{"xy":[124,225],"count":2,"wait":600},{"key":"A","mods":["control"]},{"chars":"00127"},{"key":"Return","wait":800},{"save":"ui-z.xlsx"}]

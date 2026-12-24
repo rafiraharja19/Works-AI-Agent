@@ -1,0 +1,1 @@
+[{"id":"op-bold-vba","lib":"xlsx","file":"kaya-makro.xlsm","action":"api","ops":"[[\"sheet\",0],[\"setCellStyle\",{\"row\":1,\"col\":1},{\"font\":{\"bold\":true}}]]","tag":"op-bold-vba"}]

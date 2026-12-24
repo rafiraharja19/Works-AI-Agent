@@ -108,7 +108,8 @@ async function steps(win, c, r) {
   const log = JSON.parse(readFileSync(c.stepsFile, "utf8"));
   for (const s of log) {
     try {
-      if (s.click) {
+      if (s.xy) { win.webContents.focus(); for (let k = 1; k <= (s.count || 1); k++) for (const type of ["mouseDown", "mouseUp"]) win.webContents.sendInputEvent({ type, x: s.xy[0], y: s.xy[1], button: s.button || "left", clickCount: k }); }
+      else if (s.click) {
         const find = () => js(`(() => { const re = new RegExp(${JSON.stringify(s.click)}); const w = document.createTreeWalker(document.querySelector("#host"), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const m = re.exec(n.textContent); if (!m) continue; n.parentElement.scrollIntoView({ block: "center" }); const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + 1); const b = g.getClientRects()[0]; if (b && b.width) return { x: Math.round(b.left + 1), y: Math.round(b.top + b.height / 2) }; } return null; })()`);
         let p = await find();
         // Halaman di luar layar tidak digambar: gulir sampai target ada.

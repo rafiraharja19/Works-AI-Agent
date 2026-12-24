@@ -1,0 +1,1 @@
+[{"id":"simple","lib":"xlsx","file":"sederhana.xlsx","action":"edit","ops":"[[0,0,0,\"500\"]]","show":"0","tag":"calc"},{"id":"simple-recalc","lib":"xlsx","file":"sederhana.xlsx","action":"edit","ops":"[[0,0,0,\"500\"]]","show":"0","tag":"recalc","recalc":"1"}]

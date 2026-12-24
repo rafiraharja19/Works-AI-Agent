@@ -1,0 +1,1 @@
+[{"id":"layar-kaya","lib":"xlsx","file":"kaya.xlsx","action":"edit","ops":"[[0,1,2,\"500\"],[0,2,2,\"-5\"],[0,1,1,\"Nanas\"],[0,1,3,\"45100\"]]","show":"1","tag":"calc"},{"id":"recalc-kaya","lib":"xlsx","file":"kaya.xlsx","action":"edit","ops":"[[0,1,2,\"500\"],[0,2,2,\"-5\"],[0,1,1,\"Nanas\"],[0,1,3,\"45100\"]]","show":"1","tag":"recalc","recalc":"1"}]

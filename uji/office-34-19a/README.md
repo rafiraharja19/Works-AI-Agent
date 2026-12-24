@@ -11,7 +11,7 @@ Cara pakai (salin folder ini ke luar repo dulu, agar `npm install` tidak menyent
 
 Parameter kasus: `lib` (`none` | `silurus` | `docx` | `xlsx`), `file`, `mode` (`main` | `worker`), `page`, `theme`, `delim`, `markup`, `regional`, `sheetlimit`, `tight`, `action`.
 
-`lib: docx` (`@docx-editor.dev/react`) dan `lib: xlsx` (`@extend-ai/react-xlsx`) sudah bisa dibangun tetapi **belum pernah dijalankan**.
+`lib: docx` diuji di sesi 2, `lib: xlsx` di sesi 3.
 
 ## Sesi 2: docx-editor
 
@@ -24,3 +24,10 @@ Jalankan dari folder sementara di luar repo, sama seperti sesi 1.
 - Ukuran: `npx vite build -c vite.size-docx.mjs` dari `app/`.
 
 Sebagian JSON memuat nama contoh yang dibuat skrip di atas. Salinan di repo belum dijalankan ulang dari lokasi repo.
+
+## Sesi 3: react-xlsx
+
+- Contoh: `make-kaya-xlsx.ps1`, `make-sederhana.ps1`, `make-varian.ps1` (butuh Excel).
+- Kasus: `cases-x-*.json`, `gen-x-ops.mjs`, `gen-x-ops2.mjs`, `steps-x-ui*.json`.
+- Banding: `cmp-xlsx.py` (bagian XML dan sel), `cmp-calc.py` (nilai rumus), `cmp-pdf-xlsx.py`, `excel-check.ps1` (buka di Excel), `dump.py` (isi sel).
+- Ukuran: `npx vite build -c vite.size-xlsx.mjs` dari `app/`. CSV: `node csv-test.mjs` dari `app/`.
