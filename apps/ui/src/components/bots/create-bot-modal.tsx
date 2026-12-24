@@ -242,11 +242,12 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
           <TemplateGallery
             kind="bot"
             teamId={selectedTeam?.id}
-            modeSwitch={<>{modeSwitch}{teamField}</>}
+            onBack={() => setMode("manual")}
             onCreatedBot={finish}
             onBusyChange={setSubmitting}
-            onCancel={() => onOpenChange(false)}
-          />
+          >
+            {teamField}
+          </TemplateGallery>
         ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
           <DialogHeader>

@@ -81,14 +81,16 @@ export type TemplateGalleryProps = {
   kind: "team" | "bot";
   /** Tim tujuan untuk templat Bot. */
   teamId?: string;
-  modeSwitch: ReactNode;
+  /** Kembali ke langkah pertama dialog. */
+  onBack: () => void;
+  /** Isian tambahan di atas daftar (mis. pilihan Team). */
+  children?: ReactNode;
   onCreatedTeam?: (team: BotTeamSummary, boss: BotRecord | null) => void;
   onCreatedBot?: (bot: BotRecord, teamId: string) => void;
   onBusyChange: (busy: boolean) => void;
-  onCancel: () => void;
 };
 
-export function TemplateGallery({ kind, teamId, modeSwitch, onCreatedTeam, onCreatedBot, onBusyChange, onCancel }: TemplateGalleryProps) {
+export function TemplateGallery({ kind, teamId, onBack, children, onCreatedTeam, onCreatedBot, onBusyChange }: TemplateGalleryProps) {
   const { createTeamFromTemplate, createBotFromTemplate } = useBotTeams();
   const catalog = useQuery({ queryKey: ["bot-templates"], queryFn: () => botTeamsApi.listTemplates(), retry: false });
   const [openId, setOpenId] = useState<string | null>(null);
@@ -100,7 +102,6 @@ export function TemplateGallery({ kind, teamId, modeSwitch, onCreatedTeam, onCre
       ? (catalog.data?.teams ?? []).map((item) => ({ id: item.id, name: item.name, description: item.description, bots: item.bots, warnings: item.warnings }))
       : (catalog.data?.bots ?? []).map((item) => ({ id: item.id, name: item.bot.name, description: item.bot.description, bots: [item.bot], warnings: item.warnings }));
   const opened = templates.find((item) => item.id === openId);
-  const title = kind === "team" ? "Team templates" : "Bot templates";
 
   async function use(templateId: string) {
     setSaving(true);
@@ -124,15 +125,15 @@ export function TemplateGallery({ kind, teamId, modeSwitch, onCreatedTeam, onCre
 
   return (
     <div data-template-gallery="" className="flex flex-col gap-4">
-      <DialogHeader>
-        <DialogTitle>{opened ? opened.name : title}</DialogTitle>
+      <DialogHeader onBack={opened ? () => { setOpenId(null); setError(null); } : onBack} backDisabled={saving}>
+        <DialogTitle>{opened ? opened.name : "Choose a template"}</DialogTitle>
         <DialogDescription>
           A template is copied once: bots, Soul seeds, skills, and schedules that start turned off. Later template updates never change your
           team. Events that need your own folder or channel are offered in each bot&apos;s first chat.
         </DialogDescription>
       </DialogHeader>
 
-      {modeSwitch}
+      {children}
 
       {catalog.isPending ? <p className="text-footnote text-muted-foreground">Loading templates…</p> : null}
       {catalog.isError ? (
@@ -176,22 +177,13 @@ export function TemplateGallery({ kind, teamId, modeSwitch, onCreatedTeam, onCre
         </p>
       ) : null}
 
-      <DialogFooter>
-        {opened ? (
-          <>
-            <Button variant="secondary" disabled={saving} onClick={() => { setOpenId(null); setError(null); }}>
-              Back
-            </Button>
-            <Button variant="primary" disabled={kind === "bot" && !teamId} loading={saving} onClick={() => void use(opened.id)}>
-              {kind === "team" ? "Create team" : "Add bot"}
-            </Button>
-          </>
-        ) : (
-          <Button variant="secondary" onClick={onCancel}>
-            Cancel
+      {opened ? (
+        <DialogFooter>
+          <Button variant="primary" disabled={kind === "bot" && !teamId} loading={saving} onClick={() => void use(opened.id)}>
+            {kind === "team" ? "Create team" : "Add bot"}
           </Button>
-        )}
-      </DialogFooter>
+        </DialogFooter>
+      ) : null}
     </div>
   );
 }
