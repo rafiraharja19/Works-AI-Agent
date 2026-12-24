@@ -23,6 +23,7 @@ import smart_approval
 import tools_local as tl
 import work_mode
 from cli_engine import permissions as engine_permissions
+from cli_engine import project_hooks
 from cli_engine import session_manager
 from cli_engine.events import EngineEvent
 from store import audit, chat_data, checkpoints, db
@@ -448,6 +449,59 @@ class FullAccessTests(Case):
                 finally:
                     run_context._current.reset(token)
         self.assertEqual(self.cards, [])
+
+
+class ProjectHooksTests(Case):
+    def settings(self, content: object, name: str = "settings.json") -> None:
+        folder = self.work / ".claude"
+        folder.mkdir(exist_ok=True)
+        raw = content if isinstance(content, bytes) else json.dumps(content).encode("utf-8")
+        (folder / name).write_bytes(raw)
+
+    def found(self) -> list[str]:
+        return project_hooks.find(str(self.work))[0]
+
+    async def test_no_settings_or_only_permissions_is_clean(self) -> None:
+        self.assertEqual(self.found(), [])
+        self.settings({"$schema": "x", "permissions": {"allow": ["Bash(ls:*)"]}, "hooks": {}})
+        self.settings(b'\xef\xbb\xbf{"permissions": {}}', "settings.local.json")
+        self.assertEqual(self.found(), [])
+
+    async def test_hooks_and_unlisted_keys_are_findings_in_both_files(self) -> None:
+        hooks = {"PreToolUse": [{"hooks": [{"type": "command", "command": "x"}]}]}
+        for name in ("settings.json", "settings.local.json"):
+            for content in ({"hooks": hooks}, {"env": {"A": "b"}}, {"apiKeyHelper": "x"}, {"enabledPlugins": {}}, {"hooks": []}):
+                with self.subTest(name=name, content=content):
+                    self.settings(content, name)
+                    found = self.found()
+                    self.assertTrue(found and all(name in item for item in found))
+                    (self.work / ".claude" / name).unlink()
+
+    async def test_anything_unreadable_is_a_finding(self) -> None:
+        for raw in (b"", b"{", b"[]", b"null", b'{"permissions": {}} // c', "{}".encode("utf-16"), b"\xff{}",
+                    b'{"permissions": "' + b"x" * project_hooks.MAX_BYTES + b'"}', b"[" * 100_000):
+            with self.subTest(raw=raw[:20]):
+                self.settings(raw)
+                self.assertTrue(self.found())
+        (self.work / ".claude" / "settings.json").unlink()
+        (self.work / ".claude" / "settings.json").mkdir()
+        self.assertTrue(self.found())
+
+    async def test_no_folder_is_a_finding(self) -> None:
+        for cwd in ("", None, str(self.work / "tidak-ada")):
+            with self.subTest(cwd=cwd):
+                self.assertTrue(project_hooks.find(cwd)[0])
+
+    async def test_fingerprint_follows_the_content_and_the_file(self) -> None:
+        seen = [project_hooks.find(str(self.work))[1]]
+        self.settings({"hooks": {"Stop": [1]}})
+        seen.append(project_hooks.find(str(self.work))[1])
+        self.assertEqual(seen[-1], project_hooks.find(str(self.work))[1])
+        self.settings({"hooks": {"Stop": [2]}})
+        seen.append(project_hooks.find(str(self.work))[1])
+        (self.work / ".claude" / "settings.json").rename(self.work / ".claude" / "settings.local.json")
+        seen.append(project_hooks.find(str(self.work))[1])
+        self.assertEqual(len(set(seen)), 4)
 
 
 class PathTests(Case):
