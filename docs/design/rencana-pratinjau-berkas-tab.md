@@ -48,12 +48,13 @@ Sumber: `stablyai/orca` @ `2309103a`, dibaca dari kode; aplikasinya tidak dijala
 
 ## 5. Irisan
 
-Urutan: `34.18a 🔒 → 34.18b → 34.18c → 34.18d`. Tiga irisan yang disetujui dipecah menjadi empat, supaya alat baca tidak bercampur dengan perubahan model tab.
+Urutan: `34.18a 🔒 → 34.18b-1 → 34.18b-2 → 34.18c → 34.18d`. Tiga irisan yang disetujui dipecah menjadi empat, supaya alat baca tidak bercampur dengan perubahan model tab. 34.18b lalu dipecah menjadi b-1 dan b-2 (pemilik 2026-12-24).
 
 | Irisan | Isi | Berkas utama | Selesai bila | Verifikasi | Ukuran |
 |---|---|---|---|---|---|
 | 34.18a 🔒 | **Baca dan pantau berkas.** IPC `file:read`, `file:watch`, `file:unwatch`, `file:pick`; keputusan akses dari backend (akar folder + `forbidden_reason`); izin berkas pilihan dialog disimpan proses utama; perbarui §15.2 dan `security-model.md` | `apps/desktop/src/file-preview-ipc.mjs` *(baru)*, `path-ipc.mjs`, `main.mjs`, `preload.cjs`, `apps/ui/src/lib/api.ts`, `services/agent/routers/admin.py` | Berkas di folder kerja terbaca; kasus di §6 ditolak | `units.test.mjs`, pytest, tinjauan keamanan | S-h |
-| 34.18b | **Isi tab.** Pecah penampil dari modal; bagian atas, pilihan tampilan, menu, keadaan memuat/galat/biner/besar/dihapus, muat ulang otomatis; tombol cabut izin berkas pilihan (audit 34.18a T6) | `components/file-preview/*` *(baru)*, `chat-file-preview-panel.tsx`, `workspace-tab-viewport.tsx` | Sesuai mockup; modal tidak berubah perilaku | Vitest, Electron terang + gelap, 1280 dan 720 | S-l |
+| 34.18b-1 | **Isi tab: teks.** Pecah penampil dari modal; bagian atas, pilihan tampilan (menu, bukan segmen), menu, keadaan memuat/galat/biner/besar/dihapus, muat ulang otomatis; kode, teks, Markdown, CSV | `components/file-preview/*` *(baru)*, `chat-file-preview-panel.tsx`, `workspace-tab-viewport.tsx` | Sesuai mockup; modal tidak berubah perilaku | Vitest, Electron terang + gelap, 1280 dan 720 | S-l |
+| 34.18b-2 | **Isi tab: gambar, PDF, Office** (butuh cara baca byte); daftar dan tombol cabut izin berkas pilihan (audit 34.18a T6, butuh IPC baru) | `file-preview-ipc.mjs`, `preload.cjs`, `components/file-preview/*` | Sesuai mockup | Vitest, Electron | S-m |
 | 34.18c | **Tab sementara dan pembuka.** `isPreview` di model dan penyimpanan tab; tautan berkas di chat, kartu Files, Changed files, tombol "Open in tab" di modal; loncat ke baris; tampilan Changes | `lib/workspace/{types,model,persistence}.ts`, `workspace-tab-pill.tsx`, `workspace-tab-context-menu.tsx`, `files-card.tsx`, `chat-file-changes.tsx`, `lib/file-preview.ts` | Klik beruntun memakai satu tab; klik dua kali menahannya; tata letak lama tetap terbaca | Vitest, Electron | S-m |
 | 34.18d | **Alat baca.** Cari di berkas, Outline, tautan dan gambar relatif di Markdown, front matter, word wrap | `components/file-preview/*`, `code-view.tsx` | Sesuai mockup | Vitest, Electron | S-m |
 

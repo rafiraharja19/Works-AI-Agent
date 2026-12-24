@@ -2,7 +2,7 @@
 
 Cabang `fase-34-18b-1-tab-teks`. Rencana: [rencana-pratinjau-berkas-tab.md](../design/rencana-pratinjau-berkas-tab.md). Mockup: [mockup-pratinjau-berkas-tab.html](../design/mockup-pratinjau-berkas-tab.html).
 
-Status: **serah terima** (2026-12-24, batas 2 kali compact). Fitur terpasang; verifikasi akhir, dokumen, dan PR belum.
+Status: **PR dibuka, menunggu `ci-ok` dan izin merge** (2026-12-24).
 
 ## Sudah
 - `bda21eb3`: penampil kode/Markdown dipindah ke `apps/ui/src/components/file-preview/`, dipakai modal dan tab. Tes modal 7/7.
@@ -14,16 +14,8 @@ Status: **serah terima** (2026-12-24, batas 2 kali compact). Fitur terpasang; ve
 - Tab juga menampilkan gambar, PDF, dan Office: irisan **34.18b-2**, sesudah ini, karena butuh cara baca byte.
 - Works tidak lagi memakai tombol bersegmen: di tab berkas, pilihan tampilan adalah menu yang menampilkan nilai sekarang. Satu pilihan saja berarti tanpa menu. Modal pratinjau lama **tidak** diubah di PR ini (irisan terpisah). Ini beda dari mockup yang disetujui.
 
-## Sisa
-1. `apps/desktop/test/34-18b-tab-teks-interaksi.mjs` masih memakai selektor segmen (`role="radio"`, baris 161-172, tes panah keyboard). Ganti: tombol `[role="combobox"][aria-label="View"]`, butir `[role="option"]`.
-2. Build ulang, jalankan skrip Electron, ambil ulang semua screenshot. Folder `docs/design/screenshots/34-18b/` **tidak di-commit**: isinya masih segmen. Perintah:
-   `npm run build -w @works/ui`, lalu `WORKS_PYTHON=D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe node apps/desktop/test/34-18b-tab-teks-interaksi.mjs` (`FP_LOG=1` bila Electron keluar dini).
-3. Dokumen: baris 34.18b di rencana §5 dipecah jadi b-1 dan b-2; T6 (daftar dan cabut izin) butuh IPC baru, masuk 34.18b-2; keputusan menu di `works-design.md` Lampiran A.
-4. `npm run typecheck -w @works/ui`, `npm run lint -w @works/ui` (penuh, belum dijalankan), Vitest terkait.
-5. `git merge origin/main` (main sudah maju: #1102, #1078), buka PR, kawal `ci-ok`. Jangan merge.
-
 ## Diuji
-- Electron nyata, sebelum `gap-0` dan menu: 45/45. Sesudah `gap-0`: 29/30, gagal `timeout CDP Page.captureScreenshot` (belum diulang). Sesudah menu: belum dijalankan.
+- `34-18b-tab-teks-interaksi.mjs` di Electron nyata, sesudah menu dan merge `origin/main`: 46/46. Screenshot: `docs/design/screenshots/34-18b/`.
 - Waktu gambar berkas besar (Electron, buka sampai 2 frame):
 
 | Ukuran | Tanpa potong | Potong 200.000 |
@@ -41,6 +33,9 @@ Jadi potongan 200.000 karakter dengan "Show more" dipertahankan.
 - Kode membungkus baris; belum ada Find, Word wrap, Front matter, Outline (34.18d).
 - Nama tab berkas terhapus tidak dicoret (34.18c).
 - "Show in File Explorer" membuka folder induk tanpa menyorot berkas.
+- Berkas rahasia tanpa tombol "Open with default app".
+- Teks berkas biner disesuaikan: belum menyebut gambar dan dokumen (34.18b-2).
+- Markdown besar tidak dialihkan ke Source di atas 600 KB; semua teks dipotong 200.000 karakter dengan "Show more".
 
 ## Belum diperiksa
 Pembaca layar, jendela popout, perangkat web/remote (hanya tes unit), lepas pemantau di Electron (hanya tes unit), klik "Show in File Explorer" dan "Open with default app" di Electron.

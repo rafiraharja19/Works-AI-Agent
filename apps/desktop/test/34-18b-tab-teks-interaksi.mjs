@@ -158,18 +158,28 @@ try {
   } else {
     await openFile(readme, "document.querySelector('article')");
     await waitFor(() => ev("!!document.querySelector('article h1')"));
-    check("Markdown membuka Preview", await ev(`document.querySelector('[role="radio"][aria-label="Preview"]')?.getAttribute("aria-checked") === "true"`));
+    const viewMenu = `document.querySelector('[role="combobox"][aria-label="View"]')`;
+    const viewValue = () => ev(`${viewMenu}?.textContent.trim()`);
+    const press = async (key, keyCode) => {
+      for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: keyCode, ...(key === "Enter" && type === "keyDown" ? { text: "\r" } : {}) });
+    };
+    check("Markdown membuka Preview", (await viewValue()) === "Preview", await viewValue());
     await shots("markdown");
     check("terang dan gelap berbeda latar", backgrounds.light !== backgrounds.dark, `${backgrounds.light} / ${backgrounds.dark}`);
 
     await click(`document.querySelector('article a')`);
     check("tautan relatif tidak memindahkan jendela", await ev("location.href.startsWith('app://works/') && !!document.querySelector('article h1')"));
-    await click(`document.querySelector('[role="radio"][aria-label="Source"]')`);
+    await click(viewMenu);
+    await waitFor(() => ev(`!!${byText('[role="option"]', "Source")}`), 10_000);
+    await shot("menu-tampilan-terang-1280");
+    await click(byText('[role="option"]', "Source"));
     check("Source menampilkan teks mentah", await waitFor(() => ev(`document.querySelector('pre[aria-label="README.md"]')?.textContent.includes("# Raised bed plan")`), 10_000));
-    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
-    await sleep(100); // Radix memilih saat fokus pindah selagi tombol masih ditekan
-    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
-    check("panah keyboard pindah ke Preview", await waitFor(() => ev("!!document.querySelector('article h1')"), 10_000));
+    await waitFor(() => ev(`!document.querySelector('[role="listbox"]') && document.activeElement === ${viewMenu}`), 10_000);
+    await press("ArrowDown", 40); // membuka daftar, sorotan di nilai sekarang
+    await waitFor(() => ev(`document.activeElement?.getAttribute("role") === "listbox"`), 10_000);
+    await press("ArrowDown", 40);
+    await press("Enter", 13);
+    check("keyboard memilih Preview", await waitFor(async () => !!(await ev("!!document.querySelector('article h1')")) && (await viewValue()) === "Preview", 10_000));
     await click(button(`Copy path ${readme}`));
     check("klik path menyalin", await waitFor(() => hasText("Path copied"), 5_000));
     await click(button("More actions"));
@@ -191,6 +201,7 @@ try {
 
     await openFile(harvest, "document.querySelector('[data-table-preview]')");
     await waitFor(() => ev("!!document.querySelector('[data-table-preview] th')"));
+    check("CSV membuka Table", (await ev(`document.querySelector('[role="combobox"][aria-label="View"]')?.textContent.trim()`)) === "Table");
     await shots("csv");
     // Kembali ke tab kode: isi dan posisi gulir masih ada.
     const tabButton = (name) => `[...document.querySelectorAll('[role="tab"]')].find((e) => e.textContent.includes(${JSON.stringify(name)}))`;
