@@ -31,7 +31,7 @@ const jsonError = (status: number, code: string, message: string) =>
   new Response(JSON.stringify({ detail: { code, message } }), { status, headers: { "Content-Type": "application/json" } });
 
 async function describeAndDraft() {
-  fireEvent.click(await screen.findByRole("radio", { name: "From a description" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Describe it instead/ }));
   fireEvent.change(screen.getByLabelText("What should this team do?"), { target: { value: "Make science videos." } });
   fireEvent.click(screen.getByRole("button", { name: "Draft team" }));
 }
@@ -93,8 +93,30 @@ describe("team draft from a description (35.6d)", () => {
 
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Draft team" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    await screen.findByRole("dialog", { name: "Review draft" });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(box().value).toBe("Make science videos.");
+    expect(screen.getByRole("dialog", { name: "Describe the team" })).toBeTruthy();
+  });
+
+  it("keeps the manual fields through the description step and Back", async () => {
+    stubBackend({ "GET /api/bot-teams": { teams: [] } });
+    renderWithApp(<CreateTeamModal open onOpenChange={vi.fn()} />, "/chat");
+    fireEvent.change(await screen.findByLabelText("Team name"), { target: { value: "Physics" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Weekly videos." } });
+    fireEvent.click(screen.getByRole("button", { name: "Orange" }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Describe it instead/ }));
+    fireEvent.change(screen.getByLabelText("What should this team do?"), { target: { value: "Videos." } });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect((screen.getByLabelText("Team name") as HTMLInputElement).value).toBe("Physics");
+    expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe("Weekly videos.");
+    expect(screen.getByRole("button", { name: "Orange" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /Describe it instead/ }));
+    expect((screen.getByLabelText("What should this team do?") as HTMLTextAreaElement).value).toBe("Videos.");
   });
 
   it("cancels a running draft and returns to the description", async () => {

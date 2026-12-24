@@ -126,7 +126,7 @@ export function ToolList({
           }}
           count={filtering ? `${shown} of ${total}` : undefined}
         />
-        <div className="max-h-[60vh] overflow-y-auto rounded-md border-hairline bg-surface-2">
+        <div className="max-h-[60vh] overflow-y-auto rounded-md border-hairline bg-grouped-card">
           {view.length === 0 ? <p className="px-3 py-4 text-footnote text-muted-foreground">No tools match.</p> : null}
           {view.map(({ group, items }) => {
             const names = items.filter((i) => !i.disabled).map((i) => i.name);
@@ -136,7 +136,7 @@ export function ToolList({
             const expanded = autoOpen || open.has(group.id);
             return (
               <section key={group.id} aria-label={group.label} className="border-t-[0.5px] border-border first:border-t-0">
-                <div className="flex h-[34px] items-center gap-2 bg-surface px-2.5 text-callout font-medium">
+                <div className="flex h-[34px] items-center gap-2 px-2.5 text-callout font-medium">
                   <button
                     type="button"
                     aria-expanded={expanded}

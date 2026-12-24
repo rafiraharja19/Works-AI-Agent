@@ -60,6 +60,13 @@ class InboxTests(InboxCase):
         self.assertEqual((item["kind"], item["title"], item["detail"]), ("question", "Chat is waiting for you: Plan trip", "Write file notes.txt?"))
         self.assertEqual(item["link"], {"route": "chat", "conversation": conversation["id"]})
 
+    def test_question_items_carry_their_waiting_kind(self):
+        for pending_id, questions, expected in (("k1", [{"kind": "approval"}], "approval"), ("k2", [{"kind": "plan"}], "question"), ("k3", [], "question")):
+            conversation = create_conversation()
+            db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES (?, ?, 't', '{}', ?)", (pending_id, conversation["id"], json.dumps(questions)))
+            item = next(item for item in self.inbox()["items"] if item["id"] == f"question:{pending_id}")
+            self.assertEqual(item["waiting_kind"], expected)
+
     def test_a_scheduled_job_waiting_for_approval_is_named_after_the_job(self):
         conversation = create_conversation()
         job = job_store.create_job("Morning report", "Summarize", "interval", {"every_minutes": 60})

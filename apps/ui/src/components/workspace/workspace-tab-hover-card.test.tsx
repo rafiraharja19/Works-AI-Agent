@@ -160,7 +160,7 @@ describe("WorkspaceTabHoverCard (Fase 33.5)", () => {
     const sideCard = await waitFor(() => document.querySelector('[data-tab-hover-card="tab-side"]')!);
     expect(sideCard.textContent).toContain("Side chat");
     expect(sideCard.textContent).toContain("Architecture review thread");
-    expect(sideCard.textContent).toContain("Done");
+    expect(sideCard.textContent).toContain("Unread");
   });
 
   it("menutup hover card saat contextMenu atau dragStart dipicu dan tetap membuka ContextMenu", async () => {

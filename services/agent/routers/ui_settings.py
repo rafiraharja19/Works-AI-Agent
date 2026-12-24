@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter
 from api_errors import api_error
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StrictInt
 
 import automation_pause
 from store import app_settings
@@ -23,6 +23,8 @@ class UiSettingsUpdate(BaseModel):
     automation_paused: Optional[bool] = None
     coding_rules: Optional[Literal["off", "lite", "full", "ultra"]] = None
     auto_continue_on_quota: Optional[bool] = None
+    instruction_chars: Optional[StrictInt] = None  # di luar rentang: dijepit saat disimpan
+    instruction_folders: Optional[StrictInt] = None
 
 
 @router.get("/api/ui-settings")

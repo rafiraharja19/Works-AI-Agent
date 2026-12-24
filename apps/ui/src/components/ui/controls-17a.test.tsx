@@ -342,6 +342,12 @@ describe("FilePickButton", () => {
     render(<FilePickButton disabled onPick={() => {}} />);
     expect((screen.getByRole("button", { name: "Choose file" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("positions its wrapper so the sr-only input stays inside the scroll container", () => {
+    const { container } = render(<FilePickButton onPick={() => {}} />);
+    // tanpa leluhur ber-posisi, input absolut memanjangkan akar aplikasi dan seluruh layout ikut tergulir
+    expect((container.querySelector("input[type=file]") as HTMLElement).parentElement!.classList.contains("relative")).toBe(true);
+  });
 });
 
 describe("SwitchRow", () => {

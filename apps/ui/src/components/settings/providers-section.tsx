@@ -647,7 +647,7 @@ function CatalogCard() {
 /** Baris Roles sesuai mockup: Chat, Fast tasks (`light`: judul dan risk check Auto), lalu role lain yang ada di pane sebelumnya. */
 const ROLE_ROWS: Array<{ role: string; label: string; hint?: string }> = [
   { role: "agent_step", label: "Chat", hint: "Main chat and tool steps" },
-  { role: "light", label: "Fast tasks", hint: "Titles and the Auto mode risk check" },
+  { role: "light", label: "Fast tasks", hint: "Titles, summaries, and the Auto mode risk check" },
   { role: "vision", label: "Images", hint: "Understanding images" },
   { role: "subagent", label: "Subagents" },
 ];

@@ -5,9 +5,11 @@ Semua fungsi sinkron (panggil lewat ``asyncio.to_thread``). Bentuk baris = kolom
 
 from __future__ import annotations
 
+import json
 import os
 from typing import Any, Optional
 
+import run_status
 from store import db
 from store import rpc
 
@@ -27,8 +29,26 @@ def _limit(value: int, default: int = 30) -> int:
     return min(max(int(value or default), 1), MAX_LIMIT)
 
 
+def _with_waiting_kind(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Baris ``awaiting_input`` diberi ``waiting_kind`` dari kartu utamanya (36.0g); tanpa kartu = ``question``."""
+    waiting = {row["id"]: row for row in rows if row.get("ai_status") == "awaiting_input"}
+    if not waiting:
+        return rows
+    for row in waiting.values():
+        row["waiting_kind"] = "question"
+    marks = ",".join("?" for _ in waiting)
+    for card in db.rows(f"SELECT conversation_id, questions FROM pending_tool_calls WHERE side_chat_id IS NULL AND conversation_id IN ({marks})", tuple(waiting)):
+        try:
+            questions = json.loads(card["questions"]) if isinstance(card["questions"], str) else (card["questions"] or [])
+        except ValueError:
+            questions = []
+        waiting[card["conversation_id"]]["waiting_kind"] = run_status.waiting_kind((questions or [{}])[0] or {})
+    return rows
+
+
 def get_conversation(conversation_id: str) -> Optional[dict[str, Any]]:
-    return db.row("SELECT * FROM conversations WHERE id = ?", (conversation_id,))
+    row = db.row("SELECT * FROM conversations WHERE id = ?", (conversation_id,))
+    return _with_waiting_kind([row])[0] if row else None
 
 
 def list_conversations(*, archived: bool = False, query: str = "", limit: int = 30, offset: int = 0, channel: Optional[str] = None) -> dict[str, Any]:
@@ -47,12 +67,13 @@ def list_conversations(*, archived: bool = False, query: str = "", limit: int = 
     sql += " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?"
     params += [limit + 1, max(0, int(offset))]
     rows = db.rows(sql, params)
-    return {"conversations": rows[:limit], "has_more": len(rows) > limit}
+    return {"conversations": _with_waiting_kind(rows[:limit]), "has_more": len(rows) > limit}
 
 
 def latest_conversation() -> Optional[dict[str, Any]]:
     """Percakapan tidak terarsip dengan pesan terbaru (untuk melanjutkan saat aplikasi dibuka)."""
-    return db.row("SELECT * FROM conversations WHERE archived = 0 ORDER BY last_message_at IS NULL, last_message_at DESC, id DESC LIMIT 1")
+    row = db.row("SELECT * FROM conversations WHERE archived = 0 ORDER BY last_message_at IS NULL, last_message_at DESC, id DESC LIMIT 1")
+    return _with_waiting_kind([row])[0] if row else None
 
 
 def search_titles(query: str, limit: int = 20) -> list[dict[str, Any]]:
