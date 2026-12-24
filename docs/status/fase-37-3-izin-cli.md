@@ -78,3 +78,32 @@ Keputusan yang perlu dilihat auditor:
 - Jalankan `test_approval_policy` sebelum `test_auto_mode` (urutan abjad); urutan sebaliknya menggagalkan satu tes (bocoran urutan yang sudah ada).
 - Menampilkan dialog percaya di Electron: folder kerja berisi `.claude/settings.json` berhook; `sitecustomize.py` sementara (jangan di-commit) yang mendaftarkan `cli_engine.testing.fake_engine.FakeEngine` dan membuat `registry.is_enabled` menerima `fake`; jalankan dengan `WORKS_DATA_DIR`, `NO_PROXY`, `PYTHONPATH`; lalu `PUT /api/conversations/{id}/engine` berbadan `{"engine":"fake"}`.
 - Hal terbuka dari 37.2 (hook pemilik ikut jalan lewat `setting_sources`, sebagian gagal di PowerShell): [status 37.2](fase-37-2-claude-engine.md).
+
+## Serah terima: cara Orca (25 Desember 2026)
+
+Bagian ini menggantikan uraian di atas tentang pemindaian impor `@`. Sesi berhenti pada compact pertama, sebelum langkah 8 (aturan tugas `task_f60bb0934b11`).
+
+**Keputusan pemilik (24 Desember 2026):** folder yang dipercaya dimuat Claude Code tanpa pemeriksaan isi. Pemilik tahu petunjuk proyek di folder tepercaya bisa memuat `.env` lewat `@` tanpa kartu.
+
+**Selesai dan ter-push:**
+- `39d56cb5` (langkah 1 dan 4): keberadaan berkas petunjuk di folder kerja atau induknya memicu pertanyaan percaya; pengurai impor `@` dan tesnya dihapus; API `project-trust` menambah `instructions: string[]`. Perilaku langkah 3 (sidik hanya berkas settings; berkas petunjuk baru memicu pertanyaan, isi berubah tidak) sudah teruji di commit ini.
+- `2b49119d` (langkah 2): folder belum dipercaya memakai `setting_sources=["user"]` dan `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1`.
+
+**Bukti:**
+- Tes langkah 1 merah dulu (32 tes: 16 gagal, 1 error), lalu `test_project_trust` 32/32.
+- `test_claude_engine` 55/55, `test_cli_cards` 22/22, `test_engine_api` 6/6, `test_engine_sessions` 7/7, `test_engine_turn` 11/11.
+- CLI asli lawan API tiruan (`WORKS_REAL_CLI=1`, `test_cli_real`) 9/9, tanpa panggilan model nyata. Kasus N1 sampai N4 **sudah hijau sebelum** env ditambahkan (`setting_sources=["user"]` saja sudah tidak memuat berkas proyek); yang merah lebih dulu hanya tes unit `build_options`. Uji tidak kosong: folder dipercaya sementara membuat kelima kasus bocor (5 gagal), lalu dikembalikan. Tes CLI asli dilewati di CI.
+
+**Belum dikerjakan:**
+- Langkah 5, dialog (`apps/ui/src/components/folder-trust.tsx`): tambah `instructions` ke `ProjectTrust` (`lib/folder-trust.ts`) dan ke mock di `folder-trust.test.tsx` serta `chat-pane-content.test.tsx`; daftar "Instruction files" (lewat `visible()`); kalimat "Its instruction files can load other files in this folder, including secrets like .env, without asking."; `broken` harus mengecualikan temuan `instructions: `; kalimat tentang perintah hanya bila ada perintah; periksa baris "Works asks again if these settings change…" dan teks pemberitahuan untuk folder yang hanya berisi petunjuk. "View settings files" tetap. **Saat ini UI menampilkan folder "hanya petunjuk" sebagai berkas rusak dan memakai kalimat tentang perintah.**
+- Langkah 6: N6 (`project_hooks._is_secret`: jangan samarkan nilai `env` berisi spasi atau `| ; & < > $` atau backtick, kecuali nama HEADERS, COOKIE, BEARER, AUTH) dan N7 (`$USERPROFILE`, `${USERPROFILE}`, dan `..` di blocklist `approval_policy`), tes dulu.
+- Langkah 7: slash command, `@berkas` di pesan, dan tugas latar tidak diubah (masih mati); tinggal dipastikan di akhir.
+- Langkah 8: merge `origin/main`; Electron skrip percaya folder plus kasus "hanya petunjuk"; perbarui `percaya-gelap.png` dan `percaya-terang.png`; `security-model.md` bagian 21, ADR keputusan 16, `services/agent/docs/api-endpoints.md` (`instructions`, buang uraian pemindaian impor), status; gerbang; badan PR; `ci-ok` hijau. Jangan merge.
+
+Laporan audit dan screenshot: `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/` (`audit-1115-c.md`).
+
+**Perlu diketahui pemilik:**
+- Di komputer pemilik ada `C:\Users\user\AGENTS.md`, jadi setiap folder di bawah `C:\Users\user`, termasuk `engine-workspace` bawaan (dipakai bila tanpa folder kerja), sekarang meminta percaya.
+- Folder yang belum dipercaya juga tidak memuat `~/.claude/CLAUDE.md` pribadi.
+- Bila agen sendiri membuat `CLAUDE.md` di folder bersih, giliran berhenti pada tool berikutnya.
+- Tes yang membangun folder sementara wajib memakai `isolate_instructions` (`test_cli_permissions.py`), karena `AGENTS.md` pemilik berada di atas `%TEMP%`.
