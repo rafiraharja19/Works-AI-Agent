@@ -196,3 +196,29 @@ Contoh: `contoh.docx` (komentar, lacak perubahan, catatan kaki, header/footer, g
 **Buka di Word:** `contoh`, `kaya`, `makro`, `besar`, `raksasa` (asli, simpan ulang, suntingan) terbuka tanpa dialog perbaikan. Jumlah komentar, revisi, catatan kaki, kontrol isi, dan bentuk sama. Kontrol positif: `rusak-xml.docx` ditolak Word. `ttd.docx` asli dan hasil simpan ulangnya ditolak Word ("Command failed") karena tanda tangannya palsu; hasil suntingannya terbuka karena ikatan tanda tangan hilang. **Tanda tangan asli belum diuji**: XML ditulis ulang, jadi tanda tangan pasti tidak sah lagi.
 
 `save()` memakan 33 sampai 80 ms (111 dan 474 halaman termasuk), 230 sampai 280 ms untuk `kaya.docx`.
+
+### 9.2 Suntingan dasar
+
+Masukan lewat kejadian tetikus dan papan ketik Electron. Tiap langkah disimpan lalu XML-nya diperiksa.
+
+| Uji | Hasil |
+|---|---|
+| Ketik huruf beraksen dan emoji (`é ñ 😀`, keluarga ZWJ, bendera 🇮🇩) | Tersimpan utuh |
+| Backspace atas emoji | Satu tekan menghapus satu grafem utuh |
+| Ketik tombol per tombol | Lulus. Papan ketik Indonesia memakai tata letak US; tata letak lain dan IME tidak diuji |
+| Undo 3 kali, redo 3 kali (Ctrl+Z, Ctrl+Y) | Kembali ke asli, lalu pulih. Ketikan beruntun digabung dalam satu langkah |
+| Tebal (Ctrl+B), daftar berpoin, tabel 2×3 dengan Tab | Lulus (daftar dan tabel lewat API `exec`, bukan klik bilah alat) |
+| Sisip gambar PNG | Lulus lewat `executeImageCommand` (perlu `mime`, `widthPoints`, `heightPoints`). Dialog berkas dari menu tidak diuji |
+| Tempel HTML berbahaya (kejadian `paste` buatan; papan klip komputer tidak disentuh) | Tebal, miring, daftar, dan tabel dipertahankan. `script`, `img` luar, `onerror`, `iframe`, `style`, dan tautan `javascript:` dibuang (teksnya tinggal). Tautan `https` tetap jadi tautan. `window.__pwn` tidak terisi |
+| Sunting di catatan kaki, header (klik ganda), kontrol isi, kotak teks, halaman dua kolom | Masuk ke bagian yang benar. Kotak teks diperbarui di `mc:Choice` dan `mc:Fallback` |
+| Sunting di dalam rentang komentar dan di paragraf berisi lacak perubahan | Komentar, `w:ins`, dan `w:del` tetap ada. Suntingan baru tidak dilacak (mode edit) |
+
+Word membuka hasil-hasil ini tanpa dialog, dengan jumlah komentar, revisi, catatan kaki, dan kontrol isi yang sama.
+
+**Batas penting pustaka bebas:** sisipan terlacak ditandai, tetapi **teks terhapus disembunyikan dan komentar tidak ditampilkan** (tombol komentar mati; fitur itu ada di paket `@docx-editor.dev/pro`, tidak diuji). Pengguna bisa menyunting dokumen tanpa tahu ada komentar.
+
+### 9.3 CSP dan jaringan
+
+- **0 pelanggaran CSP dan 0 permintaan keluar** di semua kasus (tampil, simpan ulang, suntingan, tempel HTML berbahaya), dengan CSP Works tanpa diubah. Pancingan `canary.invalid` tercatat di kedua penyadap.
+- Tidak ada galat atau peringatan konsol.
+- `googleFonts()` tidak dipakai. Klik pada tautan di dalam dokumen tidak diuji.
