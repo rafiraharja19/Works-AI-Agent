@@ -1,0 +1,17 @@
+{
+  "name": "uji-office",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@docx-editor.dev/core": "2.46.0",
+    "@docx-editor.dev/react": "2.46.0",
+    "@extend-ai/react-xlsx": "0.27.0",
+    "@silurus/ooxml": "0.91.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "5.2.0",
+    "vite": "8.3.4"
+  }
+}

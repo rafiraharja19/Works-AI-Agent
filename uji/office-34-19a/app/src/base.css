@@ -1,0 +1,5 @@
+html,body,#root{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",sans-serif}
+#root{display:flex;flex-direction:column}
+#host{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#host>.fill{flex:1;min-height:0;position:relative}
+[data-theme=dark]{background:#1b1b1e;color:#eee;color-scheme:dark}
