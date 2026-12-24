@@ -226,8 +226,8 @@ function RecalledRow({ item }: { item: ToolActivityItem }) {
         )}
         {item.auto ? <span data-auto-badge="" className="rounded-full border-hairline px-1.5 activity-detail-text">Auto</span> : null}
         {n > 0 ? (
-          <UnstyledButton type="button" onClick={() => (window.location.hash = "#/knowledge")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
-            Open Knowledge
+          <UnstyledButton type="button" onClick={() => (window.location.hash = "#/memory")} className="cursor-pointer rounded-md px-1 activity-detail-text text-accent-link hover:underline">
+            Open Memory
           </UnstyledButton>
         ) : null}
       </div>

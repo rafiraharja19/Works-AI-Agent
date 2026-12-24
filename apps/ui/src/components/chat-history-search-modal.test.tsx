@@ -42,4 +42,11 @@ describe("Search modal", () => {
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "coffee" } });
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1), { timeout: 2000 });
   });
+
+  it("opens the chosen memory itself", async () => {
+    const { router } = renderWithApp(<ChatHistorySearchModal open onOpenChange={() => undefined} searchFns={searchFns()} />, "/chat");
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "coffee" } });
+    fireEvent.click(await screen.findByText(/dark roast/, {}, { timeout: 2000 }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/memory/m1"));
+  });
 });

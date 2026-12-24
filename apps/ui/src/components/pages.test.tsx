@@ -65,7 +65,7 @@ describe("InboxPage and badge", () => {
     expect(await screen.findByText("Question in: Plan trip")).toBeTruthy();
     expect(screen.getByText(/Needs your decision \(2\)/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open chat" }).getAttribute("href")).toBe("/chat?c=c-1");
-    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/knowledge?tab=skills&view=waiting");
+    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/skills-tools?tab=waiting");
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
     expect(screen.getByText(/^Updates/)).toBeTruthy();
   });

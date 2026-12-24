@@ -550,7 +550,7 @@ Mockup (`mockup-14b.html`, `docs/design/mockup-14b-spec/_root.md`) memakai nama 
 - HIG: [Windows](https://developer.apple.com/design/human-interface-guidelines/windows), [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars).
 
 #### A3.1 Peta informasi
-- **Sidebar:** Chat, Inbox (dengan badge), Knowledge, Tasks; **Settings** di bagian bawah. `Ctrl+1…4` mengikuti urutan Chat, Inbox, Knowledge, Tasks.
+- **Sidebar:** Chat, Inbox (dengan badge), Memory, Skills & tools, Tasks; **Settings** di bagian bawah. `Ctrl+1…4` = Chat, Inbox, Memory, Tasks.
 - **Knowledge dan Tasks:** tanpa tab atau segmen (N-3, 2026-12-24). Memory dan Skills & tools menjadi dua baris sidebar; Tasks satu halaman. Kode lama diganti bertahap.
 - **Settings** (daftar pane di kiri, gaya System Settings), urutan final:
 
@@ -617,7 +617,7 @@ Sub-fase yang membangun komponen menulis tesnya; sub-fase sesudahnya wajib memak
 | K12 | Agentic activity stream | Narasi asisten selalu terbuka dan memutus grup. Tool call berurutan tanpa teks = satu grup dengan label kalimat kerja (progresif saat berjalan "Searching the web…", lampau saat selesai "Ran 3 commands"). Izin dan pertanyaan tidak pernah masuk grup. Status grup diturunkan dari anggota (ada yang berjalan → berjalan; ada error → "· N failed"). Item berjalan terbuka, selesai OK tertutup ±600 ms kemudian, error tetap terbuka. Durasi hanya bila ≥ 1 s. Satu kartu per `kind` (Shell, Read, Edit, Search, MCP, generik, error); baris identik berurutan digabung "(×N)". Ikon garis, tanpa emoji/kaomoji. `aria-expanded` di header; hanya perubahan status yang diumumkan. Layar lain (Activity di Tasks, kartu subagen) memakai kartu yang sama. **[Revisi 2026-11-04, R4b/R4c]** Acuan visual satu-satunya: `mockup-14b.html` `#activity-stream` (baris 791–938) dan Claude.ai. **Accordion per aksi:** tiap aksi adalah item accordion sendiri (`<details>`, chevron, kartu rincian), bukan satu grup besar di atas teks; narasi memutus grup (posisi sisip dari backend, R4a). Baris galat bisa diklik dan membuka kartu foldable. Baris "Thought for Ns" (ikon `Sparkles`) foldable dengan desain yang sama. Ukuran teks = `--chat-body-size`, sans (§2.5) | `ActivityGroup`, `components/activity/*` |
 
 ### A5. Menu dan keyboard
-- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs`, berbasis `role`; **[14b.2, G2]** menu dan UI membaca satu registri: `apps/desktop/src/app-commands.json`; perintah bertanda `menu` wajib muncul di menu, dijaga tes): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku, Search `Ctrl+K`), View (Cycle Sidebar `Ctrl+B`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Go (Go to Chat/Inbox/Knowledge/Tasks `Ctrl+1…4`), Window, Help (About Works, Check for Updates).
+- **Struktur menu baku** (`apps/desktop/src/app-menu.mjs`, berbasis `role`; **[14b.2, G2]** menu dan UI membaca satu registri: `apps/desktop/src/app-commands.json`; perintah bertanda `menu` wajib muncul di menu, dijaga tes): File (New Chat `Ctrl+N`, Settings `Ctrl+,`, Close Window), Edit (role baku, Search `Ctrl+K`), View (Cycle Sidebar `Ctrl+B`, zoom, Full Screen; DevTools hanya bila `!app.isPackaged`), Go (Go to Chat/Inbox/Memory/Tasks `Ctrl+1…4`), Window, Help (About Works, Check for Updates).
 - WAJIB: setiap perintah menu punya padanan di UI, dan sebaliknya.
 - Shortcut baru: ikuti konvensi (`Ctrl` untuk perintah, `Ctrl+Shift` untuk varian, tidak menimpa shortcut sistem/teks), daftarkan di registry (14.4-d), tulis di tabel di bawah. Tampilan lewat `formatShortcut()` tunggal ("Ctrl+Shift+N"); JANGAN "Mod+".
 
@@ -625,7 +625,7 @@ Sub-fase yang membangun komponen menulis tesnya; sub-fase sesudahnya wajib memak
 |---|---|---|
 | `Ctrl+N` | New chat | global |
 | `Ctrl+,` | Buka Settings | global |
-| `Ctrl+1` … `Ctrl+4` | Chat, Inbox, Knowledge, Tasks | global |
+| `Ctrl+1` … `Ctrl+4` | Chat, Inbox, Memory, Tasks | global |
 | `Ctrl+B` | Putar sidebar: expanded, rail, hidden | global |
 | `Ctrl+K` | Search: percakapan dan memori (modal di `__root.tsx`) | global |
 | `Ctrl+Shift+A` | Buka arsip percakapan (sudah ada) | Chat |

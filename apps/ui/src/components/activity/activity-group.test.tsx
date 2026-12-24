@@ -195,7 +195,8 @@ describe("ActivityGroup (14b.9b)", () => {
     const view = renderWithApp(<ActivityGroup items={[memory, item("s", { name: "web_search", kind: "search", target: "q" })]} streaming={false} />);
     await screen.findByText("Recalled 2 memories");
     expect(view.container.querySelector("[data-recalled-row]")).toBeTruthy();
-    expect(screen.getByText("Open Knowledge")).toBeTruthy();
+    fireEvent.click(screen.getByText("Open Memory"));
+    expect(window.location.hash).toBe("#/memory");
     expect(view.container.querySelectorAll("[data-activity-group]").length).toBe(1);
   });
 
