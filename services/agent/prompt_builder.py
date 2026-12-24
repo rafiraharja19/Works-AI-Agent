@@ -42,6 +42,7 @@ from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
     _PHYSICAL_COMPLETION_CHECK,
+    _risk_groups,
     RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
     RICH_RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
     build_response_plan,
@@ -49,6 +50,7 @@ from response_planner import (
     render_response_plan,
     response_planner_enabled,
 )
+from response_profile import resolve_answer_style
 
 
 # ============================================================
@@ -1125,6 +1127,23 @@ callout per jawaban.
 """.strip()
 
 
+_BEGINNER_FOLLOW_UP = (
+    "  Then add the closely related information a beginner needs next: prerequisites, key terms,\n"
+    "  common mistakes, the next step. Never add unrelated trivia."
+)
+# 31c.4: profil gaya di lapisan 6. Lengkap tidak punya blok: prompt-nya sama dengan sebelum 31c.4.
+_STYLE_FOOTER = (
+    " This is the lowest-priority preference: these rules, the current request, the Bot SOUL and the owner persona win over it."
+    " It changes length only: never shorten safety warnings, errors, tool call formats, code, or saved and sent content."
+)
+ANSWER_STYLE_BLOCKS = {
+    "short": "ANSWER STYLE: CONCISE\nAnswer directly in a few sentences or a short list. No background, recap or extra sections unless asked."
+    + _STYLE_FOOTER,
+    "balanced": "ANSWER STYLE: BALANCED\nStart with the direct answer, then explain only as much as the question needs: the reason, "
+    "one example or the next step when useful. Do not add background the user did not ask for." + _STYLE_FOOTER,
+}
+
+
 PROMPT_TARGET_VERSION = "phase3-2.8.0"
 RICH_PROMPT_TARGET_VERSION = "4.1.0"
 
@@ -1943,6 +1962,7 @@ def build_prompt(
     about_text: str = "",
     project_text: str = "",
     tool_names: Iterable[str] = (),
+    answer_style: str = "",
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -2025,6 +2045,12 @@ def build_prompt(
         else ""
     )
 
+    # 31c.4: kosong = pemanggil tanpa gaya (perilaku lama). Topik berisiko tinggi tidak pernah diringkas.
+    if answer_style:
+        answer_style = "" if _risk_groups(message) else resolve_answer_style(message, bot_style=answer_style)
+    style_block = ANSWER_STYLE_BLOCKS.get(answer_style, "")
+    style_section = f"\n{style_block}\n" if style_block else ""
+
     planner_active = response_planner_enabled()
     rich_active = planner_active and depth_policy_enabled()
     depth_arguments = (
@@ -2038,6 +2064,7 @@ def build_prompt(
             route=route,
             file_context=file_context,
             web_search_available=web_search_available,
+            answer_style=answer_style,
             **depth_arguments,
         )
         if planner_active
@@ -2048,6 +2075,15 @@ def build_prompt(
         if planner_active
         else LEGACY_BASE_SYSTEM_PROMPT
     )
+    if style_block and planner_active:  # "anggap pemula" hanya milik Lengkap
+        base_system_prompt = base_system_prompt.replace(_BEGINNER_FOLLOW_UP, "  Never add unrelated trivia.")
+        if not rich_active:  # jalur rich sudah mengganti bagian ini
+            for start, end in (
+                ("- Assume the user is a beginner", "- Start with the direct answer,"),
+                ("- For explanations, how/why", "- State your assumptions"),
+                ("- Short answers are the exception:", "- Do not reveal chain-of-thought."),
+            ):
+                base_system_prompt = _replace_policy_section(base_system_prompt, start, end, "")
 
     response_instructions = (
         _build_response_instructions(
@@ -2059,6 +2095,10 @@ def build_prompt(
             web_search_available=web_search_available,
         )
     )
+    if style_block and not rich_active and response_plan is not None:  # templat rencana legacy (hash beku) juga menyebut pemula
+        response_instructions = _replace_policy_section(
+            response_instructions, " Assume a beginner who may have", "brief = compact", "\n  ")
+        response_instructions = response_instructions.replace("help a beginner understand", "help the user understand")
     if rich_active and response_plan is not None:
         response_instructions += "\n\n" + _rich_completion_instructions(
             response_plan, ask_user_available=ask_user_available,
@@ -2119,7 +2159,7 @@ USER CONTEXT
 ============================================================
 
 {user_name_line}{about_section}
-{account_preferences_section}
+{account_preferences_section}{style_section}
 ============================================================
 CONVERSATION SUMMARY
 ============================================================

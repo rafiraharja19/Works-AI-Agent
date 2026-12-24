@@ -460,6 +460,14 @@ def render_preferences_block(values: dict[str, str]) -> str:
     )
 
 
+def drop_answer_length(block: str) -> str:
+    """31c.4: buang baris "Answer length" dari blok preferensi saat Bot/Team menimpanya; blok tanpa butir lain = kosong."""
+
+    prefix = f"- {ALLOWED_KEYS['response_length'].label.lower()}: "
+    kept = [line for line in block.split("\n") if not line.startswith(prefix)]
+    return "\n".join(kept) if any(line.startswith("- ") for line in kept) else ""
+
+
 def preferences_block_for(memory: Optional[AccountMemory] = None) -> str:
     """Blok prompt preferensi, kosong bila fitur mati/gagal (memory tidak boleh menggagalkan chat)."""
 
