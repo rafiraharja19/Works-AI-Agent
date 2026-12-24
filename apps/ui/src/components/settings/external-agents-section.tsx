@@ -64,7 +64,7 @@ function AgentsCard() {
           description={
             <>
               Create one with <InlineCode className="font-mono">claude setup-token</InlineCode>, then save it as the Claude Code token in{" "}
-              <Link to="/settings" search={{ section: "models" }} className="underline underline-offset-4">
+              <Link to="/settings" search={{ section: "models", at: "keys" }} className="underline underline-offset-4">
                 Models &amp; keys
               </Link>
               .

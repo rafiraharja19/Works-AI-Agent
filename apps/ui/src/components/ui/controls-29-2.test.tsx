@@ -84,6 +84,17 @@ describe("RadioGroup", () => {
   });
 });
 
+describe("RadioGroup border", () => {
+  it("uses the control border token, the same as Checkbox (at least 3:1)", () => {
+    render(
+      <RadioGroup value="a" aria-label="Format">
+        <RadioGroupItem value="b" aria-label="Beta" />
+      </RadioGroup>,
+    );
+    expect(screen.getByRole("radio", { name: "Beta" }).className.split(" ")).toContain("border-emphasis");
+  });
+});
+
 describe("Select keyboard", () => {
   it("opens with ArrowDown and closes with Escape without picking", () => {
     const onValueChange = vi.fn();

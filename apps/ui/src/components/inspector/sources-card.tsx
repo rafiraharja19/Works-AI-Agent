@@ -68,7 +68,7 @@ function EmptySources({ off }: { off: boolean }) {
     <div className="-mx-3 border-t-[0.5px] border-border px-3 pt-1.5 text-footnote text-muted-foreground">
       <p>{off ? "Web search is off. Add a search key to see sources here." : "No sources for this answer"}</p>
       {off ? (
-        <UnstyledButton type="button" className="mt-0.5 rounded-control text-footnote text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/settings", search: { section: "models" } })}>
+        <UnstyledButton type="button" className="mt-0.5 rounded-control text-footnote text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/settings", search: { section: "models", at: "keys" } })}>
           Add search key
         </UnstyledButton>
       ) : null}
