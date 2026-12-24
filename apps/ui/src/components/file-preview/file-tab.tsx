@@ -13,6 +13,7 @@ import {
   Plus,
   RotateCw,
   Scan,
+  TableOfContents,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
 import { FindInFile } from "@/components/file-preview/find-in-file";
+import { Outline } from "@/components/file-preview/outline";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
@@ -97,6 +99,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [finding, setFinding] = useState(false);
   const findFromMenu = useRef(false);
+  const [outline, setOutline] = useState(() => remembered.get(key)?.outline ?? false);
   const [zoom, setZoom] = useState<number | null>(() => remembered.get(key)?.zoom ?? null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [broken, setBroken] = useState<Blob | null>(null);
@@ -469,6 +472,12 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   }
 
   const searchable = !!files && ((view.status === "ready" && text !== null) || changeId !== undefined);
+  const markdown = ["md", "markdown"].includes(extension);
+  const outlineReady = markdown && view.status === "ready" && text !== null && activeMode === "preview";
+  const changeOutline = (next: boolean) => {
+    remember(key, { outline: next });
+    setOutline(next);
+  };
   const findInput = () => rootRef.current?.querySelector<HTMLInputElement>('[role="search"] input');
   const openFind = () => {
     setFinding(true);
@@ -521,6 +530,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
               setMode(next as Mode);
             }}
           />
+        )}
+        {markdown && text !== null && (
+          <IconButton label={outlineReady ? "Outline" : "Outline is available in Preview"} size={28} showTooltip disabled={!outlineReady} aria-pressed={outlineReady ? outline : undefined} onClick={() => changeOutline(!outline)}>
+            <TableOfContents className="icon-md" aria-hidden="true" />
+          </IconButton>
         )}
         {attachment && (
           <Button
@@ -610,6 +624,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
       >
         {body}
       </div>
+      {outline && outlineReady && <Outline root={bodyRef} onClose={() => changeOutline(false)} />}
       {finding && searchable && <FindInFile root={bodyRef} onClose={closeFind} />}
       </div>
 

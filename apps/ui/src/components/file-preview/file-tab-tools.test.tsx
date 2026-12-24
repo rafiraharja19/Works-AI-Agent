@@ -20,6 +20,8 @@ beforeEach(() => {
   localStorage.clear();
   highlights.clear();
   vi.stubGlobal("Highlight", Set);
+  // Blok kode di Preview memakainya; jsdom tidak punya.
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("CSS", { highlights });
   files = {
     read: vi.fn(),
@@ -122,4 +124,36 @@ describe("Cari di berkas (34.18d)", () => {
     expect(count()).toBe("1 of 1000+");
     expect(highlights.get("file-find")!.size).toBe(1000);
   }, 60_000);
+});
+
+describe("Outline (34.18d)", () => {
+  const DOC = "# Plan\n\ntext\n\n## Beds\n\n```md\n# not a heading\n```\n\n### Soil";
+  const outline = () => screen.queryByRole("navigation", { name: "Outline" });
+
+  it("daftar judul; klik menuju judul; Close menutup", async () => {
+    await open(DOC);
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    fireEvent.click(screen.getByRole("button", { name: "Outline" }));
+    const items = [...outline()!.querySelectorAll("li button")];
+    expect(items.map((item) => item.textContent)).toEqual(["Plan", "Beds", "Soil"]);
+    fireEvent.click(items[1]);
+    expect(scroll.mock.contexts[0]).toBe(screen.getByRole("heading", { name: "Beds" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close outline" }));
+    expect(outline()).toBeNull();
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  it("hanya di Preview Markdown", async () => {
+    await open(DOC);
+    fireEvent.click(screen.getByRole("button", { name: "Outline" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "View" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Source" }));
+    expect(outline()).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Outline is available in Preview" }).disabled).toBe(true);
+    cleanup();
+    remembered.clear();
+    await open("x", "D:\\Garden\\notes.txt");
+    expect(screen.queryByRole("button", { name: /Outline/ })).toBeNull();
+  });
 });
