@@ -82,14 +82,7 @@ export function DraftText({
   }
 
   // N-9: pindah halaman (juga lewat Esc atau tombol mouse) menyimpan dulu; yang ditolak ditanyakan, tidak hilang diam-diam.
-  useBlocker({
-    disabled: draft === null,
-    enableBeforeUnload: false,
-    shouldBlockFn: async ({ current, next }) => {
-      if (JSON.stringify([current.pathname, current.search]) === JSON.stringify([next.pathname, next.search]) || (await commit())) return false;
-      return !(await confirmAction("A value on this page has not been saved.", { title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true }));
-    },
-  });
+  useUnsavedPrompt(draft !== null, commit);
 
   const shared = {
     ...rest,
@@ -109,6 +102,18 @@ export function DraftText({
       }}
     />
   );
+}
+
+/** Tanya sebelum pindah halaman selagi `unsaved`; `save` yang berhasil melewati pertanyaan. */
+function useUnsavedPrompt(unsaved: boolean, save?: () => Promise<boolean>) {
+  useBlocker({
+    disabled: !unsaved,
+    enableBeforeUnload: false,
+    shouldBlockFn: async ({ current, next }) => {
+      if (JSON.stringify([current.pathname, current.search]) === JSON.stringify([next.pathname, next.search]) || (await save?.())) return false;
+      return !(await confirmAction("A value on this page has not been saved.", { title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true }));
+    },
+  });
 }
 
 /** Daftar izin (centang) atau folder (satu path per baris). Editor tetap terbuka dengan pilihan utuh bila server menolak. */
@@ -147,8 +152,12 @@ export function ListSetting({
   };
   const all = [...new Set([...options, ...selected])].sort();
 
+  const next = mode === "lines" ? (draft ?? "").split("\n").map((line) => line.trim()).filter(Boolean) : (checked ?? []);
+  // Urutan folder berarti; urutan centang tidak.
+  const key = (list: string[]) => JSON.stringify(mode === "lines" ? list : [...list].sort());
+  useUnsavedPrompt(open && key(next) !== key(selected));
+
   async function submit() {
-    const next = mode === "lines" ? (draft ?? "").split("\n").map((line) => line.trim()).filter(Boolean) : (checked ?? []);
     if (await onSave(next)) close();
   }
 

@@ -227,6 +227,30 @@ describe("Settings > Teams & bots without tabs", { timeout: 20_000 }, () => {
     await waitFor(() => expect(search().team).toBeUndefined());
   });
 
+  it("warns before leaving a page with unsaved changes in an open list editor", async () => {
+    const { search } = await renderAt("/settings?section=teams&team=video", { "GET /api/bot-policy-options": { tools: ["shell"], skills: [], mcp: [], folders: [] } });
+    const stay = async () => {
+      fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(search().team).toBe("video");
+    };
+    fireEvent.click(await screen.findByRole("button", { name: "Edit folders" }));
+    const folders = screen.getByRole("textbox", { name: "Folders, one path per line" }) as HTMLTextAreaElement;
+    fireEvent.change(folders, { target: { value: "C:/video" } });
+    fireEvent.keyDown(window, { key: "Escape" });
+    await stay();
+    expect(folders.value).toBe("C:/video");
+    fireEvent.change(folders, { target: { value: "" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit tools" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "shell" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    await stay();
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(search().team).toBeUndefined());
+  });
+
   it("returns to the parent with a notice when the open team or bot is gone", async () => {
     const gone = await renderAt("/settings?section=teams&team=video&bot=nope");
     await waitFor(() => expect(gone.search().bot).toBeUndefined());
