@@ -6,6 +6,12 @@
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
+## Sesi 4b: verifikasi sebelum Electron (2026-12-24, tanpa panggilan model)
+
+- `origin/main` `25340d2b` sudah ada di dalam `c281fd46`; tidak ada merge baru.
+- Backend: 247 dan 118 tes lulus. Vitest terkait 413 tes (28 berkas) dan `text-sweep` 4 tes lulus; typecheck bersih; ESLint 0 error (3 peringatan lama); build UI berhasil.
+- Keputusan koordinator: Web Remote tidak mendapat baris pemberitahuan dan `remote_access.ALLOWED` tidak diperluas. Ini batas; tool tetap mati di folder yang belum dipercaya.
+
 ## Sesi dialog percaya dan blocklist (2026-12-24, tanpa panggilan model)
 
 ### Yang selesai
