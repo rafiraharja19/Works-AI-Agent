@@ -1,6 +1,6 @@
 # Rencana: sidebar yang bisa diatur (36.11a–36.11d)
 
-Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan PLAN belum diubah. Mockup: [mockup-sidebar-kustom.html](mockup-sidebar-kustom.html).
+Status: **disetujui pemilik 2026-12-24**; belum ada kode. Mockup: [mockup-sidebar-kustom.html](mockup-sidebar-kustom.html).
 
 ## 1. Hasil audit
 
@@ -32,9 +32,9 @@ Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan 
 | Rincian baris Threads (ikon, proyek, waktu) | `ThreadDisplayMenu.tsx` |
 | Warna latar sidebar | `LeftSidebarAppearanceSetting.tsx` |
 
-## 2. Keputusan yang diusulkan
+## 2. Keputusan pemilik (2026-12-24)
 
-| # | Usulan |
+| # | Keputusan |
 |---|---|
 | SB-1 | Halaman baru **Settings › Sidebar** di grup General, setelah Appearance, dengan pratinjau langsung karena Settings menutupi sidebar asli |
 | SB-2 | Halaman, Teams, dan Recents berada dalam **satu daftar urutan**. Tombol bawah (Usage, Resources) punya urutan sendiri |
@@ -49,6 +49,7 @@ Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan 
 | SB-10 | Dari sidebar langsung: klik kanan (Move up, Move down, Hide, Customize) dan menyeret |
 | SB-11 | Menyembunyikan, memilih titik awal, dan Reset bisa diurungkan |
 | SB-12 | Disimpan per perangkat, seperti lebar sidebar sekarang. HP lewat web remote punya susunannya sendiri |
+| SB-13 | Kartu di halaman ini mengikuti K1 (`works-design.md` §4.1): garis antar isian menjorok 20 px dan tidak menyentuh tepi kartu |
 
 **Tidak diusulkan:** warna latar sidebar (kontras teks sulit dijamin) dan sidebar di kanan (bertabrakan dengan Session rail dan tombol jendela).
 
@@ -69,7 +70,7 @@ Urutan: `36.11a → 36.11b → 36.11c → 36.11d`. Tidak bersamaan dengan 36.0h,
 | 36.11c | **Pilihan Teams dan Recents**, klik kanan, dan menyeret di sidebar | Sesuai mockup |
 | 36.11d | **Audit** | Semua halaman tetap bisa dibuka pada setiap kombinasi; permintaan izin selalu terlihat |
 
-- 36.3 tidak lagi memuat "sidebar nav".
+- "Sidebar nav" di 36.3 pindah ke sini.
 - 37.9f dan 36.10c mendaftarkan tombolnya ke daftar item 36.11a bila irisan itu sudah ada.
 
 ## 5. Risiko dan yang belum terverifikasi
