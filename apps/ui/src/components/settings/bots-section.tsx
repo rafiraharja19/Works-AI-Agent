@@ -10,7 +10,6 @@ import { PANE_SELECT, PaneNote, PaneQuery, StaleNotice } from "@/components/sett
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, STYLE_OPTIONS, WorkModeControl, connectorLogo } from "@/components/settings/team-controls";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import {
   botTeamsApi,
@@ -21,6 +20,7 @@ import {
   useBotDetail,
   useBotTeams,
   type BotDetailResponse,
+  type BotStyle,
   type BotTeamSummary,
   type BotUpdateInput,
   type PolicyField,
@@ -147,7 +147,7 @@ function BotSettings({
           <SaveError message={errors.model} />
           <Row label="Answer style" description={origin(fields.style, formatStyleLabel)}>
             {reset(fields.style, "style", "answer style", { style_override: null })}
-            <SegmentedControl variant="pane" label="Answer style" value={fields.style.value} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { style_override: style })} />
+            <Select aria-label="Answer style" className={PANE_SELECT} value={fields.style.value} options={STYLE_OPTIONS} onValueChange={(style) => style !== fields.style.value && void patch("style", { style_override: style as BotStyle })} />
           </Row>
           <SaveError message={errors.style} />
           <Row
