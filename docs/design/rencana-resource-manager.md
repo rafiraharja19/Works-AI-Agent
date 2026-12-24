@@ -1,6 +1,6 @@
 # Rencana: resource manager (36.10a–36.10d)
 
-Status: **disetujui pemilik 2026-12-24** dengan posisi tombol A; belum ada kode. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html).
+Status: **disetujui pemilik 2026-12-24** dengan posisi tombol A; belum ada kode. **Revisi hari yang sama** (RM-11, RM-12): tampilan "This PC" atas permintaan pemilik; mockup revisi menunggu persetujuan. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html).
 
 ## 1. Tujuan
 
@@ -26,7 +26,7 @@ Satu tempat untuk melihat apa yang dijalankan Works di PC ini, berapa CPU dan me
 - Terminal bisa dihentikan dari panel. Agen di chat hanya bisa dihentikan dari chat-nya.
 - Tab lain: PTYs (akhiri banyak terminal) dan Cleanup (terminal tanpa tab, workspace lama).
 
-**Biaya cara Orca di PC pemilik** (diukur 3 kali, sekitar 475 proses): 0,42–0,53 detik CPU dan sekitar 1 detik tunggu per pembacaan.
+**Biaya cara Orca di PC pemilik** (diukur 3 kali, sekitar 475 proses): 0,42–0,53 detik CPU dan sekitar 1 detik tunggu per pembacaan. Membaca langsung lewat `NtQuerySystemInformation` di PC yang sama (523 proses, rata-rata 100 pembacaan): **sekitar 7 ms CPU**, tanpa hak administrator.
 
 ## 3. Keputusan pemilik (2026-12-24)
 
@@ -42,6 +42,8 @@ Satu tempat untuk melihat apa yang dijalankan Works di PC ini, berapa CPU dan me
 | RM-8 | Tidak tersedia di web remote |
 | RM-9 | Pembersihan worktree (39.5b) dan hibernasi (39.8b) tetap di Fase 39, lalu tampil di panel ini |
 | RM-10 | **Tombol di kaki sidebar** (posisi A), di sebelah Settings dan Usage |
+| RM-11 | **Dua tampilan**, dipilih lewat menu di kepala panel (N-3, bukan tab): **Works** (bawaan) hanya Works dan yang dijalankannya; **This PC** semua program di PC seperti Task Manager. Pilihan diingat |
+| RM-12 | Kolom memori memakai *private working set*, ukuran yang sama dengan kolom Memory di Task Manager, dan CPU dihitung terhadap seluruh inti. Berlaku di kedua tampilan. Berbeda dari Orca, yang memakai *working set* |
 
 ## 4. Posisi tombol
 
@@ -61,12 +63,17 @@ Titik peringatan di tombol saat panel tertutup memerlukan pembacaan ringan: seka
 - Klik terminal atau tab browser membukanya. Baris chat bisa dilipat.
 - "Not in use": terminal tanpa tab dan proses latar yang chat-nya sudah dihapus. Tersedia Stop per baris dan Stop all dengan konfirmasi.
 - Gagal membaca: pesan dan "Try again"; tidak ada yang dihentikan.
-- Memori tiap proses bisa memuat bagian yang dipakai bersama, jadi jumlahnya perkiraan.
+- **This PC:** RAM terpakai, total, persen, dan sisa yang tersedia; dibagi menjadi Works, Other apps, dan Windows. Daftar program dikelompokkan menurut nama aplikasi beserta jumlah prosesnya; program kecil dilipat.
+- Baris **Works** di This PC membuka tampilan Works. Program lain tidak punya tombol Stop; panel mengarahkan ke Task Manager.
+- "Other Windows memory" adalah selisih RAM terpakai dan jumlah semua program (memori bersama, cache, dan sistem). Nilainya bisa besar: 4,8 dari 10,8 GB saat diukur di PC pemilik.
+- Persen RAM di This PC berwarna kuning mulai 80% dan merah mulai 90%. Titik pada tombol tetap mengikuti RM-6.
+- Angka bisa sedikit berbeda dari Task Manager karena waktu pembacaannya tidak sama dan pengelompokan aplikasinya disederhanakan.
 
 ## 6. Keamanan
 
 - Layar mengirim id baris, bukan PID. Proses yang bisa dihentikan hanya yang tercatat dimulai Works, dan waktu mulainya diperiksa ulang tepat sebelum dihentikan.
 - Setiap Stop dicatat di audit. Nama proses mengikuti kartu Background tasks; argumen proses lain tidak dibaca atau ditampilkan.
+- This PC hanya membaca nama program, CPU, dan memori. Daftar itu tidak disimpan, tidak masuk log, dan tidak dikirim ke model.
 - Endpoint tidak masuk daftar izin remote dan tidak menjadi tool agen.
 
 ## 7. Irisan
@@ -75,18 +82,18 @@ Urutan: `36.10a 🔒 → 36.10b 🔒 → 36.10c → 36.10d`. Tidak menunggu Fase
 
 | Irisan | Isi | Selesai bila |
 |---|---|---|
-| 36.10a 🔒 | **Pembaca.** Baca daftar proses Windows langsung, gabungkan dengan PID milik Works (jendela, layanan latar, terminal, agen, browser, sidecar), susun per Team dan chat | Biaya jauh di bawah cara PowerShell, dengan angka ukur; PID yang dipakai ulang tidak salah tempat; proses milik orang lain tidak muncul |
+| 36.10a 🔒 | **Pembaca.** Baca daftar proses Windows langsung, gabungkan dengan PID milik Works (jendela, layanan latar, terminal, agen, browser, sidecar), susun per Team dan chat | Biaya jauh di bawah cara PowerShell, dengan angka ukur; PID yang dipakai ulang tidak salah tempat; program lain hanya muncul di This PC, tanpa Stop; angka This PC dicocokkan dengan Task Manager |
 | 36.10b 🔒 | **Stop dan "Not in use".** Stop per proses dan massal, audit | Hanya proses Works yang bisa berhenti; proses anak ikut berhenti |
 | 36.10c | **UI panel dan tombol** sesuai mockup, posisi A | Sesuai mockup; gelap, terang, 1280 dan 720 px; keyboard |
 | 36.10d | **Audit dan dokumen** | Temuan tinggi ditutup; `security-model.md` diperbarui |
 
 ## 8. Belum terverifikasi (dijawab 36.10a)
 
-1. Apakah satu panggilan Windows memberi semua angka yang perlu dengan biaya kecil. Belum diukur.
+1. Biaya pembacaan di dalam layanan Works (Python). Ukuran 7 ms di atas diambil dengan skrip uji terpisah, dan letak kolom datanya perlu diuji pada versi Windows lain.
 2. Apakah PID proses `claude` dari Agent SDK bisa dipetakan ke chat; kalau tidak, dipakai pohon proses.
 3. Apakah terminal Works bisa tertinggal tanpa tab. Bila tidak pernah terjadi, bagian itu hanya memuat proses latar.
 
 ## 9. Verifikasi
 
-- **Mockup:** uji interaksi jsdom 42 lulus, 0 gagal; kontras teks minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
+- **Mockup:** uji interaksi jsdom 53 lulus, 0 gagal; kontras teks minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
 - **Kode (oleh worker):** tabel proses palsu, PID dipakai ulang, proses anak, uji penolakan Stop, ukuran CPU selama panel terbuka, Vitest, Electron.
