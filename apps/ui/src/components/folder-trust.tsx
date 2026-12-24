@@ -74,7 +74,7 @@ function rows(state: ProjectTrust): [label: string, code: string][] {
   for (const item of state.items) {
     if (item.kind === "hook") found.push([hookLabel(item.name, item.matcher), item.command ?? ""]);
     else if (item.name === "apiKeyHelper") found.push(["To get an API key", item.command ?? ""]);
-    else found.push(["Other setting", item.name]);
+    else found.push([`Setting: ${item.name}`, item.command ?? ""]);
   }
   if (state.env.length) found.push(["Environment variables", state.env.map(({ name, value }) => `${name}=${value}`).join("\n")]);
   return found;
@@ -233,7 +233,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
                 <ul className="max-h-[35vh] min-w-0 divide-y divide-border overflow-y-auto rounded-xl border-hairline-strong">
                   {lines.map(([label, code], index) => (
                     <li key={index} className="px-3.5 py-2">
-                      <p className="text-body font-medium">{label}</p>
+                      <p className="break-all text-body font-medium">{visible(label)}</p>
                       <code className="block whitespace-pre-wrap break-all font-mono text-footnote text-muted-foreground">{visible(code)}</code>
                     </li>
                   ))}

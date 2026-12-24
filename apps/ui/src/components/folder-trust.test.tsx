@@ -109,6 +109,14 @@ describe("Folder trust", () => {
     expect(warnings.textContent).not.toContain("GREETING");
   });
 
+  it("lists every other setting with its value", async () => {
+    backend(trustState({ items: [{ file: ".claude/settings.json", kind: "setting", name: "statusLine", matcher: null, command: '{"command": "node status.js"}' }] }));
+    show();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Setting: statusLine");
+    expect(dialog.textContent).toContain('{"command": "node status.js"}');
+  });
+
   it.each([
     ["Not now", () => fireEvent.click(screen.getByRole("button", { name: "Not now" }))],
     ["Escape", () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })],

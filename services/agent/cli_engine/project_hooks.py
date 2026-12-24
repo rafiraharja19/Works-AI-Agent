@@ -260,10 +260,10 @@ def _items(label: str, data: dict) -> list[dict]:
     """Satu baris per hal yang bisa jalan: kapan (event hook) dan perintahnya. Bentuk yang tidak dikenal ditampilkan utuh, tidak dibuang."""
     found: list[dict] = []
     for key, value in data.items():
-        if key in ("$schema", "env", "permissions") or (key == "hooks" and value == {}):
+        if key in ("$schema", "env") or (key == "hooks" and value == {}):
             continue
         if key != "hooks" or not isinstance(value, dict):
-            found.append({"file": label, "kind": "setting", "name": key, "matcher": None, "command": _text(value) if key == "apiKeyHelper" else None})
+            found.append({"file": label, "kind": "setting", "name": key, "matcher": None, "command": _text(value)})
             continue
         for event, groups in value.items():
             for group in groups if isinstance(groups, list) else [groups]:
@@ -311,6 +311,8 @@ def view(files: list[tuple[str, bytes]]) -> tuple[list[dict], list[dict], list[d
                 problems.add("contains text that can't be shown")
                 env = [item for item in env if item["file"] != label]
         cut = text is not None and len(text) > MAX_SHOWN_CHARS
+        if cut:
+            problems.add(f"too long to show in full (more than {MAX_SHOWN_CHARS:,} characters)")
         shown.append({"name": label, "content": None if text is None else text[:MAX_SHOWN_CHARS], "truncated": cut, "readable": text is not None})
         findings += [f"{label}: {problem}" for problem in sorted(problems)]
     return shown, items, env, findings

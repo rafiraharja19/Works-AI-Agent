@@ -307,11 +307,33 @@ class TrustRouteTests(Case):
                 put = self.client.put(self.url, json={"sha256": body["sha256"]})
                 self.assertEqual((put.status_code, put.json()["detail"]["code"]), (409, "cannot_trust"))
 
-    async def test_long_content_says_it_is_cut(self) -> None:
+    async def test_a_folder_that_cannot_be_shown_in_full_cannot_be_trusted(self) -> None:
+        allow = {"allow": [f"Bash(cmd-{index}:*)" for index in range(2_000)]}
+        for content, reason in (({"model": "x" * 50_000}, "too long to show in full (more than 20,000 characters)"),
+                                ({**HOOKS, "permissions": allow}, "too long to show in full (more than 20,000 characters)"),
+                                ({**HOOKS, "model": "\ud800"}, "contains text that can't be shown"),
+                                ({**HOOKS, "env": "A=1"}, "env is not a set of names and values")):
+            with self.subTest(reason=reason):
+                plant(self.work, content)
+                trust(self.work)
+                body = self.client.get(self.url).json()
+                self.assertFalse(body["trustable"])
+                self.assertIn(f".claude/settings.json: {reason}", body["findings"])
+                self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+                self.assertEqual(self.client.put(self.url, json={"sha256": body["sha256"]}).status_code, 409)
         plant(self.work, {"model": "x" * 50_000})
         (item,) = self.client.get(self.url).json()["files"]
         self.assertTrue(item["truncated"])
         self.assertLess(len(item["content"]), 50_000)
+
+    async def test_long_permissions_alone_need_no_trust(self) -> None:
+        plant(self.work, {"permissions": {"allow": [f"Bash(cmd-{index}:*)" for index in range(2_000)]}})
+        self.assertIsNone(project_hooks.blocked(str(self.work)))
+
+    async def test_every_other_setting_is_listed_with_its_value(self) -> None:
+        plant(self.work, {"model": "x", "enabledPlugins": {"a@b": True}, "permissions": {"allow": ["Bash(rm:*)"]}})
+        found = {item["name"]: item["command"] for item in self.client.get(self.url).json()["items"]}
+        self.assertEqual(found, {"model": "x", "enabledPlugins": '{"a@b": true}', "permissions": '{"allow": ["Bash(rm:*)"]}'})
 
     async def test_no_work_folder_and_unknown_conversation(self) -> None:
         self.assertEqual(self.client.get("/api/conversations/tidak-ada/project-trust").status_code, 404)
