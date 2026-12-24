@@ -74,6 +74,7 @@ class SessionManager:
         """Event satu giliran, selalu diakhiri ``turn_done``. ``EngineError`` bila giliran tidak bisa dimulai."""
         if not self.registry.is_enabled(engine_id):
             raise EngineError("engine_disabled")
+        spec = replace(spec, builtin_tools=handler is not None)  # tanpa penangan tidak ada yang memvonis tool
         entry = await self._claim(conversation_id, engine_id, spec)
         finished = False
         lost = False  # CLI tidak lagi mengenal sesi yang di-resume
@@ -136,7 +137,7 @@ class SessionManager:
                 yield EngineEvent("turn_done", {"reason": "error"})
 
     async def _claim(self, conversation_id: str, engine_id: str, spec: SessionSpec) -> _Entry:
-        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions)
+        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions, spec.builtin_tools)
         entry = self._entries.get(conversation_id)
         if entry is not None:
             if entry.busy:

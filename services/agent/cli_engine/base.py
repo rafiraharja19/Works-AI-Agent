@@ -80,6 +80,7 @@ class SessionSpec:
     resume_id: Optional[str] = None
     mcp_endpoint: Optional[str] = None
     append_instructions: str = ""
+    builtin_tools: bool = False  # tool bawaan mesin (37.3); disetel ``session_manager`` hanya bila ada penangan izin
 
     def __post_init__(self) -> None:
         if not work_mode.valid(self.mode):
