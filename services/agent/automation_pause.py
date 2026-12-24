@@ -1,6 +1,6 @@
 """Henti darurat otomasi (Fase 22.6-b, M-80, K-14): satu pintu untuk menjeda dan melanjutkan, dipakai pane Settings, menu tray, dan perintah kanal.
 
-Cakupan saat dijeda: jadwal jatuh tempo, proactive, webhook, belajar latar, dan pesan masuk kanal. Tugas yang sudah berjalan tidak dibunuh (K-14), kecuali yang sedang Full access: ia berjalan tanpa kartu, jadi dihentikan (31d.1).
+Cakupan saat dijeda: jadwal jatuh tempo, proactive, webhook, belajar latar, dan pesan masuk kanal. Tugas yang sudah berjalan tidak dibunuh (K-14), kecuali yang sedang Full access: ia berjalan tanpa kartu, jadi dihentikan (31d.1). Program latar belakang yang dimulai saat Full access ikut dihentikan.
 """
 
 from __future__ import annotations
@@ -40,6 +40,12 @@ def set_paused(value: bool, *, channel: str, changes: Optional[dict[str, Any]] =
             run_manager.manager.stop_full_access()
         except Exception as exc:  # noqa: BLE001
             logger.warning("Hard Stop gagal menghentikan tugas Full access: %s", type(exc).__name__)
+        try:  # terpisah: kegagalan di atas tidak boleh melewati program latar belakang
+            import process_manager
+
+            process_manager.stop_full_access()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Hard Stop gagal menghentikan proses latar Full access: %s", type(exc).__name__)
     return result
 
 

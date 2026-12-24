@@ -583,5 +583,27 @@ class AuditFixTests(CodingAgentCase):
         self.assertEqual(db.rows("SELECT * FROM agent_runs"), [])
 
 
+class HardStopTests(CodingAgentCase):
+    """Hard Stop menghentikan coding agent yang dimulai saat Full access: dibatalkan (bukan gagal), worktree tetap ada."""
+
+    def press(self, full_access: bool):
+        card = self.call(action="start", folder=str(self.repo), task="MODE:sleep\nx")
+        with mock.patch("work_mode.full_access_active", return_value=full_access):
+            result = tools_local.run_approval(card["__approval__"], True)
+        process_manager.stop_full_access()
+        return result
+
+    def test_a_full_access_run_is_cancelled_and_keeps_its_worktree(self):
+        result = self.press(True)
+        row = self.wait_finished(result["run_id"])
+        self.assertEqual(row["status"], "cancelled")
+        self.assertTrue(Path(row["worktree_path"]).is_dir())
+
+    def test_a_run_started_in_another_mode_keeps_running(self):
+        result = self.press(False)
+        time.sleep(0.5)
+        self.assertEqual(agent_runs.get(result["run_id"])["status"], "running")
+
+
 if __name__ == "__main__":
     unittest.main()
