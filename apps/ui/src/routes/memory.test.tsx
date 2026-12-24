@@ -71,6 +71,14 @@ describe("Memory page", () => {
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/learning/proposals/9/approve")).toBe(true));
   });
 
+  it("says why each suggestion was not saved automatically", async () => {
+    const kinds = { web: "this chat read a web page", browser: "this chat used the browser", attachment: "this chat looked at an attachment", outside_file: "this chat read a file outside your work folder" };
+    const held = Object.keys(kinds).map((source_kind, i) => ({ ...SUGGESTION, id: 20 + i, source_kind }));
+    await renderAt("/memory", { "GET /api/learning/proposals": { proposals: [...held, { ...SUGGESTION, id: 30, reason: null, source_kind: null }] } });
+    for (const text of Object.values(kinds)) expect(await screen.findByText(`Not saved automatically: ${text}. Check that it is really about you.`)).toBeTruthy();
+    expect(screen.getByText("Saved to memory when you approve.")).toBeTruthy();
+  });
+
   it("keeps the saved list when suggestions fail to load", async () => {
     await renderAt("/memory", { "GET /api/learning/proposals": new Response("{}", { status: 500 }) });
     await waitFor(() => expect(rows()).toHaveLength(5));
