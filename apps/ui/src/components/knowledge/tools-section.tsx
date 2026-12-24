@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
-import { Wrench } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
-import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
+import { Badge, Row, pageInput, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote } from "@/components/settings/pane-form";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
+import { toolsApi, type ToolCard } from "@/lib/tools-api";
 import { confirmAction } from "@/lib/confirm";
 
-function Permissions({ card }: { card: ToolCard }) {
+export function Permissions({ card }: { card: { permissions: ToolCard["permissions"]; changes?: ToolCard["changes"] } }) {
   const { permissions: p, changes: c } = card;
   const rows: [string, string][] = [
     ["Internet", p.network.length ? p.network.join(", ") : "none"],
@@ -17,12 +16,12 @@ function Permissions({ card }: { card: ToolCard }) {
     ["Functions", p.functions.join(", ") || "none"],
     ["Limits", Object.entries(p.limits).map(([key, value]) => `${key.replace(/_/g, " ")} ${value}`).join(" · ")],
   ];
-  const more = [
+  const more = c ? [
     c.network_added.length ? `new internet access to ${c.network_added.join(", ")}` : "",
     c.mounts_added.length ? `new folders ${c.mounts_added.map((m) => `${m.path} (${m.access})`).join(", ")}` : "",
     c.env_added.length ? `new variables ${c.env_added.join(", ")}` : "",
     Object.keys(c.limits_increased).length ? `higher limits (${Object.keys(c.limits_increased).join(", ")})` : "",
-  ].filter(Boolean);
+  ].filter(Boolean) : [];
   return (
     <>
       <PaneBlock>
@@ -35,12 +34,12 @@ function Permissions({ card }: { card: ToolCard }) {
           ))}
         </dl>
       </PaneBlock>
-      {c.widens && !c.is_new ? (
+      {c?.widens && !c.is_new ? (
         <PaneNote role="alert" className="text-warning-text">
           ⚠ This version asks for more than the active one: {more.join("; ")}.
         </PaneNote>
       ) : null}
-      {c.has_rw_mount ? <PaneNote className="text-warning-text">⚠ It can change files in a folder you gave it.</PaneNote> : null}
+      {c?.has_rw_mount ? <PaneNote className="text-warning-text">⚠ It can change files in a folder you gave it.</PaneNote> : null}
     </>
   );
 }
@@ -49,6 +48,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   const { busy, run } = useAction({ quiet: true });
   const [values, setValues] = useState<Record<string, string>>({});
   const variables = Object.keys(card.env_set);
+  useUnsavedPrompt(Object.values(values).some((value) => value.trim()));
   if (variables.length === 0) return null;
   return (
     <>
@@ -96,10 +96,32 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   );
 }
 
-export function WaitingCard({ card }: { card: ToolCard }) {
+/** Nama tahap pipeline (`supervisor/pipeline.py`) untuk tampilan saja; kode yang tidak dikenal tampil apa adanya. */
+const CHECK_LABELS: Record<string, string> = {
+  "gerbang:layout": "Layout",
+  "gerbang:manifest": "Manifest",
+  "gerbang:code": "Code",
+  "gerbang:dependencies": "Dependency rules",
+  "gerbang:tests": "Test files",
+  "gerbang:name": "Name",
+  "gerbang:secrets": "Secrets",
+  "gerbang:injection": "Injection",
+  "gerbang:kontainer": "Container",
+  dependensi: "Dependencies",
+  "uji-fungsi": "Function tests",
+  penilai: "Reviewer",
+  "uji-independen": "Independent tests",
+};
+const checkLabel = (stage: string) => CHECK_LABELS[stage] ?? stage;
+
+export function WaitingCard({ card, onDone }: { card: ToolCard; onDone?: () => unknown }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
+  const decided = async () => {
+    await onDone?.();
+    await refresh();
+  };
   const blocked = card.blockers.length > 0;
   return (
     <>
@@ -120,7 +142,7 @@ export function WaitingCard({ card }: { card: ToolCard }) {
         <ul className="flex flex-wrap gap-1.5">
           {card.tests.map((test) => (
             <li key={test.stage} title={test.detail || undefined}>
-              <Badge tone={test.passed ? "good" : "bad"}>{test.stage}</Badge>
+              <Badge tone={test.passed ? "good" : "bad"}>{test.passed ? checkLabel(test.stage) : `${checkLabel(test.stage)} failed`}</Badge>
             </li>
           ))}
         </ul>
@@ -129,76 +151,23 @@ export function WaitingCard({ card }: { card: ToolCard }) {
       {!card.runs_now ? <PaneNote>It can be approved, but it cannot run yet: its requested permissions are not valid for the sandbox.</PaneNote> : null}
       {blocked ? (
         <PaneNote role="alert" className="text-destructive-text">
-          Not approvable yet — missing or failed checks: {card.blockers.join(", ")}.
+          Not approvable yet — missing or failed checks: {card.blockers.map(checkLabel).join(", ")}.
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await decided())}>
           Reject
         </Button>
         <Button variant="secondary"
           size={28}
           disabled={busy || blocked}
           onClick={async () => {
-            if ((await confirmAction(`Works will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
+            if ((await confirmAction(`Works will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await decided();
           }}
         >
           Approve
         </Button>
       </PaneBlock>
-    </>
-  );
-}
-
-function ActiveRow({ tool }: { tool: RegistryTool }) {
-  const queryClient = useQueryClient();
-  const { busy, run } = useAction({ quiet: true });
-  const active = tool.versions.find((version) => version.status === "aktif");
-  if (!active) return null;
-  const hasPrevious = tool.versions.some((version) => version.status === "diganti");
-  return (
-    <Row
-      label={<span className="font-semibold">{tool.name}</span>}
-      description={
-        <span className="flex flex-wrap items-center gap-2">
-          <span>v{active.version}</span>
-          <Badge tone="good">Active</Badge>
-        </span>
-      }
-    >
-      <Button
-        size={28}
-        variant="secondary"
-        disabled={busy}
-        onClick={async () => {
-          const message = `Works can no longer run "${tool.name}"${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
-          if ((await confirmAction(message, { title: "Withdraw tool?", confirmLabel: "Withdraw", destructive: true })) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
-        }}
-      >
-        Withdraw
-      </Button>
-    </Row>
-  );
-}
-
-/** Tool buatan Works yang aktif (tab Installed). Antrean persetujuan tool ada di tab Waiting (`WaitingCard`). */
-export function ToolsSection() {
-  const tools = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
-  const active = tools.data?.tools.filter((tool) => tool.versions.some((version) => version.status === "aktif")) ?? [];
-  return (
-    <>
-      <PaneHeading note="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">Tools made by Works</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={tools}>
-          {active.length > 0 ? (
-            active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={Wrench}>No tools made by Works yet.</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
     </>
   );
 }

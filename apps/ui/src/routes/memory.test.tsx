@@ -179,11 +179,9 @@ describe("old addresses", () => {
   });
 
   it.each([
-    ["/knowledge?tab=skills", { tab: "installed" }],
-    ["/knowledge?tab=skills&view=waiting", { tab: "waiting" }],
-    ["/knowledge?tab=skills&view=sources", { tab: "sources" }],
-    ["/knowledge?tab=catalog&item=github", { tab: "catalog", item: "github" }],
-    ["/settings?section=plugins", { tab: "installed" }],
+    ["/knowledge?tab=skills", {}],
+    ["/knowledge?tab=skills&view=waiting", { section: "waiting" }],
+    ["/settings?section=plugins", { type: "plugin" }],
   ])("%s opens Skills & tools", async (from, search) => {
     const { router } = await renderAt(from);
     await waitFor(() => expect(path(router)).toBe("/skills-tools"));

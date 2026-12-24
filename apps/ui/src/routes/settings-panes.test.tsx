@@ -255,6 +255,17 @@ describe("Settings pane column", () => {
 });
 
 describe("Search settings", () => {
+  it("finds Plugins, labels it Skills & tools, and opens the plugin list", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    fireEvent.change(await screen.findByRole("combobox", { name: "Search settings" }), { target: { value: "plugin" } });
+    const list = await screen.findByRole("listbox", { name: "Search results" });
+    const hit = await within(list).findByRole("option", { name: /Plugins/ });
+    expect(hit.textContent).toContain("Skills & tools");
+    fireEvent.click(hit);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+    expect(router.state.location.search).toEqual({ type: "plugin" });
+  });
+
   it("finds an option, moves with the arrow keys, jumps with Enter, and Esc clears the field first", async () => {
     const router = await renderAt("/settings?section=appearance");
     const box = await screen.findByRole("combobox", { name: "Search settings" });

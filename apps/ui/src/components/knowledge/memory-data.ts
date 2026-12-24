@@ -27,3 +27,8 @@ export async function allMemories() {
 export function useMemorySuggestions(refetchInterval?: number) {
   return useQuery({ queryKey: ["learning-proposals"], queryFn: learningApi.proposals, refetchInterval, select: (proposals) => proposals.filter((proposal) => proposal.kind === "memory") });
 }
+
+/** Usulan skill dari Learning; diputuskan di Skills & tools. */
+export function useSkillSuggestions(refetchInterval?: number) {
+  return useQuery({ queryKey: ["learning-proposals"], queryFn: learningApi.proposals, refetchInterval, select: (proposals) => proposals.filter((proposal) => proposal.kind === "skill") });
+}

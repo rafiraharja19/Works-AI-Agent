@@ -111,7 +111,7 @@ function BrowserCard() {
             !data?.plugin_connected ? (
               <>
                 Install the Playwright plugin in{" "}
-                <Link to="/skills-tools" search={{ tab: "installed" }} className="underline underline-offset-4">
+                <Link to="/skills-tools" className="underline underline-offset-4">
                   Skills &amp; tools
                 </Link>
                 .

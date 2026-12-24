@@ -70,11 +70,9 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    check("Installed: ToolList read-only (grup Built-in, tanpa kotak centang)", Boolean(await waitFor(() => ev(`!!document.querySelector('section[aria-label="Built-in"]') && document.querySelectorAll('section[aria-label="Built-in"] input[type=checkbox]').length === 0`))));
-    check("ToolList menampilkan subgrup Read-only/Write", Boolean(await waitFor(() => ev(`/Read-only tools/.test(document.body.innerText)`))));
-    await ev(`document.querySelector('section[aria-label="Built-in"]')?.scrollIntoView({ block: "center" })`);
+    check("daftar Tools tanpa kotak centang", Boolean(await waitFor(() => ev(`/New tool/.test(document.body.innerText) && !document.querySelector("main input[type=checkbox]")`))));
     await sleep(500);
-    await shot(`${theme}-installed-toollist`);
+    await shot(`${theme}-daftar-tools`);
     await ev(`location.hash = "#/settings?section=subagents"`);
     await sleep(1500);
     check("Subagents terbuka", Boolean(await waitFor(() => ev(`/New profile/.test(document.body.innerText)`))));

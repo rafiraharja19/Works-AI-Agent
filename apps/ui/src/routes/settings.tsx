@@ -1,7 +1,7 @@
 import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, MessageSquare, Monitor, PanelLeft, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, MessageSquare, Monitor, PanelLeft, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -27,7 +27,7 @@ import { PushCard } from "@/components/settings/push-card";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
-import { buildSettingsIndex, findTarget, isBotPageTarget, SettingsTargetContext, revealTarget, searchSettings, splitMatch, type SettingsEntry } from "@/lib/settings-index";
+import { buildSettingsIndex, findTarget, isBotPageTarget, SettingsTargetContext, revealTarget, searchSettings, splitMatch, PLUGINS_ENTRY, type SettingsEntry } from "@/lib/settings-index";
 import { cn } from "@/lib/utils";
 
 type ModelsSegment = "pm" | "roles" | "keys" | "google";
@@ -91,7 +91,7 @@ export const Route = createFileRoute("/settings")({
     return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
   },
   beforeLoad: ({ search }) => {
-    if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { tab: "installed" }, replace: true });
+    if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { type: "plugin" }, replace: true });
   },
   component: SettingsRoute,
 });
@@ -168,7 +168,7 @@ function SettingsPage() {
     return () => { live = false; };
   }, [searching, sources]);
   const index = useMemo(() => buildSettingsIndex(sources ?? {}, panes), [sources, panes]);
-  const results = useMemo(() => searchSettings(index, query), [index, query]);
+  const results = useMemo(() => searchSettings([...index, PLUGINS_ENTRY], query), [index, query]);
   // Setelah pindah pane, isi pane dimuat bertahap: coba cari target tiap 100 ms (maks. 3 dtk), lalu gulir dan sorot.
   useEffect(() => {
     if (!pending || pending.paneId !== active.id) return;
@@ -217,6 +217,7 @@ function SettingsPage() {
     heading.current?.focus();
   };
   const choose = (entry: SettingsEntry) => {
+    if (entry === PLUGINS_ENTRY) return void router.navigate({ to: "/skills-tools", search: { type: "plugin" } });
     setQuery("");
     setPending(entry);
     leaveSheet();
@@ -298,8 +299,9 @@ function SettingsPage() {
               <div id="settings-results" role="listbox" aria-label="Search results">
                 <div className="px-3 pb-1 pt-0 text-caption text-muted-foreground">{results.length === 1 ? "1 result" : results.length ? `${results.length} results` : "No results"}</div>
                 {results.map((entry, i) => {
-                  const Icon = PANES.find((pane) => pane.id === entry.paneId)?.icon ?? Search;
-                  const paneLabel = panes.find((pane) => pane.id === entry.paneId)?.label;
+                  const plugins = entry === PLUGINS_ENTRY;
+                  const Icon = plugins ? Wrench : (PANES.find((pane) => pane.id === entry.paneId)?.icon ?? Search);
+                  const paneLabel = plugins ? "Skills & tools" : panes.find((pane) => pane.id === entry.paneId)?.label;
                   return (
                     <div
                       key={`${entry.paneId}|${entry.label}`}

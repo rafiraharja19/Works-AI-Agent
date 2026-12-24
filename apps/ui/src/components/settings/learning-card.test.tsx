@@ -35,8 +35,6 @@ function backend(overview = OVERVIEW) {
         "GET /api/learning/proposals": { proposals: status === "approved" ? LEARNED : waiting.length ? waiting : PENDING },
         "PUT /api/learning/settings": overview,
         "DELETE /api/memories/mem-5": { ok: true },
-        "POST /api/learning/proposals/2/approve": {},
-        "POST /api/learning/proposals/2/reject": {},
       };
       if (!(key in answers)) return new Response(JSON.stringify({ detail: { code: "not_found", message: "Not found." } }), { status: 404, headers: { "Content-Type": "application/json" } });
       return new Response(JSON.stringify(answers[key]), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -46,15 +44,17 @@ function backend(overview = OVERVIEW) {
 }
 
 describe("Learning card (moved to Personal)", () => {
-  it("keeps memory suggestions out and links to them in Memory with a count", async () => {
+  it("only links to what waits: memories in Memory, skills in Skills & tools", async () => {
     waiting = [HELD, { ...HELD, id: 4 }, ...PENDING];
     backend();
     renderWithApp(<LearningCard />);
     const link = await screen.findByRole("link", { name: "Review 2 in Memory" });
     expect(link.getAttribute("href")).toBe("/memory?section=suggested");
-    expect(screen.getByText("laporan-jumat")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review 1 in Skills & tools" }).getAttribute("href")).toBe("/skills-tools?section=waiting");
+    expect(screen.queryByText("laporan-jumat")).toBeNull();
     expect(screen.queryByText(HELD.payload.content)).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
   });
 
   it("shows the Memory link, not the empty state, when only memories wait", async () => {
@@ -70,7 +70,7 @@ describe("Learning card (moved to Personal)", () => {
     renderWithApp(<LearningCard />);
     expect(await screen.findByText("Pengguna biasanya bekerja malam hari.")).toBeTruthy();
     expect(screen.getByText("rapikan-catatan")).toBeTruthy();
-    expect(screen.getByText("laporan-jumat")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review 1 in Skills & tools" })).toBeTruthy();
     expect(screen.getByText(/3 background calls today, no daily limit/)).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Learn from my work in the background" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByRole("checkbox", { name: "No daily limit" }) as HTMLInputElement).checked).toBe(true);
@@ -122,15 +122,5 @@ describe("Learning card (moved to Personal)", () => {
     await screen.findByText("Pengguna biasanya bekerja malam hari.");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/memories/mem-5")).toBe(true));
-  });
-
-  it("approves and rejects suggestions that still wait", async () => {
-    const calls = backend();
-    renderWithApp(<LearningCard />);
-    await screen.findByText("laporan-jumat");
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/learning/proposals/2/approve")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
-    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/learning/proposals/2/reject")).toBe(true));
   });
 });
