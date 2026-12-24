@@ -1,6 +1,6 @@
 # 37.3 izin satu pintu mesin CLI: serah terima sesi 3 (2026-12-23)
 
-- Status: sesi 4a BERHENTI di pembuktian `PreToolUse`, menunggu keputusan (lihat "Sesi 4a"). Sisa: sesi 2b-2 (Telegram, WhatsApp, email), sesi 4a langkah 3 sampai 6, dan sesi 4b.
+- Status: sesi 4a berhenti karena batas 2 kali compact. Keputusan sudah turun dan kelayakan sudah dibuktikan; kode langkah 3 sampai 6 belum ditulis (lihat "Serah terima 4a"). Sisa: 4a langkah 3 sampai 6, sesi "percaya per folder", sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
 - Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `14245c2e`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 4 dari 8
@@ -29,6 +29,44 @@ Tidak terbukti atau terbantah:
 Belum diuji: `permissions.allow` proyek (diabaikan CLI karena folder belum dipercaya), tolak untuk PowerShell, hook pemilik yang menjawab `ask`.
 
 Catatan butir 6: CLI mencari Git Bash dari letak `git` di PATH. `<Git>\ucrt64\bin\git.exe` di depan PATH membuat Bash hilang (PowerShell yang muncul) dan perintah hook berjalan di PowerShell. Bila Bash ditemukan, `init.tools` tidak memuat PowerShell.
+
+## Serah terima 4a (2026-12-24)
+
+Belum ada kode produk atau tes yang diubah untuk langkah 3 sampai 6. Riset di bawah tidak perlu diulang.
+
+### Keputusan
+
+- Koordinator (A): kartu menunggu di dalam `PreToolUse`, bukan di `can_use_tool`; tolak, gagal, dan timeout menghentikan alat. Hook proyek diperiksa sebelum tool dinyalakan dan lagi sebelum setiap alat; berkas yang tidak bisa dibaca atau diurai dianggap punya hook; taruh keputusan itu di satu fungsi. Penulisan `.claude/settings*.json` oleh agen ditolak. Fitur tetap mati di aplikasi. Bila pemeriksaan hook tidak bisa dibuktikan, tool bawaan tetap mati.
+- Pemilik (24 Des 2026): percaya per folder, ditanya sekali, ditanya lagi bila hook berubah (ADR keputusan 16). Layar dan penyimpanannya jangan dibangun di 4a. Fungsi pemeriksa mengembalikan daftar hook dan sidik isinya (hash).
+
+### Terbukti dengan CLI asli 2.1.357 dan API tiruan di 127.0.0.1 (tanpa panggilan model)
+
+- CLI memuat hook proyek hanya dari `<cwd>/.claude/settings.json` dan `settings.local.json`. Tidak dari folder induk, akar repo, atau checkout utama sebuah git worktree.
+- Settings yang ditulis di tengah sesi langsung dimuat ulang dan hook barunya jalan, juga bila `.claude` belum ada saat mulai. `ConfigChange` terpanggil (`source` `project_settings` atau `local_settings`).
+- Hook SDK `ConfigChange` yang menjawab `{"decision":"block"}` mencegah hook baru itu jalan (folder baru, berkas lama, `settings.local.json`, tulisan lewat jalur tersamar, giliran kedua).
+- CLI punya pelindung sendiri untuk tulisan ke `.claude/` (tetap meminta `can_use_tool` walau `PreToolUse` mengizinkan), tetapi lolos bila jalurnya disamarkan.
+
+Skrip percobaan ada di scratchpad sesi lama (bisa hilang): `probe2/fake_api.py`, server Messages API tiruan yang memutar daftar `tool_use`; CLI diarahkan lewat `ANTHROPIC_BASE_URL` dengan `CLAUDE_CONFIG_DIR` sementara. Cara ini bisa dipakai untuk uji ujung ke ujung adapter tanpa panggilan model.
+
+### Rancangan yang disarankan (belum ditulis)
+
+1. Modul baru `cli_engine/project_hooks.py` (`claude.py` dilarang memuat `open(` dan `read_text`): `find(cwd) -> (temuan, sha256)`. Baca hanya dua berkas di atas dengan `utf-8-sig`. Tidak terbaca, bukan objek JSON, atau terlalu besar = temuan. Disarankan daftar izin: kunci tingkat atas selain `$schema`, `permissions`, dan `hooks` kosong juga temuan (`env`, `apiKeyHelper`, plugin bisa menjalankan perintah; ini lebih ketat daripada spec, laporkan). `cwd` kosong = tool mati.
+2. `SessionSpec.builtin_tools: bool = False`; `session_manager.run_turn` menyetelnya dari `handler is not None` dan memasukkannya ke kunci `_claim` (`_remember` memakai `key[0]` dan `key[3]`, jangan geser).
+3. `claude.py`: `tools = Read, Edit, Write, Bash, PowerShell` hanya bila `builtin_tools`, ada `cwd`, dan tidak ada temuan. `Translator` menolak `init` berisi tool di luar daftar itu dan `mcp__works__*`. `SdkClient` mendaftarkan hook `PreToolUse` (matcher `None`, batas waktu di atas batas kartu 1440 menit, `on_failure="block"`) yang memanggil penangan dan menyimpan vonis per `tool_use_id`; `can_use_tool` memakai vonis itu (tanpa kartu ganda), id tak dikenal = tolak dengan `interrupt=True`. Hook `ConfigChange` selalu `block`. `tool_finished` sukses untuk id yang tidak pernah dijaga = hentikan sesi. Tanda tangan pabrik `(spec, options, gate)` tetap, jadi `fake_claude.py` tidak berubah. Tes `test_only_true_allows_and_the_refusal_text_reaches_the_model` perlu memanggil hook lebih dulu.
+4. `permissions.py`: periksa ulang hook proyek di `_judge` dan sesudah jawaban kartu (hentikan giliran); tolak Edit/Write ke `.claude/settings*.json` (normalisasi `audit.normalize`, buang titik, spasi, dan akhiran `:` di bagian akhir) dan perintah shell yang memuat jalur itu (`shortcut:` pencocokan teks; penjaga sebenarnya pemeriksaan ulang dan `ConfigChange`).
+5. Berkas rahasia: hari ini Read di dalam folder izin jalan tanpa kartu (`call.read`), dan di folder kerja atau luar folder ditolak langsung oleh `permissions.resolve_path`. Target: selalu kartu di mode berkartu, tolak dengan pesan jelas di Full access, berkas terproteksi Works tetap ditolak.
+6. `_find_cli`: cari juga `~/.local/bin/claude.exe`. Git Bash: pastikan `<Git>\cmd` ada di PATH anak, tanpa mewariskan kunci Works.
+7. Tes dulu, 10 suite di atas, uji nyata (berkas dibuat sesudah kartu disetujui dan tidak dibuat sesudah ditolak). Sisa panggilan model nyata: 4.
+
+### Batas yang tetap ada
+
+- Hook tingkat user berjalan paralel dengan hook Works dan bisa menulis ulang input (contoh: rtk).
+- Tulisan settings lewat shell tidak bisa dicegah penuh. `ConfigChange` mencegahnya berlaku di sesi itu; hook yang ditanam tetap akan jalan di sesi berikutnya bila pemeriksaan sebelum mulai tidak ada.
+- Perintah `!` di skill atau command proyek yang dipanggil pengguna lewat garis miring belum diuji.
+
+### Pekerjaan berikutnya sebelum PR
+
+Sesi "percaya per folder": tampilkan daftar hook folder, simpan pilihan percaya beserta sidiknya, tanya lagi bila sidik berubah.
 
 ## Yang sudah ada
 
