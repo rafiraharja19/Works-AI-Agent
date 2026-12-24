@@ -98,7 +98,7 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 | 37.3/37.6b/37.6c/34.5c (revisi) | — | Flag lewati izin hanya dirakit bila Full access aktif (31d); test negatif lama diganti |
 | 38.2b | 38.2 | Rewind ke pesan + pulihkan berkas (B3) |
 | 38.2c | 38.2b | Chat Behavior: antrean bawaan, scroll, stop agen menganggur, lanjutkan setelah restart (S5); pemberitahuan auto-continue + "Jangan lanjutkan" (UI B1) |
-| 38.2d | 38.2c | Message rail (O1), antrean diatur ulang + Send all (O2), tombol angka (O3), link preview (O10), toggle inline visuals (S6) |
+| 38.2d | 38.2c | Message rail (O1) dipisah menjadi 38.2h (2026-12-24, [rencana-penanda-pesan.md](rencana-penanda-pesan.md)); antrean diatur ulang + Send all (O2), tombol angka (O3), link preview (O10), toggle inline visuals (S6) |
 | 38.2e | 38.2d | Banner kesiapan (UI C5), chip "beralih model" (UI C1), timer cache prompt (S9) |
 | 38.2f | 38.2e | Voice: mikrofon, Test, Stop after silence, Hold/Toggle, Vocabulary, buang kata pengisi (S12); rapikan dikte (B9) |
 | 38.2g | 38.2f | Riwayat percakapan dikelompokkan per folder/agen (CO4) |

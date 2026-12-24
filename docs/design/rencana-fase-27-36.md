@@ -50,7 +50,7 @@ Kolom "Ke mana" menunjuk irisan di §5. Semua temuan kode diperiksa di `main` @ 
 | B13 | `app-sidebar.tsx:165`: resize tepi hilang; Bots/Recents belum accordion | 30.6 |
 | C1 | Belum ada aset logo pihak ketiga terpusat; aturan `PROVENANCE` (sumber dan lisensi tiap logo) wajib | 30.5 |
 | C1 (catatan) | Cakupan diperluas pemilik 2026-12-09 ke produk pihak ketiga (MCP, plugin, konektor, kartu Connect, layanan pencarian/token); lihat `docs/design/cakupan-logo-penyedia.md` bagian (d) | 30.5b |
-| C2 | Pratinjau DOCX/XLSX asli butuh pustaka render; perlu spike lisensi dan ukuran | R.3 |
+| C2 | Pratinjau DOCX/XLSX asli butuh pustaka render; perlu spike lisensi dan ukuran | R.3 → 34.19a |
 | C3 | Belum ada mode margin di transkrip; perlu mockup dulu | 30.8 ⏸ |
 | C4 | `external_agents.py:65-84` hanya mendeteksi versi, tanpa cek terbaru atau pembaruan | 31.3 🔒, 31.4 |
 | C5 | `context_usage.py:55` hanya memberi `used`/`limit`, tanpa rincian per sumber | 31.1 🔒, 31.2 |
@@ -186,6 +186,12 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 34.18b | Isi tab berkas: penampil bersama dari modal, bagian atas, keadaan galat, muat ulang otomatis (setelah 34.18a) | permintaan pemilik 2026-12-23 | S-l |
 | 34.18c | Tab sementara pola Orca, tautan berkas dan "Open in tab", loncat ke baris, tampilan Changes (setelah 34.18b) | permintaan pemilik 2026-12-23 | S-m |
 | 34.18d | Alat baca: cari, Outline, tautan dan gambar relatif, front matter, word wrap (setelah 34.18c) | permintaan pemilik 2026-12-23 | S-m |
+| 34.19a | Uji pustaka tampilan dan edit Office di Electron: kemiripan, ukuran, memori, jaringan, simpan ulang (setelah 34.18d; menggantikan R.3; [rencana-office-asli-edit.md](rencana-office-asli-edit.md) §6) | permintaan pemilik 2026-12-24 | S-h |
+| 34.19b | Tampilan asli Word, Excel, CSV, PowerPoint di tab dan modal (setelah 34.19a) | permintaan pemilik 2026-12-24 | S-h |
+| 34.19c 🔒 | Simpan aman dari tab: IPC `file:save`, cadangan dulu, tolak bila berkas berubah, versi sebelumnya (setelah 34.19b) | permintaan pemilik 2026-12-24 | S-h |
+| 34.19d | Edit Word di tab (setelah 34.19c) | permintaan pemilik 2026-12-24 | S-h |
+| 34.19e ⏸ | Edit Excel dan CSV; berhenti untuk keputusan pemilik berdasarkan 34.19a (setelah 34.19d) | permintaan pemilik 2026-12-24 | S-h |
+| 34.19f | Audit 34.19 | permintaan pemilik 2026-12-24 | S-m |
 
 ### Fase 35 Bot inti + Tim Bot (rilis ditentukan pemilik)
 
@@ -258,7 +264,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 |---|---|---|
 | R.1 | Audit kelayakan 68 API Google Console/Workspace/MCP (E1) | Daftar adopsi/tolak → Cadangan atau fase baru |
 | R.2 | Evaluasi supermemory untuk memori Works (E2) | Rekomendasi |
-| R.3 | Spike pratinjau DOCX/XLSX asli (C2): pustaka, lisensi, ukuran | Rekomendasi |
+| R.3 | Spike pratinjau DOCX/XLSX asli (C2) *(2026-12-24: dilebur ke 34.19a, [rencana-office-asli-edit.md](rencana-office-asli-edit.md))* | Rekomendasi di 34.19a |
 | R.4 | ADR Computer Use + daftar 7 kelompok fitur Orca "jangan diadopsi" (I5) *(2026-12-15: draf ADR ditulis dan keputusan CU-1..CU-8 diambil pemilik di [rencana-computer-use-tab-agen.md](rencana-computer-use-tab-agen.md); implementasi menjadi Fase 43, ADR final di 43.0)* | ADR, BERHENTI |
 
 ### Tambahan Bot di fase lama
