@@ -287,6 +287,8 @@ Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlak
 
 Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bisa menambah folder sendiri lalu membaca isinya.
 
+**Cakupan klaim:** dialog melindungi penambahan folder dan persetujuan kartu akses luar folder. Ia **bukan** pertahanan terhadap UI yang sudah dikuasai penyerang: jalan lain di bawah "Batas" tetap bisa menjalankan perintah sebagai pengguna.
+
 * **Yang butuh bukti:** baris folder izin baru (juga bila di dalam induk yang diizinkan, karena tetap berlaku sesudah induknya dicabut), akses yang naik ke `readwrite`, folder kerja atau worktree di luar folder izin `readwrite`. Mencabut dan menurunkan akses tidak butuh bukti.
 * **Bukti:** HMAC-SHA256 atas jenis, akses, jalur akhir kanonik, id percakapan, masa berlaku, dan nonce. Sekali pakai, berlaku paling lama 120 detik. Kunci `WORKS_FOLDER_CONFIRM_SECRET` hanya dipegang proses utama dan backend; backend menghapusnya dari environment saat start.
 * **Alur desktop** (`apps/desktop/src/folder-confirm.mjs`): UI hanya mengirim jenis, jalur, dan akses lewat IPC `desktop:grant-folder`. Proses utama menanyakan jalur akhir ke backend, menampilkan dialog Windows (tombol bawaan Cancel; akses disebut; karakter kendali, bidi, dan tak terlihat ditampilkan sebagai `<U+XXXX>`; jalur lebih dari 600 karakter tampil ditolak agar tidak terpotong), memeriksa ulang jalur sesudah dijawab, lalu sendiri memanggil backend. Bukti dan rahasia tidak pernah sampai ke renderer. Satu dialog pada satu waktu; sesudah Cancel ada jeda 5 detik yang berlipat sampai 60 detik.
@@ -301,11 +303,15 @@ Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bis
 Skrip UI memegang token yang sama dengan UI, jadi tanpa gerbang ini ia bisa menjawab sendiri kartunya.
 
 * **Aturan:** backend menolak jawaban setuju dengan 403 `desktop_confirmation_required`; kartu tetap menunggu. Persetujuan butuh bukti sekali pakai dari proses utama sesudah dialog Windows dijawab Allow. Cancel tidak mengirim jawaban apa pun. Menolak (Deny) tidak butuh bukti.
+* **Isi dialog:** SEMUA jalur di luar folder izin beserta jumlahnya (`move_files`: tiap pasangan yang salah satu sisinya di luar), lalu jumlah jalur di dalam. Lebih dari 10 jalur luar ditolak (400 `too_many_outside_paths`, pesan menyuruh membagi tindakan); teks lebih dari 30 baris juga ditolak. Tidak pernah ditampilkan sebagian. Spasi beruntun tampil sebagai `<U+0020>`; baris sambungan jalur panjang diawali `↳`.
 * **Tempat menyetujui:** hanya aplikasi desktop. Web Remote, Inbox, Telegram, WhatsApp, dan email hanya bisa menolak (email tidak bisa menjawab kartu).
 
 ### Batas
 
 * Konfirmasi ini **tidak** melindungi kartu shell, mode Auto, mode Full access, atau tab terminal. UI yang disusupi masih bisa memakai jalan itu untuk menjangkau berkas di luar folder izin.
+* **Server MCP stdio:** `POST /api/mcp/servers` (perintah bebas) lalu `.../approve` hanya butuh token lokal, tanpa dialog Windows. Skrip UI bisa menjalankan program sebagai pengguna, termasuk menulis `allowed_folders` langsung di `works.db`.
+* **Run code:** `decision: "allow"` dikirim renderer (`apps/desktop/src/code-run.mjs`), tanpa dialog Windows, jadi skrip UI bisa menjalankan PowerShell atau Python sebagai pengguna.
+* Kedua jalan di atas sudah ada sebelum gerbang ini dan setara dengan tab terminal, yang juga bisa dipakai skrip UI.
 * Mencabut folder induk tidak mengosongkan folder kerja percakapan di dalamnya.
 * Cadangan yang dipulihkan membawa pengaturan izin lain (mode, aturan) apa adanya. Folder amplop jadwal yang tidak diizinkan dan tidak ada di jadwal itu sebelum dipulihkan dibuang.
-* Belum diverifikasi: di konteks Bot, grant luar folder yang bukan hasil irisan dengan folder global menghasilkan kartu tanpa `desktop_only`. Dugaan jalur nyatanya: folder dicabut di tengah giliran.
+* Konteks Bot: bila folder dicabut di tengah giliran, kebijakan Bot yang usang masih bisa memunculkan kartu `write_file` biasa (tanpa `desktop_only`). Eksekusinya tetap ditolak `permission_denied`, jadi masalahnya hanya tampilan: pemilik melihat kartu yang tidak akan berhasil.
