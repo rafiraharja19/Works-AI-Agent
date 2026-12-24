@@ -256,7 +256,7 @@ Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-ber
 * **Izin:** di dalam folder izin atau folder kerja percakapan terbuka langsung. Di luar itu hanya berkas yang dipilih pemilik lewat dialog; izinnya untuk jalur nyata berkas itu saja (`desktop/file-preview-grants.json` di folder data, maks 500). Berkas izin itu tidak bisa diisi lewat IPC, tetapi folder izin dan folder kerja percakapan bisa ditambah oleh UI lewat API yang sudah ada.
 * **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
 * **Batas:** 50 MB (Office 25 MB, lihat tabel di bawah); 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
-* **UI yang disusupi bisa memperluas akar tanpa dialog (audit T1):** `PUT /api/conversations/{id}/work-folder` (menerima juga akar drive) atau `POST /api/permissions/folders`, lalu `file:read`. Jadi janji PB-3 "berkas di luar folder hanya lewat dialog" tidak berlaku terhadap UI yang disusupi. `forbidden_reason` tetap berlaku.
+* **Penambahan akar oleh UI yang disusupi (audit T1):** ditutup di backend oleh §23. Folder izin dan folder kerja baru butuh bukti konfirmasi Windows. Jalan yang masih terbuka ada di §23.
 * **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak.
 
 ### Byte gambar, PDF, dan Office (34.18b-2)
@@ -282,3 +282,24 @@ Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlak
 * **Tampilan:** Word di iframe `sandbox=""` dengan CSP `default-src 'none'`; sumber dari internet tidak diambil dan rumus Excel tidak dihitung (`office-preview.test.ts`).
 * **Cabut izin:** "Stop showing this file" (hanya untuk berkas pilihan dialog) memanggil `file:revoke`. IPC itu hanya menghapus jalur dari daftar izin, tidak pernah menambah; pembacaan berikutnya ditolak.
 * **Temuan PDF** (diuji di Electron, iframe URL blob, CSP aplikasi): JavaScript dalam PDF tidak berjalan dan membuka berkas tidak memunculkan dialog atau navigasi. Klik tautan `http` meminta jendela utama berpindah; `will-navigate` membatalkannya dan hanya meneruskan `https://` ke browser sistem. Jadi satu klik pemilik pada tautan `https://` di PDF membuka browser. Klik tautan `file:` tidak menghasilkan navigasi. PDF rusak menampilkan pesan bawaan penampil.
+
+## 23. Konfirmasi Windows untuk menambah folder (keputusan pemilik 24 Desember 2026)
+
+Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bisa menambah folder sendiri lalu membaca isinya.
+
+**Status cabang `konfirmasi-folder-izin`:** backend sudah menolak penambahan tanpa bukti. Dialog di proses utama Electron dan sambungan UI belum dibuat, jadi cabang ini belum boleh digabung.
+
+* **Yang butuh bukti:** baris folder izin baru (juga bila di dalam induk yang diizinkan, karena tetap berlaku sesudah induknya dicabut), akses yang naik ke `readwrite`, folder kerja atau worktree di luar folder izin `readwrite`. Mencabut dan menurunkan akses tidak butuh bukti.
+* **Bukti:** HMAC-SHA256 atas jenis, akses, jalur akhir kanonik, id percakapan, masa berlaku, dan nonce. Sekali pakai, berlaku paling lama 120 detik. Kunci `WORKS_FOLDER_CONFIRM_SECRET` hanya dipegang proses utama dan backend; backend menghapusnya dari environment saat start.
+* **Selalu ditolak:** UNC, akar drive, folder pengguna dan induknya, folder Windows, folder data Works, dan jalur berisi karakter kendali atau bidi. Junction dan nama pendek diselesaikan dulu. Hasil tercatat di audit.
+* **Tes dan pengembangan:** tanpa rahasia, hanya `WORKS_DISABLE_LOCAL_ACCESS` yang melewati konfirmasi.
+* **Pulihan cadangan dan database rusak:** izin hasil pulihan yang tidak sedang berlaku dibuang atau disempitkan; pemilik diberi tahu folder mana. Database rusak yang tidak terbaca berarti tidak ada folder yang dihidupkan lagi.
+* **Amplop jadwal:** folder baru atau yang diperlebar harus di dalam folder izin. Jadwal lama dengan folder luar tetap berjalan sampai folder itu diubah. Akibatnya, "Add to job permissions" tidak lagi menawarkan folder di luar folder izin.
+
+**Risiko sisa (belum ditutup):**
+
+* Skrip UI bisa menjawab sendiri kartu akses luar folder (sekali atau per percakapan). Pemilik memilih menutupnya (paket B): persetujuan hanya lewat dialog Windows. Belum dikerjakan.
+* Kartu shell, mode Auto dan Full access, serta tab terminal juga bisa dipakai UI yang disusupi untuk menjangkau berkas di luar folder izin; dialog folder tidak menutupnya.
+* Mencabut folder induk tidak mengosongkan folder kerja percakapan di dalamnya.
+* Cadangan yang dipulihkan membawa amplop jadwal dan pengaturan izin lain (mode, aturan) apa adanya.
+
