@@ -94,6 +94,12 @@ def is_trusted(cwd: str, findings: list[str], sha256: str) -> bool:
         return False
 
 
+def loads_trusted(cwd: Optional[str]) -> bool:
+    """CLI memuat petunjuk atau settings proyek karena foldernya dipercaya (folder bersih tidak termasuk)."""
+    findings, sha256 = find(cwd)
+    return bool(findings) and is_trusted(cwd, findings, sha256)
+
+
 def blocked(cwd: Optional[str]) -> Optional[str]:
     """Satu-satunya keputusan "tool bawaan tidak boleh jalan di folder ini": alasan, atau ``None``."""
     findings, sha256 = find(cwd)

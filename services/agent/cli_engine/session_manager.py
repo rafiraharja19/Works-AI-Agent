@@ -44,6 +44,7 @@ class _Entry:
     key: tuple
     session: Optional[EngineSession] = None
     busy: bool = True
+    trusted: bool = False  # sesi ini memuat isi folder tepercaya: tidak boleh di-resume sesudah percaya hilang
     used_at: float = field(default_factory=time.monotonic)
     cancelled: asyncio.Event = field(default_factory=asyncio.Event)
     idle_timer: Optional[asyncio.TimerHandle] = None
@@ -173,7 +174,8 @@ class SessionManager:
 
     async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry) -> EngineSession:
         engine = self.registry.get(engine_id)
-        resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd)
+        entry.trusted = project_hooks.loads_trusted(spec.cwd)
+        resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd, entry.trusted)
         if resume_id and engine.capabilities.resume:
             spec = replace(spec, resume_id=resume_id)
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
@@ -225,7 +227,8 @@ class SessionManager:
         if session and session.session_id:
             engine_id, cwd = entry.key[0], entry.key[3]
             try:
-                engine_sessions.save(conversation_id, engine_id, session.session_id, cwd, getattr(session, "engine_version", None))
+                engine_sessions.save(conversation_id, engine_id, session.session_id, cwd, getattr(session, "engine_version", None),
+                                     entry.trusted)
             except sqlite3.Error as exc:  # resume hilang lebih baik daripada sesi yang tidak tertutup
                 logger.warning("id sesi mesin tidak tersimpan: %s", type(exc).__name__)
 

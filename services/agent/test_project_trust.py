@@ -18,7 +18,7 @@ import remote_access
 from cli_engine import claude, project_hooks, registry, session_manager
 from cli_engine.base import SessionSpec
 from cli_engine.testing.fake_engine import FakeEngine
-from store import app_settings, audit, db
+from store import app_settings, audit, db, engine_sessions
 from test_cli_permissions import STOP, Case
 
 HOOKS = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo hi"}]}]}}
@@ -491,8 +491,10 @@ class Recording(FakeEngine):
     def __init__(self) -> None:
         super().__init__()
         self.closed: list[tuple[str, str]] = []
+        self.resumed: list = []
 
     async def start(self, spec: SessionSpec):
+        self.resumed.append(spec.resume_id)
         session = await super().start(spec)
         close = session.close
 
@@ -555,6 +557,47 @@ class RevokeTests(Case):
         self.assertEqual(self.engine.closed, [])
         [_ async for _ in events]
         self.assertEqual(self.engine.closed, [("kill", str(self.work))])
+
+    def resumed(self) -> list:
+        """``resume_id`` yang diterima mesin, per sesi yang dimulai."""
+        return self.engine.resumed
+
+    async def chat(self, cwd: Path | None = None) -> None:
+        [_ async for _ in self.turn(self.conversation, cwd or self.work)]
+
+    async def test_lost_trust_starts_a_new_session(self) -> None:  # audit d, temuan 3
+        for how in ("revoked", "settings changed", "revoked after restart", "changed after idle"):
+            with self.subTest(how=how):
+                plant(self.work)
+                trust(self.work)
+                await self.chat()
+                if how.endswith(("restart", "idle")):
+                    await self.manager.stop_all()
+                if how.startswith("revoked"):
+                    await self.revoke()
+                else:
+                    plant(self.work, {"env": {"A": "1"}})
+                await self.chat()
+                self.assertIsNone(self.resumed()[-1])
+                await self.manager.stop_all()
+                await self.chat()  # sesi tanpa petunjuk yang baru itu boleh dilanjutkan
+                self.assertIsNotNone(self.resumed()[-1])
+                await self.manager.stop_all()
+                engine_sessions.forget(self.conversation, "fake")
+
+    async def test_switching_from_a_trusted_folder_forgets_its_session(self) -> None:
+        await self.chat()
+        await self.chat(self.outside)
+        self.assertIsNone(self.resumed()[-1])
+        app_settings.untrust_folder(str(self.work))
+        await self.chat()
+        self.assertIsNone(self.resumed()[-1])
+
+    async def test_a_session_keeps_resuming_while_the_folder_stays_trusted(self) -> None:
+        await self.chat()
+        await self.manager.stop_all()
+        await self.chat()
+        self.assertIsNotNone(self.resumed()[-1])
 
     async def test_an_ordinary_close_stays_graceful(self) -> None:
         [_ async for _ in self.turn(self.conversation, self.work)]

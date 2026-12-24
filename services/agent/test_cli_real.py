@@ -243,6 +243,25 @@ class RealCli(unittest.IsolatedAsyncioTestCase):
         self.assertIn("MEMORY-MARKER", self.seen())
         self.assertIn("IMPORTED-MARKER", self.seen())
 
+    async def test_lost_trust_sends_no_old_instructions(self) -> None:  # audit d, temuan 3
+        self.put("CLAUDE.md", "MEMORY-MARKER\n")
+        for how in ("revoked", "settings changed"):
+            with self.subTest(how):
+                (self.work / ".claude" / "settings.json").unlink(missing_ok=True)
+                app_settings.trust_folder(str(self.work), project_hooks.find(str(self.work))[1])
+                conversation = db.insert("conversations", {})["id"]  # tanpa baris percakapan, id resume tidak tersimpan
+                await self.turn("go", conversation=conversation)
+                self.assertIn("MEMORY-MARKER", _Model.bodies[-1])
+                if how == "revoked":
+                    app_settings.untrust_folder(str(self.work))
+                    await self.manager.close_folder(str(self.work))
+                else:
+                    self.put(".claude/settings.json", json.dumps({"env": {"A": "1"}}))
+                before = len(_Model.bodies)
+                await self.turn("again", conversation=conversation)
+                self.assertGreater(len(_Model.bodies), before)
+                self.assertNotIn("MEMORY-MARKER", "\n".join(_Model.bodies[before:]))
+
     async def test_a_clean_folder_loads_the_owners_instructions(self) -> None:
         (self.config / "CLAUDE.md").write_text("OWNER-MARKER\n", encoding="utf-8")
         await self.turn("go")
