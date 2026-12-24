@@ -163,12 +163,11 @@ body.shot.keputusan .doc.dec{display:block}
 .ctl2 .sp{flex:1}
 .send2{width:32px;height:32px;border-radius:50%;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center}
 .send2[aria-disabled=true]{background:var(--bg-elev-2);color:var(--muted);cursor:default}
-/* chip: gaya A latar tipis, gaya B tanpa latar */
+/* chip: ikon + nama, latar tipis */
 .ch{display:inline-flex;align-items:center;gap:5px;max-width:240px;height:24px;line-height:22px;vertical-align:middle;font-weight:600;font-size:14px;margin:0 6px 0 0;user-select:none;cursor:default;color:var(--fg)}
 .ch svg{width:14px;height:14px}
 .ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ca .ch{background:var(--chip);border:1px solid var(--chip-line);border-radius:7px;padding:0 8px 0 6px}
-.cb .ch svg{color:var(--muted)}
 .me .ch{margin-right:5px}
 .ca .me .ch{background:var(--bg)}
 /* menu */
@@ -201,7 +200,7 @@ body.shot.keputusan .doc.dec{display:block}
 </head>
 <body class="dark orca">
 <div class="top" id="top"></div>
-<div class="flag">MENUNGGU PERSETUJUAN PEMILIK · menu / berikon dan chip perintah (38.1, 38.1b, 38.2)</div>
+<div class="flag">DISETUJUI PEMILIK 2026-12-24 · menu / berikon dan chip perintah (38.1, 38.1b, 38.2)</div>
 <div class="stage" id="stage"></div>
 <div class="doc">
 <h2>Yang bisa dicoba</h2>
@@ -227,7 +226,7 @@ body.shot.keputusan .doc.dec{display:block}
 <script>
 const ICONS={"target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>","minimize-2":"<path d=\"m14 10 7-7\"/><path d=\"M20 10h-6V4\"/><path d=\"m3 21 7-7\"/><path d=\"M4 14h6v6\"/>","messages-square":"<path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\"/><path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\"/>","list-ordered":"<path d=\"M11 5h10\"/><path d=\"M11 12h10\"/><path d=\"M11 19h10\"/><path d=\"M4 4h1v5\"/><path d=\"M4 9h2\"/><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","cpu":"<path d=\"M12 20v2\"/><path d=\"M12 2v2\"/><path d=\"M17 20v2\"/><path d=\"M17 2v2\"/><path d=\"M2 12h2\"/><path d=\"M2 17h2\"/><path d=\"M2 7h2\"/><path d=\"M20 12h2\"/><path d=\"M20 17h2\"/><path d=\"M20 7h2\"/><path d=\"M7 20v2\"/><path d=\"M7 2v2\"/><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>","package":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>","plug":"<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","mic":"<path d=\"M12 19v3\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>","arrow-up":"<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>"};
 const Q=new URLSearchParams(location.search);
-const S={theme:Q.get('theme')||'dark',w:Q.get('w')==='720'?'narrow':'wide',old:Q.get('old')==='1',chip:Q.get('chip')||'a',home:Q.get('home')==='1',mode:'manual',model:'Auto',msgs:[],steps:[],menu:null};
+const S={theme:Q.get('theme')||'dark',w:Q.get('w')==='720'?'narrow':'wide',old:Q.get('old')==='1',chip:'a',home:Q.get('home')==='1',mode:'manual',model:'Auto',msgs:[],steps:[],menu:null};
 const $=s=>document.querySelector(s),Z='\u200B';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -331,7 +330,7 @@ function render(){
   const keep=S.keep!==undefined?S.keep:ed()?ed().innerHTML:'';S.keep=undefined;
   document.body.className=`${S.theme} orca c${S.chip}`;
   const b=(a,v,l,on)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
-  $('#top').innerHTML=`<div class="grp"><span>Gaya chip</span>${b('chip','a','A. Latar tipis',S.chip==='a')}${b('chip','b','B. Tanpa latar',S.chip==='b')}</div><div class="grp"><span>Tampilan</span>${b('old','1','Sekarang',S.old)}${b('old','','Usulan',!S.old)}</div><div class="grp"><span>Layar</span>${b('home','','Chat',!S.home)}${b('home','1','Halaman awal',S.home)}</div><div class="grp"><span>Tema</span>${b('theme','dark','Dark',S.theme==='dark')}${b('theme','light','Light',S.theme==='light')}</div><div class="grp"><span>Lebar</span>${b('w','wide','1280',S.w==='wide')}${b('w','narrow','720',S.w==='narrow')}</div>`;
+  $('#top').innerHTML=`<div class="grp"><span>Tampilan</span>${b('old','1','Sekarang',S.old)}${b('old','','Usulan',!S.old)}</div><div class="grp"><span>Layar</span>${b('home','','Chat',!S.home)}${b('home','1','Halaman awal',S.home)}</div><div class="grp"><span>Tema</span>${b('theme','dark','Dark',S.theme==='dark')}${b('theme','light','Light',S.theme==='light')}</div><div class="grp"><span>Lebar</span>${b('w','wide','1280',S.w==='wide')}${b('w','narrow','720',S.w==='narrow')}</div>`;
   const nav=(i,t)=>`<button class="row" data-a="na">${svg(i)}<span class="grow">${t}</span></button>`;
   $('#stage').innerHTML=`<div class="app ${S.w}"><aside class="sb" aria-label="Sidebar"><div class="brand"><span class="logo">W</span>Works</div>${nav('plus','New chat')}${nav('search','Search')}${nav('inbox','Inbox')}<div class="sec">Recents</div><button class="row rec on" data-a="na"><span class="grow">Garden planner app</span></button><button class="row rec" data-a="na"><span class="grow">Seed order</span></button><div class="foot">${nav('settings','Settings')}</div></aside><main class="main"><div class="hd0">${S.home?'New chat':'Garden planner app'}</div><div class="work"><div class="chat">${S.home?`<div class="home"><h1>Hi there! What can I help with?</h1>${composer()}</div>`:`<div class="thread" tabindex="0" aria-label="Messages"><div class="me">Add a watering reminder to the planner.</div><div class="prose"><p>Done. The planner now shows a reminder on each watering day.</p></div>${S.msgs.map(msg).join('')}</div>${composer()}`}</div></div></main></div><div class="run"><h3>Contoh siap pakai</h3><div class="ex"><button data-a="ex" data-v="open">Buka menu <code>/</code></button><button data-a="ex" data-v="filter">Cari <code>/re</code></button><button data-a="ex" data-v="goal">Goal + 2 skill + mode Plan</button><button data-a="ex" data-v="swap">Goal terpasang, buka menu lagi</button><button data-a="ex" data-v="learn">Learn terpasang, buka menu lagi</button></div><h3>Yang dijalankan saat Send</h3>${S.steps.length?`<ol>${S.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`:'<span class="meta">Belum ada yang dikirim.</span>'}<h3>Teks yang disimpan sebagai draf</h3><code id="val"></code></div>`;
   S.menu=null;ed().innerHTML=keep;const th=$('.thread');if(th)th.scrollTop=th.scrollHeight;draw();
@@ -367,7 +366,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(S.menu&&!e.target.closest('.cw')&&!(el&&el.dataset.a==='ex')){S.menu=null;draw()}
   if(!el)return;const v=el.dataset.v;
   switch(el.dataset.a){
-    case 'chip':S.chip=v;return render();case 'theme':S.theme=v;return render();case 'w':S.w=v;return render();
+    case 'theme':S.theme=v;return render();case 'w':S.w=v;return render();
     case 'home':S.home=!!v;return render();case 'old':S.old=!!v;S.menu=null;S.keep='';return render();
     case 'pick':return choose(items()[+el.dataset.i]);
     case 'oldpick':ed().textContent=v;S.oi=0;end();return draw();

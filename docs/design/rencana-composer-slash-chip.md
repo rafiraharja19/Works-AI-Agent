@@ -1,6 +1,6 @@
 # Rencana Menu `/` berikon dan chip perintah (38.1, 38.1b, 38.2)
 
-> **Status: DRAF, menunggu persetujuan pemilik atas mockup.** Arah disetujui 2026-12-24. Belum ada kode fitur dan `PLAN.md` belum diubah. Mockup: [mockup-composer-slash-chip.html](mockup-composer-slash-chip.html).
+> **Status: DISETUJUI pemilik 2026-12-24** (rencana dan mockup). Belum ada kode fitur. Mockup: [mockup-composer-slash-chip.html](mockup-composer-slash-chip.html).
 > Memperluas 38.1 dan 38.2 di [rencana-fase-25-34.md](rencana-fase-25-34.md) (D5, KB-6); mockup ini menggantikan tab D5 di `mockup-fase-25-34.html`.
 
 ## 1. Audit `main` @ `84e88278`
@@ -24,9 +24,10 @@ Berkas: `apps/ui/src/components/chat-composer.tsx`, `composer-editor.tsx`, `chat
 |---|---|---|
 | CS-1 | 38.1 dan 38.2 dimajukan sebelum 37.11 | Disetujui 2026-12-24 |
 | CS-2 | Semua perintah menjadi chip dan baru berjalan saat pesan dikirim | Disetujui 2026-12-24 |
-| CS-3 | Jumlah chip tidak dibatasi selama fungsinya tidak tumpang tindih; aturannya di §3 | Prinsip disetujui 2026-12-24; rincian menunggu |
-| CS-4 | Gaya chip: A latar tipis (disarankan) atau B tanpa latar | Menunggu |
-| CS-5 | Nilai draf tetap teks biasa; chip hanya cara editor menggambarnya | Menunggu |
+| CS-3 | Jumlah chip tidak dibatasi selama fungsinya tidak tumpang tindih; aturannya di §3 | Disetujui 2026-12-24 |
+| CS-4 | Gaya chip: ikon + nama dengan latar tipis. Pilihan "tanpa latar" ditolak | Disetujui 2026-12-24 |
+| CS-5 | Nilai draf tetap teks biasa; chip hanya cara editor menggambarnya | Disetujui 2026-12-24 |
+| CS-6 | Item KB-6 ("Add files", "Usage", "New document", "Schedule a task") tetap berlaku: kelompok "Works", membuka fiturnya langsung dan bukan chip karena bukan perintah. Tidak digambar di mockup baru | Tetap (KB-6, 2026-11-24) |
 
 ## 3. Aturan gabungan
 
@@ -48,7 +49,7 @@ Berkas: `apps/ui/src/components/chat-composer.tsx`, `composer-editor.tsx`, `chat
 ## 4. Menu dan chip
 
 - `/` membuka menu di awal pesan, setelah spasi, atau setelah chip. URL dan path tidak membukanya. Kata pencarian hanya teks antara `/` dan kursor.
-- Kelompok: Commands, Mode & model, Skills, Plugins. Baris 34 px: ikon, nama tebal, deskripsi satu baris. Tinggi daftar maksimal 300 px lalu bergulir. Hasil kosong: "No command matches".
+- Kelompok: Commands, Mode & model, Works (CS-6), Skills, Plugins. Baris 34 px: ikon, nama tebal, deskripsi satu baris. Tinggi daftar maksimal 300 px lalu bergulir. Hasil kosong: "No command matches".
 - `↑` `↓` berpindah dan melewati yang redup, `Enter` atau `Tab` memilih, `Esc` menutup.
 - `/model` membuka daftar model di menu yang sama; baris model memakai `ProviderLogo`.
 - Chip: ikon + nama, satu kesatuan, terhapus sekali `Backspace` atau `Delete`, dilewati sekali panah. Mengetik `/goal` + spasi langsung menjadi chip. Teks tersembunyi untuk pembaca layar: "Command: goal".
