@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import os
 import re
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -107,6 +108,47 @@ def _record(kind: str, decision: str, summary: str, path: str, access: str, conv
         "work_folder" if kind == "work" else "allowed_folders", "admin", decision, summary=summary,
         detail={"path": path[:500], "access": access}, conversation_id=conversation_id or None, actor="user",
     )
+
+
+def snapshot(conn: Any) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """Izin yang berlaku SEBELUM database ditimpa; yang tidak terbaca dianggap tidak ada."""
+    try:
+        grants = [{"path": path, "access": access} for path, access in conn.execute("SELECT path, access FROM allowed_folders")]
+    except sqlite3.Error:
+        grants = []
+    try:
+        work = {cid: folder for cid, folder in conn.execute("SELECT id, work_folder FROM conversations WHERE work_folder IS NOT NULL")}
+    except sqlite3.Error:
+        work = {}
+    return grants, work
+
+
+def prune(conn: Any, before: tuple[list[dict[str, str]], dict[str, str]]) -> list[str]:
+    """Sesudah pemulihan: buang atau sempitkan izin yang tidak berlaku sebelumnya. Mengembalikan jalur yang dilewati."""
+    grants, work = before
+    current = {audit.normalize(row["path"]): row["access"] for row in grants}
+    skipped: dict[str, str] = {}  # kunci kanonik: satu folder disebut sekali
+    try:
+        for path, access in conn.execute("SELECT path, access FROM allowed_folders").fetchall():
+            now = current.get(audit.normalize(path))
+            if now is None:
+                conn.execute("DELETE FROM allowed_folders WHERE path = ?", (path,))
+                skipped[audit.normalize(path)] = path
+            elif access == "readwrite" and now != "readwrite":
+                conn.execute("UPDATE allowed_folders SET access = 'read' WHERE path = ?", (path,))
+                skipped[audit.normalize(path)] = path
+    except sqlite3.OperationalError:
+        pass  # cadangan lama tanpa tabel ini tidak membawa izin
+    try:
+        for cid, folder in conn.execute("SELECT id, work_folder FROM conversations WHERE work_folder IS NOT NULL").fetchall():
+            if cid in work and audit.normalize(work[cid]) == audit.normalize(folder):
+                continue
+            if not covered(folder, "readwrite", grants):
+                conn.execute("UPDATE conversations SET work_folder = NULL WHERE id = ?", (cid,))
+                skipped[audit.normalize(folder)] = folder
+    except sqlite3.OperationalError:
+        pass  # cadangan lama tanpa kolom ini
+    return sorted(skipped.values())
 
 
 def declined(kind: str, path: str, access: str, conversation_id: str = "") -> None:

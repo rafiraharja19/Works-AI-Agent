@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 import folder_gate
 import main
-from store import audit, chat_data, db
+from store import audit, chat_data, db, maintenance, recovery
 
 SECRET = "rahasia-proses-utama"
 
@@ -178,7 +178,7 @@ class NoBypassTest(Base):
             if path.relative_to(root).parts[0] not in (".venv", "scripts") and not path.name.startswith("test_")
             and any(call in path.read_text(encoding="utf-8") for call in ("audit.add_folder", "set_work_folder(", "INTO allowed_folders", "SET work_folder"))
         }
-        self.assertEqual(callers, {"routers/admin.py", "routers/conversations.py", "store/audit.py", "store/chat_data.py"})
+        self.assertEqual(callers, {"routers/admin.py", "routers/conversations.py", "store/audit.py", "store/chat_data.py", "folder_gate.py"})
 
 
 class DevAndTestWithoutDesktopTest(Base):
@@ -192,6 +192,53 @@ class DevAndTestWithoutDesktopTest(Base):
                 headers={"Authorization": "Bearer t", "Host": "127.0.0.1"},
             )
         self.assertEqual(res.status_code, 403, res.text)
+
+
+class RestoreNeverWidensTest(Base):
+    """Cadangan tidak boleh menghidupkan lagi folder yang sekarang tidak diizinkan."""
+
+    def test_restore_skips_what_is_not_allowed_now(self) -> None:
+        old, keep = self.root / "old", self.root / "keep"
+        old.mkdir()
+        keep.mkdir()
+        audit.add_folder(str(old), "readwrite")
+        audit.add_folder(str(keep), "readwrite")
+        conv_old, conv_keep = db.insert("conversations", {})["id"], db.insert("conversations", {})["id"]
+        chat_data.set_work_folder(conv_old, str(old))
+        chat_data.set_work_folder(conv_keep, str(keep))
+        backup = self.root / "backup.db"
+        maintenance.backup_database(backup)
+        audit.remove_folder(str(old))
+        audit.add_folder(str(keep), "read")
+        db.execute("UPDATE conversations SET work_folder = NULL WHERE id = ?", (conv_old,))
+
+        summary = maintenance.restore_database(backup, self.root / "safety.db")
+
+        self.assertEqual({row["path"]: row["access"] for row in audit.list_folders()}, {audit.normalize(str(keep)): "read"})
+        self.assertIsNone(chat_data.get_conversation(conv_old)["work_folder"])
+        self.assertIsNotNone(chat_data.get_conversation(conv_keep)["work_folder"])  # tidak berubah oleh pemulihan
+        self.assertEqual({audit.normalize(item) for item in summary["skipped_folders"]}, {audit.normalize(str(old)), audit.normalize(str(keep))})
+
+    def test_recovery_with_an_unreadable_database_skips_every_folder(self) -> None:
+        keep = self.root / "keep"
+        keep.mkdir()
+        audit.add_folder(str(keep), "readwrite")
+        chat_data.set_work_folder(db.insert("conversations", {})["id"], str(keep))
+        (self.root / "data" / "backups").mkdir()
+        db.connection().execute("VACUUM INTO ?", (str(self.root / "data" / "backups" / "works-20260101-000000.db"),))
+        db.close()
+        live = self.root / "data" / "works.db"
+        live.write_bytes(b"rusak" * 200)
+        for side in ("-wal", "-shm"):
+            live.with_name(live.name + side).unlink(missing_ok=True)
+
+        with mock.patch.dict(os.environ, {"WORKS_DB_PATH": str(live)}):
+            result = recovery._restore_latest_locked()
+        db.reset(str(live))
+
+        self.assertEqual(audit.list_folders(), [])
+        self.assertEqual(db.connection().execute("SELECT count(*) FROM conversations WHERE work_folder IS NOT NULL").fetchone()[0], 0)
+        self.assertEqual([audit.normalize(item) for item in result["skipped_folders"]], [audit.normalize(str(keep))])
 
 
 if __name__ == "__main__":

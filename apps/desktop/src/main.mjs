@@ -571,7 +571,12 @@ async function offerRecovery(error) {
     try {
       const result = await fetch(`${state.backend.origin}/api/recovery/restore`, { method: "POST", headers: { Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(60_000) });
       if (!result.ok) throw new Error(`restore failed (${result.status})`);
-      logLine(`database restored from backup: ${JSON.stringify(await result.json())}`);
+      const summary = await result.json();
+      logLine(`database restored from backup: ${JSON.stringify(summary)}`);
+      if (summary.skipped_folders?.length) {
+        const detail = `These folders could not be confirmed as allowed, so they were not turned back on. Add them again in Settings if you still need them.\n\n${summary.skipped_folders.join("\n")}`;
+        await ask({ type: "info", title: "Works", message: "Some folders were not restored.", detail, buttons: ["OK"] }, "WORKS_TEST_RECOVERY_SKIPPED_RESPONSE");
+      }
       await state.backend?.stop();
       await startBackend();
       return true;
