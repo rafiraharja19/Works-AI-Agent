@@ -25,6 +25,8 @@ _SECRET = os.environ.pop("WORKS_FOLDER_CONFIRM_SECRET", "")
 MAX_TTL_SECONDS = 120
 _BIDI = re.compile("[\x00-\x1f\x7f؜‎‏‪-‮⁦-⁩]")
 _used: dict[str, int] = {}
+# kartu akses luar folder yang sudah dikonfirmasi lewat dialog: id kartu -> (lingkup, akses, sidik tindakan, kedaluwarsa)
+_confirmed: dict[str, tuple[str, str, str, int]] = {}
 _lock = threading.Lock()
 
 
@@ -81,7 +83,7 @@ def needs_confirmation(kind: str, real: str, access: str) -> bool:
     return not any(row["path"] == canonical and (access == "read" or row["access"] == "readwrite") for row in audit.list_folders())
 
 
-def _proof_ok(proof: Any, kind: str, access: str, real: str, conversation_id: str) -> bool:
+def _proof_ok(proof: Any, kind: str, access: str, subject: str, bound_to: str) -> bool:
     if not _SECRET or not isinstance(proof, dict):
         return False
     nonce, exp, mac = proof.get("nonce"), proof.get("exp"), proof.get("mac")
@@ -90,7 +92,7 @@ def _proof_ok(proof: Any, kind: str, access: str, real: str, conversation_id: st
     now = int(time.time())
     if not now < exp <= now + MAX_TTL_SECONDS:
         return False
-    message = "\n".join([kind, access, audit.normalize(real), conversation_id, str(exp), nonce])
+    message = "\n".join([kind, access, subject, bound_to, str(exp), nonce])
     expected = hmac.new(_SECRET.encode(), message.encode("utf-8", "surrogatepass"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected.encode(), mac.encode("utf-8", "surrogatepass")):
         return False
@@ -170,9 +172,70 @@ def authorize(kind: str, path: str, access: str, proof: Any = None, conversation
     # ``backendEnv`` selalu membuangnya serta selalu mengisi rahasia.
     if not _SECRET and local_access.disabled():
         return real
-    if not _proof_ok(proof, kind, access, real, conversation_id):
+    if not _proof_ok(proof, kind, access, audit.normalize(real), conversation_id):
         _record(kind, "denied", "folder ditolak: tanpa konfirmasi Windows yang sah", real, access, conversation_id)
         raise GateError(403, "folder_confirmation_required", "Confirm this folder in the Works desktop app.")
     if kind == "work":
         _record(kind, "approved", "folder kerja dikonfirmasi lewat dialog Windows", real, access, conversation_id)
     return real
+
+
+# --- kartu akses berkas di luar folder izin (paket B, keputusan pemilik 24 Des 2026) ---------------------------------
+
+
+def card_info(approval: Any, conversation_id: Optional[str]) -> Optional[dict[str, Any]]:
+    """Isi dialog untuk kartu yang hanya boleh disetujui di komputer, atau None untuk kartu lain. ``subject`` mengikat jalur akhir."""
+    import approval_policy
+    import tools_local
+
+    if not isinstance(approval, dict):
+        return None
+    tool, args = approval.get("tool"), approval.get("args") if isinstance(approval.get("args"), dict) else {}
+    folder = None
+    if tool == "outside_access":
+        name, inner = str(args.get("tool") or ""), args.get("args") if isinstance(args.get("args"), dict) else {}
+        keys = shown = [_original_case(path) for path in tools_local._paths_of(name, inner) if path]
+        access = "readwrite" if args.get("access") == "readwrite" else "read"
+        action = f"{tools_local.OUTSIDE_ACTIONS.get(name, name)} outside your allowed folders"
+        scopes = ["once"]
+        if isinstance(args.get("grant_dir"), str):
+            folder, scopes = _original_case(args["grant_dir"]), ["once", "session"]
+            keys = keys + [folder]
+    elif tool == "move_files" and approval_policy.touches_outside(args, conversation_id):
+        name = ""
+        pairs = [[_original_case(str(item.get(key) or "")) for key in ("from", "to")] for item in args.get("moves") or [] if isinstance(item, dict)]
+        keys = [path for pair in pairs for path in pair]
+        shown = [f"{source} -> {dest}" for source, dest in pairs]
+        access, scopes = "readwrite", ["once"]
+        action = f"Move {len(pairs)} file(s), some outside your allowed folders"
+    else:
+        return None
+    subject = hashlib.sha256("\n".join([tool, name, *(audit.normalize(key) for key in keys)]).encode("utf-8", "surrogatepass")).hexdigest()
+    return {"action": action, "paths": shown, "folder": folder, "access": access, "scopes": scopes, "subject": subject}
+
+
+def confirm_card(pending_id: str, approval: Any, conversation_id: Optional[str], scope: str, proof: Any) -> None:
+    """Catat konfirmasi dialog untuk satu kartu dan satu lingkup. Bukti salah = ``GateError`` (tercatat)."""
+    info = card_info(approval, conversation_id)
+    if info is None:
+        raise GateError(404, "card_not_found", "This card does not need a confirmation.")
+    if scope not in info["scopes"]:
+        raise GateError(400, "invalid_scope", "This card does not offer that choice.")
+    if not _proof_ok(proof, f"card:{scope}", info["access"], info["subject"], pending_id):
+        audit.record_quietly("outside_access", "admin", "denied", summary="kartu ditolak: tanpa konfirmasi Windows yang sah", detail={"scope": scope}, conversation_id=conversation_id, actor="user")
+        raise GateError(403, "desktop_confirmation_required", "Approve this on your computer.")
+    _confirmed[pending_id] = (scope, info["access"], info["subject"], proof["exp"])
+
+
+def card_confirmed(pending_id: Optional[str], approval: Any, conversation_id: Optional[str], scope: Optional[str] = None, *, consume: bool = False) -> bool:
+    """True bila kartu tidak butuh dialog, atau dialognya sudah dikonfirmasi untuk tindakan ini. ``scope`` None = lingkup apa pun."""
+    info = card_info(approval, conversation_id)
+    if info is None or (not _SECRET and local_access.disabled()):  # sakelar pengembangan yang sama dengan ``authorize``
+        return True
+    with _lock:
+        entry = _confirmed.get(pending_id or "")
+        if entry is None or (scope is not None and entry[0] != scope) or entry[1:3] != (info["access"], info["subject"]) or entry[3] <= int(time.time()):
+            return False
+        if consume:
+            del _confirmed[pending_id]
+    return True

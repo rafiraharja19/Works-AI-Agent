@@ -317,6 +317,11 @@ class RunEnvelope:
             return True
 
 
+def still_allowed(folders: list[str], access: str) -> tuple[str, ...]:
+    """Folder amplop yang MASIH di dalam folder izin: yang sudah dicabut tidak boleh terbuka lewat jadwal."""
+    return tuple(folder for folder in folders if folder_gate.covered(folder, access))
+
+
 def load_for_run(job: dict[str, Any]) -> Optional[RunEnvelope]:
     """Amplop aktif untuk run job ini, atau None (tidak ada, belum disetujui, atau isi job berubah sejak disetujui). Tidak pernah melempar."""
     try:
@@ -326,8 +331,8 @@ def load_for_run(job: dict[str, Any]) -> Optional[RunEnvelope]:
         envelope = current["envelope"]
         return RunEnvelope(
             job_id=job["id"],
-            read_folders=tuple(envelope["read_folders"]),
-            write_folders=tuple(envelope["write_folders"]),
+            read_folders=still_allowed(envelope["read_folders"], "read"),
+            write_folders=still_allowed(envelope["write_folders"], "readwrite"),
             tools=frozenset(envelope["tools"]),
             patterns=tuple(re.compile(item) for item in envelope["shell_patterns"]),
             max_actions=int(envelope["max_actions"]),

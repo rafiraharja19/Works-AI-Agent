@@ -39,6 +39,13 @@ class FolderRequest(BaseModel):
     proof: Optional[dict[str, Any]] = None
 
 
+class CardConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scope: Literal["once", "session"] = "once"
+    proof: Optional[dict[str, Any]] = None
+
+
 class FolderCheckRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -123,6 +130,45 @@ async def prepare_folder(body: FolderCheckRequest) -> dict:
 @router.post("/api/permissions/folders/declined")
 async def declined_folder(body: FolderCheckRequest) -> dict:
     await asyncio.to_thread(folder_gate.declined, body.kind, body.path, body.access, body.conversation_id or "")
+    return {"ok": True}
+
+
+def _waiting_card(pending_id: str) -> tuple[dict, str]:
+    from pending_tool_calls import load_pending_tool_call
+    from resume_guard import validate_resumable_state
+
+    row = load_pending_tool_call(pending_id)
+    try:
+        approval = validate_resumable_state(row["state"]).get("approval") if row else None
+    except ValueError:
+        approval = None
+    if not isinstance(approval, dict):
+        raise api_error(404, "card_not_found", "This card is no longer waiting.")
+    return approval, row["conversation_id"]
+
+
+@router.get("/api/permissions/cards/{pending_id}")
+async def card_to_confirm(pending_id: str) -> dict:
+    """Isi dialog Windows untuk kartu akses luar folder. Tidak mengubah apa pun."""
+
+    def work() -> dict:
+        info = folder_gate.card_info(*_waiting_card(pending_id))
+        if info is None:
+            raise api_error(404, "card_not_found", "This card does not need a confirmation.")
+        return info
+
+    return await asyncio.to_thread(work)
+
+
+@router.post("/api/permissions/cards/{pending_id}/confirm")
+async def confirm_card(pending_id: str, body: CardConfirmRequest) -> dict:
+    def work() -> None:
+        folder_gate.confirm_card(pending_id, *_waiting_card(pending_id), body.scope, body.proof)
+
+    try:
+        await asyncio.to_thread(work)
+    except folder_gate.GateError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
     return {"ok": True}
 
 
