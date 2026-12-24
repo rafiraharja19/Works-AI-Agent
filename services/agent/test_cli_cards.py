@@ -38,6 +38,7 @@ from routers import chat_resume, conversations as conversations_router
 from schemas import AskUserQuestionResponseRequest
 from store import audit, chat_data, db
 from test_support_patching import patch_main
+from test_cli_permissions import isolate_instructions
 
 manager = run_manager.manager
 REMOTE = SimpleNamespace(scope={"works_channel": channels.CHANNEL_WEB_REMOTE, "works_device": "hp"})
@@ -85,6 +86,7 @@ class Case(unittest.IsolatedAsyncioTestCase):
             self.addCleanup(patcher.stop)
         registry.register(FakeEngine())
         set_enabled("fake", True)
+        isolate_instructions(self, Path(tmp.name).resolve())
         approval_policy.clear_session()
         permissions.clear_session_grants()
         self.addCleanup(approval_policy.clear_session)

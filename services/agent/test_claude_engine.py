@@ -24,6 +24,7 @@ from cli_engine.base import EngineError, EngineProtocolError, SessionSpec
 from cli_engine.testing import fake_claude as fake
 from cli_engine.testing.contract import FAKE_SECRETS, EngineContract, allow, alive
 from store import db
+from test_cli_permissions import isolate_instructions
 
 FIXTURES = Path(__file__).parent / "cli_engine" / "testing" / "fixtures"
 BUILTIN = ["Read", "Edit", "Write", "Bash", "PowerShell"]
@@ -33,6 +34,10 @@ BYPASS = ("bypassPermissions", "dangerously-skip-permissions", "dangerously_skip
 
 
 class ClaudeContractTests(EngineContract, unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        isolate_instructions(self, Path(tempfile.gettempdir()).resolve())
+
     def make_engine(self):
         return claude.ClaudeEngine(fake.FakeClient)
 
@@ -130,6 +135,10 @@ class ClaudeContractTests(EngineContract, unittest.IsolatedAsyncioTestCase):
 
 
 class OptionsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        isolate_instructions(self, Path(tempfile.gettempdir()).resolve())
+
     def options(self, **kwargs) -> dict:
         return claude.build_options(SessionSpec(**{"mode": "manual", "read_only": False, **kwargs}))
 

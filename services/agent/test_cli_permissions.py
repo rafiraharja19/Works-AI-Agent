@@ -32,6 +32,14 @@ KINDS = {"Bash": "shell", "Write": "edit", "Edit": "edit", "NotebookEdit": "edit
 STOP = "stop"
 
 
+def isolate_instructions(case: unittest.TestCase, root: Path) -> None:
+    """Folder induk di luar ``root`` milik mesin ini (mis. ``~/AGENTS.md``): jangan ikut dinilai."""
+    real = project_hooks._entries
+    patched = mock.patch.object(project_hooks, "_entries", lambda folder, names: real(folder, names) if Path(folder).is_relative_to(root) else [])
+    patched.start()
+    case.addCleanup(patched.stop)
+
+
 class Case(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         db.reset(":memory:")
@@ -49,6 +57,7 @@ class Case(unittest.IsolatedAsyncioTestCase):
         patched = mock.patch.object(db, "data_dir", return_value=self.data)
         patched.start()
         self.addCleanup(patched.stop)
+        isolate_instructions(self, self.root)
         for patcher in (
             mock.patch.object(smart_approval, "_light_model", return_value="light-uji"),
             mock.patch.object(smart_approval, "_generate", return_value='{"risk": "low"}'),

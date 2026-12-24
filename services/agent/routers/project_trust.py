@@ -35,7 +35,7 @@ def _folder(conversation_id: str, request: Request) -> Optional[str]:
 
 
 def _state(folder: Optional[str]) -> dict:
-    state: dict[str, Any] = {"folder": folder, "status": "untrusted", "trustable": False, "sha256": None, "findings": [], "items": [], "env": [], "files": []}
+    state: dict[str, Any] = {"folder": folder, "status": "untrusted", "trustable": False, "sha256": None, "findings": [], "items": [], "env": [], "files": [], "instructions": []}
     if not folder:
         return state
     findings, sha256, files = project_hooks.inspect(folder)
@@ -44,6 +44,7 @@ def _state(folder: Optional[str]) -> dict:
     if stored is not None:
         state["status"] = "trusted" if project_hooks.is_trusted(folder, findings, sha256) else "changed"
     state.update(findings=findings, sha256=sha256, trustable=project_hooks.trustable(findings))
+    state["instructions"] = [item.removeprefix(project_hooks.INSTRUCTION) for item in findings if item.startswith(project_hooks.INSTRUCTION)]
     return state
 
 
