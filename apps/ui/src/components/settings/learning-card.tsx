@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PANE_SELECT } from "@/components/settings/pane-form";
+import { Select } from "@/components/ui/select";
 import { Badge, Checkbox, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
 import { Switch } from "@/components/ui/switch";
 import { memoryApi } from "@/lib/knowledge-api";
@@ -82,14 +83,15 @@ export function LearningCard() {
         <QueryState query={overview}>
           {overview.data?.enabled ?? true ? (
             <Row label="Learning level" description="Standard saves only what is clearly stable. Thorough learns more often and looks at the last few turns when it recalls a memory.">
-              <SegmentedControl<Exclude<LearningMode, "off">>
-                label="Learning level"
+              <Select
+                aria-label="Learning level"
+                className={PANE_SELECT}
                 value={overview.data?.mode === "agresif" ? "agresif" : "standar"}
                 options={[
                   { value: "standar", label: "Standard" },
                   { value: "agresif", label: "Thorough" },
                 ]}
-                onChange={async (mode) => (await run(() => learningApi.save({ mode }), mode === "agresif" ? "Learning level: thorough" : "Learning level: standard")) && (await refresh())}
+                onValueChange={async (mode) => mode !== (overview.data?.mode === "agresif" ? "agresif" : "standar") && (await run(() => learningApi.save({ mode: mode as Exclude<LearningMode, "off"> }), mode === "agresif" ? "Learning level: thorough" : "Learning level: standard")) && (await refresh())}
               />
             </Row>
           ) : null}
