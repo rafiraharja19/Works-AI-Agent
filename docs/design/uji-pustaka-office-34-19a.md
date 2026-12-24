@@ -356,3 +356,23 @@ Yang juga hilang pada `kaya.xlsx`: komentar berutas, pengaturan printer, satu va
 - 0 pelanggaran CSP di semua kasus suntingan.
 
 Tidak diuji: hapus isi, potong, sembunyikan baris, urutkan, dan ubah pivot.
+
+### 10.4 CSP, jaringan, memori, berkas rusak, ukuran, tema
+
+**CSP dan jaringan: lulus.** Nol pelanggaran CSP Works dan nol permintaan keluar di semua kasus react-xlsx (penyadap diuji lebih dulu dengan umpan). WASM dan worker jalan dari `app://works` tanpa melonggarkan CSP.
+
+| Kasus | Hasil |
+|---|---|
+| Buka `contoh.xlsx` | 3 sampai 5 detik, memori renderer 363 sampai 416 MB |
+| Buka `besar.xlsx` (50.000 baris, 50.000 rumus, 3,2 MB) | 26 detik, **1.058 MB**. Layar tidak beku (tugas terpanjang 175 ms) |
+| Ubah 1 sel `besar.xlsx` lalu simpan | **Melewati 1.500 MB**, dihentikan penjaga harness. Tidak tersimpan |
+| `bom-xml.xlsx` (524 KB, mengembang 150 MB) | **Melewati 1.500 MB**, dihentikan penjaga harness |
+| `bom-pojok.xlsx` (sel `XFD1048576`) | Aman |
+| `rusak-potong.xlsx` | Pesan "Could not load workbook." |
+| `rusak-xml.xlsx` (XML lembar terpotong) | **Dibuka tanpa peringatan**, baris setelah potongan (termasuk "Total") hilang dari layar |
+
+Batas bawaan `maxFileSizeBytes` (25 MB) hanya membatasi ukuran berkas terkompresi, jadi tidak menahan bom. Works harus memeriksa ukuran sesudah dikembangkan sebelum memberi berkas ke pustaka. Menyimpan sesudah menyunting `rusak-xml.xlsx` tidak diuji.
+
+**Ukuran tambahan bundel, tanpa React:** 35 berkas, **29,0 MB** mentah, 16,0 MB gzip, sekitar **14,3 MB** LZMA (perkiraan tambahan installer). Itu sekitar 6 kali docx-editor. Saat `.xlsx` dengan grafik dibuka dimuat sekitar 13 MB, 8,5 MB di antaranya mesin WASM.
+
+**Tema gelap:** `isDark` menggelapkan bilah **dan** kisi sel. Grafik dan sel berwarna tetap. `html`, `body`, dan `localStorage` tidak diubah. Menggelapkan bilah saja tidak diuji.
