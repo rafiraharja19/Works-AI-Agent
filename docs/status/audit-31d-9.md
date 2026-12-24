@@ -6,13 +6,29 @@ Arti label: **diuji** = dijalankan sendiri, **dibaca** = dari kode, **diduga** =
 
 ## Kesimpulan
 
-**Sementara: tidak (belum layak rilis), karena F3** (workflow Full access menjalankan shell sesudah membaca isi luar, melanggar keputusan 2 ADR) masih terbuka, dan Hard Stop dari Settings serta tray belum diuji di Electron nyata. F1 (Web Remote menampilkan mode yang salah) juga sebaiknya diperbaiki sebelum rilis. Kesimpulan akhir menunggu sisa pekerjaan di "Serah terima".
+**Layak rilis** (kode `4902320f`, sama dengan `origin/main` `9d202a07` untuk kode produk). F1, F2, dan F3 diperbaiki (#1105) dan bertahan diuji ulang; Hard Stop dari Settings dan tray lulus di Electron nyata. Sisa satu temuan Rendah (F4) yang tidak menahan rilis. Bagian lama di bawah adalah catatan per sesi; bila berbeda, kesimpulan ini yang berlaku.
 
-Yang sudah terbukti bertahan (kode `52538330`): G1, G2, G4, pemicu email dan webhook, resume, fork, `auto_continue`, dan `/pause` Telegram. G3 sesuai batas yang diterima (keputusan 6).
+### Batas yang sudah diputuskan pemilik (ADR 31d, 2026-12-22 dan 2026-12-23)
 
-**Perkembangan sesi 3 (`8c404d79`):** F3, F1, dan F2 bertahan terhadap skenario serangan saya sesudah PR #1105. Yang masih menahan kesimpulan akhir: Hard Stop di Electron nyata belum diuji, butir 3 dan 4 sesi 3 belum dikerjakan. Belum ada putusan "layak rilis". Lihat "Sesi 3".
+- Shell tidak terkurung folder (keputusan 6); tertulis di teks pilihan mode.
+- Menghubungkan server MCP baru serta `browser_manage` `allow_site`, `enable`, `set_mode` tetap berkartu (keputusan 8 dan 12).
+- Hard Stop hanya menghentikan run yang sedang Full access; Manual, Plan, dan Auto lanjut.
 
-**Perkembangan sesi 4 (`4902320f`):** Hard Stop dari Settings dan tray lulus di Electron nyata. Belum ditemukan penahan rilis; butir sisa (tiga sisa kecil, awalan kanal, `security-model.md` §20) masih dikerjakan sebelum putusan akhir. Lihat "Sesi 4".
+### Batas yang tercatat di ADR dan `security-model.md` §20 (tanpa keputusan pemilik tersurat)
+
+- Hard Stop dan Stop chat tidak mematikan proses lepas (`run_shell background=true`, `coding_agent`).
+- Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya.
+- Tanda isi luar hanya per giliran; `curl` lewat shell, URL `web_search`/`web_extract`, argumen MCP baca-saja, formulir browser, dan ringkasan kompaksi termasuk celahnya.
+
+### Belum diperiksa
+
+- Model nyata, akun atau kanal nyata (Telegram dengan server tiruan; WhatsApp hanya dibaca), dan aplikasi terpasang hasil rilis.
+- Ikon tray Windows tidak diklik (item menu aslinya dipanggil dari proses utama).
+- Proses lepas terhadap Hard Stop.
+- Berkas atau memori yang ditulis giliran tercemar lalu dibaca run atau giliran baru.
+- Lencana basi: hanya dibaca, tidak dirender.
+- Audit `securitymaxxing:diff` yang disebut baris PLAN tidak dijalankan (skill di luar izin tugas); diganti uji serangan manual.
+- Suite penuh tidak dijalankan lokal (diserahkan ke CI).
 
 ## Temuan
 
@@ -21,6 +37,7 @@ Yang sudah terbukti bertahan (kode `52538330`): G1, G2, G4, pemicu email dan web
 | F1 | Sedang | backend diuji, tampilan dibaca | Di Web Remote, chat Bot Full access ditampilkan sebagai "Manual" (atau mode tersimpan lain), padahal shell berjalan tanpa kartu. | Lihat butir 2. |
 | F3 | Sedang | diuji (model tiruan) | Workflow milik Bot/Tim Full access: langkah 1 membaca isi luar (shell ditolak), langkah 2 menerima keluarannya dan menjalankan shell tanpa kartu, tanpa pesan pemilik di antaranya. | Lihat sesi 2 butir 2. |
 | F2 | Rendah | diuji | `PUT` mode di chat Bot dijawab 200 dan `GET` mengembalikan mode itu, tetapi run tetap Full access, juga run yang sedang berjalan. | Lihat butir 2. |
+| F4 | Rendah | diuji (model tiruan) | `POST /api/conversations` dari Web Remote memberi percakapan mode terakhir desktop (mis. `auto`) dan `origin_channel=desktop`. Tidak pernah Full access. | Teruskan kanal permintaan ke `inherit_for_new` (`routers/conversations.py:141`). Belum dibuat. |
 
 ## Butir 1: siapa bisa menyalakan Full access
 
@@ -196,3 +213,24 @@ Batas uji tray: ikon tray Windows tidak diklik. Menu yang dipasang `main.mjs` di
 
 Screenshot: `docs/design/screenshots/31d-9/hard-stop-settings-paused-dark.png`.
 
+### Tiga sisa kecil
+
+| Hal | Hasil | Label |
+|---|---|---|
+| Chat Tim tanpa `bot_id` | `bot_policy.resolve_for_conversation` menjawab `None`, jadi gerbang, pemilih, dan lencana memakai mode percakapan. Default Tim tidak berlaku. Mode warisan tidak pernah Full access; Full access hanya bila pemilik memilihnya. Tidak ada celah. | dibaca |
+| Percakapan baru dari Web Remote | Lewat pesan chat tanpa `conversation_id`: `manual`, `web-remote`. Lewat `POST /api/conversations`: `auto` bila mode terakhir desktop `auto`, `origin_channel=desktop` (**F4**). Pesan Web Remote di percakapan itu dengan `run_shell` tetap berhenti di kartu. UI tidak memanggil rute ini. | diuji |
+| Lencana basi sesudah mode Bot diturunkan | Desktop: mutasi Bot/Tim memuat ulang daftar Bot Full access, jadi lencana hilang; label mode bisa sebentar "Manual" walau mode barunya Auto. Web Remote: lencana lama bertahan sampai jendela difokuskan, percakapan dibuka ulang, atau giliran berjalan. Lencana hanya penunjuk; gerbang membaca mode hidup. | dibaca |
+
+F4 Rendah karena perangkat yang boleh menyetujui sudah bisa melanjutkan percakapan desktop yang Auto atau Full access, jadi tidak ada kemampuan tambahan.
+
+### Awalan `[Full access]` di kanal
+
+`channel_progress.full_access_prefix` memberi awalan hanya bila giliran dimulai Full access, bukan giliran webhook, dan mode masih berlaku saat dikirim. Telegram dan WhatsApp memakainya pada progres, pertanyaan, jawaban, dan gagal. Cocok dengan §20. Konsekuensi yang diterima rancangan: bila mode diturunkan di tengah giliran, jawaban akhir tanpa awalan walau aksi sebelumnya jalan tanpa kartu; audit log tetap mencatatnya. Pesan susulan dan balasan sistem tanpa awalan. (**dibaca**; awalan di Telegram teramati di sesi 2)
+
+### `security-model.md` §20
+
+Dicocokkan dengan kode dan hasil uji sesi 2 sampai 4; tidak setiap kalimat diuji ulang. Tidak ada klaim yang bertentangan. Ditambah dua kalimat: ringkasan kompaksi bisa membawa isi luar tanpa tanda, dan lencana Web Remote yang diam bisa basi.
+
+### Tes terfokus di `4902320f`
+
+Lewat `run_offline_tests.py` (penjaga jaringan aktif, pemeriksaan venv dilewati karena `.venv` junction basi): `full_access` 71, `work_mode` 12, `automation_pause` 19, semuanya lulus.
