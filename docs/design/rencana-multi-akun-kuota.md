@@ -1,6 +1,6 @@
 # Rencana: banyak akun untuk agen eksternal dan panel kuota (37.9b–37.9g)
 
-Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan PLAN belum diubah. Mockup: [mockup-multi-akun-kuota.html](mockup-multi-akun-kuota.html).
+Status: **disetujui pemilik 2026-12-24**; belum ada kode. Mockup: [mockup-multi-akun-kuota.html](mockup-multi-akun-kuota.html).
 
 ## 1. Hasil audit
 
@@ -31,9 +31,9 @@ Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan 
 
 Ini bacaan perencana, bukan nasihat hukum.
 
-## 3. Keputusan yang diusulkan
+## 3. Keputusan pemilik (2026-12-24)
 
-| # | Usulan |
+| # | Keputusan |
 |---|---|
 | MA-1 | Satu folder konfigurasi per akun (Claude Code, Codex), di folder data Works. Login yang sudah ada tetap menjadi "System default" dan tidak pernah diubah |
 | MA-2 | Masuk akun dijalankan CLI resmi di tab terminal Works, dengan folder akun itu. **K-4 tetap:** Works tidak membaca, menyalin, atau menyimpan token |
@@ -44,7 +44,7 @@ Ini bacaan perencana, bukan nasihat hukum.
 | MA-7 | Agen lain (Fase 40) mendapat banyak akun bila katalog 37.6c mencatat folder konfigurasi yang terpisah (`account_home_env`). Tanpa itu, satu akun |
 | MA-8 | Hanya akun milik pemilik sendiri. Dialog tambah akun menyebutkannya |
 
-MA-1, MA-2, dan MA-3 mengganti butir 2 dan 6 pada rancangan keputusan 1 di ADR. Butir lain tetap.
+MA-1, MA-2, dan MA-3 mengganti butir 2, 4, dan 6 pada rancangan keputusan 1 di ADR. Butir lain tetap.
 
 ## 4. Perilaku
 
@@ -59,7 +59,7 @@ MA-1, MA-2, dan MA-3 mengganti butir 2 dan 6 pada rancangan keputusan 1 di ADR. 
 
 ## 5. Irisan
 
-Urutan: `37.3 → 37.9b ⏸ → 37.9c 🔒 → 37.9d → 37.9f`, `37.9e` setelah 37.11c, lalu `37.9g ⏸🔒`. Bagian Codex menunggu 37.6, bagian Antigravity menunggu 37.6b.
+Urutan: `37.3 → 37.9b ⏸ → 37.9c 🔒 → 37.9d → 37.9f`, `37.9e` setelah 37.11c, lalu `37.9g 🔒`. Bagian Codex menunggu 37.6, bagian Antigravity menunggu 37.6b.
 
 | Irisan | Isi | Selesai bila |
 |---|---|---|
@@ -68,7 +68,7 @@ Urutan: `37.3 → 37.9b ⏸ → 37.9c 🔒 → 37.9d → 37.9f`, `37.9e` setelah
 | 37.9d | **Pembaca kuota.** Tabel `cli_account_limits`; `GET /api/usage/limits` ditambah bagian agen; penyegaran berjeda | Angka per akun benar; yang tidak diketahui bukan 0% |
 | 37.9e | **UI akun.** Settings › Agents dan pemilih akun di composer | Sesuai mockup; gelap, terang, 1280 dan 720 px |
 | 37.9f | **UI panel kuota.** Popover sidebar dan kartu di Usage & budget. Menggantikan popover "Usage · all agents" Fase 35 dan bagian roster pemakaian 36.5c | Sesuai mockup |
-| 37.9g ⏸🔒 | **Kartu kuota habis dan ganti otomatis.** Tombol otomatis hanya dibuat bila pemilik menyetujui MA-5 | Tidak berputar antarakun; berhenti saat semua akun habis |
+| 37.9g 🔒 | **Kartu kuota habis dan ganti otomatis.** Tombol otomatis mati bawaan (MA-5) | Tidak berputar antarakun; berhenti saat semua akun habis |
 
 - 37.7 membaca akun dari sesi; kuncinya menjadi (percakapan, mesin, akun).
 - Variabel lingkungan yang diteruskan ke agen (S21), dulu di 37.9b, masuk ke 37.11 yang sudah memuat allowlist env shell.
