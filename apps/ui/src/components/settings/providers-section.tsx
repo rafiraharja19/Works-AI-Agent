@@ -11,10 +11,11 @@ import { ReorderList } from "@/components/ui/reorder-list";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { providersApi, secretsApi, type SecretStatus, type KeyStrategy, type LocalCatalogModel, type ModelCatalogError, type ModelCatalogStatus, type ModelEntry, type PriceSource, type PriceSourceChoice, type Provider, type ProviderKind } from "@/lib/settings-api";
 import { isRemoteBrowser } from "@/lib/api";
-import { Badge, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
+import { Badge, CARD_LINE, CardButton, FormRow, PaneCard, PaneRow, QueryState, Row, inputClass, textareaClass, useAction } from "@/components/kit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { confirmAction } from "@/lib/confirm";
+import { cn } from "@/lib/utils";
 import { errorCode } from "@/lib/notify";
 import { formatWhen } from "@/lib/format-when";
 import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
@@ -63,7 +64,7 @@ function ProviderForm({ initial, onDone, onBack, inline = false }: { initial?: P
 
   return (
     <form
-      className="border-t-[0.5px] border-border"
+      className={inline ? undefined : "border-t-[0.5px] border-border"} // di dialog garisnya penuh (K8); di kartu, baris di dalamnya yang bergaris
       onSubmit={async (event) => {
         event.preventDefault();
         const ok = await run(
@@ -130,7 +131,7 @@ function ProviderForm({ initial, onDone, onBack, inline = false }: { initial?: P
       <FormRow label="Daily request limit" description="Empty = unlimited.">
         <input aria-label="Daily request limit" className={inputClass} value={form.daily_request_limit} onChange={(e) => set("daily_request_limit", e.target.value)} inputMode="numeric" pattern="[0-9]*" />
       </FormRow>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
+      <div className={cn("flex flex-wrap items-center justify-end gap-2 py-[9px]", inline ? CARD_LINE : "border-t-[0.5px] border-border px-3.5")}>
         {onBack ? (
           <Button size={24} type="button" variant="secondary" onClick={onBack} className="mr-auto">
             Back
@@ -149,7 +150,7 @@ function ProviderForm({ initial, onDone, onBack, inline = false }: { initial?: P
   );
 }
 
-const ROW = "flex flex-wrap items-center gap-2.5 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0";
+const ROW = cn(CARD_LINE, "flex flex-wrap items-center gap-2.5 py-[9px] text-callout first:border-t-0");
 
 function providerRejected(provider: Provider) {
   return provider.keys.length > 0 && provider.keys.every((key) => key.state === "disabled");
@@ -305,7 +306,7 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
     <form
       role="group"
       aria-label={editing ? `Details of ${initial?.model_id}` : "New model"}
-      className="grid grid-cols-1 gap-x-3 gap-y-2.5 border-t-[0.5px] border-border bg-surface/40 px-3.5 py-3 sm:grid-cols-2"
+      className={cn(CARD_LINE, "grid grid-cols-1 gap-x-3 gap-y-2.5 py-3 sm:grid-cols-2")}
       onSubmit={async (event) => {
         event.preventDefault();
         const { max_output_tokens: _previous, ...others } = initial?.capabilities ?? {};
@@ -422,8 +423,9 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
 
 function ModelRow({ model, roles, open, onToggle, children }: { model: ModelEntry; roles: string[]; open: boolean; onToggle: () => void; children?: ReactNode }) {
   return (
-    <li className="border-t-[0.5px] border-border">
-      <UnstyledButton type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-2.5 px-3.5 py-[9px] text-left text-callout hover:bg-surface-2">
+    <li className={cn(CARD_LINE, !open && "card-link")}>
+      {/* `relative`: sorotan hanya sebesar tombol, tidak ikut menutupi rincian yang terbuka. */}
+      <UnstyledButton type="button" aria-expanded={open} onClick={onToggle} className="relative flex w-full items-center gap-2.5 py-[9px] text-left text-callout">
         <span className="min-w-0 flex-1 truncate font-mono">{model.model_id}</span>
         <span className="hidden shrink-0 text-footnote text-muted-foreground sm:inline" title="Roles that use this model">{roles.length ? roles.join(" · ") : "Not in a role"}</span>
         <span className="shrink-0 text-footnote text-muted-foreground">
@@ -483,17 +485,17 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
       }
     >
       <QueryState query={query}>
-        <div className="flex items-center gap-2.5 px-3.5 pb-2.5">
+        <div className="flex items-center gap-2.5 px-5 pb-2.5">
           <input type="search" aria-label="Search models" placeholder="Search models" className={`${inputClass} min-w-0 flex-1`} value={q} disabled={all.length === 0} onChange={(event) => ui.setQ(event.target.value)} />
           <span className="shrink-0 text-footnote text-muted-foreground">{needle ? `${hits.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "model" : "models"}`}</span>
         </div>
         {open === "new" && providerList.length ? <ModelDetail key="new" providers={providerList} usedBy={[]} onDone={() => ui.setOpen(null)} /> : null}
         {all.length === 0 ? (
-          <div className="border-t-[0.5px] border-border px-3.5 py-3">
+          <div className={cn(CARD_LINE, "py-3")}>
             <EmptyState icon={Cpu}>No models yet. Add a provider to get its models, or add one by hand.</EmptyState>
           </div>
         ) : hits.length === 0 ? (
-          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border px-3.5 py-3 text-callout text-muted-foreground">
+          <div className={cn(CARD_LINE, "flex flex-wrap items-center gap-2 py-3 text-callout text-muted-foreground")}>
             <span>{`No model matches “${q.trim()}”.`}</span>
             <Button size={24} variant="plain" onClick={() => ui.setQ("")}>
               Clear search
@@ -507,18 +509,17 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
             const shown = expanded ? (more && !showAll ? group.rows.slice(0, GROUP_LIMIT) : group.rows) : [];
             return (
               <div key={group.id} role="group" aria-label={group.name}>
-                <UnstyledButton
-                  type="button"
+                <CardButton
                   aria-expanded={expanded}
                   disabled={Boolean(needle)}
                   onClick={() => ui.setGroupOpen({ ...ui.groupOpen, [group.id]: !expanded })}
-                  className="flex w-full items-center gap-2 border-t-[0.5px] border-border px-3.5 py-1.5 text-left text-callout hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
+                  className="gap-2 py-1.5 text-callout"
                 >
                   {expanded ? <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
                   <ProviderLogo providerId={group.id} />
                   <span className="font-medium">{group.name}</span>
                   <small className="text-footnote text-muted-foreground">{needle ? `${group.rows.length} of ${group.total}` : `${group.rows.length} ${group.rows.length === 1 ? "model" : "models"}`}</small>
-                </UnstyledButton>
+                </CardButton>
                 {shown.length ? (
                   <ul>
                     {shown.map((model) => {
@@ -532,14 +533,13 @@ function ModelsCard({ ui }: { ui: ModelsUi }) {
                   </ul>
                 ) : null}
                 {expanded && more ? (
-                  <UnstyledButton
-                    type="button"
+                  <CardButton
                     onClick={() => ui.setGroupAll({ ...ui.groupAll, [group.id]: !showAll })}
-                    className="flex w-full items-center gap-2 border-t-[0.5px] border-border px-3.5 py-2 text-left text-callout text-accent-link hover:bg-surface-2"
+                    className="gap-2 py-2 text-callout text-accent-link"
                   >
                     {showAll ? "Show fewer" : `Show all ${group.rows.length} models`}
                     {showAll ? <ChevronUp aria-hidden className="ml-auto size-4 shrink-0" /> : <ChevronDown aria-hidden className="ml-auto size-4 shrink-0" />}
-                  </UnstyledButton>
+                  </CardButton>
                 ) : null}
               </div>
             );
@@ -637,7 +637,7 @@ function CatalogCard() {
           }}
         />
       </Row>
-      <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">
+      <p className={cn(CARD_LINE, "py-2 text-footnote text-muted-foreground")}>
         Pick the price source for each model in its details. OpenRouter prices are what OpenRouter charges; buying from a provider directly can cost less.
       </p>
     </PaneCard>
@@ -783,7 +783,7 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
             <RoleRow key={row.role} {...row} models={roles[row.role] ?? []} registered={registered} entries={models.data ?? null} onSetPrice={onSetPrice} />
           ))}
         </ul>
-        <p className="border-t-[0.5px] border-border px-3.5 py-2 text-footnote text-muted-foreground">The first model is used. The next ones take over when it fails or its daily limit is reached. Roles without a model use the built-in defaults. Changes are saved as you go.</p>
+        <p className={cn(CARD_LINE, "py-2 text-footnote text-muted-foreground")}>The first model is used. The next ones take over when it fails or its daily limit is reached. Roles without a model use the built-in defaults. Changes are saved as you go.</p>
       </QueryState>
     </PaneCard>
   );
@@ -903,7 +903,7 @@ function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi
         note="USD per M tokens, in / out"
       >
         {models.length ? (
-          <ul>
+          <ul className="[&>li:first-child]:border-t-0">
             {models.map((model) => (
               <ModelRow key={model.model_id} model={model} roles={usedBy(model.model_id)} open={ui.open === model.model_id} onToggle={() => ui.setOpen(ui.open === model.model_id ? null : model.model_id)}>
                 <ModelDetail providers={query.data ?? []} initial={model} usedBy={usedBy(model.model_id)} onDone={() => ui.setOpen(null)} />
@@ -926,6 +926,7 @@ function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi
             </Button>
           </Row>
         ) : null}
+        {showLmsActions ? <div aria-hidden className={CARD_LINE} /> : null}
         {/* Kunci berubah lewat kartu di atas: form dibuat ulang agar simpan tidak menulis referensi lama. */}
         <ProviderForm key={[provider.api_key_ref, ...(provider.extra_key_refs ?? [])].join(" ")} initial={provider} inline onDone={() => undefined} />
       </PaneCard>

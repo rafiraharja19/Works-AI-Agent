@@ -316,11 +316,11 @@ describe("Providers card and catalog frame", () => {
   });
 });
 
-describe.skip("card separators are inset (K1)", () => {
+describe("card separators are inset (K1)", () => {
   it("has no full-width line on the list page, with roles, a model and Advanced open", async () => {
-    backend(models(10, 1));
+    backend(models(10, 1), {}, { "GET /api/secrets": { secrets: [{ name: "tavily_api_key", label: "Tavily", known: true, stored: false, decryptable: true, source: "none", env_name: "TAVILY_API_KEY", last4: null }], storage: "test" } });
     const { container } = renderWithApp(<ProvidersSection />);
-    await screen.findByRole("heading", { name: "Other keys" });
+    await screen.findByRole("button", { name: "Add key for Tavily" });
     fireEvent.click((await screen.findAllByRole("button", { name: "Fallbacks" }))[0]!);
     fireEvent.click(header("Alpha"));
     fireEvent.click(screen.getByRole("button", { name: /^a-1/ }));

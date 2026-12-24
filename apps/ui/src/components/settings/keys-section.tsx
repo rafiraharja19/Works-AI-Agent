@@ -4,11 +4,11 @@ import { ChevronDown, ChevronUp, KeyRound, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { UnstyledButton } from "@/components/ui/unstyled";
 import { IconButton } from "@/components/icon-button";
-import { Badge, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
+import { Badge, CARD_LINE, CardButton, FormRow, PaneCard, QueryState, inputClass, useAction } from "@/components/kit";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { confirmAction } from "@/lib/confirm";
+import { cn } from "@/lib/utils";
 import { providersApi, secretsApi, type Provider, type ProviderKey, type SecretStatus } from "@/lib/settings-api";
 import { BrandLogo, ProviderLogo } from "@/components/provider-logo";
 
@@ -285,8 +285,8 @@ export function ProviderKeysRow({
   );
 
   return (
-    <li className="border-t-[0.5px] border-border first:border-t-0">
-      <div className="flex flex-wrap items-center gap-2 px-3.5 py-[9px] text-callout">
+    <li>
+      <div className="flex flex-wrap items-center gap-2 px-5 py-[9px] text-callout">
         <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 py-0.5">{title}</div>
         {!hasAnyKey ? (
           <Badge>Not set</Badge>
@@ -316,17 +316,17 @@ export function ProviderKeysRow({
 
         <div role="region" aria-label={`Keys for ${provider.name}`}>
           {allAtLimit ? (
-            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">
+            <p className="mx-5 mb-2 rounded-control bg-warning-bg px-2.5 py-2 text-footnote text-warning">
               All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} at their limit. Chat uses the fallback model from Roles until a key is ready
               {shortestCooldown > 0 ? `, in about ${shortestCooldown} ${shortestCooldown === 1 ? "second" : "seconds"}` : ""}.
             </p>
           ) : allDisabled ? (
-            <p className="mx-3.5 mb-2 ml-8 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
+            <p className="mx-5 mb-2 rounded-control bg-status-danger-bg px-2.5 py-2 text-footnote text-destructive-text">
               All {totalKeys} {totalKeys === 1 ? "key is" : "keys are"} disabled. Chat uses the fallback model from Roles until you import new keys or re-enable them.
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-2 border-t-[0.5px] border-border py-2 pl-8 pr-3.5">
+          <div className={cn(CARD_LINE, "flex flex-wrap items-center gap-2 py-2")}>
             <Button size={24} variant="secondary" disabled={busy} onClick={() => onOpenImport(provider)}>
               Import keys
             </Button>
@@ -363,7 +363,7 @@ export function ProviderKeysRow({
                 return (
                   <li
                     key={key.ref}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t-[0.5px] border-border py-2 pl-8 pr-3.5 text-footnote"
+                    className={cn(CARD_LINE, "flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-footnote")}
                   >
                     <span className="inline-flex min-w-40 items-center gap-1.5 text-foreground">
                       <span aria-hidden className={`size-2 shrink-0 rounded-full ${dotClass}`} />
@@ -397,20 +397,19 @@ export function ProviderKeysRow({
               })}
             </ul>
           ) : (
-            <p className="border-t-[0.5px] border-border py-2.5 pl-8 pr-3.5 text-footnote text-muted-foreground">
+            <p className={cn(CARD_LINE, "py-2.5 text-footnote text-muted-foreground")}>
               No keys yet. Click Import keys to paste one or more keys.
             </p>
           )}
 
           {totalKeys > KEYS_PAGE_SIZE ? (
-            <UnstyledButton
-              type="button"
+            <CardButton
               onClick={() => setShowAll((current) => !current)}
-              className="flex w-full items-center justify-between border-t-[0.5px] border-border py-2 pl-8 pr-3.5 text-left text-footnote text-muted-foreground hover:bg-surface hover:text-foreground"
+              className="justify-between py-2 text-footnote text-muted-foreground hover:text-foreground"
             >
               <span>{showAll ? "Show fewer" : `Show all ${totalKeys} keys`}</span>
               {showAll ? <ChevronUp className="icon-sm shrink-0" aria-hidden /> : <ChevronDown className="icon-sm shrink-0" aria-hidden />}
-            </UnstyledButton>
+            </CardButton>
           ) : null}
         </div>
     </li>
@@ -436,7 +435,7 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
   const hasMenu = secret.stored || secret.source !== "none";
 
   return (
-    <li className="flex flex-col gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] text-callout first:border-t-0">
+    <li className={cn(CARD_LINE, "flex flex-col gap-2 py-[9px] text-callout first:border-t-0")}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
           <span className="inline-flex items-center gap-1.5 text-foreground">
@@ -547,7 +546,7 @@ function AddSecretForm({ storage }: { storage?: string }) {
         }
       }}
     >
-      <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">
+      <p className={cn(CARD_LINE, "py-[9px] text-footnote leading-[1.45] text-muted-foreground")}>
         Add a key under a name of your choice, then enter secret:{name || "name"} as the key reference of a provider you add by hand. Use lowercase letters, digits and _ (for example openrouter_api_key).
       </p>
       <FormRow label="New key name" htmlFor="new-key-name">
@@ -563,11 +562,11 @@ function AddSecretForm({ storage }: { storage?: string }) {
           onChange={(event) => setName(event.target.value)}
         />
       </FormRow>
-      {name !== "" && !nameValid ? <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote text-destructive-text">Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
+      {name !== "" && !nameValid ? <p className={cn(CARD_LINE, "py-[9px] text-footnote text-destructive-text")}>Use lowercase letters, digits and _, starting with a letter (at most 64 characters).</p> : null}
       <FormRow label="New key value" htmlFor="new-key-value">
         <input id="new-key-value" className={inputClass} type="password" autoComplete="off" placeholder="Paste the API key" aria-label="New key value" value={value} onChange={(event) => setValue(event.target.value)} />
       </FormRow>
-      <div className="flex items-center justify-between gap-2 border-t-[0.5px] border-border px-3.5 py-[9px]">
+      <div className={cn(CARD_LINE, "flex items-center justify-between gap-2 py-[9px]")}>
         <p className="text-footnote text-muted-foreground">{storage ? `Storage: ${storage}. Backups never include keys.` : "Backups never include keys."}</p>
         <Button size={24} type="submit" variant="secondary" disabled={busy || !nameValid || !value.trim()}>
           Add key
@@ -593,7 +592,7 @@ export function KeysSection() {
 
   return (
     <PaneCard id="models-keys" title="Other keys" note="Encrypted on this computer and never shown again.">
-      {dev ? <p className="px-3.5 pb-2 text-footnote leading-[1.45] text-muted-foreground">The key saved here wins over the .env file and applies immediately.</p> : null}
+      {dev ? <p className="px-5 pb-2 text-footnote leading-[1.45] text-muted-foreground">The key saved here wins over the .env file and applies immediately.</p> : null}
       <QueryState query={query}>
         {secrets.length ? (
           <ul>
@@ -602,11 +601,11 @@ export function KeysSection() {
             ))}
           </ul>
         ) : providersQuery.isPending ? null : (
-          <div className="border-t-[0.5px] border-border px-3.5 py-3">
+          <div className={cn(CARD_LINE, "py-3 first:border-t-0")}>
             <EmptyState icon={KeyRound}>No other keys yet. A provider’s key is kept on its own page.</EmptyState>
           </div>
         )}
-        <div className="border-t-[0.5px] border-border px-3.5 py-2">
+        <div className={cn(CARD_LINE, "py-2")}>
           <Button size={24} variant="secondary" aria-expanded={advanced} onClick={() => setAdvanced((current) => !current)}>
             Advanced
             {advanced ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}

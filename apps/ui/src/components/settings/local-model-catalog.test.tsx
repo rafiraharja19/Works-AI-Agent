@@ -203,7 +203,7 @@ describe("Get Ollama models accordion and specs", () => {
   });
 });
 
-describe.skip("card separators are inset (K1)", () => {
+describe("card separators are inset (K1)", () => {
   it("has no full-width line in the Ollama catalog card", async () => {
     setupPane();
     const { container } = renderWithApp(<ProvidersSection />);
