@@ -1,5 +1,5 @@
 /** Isi tab `file-preview`: kode, teks, Markdown, CSV (34.18b-1), gambar, PDF, dan Office (34.18b-2). */
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   Ellipsis,
   File,
@@ -19,6 +19,7 @@ import {
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
+import { FindInFile } from "@/components/file-preview/find-in-file";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
@@ -93,6 +94,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const sequence = useRef(0);
   const noteTimer = useRef<number | undefined>(undefined);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [finding, setFinding] = useState(false);
+  const findFromMenu = useRef(false);
   const [zoom, setZoom] = useState<number | null>(() => remembered.get(key)?.zoom ?? null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [broken, setBroken] = useState<Blob | null>(null);
@@ -447,7 +451,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <CodeViewer text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
         )}
         {text.length > shown.length && (
-          <div className="flex justify-center p-3">
+          <div data-find-skip="" className="flex justify-center p-3">
             <Button
               variant="secondary"
               size={28}
@@ -464,10 +468,33 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     );
   }
 
+  const searchable = !!files && ((view.status === "ready" && text !== null) || changeId !== undefined);
+  const findInput = () => rootRef.current?.querySelector<HTMLInputElement>('[role="search"] input');
+  const openFind = () => {
+    setFinding(true);
+    findInput()?.select();
+    findInput()?.focus();
+  };
+  const closeFind = () => {
+    setFinding(false);
+    rootRef.current?.focus({ preventScroll: true });
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented) return;
+    const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
+    const pressed = event.key.toLowerCase();
+    if (ctrl && !event.shiftKey && pressed === "f" && searchable) openFind();
+    else if (event.key === "Escape" && finding) closeFind();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   const reloadLabel = watchFailed ? "Reload from disk · auto-reload paused" : "Reload from disk";
 
   return (
-    <div className="@container flex h-full min-h-0 flex-1 flex-col bg-background">
+    // tabIndex -1: klik di isi memberi fokus ke tab, supaya pintasan hanya berlaku di sini.
+    <div ref={rootRef} tabIndex={-1} onKeyDown={onKeyDown} className="@container flex h-full min-h-0 flex-1 flex-col bg-background outline-none">
       <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-border pr-2 pl-2">
         <Button variant="plain" size={28} aria-label={`Copy path ${fullPath}`} title={fullPath} onClick={() => copyPath(fullPath)} className="min-w-0 justify-start gap-0 font-mono text-footnote font-normal">
           <span className="truncate text-muted-foreground">{fullPath.slice(0, fullPath.length - name.length)}</span>
@@ -514,7 +541,15 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
               <Ellipsis className="icon-md" aria-hidden="true" />
             </IconButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (!findFromMenu.current) return;
+              findFromMenu.current = false;
+              event.preventDefault();
+              findInput()?.focus();
+            }}
+          >
             <DropdownMenuItem disabled={!files || !isAbsolutePath(fullPath)} onSelect={() => void reveal()}>
               Show in File Explorer
             </DropdownMenuItem>
@@ -531,6 +566,15 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!files} onSelect={() => void reload()}>
               Reload from disk
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!searchable}
+              onSelect={() => {
+                findFromMenu.current = true;
+                openFind();
+              }}
+            >
+              Find in file
             </DropdownMenuItem>
             {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
@@ -551,9 +595,10 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         </div>
       )}
 
+      <div className="relative flex min-h-0 flex-1">
       <div
         ref={bodyRef}
-        className="min-h-0 flex-1 overflow-auto"
+        className="min-h-0 min-w-0 flex-1 overflow-auto"
         onScrollCapture={(event) => {
           if (event.target === scroller()) remember(key, { scrollTop: (event.target as HTMLElement).scrollTop });
         }}
@@ -564,6 +609,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         }}
       >
         {body}
+      </div>
+      {finding && searchable && <FindInFile root={bodyRef} onClose={closeFind} />}
       </div>
 
       {image && url && broken !== blob && (
