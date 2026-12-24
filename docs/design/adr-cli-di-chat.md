@@ -317,7 +317,7 @@ Serah-terima: Orca memberi 36.000 karakter; Works tetap 12.000 (KM-3, sudah dipu
 5. Status masuk: perintah `claude auth status`, bukan berkas kredensial **[DUGA, uji di 37.2]**. Ajakan masuk hanya untuk galat autentikasi pihak pertama.
 6. Tanpa endpoint kuota dan tanpa multi-akun.
 
-**Diganti 2026-12-24 (MA-1 sampai MA-3, [rencana-multi-akun-kuota.md](rencana-multi-akun-kuota.md)):** butir 2, 4, dan 6 untuk akun tambahan. Tiap akun Claude Code dan Codex memakai folder konfigurasi sendiri, masuk akun dijalankan CLI resmi di tab terminal Works, dan kuota dibaca dari laporan CLI. Yang tetap: Works tidak membaca atau menyimpan token, dan tidak memanggil endpoint kuota dengan token. Rincian teknis menunggu spike 37.9b.
+**Diganti 2026-12-24 (MA-1 sampai MA-3, [rencana-multi-akun-kuota.md](rencana-multi-akun-kuota.md)):** butir 2, 4, dan 6 untuk akun tambahan. Tiap akun Claude Code dan Codex memakai folder konfigurasi sendiri, masuk akun dijalankan CLI resmi di tab terminal Works, dan kuota dibaca dari laporan CLI. Yang tetap untuk Claude Code dan Codex: Works tidak membaca atau menyimpan token, dan tidak memanggil endpoint kuota dengan token. Rincian teknis menunggu spike 37.9b. **Antigravity (MA-4):** pemilik menyetujui banyak akun dengan salinan login terenkripsi, pengecualian K-4 khusus `agy`.
 
 **Risiko terhadap aturan Anthropic:** pemakaian Agent SDK dengan langganan tetap "tidak jelas"; hanya untuk pemakaian pribadi. Tanpa tombol, Works tidak menawarkan login claude.ai. Perilaku Orca bukan bukti izin Anthropic.
 
