@@ -222,6 +222,13 @@ class ApprovalTests(Case):
         self.assertIn(b"cannot be answered by email", self.gmail.sent[0][0])
         self.assertEqual(gateway.active, {})
 
+    def test_outside_folder_card_email_points_to_the_computer_only(self):
+        self.run_message(make_message(), [{"type": "ask_user_question", "questions": [{"question": "Izinkan?", "kind": "approval", "desktop_only": True}]}])
+        self.assertEqual(self.layer.stopped, ["r1"])
+        raw = self.gmail.sent[0][0]
+        self.assertIn(b"Approve this on your computer.", raw)
+        self.assertNotIn(b"Telegram", raw)
+
 
 class ChannelPolicyTests(Case):
     def test_remote_channel_without_auto_or_shell(self):
