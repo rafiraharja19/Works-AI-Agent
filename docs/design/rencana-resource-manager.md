@@ -42,7 +42,7 @@ Satu tempat untuk melihat apa yang dijalankan Works di PC ini, berapa CPU dan me
 | RM-8 | Tidak tersedia di web remote |
 | RM-9 | Pembersihan worktree (39.5b) dan hibernasi (39.8b) tetap di Fase 39, lalu tampil di panel ini |
 | RM-10 | **Tombol di kaki sidebar** (posisi A), di sebelah Settings dan Usage |
-| RM-11 | **Dua tampilan**, dipilih lewat sakelar di kepala panel, logo Works di kiri dan ikon desktop di kanan (permintaan pemilik; pengecualian N-3): **Works** (bawaan) hanya Works dan yang dijalankannya; **This PC** semua program di PC seperti Task Manager. Pilihan diingat |
+| RM-11 | **Dua tampilan**, dipilih lewat sakelar di kepala panel, logo Works dan ikon desktop berada di dalamnya, dan penggesernya menyorot yang aktif (permintaan pemilik; pengecualian N-3): **Works** (bawaan) hanya Works dan yang dijalankannya; **This PC** semua program di PC seperti Task Manager. Pilihan diingat |
 | RM-12 | Kolom memori memakai *private working set*, ukuran yang sama dengan kolom Memory di Task Manager, dan CPU dihitung terhadap seluruh inti. Berlaku di kedua tampilan. Berbeda dari Orca, yang memakai *working set* |
 
 ## 4. Posisi tombol
