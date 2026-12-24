@@ -122,6 +122,18 @@ async function snap(target, name) {
 const api = (method, path, body) =>
   page.evaluate(`(async () => { const r = await fetch(window.works.apiBase + ${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }${body ? `, body: ${JSON.stringify(JSON.stringify(body))}` : ""} }); const t = await r.text(); return { status: r.status, body: t ? JSON.parse(t) : null }; })()`);
 
+/** Ketik `/manual` di composer yang terfokus lalu tunggu pesan penolakannya. */
+async function sendManual() {
+  await page.send("Input.insertText", { text: "/manual" });
+  await sleep(500);
+  // Enter pertama memilih perintah dari menu slash, Enter kedua mengirim.
+  for (let i = 0; i < 2; i++) {
+    for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" ? { text: "\r" } : {}) });
+    await sleep(300);
+  }
+  await waitFor(async () => (await text(page)).includes("Change it in Settings > Teams & bots."), "pesan penolakan /manual", 8_000).catch(() => {});
+}
+
 const PICKER = "[data-mode-picker]";
 const BADGE = '[data-mode-badge="full_access"]:not([role="img"])';
 const PLAIN = "Refused: this turn read web or other outside content";
@@ -162,16 +174,20 @@ try {
   await waitFor(() => has(page, BADGE), "lencana chat Bot", 8_000);
   // Fokus langsung: placeholder menutupi titik tengah editor kosong, jadi klik mouse tidak bisa dipakai sebagai penanda.
   await page.evaluate(`[...document.querySelectorAll("[data-composer-input]")].find((el) => el.getClientRects().length).focus()`);
-  await page.send("Input.insertText", { text: "/manual" });
-  await sleep(500);
-  for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" ? { text: "\r" } : {}) });
-  await waitFor(async () => (await text(page)).includes("Change it in Settings > Bot."), "pesan penolakan /manual", 8_000).catch(() => {});
-  writeFileSync(join(tmpdir(), "works-31d9-manual.png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
-  check("/manual di chat Bot menampilkan pesan", (await text(page)).includes("Change it in Settings > Bot."));
+  await sendManual();
+  await snap(page, "manual-bot-chat-light-1280");
+  check("/manual di chat Bot menampilkan pesan", (await text(page)).includes("Change it in Settings > Teams & bots."));
 
-  await api("PUT", "/api/remote", { remote_enabled: true, new_devices_can_approve: true });
-  const pairing = (await api("POST", "/api/remote/pairing")).body;
-  const code = pairing.url.split("code=")[1]; // tanpa hostname remote, URL-nya tidak bisa di-parse
+  await open(page, { theme: "dark", width: 1280, teamId, hash: `#/chat?c=${ids.bot}`, ready: PICKER });
+  await page.evaluate(`[...document.querySelectorAll("[data-composer-input]")].find((el) => el.getClientRects().length).focus()`);
+  await sendManual();
+  await snap(page, "manual-bot-chat-dark-1280");
+
+  await api("PUT", "/api/remote", { remote_enabled: true, remote_hostname: "works-uji.tail0000.ts.net", new_devices_can_approve: true }); // nama palsu: pairing lewat loopback, tanpa Tailscale
+  const paired_ = await api("POST", "/api/remote/pairing");
+  check("kode pairing dibuat", paired_.status === 200, JSON.stringify(paired_));
+  const pairing = paired_.body;
+  const code = pairing.url.split("code=")[1];
   const origin = `http://127.0.0.1:${remotePort}`;
   const paired = await (await waitFor(async () => {
     const r = await fetch(`${origin}/api/remote/pair`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, name: "UI check" }) });

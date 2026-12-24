@@ -1,8 +1,7 @@
 # 31d.9: perbaikan temuan audit (F3, F1, F2, penolakan ganda)
 
-Serah terima 2026-12-24. Sesi worker berhenti karena batas 2 kali compact.
 Cabang `fix-31d-9-temuan-audit`. Audit asal: `D:/Works-AI-Agent/audit-31d-9/docs/status/audit-31d-9.md`.
-**PR belum dibuka. JANGAN merge.**
+Penutup selesai 2026-12-24; PR dibuka ke `main`. **JANGAN merge** tanpa persetujuan pemilik.
 
 ## Selesai (sudah di-push)
 
@@ -30,22 +29,20 @@ tercemar, termasuk sesudah persetujuan dan sesudah aplikasi dimulai ulang.
 - Electron (`apps/desktop/test/full-access-31d9-interaksi.mjs`): penolakan tampil satu kali di
   light-1280, dark-1280, light-720 tanpa gulir horizontal; `PUT` mode chat Bot ditolak.
 
-## Sisa pekerjaan
+## Penutup (2026-12-24)
 
-1. Skrip Electron **masih gagal** di dua titik (2 kegagalan pada run terakhir):
-   - `/manual di chat Bot menampilkan pesan`: gagal, sebab belum diperiksa. Skrip sekarang menyimpan
-     `works-31d9-manual.png` di folder temp sistem sebelum pemeriksaan itu; lihat dulu gambarnya.
-     Belum diketahui apakah cacatnya di produk atau di skrip.
-   - `pairing.url` `undefined` (baris 174): `POST /api/remote/pairing` tidak mengembalikan `url`.
-     Catat status dan isi balasan `PUT /api/remote` serta `POST /api/remote/pairing`.
-2. Screenshot Web Remote (terang 1280, dan gelap) ke `docs/design/screenshots/31d-9/`. Belum ada.
-3. Buka PR ke `main`, kawal `ci-ok` hijau pada SHA terakhir. Bila konflik, merge `origin/main`
-   (tanpa force push).
+- `/manual` di chat Bot: cacat di skrip, bukan aplikasi (Enter pertama memilih dari menu slash).
+- `pairing.url` kosong: skrip tidak mengisi `remote_hostname`; kini memakai nama palsu, pairing lewat loopback.
+- Teks galat menjadi "Change it in Settings > Teams & bots.".
+- Electron `full-access-31d9-interaksi.mjs`: 0 kegagalan. Screenshot di `docs/design/screenshots/31d-9/`.
+- `run_offline_tests.py` menolak jalan lokal (venv checkout utama tanpa `claude-agent-sdk==0.2.190`);
+  modul terkait dijalankan dengan `unittest` memakai env offline yang sama.
 
 ## Belum diperiksa
 
 - Penolakan saat giliran sungguhan berjalan (streaming) di Electron; hanya Vitest.
-- 720x600, suite penuh (diserahkan ke CI), aplikasi terpaket, remote lewat Tailscale.
+- `full-access-31d2-interaksi.mjs` (hanya teks harapannya diubah), suite penuh (CI), aplikasi terpaket,
+  remote lewat Tailscale.
 
 ## Catatan untuk PR
 
