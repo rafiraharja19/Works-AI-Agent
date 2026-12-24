@@ -21,13 +21,13 @@ Branch `konfirmasi-folder-izin`. Keputusan pemilik 24 Desember 2026: folder izin
 
 Catatan: jalan yang sama seperti jalan 12 sebelum ditutup masih berlaku untuk kartu shell, mode Auto/Full access, dan tab terminal; dialog folder tidak menutup jalan-jalan itu.
 
-## Status (sesi 5, 25 Desember 2026)
+## Status (sesi 6, 25 Desember 2026): temuan audit ditutup
 
-Kode, uji Electron, dan dokumen selesai. PR https://github.com/rafiraharja19/Works-AI-Agent/pull/1124 menunggu auditor terpisah; jangan digabung sebelum itu. Kontrak dan batas: `docs/security-model.md` §23.
+PR https://github.com/rafiraharja19/Works-AI-Agent/pull/1124, jangan digabung oleh worker. Kontrak dan batas: `docs/security-model.md` §23.
 
-- Uji Electron `npm run test:konfirmasi-kartu -w @works/desktop`: 29/29, tiga jalan berturut (`USET_OUT` = folder gambar; perlu `apps/ui/dist` terbaru).
-- `timeout CDP Runtime.evaluate` di tahap Web Remote (sesi 4) tidak terulang. **Sebabnya tidak diketahui**: skrip atau aplikasi belum bisa dibuktikan. Pesan galatnya kini menyebut ekspresi yang macet.
-- Teramati, mungkin terkait tetapi belum terbukti: sesudah `taskkill /F`, proses Electron uji bisa tersisa sebagai proses mati yang belum dilepas Windows (1 thread, `taskkill` menjawab "no running instance", memori masih terpakai).
-- Gambar: `docs/design/screenshots/konfirmasi-folder-izin/`. Web Remote di sana adalah UI tanpa jembatan lewat proxy uji, bukan listener remote asli.
-- Belum diverifikasi, untuk auditor: butir Bot di akhir §23.
-- Lanjutan: kartu mesin CLI (PR #1115) yang menyentuh jalur luar folder. Skrip Electron manual lama yang menambah folder lewat token renderer (`p5-6`, `p6-1`, `p6-2`, `p11-2i`, `desain-e2`, `o-e2e-shell-output`, `fase-34-15-uji-*`) kini ditolak untuk jalur di luar folder `readwrite`; perbaikannya `window.works.desktop.grantFolder` dengan `WORKS_TEST_FOLDER_CONFIRM=1`.
+- F1 + dialog tahan tipu: semua jalur luar tampil, maksimal 10, teks maksimal 30 baris; lebih dari itu ditolak.
+- F4: amplop bertanda `g:` disaring saat dijalankan; mencabut folder membuangnya dari semua amplop dan memberi tahu pemilik. Batas: folder yang dicabut SEBELUM pembaruan ini masih dipakai jadwal lama.
+- F2 (MCP stdio) dan F3 (Run code): tidak ditutup, ditulis di §23 "Batas".
+- Kartu Bot yang tidak akan berhasil: dicatat saja (menolak lebih awal perlu menyegarkan kebijakan Bot di tengah giliran).
+- Uji Electron `npm run test:konfirmasi-kartu -w @works/desktop` 31/31. Satu dari tiga jalan 30/31: kartu pertama tidak muncul dalam batas tunggu (sebab tidak diketahui).
+- Dialog 10 jalur luar (25 baris) diukur 542 px logis. Batas 30 baris diperkirakan sekitar 620 px, tidak diukur.
