@@ -256,6 +256,10 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 36.6g 🔒 *(baru)* | Pulihkan dari berkas cadangan luar: dialog di main process, salin ke `backups/`, lalu `restore_bundle` | `apps/desktop/src/*`, `routers/backups.py` | Berkas rusak ditolak; renderer tidak mengirim path bebas | Python + Electron | S-m |
 | 36.6h *(baru)* | Uji pemasangan bersih: komputer baru, tutup di tengah, pengguna lama, dua bahasa, 720 px | Dokumen | Semua skenario tercatat | Electron oleh worker | S-m |
 | 36.7 🔒 | **Privacy & Security Guard** di Approvals & safety (I4) | pane Approvals & safety | Sesuai mockup | Vitest | S-m |
+| 36.10a 🔒 *(baru 2026-12-24)* | **Pembaca proses.** Baca daftar proses Windows tanpa PowerShell, gabungkan dengan PID milik Works, susun per Team dan chat. Rincian: [rencana-resource-manager.md](rencana-resource-manager.md) | `services/agent/`, `routers/`, `apps/desktop/src/main.mjs` | Biaya terukur jauh di bawah cara PowerShell; tampilan Works hanya memuat Works dan yang dijalankannya, tampilan This PC memuat semua program | Tabel proses palsu; PID dipakai ulang. Audit `securitymaxxing:diff` | S-h |
+| 36.10b 🔒 *(baru 2026-12-24)* | **Stop dan "Not in use".** Stop per proses dan massal dengan audit. Rincian: [rencana-resource-manager.md](rencana-resource-manager.md) | `process_manager.py`, `terminal-pty.mjs`, `cli_engine/session_manager.py` | Hanya proses yang dimulai Works bisa berhenti, beserta anaknya | Id palsu dan PID dipakai ulang ditolak; ditolak dari remote. Audit `securitymaxxing:diff` | S-h |
+| 36.10c *(baru 2026-12-24)* | **UI panel dan tombol** di kaki sidebar. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html), posisi A | `components/resources/*` *(baru)*, `app-sidebar.tsx` | Sesuai mockup | Vitest; Electron terang dan gelap, 720/1280 | S-h |
+| 36.10d *(baru 2026-12-24)* | **Audit resource manager** | dokumen | Temuan tinggi ditutup; `security-model.md` diperbarui | — | S-m |
 | 36.9 | **Audit fase.** | dokumen | — | — | S-l |
 
 ### Fase R Riset (dokumen saja, kapan saja)
