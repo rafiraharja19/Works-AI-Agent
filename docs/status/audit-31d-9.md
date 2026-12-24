@@ -12,6 +12,8 @@ Yang sudah terbukti bertahan (kode `52538330`): G1, G2, G4, pemicu email dan web
 
 **Perkembangan sesi 3 (`8c404d79`):** F3, F1, dan F2 bertahan terhadap skenario serangan saya sesudah PR #1105. Yang masih menahan kesimpulan akhir: Hard Stop di Electron nyata belum diuji, butir 3 dan 4 sesi 3 belum dikerjakan. Belum ada putusan "layak rilis". Lihat "Sesi 3".
 
+**Perkembangan sesi 4 (`4902320f`):** Hard Stop dari Settings dan tray lulus di Electron nyata. Belum ditemukan penahan rilis; butir sisa (tiga sisa kecil, awalan kanal, `security-model.md` §20) masih dikerjakan sebelum putusan akhir. Lihat "Sesi 4".
+
 ## Temuan
 
 | No | Tingkat | Label | Ringkas | Perbaikan terkecil |
@@ -174,3 +176,23 @@ Sesi 3 berhenti karena batas 2 kali compact. Butir 1 selesai. Sisa:
 4. Butir 5 dan 6: kesimpulan akhir, batas yang diterima pemilik dan yang belum diperiksa, tandai 31d.9 di `docs/PLAN.md` (baris 31d saja), buka PR dokumen, periksa CI. Jangan merge.
 
 Harness model tiruan sesi 3 (tidak masuk repo, bisa hilang): `%TEMP%\claude\51c5181553c07ec6\778da98f-ed92-4da4-8067-09f14a2b4663\scratchpad\` berisi `launcher.py`, `h.py`, `f3.py`, `f12.py`. `launcher.py` sudah terbukti jalan dan bisa dipakai lewat `WORKS_PYTHON` atau diadaptasi untuk Electron.
+
+## Sesi 4
+
+Kode yang diperiksa: `4902320f`. `origin/main` tidak punya commit baru saat sesi dimulai.
+
+### Hard Stop di Electron nyata (diuji, model tiruan)
+
+Cara: salinan `apps/desktop/test/22-6b-henti-darurat-interaksi.mjs` di scratchpad (tidak masuk repo), `apps/ui/dist` dibangun dari HEAD, `WORKS_DATA_DIR` sementara, proxy keluar ke port mati. Model ditiru lewat `sitecustomize.py` di `PYTHONPATH`; Electron, backend, gerbang, shell, dan SQLite asli. Perintah shell menulis penanda "mulai" seketika dan penanda "selesai" sesudah 8 detik; jeda dinyalakan di antara keduanya.
+
+| Jalur jeda | Run Full access | Run Auto (kontrol) |
+|---|---|---|
+| Sakelar "Pause automations" di Settings (klik mouse nyata) | **Lulus.** `cancelled`, penanda selesai tidak pernah ditulis. | **Lulus.** Tidak dibatalkan, penanda selesai ditulis. |
+| Item tray "Pause Automations" (proses utama) | **Lulus.** Sama. | **Lulus.** Sama. |
+
+22 pemeriksaan, 0 gagal. Kontrol Auto: shell di Auto menunggu kartu, jadi kartunya disetujui ("Allow once") lebih dulu; saat jeda ditekan shell kedua run sedang berjalan.
+
+Batas uji tray: ikon tray Windows tidak diklik. Menu yang dipasang `main.mjs` ditangkap lewat inspector (`Tray.prototype.setContextMenu`), lalu `click()` item aslinya dipanggil. Proses lepas (`run_shell background=true`, coding agent) tidak diuji; ADR memang tidak menghentikannya.
+
+Screenshot: `docs/design/screenshots/31d-9/hard-stop-settings-paused-dark.png`.
+
