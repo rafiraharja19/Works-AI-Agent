@@ -27,7 +27,9 @@ function documentThemeCss(): string {
   const background = safeThemeValue(styles.getPropertyValue("--bg").trim()) || "Canvas";
   const foreground = safeThemeValue(styles.getPropertyValue("--fg").trim()) || "CanvasText";
   const border = safeThemeValue(styles.getPropertyValue("--border").trim()) || "GrayText";
-  return `html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
+  // Tanpa ini bilah gulir iframe tetap terang di tema gelap.
+  const scheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  return `:root{color-scheme:${scheme}}html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
 }
 
 function docxSource(html: string, css: string): string {
