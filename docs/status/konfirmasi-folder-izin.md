@@ -34,15 +34,41 @@ Catatan: jalan 12 bisa dipakai skrip UI (kirim pesan, lalu jawab kartunya sendir
 
 `origin/main` sudah digabung (`136992ec`).
 
-## Sisa pekerjaan
+## Sesi 3: serah terima (24 Desember 2026)
 
-1. **Paket B (keputusan pemilik 24 Desember 2026, commit terpisah).** Kartu akses berkas di luar folder izin hanya bisa disetujui lewat dialog Windows di komputer.
-   - Bukti sekali pakai yang sama, terikat pada id kartu, jalur akhir, jenis akses, dan lingkup (sekali atau per percakapan); backend menolak persetujuan tanpa bukti.
-   - Kartu tetap tampil di semua kanal dengan keterangan singkat bahwa persetujuan hanya bisa di komputer; menolak bisa dari mana saja. Web Remote, Telegram, WhatsApp, dan email hanya bisa menolak.
-   - Kartu jenis lain tidak berubah. Kartu mesin CLI (PR #1115) yang menyentuh jalur di luar folder: pekerjaan lanjutan sesudah PR itu digabung.
-   - Aturan izinkan, Auto, dan Full access tidak boleh menjadi jalan memutar.
-   - Titik awal: `tools_local.run_approval`, `permissions.grant_once/grant_session`, `channels.py answer_approval`, `telegram_gateway.py` sekitar baris 817.
-2. PR, CI, dan audit terpisah. Tampilan dialog Windows asli belum dilihat; periksa sekali dengan tangan sebelum digabung.
+Sesi berhenti karena compact pertama terjadi sebelum butir 4 dimulai (aturan tugas). Butir 2 sudah separuh ditulis saat itu diketahui, jadi diselesaikan dulu sampai hijau. PR: https://github.com/rafiraharja19/Works-AI-Agent/pull/1124.
+
+**PR #1124 JANGAN digabung dalam keadaan ini:** backend sudah menolak persetujuan kartu luar folder, tetapi aplikasi belum punya dialognya, jadi kartu itu belum bisa disetujui sama sekali.
+
+| Butir tugas | Keadaan |
+|---|---|
+| 1 PR | Selesai |
+| 2 Backend paket B | Selesai (`c69ed45f`), tes `test_card_confirm.py` 18/18 |
+| 3 Dialog desktop dan tombol UI | Belum |
+| 4 Teks kanal (Web Remote, Telegram, WhatsApp, email) | Belum |
+| 5 Uji Electron dan screenshot | Belum |
+| 6 `docs/security-model.md`, badan PR | Belum |
+
+### Kontrak backend yang dipakai butir 3
+
+- `GET /api/permissions/cards/{pending_id}` → `{action, paths, folder, access, subject, scopes}`; 404 = kartu tidak butuh dialog. `paths` untuk `move_files` berbentuk `asal -> tujuan`; `scopes` = `once`, ditambah `session` hanya untuk `outside_access`.
+- Bukti: pesan HMAC yang sama dengan folder (`kind`, `access`, `subject`, id, `exp`, `nonce`), dengan `kind` = `card:once` atau `card:session` dan id = id kartu (bukan id percakapan).
+- `POST /api/permissions/cards/{pending_id}/confirm` `{scope, proof}`; sesudah 200, UI mengirim jawaban kartu seperti biasa. Tanpa itu jawaban setuju ditolak 403 `desktop_confirmation_required`, kartu tetap menunggu.
+- Pertanyaan kartu membawa `desktop_only: true` (juga sesudah dimuat ulang). Tipe di UI belum mengenalnya.
+
+### Rencana butir 3 sampai 6
+
+- **Desktop:** `apps/desktop/src/folder-confirm.mjs` tambah jalan kartu (`prepare` GET, dialog, tanda tangan, POST confirm); daftarkan di `main.mjs` di samping `desktop:grant-folder`, lalu preload. Batal di dialog tidak mengirim jawaban apa pun. Bila jalur banyak: jumlah dan beberapa pertama; kartu sudah memuat semuanya.
+- **UI:** `apps/ui/src/lib/api.ts` (tipe jembatan, `isRemoteBrowser`), `components/question-card/question-card.tsx`, `card-utils.ts`, `components/activity/approval-row.tsx`. Tanpa jembatan desktop: tampilkan "Approve this on your computer." dan hanya Deny.
+- **Kanal:** `telegram_gateway.py` (sekitar baris 800-820 dan pengiriman kartu), `whatsapp_gateway.py` (sekitar 545-600; 403 sekarang menjadi "Could not process that approval right now."), `email_gateway.py` `APPROVAL_NOTE` (email memang tidak bisa menjawab kartu).
+
+### Temuan dan batas
+
+- Temuan sesi ini, sudah ditutup: folder amplop jadwal tidak diperiksa ulang saat run, sehingga folder yang sudah dicabut tetap terbuka lewat jadwal (`job_envelope.still_allowed`).
+- Konfirmasi disimpan di memori: restart backend berarti dialog diulang. Tanpa rahasia bukti dan dengan akses lokal dimatikan (pengembangan/tes), gerbang dilewati, sama seperti folder.
+- Belum ada tes khusus delegasi ke Bot (subagen dan amplop jadwal sudah).
+- Kartu mesin CLI (PR #1115) yang menyentuh jalur luar folder: pekerjaan lanjutan sesudah PR itu digabung.
+- Tampilan dialog Windows asli belum dilihat; periksa sekali dengan tangan sebelum digabung.
 
 Catatan untuk sesi berikutnya: skrip uji Electron manual yang menambah folder atau folder kerja lewat API memakai token renderer (`p5-6`, `p6-1`, `p6-2`, `p11-2i`, `desain-e2`, `o-e2e-shell-output`, `fase-34-15-uji-*`) sekarang akan ditolak bila jalurnya di luar folder izin `readwrite`. Tidak satu pun dijalankan CI dan belum dicoba. Perbaikannya: panggil `window.works.desktop.grantFolder` dengan `WORKS_TEST_FOLDER_CONFIRM=1`.
 
@@ -52,5 +78,6 @@ Catatan untuk sesi berikutnya: skrip uji Electron manual yang menambah folder at
 - Unit desktop: 355 tes, 354 lulus, 0 gagal, 1 dilewati (sebelum jenis `worktree` dibuang; sesudahnya `folder-confirm.test.mjs` 11/11).
 - Vitest 19 berkas terkait: 186/186. `typecheck` lulus, eslint 0 galat, build UI selesai.
 - Uji Electron `konfirmasi-folder-interaksi.mjs`: 22/22.
-- Belum dijalankan: CI (belum ada PR). Dialog pemulihan database di `main.mjs` hanya diperiksa sintaksnya, tidak punya tes.
+- Sesi 3, sesudah perubahan backend paket B (`-k`, semua 0 gagal): test_card_confirm 18, folder_confirm 18, approval_policy 26, approval_rule_card 15, full_access 74, remote_access 37, telegram 111, whatsapp 46, job_envelope 36, route_inventory 3, docs_sync 4, resume 75, ask_user 14, pending 39, subagent 112, approval 65, move 2, repo_hygiene 10, email 62, schedul 70. Desktop, Vitest, typecheck, eslint, build tidak dijalankan ulang (tidak ada perubahan di sana).
+- Belum dijalankan: Dialog pemulihan database di `main.mjs` hanya diperiksa sintaksnya, tidak punya tes.
 - Tidak ada perubahan tampilan UI, jadi tidak ada screenshot.
