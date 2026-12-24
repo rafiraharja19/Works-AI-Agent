@@ -244,7 +244,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 36.0c *(baru)* | Terjemahan sidebar, chat, dan Settings (SA-2); boleh dipecah per area | Komponen area itu | Tidak ada teks English tersisa di tiga area saat bahasa Indonesia | Vitest + pemeriksaan teks lepas | S-l |
 | 36.1 | **Settings > Terminal** + Quick Commands (I1) | `components/settings/terminal-section.tsx` *(baru)* | Sesuai mockup | Vitest | S-m |
 | 36.2 🔒 | **Settings > Shortcuts:** registry, remap, deteksi konflik (I1) | `lib/shortcuts/*` *(baru)*, pane baru | Remap berlaku; konflik ditolak | Vitest | S-m |
-| 36.3 | **Perluasan 5 pane (I2):** Appearance (Workspace & Tabs, sidebar nav, Editor & Diff KP-7), Chat, Bots, Browser & vault, Desktop | pane terkait | Sesuai mockup | Vitest | S-m |
+| 36.3 | **Perluasan 5 pane (I2):** Appearance (Workspace & Tabs, Editor & Diff KP-7; sidebar nav dipindah ke 36.11, 2026-12-24), Chat, Bots, Browser & vault, Desktop | pane terkait | Sesuai mockup | Vitest | S-m |
 | 36.4 | **Galeri Artifacts di Knowledge (I3)** | `routes/knowledge.tsx` | Artifact lintas chat tampil | Vitest | S-m |
 | 36.5 | **Stats / Activity Insights** di Usage & budget (I4) | pane Usage | Sesuai mockup | Vitest | S-m |
 | 36.6 *(diperluas)* | Status set up di `app_settings` + API; checklist di sidebar dan Settings › Mulai di sini | `store/app_settings.py`, `routers/inbox.py`, `components/setup-guide/*` *(baru)* | Centang cocok dengan §5; sembunyi/tampil tersimpan | Python + Vitest | S-m |
@@ -260,6 +260,10 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 36.10b 🔒 *(baru 2026-12-24)* | **Stop dan "Not in use".** Stop per proses dan massal dengan audit. Rincian: [rencana-resource-manager.md](rencana-resource-manager.md) | `process_manager.py`, `terminal-pty.mjs`, `cli_engine/session_manager.py` | Hanya proses yang dimulai Works bisa berhenti, beserta anaknya | Id palsu dan PID dipakai ulang ditolak; ditolak dari remote. Audit `securitymaxxing:diff` | S-h |
 | 36.10c *(baru 2026-12-24)* | **UI panel dan tombol** di kaki sidebar. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html), posisi A | `components/resources/*` *(baru)*, `app-sidebar.tsx` | Sesuai mockup | Vitest; Electron terang dan gelap, 720/1280 | S-h |
 | 36.10d *(baru 2026-12-24)* | **Audit resource manager** | dokumen | Temuan tinggi ditutup; `security-model.md` diperbarui | — | S-m |
+| 36.11a *(baru 2026-12-24)* | **Sidebar dari data.** Satu daftar item, penyimpanan per perangkat, dan tombol More. Rincian: [rencana-sidebar-kustom.md](rencana-sidebar-kustom.md) | `components/app-sidebar.tsx`, `lib/sidebar-layout.ts` *(baru)*, `lib/app-shell.tsx` | Tanpa pengaturan, tampilan sama persis dengan sebelumnya; data rusak kembali ke bawaan | Vitest penyimpanan, urutan, More; Electron | S-h |
+| 36.11b *(baru 2026-12-24)* | **Settings › Sidebar.** Pratinjau, titik awal, urutan, ukuran, logo, dan Reset. Rincian: [rencana-sidebar-kustom.md](rencana-sidebar-kustom.md) | `components/settings/sidebar-section.tsx` *(baru)*, `routes/settings.tsx` | Sesuai [mockup](mockup-sidebar-kustom.html); garis kartu mengikuti K1 | Vitest; Electron terang dan gelap, 720/1280; keyboard | S-h |
+| 36.11c *(baru 2026-12-24)* | **Pilihan Teams dan Recents**, klik kanan, dan menyeret di sidebar. Rincian: [rencana-sidebar-kustom.md](rencana-sidebar-kustom.md) | `components/bots/team-list.tsx`, `components/sidebar-recents.tsx` | Sesuai mockup | Vitest; Electron | S-m |
+| 36.11d *(baru 2026-12-24)* | **Audit sidebar** | dokumen | Semua halaman bisa dibuka pada setiap kombinasi; permintaan izin selalu terlihat | — | S-m |
 | 36.9 | **Audit fase.** | dokumen | — | — | S-l |
 
 ### Fase R Riset (dokumen saja, kapan saja)
