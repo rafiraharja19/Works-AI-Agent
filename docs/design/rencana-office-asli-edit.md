@@ -1,6 +1,6 @@
 # Rencana: tampilan asli dan edit berkas Word/Excel di tab (34.19)
 
-Status: **menunggu persetujuan pemilik** (2026-12-24). Mockup: [mockup-office-asli-edit.html](mockup-office-asli-edit.html). Lanjutan dari [rencana-pratinjau-berkas-tab.md](rencana-pratinjau-berkas-tab.md) (34.18).
+Status: **disetujui pemilik 2026-12-24**; belum ada kode, irisan pertama 34.19a. Mockup: [mockup-office-asli-edit.html](mockup-office-asli-edit.html). Lanjutan dari [rencana-pratinjau-berkas-tab.md](rencana-pratinjau-berkas-tab.md) (34.18).
 
 ## 1. Tujuan
 
@@ -44,9 +44,9 @@ Belum ada pustaka yang dijalankan di Works. Data di atas berasal dari README, np
 | OE-1 | Tampilan dulu, lalu edit Word, lalu edit Excel. Edit dibuka hanya bila lulus uji berkas tidak rusak | Disetujui 2026-12-24 |
 | OE-2 | `Ctrl+S` menimpa berkas asli setelah versi sebelumnya dicadangkan; ditolak bila berkas berubah di aplikasi lain | Disetujui 2026-12-24 |
 | OE-3 | PowerPoint: tampilan saja | Disetujui 2026-12-24 |
-| OE-4 | PB-1 (tab hanya membaca) direvisi: Word, Excel, dan CSV boleh diedit. Jenis lain tetap hanya baca | Diusulkan |
-| OE-5 | R.3 (riset pratinjau asli) dilebur ke 34.19a | Diusulkan |
-| OE-6 | Deretan lembar di bawah tabel tetap seperti Excel (pengecualian N-3), karena lembar adalah bagian isi berkas dan sudah ada sekarang | Diusulkan |
+| OE-4 | PB-1 (tab hanya membaca) direvisi: Word, Excel, dan CSV boleh diedit. Jenis lain tetap hanya baca | Disetujui 2026-12-24 |
+| OE-5 | R.3 (riset pratinjau asli) dilebur ke 34.19a | Disetujui 2026-12-24 |
+| OE-6 | Deretan lembar di bawah tabel tetap seperti Excel (pengecualian N-3), karena lembar adalah bagian isi berkas dan sudah ada sekarang | Disetujui 2026-12-24 |
 
 ## 5. Perilaku
 
