@@ -168,6 +168,8 @@ describe("Folder trust", () => {
     show();
     expect(await screen.findByText(OFF)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
+    // menekan tombol tidak boleh mem-blur composer: composer jadi ringkas, baris menyempit, dan klik meleset
+    expect(fireEvent.mouseDown(screen.getByRole("button", { name: "Review folder" }))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Review folder" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     expect(calls.filter((call) => call.key === `PUT ${TRUST_URL}`)).toEqual([]);

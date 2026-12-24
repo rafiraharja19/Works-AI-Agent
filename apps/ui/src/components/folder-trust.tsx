@@ -205,6 +205,8 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
             variant="secondary"
             size={24}
             data-hit
+            // fokus tetap di composer: blur membuatnya ringkas, baris menyempit, dan klik meleset dari tombol
+            onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               returnRef.current = event.currentTarget;
               setShown(state);

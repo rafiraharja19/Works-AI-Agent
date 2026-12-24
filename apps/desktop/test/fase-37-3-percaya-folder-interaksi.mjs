@@ -153,6 +153,7 @@ try {
     await open(theme, id);
 
     check(`${t} dialog muncul saat percakapan dibuka`, await waitFor(dialogOpen));
+    check(`${t} folder berisi settings saja: tanpa daftar petunjuk (berkas profil pemilik tidak dihitung)`, !((await text(DIALOG)) ?? "").includes("Instruction files"), (await text(DIALOG)) ?? "");
     check(`${t} tema terpasang`, (await ev(`document.documentElement.dataset.theme ?? (document.documentElement.classList.contains("dark") ? "dark" : "light")`)) === theme);
     const messages = await api(`/api/conversations/${id}/messages`);
     check(`${t} belum ada giliran: 0 pesan, tidak ada POST chat`, (messages.messages ?? messages).length === 0 && !requests.some((r) => r.method === "POST" && /\/api\/chat/.test(r.url)));
@@ -328,6 +329,33 @@ try {
     await viewport(1280);
     await press("Escape");
     await waitFor(async () => !(await dialogOpen()));
+
+    const notes = join(scratch, `${theme}-petunjuk`, "toko-online");
+    mkdirSync(join(notes, ".claude", "rules"), { recursive: true });
+    writeFileSync(join(notes, "CLAUDE.md"), "Use tabs.\n");
+    writeFileSync(join(notes, "AGENTS.md"), "Run the tests.\n");
+    writeFileSync(join(notes, ".claude", "rules", "style.md"), "Short names.\n");
+    const notesId = await conversation(notes, "fake");
+    await open(theme, notesId);
+    check(`${t} hanya petunjuk: dialog muncul`, await waitFor(dialogOpen));
+    const notesText = (await text(DIALOG)) ?? "";
+    check(`${t} hanya petunjuk: daftar berkas petunjuk dan peringatan .env`, ["Instruction files", "CLAUDE.md", "AGENTS.md", ".claude/rules/", "Its instruction files can load other files in this folder, including secrets like .env, without asking."].every((part) => notesText.includes(part)), notesText);
+    check(`${t} hanya petunjuk: tanpa kalimat perintah, tanpa status rusak, tanpa "View settings files"`, !/command|can't be trusted|View settings files|settings change/i.test(notesText), notesText);
+    check(`${t} hanya petunjuk: "Trust folder" aktif`, (await disabled("Trust folder")) === false);
+    for (const width of [1280, 720]) {
+      await viewport(width);
+      await waitForStableBox(page, DIALOG);
+      check(`${t} hanya petunjuk ${width}: tombol terlihat, tanpa teks terpotong dan gulir mendatar`, (await inView("Trust folder")) && (await inView("Not now")) && (await notClipped()) && (await noScrollX()));
+      await shot(`${theme}-10-petunjuk-${width}`);
+    }
+    await viewport(1280);
+    await press("Escape");
+    check(`${t} hanya petunjuk: baris pemberitahuan`, await waitFor(async () => ((await text(BANNER)) ?? "").includes("Claude Code tools and project instructions are off in this folder.")));
+    await shot(`${theme}-10-petunjuk-baris-1280`);
+    await clickExpr(button(BANNER, "Review folder"));
+    await waitFor(dialogOpen);
+    await clickExpr(button(DIALOG, "Trust folder"));
+    check(`${t} hanya petunjuk: "Trust folder" jadi trusted, baris hilang`, await waitFor(async () => (await trust(notesId)).status === "trusted" && !(await dialogOpen()) && !(await text(BANNER))));
 
     const plain = await conversation(folder, null);
     requests.length = 0;
