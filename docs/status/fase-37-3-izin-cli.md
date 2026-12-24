@@ -1,9 +1,9 @@
 # 37.3 izin satu pintu mesin CLI: serah terima sesi 3 (2026-12-23)
 
-- Status: sesi 4a-2 selesai (butir 1 sampai 5 rancangan). Sisa: hook proyek saat tersambung (lihat "Sesi 4a-2"), butir 6, uji nyata, sesi "percaya per folder", sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
+- Status: sesi 4a-3 selesai (hook proyek saat tersambung, butir 6, uji nyata). Sisa: sesi "percaya per folder", sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
 - Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `14245c2e`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
-- Panggilan model nyata: 4 dari 8
+- Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
 ## Sesi 4a-3: hook saat tersambung, pencarian CLI, uji nyata (2026-12-24)
@@ -14,9 +14,51 @@
 - `CLAUDE.md`, skill, dan permissions proyek folder itu ikut tidak dimuat sampai folder dipercaya.
 - Terbukti dengan CLI asli 2.1.357, adapter dan `session_manager` asli, API tiruan, `CLAUDE_CONFIG_DIR` sementara: kontrol (sumber lama) menjalankan hook `SessionStart` dan `UserPromptSubmit` dan mengirim `CLAUDE.md`; dengan perbaikan keduanya tidak jalan dan `CLAUDE.md` tidak terkirim.
 
+### Butir 6: `claude.exe` dan Git Bash
+
+- `_find_cli`: PATH dulu, lalu `~/.local/bin/claude.exe`.
+- Git Bash dicari lewat `CLAUDE_CODE_GIT_BASH_PATH` milik pemilik, `git` di PATH, registri `GitForWindows`, lalu folder pemasangan baku. Hasilnya diteruskan ke anak lewat `CLAUDE_CODE_GIT_BASH_PATH`. `bash` di PATH tidak dipakai (bisa WSL).
+- Terbukti dengan CLI asli dan API tiruan, `<Git>\ucrt64\bin` di depan PATH: tanpa perbaikan tidak ada `Bash`; dengan perbaikan `Bash` dan `PowerShell` ditawarkan (beda dari catatan 4a: `PowerShell` tetap ada). Keduanya lewat penjaga yang sama.
+
+### Uji nyata (haiku, 3 panggilan, adapter, `session_manager`, dan penangan izin asli, folder di luar repo)
+
+- Write disetujui di kartu: berkas tercipta. Audit `asked`, `approved`.
+- Write ditolak di kartu: berkas tidak tercipta, model menerima `Denied by the user.`. Audit `asked`, `denied`.
+- Bash `echo works-bash-ok`: kartu muncul, disetujui, keluaran benar. Audit `asked`, `approved`.
+- Konfigurasi user pemilik ikut berlaku (gaya jawaban plugin terlihat di balasan), sesuai keputusan 4.
+- Belum diuji: aplikasi dan UI (mesin tidak didaftarkan), Stop, resume, mode Auto dan Full access dengan CLI asli.
+- Sisa di komputer: gladi pertama (API tiruan, gagal masuk) menulis tiga folder `C--Users-user-AppData-Local-Temp-w373-real-4r7jqmvw-*` di `~/.claude/projects`. Tidak dihapus. Panggilan nyata memakai `--no-session-persistence` (hanya di skrip uji).
+
+### Batas: aturan berkas rahasia tidak mencakup shell (tidak diperbaiki di sini)
+
+Diukur dengan penangan asli (`cat .env`, `head -n 1 .env`, `Get-Content .env`, `cat server.pem`):
+
+- Manual (berkartu): kartu shell biasa, tanpa peringatan rahasia. Sesudah disetujui, isi berkas sampai ke model.
+- Plan: ditolak.
+- Auto: bila model ringan menilai berisiko rendah, `cat .env` dan `cat server.pem` jalan TANPA kartu (diuji dengan penilaian tiruan `low`; penilaian model asli tidak diuji). Berisiko tinggi: kartu.
+- Full access: `cat` dan `head` jalan TANPA kartu, padahal tool `Read` atas berkas yang sama ditolak. `Get-Content` lewat tool `PowerShell` ditolak (lihat temuan di bawah), bukan karena aturan rahasia.
+
+### Temuan: `PowerShell` dihitung sebagai isi luar
+
+`permissions.LOCAL_TOOLS` memuat `Bash` tetapi tidak `PowerShell`, jadi setiap panggilan `PowerShell` menandai giliran "isi luar": di Full access ditolak, di Auto selalu kartu. Arahnya lebih ketat; tidak diubah karena melonggarkannya keputusan keamanan.
+
+## Rancangan sesi "percaya per folder" (belum ditulis)
+
+- Simpan: satu baris `app_settings`, kunci `engine.trusted_folders`, JSON `{jalur kanonik (audit.normalize): sha256}`. Tanpa migrasi. Kunci ini tidak masuk `DEFAULTS`, jadi rute pengaturan umum tidak bisa menulisnya.
+- Keputusan tetap di satu fungsi: `project_hooks.blocked(cwd)` mengembalikan `None` bila sidik dari `find(cwd)` sama dengan yang tersimpan. Itu membuka `setting_sources` proyek dan tool bawaan sekaligus. `ConfigChange` dan penolakan tulisan settings tetap. Sidik berubah = belum dipercaya lagi.
+- Rute (desktop saja, token akses lokal wajib):
+  - `GET /api/conversations/{id}/project-trust` mengembalikan `{folder, findings, files, sha256, trusted}`; `files` = isi kedua berkas settings (dipotong), supaya perintahnya terbaca.
+  - `PUT` pada jalur yang sama dengan `{sha256}`; server menghitung ulang dan menjawab 409 bila berbeda. Folder diambil dari percakapan di server, bukan dari klien.
+  - `DELETE` mencabut percaya.
+- Dialog desktop (bukan kartu chat): judul "Trust this folder?", jalur folder, daftar temuan, isi berkas, peringatan "These commands run on your computer without approval cards." Tombol "Trust folder" dan "Not now" (bawaan). Ditanya sebelum giliran pertama di folder itu; "Not now" = chat jalan tanpa setting proyek dan tanpa tool bawaan.
+- Penjawab: hanya pemilik di aplikasi desktop. Web Remote tidak boleh (rute tidak masuk `remote_access.ALLOWED`, ditambah tes); Telegram, WhatsApp, email tidak mendapat kartu atau perintah untuk ini; agen tidak punya tool untuk itu.
+- Batas yang perlu disebut: skrip yang dipanggil hook tidak ikut sidik; shell agen berjalan sebagai user yang sama, jadi perlindungan token API lokal bukan sandbox.
+
 ## Sesi 4a-2: penjaga `PreToolUse` dan pemeriksa hook proyek (2026-12-24)
 
 ### Temuan yang harus diputuskan sebelum mesin boleh menyala
+
+Sudah diputuskan dan ditutup di sesi 4a-3 (di atas).
 
 Hook proyek tetap jalan saat sesi tersambung walau tool bawaan mati. Terbukti dengan CLI asli: folder dengan hook `SessionStart` dan `UserPromptSubmit` di `.claude/settings.json` menjalankannya, tanpa kartu. Asalnya 37.2 (`setting_sources` memuat `project` dan `local`), tidak diubah di sesi ini. Akibatnya hook yang ditanam agen lewat shell jalan di sesi berikutnya. Usul: bila `project_hooks.blocked(cwd)`, pakai `setting_sources=["user"]` (konsekuensi: `CLAUDE.md`, skill, dan permissions proyek folder itu juga tidak dimuat), atau tolak memulai sesi sampai folder dipercaya.
 
