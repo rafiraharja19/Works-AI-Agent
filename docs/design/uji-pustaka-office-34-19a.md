@@ -281,3 +281,44 @@ Syarat:
 7. Untuk tema gelap, pakai penimpaan CSS di §9.6 atau `colorMode="light"`.
 
 Alasan tidak menolak: simpan ulang menjaga isi XML, Word tidak meminta perbaikan pada contoh yang diuji, CSP dan jaringan bersih, dan memorinya kecil. Alasan tidak "pakai" tanpa syarat: `.rels` biner hilang dan komentar serta teks terhapus tidak terlihat.
+
+## 10. Hasil `@extend-ai/react-xlsx` 0.27.0 (sesi 3)
+
+Electron, skema, dan CSP sama dengan §2. Suntingan dikirim lewat API controller (`setCellValue`), bukan ketikan, kecuali disebut lain. Excel 16 yang ada di komputer dijalankan sebagai instans sendiri dengan peringatan dan makro dimatikan, lalu mengekspor PDF. Kontrol positif: `rusak-xml.xlsx` ditolak Excel, jadi berkas yang butuh perbaikan memang tercatat sebagai gagal.
+
+### 10.1 Simpan ulang
+
+Contoh: `contoh.xlsx` (grafik, pivot dan cache, tabel, komentar, format bersyarat, validasi, tautan, gambar, baris beku), `kaya.xlsx` (tabel dan rujukan terstruktur, nama, sel gabungan, 4 jenis format bersyarat, validasi, komentar lama dan berutas, teks kaya, sparkline, filter otomatis, lembar terproteksi dan tersembunyi, pengaturan cetak, bentuk, kotak teks), `kaya-makro.xlsm` (isi `kaya.xlsx` ditambah proyek VBA sungguhan dari `EUROTOOL.XLAM`), `makro.xlsm` (VBA **palsu**), `contoh-makro-dasar.xlsm`, `ttd.xlsx` (tanda tangan **palsu**).
+
+**Simpan tanpa mengubah (6 berkas): byte identik dengan asli.** Sesudah satu suntingan lalu undo, byte juga identik.
+
+**Sesudah satu sel diisi (6 berkas): lulus.** Tidak ada bagian hilang atau ditambah, dan hanya 1 sel yang berbeda. Pustaka menambal XML lembar yang disunting, bukan menulis ulang buku. `vbaProject.bin`, pivot, grafik, komentar, proteksi, dan berkas tanda tangan tetap ada. Ekspor memakan 24 sampai 562 ms.
+
+**Buka di Excel:** semua hasil terbuka tanpa dialog perbaikan, dengan jumlah lembar, komentar, grafik, pivot, bentuk, tabel, dan nama yang sama dengan asli. Perkecualian: `makro.xlsm` ditolak Excel, tetapi **aslinya juga ditolak** (VBA palsu), jadi bukan akibat pustaka. Halaman PDF yang berbeda hanya yang memuat suntingan atau `CELL("address")` (berisi nama berkas).
+
+**Tanda tangan:** bagiannya tetap ada sesudah isi diubah, sehingga tanda tangan asli akan tercatat tidak sah. Tanda tangan asli tidak diuji.
+
+### 10.2 Hitung ulang: temuan penghalang
+
+**Nilai rumus lama bisa ikut tersimpan tanpa peringatan.**
+
+Diuji pada `kaya.xlsx`: 4 sel masukan diubah (misalnya `C2` 10 menjadi 500). Layar tetap menampilkan `SUM` = 100, berkas tersimpan berisi 100, dan **Excel membukanya dengan tampilan 100** (seharusnya 565). Excel tidak menghitung ulang saat membuka karena pustaka tidak memberi tanda `fullCalcOnLoad`. Ini termasuk rumus biasa: `SUM`, `IF`, `VLOOKUP`/`XLOOKUP`, tanggal, teks, nama, rujukan tabel.
+
+Sebabnya: hitung otomatis hanya hidup bila buku punya paling banyak 1.000 rumus **dan** hitungan awal saat dibuka berhasil. Satu rumus yang tidak didukung mematikannya untuk **seluruh buku**.
+
+| Buku uji (`A1` diubah, `SUM` ada di `B1`) | `SUM` tersimpan benar? |
+|---|---|
+| Hanya `SUM`, `IF`, rujukan antar lembar | Ya, semua rumus benar |
+| Ditambah `LAMBDA` atau `CELL` | Ya |
+| Ditambah `LET` | **Tidak** |
+| Ditambah `FILTER` | **Tidak** |
+| Ditambah rumus array `{=A1:A2*2}` | **Tidak** |
+| 1.200 rumus sederhana | **Tidak** |
+
+`recalculate()` manual **tidak bisa dipakai sebagai obat**. Sebagian besar rumus jadi benar, tetapi:
+
+- Hasil salah pada `LET` (`#VALUE!`), `FILTER`, `SORT`, dan rumus array (`#SPILL!`, `#VALUE!`), dan `CELL("address")`. Nilai lama yang benar **tertimpa**, berlawanan dengan syarat di rencana.
+- Berkas ditulis ulang seluruhnya: `docProps`, `calcChain`, komentar berutas, pengaturan printer hilang; satu validasi data, satu format bersyarat, sparkline, warna tab, teks kaya, dan sandi proteksi lembar hilang.
+- **Excel menolak membuka hasilnya.**
+
+Sama atau tidak dengan Excel di berkas yang hitung otomatisnya hidup: `SUM`, `IF`, rujukan antar lembar, dan `#NAME?` diuji; daftar panjang rumus di atas hanya teruji lewat jalur `recalculate()`.
