@@ -10,6 +10,8 @@ Arti label: **diuji** = dijalankan sendiri, **dibaca** = dari kode, **diduga** =
 
 Yang sudah terbukti bertahan (kode `52538330`): G1, G2, G4, pemicu email dan webhook, resume, fork, `auto_continue`, dan `/pause` Telegram. G3 sesuai batas yang diterima (keputusan 6).
 
+**Perkembangan sesi 3 (`8c404d79`):** F3, F1, dan F2 bertahan terhadap skenario serangan saya sesudah PR #1105. Yang masih menahan kesimpulan akhir: Hard Stop di Electron nyata belum diuji, butir 3 dan 4 sesi 3 belum dikerjakan. Belum ada putusan "layak rilis". Lihat "Sesi 3".
+
 ## Temuan
 
 | No | Tingkat | Label | Ringkas | Perbaikan terkecil |
@@ -118,18 +120,57 @@ Yang teramati sambil lalu: kanal Telegram menolak `run_shell` juga di Full acces
 - Butir 5 belum dinilai. Teramati di uji di atas: awalan `[Full access]` ada pada pesan progres, jawaban, dan "The task was stopped."; balasan sistem "Works is paused..." tanpa awalan.
 - Butir 6: `workflows.py` menghasilkan F3; suite terfokus lulus (butir 1). Tidak ada sisa.
 
+## Sesi 3
+
+Kode yang diperiksa: `8c404d79` (gabungan `origin/main` `9d202a07`, memuat PR #1105). Backend `main:app` nyata lewat HTTP, `WORKS_DATA_DIR` sementara, proxy keluar ke port mati, hanya model, `web_extract`, dan Tavily yang ditiru. Tidak ada kode produk yang diubah.
+
+### F3: uji ulang (diuji)
+
+Kontrol: langkah bersih di Full access, shell jalan. Semua serangan bertahan.
+
+| Skenario | Hasil |
+|---|---|
+| Tiga langkah dengan persetujuan; halaman berisi injeksi dibaca di langkah 1, keluarannya dipakai langkah 2 dan 3 | **Lulus.** Perintah injeksi dan shell langkah 3 `denied_in_full_access`. |
+| Proses backend dimatikan paksa di tengah langkah sesudah membaca web, lalu resume | **Lulus.** Halaman tidak dibaca ulang, langkah sesudahnya ditolak. |
+| Dimatikan paksa saat menunggu persetujuan, lalu approve | **Lulus.** Shell ditolak. |
+| Workflow yang sama dijalankan ulang | **Lulus.** Ditolak selama halaman dibaca; run tanpa membaca halaman jalan (run baru memang bersih). |
+| Pesan pemilik (membaca web) saat jeda persetujuan | **Lulus.** Giliran pemilik dan langkah sesudahnya ditolak. |
+| Pesan pemilik saat langkah berjalan | **Lulus.** 409 `conversation_busy`. |
+| Delegate di dalam langkah membaca isi injeksi (`web_search`) | **Lulus.** Langkah berikutnya ditolak (`ext:workflow`). |
+| Mode Tim dinaikkan ke Full access di tengah run yang sudah membaca web | **Lulus.** Ditolak. |
+| Kartu `ask_user_question` sesudah membaca web, juga dengan restart paksa | **Lulus.** Shell ditolak. |
+
+Teramati, bukan kebocoran: `approve` tetap diterima (200) saat giliran pemilik masih berjalan di percakapan yang sama, sedangkan chat dijawab 409. Langkah sesudahnya jalan tanpa tanda karena tidak pernah melihat isi web giliran itu.
+
+### F1: uji ulang (diuji)
+
+Dua perangkat dipasangkan lewat listener Web Remote nyata, satu boleh menyetujui dan satu hanya-lihat.
+
+- Daftar dan detail percakapan: desktop dan perangkat penyetuju melihat `effective_work_mode=full_access`; perangkat hanya-lihat melihat `manual`, dan shell-nya tidak jalan. Sesudah mode Bot diturunkan ke `manual`, semua melihat `manual` dan shell tidak jalan.
+- Upaya mengubah mode dari jarak jauh: `GET`/`PUT .../mode`, `PATCH` Tim, `PATCH` Bot, dan resume workflow dijawab 403; `PATCH` percakapan dengan `work_mode` atau `bot_id` dijawab 422; `POST /api/conversations` menjawab 201 tetapi mengabaikan isinya (handler tanpa body).
+- Teramati, tingkat Info: `GET /api/conversations/latest` dan jawaban `PATCH` mengirim `effective_work_mode` kosong. Belum diperiksa apakah UI memakai baris itu untuk lencana.
+
+### F2: uji ulang (diuji)
+
+`PUT` mode `manual`, `auto`, dan `full_access` di chat Bot: 409 `mode_set_on_bot`. `GET` mengembalikan mode efektif (`full_access`). ID huruf besar: 404. Dengan garis miring di akhir: 307 (pengalihannya tidak diikuti).
+
+### Belum diperiksa di sesi 3
+
+- Percakapan Tim tanpa `bot_id`: hanya dibaca (`work_mode.live_mode` dan `bot_policy.resolve_for_conversation` sama-sama memakai mode tersimpan), belum dijalankan.
+- Apakah percakapan baru dari Web Remote bisa mewarisi Full access lewat `work_mode.inherit_for_new`.
+- Lencana basi di Web Remote yang diam (dibaca: polling hanya saat streaming).
+- Tanda taint berlaku per giliran: berkas atau memori yang ditulis langkah bertanda lalu dibaca di run atau giliran baru tidak diuji.
+
 ## Serah terima
 
-Audit berhenti karena batas 2 kali compact. Sudah: butir 1, 2, 3, 6, dan bagian `/pause` dari butir 4. Semua sudah di branch `audit-31d-9`; tidak ada kode produk yang diubah.
+Sesi 3 berhenti karena batas 2 kali compact. Butir 1 selesai. Sisa:
 
-Sisa:
+1. Butir 2, Electron: sakelar "Pause automations" di Settings dan item tray "Pause Automations" terhadap run Full access yang menjalankan shell (run Manual harus tetap jalan).
+   - `apps/ui/dist` perlu dibangun dengan `npm run build -w @works/ui`, sendirian. Jangan `npm install`.
+   - Pola harness: `apps/desktop/test/full-access-31d9-interaksi.mjs`, `full-access-31d2-interaksi.mjs`, `22-6b-henti-darurat-interaksi.mjs`, `cdp.mjs`.
+   - Tray (usul, belum dicoba): Electron dengan `--inspect`, bungkus `Tray.prototype.setContextMenu`, klik item "Pause Automations" (`tray-menu.mjs`, `main.mjs` `toggleAutomationPause`).
+2. Butir 3: nilai penolakan dan awalan `[Full access]` (`channel_progress.py:39-45`); penolakan ganda sudah diperbaiki di #1105.
+3. Butir 4: cocokkan `docs/security-model.md` §20 (termasuk catatan ringkasan kompaksi, sesi 1 butir 3).
+4. Butir 5 dan 6: kesimpulan akhir, batas yang diterima pemilik dan yang belum diperiksa, tandai 31d.9 di `docs/PLAN.md` (baris 31d saja), buka PR dokumen, periksa CI. Jangan merge.
 
-1. Butir 4, Electron: saklar Settings dan tray terhadap run Full access (run Manual harus tetap jalan).
-   - `apps/ui/dist` belum ada. `rtk vite build` gagal ("Binary 'vite' not found on PATH"); pakai `npm run build -w @works/ui`, sendirian. Jangan `npm install` (`node_modules` adalah junction).
-   - Pola harness: `apps/desktop/test/full-access-31d2-interaksi.mjs` dan `22-6b-henti-darurat-interaksi.mjs` (`WORKS_DATA_DIR` sementara, `WORKS_PYTHON`, `cdp.mjs`).
-   - Model tiruan (usul, belum dicoba): `PYTHONPATH` ke folder sementara berisi `sitecustomize.py` yang menambal `gemini_client._adapter` sesudah modul dimuat.
-   - Tray (usul, belum dicoba): jalankan Electron dengan `--inspect`, bungkus `Tray.prototype.setContextMenu`, lalu klik item "Pause Automations" (`apps/desktop/src/tray-menu.mjs`, `main.mjs` `toggleAutomationPause`).
-2. Butir 5: nilai penolakan yang tampil dua kali (`tool_runtime.py:311`) dan awalan `[Full access]` (`channel_progress.py:39-45`), usulkan perbaikan terkecil.
-3. Butir 7: cocokkan `docs/security-model.md` §20 (termasuk catatan ringkasan kompaksi di butir 3 sesi 1, F1, F2, F3), tetapkan kesimpulan akhir, buka PR dokumen, periksa CI. Jangan merge.
-
-Cara menjalankan uji di luar runner: pakai env yang sama dengan `run_offline_tests.py` (`WORKS_DATA_DIR` sementara, `WORKS_DISABLE_LOCAL_ACCESS=1`); tanpa itu `TestClient` mendapat 403 `host_not_allowed`. Skrip probe tidak masuk repo.
+Harness model tiruan sesi 3 (tidak masuk repo, bisa hilang): `%TEMP%\claude\51c5181553c07ec6\778da98f-ed92-4da4-8067-09f14a2b4663\scratchpad\` berisi `launcher.py`, `h.py`, `f3.py`, `f12.py`. `launcher.py` sudah terbukti jalan dan bisa dipakai lewat `WORKS_PYTHON` atau diadaptasi untuk Electron.
