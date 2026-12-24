@@ -29,10 +29,16 @@ class ConversationStoreTests(unittest.TestCase):
             db.execute("UPDATE conversations SET ai_status = ? WHERE id = ?", ("idle" if name == "idle" else "awaiting_input", row["id"]))
             if kind:
                 db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES (?, ?, 't', '{}', ?)", (f"p-{name}", row["id"], json.dumps([{"kind": kind}])))
+        # Urutan waktu ditetapkan agar "percakapan terbaru" tidak bergantung pada jam.
+        for hour, name in enumerate(("idle", "none", "question", "approval")):
+            at = f"2026-01-01T0{hour}:00:00+00:00"
+            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (at, f"m-{name}"))
+            db.execute("UPDATE conversations SET last_message_at = ?, updated_at = ? WHERE id = ?", (at, at, ids[name]))
         rows = {row["id"]: row for row in chat_data.list_conversations()["conversations"]}
         self.assertEqual({name: rows[key].get("waiting_kind") for name, key in ids.items()}, {"approval": "approval", "question": "question", "none": "question", "idle": None})
         self.assertEqual(chat_data.get_conversation(ids["approval"])["waiting_kind"], "approval")
-        self.assertEqual(chat_data.latest_conversation()["waiting_kind"], rows[chat_data.latest_conversation()["id"]].get("waiting_kind"))
+        latest = chat_data.latest_conversation()
+        self.assertEqual((latest["id"], latest["waiting_kind"]), (ids["approval"], "approval"))
 
     def test_get_or_create_creates_then_finds(self) -> None:
         created = conversations.get_or_create_conversation(None)

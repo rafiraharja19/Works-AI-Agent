@@ -287,12 +287,12 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
   return (
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
-        <IconButton label={label} title={label} size={28} data-cross-team-activity-trigger="" data-no-drag="" className={cn("relative", className)}>
+        <IconButton label={label} title={label} size={28} data-cross-team-activity-trigger="" data-no-drag="" className={cn(waiting.length > 0 && "w-auto gap-1 px-2", className)}>
           {waiting.length > 0 ? (
             <>
               <StatusIcon state={top} aria-hidden="true" className="pointer-events-none" />
-              <span data-cross-team-activity-count="" aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text">
-                {waiting.length}
+              <span data-cross-team-activity-count="" aria-hidden="true" className={cn("text-caption font-semibold tabular-nums", top === "failed" ? "text-status-danger-text" : "text-status-warning-text")}>
+                {waiting.length > 99 ? "99+" : waiting.length}
               </span>
             </>
           ) : (

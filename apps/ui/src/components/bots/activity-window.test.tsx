@@ -168,6 +168,23 @@ describe("Activity window", () => {
     const trigger = screen.getByRole("button", { name: "Activity, 2 have a question for you, 1 failed" });
     expect(trigger.textContent).toBe("3");
     expect(trigger.getAttribute("title")).toBe("Activity, 2 have a question for you, 1 failed");
+    // Angka di samping ikon, tanpa lingkaran; tombol selebar isinya.
+    const count = trigger.querySelector("[data-cross-team-activity-count]")!;
+    expect(count.className).not.toMatch(/absolute|rounded-full|bg-/);
+    expect(count.className).toContain("text-status-warning-text");
+    expect(trigger.className).toMatch(/(^| )w-auto( |$)/);
+  });
+
+  it("caps the waiting count at 99+ and keeps the plain icon button when nothing waits", async () => {
+    stub({ "GET /api/bot-teams/t1/items": { items: Array.from({ length: 100 }, (_, i) => item({ id: `n${i}`, title: `Waiting ${i}` })) } });
+    const view = renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await waitFor(() => expect(view.container.ownerDocument.querySelector("[data-cross-team-activity-count]")?.textContent).toBe("99+"));
+    view.unmount();
+    vi.unstubAllGlobals();
+    stub({ "GET /api/bot-teams/t1/items": { items: [] }, "GET /api/bot-teams/t2/items": { items: [] } });
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    const idle = await screen.findByRole("button", { name: /^Activity/ });
+    expect(idle.className).not.toMatch(/(^| )w-auto( |$)/);
   });
 
   it("answers an Item in place by option or typed text, and never approves a permission here", async () => {

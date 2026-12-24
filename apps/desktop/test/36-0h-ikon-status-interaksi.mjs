@@ -241,7 +241,7 @@ print(json.dumps(general))
 
     const button = await ev(`(() => { const b = document.querySelector("[data-cross-team-activity-trigger]"); const r = b.getBoundingClientRect();
       return { w: Math.round(r.width), h: Math.round(r.height), text: b.textContent, label: b.getAttribute("aria-label"), title: b.title, icon: b.querySelector(".status-icon")?.dataset.status ?? null }; })()`);
-    check(`${suffix}: tombol Activity ikon berangka`, button.w <= 32 && /^\d+$/.test(button.text) && button.icon === "approval" && button.title === button.label, button);
+    check(`${suffix}: tombol Activity ikon berangka`, button.h === 28 && button.w <= 56 && /^\d+$/.test(button.text) && button.icon === "approval" && button.title === button.label, button);
 
     await size(1280, 1000);
     await sleep(400);

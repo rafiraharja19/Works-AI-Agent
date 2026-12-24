@@ -416,7 +416,7 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 - **AC-3** Item digabung di sini. Tiap baris berlabel asal: Item, Permission, Chat, Agent, atau Schedule.
 - **AC-4** Dibuka dari chat Bot: langsung tersaring ke Team Bot itu. Dari tab lain: semua Team.
 - **AC-5** Ditutup dengan X, Escape, atau klik di luar.
-- **AC-6** Tombolnya ikon berangka: jumlah yang menunggu dari semua Team. Ikonnya `StatusIcon` keadaan tertinggi di antara baris "Needs you"; tanpa yang menunggu, ikon Activity biasa tanpa angka. Label lengkap (jumlah per keadaan) ada di tooltip dan `aria-label`.
+- **AC-6** Tombolnya ikon berangka: jumlah yang menunggu dari semua Team. Ikonnya `StatusIcon` keadaan tertinggi di antara baris "Needs you"; tanpa yang menunggu, ikon Activity biasa tanpa angka. Angka berada di samping ikon (ikon 16 px, jarak 4 px, warna sama dengan ikon, tabular, maksimum "99+"), tanpa lingkaran; tinggi tombol 28 px, lebar mengikuti isi. Label lengkap (jumlah per keadaan) ada di tooltip dan `aria-label`.
 - **AC-7** Panel sesi tidak ikut terbuka dan hanya berisi kartu sesi.
 
 ### Ikon status (36.0h, pemilik 2026-12-23)
