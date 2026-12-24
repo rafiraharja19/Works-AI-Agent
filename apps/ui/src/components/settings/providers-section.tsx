@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Trail } from "@/components/trail";
 import { ChevronDown, ChevronRight, ChevronUp, MoreHorizontal, X, Cpu } from "lucide-react";
 import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,8 @@ import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { KeysSection } from "@/components/settings/keys-section";
+import { KeysSection, ProviderKeysRow, isLocalWithoutKeys } from "@/components/settings/keys-section";
+import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { GoogleSection } from "@/components/settings/google-section";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
 import { ProviderSheet } from "@/components/settings/provider-quick-add";
@@ -45,7 +48,7 @@ function toNumberOrNull(text: string): number | null {
 /** Form lama; di sheet (22.2-d) memakai tombol Save sebagai aksi utama sheet, dengan Back bila dibuka dari "Advanced…". */
 const SHEET_SUBMIT = "primary" as const; // aksi utama sheet (tampilan sendiri), bukan primary pane
 
-function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone: () => void; onBack?: () => void }) {
+function ProviderForm({ initial, onDone, onBack, inline = false }: { initial?: Provider; onDone: () => void; onBack?: () => void; /** Di halaman provider: tidak ada yang dibatalkan. */ inline?: boolean }) {
   const dev = useDeveloperMode(); // 14c: referensi env: hanya di Developer mode
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
@@ -133,9 +136,11 @@ function ProviderForm({ initial, onDone, onBack }: { initial?: Provider; onDone:
             Back
           </Button>
         ) : null}
-        <Button size={24} type="button" variant="secondary" onClick={onDone}>
-          Cancel
-        </Button>
+        {inline ? null : (
+          <Button size={24} type="button" variant="secondary" onClick={onDone}>
+            Cancel
+          </Button>
+        )}
         <Button size={24} type="submit" variant={SHEET_SUBMIT} disabled={busy || Number.isNaN(limit)}>
           {editing ? "Save changes" : "Add provider"}
         </Button>
@@ -150,77 +155,33 @@ function providerRejected(provider: Provider) {
   return provider.keys.length > 0 && provider.keys.every((key) => key.state === "disabled");
 }
 
-/** Kartu Providers (22.2-r, 25.8): baris paling banyak dua tombol (Edit atau Replace key, lalu menu ⋯). "Add provider" = satu-satunya primary pane. */
-function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
-  const dev = useDeveloperMode();
-  const queryClient = useQueryClient();
+const isLocalId = (id: string) => id === "ollama" || id === "lmstudio";
+
+function useLocalStatus(enabled: boolean) {
+  return useQuery({ queryKey: ["local-runtime-status"], queryFn: providersApi.localStatus, enabled, retry: false });
+}
+
+/** Kartu Providers (22.2-r, 25.8): tiap baris membuka halaman provider (T4). "Add provider" = satu-satunya primary pane. */
+function ProvidersCard({ autoOpen = false, onOpen }: { autoOpen?: boolean; onOpen: (id: string) => void }) {
   const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
-  const hasLocalProvider = Boolean(query.data?.some((provider) => provider.id === "ollama" || provider.id === "lmstudio"));
-  const localStatus = useQuery({
-    queryKey: ["local-runtime-status"],
-    queryFn: providersApi.localStatus,
-    enabled: hasLocalProvider,
-    retry: false,
-  });
-  const { busy, run } = useAction();
-  const [editing, setEditing] = useState<Provider | "new" | null>(autoOpen ? "new" : null);
+  const localStatus = useLocalStatus(Boolean(query.data?.some((provider) => isLocalId(provider.id))));
+  const [adding, setAdding] = useState(autoOpen);
   const connected = query.data?.filter((provider) => provider.enabled && provider.has_key && !providerRejected(provider)).length ?? 0;
-  const runtimeOf = (id: string) => localStatus.data?.find((item) => item.preset_id === id);
-  const canDesktopLmStudio = !isRemoteBrowser() && Boolean(window.works?.desktop?.openLmStudio);
   const allModels = modelsQuery.data ?? [];
 
-  async function openLmStudioApp() {
-    const opener = window.works?.desktop?.openLmStudio;
-    if (!opener) return;
-    const result = await opener();
-    if (!result.ok) {
-      toast.error(result.code === "not_installed" ? "LM Studio is not installed in its usual place." : "Works could not open LM Studio.");
-    }
-  }
-
-  async function refreshLmStudioModels(provider: Provider) {
-    const ok = await run(async () => {
-      const probe = await providersApi.probe({ kind: provider.kind, base_url: provider.base_url, api_key: null });
-      if (!probe.ok) {
-        throw new Error(probe.status === "not_reachable" ? "LM Studio is not running. Start it and try again." : probe.detail || "Could not refresh models.");
-      }
-      const existing = new Set(allModels.filter((item) => item.provider_id === provider.id).map((item) => item.model_id));
-      const added = probe.models.filter((id) => !existing.has(id));
-      for (const modelId of added) {
-        const caps = probe.catalog?.[modelId]?.capabilities ?? {};
-        await providersApi.saveModel(modelId, {
-          provider_id: provider.id,
-          remote_name: modelId,
-          capabilities: caps,
-          input_usd_per_mtok: 0,
-          output_usd_per_mtok: 0,
-        });
-      }
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["models"] }),
-        queryClient.invalidateQueries({ queryKey: ["local-runtime-status"] }),
-      ]);
-      toast.success(added.length ? `Added ${added.length} ${added.length === 1 ? "new model" : "new models"}` : "Models are up to date");
-    });
-    return ok;
-  }
-
   return (
-    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size={24} variant="primary" onClick={() => setEditing("new")}>Add provider</Button>}>
+    <PaneCard title="Providers" note={`${connected} connected`} actions={<Button size={24} variant="primary" onClick={() => setAdding(true)}>Add provider</Button>}>
       <QueryState query={query}>
-        <ul>
-          {query.data?.map((provider) => {
-            const rejected = providerRejected(provider);
-            const count = provider.keys.length;
-            const isLocal = provider.id === "ollama" || provider.id === "lmstudio";
-            const runtime = isLocal ? runtimeOf(provider.id) : undefined;
-            const localOff = isLocal && runtime !== undefined && !runtime.running;
-            const ollamaHasCloud =
-              provider.id === "ollama" &&
-              allModels.some((item) => item.provider_id === "ollama" && (item.model_id.endsWith("-cloud") || item.remote_name.endsWith("-cloud")));
-            const lmsInstalled = provider.id === "lmstudio" && Boolean(runtime?.installed);
-            const showLmsActions = lmsInstalled && canDesktopLmStudio;
+        {query.data?.map((provider) => {
+          const rejected = providerRejected(provider);
+          const count = provider.keys.length;
+          const isLocal = isLocalId(provider.id);
+          const runtime = isLocal ? localStatus.data?.find((item) => item.preset_id === provider.id) : undefined;
+          const localOff = isLocal && runtime !== undefined && !runtime.running;
+          const ollamaHasCloud =
+            provider.id === "ollama" &&
+            allModels.some((item) => item.provider_id === "ollama" && (item.model_id.endsWith("-cloud") || item.remote_name.endsWith("-cloud")));
             const detail = rejected
               ? `Key rejected. Replace it to use ${provider.name} models.`
               : isLocal
@@ -234,101 +195,21 @@ function ProvidersCard({ autoOpen = false }: { autoOpen?: boolean }) {
                   : provider.id === "gemini" && provider.builtin
                     ? "Any Gemini model works, listed or not"
                     : [`${count} ${count === 1 ? "key" : "keys"}`, count > 1 ? (provider.key_strategy === "priority" ? "main key first" : "rotates on limit") : null, provider.enabled ? null : "off"].filter(Boolean).join(" · ");
-            const canReset = provider.keys.some((key) => key.state !== "active");
-            return (
-              <li key={provider.id} className={ROW}>
-                <span aria-hidden className={`size-2 shrink-0 rounded-full ${rejected ? "bg-status-danger" : !localOff && provider.enabled && (provider.has_key || isLocal) ? "bg-success" : "bg-warning"}`} />
-                <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-medium"><ProviderLogo providerId={provider.id} />{provider.name}</span>
-                    <span className={`text-footnote ${rejected ? "text-destructive-text" : "text-muted-foreground"}`}>{detail}</span>
-                  </span>
-                  {count > 1 ? (
-                    <ul className="mt-1 space-y-1" aria-label={`Keys of ${provider.name}`}>
-                      {provider.keys.map((key, index) => (
-                        <li key={key.ref} className="flex flex-wrap items-center gap-2 text-footnote">
-                          {dev || key.ref.startsWith("secret:") ? <span className="font-mono text-muted-foreground">{key.ref}</span> : <span className="text-muted-foreground">{`Key ${index + 1}`}</span>}
-                          {key.state === "active" ? (
-                            <Badge tone={key.has_key ? "good" : "warn"}>{key.has_key ? "Ready" : "No key"}</Badge>
-                          ) : key.state === "cooldown" ? (
-                            <Badge tone="warn">{`Cooling down (${key.cooldown_seconds} s)`}</Badge>
-                          ) : (
-                            <Badge tone="bad">{`Disabled (${(key.reason ?? "rejected").replace("http_", "HTTP ")})`}</Badge>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-                <span className="ml-auto flex items-center gap-1.5">
-                  {isLocal ? <Badge tone="info">Local</Badge> : null}
-                  {ollamaHasCloud ? <Badge tone="neutral">Cloud</Badge> : null}
-                  <Button size={24} variant="secondary" onClick={() => setEditing(provider)}>
-                    {rejected ? "Replace key" : "Edit"}
-                  </Button>
-                  {canReset || !provider.builtin ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <IconButton size={28} label={`More actions for ${provider.name}`}>
-                          <MoreHorizontal />
-                        </IconButton>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {provider.id === "ollama" ? (
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              document.getElementById("ollama-catalog-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                            }}
-                          >
-                            Get models
-                          </DropdownMenuItem>
-                        ) : null}
-                        {showLmsActions ? (
-                          <>
-                            <DropdownMenuItem disabled={busy} onSelect={() => void openLmStudioApp()}>
-                              Open LM Studio
-                            </DropdownMenuItem>
-                            <DropdownMenuItem disabled={busy} onSelect={() => void refreshLmStudioModels(provider)}>
-                              Refresh models
-                            </DropdownMenuItem>
-                          </>
-                        ) : null}
-                        {canReset ? (
-                          <DropdownMenuItem
-                            disabled={busy}
-                            onSelect={async () => (await run(() => providersApi.resetKeys(provider.id), "Keys re-enabled")) && (await queryClient.invalidateQueries({ queryKey: ["providers"] }))}
-                          >
-                            Re-enable keys
-                          </DropdownMenuItem>
-                        ) : null}
-                        {!provider.builtin ? (
-                          <DropdownMenuItem
-                            disabled={busy}
-                            className="text-destructive-text"
-                            onSelect={async () => {
-                              if (!(await confirmAction(`"${provider.name}" and its models are deleted.`, { title: "Delete provider?", confirmLabel: "Delete", destructive: true }))) return;
-                              if (await run(() => providersApi.remove(provider.id), "Provider deleted")) {
-                                await Promise.all([
-                                  queryClient.invalidateQueries({ queryKey: ["providers"] }),
-                                  queryClient.invalidateQueries({ queryKey: ["models"] }),
-                                  queryClient.invalidateQueries({ queryKey: ["roles"] }),
-                                  queryClient.invalidateQueries({ queryKey: ["setup-status"] }),
-                                ]);
-                              }
-                            }}
-                          >
-                            Delete…
-                          </DropdownMenuItem>
-                        ) : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : null}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        {editing ? <ProviderSheet key={editing === "new" ? "new" : editing.id} target={editing} onClose={() => setEditing(null)} renderForm={(options) => <ProviderForm {...options} />} /> : null}
+          return (
+            <Row
+              key={provider.id}
+              icon={<ProviderLogo providerId={provider.id} />}
+              label={provider.name}
+              description={<span className={rejected ? "text-destructive-text" : undefined}>{detail}</span>}
+              onClick={() => onOpen(provider.id)}
+            >
+              {rejected ? <Badge tone="bad">Failed</Badge> : null}
+              {isLocal ? <Badge tone="info">Local</Badge> : null}
+              {ollamaHasCloud ? <Badge tone="neutral">Cloud</Badge> : null}
+            </Row>
+          );
+        })}
+        {adding ? <ProviderSheet onClose={() => setAdding(false)} renderForm={(options) => <ProviderForm {...options} />} /> : null}
       </QueryState>
     </PaneCard>
   );
@@ -906,6 +787,136 @@ function RolesCard({ onSetPrice }: { onSetPrice: (entry: ModelEntry) => void }) 
   );
 }
 
+/** Halaman satu provider (T4): kunci, model, pengaturan, lalu hapus di paling bawah. */
+function ProviderPage({ id, ui, onRemoved, catalog }: { id: string; ui: ModelsUi; onRemoved: () => void; /** Katalog unduhan Ollama. */ catalog?: ReactNode }) {
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
+  const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
+  const roles = useQuery({ queryKey: ["roles"], queryFn: providersApi.roles });
+  const localStatus = useLocalStatus(id === "lmstudio");
+  const { busy, run } = useAction();
+  const [importing, setImporting] = useState(false);
+  const [mountedAtMs] = useState(() => Date.now());
+  const provider = query.data?.find((item) => item.id === id);
+  const models = (modelsQuery.data ?? []).filter((model) => model.provider_id === id);
+  const usedBy = (modelId: string) => Object.entries(roles.data ?? {}).filter(([, ids]) => ids.includes(modelId)).map(([role]) => ROLE_SHORT[role] ?? role);
+  const showLmsActions = id === "lmstudio" && Boolean(localStatus.data?.find((item) => item.preset_id === id)?.installed) && !isRemoteBrowser() && Boolean(window.works?.desktop?.openLmStudio);
+
+  async function openLmStudioApp() {
+    const opener = window.works?.desktop?.openLmStudio;
+    if (!opener) return;
+    const result = await opener();
+    if (!result.ok) {
+      toast.error(result.code === "not_installed" ? "LM Studio is not installed in its usual place." : "Works could not open LM Studio.");
+    }
+  }
+
+  async function refreshLmStudioModels(provider: Provider) {
+    const ok = await run(async () => {
+      const probe = await providersApi.probe({ kind: provider.kind, base_url: provider.base_url, api_key: null });
+      if (!probe.ok) {
+        throw new Error(probe.status === "not_reachable" ? "LM Studio is not running. Start it and try again." : probe.detail || "Could not refresh models.");
+      }
+      const existing = new Set((queryClient.getQueryData<ModelEntry[]>(["models"]) ?? []).filter((item) => item.provider_id === provider.id).map((item) => item.model_id));
+      const added = probe.models.filter((id) => !existing.has(id));
+      for (const modelId of added) {
+        const caps = probe.catalog?.[modelId]?.capabilities ?? {};
+        await providersApi.saveModel(modelId, {
+          provider_id: provider.id,
+          remote_name: modelId,
+          capabilities: caps,
+          input_usd_per_mtok: 0,
+          output_usd_per_mtok: 0,
+        });
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["models"] }),
+        queryClient.invalidateQueries({ queryKey: ["local-runtime-status"] }),
+      ]);
+      toast.success(added.length ? `Added ${added.length} ${added.length === 1 ? "new model" : "new models"}` : "Models are up to date");
+    });
+    return ok;
+  }
+
+  async function remove(target: Provider) {
+    if (!(await confirmAction(`"${target.name}" and its models are deleted.`, { title: "Remove provider?", confirmLabel: "Remove", destructive: true }))) return;
+    if (!(await run(() => providersApi.remove(target.id), "Provider removed"))) return;
+    onRemoved();
+    await Promise.all(["providers", "models", "roles", "setup-status"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  }
+
+  if (!provider) {
+    return (
+      <QueryState query={query}>
+        <p className="text-callout text-muted-foreground">This provider no longer exists.</p>
+      </QueryState>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {isLocalWithoutKeys(provider) ? null : (
+        <PaneCard title="API keys" note="Encrypted on this computer and never shown again.">
+          <ul>
+            <ProviderKeysRow provider={provider} allProviders={query.data ?? []} open onOpenImport={() => setImporting(true)} fetchedAtMs={query.dataUpdatedAt || mountedAtMs} />
+          </ul>
+        </PaneCard>
+      )}
+      <PaneCard
+        title={`Models from ${provider.name}`}
+        icon={<ProviderLogo providerId={provider.id} />}
+        note="USD per M tokens, in / out"
+      >
+        {models.length ? (
+          <ul>
+            {models.map((model) => (
+              <ModelRow key={model.model_id} model={model} roles={usedBy(model.model_id)} open={ui.open === model.model_id} onToggle={() => ui.setOpen(ui.open === model.model_id ? null : model.model_id)}>
+                <ModelDetail providers={query.data ?? []} initial={model} usedBy={usedBy(model.model_id)} onDone={() => ui.setOpen(null)} />
+              </ModelRow>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-5 py-3 text-callout text-muted-foreground">No models yet.</p>
+        )}
+      </PaneCard>
+      {catalog}
+      <PaneCard title="Provider settings">
+        {showLmsActions ? (
+          <Row label="LM Studio">
+            <Button size={24} variant="secondary" disabled={busy} onClick={() => void openLmStudioApp()}>
+              Open LM Studio
+            </Button>
+            <Button size={24} variant="secondary" disabled={busy} onClick={() => void refreshLmStudioModels(provider)}>
+              Refresh models
+            </Button>
+          </Row>
+        ) : null}
+        {/* Kunci berubah lewat kartu di atas: form dibuat ulang agar simpan tidak menulis referensi lama. */}
+        <ProviderForm key={[provider.api_key_ref, ...(provider.extra_key_refs ?? [])].join(" ")} initial={provider} inline onDone={() => undefined} />
+      </PaneCard>
+      {provider.builtin ? null : (
+        <PaneCard title="Remove">
+          <Row label="Remove this provider" description="Its models are removed too.">
+            <Button size={24} variant="secondary" className="text-destructive-text" disabled={busy} onClick={() => void remove(provider)}>
+              Remove
+            </Button>
+          </Row>
+        </PaneCard>
+      )}
+      <KeyImportDialog provider={importing ? provider : null} onClose={() => setImporting(false)} onImported={() => undefined} />
+    </div>
+  );
+}
+
+/** Jejak header halaman provider (pola `TeamsTrail`). */
+export function ProviderTrail() {
+  const navigate = useNavigate();
+  const { provider: id } = useSearch({ strict: false }) as { provider?: string };
+  const query = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
+  const name = query.data?.find((item) => item.id === id)?.name ?? "Provider";
+  return <Trail crumbs={[{ label: "Models & keys", onClick: () => void navigate({ to: "/settings", search: { section: "models" } }) }, { label: name }]} />;
+}
+
 type Segment = "pm" | "roles" | "keys" | "google";
 const SEGMENTS: Array<{ value: Segment; label: string }> = [
   { value: "pm", label: "Providers & models" },
@@ -915,7 +926,7 @@ const SEGMENTS: Array<{ value: Segment; label: string }> = [
 ];
 
 /** Pane Models & keys (22.2-r): segmented control di puncak, satu segmen tampil sekaligus; bawaan Providers & models. `initialSegment` datang dari `?section=keys` atau hasil Search settings. */
-export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openAdd = false }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean }) {
+export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openAdd = false, providerId, onProviderChange }: { initialSegment?: Segment; onSegmentChange?: (segment: Segment) => void; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean; /** Halaman provider yang dibuka. */ providerId?: string; onProviderChange?: (id?: string) => void }) {
   const queryClient = useQueryClient();
   const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
@@ -960,20 +971,20 @@ export function ProvidersSection({ initialSegment = "pm", onSegmentChange, openA
     }
   }
 
+  const ollamaCatalog = <OllamaCatalogCard registeredIds={ollamaRegistered} onModelReady={registerOllamaModel} onChooseRole={() => setSegment("roles")} />;
+
+  if (providerId) {
+    return <ProviderPage key={providerId} id={providerId} ui={ui} onRemoved={() => onProviderChange?.()} catalog={providerId === "ollama" ? ollamaCatalog : null} />;
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <SegmentedControl<Segment> variant="pane" label="Models and keys" value={segment} onChange={setSegment} options={SEGMENTS} className="self-start" />
       {segment === "pm" ? (
         <>
-          <ProvidersCard autoOpen={openAdd} />
+          <ProvidersCard autoOpen={openAdd} onOpen={(id) => onProviderChange?.(id)} />
           <ModelsCard ui={ui} />
-          {hasOllama ? (
-            <OllamaCatalogCard
-              registeredIds={ollamaRegistered}
-              onModelReady={registerOllamaModel}
-              onChooseRole={() => setSegment("roles")}
-            />
-          ) : null}
+          {hasOllama ? ollamaCatalog : null}
           <CatalogCard />
         </>
       ) : segment === "roles" ? (

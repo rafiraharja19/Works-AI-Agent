@@ -221,26 +221,14 @@ describe("Models card: accordion", () => {
 });
 
 describe("Providers card and catalog frame", () => {
-  it("puts Enabled switch at the top of Edit provider dialog and states up to 49 extra keys (25c.1)", async () => {
+  it("puts Enabled switch at the top of the provider settings and states up to 49 extra keys (25c.1)", async () => {
     backend([]);
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Alpha")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
-    const enabledSwitch = within(dialog).getByRole("switch", { name: "Enabled" });
-    const idInput = within(dialog).getByLabelText("ID");
+    renderWithApp(<ProvidersSection providerId="alpha" />);
+    const enabledSwitch = await screen.findByRole("switch", { name: "Enabled" });
+    const idInput = screen.getByLabelText("ID");
     expect((enabledSwitch.compareDocumentPosition(idInput) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
-    expect(within(dialog).getByText(/up to 49/)).toBeTruthy();
-    expect(within(dialog).queryByText(/up to 7/)).toBeNull();
-  });
-
-  it("keeps provider rows to two buttons and Delete… in the ⋯ menu", async () => {
-    backend([]);
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Alpha")).closest("li") as HTMLElement;
-    expect(within(row).getAllByRole("button").length).toBeLessThanOrEqual(2);
-    fireEvent.keyDown(within(row).getByRole("button", { name: "More actions for Alpha" }), { key: "Enter" });
-    expect(await screen.findByRole("menuitem", { name: "Delete…" })).toBeTruthy();
+    expect(screen.getByText(/up to 49/)).toBeTruthy();
+    expect(screen.queryByText(/up to 7/)).toBeNull();
   });
 
   it("shows live Model catalog card: fresh, refresh, auto-refresh toggle, failed fallback, and Old badge", async () => {

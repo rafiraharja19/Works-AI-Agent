@@ -15,7 +15,7 @@ import { BrowserSection } from "@/components/settings/browser-section";
 import { DeveloperSection } from "@/components/settings/developer-section";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
 import { NotificationsSection } from "@/components/settings/notifications-section";
-import { ProvidersSection } from "@/components/settings/providers-section";
+import { ProvidersSection, ProviderTrail } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { TeamSection } from "@/components/settings/team-section";
@@ -35,9 +35,17 @@ const MODELS_SEGMENTS: readonly string[] = ["pm", "roles", "keys", "google"];
 
 /** Pane Models & keys (22.2-r): segmen aktif ada di URL (`?section=models&seg=keys`) supaya tautan dan Search settings membuka segmen yang benar. */
 function ModelsAndKeys() {
-  const { seg, add } = Route.useSearch();
+  const { seg, add, provider } = Route.useSearch();
   const router = useRouter();
-  return <ProvidersSection initialSegment={seg} openAdd={add} onSegmentChange={(next) => void router.navigate({ to: "/settings", search: { section: "models", seg: next }, replace: true })} />;
+  return (
+    <ProvidersSection
+      initialSegment={seg}
+      openAdd={add}
+      providerId={provider}
+      onProviderChange={(id) => void router.navigate({ to: "/settings", search: id ? { section: "models", provider: id } : { section: "models" } })}
+      onSegmentChange={(next) => void router.navigate({ to: "/settings", search: { section: "models", seg: next }, replace: true })}
+    />
+  );
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
@@ -76,7 +84,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean; team?: string; bot?: string } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean; team?: string; bot?: string; provider?: string } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -86,6 +94,7 @@ export const Route = createFileRoute("/settings")({
     const section = PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id;
     // add=1 (banner "Finish setup", P-03) membuka sheet Add provider di segmen Providers & models.
     if (section === "models" && (search.add === "1" || search.add === 1 || search.add === true)) return { section, seg: "pm", add: true };
+    if (section === "models" && typeof search.provider === "string" && search.provider) return { section, provider: search.provider };
     // Sub-halaman Teams & bots: `team`, lalu `bot` di dalamnya (bot tanpa team diabaikan).
     if (section === "teams" && search.team) return { section, team: String(search.team), ...(search.bot ? { bot: String(search.bot) } : {}) };
     return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
@@ -117,21 +126,22 @@ function SettingsRoute() {
 }
 
 function SettingsPage() {
-  const { section, seg, team, bot } = Route.useSearch();
+  const { section, seg, team, bot, provider } = Route.useSearch();
   const router = useRouter();
   // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
   useEffect(() => {
     const params = new URLSearchParams(router.history.location.search);
-    if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: { section, seg, team, bot }, replace: true });
-  }, [router, section, seg, team, bot]);
+    if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: { section, seg, team, bot, provider }, replace: true });
+  }, [router, section, seg, team, bot, provider]);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const devMode = useDeveloperMode();
   const panes = useMemo(() => PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode)), [devMode]);
   // section=developer tanpa Developer mode membuka Diagnostics (saklar disorot di sana).
   const active = panes.find((pane) => pane.id === (section === "developer" && !devMode ? "diagnostics" : section)) ?? panes[0];
   const Active = active.component;
-  // Kedalaman di Teams & bots: daftar (0) → Team (1) → Bot (2).
-  const page = `${active.id}/${team ?? ""}/${bot ?? ""}`;
+  // Kedalaman sub-halaman: daftar (0) → Team atau provider (1) → Bot (2).
+  const sub = team ?? provider;
+  const page = `${active.id}/${sub ?? ""}/${bot ?? ""}`;
   const [query, setQuery] = useState("");
   const [sources, setSources] = useState<Record<string, string> | null>(null);
   const [cursor, setCursor] = useState(0);
@@ -151,7 +161,7 @@ function SettingsPage() {
     const before = shownPage.current;
     if (before === page) return;
     shownPage.current = page;
-    if (active.id !== "teams" || !before.startsWith("teams/")) return;
+    if (!before.startsWith(`${active.id}/`)) return;
     const depth = (key: string) => key.split("/").filter(Boolean).length;
     if (body.current) body.current.scrollTop = depth(page) < depth(before) ? (scrollAt.current.get(page) ?? 0) : 0;
   }, [page, active.id]);
@@ -242,6 +252,7 @@ function SettingsPage() {
       setSheet(false);
       sheetToggle.current?.focus();
     } else if (active.id === "teams" && team) void router.navigate({ to: "/settings", search: bot ? { section: "teams", team } : { section: "teams" } });
+    else if (active.id === "models" && provider) void router.navigate({ to: "/settings", search: { section: "models" } });
     else close();
   };
   useEffect(() => {
@@ -360,14 +371,14 @@ function SettingsPage() {
             </IconButton>
             <UnstyledButton type="button" onClick={close} className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 hover:bg-surface-2 hover:text-foreground">
               <ArrowLeft aria-hidden="true" className="icon-sm" />
-              <span className={cn(team && "sr-only")}>Back to app</span>
+              <span className={cn(sub && "sr-only")}>Back to app</span>
             </UnstyledButton>
           </div>
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2">
             {/* < md di halaman rincian: hanya induk langsung dan halaman aktif (N-8). */}
-            <h1 ref={heading} tabIndex={-1} className={cn("m-0 text-callout font-normal outline-none", team && "max-md:sr-only")}>Settings</h1>
-            <ChevronRight aria-hidden="true" className={cn("icon-sm shrink-0", team && "max-md:hidden")} />
-            {active.id === "teams" ? <TeamsTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
+            <h1 ref={heading} tabIndex={-1} className={cn("m-0 text-callout font-normal outline-none", sub && "max-md:sr-only")}>Settings</h1>
+            <ChevronRight aria-hidden="true" className={cn("icon-sm shrink-0", sub && "max-md:hidden")} />
+            {active.id === "teams" ? <TeamsTrail /> : active.id === "models" && provider ? <ProviderTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
           </nav>
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">

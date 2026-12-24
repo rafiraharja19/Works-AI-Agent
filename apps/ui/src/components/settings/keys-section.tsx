@@ -50,7 +50,7 @@ const KEY_TEXT: Record<string, { label: string; hint: string }> = {
 /** Kunci bawaan yang milik penyedia model → `provider_id` untuk logo (30.5b); layanan pencarian/token agen tanpa logo. */
 const KEY_PROVIDER: Record<string, string> = { gemini_api_key: "gemini", groq_api_key: "groq", anthropic_api_key: "anthropic" };
 
-function isLocalWithoutKeys(provider: Provider): boolean {
+export function isLocalWithoutKeys(provider: Provider): boolean {
   if (provider.keys.length > 0 || provider.api_key_ref) return false;
   if (provider.id === "ollama" || provider.id === "lmstudio") return true;
   if (provider.base_url && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(provider.base_url)) return true;
@@ -107,8 +107,42 @@ function useCooldownClock(active: boolean): number {
   return nowMs;
 }
 
-/** Baris provider yang dapat dibuka menjadi daftar kunci pool (25.9, mockup-fase-25-34.html tab D1). */
-function ProviderKeysRow({
+/** Nama rahasia di penyimpanan untuk sebuah referensi kunci (`env:NAMA` membaca rahasia GUI `nama`); null bila tak bisa diisi dari aplikasi. */
+function secretNameOf(ref: string): string | null {
+  const name = ref.startsWith("secret:") ? ref.slice(7) : ref.startsWith("env:") ? ref.slice(4).toLowerCase() : "";
+  return SECRET_NAME_PATTERN.test(name) ? name : null;
+}
+
+/** Isi nilai baru untuk satu referensi kunci; nilai tersimpan tidak pernah dibaca. */
+function ReplaceKeyForm({ name, label, onDone }: { name: string; label: string; onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction();
+  const [value, setValue] = useState("");
+  return (
+    <form
+      className="flex basis-full flex-wrap gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!value.trim()) return;
+        if (await run(() => secretsApi.save(name, value.trim()), "Key saved")) {
+          onDone();
+          await Promise.all(["providers", "secrets", "setup-status"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+        }
+      }}
+    >
+      <input className={`${inputClass} min-w-0 flex-1`} type="password" autoComplete="off" placeholder="Paste the key" aria-label={`New value for ${label}`} value={value} onChange={(event) => setValue(event.target.value)} />
+      <Button size={24} type="submit" variant="secondary" disabled={busy || !value.trim()}>
+        Save key
+      </Button>
+      <Button size={24} type="button" variant="secondary" onClick={onDone}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
+/** Baris provider yang dapat dibuka menjadi daftar kunci pool (25.9, mockup-fase-25-34.html tab D1). Tanpa `onToggle` (halaman provider) daftar selalu terbuka dan tiap kunci bisa diganti. */
+export function ProviderKeysRow({
   provider,
   allProviders,
   open,
@@ -119,7 +153,7 @@ function ProviderKeysRow({
   provider: Provider;
   allProviders: Provider[];
   open: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   onOpenImport: (provider: Provider) => void;
   fetchedAtMs: number;
 }) {
@@ -128,6 +162,7 @@ function ProviderKeysRow({
   const panelId = useId();
   const { busy, run } = useAction();
   const [showAll, setShowAll] = useState(false);
+  const [replacing, setReplacing] = useState<string | null>(null);
 
   const hasCoolingInData = provider.keys.some((key) => key.state === "cooldown");
   const nowMs = useCooldownClock(hasCoolingInData);
@@ -248,29 +283,37 @@ function ProviderKeysRow({
     }
   }
 
+  const title = (
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            <ProviderLogo providerId={provider.id} />
+            {provider.name}
+          </span>
+          <span className="text-footnote text-muted-foreground">{subtitleParts.join(" · ")}</span>
+        </span>
+  );
+
   return (
     <li className="border-t-[0.5px] border-border first:border-t-0">
       <div className="flex flex-wrap items-center gap-2 px-3.5 py-[9px] text-callout">
-        <UnstyledButton
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-          className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-control py-0.5 text-left hover:text-foreground"
-        >
-          {open ? (
-            <ChevronDown className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
-          ) : (
-            <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
-          )}
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="inline-flex items-center gap-1.5 text-foreground">
-              <ProviderLogo providerId={provider.id} />
-              {provider.name}
-            </span>
-            <span className="text-footnote text-muted-foreground">{subtitleParts.join(" · ")}</span>
-          </span>
-        </UnstyledButton>
+        {onToggle ? (
+          <UnstyledButton
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={onToggle}
+            className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-control py-0.5 text-left hover:text-foreground"
+          >
+            {open ? (
+              <ChevronDown className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
+            ) : (
+              <ChevronRight className="icon-sm shrink-0 text-muted-foreground" aria-hidden />
+            )}
+            {title}
+          </UnstyledButton>
+        ) : (
+          <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 py-0.5">{title}</div>
+        )}
         {collapsedHint ? <span className="font-mono text-footnote text-muted-foreground">{collapsedHint}</span> : null}
         {!hasAnyKey ? (
           <Badge>Not set</Badge>
@@ -359,6 +402,11 @@ function ProviderKeysRow({
                       {calls} {calls === 1 ? "call" : "calls"}
                     </span>
                     <span className="shrink-0 tabular-nums text-muted-foreground">{formatCompactTokens(tokens)} tokens</span>
+                    {!onToggle && secretNameOf(key.ref) ? (
+                      <Button size={24} variant="secondary" aria-expanded={replacing === key.ref} aria-label={`${key.has_key ? "Replace" : "Add"} key ${hintLabel}`} onClick={() => setReplacing((current) => (current === key.ref ? null : key.ref))}>
+                        {key.has_key ? "Replace key" : "Add key"}
+                      </Button>
+                    ) : null}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <IconButton size={28} label={`More actions for key ${hintLabel}`}>
@@ -371,6 +419,7 @@ function ProviderKeysRow({
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    {replacing === key.ref ? <ReplaceKeyForm name={secretNameOf(key.ref)!} label={`key ${hintLabel}`} onDone={() => setReplacing(null)} /> : null}
                   </li>
                 );
               })}
