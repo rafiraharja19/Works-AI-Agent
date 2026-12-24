@@ -1,7 +1,7 @@
 # Fase 34.18d: alat baca di tab berkas
 
 Acuan: `docs/design/rencana-pratinjau-berkas-tab.md` (§4, baris 34.18d di §5) dan `docs/design/mockup-pratinjau-berkas-tab.html`.
-Branch `fase-34-18d-alat-baca`. Sesi 1 selesai (kode dan tes). Sesi 2 belum: Electron, screenshot, PR, CI.
+Branch `fase-34-18d-alat-baca`. Sesi 1 (kode dan tes) dan sesi 2 (Electron, screenshot, PR #1118) selesai. Menunggu `ci-ok` dan persetujuan merge dari pemilik.
 
 ## Sesi 1: yang selesai
 
@@ -38,10 +38,9 @@ Tidak ada IPC baru.
 - Saat Word wrap mati, nomor baris ikut tergulir ke samping.
 - Modal pratinjau di chat masih memuat gambar internet dari Markdown (perilaku lama, di luar cakupan). Diagram Mermaid belum diperiksa soal pemuatan sumber luar.
 
-## Untuk sesi 2 (tidak bisa dibuktikan di jsdom)
+## Sesi 2: hasil
 
-- Warna sorot cari di terang dan gelap.
-- Outline mengambang pada 720 px; tanpa gulir samping pada 720 px saat Word wrap menyala.
-- Gulir samping saat Word wrap mati, di Source, kode, dan Changes.
-- Gambar relatif (PNG dan SVG) benar-benar tampil di Electron.
-- `Ctrl+F` dan `Ctrl+Shift+V` hanya bekerja saat fokus di tab berkas, tidak merebut chat, terminal, atau browser.
+- `..` pada tautan: tes gagal dulu (2), lalu lulus. Vitest terkait 793/793 (88 berkas), typecheck exit 0, ESLint 0 galat (3 peringatan lama), build UI exit 0.
+- Electron: `apps/desktop/test/34-18d-alat-baca-interaksi.mjs`, 63/63 LULUS. Berkas sekitar 195 ribu karakter (Source, Preview, Table) memberi hasil di bawah 3 detik.
+- Screenshot gelap dan terang diperiksa terhadap mockup; gambar tidak di-commit.
+- Tidak diperiksa di Electron: cari di tampilan Changes (tercakup Vitest), gulir samping Changes saat Word wrap mati.
