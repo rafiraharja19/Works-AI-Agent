@@ -16,7 +16,7 @@ import { memoryApi, type Memory } from "@/lib/knowledge-api";
 import { UnstyledButton } from "@/components/ui/unstyled";
 
 type SearchEntry = {
-  /** `memory`: hasil dari memori agent (membuka Knowledge); bawaan percakapan. */
+  /** `memory`: hasil dari memori agent (membuka rinciannya di Memory); bawaan percakapan. */
   kind?: "conversation" | "memory";
   conversationId: string;
   title: string | null;
@@ -201,7 +201,7 @@ export function ChatHistorySearchModal({
   const handleSelect = async (result: SearchEntry) => {
     if (result.kind === "memory") {
       onOpenChange(false);
-      void navigate({ to: "/knowledge", search: { tab: "memory" } });
+      void navigate({ to: "/memory/$id", params: { id: result.conversationId.slice("memory:".length) } });
       return;
     }
     await onSelect(result.conversationId, result.messageId);
