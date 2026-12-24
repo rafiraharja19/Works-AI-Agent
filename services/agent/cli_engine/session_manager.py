@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Optional
 
-from cli_engine import auth_env, permissions
+from cli_engine import auth_env, permissions, project_hooks
 from cli_engine.base import EngineError, EngineSession, SessionSpec
 from cli_engine.events import EngineEvent
 from cli_engine.registry import Registry, registry as default_registry
@@ -123,7 +123,8 @@ class SessionManager:
             failure = "engine_error"
         finally:
             lost = lost or failure == "session_not_found"
-            if finished and failure is None and not lost and not entry.cancelled.is_set():
+            changed = entry.key[-1] != (project_hooks.blocked(spec.cwd) is None)  # temuan muncul selagi giliran jalan: tutup sesi
+            if finished and failure is None and not lost and not changed and not entry.cancelled.is_set():
                 self._release(conversation_id, entry)
             else:  # galat, batal, atau pemanggil berhenti membaca
                 await self._discard(conversation_id, entry)
@@ -137,7 +138,8 @@ class SessionManager:
                 yield EngineEvent("turn_done", {"reason": "error"})
 
     async def _claim(self, conversation_id: str, engine_id: str, spec: SessionSpec) -> _Entry:
-        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions, spec.builtin_tools)
+        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions, spec.builtin_tools,
+               project_hooks.blocked(spec.cwd) is None)  # status folder berubah = sesi baru; harus tetap di akhir
         entry = self._entries.get(conversation_id)
         if entry is not None:
             if entry.busy:

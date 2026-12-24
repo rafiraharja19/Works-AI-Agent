@@ -6,6 +6,14 @@
 - Panggilan model nyata: 4 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
+## Sesi 4a-3: hook saat tersambung, pencarian CLI, uji nyata (2026-12-24)
+
+### Hook proyek saat tersambung: ditutup
+
+- Folder dengan temuan `project_hooks.blocked` memakai `setting_sources=["user"]`; status folder ikut kunci sesi, dan sesi ditutup bila temuan muncul selagi giliran jalan.
+- `CLAUDE.md`, skill, dan permissions proyek folder itu ikut tidak dimuat sampai folder dipercaya.
+- Terbukti dengan CLI asli 2.1.357, adapter dan `session_manager` asli, API tiruan, `CLAUDE_CONFIG_DIR` sementara: kontrol (sumber lama) menjalankan hook `SessionStart` dan `UserPromptSubmit` dan mengirim `CLAUDE.md`; dengan perbaikan keduanya tidak jalan dan `CLAUDE.md` tidak terkirim.
+
 ## Sesi 4a-2: penjaga `PreToolUse` dan pemeriksa hook proyek (2026-12-24)
 
 ### Temuan yang harus diputuskan sebelum mesin boleh menyala

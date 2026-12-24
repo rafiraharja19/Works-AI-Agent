@@ -62,15 +62,16 @@ def _base_env() -> dict[str, str]:
 
 
 def build_options(spec: SessionSpec) -> dict[str, Any]:
-    """Opsi ``ClaudeAgentOptions``. ``setting_sources`` = konfigurasi CLI pemilik ikut berlaku (ADR, keputusan 4)."""
+    """Opsi ``ClaudeAgentOptions``. Konfigurasi CLI pemilik selalu ikut; setting folder proyek hanya bila bersih (ADR, keputusan 4 dan 16)."""
     preset: dict[str, str] = {"type": "preset", "preset": "claude_code"}
     if spec.append_instructions:
         preset["append"] = spec.append_instructions
-    builtin = spec.builtin_tools and project_hooks.blocked(spec.cwd) is None  # tanpa folder kerja = temuan
+    clean = project_hooks.blocked(spec.cwd) is None  # tanpa folder kerja = temuan
     return {
-        "tools": list(BUILTIN_TOOLS) if builtin else [],
+        "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
-        "setting_sources": ["user", "project", "local"],
+        # Hook SessionStart/UserPromptSubmit proyek jalan tanpa kartu saat tersambung; ``CLAUDE.md`` proyek ikut tidak dimuat.
+        "setting_sources": ["user", "project", "local"] if clean else ["user"],
         "system_prompt": preset,
         "include_partial_messages": True,
         "permission_mode": "plan" if spec.read_only else _PERMISSION_MODES.get(spec.mode, "default"),

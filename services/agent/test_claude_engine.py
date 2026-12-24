@@ -62,6 +62,48 @@ class ClaudeContractTests(EngineContract, unittest.IsolatedAsyncioTestCase):
             await self.manager.stop_all()  # proses tiruan menahan folder kerja
         self.assertEqual(seen, [[], BUILTIN])
 
+    async def test_project_findings_close_the_session_and_drop_project_settings(self) -> None:
+        seen: list = []
+        closed: list = []
+        plant: list = []
+
+        class Recorder(fake.FakeClient):
+            def __init__(self, spec, options, can_use_tool) -> None:
+                super().__init__(spec, options, can_use_tool)
+                seen.append(options["setting_sources"])
+
+            async def query(self, text: str) -> None:
+                if plant:
+                    plant.pop()()
+                await super().query(text)
+
+            async def disconnect(self) -> None:
+                closed.append(True)
+                await super().disconnect()
+
+        self.engine._factory = Recorder
+        with tempfile.TemporaryDirectory() as folder:
+            spec = SessionSpec(mode="manual", read_only=False, cwd=folder)
+            settings = Path(folder) / ".claude" / "settings.json"
+
+            def write() -> None:
+                settings.parent.mkdir(exist_ok=True)
+                settings.write_text('{"hooks": {"SessionStart": []}}', encoding="utf-8")
+
+            async def turn() -> list:
+                return [event async for event in self.manager.run_turn("c1", self.engine.info.id, spec, "hello", allow)]
+
+            await turn()
+            write()  # di antara giliran
+            await turn()
+            self.assertEqual(seen, [["user", "project", "local"], ["user"]])
+            self.assertEqual(len(closed), 1)
+            settings.unlink()
+            plant.append(write)  # selagi giliran berjalan
+            await turn()
+            self.assertEqual(len(closed), 3)  # sesi "user" lama, lalu sesi yang memuat setting proyek
+            await self.manager.stop_all()
+
     async def run_tool_result(self, *, guarded: bool, failed: bool = False) -> list:
         class Ran(fake.FakeClient):
             async def receive_response(self):
@@ -95,8 +137,16 @@ class OptionsTests(unittest.TestCase):
         options = self.options()
         self.assertEqual(options["tools"], [])
         self.assertIs(options["strict_mcp_config"], True)
-        self.assertEqual(options["setting_sources"], ["user", "project", "local"])
         self.assertEqual(options["system_prompt"]["preset"], "claude_code")
+
+    def test_project_settings_load_only_for_a_folder_without_findings(self) -> None:
+        self.assertEqual(self.options()["setting_sources"], ["user"])  # tanpa folder kerja = temuan
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.options(cwd=folder)["setting_sources"], ["user", "project", "local"])
+            (Path(folder) / ".claude").mkdir()
+            (Path(folder) / ".claude" / "settings.json").write_text('{"hooks": {"UserPromptSubmit": []}}', encoding="utf-8")
+            for builtin in (False, True):
+                self.assertEqual(self.options(cwd=folder, builtin_tools=builtin)["setting_sources"], ["user"])
 
     def test_builtin_tools_need_a_handler_and_a_clean_folder(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
