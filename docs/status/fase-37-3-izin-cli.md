@@ -162,3 +162,17 @@ Bagian ini yang berlaku bila bertentangan dengan bagian di atas. Sumber: `audit-
 - UI: Vitest `folder-trust`, `chat-pane-content`, `text-sweep` 35/35; typecheck; ESLint 0 error (92 peringatan se-workspace); build.
 - Panggilan model nyata di putaran ini: 0.
 
+## Serah terima kedua: berhenti pada compact kedua sesi audit akhir (25 Desember 2026)
+
+Empat butir di atas selesai, lulus gerbang lokal, dan sudah di-push. `ci-ok` hijau pada `4780b69b` (8/8). Yang belum selesai:
+
+1. **Skrip Electron percaya folder GAGAL (0/1, timeout CDP `Runtime.evaluate`).** Screenshot TIDAK diperbarui: `percaya-gelap.png`, `percaya-terang.png`, dan gambar di `docs/design/screenshots/fase-37-3-izin-cli/` masih memperlihatkan catatan kaki lama.
+2. **Badan PR #1115 belum diperbarui.** Perlu: sidik mengikat jalur folder; empat butir dan commit-nya; risiko "Akibat N6" direvisi (spasi putih dan metakarakter shell menampilkan nilai, termasuk nama yang selalu disamarkan); hilang percaya = konteks CLI hilang tanpa catatan di chat; hasil uji di atas apa adanya.
+3. Jangan merge; auditor memeriksa ulang.
+
+**Temuan debug Electron** (penyebab belum diketahui):
+- Backend dijalankan sendiri dengan env yang sama: `POST /api/conversations` 201 seketika.
+- Di dalam Electron: renderer hidup dan UI tampil; `fetch` dari Node ke `/health` 200; semua permintaan renderer ke `http://127.0.0.1:<port>` (termasuk preflight) menggantung dan tidak pernah sampai ke log backend. Permintaan proses utama sampai.
+- Dugaan belum terbukti: lapisan jaringan Chromium (izin akses jaringan lokal untuk asal `app://`), bukan perubahan branch ini. `git diff c45e270f..HEAD` di `apps/desktop/src` tidak menyentuh jaringan. Pembanding murah: jalankan skrip Electron lain yang memanggil backend di mesin ini sekarang.
+- Skrip sekarang meniadakan konfirmasi folder Windows (#1124) lewat `sitecustomize`, karena folder kerja sementara butuh konfirmasi itu. Belum terbukti lulus, dan bukan penyebab gantungnya.
+- Sesudah gagal, skrip bisa meninggalkan proses Electron dan Python sendiri yang memegang `.tmp-works-data` (EPERM pada putaran berikutnya). Hentikan hanya PID worktree ini.

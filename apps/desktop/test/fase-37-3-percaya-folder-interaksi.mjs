@@ -27,7 +27,7 @@ const env = { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,loca
 const scratch = mkdtempSync(join(tmpdir(), "works-37-3-"));
 const siteDir = join(scratch, "site");
 mkdirSync(siteDir);
-writeFileSync(join(siteDir, "sitecustomize.py"), 'from cli_engine.registry import registry\nfrom cli_engine.testing.fake_engine import FakeEngine\n\nregistry.register(FakeEngine())\nregistry.is_enabled = lambda engine_id: engine_id == "fake"\n');
+writeFileSync(join(siteDir, "sitecustomize.py"), 'from cli_engine.registry import registry\nfrom cli_engine.testing.fake_engine import FakeEngine\n\nregistry.register(FakeEngine())\nregistry.is_enabled = lambda engine_id: engine_id == "fake"\n# Folder kerja sementara: konfirmasi Windows diuji di konfirmasi-folder-interaksi.mjs, bukan di sini.\nimport folder_gate\nfolder_gate.needs_confirmation = lambda *_: False\n');
 
 const settings = (start, check) =>
   JSON.stringify(
