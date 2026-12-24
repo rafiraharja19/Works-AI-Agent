@@ -4,12 +4,12 @@ Tanggal uji: 25 Desember 2026. Rencana acuan: [rencana-office-asli-edit.md](renc
 
 ## 1. Ringkasan
 
-**Uji ini baru selesai untuk satu dari tiga pustaka.** Sesi worker mencapai batas dua kali compact.
+**Dua dari tiga pustaka sudah diuji.** `@silurus/ooxml` diuji di sesi 1, `@docx-editor.dev` di sesi 2. `@extend-ai/react-xlsx` belum.
 
 | Pustaka | Kegunaan | Status | Rekomendasi |
 |---|---|---|---|
 | `@silurus/ooxml` 0.91.2 | Tampilan Word, Excel, CSV, PowerPoint | Sudah diuji | **Pakai dengan syarat** (§6) |
-| `@docx-editor.dev/react` + `core` 2.46.0 | Edit Word | **Belum diuji di Electron** | Belum ada |
+| `@docx-editor.dev/react` + `core` 2.46.0 | Edit Word | Sudah diuji | **Pakai dengan syarat** (§9.7), hanya untuk mode edit |
 | `@extend-ai/react-xlsx` 0.27.0 | Edit Excel | **Belum diuji di Electron** | Belum ada |
 
 ## 2. Cara uji
@@ -127,11 +127,11 @@ Halaman dan sel tetap warna asli di kertas putih (sesuai rencana §5). Yang bisa
 
 Tidak berlaku: pustaka ini tidak bisa menyimpan.
 
-## 5. `@docx-editor.dev` dan `@extend-ai/react-xlsx`: belum diuji
+## 5. Catatan paket `@docx-editor.dev` dan `@extend-ai/react-xlsx`
 
-Keduanya hanya sampai **bisa dibangun**. Belum ada hasil kemiripan, CSP, jaringan, memori, simpan ulang, atau tema. Jangan anggap lolos.
+Hasil uji docx-editor saat jalan ada di §9. `react-xlsx` hanya sampai **bisa dibangun**: belum ada hasil kemiripan, CSP, jaringan, memori, simpan ulang, atau tema. Jangan anggap lolos.
 
-Temuan dari membaca paket dan hasil bangun (belum dibuktikan saat jalan):
+Temuan dari membaca paket dan hasil bangun (sesi 1):
 
 - docx-editor: potongan bundel 2.391 kB (gzip 743 kB) ditambah data font sekitar 0,7 sampai 1 MB. README menyarankan paket tambahan `@docx-editor.dev/fonts`, yang **tidak ada di daftar versi terkunci**. Google Fonts harus diaktifkan sendiri. API: `save()`, mode edit/view/suggesting, `colorMode` light/dark/system.
 - react-xlsx: potongan bundel internal 648 kB. API: `useXlsxViewerController` (`readOnly`, `useWorker`, `maxFileSizeBytes` bawaan 25 MB), `setCellValue`, `getXlsxBytes()`, prop `isDark`.
@@ -155,18 +155,18 @@ Word ratusan halaman tetap memakai sekitar 1,4 GB. Pada komputer dengan memori t
 
 | Irisan | Dampak |
 |---|---|
-| 34.19a | **Belum selesai.** Sisa: uji docx-editor dan react-xlsx |
+| 34.19a | **Belum selesai.** Sisa: uji react-xlsx |
 | 34.19b | Bisa jalan dengan `silurus` dan syarat di §6. Batas 34.18b-2 perlu diukur ulang karena Excel 50 ribu baris ditolak sekarang |
-| 34.19c | Tidak bergantung pada pustaka tampilan |
-| 34.19d | Tunggu uji docx-editor, terutama simpan ulang |
+| 34.19c | Bisa jalan. Tambahan dari §9: tulis hanya bila pengguna mengubah isi (simpan tanpa suntingan pun menulis ulang byte XML), dan simpan cadangan berkas asli sebelum menimpa |
+| 34.19d | Bisa jalan dengan docx-editor dan syarat di §9.7. Uji simpan ulang lulus untuk isi XML; syarat "Word membukanya tanpa pesan perbaikan" terpenuhi pada contoh yang diuji |
 | 34.19e | Tetap ditahan. Keputusan pemilik butuh uji react-xlsx dulu |
 | 34.19f | Tidak berubah |
 
 ## 8. Tidak diuji
 
-- docx-editor dan react-xlsx di Electron (semua ukuran pada §5 rencana).
-- Simpan ulang Word dan Excel.
-- Beku saat menggulir berkas besar.
+- react-xlsx di Electron (semua ukuran pada §5 rencana), termasuk simpan ulang Excel.
+- docx-editor: tanda tangan digital asli, IME dan tata letak papan ketik selain US, tombol bilah alat untuk daftar dan tabel, dialog sisip berkas, klik tautan, paket `pro`, `@docx-editor.dev/fonts`, penangkapan kegagalan buka lewat kode, dan bom berkompresi rendah.
+- Beku saat menggulir berkas besar dengan silurus.
 - Pembaca layar.
 - Installer asli dan muat malas per format.
 - Font di luar contoh, teks kanan-ke-kiri dan CJK, berkas berkata sandi, gambar EMF/WMF.
@@ -195,7 +195,7 @@ Contoh: `contoh.docx` (komentar, lacak perubahan, catatan kaki, header/footer, g
 
 **Buka di Word:** `contoh`, `kaya`, `makro`, `besar`, `raksasa` (asli, simpan ulang, suntingan) terbuka tanpa dialog perbaikan. Jumlah komentar, revisi, catatan kaki, kontrol isi, dan bentuk sama. Kontrol positif: `rusak-xml.docx` ditolak Word. `ttd.docx` asli dan hasil simpan ulangnya ditolak Word ("Command failed") karena tanda tangannya palsu; hasil suntingannya terbuka karena ikatan tanda tangan hilang. **Tanda tangan asli belum diuji**: XML ditulis ulang, jadi tanda tangan pasti tidak sah lagi.
 
-`save()` memakan 33 sampai 80 ms (111 dan 474 halaman termasuk), 230 sampai 280 ms untuk `kaya.docx`.
+`save()` segera sesudah dibuka memakan 33 sampai 80 ms (111 dan 474 halaman termasuk), 230 sampai 280 ms untuk `kaya.docx`. Sesudah menggulir dan mengetik, `save()` memakan 255 sampai 433 ms.
 
 ### 9.2 Suntingan dasar
 
@@ -222,3 +222,62 @@ Word membuka hasil-hasil ini tanpa dialog, dengan jumlah komentar, revisi, catat
 - **0 pelanggaran CSP dan 0 permintaan keluar** di semua kasus (tampil, simpan ulang, suntingan, tempel HTML berbahaya), dengan CSP Works tanpa diubah. Pancingan `canary.invalid` tercatat di kedua penyadap.
 - Tidak ada galat atau peringatan konsol.
 - `googleFonts()` tidak dipakai. Klik pada tautan di dalam dokumen tidak diuji.
+
+### 9.4 Kemiripan dengan Word
+
+Dibandingkan dengan ekspor PDF Word untuk `contoh.docx` dan `kaya.docx`. Uji memakai `fonts={[]}`, jadi teks memakai font yang terpasang di komputer.
+
+**Sama:** jumlah halaman (2, 3, 111, 474), header dan footer "Halaman X dari Y", heading, rata kiri-kanan, daftar bertingkat, tabel gabungan, gambar, catatan kaki dan catatan akhir, daftar isi, kontrol isi, persamaan, kotak teks, bentuk, dan halaman melintang.
+
+**Berbeda atau hilang:**
+
+- **Grafik tidak digambar.** Muncul kotak "Chart not shown". Dokumentasi paket menyebut grafik, sebagian diagram DrawingML, efek bentuk, dan jalur teks VML memerlukan `@docx-editor.dev/pro/drawing`. Berkas grafiknya tetap utuh saat disimpan.
+- **Komentar tidak tampil dan teks terhapus disembunyikan** (§9.2).
+- **Dua kolom:** Word membagi teks `kaya.docx` halaman 2 ke dua kolom; pustaka hanya mengisi kolom kiri.
+
+### 9.5 Memori dan waktu beku
+
+"Muat" dan "Beku" (tugas terpanjang) diukur seperti §4.3. Memori adalah puncak working set renderer.
+
+| Berkas | Muat (ms) | Beku saat muat (ms) | Memori muat / saat menyunting (MB) |
+|---|---|---|---|
+| `contoh.docx`, 3 halaman | 406 | 398 | 149 / 183 |
+| `kaya.docx`, 2 halaman | 571 | 197 | 210 / - |
+| `besar.docx`, 111 halaman | 324 | 151 | 214 / 304 |
+| `raksasa.docx`, 474 halaman | 376 | 141 | 281 / 390 |
+
+Saat menyunting `raksasa.docx`: menggulir tugas terpanjang 132 ms; mengetik 26 huruf 108 ms (jeda terpanjang 245 ms); Enter 3 kali 126 ms (jeda terpanjang 324 ms). Halaman di luar layar tidak digambar, sehingga memori jauh di bawah penampil silurus (1.339 MB pada berkas yang sama). `besar` dan `raksasa` hanya berisi paragraf teks berulang; dokumen 474 halaman yang penuh gambar dan tabel belum diukur.
+
+**Berkas rusak dan bom (batas bawaan):**
+
+| Berkas | Hasil |
+|---|---|
+| ZIP terpotong | Dialog "This file did not open", `open.zip-corrupt`, 150 ms |
+| XML rusak | Dialog yang sama, `open.xml-malformed`, 140 ms |
+| Bom XML (3 header, total 150 MB) | Ditolak, `open.zip-ratio-limit`, 507 ms, 239 MB |
+| Gambar 16000×16000 piksel | Dokumen terbuka; gambar diganti kotak "Image exceeds size limits", 170 MB |
+| Gambar 15800×15800 piksel | Kotak yang sama; sekali beku sekitar 1 detik, 165 MB |
+
+Tidak ada kasus yang mendekati batas pemutus 1.500 MB, dan batas tambahan dari aplikasi tidak diperlukan untuk contoh ini. `onReady` **tetap dipanggil** saat berkas gagal dibuka, jadi `onReady` bukan tanda berhasil.
+
+### 9.6 Tema dan ukuran
+
+- "Preview theme" adalah submenu Works. Pustaka menerima `colorMode` `light`, `dark`, atau `system`, dan hanya memberi kelas pada wadahnya (`docx-editor dark`). `html`, `body`, dan `localStorage` tidak diubah, jadi pilihan per tab bisa diteruskan.
+- `colorMode="dark"` juga **menggelapkan kertas** dan membalik warna isi, berlawanan dengan rencana §5 (kertas tetap putih). Dua aturan CSS mengembalikannya dengan bilah tetap gelap (sudah dicoba): `.docx-editor.dark .docx-page { background: #fff }` dan `.docx-editor.dark .docx-page * { filter: none }`. Aturan kedua mematikan semua `filter` di dalam halaman, dan nama kelas internal bisa berubah antar versi.
+- Ukuran tambahan bundel, tanpa React: 35 berkas, **7,9 MB** mentah, 2,7 MB gzip, sekitar **2,2 MB** kompresi LZMA (perkiraan tambahan installer). Saat `.docx` dibuka dimuat sekitar 6 MB (tiga potongan JavaScript dan CSS). Dekoder EMF, TIFF, JPEG CMYK, dan WebP dimuat hanya bila perlu. Angka ini dan angka silurus saling menambah bila keduanya dipakai.
+
+### 9.7 Rekomendasi: pakai dengan syarat
+
+Pakai untuk **mode edit Word** (34.19d). Tampilan tetap memakai silurus, karena silurus menampilkan grafik, komentar, dan lacak perubahan.
+
+Syarat:
+
+1. `.docm` dan berkas bertanda tangan hanya bisa dilihat. Pilihan lain: kembalikan `.rels` bagian biner sesudah `save()` (belum dicoba).
+2. Sebelum masuk mode edit, periksa komentar dan lacak perubahan di berkas. Bila ada, beri tahu pengguna bahwa keduanya tidak tampil di editor, atau tolak edit.
+3. Beri tahu bahwa grafik tidak tampil di editor tetapi tetap tersimpan.
+4. Tulis ke disk hanya bila pengguna mengubah isi (`onChange`), dan simpan cadangan berkas asli (34.19c).
+5. Deteksi kegagalan buka secara terpisah dari `onReady` (dari deklarasi tipe ada `DocxEditor.OpenFailure` dan event `error`; belum dicoba).
+6. Pertahankan `fonts={[]}` tanpa `googleFonts()`. Muat editor secara malas.
+7. Untuk tema gelap, pakai penimpaan CSS di §9.6 atau `colorMode="light"`.
+
+Alasan tidak menolak: simpan ulang menjaga isi XML, Word tidak meminta perbaikan pada contoh yang diuji, CSP dan jaringan bersih, dan memorinya kecil. Alasan tidak "pakai" tanpa syarat: `.rels` biner hilang dan komentar serta teks terhapus tidak terlihat.
