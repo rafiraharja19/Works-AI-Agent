@@ -314,24 +314,6 @@ describe("probe errors, cancel and Esc", () => {
   });
 });
 
-describe("Edit provider", () => {
-  it("opens the by-hand sheet already filled in", async () => {
-    stubBackend({
-      "GET /api/providers": {
-        providers: [{ id: "alpha", kind: "openai_compat", name: "Alpha", base_url: "https://a.test/v1", api_key_ref: "secret:alpha_key", extra_key_refs: [], key_strategy: "round_robin", enabled: true, daily_request_limit: null, builtin: false, has_key: true, usage_today: { requests: 0, input_tokens: 0, output_tokens: 0 }, keys: [{ ref: "secret:alpha_key", primary: true, state: "active", reason: null, cooldown_seconds: 0, has_key: true }] }],
-      },
-      "GET /api/models": { models: [] },
-      "GET /api/roles": { roles: {} },
-    });
-    renderWithApp(<ProvidersSection />);
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Edit Alpha")).toBeTruthy();
-    expect((within(dialog).getByLabelText("ID") as HTMLInputElement).value).toBe("alpha");
-    expect((within(dialog).getByLabelText("Base URL") as HTMLInputElement).value).toBe("https://a.test/v1");
-  });
-});
-
 describe("API keys: Telegram token", () => {
   it("is not listed", async () => {
     stubBackend({

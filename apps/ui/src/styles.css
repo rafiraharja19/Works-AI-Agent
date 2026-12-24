@@ -1924,3 +1924,6 @@ button:not(:disabled):active {
 .card-link:hover + * {
   border-top-color: transparent;
 }
+.card-link:hover + ul > :first-child {
+  border-top-color: transparent;
+}

@@ -21,20 +21,18 @@ const messageOf = (error: unknown) => (error instanceof Error && error.message ?
 
 /**
  * Sheet Add provider tiga langkah (22.2-d, mockup-fase-22): pilih provider, sambungkan (probe), pilih model, lalu satu panggilan quick-add.
- * "Advanced…" dan Edit provider memakai form lama lewat `renderForm`.
+ * "Advanced…" memakai form lama lewat `renderForm`; mengubah provider dilakukan di halamannya (T4).
  */
 export function ProviderSheet({
-  target,
   onClose,
   renderForm,
 }: {
-  target: "new" | Provider;
   onClose: () => void;
-  renderForm: (options: { initial?: Provider; onDone: () => void; onBack?: () => void }) => ReactNode;
+  renderForm: (options: { onDone: () => void; onBack?: () => void }) => ReactNode;
 }) {
   const queryClient = useQueryClient();
   const presets = useQuery({ queryKey: ["provider-presets"], queryFn: providersApi.presets });
-  const [step, setStep] = useState<Step>(target === "new" ? 1 : "adv");
+  const [step, setStep] = useState<Step>(1);
   const [q, setQ] = useState("");
   const [pickId, setPickId] = useState<string | null>(null);
   const [address, setAddress] = useState("");
@@ -363,10 +361,9 @@ export function ProviderSheet({
     left = back(2);
     main = { label: busy ? "Adding…" : `Add ${count || ""} ${count === 1 ? "model" : "models"}`.replace("  ", " "), disabled: busy || count === 0, onClick: () => void add(pick) };
   } else {
-    const editing = target !== "new" ? target : undefined;
-    title = editing ? `Edit ${editing.name}` : "Add a provider by hand";
-    sub = editing ? "Change how this provider connects" : "Enter the details yourself";
-    body = renderForm({ initial: editing, onDone: onClose, onBack: editing ? undefined : () => go(1) });
+    title = "Add a provider by hand";
+    sub = "Enter the details yourself";
+    body = renderForm({ onDone: onClose, onBack: () => go(1) });
   }
 
   return (

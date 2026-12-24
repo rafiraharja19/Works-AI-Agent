@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Optional
 
 from model_registry import PROFILE_COMPACT, PROFILE_DEEP, PROFILE_STANDARD
 from response_planner import (
@@ -18,6 +19,7 @@ from response_planner import (
     _DETAILED_TERMS,
     _INTENT_PATTERNS,
     _UNDERSPECIFIED_REQUEST_RE,
+    _RICH_DETAIL_RE,
     _ambiguity_strategy,
     _contains_any,
     _currentness,
@@ -25,6 +27,7 @@ from response_planner import (
     _requires_calculation,
     _risk_groups,
     _split_explicit_parts,
+    rich_brief_requested,
 )
 
 
@@ -176,3 +179,39 @@ def select_response_profile(profile: TaskProfile) -> str:
     ):
         return PROFILE_DEEP
     return PROFILE_STANDARD
+
+
+# 31c.4 (ADR 31c 2.4): gaya jawaban. Nilai = ``bot_teams.VALID_STYLES``: short (Ringkas), balanced (Seimbang), detailed (Lengkap).
+_STYLE_BY_ACCOUNT_LENGTH = {"terse": "short", "brief": "short", "standard": "balanced", "detailed": "detailed"}
+
+
+def account_length() -> Optional[str]:
+    """Nilai Settings > Chat "Answer length"; ``None`` bila belum diisi, fitur preferensi mati, atau gagal dibaca."""
+
+    try:
+        from account_memory import AccountMemory, enabled
+
+        return AccountMemory().active_values().get("response_length") if enabled() else None
+    except Exception:  # noqa: BLE001 - preferensi tidak boleh menjatuhkan chat
+        return None
+
+
+def resolve_answer_style(
+    message: str = "",
+    *,
+    bot_style: Optional[str] = None,
+    team_style: Optional[str] = None,
+    account_length: Optional[str] = None,
+) -> str:
+    """Satu resolver: permintaan di pesan ini > Bot > Team > "Answer length" > Seimbang.
+    Team ``balanced`` adalah bawaan kolom, artinya "ikuti setelan saya" (K-7)."""
+
+    if rich_brief_requested(message):
+        return "short"
+    if _RICH_DETAIL_RE.search(message):
+        return "detailed"
+    if bot_style:
+        return bot_style
+    if team_style and team_style != "balanced":
+        return team_style
+    return _STYLE_BY_ACCOUNT_LENGTH.get(account_length or "", "balanced")
