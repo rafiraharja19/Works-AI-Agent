@@ -283,7 +283,7 @@ Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlak
 * **Cabut izin:** "Stop showing this file" (hanya untuk berkas pilihan dialog) memanggil `file:revoke`. IPC itu hanya menghapus jalur dari daftar izin, tidak pernah menambah; pembacaan berikutnya ditolak.
 * **Temuan PDF** (diuji di Electron, iframe URL blob, CSP aplikasi): JavaScript dalam PDF tidak berjalan dan membuka berkas tidak memunculkan dialog atau navigasi. Klik tautan `http` meminta jendela utama berpindah; `will-navigate` membatalkannya dan hanya meneruskan `https://` ke browser sistem. Jadi satu klik pemilik pada tautan `https://` di PDF membuka browser. Klik tautan `file:` tidak menghasilkan navigasi. PDF rusak menampilkan pesan bawaan penampil.
 
-## 23. Konfirmasi Windows untuk menambah folder (keputusan pemilik 24 Desember 2026)
+## 23. Konfirmasi Windows untuk akses folder (keputusan pemilik 24 Desember 2026)
 
 Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bisa menambah folder sendiri lalu membaca isinya.
 
@@ -296,10 +296,16 @@ Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bis
 * **Pulihan cadangan dan database rusak:** izin hasil pulihan yang tidak sedang berlaku dibuang atau disempitkan; pemilik diberi tahu folder mana. Database rusak yang tidak terbaca berarti tidak ada folder yang dihidupkan lagi.
 * **Amplop jadwal:** folder baru atau yang diperlebar harus di dalam folder izin. Jadwal lama dengan folder luar tetap berjalan sampai folder itu diubah. Akibatnya, "Add to job permissions" tidak lagi menawarkan folder di luar folder izin.
 
-**Risiko sisa (belum ditutup):**
+### Kartu akses di luar folder izin
 
-* Skrip UI bisa menjawab sendiri kartu akses luar folder (sekali atau per percakapan). Pemilik memilih menutupnya (paket B): persetujuan hanya lewat dialog Windows. Belum dikerjakan.
-* Kartu shell, mode Auto dan Full access, serta tab terminal juga bisa dipakai UI yang disusupi untuk menjangkau berkas di luar folder izin; dialog folder tidak menutupnya.
+Skrip UI memegang token yang sama dengan UI, jadi tanpa gerbang ini ia bisa menjawab sendiri kartunya.
+
+* **Aturan:** backend menolak jawaban setuju dengan 403 `desktop_confirmation_required`; kartu tetap menunggu. Persetujuan butuh bukti sekali pakai dari proses utama sesudah dialog Windows dijawab Allow. Cancel tidak mengirim jawaban apa pun. Menolak (Deny) tidak butuh bukti.
+* **Tempat menyetujui:** hanya aplikasi desktop. Web Remote, Inbox, Telegram, WhatsApp, dan email hanya bisa menolak (email tidak bisa menjawab kartu).
+
+### Batas
+
+* Konfirmasi ini **tidak** melindungi kartu shell, mode Auto, mode Full access, atau tab terminal. UI yang disusupi masih bisa memakai jalan itu untuk menjangkau berkas di luar folder izin.
 * Mencabut folder induk tidak mengosongkan folder kerja percakapan di dalamnya.
 * Cadangan yang dipulihkan membawa amplop jadwal dan pengaturan izin lain (mode, aturan) apa adanya.
-
+* Belum diverifikasi: di konteks Bot, grant luar folder yang bukan hasil irisan dengan folder global menghasilkan kartu tanpa `desktop_only`. Dugaan jalur nyatanya: folder dicabut di tengah giliran.

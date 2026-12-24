@@ -76,7 +76,10 @@ async function waitFor(fn, timeout = 20_000) {
 }
 
 let page;
-const ev = (expression) => page.evaluate(expression);
+// Sebut ekspresinya: "timeout CDP Runtime.evaluate" saja tidak menunjukkan tahap yang macet.
+const ev = (expression) => page.evaluate(expression).catch((error) => {
+  throw new Error(`${error.message} pada: ${expression.slice(0, 120)}`);
+});
 const button = (text) => `[...document.querySelectorAll("button")].find((b) => b.textContent.includes(${JSON.stringify(text)}) && !b.disabled)`;
 const has = (text) => ev(`document.body.innerText.includes(${JSON.stringify(text)})`);
 async function click(expr) {
