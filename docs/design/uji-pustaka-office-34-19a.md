@@ -376,3 +376,31 @@ Batas bawaan `maxFileSizeBytes` (25 MB) hanya membatasi ukuran berkas terkompres
 **Ukuran tambahan bundel, tanpa React:** 35 berkas, **29,0 MB** mentah, 16,0 MB gzip, sekitar **14,3 MB** LZMA (perkiraan tambahan installer). Itu sekitar 6 kali docx-editor. Saat `.xlsx` dengan grafik dibuka dimuat sekitar 13 MB, 8,5 MB di antaranya mesin WASM.
 
 **Tema gelap:** `isDark` menggelapkan bilah **dan** kisi sel. Grafik dan sel berwarna tetap. `html`, `body`, dan `localStorage` tidak diubah. Menggelapkan bilah saja tidak diuji.
+
+### 10.5 CSV: jangan pakai pustaka ini
+
+Penampil **tidak bisa membuka `.csv`** ("Unable to detect file format"). Mesinnya (`Workbook.fromCsvString` lalu `saveCsvString`, diuji di Node tanpa suntingan) mengubah isi:
+
+| Masukan | Keluaran |
+|---|---|
+| `00127` | `127` |
+| Berkas ber-BOM | BOM hilang |
+| Baris kosong | Terhapus, baris di bawahnya naik |
+| Akhir baris LF | Jadi CRLF |
+| Pemisah `;` dengan koma desimal (`1.234,50`) | Gagal dibaca (`CSV error`), termasuk `contoh.csv` dan `besar.csv` |
+| Pemisah `;` tanpa koma | Dibaca sebagai satu kolom |
+| Jumlah kolom tidak rata | Gagal dibaca |
+
+`=SUM(A1)`, `1e5`, `+62812`, angka 16 digit, dan tanggal keluar sama. Tombol ekspor CSV bawaan menyimpan **lembar pertama** tetapi memberi nama lembar yang sedang dibuka (dibaca dari kode, tidak dijalankan).
+
+**Rekomendasi:** untuk menyunting CSV, buat tabel sendiri yang menyimpan setiap sel sebagai teks asli dan mempertahankan pemisah, BOM, serta akhir baris. Tidak perlu pustaka Excel.
+
+### 10.6 Rekomendasi: jangan pakai untuk menyunting
+
+Menyunting isi sel pada buku sederhana bekerja baik. Tiga cacat membuatnya tidak aman untuk berkas pemilik, dan tidak satu pun diberi peringatan:
+
+1. Tempel, ubah format, gabung sel, atau tambah lembar menulis ulang berkas. Makro terhapus, atau Excel menolak membuka hasilnya.
+2. Nilai rumus lama tersimpan bila buku memuat `LET`, `FILTER`, rumus array, atau lebih dari 1.000 rumus.
+3. Sisip dan hapus baris atau kolom tidak ada.
+
+Sebagai **penampil baca-saja** pustaka ini berjalan (CSP, jaringan, berkas 50.000 baris), dengan syarat ukuran sesudah dikembangkan diperiksa dulu. Tambahan installer sekitar 14 MB tetap harus dibandingkan dengan silurus, yang sudah bisa menampilkan `.xlsx`.
