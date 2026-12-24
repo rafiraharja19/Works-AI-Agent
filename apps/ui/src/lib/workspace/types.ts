@@ -20,7 +20,7 @@ export const WORKSPACE_TAB_STATUSES = [
   "running",
   "working",
   "waiting",
-  "question",
+  "question", "approval",
   "unread",
   "done",
 ] as const;

@@ -134,6 +134,8 @@ export type CookieProfileResult = Exclude<CookiePickResult, { status: "rejected"
 export type CookieImportResult = { imported: number; skipped: number; failed: number; domains: number };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean; bookmarks?: boolean };
 
+export type FolderGrantRequest = { kind: "allowed"; path: string; access: "read" | "readwrite" } | { kind: "work"; path: string; conversationId: string };
+
 export type DesktopBridge = {
   version: string;
   platform: string;
@@ -159,6 +161,10 @@ export type DesktopBridge = {
   files?: DesktopFiles;
   /** Buka aplikasi desktop LM Studio dari jalur yang dipin di proses utama (25.8, KL-4); tanpa argumen. */
   openLmStudio?(): Promise<{ ok: boolean; code?: "not_installed" | "open_failed" | "unsupported" }>;
+  /** Tambah folder izin / folder kerja sesudah dialog Windows; proses utama yang memanggil backend (bukti tidak pernah ke renderer). */
+  grantFolder?(request: FolderGrantRequest): Promise<{ ok: true } | { cancelled: true } | { error: { code: string; message: string } }>;
+  /** Dialog Windows untuk kartu akses di luar folder; sesudah `ok` barulah jawaban setuju diterima backend. */
+  approveCard?(request: CardApproveRequest): Promise<{ ok: true } | { cancelled: true } | { error: { code: string; message: string } }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
   pickFolder(defaultPath?: string): Promise<string | null>;
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
@@ -435,6 +441,33 @@ export async function apiJson<T>(path: string, init: RequestInit & { json?: unkn
   if (json !== undefined) headers.set("Content-Type", "application/json");
   const response = await apiFetch(path, { ...rest, headers, body: json !== undefined ? JSON.stringify(json) : rest.body });
   return (await response.json()) as T;
+}
+
+/** Menambah folder izin atau folder kerja. Desktop: lewat jembatan (dialog Windows + bukti); tanpa jembatan langsung ke API dan backend yang memutuskan. `false` = dibatalkan di dialog. */
+export async function grantFolder(request: FolderGrantRequest): Promise<boolean> {
+  const bridge = window.works?.desktop?.grantFolder;
+  if (!bridge) {
+    if (request.kind === "allowed") await apiJson("/api/permissions/folders", { method: "POST", json: { path: request.path, access: request.access } });
+    else await apiJson(`/api/conversations/${encodeURIComponent(request.conversationId)}/work-folder`, { method: "PUT", json: { path: request.path } });
+    return true;
+  }
+  const result = await bridge(request);
+  if ("error" in result) throw new ApiError("http", result.error.message, undefined, result.error.code);
+  return !("cancelled" in result);
+}
+
+export type CardApproveRequest = { pendingId: string; scope: "once" | "session" };
+
+/** Persetujuan kartu akses di luar folder hanya ada di aplikasi desktop; perangkat lain hanya bisa menolak. */
+export const canApproveCards = (): boolean => Boolean(window.works?.desktop?.approveCard);
+
+/** Dialog komputer sebelum jawaban setuju dikirim. `false` = dibatalkan. */
+export async function approveCard(request: CardApproveRequest): Promise<boolean> {
+  const bridge = window.works?.desktop?.approveCard;
+  if (!bridge) throw new ApiError("http", "Approve this on your computer.", undefined, "desktop_confirmation_required");
+  const result = await bridge(request);
+  if ("error" in result) throw new ApiError("http", result.error.message, undefined, result.error.code);
+  return !("cancelled" in result);
 }
 
 /** Tombol globe di toolbar chat (3.8): memunculkan jendela browser Works. Galat 409 `browser_disabled`/`browser_personal_mode` tidak menyalakan apa pun. */

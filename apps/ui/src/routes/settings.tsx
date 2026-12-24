@@ -18,7 +18,7 @@ import { GoogleSection } from "@/components/settings/google-section";
 import { NotificationsSection } from "@/components/settings/notifications-section";
 import { ProvidersSection, ProviderTrail } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
-import { SubagentsSection } from "@/components/settings/subagents-section";
+import { SubagentsSection, SubagentsTrail } from "@/components/settings/subagents-section";
 import { TeamSection } from "@/components/settings/team-section";
 import { TeamsTrail } from "@/components/settings/teams-nav";
 import { UsageSection } from "@/components/settings/usage-section";
@@ -82,7 +82,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys"; add?: boolean; team?: string; bot?: string; provider?: string } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys"; add?: boolean; team?: string; bot?: string; provider?: string; profile?: string } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -95,6 +95,8 @@ export const Route = createFileRoute("/settings")({
     if (section === "models" && typeof search.provider === "string" && search.provider) return { section, provider: search.provider };
     // Sub-halaman Teams & bots: `team`, lalu `bot` di dalamnya (bot tanpa team diabaikan).
     if (section === "teams" && search.team) return { section, team: String(search.team), ...(search.bot ? { bot: String(search.bot) } : {}) };
+    // Halaman profil Subagents.
+    if (section === "subagents" && typeof search.profile === "string" && search.profile) return { section, profile: search.profile };
     // Alamat lama `seg=` (segmen yang sudah dihapus) tetap membuka bagian yang sama.
     const at = search.at ?? search.seg;
     // Kartu Google pindah ke pane sendiri: `at=google` dan `seg=google` diarahkan ke sana.
@@ -128,21 +130,21 @@ function SettingsRoute() {
 }
 
 function SettingsPage() {
-  const { section, at, team, bot, provider } = Route.useSearch();
+  const { section, at, team, bot, provider, profile } = Route.useSearch();
   const router = useRouter();
   // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
   useEffect(() => {
     const params = new URLSearchParams(router.history.location.search);
-    if (params.get("section") !== section || params.get("at") !== (at ?? null) || params.has("seg")) void router.navigate({ to: "/settings", search: { section, at, team, bot, provider }, replace: true });
-  }, [router, section, at, team, bot, provider]);
+    if (params.get("section") !== section || params.get("at") !== (at ?? null) || params.has("seg")) void router.navigate({ to: "/settings", search: { section, at, team, bot, provider, profile }, replace: true });
+  }, [router, section, at, team, bot, provider, profile]);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const devMode = useDeveloperMode();
   const panes = useMemo(() => PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode)), [devMode]);
   // section=developer tanpa Developer mode membuka Diagnostics (saklar disorot di sana).
   const active = panes.find((pane) => pane.id === (section === "developer" && !devMode ? "diagnostics" : section)) ?? panes[0];
   const Active = active.component;
-  // Kedalaman sub-halaman: daftar (0) → Team atau provider (1) → Bot (2).
-  const sub = team ?? provider;
+  // Kedalaman sub-halaman: daftar (0) → Team, provider, atau profil subagent (1) → Bot (2).
+  const sub = team ?? provider ?? profile;
   const page = `${active.id}/${sub ?? ""}/${bot ?? ""}`;
   const [query, setQuery] = useState("");
   const [sources, setSources] = useState<Record<string, string> | null>(null);
@@ -255,6 +257,7 @@ function SettingsPage() {
       sheetToggle.current?.focus();
     } else if (active.id === "teams" && team) void router.navigate({ to: "/settings", search: bot ? { section: "teams", team } : { section: "teams" } });
     else if (active.id === "models" && provider) void router.navigate({ to: "/settings", search: { section: "models" } });
+    else if (active.id === "subagents" && profile) void router.navigate({ to: "/settings", search: { section: "subagents" } });
     else close();
   };
   useEffect(() => {
@@ -380,7 +383,7 @@ function SettingsPage() {
             {/* < md di halaman rincian: hanya induk langsung dan halaman aktif (N-8). */}
             <h1 ref={heading} tabIndex={-1} className={cn("m-0 text-callout font-normal outline-none", sub && "max-md:sr-only")}>Settings</h1>
             <ChevronRight aria-hidden="true" className={cn("icon-sm shrink-0", sub && "max-md:hidden")} />
-            {active.id === "teams" ? <TeamsTrail /> : active.id === "models" && provider ? <ProviderTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
+            {active.id === "teams" ? <TeamsTrail /> : active.id === "models" && provider ? <ProviderTrail /> : active.id === "subagents" && profile ? <SubagentsTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
           </nav>
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">

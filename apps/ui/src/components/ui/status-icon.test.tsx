@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { StatusIcon } from "./status-icon";
+
+const css = readFileSync("src/styles.css", "utf8");
+
+afterEach(cleanup);
+
+describe("StatusIcon (36.0h)", () => {
+  it.each([
+    ["approval", "Needs your approval", "lucide-shield"],
+    ["question", "Has a question for you", "lucide-circle-question-mark"],
+    ["failed", "Failed", "lucide-triangle-alert"],
+    ["working", "Working", "lucide-loader-circle"],
+  ] as const)("%s: label, tooltip, dan bentuk ikon", (state, label, iconClass) => {
+    render(<StatusIcon state={state} />);
+    const el = screen.getByRole("img", { name: label });
+    expect(el.getAttribute("title")).toBe(label);
+    expect(el.getAttribute("data-status")).toBe(state);
+    expect(el.querySelector("svg")?.getAttribute("class")).toContain(iconClass);
+  });
+
+  it("unread: titik tanpa svg", () => {
+    render(<StatusIcon state="unread" />);
+    expect(screen.getByRole("img", { name: "Unread" }).querySelector("svg")).toBeNull();
+  });
+
+  it("idle: tidak ada apa pun", () => {
+    const { container } = render(<StatusIcon state="idle" />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("jumlah dan batas anggaran masuk ke label", () => {
+    render(<StatusIcon state="approval" count={2} />);
+    render(<StatusIcon state="failed" budget />);
+    expect(screen.getByRole("img", { name: "2 need your approval" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Budget limit reached" })).toBeTruthy();
+  });
+
+  it("ukuran baris dan lencana, serta ikon diam", () => {
+    render(<StatusIcon state="question" />);
+    expect(screen.getByRole("img").className).toContain("status-icon--row");
+    cleanup();
+    render(<StatusIcon state="question" size="badge-team" still />);
+    const el = screen.getByRole("img");
+    expect(el.className).toContain("status-icon--badge-team");
+    expect(el.className).toContain("status-icon--still");
+  });
+
+  it("gerak: token durasi, hanya transform, diam saat gerak dikurangi", () => {
+    expect(css).toContain("--duration-status-attention: 2400ms");
+    for (const name of ["status-hop", "status-tilt", "status-shake", "status-beat"]) {
+      const frames = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
+      expect(frames).toContain("transform");
+      expect(frames).not.toMatch(/opacity|box-shadow|width|height/);
+    }
+    expect(css).toMatch(/:root\[data-motion="reduced"\] \.status-icon \*/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-motion="full"\]\) \.status-icon \* \{\s*animation: none;/);
+  });
+});

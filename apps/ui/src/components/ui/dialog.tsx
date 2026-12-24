@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useDimLayer } from "@/lib/title-bar-dim";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -60,8 +60,22 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
 );
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
-const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn(dialogHeaderClass, className)} {...props} />
+type DialogHeaderProps = React.HTMLAttributes<HTMLDivElement> & { onBack?: () => void; backDisabled?: boolean };
+
+/** `onBack` menaruh tombol Back di kepala jendela untuk langkah lanjutan (T5). */
+const DialogHeader = ({ className, onBack, backDisabled, children, ...props }: DialogHeaderProps) => (
+  <div className={cn(dialogHeaderClass, onBack && "flex-row items-start gap-2 pr-8", className)} {...props}>
+    {onBack ? (
+      <>
+        <Button type="button" variant="plain" size={28} square aria-label="Back" disabled={backDisabled} onClick={onBack} className="-ml-1.5 -mt-1.5 text-muted-foreground">
+          <ArrowLeft aria-hidden="true" />
+        </Button>
+        <div className="flex min-w-0 flex-col gap-1.5">{children}</div>
+      </>
+    ) : (
+      children
+    )}
+  </div>
 );
 DialogHeader.displayName = "DialogHeader";
 

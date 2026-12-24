@@ -25,6 +25,7 @@ const chatStoreState = vi.hoisted(() => ({
   pending: false,
   incognito: false,
   messages: [] as unknown[],
+  liveConversationIds: [] as string[],
   conversations: [] as Array<{ id: string; title: string | null }>,
   conversationsLoaded: false,
   conversationsComplete: false,

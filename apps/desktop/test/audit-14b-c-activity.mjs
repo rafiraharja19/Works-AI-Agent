@@ -343,11 +343,11 @@ async function suite9d(theme) {
   const gotSpinner = await waitFor(async () => {
     await ev(`(window.dispatchEvent(new Event("focus")), document.dispatchEvent(new Event("visibilitychange")), true)`);
     await sleep(500);
-    return ev(`!!document.querySelector('[data-conv-dot="generating"]')`);
+    return ev(`!!document.querySelector('[data-conv-dot="generating"][data-status="working"]')`);
   }, 20_000);
-  check("9d: Recents menandai percakapan yang bekerja (titik generating, 14b 5.5)", Boolean(gotSpinner));
-  check("9d: percakapan menunggu jawaban memakai titik warning tanpa kedip (14b 5.5)", await ev(`!!document.querySelector('[data-conv-dot="awaiting_input"]')`));
-  check("9d: percakapan belum dibaca memakai titik muted (14b 5.5)", await ev(`!!document.querySelector('[data-conv-dot="unread"]')`));
+  check("9d: Recents menandai percakapan yang bekerja (ikon bekerja, 36.0h)", Boolean(gotSpinner));
+  check("9d: percakapan menunggu jawaban memakai ikon bertanya atau izin (36.0h)", await ev(`!!document.querySelector('[data-conv-dot="awaiting_input"]:is([data-status="question"], [data-status="approval"])')`));
+  check("9d: percakapan belum dibaca memakai titik belum dibaca (36.0h)", await ev(`!!document.querySelector('[data-conv-dot="unread"][data-status="unread"]')`));
   await shot(`${theme}-9d-recents`);
 }
 

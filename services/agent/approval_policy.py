@@ -184,12 +184,12 @@ def blocklist() -> list[dict[str, str]]:
 # --- aturan regex -----------------------------------------------------------------------------------------------------
 
 
-def touches_outside(args: dict[str, Any]) -> bool:
+def touches_outside(args: dict[str, Any], conversation_id: Optional[str] = None) -> bool:
     """True bila ada jalur ``from``/``to`` yang tidak berada di folder izin ``readwrite`` biasa (izin sesi/sekali tidak dihitung)."""
     import permissions
 
     paths = [path for path in targets_for("move_files", args) if path]
-    return not paths or any(not permissions.inside_allowed(path, "readwrite") for path in paths)
+    return not paths or any(not permissions.inside_allowed(path, "readwrite", conversation_id) for path in paths)
 
 
 def rule_tool_for(tool: str) -> Optional[str]:

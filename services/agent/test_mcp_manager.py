@@ -245,7 +245,7 @@ class AdminRouterTests(McpCase):
         with self.assertRaises(HTTPException):
             self.run_async(admin.remove_folder(str(self.dir)))
         entries = self.run_async(admin.get_audit(limit=10, tool="allowed_folders"))["entries"]
-        self.assertEqual([(e["decision"], e["actor"], e["tier"]) for e in entries], [("denied", "user", "admin"), ("approved", "user", "admin")])
+        self.assertEqual([(e["decision"], e["actor"], e["tier"]) for e in entries], [("denied", "user", "admin"), ("denied", "user", "admin"), ("approved", "user", "admin")])  # folder tidak ada juga tercatat
 
     def test_server_registration_requires_explicit_approval(self):
         body = admin.McpServerRequest(id="fixture", transport="stdio", command=sys.executable, args=[FIXTURE], trust="read")

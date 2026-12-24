@@ -17,6 +17,8 @@ export type BotItem = {
 };
 export type QueueEntry = { id: string; content: string; status: "queued" | "sending" | "held" };
 
+export const botItemsKey = (teamId: string) => ["bot-items", teamId] as const;
+
 const team = (teamId: string) => `/api/bot-teams/${encodeURIComponent(teamId)}/items`;
 const queue = (conversationId: string) => `/api/conversations/${encodeURIComponent(conversationId)}/bot-queue`;
 const post = <T>(path: string, json?: unknown) => apiJson<T>(path, { method: "POST", json });

@@ -33,6 +33,8 @@ export type InboxItem = {
   background_id?: string;
   /** Hanya kartu izin yang menunggu (kind `question`). */
   decision?: InboxDecision;
+  /** Hanya kind `question`. */
+  waiting_kind?: "question" | "approval";
   /** Keputusan sudah diambil (di chat atau Inbox): tampil redup dengan label "Done". */
   done?: boolean;
   /** Hanya di UI (26.5): hasil kartu rahasia yang diputuskan di sini. */

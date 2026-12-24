@@ -256,7 +256,7 @@ Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-ber
 * **Izin:** di dalam folder izin atau folder kerja percakapan terbuka langsung. Di luar itu hanya berkas yang dipilih pemilik lewat dialog; izinnya untuk jalur nyata berkas itu saja (`desktop/file-preview-grants.json` di folder data, maks 500). Berkas izin itu tidak bisa diisi lewat IPC, tetapi folder izin dan folder kerja percakapan bisa ditambah oleh UI lewat API yang sudah ada.
 * **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
 * **Batas:** 50 MB (Office 25 MB, lihat tabel di bawah); 32 pemantau sekaligus (polling 500 ms); izin diperiksa ulang pada setiap pembacaan; pemantau dilepas saat tab ditutup (`unwatch`), jendela ditutup, atau halaman dimuat ulang. Biner (byte NUL di 8 KB pertama) tidak dikirim isinya.
-* **UI yang disusupi bisa memperluas akar tanpa dialog (audit T1):** `PUT /api/conversations/{id}/work-folder` (menerima juga akar drive) atau `POST /api/permissions/folders`, lalu `file:read`. Jadi janji PB-3 "berkas di luar folder hanya lewat dialog" tidak berlaku terhadap UI yang disusupi. `forbidden_reason` tetap berlaku.
+* **Penambahan akar oleh UI yang disusupi (audit T1):** ditutup di backend oleh §23. Folder izin dan folder kerja baru butuh bukti konfirmasi Windows. Jalan yang masih terbuka ada di §23.
 * **Batas yang diketahui:** `forbidden_reason` berbasis nama dan lokasi, jadi hardlink berkas rahasia dengan nama lain di folder izin tidak dikenali. Drive jaringan terpetakan baru ditolak sesudah jalurnya diselesaikan (share sempat disentuh). Tautan ke volume tanpa huruf drive ditolak.
 
 ### Byte gambar, PDF, dan Office (34.18b-2)
@@ -282,3 +282,36 @@ Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlak
 * **Tampilan:** Word di iframe `sandbox=""` dengan CSP `default-src 'none'`; sumber dari internet tidak diambil dan rumus Excel tidak dihitung (`office-preview.test.ts`).
 * **Cabut izin:** "Stop showing this file" (hanya untuk berkas pilihan dialog) memanggil `file:revoke`. IPC itu hanya menghapus jalur dari daftar izin, tidak pernah menambah; pembacaan berikutnya ditolak.
 * **Temuan PDF** (diuji di Electron, iframe URL blob, CSP aplikasi): JavaScript dalam PDF tidak berjalan dan membuka berkas tidak memunculkan dialog atau navigasi. Klik tautan `http` meminta jendela utama berpindah; `will-navigate` membatalkannya dan hanya meneruskan `https://` ke browser sistem. Jadi satu klik pemilik pada tautan `https://` di PDF membuka browser. Klik tautan `file:` tidak menghasilkan navigasi. PDF rusak menampilkan pesan bawaan penampil.
+
+## 23. Konfirmasi Windows untuk akses folder (keputusan pemilik 24 Desember 2026)
+
+Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bisa menambah folder sendiri lalu membaca isinya.
+
+**Cakupan klaim:** dialog melindungi penambahan folder dan persetujuan kartu akses luar folder. Ia **bukan** pertahanan terhadap UI yang sudah dikuasai penyerang: jalan lain di bawah "Batas" tetap bisa menjalankan perintah sebagai pengguna.
+
+* **Yang butuh bukti:** baris folder izin baru (juga bila di dalam induk yang diizinkan, karena tetap berlaku sesudah induknya dicabut), akses yang naik ke `readwrite`, folder kerja atau worktree di luar folder izin `readwrite`. Mencabut dan menurunkan akses tidak butuh bukti.
+* **Bukti:** HMAC-SHA256 atas jenis, akses, jalur akhir kanonik, id percakapan, masa berlaku, dan nonce. Sekali pakai, berlaku paling lama 120 detik. Kunci `WORKS_FOLDER_CONFIRM_SECRET` hanya dipegang proses utama dan backend; backend menghapusnya dari environment saat start.
+* **Alur desktop** (`apps/desktop/src/folder-confirm.mjs`): UI hanya mengirim jenis, jalur, dan akses lewat IPC `desktop:grant-folder`. Proses utama menanyakan jalur akhir ke backend, menampilkan dialog Windows (tombol bawaan Cancel; akses disebut; karakter kendali, bidi, dan tak terlihat ditampilkan sebagai `<U+XXXX>`; jalur lebih dari 600 karakter tampil ditolak agar tidak terpotong), memeriksa ulang jalur sesudah dijawab, lalu sendiri memanggil backend. Bukti dan rahasia tidak pernah sampai ke renderer. Satu dialog pada satu waktu; sesudah Cancel ada jeda 5 detik yang berlipat sampai 60 detik.
+* **Rahasia:** dibuat baru tiap proses backend, tidak ditaruh di `process.env` proses utama, dan dibuang dari environment backend sebelum proses anak apa pun dibuat.
+* **Selalu ditolak:** UNC, akar drive, folder pengguna dan induknya, folder Windows, folder data Works, dan jalur berisi karakter kendali atau bidi. Junction dan nama pendek diselesaikan dulu. Hasil tercatat di audit.
+* **Tes dan pengembangan:** tanpa rahasia, hanya `WORKS_DISABLE_LOCAL_ACCESS` yang melewati konfirmasi.
+* **Pulihan cadangan dan database rusak:** izin hasil pulihan yang tidak sedang berlaku dibuang atau disempitkan; pemilik diberi tahu folder mana. Database rusak yang tidak terbaca berarti tidak ada folder yang dihidupkan lagi.
+* **Amplop jadwal:** folder baru atau yang diperlebar harus di dalam folder izin. Jadwal lama dengan folder luar tetap memakainya sampai folder itu diubah (juga sesudah disetujui ulang untuk perubahan lain). Folder yang dicabut atau dipersempit dibuang dari semua amplop yang terkena, lama maupun baru; jadwal itu harus disetujui lagi dan pemilik diberi notifikasi. Persetujuan sesudah gerbang (awalan `g:` pada `envelope_hash`) juga disaring saat dijalankan. Yang tidak tertangkap: folder yang dicabut **sebelum** pembaruan ini dan masih tercantum di jadwal lama. Akibatnya, "Add to job permissions" tidak lagi menawarkan folder di luar folder izin. Folder luar lama itu juga ikut ke instruksi baru bila instruksi jadwal diubah lalu disetujui ulang lewat API, termasuk oleh skrip UI.
+
+### Kartu akses di luar folder izin
+
+Skrip UI memegang token yang sama dengan UI, jadi tanpa gerbang ini ia bisa menjawab sendiri kartunya.
+
+* **Aturan:** backend menolak jawaban setuju dengan 403 `desktop_confirmation_required`; kartu tetap menunggu. Persetujuan butuh bukti sekali pakai dari proses utama sesudah dialog Windows dijawab Allow. Cancel tidak mengirim jawaban apa pun. Menolak (Deny) tidak butuh bukti.
+* **Isi dialog:** SEMUA jalur di luar folder izin beserta jumlahnya (`move_files`: tiap pasangan yang salah satu sisinya di luar), lalu jumlah jalur di dalam. Lebih dari 10 jalur luar ditolak (400 `too_many_outside_paths`, pesan menyuruh membagi tindakan); teks lebih dari 30 baris juga ditolak. Tidak pernah ditampilkan sebagian. `move_files` dan `apply_patch` dengan lebih dari 10 jalur luar ditolak sebelum kartu dibuat. Izin yang dicabut sesudah dialog, sehingga ada jalur luar yang tidak ditampilkan, menggagalkan seluruh tindakan. Spasi beruntun tampil sebagai `<U+0020>`; baris sambungan jalur panjang diawali `↳`.
+* **Tempat menyetujui:** hanya aplikasi desktop. Web Remote, Inbox, Telegram, WhatsApp, dan email hanya bisa menolak (email tidak bisa menjawab kartu).
+
+### Batas
+
+* Konfirmasi ini **tidak** melindungi kartu shell, mode Auto, mode Full access, atau tab terminal. UI yang disusupi masih bisa memakai jalan itu untuk menjangkau berkas di luar folder izin.
+* **Server MCP stdio:** `POST /api/mcp/servers` (perintah bebas) lalu `.../approve` hanya butuh token lokal, tanpa dialog Windows. Skrip UI bisa menjalankan program sebagai pengguna, termasuk menulis `allowed_folders` langsung di `works.db`.
+* **Run code:** `decision: "allow"` dikirim renderer (`apps/desktop/src/code-run.mjs`), tanpa dialog Windows, jadi skrip UI bisa menjalankan PowerShell atau Python sebagai pengguna.
+* Kedua jalan di atas sudah ada sebelum gerbang ini dan setara dengan tab terminal, yang juga bisa dipakai skrip UI.
+* Mencabut folder induk tidak mengosongkan folder kerja percakapan di dalamnya.
+* Cadangan yang dipulihkan membawa pengaturan izin lain (mode, aturan) apa adanya. Folder amplop jadwal yang tidak diizinkan dan tidak ada di jadwal itu sebelum dipulihkan dibuang.
+* Konteks Bot: bila folder dicabut di tengah giliran, kebijakan Bot yang usang masih bisa memunculkan kartu `write_file` biasa (tanpa `desktop_only`). Eksekusinya tetap ditolak `permission_denied`, jadi masalahnya hanya tampilan: pemilik melihat kartu yang tidak akan berhasil.

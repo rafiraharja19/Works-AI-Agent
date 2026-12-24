@@ -172,6 +172,8 @@ export type AskUserQuestionItem = {
   tool?: string;
   target?: string;
   reason?: string;
+  /** Kartu akses di luar folder: hanya bisa disetujui lewat dialog di komputer; di kanal lain hanya bisa ditolak. */
+  desktop_only?: boolean;
   /** Sumber taint giliran (mis. `web:example.com`, `web_search`); ada hanya bila giliran memuat konten web tak tepercaya. */
   tainted_by?: string;
   /** Kartu `request_secret` (26.5): halaman pembuatan kunci; dari model, jadi divalidasi lagi sebelum ditautkan. */
@@ -732,6 +734,7 @@ export function sanitizeAskUserQuestions(raw: unknown): AskUserQuestionItem[] {
       ...(text(q.tool, 80) ? { tool: text(q.tool, 80) } : {}),
       ...(text(q.target, 500) ? { target: text(q.target, 500) } : {}),
       ...(text(q.reason, 300) ? { reason: text(q.reason, 300) } : {}),
+      ...(q.desktop_only === true ? { desktop_only: true } : {}),
       ...(text(q.tainted_by, 200) ? { tainted_by: text(q.tainted_by, 200) } : {}),
       ...(text(q.url, 300) ? { url: text(q.url, 300) } : {}),
       ...(typeof q.expires_at === "string" ? { expires_at: q.expires_at } : {}),
