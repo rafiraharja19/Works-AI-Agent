@@ -4,20 +4,62 @@ Tanggal uji: 25 Desember 2026. Rencana acuan: [rencana-office-asli-edit.md](renc
 
 ## 1. Ringkasan
 
-**Dua dari tiga pustaka sudah diuji.** `@silurus/ooxml` diuji di sesi 1, `@docx-editor.dev` di sesi 2. `@extend-ai/react-xlsx` belum.
+**Ketiga pustaka sudah diuji.** `@silurus/ooxml` di sesi 1, `@docx-editor.dev` di sesi 2, `@extend-ai/react-xlsx` di sesi 3.
 
-| Pustaka | Kegunaan | Status | Rekomendasi |
-|---|---|---|---|
-| `@silurus/ooxml` 0.91.2 | Tampilan Word, Excel, CSV, PowerPoint | Sudah diuji | **Pakai dengan syarat** (§6) |
-| `@docx-editor.dev/react` + `core` 2.46.0 | Edit Word | Sudah diuji | **Pakai dengan syarat** (§9.7), hanya untuk mode edit |
-| `@extend-ai/react-xlsx` 0.27.0 | Edit Excel | **Belum diuji di Electron** | Belum ada |
+| Pustaka | Kegunaan | Rekomendasi |
+|---|---|---|
+| `@silurus/ooxml` 0.91.2 | Tampilan Word, Excel, CSV, PowerPoint | **Pakai dengan syarat** (§6) |
+| `@docx-editor.dev/react` + `core` 2.46.0 | Edit Word | **Pakai dengan syarat** (§9.7), hanya untuk mode edit |
+| `@extend-ai/react-xlsx` 0.27.0 | Edit Excel | **Jangan pakai untuk menyunting** (§10.6) |
+
+## Keputusan untuk pemilik
+
+### Yang bisa dan tidak bisa dilakukan pengguna
+
+| Pustaka | Bisa | Tidak bisa |
+|---|---|---|
+| silurus (tampilan) | Melihat Word, Excel, CSV, dan PowerPoint di dalam Works dengan tampilan mirip Office | Mengubah apa pun. Tema gelap hanya di latar sekitar halaman |
+| docx-editor (edit Word) | Mengetik, memformat, lalu menyimpan `.docx` | Melihat grafik, komentar, dan teks terlacak di dalam editor |
+| react-xlsx (edit Excel) | Mengisi sel dan rumus di buku sederhana, undo, redo | Menyisip atau menghapus baris dan kolom. Menyunting CSV |
+
+### Risiko isi hilang
+
+| Pustaka | Risiko |
+|---|---|
+| silurus | Tidak ada, karena tidak pernah menulis berkas |
+| docx-editor | Rendah, dengan satu pengecualian: berkas `.docm` dan bertanda tangan kehilangan bagian penting. Jadikan keduanya hanya bisa dilihat |
+| react-xlsx | **Tinggi.** Sesudah tempel atau ubah format: makro terhapus, atau Excel tidak mau membuka berkasnya. Pada buku dengan rumus tertentu, angka lama ikut tersimpan. Tidak ada peringatan |
+
+### Tambahan ukuran aplikasi (perkiraan installer)
+
+| Pustaka | Tambahan |
+|---|---|
+| silurus | sekitar 4,4 MB |
+| docx-editor | sekitar 2,2 MB |
+| react-xlsx | sekitar 14 MB |
+
+Angka dihitung dari hasil bangun, bukan dari installer asli.
+
+### Usul urutan
+
+1. **34.19b** tampilan asli dengan silurus. Paling besar manfaatnya dan tidak bisa merusak berkas.
+2. **34.19c** simpan aman, dengan cadangan berkas asli. Harus selesai sebelum ada fitur edit.
+3. **34.19d** edit Word dengan docx-editor, sesuai syarat §9.7.
+4. **34.19e dibatasi ke CSV**, memakai tabel buatan sendiri. Setiap sel disimpan sebagai teks apa adanya.
+5. **34.19f** audit.
+
+**Edit Excel: tunda.** react-xlsx bisa merusak berkas tanpa peringatan. Untuk mengubah `.xlsx`, pengguna membukanya di Excel. Pertimbangkan lagi bila ada versi pustaka yang memperbaiki tiga cacat di §10.6, atau ada calon lain.
+
+Pilihan yang tidak disarankan: memakai react-xlsx dan hanya mengizinkan isi sel. Risiko angka lama tetap ada, dan tambahan 14 MB terlalu besar untuk fitur sesempit itu.
+
+**Yang perlu pemilik putuskan:** setuju 34.19e dibatasi ke CSV dan edit Excel ditunda?
 
 ## 2. Cara uji
 
 - Electron 44.9.2, Node 24.19.0, React 19.2.0, dibangun dengan Vite 8.3.4.
 - Skema `app://`, `csp.mjs`, dan `static-files.mjs` diambil dari Works tanpa diubah.
 - Pembanding: Microsoft Office 16 yang sudah ada di komputer (ekspor PDF/PNG). Berkas contoh dibuat sendiri. Berkas pribadi tidak dibuka.
-- Harness ada di branch `uji-34-19a-office` (commit `574a9af6`), folder `uji/office-34-19a/`. Branch itu tidak di-merge.
+- Harness ada di branch `uji-34-19a-office` (commit `44040f08`), folder `uji/office-34-19a/`. Branch itu tidak di-merge.
 - Harness dijalankan dari folder sementara di luar repo. Salinan di repo belum dijalankan ulang dari lokasi repo.
 
 ## 3. Pemasangan dan lisensi (ketiga pustaka)
@@ -127,9 +169,9 @@ Halaman dan sel tetap warna asli di kertas putih (sesuai rencana §5). Yang bisa
 
 Tidak berlaku: pustaka ini tidak bisa menyimpan.
 
-## 5. Catatan paket `@docx-editor.dev` dan `@extend-ai/react-xlsx`
+## 5. Catatan paket dari sesi 1
 
-Hasil uji docx-editor saat jalan ada di §9. `react-xlsx` hanya sampai **bisa dibangun**: belum ada hasil kemiripan, CSP, jaringan, memori, simpan ulang, atau tema. Jangan anggap lolos.
+Hasil uji saat jalan ada di §9 (docx-editor) dan §10 (react-xlsx).
 
 Temuan dari membaca paket dan hasil bangun (sesi 1):
 
@@ -155,16 +197,16 @@ Word ratusan halaman tetap memakai sekitar 1,4 GB. Pada komputer dengan memori t
 
 | Irisan | Dampak |
 |---|---|
-| 34.19a | **Belum selesai.** Sisa: uji react-xlsx |
+| 34.19a | Selesai diuji. Menunggu keputusan pemilik |
 | 34.19b | Bisa jalan dengan `silurus` dan syarat di §6. Batas 34.18b-2 perlu diukur ulang karena Excel 50 ribu baris ditolak sekarang |
 | 34.19c | Bisa jalan. Tambahan dari §9: tulis hanya bila pengguna mengubah isi (simpan tanpa suntingan pun menulis ulang byte XML), dan simpan cadangan berkas asli sebelum menimpa |
 | 34.19d | Bisa jalan dengan docx-editor dan syarat di §9.7. Uji simpan ulang lulus untuk isi XML; syarat "Word membukanya tanpa pesan perbaikan" terpenuhi pada contoh yang diuji |
-| 34.19e | Tetap ditahan. Keputusan pemilik butuh uji react-xlsx dulu |
+| 34.19e | Usul: dibatasi ke CSV dengan tabel sendiri; edit Excel ditunda (§10.6) |
 | 34.19f | Tidak berubah |
 
 ## 8. Tidak diuji
 
-- react-xlsx di Electron (semua ukuran pada §5 rencana), termasuk simpan ulang Excel.
+- react-xlsx: tanda tangan digital asli (yang diuji tiruan), clipboard Excel asli, hapus isi, potong, sembunyikan baris, urutkan, ubah pivot, gulir berkas besar, dan penyebab Excel menolak hasil tulis ulang.
 - docx-editor: tanda tangan digital asli, IME dan tata letak papan ketik selain US, tombol bilah alat untuk daftar dan tabel, dialog sisip berkas, klik tautan, paket `pro`, `@docx-editor.dev/fonts`, penangkapan kegagalan buka lewat kode, dan bom berkompresi rendah.
 - Beku saat menggulir berkas besar dengan silurus.
 - Pembaca layar.
