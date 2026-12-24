@@ -39,7 +39,8 @@ describe("Approvals & safety pane", () => {
     renderWithApp(<ApprovalsSection />);
     fireEvent.click(await screen.findByRole("button", { name: "Add rule" }));
     await screen.findByLabelText(/^Command/);
-    fireEvent.click(screen.getByRole("radio", { name: "Deny" }));
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    pickOption("Rule action", "Deny");
     pickOption("Match", "Command contains");
     fireEvent.change(screen.getByLabelText(/^Command/), { target: { value: "rm -rf /" } });
     fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
