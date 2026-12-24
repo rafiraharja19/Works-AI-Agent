@@ -97,11 +97,11 @@ describe("Skills & tools page", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search skills and tools" }), { target: { value: "s7" } });
     expect(screen.getByText("s7")).toBeTruthy();
     expect(screen.queryByText("kitchen-pack")).toBeNull();
-    expect(screen.queryByRole("heading", { name: /^Plugins/ })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /^Plugins/ })).toBeNull();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
     fireEvent.keyDown(button("Type"), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Plugins/ }));
-    await waitFor(() => expect(screen.queryByRole("heading", { name: /^Skills/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("heading", { level: 2, name: /^Skills/ })).toBeNull());
     expect(screen.getByText("kitchen-pack")).toBeTruthy();
   });
 });
