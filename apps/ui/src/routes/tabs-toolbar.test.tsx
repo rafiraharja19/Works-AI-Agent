@@ -20,18 +20,18 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-describe("AppToolbar tabs slot", () => {
-  const order = (header: HTMLElement) => [...header.querySelectorAll("h1, [data-testid=tabs], button")].map((el) => el.getAttribute("data-testid") ?? el.tagName.toLowerCase());
-  const toolbar = <AppToolbar title="Tasks" tabs={<div data-testid="tabs">tabs</div>} actions={<button type="button">Act</button>} />;
+describe("AppToolbar", () => {
+  const order = (header: HTMLElement) => [...header.querySelectorAll("h1, button")].map((el) => el.tagName.toLowerCase());
+  const toolbar = <AppToolbar title="Tasks" actions={<button type="button">Act</button>} />;
 
-  it("renders the tabs between the title and the actions, without a sidebar toggle when docked", () => {
+  it("renders the title before the actions, without a sidebar toggle when docked", () => {
     render(toolbar); // tanpa provider: shell cadangan = docked (>= 900 px)
-    expect(order(screen.getByRole("banner"))).toEqual(["h1", "tabs", "button"]); // judul, tab, aksi
+    expect(order(screen.getByRole("banner"))).toEqual(["h1", "button"]); // judul, aksi
   });
 
   it("puts the sidebar toggle first below 900 px", () => {
     render(<AppShellProvider>{toolbar}</AppShellProvider>); // matchMedia di-stub false = overlay
-    expect(order(screen.getByRole("banner"))).toEqual(["button", "h1", "tabs", "button"]); // toggle, judul, tab, aksi
+    expect(order(screen.getByRole("banner"))).toEqual(["button", "h1", "button"]); // toggle, judul, aksi
   });
 });
 

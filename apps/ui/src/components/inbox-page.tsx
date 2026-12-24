@@ -30,7 +30,7 @@ function ReviewLink({ item }: { item: InboxItem }) {
   if (link.route === "knowledge") {
     return link.tab === "waiting" ? <Link to="/skills-tools/review/$kind/$name" params={{ kind: item.kind, name: keyOf(item) }} className={linkClass}>{label}</Link> : <Link to="/skills-tools" className={linkClass}>{label}</Link>;
   }
-  if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
+  if (link.route === "tasks") return <Link to={link.tab === "activity" ? "/tasks/activity" : "/tasks"} className={linkClass}>{label}</Link>;
   return <Link to="/settings" search={{ section: (link.section ?? "models") as "models" }} className={linkClass}>{label}</Link>;
 }
 

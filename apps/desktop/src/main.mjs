@@ -636,7 +636,7 @@ async function requestQuit({ install = false } = {}) {
 
 // --- notifikasi OS ---------------------------------------------------------------------------------------------------------------
 
-function osNotify(title, body, hash = "#/tasks?tab=notifications") {
+function osNotify(title, body, hash = "#/inbox") {
   // Hanya pengembangan/uji: catat notifikasi ke berkas supaya uji ujung-ke-ujung dapat memastikannya tanpa melihat layar OS.
   if (!app.isPackaged && process.env.WORKS_TEST_NOTIFY_LOG) appendFileSync(process.env.WORKS_TEST_NOTIFY_LOG, JSON.stringify({ title, body }) + "\n");
   if (!Notification.isSupported()) return;
@@ -819,7 +819,7 @@ function refreshTray() {
         remoteOn: state.remoteOn ?? undefined,
         onOpenRemote: () => showWindow("#/settings?section=remote"),
         onTogglePause: () => void toggleAutomationPause(),
-        onOpenActivity: () => showWindow("#/tasks?tab=activity"),
+        onOpenActivity: () => showWindow("#/tasks/activity"),
         onOpen: () => showWindow(),
         onClose: () => state.window?.close(),
         onQuit: () => void requestQuit(),

@@ -246,8 +246,9 @@ test("desktop:notify: argumen dibatasi daftar putih (kunci, kategori, rute)", ()
     { title: "a", body: "b", category: "response_done", route: "#/chat?c=a&x=javascript:1" },
     { title: "a", body: "b", category: "response_done", route: "#/settings" },
     { title: "a", body: "b", category: "response_done", route: 5 },
+    { title: "a", body: "b", category: "response_done", route: "#/tasks?tab=notifications" }, // alamat tab lama
   ]) assert.equal(normalizeNotifyRequest(bad), null, JSON.stringify(bad));
-  for (const route of ["#/inbox", "#/tasks?tab=notifications", "#/settings?section=notifications"]) {
+  for (const route of ["#/inbox", "#/settings?section=notifications"]) {
     assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "needs_approval", route }).route, route);
   }
 });
