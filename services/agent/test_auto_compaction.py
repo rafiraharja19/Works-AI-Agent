@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 import os
+import re
 import threading
 import unittest
 from unittest import mock
@@ -172,6 +173,54 @@ class AutoCompactionTests(ModelSwitchBase):
         self._turn(conv)
         self.assertLess(self._row(conv)["compact_upto"], messages[12]["created_at"])  # pesan pengguna pemilik kartu
         self.assertNotIn("pesan 12 ", self.prompts[0])
+
+    def _decisions(self, count: int = 300) -> dict:
+        """Tiap pesan memuat satu kalimat keputusan (temuan audit A1)."""
+        conv = conversations.get_or_create_conversation(None)
+        for index in range(count):
+            row = conversations.insert_message(conversation_id=conv["id"], role="user" if index % 2 == 0 else "assistant", content=f"pesan {index}. Kita pakai opsi {index} untuk modul {index}. " + "isi " * 230)
+            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (f"2026-01-01T{index // 60:02d}:{index % 60:02d}:00.000000+00:00", row["id"]))
+        return conv
+
+    def _copy_newest(self, prompt: str) -> str:
+        """Peringkas terbaik yang mungkin: menyalin kalimat keputusan persis, terbaru dulu."""
+        self.prompts.append(prompt)
+        picked: list[str] = []
+        for sentence in reversed(re.findall(r"Kita pakai opsi \d+ untuk modul \d+\.", prompt.rsplit("TURN BARU:", 1)[1])):
+            if sum(map(len, picked)) + len(picked) + len(sentence) > 2900:
+                break
+            picked.append(sentence)
+        return "Keputusan: " + " ".join(picked) + "\nFakta: uji.\nBelum diketahui: tidak ada.\nReferensi: turn 1."
+
+    def test_decision_heavy_conversation_is_summarized_not_retried_forever(self) -> None:  # A1
+        conv = self._decisions()
+        calls, statuses = [], []
+        for _ in range(3):
+            before = len(self.prompts)
+            statuses += [e["status"] for e in self._events(self._turn(conversations.get_or_create_conversation(conv["id"]), generate=self._copy_newest))]
+            calls.append(len(self.prompts) - before)
+        self.assertNotIn("failed", statuses)
+        self.assertEqual(calls[0], 1)
+        self.assertLessEqual(max(calls), 1)
+        summary = self._row(conv)["running_summary"]
+        self.assertRegex(summary, r"\n\d+ older decisions not listed")
+        self.assertLessEqual(len(summary), conversation_summary.MAX_SUMMARY_CHARS)
+
+    def test_a_failed_compaction_waits_for_meaningful_new_messages(self) -> None:  # A1, pengaman umum
+        def _bad(prompt: str) -> str:
+            self.prompts.append(prompt)
+            return "bukan ringkasan"
+
+        conv = self._conversation()
+        self.assertEqual([e["status"] for e in self._events(self._turn(conv, generate=_bad))], ["failed"])
+        first = len(self.prompts)
+        for _ in range(2):
+            self.assertEqual(self._events(self._turn(conv, generate=_bad)), [])
+        self.assertEqual(len(self.prompts), first)
+        for index in range(10):
+            row = conversations.insert_message(conversation_id=conv["id"], role="user", content=f"baru {index}")
+        self.assertEqual([e["status"] for e in self._events(self._turn(conv, generate=_bad))], ["failed"])
+        self.assertGreater(len(self.prompts), first)
 
     def test_resume_path_never_compacts(self) -> None:
         self.assertNotIn("auto_compact", inspect.getsource(resume_response))

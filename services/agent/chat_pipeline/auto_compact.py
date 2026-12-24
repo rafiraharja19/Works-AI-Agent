@@ -70,7 +70,7 @@ async def run(
                 state["committed"] = True
 
     def work() -> Optional[dict[str, Any]]:
-        if not _triggered(conversation, history, sent, summary, models):
+        if conversation_summary.backing_off(conversation["id"], history) or not _triggered(conversation, history, sent, summary, models):
             return None
         conversation_id = conversation["id"]
         cut = _waiting_card_cut(conversation_id, history)
@@ -93,6 +93,8 @@ async def run(
     finally:
         with lock:  # thread yang masih berjalan (batas waktu/stop) tidak boleh menggeser batas belakangan
             state["abandoned"] = True
+    if result is not None and result.get("reason") in ("timeout", "error"):
+        conversation_summary.note_failure(conversation["id"], history)
     if state["committed"]:
         result = result if result.get("compacted") else {"compacted": True}
     if result is None or result.get("reason") in ("nothing_to_compact", "summary_disabled"):
