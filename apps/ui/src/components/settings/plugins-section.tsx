@@ -7,6 +7,7 @@ import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput } from "@/compon
 import { Puzzle } from "lucide-react";
 import { PathPicker } from "@/components/ui/path-picker";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { apiJson } from "@/lib/api";
 import { pluginsApi } from "@/lib/plugins-api";
 import { confirmAction } from "@/lib/confirm";
@@ -25,7 +26,7 @@ function commandLine(server: McpComponent): string {
   return server.transport === "stdio" ? [server.command, ...(server.args ?? [])].join(" ") : (server.url ?? "");
 }
 
-function Components({ components }: { components: Components }) {
+export function PluginComponents({ components }: { components: Components }) {
   const skills = components.skills ?? [];
   const servers = components.mcp_servers ?? [];
   const commands = components.commands ?? [];
@@ -111,6 +112,7 @@ export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
   const { busy, run, refresh } = usePlugins();
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
   const [location, setLocation] = useState("");
+  useUnsavedPrompt(Boolean(location.trim()));
 
   return (
     <form
@@ -170,7 +172,7 @@ export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
       </div>
       <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
       {plugin.origin ? <p className="break-all text-footnote text-muted-foreground">From {plugin.origin}</p> : null}
-      <Components components={plugin.components} />
+      <PluginComponents components={plugin.components} />
       <p className="mt-2 text-footnote text-muted-foreground">Read what this plugin will install. Connectors start programs on your computer.</p>
       <div className="mt-3 flex justify-end gap-2">
         <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
@@ -207,7 +209,7 @@ export function PluginsInstalled({ query: search = "" }: { query?: string } = {}
                       {plugin.license ? <Badge>{plugin.license}</Badge> : null}
                     </div>
                     <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
-                    <Components components={plugin.components} />
+                    <PluginComponents components={plugin.components} />
                     <div className="mt-3">
                       <Button size={24}
                         variant="secondary"

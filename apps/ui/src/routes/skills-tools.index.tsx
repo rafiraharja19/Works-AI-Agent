@@ -19,7 +19,7 @@ const VIEWS = [
 
 type ViewId = (typeof VIEWS)[number]["id"];
 
-export const Route = createFileRoute("/skills-tools")({
+export const Route = createFileRoute("/skills-tools/")({
   errorComponent: RouteError,
   validateSearch: (search: Record<string, unknown>): { tab: ViewId; item?: string } => ({
     tab: VIEWS.some((view) => view.id === search.tab) ? (search.tab as ViewId) : "installed",
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/skills-tools")({
 
 function SkillsToolsPage() {
   const view = Route.useSearch().tab;
-  const navigate = useNavigate({ from: "/skills-tools" });
+  const navigate = useNavigate({ from: "/skills-tools/" });
   const [query, setQuery] = useState("");
   const counts = useSkillsToolsCounts();
   const countOf = (id: ViewId) => (id === "installed" ? counts.installed : id === "waiting" ? counts.waiting : 0);

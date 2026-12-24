@@ -5,10 +5,11 @@ import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/compo
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { Wrench } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
 import { confirmAction } from "@/lib/confirm";
 
-function Permissions({ card }: { card: ToolCard }) {
+export function Permissions({ card }: { card: { permissions: ToolCard["permissions"]; changes?: ToolCard["changes"] } }) {
   const { permissions: p, changes: c } = card;
   const rows: [string, string][] = [
     ["Internet", p.network.length ? p.network.join(", ") : "none"],
@@ -17,12 +18,12 @@ function Permissions({ card }: { card: ToolCard }) {
     ["Functions", p.functions.join(", ") || "none"],
     ["Limits", Object.entries(p.limits).map(([key, value]) => `${key.replace(/_/g, " ")} ${value}`).join(" · ")],
   ];
-  const more = [
+  const more = c ? [
     c.network_added.length ? `new internet access to ${c.network_added.join(", ")}` : "",
     c.mounts_added.length ? `new folders ${c.mounts_added.map((m) => `${m.path} (${m.access})`).join(", ")}` : "",
     c.env_added.length ? `new variables ${c.env_added.join(", ")}` : "",
     Object.keys(c.limits_increased).length ? `higher limits (${Object.keys(c.limits_increased).join(", ")})` : "",
-  ].filter(Boolean);
+  ].filter(Boolean) : [];
   return (
     <>
       <PaneBlock>
@@ -35,12 +36,12 @@ function Permissions({ card }: { card: ToolCard }) {
           ))}
         </dl>
       </PaneBlock>
-      {c.widens && !c.is_new ? (
+      {c?.widens && !c.is_new ? (
         <PaneNote role="alert" className="text-warning-text">
           ⚠ This version asks for more than the active one: {more.join("; ")}.
         </PaneNote>
       ) : null}
-      {c.has_rw_mount ? <PaneNote className="text-warning-text">⚠ It can change files in a folder you gave it.</PaneNote> : null}
+      {c?.has_rw_mount ? <PaneNote className="text-warning-text">⚠ It can change files in a folder you gave it.</PaneNote> : null}
     </>
   );
 }
@@ -49,6 +50,7 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   const { busy, run } = useAction({ quiet: true });
   const [values, setValues] = useState<Record<string, string>>({});
   const variables = Object.keys(card.env_set);
+  useUnsavedPrompt(Object.values(values).some((value) => value.trim()));
   if (variables.length === 0) return null;
   return (
     <>

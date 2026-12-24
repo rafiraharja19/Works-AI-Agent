@@ -6,6 +6,7 @@ import { Wrench } from "lucide-react";
 import { FormRow, PaneCard, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery, paneInput, paneTextarea } from "@/components/settings/pane-form";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { toolsCatalogApi } from "@/lib/settings-api";
 import { ToolList } from "@/components/ui/tool-list";
 import { groupTools } from "@/lib/tool-groups";
@@ -20,9 +21,10 @@ function splitList(text: string): string[] {
     .filter(Boolean);
 }
 
-function CreateToolForm({ onDone }: { onDone: () => void }) {
+export function CreateToolForm({ onDone }: { onDone: () => void }) {
   const { busy, run } = useAction();
   const [form, setForm] = useState({ name: "", description: "", functions: "", code: "", tests: "", network: "", env: "" });
+  useUnsavedPrompt(Object.values(form).some((value) => value.trim()));
   const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
 
   return (
@@ -42,7 +44,7 @@ function CreateToolForm({ onDone }: { onDone: () => void }) {
                 ...(splitList(form.network).length ? { network: splitList(form.network) } : {}),
                 ...(splitList(form.env).length ? { env: splitList(form.env) } : {}),
               }),
-            "Submitted. It is checked and tested first, then waits for your approval in Knowledge, Tools.",
+            "Submitted. It is checked and tested first, then waits for your approval in Skills & tools.",
           );
           if (done) onDone();
         })();

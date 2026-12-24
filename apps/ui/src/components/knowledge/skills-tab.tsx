@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ToolsSection } from "@/components/knowledge/tools-section";
 import { ToolsCard } from "@/components/knowledge/tools-card";
 import { PluginsInstalled } from "@/components/settings/plugins-section";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { skillsApi, type Skill, type SkillProposal } from "@/lib/knowledge-api";
 import { confirmAction } from "@/lib/confirm";
 import { Select } from "@/components/ui/select";
@@ -219,6 +220,7 @@ export function InstallForm({ onDone }: { onDone?: () => void } = {}) {
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
   const [location, setLocation] = useState("");
   const [subdir, setSubdir] = useState("");
+  useUnsavedPrompt(Boolean(location.trim() || subdir.trim()));
   const locationLabel = source === "git" ? "Repository URL" : source === "zip" ? "Zip file path" : "Folder path";
 
   return (

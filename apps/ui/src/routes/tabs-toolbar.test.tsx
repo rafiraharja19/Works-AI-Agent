@@ -85,7 +85,7 @@ describe("source", () => {
   const read = (name: string) => readFileSync(new NodeURL(`./${name}`, import.meta.url), "utf8");
 
   it("skills-tools.tsx and tasks.tsx no longer draw underlined tabs", () => {
-    for (const file of ["skills-tools.tsx", "tasks.tsx"]) {
+    for (const file of ["skills-tools.index.tsx", "tasks.tsx"]) {
       const source = read(file);
       expect(source, file).toContain("SegmentedControl");
       expect(source, file).not.toContain("border-b-2");
