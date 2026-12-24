@@ -145,6 +145,8 @@ class ProcInfo:
     kind: str = "shell"
     label: str = ""  # pengenal singkat untuk notifikasi; bukan perintah lengkap
     conversation_id: Optional[str] = None  # pemilik (21.6-3, B-F5); None = terlihat oleh semua percakapan
+    full_access: bool = False  # dimulai saat Full access berlaku: ikut dihentikan Hard Stop, walau modenya sesudah itu diturunkan
+    hard_stopped: bool = False
 
     def view(self) -> dict[str, Any]:
         return {"id": self.id, "command": self.command[:200], "cwd": self.cwd, "status": self.status, "exit_code": self.exit_code, "started_at": self.started_at, "finished_at": self.finished_at}
@@ -259,6 +261,9 @@ def start(
         raise ValueError(f"unknown process kind: {kind}")
     if argv is not None and (not argv or not all(isinstance(part, str) and part and "\x00" not in part for part in argv)):
         raise ValueError("argv must be a non-empty list of non-empty strings")
+    import work_mode  # impor lokal: work_mode menarik bot_policy dan store
+
+    full_access = work_mode.full_access_active()  # jawaban yang sama dengan gerbang persetujuan
     with _lock:
         if _running(kind) >= KIND_LIMITS[kind]:
             raise TooManyProcesses(f"At most {KIND_LIMITS[kind]} background {kind} processes can run at once. Stop one first.")
@@ -275,7 +280,7 @@ def start(
         shown = (label or (argv[0].replace("\\", "/").rsplit("/", 1)[-1] if argv is not None else _label_for(command)))[:LABEL_CHARS]  # jalur dengan spasi tetap utuh
         info = ProcInfo(
             id=f"p{next(_counter)}", command=shown if argv is not None else command, cwd=str(cwd), process=process, job=_make_job(process),
-            secret_values=list((env or {}).values()), kind=kind, label=shown, conversation_id=run_context.current().conversation_id,
+            secret_values=list((env or {}).values()), kind=kind, label=shown, conversation_id=run_context.current().conversation_id, full_access=full_access,
         )
         _processes[info.id] = info
         _register_pid(process.pid, info.label)
@@ -284,6 +289,9 @@ def start(
     pump = threading.Thread(target=_pump, args=(info,), name=f"process-{info.id}", daemon=True)
     pump.start()
     threading.Thread(target=_watch, args=(info, pump), name=f"process-watch-{info.id}", daemon=True).start()
+    brake = run_context.current().hard_stop
+    if full_access and brake is not None and brake.is_set():  # Hard Stop ditekan selagi proses ini dimulai (penanda dipasang sebelum sapuan)
+        _hard_stop(info)
     return info
 
 
@@ -427,6 +435,24 @@ def stop(info: ProcInfo) -> None:
     if not info.done.wait(10):
         info.process.kill()
         info.done.wait(5)
+
+
+def _hard_stop(info: ProcInfo) -> None:
+    if info.done.is_set():
+        return
+    info.hard_stopped = True  # sebelum dibunuh: pengawas agent coding mencatatnya sebagai dibatalkan, bukan gagal
+    try:
+        stop(info)
+    except Exception as exc:  # noqa: BLE001 - satu proses gagal tidak boleh menahan yang lain
+        logger.warning("Hard Stop gagal menghentikan proses %s: %s", info.id, type(exc).__name__)
+
+
+def stop_full_access() -> None:
+    """Hard Stop (31d): hentikan proses lepas yang dimulai saat Full access beserta pohon anaknya. Proses dari mode lain lanjut (K-14)."""
+    with _lock:
+        targets = [item for item in _processes.values() if item.full_access]
+    for item in targets:
+        _hard_stop(item)
 
 
 def stop_all() -> None:

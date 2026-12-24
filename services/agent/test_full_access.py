@@ -20,6 +20,7 @@ import executor as host_executor
 import chat_file_memory
 import main
 import permissions
+import process_manager
 import run_context
 import run_manager
 import skill_sandbox
@@ -37,6 +38,9 @@ from store import audit, bot_teams, bots, db
 from store import jobs as job_store
 from store import rpc
 from store import subagents as subagent_store
+
+
+SLEEP = "Start-Sleep 60" if os.name == "nt" else "sleep 60"
 
 
 class Base(unittest.TestCase):
@@ -975,6 +979,85 @@ class WorkflowChainTests(Base):
         run = self.run_workflow([self.step("a", "Think"), self.step("b", "Do {{steps.a.output}}")])
         self.assert_ran(self.seen[1])
         self.assertNotIn("tainted", run["results"][1])
+
+
+class HardStopProcessTests(Base):
+    """Hard Stop juga menghentikan program latar belakang yang dimulai saat Full access (31d, audit 31d.9 "Batas yang tercatat")."""
+
+    def setUp(self):
+        super().setUp()
+        process_manager.reset()
+        self.addCleanup(process_manager.reset)
+        self.addCleanup(run_manager.manager.runs.clear)
+
+    def launch(self):
+        """Lewat gerbang asli: Full access langsung jalan, mode lain menunggu kartu yang lalu disetujui di luar giliran."""
+        return tools_local.request_approval("run_shell", {"command": SLEEP, "cwd": str(self.folder), "background": True}, "tidur", "tidur")
+
+    def started(self, mode="full_access", **kwargs):
+        conversation = self.new_conversation(mode)
+        result = self.turn(self.launch, conversation=conversation, **kwargs)
+        if "__approval__" in result:
+            result = tools_local.run_approval(result["__approval__"], True)
+        return process_manager.get(result["process_id"]), conversation
+
+    def pause(self):
+        automation_pause.set_paused(True, channel="desktop")
+        self.addCleanup(automation_pause.set_paused, False, channel="desktop")
+
+    def test_it_stops_full_access_processes_after_the_turn_ended_and_the_mode_was_lowered(self):
+        full, conversation = self.started()
+        others = [self.started(mode)[0] for mode in ("auto", "manual")]
+        db.execute("UPDATE conversations SET work_mode = 'manual' WHERE id = ?", (conversation,))
+        self.pause()
+        self.assertTrue(full.done.wait(10))
+        self.assertEqual(full.status, "stopped")
+        self.assertEqual([info.status for info in others], ["running", "running"])
+
+    def test_a_process_that_is_starting_while_hard_stop_is_pressed_is_stopped_too(self):
+        real = process_manager.subprocess.Popen
+
+        def press_then_spawn(*args, **kwargs):
+            if "Start-Sleep" in str(args) or "sleep" in str(args):
+                brake = threading.Thread(target=automation_pause.set_paused, args=(True,), kwargs={"channel": "desktop"})
+                brake.start()
+                brake.join(2)  # sapuan boleh menunggu kunci milik start; penandanya sudah terpasang lebih dulu
+                self.brake = brake
+            return real(*args, **kwargs)
+
+        async def go():
+            async def stream():
+                await asyncio.to_thread(lambda: box.append(self.launch()))  # disimpan di thread: stream bisa sudah dibatalkan
+                yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+            run = await run_manager.manager.start("chat", stream(), conversation_id=self.conversation)
+            await asyncio.wait([run.task])
+            async with asyncio.timeout(20):
+                while not box:
+                    await asyncio.sleep(0.01)
+
+        box = []
+        self.addCleanup(automation_pause.set_paused, False, channel="desktop")
+        with mock.patch.object(process_manager.subprocess, "Popen", press_then_spawn):
+            asyncio.run(go())
+        self.brake.join(20)
+        info = process_manager.get(box[0]["process_id"])
+        self.assertTrue(info.done.wait(10))
+        self.assertEqual(info.status, "stopped")
+
+    def test_a_process_that_cannot_be_stopped_does_not_keep_the_others_or_the_pause(self):
+        first, second = self.started()[0], self.started()[0]
+        real = process_manager.stop
+
+        def fail_first(info):
+            if info is first:
+                raise OSError("x")
+            real(info)
+
+        with mock.patch.object(process_manager, "stop", fail_first), self.assertLogs("process_manager", "WARNING"):
+            self.pause()
+        self.assertTrue(second.done.wait(10))
+        self.assertTrue(automation_pause.paused())
 
 
 if __name__ == "__main__":

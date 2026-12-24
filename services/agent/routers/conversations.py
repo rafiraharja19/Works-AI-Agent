@@ -13,6 +13,7 @@ import learning
 import memory_extract
 import provider_router
 import tools_todo
+import run_context
 import work_mode
 from channels import principal_for
 from cli_engine.registry import registry as engine_registry
@@ -134,16 +135,17 @@ async def delete_all(confirm: str = Query(default="")) -> dict:
 
 
 @router.post("/api/conversations", status_code=201)
-async def create_conversation() -> dict:
+async def create_conversation(request: Request) -> dict:
+    channel = principal_for(request).channel
     def work() -> dict:
         created = chat_data.create_conversation()
         try:
-            work_mode.inherit_for_new(created["id"])  # percakapan baru memakai mode terakhir (Fase 18.1), sama seperti yang dibuat lewat chat
+            work_mode.inherit_for_new(created["id"], channel)  # mode terakhir hanya untuk desktop (Fase 18.1), sama seperti yang dibuat lewat chat
             return {**created, "work_mode": work_mode.get(created["id"])}
         except Exception:  # noqa: BLE001 - pewarisan mode tidak boleh menggagalkan pembuatan percakapan
             return created
 
-    return {"conversation": await asyncio.to_thread(work)}
+    return {"conversation": await asyncio.to_thread(run_context.run_in_channel, channel, work)}
 
 
 @router.get("/api/conversations/{conversation_id}")
