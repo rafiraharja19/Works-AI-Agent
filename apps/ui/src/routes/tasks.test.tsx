@@ -72,6 +72,14 @@ async function confirmDelete() {
 }
 
 describe("Scheduled task page", () => {
+  it("spaces every group on the page the same way (pane-group siblings)", async () => {
+    await renderAt("/tasks/job/j1");
+    const edit = (await screen.findByRole("heading", { name: "Edit Job j1" })).closest("section");
+    expect(edit?.classList.contains("pane-group")).toBe(true);
+    expect(edit?.previousElementSibling?.classList.contains("pane-card")).toBe(true);
+    expect(screen.getByRole("group", { name: "Permissions" }).classList.contains("pane-group")).toBe(true);
+  });
+
   it("has a trail, Run now, the Active switch, and Delete at the bottom", async () => {
     const { router, calls } = await renderAt("/tasks/job/j1", { "POST /api/schedule/jobs/j1/run-now": {}, "POST /api/schedule/jobs/j1/pause": {}, "DELETE /api/schedule/jobs/j1": {} });
     expect(await screen.findByDisplayValue("Job j1")).toBeTruthy();

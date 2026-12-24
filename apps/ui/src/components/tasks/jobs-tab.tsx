@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
+import { Badge, Checkbox, FormRow, PaneCard, Row, pageInput, pageTextarea, useAction } from "@/components/kit";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import {
   EMPTY_SCHEDULE,
@@ -143,9 +143,8 @@ export function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: ()
   const toggle = <T extends string>(list: T[], item: T, on: boolean) => (on ? [...list, item] : list.filter((x) => x !== item));
 
   return (
-    <div>
-      <PaneHeading>{editing ? `Edit ${initial?.name}` : "New scheduled task"}</PaneHeading>
-      <PaneCard>
+    <>
+      <PaneCard title={editing ? `Edit ${initial?.name}` : "New scheduled task"}>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -227,7 +226,7 @@ export function JobForm({ initial, onDone }: { initial?: ScheduleJob; onDone: ()
         </form>
       </PaneCard>
       {initial ? <JobPermissions job={initial} /> : <PaneNote className="px-1">After you create the task you can approve, in advance, which folders and actions it may use without asking.</PaneNote>}
-    </div>
+    </>
   );
 }
 
