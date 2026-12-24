@@ -1,5 +1,5 @@
 /** Hook tema kode dan preferensi nomor baris untuk CodeView dan permukaannya. */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { APPEARANCE_EVENT, getAppearance } from "./appearance";
 import { loadCodeTheme, resolveCodeThemeMeta, type CodeTheme, type CodeThemeMode } from "./code-themes";
 
@@ -7,15 +7,31 @@ function currentMode(): CodeThemeMode {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
 
-/** Mode terang/gelap aplikasi (atribut `data-theme` pada <html>), mengikuti perubahan. */
+/** Tema isi berkas di tab bila pemilik memilih lain dari aplikasi (34.18e); null = ikut aplikasi. */
+export const PreviewThemeContext = createContext<CodeThemeMode | null>(null);
+
+/** Token CSS pada tema wadah `scoped` (null = tema aplikasi). Untuk pembaca yang tidak mewarisi CSS: Mermaid dan iframe. */
+export function readThemedStyle<T>(scoped: CodeThemeMode | null, read: (style: CSSStyleDeclaration) => T): T {
+  if (!scoped) return read(getComputedStyle(document.documentElement));
+  const probe = document.body.appendChild(document.createElement("div"));
+  probe.setAttribute("data-theme", scoped);
+  try {
+    return read(getComputedStyle(probe));
+  } finally {
+    probe.remove();
+  }
+}
+
+/** Mode terang/gelap wadah, atau aplikasi (atribut `data-theme` pada <html>), mengikuti perubahan. */
 export function useCodeThemeMode(): CodeThemeMode {
+  const scoped = useContext(PreviewThemeContext);
   const [mode, setMode] = useState<CodeThemeMode>(currentMode);
   useEffect(() => {
     const observer = new MutationObserver(() => setMode(currentMode()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => observer.disconnect();
   }, []);
-  return mode;
+  return scoped ?? mode;
 }
 
 /** Id tema kode pilihan untuk `mode` (Settings > Appearance > Code theme), mengikuti perubahan. */

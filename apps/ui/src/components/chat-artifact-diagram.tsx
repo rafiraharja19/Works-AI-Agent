@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CodeView } from "@/components/code-view";
-import { useShowLineNumbers } from "@/lib/use-code-theme";
+import type { CodeThemeMode } from "@/lib/code-themes";
+import { PreviewThemeContext, readThemedStyle, useCodeThemeMode, useShowLineNumbers } from "@/lib/use-code-theme";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { createPortal } from "react-dom";
 import { Check, Copy, Ellipsis, Maximize2, X } from "lucide-react";
@@ -117,12 +118,9 @@ function rememberSvg(key: string, svg: string) {
     svgCache.delete(oldest);
   }
 }
-function readDocumentTheme(): "default" | "dark" {
-  return typeof document !== "undefined" && document.documentElement.dataset.theme === "dark"
-    ? "dark"
-    : "default";
-}
-let mermaidTheme: "default" | "dark" | null = null;
+/** Kunci tema Mermaid: wadah bertema (34.18e) punya token sendiri, jadi tidak berbagi setelan dengan tema aplikasi. */
+let mermaidTheme: string | null = null;
+const themeKey = (theme: "default" | "dark", scoped: CodeThemeMode | null) => (scoped ? `${theme}+${scoped}` : theme);
 
 const INLINE_MAX_HEIGHT = 420;
 // Blok ```mermaid duduk di dalam ChatMarkdown: gaya `[&_h3]` miliknya harus kalah dari kepala kartu, dan lebar harus pasti
@@ -142,18 +140,18 @@ async function renderMermaidOnce(
   renderId: string,
   content: string,
   theme: "default" | "dark",
+  scoped: CodeThemeMode | null,
 ): Promise<string> {
   const task = mermaidRenderQueue.then(async () => {
     const mermaid = (await import("mermaid")).default;
-    if (mermaidTheme !== theme) {
+    if (mermaidTheme !== themeKey(theme, scoped)) {
       mermaid.initialize({
         startOnLoad: false,
         theme: "base",
         look: "classic",
         securityLevel: "strict",
         // Diagram ringkas: font dan jarak antar-node lebih kecil supaya tidak banyak ruang kosong.
-        themeVariables: (() => {
-          const css = getComputedStyle(document.documentElement);
+        themeVariables: readThemedStyle(scoped, (css) => {
           const token = (name: string) => css.getPropertyValue(name).trim();
           return {
             fontSize: "13px",
@@ -184,7 +182,7 @@ async function renderMermaidOnce(
             noteTextColor: token("--fg"),
             noteBorderColor: token("--border-strong"),
           };
-        })(),
+        }),
         // Node seperti mockup: radius kontrol 8, garis rambut.
         themeCSS: ".node rect { rx: 8px; ry: 8px; stroke-width: 0.5px; }",
         flowchart: {
@@ -195,7 +193,7 @@ async function renderMermaidOnce(
           diagramPadding: 6,
         },
       });
-      mermaidTheme = theme;
+      mermaidTheme = themeKey(theme, scoped);
     }
     // parse() tidak menyentuh DOM: false = sintaks salah, bukan galat sementara.
     if ((await mermaid.parse(content, { suppressErrors: true })) === false) {
@@ -215,6 +213,7 @@ async function renderMermaidDiagram(
   renderId: string,
   content: string,
   theme: "default" | "dark",
+  scoped: CodeThemeMode | null,
   isCancelled: () => boolean,
 ): Promise<string> {
   let lastError: unknown;
@@ -222,7 +221,7 @@ async function renderMermaidDiagram(
     // renderId baru per percobaan: mermaid memakai id sebagai id elemen staging.
     const attemptId = attempt === 0 ? renderId : `${renderId}-r${attempt}`;
     try {
-      return await renderMermaidOnce(attemptId, content, theme);
+      return await renderMermaidOnce(attemptId, content, theme, scoped);
     } catch (error) {
       lastError = error;
       // Staging div percobaan gagal dibuang presisi per-id (bukan diff seluruh body).
@@ -264,8 +263,10 @@ export function ChatArtifactDiagram({
   const rawId = useId().replace(/:/g, "-");
   const valid = isDiagramArtifact(artifact);
   const content = valid ? artifact.content : "";
+  const scoped = useContext(PreviewThemeContext);
+  const theme: "default" | "dark" = useCodeThemeMode() === "dark" ? "dark" : "default";
   const [svg, setSvg] = useState<string | null>(() =>
-    content ? readCachedSvg(svgCacheKey(content, readDocumentTheme())) : null,
+    content ? readCachedSvg(svgCacheKey(content, themeKey(theme, scoped))) : null,
   );
   const lastContentRef = useRef(content);
   const [renderError, setRenderError] = useState(false);
@@ -283,23 +284,12 @@ export function ChatArtifactDiagram({
   // Tinggi grup zoom: kanvas diberi ruang bawah setinggi itu supaya node tidak tertutup (ikut skala font dan target sentuh 40).
   const zoomRef = useRef<HTMLDivElement>(null);
   const [zoomHeight, setZoomHeight] = useState(0);
-  const [theme, setTheme] = useState<"default" | "dark">(readDocumentTheme);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const updateTheme = () => setTheme(root.dataset.theme === "dark" ? "dark" : "default");
-    updateTheme();
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-
   useEffect(() => {
     if (!content) return;
     let cancelled = false;
     setRenderError(false);
     setRenderErrorMessage("");
-    const cacheKey = svgCacheKey(content, theme);
+    const cacheKey = svgCacheKey(content, themeKey(theme, scoped));
     const cached = readCachedSvg(cacheKey);
     if (cached) {
       lastContentRef.current = content;
@@ -313,7 +303,7 @@ export function ChatArtifactDiagram({
     const renderId = `mermaid-${rawId}`;
     void (async () => {
       try {
-        const rendered = await renderMermaidDiagram(renderId, content, theme, () => cancelled);
+        const rendered = await renderMermaidDiagram(renderId, content, theme, scoped, () => cancelled);
         rememberSvg(cacheKey, rendered);
         if (!cancelled) setSvg(rendered);
       } catch (error) {
@@ -341,7 +331,7 @@ export function ChatArtifactDiagram({
     return () => {
       cancelled = true;
     };
-  }, [content, rawId, theme]);
+  }, [content, rawId, theme, scoped]);
 
   useEffect(() => {
     if (!svg || !diagramContainerRef.current) return;
@@ -421,7 +411,7 @@ export function ChatArtifactDiagram({
     return svgToPngBlob(
       svg ?? "",
       svgSize,
-      getComputedStyle(document.body).backgroundColor || "#ffffff",
+      (scoped ? readThemedStyle(scoped, (css) => css.getPropertyValue("--bg").trim()) : getComputedStyle(document.body).backgroundColor) || "#ffffff",
     );
   };
   const svgFileName = `${artifact.title && typeof artifact.title === "string" ? artifact.title : "diagram"}.svg`;
@@ -623,6 +613,7 @@ export function ChatArtifactDiagram({
         role="dialog"
         aria-modal="true"
         aria-label={title ?? "Click a node to highlight it."}
+        data-theme={scoped ?? undefined}
         className="fixed inset-0 z-(--z-modal) bg-[var(--overlay)] p-3 backdrop-blur-[2px] sm:p-8"
         onClick={() => setFullscreen(false)}
       >
