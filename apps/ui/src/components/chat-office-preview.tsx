@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import {
   MAX_OFFICE_ROWS,
@@ -9,6 +9,8 @@ import {
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { PreviewThemeContext, readThemedStyle } from "@/lib/use-code-theme";
+import type { CodeThemeMode } from "@/lib/code-themes";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
 
@@ -21,16 +23,19 @@ function safeThemeValue(value: string): string {
   return value.length > 0 && value.length < 80 && !/[;{}<>]/.test(value) ? value : "";
 }
 
-function documentThemeCss(): string {
+function documentThemeCss(scoped: CodeThemeMode | null): string {
   if (typeof document === "undefined") return "body{background:Canvas;color:CanvasText}";
-  const styles = getComputedStyle(document.documentElement);
+  return readThemedStyle(scoped, (styles) => themeCss(styles, scoped ?? document.documentElement.dataset.theme));
+}
+
+function themeCss(styles: CSSStyleDeclaration, theme: string | undefined): string {
   const background = safeThemeValue(styles.getPropertyValue("--bg").trim()) || "Canvas";
   const foreground = safeThemeValue(styles.getPropertyValue("--fg").trim()) || "CanvasText";
   const border = safeThemeValue(styles.getPropertyValue("--border").trim()) || "GrayText";
   // Gaya bilah gulir aplikasi tidak menembus iframe; tanpa ini jalurnya putih di tema gelap.
   const thumb = safeThemeValue(styles.getPropertyValue("--border-strong").trim()) || "GrayText";
   const scrollbar = `::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:${thumb};border-radius:8px;border:2px solid transparent;background-clip:content-box}`;
-  const scheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const scheme = theme === "dark" ? "dark" : "light";
   return `:root{color-scheme:${scheme}}${scrollbar}html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
 }
 
@@ -166,6 +171,7 @@ export function ChatOfficePreview({
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [themeVersion, setThemeVersion] = useState(0);
+  const scoped = useContext(PreviewThemeContext);
   useEffect(() => {
     let cancelled = false;
     setState({ status: "loading" });
@@ -188,7 +194,8 @@ export function ChatOfficePreview({
     });
     return () => observer.disconnect();
   }, []);
-  const css = useMemo(documentThemeCss, [themeVersion]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- themeVersion = pemicu baca ulang token saat tema aplikasi berganti
+  const css = useMemo(() => documentThemeCss(scoped), [themeVersion, scoped]);
 
   if (state.status === "loading") {
     return (

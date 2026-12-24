@@ -593,6 +593,7 @@ Implementasi per 14.3-g (`apps/ui/src/routes/settings.tsx`): daftar pane di kolo
 - **Lapisan:** popover untuk aksi ringan terikat pada pemicunya; sheet/dialog untuk keputusan yang memblokir; inspector untuk detail berdampingan. JANGAN dialog bersarang.
 - **Menu:** menu (DropdownMenu, navigasi panah) untuk daftar aksi; context menu untuk aksi pada objek. JANGAN menu buatan sendiri. Semua kartu dropdown memakai gaya kartu dropdown di A11 (2026-11-27).
 - **Kartu:** satu `Card` (`kit.tsx`); JANGAN bingkai dalam di dalam kartu.
+- **Tema pratinjau berkas [34.18e, 2026-12-24]:** isi tab berkas mengikuti tema aktif kecuali pemilik memilih "Light" atau "Dark" di menu ⋯ › Preview theme. Hanya wadah isi (termasuk Outline dan kotak cari) yang mendapat `data-theme`; bar tab, bar jalur, banner, menu, sidebar, dan modal pratinjau di chat tetap mengikuti Works. Token wadah memakai blok yang sama di `styles.css`, bukan salinan. PDF (penampil Chromium) tidak mengikuti.
 - **Daftar/tabel:** baris dengan hover `surface-2`, seleksi memakai `accent` pada latar lembut, separator `border`.
 - **Form:** label di atas kontrol (satu kolom) atau di kiri pada panel Settings; penjajaran konsisten; pesan bantu di bawah kontrol.
 - Tombol berikon wajib `aria-label`; kontrol toolbar memakai `ToolbarButton`/`IconButton`, bukan `<button>` mentah di luar `components/ui`.
