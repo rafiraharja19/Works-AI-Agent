@@ -5,12 +5,13 @@ import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { SaveMenuItems } from "@/components/files/save-menu";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { InspectorCard } from "@/components/inspector/session-rail";
-import { checkpointBaseName, findMatchingFileArtifact, openCheckpointInPreview } from "@/lib/checkpoint-preview";
+import { checkpointBaseName, findMatchingFileArtifact, openCheckpointFile } from "@/lib/checkpoint-preview";
 import { checkpointsApi, type CheckpointFile } from "@/lib/checkpoints-api";
 import { formatBytes } from "@/lib/compress";
 import { downloadChatFile } from "@/lib/conversations";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { isArtifactPreview, isDiffPreview, openFilePreview, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
+import { isArtifactPreview, isDiffPreview, openFilePreview, samePath, useFilePreview, type ArtifactEntry } from "@/lib/file-preview";
+import { getActiveTab, useWorkspaceLayout } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/lib/chat-store";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -155,6 +156,9 @@ export function FilesCard({
   onJumpToMessage?: (messageId: string) => void;
 }) {
   const activePreview = useFilePreview();
+  const activeTab = getActiveTab(useWorkspaceLayout());
+  // Jalur tab relatif (dibuka dari chat) tidak disorot: kartu ini memegang jalur penuh.
+  const openPath = activeTab?.kind === "file-preview" ? activeTab.filePath : undefined;
   const checkpointsQuery = useQuery({
     queryKey: ["checkpoints", conversationId],
     queryFn: () => checkpointsApi.list(conversationId as string),
@@ -251,12 +255,13 @@ export function FilesCard({
                   const match = findMatchingFileArtifact(entries, file.path);
                   const sizeValue = match?.sizeBytes ?? (file.size > 0 ? file.size : null);
                   const active = Boolean(
-                    activePreview &&
-                      (match?.storagePath
-                        ? !isArtifactPreview(activePreview) && !isDiffPreview(activePreview) && activePreview.storagePath === match.storagePath
-                        : isDiffPreview(activePreview)
-                          ? activePreview.checkpointId === file.id
-                          : !isArtifactPreview(activePreview) && activePreview.checkpointId === file.id),
+                    (openPath && samePath(openPath, file.path)) ||
+                      (activePreview &&
+                        (match?.storagePath
+                          ? !isArtifactPreview(activePreview) && !isDiffPreview(activePreview) && activePreview.storagePath === match.storagePath
+                          : isDiffPreview(activePreview)
+                            ? activePreview.checkpointId === file.id
+                            : !isArtifactPreview(activePreview) && activePreview.checkpointId === file.id)),
                   );
                   return (
                     <FileRow
@@ -265,7 +270,7 @@ export function FilesCard({
                       name={name}
                       meta={sizeValue ? formatBytes(sizeValue) : undefined}
                       active={active}
-                      onPrimary={() => void openCheckpointInPreview(file, { entries, conversationId })}
+                      onPrimary={() => openCheckpointFile(file, { entries, conversationId })}
                       actions={[]}
                       menuLabel=""
                     />

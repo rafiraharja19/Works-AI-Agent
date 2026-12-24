@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/side-chat/api", async (orig) => ({
@@ -11,6 +11,7 @@ vi.mock("@/lib/side-chat/api", async (orig) => ({
 }));
 
 import { SideChatContent } from "@/components/side-chat-content";
+import * as filePreview from "@/lib/file-preview";
 import { emptyTab } from "@/lib/side-chat/model";
 import { __devSeedSideChats } from "@/lib/side-chat/store";
 
@@ -54,5 +55,18 @@ describe("SideChatContent", () => {
     view();
     expect(await screen.findByText("Why this?")).toBeTruthy();
     expect(document.querySelector("[data-side-chat]")).not.toBeNull();
+  });
+
+  it("a file link opens with the side chat's own conversation", async () => {
+    const open = vi.spyOn(filePreview, "openFileInTab").mockImplementation(() => {});
+    window.works = { desktop: { files: {} } as never };
+    __devSeedSideChats([
+      { ...emptyTab("s1", "c1"), loaded: true, messages: [{ id: "a1", role: "assistant", text: "See [plan](docs/plan.md).", createdAt: "2026-12-15T00:00:00Z" }] },
+    ]);
+    view();
+    fireEvent.click(await screen.findByRole("button", { name: "plan" }));
+    expect(open).toHaveBeenCalledWith("docs/plan.md", expect.objectContaining({ conversationId: "c1" }));
+    open.mockRestore();
+    delete window.works;
   });
 });

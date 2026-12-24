@@ -68,6 +68,8 @@ export interface WorkspaceTab {
   agentCliId?: string;
   url?: string;
   filePath?: string;
+  /** Tab sementara (34.18c, hanya tab berkas): nama miring, diganti berkas berikutnya di grup yang sama. */
+  isPreview?: boolean;
 }
 
 export interface TabGroup {
@@ -115,6 +117,7 @@ export interface OpenTabInput {
   agentCliId?: string;
   url?: string;
   filePath?: string;
+  isPreview?: boolean;
 }
 
 export interface OpenTabOptions {

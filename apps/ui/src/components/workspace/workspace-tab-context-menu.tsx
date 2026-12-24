@@ -34,6 +34,7 @@ import {
   MAX_WORKSPACE_PANES,
   WORKSPACE_TAB_COLORS,
   countVisiblePanes,
+  keepWorkspaceTab,
   useWorkspaceLayout,
   type WorkspaceTab,
   type WorkspaceTabColor,
@@ -232,6 +233,12 @@ export function WorkspaceTabContextMenu({
               </ContextMenuItem>
             ) : null}
             <ContextMenuSeparator />
+            {tab.isPreview ? (
+              <ContextMenuItem onSelect={() => keepWorkspaceTab(groupId, tab.id)}>
+                <Check aria-hidden="true" />
+                <span>Keep open</span>
+              </ContextMenuItem>
+            ) : null}
             <ContextMenuItem
               disabled={Boolean(tab.isPinnedHome)}
               data-tab-ctx-pin=""
