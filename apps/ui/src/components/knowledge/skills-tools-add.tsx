@@ -10,7 +10,7 @@ const TITLES: Record<string, string> = { skill: "Add skill", plugin: "Add plugin
 /** Halaman tambah: setelah masuk antrean, kembali ke daftar tempat "Waiting for your approval" berada di atas. */
 export function SkillsToolsAdd({ kind }: { kind: string }) {
   const navigate = useNavigate();
-  const done = () => void navigate({ to: "/skills-tools", search: { tab: "installed" }, ignoreBlocker: true });
+  const done = () => void navigate({ to: "/skills-tools", ignoreBlocker: true });
   const title = Object.hasOwn(TITLES, kind) ? TITLES[kind]! : null;
   return (
     <SkillsToolsShell title={title ?? "Add"}>

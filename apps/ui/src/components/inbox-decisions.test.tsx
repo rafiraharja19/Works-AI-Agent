@@ -97,8 +97,8 @@ describe("Inbox decisions (8.4)", () => {
     renderWithApp(<InboxPage />);
     const review = await screen.findByRole("link", { name: "Review" });
     const install = screen.getByRole("link", { name: "Review and install" });
-    expect(review.getAttribute("href")).toBe("/skills-tools?tab=waiting");
-    expect(install.getAttribute("href")).toBe("/skills-tools?tab=waiting");
+    expect(review.getAttribute("href")).toBe("/skills-tools?section=waiting");
+    expect(install.getAttribute("href")).toBe("/skills-tools?section=waiting");
   });
   it("clamps the description to two lines with the full text in a tooltip, and shows the target in mono", async () => {
     const long = "Run a very long command. ".repeat(30).trim();

@@ -129,7 +129,7 @@ const PAGES = { skill: SkillReview, catalog: CatalogReview, tool: ToolReview, pl
 
 export function SkillsToolsReview({ kind, name }: { kind: string; name: string }) {
   const navigate = useNavigate();
-  const onDone = () => navigate({ to: "/skills-tools", search: { tab: "installed" } });
+  const onDone = () => navigate({ to: "/skills-tools" });
   if (!Object.hasOwn(PAGES, kind)) {
     return (
       <SkillsToolsShell title="Review">

@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CodeView } from "@/components/code-view";
 import { BrandLogo } from "@/components/provider-logo";
-import { useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, FormRow, PaneCard, PaneHeading, QueryState, Row, pageInput, useAction } from "@/components/kit";
@@ -395,11 +394,10 @@ function AutoApproveCard() {
   );
 }
 
-function RecommendedView() {
+function RecommendedView({ highlight: focus }: { highlight?: string }) {
   const recommended = useQuery({ queryKey: ["catalog", "recommended"], queryFn: recommendedApi.list });
   const { busy, run } = useAction({ quiet: true });
   const [updates, setUpdates] = useState<Record<string, UpdateCheck>>({});
-  const focus = useRouterState({ select: (state) => (state.location.search as { item?: string }).item });
   const queryClient = useQueryClient();
   const all = recommended.data?.items ?? [];
   const manifest = recommended.data?.manifest;
@@ -497,7 +495,7 @@ function RecommendedView() {
 }
 
 /** Isi tab Catalog / Sources di halaman Skills & tools (L4.4b). Catalog = daftar rekomendasi + yang terpasang dari katalog; Sources = folder manifest + impor repositori. */
-export function CatalogTab({ view }: { view: "catalog" | "sources" }) {
+export function CatalogTab({ view, highlight }: { view: "catalog" | "sources"; highlight?: string }) {
   const approved = useQuery({ queryKey: ["catalog", "approved"], queryFn: () => catalogApi.list("approved"), enabled: view === "catalog" });
   const [lastImport, setLastImport] = useState<CatalogImport | null>(null);
 
@@ -505,7 +503,7 @@ export function CatalogTab({ view }: { view: "catalog" | "sources" }) {
     <div>
       {view === "catalog" ? (
         <>
-          <RecommendedView />
+          <RecommendedView highlight={highlight} />
           <PaneHeading note="Scripts of an installed skill may reach the hosts listed, and only inside the sandbox.">Installed from the catalog{approved.data?.length ? ` (${approved.data.length})` : ""}</PaneHeading>
           <PaneCard>
             <PaneQuery query={approved}>

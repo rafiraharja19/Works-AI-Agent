@@ -91,7 +91,7 @@ export const Route = createFileRoute("/settings")({
     return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
   },
   beforeLoad: ({ search }) => {
-    if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { tab: "installed" }, replace: true });
+    if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { type: "plugin" }, replace: true });
   },
   component: SettingsRoute,
 });

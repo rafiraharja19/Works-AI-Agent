@@ -25,7 +25,7 @@ function ReviewLink({ item }: { item: InboxItem }) {
   const linkClass = btnClass;
   if (link.route === "chat") return <Link to="/chat" search={{ c: link.conversation }} className={linkClass}>{label}</Link>;
   // Rute backend "knowledge" = Skills & tools: "waiting" untuk kandidat yang menunggu persetujuan, selain itu "installed".
-  if (link.route === "knowledge") return <Link to="/skills-tools" search={{ tab: link.tab === "waiting" ? "waiting" : "installed" }} className={linkClass}>{label}</Link>;
+  if (link.route === "knowledge") return <Link to="/skills-tools" search={link.tab === "waiting" ? { section: "waiting" } : {}} className={linkClass}>{label}</Link>;
   if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
   return <Link to="/settings" search={{ section: (link.section ?? "models") as "models" }} className={linkClass}>{label}</Link>;
 }

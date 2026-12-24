@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CatalogTab, ItemCard } from "@/components/knowledge/catalog-tab";
-import { WaitingTab } from "@/components/knowledge/waiting-tab";
 import { catalogApprovalText } from "@/lib/catalog";
 import type { CatalogDetail, CatalogItem, RecommendedItem } from "@/lib/knowledge-api";
 import { renderWithApp, stubBackend } from "@/test/render";
@@ -260,11 +259,11 @@ describe("Catalog tab", () => {
     expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
   });
 
-  it("?item=<id> menggulir dan menyorot baris itu sekejap, hanya itu", async () => {
+  it("item yang dituju menggulir dan menyorot baris itu sekejap, hanya itu", async () => {
     backend();
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
-    renderWithApp(<CatalogTab view="catalog" />, "/skills-tools?tab=catalog&item=alpha");
+    renderWithApp(<CatalogTab view="catalog" highlight="alpha" />, "/skills-tools/catalog/alpha");
     await screen.findByText("alpha");
     const active = (id: string) => document.querySelector(`[data-catalog-item="${id}"]`)?.hasAttribute("data-active");
     await waitFor(() => expect(active("alpha")).toBe(true));
@@ -324,11 +323,6 @@ describe("Catalog tab", () => {
     expect(screen.getByText("1 of 40")).toBeTruthy();
   });
 
-  it("is empty when nothing is waiting", async () => {
-    stubBackend({ "GET /api/catalog": { items: [] }, "GET /api/skill-proposals": { proposals: [] }, "GET /api/supervisor/tools": { tools: [], waiting: [] }, "GET /api/plugins": { installed: [], proposals: [] } });
-    renderWithApp(<WaitingTab />);
-    expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
-  });
 });
 
 describe("approval text", () => {

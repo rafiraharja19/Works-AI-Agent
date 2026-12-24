@@ -22,6 +22,9 @@ import { Route as MemoryIdRouteImport } from './routes/memory.$id'
 import { Route as SkillsToolsIndexRouteImport } from './routes/skills-tools.index'
 import { Route as SkillsToolsKindNameRouteImport } from './routes/skills-tools.$kind.$name'
 import { Route as SkillsToolsAddKindRouteImport } from './routes/skills-tools.add.$kind'
+import { Route as SkillsToolsCatalogIndexRouteImport } from './routes/skills-tools.catalog.index'
+import { Route as SkillsToolsCatalogItemRouteImport } from './routes/skills-tools.catalog.$item'
+import { Route as SkillsToolsCatalogSourcesRouteImport } from './routes/skills-tools.catalog.sources'
 import { Route as SkillsToolsReviewKindNameRouteImport } from './routes/skills-tools.review.$kind.$name'
 
 const IndexRoute = IndexRouteImport.update({
@@ -89,6 +92,22 @@ const SkillsToolsAddKindRoute = SkillsToolsAddKindRouteImport.update({
   path: '/skills-tools/add/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SkillsToolsCatalogIndexRoute = SkillsToolsCatalogIndexRouteImport.update({
+  id: '/skills-tools/catalog/',
+  path: '/skills-tools/catalog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsToolsCatalogItemRoute = SkillsToolsCatalogItemRouteImport.update({
+  id: '/skills-tools/catalog/$item',
+  path: '/skills-tools/catalog/$item',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsToolsCatalogSourcesRoute =
+  SkillsToolsCatalogSourcesRouteImport.update({
+    id: '/skills-tools/catalog/sources',
+    path: '/skills-tools/catalog/sources',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SkillsToolsReviewKindNameRoute =
   SkillsToolsReviewKindNameRouteImport.update({
     id: '/skills-tools/review/$kind/$name',
@@ -110,6 +129,9 @@ export interface FileRoutesByFullPath {
   '/skills-tools/': typeof SkillsToolsIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
+  '/skills-tools/catalog/$item': typeof SkillsToolsCatalogItemRoute
+  '/skills-tools/catalog/sources': typeof SkillsToolsCatalogSourcesRoute
+  '/skills-tools/catalog/': typeof SkillsToolsCatalogIndexRoute
   '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
 export interface FileRoutesByTo {
@@ -126,6 +148,9 @@ export interface FileRoutesByTo {
   '/skills-tools': typeof SkillsToolsIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
+  '/skills-tools/catalog/$item': typeof SkillsToolsCatalogItemRoute
+  '/skills-tools/catalog/sources': typeof SkillsToolsCatalogSourcesRoute
+  '/skills-tools/catalog': typeof SkillsToolsCatalogIndexRoute
   '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
 export interface FileRoutesById {
@@ -143,6 +168,9 @@ export interface FileRoutesById {
   '/skills-tools/': typeof SkillsToolsIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
+  '/skills-tools/catalog/$item': typeof SkillsToolsCatalogItemRoute
+  '/skills-tools/catalog/sources': typeof SkillsToolsCatalogSourcesRoute
+  '/skills-tools/catalog/': typeof SkillsToolsCatalogIndexRoute
   '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
 export interface FileRouteTypes {
@@ -161,6 +189,9 @@ export interface FileRouteTypes {
     | '/skills-tools/'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
+    | '/skills-tools/catalog/$item'
+    | '/skills-tools/catalog/sources'
+    | '/skills-tools/catalog/'
     | '/skills-tools/review/$kind/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -177,6 +208,9 @@ export interface FileRouteTypes {
     | '/skills-tools'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
+    | '/skills-tools/catalog/$item'
+    | '/skills-tools/catalog/sources'
+    | '/skills-tools/catalog'
     | '/skills-tools/review/$kind/$name'
   id:
     | '__root__'
@@ -193,6 +227,9 @@ export interface FileRouteTypes {
     | '/skills-tools/'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
+    | '/skills-tools/catalog/$item'
+    | '/skills-tools/catalog/sources'
+    | '/skills-tools/catalog/'
     | '/skills-tools/review/$kind/$name'
   fileRoutesById: FileRoutesById
 }
@@ -210,6 +247,9 @@ export interface RootRouteChildren {
   SkillsToolsIndexRoute: typeof SkillsToolsIndexRoute
   SkillsToolsKindNameRoute: typeof SkillsToolsKindNameRoute
   SkillsToolsAddKindRoute: typeof SkillsToolsAddKindRoute
+  SkillsToolsCatalogItemRoute: typeof SkillsToolsCatalogItemRoute
+  SkillsToolsCatalogSourcesRoute: typeof SkillsToolsCatalogSourcesRoute
+  SkillsToolsCatalogIndexRoute: typeof SkillsToolsCatalogIndexRoute
   SkillsToolsReviewKindNameRoute: typeof SkillsToolsReviewKindNameRoute
 }
 
@@ -306,6 +346,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SkillsToolsAddKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/skills-tools/catalog/': {
+      id: '/skills-tools/catalog/'
+      path: '/skills-tools/catalog'
+      fullPath: '/skills-tools/catalog/'
+      preLoaderRoute: typeof SkillsToolsCatalogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills-tools/catalog/$item': {
+      id: '/skills-tools/catalog/$item'
+      path: '/skills-tools/catalog/$item'
+      fullPath: '/skills-tools/catalog/$item'
+      preLoaderRoute: typeof SkillsToolsCatalogItemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills-tools/catalog/sources': {
+      id: '/skills-tools/catalog/sources'
+      path: '/skills-tools/catalog/sources'
+      fullPath: '/skills-tools/catalog/sources'
+      preLoaderRoute: typeof SkillsToolsCatalogSourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/skills-tools/review/$kind/$name': {
       id: '/skills-tools/review/$kind/$name'
       path: '/skills-tools/review/$kind/$name'
@@ -330,6 +391,9 @@ const rootRouteChildren: RootRouteChildren = {
   SkillsToolsIndexRoute: SkillsToolsIndexRoute,
   SkillsToolsKindNameRoute: SkillsToolsKindNameRoute,
   SkillsToolsAddKindRoute: SkillsToolsAddKindRoute,
+  SkillsToolsCatalogItemRoute: SkillsToolsCatalogItemRoute,
+  SkillsToolsCatalogSourcesRoute: SkillsToolsCatalogSourcesRoute,
+  SkillsToolsCatalogIndexRoute: SkillsToolsCatalogIndexRoute,
   SkillsToolsReviewKindNameRoute: SkillsToolsReviewKindNameRoute,
 }
 export const routeTree = rootRouteImport

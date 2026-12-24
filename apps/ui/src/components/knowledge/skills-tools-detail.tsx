@@ -93,7 +93,7 @@ function SkillDetail({ skill }: { skill: Skill }) {
         onClick={async () => {
           if (!(await confirmAction(`"${skill.name}" is deleted with its history.`, { title: "Delete skill?", confirmLabel: "Delete", destructive: true }))) return;
           if (!(await run(() => skillsApi.remove(skill.name), "Skill deleted"))) return;
-          void navigate({ to: "/skills-tools", search: { tab: "installed" } });
+          void navigate({ to: "/skills-tools" });
           await refresh();
         }}
       />
@@ -134,7 +134,7 @@ function PluginPage({ name }: { name: string }) {
         onClick={async () => {
           if (!(await confirmAction(`${plugin.name} is removed along with its skills and connectors.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) return;
           if (!(await run(() => pluginsApi.remove(plugin.name), "Plugin removed"))) return;
-          void navigate({ to: "/skills-tools", search: { tab: "installed" } });
+          void navigate({ to: "/skills-tools" });
           await Promise.all(["plugins", "skills", "mcp-servers", "tools-catalog"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
         }}
       />
@@ -197,7 +197,7 @@ function MadeTool({ item }: { item: ToolItem }) {
           const message = `Works can no longer run "${item.name}"${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
           if (!(await confirmAction(message, { title: "Withdraw tool?", confirmLabel: "Withdraw", destructive: true }))) return;
           if (!(await run(() => toolsApi.withdraw(item.name), "Tool withdrawn"))) return;
-          void navigate({ to: "/skills-tools", search: { tab: "installed" } });
+          void navigate({ to: "/skills-tools" });
           await Promise.all(["supervisor-tools", "tools-catalog"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
         }}
       />

@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/provider-logo";
-import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
-import { Puzzle } from "lucide-react";
+import { Badge, FormRow, Row, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PANE_SELECT, paneInput } from "@/components/settings/pane-form";
 import { PathPicker } from "@/components/ui/path-picker";
-import { EmptyState } from "@/components/ui/empty-state";
 import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { apiJson } from "@/lib/api";
 import { pluginsApi } from "@/lib/plugins-api";
@@ -20,7 +18,6 @@ type CommandComponent = { name: string; description: string; argument_hint?: str
 type HookComponent = { name: string; event: "pre_tool" | "post_tool"; tools: string[]; argv: string[] };
 type Components = { skills?: SkillComponent[]; mcp_servers?: McpComponent[]; commands?: CommandComponent[]; hooks?: HookComponent[]; ignored?: string[]; warnings?: string[] };
 export type PluginRow = { name: string; version: string; description: string; license: string | null; origin: string | null; components: Components; kind?: "new" | "update" };
-type PluginList = { installed: PluginRow[]; proposals: PluginRow[] };
 
 function commandLine(server: McpComponent): string {
   return server.transport === "stdio" ? [server.command, ...(server.args ?? [])].join(" ") : (server.url ?? "");
@@ -101,13 +98,12 @@ export function PluginComponents({ components }: { components: Components }) {
 
 function usePlugins() {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["plugins"], queryFn: () => apiJson<PluginList>("/api/plugins") });
   const { busy, run } = useAction();
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["plugins"] }), queryClient.invalidateQueries({ queryKey: ["skills"] }), queryClient.invalidateQueries({ queryKey: ["mcp-servers"] })]);
-  return { query, busy, run, refresh };
+  return { busy, run, refresh };
 }
 
-/** Form "Add a plugin" (dialog Add… di tab Waiting). `onDone` dipanggil setelah plugin masuk antrean. */
+/** Form "Add a plugin" (halaman Add plugin). `onDone` dipanggil setelah plugin masuk antrean. */
 export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
   const { busy, run, refresh } = usePlugins();
   const [source, setSource] = useState<"folder" | "zip" | "git">("folder");
@@ -125,7 +121,7 @@ export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
         }
       }}
     >
-      <PaneNote>A plugin bundles skills and connectors. Nothing is activated until you approve it in Waiting.</PaneNote>
+      <PaneNote>A plugin bundles skills and connectors. Nothing is activated until you approve it.</PaneNote>
       <Row label="Source">
         <Select
           aria-label="Source"
@@ -189,51 +185,5 @@ export function PluginProposalRow({ plugin, onDone }: { plugin: PluginRow; onDon
         </Button>
       </div>
     </PaneBlock>
-  );
-}
-
-/** Tab Installed: plugin terpasang; `query` menyaring nama/deskripsi. */
-export function PluginsInstalled({ query: search = "" }: { query?: string } = {}) {
-  const { query, busy, run, refresh } = usePlugins();
-  const matches = (plugin: PluginRow) => !search.trim() || `${plugin.name} ${plugin.description}`.toLowerCase().includes(search.trim().toLowerCase());
-
-  return (
-    <PaneQuery query={query}>
-      {query.data ? (
-            <PaneCard title="Installed plugins">
-              {query.data.installed.filter(matches).length === 0 ? (
-                <PaneBlock>
-                  <EmptyState icon={Puzzle}>No plugins installed.</EmptyState>
-                </PaneBlock>
-              ) : (
-                query.data.installed.filter(matches).map((plugin) => (
-                  <PaneBlock key={plugin.name}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <BrandLogo name={plugin.name} />
-                      <span className="text-callout font-medium">{plugin.name}</span>
-                      <Badge>{plugin.version}</Badge>
-                      {plugin.license ? <Badge>{plugin.license}</Badge> : null}
-                    </div>
-                    <p className="mt-1 text-footnote text-muted-foreground">{plugin.description}</p>
-                    <PluginComponents components={plugin.components} />
-                    <div className="mt-3">
-                      <Button size={24}
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={async () => {
-                          if ((await confirmAction(`${plugin.name} is removed along with its skills and connectors.`, { title: "Remove plugin?", confirmLabel: "Remove", destructive: true }))) {
-                            if (await run(() => pluginsApi.remove(plugin.name), "Plugin removed")) await refresh();
-                          }
-                        }}
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  </PaneBlock>
-                ))
-              )}
-            </PaneCard>
-      ) : null}
-    </PaneQuery>
   );
 }

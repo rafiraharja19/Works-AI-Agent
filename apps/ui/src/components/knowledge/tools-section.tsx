@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
-import { Wrench } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Badge, Row, pageInput, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote } from "@/components/settings/pane-form";
 import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
-import { toolsApi, type RegistryTool, type ToolCard } from "@/lib/tools-api";
+import { toolsApi, type ToolCard } from "@/lib/tools-api";
 import { confirmAction } from "@/lib/confirm";
 
 export function Permissions({ card }: { card: { permissions: ToolCard["permissions"]; changes?: ToolCard["changes"] } }) {
@@ -152,59 +150,6 @@ export function WaitingCard({ card, onDone }: { card: ToolCard; onDone?: () => u
           Approve
         </Button>
       </PaneBlock>
-    </>
-  );
-}
-
-function ActiveRow({ tool }: { tool: RegistryTool }) {
-  const queryClient = useQueryClient();
-  const { busy, run } = useAction({ quiet: true });
-  const active = tool.versions.find((version) => version.status === "aktif");
-  if (!active) return null;
-  const hasPrevious = tool.versions.some((version) => version.status === "diganti");
-  return (
-    <Row
-      label={<span className="font-semibold">{tool.name}</span>}
-      description={
-        <span className="flex flex-wrap items-center gap-2">
-          <span>v{active.version}</span>
-          <Badge tone="good">Active</Badge>
-        </span>
-      }
-    >
-      <Button
-        size={28}
-        variant="secondary"
-        disabled={busy}
-        onClick={async () => {
-          const message = `Works can no longer run "${tool.name}"${hasPrevious ? " (the previous version becomes active again)" : ""}.`;
-          if ((await confirmAction(message, { title: "Withdraw tool?", confirmLabel: "Withdraw", destructive: true })) && (await run(() => toolsApi.withdraw(tool.name), "Tool withdrawn"))) await queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
-        }}
-      >
-        Withdraw
-      </Button>
-    </Row>
-  );
-}
-
-/** Tool buatan Works yang aktif (tab Installed). Antrean persetujuan tool ada di tab Waiting (`WaitingCard`). */
-export function ToolsSection() {
-  const tools = useQuery({ queryKey: ["supervisor-tools"], queryFn: toolsApi.list, refetchInterval: 8000 });
-  const active = tools.data?.tools.filter((tool) => tool.versions.some((version) => version.status === "aktif")) ?? [];
-  return (
-    <>
-      <PaneHeading note="Approved tools run one call at a time in a locked-down container. Withdrawing one takes effect immediately.">Tools made by Works</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={tools}>
-          {active.length > 0 ? (
-            active.map((tool) => <ActiveRow key={tool.name} tool={tool} />)
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={Wrench}>No tools made by Works yet.</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
     </>
   );
 }

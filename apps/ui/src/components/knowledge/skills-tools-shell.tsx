@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 /** Halaman anak Skills & tools: satu jejak di header (N-2) dengan tombol kembali di layar sempit (N-8). */
 export function SkillsToolsShell({ title, parent, children }: { title: string; parent?: Crumb; children: ReactNode }) {
   const navigate = useNavigate();
-  const home = () => void navigate({ to: "/skills-tools", search: { tab: "installed" } });
+  const home = () => void navigate({ to: "/skills-tools" });
   return (
     <>
       <AppToolbar
@@ -40,7 +40,7 @@ export function GoneCard({ message }: { message: string }) {
     <PaneCard>
       <PaneBlock className="flex flex-wrap items-center justify-between gap-2">
         <span>{message}</span>
-        <Button size={28} variant="secondary" onClick={() => void navigate({ to: "/skills-tools", search: { tab: "installed" } })}>
+        <Button size={28} variant="secondary" onClick={() => void navigate({ to: "/skills-tools" })}>
           Back to Skills &amp; tools
         </Button>
       </PaneBlock>

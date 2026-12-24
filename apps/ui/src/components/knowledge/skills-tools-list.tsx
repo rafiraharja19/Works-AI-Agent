@@ -236,7 +236,7 @@ export function SkillsToolsList({ focusWaiting = false, initialType }: { focusWa
           ) : null}
           {(!type || type === "skill") && !needle ? <DeletedSkills /> : null}
           <PaneCard>
-            <Row label="Add from catalog" description="Skills, connectors and plugins checked by the Works team." icon={<Sparkles aria-hidden="true" className="size-4 text-muted-foreground" />} onClick={() => void navigate({ to: "/skills-tools", search: { tab: "catalog" } })} />
+            <Row label="Add from catalog" description="Skills, connectors and plugins checked by the Works team." icon={<Sparkles aria-hidden="true" className="size-4 text-muted-foreground" />} onClick={() => void navigate({ to: "/skills-tools/catalog" })} />
           </PaneCard>
         </div>
       </PageShell>
