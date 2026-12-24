@@ -5,7 +5,10 @@ import { readFileSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
 import { lstat, open as openHandle, readlink, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 
+import { MEDIA_LIMITS, checkMedia, mediaByName } from "./file-media.mjs";
 import { rejectDevicePath } from "./path-ipc.mjs";
+
+export { MAX_ZIP_EXPANDED, MEDIA_LIMITS } from "./file-media.mjs";
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_WATCHES = 32;
@@ -88,8 +91,10 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
     list.delete(key(path));
     list.set(key(path), path);
     while (list.size > MAX_GRANTS) list.delete(list.keys().next().value);
-    writeFileSync(grantsFile, JSON.stringify([...list.values()]));
+    saveGrants();
   }
+
+  const saveGrants = () => writeFileSync(grantsFile, JSON.stringify([...loadGrants().values()]));
 
   function assertOwner(event) {
     const contents = getMain()?.webContents;
@@ -115,9 +120,10 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
     if (!answer) throw new Refused("unavailable");
     if (answer.forbidden !== false) throw new Refused("forbidden");
     if (!missing && answer.canonical !== true) throw new Refused("denied");
-    if (!picked && answer.inside !== true && !loadGrants().has(key(real))) throw new Refused("denied");
+    const granted = answer.inside !== true && loadGrants().has(key(real));
+    if (!picked && answer.inside !== true && !granted) throw new Refused("denied");
     if (missing) throw new Refused("not_found"); // keberadaan hanya diberitahukan untuk jalur yang boleh dilihat
-    return real;
+    return { real, granted };
   }
 
   async function regularFile(real) {
@@ -126,15 +132,17 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
     return info;
   }
 
-  async function readReal(real) {
-    if ((await regularFile(real)).size > BigInt(MAX_FILE_BYTES)) throw new Refused("too_large");
+  async function readReal({ real, granted }) {
+    const media = mediaByName(real);
+    const limit = BigInt(media ? MEDIA_LIMITS[media] : MAX_FILE_BYTES);
+    if ((await regularFile(real)).size > limit) throw new Refused("too_large");
     const handle = await open(real, "r");
     try {
       const info = await handle.stat({ bigint: true });
       // Handle harus berkas yang sekarang ada di jalur nyata yang sudah diperiksa: kalau ditukar di antaranya, salah satunya meleset.
       const current = await lstat(real, { bigint: true });
       if (!info.isFile() || !current.isFile() || current.ino !== info.ino || current.dev !== info.dev || (await realpath(real)) !== real) throw new Refused("changed");
-      if (info.size > BigInt(MAX_FILE_BYTES)) throw new Refused("too_large");
+      if (info.size > limit) throw new Refused("too_large");
       const buffer = Buffer.alloc(Number(info.size));
       let length = 0;
       while (length < buffer.length) {
@@ -143,8 +151,15 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
         length += bytesRead;
       }
       const data = buffer.subarray(0, length);
+      const result = { ok: true, path: real, size: length, mtimeMs: Number(info.mtimeMs), granted };
+      if (media) {
+        // Ekstensi gambar/PDF/Office tidak pernah dikirim sebagai teks: `.env` yang diganti nama tidak ikut terbaca.
+        const verdict = await checkMedia(media, data);
+        if (verdict === "expands_too_much") throw new Refused(verdict);
+        return { ...result, binary: true, content: null, ...(verdict === "ok" && { media, bytes: data }) };
+      }
       const binary = data.subarray(0, BINARY_PROBE).includes(0);
-      return { ok: true, path: real, size: length, mtimeMs: Number(info.mtimeMs), binary, content: binary ? null : data.toString("utf8") };
+      return { ...result, binary, content: binary ? null : data.toString("utf8") };
     } finally {
       await handle.close();
     }
@@ -191,7 +206,7 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
         const started = generation;
         pending += 1;
         try {
-          const real = await locate(path, conversationId);
+          const { real } = await locate(path, conversationId);
           await regularFile(real);
           if (started !== generation || sender.isDestroyed()) throw new Refused("unavailable");
           const id = (nextId += 1);
@@ -219,11 +234,19 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
         const result = await showOpenDialog({ properties: ["openFile"] });
         const chosen = result.canceled ? null : result.filePaths[0];
         if (!chosen) throw new Refused("canceled");
-        const real = await locate(chosen, null, true);
+        const { real } = await locate(chosen, null, true);
         await regularFile(real);
         addGrant(real);
         return { ok: true, path: real };
       }),
+
+    /** Hanya mengurangi daftar izin; jalur dari renderer tidak pernah ditambahkan. */
+    revoke(event, path) {
+      assertOwner(event);
+      if (typeof path !== "string" || !path || path.length > 4096) return;
+      const list = loadGrants();
+      if (list.delete(key(resolve(path)))) saveGrants();
+    },
 
     releaseAll,
     watchCount: () => watches.size,

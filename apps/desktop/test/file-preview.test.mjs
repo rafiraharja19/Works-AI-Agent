@@ -385,6 +385,6 @@ test("file-preview: preload dan main.mjs sinkron, dan izin tidak punya jalur mas
   for (const channel of ["file:read", "file:watch", "file:unwatch", "file:pick"]) {
     assert.ok(preload.includes(`"${channel}"`), channel);
   }
-  assert.match(main, /for \(const name of \["read", "watch", "unwatch", "pick"\]\) ipcMain\.handle\(`file:\$\{name\}`/);
+  assert.match(main, /for \(const name of \["read", "watch", "unwatch", "pick", "revoke"\]\) ipcMain\.handle\(`file:\$\{name\}`/);
   assert.match(preload, /pick: \(\) => ipcRenderer\.invoke\("file:pick"\)/);
 });
