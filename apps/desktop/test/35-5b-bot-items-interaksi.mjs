@@ -1,5 +1,5 @@
 /**
- * Fase 35.5b: uji Electron nyata & screenshot untuk sidebar Items (chat Boss), jalur chat Bot, klik Team, dan antrean
+ * Fase 35.5b: uji Electron nyata & screenshot untuk jendela Activity (AC-1 sampai AC-7), chat Bot, klik Team, dan antrean
  * (model palsu lokal, folder data sementara).
  *
  * Penggunaan:
@@ -228,17 +228,47 @@ const turn = async (text, args) => {
 };
 const got = (part) => received.filter((text) => text.includes(part)).length;
 const callFor = (part) => calls.find((call) => call.said.includes(part));
-const panelOpen = () => exists("[data-bot-items]");
-const openItems = async () => {
-  if (!(await panelOpen())) await clickSelector("[data-rail-toggle]");
-  return see("[data-bot-items]");
+const POP = "[data-cross-team-activity-popover]";
+const TRIGGER = "[data-cross-team-activity-trigger]";
+const activityOpen = () => exists(POP);
+const openActivity = async () => {
+  if (!(await activityOpen())) await clickSelector(TRIGGER);
+  return see(POP);
 };
-const toggleLabel = () => ev(`document.querySelector("[data-rail-toggle]")?.getAttribute("aria-label") ?? null`);
+const closeActivity = async () => {
+  if (await activityOpen()) await key("Escape", "Escape", 27);
+  return gone(POP);
+};
+const triggerLabel = () => ev(`document.querySelector("${TRIGGER}")?.getAttribute("aria-label") ?? null`);
+const teamFilter = () => ev(`document.querySelector('${POP} [aria-label="Team"]')?.textContent.trim() ?? null`);
+const sections = () => ev(`Array.from(document.querySelectorAll('${POP} [data-activity-section]')).map((el) => el.dataset.activitySection)`);
 const openCard = async (selector) => {
   if (!(await exists(`${selector} [aria-expanded="true"]`))) await clickSelector(`${selector} button[aria-expanded]`);
 };
-/** Teks di sidebar yang terpotong (lebih lebar dari kotaknya); baris tertutup memang boleh elipsis. */
-const clipped = () => ev(`Array.from(document.querySelectorAll('[data-bot-items] *')).filter((el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1 && el.childElementCount === 0 && !el.closest('.sr-only') && el.tagName !== "INPUT").map((el) => el.textContent.trim())`);
+const unfoldStale = async () => {
+  const fold = `${POP} [data-activity-section="stale"] > button`;
+  if (await exists(`${fold}[aria-expanded="false"]`)) await clickSelector(fold);
+};
+/** Teks di jendela yang terpotong; baris tertutup memang boleh elipsis. */
+const clipped = () => ev(`Array.from(document.querySelectorAll('${POP} *')).filter((el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1 && el.childElementCount === 0 && !el.closest('.sr-only') && !el.closest('[aria-expanded="false"]') && el.tagName !== "INPUT").map((el) => el.textContent.trim())`);
+const popoverBox = () => ev(`(() => { const el = document.querySelector("${POP}"); if (!el) return null; const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: innerWidth, height: innerHeight, inFront: el.contains(top) }; })()`);
+const inside = (box) => Boolean(box) && box.left >= 0 && box.top >= 0 && box.right <= box.width && box.bottom <= box.height && box.inFront;
+/** Gambar gelap dan terang; `widths` 720 hanya untuk jendela Activity. Selalu kembali ke terang 1280x800. */
+const shoot = async (name, widths = [1280]) => {
+  for (const width of widths) {
+    await viewport(width, 800);
+    for (const theme of ["dark", "light"]) {
+      await setTheme(theme);
+      check(`${name} ${theme} ${width} no overflow`, !(await overflow()));
+      if (await activityOpen()) {
+        const box = await popoverBox();
+        check(`${name} ${theme} ${width}: Activity in front, inside the window`, inside(box), box);
+      }
+      await shot(`${name}-${theme}-${width}`);
+    }
+  }
+  await viewport(1280, 800);
+};
 const openBot = async (teamId, botId) => {
   if (!(await exists(`[data-bot-row="${botId}"]`))) await clickSelector(`[data-team-toggle="${teamId}"]`);
   await see(`[data-bot-row="${botId}"]`);
@@ -248,7 +278,7 @@ const newChat = () =>
   ev(`(() => { document.querySelectorAll('[data-test-target]').forEach((el) => el.removeAttribute('data-test-target'));
     Array.from(document.querySelectorAll("button")).find((el) => el.querySelector(".nav-label")?.textContent === "New chat")?.setAttribute("data-test-target", ""); })()`).then(() => clickSelector("[data-test-target]"));
 const items = async (teamId) => (await api(`/api/bot-teams/${teamId}/items`)).body.items;
-const itemEl = async (teamId, title) => `[data-bot-item="${(await items(teamId)).find((item) => item.title === title)?.id}"]`;
+const itemEl = async (teamId, title) => `[data-activity-item="item:${(await items(teamId)).find((item) => item.title === title)?.id}"]`;
 const statusOf = async (teamId, title) => (await items(teamId)).find((item) => item.title === title)?.status;
 const waitStatus = async (teamId, title, want) => Boolean(await waitFor(async () => (await statusOf(teamId, title)) === want, 20_000));
 const queueRows = () => ev(`Array.from(document.querySelectorAll('[data-bot-queue] li')).map((li) => li.textContent.replace("Sending", "").trim())`);
@@ -340,21 +370,21 @@ print(json.dumps(db.row("SELECT c.id, c.bot_id, c.team_id FROM messages m JOIN c
   await ev(`location.hash = "#/chat"`);
   await openBot(teamId, bossId);
   check("boss start screen", await see("[data-bot-first-screen]"));
-  check("Items sidebar is in the Boss chat", await openItems());
-  check("empty state", Boolean(await waitFor(() => has("No items yet"))));
+  check("Boss chat has no Items sidebar", !(await exists("[data-bot-items]")));
+  check("Activity button is in the Boss chat", await see(TRIGGER));
+  check("empty state", (await openActivity()) && Boolean(await waitFor(() => has("Nothing is running and nothing needs you."))));
+  check("Activity does not open the session rail", !(await exists("[data-session-rail]")));
   check("empty no overflow", !(await overflow()));
   await shot("empty-light-1280");
+  check("Escape closes Activity", await closeActivity());
   await turn("hello boss, first message");
   const first = callFor("hello boss");
   const bossOwner = ownerOf("hello boss, first message");
   check("first message lands in the Boss conversation", bossOwner?.bot_id === bossId && bossOwner?.team_id === teamId, bossOwner);
   check("Boss SOUL applies from the first turn", first?.system.includes("SOUL-MARKER-7F"));
-  check("sidebar stays after the first message", await see("[data-bot-items]"));
-
   // New chat tetap Works biasa.
   await newChat();
   await sleep(600);
-  check("plain chat has no Items sidebar", !(await panelOpen()));
   await turn("plain works message");
   const plain = callFor("plain works message");
   const plainOwner = ownerOf("plain works message");
@@ -368,7 +398,7 @@ print(json.dumps(db.row("SELECT c.id, c.bot_id, c.team_id FROM messages m JOIN c
   await clickSelector(`[data-recent-chat="${legacyId}"]`);
   check("legacy team chat opens from Recents", Boolean(await waitFor(() => ev(`Array.from(document.querySelectorAll("[data-composer-input]")).length > 0 && document.body.textContent.includes("legacy team message")`))), await ev(`({ hash: location.hash, recent: !!document.querySelector('[data-recent-chat="${legacyId}"]'), text: document.querySelector("main")?.textContent.slice(0, 300) })`));
 
-  // Bot anggota: membuat kartunya sendiri lewat tool bot_item; tanpa sidebar Items.
+  // Bot anggota: membuat kartunya sendiri lewat tool bot_item.
   const addBot = async (slug, name) => {
     const res = await api("/api/bots", "POST", { team_id: teamId, slug, name });
     const id = res.body.bot.id;
@@ -381,20 +411,67 @@ print(json.dumps(db.row("SELECT c.id, c.bot_id, c.team_id FROM messages m JOIN c
   await reload();
   await openBot(teamId, narrator.id);
   await waitFor(() => ev(`!!(${visible})`));
-  check("member bot chat has no Items sidebar", !(await panelOpen()));
   await turn("Ask me about the sources.", { action: "ask", title: "River survey sources", question: "The two sources disagree on the 2025 water level. Which one should the script quote?", options: ["Regional water office (monthly)", "University sensor network (daily)", "Use both and note the gap"] });
   await turn("Ask me about the issue.", { action: "ask", title: "Newsletter issue 7", question: "Any style notes? <b>not bold</b>" });
   await turn("Track the field day.", { action: "create", title: "Plan the spring field day", links: ["https://github.com/acme/video/pull/14"] });
   py(`import sys
-from store import bot_items, db
+from store import bot_items
 bot, conversation = sys.argv[1], sys.argv[2]
-for title in ("Fix broken links in issue 6", "Compare trail maps"):
+for title in ("Fix broken links in issue 6", "Compare trail maps", "Publish issue 6 recap"):
     bot_items.bot_create(bot, conversation, title)
-old = db.now_iso(-3600 * 100)
-db.execute("UPDATE bot_items SET updated_at = ? WHERE bot_id = ?", (old, bot))
-db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, conversation))
 `, editor.id, editor.conversation);
-  check("cards created", Boolean(await waitFor(async () => (await items(teamId)).length === 5)), (await items(teamId)).map((i) => [i.title, i.status]));
+  const recap = (await items(teamId)).find((item) => item.title === "Publish issue 6 recap");
+  check("recap marked done", (await api(`/api/bot-teams/${teamId}/items/${recap?.id}/done`, "POST")).status === 200);
+  const ageEditor = () =>
+    py(`import sys
+from store import db
+old = db.now_iso(-3600 * 100)
+db.execute("UPDATE bot_items SET updated_at = ? WHERE bot_id = ?", (old, sys.argv[1]))
+db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, sys.argv[2]))
+`, editor.id, editor.conversation);
+  ageEditor();
+  check("cards created", Boolean(await waitFor(async () => (await items(teamId)).length === 6)), (await items(teamId)).map((i) => [i.title, i.status]));
+  check("stale items are computed", await waitStatus(teamId, "Compare trail maps", "stale"));
+
+  // Activity dari chat biasa: semua Team, keempat bagian, Stale terlipat; X, Escape, dan klik di luar menutup.
+  await newChat();
+  await sleep(600);
+  check("count covers every Team", Boolean(await waitFor(async () => (await triggerLabel()) === "Activity, 2 waiting")), await triggerLabel());
+  await openActivity();
+  check("plain chat shows all teams", (await teamFilter()) === "All teams", await teamFilter());
+  check("four sections in order", Boolean(await waitFor(async () => (await sections()).join() === "needs_you,working,stale,done")), await sections());
+  check("Stale starts folded", await exists(`${POP} [data-activity-section="stale"] > button[aria-expanded="false"]`));
+  check("session rail stays closed", !(await exists("[data-session-rail]")));
+  await shoot("activity-all", [1280, 720]);
+  await clickSelector(`${POP} [aria-label="Close"]`);
+  check("X closes Activity", await gone(POP));
+  await openActivity();
+  check("Escape closes Activity again", await closeActivity());
+  await openActivity();
+  await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 420, y: 420, button: "left", clickCount: 1 });
+  await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 420, y: 420, button: "left", clickCount: 1 });
+  check("outside click closes Activity", await gone(POP));
+
+  // Dari chat Bot: tersaring ke Team Bot itu.
+  await openBot(teamId, narrator.id);
+  await waitFor(() => ev(`!!(${visible})`));
+  await openActivity();
+  check("Bot chat filters to its Team", (await teamFilter()) === "Video", await teamFilter());
+  await shoot("activity-bot", [1280, 720]);
+  await closeActivity();
+
+  // Di atas terminal.
+  await clickSelector('[data-workspace-tab-bar] [aria-label="New tab"]');
+  await clickSelector('[data-new-tab-create="terminal:pwsh"]');
+  check("terminal tab opens", await see(".xterm", 20_000));
+  await sleep(2500);
+  await openActivity();
+  check("terminal tab shows all teams", (await teamFilter()) === "All teams", await teamFilter());
+  await shoot("activity-terminal", [1280]);
+  await closeActivity();
+
+  await openBot(teamId, narrator.id);
+  await waitFor(() => ev(`!!(${visible})`));
 
   // Antrean di Bot anggota.
   const idleBot = async () => { await sleep(1000); await idle(); };
@@ -414,8 +491,7 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, co
   await clickSelector('[data-bot-queue] li:nth-child(3) [aria-label="Delete queued follow-up"]');
   check("delete", Boolean(await waitFor(async () => (await queueRows()).length === 2)), await queueRows());
   check("queue waits while the bot works", got("follow-up") === 0);
-  check("queue no overflow", !(await overflow()));
-  await shot("queue-light-1280");
+  await shoot("queue");
   release();
   check("queue drains in order", Boolean(await waitFor(() => got("second follow-up, edited") === 1, 30_000)) && received.findIndex((t) => t.includes("first follow-up")) < received.findIndex((t) => t.includes("second follow-up")));
   check("deleted follow-up is never sent", got("third follow-up") === 0);
@@ -480,51 +556,36 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, co
     await idleBot();
   }
 
-  // Chat Boss: sidebar, angka sama dengan baris Boss, jawaban ke chat asal.
+  // Chat Boss tanpa sidebar Items; angka di baris Boss dan di tombol Activity.
   await openBot(teamId, bossId);
-  await openItems();
   const badge = () => ev(`document.querySelector('[data-bot-row="${bossId}"] [data-needs-you] [aria-hidden]')?.textContent ?? null`);
   check("Boss row shows the count", Boolean(await waitFor(async () => (await badge()) === "2")), await badge());
-  check("sidebar summary has the same count", Boolean(await waitFor(() => ev(`document.querySelector("[data-items-summary]")?.textContent.startsWith("2 need you")`))));
-  await clickSelector('[data-bot-items] [aria-label="Close items"]');
-  check("sidebar closes", await gone("[data-bot-items]"));
-  check("toggle shows the same count", (await toggleLabel()) === "Items, 2 need you", await toggleLabel());
-  await shot("sidebar-closed-light-1280");
-  check("sidebar reopens", await openItems());
-  check("model text stays text", Boolean(await waitFor(async () => { await openCard(await itemEl(teamId, "Newsletter issue 7")); return ev(`!document.querySelector("[data-bot-items] b") && document.querySelector("[data-bot-items]").textContent.includes("<b>not bold</b>")`); })));
-  const fieldDay = await itemEl(teamId, "Plan the spring field day");
-  await openCard(fieldDay);
-  check("pull request link", Boolean(await waitFor(() => ev(`document.querySelector('[data-bot-items] a')?.textContent === "Pull request #14"`))));
-  const rowTitlesCut = await clipped();
-  report.clippedRows = rowTitlesCut;
-  await openCard(await itemEl(teamId, "River survey sources"));
-  await see(`${await itemEl(teamId, "River survey sources")} input`);
-  check("question, options, and titles are not cut", (await clipped()).length === 0, { open: await clipped(), rows: rowTitlesCut });
-  check("boss light 1280 no overflow", !(await overflow()));
-  await shot("boss-light-1280");
-  await setTheme("dark");
-  check("boss dark 1280 no overflow", !(await overflow()));
-  await shot("boss-dark-1280");
-  await setTheme("light");
-  await viewport(720, 800);
-  const cover = () => ev(`(() => { const rail = document.querySelector("[data-session-rail]"); if (!rail) return null; const r = rail.getBoundingClientRect(); return { overlay: rail.hasAttribute("data-overlay"), left: r.left, right: r.right, width: innerWidth }; })()`);
-  await openItems();
-  const at720 = await cover();
-  check("720: sidebar overlays the chat inside the window", at720?.overlay && at720.left >= 0 && at720.right <= at720.width, at720);
-  check("boss light 720 no overflow", !(await overflow()));
-  await shot("boss-light-720");
+  check("Activity button shows the same count", (await triggerLabel()) === "Activity, 2 waiting", await triggerLabel());
+  check("no Items sidebar in the Boss chat", !(await exists("[data-bot-items]")));
+  await shoot("boss");
+  await openActivity();
+  check("model text stays text", Boolean(await waitFor(async () => { await openCard(await itemEl(teamId, "Newsletter issue 7")); return ev(`!document.querySelector("${POP} b") && document.querySelector("${POP}").textContent.includes("<b>not bold</b>")`); })));
+  await openCard(await itemEl(teamId, "Plan the spring field day"));
+  check("pull request link", Boolean(await waitFor(() => ev(`document.querySelector('${POP} a')?.textContent === "Pull request #14"`))));
+  const sourcesCard = await itemEl(teamId, "River survey sources");
+  await openCard(sourcesCard);
+  await see(`${sourcesCard} input`);
+  check("question, options, and titles are not cut", (await clipped()).length === 0, await clipped());
+  await shoot("activity-answer", [1280, 720]);
   await viewport(720, 600);
   check("720x600 no overflow", !(await overflow()));
+  check("720x600: Activity inside the window", inside(await popoverBox()), await popoverBox());
   await viewport(1280, 800);
 
   // Jawab lewat pilihan dan teks bebas; jawaban masuk ke chat asal (Narrator), bukan chat Boss.
-  await openItems();
+  await openActivity();
   const sources = await itemEl(teamId, "River survey sources");
   await openCard(sources);
   await clickText(sources, "Use both and note the gap");
   check("option answer returns to Working", await waitStatus(teamId, "River survey sources", "working"));
   check("option answer reaches the bot once", Boolean(await waitFor(() => got("Use both and note the gap") === 1, 30_000)), got("Use both and note the gap"));
   const issue = await itemEl(teamId, "Newsletter issue 7");
+  await openActivity();
   await openCard(issue);
   await setInputValue(`${issue} input`, "Keep it short");
   await clickText(issue, "Send");
@@ -534,26 +595,23 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, co
   check("answer lands in the origin chat", ownerOf(answered)?.id === narrator.conversation || ownerOf(answered)?.bot_id === narrator.id, ownerOf(answered));
 
   // Stale terlipat: Resume dan Mark done.
-  check("stale items are computed", await waitStatus(teamId, "Compare trail maps", "stale"));
-  await clickSelector('[data-item-group="stale"] > button');
+  await openActivity();
+  await unfoldStale();
   const maps = await itemEl(teamId, "Compare trail maps");
   await openCard(maps);
   await clickText(maps, "Resume");
   check("Resume returns to Working", await waitStatus(teamId, "Compare trail maps", "working"));
   check("Resume reaches the bot", Boolean(await waitFor(() => got('resume the work on "Compare trail maps"') === 1, 30_000)));
   await sleep(2500);
-  py(`import sys
-from store import db
-old = db.now_iso(-3600 * 100)
-db.execute("UPDATE bot_items SET updated_at = ? WHERE bot_id = ?", (old, sys.argv[1]))
-db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, sys.argv[2]))
-`, editor.id, editor.conversation);
+  ageEditor();
   const links = await itemEl(teamId, "Fix broken links in issue 6");
-  await see(`${links}[data-status="stale"]`);
-  if (!(await exists(links))) await clickSelector('[data-item-group="stale"] > button');
+  await openActivity();
+  await unfoldStale();
+  await see(`${POP} [data-activity-section="stale"] ${links}`);
   await openCard(links);
   await clickText(links, "Mark done");
   check("Mark done", await waitStatus(teamId, "Fix broken links in issue 6", "done"));
+  await closeActivity();
 
   // Keadaan gagal: permintaan Items diblokir, lalu dipulihkan lewat Retry.
   await page.send("Network.enable");
@@ -561,13 +619,13 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, sy
   const errorsBefore = report.consoleErrors.length;
   await reload();
   await openBot(teamId, bossId);
-  await openItems();
+  await openActivity();
   check("failed state", Boolean(await waitFor(() => has("Items could not be loaded. Your bots keep running."), 30_000)));
   check("failed no overflow", !(await overflow()));
   await shot("failed-light-1280");
   await page.send("Network.setBlockedURLs", { urls: [] });
-  await clickText("[data-bot-items]", "Retry");
-  check("Retry recovers", Boolean(await waitFor(() => exists("[data-bot-item]"), 20_000)));
+  await clickText(POP, "Retry");
+  check("Retry recovers", Boolean(await waitFor(() => exists(`${POP} [data-activity-item^="item:"]`), 20_000)));
   report.expectedBlockedLogs = report.consoleErrors.splice(errorsBefore);
 
   check("0 console errors", report.consoleErrors.length === 0, report.consoleErrors);
