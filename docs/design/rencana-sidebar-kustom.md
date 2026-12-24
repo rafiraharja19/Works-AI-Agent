@@ -16,6 +16,7 @@ Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan 
 | Settings | Tidak ada halaman untuk sidebar |
 
 - Halaman Skills & tools tidak punya pintasan atau menu lain. Bila barisnya disembunyikan tanpa pengganti, halaman itu tidak bisa dibuka dari layar utama.
+- Komentar di `lib/app-shell.tsx` masih menyebut `Ctrl+\` untuk sidebar, padahal pintasannya `Ctrl+B` dan `Ctrl+\` membagi tab. Dirapikan di 36.11a.
 - Inbox menampung permintaan izin, sehingga tidak boleh hilang saat ada yang menunggu.
 
 **PLAN:** 36.3 menyebut "sidebar nav" di Appearance tanpa rincian. Tidak ada irisan lain untuk ini. Pengelompokan Recents per folder atau agen sudah ada di 38.2g.
