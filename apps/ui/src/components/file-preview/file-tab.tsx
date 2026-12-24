@@ -29,7 +29,7 @@ import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
 import { invertRestoreDiff } from "@/lib/checkpoint-preview";
 import { checkpointsApi, type CheckpointTurn } from "@/lib/checkpoints-api";
-import { useLineRequest } from "@/lib/file-preview";
+import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
 import { notify } from "@/lib/notify";
@@ -60,7 +60,6 @@ const OPENABLE = /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|json|log|png|jpe?g|gif
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
 
 const isAbsolutePath = (path: string) => /^[a-z]:[\\/]/i.test(path) || path.startsWith("/");
-const samePath = (a: string, b: string) => a.replace(/\//g, "\\").toLowerCase() === b.replace(/\//g, "\\").toLowerCase();
 const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
 const dirName = (path: string) => path.slice(0, path.length - baseName(path).length).replace(/(?<!:)[\\/]$/, "");
 
@@ -203,6 +202,10 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   // Checkpoint terbaru yang isinya masih berbeda. Berkas ditolak atau rahasia tidak pernah memperlihatkan diff.
   const changed = turns.flatMap((turn) => turn.files).find((file) => file.status !== "unchanged" && (samePath(file.path, fullPath) || samePath(file.path, filePath)));
   const gone = view.status === "refused" && view.code === "not_found";
+  const deleted = gone || banner === "deleted";
+  useEffect(() => {
+    if (view.status !== "loading") setTabGone(key, deleted);
+  }, [key, deleted, view.status]);
   const modes: Mode[] = changed && (text !== null || gone) ? [...baseModes, "changes"] : baseModes;
   const request = useLineRequest(key);
   // Permintaan baris yang baru memaksa Source sekali; sesudahnya pilihan tampilan bebas lagi.

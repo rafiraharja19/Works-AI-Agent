@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopFiles, FileRefusal } from "@/lib/api";
 import { openFileInTab } from "@/lib/file-preview";
 import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore, type WorkspaceTab } from "@/lib/workspace";
+import { WorkspaceTabPill } from "@/components/workspace/workspace-tab-pill";
 import { FileTab } from "./file-tab";
 import { PAGE_CHARS, remembered } from "./remembered";
 
@@ -241,6 +242,25 @@ describe("FileTab (34.18b)", () => {
     delete window.works;
     render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
     expect(screen.getByText("Open Works on this computer to see this file.")).toBeTruthy();
+  });
+});
+
+describe("FileTab: berkas terhapus (34.18c)", () => {
+  it("nama tab dicoret selama berkasnya hilang, lalu pulih saat ada lagi", async () => {
+    const file = tab("D:\\Garden\\gone.md");
+    files.read.mockResolvedValue(refused("not_found"));
+    render(
+      <>
+        <WorkspaceTabPill tab={file} active onActivate={() => {}} />
+        <FileTab tab={file} />
+      </>,
+    );
+    const name = () => screen.getByRole("tab").querySelector("span.truncate")!;
+    await waitFor(() => expect(name().className).toContain("line-through"));
+    expect(screen.getByRole("tab").textContent).toContain("(deleted)");
+    files.read.mockResolvedValue(content("# Back"));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(name().className).not.toContain("line-through"));
   });
 });
 

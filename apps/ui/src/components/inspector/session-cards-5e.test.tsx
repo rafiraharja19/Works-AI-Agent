@@ -266,6 +266,8 @@ describe("FilesCard", () => {
       expect([tab?.filePath, tab?.isPreview, tab?.conversationId]).toEqual(["d:\\kerja\\kalkulator.py", true, "c1"]);
       expect(openSpy).not.toHaveBeenCalled();
       expect(tabSpy).toHaveBeenCalledWith("d:\\kerja\\kalkulator.py", { preview: true, changes: true, conversationId: "c1" });
+      // Baris yang berkasnya sedang tampil di tab aktif disorot.
+      expect(screen.getByRole("button", { name: /kalkulator\.py/ }).parentElement?.className).toContain("bg-accent-soft");
     } finally {
       delete (window as unknown as { works?: unknown }).works;
     }

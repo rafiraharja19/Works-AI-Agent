@@ -215,6 +215,27 @@ export function useFilePreview(): PreviewTarget | null {
 
 export type LineRequest = { line?: number; changes?: boolean; seq: number };
 /** Baris atau tampilan Changes yang diminta per tab; tidak disimpan, jadi restart membuka berkas apa adanya. */
+/** Jalur yang sama di Windows: tanpa beda huruf besar dan arah garis miring. */
+export const samePath = (a: string, b: string) => a.replace(/\//g, "\\").toLowerCase() === b.replace(/\//g, "\\").toLowerCase();
+
+/** Tab berkas yang berkasnya sudah hilang dari disk; pil tab mencoret namanya. */
+const goneTabs = new Set<string>();
+
+export function setTabGone(tabKey: string, gone: boolean) {
+  if (gone === goneTabs.has(tabKey)) return;
+  if (gone) goneTabs.add(tabKey);
+  else goneTabs.delete(tabKey);
+  emit();
+}
+
+export function useTabGone(tabKey: string): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => goneTabs.has(tabKey),
+    () => false,
+  );
+}
+
 const lineRequests = new Map<string, LineRequest>();
 let lineSeq = 0;
 
