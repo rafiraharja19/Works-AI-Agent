@@ -77,9 +77,9 @@ export function MemoryPage({ section }: { section?: "suggested" }) {
           placeholder="Search memories…"
           filter={{ label: "Type", groups: [{ label: "Type", value: kind, all: "", onChange: (next) => setKind(next as MemoryKind | ""), options: [{ value: "", label: "All types" }, ...KINDS.map(({ id, label }) => ({ value: id, label }))] }] }}
           count={items && list.data ? `${items.length} of ${total}` : undefined}
-          className="mt-6"
+          className="mt-9"
         />
-        <div data-testid="saved-memories">
+        <div data-testid="saved-memories" className="mt-5">
           <PaneCard title={query ? "Matching memories" : "Saved memories"}>
             <PaneQuery query={active}>
               {shown?.map((memory) => (

@@ -42,7 +42,7 @@ export function MemorySuggestions({ focus }: { focus: boolean }) {
 
   if (!shown) return null;
   return (
-    <div ref={box} tabIndex={-1} className="outline-none">
+    <div ref={box} tabIndex={-1} className="mt-9 outline-none">
       <PaneCard title="Suggested memories" badge={items.length > 0 ? <Badge tone="info">{items.length}</Badge> : null} note="Nothing here is used until you approve it.">
         <PaneQuery query={suggestions}>
           {items.map((proposal) => (
