@@ -1,21 +1,19 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  Activity,
-  AlertTriangle,
-  BellOff,
-  CheckCircle2,
-  Circle,
-  Square,
-  XCircle,
-} from "lucide-react";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { Activity, BellOff, ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, Clock, Square, X, type LucideIcon } from "lucide-react";
+import { ItemDetail } from "@/components/bots/activity-item-detail";
+import { BotAvatarContent } from "@/components/bots/bot-avatar";
+import { botItemsKey } from "@/components/bots/bot-items-board";
+import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { avatarStyle, getTeamInitials } from "@/lib/bot-teams-api";
-import { loadConversation, markTeamConversationsRead } from "@/lib/chat-store";
+import { botItemsApi, type BotItem } from "@/lib/bot-items-api";
+import { avatarStyle, formatTeamTime, getTeamInitials, teamDisplayName } from "@/lib/bot-teams-api";
+import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import {
   CROSS_TEAM_ACTIVITY_QUERY_KEY,
   stopCrossTeamActivityItem,
@@ -23,135 +21,178 @@ import {
   type CrossTeamActivityItem,
 } from "@/lib/cross-team-signals";
 import { notify } from "@/lib/notify";
-import {
-  activateWorkspaceTab,
-  findGroupIdForTab,
-  getTeamLayout,
-  openOrFocusWorkspaceTab,
-  switchTeam,
-} from "@/lib/workspace";
+import { activateWorkspaceTab, findGroupIdForTab, getTeamLayout, openOrFocusWorkspaceTab, switchTeam } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
-type GroupedTeamActivity = {
+type Section = "needs_you" | "working" | "stale" | "done";
+
+type Row = {
+  key: string;
+  section: Section;
+  failed: boolean;
+  title: string;
+  origin: string;
   teamId: string;
-  teamName: string;
-  colorFrom: string;
-  colorTo: string;
-  silenced: boolean;
-  silenceReason: "muted" | "quiet_hours" | null;
-  items: CrossTeamActivityItem[];
+  botId: string | null;
+  at: string | null;
+  item?: BotItem;
+  /** Baris sinyal; pada baris Item: run yang bisa dihentikan untuk kerja yang sama. */
+  signal?: CrossTeamActivityItem;
 };
 
-function StatusIcon({ status }: { status: CrossTeamActivityItem["status"] }) {
-  if (status === "waiting") {
-    return <AlertTriangle className="icon-sm shrink-0 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />;
+/** Sisanya lewat "Open full activity". */
+const DONE_LIMIT = 5;
+
+const SECTIONS: Array<{ id: Section; title: string; icon: LucideIcon; tone: string }> = [
+  { id: "needs_you", title: "Needs you", icon: CircleHelp, tone: "text-status-warning-text" },
+  { id: "working", title: "Working", icon: CircleDot, tone: "text-accent-link" },
+  { id: "stale", title: "Stale", icon: Clock, tone: "text-muted-foreground" },
+  { id: "done", title: "Done", icon: CircleCheck, tone: "text-status-success-text" },
+];
+
+function sectionOf(signal: CrossTeamActivityItem): Section {
+  if (signal.status === "waiting") return "needs_you";
+  return signal.status === "running" || signal.status === "paused" ? "working" : "done";
+}
+
+/** Item menang atas sinyal percakapan yang sama; kartu izin selalu punya barisnya sendiri. */
+function buildRows(items: Array<{ teamId: string; item: BotItem }>, signals: CrossTeamActivityItem[]): Row[] {
+  const itemRows: Row[] = items.map(({ teamId, item }) => ({
+    key: `item:${item.id}`,
+    section: item.status,
+    failed: false,
+    title: item.title,
+    origin: "Item",
+    teamId,
+    botId: item.bot_id,
+    at: item.active_at,
+    item,
+  }));
+  const rows: Row[] = [];
+  for (const signal of signals) {
+    const section = sectionOf(signal);
+    const owner =
+      signal.origin === "Permission" || !signal.conversationId
+        ? undefined
+        : itemRows.find(
+            (row) =>
+              row.item!.conversation_id === signal.conversationId &&
+              (row.section === section || (section === "working" && row.section === "needs_you")),
+          );
+    if (owner) {
+      if (signal.stoppable) owner.signal = signal;
+      continue;
+    }
+    rows.push({
+      key: signal.key,
+      section,
+      failed: signal.status === "failed",
+      title: signal.title,
+      origin: signal.origin,
+      teamId: signal.teamId,
+      botId: signal.botId,
+      at: signal.updatedAt ?? signal.createdAt,
+      signal,
+    });
   }
-  if (status === "running") {
-    return <span aria-hidden="true" className="cross-team-dot--working size-2 shrink-0 rounded-full bg-status-success" />;
-  }
-  if (status === "failed") {
-    return <XCircle className="icon-sm shrink-0 text-destructive-text" strokeWidth={1.75} aria-hidden="true" />;
-  }
-  if (status === "done") {
-    return <CheckCircle2 className="icon-sm shrink-0 text-status-success-text" strokeWidth={1.75} aria-hidden="true" />;
-  }
-  return <Circle className="icon-sm shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />;
+  const merged = new Set<string>();
+  return [...itemRows, ...rows]
+    .sort((a, b) => (Date.parse(b.at ?? "") || 0) - (Date.parse(a.at ?? "") || 0))
+    .filter((row) => {
+      // Run selesai dari satu percakapan jadi satu baris: yang terbaru.
+      const id = row.section === "done" && !row.item && row.origin !== "Permission" ? row.signal?.conversationId : null;
+      if (!id) return true;
+      if (merged.has(id)) return false;
+      merged.add(id);
+      return true;
+    });
 }
 
 /**
- * Popover Activity lintas Team (Fase 35.5d, ADR §18.9, mockup-tim-bot.html §1).
- * Menampilkan item berjalan, menunggu perhatian, dan selesai terbaru lintas semua Team.
+ * Jendela Activity mengambang (works-design.md AC-1 sampai AC-7, mockup-activity-mengambang.html):
+ * Item dan sinyal lintas Team dalam satu daftar. `botId`/`conversationId` = chat tempat ia dibuka.
  */
-export function CrossTeamActivityPopover({ className }: { className?: string }) {
+export function CrossTeamActivityPopover({ className, botId, conversationId }: { className?: string; botId?: string | null; conversationId?: string | null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [staleOpen, setStaleOpen] = useState(false);
   const [stoppingKey, setStoppingKey] = useState<string | null>(null);
-  const { teams, byTeam, activityItems, waitingCount, runningCount, unreadCount } = useCrossTeamSignals();
+  const { teams, byTeam, activityItems } = useCrossTeamSignals();
+  const { conversations } = useChatStore();
+  // shortcut: satu request per Team (belum ada endpoint Item lintas Team); tambah endpoint bila Team sampai puluhan.
+  const itemQueries = useQueries({
+    queries: teams.map((team) => ({
+      queryKey: botItemsKey(team.id),
+      queryFn: () => botItemsApi.list(team.id).then((data) => data.items),
+      refetchInterval: open ? 3000 : 10_000,
+      retry: false,
+    })),
+  });
 
-  const grouped = useMemo<GroupedTeamActivity[]>(() => {
-    const teamLookup = new Map(teams.map((t) => [t.id, t]));
-    const buckets = new Map<string, GroupedTeamActivity>();
-    for (const item of activityItems) {
-      let bucket = buckets.get(item.teamId);
-      if (!bucket) {
-        const team = teamLookup.get(item.teamId);
-        const snap = byTeam.get(item.teamId);
-        bucket = {
-          teamId: item.teamId,
-          teamName: item.teamName,
-          colorFrom: team?.color_from ?? "",
-          colorTo: team?.color_to ?? "",
-          silenced: snap?.silenced ?? false,
-          silenceReason: snap?.silenceReason ?? null,
-          items: [],
-        };
-        buckets.set(item.teamId, bucket);
-      }
-      bucket.items.push(item);
-    }
-    return [...buckets.values()].sort((a, b) => {
-      const aWait = a.items.some((i) => i.status === "waiting") ? 0 : 1;
-      const bWait = b.items.some((i) => i.status === "waiting") ? 0 : 1;
-      if (aWait !== bWait) return aWait - bWait;
-      const aRun = a.items.some((i) => i.status === "running") ? 0 : 1;
-      const bRun = b.items.some((i) => i.status === "running") ? 0 : 1;
-      if (aRun !== bRun) return aRun - bRun;
-      return a.teamName.localeCompare(b.teamName);
-    });
-  }, [activityItems, byTeam, teams]);
+  const rows = buildRows(
+    teams.flatMap((team, index) => (itemQueries[index]?.data ?? []).map((item) => ({ teamId: team.id, item }))),
+    activityItems,
+  );
+  const waiting = rows.filter((row) => row.section === "needs_you").length;
+  const label = waiting > 0 ? `Activity, ${waiting} waiting` : "Activity";
+  const shown = rows.filter((row) => filter === "all" || row.teamId === filter);
+  const failedQueries = itemQueries.filter((query) => query.isError && !query.data);
 
-  const activeBadgeCount = waitingCount + runningCount;
-  const triggerTone = waitingCount > 0 ? "waiting" : runningCount > 0 ? "running" : unreadCount > 0 ? "unread" : "idle";
-  const triggerLabel =
-    waitingCount > 0
-      ? `Activity, ${waitingCount} waiting`
-      : runningCount > 0
-        ? `Activity, ${runningCount} running`
-        : "Activity across teams";
-
-  const handleOpenItem = (item: CrossTeamActivityItem) => {
-    setOpen(false);
-    switchTeam(item.teamId);
-    markTeamConversationsRead(item.teamId);
-
-    if (item.tabId) {
-      const groupId = findGroupIdForTab(getTeamLayout(item.teamId), item.tabId);
-      if (groupId) {
-        activateWorkspaceTab(groupId, item.tabId);
-        void navigate({ to: "/chat" });
-        return;
-      }
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      const scopeBot = botId ?? conversations.find((conversation) => conversation.id === conversationId)?.bot_id;
+      setFilter(teams.find((team) => scopeBot && team.bots.some((bot) => bot.id === scopeBot))?.id ?? "all");
+      setOpenKey(null);
     }
-    if (item.conversationId) {
-      openOrFocusWorkspaceTab(
-        {
-          kind: "chat",
-          conversationId: item.conversationId,
-          ...(item.botId ? { botId: item.botId } : {}),
-          title: item.title,
-        },
-        { teamId: item.teamId },
-      );
-      void navigate({ to: "/chat" });
-      void loadConversation(item.conversationId);
-      return;
-    }
-    if (item.source === "inbox") {
-      void navigate({ to: "/inbox" });
-      return;
-    }
-    void navigate({ to: "/tasks", search: { tab: "activity" } });
+    setOpen(next);
   };
 
-  const handleStopItem = async (item: CrossTeamActivityItem) => {
-    setStoppingKey(item.key);
+  const enterTeam = (teamId: string) => {
+    setOpen(false);
+    switchTeam(teamId);
+    markTeamConversationsRead(teamId);
+  };
+
+  const openChat = (teamId: string, chat: { conversationId: string; botId: string | null; title: string }) => {
+    enterTeam(teamId);
+    openOrFocusWorkspaceTab(
+      { kind: "chat", conversationId: chat.conversationId, ...(chat.botId ? { botId: chat.botId } : {}), title: chat.title },
+      { teamId },
+    );
+    void navigate({ to: "/chat" });
+    void loadConversation(chat.conversationId);
+  };
+
+  const openSignal = (signal: CrossTeamActivityItem) => {
+    const groupId = signal.tabId ? findGroupIdForTab(getTeamLayout(signal.teamId), signal.tabId) : null;
+    if (signal.tabId && groupId) {
+      enterTeam(signal.teamId);
+      activateWorkspaceTab(groupId, signal.tabId);
+      void navigate({ to: "/chat" });
+    } else if (signal.conversationId) {
+      openChat(signal.teamId, { conversationId: signal.conversationId, botId: signal.botId, title: signal.title });
+    } else {
+      enterTeam(signal.teamId);
+      if (signal.source === "inbox") void navigate({ to: "/inbox" });
+      else void navigate({ to: "/tasks", search: { tab: "activity" } });
+    }
+  };
+
+  const refresh = (teamId: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: botItemsKey(teamId) }),
+      queryClient.invalidateQueries({ queryKey: CROSS_TEAM_ACTIVITY_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: ["inbox"] }),
+    ]);
+
+  const stop = async (signal: CrossTeamActivityItem) => {
+    setStoppingKey(signal.key);
     try {
-      await stopCrossTeamActivityItem(item);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: CROSS_TEAM_ACTIVITY_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: ["inbox"] }),
-      ]);
+      await stopCrossTeamActivityItem(signal);
+      await refresh(signal.teamId);
     } catch (cause) {
       notify.error("Could not stop this task.", { cause });
     } finally {
@@ -159,166 +200,152 @@ export function CrossTeamActivityPopover({ className }: { className?: string }) 
     }
   };
 
-  const pillText =
-    waitingCount > 0
-      ? `${waitingCount} waiting`
-      : runningCount > 0
-        ? `${runningCount} running`
-        : "";
+  const stopButton = (signal: CrossTeamActivityItem | undefined) =>
+    signal?.stoppable ? (
+      <Button type="button" variant="secondary" size={28} disabled={stoppingKey === signal.key} aria-label={`Stop ${signal.title}`} onClick={() => void stop(signal)}>
+        <Square className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+        Stop
+      </Button>
+    ) : null;
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+  const renderRow = (row: Row) => {
+    const expanded = openKey === row.key;
+    const section = SECTIONS.find((entry) => entry.id === row.section)!;
+    const Icon = row.failed ? CircleX : section.icon;
+    const team = teams.find((entry) => entry.id === row.teamId);
+    const bot = team?.bots.find((entry) => entry.id === row.botId);
+    const avatar = avatarStyle(bot?.color_from, bot?.color_to);
+    const snapshot = byTeam.get(row.teamId);
+    const silence = snapshot?.silenced ? (snapshot.silenceReason === "quiet_hours" ? "Quiet hours active" : "Muted") : null;
+    return (
+      <div key={row.key} data-activity-item={row.key} data-activity-team={row.teamId} className={cn("rounded-control border-[0.5px]", expanded ? "border-border-strong bg-surface" : "border-transparent")}>
         <UnstyledButton
           type="button"
-          data-cross-team-activity-trigger=""
-          data-activity-tone={triggerTone}
-          data-no-drag=""
-          aria-label={triggerLabel}
-          title={triggerLabel}
-          className={cn(
-            "flex h-7 shrink-0 items-center gap-1.5 rounded-control border-[0.5px] border-border-strong bg-surface px-2 text-caption font-medium text-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2",
-            waitingCount > 0 && "border-status-warning bg-status-warning-bg text-status-warning-text",
-            className,
-          )}
+          aria-expanded={expanded}
+          onClick={() => setOpenKey(expanded ? null : row.key)}
+          className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 py-1 text-left text-callout text-foreground hover:bg-surface-2"
         >
-          {triggerTone === "waiting" ? (
-            <span aria-hidden="true" className="cross-team-dot--attention size-2 shrink-0 rounded-full bg-status-warning" />
-          ) : triggerTone === "running" ? (
-            <span aria-hidden="true" className="cross-team-dot--working size-2 shrink-0 rounded-full bg-status-success" />
-          ) : triggerTone === "unread" ? (
-            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-status-info-text" />
-          ) : (
-            <Activity className="icon-sm shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-          )}
-          <span className="hidden sm:inline">Activity</span>
-          {activeBadgeCount > 0 ? (
-            <span data-cross-team-activity-count="" className="tabular-nums text-caption">
-              <span className="hidden sm:inline">{`· ${pillText}`}</span>
-              <span className="sm:hidden">{activeBadgeCount}</span>
+          <Icon className={cn("icon-sm shrink-0", row.failed ? "text-destructive-text" : section.tone)} aria-hidden="true" />
+          <span data-activity-title="" className={cn("min-w-0 flex-1", expanded ? "break-words" : "truncate")}>{row.title}</span>
+          <span data-activity-origin="" className="shrink-0 rounded-full border-[0.5px] border-border-strong px-1.5 text-caption text-muted-foreground">{row.origin}</span>
+          {bot ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-full text-caption",
+                avatar.hasGradient ? (avatar.isLight ? "text-foreground" : "text-white") : "bg-surface-2 text-foreground",
+              )}
+              style={{ background: avatar.background }}
+            >
+              <BotAvatarContent avatar={bot} fallback={getTeamInitials(bot.name)} />
             </span>
           ) : null}
+          {silence ? (
+            <span data-activity-silenced="" title={silence} className="shrink-0 text-muted-foreground">
+              <BellOff className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only">{silence}</span>
+            </span>
+          ) : null}
+          <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{row.at ? formatTeamTime(row.at) : ""}</span>
         </UnstyledButton>
+        {expanded && row.item ? (
+          <ItemDetail
+            item={row.item}
+            teamId={row.teamId}
+            onChanged={() => refresh(row.teamId)}
+            onOpenChat={() => openChat(row.teamId, { conversationId: row.item!.conversation_id, botId: row.item!.bot_id, title: row.item!.bot_name })}
+          >
+            {stopButton(row.signal)}
+          </ItemDetail>
+        ) : expanded && row.signal ? (
+          <div className="flex flex-col gap-2 px-2 pb-2 pt-1">
+            <p className="text-footnote text-muted-foreground">{[row.signal.botName, row.signal.teamName].filter(Boolean).join(" · ")}</p>
+            {row.signal.summary ? <p className="whitespace-pre-wrap break-words text-footnote text-foreground">{row.signal.summary}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              {stopButton(row.signal)}
+              <Button type="button" variant="plain" size={28} onClick={() => openSignal(row.signal!)}>
+                {row.signal.conversationId ? "Open chat" : "Open"}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <Popover open={open} onOpenChange={changeOpen}>
+      <PopoverTrigger asChild>
+        <IconButton label={label} title={label} size={28} data-cross-team-activity-trigger="" data-no-drag="" className={cn("relative", className)}>
+          <Activity aria-hidden="true" />
+          {waiting > 0 ? (
+            <span data-cross-team-activity-count="" aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text">
+              {waiting}
+            </span>
+          ) : null}
+        </IconButton>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         sideOffset={6}
+        collisionPadding={12}
         tone="panel"
+        aria-label="Activity"
         data-cross-team-activity-popover=""
-        className="flex max-h-96 w-80 max-w-[calc(100vw-24px)] flex-col"
+        className="flex max-h-(--radix-popover-content-available-height) w-95 max-w-[calc(100vw-24px)] flex-col rounded-(--radius-card) border-border-strong shadow-window"
       >
-        <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-border px-3 py-2.5">
-          <div className="min-w-0">
-            <p className="text-callout font-semibold text-foreground">Activity across teams</p>
-            <p className="text-caption tabular-nums text-muted-foreground">
-              {waitingCount > 0 || runningCount > 0
-                ? `${waitingCount} waiting · ${runningCount} running`
-                : "All teams are quiet"}
-            </p>
-          </div>
+        <div className="flex items-center gap-2 border-b-[0.5px] border-border py-2 pl-3.5 pr-2">
+          <h2 className="min-w-0 flex-1 truncate text-callout font-semibold text-foreground">Activity</h2>
+          <Select
+            aria-label="Team"
+            size="sm"
+            className="w-auto shrink-0"
+            value={filter}
+            onValueChange={setFilter}
+            options={[{ value: "all", label: "All teams" }, ...teams.map((team) => ({ value: team.id, label: teamDisplayName(team) }))]}
+          />
+          <IconButton label="Close" size={28} onClick={() => setOpen(false)}>
+            <X aria-hidden="true" />
+          </IconButton>
         </div>
         <OverlayScroll className="min-h-0 flex-1">
-          {grouped.length === 0 ? (
-            <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
-              <Activity className="icon-md text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-              <p className="text-footnote text-muted-foreground">No active runs across teams.</p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1 p-1.5">
-              {grouped.map((group) => {
-                const av = avatarStyle(group.colorFrom, group.colorTo);
-                return (
-                  <section
-                    key={group.teamId}
-                    data-activity-team-group={group.teamId}
-                    className="flex flex-col gap-0.5"
-                  >
-                    <div className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5">
-                      <span
-                        aria-hidden="true"
-                        style={av.hasGradient ? { background: av.background } : undefined}
-                        className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded-sm text-caption font-semibold select-none",
-                          av.hasGradient ? (av.isLight ? "text-foreground" : "text-white") : "bg-surface-2 text-foreground",
-                        )}
-                      >
-                        {getTeamInitials(group.teamName).slice(0, 1)}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-caption font-semibold uppercase text-muted-foreground">
-                        {group.teamName}
-                      </span>
-                      {group.silenced ? (
-                        <span
-                          title={group.silenceReason === "quiet_hours" ? "Quiet hours active" : "Muted"}
-                          className="inline-flex shrink-0 items-center gap-0.5 text-caption text-muted-foreground"
-                        >
-                          <BellOff className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="sr-only">
-                            {group.silenceReason === "quiet_hours" ? "Quiet hours active" : "Muted"}
-                          </span>
-                        </span>
-                      ) : null}
-                      <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
-                        {group.items.length}
-                      </span>
-                    </div>
-                    {group.items.map((item) => (
-                      <div
-                        key={item.key}
-                        data-activity-item={item.key}
-                        data-activity-team={item.teamId}
-                        className="flex items-start gap-1 rounded-control px-1 py-0.5 transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2"
-                      >
-                        <UnstyledButton
-                          type="button"
-                          data-activity-open={item.key}
-                          onClick={() => handleOpenItem(item)}
-                          className="flex min-w-0 flex-1 items-start gap-2 rounded-control px-1.5 py-1 text-left"
-                        >
-                          <span className="mt-1 flex shrink-0 items-center">
-                            <StatusIcon status={item.status} />
-                          </span>
-                          <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-footnote font-medium text-foreground">
-                              {item.title}
-                            </span>
-                            <span className="truncate text-caption text-muted-foreground">
-                              {item.botName ? `${item.botName} · ` : ""}
-                              {item.summary || (item.status === "waiting" ? "Needs attention" : item.status)}
-                            </span>
-                          </span>
-                        </UnstyledButton>
-                        {item.stoppable ? (
-                          <Button
-                            variant="plain"
-                            size={24}
-                            disabled={stoppingKey === item.key}
-                            data-activity-stop={item.key}
-                            aria-label={`Stop ${item.title}`}
-                            onClick={() => void handleStopItem(item)}
-                            className="mt-0.5 shrink-0 px-1.5 text-caption"
-                          >
-                            <Square className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
-                            Stop
-                          </Button>
-                        ) : item.status === "waiting" ? (
-                          <Button
-                            variant="primary"
-                            size={24}
-                            data-activity-review={item.key}
-                            onClick={() => handleOpenItem(item)}
-                            className="mt-0.5 shrink-0 px-2 text-caption"
-                          >
-                            Review
-                          </Button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </section>
-                );
-              })}
-            </div>
-          )}
+          <div className="flex flex-col gap-2 p-2">
+            {failedQueries.length > 0 ? (
+              <div role="alert" className="flex flex-col items-start gap-2 px-1.5 text-footnote text-foreground">
+                <span>Items could not be loaded. Your bots keep running.</span>
+                <Button type="button" variant="secondary" size={28} onClick={() => failedQueries.forEach((query) => void query.refetch())}>
+                  Retry
+                </Button>
+              </div>
+            ) : null}
+            {shown.length === 0 ? (
+              <p className="px-1.5 py-4 text-center text-footnote text-muted-foreground">Nothing is running and nothing needs you.</p>
+            ) : null}
+            {SECTIONS.map((section) => {
+              const list = shown.filter((row) => row.section === section.id).slice(0, section.id === "done" ? DONE_LIMIT : undefined);
+              if (list.length === 0) return null;
+              const folded = section.id === "stale";
+              const Fold = staleOpen ? ChevronDown : ChevronRight;
+              return (
+                <section key={section.id} aria-label={section.title} data-activity-section={section.id} className="flex flex-col gap-0.5">
+                  {folded ? (
+                    <UnstyledButton
+                      type="button"
+                      aria-expanded={staleOpen}
+                      onClick={() => setStaleOpen(!staleOpen)}
+                      className="flex w-full items-center gap-1 rounded-control px-1.5 text-left text-footnote font-semibold text-muted-foreground hover:bg-surface-2"
+                    >
+                      {`${section.title} ${list.length}`}
+                      <Fold className="icon-sm" aria-hidden="true" />
+                    </UnstyledButton>
+                  ) : (
+                    <h3 className="px-1.5 text-footnote font-semibold text-muted-foreground">{section.title}</h3>
+                  )}
+                  {!folded || staleOpen ? list.map(renderRow) : null}
+                </section>
+              );
+            })}
+          </div>
         </OverlayScroll>
         <div className="flex items-center justify-end border-t-[0.5px] border-border px-2.5 py-1.5">
           <Button
