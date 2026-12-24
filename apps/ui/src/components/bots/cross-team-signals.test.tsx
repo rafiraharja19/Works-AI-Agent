@@ -303,8 +303,13 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     await refreshConversationList();
     renderWithMiniRouter(<CrossTeamActivityPopover />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Activity, 1 waiting" }));
+    const trigger = await screen.findByRole("button", { name: "Activity, 1 has a question for you" });
+    expect(trigger.textContent).toBe("Activity · 1");
+    expect(trigger.querySelector('[data-status="question"]')).toBeTruthy();
+    fireEvent.click(trigger);
     expect(await screen.findByRole("dialog", { name: "Activity" })).toBeTruthy();
+    expect((await screen.findByRole("button", { name: /Approve pytest run/ })).querySelector('[data-status="question"]')).toBeTruthy();
+    expect((await screen.findByRole("button", { name: /Render rough cut/ })).querySelector('[data-status="working"]')).toBeTruthy();
 
     // Stop running task in Video Creation without switching away from General
     fireEvent.click(await screen.findByRole("button", { name: /Render rough cut/ }));

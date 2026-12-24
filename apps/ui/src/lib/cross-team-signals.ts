@@ -165,6 +165,8 @@ export type CrossTeamActivityItem = {
   id: string;
   source: CrossTeamActivitySource;
   status: ActivityStatus;
+  /** Keadaan ikon status baris ini; `idle` = tanpa ikon. */
+  state: TeamSignal;
   teamId: string;
   teamName: string;
   botId: string | null;
@@ -401,6 +403,16 @@ export function computeCrossTeamSignals(input: {
       source: act.source,
       origin: feedOrigin(act),
       status: act.status,
+      state:
+        act.status === "waiting"
+          ? (act.waiting_kind ?? (act.reason === "approval" ? "approval" : "question"))
+          : act.status === "running"
+            ? "working"
+            : act.status === "failed"
+              ? "failed"
+              : act.unread
+                ? "unread"
+                : "idle",
       teamId,
       teamName: resolveTeamName(teamId),
       botId,
@@ -418,7 +430,7 @@ export function computeCrossTeamSignals(input: {
     };
     if (act.status === "waiting") {
       if (act.conversation_id) waitingConvIds.add(act.conversation_id);
-      applyState(teamId, botId, act.waiting_kind ?? (act.reason === "approval" ? "approval" : "question"));
+      applyState(teamId, botId, entry.state as Exclude<TeamSignal, "idle">);
       applyToast(teamId, "attention", entry);
       feedItems.push(entry);
     } else if (act.status === "running") {
@@ -461,6 +473,7 @@ export function computeCrossTeamSignals(input: {
       source: item.kind === "background" ? "background_run" : "inbox",
       origin: inboxOrigin(item, found.status),
       status: found.status,
+      state: found.state,
       teamId,
       teamName: resolveTeamName(teamId, item.team_name),
       botId,
@@ -503,6 +516,7 @@ export function computeCrossTeamSignals(input: {
           source: "pending",
           origin: "Chat",
           status: "waiting",
+          state: conv.waiting_kind ?? "question",
           teamId,
           teamName: resolveTeamName(teamId),
           botId,
@@ -519,7 +533,7 @@ export function computeCrossTeamSignals(input: {
           isEssential: true,
         };
         waitingConvIds.add(conv.id);
-        applyState(teamId, botId, conv.waiting_kind ?? "question");
+        applyState(teamId, botId, entry.state as Exclude<TeamSignal, "idle">);
         applyToast(teamId, "attention", entry);
         feedItems.push(entry);
       }
@@ -534,6 +548,7 @@ export function computeCrossTeamSignals(input: {
           source: "task",
           origin: "Chat",
           status: "running",
+          state: "working",
           teamId,
           teamName: resolveTeamName(teamId),
           botId,
@@ -563,6 +578,7 @@ export function computeCrossTeamSignals(input: {
         source: "task",
         origin: "Chat",
         status: "done",
+        state: "unread",
         teamId,
         teamName: resolveTeamName(teamId),
         botId,
@@ -598,6 +614,7 @@ export function computeCrossTeamSignals(input: {
           source: "terminal",
           origin: mapped.status === "waiting" ? "Permission" : "Agent",
           status: mapped.status,
+          state: mapped.state,
           teamId,
           teamName: resolveTeamName(teamId),
           botId: tab.botId ?? null,

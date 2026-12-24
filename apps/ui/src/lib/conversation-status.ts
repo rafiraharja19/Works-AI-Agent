@@ -64,3 +64,15 @@ export function conversationState(
   if (lamp === "awaiting_input") return row.waiting_kind ?? "question";
   return lamp;
 }
+
+/** Status tab chat: runtime hidup didahulukan; tanpa giliran dan kartu, pakai baris percakapan. */
+export function runtimeStatus(
+  runtime: { pending: boolean; activeQuestion: { questions: ReadonlyArray<{ kind?: string }> } | null | undefined },
+  row: Parameters<typeof conversationState>[0] | undefined,
+  context: Parameters<typeof lampFor>[1],
+): Exclude<StatusState, "failed"> {
+  if (runtime.pending) return "working";
+  if (runtime.activeQuestion) return runtime.activeQuestion.questions.some((q) => q.kind === "approval") ? "approval" : "question";
+  const state = row ? conversationState(row, context) : "idle";
+  return state === "failed" ? "idle" : state;
+}

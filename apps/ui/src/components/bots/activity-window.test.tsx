@@ -93,7 +93,7 @@ function stub(extra: Record<string, unknown> = {}) {
 }
 
 const titles = () => [...document.querySelectorAll("[data-activity-title]")].map((node) => node.textContent);
-const open = async (name: RegExp | string = "Activity, 3 waiting") => fireEvent.click(await screen.findByRole("button", { name }));
+const open = async (name: RegExp | string = "Activity, 2 have a question for you") => fireEvent.click(await screen.findByRole("button", { name }));
 const openRow = async (title: string) => fireEvent.click(await screen.findByRole("button", { name: new RegExp(title) }));
 
 describe("Activity window", () => {
@@ -147,7 +147,7 @@ describe("Activity window", () => {
     expect(screen.getByRole("combobox", { name: "Team" }).textContent).toContain("Field Notes");
     // Menu Team selebar isinya: `w-full` menjepit judul "Activity" sampai lebar 0.
     expect(screen.getByRole("combobox", { name: "Team" }).className).not.toMatch(/(^| )w-full( |$)/);
-    expect(screen.getByRole("button", { name: "Activity, 3 waiting" }).textContent).toBe("3");
+    expect(screen.getByRole("button", { name: "Activity, 2 have a question for you" }).textContent).toBe("Activity · 2");
   });
 
   it("answers an Item in place by option or typed text, and never approves a permission here", async () => {

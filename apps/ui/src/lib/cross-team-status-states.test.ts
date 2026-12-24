@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BotItem } from "@/lib/bot-items-api";
 import type { BotTeamSummary } from "@/lib/bot-teams-api";
-import { conversationState, statusLabel } from "@/lib/conversation-status";
+import { conversationState, runtimeStatus, statusLabel } from "@/lib/conversation-status";
 import type { ConversationRow } from "@/lib/conversations";
 import { CrossTeamToastController, computeCrossTeamSignals, pickHigherSignal } from "@/lib/cross-team-signals";
 import type { InboxItem } from "@/lib/inbox-api";
@@ -25,6 +25,20 @@ const inbox = (id: string, kind: InboxItem["kind"], extra: Partial<InboxItem> = 
 
 const compute = (input: Partial<Parameters<typeof computeCrossTeamSignals>[0]>) =>
   computeCrossTeamSignals({ teams, conversations: [], liveConversationIds: [], viewingConversationId: null, inboxItems: [], activityItems: [], nowMs, ...input });
+
+describe("workspace tab status", () => {
+  const context = { viewingId: null, liveIds: [], now: nowMs };
+  const ask = (kind?: "approval" | "plan") => ({ questions: [{ kind }] });
+
+  it("maps the live runtime, then falls back to the conversation row", () => {
+    expect(runtimeStatus({ pending: true, activeQuestion: ask() }, undefined, context)).toBe("working");
+    expect(runtimeStatus({ pending: false, activeQuestion: ask("approval") }, undefined, context)).toBe("approval");
+    expect(runtimeStatus({ pending: false, activeQuestion: ask("plan") }, undefined, context)).toBe("question");
+    expect(runtimeStatus({ pending: false, activeQuestion: null }, undefined, context)).toBe("idle");
+    expect(runtimeStatus({ pending: false, activeQuestion: null }, conv("c", { ai_status: "awaiting_input", waiting_kind: "approval" }), context)).toBe("approval");
+    expect(runtimeStatus({ pending: false, activeQuestion: null }, conv("c", { unread: true }), context)).toBe("unread");
+  });
+});
 
 describe("six status states", () => {
   it("orders approval > question > failed > unread > working > idle", () => {
