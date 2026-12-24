@@ -14,7 +14,7 @@ import { StatusIcon } from "@/components/ui/status-icon";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { botItemsApi, type BotItem } from "@/lib/bot-items-api";
 import { avatarStyle, formatTeamTime, getTeamInitials, teamDisplayName } from "@/lib/bot-teams-api";
-import { statusLabel } from "@/lib/conversation-status";
+import { STATUS_PRIORITY, statusLabel } from "@/lib/conversation-status";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import {
   CROSS_TEAM_ACTIVITY_QUERY_KEY,
@@ -141,11 +141,16 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
     teams.flatMap((team, index) => (itemQueries[index]?.data ?? []).map((item) => ({ teamId: team.id, item }))),
     activityItems,
   );
-  // Tombol: keadaan tertinggi dan jumlahnya. Run selesai yang sudah dibaca tidak menyalakannya.
-  const lit = rows.filter((row) => row.state !== "idle" && !(row.section === "done" && !row.signal?.unread));
-  const top = lit.reduce<TeamSignal>((best, row) => pickHigherSignal(best, row.state), "idle");
-  const count = lit.filter((row) => row.state === top).length;
-  const label = top === "idle" ? "Activity" : `Activity, ${count > 1 ? statusLabel(top, count) : `1 ${statusLabel(top).toLowerCase()}`}`;
+  // Tombol (AC-6): yang menunggu dari semua Team; ikonnya keadaan tertinggi di antara mereka.
+  const waiting = rows.filter((row) => row.section === "needs_you").map((row) => row.state);
+  const top = waiting.reduce<TeamSignal>((best, state) => pickHigherSignal(best, state), "idle");
+  const parts = [...new Set(waiting)]
+    .sort((a, b) => STATUS_PRIORITY[b] - STATUS_PRIORITY[a])
+    .map((state) => {
+      const count = waiting.filter((other) => other === state).length;
+      return count > 1 ? statusLabel(state, count) : `1 ${statusLabel(state).toLowerCase()}`;
+    });
+  const label = ["Activity", ...parts].join(", ");
   const shown = rows.filter((row) => filter === "all" || row.teamId === filter);
   const failedQueries = itemQueries.filter((query) => query.isError && !query.data);
 
@@ -282,10 +287,18 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
   return (
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="secondary" size={28} aria-label={label} title={label} data-cross-team-activity-trigger="" data-no-drag="" className={cn("shrink-0", className)}>
-          {top === "idle" ? <Activity aria-hidden="true" /> : <StatusIcon state={top} count={count} aria-hidden="true" />}
-          <span className="tabular-nums">{top === "idle" ? "Activity" : `Activity · ${count}`}</span>
-        </Button>
+        <IconButton label={label} title={label} size={28} data-cross-team-activity-trigger="" data-no-drag="" className={cn("relative", className)}>
+          {waiting.length > 0 ? (
+            <>
+              <StatusIcon state={top} aria-hidden="true" className="pointer-events-none" />
+              <span data-cross-team-activity-count="" aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text">
+                {waiting.length}
+              </span>
+            </>
+          ) : (
+            <Activity aria-hidden="true" />
+          )}
+        </IconButton>
       </PopoverTrigger>
       <PopoverContent
         align="end"

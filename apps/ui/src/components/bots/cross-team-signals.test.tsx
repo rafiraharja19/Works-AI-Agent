@@ -304,7 +304,7 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     renderWithMiniRouter(<CrossTeamActivityPopover />);
 
     const trigger = await screen.findByRole("button", { name: "Activity, 1 has a question for you" });
-    expect(trigger.textContent).toBe("Activity · 1");
+    expect(trigger.textContent).toBe("1");
     expect(trigger.querySelector('[data-status="question"]')).toBeTruthy();
     fireEvent.click(trigger);
     expect(await screen.findByRole("dialog", { name: "Activity" })).toBeTruthy();
