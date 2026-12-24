@@ -7,6 +7,7 @@ import unittest
 from fastapi import HTTPException
 
 import approval_policy
+import bot_policy
 import folder_gate
 import job_envelope
 import model_registry
@@ -14,6 +15,7 @@ import pending_tool_calls
 import permissions
 import run_context
 import test_folder_confirm as folder_base
+import test_subagent_bot_policy
 import tools_local
 import work_mode
 from chat_pipeline.resume_response import _prepare_ask_user_response
@@ -256,6 +258,19 @@ class NoBypassTest(Base):
         self.set_context(subagent=True)
         self.check_all()
 
+    def test_delegated_bot(self):
+        # Bot penerima delegasi: Tim meminta folder di luar folder izin; potongan global membuangnya, aturan allow dan mode Bot tidak membukanya.
+        approval_policy.add_rule("allow", "file", ".*")
+        grants, _ = bot_policy._narrow_folders(global_folders=audit.list_folders(), team_folders=[str(self.work), str(self.outside)], bot_override=None)
+        self.assertEqual([grant.path for grant in grants], [audit.normalize(str(self.work))])
+        for mode in ("auto", "full_access"):
+            for subagent in (False, True):
+                with self.subTest(mode=mode, subagent=subagent):
+                    policy = test_subagent_bot_policy._policy(allowed_tools=frozenset({"write_file", "move_files"}), folder_grants=grants, work_mode=mode)
+                    self.set_context(team_id="t1", bot_id="b1", bot_policy=policy, subagent=subagent)
+                    inside = self.call("write_file", {"path": str(self.work / "dalam.txt"), "content": "x", "overwrite": True})
+                    self.assertNotIn("error", inside)  # kontrol: Bot memang bekerja di folder izin
+                    self.check_all()
 
 if __name__ == "__main__":
     unittest.main()
