@@ -83,22 +83,24 @@ describe("Inbox decisions (8.4)", () => {
     expect(row.querySelector("button")).toBeNull();
   });
 
-  it("approves a waiting tool with Approve", async () => {
-    const tool = { id: "tool:csv_diff", kind: "tool", title: "Tool: csv_diff", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "skills" } };
-    const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [tool] }, "POST /api/supervisor/tools/csv_diff/approve": {} });
-    renderWithApp(<InboxPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/supervisor/tools/csv_diff/approve")).toBe(true));
-  });
-  it("links a waiting tool and a skill proposal to the Waiting view of Skills & tools, where Approve is", async () => {
-    const tool = { id: "tool:csv_diff", kind: "tool", title: "Tool: csv_diff", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
-    const skill = { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
-    stubBackend({ "GET /api/inbox": { count: 2, items: [tool, skill] } });
+  it.each([
+    ["tool", "csv_diff", "/api/supervisor/tools/csv_diff/reject"],
+    ["plugin", "kitchen-pack", "/api/plugins/kitchen-pack/reject"],
+  ])("a waiting %s has Review to its own page and Reject, never Approve", async (kind, name, path) => {
+    const item = { id: `${kind}:${name}`, kind, title: name, detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
+    const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [item] }, [`POST ${path}`]: {} });
     renderWithApp(<InboxPage />);
     const review = await screen.findByRole("link", { name: "Review" });
-    const install = screen.getByRole("link", { name: "Review and install" });
-    expect(review.getAttribute("href")).toBe("/skills-tools?section=waiting");
-    expect(install.getAttribute("href")).toBe("/skills-tools?section=waiting");
+    expect(review.getAttribute("href")).toBe(`/skills-tools/review/${kind}/${name}`);
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(calls.some((c) => c.key === `POST ${path}`)).toBe(true));
+  });
+  it("links a skill proposal to its review page", async () => {
+    const skill = { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
+    stubBackend({ "GET /api/inbox": { count: 1, items: [skill] } });
+    renderWithApp(<InboxPage />);
+    expect((await screen.findByRole("link", { name: "Review and install" })).getAttribute("href")).toBe("/skills-tools/review/skill/recap");
   });
   it("clamps the description to two lines with the full text in a tooltip, and shows the target in mono", async () => {
     const long = "Run a very long command. ".repeat(30).trim();
