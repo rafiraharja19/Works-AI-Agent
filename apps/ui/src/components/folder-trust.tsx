@@ -182,7 +182,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
         {shown ? (
           <DialogContent
             size="md"
-            className="max-h-[85vh] overflow-y-auto"
+            className="flex max-h-[85vh] flex-col"
             onOpenAutoFocus={(event) => {
               event.preventDefault();
               safeRef.current?.focus();
@@ -193,37 +193,40 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
             }}
           >
             <DialogHeader>
-              <DialogTitle>Trust this folder?</DialogTitle>
+              <DialogTitle>{trusted ? "Trusted folder" : "Trust this folder?"}</DialogTitle>
               <DialogDescription className="break-all font-mono text-footnote">{visible(shown.folder ?? "")}</DialogDescription>
             </DialogHeader>
-            <p className="text-body text-warning">This folder has its own commands. If you trust it, they run on your computer without approval cards and can change commands you approved.</p>
-            {lines.length ? (
-              <ul className="max-h-[35vh] min-w-0 divide-y divide-border overflow-y-auto rounded-xl border-hairline-strong">
-                {lines.map(([label, code], index) => (
-                  <li key={index} className="px-3.5 py-2">
-                    <p className="text-body font-medium">{label}</p>
-                    <code className="block whitespace-pre-wrap break-all font-mono text-footnote text-muted-foreground">{visible(code)}</code>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {broken.length ? (
-              <div id="folder-trust-reason" className="text-footnote text-destructive-text">
-                <p>This folder can't be trusted until these files are fixed:</p>
-                {broken.map((finding) => (
-                  <p key={finding} className="break-all">
-                    {finding}
-                  </p>
-                ))}
-              </div>
-            ) : null}
-            <SettingsFiles key={shown.sha256} files={shown.files} />
-            <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}Works asks again if these settings change.</p>
-            {message ? (
-              <p role="alert" className="text-footnote text-destructive-text">
-                {message}
-              </p>
-            ) : null}
+            {/* Only the middle scrolls, so the title and the buttons stay in view. */}
+            <div data-folder-trust-body="" className="-mx-2 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-2">
+              <p className="text-body text-warning">This folder has its own commands. {trusted ? "They" : "If you trust it, they"} run on your computer without approval cards and can change commands you approved.</p>
+              {lines.length ? (
+                <ul className="max-h-[35vh] min-w-0 divide-y divide-border overflow-y-auto rounded-xl border-hairline-strong">
+                  {lines.map(([label, code], index) => (
+                    <li key={index} className="px-3.5 py-2">
+                      <p className="text-body font-medium">{label}</p>
+                      <code className="block whitespace-pre-wrap break-all font-mono text-footnote text-muted-foreground">{visible(code)}</code>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {broken.length ? (
+                <div id="folder-trust-reason" className="text-footnote text-destructive-text">
+                  <p>This folder can't be trusted until these files are fixed:</p>
+                  {broken.map((finding) => (
+                    <p key={finding} className="break-all">
+                      {finding}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+              <SettingsFiles key={shown.sha256} files={shown.files} />
+              <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}Works asks again if these settings change.</p>
+              {message ? (
+                <p role="alert" className="text-footnote text-destructive-text">
+                  {message}
+                </p>
+              ) : null}
+            </div>
             <DialogFooter>
               {trusted ? (
                 <>

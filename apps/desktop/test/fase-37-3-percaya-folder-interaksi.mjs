@@ -79,9 +79,11 @@ const api = (path, method = "GET", body) =>
 const DIALOG = '[role="dialog"]';
 const BANNER = "[data-folder-trust]";
 const text = (selector) => ev(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? null`);
-const dialogOpen = () => ev(`(document.querySelector('${DIALOG}')?.innerText ?? "").includes("Trust this folder?")`);
+const dialogOpen = () => ev(`(document.querySelector('${DIALOG}')?.innerText ?? "").match(/Trust this folder\?|Trusted folder/) !== null`);
 const focused = () => ev(`document.activeElement?.innerText?.trim() || document.activeElement?.getAttribute("aria-label") || document.activeElement?.tagName`);
 const button = (scope, label) => `[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} [role^="menuitem"]`)})].find((b) => b.innerText.trim() === ${JSON.stringify(label)})`;
+/** Judul dan tombol bawah benar-benar tergambar, tanpa menggulir apa pun. */
+const inView = (label) => ev(`[document.querySelector('${DIALOG} h2'), ${button(DIALOG, label)}].every((el) => { const r = el?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })`);
 const disabled = (label) => ev(`${button(DIALOG, label)}?.disabled ?? null`);
 
 async function clickExpr(expr) {
@@ -178,11 +180,16 @@ try {
     await clickExpr(button(DIALOG, "View settings files"));
     const code = await waitFor(async () => ((await text(DIALOG)) ?? "").includes(".claude/settings.json") && (await text(DIALOG)));
     check(`${t} "View settings files" terbuka, nilai env disamarkan`, code && !code.includes("max-old-space-size") && !code.includes("api.example.test"));
+    check(`${t} 1280x800 berkas terbuka: judul dan "Trust folder" terlihat tanpa menggulir`, await inView("Trust folder"));
     await shot(`${theme}-2-berkas-1280`);
     await viewport(720);
     await waitForStableBox(page, DIALOG);
     check(`${t} 720 dengan berkas terbuka tanpa gulir mendatar`, await noScrollX());
+    check(`${t} 720x800 berkas terbuka: judul dan "Trust folder" terlihat tanpa menggulir`, await inView("Trust folder"));
     await shot(`${theme}-2-berkas-720`);
+    await viewport(720, 600);
+    await waitForStableBox(page, DIALOG);
+    check(`${t} 720x600 berkas terbuka: judul dan "Trust folder" terlihat tanpa menggulir`, await inView("Trust folder"));
     await viewport(1280);
 
     requests.length = 0;
@@ -240,9 +247,12 @@ try {
     if (await dialogOpen()) await clickExpr(button(DIALOG, "Trust folder"));
     await waitFor(async () => (await trust(id)).status === "trusted" && !(await dialogOpen()));
     await clickExpr(`document.querySelector('[aria-label="Chat actions"]')`);
+    // menu masih bergeser sesaat sesudah terbuka: tanpa menunggu, lepas klik bisa jatuh ke item lain
+    await waitForStableBox(page, '[role="menu"]');
     await clickExpr(button('[role="menu"]', "Folder trust…"));
     check(`${t} menu "Folder trust…" membuka dialog dengan "Stop trusting"`, await waitFor(async () => (await dialogOpen()) && (await disabled("Stop trusting")) === false));
     check(`${t} dialog percaya: fokus di "Done"`, (await focused()) === "Done", await focused());
+    check(`${t} dialog percaya berjudul "Trusted folder" dengan peringatan tanpa "If you trust it"`, ((await text(DIALOG)) ?? "").includes("Trusted folder") && !((await text(DIALOG)) ?? "").includes("If you trust it"));
     await shot(`${theme}-6-stop-1280`);
     await viewport(720);
     await waitForStableBox(page, DIALOG);

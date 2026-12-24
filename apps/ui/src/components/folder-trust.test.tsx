@@ -165,6 +165,17 @@ describe("Folder trust", () => {
     expect(screen.getByRole("dialog").textContent).toContain("This file can't be shown.");
   });
 
+  it("scrolls only the middle: the title and the buttons stay outside", async () => {
+    backend(trustState());
+    show();
+    const dialog = await screen.findByRole("dialog", { name: "Trust this folder?" });
+    const body = dialog.querySelector("[data-folder-trust-body]") as HTMLElement;
+    expect(body.className).toContain("overflow-y-auto");
+    expect(dialog.className).not.toContain("overflow-y-auto");
+    expect(body.contains(screen.getByRole("button", { name: "View settings files" }))).toBe(true);
+    for (const fixed of [screen.getByRole("heading"), screen.getByRole("button", { name: "Trust folder" }), screen.getByRole("button", { name: "Not now" })]) expect(body.contains(fixed)).toBe(false);
+  });
+
   it("shows the files as plain text and says when one was cut", async () => {
     backend(trustState({ files: [{ name: ".claude/settings.json", content: '{"note": "<img src=x> **bold**"}', truncated: true, readable: true }] }));
     show();
@@ -186,7 +197,10 @@ describe("Folder trust", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByText(OFF)).toBeNull();
     openFolderTrust("c1");
-    fireEvent.click(await screen.findByRole("button", { name: "Stop trusting" }));
+    const dialog = await screen.findByRole("dialog", { name: "Trusted folder" });
+    expect(dialog.textContent).toContain("This folder has its own commands. They run on your computer without approval cards and can change commands you approved.");
+    expect(dialog.textContent).not.toContain("If you trust it");
+    fireEvent.click(screen.getByRole("button", { name: "Stop trusting" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByText(OFF)).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 50));
