@@ -152,12 +152,13 @@ async function measure(label) {
 
 const settings = (section, extra = "") => ({ hash: () => `#/settings?section=${section}${extra}`, ready: "[data-settings-page]" });
 const teams = () => settings("teams");
-const openBot = async () => {
-  await click(byText("Bots"), "tab Bots");
+// Halaman Team lalu halaman Bot, lewat baris daftar.
+const openTeam = async () => {
+  await click(`document.querySelector("[data-settings-page] .settings-scale .card-link button")`, "baris Team");
 };
 const openProfile = async () => {
-  await openBot();
-  await click(`document.querySelector('[data-settings-page] button[aria-label^="Open "]')`, "tombol Open bot");
+  await openTeam();
+  await click(`[...document.querySelectorAll("[data-settings-page] .settings-scale section")].find((s) => s.querySelector("h2")?.textContent.trim() === "Bots")?.querySelector(".card-link button")`, "baris Bot");
 };
 
 const SCREENS = [
@@ -174,9 +175,8 @@ const SCREENS = [
   { name: "set-access", ...settings("access"), narrow: true },
   { name: "set-automations", ...settings("automations") },
   { name: "set-teams", ...teams() },
-  { name: "set-teams-bots", ...teams(), prep: openBot },
+  { name: "set-teams-team", ...teams(), prep: openTeam },
   { name: "set-bot-profile", ...teams(), prep: openProfile },
-  { name: "set-bot-docs", ...teams(), prep: async () => { await openProfile(); await click(byText("Soul & memory"), "tab Soul & memory"); } },
   { name: "set-subagents", ...settings("subagents") },
   { name: "set-external-agents", ...settings("external-agents") },
   { name: "set-browser", ...settings("browser") },

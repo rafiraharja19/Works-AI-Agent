@@ -1,5 +1,5 @@
 import { RouteError } from "@/components/route-pages";
-import { Fragment, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, MessageSquare, Monitor, PanelLeft, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
@@ -19,6 +19,7 @@ import { ProvidersSection } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
 import { SubagentsSection } from "@/components/settings/subagents-section";
 import { TeamSection } from "@/components/settings/team-section";
+import { TeamsTrail } from "@/components/settings/teams-nav";
 import { UsageSection } from "@/components/settings/usage-section";
 import { PersonalSection } from "@/components/settings/personal-section";
 import { isRemoteBrowser } from "@/lib/api";
@@ -75,7 +76,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; seg?: ModelsSegment; add?: boolean; team?: string; bot?: string } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -85,6 +86,8 @@ export const Route = createFileRoute("/settings")({
     const section = PANES.some((pane) => pane.id === raw) ? (raw as PaneId) : PANES[0].id;
     // add=1 (banner "Finish setup", P-03) membuka sheet Add provider di segmen Providers & models.
     if (section === "models" && (search.add === "1" || search.add === 1 || search.add === true)) return { section, seg: "pm", add: true };
+    // Sub-halaman Teams & bots: `team`, lalu `bot` di dalamnya (bot tanpa team diabaikan).
+    if (section === "teams" && search.team) return { section, team: String(search.team), ...(search.bot ? { bot: String(search.bot) } : {}) };
     return section === "models" && typeof search.seg === "string" && MODELS_SEGMENTS.includes(search.seg) ? { section, seg: search.seg as ModelsSegment } : { section };
   },
   beforeLoad: ({ search }) => {
@@ -114,19 +117,21 @@ function SettingsRoute() {
 }
 
 function SettingsPage() {
-  const { section, seg } = Route.useSearch();
+  const { section, seg, team, bot } = Route.useSearch();
   const router = useRouter();
   // Normalkan ?section yang tak dikenal tanpa entri riwayat baru.
   useEffect(() => {
     const params = new URLSearchParams(router.history.location.search);
-    if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: seg ? { section, seg } : { section }, replace: true });
-  }, [router, section, seg]);
+    if (params.get("section") !== section || params.get("seg") !== (seg ?? null)) void router.navigate({ to: "/settings", search: { section, seg, team, bot }, replace: true });
+  }, [router, section, seg, team, bot]);
   // Pane "Desktop" dan "Remote" hanya ada di aplikasi desktop (jembatan Electron).
   const devMode = useDeveloperMode();
   const panes = useMemo(() => PANES.filter((pane) => (!("desktopOnly" in pane && pane.desktopOnly) || desktopAvailable()) && (pane.id !== "developer" || devMode)), [devMode]);
   // section=developer tanpa Developer mode membuka Diagnostics (saklar disorot di sana).
   const active = panes.find((pane) => pane.id === (section === "developer" && !devMode ? "diagnostics" : section)) ?? panes[0];
   const Active = active.component;
+  // Kedalaman di Teams & bots: daftar (0) → Team (1) → Bot (2).
+  const page = `${active.id}/${team ?? ""}/${bot ?? ""}`;
   const [query, setQuery] = useState("");
   const [sources, setSources] = useState<Record<string, string> | null>(null);
   const [cursor, setCursor] = useState(0);
@@ -139,6 +144,21 @@ function SettingsPage() {
   // Lebar sempit (< md): daftar pane menjadi panel samping.
   const [sheet, setSheet] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // N-9: naik satu tingkat memulihkan posisi gulir halaman induk; halaman lain mulai dari atas.
+  const scrollAt = useRef(new Map<string, number>());
+  const shownPage = useRef(page);
+  useLayoutEffect(() => {
+    const before = shownPage.current;
+    if (before === page) return;
+    shownPage.current = page;
+    if (active.id !== "teams" || !before.startsWith("teams/")) return;
+    const depth = (key: string) => key.split("/").filter(Boolean).length;
+    if (body.current) body.current.scrollTop = depth(page) < depth(before) ? (scrollAt.current.get(page) ?? 0) : 0;
+  }, [page, active.id]);
+  // Tombol atau baris yang diklik ikut hilang bersama halamannya: fokus pindah ke judul.
+  useEffect(() => {
+    if (document.activeElement === document.body) heading.current?.focus();
+  }, [page]);
   const appVersion = typeof window !== "undefined" ? window.works?.desktop?.version : undefined;
   const searching = query.trim() !== "";
   useEffect(() => {
@@ -200,11 +220,16 @@ function SettingsPage() {
     setQuery("");
     setPending(entry);
     leaveSheet();
-    void router.navigate({ to: "/settings", search: entry.segment ? { section: entry.paneId as PaneId, seg: entry.segment as ModelsSegment } : { section: entry.paneId as PaneId }, replace: true });
+    const section = entry.paneId as PaneId;
+    // Target di halaman Team atau Bot: tetap di halaman terbuka; TeamSection berpindah bila halamannya lain.
+    const open = entry.paneId === "teams" && entry.kind !== "pane" ? { team, bot } : {};
+    void router.navigate({ to: "/settings", search: entry.segment ? { section, seg: entry.segment as ModelsSegment } : { section, ...open }, replace: true });
   };
-  // Tutup = kembali ke halaman sebelumnya; tanpa riwayat (tautan dalam yang dibuka langsung) ke beranda.
+  // Tutup = keluar dari Settings, melewati semua sub-halaman yang ditumpuk di riwayat; tanpa halaman sebelumnya ke beranda.
+  const enteredAt = useRef(router.history.location.state.__TSR_index);
   const close = () => {
-    if (router.history.canGoBack()) router.history.back();
+    const start = enteredAt.current;
+    if (start > 0) router.history.go(Math.min(start - 1 - router.history.location.state.__TSR_index, -1));
     else void router.navigate({ to: "/" });
   };
 
@@ -215,7 +240,8 @@ function SettingsPage() {
     else if (sheet) {
       setSheet(false);
       sheetToggle.current?.focus();
-    } else close();
+    } else if (active.id === "teams" && team) void router.navigate({ to: "/settings", search: bot ? { section: "teams", team } : { section: "teams" } });
+    else close();
   };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -332,15 +358,21 @@ function SettingsPage() {
             </IconButton>
             <UnstyledButton type="button" onClick={close} className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 hover:bg-surface-2 hover:text-foreground">
               <ArrowLeft aria-hidden="true" className="icon-sm" />
-              Back to app
+              <span className={cn(team && "sr-only")}>Back to app</span>
             </UnstyledButton>
           </div>
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-callout font-normal outline-none">Settings</h1>
-          <ChevronRight aria-hidden="true" className="icon-sm shrink-0" />
-          <span className="truncate font-medium text-foreground">{active.label}</span>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2">
+            {/* < md di halaman rincian: hanya induk langsung dan halaman aktif (N-8). */}
+            <h1 ref={heading} tabIndex={-1} className={cn("m-0 text-callout font-normal outline-none", team && "max-md:sr-only")}>Settings</h1>
+            <ChevronRight aria-hidden="true" className={cn("icon-sm shrink-0", team && "max-md:hidden")} />
+            {active.id === "teams" ? <TeamsTrail /> : <span className="truncate font-medium text-foreground">{active.label}</span>}
+          </nav>
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div ref={body} inert={sheet} onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)} className="settings-scale min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-4 max-md:px-5">
+          <div ref={body} inert={sheet} onScroll={(event) => {
+            scrollAt.current.set(shownPage.current, event.currentTarget.scrollTop);
+            setScrolled(event.currentTarget.scrollTop > 4);
+          }} className="settings-scale min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-4 max-md:px-5">
             <div className="mx-auto w-full max-w-180">
               <SettingsTargetContext.Provider value={pending}>
                 <Active />

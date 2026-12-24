@@ -1,11 +1,13 @@
 /** Potongan bersama Settings › Teams & bots (35.7): simpan dengan galat di tempat, draf yang tak hilang saat ditolak, editor daftar. */
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useBlocker } from "@tanstack/react-router";
 import { Checkbox, Row } from "@/components/kit";
 import { paneInput, paneTextarea, PaneBlock, PaneNote } from "@/components/settings/pane-form";
 import { Button } from "@/components/ui/button";
 import { BOT_TEAMS_QUERY_KEY, extractBotApiError } from "@/lib/bot-teams-api";
+import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 
 /** Galat disimpan per `key` agar tampil di dekat nilainya. Tidak ada toast sukses: nilai dari server adalah buktinya. */
@@ -64,11 +66,23 @@ export function DraftText({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
 
-  async function commit() {
-    if (draft === null) return;
+  // Blur dan pindah halaman bisa bersamaan: satu nilai dikirim sekali.
+  const sending = useRef<{ text: string; done: Promise<boolean> } | null>(null);
+
+  async function commit(): Promise<boolean> {
+    if (draft === null) return true;
     const submitted = draft;
-    if (submitted === value || (await onCommit(submitted))) setDraft((current) => (current === submitted ? null : current));
+    if (sending.current?.text !== submitted) {
+      const done = submitted === value ? Promise.resolve(true) : onCommit(submitted);
+      sending.current = { text: submitted, done: done.finally(() => (sending.current = null)) };
+    }
+    const saved = await sending.current.done;
+    if (saved) setDraft((current) => (current === submitted ? null : current));
+    return saved;
   }
+
+  // N-9: pindah halaman (juga lewat Esc atau tombol mouse) menyimpan dulu; yang ditolak ditanyakan, tidak hilang diam-diam.
+  useUnsavedPrompt(draft !== null, commit);
 
   const shared = {
     ...rest,
@@ -88,6 +102,18 @@ export function DraftText({
       }}
     />
   );
+}
+
+/** Tanya sebelum pindah halaman selagi `unsaved`; `save` yang berhasil melewati pertanyaan. */
+function useUnsavedPrompt(unsaved: boolean, save?: () => Promise<boolean>) {
+  useBlocker({
+    disabled: !unsaved,
+    enableBeforeUnload: false,
+    shouldBlockFn: async ({ current, next }) => {
+      if (JSON.stringify([current.pathname, current.search]) === JSON.stringify([next.pathname, next.search]) || (await save?.())) return false;
+      return !(await confirmAction("A value on this page has not been saved.", { title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true }));
+    },
+  });
 }
 
 /** Daftar izin (centang) atau folder (satu path per baris). Editor tetap terbuka dengan pilihan utuh bila server menolak. */
@@ -126,8 +152,12 @@ export function ListSetting({
   };
   const all = [...new Set([...options, ...selected])].sort();
 
+  const next = mode === "lines" ? (draft ?? "").split("\n").map((line) => line.trim()).filter(Boolean) : (checked ?? []);
+  // Urutan folder berarti; urutan centang tidak.
+  const key = (list: string[]) => JSON.stringify(mode === "lines" ? list : [...list].sort());
+  useUnsavedPrompt(open && key(next) !== key(selected));
+
   async function submit() {
-    const next = mode === "lines" ? (draft ?? "").split("\n").map((line) => line.trim()).filter(Boolean) : (checked ?? []);
     if (await onSave(next)) close();
   }
 
