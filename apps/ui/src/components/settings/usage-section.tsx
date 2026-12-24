@@ -5,7 +5,8 @@ import { ProviderLogo } from "@/components/provider-logo";
 import { Badge, PaneCard, PaneRow, QueryState, inputClass, useAction } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PANE_SELECT } from "@/components/settings/pane-form";
+import { Select } from "@/components/ui/select";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { budgetApi, providersApi, usageApi, type CompressionSnapshot, type UsageRow, type UsageToolRow } from "@/lib/settings-api";
 import { toolLabel } from "@/lib/tool-descriptions";
@@ -94,11 +95,12 @@ function CompressionCard({ snapshot, days }: { snapshot: CompressionSnapshot; da
     <PaneCard
       title="Tool result compression (preview)"
       actions={
-        <SegmentedControl
-          label="Compression preview"
+        <Select
+          aria-label="Compression preview"
+          className={`${PANE_SELECT} w-auto`}
           value={mode}
-          onChange={async (next) => {
-            if (!busy && (await run(() => usageApi.setCompression(next), next === "shadow" ? "Measuring" : "Measuring turned off"))) await queryClient.invalidateQueries({ queryKey: ["usage", days] });
+          onValueChange={async (next) => {
+            if (next !== mode && !busy && (await run(() => usageApi.setCompression(next as typeof mode), next === "shadow" ? "Measuring" : "Measuring turned off"))) await queryClient.invalidateQueries({ queryKey: ["usage", days] });
           }}
           options={[
             { value: "off", label: "Off" },
@@ -305,7 +307,7 @@ export function UsageSection() {
   return (
     <div className="flex flex-col gap-3">
       <MonthCards />
-      <PaneCard title="Usage" actions={<SegmentedControl label="Period" value={days} onChange={setDays} options={PERIODS} />}>
+      <PaneCard title="Usage" actions={<Select aria-label="Period" className={`${PANE_SELECT} w-auto`} value={days} onValueChange={(next) => setDays(next as typeof days)} options={[...PERIODS]} />}>
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">Model calls, tokens, cache hits and estimated cost, by day (UTC). Cost uses the list prices you set on each model; it ignores cache discounts.</p>
         <QueryState query={query}>
           {data && data.rows.length > 0 ? (
@@ -325,7 +327,7 @@ export function UsageSection() {
       </PaneCard>
 
       {data && data.rows.length > 0 ? (
-        <PaneCard title={view === "model" ? "By day and model" : "By tool"} actions={<SegmentedControl label="Group by" value={view} onChange={setView} options={VIEWS} />}>
+        <PaneCard title={view === "model" ? "By day and model" : "By tool"} actions={<Select aria-label="Group by" className={`${PANE_SELECT} w-auto`} value={view} onValueChange={(next) => setView(next as typeof view)} options={[...VIEWS]} />}>
           {view === "tool" ? (
             <QueryState query={tools}>
               {tools.data && tools.data.rows.length > 0 ? (

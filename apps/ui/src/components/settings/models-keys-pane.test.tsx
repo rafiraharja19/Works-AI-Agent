@@ -5,6 +5,7 @@ import { ProvidersSection } from "@/components/settings/providers-section";
 import type { ModelEntry } from "@/lib/settings-api";
 import { fullBleedLines } from "@/test/card-lines";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -296,11 +297,13 @@ describe("Providers card and catalog frame", () => {
     fireEvent.click(header("Alpha"));
     expect(await screen.findByText("$0.15 / $0.60")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^a-1/ }));
-    const groupEl = await screen.findByRole("radiogroup", { name: "Price source" });
-    expect(within(groupEl).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Manual", "models.dev", "OpenRouter"]);
-    expect(within(groupEl).getByRole("radio", { name: "OpenRouter" }).getAttribute("aria-checked")).toBe("true");
+    await screen.findByRole("combobox", { name: "Price source" });
+    expect(selectedLabel("Price source")).toBe("OpenRouter");
+    fireEvent.click(screen.getByRole("combobox", { name: "Price source" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Manual", "models.dev", "OpenRouter"]);
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     expect(screen.getByText("OpenRouter price, not direct. Buying from the provider can cost less.")).toBeTruthy();
-    fireEvent.click(within(groupEl).getByRole("radio", { name: "models.dev" }));
+    pickOption("Price source", "models.dev");
     await waitFor(() =>
       expect(calls.find((call) => call.key === "PUT /api/providers/catalog/price-source")?.body).toEqual({
         provider_id: "alpha",
@@ -311,8 +314,9 @@ describe("Providers card and catalog frame", () => {
 
     // Model tanpa entri OpenRouter hanya menawarkan Manual dan models.dev
     fireEvent.click(screen.getByRole("button", { name: /^a-2/ }));
-    const group2 = await screen.findByRole("radiogroup", { name: "Price source" });
-    expect(within(group2).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Manual", "models.dev"]);
+    await screen.findByRole("combobox", { name: "Price source" });
+    fireEvent.click(screen.getByRole("combobox", { name: "Price source" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Manual", "models.dev"]);
   });
 });
 
