@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 from providers.messages import message, text_part
 from request_context import record_provider_call
+from store import db
 
 import logging
 import threading
@@ -66,6 +67,9 @@ def unsummarized_outside_window(messages: list[dict], window_size: int, summary_
 
 
 _failed: dict[str, str] = {}  # percakapan -> ``created_at`` pesan terbaru saat ringkasan terakhir gagal (hanya di memori)
+
+
+db.on_reset(_failed.clear)
 
 
 def note_failure(conversation_id: str, messages: list[dict]) -> None:

@@ -74,6 +74,22 @@ class BriefNegationTest(unittest.TestCase):
                 self.assertEqual(resolve_answer_style(message, account_length="detailed") == "short", short)
 
 
+class PreferenceCacheIsolationTest(unittest.TestCase):
+    """31c.10 (A6): mengganti basis data (tes) membuang cache blok preferensi."""
+
+    def test_a_database_swap_drops_the_cached_block(self):
+        import account_memory
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        with patch.object(account_memory, "enabled", return_value=True):
+            account_memory.AccountMemory().set("response_length", "brief")
+            self.assertIn("brief", account_memory.preferences_block_for())
+            db.reset(":memory:")
+            self.assertEqual(account_memory.preferences_block_for(), "")
+
+
 class PromptPerProfileTest(unittest.TestCase):
     MESSAGE = "Jelaskan apa itu DNS"
     NEUTRAL = "Apa itu DNS?"
