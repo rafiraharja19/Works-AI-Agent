@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCodeFileLink, parseFileLink } from "./file-link";
+import { parseCodeFileLink, parseFileLink, resolveDocLink } from "./file-link";
 
 describe("parseFileLink: tautan markdown (34.18c)", () => {
   it.each([
@@ -78,5 +78,45 @@ describe("parseCodeFileLink: jalur di dalam backtick", () => {
     "<slug>.md",
   ])("bukan tautan: %s", (input) => {
     expect(parseCodeFileLink(input)).toBeNull();
+  });
+});
+
+describe("resolveDocLink (34.18d)", () => {
+  const doc = "D:\\Garden\\docs\\README.md";
+  const at = (href: string) => resolveDocLink(doc, href)?.path ?? null;
+
+  it("dihitung dari folder dokumen", () => {
+    expect(at("soil.md")).toBe("D:\\Garden\\docs\\soil.md");
+    expect(at("./img/My%20bed.png")).toBe("D:\\Garden\\docs\\img\\My bed.png");
+    expect(at("img%5Cbed.png")).toBe("D:\\Garden\\docs\\img\\bed.png");
+    expect(at("a/../b.md")).toBe("D:\\Garden\\docs\\b.md");
+    expect(resolveDocLink(doc, "a.ts:12")).toEqual({ path: "D:\\Garden\\docs\\a.ts", line: 12 });
+    expect(resolveDocLink("D:\\README.md", "a.md")?.path).toBe("D:\\a.md");
+  });
+
+  it("menolak yang keluar folder, UNC, perangkat, absolut, dan skema", () => {
+    const refused = [
+      "../secret.md",
+      "a/../../secret.md",
+      "%2e%2e/secret.md",
+      "..%5Csecret.md",
+      "a/.. /.. /secret.md",
+      "a/.../secret.md",
+      "//server/share/a.png",
+      "%5C%5Cserver%5Cshare%5Ca.png",
+      "\\\\?\\C:\\a.png",
+      "\\\\.\\C:\\a.png",
+      "/etc/a.md",
+      "C:\\a.md",
+      "C:a.md",
+      "file:///C:/a.md",
+      "https://example.com/a.png",
+      "data:image/png;base64,AA.png",
+      "javascript:alert.js",
+      "bad%zz.md",
+      "a.md:stream.md",
+      "",
+    ];
+    expect(refused.filter((href) => at(href) !== null)).toEqual([]);
   });
 });

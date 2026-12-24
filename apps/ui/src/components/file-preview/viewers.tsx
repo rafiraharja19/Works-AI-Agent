@@ -1,5 +1,5 @@
 /** Penampil yang dipakai bersama modal pratinjau dan tab berkas. CSV memakai `ChatTablePreview`, Office `ChatOfficePreview`. */
-import { ChatMarkdown } from "@/components/chat-markdown";
+import { ChatMarkdown, type MarkdownDoc } from "@/components/chat-markdown";
 import { CodeSelectionMenu } from "@/components/code-selection-menu";
 import { CodeView } from "@/components/code-view";
 import { normalizeCodeLanguage } from "@/lib/code-block-meta";
@@ -9,7 +9,7 @@ const CARD = "mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairl
 
 type ViewerProps = { text: string; name: string; lineNumbers: boolean; className?: string; highlightLines?: readonly number[] };
 
-export function MarkdownViewer({ text, name, lineNumbers, source, className, highlightLines }: ViewerProps & { source: boolean }) {
+export function MarkdownViewer({ text, name, lineNumbers, source, className, highlightLines, doc }: ViewerProps & { source: boolean; doc?: MarkdownDoc }) {
   if (source) {
     return (
       <CodeView
@@ -25,7 +25,7 @@ export function MarkdownViewer({ text, name, lineNumbers, source, className, hig
   }
   return (
     <article className={cn(CARD, "bg-background p-5", className)}>
-      <ChatMarkdown fileLinks={false} text={text} />
+      <ChatMarkdown fileLinks={false} doc={doc} text={text} />
     </article>
   );
 }

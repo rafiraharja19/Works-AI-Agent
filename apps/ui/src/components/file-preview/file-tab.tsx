@@ -18,8 +18,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ChatDiffView } from "@/components/chat-diff-view";
+import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
+import { markdownDoc } from "@/components/file-preview/doc-markdown";
 import { FindInFile } from "@/components/file-preview/find-in-file";
 import { Outline } from "@/components/file-preview/outline";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
@@ -105,6 +107,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const [broken, setBroken] = useState<Blob | null>(null);
   const [object, setObject] = useState<{ blob: Blob; url: string } | null>(null);
   const showLineNumbers = useShowLineNumbers();
+  const docPath = view.status === "ready" ? view.data.path : null;
+  // Objek stabil: identitas baru membuat ChatMarkdown memasang ulang semua gambar.
+  const doc = useMemo(() => (docPath ? markdownDoc(docPath, conversationId) : undefined), [docPath, conversationId]);
 
   const flash = useCallback((text: string) => {
     setNote(text);
@@ -442,7 +447,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = (
       <>
         {["md", "markdown"].includes(extension) ? (
+          <FileLinkScope conversationId={conversationId}>
           <MarkdownViewer
+            doc={doc}
             text={shown}
             name={name}
             lineNumbers={showLineNumbers}
@@ -450,6 +457,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             highlightLines={marked}
             className={activeMode === "source" ? "max-w-none rounded-none border-0!" : "max-w-190 border-0! px-8.5 pt-6.5 pb-15 @max-[600px]:p-5"}
           />
+          </FileLinkScope>
         ) : (
           <CodeViewer text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
         )}
@@ -616,7 +624,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         onScrollCapture={(event) => {
           if (event.target === scroller()) remember(key, { scrollTop: (event.target as HTMLElement).scrollTop });
         }}
-        // Tautan relatif di Markdown belum dibuka di sini (34.18d); jangan sampai memindahkan jendela aplikasi.
+        // Jaring pengaman: `<a>` relatif yang lolos (mis. hyperlink di dokumen Office) tidak boleh memindahkan jendela aplikasi.
         onClickCapture={(event) => {
           const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
           if (href && !/^(https?:|mailto:|#)/i.test(href)) event.preventDefault();

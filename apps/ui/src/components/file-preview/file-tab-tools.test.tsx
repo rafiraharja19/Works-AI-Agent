@@ -7,6 +7,8 @@ import { FileTab } from "./file-tab";
 import { PAGE_CHARS, remembered } from "./remembered";
 
 const apiJson = vi.hoisted(() => vi.fn());
+const openFileInTab = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/file-preview", async (original) => ({ ...(await original<typeof import("@/lib/file-preview")>()), openFileInTab }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), apiJson }));
 
 let files: { [K in keyof DesktopFiles]: ReturnType<typeof vi.fn> };
@@ -155,5 +157,46 @@ describe("Outline (34.18d)", () => {
     remembered.clear();
     await open("x", "D:\\Garden\\notes.txt");
     expect(screen.queryByRole("button", { name: /Outline/ })).toBeNull();
+  });
+});
+
+describe("Tautan dan gambar relatif (34.18d)", () => {
+  const png = (path: string) => ({ ok: true as const, path, size: 3, mtimeMs: 1, binary: true, content: null, media: "png" as const, bytes: new Uint8Array([1, 2, 3]) });
+
+  it("tautan relatif membuka tab sementara; yang keluar folder, UNC, dan skema lain jadi teks", async () => {
+    await open("[soil](notes/soil.md) [line](a.ts:5) [up](../up.md) [unc](//srv/share/a.md) [drive](file:///C:/a.md) [js](javascript:alert(1)) [web](https://example.com/x)", "D:\\Garden\\README.md");
+    fireEvent.click(screen.getByRole("button", { name: "soil" }));
+    expect(openFileInTab).toHaveBeenCalledWith("D:\\Garden\\notes\\soil.md", { line: undefined, preview: true });
+    fireEvent.click(screen.getByRole("button", { name: "line" }));
+    expect(openFileInTab).toHaveBeenLastCalledWith("D:\\Garden\\a.ts", { line: 5, preview: true });
+    for (const name of ["up", "unc", "drive", "js"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+      expect(screen.getByText(name).closest("a")).toBeNull();
+    }
+    expect(screen.getByRole("link", { name: /web/ }).getAttribute("href")).toBe("https://example.com/x");
+  });
+
+  it("gambar relatif dibaca lewat file:read; internet dan luar folder tidak pernah dimuat", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:bed");
+    URL.revokeObjectURL = vi.fn();
+    files.read.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("README.md")
+          ? content("![Bed](img/bed.png) ![Up](../up.png) ![Net](https://example.com/a.png) ![Disk](file:///C:/a.png) ![Unc](//srv/a.png) ![Link](junction/out.png) ![Plan](plan.svg)")
+          : path.endsWith("out.png")
+            ? png("D:\\Other\\out.png")
+            : path.endsWith(".svg")
+              ? { ...png(path), binary: false, media: undefined, bytes: undefined, content: "<svg xmlns='http://www.w3.org/2000/svg'/>" }
+              : png(path),
+      ),
+    );
+    const view = render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect((await screen.findByRole("img", { name: "Bed" })).getAttribute("src")).toBe("blob:bed");
+    await waitFor(() => expect(screen.getByText("[Image not shown: Link]")).toBeTruthy());
+    expect([...view.container.querySelectorAll("img[src]")].map((image) => image.getAttribute("src")).filter((src) => !src!.startsWith("blob:"))).not.toContain("https://example.com/a.png");
+    expect(view.container.querySelectorAll('img[src^="blob:"]')).toHaveLength(2);
+    expect(view.container.querySelector('img[src^="http"][alt], img[src^="file:"]')).toBeNull();
+    expect(files.read.mock.calls.map(([path]) => path).filter((path) => !path.endsWith("README.md")).sort()).toEqual(["D:\\Garden\\img\\bed.png", "D:\\Garden\\junction\\out.png", "D:\\Garden\\plan.svg"]);
+    for (const alt of ["Up", "Net", "Disk", "Unc"]) expect(screen.getByText(`[Image not shown: ${alt}]`)).toBeTruthy();
   });
 });
