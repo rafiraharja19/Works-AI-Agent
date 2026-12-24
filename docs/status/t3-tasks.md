@@ -64,6 +64,10 @@ Data contoh di `WORKS_DATA_DIR` sementara. 14 gambar: daftar, rincian jadwal, ed
 - Beda dengan mockup, tidak diubah: form punya tombol Cancel/Close dan kolom lebih banyak; halaman rincian tanpa h1 (hanya jejak).
 - Sesudah perbaikan: Vitest `tasks.test.tsx`, `components/tasks`, `pages.test.tsx` 56 lulus; typecheck bersih; ESLint 0 galat, 1 peringatan; build berhasil. `text-sweep`, `primary-buttons`, `design-tokens` tidak diulang lokal (CI).
 
+### Koreksi koordinator: garis kotak centang
+
+Kotak centang kosong kini memakai `border-emphasis` (>= 3:1, sama dengan kotak isian) di `components/ui/checkbox.tsx`, berlaku untuk semua pemakai; pengingat sudah memakai komponen itu. Tes baru gagal dulu lalu lulus; Vitest `components/ui`, `components/tasks`, `tasks.test.tsx`, `design-tokens` 376 lulus; `text-sweep`, `primary-buttons`, `design-tokens` 203 lulus; typecheck, ESLint, build bersih. Kedua lembar diambil ulang dan diperiksa. `radio-group.tsx` masih memakai `border-border-strong` (di luar koreksi ini).
+
 ## Serah terima: butir 4
 
 Sesuaikan skrip `apps/desktop/test` yang memakai alamat atau tab lama, jalankan satu per satu. Kegagalan yang juga terjadi di `main` dicatat saja. Alamat lama masih dialihkan, jadi yang pasti patah hanya pemeriksaan tombol tab, grup "Task sections", dan cari di halaman utama. Belum ada skrip yang dijalankan.
