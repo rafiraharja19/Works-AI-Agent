@@ -1,5 +1,5 @@
 /** Penampil yang dipakai bersama modal pratinjau dan tab berkas. CSV memakai `ChatTablePreview`, Office `ChatOfficePreview`. */
-import { ChatMarkdown } from "@/components/chat-markdown";
+import { ChatMarkdown, type MarkdownDoc } from "@/components/chat-markdown";
 import { CodeSelectionMenu } from "@/components/code-selection-menu";
 import { CodeView } from "@/components/code-view";
 import { normalizeCodeLanguage } from "@/lib/code-block-meta";
@@ -7,9 +7,15 @@ import { cn } from "@/lib/utils";
 
 const CARD = "mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline";
 
-type ViewerProps = { text: string; name: string; lineNumbers: boolean; className?: string; highlightLines?: readonly number[] };
+/** Modal selalu membungkus baris; tab berkas mengikuti "Word wrap" (mati: kode melebar, isi tab yang digulir ke samping). */
+type ViewerProps = { text: string; name: string; lineNumbers: boolean; className?: string; highlightLines?: readonly number[]; wrap?: boolean };
 
-export function MarkdownViewer({ text, name, lineNumbers, source, className, highlightLines }: ViewerProps & { source: boolean }) {
+const UNWRAPPED = "w-max min-w-full";
+// Baris kosong tepat sesudah `---` pertama berarti garis pemisah, bukan front matter.
+const FRONT_MATTER = /^\uFEFF?---[ \t]*\r?\n(?!\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+
+/** `frontMatter` kosong: teks dirender apa adanya (modal). `false` menyembunyikannya, `true` menampilkannya dalam kotak. */
+export function MarkdownViewer({ text, name, lineNumbers, source, className, highlightLines, wrap = true, doc, frontMatter }: ViewerProps & { source: boolean; doc?: MarkdownDoc; frontMatter?: boolean }) {
   if (source) {
     return (
       <CodeView
@@ -17,20 +23,26 @@ export function MarkdownViewer({ text, name, lineNumbers, source, className, hig
         language="markdown"
         lineNumbers={lineNumbers}
         highlightLines={highlightLines}
-        wrap
+        wrap={wrap}
         label={name}
-        className={cn(CARD, className)}
+        className={cn(CARD, className, !wrap && UNWRAPPED)}
       />
     );
   }
+  const matter = frontMatter === undefined ? null : FRONT_MATTER.exec(text);
   return (
     <article className={cn(CARD, "bg-background p-5", className)}>
-      <ChatMarkdown fileLinks={false} text={text} />
+      {matter && frontMatter && (
+        <div data-front-matter="" className="mb-4.5 rounded-lg border-hairline-strong px-3.5 py-2 font-mono text-footnote whitespace-pre-wrap wrap-anywhere text-muted-foreground">
+          {matter[1]}
+        </div>
+      )}
+      <ChatMarkdown fileLinks={false} doc={doc} text={matter ? text.slice(matter[0].length) : text} />
     </article>
   );
 }
 
-export function CodeViewer({ text, name, lineNumbers, className, highlightLines }: ViewerProps) {
+export function CodeViewer({ text, name, lineNumbers, className, highlightLines, wrap = true }: ViewerProps) {
   return (
     <CodeSelectionMenu name={name}>
       <CodeView
@@ -38,9 +50,9 @@ export function CodeViewer({ text, name, lineNumbers, className, highlightLines 
         language={normalizeCodeLanguage(name.includes(".") ? name.split(".").pop() : undefined)}
         lineNumbers={lineNumbers}
         highlightLines={highlightLines}
-        wrap
+        wrap={wrap}
         label={name}
-        className={cn(CARD, className)}
+        className={cn(CARD, className, !wrap && UNWRAPPED)}
       />
     </CodeSelectionMenu>
   );
