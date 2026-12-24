@@ -20,12 +20,13 @@ function DiffView({ diff }: { diff: string }) {
   return <CodeView code={diff} diff variant="compact" maxHeight="18rem" label="Changes from the current version" className="rounded-md" />;
 }
 
-export function ProposalCard({ proposal }: { proposal: SkillProposal }) {
+/** `onDone` dijalankan sebelum antrean disegarkan, supaya halaman tinjau pindah dulu. */
+export function ProposalCard({ proposal, onDone }: { proposal: SkillProposal; onDone?: () => unknown }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
-  const [open, setOpen] = useState(false);
-  const detail = useQuery({ queryKey: ["skill-proposal", proposal.name], queryFn: () => skillsApi.proposal(proposal.name), enabled: open });
+  const detail = useQuery({ queryKey: ["skill-proposal", proposal.name], queryFn: () => skillsApi.proposal(proposal.name) });
   const refresh = async () => {
+    await onDone?.();
     await queryClient.invalidateQueries({ queryKey: ["skills"] });
     await queryClient.invalidateQueries({ queryKey: ["skill-proposals"] });
   };
@@ -52,16 +53,12 @@ export function ProposalCard({ proposal }: { proposal: SkillProposal }) {
         </PaneNote>
       ))}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button size={28} variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? "Hide contents" : "Review contents"}
-        </Button>
         <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => skillsApi.reject(proposal.name), "Proposal rejected")) && (await refresh())}>
           Reject
         </Button>
         <Button variant="secondary"
           size={28}
-          disabled={busy || !open || !detail.data}
-          title={open ? undefined : "Review the contents first"}
+          disabled={busy || !detail.data}
           onClick={async () => {
             if ((await confirmAction(`Works will be able to use the instructions in "${proposal.name}".`, { title: "Approve skill?", confirmLabel: "Approve" })) && (await run(() => skillsApi.approve(proposal.name), "Skill approved"))) await refresh();
           }}
@@ -69,29 +66,27 @@ export function ProposalCard({ proposal }: { proposal: SkillProposal }) {
           Approve
         </Button>
       </PaneBlock>
-      {open ? (
-        <PaneBlock>
-          <QueryState query={detail}>
-            {detail.data ? (
-              <>
-                {detail.data.diff ? (
-                  <>
-                    <p className="font-semibold">Changes from the current version</p>
-                    <div className="mt-1.5">
-                      <DiffView diff={detail.data.diff} />
-                    </div>
-                  </>
-                ) : null}
-                <p className={detail.data.diff ? "mt-3 font-semibold" : "font-semibold"}>SKILL.md</p>
-                <div className="mt-1.5">
-                  <CodeView code={detail.data.content ?? "(empty)"} language="markdown" wrap variant="compact" maxHeight="18rem" label="SKILL.md" className="rounded-md" />
-                </div>
-                <p className="mt-2 text-footnote text-muted-foreground">Files: {detail.data.files?.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}</p>
-              </>
-            ) : null}
-          </QueryState>
-        </PaneBlock>
-      ) : null}
+      <PaneBlock>
+        <QueryState query={detail}>
+          {detail.data ? (
+            <>
+              {detail.data.diff ? (
+                <>
+                  <p className="font-semibold">Changes from the current version</p>
+                  <div className="mt-1.5">
+                    <DiffView diff={detail.data.diff} />
+                  </div>
+                </>
+              ) : null}
+              <p className={detail.data.diff ? "mt-3 font-semibold" : "font-semibold"}>SKILL.md</p>
+              <div className="mt-1.5">
+                <CodeView code={detail.data.content ?? "(empty)"} language="markdown" wrap variant="compact" maxHeight="18rem" label="SKILL.md" className="rounded-md" />
+              </div>
+              <p className="mt-2 text-footnote text-muted-foreground">Files: {detail.data.files?.map((file) => `${file.path} (${file.size} B)`).join(", ") || "none"}</p>
+            </>
+          ) : null}
+        </QueryState>
+      </PaneBlock>
     </>
   );
 }

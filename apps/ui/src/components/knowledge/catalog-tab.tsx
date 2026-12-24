@@ -17,17 +17,17 @@ import { RISK, catalogApprovalText } from "@/lib/catalog";
 import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 
-export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting?: boolean }) {
+export function ItemCard({ item, waiting = false, onDone }: { item: CatalogItem; waiting?: boolean; onDone?: () => unknown }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
-  const [open, setOpen] = useState(false);
-  const detail = useQuery({ queryKey: ["catalog-item", item.id], queryFn: () => catalogApi.detail(item.id), enabled: open });
+  const reviewing = item.review_status === "queued" || item.review_status === "new";
+  const detail = useQuery({ queryKey: ["catalog-item", item.id], queryFn: () => catalogApi.detail(item.id), enabled: reviewing });
   const refresh = async () => {
+    await onDone?.();
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["skills"] });
   };
   const risk = RISK[item.risk];
-  const reviewing = item.review_status === "queued" || item.review_status === "new";
 
   return (
     <>
@@ -77,16 +77,12 @@ export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting
       ))}
       {reviewing ? (
         <PaneBlock className="flex flex-wrap justify-end gap-2">
-          <Button size={28} variant="secondary" onClick={() => setOpen(!open)} aria-expanded={open}>
-            {open ? "Hide contents" : "Review contents"}
-          </Button>
           <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => catalogApi.reject(item.id), "Item rejected")) && (await refresh())}>
             Reject
           </Button>
           <Button variant="secondary"
             size={28}
-            disabled={busy || !open || !detail.data || Boolean(detail.data.install_problem)}
-            title={open ? undefined : "Review the contents first"}
+            disabled={busy || !detail.data || Boolean(detail.data.install_problem)}
             onClick={async () => {
               if (!detail.data) return;
               if (!(await confirmAction(catalogApprovalText(item, detail.data.will_install_as ? null : detail.data.installed_revision, detail.data.will_install_as), { title: "Approve skill?", confirmLabel: "Approve" }))) return;
@@ -104,7 +100,7 @@ export function ItemCard({ item, waiting = false }: { item: CatalogItem; waiting
           </Button>
         </PaneBlock>
       )}
-      {open ? (
+      {reviewing ? (
         <PaneBlock>
           <QueryState query={detail}>
             {detail.data ? (

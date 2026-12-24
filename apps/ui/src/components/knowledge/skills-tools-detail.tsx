@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CodeView } from "@/components/code-view";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
-import { GoneCard, SkillsToolsShell } from "@/components/knowledge/skills-tools-shell";
+import { GoneCard, LoadingCard, SkillsToolsShell } from "@/components/knowledge/skills-tools-shell";
 import { connectorOf, pluginsQuery, skillState, toolState, useToolItems, type ToolItem } from "@/components/knowledge/skills-tools-data";
 import { Permissions } from "@/components/knowledge/tools-section";
 import { BrandLogo } from "@/components/provider-logo";
@@ -27,14 +27,6 @@ function DangerCard({ title, button, description, busy, onClick }: { title: stri
           {button}
         </Button>
       </Row>
-    </PaneCard>
-  );
-}
-
-function LoadingCard({ query }: { query: { isPending: boolean; isError: boolean; error: unknown } }) {
-  return (
-    <PaneCard>
-      <PaneQuery query={query}>{null}</PaneQuery>
     </PaneCard>
   );
 }

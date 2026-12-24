@@ -98,10 +98,14 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   );
 }
 
-export function WaitingCard({ card }: { card: ToolCard }) {
+export function WaitingCard({ card, onDone }: { card: ToolCard; onDone?: () => unknown }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["supervisor-tools"] });
+  const decided = async () => {
+    await onDone?.();
+    await refresh();
+  };
   const blocked = card.blockers.length > 0;
   return (
     <>
@@ -135,14 +139,14 @@ export function WaitingCard({ card }: { card: ToolCard }) {
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">
-        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await refresh())}>
+        <Button size={28} variant="secondary" disabled={busy} onClick={async () => (await run(() => toolsApi.reject(card.name), "Tool rejected")) && (await decided())}>
           Reject
         </Button>
         <Button variant="secondary"
           size={28}
           disabled={busy || blocked}
           onClick={async () => {
-            if ((await confirmAction(`Works will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await refresh();
+            if ((await confirmAction(`Works will be able to run "${card.name}" with exactly the permissions listed above.`, { title: "Approve tool?", confirmLabel: "Approve" })) && (await run(() => toolsApi.approve(card.name), "Tool approved"))) await decided();
           }}
         >
           Approve

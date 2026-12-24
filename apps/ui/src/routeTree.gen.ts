@@ -22,6 +22,7 @@ import { Route as MemoryIdRouteImport } from './routes/memory.$id'
 import { Route as SkillsToolsIndexRouteImport } from './routes/skills-tools.index'
 import { Route as SkillsToolsKindNameRouteImport } from './routes/skills-tools.$kind.$name'
 import { Route as SkillsToolsAddKindRouteImport } from './routes/skills-tools.add.$kind'
+import { Route as SkillsToolsReviewKindNameRouteImport } from './routes/skills-tools.review.$kind.$name'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,12 @@ const SkillsToolsAddKindRoute = SkillsToolsAddKindRouteImport.update({
   path: '/skills-tools/add/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SkillsToolsReviewKindNameRoute =
+  SkillsToolsReviewKindNameRouteImport.update({
+    id: '/skills-tools/review/$kind/$name',
+    path: '/skills-tools/review/$kind/$name',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/skills-tools/': typeof SkillsToolsIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
+  '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +126,7 @@ export interface FileRoutesByTo {
   '/skills-tools': typeof SkillsToolsIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
+  '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +143,7 @@ export interface FileRoutesById {
   '/skills-tools/': typeof SkillsToolsIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
+  '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/skills-tools/'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
+    | '/skills-tools/review/$kind/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/skills-tools'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
+    | '/skills-tools/review/$kind/$name'
   id:
     | '__root__'
     | '/'
@@ -181,6 +193,7 @@ export interface FileRouteTypes {
     | '/skills-tools/'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
+    | '/skills-tools/review/$kind/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +210,7 @@ export interface RootRouteChildren {
   SkillsToolsIndexRoute: typeof SkillsToolsIndexRoute
   SkillsToolsKindNameRoute: typeof SkillsToolsKindNameRoute
   SkillsToolsAddKindRoute: typeof SkillsToolsAddKindRoute
+  SkillsToolsReviewKindNameRoute: typeof SkillsToolsReviewKindNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SkillsToolsAddKindRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/skills-tools/review/$kind/$name': {
+      id: '/skills-tools/review/$kind/$name'
+      path: '/skills-tools/review/$kind/$name'
+      fullPath: '/skills-tools/review/$kind/$name'
+      preLoaderRoute: typeof SkillsToolsReviewKindNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +330,7 @@ const rootRouteChildren: RootRouteChildren = {
   SkillsToolsIndexRoute: SkillsToolsIndexRoute,
   SkillsToolsKindNameRoute: SkillsToolsKindNameRoute,
   SkillsToolsAddKindRoute: SkillsToolsAddKindRoute,
+  SkillsToolsReviewKindNameRoute: SkillsToolsReviewKindNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

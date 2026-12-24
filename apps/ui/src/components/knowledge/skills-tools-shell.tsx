@@ -5,7 +5,7 @@ import { AppToolbar } from "@/components/app-toolbar";
 import { IconButton } from "@/components/icon-button";
 import { PaneCard } from "@/components/kit";
 import { PageShell } from "@/components/page-shell";
-import { PaneBlock } from "@/components/settings/pane-form";
+import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
 import { Trail, type Crumb } from "@/components/trail";
 import { Button } from "@/components/ui/button";
 
@@ -44,6 +44,14 @@ export function GoneCard({ message }: { message: string }) {
           Back to Skills &amp; tools
         </Button>
       </PaneBlock>
+    </PaneCard>
+  );
+}
+
+export function LoadingCard({ query }: { query: { isPending: boolean; isError: boolean; error: unknown } }) {
+  return (
+    <PaneCard>
+      <PaneQuery query={query}>{null}</PaneQuery>
     </PaneCard>
   );
 }

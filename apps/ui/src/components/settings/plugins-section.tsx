@@ -157,8 +157,12 @@ export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
 }
 
 /** Satu baris antrean plugin untuk daftar Waiting. */
-export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
+export function PluginProposalRow({ plugin, onDone }: { plugin: PluginRow; onDone?: () => unknown }) {
   const { busy, run, refresh } = usePlugins();
+  const decided = async () => {
+    await onDone?.();
+    await refresh();
+  };
   return (
     <PaneBlock>
       <div className="flex flex-wrap items-center gap-2">
@@ -175,10 +179,12 @@ export function PluginProposalRow({ plugin }: { plugin: PluginRow }) {
       <PluginComponents components={plugin.components} />
       <p className="mt-2 text-footnote text-muted-foreground">Read what this plugin will install. Connectors start programs on your computer.</p>
       <div className="mt-3 flex justify-end gap-2">
-        <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await refresh())}>
+        <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.reject(plugin.name), "Plugin rejected")) && (await decided())}>
           Reject
         </Button>
-        <Button size={24} variant="secondary" disabled={busy} onClick={async () => (await run(() => pluginsApi.approve(plugin.name), "Plugin installed")) && (await refresh())}>
+        <Button size={24} variant="secondary" disabled={busy} onClick={async () => {
+            if ((await confirmAction(`"${plugin.name}" is installed with everything listed above. Connectors start programs on your computer.`, { title: "Install plugin?", confirmLabel: "Approve" })) && (await run(() => pluginsApi.approve(plugin.name), "Plugin installed"))) await decided();
+          }}>
           Approve and install
         </Button>
       </div>
