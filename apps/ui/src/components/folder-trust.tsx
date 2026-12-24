@@ -161,7 +161,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
   return (
     <>
       {off ? (
-        <div data-folder-trust="" role="status" className="mx-auto mb-1.5 flex w-full max-w-(--chat-column-width) items-center gap-2.5 rounded-xl border-hairline bg-surface px-3 py-2 text-body">
+        <div data-folder-trust="" role="status" className="mx-auto mb-1.5 flex w-full max-w-(--chat-column-width) items-center gap-2.5 rounded-xl border-hairline bg-surface px-3 py-2 text-left text-body has-[~[data-chat-composer]_[data-compact=true]]:max-w-[calc(var(--chat-column-width)*0.7)]">
           <span className="min-w-0 flex-1">
             {state?.status === "changed" ? "Project settings changed. Claude Code tools are off until you review them." : "Claude Code tools and project instructions are off in this folder."}
           </span>

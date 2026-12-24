@@ -479,6 +479,8 @@ export function ChatPaneContent({
 
   const isLanding = messages.length === 0 && !chatStreaming;
   const inspectorOff = isLanding && !openingConversation;
+  // 37.3: layar awal dan dock sama-sama memasangnya, supaya dialog muncul sebelum giliran pertama.
+  const folderTrust = incognito ? null : <FolderTrust key={conversationId ?? ""} conversationId={conversationId} active={isActive} pending={pending} />;
   const railShown = railWanted && !inspectorOff;
 
   const wasLandingRef = useRef(isLanding);
@@ -845,6 +847,7 @@ export function ChatPaneContent({
               pluginCommands={pluginCommands}
               onDraftChange={(value) => { if (value) setSlashHint(null); }}
               slashHint={slashHint}
+              notice={folderTrust}
             />
           </div>
         )}
@@ -1039,7 +1042,7 @@ export function ChatPaneContent({
                     </UnstyledButton>
                   </div>
                 ) : null}
-                {!incognito ? <FolderTrust key={conversationId ?? ""} conversationId={conversationId} active={isActive} pending={pending} /> : null}
+                {folderTrust}
                 <ChatComposer
                   runtimeKey={runtimeKey}
                   isActivePane={isActive}

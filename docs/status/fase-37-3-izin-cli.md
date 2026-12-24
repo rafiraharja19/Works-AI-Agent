@@ -12,6 +12,17 @@
 - Backend: 247 dan 118 tes lulus. Vitest terkait 413 tes (28 berkas) dan `text-sweep` 4 tes lulus; typecheck bersih; ESLint 0 error (3 peringatan lama); build UI berhasil.
 - Keputusan koordinator: Web Remote tidak mendapat baris pemberitahuan dan `remote_access.ALLOWED` tidak diperluas. Ini batas; tool tetap mati di folder yang belum dipercaya.
 
+## Sesi 4b: Electron dengan mesin tiruan (2026-12-24, tanpa panggilan model)
+
+- `apps/desktop/test/fase-37-3-percaya-folder-interaksi.mjs`: 52/52 lulus (26 per tema), data sementara `.tmp-works-data`.
+- Cacat yang ditemukan dan diperbaiki: layar awal (percakapan tanpa pesan) tidak memasang `FolderTrust`, jadi dialog tidak muncul sebelum giliran pertama. Tes di `chat-pane-content.test.tsx` gagal tanpa perbaikan.
+- Baris pemberitahuan mengikuti lebar composer (ringkas maupun penuh), sesuai mockup.
+- Sesudah perbaikan: Vitest terkait 426 tes (33 berkas) lulus, typecheck bersih, ESLint 0 error, build UI berhasil.
+- Screenshot (tidak di-commit): `percaya-gelap.png` dan `percaya-terang.png` di chat-scratch koordinator.
+- Batas: draf "New chat" belum punya id percakapan, jadi belum punya mesin atau folder; dialog baru bisa muncul setelah percakapan ada. Pemilih mesin nanti harus membuat percakapan sebelum kirim pertama. Sampai dipercaya, tool tetap mati.
+- Catatan tampilan: keadaan sudah dipercaya (tidak digambar di mockup) masih berjudul "Trust this folder?"; dengan "View settings files" terbuka pada tinggi 800 px, tombol bawah dicapai dengan menggulir dialog.
+- Menu "Folder trust…" tidak ada di layar awal (menu "Chat actions" memang disembunyikan di sana); selama folder belum dipercaya "Review folder" cukup; "Stop trusting" baru tercapai sesudah pesan pertama.
+
 ## Sesi dialog percaya dan blocklist (2026-12-24, tanpa panggilan model)
 
 ### Yang selesai
