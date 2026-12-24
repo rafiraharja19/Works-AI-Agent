@@ -58,6 +58,7 @@ async def decide(handler: Optional[PermissionHandler], event: EngineEvent, timeo
 
 AskCard = Callable[[dict], Awaitable[Any]]  # approval Works -> jawaban ``[{"selected": [id atau label]}]``
 SECRET_REFUSAL = "this file looks like it holds secrets (.env, a key or a certificate), so Full access never opens it. Use a mode with approval cards to allow it once."
+SECRET_COMMAND_REFUSAL = "this command mentions a file that looks like it holds secrets (.env, a key or a certificate), so Full access never runs it. Use a mode with approval cards to allow it once."
 ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn._work_folder``
 # Alat CLI yang hasilnya lokal (ADR 31d: keluaran shell bukan isi luar). Alat lain, termasuk MCP, subagen, dan yang tak dikenal = isi luar.
 LOCAL_TOOLS = frozenset({"Bash", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
@@ -117,6 +118,21 @@ def _is_secret(path: str) -> bool:
     return permissions.is_secret_filename(os.path.basename(path).split(":")[0].rstrip(". "))  # ejaan yang dibuka Windows
 
 
+# shortcut: pencocokan teks, bukan pembacaan shell. Variabel, wildcard (``cat .e*``), dan skrip yang membuka berkasnya sendiri lolos;
+# kata seperti ``secret`` di pesan commit ikut berkartu. Perketat bila OS memberi daftar berkas yang dibuka (sandbox).
+def _mentions_secret(command: str, depth: int = 0) -> bool:
+    """Teks perintah shell menyebut berkas rahasia menurut nama: argumen, jalur berkutip, pengalihan, ``--opsi=nilai``, ``$( )``."""
+    import approval_policy
+
+    for tokens in approval_policy._segments(command):
+        for token in tokens:
+            if " " in token and depth < 3 and _mentions_secret(token, depth + 1):  # perintah dalam kutip (``bash -c "..."``)
+                return True
+            if any(_is_secret(part) for part in re.split(r"[<>=,@(){}`$]|^-[\w-]+:", token.replace("\\", "/")) if part):
+                return True
+    return False
+
+
 def _inside(cwd: str, path: str, access: str, secret: bool = False) -> bool:
     """True di dalam folder yang boleh, False di luar (perlu kartu); ``_Refused`` untuk jalur terlarang atau terlindungi."""
     import bot_policy
@@ -168,7 +184,9 @@ def _map(cwd: str, name: str, kind: str, data: Any) -> _Call:
         folder = permissions._original_case(cwd)
         if not _inside(cwd, folder, "readwrite"):
             raise _Refused("the work folder is not an allowed folder", "run_shell")
-        return _Call("run_shell", {"command": command, "cwd": folder}, f"Run a command: {command[:200]}", f"$ {command}\n\nFolder: {folder}")
+        secret = _mentions_secret(command)
+        note = " (touches files that may hold secrets)" if secret else ""
+        return _Call("run_shell", {"command": command, "cwd": folder}, f"Run a command{note}: {command[:200]}", f"$ {command}\n\nFolder: {folder}", secret=secret)
     if kind not in ("edit", "read", "search"):
         return _other(name, data)
     if kind == "search":
@@ -245,7 +263,7 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
         raise _Refused(reason, call.tool)
     if call.secret:
         if work_mode.full_access_active():
-            raise _Refused(SECRET_REFUSAL, call.tool, say=True)
+            raise _Refused(SECRET_COMMAND_REFUSAL if call.tool == "run_shell" else SECRET_REFUSAL, call.tool, say=True)
         if run_context.current().channel not in live_cards.CHANNELS:
             raise _Refused("this channel cannot approve engine actions yet", call.tool)
         return call, "ask", ("asked", call.summary, {"secret": True, "channel": run_context.current().channel}, "agent")
