@@ -1,7 +1,7 @@
 /**
  * Uji 5.5 (baris riwayat terpilih dan titik status) di Electron nyata lewat CDP, terang dan gelap, lebar 1280 dan 1712:
  * baris terpilih memakai latar surface-2 rata (tanpa box-shadow), titik 8px di kanan judul dengan warna per keadaan
- * (generating, awaiting_input, unread), dan tanpa animasi kedip. Data seed SEMENTARA.
+ * (generating, awaiting_input, unread), dan ikon status tanpa animasi pada pembungkusnya (36.0h). Data seed SEMENTARA.
  *
  *   node test/p5-5-riwayat-interaksi.mjs   (butuh `npm run build` di apps/ui; P55_OUT = folder screenshot)
  */
@@ -70,6 +70,7 @@ async function suite(theme, width) {
       const title = row.querySelector("button");
       return {
         lamp: d.dataset.convDot,
+        status: d.dataset.status,
         w: cs.width,
         h: cs.height,
         bg: cs.backgroundColor,
@@ -90,9 +91,11 @@ async function suite(theme, width) {
   const dots = info.dots;
   const lamps = new Set(dots.map((d) => d.lamp));
   check(`${theme} ${width}: tiga keadaan titik ada (generating, awaiting_input, unread)`, ["generating", "awaiting_input", "unread"].every((l) => lamps.has(l)), [...lamps].join(","));
-  check(`${theme} ${width}: titik 8px`, dots.length > 0 && dots.every((d) => d.w === "8px" && d.h === "8px"), JSON.stringify(dots.map((d) => [d.w, d.h])));
+  check(`${theme} ${width}: ikon status 16px`, dots.length > 0 && dots.every((d) => d.w === "16px" && d.h === "16px"), JSON.stringify(dots.map((d) => [d.w, d.h])));
+  const expected = { generating: ["working"], awaiting_input: ["question", "approval"], unread: ["unread", "failed"] };
+  check(`${theme} ${width}: ikon sesuai keadaan`, dots.every((d) => expected[d.lamp]?.includes(d.status)), JSON.stringify(dots.map((d) => [d.lamp, d.status])));
   check(`${theme} ${width}: titik di kanan judul`, dots.length > 0 && dots.every((d) => d.dotRightOfTitle));
-  check(`${theme} ${width}: titik tanpa animasi kedip`, dots.every((d) => d.anim === "none"), dots.map((d) => d.anim).join(","));
+  check(`${theme} ${width}: pembungkus ikon tanpa animasi (gerak hanya pada gambarnya)`, dots.every((d) => d.anim === "none"), dots.map((d) => d.anim).join(","));
   check(`${theme} ${width}: baris terpilih tanpa box-shadow`, info.selected && info.selShadow === "none", String(info.selShadow));
   await shot(`p5-5-riwayat-${theme}-${width}`);
 }

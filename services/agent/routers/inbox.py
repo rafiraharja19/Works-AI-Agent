@@ -16,6 +16,7 @@ import background
 import channel_screening
 import executor
 import plugin_store
+import run_status
 import skills_store
 import team_runtime
 from store import audit, db, mcp as mcp_store, skill_requests, subagent_proposals
@@ -115,6 +116,7 @@ def _questions(team_names: dict[str, str], bot_names: dict[str, str]) -> list[di
         link_extra = {"side_chat_id": side_id} if side_id else {}
         item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"], side_id, row.get("side_title")), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"], **link_extra)
         _attach_scope(item, row.get("team_id") or "umum", row.get("bot_id"), team_names, bot_names)
+        item["waiting_kind"] = run_status.waiting_kind(first)
         if side_id:
             item["side_chat_id"] = side_id
         decision = _decision(row["id"], first, None if side_id else row.get("job_id")) if len(questions) == 1 else None

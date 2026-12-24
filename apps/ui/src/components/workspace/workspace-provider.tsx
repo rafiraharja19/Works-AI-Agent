@@ -1,3 +1,4 @@
+import { runtimeStatus } from "@/lib/conversation-status";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
@@ -270,7 +271,11 @@ export function WorkspaceProvider({
     const currentActive = getActiveTab(getWorkspaceLayout());
     if (!currentActive || currentActive.kind !== "chat") return;
 
-    const nextStatus = chatStore.pending ? "working" : chatStore.activeQuestion ? "waiting" : "idle";
+    const nextStatus = runtimeStatus(
+      { pending: chatStore.pending, activeQuestion: chatStore.activeQuestion },
+      chatStore.conversations.find((c) => c.id === currentActive.conversationId),
+      { viewingId: chatStore.conversationId, liveIds: chatStore.liveConversationIds, now: Date.now() },
+    );
 
     if (!currentActive.conversationId && chatStore.conversationId !== null) {
       updateWorkspaceTabMeta(currentActive.id, {
@@ -316,12 +321,14 @@ export function WorkspaceProvider({
     chatStore.activeConversation,
     chatStore.activeQuestion,
     chatStore.conversationId,
+    chatStore.conversations,
+    chatStore.liveConversationIds,
     chatStore.openingConversationId,
     chatStore.pending,
     pathname,
   ]);
 
-  // Sinkronkan status (working/waiting/idle) & judul dari SEMUA runtime chat ke semua tab chat (termasuk pane tidak aktif, 34.17e).
+  // Sinkronkan status & judul dari SEMUA runtime chat ke semua tab chat (termasuk pane tidak aktif, 34.17e).
   useEffect(() => {
     const snapshot = getWorkspaceLayout();
     const byId = new Map(chatStore.conversations.map((c) => [c.id, c]));
@@ -329,8 +336,8 @@ export function WorkspaceProvider({
       for (const tab of group.tabs) {
         if (tab.kind !== "chat" || tab.dormant === true) continue;
         const runtime = getConversationRuntime(tab.conversationId ?? draftRuntimeKey(tab.id));
-        const nextStatus = runtime.pending ? "working" : runtime.activeQuestion ? "waiting" : "idle";
         const row = tab.conversationId ? byId.get(tab.conversationId) : undefined;
+        const nextStatus = runtimeStatus(runtime, row, { viewingId: chatStore.conversationId, liveIds: chatStore.liveConversationIds, now: Date.now() });
         const runtimeTitle =
           runtime.conversation?.title?.trim() ||
           row?.title?.trim();
@@ -340,7 +347,7 @@ export function WorkspaceProvider({
         });
       }
     }
-  }, [chatStore.conversations, runtimeVersion]);
+  }, [chatStore.conversationId, chatStore.conversations, chatStore.liveConversationIds, runtimeVersion]);
 
   const splitActiveTabRight = useCallback(() => {
     if (pathname !== "/chat") return;

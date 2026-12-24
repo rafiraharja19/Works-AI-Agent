@@ -7,7 +7,6 @@ import {
   isTeamMuted,
   isTeamQuietHours,
   isTeamSilenced,
-  pickHigherSignal,
   shouldToastForTeamEvent,
 } from "@/lib/cross-team-signals";
 import type { InboxItem } from "@/lib/inbox-api";
@@ -62,17 +61,6 @@ function makeConv(overrides: Partial<ConversationRow> & { id: string }): Convers
     ...overrides,
   };
 }
-
-describe("pickHigherSignal", () => {
-  it("enforces strict priority attention > unread > working > idle", () => {
-    expect(pickHigherSignal("idle", "working")).toBe("working");
-    expect(pickHigherSignal("working", "unread")).toBe("unread");
-    expect(pickHigherSignal("unread", "attention")).toBe("attention");
-    expect(pickHigherSignal("attention", "unread")).toBe("attention");
-    expect(pickHigherSignal("attention", "working")).toBe("attention");
-    expect(pickHigherSignal("unread", "working")).toBe("unread");
-  });
-});
 
 describe("mute & quiet hours", () => {
   it("supports boolean muted and ISO muted_until timestamps", () => {
@@ -207,9 +195,9 @@ describe("computeCrossTeamSignals", () => {
     });
 
     // Coding has attention (awaiting_input + budget 100%) > unread
-    expect(res.byTeam.get("coding")?.signal).toBe("attention");
+    expect(res.byTeam.get("coding")?.signal).toBe("question");
     expect(res.byTeam.get("coding")?.silenced).toBe(true);
-    expect(res.byTeam.get("coding")?.byBot.get("b-be")).toBe("attention");
+    expect(res.byTeam.get("coding")?.byBot.get("b-be")).toBe("question");
 
     // Video has unread (b-nar) > working (b-aud)
     expect(res.byTeam.get("video")?.signal).toBe("unread");

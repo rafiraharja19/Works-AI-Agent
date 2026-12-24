@@ -93,7 +93,7 @@ function stub(extra: Record<string, unknown> = {}) {
 }
 
 const titles = () => [...document.querySelectorAll("[data-activity-title]")].map((node) => node.textContent);
-const open = async (name: RegExp | string = "Activity, 3 waiting") => fireEvent.click(await screen.findByRole("button", { name }));
+const open = async (name: RegExp | string = "Activity, 2 have a question for you, 1 failed") => fireEvent.click(await screen.findByRole("button", { name }));
 const openRow = async (title: string) => fireEvent.click(await screen.findByRole("button", { name: new RegExp(title) }));
 
 describe("Activity window", () => {
@@ -111,6 +111,24 @@ describe("Activity window", () => {
     const origin = (title: string) => screen.getByText(title).closest("[data-activity-item]")?.querySelector("[data-activity-origin]")?.textContent;
     expect(origin("River survey")).toBe("Item");
     expect(origin("Allow npm install?")).toBe("Permission");
+  });
+
+  it("is a plain icon button when nothing waits, even while work runs or a run failed", async () => {
+    const failed = { ...running("f1", "task", "c9", "Broken run"), status: "failed", unread: true };
+    const items = [running("r1", "task", "c3", "Archive scan reply"), failed];
+    stub({
+      "GET /api/activity": { items, total: items.length, waiting_count: 0, unread_count: 1 },
+      "GET /api/bot-teams/t1/items": { items: [] },
+      "GET /api/bot-teams/t2/items": { items: [] },
+      "GET /api/inbox": { count: 0, items: [] },
+    });
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open("Activity");
+    await waitFor(() => expect(titles()).toContain("Broken run"));
+    const trigger = document.querySelector("[data-cross-team-activity-trigger]")!;
+    expect(trigger.getAttribute("aria-label")).toBe("Activity");
+    expect(trigger.querySelector("[data-status]")).toBeNull();
+    expect(trigger.textContent).toBe("");
   });
 
   it("shows the 5 newest Done rows, one per conversation for finished runs", async () => {
@@ -147,7 +165,26 @@ describe("Activity window", () => {
     expect(screen.getByRole("combobox", { name: "Team" }).textContent).toContain("Field Notes");
     // Menu Team selebar isinya: `w-full` menjepit judul "Activity" sampai lebar 0.
     expect(screen.getByRole("combobox", { name: "Team" }).className).not.toMatch(/(^| )w-full( |$)/);
-    expect(screen.getByRole("button", { name: "Activity, 3 waiting" }).textContent).toBe("3");
+    const trigger = screen.getByRole("button", { name: "Activity, 2 have a question for you, 1 failed" });
+    expect(trigger.textContent).toBe("3");
+    expect(trigger.getAttribute("title")).toBe("Activity, 2 have a question for you, 1 failed");
+    // Angka di samping ikon, tanpa lingkaran; tombol selebar isinya.
+    const count = trigger.querySelector("[data-cross-team-activity-count]")!;
+    expect(count.className).not.toMatch(/absolute|rounded-full|bg-/);
+    expect(count.className).toContain("text-status-warning-text");
+    expect(trigger.className).toMatch(/(^| )w-auto( |$)/);
+  });
+
+  it("caps the waiting count at 99+ and keeps the plain icon button when nothing waits", async () => {
+    stub({ "GET /api/bot-teams/t1/items": { items: Array.from({ length: 100 }, (_, i) => item({ id: `n${i}`, title: `Waiting ${i}` })) } });
+    const view = renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await waitFor(() => expect(view.container.ownerDocument.querySelector("[data-cross-team-activity-count]")?.textContent).toBe("99+"));
+    view.unmount();
+    vi.unstubAllGlobals();
+    stub({ "GET /api/bot-teams/t1/items": { items: [] }, "GET /api/bot-teams/t2/items": { items: [] } });
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    const idle = await screen.findByRole("button", { name: /^Activity/ });
+    expect(idle.className).not.toMatch(/(^| )w-auto( |$)/);
   });
 
   it("answers an Item in place by option or typed text, and never approves a permission here", async () => {

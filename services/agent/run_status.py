@@ -126,6 +126,11 @@ def pending_kind(first: dict[str, Any]) -> str:
     return "question"
 
 
+def waiting_kind(first: dict[str, Any]) -> str:
+    """Ikon status (36.0g): hanya ``approval`` yang minta izin; rencana, pertanyaan, dan ``kind`` kosong = ``question``."""
+    return "approval" if pending_kind(first) == "approval" else "question"
+
+
 def pending_summary(kind: str, first: dict[str, Any]) -> str:
     """Satu baris Inggris untuk daftar Activity (14b.B2f); isi kode/teks kartu tidak ikut masuk."""
     tool, target = str(first.get("tool") or "").strip(), str(first.get("target") or "").strip()

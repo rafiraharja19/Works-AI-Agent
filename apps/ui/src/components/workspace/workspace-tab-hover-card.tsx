@@ -187,7 +187,9 @@ export const WorkspaceTabHoverCard = forwardRef<HTMLDivElement, WorkspaceTabHove
             ) : null}
             {tab.status !== "idle" ? (
               <span className="inline-flex items-center gap-1 rounded-sm bg-surface-2 px-1.5 py-0.5 text-caption text-foreground">
-                <WorkspaceTabStatusDot status={tab.status} />
+                <span aria-hidden="true" className="flex">
+                  <WorkspaceTabStatusDot status={tab.status} />
+                </span>
                 <span>{TAB_STATUS_LABELS[tab.status]}</span>
               </span>
             ) : null}

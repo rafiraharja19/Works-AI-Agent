@@ -436,7 +436,7 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, sy
   // Activity dari chat biasa: semua Team, keempat bagian, Stale terlipat; X, Escape, dan klik di luar menutup.
   await newChat();
   await sleep(600);
-  check("count covers every Team", Boolean(await waitFor(async () => (await triggerLabel()) === "Activity, 2 waiting")), await triggerLabel());
+  check("count covers every Team", Boolean(await waitFor(async () => (await triggerLabel()) === "Activity, 2 have a question for you")), await triggerLabel());
   await openActivity();
   check("plain chat shows all teams", (await teamFilter()) === "All teams", await teamFilter());
   const title = await ev(`(() => { const h = document.querySelector("${POP} h2"); return h && { w: h.clientWidth, sw: h.scrollWidth, text: h.textContent }; })()`);
@@ -562,7 +562,7 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, sy
   await openBot(teamId, bossId);
   const badge = () => ev(`document.querySelector('[data-bot-row="${bossId}"] [data-needs-you] [aria-hidden]')?.textContent ?? null`);
   check("Boss row shows the count", Boolean(await waitFor(async () => (await badge()) === "2")), await badge());
-  check("Activity button shows the same count", (await triggerLabel()) === "Activity, 2 waiting", await triggerLabel());
+  check("Activity button shows the same count", (await triggerLabel()) === "Activity, 2 have a question for you", await triggerLabel());
   check("no Items sidebar in the Boss chat", !(await exists("[data-bot-items]")));
   await shoot("boss");
   await openActivity();
