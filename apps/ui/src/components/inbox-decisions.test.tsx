@@ -96,6 +96,13 @@ describe("Inbox decisions (8.4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST ${path}`)).toBe(true));
   });
+  it("links a task item without a conversation to the Activity page", async () => {
+    const task = { id: "background:t1", kind: "background", title: "Background task", detail: "", created_at: "", actionable: true, link: { route: "tasks", tab: "activity" } };
+    stubBackend({ "GET /api/inbox": { count: 1, items: [task] } });
+    renderWithApp(<InboxPage />);
+    expect((await screen.findByRole("link", { name: "Review" })).getAttribute("href")).toBe("/tasks/activity");
+  });
+
   it("links a skill proposal to its review page", async () => {
     const skill = { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
     stubBackend({ "GET /api/inbox": { count: 1, items: [skill] } });

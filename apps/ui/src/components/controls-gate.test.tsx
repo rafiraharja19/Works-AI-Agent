@@ -17,7 +17,7 @@ const CHECKBOX_ALLOWED: Record<string, string> = {
   "settings/provider-quick-add.tsx": "pilihan ganda model dari daftar di langkah 3 sheet Add provider (bukan toggle)",
   "tasks/job-permissions.tsx": "daftar izin yang dicentang bersama",
   "tasks/jobs-tab.tsx": "pilihan di dalam formulir tugas terjadwal",
-  "tasks/reminders-tab.tsx": "pilihan di dalam formulir pengingat",
+  "tasks/tasks-list.tsx": "centang selesai di baris pengingat (daftar centang, bukan sakelar pengaturan)",
   "chat-artifact-carousel.tsx": "checklist langkah di slide: daftar yang dicentang pengguna, bukan sakelar pengaturan",
   "chat-export-dialog.tsx": "opsi dialog sebelum aksi Download (mockup #export: kotak centang \"Use chapters as headings\")",
   "workspace/new-tab-menu.tsx": "daftar kotak centang tampil/sembunyi item baris Create tab di panel Customize (Fase 33.4, mockup #plusMenu)",

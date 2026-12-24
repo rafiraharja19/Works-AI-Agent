@@ -33,6 +33,11 @@ describe("AppSidebar (docked)", () => {
     expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBeNull();
   });
 
+  it("links Tasks to the single page without an old tab address", async () => {
+    renderWithApp(<AppSidebar {...base} />, "/inbox");
+    expect((await screen.findByRole("link", { name: "Tasks" })).getAttribute("href")).toBe("/tasks");
+  });
+
   it("keeps the active row at normal weight, styled by surface and text color only", async () => {
     renderWithApp(<AppSidebar {...base} />, "/inbox");
     const inbox = await screen.findByRole("link", { name: "Inbox" });

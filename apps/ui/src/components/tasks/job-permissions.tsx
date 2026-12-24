@@ -63,7 +63,7 @@ export function JobPermissions({ job }: { job: ScheduleJob }) {
   const toggleTool = (tool: EnvelopeTool, on: boolean) => set("tools", on ? [...form.tools, tool] : form.tools.filter((item) => item !== tool));
 
   return (
-    <div role="group" aria-label="Permissions">
+    <div role="group" aria-label="Permissions" className="pane-group">
       <PaneHeading>
         Permissions{" "}
         {status.data?.approved ? <Badge tone="good">Approved</Badge> : saved ? <Badge tone="warn">Waiting for your approval</Badge> : <Badge tone="neutral">Not set</Badge>}
