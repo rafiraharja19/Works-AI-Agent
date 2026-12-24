@@ -324,7 +324,7 @@ describe("FileTab: tampilan Changes (34.18c)", () => {
     render(<FileTab tab={tab(PATH, { conversationId: "c1" })} />);
     await waitFor(() => expect(view()?.textContent).toContain("Source"));
     fireEvent.click(view()!);
-    fireEvent.click(await screen.findByRole("option", { name: "Changes by the agent" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Changes by Works" }));
     expect(await screen.findByText("const beds = 2;", { exact: false })).toBeTruthy();
     expect(apiJson).toHaveBeenCalledWith("/api/checkpoints/9/diff");
   });
@@ -341,8 +341,8 @@ describe("FileTab: tampilan Changes (34.18c)", () => {
     files.read.mockResolvedValue(content("const beds = 4;", PATH));
     serve(turns());
     render(<FileTab tab={changesTab()} />);
-    await waitFor(() => expect(view()?.textContent).toContain("Changes by the agent"));
-    const diffView = await screen.findByRole("group", { name: "Changes by the agent" });
+    await waitFor(() => expect(view()?.textContent).toContain("Changes by Works"));
+    const diffView = await screen.findByRole("group", { name: "Changes by Works" });
     expect(diffView.textContent).toMatch(/\+\s*const beds = 4;/);
     expect(diffView.textContent).toMatch(/\u2212\s*const beds = 2;/);
   });

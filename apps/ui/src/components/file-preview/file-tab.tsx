@@ -342,7 +342,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = !shownDiff ? (
       loading("Loading changes…")
     ) : shownDiff.text ? (
-      <ChatDiffView diff={shownDiff.text} label="Changes by the agent" maxHeight="none" className="rounded-none! border-0!" />
+      <ChatDiffView diff={shownDiff.text} label="Changes by Works" maxHeight="none" className="rounded-none! border-0!" />
     ) : (
       <Notice icon={File} title={shownDiff.message!} />
     );
@@ -587,7 +587,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   );
 }
 
-const MODE_LABELS: Record<Mode, string> = { source: "Source", preview: "Preview", table: "Table", changes: "Changes by the agent" };
+const MODE_LABELS: Record<Mode, string> = { source: "Source", preview: "Preview", table: "Table", changes: "Changes by Works" };
 
 function Notice({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children?: ReactNode }) {
   return (
