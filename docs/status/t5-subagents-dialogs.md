@@ -1,11 +1,11 @@
 # T5: Subagents satu halaman, New team dan New bot tanpa segmen
 
 - Status: ditahan
-- Diperbarui: 2026-12-25 01:25 WIB (sesi 9839c3b6, claude-sonnet-5-6 effort high)
+- Diperbarui: 2026-12-25 WIB (sesi 1b, claude-sonnet-5-6 effort high)
 - Branch / worktree: t5-subagents-dialogs di D:\Works-AI-Agent\t5-subagents-dialogs
-- Langkah terakhir selesai: tes butir 1 ditulis (merah: 21 lulus, 13 gagal dari 34), branch sudah di origin/main cb81c1c3. Belum ada kode sumber yang berubah.
-- Langkah berikutnya: implementasi butir 1 di apps/ui/src/components/settings/subagents-section.tsx, lalu butir 2-5.
-- Menunggu: koordinator menugaskan sesi lanjutan (berhenti karena aturan tugas: compact pertama sebelum butir 5)
+- Langkah terakhir selesai: butir 1 (Subagents satu halaman) selesai; Vitest subagents-section 34/34, settings-subagents-page 1/1, settings-panes + settings-index + text-sweep + primary-buttons + design-tokens 241/241, typecheck dan eslint berkas berubah lulus. Electron, screenshot, a11y, build, PR, dan CI belum dijalankan.
+- Langkah berikutnya: butir 2 (New team dan New bot), lalu Electron, screenshot, dan PR.
+- Menunggu: koordinator menugaskan sesi berikutnya
 - Rencana disetujui: docs/design/audit-navigasi-halaman.md §7 baris T5 dan catatan T6
 - Bahan: docs/design/mockup-settings-tanpa-tab.html (hanya bagian Subagents, New team, New bot)
 - Aturan khusus alur: satu commit dan push per butir, tes dulu, JANGAN merge; tidak ada tombol tab/segmen dan tidak ada cincin fokus baru
@@ -13,23 +13,17 @@
 ## Catatan
 
 ### Belum dikerjakan
-Butir 1-5 seluruhnya. Belum ada gerbang lain (text-sweep, primary-buttons, design-tokens, a11y, typecheck, eslint, build), Electron, screenshot, lembar gambar, PR, atau CI. Tes pertama ditulis pada panggilan alat ke-16 atau ke-17, sedikit lewat batas 15.
+Butir 2-5, Electron, screenshot, a11y, build, PR, CI.
 
-### Butir 1: Subagents
-Tes di subagents-section.test.tsx adalah spesifikasinya. Yang perlu dikerjakan:
-- Hapus Segment, SEGMENT_KEY, readSegment, writeSegment, SegmentBar (sessionStorage `works.subagents-segment`). Alamat lama `seg=settings` tidak perlu pengalihan lain: validateSearch sudah membuang `seg`.
-- Satu halaman, grup "Profiles", "How they run" (SubagentsSettingsCard, form dan "Save settings" tetap), "More" (Import, Restore, Forget).
-- Profil dan New profile jadi halaman berjejak: parameter `profile` di validateSearch dan effect normalisasi routes/settings.tsx, SubagentsTrail di sebelah TeamsTrail/ProviderTrail (pola teams-nav.tsx), Escape kembali ke daftar, `profile` tak dikenal dibuang dari alamat.
-- Daftar: 5 pertama + "Show all N"; cari dan filter (ui Select "Show profiles") hanya bila lebih dari 5; tag "Off"; switch pindah ke halaman profil; Make default, Duplicate, Delete di halaman profil.
-- Halaman profil: grup "Limits" (Time limit, Steps, Result length) terlihat; ID, ikon, Skills di balik "Advanced".
-- Jebakan: tes peringatan masih menunggu teks "2 profiles" walau toolbar tidak tampil. Tes juga masih memakai label "Save profile" (mockup: "Save changes"); pilih satu dan samakan.
-- Pakai CARD_LINE / CardButton dari components/kit.tsx atau Row untuk baris kartu (PR #1126 sudah di main).
-- Berkas komponen baru harus didaftarkan di lib/settings-index.ts.
-- apps/desktop/test/22-sa-1-interaksi.mjs dan 22-sa-2-interaksi.mjs masih merujuk segmen lama; periksa juga tombol "New profile" di 25b-18 dan 25c-1.
+### Butir 1: Subagents (selesai)
+- Alamat: `?section=subagents&profile=<id>` (New profile: `profile=__new__`). `seg=settings` lama dibuang oleh normalisasi rute; `profile` tak dikenal dibuang.
+- apps/desktop/test/22-sa-1-interaksi.mjs dan 22-sa-2-interaksi.mjs masih merujuk segmen lama dan label "Save profile"; periksa juga tombol "New profile" di 25b-18 dan 25c-1. Perbarui sebelum Electron.
+- Isian form profil yang belum disimpan hilang tanpa tanya saat Escape, Cancel, atau jejak (sama seperti menutup baris sebelumnya).
 
-### Keputusan sementara, perlu diketahui koordinator
-- Switch "Suggest new profiles" ada di mockup tetapi tidak punya pengaturan di backend. Tidak dibuat (butuh perubahan backend/skema).
-- Fitur yang tidak digambar mockup dipertahankan: description, tools, skills, ikon, ID, result length, default profile, batas lain, cari/filter, saran "Suggested by Works", Forget dismissed, Make default, Duplicate, banner "Subagents are turned off".
+### Beda dari mockup
+- Switch "Suggest new profiles" tidak dibuat: tidak ada pengaturannya di backend.
+- Dipertahankan walau tidak digambar: description, tools, skills, ikon, ID, result length, default profile, batas lain, cari/filter (hanya bila lebih dari 5 profil), saran "Suggested by Works", Forget dismissed, Make default, Duplicate, banner "Subagents are turned off".
+- Label simpan "Save changes" dan "Create profile" (keputusan koordinator).
 
 ### Butir 2: New team dan New bot (belum ada tes)
 - components/bots/create-team-modal.tsx (mode manual/describe/template, SegmentedControl "How to create the team") dan create-bot-modal.tsx (mode manual/template, "How to create the bot").

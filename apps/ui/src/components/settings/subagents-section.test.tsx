@@ -43,7 +43,11 @@ const pickItem = async (name: string) => fireEvent.click(await screen.findByRole
 /** Klik baris profil: rinciannya terbuka sebagai halaman berjejak. */
 const openRow = async (name: string) => fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
 
-const openAdvanced = async () => fireEvent.click(await screen.findByRole("button", { name: "Advanced" }));
+/** "Advanced" milik form profil; grup "How they run" di daftar punya tombol bernama sama. */
+const openAdvanced = async () => {
+  const form = (await screen.findByLabelText("Name")).closest("form") as HTMLFormElement;
+  fireEvent.click(within(form).getByRole("button", { name: "Advanced" }));
+};
 
 function pick(file: File) {
   const input = document.querySelector("[data-file-pick-input]") as HTMLInputElement;
@@ -73,7 +77,7 @@ describe("Subagents: tool picker (ToolList)", () => {
     expect(screen.getByRole("region", { name: "Not available to subagents" })).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "read_file" }));
     expect(screen.getByText("2 of 2 selected")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/subagents/profiles/peneliti")).toBeTruthy());
     expect((calls.find((call) => call.key === "PATCH /api/subagents/profiles/peneliti")?.body as { tools: string[] }).tools.sort()).toEqual(["read_file", "web_search"]);
   });
@@ -89,7 +93,7 @@ describe("Subagents: skill picker", () => {
     expect(screen.queryByText("off-skill")).toBeNull();
     expect(screen.queryByText("hurt-skill")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /sp-systematic-debugging/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/subagents/profiles/peneliti")).toBeTruthy());
     expect((calls.find((call) => call.key === "PATCH /api/subagents/profiles/peneliti")?.body as { skills: string[] }).skills).toEqual(["sp-systematic-debugging"]);
   });
@@ -455,7 +459,7 @@ describe("Subagents: 22.U-sa-2 form basics and Advanced", () => {
   it("shows no warning for Web researcher and Local researcher", async () => {
     stubBackend(clean);
     renderWithApp(<SubagentsSection />);
-    await screen.findByText("2 profiles");
+    await screen.findByRole("button", { name: /^Web researcher/ });
     expect(screen.queryByRole("img", { name: "Risky tool mix" })).toBeNull();
     await openRow("Local researcher");
     await screen.findByLabelText("Name");
