@@ -165,7 +165,9 @@ describe("FileTab: gambar, PDF, Office (34.18b-2)", () => {
     files.read.mockResolvedValue(refused("expands_too_much"));
     open("bomb.docx");
     expect(await screen.findByText("This file is too large to show")).toBeTruthy();
-    expect(screen.getByText("It unpacks to more than 200 MB.")).toBeTruthy();
+    expect(screen.getByText("It has too much content to show here.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open with default app" }));
+    expect(openFile).toHaveBeenCalledWith("D:\\Garden\\bomb.docx", null);
   });
 
   it("gambar dihapus: versi terakhir tetap tampil", async () => {

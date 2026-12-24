@@ -7,6 +7,13 @@ const MB = 1024 * 1024;
 export const MEDIA_LIMITS = { png: 50 * MB, jpeg: 50 * MB, gif: 50 * MB, webp: 50 * MB, avif: 50 * MB, bmp: 50 * MB, pdf: 50 * MB, docx: 25 * MB, xlsx: 25 * MB, pptx: 25 * MB };
 export const MAX_ZIP_EXPANDED = 200 * MB;
 const MAX_ZIP_ENTRIES = 5000;
+// XML yang diurai renderer di utas utama, dijumlahkan per jenis: di atas ini jendela beku lebih dari ~1 detik.
+// shortcut: bagian yang diberi nama lain lolos (hanya beku, batas zip bom tetap berlaku); kalau perlu baca .rels, atau urai di worker.
+const MAX_PARSED = {
+  docx: [2 * MB, /^word\/document\.xml$/i],
+  xlsx: [6 * MB, /^xl\/(worksheets\/[^/]+|sharedStrings)\.xml$/i],
+  pptx: [2 * MB, /^ppt\/slides\/slide\d+\.xml$/i],
+};
 
 const EXTENSIONS = { png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp", avif: "avif", bmp: "bmp", pdf: "pdf", docx: "docx", xlsx: "xlsx", pptx: "pptx" };
 const MAIN_PART = { docx: "word/document.xml", xlsx: "xl/workbook.xml", pptx: "ppt/presentation.xml" };
@@ -51,7 +58,7 @@ function inflatedSize(packed, budget) {
  * Daftar isi zip dibaca dari central directory, sama seperti JSZip dan fflate. Bentuk yang bisa membuat mereka membaca
  * daftar lain (data di depan, zip64) ditolak. Mengembalikan nama entri; melempar bila rusak.
  */
-async function checkZip(data) {
+async function checkZip(data, [parsedLimit, parsedPart]) {
   const end = data.lastIndexOf("PK\x05\x06", data.length - 22, "latin1");
   if (end < 0 || (end >= 20 && at(data, end - 20, "PK\x06\x07"))) throw new Error("zip");
   const count = data.readUInt16LE(end + 10);
@@ -60,21 +67,25 @@ async function checkZip(data) {
   if (count > MAX_ZIP_ENTRIES) throw new ExpandsTooMuch();
   const names = new Set();
   let total = 0;
+  let parsed = 0;
   for (let index = 0; index < count; index += 1) {
     if (!at(data, offset, "PK\x01\x02")) throw new Error("zip");
     const method = data.readUInt16LE(offset + 10);
     const packedSize = data.readUInt32LE(offset + 20);
     const nameLength = data.readUInt16LE(offset + 28);
     const local = data.readUInt32LE(offset + 42);
-    names.add(data.toString("utf8", offset + 46, offset + 46 + nameLength));
+    const name = data.toString("utf8", offset + 46, offset + 46 + nameLength);
+    names.add(name);
     if (!at(data, local, "PK\x03\x04")) throw new Error("zip");
     const start = local + 30 + data.readUInt16LE(local + 26) + data.readUInt16LE(local + 28);
     if (start + packedSize > data.length || (method !== 0 && method !== 8)) throw new Error("zip");
     const declared = data.readUInt32LE(offset + 24);
     // Pengurai bisa memesan memori sebesar ukuran yang ditulis, jadi yang terbesar dari keduanya yang dihitung.
     const actual = method === 0 ? packedSize : await inflatedSize(data.subarray(start, start + packedSize), MAX_ZIP_EXPANDED - total);
-    total += Math.max(declared, actual);
-    if (total > MAX_ZIP_EXPANDED) throw new ExpandsTooMuch();
+    const size = Math.max(declared, actual);
+    total += size;
+    if (parsedPart.test(name)) parsed += size;
+    if (total > MAX_ZIP_EXPANDED || parsed > parsedLimit) throw new ExpandsTooMuch();
     offset += 46 + nameLength + data.readUInt16LE(offset + 30) + data.readUInt16LE(offset + 32);
   }
   return names;
@@ -85,7 +96,7 @@ export async function checkMedia(media, data) {
   try {
     if (!MAIN_PART[media]) return SIGNATURES[media](data) ? "ok" : "mismatch";
     if (!at(data, 0, "PK\x03\x04")) return "mismatch";
-    return (await checkZip(data)).has(MAIN_PART[media]) ? "ok" : "mismatch";
+    return (await checkZip(data, MAX_PARSED[media])).has(MAIN_PART[media]) ? "ok" : "mismatch";
   } catch (error) {
     return error instanceof ExpandsTooMuch ? "expands_too_much" : "mismatch";
   }

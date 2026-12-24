@@ -306,10 +306,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         </Notice>
       );
     } else if (view.code === "too_large" || view.code === "expands_too_much") {
-      // Angka sama dengan MEDIA_LIMITS dan MAX_ZIP_EXPANDED di proses utama.
+      // Angka sama dengan MEDIA_LIMITS di proses utama.
       const limit = /\.(docx|xlsx|pptx)$/i.test(name) ? "Works shows Office files up to 25 MB." : "Works shows files up to 50 MB.";
       body = (
-        <Notice icon={File} title="This file is too large to show" text={view.code === "expands_too_much" ? "It unpacks to more than 200 MB." : limit}>
+        <Notice icon={File} title="This file is too large to show" text={view.code === "expands_too_much" ? "It has too much content to show here." : limit}>
+          {external}
           {tryAgain}
         </Notice>
       );

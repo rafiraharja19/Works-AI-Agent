@@ -182,6 +182,31 @@ test("media: batas ukuran per jenis", async () => {
   }
 });
 
+test("media: XML Office yang diurai di renderer dibatasi per jenis, gambar di dalamnya tidak", async () => {
+  const t = setup();
+  try {
+    const MB = 1024 * 1024;
+    // Nama entri, jumlah entri, dan ukuran per entri: tepat di batas diterima, lebih satu byte ditolak.
+    const cases = [
+      ["docx", "word/document.xml", ["word/document.xml"], 2 * MB],
+      ["xlsx", "xl/workbook.xml", ["xl/worksheets/sheet1.xml", "xl/sharedStrings.xml"], 3 * MB],
+      ["pptx", "ppt/presentation.xml", ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"], MB],
+    ];
+    for (const [ext, main, parts, each] of cases) {
+      const file = (extra) => {
+        const entries = parts.map((name, index) => ({ name, data: Buffer.alloc(each + (index ? 0 : extra)) }));
+        return main === parts[0] ? zip(entries) : office(main, ...entries);
+      };
+      assert.equal((await t.read(t.put(`pas.${ext}`, file(0)))).media, ext, ext);
+      assert.deepEqual(await t.read(t.put(`lebih.${ext}`, file(1))), { ok: false, code: "expands_too_much" }, ext);
+    }
+    const foto = office("word/document.xml", { name: "word/media/foto.png", data: Buffer.alloc(20 * MB) });
+    assert.equal((await t.read(t.put("foto.docx", foto))).media, "docx");
+  } finally {
+    t.done();
+  }
+});
+
 test("media: berkas yang ditukar saat dibaca tidak terbaca", async () => {
   const t = setup();
   try {
