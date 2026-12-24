@@ -142,7 +142,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
     activityItems,
   );
   // Tombol (AC-6): yang menunggu dari semua Team; ikonnya keadaan tertinggi di antara mereka.
-  const waiting = rows.filter((row) => row.section === "needs_you").map((row) => row.state);
+  const waiting = rows.flatMap((row) => (row.section === "needs_you" && row.state !== "idle" ? [row.state] : []));
   const top = waiting.reduce<TeamSignal>((best, state) => pickHigherSignal(best, state), "idle");
   const parts = [...new Set(waiting)]
     .sort((a, b) => STATUS_PRIORITY[b] - STATUS_PRIORITY[a])
