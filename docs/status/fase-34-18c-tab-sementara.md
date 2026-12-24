@@ -1,7 +1,7 @@
 # Fase 34.18c: tab sementara dan pembuka berkas
 
 Acuan: `docs/design/rencana-pratinjau-berkas-tab.md` (PB-1 sampai PB-7, §4, baris 34.18c di §5).
-Branch `fase-34-18c-tab-sementara`. Sesi 1 dan 2 dari 3 selesai. PR belum dibuka (bagian sesi 3).
+Branch `fase-34-18c-tab-sementara`. Sesi 1 dan 2 selesai. Sesi 3 berhenti di batas 2 kali compact: butir 1 selesai, butir 2 sampai 4 belum. PR belum dibuka.
 
 ## Sesi 1: yang selesai
 
@@ -58,11 +58,41 @@ Baris tambahan untuk berkas terhapus sudah ada sejak 34.18b (banner "deleted fro
 
 ### Batas yang diketahui
 
-- Tautan dari chat tidak membawa `conversationId`; tab memakai percakapan aktif. Di bot chat atau side chat belum dicoba.
+- Tab yang dibuka lewat Browse (tanpa `conversationId`) tetap dipakai ulang oleh tautan dari percakapan mana pun dan memakai percakapan yang tercatat saat tab dipasang.
+- Jendela side chat yang dilepas (pop-out) menampilkan jalur berkas sebagai teks biasa.
 - Tab dari jalur relatif tidak menyorot baris di kartu Files.
 - Nama dicoret hanya sesudah tab itu pernah dimuat; tidak ada pemeriksaan disk untuk tab yang belum dibuka.
 - Nama berkas tanpa folder di backtick tetap jadi tautan walau berkasnya tidak ada; tab menampilkan "File not found".
 
+## Sesi 3: yang selesai
+
+Butir 1 (merge dan gerbang): `origin/main` sama dengan merge-base `25340d2b`, jadi tidak ada yang di-merge.
+
+- Vitest himpunan terkait: 904/904, 103 berkas, `--maxWorkers=2`.
+- `npm run typecheck`: exit 0. `npm run lint`: 0 galat, 87 peringatan, semuanya `react-refresh/only-export-components`.
+- `npm run build`: exit 0, dengan peringatan ukuran chunk.
+
+Perbaikan `645efbc4`: tautan berkas di chat tidak membawa percakapan pemilik teks, sehingga chat Bot dan side chat bisa membuka berkas dari folder percakapan aktif lain. Sekarang `FileLinkScope` membawa `conversationId`, dan tab milik percakapan berbeda tidak dipakai ulang.
+
+- Tiga tes baru gagal sebelum perbaikan (24/27).
+- Sesudahnya: `lib/workspace`, `lib/file*`, `components/{chat*,side-chat*,file-preview}`, `text-sweep`, `design-tokens`: 748/748, 82 berkas. Typecheck lulus, ESLint 8 berkas exit 0, build exit 0.
+- Belum dibuktikan di Electron.
+
 ## Sesi 3: sisa
 
-Uji interaksi Electron (tema terang dan gelap), screenshot, dan PR. Yang perlu dicoba nyata: tautan relatif, `D:\...`, dan `file:` dari jawaban chat; tampilan Changes sesudah agen mengubah berkas; hapus berkas yang tabnya terbuka. Irisan 34.18d di luar fase ini.
+2. Skrip Electron (belum ditulis), butirnya ada di brief tugas: tab sementara dari kartu Files, tautan dengan nomor baris, penolakan `.env`/luar folder/berkas tidak ada, tautan `javascript:`/`data:`/UNC, folder yang benar di chat Bot dan side chat, Changes dan Roll back, tata letak lama tanpa `isPreview`.
+3. Screenshot gelap dan terang (1280 px, satu tampilan 720 px), dua lembar PNG berlabel Indonesia ke `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tab-berkas-{gelap,terang}.png`. Gambar tidak di-commit.
+4. PR ke `main`, `ci-ok` hijau pada SHA terakhir, jangan merge. Isi PR memuat daftar periksa `works-design.md` §13 dan ringkasan banding mockup. Irisan 34.18d di luar fase ini.
+
+### Catatan untuk menulis skrip Electron
+
+Jalankan hanya bila memori bebas minimal 700 MB, satu Electron saja, hentikan hanya PID sendiri.
+
+- Contoh awal: `apps/desktop/test/34-18b-tab-teks-interaksi.mjs` (folder sementara, seed Python `-I` dengan `WORKS_DATA_DIR`, `audit.add_folder`, `./cdp.mjs`; env `WORKS_UI_DIR=apps/ui/dist`, `NO_PROXY`, hapus `ELECTRON_RUN_AS_NODE`).
+- Seed percakapan dan checkpoint: `test/fix-preview-checkpoint-interaksi.mjs`. `checkpoints.record_created` untuk berkas baru, `checkpoints.snapshot` sebelum mengubah berkas, `chat_data.set_work_folder`, `side_chat.create_tab`.
+- Tata letak: localStorage `works.workspaceLayout.v1`; contoh `open()` di `test/fase-34-3-side-chat-tab-interaksi.mjs`.
+- DOM: `[data-rail-toggle]`, `section[aria-label="Files"|"Changes"]`, `[data-tab-id][data-tab-kind]` (judul `italic` = sementara, `line-through` = terhapus), `[data-pane-group]`, `[data-line="N"][data-line-highlight="true"]`, `[role="combobox"][aria-label="View"]` berisi "Changes by Works". Tombol "Roll back" ada di `components/chat-file-changes.tsx`.
+- Teks penolakan: "This file may contain secrets", "This file is outside your folders", "File not found".
+- Jalur Windows di markdown: `[x](<C:\...\file.ts:60>)`.
+- Bukti tanpa `openPath`/jaringan (ide, belum dicoba): `electron -r <hook.cjs>` yang mencatat `ipcMain.handle` dan `shell.openPath/openExternal`, ditambah CDP `Network.enable`; sertakan kontrol positif.
+- Periksa lebih dulu penolakan `.env` di dalam folder kerja: `permissions.forbidden_reason` tidak diterapkan pada folder yang ditambahkan pengguna, dan sumber penolakan di pratinjau belum saya telusuri.
