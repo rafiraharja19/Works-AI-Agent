@@ -191,6 +191,8 @@ export function SkillsToolsList({ focusWaiting = false, initialType }: { focusWa
         <div className="mt-9 flex flex-col gap-6">
           {needle ? null : <WaitingBox focus={focusWaiting} />}
           <ListToolbar
+            // Jarak antarkelompok (40 px) setelah kotak Waiting; tanpa kotak itu kotak cari menjadi anak pertama.
+            className="[*+&]:mt-10"
             query={query}
             onQueryChange={setQuery}
             searchLabel="Search skills and tools"

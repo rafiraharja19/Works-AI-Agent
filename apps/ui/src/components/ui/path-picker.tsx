@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { inputClass } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ export function PathPicker({
             event.currentTarget.blur();
           }
         }}
-        className="h-8 min-w-0 flex-1 rounded-md border-hairline bg-background px-3 text-body text-foreground disabled:opacity-50"
+        className={cn(inputClass, "flex-1")}
       />
       {canBrowse ? (
         <Button variant="secondary" size={32} disabled={disabled || busy} onClick={() => void browse()}>

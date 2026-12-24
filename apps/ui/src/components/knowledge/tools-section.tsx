@@ -96,6 +96,24 @@ function EnvFields({ card, onSaved }: { card: ToolCard; onSaved: () => Promise<u
   );
 }
 
+/** Nama tahap pipeline (`supervisor/pipeline.py`) untuk tampilan saja; kode yang tidak dikenal tampil apa adanya. */
+const CHECK_LABELS: Record<string, string> = {
+  "gerbang:layout": "Layout",
+  "gerbang:manifest": "Manifest",
+  "gerbang:code": "Code",
+  "gerbang:dependencies": "Dependency rules",
+  "gerbang:tests": "Test files",
+  "gerbang:name": "Name",
+  "gerbang:secrets": "Secrets",
+  "gerbang:injection": "Injection",
+  "gerbang:kontainer": "Container",
+  dependensi: "Dependencies",
+  "uji-fungsi": "Function tests",
+  penilai: "Reviewer",
+  "uji-independen": "Independent tests",
+};
+const checkLabel = (stage: string) => CHECK_LABELS[stage] ?? stage;
+
 export function WaitingCard({ card, onDone }: { card: ToolCard; onDone?: () => unknown }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction({ quiet: true });
@@ -124,7 +142,7 @@ export function WaitingCard({ card, onDone }: { card: ToolCard; onDone?: () => u
         <ul className="flex flex-wrap gap-1.5">
           {card.tests.map((test) => (
             <li key={test.stage} title={test.detail || undefined}>
-              <Badge tone={test.passed ? "good" : "bad"}>{test.stage}</Badge>
+              <Badge tone={test.passed ? "good" : "bad"}>{test.passed ? checkLabel(test.stage) : `${checkLabel(test.stage)} failed`}</Badge>
             </li>
           ))}
         </ul>
@@ -133,7 +151,7 @@ export function WaitingCard({ card, onDone }: { card: ToolCard; onDone?: () => u
       {!card.runs_now ? <PaneNote>It can be approved, but it cannot run yet: its requested permissions are not valid for the sandbox.</PaneNote> : null}
       {blocked ? (
         <PaneNote role="alert" className="text-destructive-text">
-          Not approvable yet — missing or failed checks: {card.blockers.join(", ")}.
+          Not approvable yet — missing or failed checks: {card.blockers.map(checkLabel).join(", ")}.
         </PaneNote>
       ) : null}
       <PaneBlock className="flex flex-wrap justify-end gap-2">

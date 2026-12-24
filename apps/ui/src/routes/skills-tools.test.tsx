@@ -99,6 +99,12 @@ describe("Skills & tools page", () => {
     expect(screen.queryByRole("heading", { name: /Waiting for your approval/ })).toBeNull();
   });
 
+  it("keeps the group gap between the waiting card and the search box, not above a lone search box", async () => {
+    await renderAt("/skills-tools");
+    await screen.findByText("queued-plugin");
+    expect(screen.getByRole("search").className).toContain("[*+&]:mt-10");
+  });
+
   it("one search box for every group; a menu filters by type", async () => {
     await renderAt("/skills-tools");
     await screen.findByText("kitchen-pack");
@@ -181,6 +187,14 @@ describe("review pages", () => {
     expect(await screen.findByText("api.example.com")).toBeTruthy();
     expect(screen.getByText(/missing or failed checks: review/)).toBeTruthy();
     expect(button("Approve").disabled).toBe(true);
+  });
+
+  it("tool: check labels and blockers read in English; unknown codes stay; a failed check says so", async () => {
+    const tests = [["gerbang:layout", true], ["gerbang:kontainer", true], ["dependensi", true], ["uji-fungsi", false], ["penilai", true], ["uji-independen", true], ["gerbang:new-check", true]].map(([stage, passed]) => ({ stage, passed, detail: "" }));
+    await renderAt("/skills-tools/review/tool/rounder", { "GET /api/supervisor/tools": { tools: [], waiting: [{ ...toolCard, tests, blockers: ["uji-fungsi"] }] } });
+    for (const label of ["Layout", "Container", "Dependencies", "Function tests failed", "Reviewer", "Independent tests", "gerbang:new-check"]) expect(await screen.findByText(label)).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("missing or failed checks: Function tests.");
+    expect(document.body.textContent).not.toMatch(/uji-|penilai|dependensi/);
   });
 
   it("plugin: components, then confirm before install", async () => {
