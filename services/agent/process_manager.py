@@ -164,7 +164,7 @@ def _notify(info: ProcInfo) -> None:
     body = f"{info.id}: {info.label} (exit {info.exit_code})"  # sengaja tanpa perintah: bisa memuat rahasia atau prompt
     for channel in NOTIFY_CHANNELS:
         try:
-            jobs.add_notification(channel, event, title, body, dedupe_key=run_status.dedupe_key("process", f"{info.id}@{int(info.started_at)}", event))
+            jobs.add_notification(channel, event, title, body, dedupe_key=run_status.dedupe_key("process", f"{info.id}@{int(info.started_at)}", event), conversation_id=info.conversation_id)
         except Exception as exc:  # noqa: BLE001 - notifikasi gagal tidak boleh menjatuhkan pembaca
             logger.warning("notifikasi proses latar gagal: %s", type(exc).__name__)
 

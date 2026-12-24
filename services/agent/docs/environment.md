@@ -22,7 +22,6 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
 | `CLAUDE_CONFIG_DIR` | `%USERPROFILE%\.claude` (bawaan Claude Code) | Milik Claude Code, bukan setelan Works: bila diset, diteruskan ke CLI supaya login dan konfigurasi pemilik di folder itu ditemukan (`cli_engine/claude.py`, 37.2) |
 | `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
-| `WORKS_UTC_OFFSET_HOURS` | `7` | Offset zona waktu (jam, -12..14) untuk baris tanggal/jam di prompt; bawaan 7 berlabel WIB, nilai tak valid kembali ke 7 |
 
 ## Opsional — layanan & CORS
 `AI_RESPONSE_OUTLINE=false` (default): Phase 281C-BE. Nilai `1/true/yes/on` mengaktifkan metadata outline publik dan hint heading kondisional untuk plan rich eligible. Flag ini terpisah dari planner/segmen; cohort legacy, routing legacy, plan tanpa heading/ringkas/batas eksplisit/klarifikasi awal/output non-chat tetap melewati outline. Produksi belum diaktifkan; tidak wajib untuk startup. Checkpoint resume hanya dipakai bila flag hidup dan katalog valid.
@@ -61,7 +60,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_SKILLS_DIR` | `<WORKS_DATA_DIR>/skills` | Folder skill (sumber kebenaran); `.staging/` antrean, `.versions/` arsip rollback |
 | `AGENT_SKILLS` | `on` | `off` mematikan tool skill dan daftar skill di prompt |
 | `AGENT_SCHEDULER` | `on` | `off` mematikan scheduler tugas terjadwal |
-| `WORKS_TIMEZONE` | zona lokal mesin | Nama zona IANA untuk jadwal (mis. `Asia/Jakarta`; butuh paket `tzdata` di Windows) |
+| `WORKS_TIMEZONE` | zona lokal mesin | Nama zona IANA untuk jadwal dan baris tanggal/jam di prompt (mis. `Asia/Jakarta`; butuh paket `tzdata` di Windows); nilai tak dikenal ditolak jadwal, di prompt jatuh ke zona OS |
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
 | `WORKS_PARENT_PID` | — | PID proses induk (diisi aplikasi desktop). Bila ada, backend memantaunya (`parent_watch.py`) dan keluar sendiri dalam ±2 detik setelah induk mati mendadak, supaya tidak jadi proses yatim. Kosong/bukan angka = tidak dipantau |

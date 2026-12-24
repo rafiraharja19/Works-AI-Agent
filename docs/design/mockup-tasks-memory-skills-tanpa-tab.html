@@ -1,0 +1,146 @@
+<!-- Disetujui pemilik 2026-12-24 -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Works tanpa tab: Memory, Skills & tools, Tasks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:14px/1.45 Geist,var(--font-sans,system-ui),sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:12px;font-size:13px;align-items:center}
+.bar span{color:var(--muted-foreground,#666);margin-right:4px}
+.bar button{padding:4px 10px;border-radius:6px}
+.bar button[aria-pressed=true]{background:var(--accent,#eee);color:var(--accent-foreground,#111);font-weight:500}
+.app{--bg:#fff;--card:#fff;--sh:#f5f5f5;--hv:#efefef;--ac:#eaeaea;--fg:#0a0a0a;--mu:#696969;--ln:#e5e5e5;--ctl:#8e8e93;--chip:#f2f2f2;--pri:#0066d6;--prif:#fff;--red:#c0271d;--ok:#1a7f37;--okb:#e6f4ea;--wa:#9a5200;--wab:#fff1e0;--link:#0062cc;
+background:var(--bg);color:var(--fg);border:1px solid var(--ln);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:216px minmax(0,1fr);font-size:13.5px;min-height:760px}
+.app.d{--bg:#0a0a0a;--card:#171717;--sh:#2a2a2a;--hv:#303030;--ac:#3a3a3a;--fg:#f0f0f0;--mu:#acacac;--ln:#2c2c2c;--ctl:#737373;--chip:#262626;--pri:#e5e5e5;--prif:#171717;--red:#ff6b62;--ok:#4cc26b;--okb:#13301c;--wa:#ffb357;--wab:#3a2809;--link:#e5e5e5}
+.app.n{grid-template-columns:minmax(0,1fr);max-width:560px}
+.app.n aside{display:none}
+aside{background:var(--sh);padding:12px 8px;border-right:1px solid var(--ln)}
+aside button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border-radius:8px}
+aside button:hover{background:var(--hv)}
+aside button.on{background:var(--ac)}
+aside i,.cnt{margin-left:auto;font-style:normal;font-size:12px;background:var(--ac);border-radius:9px;padding:1px 7px;color:var(--fg)}
+aside .new{margin-left:auto;font-size:11px;color:var(--mu)}
+aside h6{margin:16px 10px 4px;font-size:12px;font-weight:400;color:var(--mu)}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:22px;height:22px;border-radius:6px;background:var(--pri);color:var(--prif);display:grid;place-items:center;font-weight:600;font-size:12px}
+main{min-width:0;padding:0 24px 40px}
+.crumb{height:46px;display:flex;align-items:center;gap:6px;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden}
+.crumb button:hover{color:var(--fg);text-decoration:underline}
+.crumb b{color:var(--fg);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.col{max-width:680px;margin:0 auto}
+h1{font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:10px 0 4px}
+.sub{color:var(--mu);margin:0}
+.grp{margin-top:36px}
+.gh{display:flex;align-items:flex-end;gap:12px;margin-bottom:12px}
+.gh div{flex:1;min-width:0}
+h2{font-size:15px;font-weight:600;margin:0;display:flex;gap:8px;align-items:center}
+h2 .cnt{margin-left:0;font-weight:500}
+.gh p{margin:2px 0 0;font-size:12.5px;color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.r{display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:0 20px;min-height:44px;padding:9px 0;border-top:1px solid var(--ln);position:relative}
+.r:first-child{border-top-color:transparent}
+.r>span:first-of-type{flex:1;min-width:0}
+.r b{font-weight:500;display:block}
+.r small{display:block;color:var(--mu);font-size:12.5px}
+button.r::before{content:"";position:absolute;inset:-1px -20px 0;background:transparent;pointer-events:none}
+button.r:hover::before{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+button.r:hover,button.r:hover+.r{border-top-color:transparent}
+.add{color:var(--mu)}.add:hover{color:var(--fg)}
+.more{color:var(--link)}
+.ch{color:var(--mu);width:14px;height:14px}
+.tag{display:inline-block;font-size:11.5px;border-radius:6px;padding:1px 7px;background:var(--chip);color:var(--mu);font-weight:400;white-space:nowrap}
+.tag.ok{background:var(--okb);color:var(--ok)}.tag.wa{background:var(--wab);color:var(--wa)}.tag.er{color:var(--red)}
+.btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--hv)}
+.btn.p{background:var(--pri);color:var(--prif);border-color:transparent}
+.btn.x{color:var(--red)}
+.f{height:32px;border:1px solid var(--ctl);border-radius:8px;background:var(--bg);padding:0 10px;max-width:100%}
+textarea.f{height:84px;padding:8px 10px;width:100%;resize:vertical}
+.tools{display:flex;gap:8px;margin-top:20px}
+.tools input{flex:1;min-width:0}
+.sw{width:32px;height:19px;border-radius:10px;background:var(--ctl);position:relative;flex:none}
+.sw::after{content:"";position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .12s}
+.sw.on{background:#0a84ff}.app.d .sw.on{background:#e5e5e5}.sw.on::after{left:15px}.app.d .sw.on::after{background:#171717}
+.toast{position:sticky;bottom:12px;width:max-content;margin:16px auto 0;background:var(--fg);color:var(--bg);padding:7px 14px;border-radius:9px;font-size:13px}
+.back{display:none}.app.n .back{display:block}.app.n main{padding:0 16px 32px}
+</style></head><body>
+<div class="bar">
+<div data-k="t"><span>Tema</span><button data-v="">Terang</button><button data-v="d">Gelap</button></div>
+<div data-k="w"><span>Jendela</span><button data-v="">Lebar</button><button data-v="n">Sempit</button></div>
+</div>
+<div id="app"></div>
+<script>
+var P={plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',inbox:'M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5',mem:'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 6 3 3 0 0 0 4 5 2 2 0 0 0 3-1V6a2 2 0 0 0-3-2zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 6 3 3 0 0 1-4 5 2 2 0 0 1-3-1',tool:'M14 6a4 4 0 0 0-5 5l-5 5 3 3 5-5a4 4 0 0 0 5-5l-2.500 2.500-2.500-.500-.500-2.500z',task:'M4 6l1.500 1.500L8 5M4 13l1.500 1.500L8 12M4 20l1.500 1.500L8 19M12 6h8M12 13h8M12 20h8',ch:'M9 6l6 6-6 6',back:'M15 6l-6 6 6 6'};
+function ic(n,c){return '<svg viewBox="0 0 24 24" class="'+(c||'')+'" aria-hidden="true"><path d="'+P[n]+'"/></svg>'}
+var S={t:'',w:'',p:'tasks',open:{},st:'all',q:'',sw:{},toast:''};
+var JOBS=[['Morning brief','Every day at 08:00','Next: tomorrow, 08:00','Active'],['Weekly cleanup','Mondays at 09:00','Next: Mon, 09:00','Active'],['Invoice check','Weekdays at 16:00','Last run failed','Failed'],['Price watch','Every 6 hours','Next: today, 18:00','Active'],['Backup photos','Sundays at 22:00','Next: Sun, 22:00','Active'],['Monthly report','1st of the month','Paused by you','Paused'],['Stock count','Fridays at 17:00','Next: Fri, 17:00','Active']];
+var REM=[['Pay the electricity bill','Tomorrow, 10:00'],['Call the supplier','Fri, 14:00'],['Renew the domain','2 January, 09:00']];
+var WF=[['Publish the menu','4 steps · used 3 times'],['New customer setup','6 steps · used once']];
+var ACT=[['Approve: delete 12 old files','Weekly cleanup','Waiting'],['Research flour prices','Chat','Running'],['Morning brief','Scheduled · 2 h ago','Done'],['Invoice check','Scheduled · yesterday','Failed'],['Rename product photos','Chat · yesterday','Done'],['Summarize the contract','Chat · 2 days ago','Done'],['Price watch','Scheduled · 2 days ago','Done']];
+var MEM=[['I prefer short answers in Indonesian.','Preference · added by you'],['The newsletter goes out every Tuesday.','Fact · learned by Works'],['Export the menu to PDF, then upload it.','Procedure · added by you'],['Use metric units in recipes.','Preference · added by you'],['The second oven runs 10 degrees hot.','Fact · learned by Works'],['Never use exclamation marks in subjects.','Preference · added by you'],['Stock count is on Sunday evening.','Procedure · learned by Works']];
+var SK=[['Invoice reader','Skill · used 9 times'],['Menu designer','Skill · used 4 times']],TL=[['Web search','Built in'],['Files on this computer','Built in'],['GitHub','Connector · connected']];
+var CAT=[['Meeting notes','Turns a recording into a summary'],['Spreadsheet helper','Cleans and checks tables'],['Translator','Keeps your product names intact']];
+var N={memory:'Memory',skills:'Skills & tools',tasks:'Tasks',activity:'Activity',audit:'Audit log',catalog:'Catalog',sources:'Catalog sources'};
+function tag(s){var c={Active:'ok',Done:'ok',Running:'ok',Waiting:'wa',Failed:'er',Paused:''}[s];return '<span class="tag '+c+'">'+s+'</span>'}
+function row(t,d,go,x){return '<button class="r" data-go="'+go+'"><span><b>'+t+'</b><small>'+d+'</small></span>'+(x||'')+ic('ch','ch')+'</button>'}
+function add(t,go){return '<button class="r add" data-go="'+go+'">'+ic('plus')+'<span>'+t+'</span></button>'}
+function list(k,a,f,ad){var o=S.open[k],n=o?a:a.slice(0,5);return '<div class="card">'+n.map(f).join('')+(a.length>5?'<button class="r more" data-open="'+k+'"><span>'+(o?'Show less':'Show all '+a.length)+'</span></button>':'')+(ad||'')+'</div>'}
+function grp(h,p,b,x){return '<section class="grp"><div class="gh"><div><h2>'+h+'</h2>'+(p?'<p>'+p+'</p>':'')+'</div>'+(x||'')+'</div>'+b+'</section>'}
+function head(t,p){return '<h1>'+t+'</h1><p class="sub">'+p+'</p>'}
+function fr(l,c,d){return '<div class="r"><span><b>'+l+'</b>'+(d?'<small>'+d+'</small>':'')+'</span>'+c+'</div>'}
+function sel(o,a){return '<select class="f" aria-label="'+a+'">'+o.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select>'}
+function sw(k,d){var on=S.sw[k]===undefined?d:S.sw[k];return '<button class="sw'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" aria-label="'+k+'" data-sw="'+k+'" data-d="'+d+'"></button>'}
+function danger(l,d,b){return grp('Delete','','<div class="card">'+fr(l,'<button class="btn x" data-t="Mockup: konfirmasi muncul dulu">'+b+'</button>',d)+'</div>')}
+function runs(){return grp('Recent runs','','<div class="card">'+[['Today, 08:00','Done'],['Yesterday, 08:00','Done'],['Monday, 08:00','Failed']].map(function(x){return '<button class="r" data-t="Mockup: membuka percakapan run ini"><span><b>'+x[0]+'</b></span>'+tag(x[1])+ic('ch','ch')+'</button>'}).join('')+'</div>')}
+function act(a){return row(a[0],a[1],a[2]==='Waiting'?'!inbox':'!chat',tag(a[2]))}
+var V={
+tasks:function(){return head('Tasks','Work that runs on its own, and what Works has done.')
++grp('Scheduled','Runs while the app is open.',list('jobs',JOBS,function(j){return row(j[0],j[1]+' · '+j[2],'tasks/job/'+j[0],j[3]==='Active'?'':tag(j[3]))},add('New scheduled task','tasks/job/New scheduled task')))
++grp('Reminders','Works tells you at the time you pick.',list('rem',REM,function(j){return row(j[0],j[1],'tasks/reminder/'+j[0])},add('New reminder','tasks/reminder/New reminder')))
++grp('Workflows','Saved steps you can run again.',list('wf',WF,function(j){return row(j[0],j[1],'tasks/workflow/'+j[0],'')},add('New workflow','tasks/workflow/New workflow')))
++grp('Activity','Anything waiting for you comes first.','<div class="card">'+ACT.slice(0,5).map(act).join('')+'<button class="r more" data-go="tasks/activity"><span>See all activity</span></button></div>')
++grp('For developers','Shown only in Developer mode.','<div class="card">'+row('Audit log','Every permission and action Works recorded','tasks/audit')+'</div>')},
+activity:function(){var q=S.q.toLowerCase(),a=ACT.filter(function(x){return(S.st==='all'||x[2]===S.st)&&(!q||(x[0]+x[1]).toLowerCase().indexOf(q)>-1)});return '<div class="tools"><input class="f" id="q" placeholder="Search activity…" aria-label="Search activity" value="'+S.q.replace(/"/g,'&quot;')+'"><select class="f" id="st" aria-label="Status">'+[['all','All statuses'],['Waiting','Waiting'],['Running','Running'],['Done','Done'],['Failed','Failed']].map(function(o){return '<option value="'+o[0]+'"'+(S.st===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'+grp('Activity',a.length+' of '+ACT.length,'<div class="card">'+(a.map(act).join('')||'<div class="r"><span><small>No results</small></span></div>')+'</div>','<button class="btn" data-t="Mockup: semua ditandai terbaca">Mark all read</button>')},
+audit:function(){return grp('Audit log','Newest first','<div class="card">'+[['run_shell','Approved by you · 10:12'],['write_file','Allowed by rule · 10:10'],['send_message','Refused · yesterday']].map(function(x){return fr(x[0],'',x[1])}).join('')+'</div>')},
+job:function(n){var nw=n.indexOf('New ')===0;return grp(nw?'New scheduled task':'Task','','<div class="card">'+fr('Name','<input class="f" aria-label="Name" value="'+(nw?'':n)+'">')+'<div class="r"><span><b>What should Works do?</b><textarea class="f" aria-label="Instruction">'+(nw?'':"Summarize yesterday's notes and list what is due today.")+'</textarea></span></div></div>',nw?'':'<button class="btn" data-t="Mockup: tugas dijalankan sekarang">Run now</button>')
++grp('When','','<div class="card">'+fr('Repeat',sel(['Every day','Weekdays','Every week'],'Repeat'))+fr('Time','<input class="f" type="time" value="08:00" aria-label="Time">')+(nw?'':fr('Active',sw('Active',true),'Turn off to pause this task.'))+'</div>')
++grp('Permissions and limits','','<div class="card">'+fr('Permission mode',sel(['Manual','Plan','Auto','Full access'],'Permission mode'),'Every risky action asks you first.')+fr('Time limit',sel(['10 minutes','30 minutes','1 hour'],'Time limit'))+'</div>')
++(nw?save('Create task'):runs()+save('Save changes')+danger('Delete this task','Past runs stay in Activity.','Delete'))},
+reminder:function(n){var nw=n.indexOf('New ')===0;return grp(nw?'New reminder':'Reminder','','<div class="card">'+fr('Remind me to','<input class="f" aria-label="Remind me to" value="'+(nw?'':n)+'">')+fr('Date','<input class="f" type="date" value="2026-12-25" aria-label="Date">')+fr('Time','<input class="f" type="time" value="10:00" aria-label="Time">')+'</div>')+(nw?save('Create reminder'):save('Save changes')+danger('Delete this reminder','','Delete'))},
+workflow:function(n){var nw=n.indexOf('New ')===0;return grp(nw?'New workflow':'Steps','Works follows these in order.','<div class="card">'+(nw?[]:['Read the menu file','Check prices','Export to PDF','Upload to the shared folder']).map(function(x,i){return fr((i+1)+'. '+x,'<button class="btn" data-t="Mockup: langkah bisa disunting">Edit</button>')}).join('')+'<button class="r add" data-t="Mockup: langkah baru ditambahkan">'+ic('plus')+'<span>Add step</span></button></div>',nw?'':'<button class="btn" data-t="Mockup: workflow dijalankan">Run</button>')+(nw?save('Create workflow'):save('Save changes')+danger('Delete this workflow','','Delete'))},
+memory:function(){return head('Memory','What Works remembers about you between conversations.')
++grp('Suggested <span class="cnt">1</span>','Nothing here is used until you approve it.','<div class="card"><div class="r"><span><b>Your flour supplier is Northfield Mills.</b><small>From a chat that read a web page</small></span><button class="btn" data-t="Mockup: usulan ditolak">Reject</button><button class="btn" data-t="Mockup: usulan disimpan">Approve</button></div></div>')
++'<div class="tools" style="margin-top:36px"><input class="f" placeholder="Search memories…" aria-label="Search memories">'+sel(['All types','Preference','Fact','Procedure'],'Type')+'</div>'
++grp('Saved','',list('mem',MEM,function(m){return row(m[0],m[1],'memory/item/'+m[0])},add('New memory','memory/item/New memory'))).replace('class="grp"','class="grp" style="margin-top:20px"')},
+item:function(n){var nw=n.indexOf('New ')===0;return grp(nw?'New memory':'Memory','','<div class="card"><div class="r"><span><textarea class="f" aria-label="Memory">'+(nw?'':n)+'</textarea></span></div>'+fr('Type',sel(['Preference','Fact','Procedure'],'Type'))+(nw?'':fr('Used','<span class="tag">14 times</span>'))+'</div>')+(nw?save('Add memory'):save('Save changes')+danger('Delete this memory','','Delete'))},
+skills:function(){return head('Skills & tools','What Works can do, and what you have added.')
++grp('Waiting for your approval <span class="cnt">1</span>','','<div class="card">'+row('Photo renamer','Skill suggested by Works','skills/skill/Photo renamer',tag('Waiting'))+'</div>')
++grp('Skills','',list('sk',SK,function(m){return row(m[0],m[1],'skills/skill/'+m[0])},add('Add from catalog','skills/catalog')))
++grp('Tools and connectors','','<div class="card">'+TL.map(function(m){return row(m[0],m[1],'skills/skill/'+m[0])}).join('')+add('New tool','skills/skill/New tool')+'</div>')},
+catalog:function(){return '<div class="tools"><input class="f" placeholder="Search the catalog…" aria-label="Search the catalog">'+sel(['All types','Skill','Plugin','Connector'],'Type')+'</div>'+grp('Recommended','','<div class="card">'+CAT.map(function(m){return '<div class="r"><span><b>'+m[0]+'</b><small>'+m[1]+'</small></span><button class="btn" data-t="Mockup: pemeriksaan keamanan, lalu persetujuanmu">Install</button></div>'}).join('')+'</div>')+grp('Where the catalog comes from','','<div class="card">'+row('Catalog sources','Your own folder, repositories, and automatic approval','skills/catalog/sources')+'</div>')},
+sources:function(){return grp('Your manifest folder','','<div class="card">'+fr('Folder','<button class="btn" data-t="Mockup">Choose…</button>','Not set')+fr('Approve updates automatically',sw('auto',false))+'</div>')},
+skill:function(n){return grp('About','','<div class="card">'+fr('What it can use','<span class="tag">Files · read only</span>')+fr('Enabled',sw('en'+n,true))+fr('Version','<span class="tag">3</span>')+'</div>')+danger('Remove '+n,'You can restore it for 30 days.','Remove')}};
+function save(t){return '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn p" data-t="Mockup: tersimpan">'+t+'</button></div>'}
+function crumbs(){var a=S.p.split('/'),o=[[N[a[0]],a[0]]];if(a[1]==='catalog'){o.push([N.catalog,'skills/catalog']);if(a[2])o.push([N.sources,''])}else if(a[1]&&N[a[1]])o.push([N[a[1]],'']);else if(a[2])o.push([a.slice(2).join('/'),'']);return o}
+function view(){var a=S.p.split('/');if(a[2]==='sources')return V.sources();if(!a[1])return V[a[0]]();return V[a[1]](a.slice(2).join('/'))}
+function draw(keep){
+ document.querySelectorAll('.bar [data-k]').forEach(function(d){d.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',S[d.dataset.k]===b.dataset.v)})});
+ var r=S.p.split('/')[0],c=crumbs(),L=c.length-1;
+ function nav(i,t,p,x){return '<button class="'+(r===p?'on':'')+'" '+(p?'data-go="'+p+'"':'data-t="Halaman ini tidak termasuk mockup"')+'>'+ic(i)+t+(x||'')+'</button>'}
+ var cr=c.length<2?'<b>'+c[0][0]+'</b>':(S.w==='n'?'<button data-go="'+c[L-1][1]+'" aria-label="Back">'+ic('back')+'</button><button data-go="'+c[L-1][1]+'">'+c[L-1][0]+'</button> › <b>'+c[L][0]+'</b>':c.map(function(x,i){return i<L?'<button data-go="'+x[1]+'">'+x[0]+'</button> ›':'<b>'+x[0]+'</b>'}).join(' '));
+ document.getElementById('app').innerHTML='<div class="app '+S.t+' '+S.w+'"><aside><div style="display:flex;gap:9px;align-items:center;padding:2px 9px 10px;font-weight:600"><span class="logo">W</span>Works</div>'+nav('plus','New chat','')+nav('search','Search','')+nav('inbox','Inbox','','<i>3</i>')+nav('mem','Memory','memory','<i>1</i>')+nav('tool','Skills & tools','skills','<i>1</i>')+nav('task','Tasks','tasks')+'<h6>Teams</h6>'+'<button data-t="Halaman ini tidak termasuk mockup"><span class="logo" style="background:#777;color:#fff">GE</span>General</button></aside><main><nav class="crumb" aria-label="Breadcrumb">'+cr+'</nav><div class="col">'+view()+'</div>'+(S.toast?'<div class="toast" role="status">'+S.toast+'</div>':'')+'</main></div>';
+ if(keep){var q=document.getElementById('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;S.toast='';
+ if(d.v!==undefined)S[b.parentNode.dataset.k]=d.v;
+ else if(d.open)S.open[d.open]=!S.open[d.open];
+ else if(d.sw)S.sw[d.sw]=!(S.sw[d.sw]===undefined?d.d==='true':S.sw[d.sw]);
+ else if(d.go==='!inbox')S.toast='Mockup: membuka Inbox untuk menjawab';
+ else if(d.go==='!chat')S.toast='Mockup: membuka percakapannya';
+ else if(d.go)S.p=d.go;else if(d.t)S.toast=d.t;draw()});
+document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value;draw(true)}});
+document.addEventListener('change',function(e){if(e.target.id==='st'){S.st=e.target.value;draw()}});
+if(location.hash){var h=decodeURIComponent(location.hash.slice(1)).split('|');S.p=h[0];S.t=h[1]||'';S.w=h[2]||''}
+draw();
+</script></body></html>

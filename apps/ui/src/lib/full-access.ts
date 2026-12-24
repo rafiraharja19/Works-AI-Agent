@@ -8,12 +8,14 @@ import { workModeApi, type WorkMode } from "@/lib/work-mode";
 const FROM_OTHERS = new Set(["email", "webhook"]);
 const NO_BOTS: ReadonlySet<string> = new Set();
 
-type ChatRow = { work_mode?: string | null; bot_id?: string | null; origin_channel?: string | null };
+type ChatRow = { work_mode?: string | null; effective_work_mode?: string | null; bot_id?: string | null; origin_channel?: string | null };
 
 /** Full access yang BERLAKU: chat Bot mengikuti kebijakan Tim/Bot (mode tersimpan diabaikan backend), selain itu mode percakapan. */
 export function isFullAccessChat(row: ChatRow, fullBots: ReadonlySet<string>): boolean {
   if (FROM_OTHERS.has(row.origin_channel ?? "")) return false;
-  return row.bot_id ? fullBots.has(row.bot_id) : row.work_mode === "full_access";
+  if (!row.bot_id) return row.work_mode === "full_access";
+  // Web Remote tidak bisa membaca rute Bot: backend menaruh mode yang berlaku di baris percakapan.
+  return isRemoteBrowser() ? row.effective_work_mode === "full_access" : fullBots.has(row.bot_id);
 }
 
 /** Bot yang mode efektifnya (hitungan backend, `policy.work_mode`) Full access. Rute Bot tidak boleh dari perangkat jauh. */
@@ -48,7 +50,7 @@ export function useChatMode(conversationId: string | null, { enabled = true, pol
   }).data;
   const fullBots = useFullAccessBots(enabled && !!row?.bot_id);
   const stored = query.data ?? "manual";
-  const full = row ? isFullAccessChat({ ...row, work_mode: stored }, fullBots) : stored === "full_access";
+  const full = row ? isFullAccessChat({ ...row, work_mode: stored, effective_work_mode: stored }, fullBots) : stored === "full_access";
   const mode: WorkMode = full ? "full_access" : stored === "full_access" ? "manual" : stored;
-  return { mode, loaded: query.data !== undefined, isError: query.isError, row: row ?? null, botFull: !!row?.bot_id && full };
+  return { mode, loaded: query.data !== undefined, isError: query.isError, row: row ?? null };
 }

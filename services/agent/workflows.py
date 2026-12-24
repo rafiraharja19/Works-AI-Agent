@@ -25,6 +25,7 @@ import re
 import uuid
 from typing import Any, Callable, Optional
 
+import run_context
 import untrusted
 from secret_redaction import redact_secrets
 from store import db
@@ -326,6 +327,28 @@ def recover() -> int:
     ).rowcount
 
 
+# --- isi luar (ADR 31d keputusan 2) ----------------------------------------------------------------------------------
+# Semua langkah satu run berbagi percakapan, jadi sekali satu giliran membaca isi luar, semua langkah sesudahnya
+# mulai tercemar. Tandanya disimpan di JSON hasil langkah; hanya gerbang Full access yang melihatnya.
+
+
+def _tainted(results: list[dict[str, Any]]) -> bool:
+    return any(result.get("tainted") for result in results)
+
+
+def _mark_tainted(run_id: str) -> None:
+    run = get_run(run_id)
+    if run and run["results"]:
+        run["results"][-1]["tainted"] = True
+        _save(run_id, expect=("running", "paused", "waiting"), results=run["results"])
+
+
+def note_taint(conversation_id: str) -> None:
+    """Giliran tercemar di luar driver (jawaban kartu, pesan di sela jeda) juga masuk riwayat run yang belum selesai."""
+    for row in db.rows("SELECT id FROM workflow_runs WHERE conversation_id = ? AND status IN ('running', 'paused', 'waiting')", (conversation_id,)):
+        _mark_tainted(row["id"])
+
+
 # --- driver ----------------------------------------------------------------------------------------------------------
 
 
@@ -379,6 +402,7 @@ async def _run_agent_step(text: str, conversation_id: Optional[str], run_id: str
     run = await layer.receive_message(
         DESKTOP, text, conversation_id=conversation_id, user_name="Pengguna", protocol="1",
         seconds=STEP_SECONDS, max_steps=STEP_MAX_STEPS, team_id=wf_team, bot_id=wf_bot,
+        tainted_by=run_context.EXTERNAL_TAINT + "workflow" if wf_run and _tainted(wf_run["results"]) else None,
     )
     _agent_runs[run_id] = run
     current = await asyncio.to_thread(get_run, run_id)
@@ -398,6 +422,8 @@ async def _run_agent_step(text: str, conversation_id: Optional[str], run_id: str
         pass
     finally:
         _agent_runs.pop(run_id, None)
+    if run.outcome.get(run_context.TAINT_KEY):
+        await asyncio.to_thread(_mark_tainted, run_id)
     if conversation_id is None and run.conversation_id:
         try:
             await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Workflow: {name}"[:200])
@@ -428,7 +454,8 @@ async def _drive(run_id: str, step_runner: Optional[Callable[..., Any]] = None) 
                     await asyncio.to_thread(_notify, run, "needs_approval", results[index]["message"])
                 return
             resumed = results[index].get("status") == "needs_approval" and bool(run["conversation_id"])  # dibaca SEBELUM hasil langkah ditimpa 'running'
-            results[index] = {"id": step["id"], "type": "agent", "status": "running", "started_at": db.now_iso()}
+            tainted = _tainted(results) or results[index].get("status") == "running"  # 'running' = terputus: tidak diketahui apa yang sudah dibacanya
+            results[index] = {"id": step["id"], "type": "agent", "status": "running", "started_at": db.now_iso(), **({"tainted": True} if tainted else {})}
             if not await asyncio.to_thread(_save, run_id, results=results):
                 return
             text = RESUME_TEXT if resumed else render(step["instruction"], run)  # dilanjutkan setelah kartu/pertanyaan: jangan kirim ulang instruksi (21.6-7, D2-33)
@@ -437,7 +464,7 @@ async def _drive(run_id: str, step_runner: Optional[Callable[..., Any]] = None) 
             if fresh is None or fresh["status"] != "running":
                 return  # dibatalkan selagi langkah berjalan
             results[index] = {
-                **results[index],
+                **fresh["results"][index],  # dibaca ulang: tanda isi luar ditulis selagi langkah berjalan
                 "status": status,
                 "output": redact_secrets(output or "")[:MAX_OUTPUT],
                 "error": str(error)[:300] if error else None,

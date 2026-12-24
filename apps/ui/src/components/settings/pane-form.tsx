@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { QueryState, Row } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,19 @@ export function PaneQuery({ query, children }: { query: { isPending: boolean; is
     );
   }
   return <>{children}</>;
+}
+
+/** Muat ulang latar gagal: isi lama tetap tampil, ditandai, dan bisa dicoba lagi. */
+export function StaleNotice({ query }: { query: { isError: boolean; data?: unknown; refetch: () => unknown } }) {
+  if (!query.isError || query.data === undefined) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 px-5 py-1.5 text-footnote text-muted-foreground">
+      Could not refresh. Showing the last loaded data.
+      <Button size={24} variant="plain" onClick={() => void query.refetch()}>
+        Retry
+      </Button>
+    </div>
+  );
 }
 
 /** Baris sakelar (pengganti `SwitchRow` di dalam kartu): label 13 + deskripsi 12 di kiri, `Switch` di kanan. */

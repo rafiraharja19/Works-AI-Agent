@@ -62,7 +62,7 @@ class CancelRaceTests(unittest.TestCase):
         async def receive_message(*args, **kwargs):
             # run workflow dibatalkan tepat sebelum agent run terdaftar di ``_agent_runs``
             workflows._save(run_id, expect=("running",), status="cancelled", error="cancelled", finished_at=db.now_iso())
-            return SimpleNamespace(id="agent-run-1", task=None, conversation_id=None)
+            return SimpleNamespace(id="agent-run-1", task=None, conversation_id=None, outcome={})
 
         async def scenario():
             nonlocal run_id

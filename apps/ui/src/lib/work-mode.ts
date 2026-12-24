@@ -24,11 +24,11 @@ export type ConversationMode = { mode: WorkMode; last_mode: WorkMode; modes: Wor
 const conversationPath = (conversationId: string) => `/api/conversations/${encodeURIComponent(conversationId)}/mode`;
 
 export const workModeApi = {
-  // Web Remote tidak boleh memanggil `…/mode` (remote_access.ALLOWED); baris percakapan boleh dibaca dan membawa `work_mode`.
+  // Web Remote tidak boleh memanggil `…/mode` (remote_access.ALLOWED); baris percakapan boleh dibaca dan membawa `work_mode` (chat Bot: `effective_work_mode`).
   get: async (conversationId: string): Promise<{ mode: WorkMode }> => {
     if (!isRemoteBrowser()) return apiJson<ConversationMode>(conversationPath(conversationId));
-    const { conversation } = await apiJson<{ conversation: { work_mode?: WorkMode } }>(`/api/conversations/${encodeURIComponent(conversationId)}`);
-    return { mode: conversation.work_mode ?? "manual" };
+    const { conversation } = await apiJson<{ conversation: { work_mode?: WorkMode; effective_work_mode?: WorkMode } }>(`/api/conversations/${encodeURIComponent(conversationId)}`);
+    return { mode: conversation.effective_work_mode ?? conversation.work_mode ?? "manual" };
   },
   set: (conversationId: string, mode: WorkMode) => apiJson<{ mode: WorkMode }>(conversationPath(conversationId), { method: "PUT", json: { mode } }),
   lastMode: () => apiJson<{ last_mode: WorkMode; modes: WorkMode[] }>("/api/work-mode/settings"),
