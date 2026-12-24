@@ -324,7 +324,7 @@ Judul halaman 24/600 dengan deskripsi 14 `--muted` hanya di halaman tingkat pert
 - Tekan: `transform: scale(.98)`.
 - Durasi: 150 ms untuk transform dan opacity, 250 ms untuk buka-tutup tinggi (accordion, panel).
 - Kurva: `cubic-bezier(.2,0,0,1)` (`--ease-standard`).
-- Spinner 14 px, 0,8–1 s linear. Denyut status 1,2 s.
+- Spinner 14 px, 0,8–1 s linear. Ikon status yang butuh perhatian bersiklus 2,4 s (`--duration-status-attention`), putaran "bekerja" 1 s (`--duration-status-spin`); hanya `transform` (§9 "Ikon status").
 - `prefers-reduced-motion: reduce` mematikan semua animasi dan transisi.
 
 ## 6. Ikon
@@ -351,7 +351,8 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Button | secondary (garis kontrol, latar kartu) bawaan; `primary` isi biru, satu per permukaan; `plain` teks tautan; `danger` teks merah | biasa, hover, fokus, tekan, nonaktif (opacity .4), sibuk ("Checking…") |
 | Icon button ⋯ | tombol secondary berisi ⋯, `aria-haspopup="menu"` | tertutup, menu terbuka |
 | Badge | pil 11 px: netral, good, warn, bad, info | — |
-| Status dot | titik 8 px + teks 13 px | ok, peringatan, gagal, nonaktif |
+| Status dot | titik 8 px + teks 13 px. Untuk kesehatan koneksi dan provider; **bukan** status percakapan (pakai Status icon) | ok, peringatan, gagal, nonaktif |
+| Status icon | `components/ui/status-icon` (`StatusIcon`), 16 px di baris, lencana 18 px (Team, rail) atau 16 px (Bot) di avatar; aturan di §9 "Ikon status" | minta izin, bertanya, gagal, belum dibaca, bekerja, diam (tanpa ikon), gerak dikurangi |
 | Switch | 32×18, aksen saat nyala | nyala, mati, nonaktif |
 | Switch sm | 28×16, knob 12, untuk menu dan rail (`size="sm"`) | nyala, mati, nonaktif |
 | Segmented control | hanya pemilih kanal Recents (varian `underline`, N-3); pemakaian lain diganti bertahap dan tidak ditambah | tiap nilai terpilih |
@@ -415,8 +416,26 @@ Acuan: [mockup-activity-mengambang.html](mockup-activity-mengambang.html). Sideb
 - **AC-3** Item digabung di sini. Tiap baris berlabel asal: Item, Permission, Chat, Agent, atau Schedule.
 - **AC-4** Dibuka dari chat Bot: langsung tersaring ke Team Bot itu. Dari tab lain: semua Team.
 - **AC-5** Ditutup dengan X, Escape, atau klik di luar.
-- **AC-6** Tombolnya ikon berangka: jumlah yang menunggu dari semua Team.
+- **AC-6** Tombolnya ikon berangka: jumlah yang menunggu dari semua Team. Ikonnya `StatusIcon` keadaan tertinggi di antara baris "Needs you"; tanpa yang menunggu, ikon Activity biasa tanpa angka. Angka berada di samping ikon (ikon 16 px, jarak 4 px, warna sama dengan ikon, tabular, maksimum "99+"), tanpa lingkaran; tinggi tombol 28 px, lebar mengikuti isi. Label lengkap (jumlah per keadaan) ada di tooltip dan `aria-label`.
 - **AC-7** Panel sesi tidak ikut terbuka dan hanya berisi kartu sesi.
+
+### Ikon status (36.0h, pemilik 2026-12-23)
+
+Acuan: [mockup-ikon-status-sidebar.html](mockup-ikon-status-sidebar.html) dan [rencana-ikon-status-sidebar.md §3](rencana-ikon-status-sidebar.md). Dipakai di Team, rail, Bot, Recents, arsip, tab workspace, dan jendela Activity. Prioritas dari atas; Team dan rail mengambil yang tertinggi dari Bot-nya.
+
+| Keadaan | Ikon lucide | Token | Label | Gerak |
+|---|---|---|---|---|
+| Minta izin | `Shield` terisi | `--status-warning-text` | Needs your approval | melompat kecil dua kali |
+| Bertanya | `CircleQuestionMark` terisi | `--status-warning-text` | Has a question for you | miring kiri dan kanan |
+| Gagal atau budget habis | `TriangleAlert` terisi | `--status-danger-text` | Failed / Budget limit reached | bergetar mendatar |
+| Belum dibaca | titik 8 px | `--status-info-text` | Unread | titik membesar sekali |
+| Bekerja | `LoaderCircle` | `--muted` | Working | berputar |
+| Diam | tanpa ikon | — | — | — |
+
+- Tooltip dan `aria-label` memuat jumlah ("2 need your approval"). Keadaan terbaca dari bentuk, bukan warna saja.
+- Siklus 2,4 s (bergerak ±0,9 s lalu diam), hanya `transform`, berlangsung sampai chat dibuka atau dijawab. Team yang terbuka: ikon Team diam, hanya ikon Bot yang bergerak.
+- `data-motion="reduced"` dan `prefers-reduced-motion`: semua diam. Ini juga cara pengguna menghentikan gerak (WCAG 2.2.2).
+- Judul percakapan tidak memudar atau berkedip. Titik warna tab pilihan pengguna tidak berubah.
 
 ## 10. Teks
 
@@ -884,3 +903,4 @@ Halaman yang dirujuk di §4–§6 (juga diperiksa ada): `buttons`, `segmented-co
 | 2026-12-24 | 37.3 dialog percaya folder: folder yang sudah dipercaya berjudul "Trusted folder" tanpa "If you trust it"; hanya bagian tengah dialog yang bergulir, judul dan tombol tetap terlihat | Koreksi koordinator sesudah memeriksa gambar; `mockup-percaya-folder.html` | Bukti: `docs/design/screenshots/fase-37-3-izin-cli/` |
 | 2026-12-24 | Berkas Office di tab (34.19): warna asli di atas kertas putih, juga di tema gelap; deretan lembar Excel tetap di bawah tabel sebagai pengecualian N-3; berkas terbuka dalam mode baca dengan tombol Edit | Persetujuan pemilik 2026-12-24; `mockup-office-asli-edit.html` | Belum ada kode; irisan di `rencana-office-asli-edit.md` |
 | 2026-12-24 | Resource manager (36.10): tampilan Works dan This PC dipilih lewat sakelar berisi logo Works dan ikon desktop di kepala panel, sebagai pengecualian N-3 | Persetujuan pemilik 2026-12-24; `mockup-resource-manager.html` | Belum ada kode; irisan di `rencana-resource-manager.md` |
+| 2026-12-25 | 36.0h: satu komponen `StatusIcon` menggantikan titik Team dan Bot, lampu percakapan di Recents, titik "bekerja" di tab, dan judul yang memudar; tombol Activity tetap ikon berangka (AC-6) | Persetujuan pemilik 2026-12-23; `mockup-ikon-status-sidebar.html`, `rencana-ikon-status-sidebar.md` | Mencabut judul memudar L7.4 dan kedip lampu N14b-90; aturan di §9 "Ikon status" |

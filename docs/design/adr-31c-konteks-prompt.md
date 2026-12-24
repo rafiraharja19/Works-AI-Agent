@@ -165,6 +165,7 @@ Alternatif ditolak: setelan "style profile" baru di samping "Answer length" (dua
 ### 2.5 Instruksi proyek dan model penamaan (31c.5)
 
 - **CO2 (instruksi proyek):** dua angka bisa diatur: karakter total (bawaan 4.000, maks. 16.000) dan jumlah folder (bawaan 3, maks. 8). `MAX_BYTES` 40.000 dan pemindai injeksi tetap. Disimpan di `ui-settings` yang ada, tanpa skema baru. Per folder tidak dibuat (K-9).
+  - **Ralat saat pelaksanaan (31c.5):** angka karakter adalah batas **per berkas** ("Characters per file"), bukan total. Kode lama sudah memotong per berkas (sampai 3 folder x 2 berkas = 24.000); total bawaan 4.000 akan menyusutkan pengguna lama. Supaya total tetap terbatas ada pagar tetap 32.000 karakter untuk semua berkas (tidak bisa diatur, di atas maksimum lama); bila terlampaui, dibagi rata: berkas pendek utuh, sisanya ke berkas panjang, tidak ada berkas yang dibuang.
 - **CO1 (model penamaan):** sudah terpenuhi lewat peran `light` + UI "Fast tasks". 31c.5 tidak menambah setelan; cukup tambah "summaries" pada penjelasan peran itu karena ringkasan memakai peran yang sama (K-10).
 
 ## 3. Dampak

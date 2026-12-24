@@ -138,7 +138,7 @@ async function inspect(themeKey, name, width) {
     document.body.append(probe);
     const rgb = (value) => { probe.style.color = value; return getComputedStyle(probe).color; };
     const bg = (selector) => { const el = document.querySelector(selector); return el ? getComputedStyle(el).backgroundColor : null; };
-    const unread = [...document.querySelectorAll('[data-conv-dot="unread"]')][0];
+    const unread = document.querySelector('[data-conv-dot="unread"]');
     const out = {
       theme: root.getAttribute("data-theme"),
       overflowX: root.scrollWidth - root.clientWidth,
@@ -146,7 +146,7 @@ async function inspect(themeKey, name, width) {
       sidebar: bg("#app-sidebar"), sidebarVisible: (document.querySelector("#app-sidebar")?.getBoundingClientRect().width ?? 0) > 0,
       chat: bg("[data-chat-canvas]"),
       prose: document.querySelector(".chat-prose") ? getComputedStyle(document.querySelector(".chat-prose")).color : null,
-      dot: unread ? getComputedStyle(unread).backgroundColor : null,
+      dot: unread ? getComputedStyle(unread.querySelector(".status-icon__dot")).backgroundColor : null,
       dotWeight: unread ? getComputedStyle(unread.parentElement.querySelector("button")).fontWeight : null,
     };
     probe.remove();

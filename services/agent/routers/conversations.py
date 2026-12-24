@@ -8,6 +8,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 import compaction
+import folder_gate
 import conversation_summary
 import learning
 import memory_extract
@@ -40,6 +41,7 @@ class WorkFolderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(max_length=2000)
+    proof: Optional[dict] = None
 
 
 class ArchiveRequest(BaseModel):
@@ -212,6 +214,7 @@ class SwitchWorktreeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(max_length=2000)
+    proof: Optional[dict] = None
 
 
 def _git_target(conversation_id: str) -> str:
@@ -258,9 +261,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
         folder = _git_target(conversation_id)
         try:
             target = worktrees.resolve_worktree(folder, body.path)
+            folder_gate.authorize("work", target, "readwrite", body.proof, conversation_id)
             saved = chat_data.set_work_folder(conversation_id, target)
         except worktrees.WorktreeError as exc:
             raise api_error(400, "git_worktree_invalid", str(exc)) from None
+        except folder_gate.GateError as exc:
+            raise api_error(exc.status, exc.code, exc.message) from None
         except chat_data.WorkFolderError as exc:
             raise api_error(400, "work_folder_invalid", str(exc)) from None
         worktrees.invalidate_info(folder, target)
@@ -273,7 +279,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:
         try:
-            saved = chat_data.set_work_folder(conversation_id, body.path)
+            real = chat_data.check_work_folder_path(body.path)
+            _found(chat_data.get_conversation(conversation_id))
+            real = folder_gate.authorize("work", real, "readwrite", body.proof, conversation_id)
+            saved = chat_data.set_work_folder(conversation_id, real)
+        except folder_gate.GateError as exc:
+            raise api_error(exc.status, exc.code, exc.message) from None
         except chat_data.WorkFolderError as exc:
             raise api_error(400, "work_folder_invalid", str(exc)) from None
         if saved is None:

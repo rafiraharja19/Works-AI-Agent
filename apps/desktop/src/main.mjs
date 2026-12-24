@@ -37,6 +37,7 @@ import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
 import { AGENT_PARTITION, BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { createFilePreview } from "./file-preview-ipc.mjs";
+import { createFolderGrant } from "./folder-confirm.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -571,7 +572,12 @@ async function offerRecovery(error) {
     try {
       const result = await fetch(`${state.backend.origin}/api/recovery/restore`, { method: "POST", headers: { Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(60_000) });
       if (!result.ok) throw new Error(`restore failed (${result.status})`);
-      logLine(`database restored from backup: ${JSON.stringify(await result.json())}`);
+      const summary = await result.json();
+      logLine(`database restored from backup: ${JSON.stringify(summary)}`);
+      if (summary.skipped_folders?.length) {
+        const detail = `These folders could not be confirmed as allowed, so they were not turned back on. Add them again in Settings if you still need them.\n\n${summary.skipped_folders.join("\n")}`;
+        await ask({ type: "info", title: "Works", message: "Some folders were not restored.", detail, buttons: ["OK"] }, "WORKS_TEST_RECOVERY_SKIPPED_RESPONSE");
+      }
       await state.backend?.stop();
       await startBackend();
       return true;
@@ -1074,6 +1080,13 @@ function registerIpc() {
     return openFileInRoots(pathDeps(), path, roots);
   });
   ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
+  const grantFolder = createFolderGrant({
+    assertTrusted: (event) => assertTrusted(event),
+    connect: () => ({ origin: state.backend.origin, token: state.connection.token, secret: state.backend.folderSecret }),
+    confirm: (options) => ask(options, "WORKS_TEST_FOLDER_CONFIRM"),
+  });
+  ipcMain.handle("desktop:grant-folder", (event, request) => grantFolder(event, request));
+  ipcMain.handle("desktop:approve-card", (event, request) => grantFolder.card(event, request));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
   ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
   // KL-4 (25.8): buka LM Studio dari jalur yang dipin; semua argumen dari renderer diabaikan.

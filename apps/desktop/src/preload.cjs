@@ -32,6 +32,10 @@ contextBridge.exposeInMainWorld("works", {
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     openFile: (path, conversationId) => ipcRenderer.invoke("desktop:open-file", path, conversationId),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
+    // Tambah folder izin / folder kerja / pindah worktree: proses utama menampilkan dialog Windows dan memanggil backend sendiri.
+    grantFolder: (request) => ipcRenderer.invoke("desktop:grant-folder", request),
+    // Kartu akses di luar folder: dialog Windows dulu, jawaban kartunya baru dikirim sesudah `ok`.
+    approveCard: (request) => ipcRenderer.invoke("desktop:approve-card", request),
     // Pratinjau berkas (34.18a). Proses utama memeriksa izin pada setiap pembacaan; `pick` tanpa argumen (izin hanya dari dialog sistem).
     files: {
       read: (path, conversationId) => ipcRenderer.invoke("file:read", path, conversationId),

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
-import { Activity, BellOff, ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleHelp, CircleX, Clock, Square, X, type LucideIcon } from "lucide-react";
+import { Activity, BellOff, ChevronDown, ChevronRight, Square, X } from "lucide-react";
 import { ItemDetail } from "@/components/bots/activity-item-detail";
 import { BotAvatarContent } from "@/components/bots/bot-avatar";
 import { botItemsKey } from "@/components/bots/bot-items-board";
@@ -10,15 +10,19 @@ import { Button } from "@/components/ui/button";
 import { OverlayScroll } from "@/components/ui/overlay-scroll";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
+import { StatusIcon } from "@/components/ui/status-icon";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { botItemsApi, type BotItem } from "@/lib/bot-items-api";
 import { avatarStyle, formatTeamTime, getTeamInitials, teamDisplayName } from "@/lib/bot-teams-api";
+import { STATUS_PRIORITY, statusLabel } from "@/lib/conversation-status";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import {
   CROSS_TEAM_ACTIVITY_QUERY_KEY,
+  pickHigherSignal,
   stopCrossTeamActivityItem,
   useCrossTeamSignals,
   type CrossTeamActivityItem,
+  type TeamSignal,
 } from "@/lib/cross-team-signals";
 import { notify } from "@/lib/notify";
 import { activateWorkspaceTab, findGroupIdForTab, getTeamLayout, openOrFocusWorkspaceTab, switchTeam } from "@/lib/workspace";
@@ -29,7 +33,7 @@ type Section = "needs_you" | "working" | "stale" | "done";
 type Row = {
   key: string;
   section: Section;
-  failed: boolean;
+  state: TeamSignal;
   title: string;
   origin: string;
   teamId: string;
@@ -43,11 +47,11 @@ type Row = {
 /** Sisanya lewat "Open full activity". */
 const DONE_LIMIT = 5;
 
-const SECTIONS: Array<{ id: Section; title: string; icon: LucideIcon; tone: string }> = [
-  { id: "needs_you", title: "Needs you", icon: CircleHelp, tone: "text-status-warning-text" },
-  { id: "working", title: "Working", icon: CircleDot, tone: "text-accent-link" },
-  { id: "stale", title: "Stale", icon: Clock, tone: "text-muted-foreground" },
-  { id: "done", title: "Done", icon: CircleCheck, tone: "text-status-success-text" },
+const SECTIONS: Array<{ id: Section; title: string }> = [
+  { id: "needs_you", title: "Needs you" },
+  { id: "working", title: "Working" },
+  { id: "stale", title: "Stale" },
+  { id: "done", title: "Done" },
 ];
 
 function sectionOf(signal: CrossTeamActivityItem): Section {
@@ -60,7 +64,7 @@ function buildRows(items: Array<{ teamId: string; item: BotItem }>, signals: Cro
   const itemRows: Row[] = items.map(({ teamId, item }) => ({
     key: `item:${item.id}`,
     section: item.status,
-    failed: false,
+    state: item.status === "needs_you" ? "question" : item.status === "working" ? "working" : "idle",
     title: item.title,
     origin: "Item",
     teamId,
@@ -81,12 +85,13 @@ function buildRows(items: Array<{ teamId: string; item: BotItem }>, signals: Cro
           );
     if (owner) {
       if (signal.stoppable) owner.signal = signal;
+      owner.state = pickHigherSignal(owner.state, signal.state);
       continue;
     }
     rows.push({
       key: signal.key,
       section,
-      failed: signal.status === "failed",
+      state: signal.state,
       title: signal.title,
       origin: signal.origin,
       teamId: signal.teamId,
@@ -136,8 +141,16 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
     teams.flatMap((team, index) => (itemQueries[index]?.data ?? []).map((item) => ({ teamId: team.id, item }))),
     activityItems,
   );
-  const waiting = rows.filter((row) => row.section === "needs_you").length;
-  const label = waiting > 0 ? `Activity, ${waiting} waiting` : "Activity";
+  // Tombol (AC-6): yang menunggu dari semua Team; ikonnya keadaan tertinggi di antara mereka.
+  const waiting = rows.flatMap((row) => (row.section === "needs_you" && row.state !== "idle" ? [row.state] : []));
+  const top = waiting.reduce<TeamSignal>((best, state) => pickHigherSignal(best, state), "idle");
+  const parts = [...new Set(waiting)]
+    .sort((a, b) => STATUS_PRIORITY[b] - STATUS_PRIORITY[a])
+    .map((state) => {
+      const count = waiting.filter((other) => other === state).length;
+      return count > 1 ? statusLabel(state, count) : `1 ${statusLabel(state).toLowerCase()}`;
+    });
+  const label = ["Activity", ...parts].join(", ");
   const shown = rows.filter((row) => filter === "all" || row.teamId === filter);
   const failedQueries = itemQueries.filter((query) => query.isError && !query.data);
 
@@ -210,8 +223,6 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
 
   const renderRow = (row: Row) => {
     const expanded = openKey === row.key;
-    const section = SECTIONS.find((entry) => entry.id === row.section)!;
-    const Icon = row.failed ? CircleX : section.icon;
     const team = teams.find((entry) => entry.id === row.teamId);
     const bot = team?.bots.find((entry) => entry.id === row.botId);
     const avatar = avatarStyle(bot?.color_from, bot?.color_to);
@@ -225,7 +236,7 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
           onClick={() => setOpenKey(expanded ? null : row.key)}
           className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 py-1 text-left text-callout text-foreground hover:bg-surface-2"
         >
-          <Icon className={cn("icon-sm shrink-0", row.failed ? "text-destructive-text" : section.tone)} aria-hidden="true" />
+          {row.state === "idle" ? <span aria-hidden="true" className="size-4 shrink-0" /> : <StatusIcon state={row.state} />}
           <span data-activity-title="" className={cn("min-w-0 flex-1", expanded ? "break-words" : "truncate")}>{row.title}</span>
           <span data-activity-origin="" className="shrink-0 rounded-full border-[0.5px] border-border-strong px-1.5 text-caption text-muted-foreground">{row.origin}</span>
           {bot ? (
@@ -276,13 +287,17 @@ export function CrossTeamActivityPopover({ className, botId, conversationId }: {
   return (
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
-        <IconButton label={label} title={label} size={28} data-cross-team-activity-trigger="" data-no-drag="" className={cn("relative", className)}>
-          <Activity aria-hidden="true" />
-          {waiting > 0 ? (
-            <span data-cross-team-activity-count="" aria-hidden="true" className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text">
-              {waiting}
-            </span>
-          ) : null}
+        <IconButton label={label} title={label} size={28} data-cross-team-activity-trigger="" data-no-drag="" className={cn(waiting.length > 0 && "w-auto gap-1 px-2", className)}>
+          {waiting.length > 0 ? (
+            <>
+              <StatusIcon state={top} aria-hidden="true" className="pointer-events-none" />
+              <span data-cross-team-activity-count="" aria-hidden="true" className={cn("text-caption font-semibold tabular-nums", top === "failed" ? "text-status-danger-text" : "text-status-warning-text")}>
+                {waiting.length > 99 ? "99+" : waiting.length}
+              </span>
+            </>
+          ) : (
+            <Activity aria-hidden="true" />
+          )}
         </IconButton>
       </PopoverTrigger>
       <PopoverContent

@@ -54,15 +54,20 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
         if row["phase"] not in ("waiting", "done"):  # waiting sudah tampil sebagai pertanyaan yang menunggu; done tidak perlu muncul
             entries.append(run_status.from_goal(row))
     covered = {item["conversation_id"] for item in entries if item["status"] == "waiting" and item["conversation_id"]}
+    cards: dict[str, str] = {}  # conversation_id -> waiting_kind kartu utamanya
     for row in db.rows("SELECT p.id, p.conversation_id, p.questions, p.created_at, p.updated_at, c.title FROM pending_tool_calls p LEFT JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' AND p.side_chat_id IS NULL ORDER BY p.created_at DESC LIMIT ?", (PER_SOURCE,)):
-        if row["conversation_id"] in covered:  # kartu yang sama sudah diwakili baris run yang menunggu
-            continue
         try:
             questions = json.loads(row["questions"]) if isinstance(row["questions"], str) else (row["questions"] or [])
         except ValueError:
             questions = []
+        cards[row["conversation_id"]] = run_status.waiting_kind((questions or [{}])[0] or {})
+        if row["conversation_id"] in covered:  # kartu yang sama sudah diwakili baris run yang menunggu
+            continue
         entries.append(run_status.from_pending(row, questions, row.get("title")))
     entries += [run_status.from_process(info) for info in processes]
+    for entry in entries:
+        if entry["status"] == "waiting":
+            entry["waiting_kind"] = cards.get(entry["conversation_id"]) or ("approval" if entry["reason"] == "approval" else "question")
     return entries
 
 

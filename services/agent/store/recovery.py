@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import folder_gate
 from store import db
 
 DAMAGE_MARKERS = ("malformed", "not a database", "file is encrypted", "disk image")
@@ -154,6 +155,14 @@ def _restore_latest_locked() -> dict[str, Any]:
     target = Path(db.db_path())
     db.close()  # jaga-jaga: tidak boleh ada pegangan terbuka saat berkas dipindah
     salvaged = salvage_secrets([target, target.with_name(target.name + "-wal")])
+    try:  # izin yang masih terbaca dari database rusak; gagal = tidak ada yang dihidupkan lagi
+        damaged = sqlite3.connect(db.readonly_uri(target), uri=True)
+        try:
+            granted = folder_gate.snapshot(damaged)
+        finally:
+            damaged.close()
+    except sqlite3.Error:
+        granted = ([], {})
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
     moved = [m for m in (_quarantine(target, stamp), _quarantine(target.with_name(target.name + "-wal"), stamp), _quarantine(target.with_name(target.name + "-shm"), stamp)) if m]
     if source.suffix.lower() == ".zip":
@@ -175,9 +184,10 @@ def _restore_latest_locked() -> dict[str, Any]:
                 (name, ciphertext),
             )
             restored.append(name)
+        skipped = folder_gate.prune(connection, granted)
         connection.commit()
         if connection.execute("PRAGMA quick_check").fetchone()[0] != "ok":
             raise RecoveryError("The restored database did not pass its integrity check.")
     finally:
         connection.close()
-    return {"restored_from": source.name, "quarantined": [m.name for m in moved], "secrets_restored": sorted(restored)}
+    return {"restored_from": source.name, "quarantined": [m.name for m in moved], "secrets_restored": sorted(restored), "skipped_folders": skipped}

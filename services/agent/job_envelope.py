@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import approval_policy
+import folder_gate
 import permissions
 from store import audit, checkpoints, db
 from store import jobs as job_store
@@ -35,6 +36,9 @@ MAX_FOLDERS = 20
 MAX_PATTERNS = 20
 MAX_PATTERN_CHARS = 200
 DEFAULT_MAX_ACTIONS = 200
+# Awalan ``envelope_hash`` untuk persetujuan sesudah gerbang folder dengan SEMUA folder masih diizinkan: hanya itu yang disaring saat run.
+# Tanpa awalan = persetujuan lama (atau memuat folder lama yang tidak berubah): tetap memakai folder luarnya.
+GATED = "g:"
 MAX_ACTIONS_LIMIT = 1000
 
 # Jaringan keluar atau cara menyelundupkan perintah: tidak pernah lewat amplop walau pola cocok.
@@ -107,6 +111,19 @@ def validate(raw: Any) -> dict[str, Any]:
     return {"read_folders": read_folders, "write_folders": write_folders, "tools": tools, "shell_patterns": [item.strip() for item in patterns], "max_actions": max_actions}
 
 
+_FOLDER_KEYS = (("read_folders", "read"), ("write_folders", "readwrite"))
+
+
+def _require_allowed(envelope: dict[str, Any], saved: Optional[dict[str, Any]]) -> None:
+    """Folder baru atau yang diperlebar harus di dalam folder izin; folder lama yang tidak berubah dibiarkan."""
+    old_write = set((saved or {}).get("write_folders") or [])
+    old_read = old_write | set((saved or {}).get("read_folders") or [])
+    for key, access, old in (("read_folders", "read", old_read), ("write_folders", "readwrite", old_write)):
+        for folder in envelope[key]:
+            if folder not in old and not folder_gate.covered(folder, access):
+                raise EnvelopeError(f"{folder} is not one of your allowed folders with that access. Add it in Settings first.")
+
+
 def content_hash(job: dict[str, Any], envelope: dict[str, Any]) -> str:
     """Hash isi job yang disetujui: instruksi, jadwal, mode, dan amplop."""
     payload = {"i": job.get("instruction"), "k": job.get("schedule_kind"), "s": job.get("schedule_spec"), "m": job.get("mode"), "e": envelope}
@@ -154,7 +171,7 @@ def status(job_id: str) -> Optional[dict[str, Any]]:
     if envelope is None:
         return {"envelope": None, "hash": None, "approved": False, "approved_at": None, "summary": None}
     current = content_hash(job, envelope)
-    approved = bool(job.get("envelope_hash")) and job["envelope_hash"] == current and bool(job.get("envelope_approved_at"))
+    approved = (job.get("envelope_hash") or "").removeprefix(GATED) == current and bool(job.get("envelope_approved_at"))
     return {"envelope": envelope, "hash": current, "approved": approved, "approved_at": job.get("envelope_approved_at") if approved else None, "summary": summary(envelope)}
 
 
@@ -164,6 +181,7 @@ def set_envelope(job_id: str, raw: Any) -> Optional[dict[str, Any]]:
     if row is None:
         return None
     envelope = validate(raw)
+    _require_allowed(envelope, status(job_id)["envelope"])
     db.execute("UPDATE scheduled_jobs SET envelope = ?, envelope_hash = NULL, envelope_approved_at = NULL WHERE id = ?", (json.dumps(envelope, ensure_ascii=False), job_id))
     audit.record("job_envelope", "admin", "asked", summary="amplop izin jadwal disimpan, menunggu persetujuan", detail={"job_id": job_id, "hash": status(job_id)["hash"]}, actor="user")
     return status(job_id)
@@ -180,7 +198,10 @@ def approve(job_id: str, expected_hash: str) -> Optional[dict[str, Any]]:
         raise EnvelopeError("The job changed since you reviewed it. Review it again.")
     from store import db as store_db
 
-    store_db.execute("UPDATE scheduled_jobs SET envelope_hash = ?, envelope_approved_at = ? WHERE id = ?", (current["hash"], store_db.now_iso(), job_id))
+    envelope = current["envelope"]
+    covered = all(folder_gate.covered(folder, access) for key, access in _FOLDER_KEYS for folder in envelope[key])
+    stored = (GATED if covered else "") + current["hash"]
+    store_db.execute("UPDATE scheduled_jobs SET envelope_hash = ?, envelope_approved_at = ? WHERE id = ?", (stored, store_db.now_iso(), job_id))
     audit.record("job_envelope", "admin", "approved", summary="amplop izin jadwal disetujui pemilik", detail={"job_id": job_id, "hash": current["hash"]}, actor="user")
     return status(job_id)
 
@@ -191,6 +212,30 @@ def clear(job_id: str) -> bool:
     db.execute("UPDATE scheduled_jobs SET envelope = NULL, envelope_hash = NULL, envelope_approved_at = NULL WHERE id = ?", (job_id,))
     audit.record("job_envelope", "admin", "denied", summary="amplop izin jadwal dihapus", detail={"job_id": job_id}, actor="user")
     return True
+
+
+# --- folder yang dicabut ------------------------------------------------------------------------------------------
+
+
+def revoke(folder: str) -> None:
+    """Folder izin dicabut atau dipersempit: buang dari SEMUA amplop (lama maupun baru), minta persetujuan ulang, dan beri tahu pemilik."""
+    removed = audit.normalize(folder)
+    for row in db.rows("SELECT id, name, envelope, team_id, bot_id FROM scheduled_jobs WHERE envelope IS NOT NULL"):
+        envelope = json.loads(row["envelope"])
+        dropped = []
+        for key, access in _FOLDER_KEYS:
+            keep = []
+            for item in envelope.get(key) or []:
+                overlaps = permissions._is_within(item, removed) or permissions._is_within(removed, item)
+                (dropped if overlaps and not folder_gate.covered(item, access) else keep).append(item)
+            envelope[key] = keep
+        if not dropped:
+            continue
+        db.execute("UPDATE scheduled_jobs SET envelope = ?, envelope_hash = NULL, envelope_approved_at = NULL WHERE id = ?", (json.dumps(envelope, ensure_ascii=False), row["id"]))
+        audit.record("job_envelope", "admin", "denied", summary="folder dicabut dibuang dari amplop jadwal", detail={"job_id": row["id"], "folders": dropped}, actor="system")
+        body = f"Removed from this schedule because access was taken away: {', '.join(dict.fromkeys(dropped))}. Review and approve the schedule again."
+        for channel in ("history", "desktop"):
+            job_store.add_notification(channel, "needs_approval", f"{row['name']}: needs approval again", body, row["id"], team_id=row["team_id"], bot_id=row["bot_id"])
 
 
 # --- usulan penambahan dari Inbox (8.4b) --------------------------------------------------------------------------
@@ -274,6 +319,7 @@ def propose_grant(job_id: str, tool: str, target: str, command: str = "") -> Opt
         for key, values in adds.items():
             merged[key] = list(merged[key]) + values
         envelope = validate(merged)
+        _require_allowed(envelope, saved)
     except (EnvelopeError, OSError, ValueError):
         return None
     if not any(adds.values()):
@@ -304,6 +350,11 @@ class RunEnvelope:
             return True
 
 
+def still_allowed(folders: list[str], access: str) -> tuple[str, ...]:
+    """Folder amplop yang MASIH di dalam folder izin: yang sudah dicabut tidak boleh terbuka lewat jadwal."""
+    return tuple(folder for folder in folders if folder_gate.covered(folder, access))
+
+
 def load_for_run(job: dict[str, Any]) -> Optional[RunEnvelope]:
     """Amplop aktif untuk run job ini, atau None (tidak ada, belum disetujui, atau isi job berubah sejak disetujui). Tidak pernah melempar."""
     try:
@@ -311,6 +362,8 @@ def load_for_run(job: dict[str, Any]) -> Optional[RunEnvelope]:
         if not current or not current["approved"] or current["envelope"] is None:
             return None
         envelope = current["envelope"]
+        if (_row(job["id"]).get("envelope_hash") or "").startswith(GATED):
+            envelope = {**envelope, "read_folders": still_allowed(envelope["read_folders"], "read"), "write_folders": still_allowed(envelope["write_folders"], "readwrite")}
         return RunEnvelope(
             job_id=job["id"],
             read_folders=tuple(envelope["read_folders"]),

@@ -64,6 +64,7 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `AGENT_SCHEDULER` | `on` | `off` mematikan scheduler tugas terjadwal |
 | `WORKS_TIMEZONE` | zona lokal mesin | Nama zona IANA untuk jadwal dan baris tanggal/jam di prompt (mis. `Asia/Jakarta`; butuh paket `tzdata` di Windows); nilai tak dikenal ditolak jadwal, di prompt jatuh ke zona OS |
 | `PORT` | `8000` | Port `python main.py`; bind selalu `127.0.0.1` (peluncur memilih port acak) |
+| `WORKS_FOLDER_CONFIRM_SECRET` | — | Diisi proses utama Electron saja: kunci HMAC bukti konfirmasi folder. Dibaca lalu dihapus dari environment saat start. Tanpa nilai ini, hanya `WORKS_DISABLE_LOCAL_ACCESS` (tes/pengembangan) yang melewati konfirmasi |
 | `WORKS_API_TOKEN` | — | Token sesi (wajib). Klien mengirim `Authorization: Bearer <token>`; tanpa token semua rute selain `/health` ditolak dan `python main.py` menolak berjalan |
 | `WORKS_PARENT_PID` | — | PID proses induk (diisi aplikasi desktop). Bila ada, backend memantaunya (`parent_watch.py`) dan keluar sendiri dalam ±2 detik setelah induk mati mendadak, supaya tidak jadi proses yatim. Kosong/bukan angka = tidak dipantau |
 | `WORKS_REMOTE_PORT` | `8765` | Port tetap listener remote di `127.0.0.1` (dipublikasikan `tailscale serve`; tidak pernah bind selain loopback). Di luar 1024-65535 dianggap bawaan |

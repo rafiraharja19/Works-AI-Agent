@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { CodeView } from "@/components/code-view";
 import { Button } from "@/components/ui/button";
 import { PathPicker } from "@/components/ui/path-picker";
@@ -12,6 +13,7 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { grantFolder } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
 import { Select } from "@/components/ui/select";
@@ -73,7 +75,12 @@ function FoldersCard() {
           <form
             onSubmit={async (event) => {
               event.preventDefault();
-              if (await run(() => foldersApi.add(path.trim(), access), "Folder allowed")) {
+              let added = false;
+              await run(async () => {
+                added = await grantFolder({ kind: "allowed", path: path.trim(), access });
+                if (added) toast.success("Folder allowed");
+              });
+              if (added) {
                 setPath("");
                 setAdding(false);
                 await refresh();
@@ -213,7 +220,7 @@ export function McpForm({ onDone }: { onDone: () => void }) {
           />
         </>
       )}
-      <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from the API keys tab; nothing else is passed to the server."}>
+      <Field className="sm:col-span-2" label="Environment secrets" hint={env.error ?? "One per line: NAME=secret:key_name. Values come from keys saved in Models & keys; nothing else is passed to the server."}>
         <textarea className={textareaClass} value={form.env} onChange={(e) => set("env", e.target.value)} spellCheck={false} aria-invalid={Boolean(env.error)} />
       </Field>
       <Field label="Trust" hint="“Ask” means every tool call needs your approval; “Read” lets read-only tools run on their own.">

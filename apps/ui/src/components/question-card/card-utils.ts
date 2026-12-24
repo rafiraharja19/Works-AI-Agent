@@ -16,6 +16,12 @@ const TOOL_TITLES: Record<string, string> = {
   coding_agent: "Run the coding agent",
 };
 
+/** Lingkup dialog untuk sebuah jawaban kartu izin; `null` = menolak (cermin `tools_local.approval_choice`). */
+export function approvalScope(value: string | undefined): "once" | "session" | null {
+  if (value === "approve" || value === "Allow once") return "once";
+  return value === "approve_session" || value === "Allow for this chat" ? "session" : null;
+}
+
 export function approvalTitle(tool?: string): string {
   return (tool && TOOL_TITLES[tool]) || "Allow this action?";
 }

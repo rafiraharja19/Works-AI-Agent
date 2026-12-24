@@ -3,8 +3,8 @@ import { BrandLogo } from "@/components/provider-logo";
 import { GoogleDriveIcon } from "@/components/files/google-drive-icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery, paneInput } from "@/components/settings/pane-form";
+import { Badge, FormRow, PaneCard, Row, inputClass, useAction } from "@/components/kit";
+import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
 import { ApiError, apiJson } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { setGoogleStatus } from "@/lib/files/google/status";
@@ -39,7 +39,7 @@ export type GoogleSettingsStatus = {
   };
 };
 
-const FIELD_INPUT = cn(paneInput, "font-mono text-footnote");
+const FIELD_INPUT = cn(inputClass, "font-mono text-footnote");
 
 function driveFieldError(error: unknown): { pickerKey?: string; appId?: string; message: string } {
   if (error instanceof ApiError) {
@@ -543,7 +543,7 @@ export function GoogleSection() {
                     <FormRow label="Folder name" description="Leave empty to save to My Drive root." htmlFor="google-folder-name">
                       <input
                         id="google-folder-name"
-                        className={paneInput}
+                        className={inputClass}
                         value={folderName}
                         onChange={(event) => setFolderName(event.target.value)}
                         placeholder="Works › Exports"

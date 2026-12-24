@@ -6,6 +6,7 @@ import steer_inbox
 from stream_runtime import run_in_executor_with_context
 import calc_model
 import coding_rules
+import response_profile
 import terse_style
 import style_stats
 import calc_tool
@@ -23,7 +24,7 @@ import side_proposals
 import work_mode
 import json
 import logging
-from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
+from account_memory import AccountMemory, drop_answer_length, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
 from store import audit, auto_continue as auto_continue_store, db
@@ -489,7 +490,16 @@ async def _stream_chat_response(
             }
         )
         # Kebiasaan ringkas terpelajar (Phase 145); incognito tidak membaca riwayat apa pun.
-        prefers_brief = False if incognito else await asyncio.to_thread(prefers_brief_for_user)
+        # 31c.4: ``policy.style`` sudah memuat Bot > Team > "Answer length"; permintaan di pesan ini menang.
+        account_length = None if incognito else await asyncio.to_thread(response_profile.account_length)
+        style_setting = policy.style if policy is not None else response_profile.resolve_answer_style(account_length=account_length)
+        answer_style = response_profile.resolve_answer_style(message, bot_style=style_setting)
+        if answer_style == "short":
+            prefers_brief = True
+        elif answer_style == "detailed" or account_length or incognito:
+            prefers_brief = False
+        else:
+            prefers_brief = await asyncio.to_thread(prefers_brief_for_user)
         route = classify_message(
             message=message,
             has_file=bool(file_refs),
@@ -594,6 +604,8 @@ async def _stream_chat_response(
         )
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
+        if account_length and response_profile.resolve_answer_style(account_length=account_length) != style_setting:
+            account_preferences_text = drop_answer_length(account_preferences_text)  # ditimpa Bot/Team
         recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
         caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text, bot_policy=policy)
         cur_ctx = run_context.current()
@@ -602,7 +614,7 @@ async def _stream_chat_response(
         plan_active = bool(effective_conv_id) and plan_mode.is_active(effective_conv_id)
         memory_used = bool(account_preferences_text.strip())
         rules_applied = bool(caps.local_tools)
-        terse_text = "" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message)
+        terse_text = "" if incognito or answer_style != "short" else await asyncio.to_thread(terse_style.block_for_turn, message)
         await asyncio.to_thread(style_stats.note_turn, terse_text=terse_text, rules_applied=rules_applied)  # 25.7: level gaya untuk usage_call_style
         try:
             bot_prompt_ctx = await asyncio.to_thread(
@@ -644,6 +656,7 @@ async def _stream_chat_response(
             web_search_available=web_search_configured(),
             coding_rules_text=coding_rules.block() if rules_applied else "",
             terse_text=terse_text,
+            answer_style=style_setting,
             bot_context=bot_prompt_ctx,
             global_memory_text=caps.memory_block,
             persona_text=caps.persona_block,

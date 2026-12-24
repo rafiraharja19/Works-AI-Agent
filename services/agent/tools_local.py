@@ -386,6 +386,7 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 
 OUTSIDE_TOOLS = ("list_dir", "read_file", "search_files", "view_image", "write_file", "edit", "apply_patch")
 OUTSIDE_WRITE_TOOLS = ("write_file", "edit", "apply_patch")
+OUTSIDE_ACTIONS = {"list_dir": "List the folder", "read_file": "Read the file", "search_files": "Search in", "view_image": "View the image", "write_file": "Write the file", "edit": "Edit the file", "apply_patch": "Change the files"}
 
 
 def _paths_of(name: str, args: dict[str, Any]) -> list[str]:
@@ -410,10 +411,10 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
         except PermissionDenied as inner:  # salah satu jalur terlarang: seluruh panggilan ditolak
             audit_event(name, "blocked", str(inner), {"path": item[:200]})
             return _error("permission_denied", str(inner))
-    action = {"list_dir": "List the folder", "read_file": "Read the file", "search_files": "Search in", "view_image": "View the image", "write_file": "Write the file", "edit": "Edit the file", "apply_patch": "Change the files"}[name]
+    action = OUTSIDE_ACTIONS[name]
     shown = outside or [exc.path]
     summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
-    preview = "These paths are not in an allowed folder:\n" + "\n".join(shown[:10]) + f"\n\nTool: {name}\n{_preview(str(args))}"
+    preview = "These paths are not in an allowed folder:\n" + "\n".join(shown) + f"\n\nTool: {name}\n{_preview(str(args))}"
     grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
     access = "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read"
     return request_approval("outside_access", {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}, summary, preview)
@@ -876,6 +877,7 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
     ]
     if tool == "outside_access":
         options[1]["description"] = "Allow this folder for this conversation until the app closes."
+    desktop_only = tool == "outside_access" or (tool == "move_files" and approval_policy.touches_outside(args))
     if approval_policy.is_browser_call(tool, args):  # browser (19.10a): izin sesi hanya per situs dan hanya di kartu yang memang boleh
         site = browser_control.grant_host_for(str(args.get("tool") or ""), args.get("arguments") or {})
         hide_session = not site
@@ -897,6 +899,8 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         "reason": approval_card.reason_for(approval.get("tier")),
         "expires_at": approval_card.expires_at(approval.get("asked_at"), approval_policy.timeout_seconds()),
     }
+    if desktop_only:
+        item["desktop_only"] = True  # paket B: disetujui hanya lewat dialog di komputer; kanal lain hanya bisa menolak
     tainted = run_context.tainted_by()
     if tainted:
         item["tainted_by"] = tainted  # UI menandai kartu dari giliran tercemar konten web (34.15)
@@ -1132,6 +1136,12 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
     if approval.get("args_sha") != _args_sha(tool, args):  # 26.1: yang dijalankan harus persis yang tampil di kartu; tanpa sidik = tolak
         audit_event(tool, "blocked", "hook_changed_after_approval: arguments differ from the approval card", None, actor="system")
         return _error("hook_changed_after_approval", "The arguments changed after the approval card was created, so the action was not run. Ask again if it is still needed.")
+    import folder_gate
+
+    scope = "session" if remember_for_session and tool == "outside_access" else "once"
+    if not folder_gate.card_confirmed(approval.get("pending_id"), approval, run_context.current().conversation_id, scope, consume=True):
+        audit_event(tool, "blocked", "denied: not confirmed on this computer", None, actor="system")
+        return _error("desktop_confirmation_required", "This needs approval on the user's computer, so the action was not run.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")
@@ -1423,9 +1433,10 @@ def _prepare_move(args: dict) -> dict:
     if error or plan is None:
         return error or _error("invalid_arguments", "The plan is not valid.")
     total = sum(source.stat().st_size for source, _ in plan)
-    lines = [f"{source} -> {dest}" for source, dest in plan[:40]]
-    if len(plan) > 40:
-        lines.append(f"... and {len(plan) - 40} more")
+    listed = len(plan) if outside else 40  # ke luar folder: semua pemindahan harus terbaca di kartu
+    lines = [f"{source} -> {dest}" for source, dest in plan[:listed]]
+    if len(plan) > listed:
+        lines.append(f"... and {len(plan) - listed} more")
     notes = []
     if outside:
         notes.append(f"{len(outside)} path(s) are outside your allowed folders (approving this card allows ONLY this move).")

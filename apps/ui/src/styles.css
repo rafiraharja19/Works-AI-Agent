@@ -206,14 +206,16 @@
   --duration-composer: 180ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spin: linear; /* putaran tanpa henti: kecepatan tetap (36.0h) */
   /* L7.2: `transition-colors`/`transition-opacity` tanpa durasi eksplisit memakai token, bukan 150 ms + kurva bawaan Tailwind. */
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
   /* Animasi sekitar (bukan transisi): durasi ada di token, bukan angka di tiap aturan. Pulse = skeleton (mockup pulse 1.2 dtk). */
   --duration-pulse: 1200ms;
-  --duration-lamp: 1100ms;
   --duration-blink: 1000ms;
   --duration-highlight: 1500ms;
+  --duration-status-attention: 2400ms;
+  --duration-status-spin: 1000ms;
   --animate-pulse: pulse var(--duration-pulse) ease-in-out infinite;
 
   /* Skala z-index (14b.6a, 4.8): komponen memakai z-(--z-nama), bukan angka (lint melarang z-<angka>). Urutan: base < raised < rail = sidechat < modal < menu < toast.
@@ -793,24 +795,161 @@ svg.lucide {
   animation: subagent-line-in var(--duration-base) var(--ease-standard);
 }
 
-@keyframes blink {
+/* Ikon status (36.0h, components/ui/status-icon.tsx): bentuk terisi, tanda di dalamnya sewarna latar baris. */
+.status-icon {
+  --status-row: var(--shell);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+}
+.hover\:bg-shell-hover:hover .status-icon {
+  --status-row: var(--shell-hover);
+}
+.hover\:bg-surface-2:hover .status-icon {
+  --status-row: var(--bg-elev-2);
+}
+.bg-shell-selected .status-icon {
+  --status-row: var(--shell-selected);
+}
+.status-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+.status-icon--badge-team,
+.status-icon--badge-bot {
+  position: absolute;
+  border-radius: var(--radius-full);
+  background: var(--status-row);
+}
+.status-icon--badge-team {
+  right: -0.3125rem;
+  bottom: -0.3125rem;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.status-icon--badge-team svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+.status-icon--badge-bot {
+  right: -0.375rem;
+  bottom: -0.375rem;
+}
+.status-icon--badge-bot svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+.status-icon--approval,
+.status-icon--question {
+  color: var(--status-warning-text);
+}
+.status-icon--failed {
+  color: var(--status-danger-text);
+}
+.status-icon--working {
+  color: var(--muted);
+}
+.status-icon--approval path,
+.status-icon--question circle,
+.status-icon--failed path:first-child {
+  fill: currentColor;
+}
+.status-icon--question path,
+.status-icon--failed path:not(:first-child) {
+  stroke: var(--status-row);
+  stroke-width: 2.6;
+}
+.status-icon__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--status-info-text);
+}
+.status-icon--working svg {
+  animation: status-spin var(--duration-status-spin) var(--ease-spin) infinite;
+}
+.status-icon--approval svg {
+  animation: status-hop var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--question svg {
+  animation: status-tilt var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--failed svg {
+  animation: status-shake var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--unread .status-icon__dot {
+  animation: status-beat var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--still:not(.status-icon--working) * {
+  animation: none;
+}
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes status-hop {
   0%,
+  18%,
+  36%,
   100% {
-    opacity: 1;
+    transform: none;
   }
-  50% {
-    opacity: 0.1;
+  9%,
+  27% {
+    transform: translateY(-3px) scale(1.12);
   }
 }
-
-.workspace-tab-working {
-  animation: blink var(--duration-pulse) ease-in-out infinite;
+@keyframes status-tilt {
+  0%,
+  36%,
+  100% {
+    transform: rotate(0deg);
+  }
+  7%,
+  21% {
+    transform: rotate(-20deg);
+  }
+  14%,
+  28% {
+    transform: rotate(20deg);
+  }
 }
-:root[data-motion="reduced"] .workspace-tab-working {
+@keyframes status-shake {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  5%,
+  17%,
+  29% {
+    transform: translateX(-2px);
+  }
+  11%,
+  23% {
+    transform: translateX(2px);
+  }
+}
+@keyframes status-beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.55);
+  }
+}
+/* Gerak dikurangi: semua diam, keadaan tetap terbaca dari bentuk. */
+:root[data-motion="reduced"] .status-icon * {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .workspace-tab-working {
+  :root:not([data-motion="full"]) .status-icon * {
     animation: none;
   }
 }
@@ -902,64 +1041,6 @@ svg.lucide {
   color: var(--bg) !important;
   background: var(--accent);
   border-color: var(--accent);
-}
-
-/* Lampu status percakapan di sidebar riwayat /bot. Dibedakan juga lewat bentuk (cincin kosong vs terisi), bukan warna saja. */
-.conv-lamp {
-  flex: none;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  box-sizing: border-box;
-  border-radius: var(--radius-full);
-}
-.conv-lamp--idle {
-  border: 1.5px solid var(--muted);
-}
-.conv-lamp--unread {
-  background: var(--status-success);
-}
-/* "Sedang bekerja" memakai spinner (conversation-status-dot.tsx), jadi tidak ada gaya lampu generating. */
-.conv-lamp--awaiting_input {
-  /* Varian teks: lebih gelap di terang, lebih terang di gelap, supaya titik tetap >= 3:1 saat kedip (N14b-90). */
-  background: var(--status-info-text);
-  animation: conv-lamp-blink var(--duration-lamp) ease-in-out infinite;
-}
-/* Judul percakapan menunggu input (L7.4): pudar 1 -> .45 -> 1. Reduced motion = judul statis (titik waiting tetap jadi penanda). */
-:root {
-  --title-fade-duration: 1200ms;
-}
-.title-fade {
-  animation: title-fade var(--title-fade-duration) ease-in-out infinite;
-}
-@keyframes title-fade {
-  50% {
-    opacity: 0.45;
-  }
-}
-:root[data-motion="reduced"] .title-fade {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .title-fade {
-    animation: none;
-  }
-}
-@keyframes conv-lamp-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.75;
-  }
-}
-:root[data-motion="reduced"] .conv-lamp--awaiting_input {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .conv-lamp--awaiting_input {
-    animation: none;
-  }
 }
 
 /* Archive List Item */
@@ -1852,43 +1933,6 @@ button:not(:disabled):active {
   }
 }
 
-/* Sinyal lintas Team (Fase 35.5d, mockup-tim-bot.html): perhatian oranye berkedip lembut, bekerja hijau halus. */
-@keyframes cross-team-attention-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px var(--status-warning-bg), 0 0 6px var(--status-warning);
-  }
-  50% {
-    box-shadow: 0 0 0 4px var(--status-warning-bg), 0 0 11px var(--status-warning);
-  }
-}
-@keyframes cross-team-working-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-.cross-team-dot--attention {
-  box-shadow: 0 0 0 2px var(--status-warning-bg);
-  animation: cross-team-attention-glow var(--duration-lamp) ease-in-out infinite;
-}
-.cross-team-dot--working {
-  animation: cross-team-working-pulse var(--duration-pulse) ease-in-out infinite;
-}
-:root[data-motion="reduced"] .cross-team-dot--attention,
-:root[data-motion="reduced"] .cross-team-dot--working {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .cross-team-dot--attention,
-  :root:not([data-motion="full"]) .cross-team-dot--working {
-    animation: none;
-  }
-}
-
 /* Kartu (works-design.md §4.1, K1/K2). Jarak 12 px judul-kartu dan kartu-kartu, 40 px antar kelompok: hanya di sini.
    Dibatasi ke isi Settings dan halaman Tasks/Knowledge, satu-satunya tempat PaneCard/PaneHeading dipakai.
    row-gap tanpa layer agar menang atas utilitas gap-*. */
@@ -1922,5 +1966,8 @@ button:not(:disabled):active {
 /* Tanpa layer: harus menang atas utilitas border-border pada baris. */
 .card-link:hover,
 .card-link:hover + * {
+  border-top-color: transparent;
+}
+.card-link:hover + ul > :first-child {
   border-top-color: transparent;
 }

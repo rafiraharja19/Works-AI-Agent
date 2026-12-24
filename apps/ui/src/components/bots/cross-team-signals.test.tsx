@@ -191,7 +191,7 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     const { unmount } = renderWithMiniRouter(<TeamList />);
 
     await waitFor(() => {
-      expect(document.querySelector('[data-team-row="coding"] [data-team-signal-dot="attention"]')).toBeTruthy();
+      expect(document.querySelector('[data-team-row="coding"] [data-team-signal-dot="question"]')).toBeTruthy();
       expect(document.querySelector('[data-team-row="video"] [data-team-signal-dot="unread"]')).toBeTruthy();
     });
 
@@ -199,6 +199,20 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     expect(document.querySelectorAll('[data-team-row="coding"] [data-team-signal-dot]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-team-row="video"] [data-team-signal-dot]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-team-row="umum"] [data-team-signal-dot]')).toHaveLength(0);
+
+    // 36.0h: lencana StatusIcon; saat Team terbuka ikon Team diam dan hanya ikon Bot yang bergerak.
+    const codingIcon = () => document.querySelector('[data-team-row="coding"] [data-team-signal-dot]')!;
+    expect(codingIcon().className).toContain("status-icon--badge-team");
+    expect(codingIcon().className).not.toContain("status-icon--still");
+    fireEvent.click(document.querySelector('[data-team-toggle="coding"]')!);
+    const botIcon = await waitFor(() => {
+      const icon = document.querySelector('[data-bot-row="bot-be"] [data-bot-signal-dot="question"]');
+      expect(icon).toBeTruthy();
+      return icon!;
+    });
+    expect(codingIcon().className).toContain("status-icon--still");
+    expect(botIcon.className).toContain("status-icon--badge-bot");
+    expect(botIcon.className).not.toContain("status-icon--still");
 
     // Klik bot Video -> pindah ruang kerja & hapus unread (klik profil Team hanya membuka pengaturan, 35.5b).
     fireEvent.click(document.querySelector('[data-team-toggle="video"]')!);
@@ -218,7 +232,7 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     // Rail mode shows dot on coding avatar
     renderWithMiniRouter(<TeamList rail />);
     await waitFor(() => {
-      expect(document.querySelector('[data-team-rail-item="coding"] [data-team-signal-dot="attention"]')).toBeTruthy();
+      expect(document.querySelector('[data-team-rail-item="coding"] [data-team-signal-dot="question"]')).toBeTruthy();
     });
   });
 
@@ -289,8 +303,13 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     await refreshConversationList();
     renderWithMiniRouter(<CrossTeamActivityPopover />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Activity, 1 waiting" }));
+    const trigger = await screen.findByRole("button", { name: "Activity, 1 has a question for you" });
+    expect(trigger.textContent).toBe("1");
+    expect(trigger.querySelector('[data-status="question"]')).toBeTruthy();
+    fireEvent.click(trigger);
     expect(await screen.findByRole("dialog", { name: "Activity" })).toBeTruthy();
+    expect((await screen.findByRole("button", { name: /Approve pytest run/ })).querySelector('[data-status="question"]')).toBeTruthy();
+    expect((await screen.findByRole("button", { name: /Render rough cut/ })).querySelector('[data-status="working"]')).toBeTruthy();
 
     // Stop running task in Video Creation without switching away from General
     fireEvent.click(await screen.findByRole("button", { name: /Render rough cut/ }));

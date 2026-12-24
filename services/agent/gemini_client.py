@@ -1645,7 +1645,7 @@ def resume_agentic_stream(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool"))):
                     approved_result = {"error": "execution_not_started", "message": "The action was not run because its start could not be recorded. Try again."}
                 else:
-                    approved_result = yield from tool_output.call(str(approval.get("tool")) if choice != "deny" else "", str(approval.get("call_id") or ""), lambda: tools_local.run_approval(approval, choice != "deny", remember_for_session=choice == "session", note=note))
+                    approved_result = yield from tool_output.call(str(approval.get("tool")) if choice != "deny" else "", str(approval.get("call_id") or ""), lambda: tools_local.run_approval({**approval, "pending_id": pending_id}, choice != "deny", remember_for_session=choice == "session", note=note))
                 if choice != "deny" and isinstance(approved_result, dict) and approved_result.get("error") != "execution_not_started":
                     pending_tool_calls.save_action_result(
                         pending_id, run_context.current().conversation_id, str(approval.get("tool")),

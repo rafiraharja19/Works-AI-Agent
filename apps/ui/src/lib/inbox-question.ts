@@ -3,7 +3,7 @@ import { apiJson } from "@/lib/api";
 import { sanitizeAskUserQuestions, type AskUserQuestionItem } from "@/lib/chat-sse";
 import type { InboxGrant, InboxItem } from "@/lib/inbox-api";
 
-type Pending = { pending_question: { id: string; questions: { question: string; multiSelect?: boolean; rank?: boolean; input_type?: string | null; tool?: string; options?: { label?: string }[] }[] } | null };
+type Pending = { pending_question: { id: string; questions: { question: string; multiSelect?: boolean; rank?: boolean; input_type?: string | null; tool?: string; desktop_only?: boolean; options?: { id?: string; label?: string }[] }[] } | null };
 export type QuestionChoices = { pendingId: string; question: string; options: { label: string }[] };
 
 /** I-05: bacaan sama dengan chat (`pending-question`); hanya pertanyaan satu pilihan murni yang dijawab di Inbox, selebihnya tetap lewat "Open chat". */
@@ -11,7 +11,8 @@ export function pickChoices(data: Pending | undefined): QuestionChoices | null {
   const pending = data?.pending_question;
   const [only] = pending?.questions ?? [];
   if (!pending || pending.questions.length !== 1 || !only || only.multiSelect || only.rank || only.input_type || only.tool === "request_secret") return null;
-  const options = (only.options ?? []).filter((option): option is { label: string } => Boolean(option.label));
+  // Kartu akses di luar folder disetujui lewat kartunya di chat (dialog komputer); dari Inbox hanya bisa ditolak.
+  const options = (only.options ?? []).filter((option): option is { id?: string; label: string } => Boolean(option.label) && (!only.desktop_only || option.id === "deny"));
   return options.length ? { pendingId: pending.id, question: only.question, options } : null;
 }
 
