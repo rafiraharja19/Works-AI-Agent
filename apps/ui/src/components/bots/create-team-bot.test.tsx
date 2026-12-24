@@ -265,6 +265,35 @@ describe("CreateBotModal", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("keeps every field and the chosen Team through the template step and Back", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [makeTeam({ id: "umum", name: "General", is_default: true }), makeTeam({ id: "video", name: "Video Creation" })] },
+      "GET /api/bot-templates": { teams: [], bots: [] },
+    });
+    renderWithApp(<CreateBotModal open onOpenChange={vi.fn()} initialTeamId="umum" />, "/chat");
+    fireEvent.change(await screen.findByLabelText("Bot name"), { target: { value: "Narrator" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Writer" } });
+    fireEvent.change(screen.getByLabelText("Short role description"), { target: { value: "Outlines." } });
+    fireEvent.click(screen.getByRole("button", { name: "Orange" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Inherit team policy" }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Use a template/ }));
+    expect(screen.getByRole("dialog", { name: "Choose a template" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "Team" }));
+    fireEvent.click(screen.getByRole("option", { name: "Video Creation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByRole("dialog", { name: "New bot in Video Creation" })).toBeTruthy();
+    expect((screen.getByLabelText("Bot name") as HTMLInputElement).value).toBe("Narrator");
+    expect((screen.getByLabelText("Role") as HTMLInputElement).value).toBe("Writer");
+    expect((screen.getByLabelText("Short role description") as HTMLTextAreaElement).value).toBe("Outlines.");
+    expect(screen.getByRole("button", { name: "Orange" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Inherit team policy" }).getAttribute("aria-checked")).toBe("false");
+    expect(calls.some((call) => call.key.startsWith("POST"))).toBe(false);
+  });
+
   it("shows friendly inline error when bot creation fails", async () => {
     const onOpenChange = vi.fn();
     stubBackend({
