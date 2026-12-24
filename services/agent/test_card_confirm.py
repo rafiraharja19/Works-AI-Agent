@@ -208,6 +208,29 @@ class ProofTest(Base):
         approval = self.card("move_files", {"moves": moves})
         self.assertIn("f59.txt", approval["question"]["questions"][0]["detail"]["text"])
 
+    def test_folder_revoked_after_the_confirmation_stops_the_whole_action(self):
+        # N1: jalur "di dalam" hanya dihitung di dialog; bila sekarang di luar, tidak ada yang ditulis.
+        extra = self.root / "extra"
+        extra.mkdir()
+        inner, outer = extra / "in.txt", self.outside / "out.txt"
+        for name in ("apply_patch", "move_files"):
+            with self.subTest(name):
+                audit.add_folder(str(extra), "readwrite")
+                self.cid = db.insert("conversations", {"origin_channel": "desktop"})["id"]  # satu kartu tertunda per percakapan
+                self.set_context()
+                for path in (inner, outer):
+                    path.write_text("a", encoding="utf-8")
+                if name == "apply_patch":
+                    args = {"changes": [{"path": str(path), "old_text": "a", "new_text": "b"} for path in (inner, outer)]}
+                else:
+                    args = {"moves": [{"from": str(inner), "to": str(extra / "moved.txt")}, {"from": str(outer), "to": str(self.work / "out.txt")}]}
+                approval = self.card(name, args)
+                pending_id = self.save(approval)
+                self.assertEqual(self.confirm(pending_id).status_code, 200)
+                self.assertTrue(audit.remove_folder(str(extra)))
+                self.assertEqual(self.run_card(approval, pending_id).get("error"), "desktop_confirmation_required")
+                self.assertEqual([path.read_text(encoding="utf-8") for path in (inner, outer)], ["a", "a"])
+
     def test_other_cards_are_unchanged(self):
         approval = self.card("write_file", {"path": str(self.work / "dalam.txt"), "content": "x"})
         self.assertNotIn("desktop_only", approval["question"]["questions"][0])
