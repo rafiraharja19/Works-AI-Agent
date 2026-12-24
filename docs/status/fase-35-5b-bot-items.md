@@ -2,38 +2,36 @@
 
 Branch `fase-35-5b-bot-items`, PR #1083 ke `main`. Worker tidak me-merge.
 
-## Keadaan (2026-12-24, sesudah sesi 1b)
+## Keadaan (2026-12-24, sesudah sesi 1c)
 
 Sudah jadi:
 - Backend: migrasi `0091_bot_items.sql` (0090 dipakai `cli_engine_sessions`), store, tool `bot_item`, router, antrean per Bot, `POST /api/bots/{bot_id}/conversation`. Keputusan K1–K14 di `docs/design/rencana-tim-bot.md`.
-- UI: angka di baris Boss, antrean di atas composer, layar awal Boss.
-- UI: jendela Activity mengambang (AC-1 sampai AC-7), commit `069aff11`. Isinya di `cross-team-activity-popover.tsx`; detail Item dipindah ke `activity-item-detail.tsx` dan dipakai juga oleh sidebar lama.
-- origin/main digabung sampai #1114 (`ef6225a6`). Sesudah itu main bertambah #1116 dan #1117 (dokumen saja); merge-tree bersih.
+- UI: jendela Activity mengambang (AC-1 sampai AC-7) di `cross-team-activity-popover.tsx`, radius 14 px, tanda Team muted tampil lagi.
+- UI: sidebar Items dihapus beserta kode, tes, dan teksnya; panel kanan hanya berisi kartu sesi. Angka di baris Boss tetap. Antrean di atas composer dan layar awal Boss tetap.
+- Perbaikan yang ditemukan dari screenshot: judul "Activity" terhimpit sampai tak terlihat oleh `w-full` menu Team, dan jendela menempel ke tepi bawah (`15c3f3cc`).
+- Skrip Electron `35-5b-bot-items-interaksi.mjs` ditulis ulang untuk jendela Activity.
 
-Verifikasi sesi 1b (lokal): 9 berkas Vitest 239/239 (`activity-window`, `cross-team-signals`, `bot-items`, `team-list`, `tabs-toolbar`, `text-sweep`, `design-tokens`, `arbitrary-sizes`, `primary-buttons`); `tsc --noEmit` exit 0; eslint berkas yang diubah 0 galat, 5 peringatan `react-refresh`; build UI exit 0. Backend tidak berubah, jadi suite backend tidak dijalankan. Electron tidak dijalankan.
+Bukti "semua jenis tab": `routes/chat.tsx` (`renderPaneActions`, `showActivity = isTopRow && isRightEdge`) tidak bergantung pada jenis tab, dan `workspace-split-view.tsx` meneruskan `actions` ke `WorkspaceTabBar` setiap pane. Berkasnya tidak diubah. Terminal diuji di Electron; browser tidak (menurut kode, `OVERLAY_SELECTOR` di `browser-tab-pane.tsx` mencakup `role=dialog`, jadi tampilan native disembunyikan saat jendela terbuka).
 
-`text-sweep` diberi satu pengecualian beralasan: label asal `Agent` (mockup disetujui).
+Verifikasi sesi 1c (lokal):
+- 11 berkas Vitest 248/248 (`--maxWorkers=2`), termasuk `text-sweep`, `design-tokens`, `arbitrary-sizes`, `primary-buttons`.
+- `npm run typecheck -w @works/ui` exit 0; eslint berkas yang diubah 0 galat, 7 peringatan `react-refresh`; build UI exit 0.
+- Electron: run pertama 94/94, sesudah perbaikan judul 95/95; Stop menahan antrean 10/10; 0 galat konsol.
+- Backend tidak berubah di sesi ini, jadi suite backend diserahkan ke CI.
 
-Beda dari mockup / belum dibuktikan:
-- Radius memakai `rounded-xl` (12px, mockup 14); bayangan memakai token `shadow-window`, bukan `0 16px 48px .45`; kotak jawaban memakai `bg-surface`, warnanya belum dibandingkan dengan #2a2a2a/#f5f5f5.
-- Indikator muted/quiet hours hilang bersama kepala grup Team (mockup tidak menggambarnya).
+Screenshot untuk persetujuan pemilik (tidak di-commit): `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/activity-gelap.png` dan `activity-terang.png`. PNG dan `hasil.json` di `docs/design/screenshots/35-5b-bot-items/` BASI (masih menampilkan sidebar Items); hapus atau ambil ulang sebelum merge.
+
+Beda dari mockup:
+- Bayangan memakai token `shadow-window` (`0 20px 48px .28` + garis 1px), bukan `0 16px 48px .45`.
+- Warna jendela dan kotak jawaban memakai token `popover`/`surface`; nilai hex tidak dibandingkan dengan #171717/#2a2a2a/#fff/#f5f5f5.
+- Jendela berlabuh di bawah tombolnya, bukan tepat 12 px dari tepi kanan (ruang kontrol judul Windows).
 - Item diambil per Team (3 dtk saat terbuka, 10 dtk tertutup); belum ada endpoint lintas Team.
-- Jendela hanya dipasang di route chat (semua jenis tab workspace), bukan di route lain.
-- Escape dan klik di luar mengandalkan Radix, tanpa tes. Menu Team tidak digerakkan di tes (hanya labelnya).
-- Tampilan browser native Electron mungkin menutupi popover; periksa di Electron.
+- Jendela dipasang di route chat (semua jenis tab workspace), bukan di route lain.
+- Bagian Done menumpuk banyak baris "Chat task" (perilaku sinyal lintas Team yang sudah ada).
 
-## Sisa: hapus sidebar Items (belum dimulai)
-
-Keputusan pemilik: sidebar Items di chat Boss DIHAPUS. Panel kanan hanya berisi kartu sesi. Tes ditulis dulu.
-- Hapus kode, tes, dan teks yang tidak dipakai: `lib/bot-items-panel.ts`, `BotItemsPanel`, `useBossItems`, `ITEMS_RAIL_WIDTH_PX` (`inspector/session-rail.tsx`), `needYou`/`toggleItemsPanel` di `chat-pane-content.tsx`, prop `needYou` di `chat-toolbar-actions.tsx`, `bot-first-screen.tsx`.
-- Di `bot-items.test.tsx`: hapus describe `BotItemsPanel` dan "Items sidebar in the Boss chat"; pertahankan tes `BotQueuePanel`, `drainBotQueue`, dan angka baris Boss.
-- Angka di baris Boss tetap: `BossNeedsYou` di `team-list.tsx` memakai `useBotItems` dan `countNeedsYou`.
-- Baris Lampiran A `works-design.md` tentang sidebar Items perlu ditandai digantikan AC.
-
-## Sesi 2 dan 3
-- Skrip Electron: `35-5b-bot-items-interaksi.mjs` masih menguji sidebar Items; tulis ulang untuk jendela Activity. Belum dijalankan sesudah merge. `MINIMIZE_SECONDS` mengukur antrean saat jendela diminimalkan; hasilnya belum dicatat.
-- Screenshot diambil ulang ke `docs/design/screenshots/35-5b-bot-items/` (yang lama sebelum gaya baru).
-- Badan PR (checklist works-design §13, keputusan tool, audit keamanan, beda dari mockup), kawal `ci-ok`.
+## Sisa
+- Persetujuan screenshot oleh pemilik, lalu merge oleh pemilik.
+- `MINIMIZE_SECONDS` (antrean saat jendela diminimalkan) tidak dijalankan.
 
 ## Catatan untuk PR
 - Teks antrean tertahan: "The queue is paused; nothing was lost." (Stop dan restart juga menahan).
