@@ -4,10 +4,11 @@ Branch `t3-tasks` (dasar `main` 2b647ff7). Acuan: `docs/design/audit-navigasi-ha
 
 ## Status (2026-12-24)
 
-- Butir 1 selesai: commit `34b3bbd0`. `origin/main` (`1bdb9ceb`) sudah di-merge (`c52fc86c`).
-- Butir 2 selesai (commit sesudah merge itu).
-- Butir 3 belum dikerjakan. Compact pertama terjadi di tengah butir 2, sehingga aturan berhenti diterapkan.
-- Belum ada PR, CI, Electron, dan screenshot (sesi 2).
+- Butir 1 selesai: tautan masuk diarahkan di `d42a152b`; `origin/main` sudah di-merge (`d814f9ef`).
+- Butir 2 selesai; PR [#1119](https://github.com/rafiraharja19/Works-AI-Agent/pull/1119) ke `main`.
+- Butir 3 selesai: perbaikan jarak `55a07ef2`, screenshot sudah dirakit.
+- Butir 4 belum dikerjakan (lihat Serah terima). Compact pertama terjadi sebelum ada suntingan atau skrip yang dijalankan.
+- Butir 5: `ci-ok` pada SHA terakhir dilaporkan lewat `worker_done`. JANGAN merge.
 
 ## Butir 2: yang ada sekarang
 
@@ -53,22 +54,29 @@ Branch `t3-tasks` (dasar `main` 2b647ff7). Acuan: `docs/design/audit-navigasi-ha
 | `npm run build -w @works/ui` | berhasil; hanya peringatan ukuran chunk |
 | Suite penuh, CI, Electron, screenshot | tidak dijalankan |
 
-## Sisa pekerjaan
+## Butir 3: screenshot Electron
 
-### Butir 3: tautan masuk (hasil pencarian)
+Data contoh di `WORKS_DATA_DIR` sementara. 14 gambar: daftar, rincian jadwal, editor Workflow, tambah pengingat, Activity, Audit log (1280 px), dan daftar 720 px; gelap dan terang.
 
-| Berkas | Isi sekarang |
+- Lembar (tidak di-commit): `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tasks-gelap.png` dan `tasks-terang.png`.
+- Pemeriksaan DOM: tidak ada tombol tab atau luapan horizontal; jarak kelompok daftar 40 px. Sebagian gambar diperiksa dengan mata, bukan keempat belas satu per satu.
+- Diperbaiki: halaman rincian jadwal punya jarak 20 px sebelum "Edit ..." dan "Permissions", kini sama dengan yang lain (`55a07ef2`).
+- Beda dengan mockup, tidak diubah: form punya tombol Cancel/Close dan kolom lebih banyak; halaman rincian tanpa h1 (hanya jejak).
+- Sesudah perbaikan: Vitest `tasks.test.tsx`, `components/tasks`, `pages.test.tsx` 56 lulus; typecheck bersih; ESLint 0 galat, 1 peringatan; build berhasil. `text-sweep`, `primary-buttons`, `design-tokens` tidak diulang lokal (CI).
+
+## Serah terima: butir 4
+
+Sesuaikan skrip `apps/desktop/test` yang memakai alamat atau tab lama, jalankan satu per satu. Kegagalan yang juga terjadi di `main` dicatat saja. Alamat lama masih dialihkan, jadi yang pasti patah hanya pemeriksaan tombol tab, grup "Task sections", dan cari di halaman utama. Belum ada skrip yang dijalankan.
+
+| Skrip (nomor baris) | Isi lama |
 |---|---|
-| `apps/ui/src/components/app-sidebar.tsx:229` | `search={{ tab: "scheduled" }}` |
-| `apps/ui/src/lib/desktop-commands.ts:43` | `tab: "scheduled"` |
-| `apps/ui/src/components/inbox-page.tsx:33` | `link.tab ?? "scheduled"` |
-| `apps/ui/src/components/inspector/subagents-card.tsx:118` | `#/tasks` |
-| `apps/ui/src/components/bots/cross-team-activity-popover.tsx:144,329` | `tab: "activity"` (wilayah PR #1083) |
-| `apps/desktop/src/main.mjs:639` | `#/tasks?tab=notifications` (diuji `units.test.mjs:250`) |
-| `apps/desktop/src/main.mjs:822` | `#/tasks?tab=activity` |
+| `l4-7a-tasks-activity-interaksi.mjs` (57, 61, 73) | radio "Task sections" |
+| `l4-7b-workflow-audit-interaksi.mjs` (76, 101), `l4-7c-activity-chip-cari-interaksi.mjs` (65) | tab lama |
+| `l3-7c-cari-tasks-interaksi.mjs` (96, 111, 121) | cari di halaman utama (sudah dihapus, keputusan 1) |
+| `p11-2t0-fondasi-interaksi.mjs` (96, 97, 131), `p11-2t1-tasks-interaksi.mjs` (82-86), `p11-2y-judul-kartu-interaksi.mjs` (88-90) | tab lama |
+| `adopsi-17c-interaksi.mjs` (152, 187) | `openTab("#/tasks", "Reminders" / "Scheduled")` |
+| `29-2-kontrol-pilihan-interaksi.mjs` (117) | `?tab=activity`, radiogroup "Filter activity" |
+| `22u-checkbox-interaksi.mjs` (65), `full-access-31d2-interaksi.mjs` (244) | `?tab=scheduled`, lalu klik "New scheduled task" |
+| `32-7-sapuan-teks-interaksi.mjs` (68), `desain-e1-interaksi.mjs` (171), `desain-e2-interaksi.mjs` (189), `e2e.mjs` (172) | `?tab=...` hanya untuk membuka layar |
 
-Indeks Settings, Search, dan kartu chat belum diperiksa tersendiri; pencarian hanya mencakup pola alamat `/tasks`.
-
-Skrip Electron di `apps/desktop/test/` masih memakai `?tab=` dan grup "Task sections" (antara lain `l4-7a`, `l4-7b`, `l4-7c`, `l3-7c`, `p11-2t1`, `adopsi-17c`); sesi 2 perlu menyesuaikannya.
-
-Tautan di atas masih berfungsi karena alamat lama dialihkan. `search={{ tab: ... }}` masih lolos typecheck karena `tab` masih diterima rute `/tasks`.
+`g2-menu`, `p27`, dan `ui-sweep-scenarios` memakai `#/tasks` polos.
