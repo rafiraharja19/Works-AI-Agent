@@ -1,10 +1,64 @@
-# 37.3 izin satu pintu mesin CLI: serah terima sesi 3 (2026-12-23)
+# 37.3 izin satu pintu mesin CLI: serah terima (2026-12-24)
 
-- Status: sesi 4a-3 selesai (hook proyek saat tersambung, butir 6, uji nyata). Sisa: sesi "percaya per folder", sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
-- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `14245c2e`. PR belum dibuka.
+- Status: backend "percaya per folder", aturan berkas rahasia untuk shell, dan `PowerShell` = `Bash` selesai. Sisa: UI dialog percaya, sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
+- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `dc9b95ca`. PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+
+## Sesi percaya per folder dan shell (2026-12-24, tanpa panggilan model)
+
+### Verifikasi: satu tahap belum jalan (sesi berhenti di batas 2 kali compact)
+
+- Lulus, sebelum langkah 4 (`PowerShell`): `test_project_trust`, `test_cli_permissions`, `test_cli_cards`, `test_cli_engine`, `test_claude_engine`, `test_remote_access`, `test_route_inventory`, `test_docs_sync` (222 tes).
+- Lulus, sesudah langkah 4: `PowerShellTests` dan `test_approval_policy` (32 tes).
+- Belum dijalankan pada pohon akhir: semua suite di atas, plus `test_engine_turn`, `test_full_access`, `test_bot_policy`, `test_run_manager` (empat ini tidak dijalankan sama sekali di sesi ini). Jalankan `test_approval_policy` sebelum `test_auto_mode` (urutan abjad); urutan sebaliknya menggagalkan satu tes.
+- Tes bentuk jawaban `GET` (status, items, env) ditulis bersama implementasinya, tidak dilihat gagal lebih dulu.
+
+### Percaya per folder (backend)
+
+- Disimpan di `app_settings` kunci `engine.trusted_folders` (`{jalur kanonik: sha256}`). Rute pengaturan umum tidak bisa menulisnya.
+- Keputusan di `project_hooks.blocked(cwd)`: folder bertemuan boleh bila sidiknya sama dengan yang tersimpan. Itu membuka `setting_sources` `user`, `project`, `local` dan tool bawaan. `ConfigChange` dan penolakan tulisan `.claude/settings*.json` tetap. Kunci sesi CLI memuat sidik, jadi perubahan atau pencabutan memulai sesi baru.
+- Berkas settings yang tidak terbaca, terlalu besar, atau bukan objek JSON tidak bisa dipercaya.
+- Pemberian dan pencabutan dicatat di audit (`project_trust`, `admin`).
+
+### Jawaban rute untuk sesi UI
+
+`GET|PUT|DELETE /api/conversations/{conversation_id}/project-trust`; hanya desktop (token lokal). `PUT` berbadan `{"sha256": "..."}` dari `GET`. Ketiganya menjawab:
+
+```json
+{"folder": "D:\\proyek", "status": "untrusted | trusted | changed", "trustable": true, "sha256": "...",
+ "findings": ["..."],
+ "items": [{"file": ".claude/settings.json", "kind": "hook", "name": "PreToolUse", "matcher": "Bash", "command": "a.sh"},
+           {"file": ".claude/settings.json", "kind": "setting", "name": "env", "matcher": null, "command": null}],
+ "env": ["API_KEY"],
+ "files": [{"name": ".claude/settings.json", "content": "{...}", "truncated": false, "readable": true}]}
+```
+
+- `items`: `kind` `hook` = kapan jalannya (`name`, `matcher`) dan `command`; `kind` `setting` = kunci lain yang membuat folder ditanya (`command` hanya untuk `apiKeyHelper`).
+- `env`: nama variabel saja. Di `files` setiap nilai `env` menjadi `***`, dan isinya disusun ulang dari JSON (bukan byte asli), dipotong di 20.000 karakter (`truncated`). `readable: false` = isi tidak ditampilkan dan folder tidak bisa dipercaya.
+- Galat: 403 `desktop_only`, 404 `conversation_not_found`, 409 `settings_changed` (muat ulang lalu tanya lagi), 409 `cannot_trust`.
+- `folder` kosong atau tanpa temuan: tidak ada yang perlu ditanya (`items` kosong).
+
+### Perintah shell dan berkas rahasia
+
+`Bash` dan `PowerShell` yang menyebut berkas rahasia (menurut aturan nama berkas rahasia): selalu kartu sekali jalan (summary menyebutnya), ditolak di Full access dan di kanal tanpa kartu.
+
+Batas: ini pencocokan teks. Variabel, wildcard (`cat .e*`, `cat *`), skrip, dan perintah lain yang membuka berkasnya sendiri lolos. Kata seperti `secret` di pesan commit ikut berkartu. Folder terproteksi tidak dicocokkan di teks perintah. Tool shell milik Works tidak dicakup.
+
+### `PowerShell` sama dengan `Bash`
+
+- Masuk `permissions.LOCAL_TOOLS`: tidak lagi menandai giliran "isi luar".
+- Sintaks yang tidak dipahami pengurai (backtick, `$` selain `$null/$true/$false`, `( ) { } [ ] @ # , %`, kutip tipografis, en/em dash, kutip tak berpasangan, `iex`, `Start-Process`, alias baru, dot-source, shell lain) = kartu tanpa izin sesi di Manual dan Auto, ditolak di Full access.
+- Blocklist (bersama, jadi juga untuk tool shell Works) kini mengenali `-rec`, `-Recurse:$true`, `-Path:C:\`, dan `~\`; sebelumnya lolos.
+- Batas yang tersisa: pipa (`Get-ChildItem C:\ | Remove-Item -Recurse`, `| ForEach-Object Delete`) tidak dikenali blocklist, sama seperti `find / | xargs rm` di Bash. `Format-Volume` dan `Clear-Disk` belum ada di blocklist. Skrip `.ps1` tidak diperiksa isinya.
+
+### Batas percaya per folder
+
+- Skrip yang dipanggil hook tidak ikut sidik.
+- Sesi yang sedang berjalan baru melihat pencabutan di alat berikutnya; hook `Stop` atau `SessionEnd` folder itu masih bisa jalan saat sesi ditutup.
+- Shell agen berjalan sebagai user yang sama, jadi token API lokal bukan sandbox.
+- Dipercaya juga berarti `CLAUDE.md`, skill, dan `permissions` proyek dimuat.
 
 ## Sesi 4a-3: hook saat tersambung, pencarian CLI, uji nyata (2026-12-24)
 
@@ -28,31 +82,6 @@
 - Konfigurasi user pemilik ikut berlaku (gaya jawaban plugin terlihat di balasan), sesuai keputusan 4.
 - Belum diuji: aplikasi dan UI (mesin tidak didaftarkan), Stop, resume, mode Auto dan Full access dengan CLI asli.
 - Sisa di komputer: gladi pertama (API tiruan, gagal masuk) menulis tiga folder `C--Users-user-AppData-Local-Temp-w373-real-4r7jqmvw-*` di `~/.claude/projects`. Tidak dihapus. Panggilan nyata memakai `--no-session-persistence` (hanya di skrip uji).
-
-### Batas: aturan berkas rahasia tidak mencakup shell (tidak diperbaiki di sini)
-
-Diukur dengan penangan asli (`cat .env`, `head -n 1 .env`, `Get-Content .env`, `cat server.pem`):
-
-- Manual (berkartu): kartu shell biasa, tanpa peringatan rahasia. Sesudah disetujui, isi berkas sampai ke model.
-- Plan: ditolak.
-- Auto: bila model ringan menilai berisiko rendah, `cat .env` dan `cat server.pem` jalan TANPA kartu (diuji dengan penilaian tiruan `low`; penilaian model asli tidak diuji). Berisiko tinggi: kartu.
-- Full access: `cat` dan `head` jalan TANPA kartu, padahal tool `Read` atas berkas yang sama ditolak. `Get-Content` lewat tool `PowerShell` ditolak (lihat temuan di bawah), bukan karena aturan rahasia.
-
-### Temuan: `PowerShell` dihitung sebagai isi luar
-
-`permissions.LOCAL_TOOLS` memuat `Bash` tetapi tidak `PowerShell`, jadi setiap panggilan `PowerShell` menandai giliran "isi luar": di Full access ditolak, di Auto selalu kartu. Arahnya lebih ketat; tidak diubah karena melonggarkannya keputusan keamanan.
-
-## Rancangan sesi "percaya per folder" (belum ditulis)
-
-- Simpan: satu baris `app_settings`, kunci `engine.trusted_folders`, JSON `{jalur kanonik (audit.normalize): sha256}`. Tanpa migrasi. Kunci ini tidak masuk `DEFAULTS`, jadi rute pengaturan umum tidak bisa menulisnya.
-- Keputusan tetap di satu fungsi: `project_hooks.blocked(cwd)` mengembalikan `None` bila sidik dari `find(cwd)` sama dengan yang tersimpan. Itu membuka `setting_sources` proyek dan tool bawaan sekaligus. `ConfigChange` dan penolakan tulisan settings tetap. Sidik berubah = belum dipercaya lagi.
-- Rute (desktop saja, token akses lokal wajib):
-  - `GET /api/conversations/{id}/project-trust` mengembalikan `{folder, findings, files, sha256, trusted}`; `files` = isi kedua berkas settings (dipotong), supaya perintahnya terbaca.
-  - `PUT` pada jalur yang sama dengan `{sha256}`; server menghitung ulang dan menjawab 409 bila berbeda. Folder diambil dari percakapan di server, bukan dari klien.
-  - `DELETE` mencabut percaya.
-- Dialog desktop (bukan kartu chat): judul "Trust this folder?", jalur folder, daftar temuan, isi berkas, peringatan "These commands run on your computer without approval cards." Tombol "Trust folder" dan "Not now" (bawaan). Ditanya sebelum giliran pertama di folder itu; "Not now" = chat jalan tanpa setting proyek dan tanpa tool bawaan.
-- Penjawab: hanya pemilik di aplikasi desktop. Web Remote tidak boleh (rute tidak masuk `remote_access.ALLOWED`, ditambah tes); Telegram, WhatsApp, email tidak mendapat kartu atau perintah untuk ini; agen tidak punya tool untuk itu.
-- Batas yang perlu disebut: skrip yang dipanggil hook tidak ikut sidik; shell agen berjalan sebagai user yang sama, jadi perlindungan token API lokal bukan sandbox.
 
 ## Sesi 4a-2: penjaga `PreToolUse` dan pemeriksa hook proyek (2026-12-24)
 
@@ -79,7 +108,6 @@ Hook proyek tetap jalan saat sesi tersambung walau tool bawaan mati. Terbukti de
 
 - Tidak ada panggilan model nyata. Aplikasi dan UI tidak dijalankan.
 - Tool `Bash` tidak tersedia di uji ini ("No such tool available: Bash", Git Bash tidak ketemu oleh CLI): butir 6. Jalur Bash hanya diuji dengan tiruan.
-- Aturan berkas rahasia hanya untuk tool berkas. `cat .env` lewat shell hanya melewati aturan shell biasa.
 - Penolakan tulisan settings lewat shell hanya pencocokan teks; tool berkas MCP Works tidak dicakup.
 - Hook tingkat user tetap paralel dan bisa menulis ulang input (contoh: rtk).
 - Folder yang hook-nya dihapus di tengah sesi tetap tanpa tool sampai sesi itu berakhir.
@@ -144,7 +172,7 @@ Skrip percobaan ada di scratchpad sesi lama (bisa hilang): `probe2/fake_api.py`,
 
 ### Pekerjaan berikutnya sebelum PR
 
-Sesi "percaya per folder": tampilkan daftar hook folder, simpan pilihan percaya beserta sidiknya, tanya lagi bila sidik berubah.
+UI dialog "Trust this folder?" (backend sudah ada, lihat bagian atas).
 
 ## Yang sudah ada
 

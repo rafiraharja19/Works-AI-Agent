@@ -645,6 +645,85 @@ class SecretShellTests(Case):
         self.assertEqual((await self.run_tool("Bash", {"command": "cat .env"}), self.cards), ("deny", []))
 
 
+class PowerShellTests(Case):
+    """PowerShell mesin CLI sama dengan Bash (keputusan pemilik 2026-12-24); sintaks yang tidak bisa diperiksa: kartu, atau tolak di Full access."""
+
+    OPAQUE = ("rm -r $t", "Get-Content $p", "gc ('.e'+'nv')", "gci | % { rm $_ }", "iex 'Get-ChildItem'", "Invoke-Expression x", "& { ls }",
+              "[IO.File]::ReadAllText('a')", "rm C:\\kerja\\a,C:\\kerja\\b", ". .\\x.ps1", "Start-Process notepad", "start notepad",
+              "powershell -enc ZQBjAGgAbwA=", "cmd /c dir", "echo a `\n b", "Remove-Item \u2013Recurse x", "echo \u2018a\u2019", "echo 'belum ditutup",
+              "ls # komentar", "echo x --% y", "Set-Alias x rm", 'echo "$(ls)"')
+    PLAIN = ("echo hi", "Get-ChildItem", "git status 2>$null", "git log -1 2>&1", 'git commit -m "a, b (c)"', "echo 'cost $5'", "npm test && echo ok")
+
+    def mode(self, mode: str) -> None:
+        work_mode.set_mode(self.conversation, mode)
+        if mode == "full_access":
+            run_context.current().outcome[work_mode.TURN_MODE_KEY] = mode
+
+    async def shell(self, command: str, name: str = "PowerShell", cwd: Path | None = None) -> str:
+        return await self.run_tool(name, {"command": command}, cwd=cwd, kind="shell")
+
+    async def test_it_is_no_longer_outside_content(self) -> None:
+        self.mode("full_access")
+        for name, command in (("PowerShell", "Get-ChildItem"), ("PowerShell", "echo hi"), ("Bash", "echo hi")):
+            handler = engine_permissions.make_handler(str(self.work), self.ask)
+            for tool in (name, "Bash"):  # giliran yang sama: panggilan sesudahnya tidak ikut tertolak
+                event = EngineEvent("permission_request", {"request_id": "r1", "name": tool, "kind": "shell", "input": {"command": command}})
+                self.assertEqual(await handler(event), "allow", (name, command, tool))
+        self.assertEqual(self.cards, [])
+
+    async def test_blocklist_applies_like_bash(self) -> None:
+        commands = ("Remove-Item -Recurse -Force C:\\", "rm -r C:\\", "ri -rec -fo C:\\", "Remove-Item -Path:C:\\ -Recurse", "rm -Recurse:$true C:\\",
+                    "del -r ~\\", "Stop-Computer", 'powershell -Command "Stop-Computer"')
+        for mode in ("manual", "auto", "full_access"):
+            self.mode(mode)
+            for command in commands:
+                for name in ("Bash", "PowerShell"):
+                    with self.subTest(mode=mode, name=name, command=command):
+                        self.assertEqual((await self.shell(command, name), self.cards), ("deny", []))
+
+    async def test_deny_rules_and_work_folder_apply_like_bash(self) -> None:
+        approval_policy.add_rule("deny", "run_shell", "git push")
+        for mode in ("auto", "full_access"):
+            self.mode(mode)
+            for name in ("Bash", "PowerShell"):
+                with self.subTest(mode=mode, name=name):
+                    self.assertEqual((await self.shell("git push origin main", name), self.cards), ("deny", []))
+                    self.assertEqual((await self.shell("echo hi", name, cwd=self.outside), self.cards), ("deny", []))
+
+    async def test_unchecked_syntax_is_a_card_without_a_session_option(self) -> None:
+        for mode in ("manual", "auto"):
+            self.mode(mode)
+            for command in self.OPAQUE:
+                with self.subTest(mode=mode, command=command):
+                    self.cards.clear()
+                    self.assertEqual(await self.shell(command), "allow")
+                    self.assertEqual(len(self.cards), 1)
+                    self.assertIn("cannot be checked", self.cards[-1]["summary"])
+                    self.assertNotIn(approval_card.SESSION_ID, self.offered())
+
+    async def test_unchecked_syntax_is_refused_in_full_access(self) -> None:
+        self.mode("full_access")
+        for command in self.OPAQUE:
+            with self.subTest(command=command):
+                result = await self.shell(command)
+                self.assertEqual((result, self.cards), ("deny", []))
+                self.assertIn("cannot be checked", result.message)
+
+    async def test_plain_powershell_and_bash_syntax_stay_as_they_were(self) -> None:
+        self.mode("auto")  # mode Auto boleh berkartu (pengalihan), sama seperti Bash, tetapi bukan karena sintaksnya
+        for command in self.PLAIN:
+            with self.subTest(command=command):
+                self.cards.clear()
+                self.assertEqual(await self.shell(command), "allow")
+                self.assertNotIn("cannot be checked", "".join(card["summary"] for card in self.cards))
+        self.mode("full_access")
+        self.cards.clear()
+        for command in self.PLAIN:
+            with self.subTest(command=command):
+                self.assertEqual((await self.shell(command), self.cards), ("allow", []))
+        self.assertEqual((await self.shell("echo $(pwd) {a,b}", "Bash"), self.cards), ("allow", []))
+
+
 class PathTests(Case):
     async def decided(self, name: str, data: dict, cwd: Path | None = None) -> tuple[str, str | None]:
         self.cards.clear()

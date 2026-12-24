@@ -59,9 +59,10 @@ async def decide(handler: Optional[PermissionHandler], event: EngineEvent, timeo
 AskCard = Callable[[dict], Awaitable[Any]]  # approval Works -> jawaban ``[{"selected": [id atau label]}]``
 SECRET_REFUSAL = "this file looks like it holds secrets (.env, a key or a certificate), so Full access never opens it. Use a mode with approval cards to allow it once."
 SECRET_COMMAND_REFUSAL = "this command mentions a file that looks like it holds secrets (.env, a key or a certificate), so Full access never runs it. Use a mode with approval cards to allow it once."
+UNCHECKED_REFUSAL = "this PowerShell command uses syntax that cannot be checked (variables, script blocks, subexpressions, arrays or another shell), so Full access never runs it. Write it as plain commands, or use a mode with approval cards."
 ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn._work_folder``
 # Alat CLI yang hasilnya lokal (ADR 31d: keluaran shell bukan isi luar). Alat lain, termasuk MCP, subagen, dan yang tak dikenal = isi luar.
-LOCAL_TOOLS = frozenset({"Bash", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
+LOCAL_TOOLS = frozenset({"Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
 
 
 class StopTurn(Exception):
@@ -92,6 +93,7 @@ class _Call:
     preview: str = ""
     read: bool = False  # baca di dalam folder kerja/izin: jalan tanpa kartu
     secret: bool = False  # berkas rahasia: selalu kartu sekali jalan, tanpa izin sesi; ditolak di Full access
+    unchecked: bool = False  # sintaks PowerShell yang tidak dipahami pengurai: sama seperti ``secret``
 
 
 def _text(data: dict, key: str) -> str:
@@ -131,6 +133,34 @@ def _mentions_secret(command: str, depth: int = 0) -> bool:
             if any(_is_secret(part) for part in re.split(r"[<>=,@(){}`$]|^-[\w-]+:", token.replace("\\", "/")) if part):
                 return True
     return False
+
+
+_PS_CONSTANTS = re.compile(r"\$(null|true|false)\b", re.IGNORECASE)
+_PS_QUOTES = re.compile("[\u2018-\u201f]")  # PowerShell menganggap kutip tipografis sebagai kutip
+_PS_SYNTAX = frozenset("`$(){}[]@#,%\u2013\u2014\u2015")  # termasuk en/em dash: PowerShell membacanya sebagai awalan parameter
+_PS_RUNNERS = frozenset({"iex", "invoke-expression", "invoke-command", "icm", "start-process", "saps", "start", "start-job", "sajb",
+                         "add-type", "new-alias", "nal", "set-alias", "sal", ".", "powershell", "pwsh", "cmd", "bash", "sh", "wsl"})
+
+
+def _powershell_unchecked(command: str) -> bool:
+    """Perintah PowerShell yang tidak bisa dinilai pengurai perintah gaya Bash (``approval_policy._segments``)."""
+    import approval_policy
+
+    if _PS_QUOTES.search(command):
+        return True
+    quote = ""
+    for char in _PS_CONSTANTS.sub("", command):
+        if quote:
+            if char == quote:
+                quote = ""
+            elif quote == '"' and char in "`$":  # di dalam kutip ganda keduanya masih dijalankan
+                return True
+        elif char in "\"'":
+            quote = char
+        elif char in _PS_SYNTAX:
+            return True
+    return bool(quote) or any(tokens[0].lower() in _PS_RUNNERS or approval_policy._program(tokens)[0] in _PS_RUNNERS
+                              for tokens in approval_policy._segments(command))
 
 
 def _inside(cwd: str, path: str, access: str, secret: bool = False) -> bool:
@@ -185,8 +215,9 @@ def _map(cwd: str, name: str, kind: str, data: Any) -> _Call:
         if not _inside(cwd, folder, "readwrite"):
             raise _Refused("the work folder is not an allowed folder", "run_shell")
         secret = _mentions_secret(command)
-        note = " (touches files that may hold secrets)" if secret else ""
-        return _Call("run_shell", {"command": command, "cwd": folder}, f"Run a command{note}: {command[:200]}", f"$ {command}\n\nFolder: {folder}", secret=secret)
+        unchecked = name == "PowerShell" and _powershell_unchecked(command)
+        note = (" (touches files that may hold secrets)" if secret else "") + (" (PowerShell syntax that cannot be checked)" if unchecked else "")
+        return _Call("run_shell", {"command": command, "cwd": folder}, f"Run a command{note}: {command[:200]}", f"$ {command}\n\nFolder: {folder}", secret=secret, unchecked=unchecked)
     if kind not in ("edit", "read", "search"):
         return _other(name, data)
     if kind == "search":
@@ -261,12 +292,14 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
     reason = _blocked(call)
     if reason:
         raise _Refused(reason, call.tool)
-    if call.secret:
+    if call.secret or call.unchecked:
         if work_mode.full_access_active():
-            raise _Refused(SECRET_COMMAND_REFUSAL if call.tool == "run_shell" else SECRET_REFUSAL, call.tool, say=True)
+            refusal = (SECRET_COMMAND_REFUSAL if call.tool == "run_shell" else SECRET_REFUSAL) if call.secret else UNCHECKED_REFUSAL
+            raise _Refused(refusal, call.tool, say=True)
         if run_context.current().channel not in live_cards.CHANNELS:
             raise _Refused("this channel cannot approve engine actions yet", call.tool)
-        return call, "ask", ("asked", call.summary, {"secret": True, "channel": run_context.current().channel}, "agent")
+        reasons = {"secret": call.secret, "unchecked": call.unchecked}
+        return call, "ask", ("asked", call.summary, {**{key: True for key, on in reasons.items() if on}, "channel": run_context.current().channel}, "agent")
     if call.read:
         source = "full_access" if work_mode.full_access_active() else "folder"
         return call, "run", ("approved", call.summary, {"source": source}, "system")
@@ -299,7 +332,7 @@ async def _card(call: _Call, ask: AskCard, name: str) -> str:
 
     approval = tools_local.build_approval(call.tool, call.args, call.summary, call.preview)
     item = approval["question"]["questions"][0]
-    if call.tool == "tool_gate" or call.secret:  # selalu kartu: izin sesi tidak akan diingat, jadi tidak ditawarkan
+    if call.tool == "tool_gate" or call.secret or call.unchecked:  # selalu kartu: izin sesi tidak akan diingat, jadi tidak ditawarkan
         item["options"] = [option for option in item["options"] if option["id"] != approval_card.SESSION_ID]
     try:
         answers = await asyncio.wait_for(ask(approval), approval_policy.timeout_seconds())

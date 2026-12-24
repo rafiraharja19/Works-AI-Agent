@@ -51,7 +51,7 @@ _PREFIXES = frozenset({"sudo", "doas", "nohup", "time", "call", "exec", "command
 _INLINE_FLAGS = frozenset({"-c", "-command", "/c", "/k", "-lc"})
 _DELETE_COMMANDS = frozenset({"rm", "del", "erase", "rd", "rmdir", "remove-item", "ri"})
 _RECURSIVE_FLAGS = frozenset({"-r", "-recurse", "/s", "--recursive"})
-_ROOT_TARGET = re.compile(r"^(?:/|/\*|~/?|\$home/?|%userprofile%\\?)$", re.IGNORECASE)
+_ROOT_TARGET = re.compile(r"^(?:/|/\*|~[\\/]?|\$home[\\/]?|%userprofile%\\?)$", re.IGNORECASE)
 _WINDOWS_TARGET = re.compile(
     r"^[a-z]:[\\/]?(?:\*(?:\.\*)?)?$|^[a-z]:[\\/](?:windows(?:[\\/]system32)?|users|program files(?: \(x86\))?|programdata)[\\/]?(?:\*(?:\.\*)?)?$",
     re.IGNORECASE,
@@ -114,8 +114,9 @@ def _is_critical(target: str) -> bool:
 def _segment_reason(name: str, args: list[str]) -> Optional[str]:
     lowered = [arg.lower() for arg in args]
     if name in _DELETE_COMMANDS:
-        recursive = any(arg in _RECURSIVE_FLAGS or (name == "rm" and re.fullmatch(r"-[a-z]*r[a-z]*", arg) is not None) for arg in lowered)
-        if recursive and any(_is_critical(arg) for arg in args):
+        flags = [arg.split(":")[0] for arg in lowered]  # PowerShell: ``-rec``, ``-Recurse:$true``, ``-Path:C:\``
+        recursive = any(flag in _RECURSIVE_FLAGS or (len(flag) > 1 and "-recurse".startswith(flag)) or (name == "rm" and re.fullmatch(r"-[a-z]*r[a-z]*", flag) is not None) for flag in flags)
+        if recursive and any(_is_critical(re.sub(r"^-[A-Za-z]+:", "", arg)) for arg in args):
             return "delete_root"
     if name == "format" and any(re.fullmatch(r"[a-z]:\\?", arg, re.IGNORECASE) for arg in args):
         return "format_drive"
