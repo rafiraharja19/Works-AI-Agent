@@ -6,7 +6,7 @@
  *   node test/konfirmasi-kartu-interaksi.mjs   (butuh `npm run build -w @works/ui`; USET_OUT = folder tangkapan layar)
  */
 import { execFileSync, spawn } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -42,12 +42,18 @@ from store import app_settings, audit, db
 app_settings.set_outside_access(True)
 audit.add_folder(sys.argv[2], "readwrite")
 out = {}
-for key, title, name in (("fake", "Catatan rapat", "rapat.txt"), ("real", "Daftar belanja", "belanja.txt"), ("remote", "Ringkasan mingguan", "ringkasan.txt")):
+for key, title, name in (("fake", "Catatan rapat", "rapat.txt"), ("real", "Daftar belanja", "belanja.txt"), ("remote", "Ringkasan mingguan", "ringkasan.txt"), ("many", "Rapikan arsip", "arsip.txt")):
     cid = db.insert("conversations", {"origin_channel": "desktop", "title": title})["id"]
     mid = db.insert("messages", {"conversation_id": cid, "role": "user", "content": "Save the notes as " + name + " in the archive folder."})["id"]
     db.execute("UPDATE conversations SET active_leaf_id = ? WHERE id = ?", (mid, cid))
     run_context.set_current(run_context.RunContext(channel="desktop", task_id=key, conversation_id=cid))
-    approval = dict(tools_local.dispatch_local_tool_call("write_file", {"path": os.path.join(sys.argv[3], name), "content": "Catatan", "overwrite": False})[0]["__approval__"])
+    tool, args = "write_file", {"path": os.path.join(sys.argv[3], name), "content": "Catatan", "overwrite": False}
+    if key in ("real", "many"):  # real: 5 di dalam + 1 di luar; many: 10 di luar (batas jalur dialog)
+        targets = [os.path.join(sys.argv[2], f"n{i}.txt") for i in range(5)] + [os.path.join(sys.argv[3], name)] if key == "real" else [os.path.join(sys.argv[3], f"arsip-{i}.txt") for i in range(10)]
+        for target in targets:
+            open(target, "w", encoding="utf-8").write("a")
+        tool, args = "apply_patch", {"changes": [{"path": target, "old_text": "a", "new_text": "b"} for target in targets]}
+    approval = dict(tools_local.dispatch_local_tool_call(tool, args)[0]["__approval__"])
     question = approval.pop("question")
     state = {"contents": [{"role": "user", "parts": [{"text": "x"}]}], "system_instruction": "s", "model": next(iter(model_registry.MODELS)), "tool_name": "ask_user_question", "tree_parent_id": mid, "tree_expected_leaf_id": mid, "approval": {**approval, "slot": 0, "results": [None], "image_parts": []}}
     pending_tool_calls.save_pending_tool_call(cid, "ask_user_question", state, questions=question["questions"])
@@ -122,7 +128,7 @@ async function shoot(prefix, marker, shotWidth) {
   check(`${prefix}: warna latar berbeda antara terang dan gelap`, backgrounds[0] !== backgrounds[1], backgrounds.join(" / "));
 }
 
-/** Foto HANYA jendela dialog milik proses `pid`, lalu tutup (WM_CLOSE = Cancel). */
+/** Foto HANYA jendela dialog milik proses `pid`, lalu tutup (WM_CLOSE = Cancel). Hasil: tinggi dialog dalam px logis. */
 function captureDialog(pid, target) {
   const script = `
 Add-Type -AssemblyName System.Drawing
@@ -139,6 +145,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
   public static IntPtr Find(uint pid) {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); var s = new StringBuilder(64); GetClassName(h, s, 64);
@@ -155,12 +162,13 @@ Start-Sleep -Milliseconds 800
 $r = New-Object W+R; [void][W]::GetWindowRect($h, [ref]$r)
 $bmp = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T)
 $g = [Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc(); [void][W]::PrintWindow($h, $dc, 2); $g.ReleaseHdc($dc); $g.Dispose()
+[int]($bmp.Height * 96 / [W]::GetDpiForWindow($h))
 $bmp.Save($env:DIALOG_OUT); $bmp.Dispose()
 [void][W]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
 `;
   const file = join(root, "foto-dialog.ps1"); // bukan `-Command -`: here-string multi-baris diam-diam tidak jalan di sana
   writeFileSync(file, script);
-  execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file], { env: { ...process.env, DIALOG_OUT: target }, stdio: "pipe", timeout: 40_000 });
+  return Number(execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file], { env: { ...process.env, DIALOG_OUT: target }, stdio: "pipe", timeout: 40_000 }));
 }
 
 const electronPath = createRequire(import.meta.url)("electron");
@@ -208,7 +216,12 @@ try {
     captureDialog(electron.pid, join(outDir, "dialog-windows.png"));
     check("dialog Windows asli difoto lalu ditutup", existsSync(join(outDir, "dialog-windows.png")));
     check("dialog tertutup: tombol kartu aktif lagi", Boolean(await waitFor(() => ev(`!!(${button("Allow once")})`), 8_000)));
-    check("dialog ditutup = Cancel: kartu tetap menunggu, berkas tidak ditulis", Boolean(await pending(ids.real)) && !existsSync(join(outside, "belanja.txt")));
+    check("dialog ditutup = Cancel: kartu tetap menunggu, berkas tidak ditulis", Boolean(await pending(ids.real)) && readFileSync(join(outside, "belanja.txt"), "utf8") === "a");
+    await sleep(5_500); // jeda sesudah Cancel
+    check("kartu 10 jalur luar tampil", Boolean(await openChat(ids.many, "Allow once")));
+    await click(button("Allow once"));
+    const height = captureDialog(electron.pid, join(outDir, "dialog-windows-10-jalur.png"));
+    check("dialog 10 jalur luar muat di layar 720 px (dikurangi taskbar)", height > 0 && height <= 672, `${height} px logis`);
   } catch (error) {
     check("dialog Windows asli difoto lalu ditutup", false, String(error.message).slice(0, 200));
   }
