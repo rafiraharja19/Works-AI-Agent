@@ -37,7 +37,7 @@ Arti label: **diuji** = dijalankan sendiri, **dibaca** = dari kode, **diduga** =
 | F1 | Sedang | backend diuji, tampilan dibaca | Di Web Remote, chat Bot Full access ditampilkan sebagai "Manual" (atau mode tersimpan lain), padahal shell berjalan tanpa kartu. | Lihat butir 2. |
 | F3 | Sedang | diuji (model tiruan) | Workflow milik Bot/Tim Full access: langkah 1 membaca isi luar (shell ditolak), langkah 2 menerima keluarannya dan menjalankan shell tanpa kartu, tanpa pesan pemilik di antaranya. | Lihat sesi 2 butir 2. |
 | F2 | Rendah | diuji | `PUT` mode di chat Bot dijawab 200 dan `GET` mengembalikan mode itu, tetapi run tetap Full access, juga run yang sedang berjalan. | Lihat butir 2. |
-| F4 | Rendah | diuji (model tiruan) | `POST /api/conversations` dari Web Remote memberi percakapan mode terakhir desktop (mis. `auto`) dan `origin_channel=desktop`. Tidak pernah Full access. | Teruskan kanal permintaan ke `inherit_for_new` (`routers/conversations.py:141`). Belum dibuat. |
+| F4 | Rendah | diuji (model tiruan) | `POST /api/conversations` dari Web Remote memberi percakapan mode terakhir desktop (mis. `auto`) dan `origin_channel=desktop`. Tidak pernah Full access. | Teruskan kanal permintaan ke `inherit_for_new` (`routers/conversations.py`). Diperbaiki di `fix-31d-hard-stop-proses-lepas`. |
 
 ## Butir 1: siapa bisa menyalakan Full access
 

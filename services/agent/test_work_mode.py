@@ -1,10 +1,12 @@
 """Fase 18.1: mode pengerjaan per percakapan, mode terakhir, pewarisan, dan API."""
 
 import unittest
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
 import main
+import channels
 import remote_access
 import run_context
 import work_mode
@@ -107,6 +109,13 @@ class WorkModeApiTests(unittest.TestCase):
         self.client.put("/api/work-mode/settings", json={"mode": "manual"})
         created = self.client.post("/api/conversations").json()["conversation"]
         self.assertEqual(self.client.get(f"/api/conversations/{created['id']}/mode").json()["mode"], "manual")
+
+    def test_a_conversation_created_from_web_remote_starts_as_manual(self):  # F4 (audit 31d.9)
+        self.client.put("/api/work-mode/settings", json={"mode": "auto"})
+        with mock.patch("routers.conversations.principal_for", return_value=channels.Principal("web-remote", "hp")):
+            created = self.client.post("/api/conversations").json()["conversation"]
+        self.assertEqual((created["work_mode"], created["origin_channel"]), ("manual", "web-remote"))
+        self.assertEqual(self.client.post("/api/conversations").json()["conversation"]["work_mode"], "auto")
 
     def test_mode_routes_are_not_reachable_from_remote_devices(self):
         for method, path in (("GET", "/api/conversations/abc/mode"), ("PUT", "/api/conversations/abc/mode"), ("GET", "/api/work-mode/settings"), ("PUT", "/api/work-mode/settings")):
