@@ -53,6 +53,7 @@
     "test:fase-34-10b-viewers-add-to-chat": "node test/fase-34-10b-viewers-add-to-chat-interaksi.mjs",
     "test:p4-6-kartu-rail-interaksi": "node test/p4-6-kartu-rail-interaksi.mjs",
     "test:konfirmasi-folder": "node test/konfirmasi-folder-interaksi.mjs",
+    "test:konfirmasi-kartu": "node test/konfirmasi-kartu-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "demo:semua": "node test/demo-semua.mjs",
     "gerbang:mockup": "node scripts/gerbang-mockup.mjs",

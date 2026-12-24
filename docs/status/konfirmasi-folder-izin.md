@@ -81,3 +81,44 @@ Catatan untuk sesi berikutnya: skrip uji Electron manual yang menambah folder at
 - Sesi 3, sesudah perubahan backend paket B (`-k`, semua 0 gagal): test_card_confirm 18, folder_confirm 18, approval_policy 26, approval_rule_card 15, full_access 74, remote_access 37, telegram 111, whatsapp 46, job_envelope 36, route_inventory 3, docs_sync 4, resume 75, ask_user 14, pending 39, subagent 112, approval 65, move 2, repo_hygiene 10, email 62, schedul 70. Desktop, Vitest, typecheck, eslint, build tidak dijalankan ulang (tidak ada perubahan di sana).
 - Belum dijalankan: Dialog pemulihan database di `main.mjs` hanya diperiksa sintaksnya, tidak punya tes.
 - Tidak ada perubahan tampilan UI, jadi tidak ada screenshot.
+
+## Sesi 4: serah terima (25 Desember 2026)
+
+Sesi berhenti karena batas 2 kali compact (aturan tugas). Bagian ini menggantikan tabel "Sesi 3" di atas. PR #1124 **belum boleh digabung**: butir 4 belum hijau, butir 5 belum dikerjakan, dan auditor belum memeriksa.
+
+| Butir tugas sesi 4 | Keadaan |
+|---|---|
+| 1 Merge `origin/main`, dialog kartu (desktop dan UI) | Selesai (`a2f22bfe`, `fbcfc47a`) |
+| 2 Teks kanal, hanya menolak (Telegram, WhatsApp, email, Inbox) | Selesai (`8877c672`). Web Remote memakai UI yang sama (hanya Deny) |
+| 3 Tes delegasi ke Bot | Selesai (`9c7178d9`) |
+| 4 Uji Electron dan screenshot | **Belum selesai**, lihat di bawah |
+| 5 `docs/security-model.md`, badan PR, `ci-ok` | **Belum** |
+
+### Butir 4: keadaan uji Electron
+
+Skrip: `npm run test:konfirmasi-kartu -w @works/desktop` (`apps/desktop/test/konfirmasi-kartu-interaksi.mjs`), dengan `USET_OUT` = folder screenshot. Perlu `apps/ui/dist` terbaru.
+
+- Jalan terakhir 17/18. Semua cek desktop dan dialog Windows asli lulus. Di tahap Web Remote skrip berhenti dengan `timeout CDP Runtime.evaluate` sesudah cek "403 desktop_confirmation_required". Sebabnya belum diperiksa.
+- Jalan sebelumnya (25/28) melewati semua cek Web Remote (hanya Deny, teks "Approve this on your computer.", tanpa tombol Allow, tanpa scroll horizontal, Deny diterima, berkas tidak ditulis). Tiga gagal di jalan itu sudah diperbaiki di jalan terakhir.
+- Sesudah disetujui, baris kartu berstatus `running` (tanpa penyedia AI). Cek hanya memastikan tidak lagi `pending`; berkas sudah ditulis.
+- Tahap "Web Remote" adalah UI tanpa jembatan di balik proxy uji, **bukan** listener remote asli.
+- Kalau skrip gagal di tengah, proses Electron bisa tertinggal (satu renderer dihentikan manual di sesi ini).
+
+Gambar di `docs/design/screenshots/konfirmasi-folder-izin/`: `desktop-light-1280.png`, `desktop-dark-1280.png`, `dialog-windows.png` (dialog Windows asli, sudah dilihat: judul, jalur, akses, Cancel dan Allow) dari jalan terakhir; `remote-light-720.png`, `remote-dark-720.png` dari jalan sebelumnya, belum dilihat.
+
+### Sisa pekerjaan
+
+1. Selesaikan butir 4: jalankan ulang skrip sampai hijau, lalu buat satu lembar berlabel bahasa Indonesia (kartu desktop gelap dan terang 1280 px, kartu Web Remote) di `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/kartu-luar-folder.png` (PIL ada di `services/agent/.venv`).
+2. `docs/security-model.md`: tulis batas, yaitu tidak melindungi kartu shell, mode Auto, Full access, atau tab terminal.
+3. Badan PR #1124 dengan tabel diuji dan belum diuji; kawal `ci-ok` hijau pada SHA terakhir. Jangan merge.
+4. Verifikasi yang belum diulang sesudah perubahan sesi 4: folder_confirm, remote_access, route_inventory, docs_sync, Vitest `text-sweep`, unit desktop (sesudah perubahan `package.json`).
+
+### Verifikasi sesi 4
+
+- card_confirm 19/19, telegram 112, whatsapp 47, email 63, test_inbox 21/21.
+- Unit desktop 360 tes: 359 lulus, 0 gagal, 1 dilewati; sesudahnya `units.test.mjs` 89/0.
+- Vitest question-card, approval-row, inbox: 63/63. `typecheck` lulus, eslint exit 0, build UI selesai.
+
+### Belum dipastikan
+
+- Di konteks Bot, grant luar folder buatan tangan (bukan hasil irisan dengan folder global) menghasilkan kartu tanpa `desktop_only`. Dugaan jalur nyata: folder dicabut di tengah giliran. Belum diverifikasi; auditor perlu memeriksanya.
