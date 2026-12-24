@@ -69,7 +69,7 @@ describe("Full access in the mode picker", () => {
     stubBackend({ "GET /api/conversations/c1/mode": { mode: "auto" }, "GET /api/conversations/c1": chat({ bot_id: "b1" }), "GET /api/bot-teams": TEAMS("auto"), "GET /api/bots": { bots: [] } });
     renderWithApp(<ChatModePicker conversationId="c1" streaming={false} />);
     await open();
-    expect(await screen.findByText("Set on the Bot. Change it in Settings > Bot.")).toBeTruthy();
+    expect(await screen.findByText("Set on the Bot. Change it in Settings > Teams & bots.")).toBeTruthy();
     for (const item of screen.getAllByRole("menuitemradio")) expect(disabled(item)).toBe(true);
   });
 });

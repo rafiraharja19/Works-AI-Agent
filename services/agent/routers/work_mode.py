@@ -52,7 +52,7 @@ async def put_conversation_mode(conversation_id: str, body: ConversationModeBody
         from store import db
 
         if db.scalar("SELECT bot_id FROM conversations WHERE id = ?", (conversation_id,)):  # mode chat Bot datang dari Bot/Tim
-            raise HTTPException(status_code=409, detail={"code": "mode_set_on_bot", "message": "This chat's mode is set on the Bot. Change it in Settings > Bot."})
+            raise HTTPException(status_code=409, detail={"code": "mode_set_on_bot", "message": "This chat's mode is set on the Bot. Change it in Settings > Teams & bots."})
         try:  # full_access hanya dari desktop (31d.1); kanal diambil dari asal permintaan
             previous = work_mode.set_mode(conversation_id, body.mode, channel=principal_for(request).channel)
         except work_mode.WorkModeError as exc:
