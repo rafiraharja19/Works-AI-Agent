@@ -29,7 +29,34 @@ Beda dari mockup:
 - Jendela dipasang di route chat (semua jenis tab workspace), bukan di route lain.
 - Bagian Done menumpuk banyak baris "Chat task" (perilaku sinyal lintas Team yang sudah ada).
 
+## Serah terima: dua koreksi koordinator (BELUM dikerjakan)
+
+Sesi berhenti karena sudah 2 kali compact. Belum ada kode yang diubah untuk dua koreksi ini. Sumber: pesan `msg_aa821145586c` dari koordinator, sesudah memeriksa kedua lembar gambar ("Sesuai mockup. Dua koreksi sebelum merge"):
+
+1. "Baris asal Chat semuanya berjudul "Chat task" (dari run_status.py:81), sehingga tidak bisa dibedakan. Tampilkan judul percakapannya; bila percakapan belum berjudul, pakai potongan awal pesan pengguna; "Chat task" hanya bila keduanya tidak ada. Halaman Tasks memakai data yang sama, jadi perubahan di sumber bersama boleh asal tesnya ikut disesuaikan. Judul tidak boleh membocorkan percakapan side chat atau yang terkunci bila hari ini disembunyikan."
+2. "Bagian Done menampilkan paling banyak 5 baris terbaru; sisanya lewat "Open full activity". Beberapa run selesai dari percakapan yang sama digabung menjadi satu baris (yang terbaru)."
+
+Lalu: "Tes dulu, ambil ulang gambar yang berubah, perbarui kedua lembar, push, dan kawal ci-ok sampai hijau."
+
+Temuan untuk koreksi 1:
+- `run_status.from_task` (modul murni, tanpa I/O) memberi judul "Chat task" atau "Resumed chat task". Percakapan dibaca di `store/activity.py` `_entries` (kueri `agent_tasks`), jadi di sana judul diambil lalu diteruskan ke `from_task`. `_entry` sudah meringkas, menyensor rahasia, dan memotong 160 karakter.
+- `agent_tasks.conversation_id` tanpa FK; percakapan yang sudah dihapus jatuh ke "Chat task".
+- Side chat dan incognito memakai `persistent=False` (`run_manager.py`, `channels.py:82` dan `:155`), jadi tidak pernah masuk `agent_tasks`. Pesan side chat ada di `side_chats.messages`, bukan `messages`.
+- Konsep percakapan "terkunci" tidak ditemukan. Yang ada hanya `archived`; baris `pending` hari ini menampilkan judul tanpa melihat `archived`.
+- Tes: `test_run_status.py`, `test_activity_store.py` (helper `task()` belum mengisi `conversation_id`). Karena backend berubah, jalankan juga `test_docs_sync`, `test_route_inventory`, `test_repo_hygiene`.
+
+Temuan untuk koreksi 2:
+- Semua di `cross-team-activity-popover.tsx`: baris disusun `buildRows`, bagian dirender di `SECTIONS.map` (`const list = shown.filter(...)`). Tombol "Open full activity" sudah ada.
+- Baris gagal juga masuk bagian Done (penanda `failed`). Pesan koordinator hanya menyebut "run selesai" untuk penggabungan; tentukan apakah baris gagal ikut digabung.
+- Tes: `components/bots/activity-window.test.tsx`.
+
+Sesudah kedua koreksi:
+- Build UI, lalu `node apps/desktop/test/35-5b-bot-items-interaksi.mjs <folder-keluaran>` (tanpa argumen, hasil ditulis ke `docs/design/screenshots/35-5b-bot-items/`).
+- Kedua lembar dirakit oleh `lembar-355b.py` di folder chat-scratch yang sama dengan lembar gambar (dijalankan dengan `python -I` dari venv agen, dari folder itu).
+- Perbarui isi PR #1083 (bagian penyimpangan masih menyebut baris "Chat task"), balas `msg_aa821145586c`, kirim `worker_done` (belum pernah dikirim).
+
 ## Sisa
+- Dua koreksi di atas.
 - Persetujuan screenshot oleh pemilik, lalu merge oleh pemilik.
 - `MINIMIZE_SECONDS` (antrean saat jendela diminimalkan) tidak dijalankan.
 
