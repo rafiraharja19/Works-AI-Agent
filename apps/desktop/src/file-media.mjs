@@ -40,9 +40,10 @@ const SIGNATURES = {
 // Gambar terurai memakai ~4 byte per piksel di renderer, sekecil apa pun berkasnya: 120 MP ≈ 480 MB.
 const MAX_PIXELS = 120e6;
 
-/** Piksel GIF: yang terbesar antara logical screen dan tiap image descriptor. */
+/** Piksel GIF: gabungan logical screen dan tiap frame berikut posisinya, seperti kanvas Chromium. */
 function gifPixels(d) {
-  let largest = d.readUInt16LE(6) * d.readUInt16LE(8);
+  let width = d.readUInt16LE(6);
+  let height = d.readUInt16LE(8);
   const table = (flags) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
   let i = 13 + table(d[10]);
   const skipBlocks = () => {
@@ -53,12 +54,13 @@ function gifPixels(d) {
     if (d[i] === 0x21) {
       i += 2;
     } else if (d[i] === 0x2c && i + 10 <= d.length) {
-      largest = Math.max(largest, d.readUInt16LE(i + 5) * d.readUInt16LE(i + 7));
+      width = Math.max(width, d.readUInt16LE(i + 1) + d.readUInt16LE(i + 5));
+      height = Math.max(height, d.readUInt16LE(i + 3) + d.readUInt16LE(i + 7));
       i += 11 + table(d[i + 9]); // 11: descriptor 10 byte + ukuran kode LZW
     } else break;
     skipBlocks();
   }
-  return largest;
+  return width * height;
 }
 
 /** Lebar x tinggi menurut header; 0 bila tidak terbaca (shortcut: header janggal lolos, batas byte tetap berlaku). */
@@ -111,10 +113,11 @@ function inflatedSize(packed, budget) {
   });
 }
 
-/** `true` bila extra field Unicode Path (0x7075, dipakai JSZip sebagai nama) membawa nama lain. */
+/** `true` bila extra field Unicode Path (0x7075, dipakai JSZip sebagai nama) membawa nama lain atau melewati extra. */
 function renamedByExtra(extra, name) {
   for (let i = 0; i + 4 < extra.length; i += 4 + extra.readUInt16LE(i + 2)) {
-    if (extra.readUInt16LE(i) === 0x7075 && !extra.subarray(i + 9, i + 4 + extra.readUInt16LE(i + 2)).equals(name)) return true;
+    const next = i + 4 + extra.readUInt16LE(i + 2);
+    if (extra.readUInt16LE(i) === 0x7075 && (next > extra.length || !extra.subarray(i + 9, next).equals(name))) return true;
   }
   return false;
 }
@@ -145,6 +148,8 @@ async function checkZip(data, [parsedLimit, parsedPart]) {
     const extra = data.subarray(offset + 46 + nameLength, offset + 46 + nameLength + data.readUInt16LE(offset + 30));
     const name = rawName.toString("utf8");
     names.add(name);
+    // JSZip merapikan "." dan "..", dan bisa membaca UTF-8 tidak sah (di sini U+FFFD) sebagai nama lain.
+    if (/(^|\/)\.\.?(\/|$)|\/\/|\uFFFD/.test(name)) throw new Error("zip");
     if (!at(data, local, "PK\x03\x04")) throw new Error("zip");
     const localNameLength = data.readUInt16LE(local + 26);
     const start = local + 30 + localNameLength + data.readUInt16LE(local + 28);

@@ -231,6 +231,19 @@ test("media: nama entri yang dibaca pengurai harus sama dengan nama di central d
   }
 });
 
+test("media: nama yang dirapikan JSZip, UTF-8 tidak sah, dan 0x7075 yang terpotong ditolak", async () => {
+  const data = Buffer.from("<x/>");
+  // Extra 0x7075 yang menyatakan panjang lebih dari extra field: JSZip meneruskan bacaannya ke komentar entri.
+  const overrun = unicodePath("a.bin", "a.bin");
+  overrun.writeUInt16LE(overrun.readUInt16LE(2) + 12, 2);
+  const cases = {
+    ...Object.fromEntries(["word/./document.xml", "word//document.xml", "x/../word/document.xml", "./word/document.xml"].map((name) => [name, { name, data }])),
+    overlong: { name: Buffer.from("word/\xc0\xae/document.xml", "latin1"), data },
+    overrun: { name: "a.bin", data, extra: overrun },
+  };
+  for (const [label, entry] of Object.entries(cases)) assert.equal(await checkMedia("docx", office("word/document.xml", entry)), "mismatch", label);
+});
+
 test("media: total byte terkompresi yang dibaca tidak melebihi berkas", async () => {
   const t = setup();
   try {
@@ -256,11 +269,16 @@ test("media: GIF dibatasi menurut layar dan tiap frame; GIF rusak tidak dibaca d
   const t = setup();
   try {
     const u16 = (value) => [value & 0xff, value >> 8];
-    const frame = (w, h) => [0x2c, 0, 0, 0, 0, ...u16(w), ...u16(h), 0x80, 0, 0, 0, 0, 0, 0, 2, 1, 0x44, 0];
+    const frame = (w, h, x = 0, y = 0) => [0x2c, ...u16(x), ...u16(y), ...u16(w), ...u16(h), 0x80, 0, 0, 0, 0, 0, 0, 2, 1, 0x44, 0];
     // Layar 1x1 dengan tabel warna global, satu extension, lalu frame.
     const gif = (...frames) => Buffer.from([...Buffer.from("GIF89a"), 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0x21, 0xf9, 4, 0, 0, 0, 0, 0, ...frames.flat(), 0x3b]);
     assert.equal((await t.read(t.put("kecil.gif", gif(frame(100, 100))))).media, "gif");
     for (const [name, bytes] of Object.entries({ satu: gif(frame(12000, 12000)), kedua: gif(frame(1, 1), frame(12000, 12000)) })) {
+      assert.deepEqual(await t.read(t.put(`${name}.gif`, bytes)), { ok: false, code: "expands_too_much" }, name);
+    }
+    // Posisi frame ikut memperbesar kanvas; layar dan frame digabung per sisi.
+    assert.equal((await t.read(t.put("geser.gif", gif(frame(10, 10, 500, 500))))).media, "gif");
+    for (const [name, bytes] of Object.entries({ jauh: gif(frame(10, 10, 60000, 60000)), silang: gif(frame(60000, 1), frame(1, 60000)) })) {
       assert.deepEqual(await t.read(t.put(`${name}.gif`, bytes)), { ok: false, code: "expands_too_much" }, name);
     }
     const big = gif(frame(12000, 12000));
