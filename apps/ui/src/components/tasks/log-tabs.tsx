@@ -1,5 +1,6 @@
 import { CodeView } from "@/components/code-view";
 import { useId, useState } from "react";
+import { useListView } from "@/components/tasks/list-view";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge, PaneCard, PaneHeading, Row, pageInput } from "@/components/kit";
@@ -77,8 +78,9 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
 
 export function AuditTab() {
   const uid = useId();
-  const [filter, setFilter] = useState("");
-  const [applied, setApplied] = useState("");
+  const { view, set } = useListView("audit", { tool: "" });
+  const applied = view.tool;
+  const [filter, setFilter] = useState(applied);
   const query = useQuery({ queryKey: ["audit", applied], queryFn: () => historyApi.audit(applied || undefined), refetchInterval: 10_000 });
 
   return (
@@ -88,7 +90,7 @@ export function AuditTab() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            setApplied(filter.trim());
+            set({ tool: filter.trim() });
           }}
         >
           <Row label="Filter by tool name" htmlFor={`${uid}-filter`}>

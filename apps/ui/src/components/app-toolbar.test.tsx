@@ -181,7 +181,7 @@ describe("AppSidebar collapsed", () => {
 describe("every page uses the toolbar", () => {
   const read = (path: string) => readFileSync(new NodeURL(`../${path}`, import.meta.url), "utf8");
 
-  for (const file of ["components/knowledge/skills-tools-list.tsx", "routes/tasks.tsx", "routes/pair.tsx", "components/inbox-page.tsx"]) {
+  for (const file of ["components/knowledge/skills-tools-list.tsx", "components/tasks/tasks-list.tsx", "routes/pair.tsx", "components/inbox-page.tsx"]) {
     it(`${file} renders AppToolbar and no second h1`, () => {
       const source = read(file);
       expect(source).toContain("<AppToolbar");
@@ -200,8 +200,8 @@ describe("every page uses the toolbar", () => {
     const files = import.meta.glob("/src/**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const offenders = Object.entries(files)
       // Settings is full-window (36.0a): no AppToolbar, its breadcrumb is the page heading.
-      // Memory and Skills & tools child pages give AppToolbar a trail (N-2), which replaces its h1, so they draw their own.
-      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && !path.endsWith("/routes/settings.tsx") && !/\/knowledge\/(memory-(detail-)?page|skills-tools-(shell|list))\.tsx$/.test(path) && /<h1[\s>]/.test(text))
+      // Memory, Skills & tools and Tasks pages give AppToolbar a trail (N-2), which replaces its h1, so they draw their own.
+      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && !path.endsWith("/routes/settings.tsx") && !/\/knowledge\/(memory-(detail-)?page|skills-tools-(shell|list))\.tsx$/.test(path) && !/\/tasks\/(tasks-list|task-detail-page)\.tsx$/.test(path) && /<h1[\s>]/.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
   });

@@ -1,22 +1,16 @@
 import { useId, useState, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Checkbox, FormRow, PaneCard, PaneHeading, Row, pageInput, useAction } from "@/components/kit";
-import { PaneBlock, PaneQuery } from "@/components/settings/pane-form";
-import { AlarmClock } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
+import { FormRow, Row, pageInput, useAction } from "@/components/kit";
+import { PaneBlock } from "@/components/settings/pane-form";
 import { Button } from "@/components/ui/button";
-import { confirmAction } from "@/lib/confirm";
 import { isoToLocalInput, localToIso, remindersApi, type Reminder } from "@/lib/reminders-api";
 import { Select } from "@/components/ui/select";
-import { ListToolbar } from "@/components/ui/list-toolbar";
-import { LIST_TOOLBAR_MIN, matchText } from "@/lib/list-filter";
 import { DateTimeField } from "@/components/ui/date-time-field";
-import { formatWhen } from "@/lib/format-when";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 
-const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
-const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
+export const PRIORITY_TONE = { low: "neutral", medium: "neutral", high: "warn" } as const;
+export const RECURRENCE_LABEL = { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" } as const;
 
-function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDone: () => void; onCancel?: () => void }) {
+export function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDone: () => void; onCancel?: () => void }) {
   const uid = useId();
   const { busy, run } = useAction({ quiet: true });
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -24,6 +18,9 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
   const [due, setDue] = useState(isoToLocalInput(initial?.due_at ?? null));
   const [priority, setPriority] = useState<Reminder["priority"]>(initial?.priority ?? "medium");
   const [recurrence, setRecurrence] = useState<Reminder["recurrence"]>(initial?.recurrence ?? "none");
+  const draft = JSON.stringify([title, detail, due, priority, recurrence]);
+  const [saved] = useState(draft);
+  useUnsavedPrompt(draft !== saved);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -72,134 +69,10 @@ function ReminderForm({ initial, onDone, onCancel }: { initial?: Reminder; onDon
             Cancel
           </Button>
         ) : null}
-        <Button variant="secondary" type="submit" size={28} disabled={busy || !title.trim()}>
-          {initial ? "Save" : "Add reminder"}
+        <Button variant="primary" type="submit" size={28} disabled={busy || !title.trim()}>
+          {initial ? "Save changes" : "Create reminder"}
         </Button>
       </PaneBlock>
     </form>
-  );
-}
-
-export function RemindersTab() {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["reminders"], queryFn: () => remindersApi.list("all") });
-  const { busy, run } = useAction({ quiet: true });
-  const [editing, setEditing] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminders"] });
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const all = query.data ?? [];
-  const needle = search.trim().toLowerCase();
-  const visible = all.filter((item) => matchText(needle, item.title, item.detail));
-  const pending = statusFilter === "done" ? [] : visible.filter((item) => !item.is_completed);
-  const completed = statusFilter === "open" ? [] : visible.filter((item) => item.is_completed);
-  const filtering = needle !== "" || statusFilter !== "all";
-
-  function row(item: Reminder) {
-    if (editing === item.id) {
-      return (
-        <ReminderForm
-          key={item.id}
-          initial={item}
-          onCancel={() => setEditing(null)}
-          onDone={() => {
-            setEditing(null);
-            void refresh();
-          }}
-        />
-      );
-    }
-    return (
-      <Row
-        key={item.id}
-        icon={
-          <Checkbox
-            aria-label={`Mark "${item.title}" as ${item.is_completed ? "not done" : "done"}`}
-            checked={item.is_completed}
-            disabled={busy}
-            onChange={async () => (await run(() => remindersApi.complete(item.id, !item.is_completed))) && (await refresh())}
-          />
-        }
-        label={<span className={item.is_completed ? "break-words text-muted-foreground line-through" : "break-words font-semibold"}>{item.title}</span>}
-        description={
-          <>
-            {item.detail ? <span className="block break-words">{item.detail}</span> : null}
-            <span className="mt-0.5 flex flex-wrap items-center gap-2">
-              {item.due_at ? <span>Due {formatWhen(item.due_at, { time: true })}</span> : <span>No due date</span>}
-              {item.priority === "high" ? <Badge tone={PRIORITY_TONE.high}>High priority</Badge> : null}
-              {item.recurrence !== "none" ? <Badge>{RECURRENCE_LABEL[item.recurrence]}</Badge> : null}
-            </span>
-          </>
-        }
-      >
-        <Button size={28} variant="secondary" disabled={busy} onClick={() => setEditing(item.id)}>
-          Edit
-        </Button>
-        <Button
-          size={28}
-          variant="secondary"
-          disabled={busy}
-          onClick={async () => (await confirmAction(`"${item.title}" is deleted.`, { title: "Delete reminder?", confirmLabel: "Delete", destructive: true })) && (await run(() => remindersApi.remove(item.id), "Reminder deleted")) && (await refresh())}
-        >
-          Delete
-        </Button>
-      </Row>
-    );
-  }
-
-  return (
-    <div>
-      <PaneHeading note="You can also ask Works in chat to create reminders; it asks for your approval first.">Reminders</PaneHeading>
-      <PaneCard>
-        {adding ? (
-          <ReminderForm
-            onCancel={() => setAdding(false)}
-            onDone={() => {
-              setAdding(false);
-              void refresh();
-            }}
-          />
-        ) : (
-          <PaneBlock className="flex justify-end">
-            <Button variant="primary" size={28} onClick={() => setAdding(true)}>
-              New reminder
-            </Button>
-          </PaneBlock>
-        )}
-      </PaneCard>
-      {all.length > LIST_TOOLBAR_MIN || filtering ? (
-        <PaneCard>
-          <PaneBlock>
-            <ListToolbar
-              query={search}
-              onQueryChange={setSearch}
-              searchLabel="Search reminders"
-              placeholder="Search reminders…"
-              filter={{ label: "Status", groups: [{ label: "Status", value: statusFilter, all: "all", onChange: setStatusFilter, options: [{ value: "all", label: "All" }, { value: "open", label: "To do" }, { value: "done", label: "Done" }] }] }}
-              count={`${pending.length + completed.length} of ${all.length}`}
-            />
-          </PaneBlock>
-        </PaneCard>
-      ) : null}
-      <PaneHeading>To do {pending.length ? `(${pending.length})` : ""}</PaneHeading>
-      <PaneCard>
-        <PaneQuery query={query}>
-          {pending.length ? (
-            pending.map(row)
-          ) : (
-            <PaneBlock>
-              <EmptyState icon={AlarmClock}>{filtering && all.length > 0 && completed.length === 0 ? "No results" : "No open reminders."}</EmptyState>
-            </PaneBlock>
-          )}
-        </PaneQuery>
-      </PaneCard>
-      {completed.length ? (
-        <>
-          <PaneHeading>Done ({completed.length})</PaneHeading>
-          <PaneCard>{completed.map(row)}</PaneCard>
-        </>
-      ) : null}
-    </div>
   );
 }

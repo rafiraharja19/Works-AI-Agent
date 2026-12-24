@@ -1826,6 +1826,14 @@ button:not(:disabled):active {
 ::highlight(explain-note) {
   text-decoration: underline dotted 1.5px var(--accent-link);
 }
+/* Cari di tab berkas (34.18d); warna sama dengan MATCH_STYLE di code-view.tsx. */
+::highlight(file-find) {
+  background-color: rgba(250, 204, 21, 0.3);
+}
+::highlight(file-find-active) {
+  background-color: #facc15;
+  color: #1a1610;
+}
 
 /* Bar progres indeterminate (31.4b): backend tidak melaporkan persen; reduced motion memakai bar penuh statis di komponen. */
 @keyframes indeterminate {

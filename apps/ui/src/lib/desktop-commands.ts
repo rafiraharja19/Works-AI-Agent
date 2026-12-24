@@ -40,7 +40,7 @@ export function runAppCommand(command: string, navigate: Navigate, toggleSidebar
       void navigate({ to: "/memory" });
       break;
     case "go-tasks":
-      void navigate({ to: "/tasks", search: { tab: "scheduled" } });
+      void navigate({ to: "/tasks" });
       break;
     case "side-chat":
     case "shortcuts":

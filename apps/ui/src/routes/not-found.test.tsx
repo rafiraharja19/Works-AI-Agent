@@ -68,7 +68,7 @@ describe("L6.1 rute dan percakapan tak dikenal", () => {
   });
 
   it("setiap route halaman memasang RouteError", () => {
-    for (const f of ["chat", "inbox", "knowledge", "tasks", "settings"]) {
+    for (const f of ["chat", "inbox", "knowledge", "tasks.index", "tasks.activity", "tasks.audit", "tasks.$kind.$id", "settings"]) {
       expect(readFileSync(new NodeURL(`./${f}.tsx`, import.meta.url), "utf8")).toContain("errorComponent: RouteError");
     }
   });
