@@ -106,3 +106,10 @@ Pengamatan (dugaan, tidak diselidiki): tanpa penyedia AI, klik pertama pada taut
 1. Butir 3: screenshot gelap dan terang (1280 px, satu tampilan 720 px), dua lembar PNG berlabel Indonesia ke `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tab-berkas-{gelap,terang}.png`. Gambar tidak di-commit. Skrip sudah mengambil 7 gambar per tema: `FP_OUT=<folder> node apps/desktop/test/34-18c-tab-sementara-interaksi.mjs`, lalu gabungkan dengan PIL dari `services/agent/.venv`. Gambar belum diperiksa.
 2. Daftar periksa `works-design.md` §13 dan ringkasan banding mockup ke isi PR, sesudah gambar diperiksa.
 3. `ci-ok` hijau pada SHA terakhir. Irisan 34.18d di luar fase ini.
+
+## Sesi 4: dua koreksi tampilan
+
+- Garis sorot baris tidak lagi menimpa nomor baris (`code-view.tsx`, hanya varian non-`card`).
+- "Changes by Works" dan modal diff menampilkan baris lama (-) sebelum baris baru (+) (`invertRestoreDiff`). Satu tes lama mengunci urutan lama dan diperbarui.
+- Vitest terkait 111/111, typecheck, eslint berkas diubah, build: lulus. Skrip Electron penuh 44/44. Lembar gelap/terang dirakit ulang.
+- Pengamatan di luar cakupan: `invertRestoreDiff` menganggap baris badan hunk berawalan `--- ` / `+++ ` sebagai header, jadi tandanya tidak ditukar (sudah ada sebelumnya).

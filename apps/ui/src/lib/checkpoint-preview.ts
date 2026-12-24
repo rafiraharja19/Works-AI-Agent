@@ -49,7 +49,18 @@ export function countDiffLines(diff: string | null | undefined): { added: number
 
 /** Balik tanda diff `current -> restored` menjadi `before -> after` agar `+` = ditambah agent, `-` = dihapus agent, selaras dengan header hunk `@@ -old +new @@`. */
 export function invertRestoreDiff(diff: string): string {
-  return diff
+  const out: string[] = [];
+  // Menukar tanda membuat baris baru berada di depan; tiap blok ubahan ditahan agar `-` keluar sebelum `+`.
+  let removed: string[] = [];
+  let added: string[] = [];
+  let block: string[] | null = null;
+  const flush = () => {
+    out.push(...removed, ...added);
+    removed = [];
+    added = [];
+    block = null;
+  };
+  const inverted = diff
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((line) => {
@@ -62,8 +73,19 @@ export function invertRestoreDiff(diff: string): string {
       if (line.startsWith("-")) return `+${line.slice(1)}`;
       if (line.startsWith("+")) return `-${line.slice(1)}`;
       return line;
-    })
-    .join("\n");
+    });
+  for (const line of inverted) {
+    // `\ No newline at end of file` mengikuti baris di atasnya.
+    if (line.startsWith("\\") && block) block.push(line);
+    else if (line.startsWith("-") && !line.startsWith("--- ")) (block = removed).push(line);
+    else if (line.startsWith("+") && !line.startsWith("+++ ")) (block = added).push(line);
+    else {
+      flush();
+      out.push(line);
+    }
+  }
+  flush();
+  return out.join("\n");
 }
 
 export type MatchedFileArtifact = {
