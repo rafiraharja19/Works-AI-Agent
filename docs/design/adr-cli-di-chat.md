@@ -147,7 +147,7 @@ Dijalankan 2026-12-23 di laptop pemilik lewat `cli_engine/claude.py` dengan Clau
 
 Bagian ini **rancangan**, belum diuji kecuali disebut.
 
-- **Skill:** tool `list_skills` / `load_skill` di Works MCP sesi; blok aturan 37.4b memberi tahu CLI bahwa skill Works diambil lewat tool itu. Skill bawaan CLI tetap ada; nama tool Works diberi awalan server sehingga tidak bentrok.
+- **Skill:** tool `list_skills` / `load_skill` di Works MCP sesi; blok aturan 37.4b memberi tahu CLI bahwa skill Works diambil lewat tool itu. Nama tool Works diberi awalan server sehingga tidak bentrok. **Keadaan 37.3:** skill dan slash command CLI dimatikan (lihat "Cara menegakkan di 37.3").
 - **MCP pihak ketiga dan plugin:** diproksi Works lewat `mcp_call` (KX-5), tidak pernah diteruskan langsung ke CLI, sehingga kredensial tidak sampai ke CLI. Server MCP milik CLI sendiri dimatikan bila bisa (`strict_mcp_config` di Claude **[UJI]**; `agy` memuat server miliknya sendiri, hindari nama yang sama).
 - **Subagen:** delegasi ke profil Works lewat tool `delegate`. Subagen bawaan: Claude memberi `TaskStarted`/`TaskProgress`/`TaskNotification` dan izin per `agent_id`; Codex memberi `collabAgentToolCall` dan izin per `threadId`, keduanya **[UJI]**, jadi K-26 terpenuhi untuk keduanya. `agy` belum diuji: subagennya dianggap tidak tercakup sampai terbukti. Batas: `max_turns` (Claude); jumlah subagen dihitung Works dan giliran dihentikan bila lewat.
 - **Worktree (K-27):** bandingkan `git worktree list` sebelum dan sesudah giliran; path di luar folder Access ditandai dan dilaporkan, tidak dihapus.
@@ -194,7 +194,7 @@ Ditampilkan sekali di UI saat mesin CLI dipilih ("Some Works features are not us
 | Penangan izin bawaan Codex menerima semuanya | UJI | Handler wajib; test negatif; dilarang memakai `Codex`/`AsyncCodex` publik |
 | Claude menjalankan perintah baca tanpa kartu, termasuk membaca berkas rahasia | UJI (echo); baca berkas DUGA | Keputusan 2 |
 | `agy` menulis tanpa izin di folder tepercaya pemilik | UJI | Keputusan 3 |
-| Hook, plugin, skill, dan aturan global pemilik ikut masuk sesi CLI | UJI | Keputusan 4 |
+| Hook, plugin, skill, dan aturan global pemilik ikut masuk sesi CLI | UJI | Keputusan 4. Sejak 37.3 skill dan slash command dimatikan; hook pengguna tetap ikut |
 | Hook folder proyek menjalankan perintah tanpa kartu saat sesi dimulai, juga di proyek dari orang lain | UJI (hook jalan) | Percaya per folder (keputusan 16): tidak dimuat sampai dipercaya; di folder terpercaya tetap jalan tanpa kartu. Giliran dari orang lain tidak memulai CLI |
 | Perintah anak hidup terus setelah Stop (Codex) | UJI | Job Object + tutup klien |
 | Handler error meninggalkan app-server menggantung | UJI | Waktu habis lalu matikan proses |
@@ -373,6 +373,8 @@ Tafsir keputusan 11 bersama keputusan 2, 3, 6, dan 12–15.
 ### Cara menegakkan di 37.3
 
 Tanpa kartu tidak berarti flag lewati izin. **Yang dibangun untuk Claude:** hook `PreToolUse` menilai setiap panggilan alat dengan gate yang sama dengan tool Works dan menunggu kartu di sana; `can_use_tool` hanya mengulang vonisnya (`cli_engine/claude.py`, `cli_engine/permissions.py`). Di Full access Works menjawab izinkan sendiri sesudah larangan diperiksa. Flag lewati izin tidak dipakai, karena dengan flag itu Works tidak bisa memeriksa apa pun sebelum tool jalan. Codex (`*/requestApproval`) dan ACP (`session/request_permission`) belum punya adapter.
+
+Hal yang jalan tanpa lewat `PreToolUse` dimatikan, termasuk milik pemilik: command dan skill (`disable-slash-commands`), lampiran `@berkas`, dan tugas latar. Impor `@` di berkas memori folder kerja dan induknya ke berkas rahasia atau terlarang membuat folder tidak bisa dipercaya. Rincian: security-model.md bagian 21.
 
 Tabel di bawah adalah perkiraan dari spike 2026-12-22, sebelum ada kode; untuk Claude yang berlaku adalah paragraf di atas dan security-model.md bagian 21. Penanda: **diuji** = dijalankan di spike · **dibaca** = dari kode Orca, tidak dijalankan · **diduga** = belum diuji. Yang diuji adalah perilaku CLI, bukan penegakan Works.
 

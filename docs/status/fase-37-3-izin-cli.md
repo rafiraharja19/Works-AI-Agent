@@ -1,70 +1,49 @@
 # 37.3 izin satu pintu mesin CLI (2026-12-24)
 
-- Status: kode, dokumen, dan bukti Electron (mesin tiruan) selesai; PR [#1115](https://github.com/rafiraharja19/Works-AI-Agent/pull/1115) audit bagian 2 baru sebagian (lihat serah terima), belum di-merge. Telegram, WhatsApp, dan email (sesi 2b-2) memakai PR terpisah.
+- Status: kode, dokumen, dan gerbang lokal selesai; PR [#1115](https://github.com/rafiraharja19/Works-AI-Agent/pull/1115) menunggu pemeriksaan ulang auditor, belum di-merge. Telegram, WhatsApp, dan email (sesi 2b-2) memakai PR terpisah.
 - Cabang: `fase-37-3-izin-cli`
 - Rencana: [rencana](../design/rencana-fase-37-3-izin-cli.md). Keputusan: [ADR CLI](../design/adr-cli-di-chat.md). Aturan dan batas yang berlaku: [security-model.md bagian 21](../security-model.md).
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah.
 
-## Audit #1115, bagian 1 (selesai)
+## Temuan audit #1115 dan perbaikannya
 
-- K1/F1: `disable-slash-commands`. `/compact` di jalur mesin kini dijawab CLI "isn't available" tanpa permintaan model; riwayat utuh, composer memakai ringkasan Works.
-- K2/T1: `CLAUDE_CODE_DISABLE_ATTACHMENTS` dan `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` dipaksa; Hard Stop menutup sesi Full access beserta pohon prosesnya.
-- K2b/F4: impor `@` di berkas memori (folder kerja dan semua induknya) ke berkas rahasia atau terlarang membuat folder tidak bisa dipercaya. Pengurainya lebih ketat daripada CLI: blok kode dan komentar ikut dihitung. `CLAUDE.md` di subfolder tidak diperiksa karena tidak dimuat selama lampiran CLI mati.
-- S1/R1: blocklist mengenali `/c/...`, `${HOME}`, `~/.`, `rd /s/q`, variabel folder sistem, `(...) |`, dan `find <akar> -delete` (termasuk yang memakai `-name`). Daftar pipa tersaring ekstensi (`-Filter *.pyc`) tidak diblokir mutlak. Batas: `cd ~ && rm -rf .` dan `[IO.Directory]::Delete` lolos blocklist.
-- Bukti: 367 tes (11 suite wajib) lulus; CLI asli dengan API tiruan `test_cli_real` 6/6 (dilewati di CI).
-
-## Audit #1115, bagian 2 (serah terima ketiga)
-
-Worker `task_2cfef58f2eaa` berhenti sesudah compact kedua, sesuai aturan tugas. Temuan kode dan bukti Electron selesai dan sudah di-push. Sisa: dokumen dan gerbang. Bagian "Bukti" dan "Belum diuji" di bawah belum diperbarui.
-
-Selesai:
-
-- F2/F6 `7ca08696`, F3 `40568eab`, F7 `145e62cc`, F5 `2b05f1af`.
-- Merge `origin/main` `8a340e35` (hash kontrak `test_route_inventory.py` dihitung ulang).
-- F9 `fd5185e4`: DELETE `project-trust` menutup sesi CLI menganggur di folder itu dan mematikan pohon prosesnya tanpa `SessionEnd`. Sesi sibuk tidak dimatikan sampai gilirannya selesai (alat ditolak, hook yang sudah termuat masih bisa jalan). `live_cards.claim()` tanpa pemeriksaan `conversation_id` diterima (id kartu uuid4).
-- Batas tampil berkas settings 100.000 karakter `db3dcca7` (menggantikan 20.000).
-- Electron `8fd74dce`: 90/90 dengan mesin tiruan, termasuk URL pengalihan, rahasia tersamar, berkas terpotong, karakter tak terlihat; 1280 dan 720 px. URL peringatan tidak lagi terbelah. Lembar gabungan `percaya-gelap.png` dan `percaya-terang.png` di `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/` sudah diganti.
+| Temuan | Perbaikan | Commit |
+|---|---|---|
+| K1/F1 | command dan skill mati | `b4e9d756` |
+| K2/T1 | lampiran `@` dan tugas latar mati, Hard Stop menutup sesi Full access | `47b38c13` |
+| K2b/F4 | impor `@` memori ke berkas rahasia atau terlarang | `55a8d256` |
+| S1/R1 | ejaan blocklist Git Bash dan `cmd` | `ccb884b1` |
+| F2/F6 | dialog menampilkan nilai `env`, peringatan, rahasia tersamar | `7ca08696` |
+| F3 | folder yang tidak tampil utuh tidak bisa dipercaya | `40568eab` |
+| F7 | karakter tersembunyi tampil sebagai kode | `145e62cc` |
+| F5 | dialog menyebut skrip tidak ikut diperiksa | `2b05f1af` |
+| F9 | cabut percaya mematikan sesi CLI | `fd5185e4` |
+| Batas tampil | 100.000 karakter | `db3dcca7` |
 
 Keputusan yang perlu dilihat auditor:
 
 - Nilai rahasia (atau userinfo URL) yang terulang di luar `env` disamarkan DAN folder jadi tidak bisa dipercaya.
 - `*_TOKENS` bernilai angka tampil; rahasia di bawah 4 karakter tidak dicari ulang di luar `env`.
-
-Sisa 1, dokumen (belum ada satu pun yang diubah):
-
-- `security-model.md` bagian 21 (jangan sentuh bagian 23):
-  - "setiap panggilan alat dinilai di hook ini": sekarang command dan skill dimatikan (`disable-slash-commands`), termasuk milik pemilik.
-  - "nilai `env` disamarkan": sekarang tampil, kecuali nama berbau rahasia dan userinfo URL; isi yang tidak bisa ditampilkan utuh tidak bisa dipercaya; dialog menyebut skrip bisa berubah.
-  - Folder bersih "termasuk skill": skill tidak jalan; bersih juga mensyaratkan berkas memori (sampai folder induk) tidak mengimpor `@` berkas rahasia atau terlarang.
-  - Tambah: lampiran `@berkas` dan tugas latar dipaksa mati; pencabutan percaya (lihat F9); batas `claim()`; bentuk dan batas blocklist (bagian 1 di atas).
-  - Hapus klaim "perintah `!` di skill atau slash command proyek belum diuji" (dibantah audit, kini mati). Hal serupa di "Belum diuji" status ini.
-- `adr-cli-di-chat.md`: "Cara menegakkan di 37.3" ditambah penegakan di atas; baris "Skill bawaan CLI tetap ada" sudah tidak berlaku; cek tabel risiko hook, plugin, skill.
-- `api-endpoints.md` baris 125 (`files`: "nilai `env` disamarkan"; `env`: "nama variabel saja", cocokkan dengan `project_hooks.view`) dan `code-map.md` baris 67 sudah usang.
-- `/compact` (sudah dicek): composer desktop menangkapnya (`apps/ui/src/lib/compact-command.ts`) dan memakai ringkasan Works; teks yang sampai ke CLI dijawab "isn't available" tanpa permintaan model. Ringkasan Works diduga tidak mengecilkan konteks milik CLI: verifikasi sebelum menulisnya.
-- Ringkas status ini.
-
-Sisa 2, gerbang dan PR:
-
-- Suite cli_permissions, cli_cards, cli_engine, claude_engine, engine_turn, full_access, approval_policy, run_manager, remote_access, project_trust, route_inventory, docs_sync (dua kelompok bersamaan).
-- `test_cli_real` penuh sekali (`WORKS_REAL_CLI=1`, API tiruan). Sesudah F9 hanya tes pencabutan yang dijalankan (lulus; gagal bila `kill` dimatikan).
-- Vitest folder-trust, chat-pane-content, text-sweep; typecheck; eslint. Belum dijalankan sesudah perubahan kelas CSS di `folder-trust.tsx` (build UI sudah lulus).
-- Perbarui badan PR #1115, kawal `ci-ok` pada SHA terakhir. Jangan merge; auditor memeriksa ulang.
+- `live_cards.claim()` tanpa pemeriksaan `conversation_id` diterima (id kartu uuid4).
 
 ## Bukti
 
-- Backend pada `b2f260c0`: 247 tes (cli_permissions, cli_cards, cli_engine, claude_engine, engine_turn, full_access) dan 118 tes (approval_policy, bot_policy, run_manager, remote_access, project_trust, route_inventory, docs_sync) lulus.
-- UI: Vitest terkait 426 tes (33 berkas), typecheck, ESLint 0 error, build. Sesudah koreksi dialog `60515d74`: Vitest dialog 15/15, typecheck, ESLint, build bersih.
-- Electron dengan mesin tiruan (`apps/desktop/test/fase-37-3-percaya-folder-interaksi.mjs`): 60/60, 30 per tema. 22 screenshot di `docs/design/screenshots/fase-37-3-izin-cli/`.
-- CLI asli 2.1.357 dengan API tiruan: tolak dari `PreToolUse` menang atas hook dan aturan izinkan pemilik; `acceptEdits` dan `disableAllHooks` tidak memintas; hook proyek dan `CLAUDE.md` tidak dimuat di folder yang belum dipercaya; `ConfigChange` mencegah hook baru berlaku.
+- Sesudah merge `origin/main` `6d5ed7cd`: 372 tes backend (12 suite wajib) lulus, `test_cli_real` 7/7 (CLI asli, API tiruan, dilewati di CI), Vitest folder-trust, chat-pane-content, text-sweep 33/33, typecheck, ESLint 0 error (4 peringatan `react-refresh`).
+- Electron dengan mesin tiruan `8fd74dce`: 90/90 (`apps/desktop/test/fase-37-3-percaya-folder-interaksi.mjs`), screenshot di `docs/design/screenshots/fase-37-3-izin-cli/`.
 - CLI asli dengan model (haiku, 3 panggilan): Write disetujui dan ditolak lewat kartu, `Bash echo` lewat kartu.
 
 ## Belum diuji
 
 - Aplikasi dan UI dengan mesin asli (tidak didaftarkan), Stop, resume, Auto, dan Full access dengan CLI asli.
-- `permissions.allow` proyek di folder terpercaya; perintah `!` di skill atau slash command proyek.
+- `permissions.allow` proyek di folder terpercaya.
 - Sesudah muat ulang, penemuan `pending-question` tidak mengembalikan kartu hidup (UI mengandalkan `reattachLiveTask`).
 - Kartu kedaluwarsa tanpa pelanggan: balasan run sesudahnya mungkin baru tampil sesudah muat ulang.
+
+## Sisa
+
+- Auditor memeriksa ulang; merge menunggu persetujuan pemilik.
+- Sesi 2b-2 (di bawah). `_find_cli` hanya mencari di PATH: selesaikan sebelum mesin didaftarkan (ADR).
 
 ## Yang perlu diketahui pemilik
 
