@@ -88,7 +88,7 @@ export function TeamsList({
           <BotRows team={team} onOpen={(botId) => onOpen(team.id, botId)} onNewBot={() => onNewBot(team.id)} />
         </PaneCard>
       ))}
-      <Button variant="secondary" className="self-start" onClick={onNewTeam}>
+      <Button size={24} variant="secondary" className="self-start" onClick={onNewTeam}>
         New team
       </Button>
     </>
