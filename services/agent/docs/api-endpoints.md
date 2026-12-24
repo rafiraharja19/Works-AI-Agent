@@ -421,11 +421,25 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `PUT /api/bots/{bot_id}/docs/{kind}` | Bearer (desktop saja) | Simpan dokumen bot (`soul`/`memory`, maks 64 KB, berversi; `expected_version` wajib; `keep_current` mencatat editan yang kalah lalu memberlakukan lagi versi tersimpan; memory maks 500 entri @ 1000 karakter); audit tanpa isi | 400, 401, 403 (`desktop_only`), 404, 409 (`doc_version_conflict`), 422 |
 | `POST /api/bots/{bot_id}/docs/{kind}/restore` | Bearer (desktop saja) | Isi revisi lama menjadi revisi baru ber-`source=undo`; riwayat tidak dihapus | 401, 403, 404 (`bot_not_found`, `revision_not_found`), 409 (`doc_version_conflict`), 422 |
 | `GET /api/bots/{bot_id}/history` | Bearer (desktop saja) | Metadata revisi `soul` + `memory` (tanpa isi) dan asal tiap entri memori | 401, 403, 404 |
+| `POST /api/bots/{bot_id}/conversation` | Bearer (desktop saja) | Percakapan ber-`bot_id` untuk pesan pertama ke Bot (35.5b); wawancara yang menunggu atau percakapan kosong dipakai lagi; `team_id` dari baris Bot | 401, 403 (`desktop_only`, `bot_archived`, `team_archived`), 404 |
 | `POST /api/bots/{bot_id}/kickoff/start` | Bearer (desktop saja) | Mulai wawancara chat pertama sekali (35.6e); `conversation_id` null bila Bot tidak menunggu | 401, 403 (`desktop_only`) |
 | `POST /api/bots/{bot_id}/kickoff/skip` | Bearer (desktop saja) | Lewati wawancara | 401, 403 (`desktop_only`) |
 | `GET /api/bot-proposals` | Bearer (desktop saja) | Kartu usulan setelan Bot satu percakapan (`?conversation_id=`) + status wawancara | 401, 403 (`desktop_only`), 422 |
 | `POST /api/bot-proposals/{proposal_id}/approve` | Bearer (desktop saja) | Setujui: validasi ulang lalu terapkan atomik | 401, 403 (`desktop_only`), 404, 409 (`proposal_already_decided`, `proposal_stale`, `policy_widening_forbidden`, `folder_not_allowed`) |
 | `POST /api/bot-proposals/{proposal_id}/decline` | Bearer (desktop saja) | Tolak usulan | 401, 403 (`desktop_only`), 404, 409 |
+| `GET /api/bot-teams/{team_id}/items` | Bearer (desktop saja) | Papan item satu Team (`?bot_id=`) | 401, 403 (`desktop_only`), 404 |
+| `POST /api/bot-teams/{team_id}/items/{item_id}/answer` | Bearer (desktop saja) | Jawab Needs you (pilihan atau teks bebas), sekali; masuk antrean percakapan asal | 401, 403, 404, 409 (`already_answered`, `queue_full`), 422 |
+| `POST /api/bot-teams/{team_id}/items/{item_id}/resume` | Bearer (desktop saja) | Lanjutkan item Stale | 401, 403, 404, 409 (`not_stale`, `queue_full`) |
+| `POST /api/bot-teams/{team_id}/items/{item_id}/done` | Bearer (desktop saja) | Tandai selesai | 401, 403, 404, 409 |
+| `GET /api/bot-queue` | Bearer (desktop saja) | Percakapan dengan antrean siap kirim | 401, 403 |
+| `GET /api/conversations/{conversation_id}/bot-queue` | Bearer (desktop saja) | Isi antrean satu percakapan Bot | 401, 403, 404 |
+| `POST /api/conversations/{conversation_id}/bot-queue` | Bearer (desktop saja) | Tambah pesan antrean (maks 10) | 401, 403, 404, 409 (`queue_full`), 422 |
+| `POST /api/conversations/{conversation_id}/bot-queue/claim` | Bearer (desktop saja) | Ambil kepala antrean untuk dikirim | 401, 403, 404 |
+| `POST /api/conversations/{conversation_id}/bot-queue/hold` | Bearer (desktop saja) | Tahan antrean (giliran gagal atau Stop) | 401, 403, 404 |
+| `POST /api/conversations/{conversation_id}/bot-queue/release` | Bearer (desktop saja) | Lepas antrean yang ditahan | 401, 403, 404 |
+| `POST /api/conversations/{conversation_id}/bot-queue/{queue_id}/sent` | Bearer (desktop saja) | Hapus entri yang sudah terkirim | 401, 403, 404 |
+| `PATCH /api/conversations/{conversation_id}/bot-queue/{queue_id}` | Bearer (desktop saja) | Ubah pesan antrean | 401, 403, 404, 409 (`queue_entry_gone`), 422 |
+| `DELETE /api/conversations/{conversation_id}/bot-queue/{queue_id}` | Bearer (desktop saja) | Hapus pesan antrean | 401, 403, 404, 409 (`queue_entry_gone`) |
 | `POST /api/bot-avatars` | Bearer (desktop saja) | Unggah foto profil Bot (35.6f): JSON `{data, poster?}` base64; diperiksa dari magic bytes (WebP, GIF, MP4, WebM; maks 2 MB, 512×512, 5 detik, tanpa audio; foto bergerak wajib poster WebP); nama berkas dibuat server | 400 (`avatar_unsupported`, `avatar_corrupt`, `avatar_too_long`, `avatar_duration_unknown`, `avatar_dimensions`, `avatar_has_audio`, `avatar_poster_required`, `avatar_poster_invalid`, `avatar_invalid_request`), 401, 413 (`avatar_too_large`) |
 | `GET /api/bot-avatars/{name}` | Bearer (desktop saja) | Sajikan berkas avatar dengan Content-Type tetap, `nosniff`, CSP sandbox | 401, 404 (`avatar_not_found`) |
 | `GET /api/secrets` | Bearer | Status semua rahasia/API key (sumber `gui`/`env`/`none`, 4 karakter terakhir); nilai tidak pernah dikembalikan | 401 |

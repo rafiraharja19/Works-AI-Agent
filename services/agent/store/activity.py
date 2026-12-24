@@ -19,6 +19,12 @@ PER_SOURCE = 200
 TERMINAL = ("done", "failed", "cancelled")
 ACTIVE_RAW = ("running", "needs_approval", "waiting", "paused", "working", "judging", "continue")
 SEEN_TABLES = {"task": "agent_tasks", "job_run": "job_runs", "subagent_run": "subagent_runs", "background_run": "background_runs", "workflow_run": "workflow_runs", "agent_run": "agent_runs"}
+# Judul baris Chat: judul percakapan, atau pesan pengguna pertama. Side chat/incognito tidak pernah masuk ``agent_tasks``.
+_TASK_COLUMNS = (
+    "id, kind, conversation_id, status, error, created_at, updated_at, seen_at, "
+    "(SELECT title FROM conversations c WHERE c.id = agent_tasks.conversation_id) AS conversation_title, "
+    "(SELECT substr(content, 1, 400) FROM messages m WHERE m.conversation_id = agent_tasks.conversation_id AND m.role = 'user' AND trim(content) <> '' ORDER BY m.created_at, m.id LIMIT 1) AS first_message"
+)
 
 
 def _cutoff(now: Optional[datetime]) -> str:
@@ -34,7 +40,7 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
     linked = {row["task_id"] for row in db.rows("SELECT task_id FROM job_runs WHERE task_id IS NOT NULL")}
     linked |= {row["task_id"] for row in db.rows("SELECT task_id FROM background_runs WHERE task_id IS NOT NULL")}
     entries: list[dict[str, Any]] = []
-    for row in _recent("agent_tasks", cutoff, columns="id, kind, conversation_id, status, error, created_at, updated_at, seen_at"):
+    for row in _recent("agent_tasks", cutoff, columns=_TASK_COLUMNS):
         if row["id"] not in linked:  # giliran milik jadwal/tugas latar sudah tampil lewat barisnya sendiri
             entries.append(run_status.from_task(row))
     names = {row["id"]: row["name"] for row in db.rows("SELECT id, name FROM scheduled_jobs")}

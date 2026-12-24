@@ -175,7 +175,7 @@ export function CodeView({
         tabSize: 2,
       }}
     >
-      <code style={{ fontFamily: "inherit", display: "block", width: card ? "max-content" : undefined, minWidth: card ? "100%" : "fit-content" }}>
+      <code style={{ fontFamily: "inherit", display: "block", width: card && !wrap ? "max-content" : undefined, minWidth: card ? "100%" : "fit-content" }}>
         {lines.map((tokens, index) => {
           const n = firstLine + index;
           const kind = rowKinds?.[index];

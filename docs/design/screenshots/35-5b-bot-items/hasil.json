@@ -1,0 +1,624 @@
+{
+  "checks": {
+    "seed team": {
+      "ok": true,
+      "detail": 201
+    },
+    "arrow toggles the bot list": {
+      "ok": true
+    },
+    "arrow works from the keyboard": {
+      "ok": true
+    },
+    "arrow does not navigate": {
+      "ok": true
+    },
+    "Team click opens its settings": {
+      "ok": true,
+      "detail": "#/settings?section=teams&team=a544db1b-5b1d-48a0-b10a-14ec27c48fd7"
+    },
+    "team notes shown": {
+      "ok": true
+    },
+    "team settings no overflow": {
+      "ok": true
+    },
+    "boss start screen": {
+      "ok": true
+    },
+    "Boss chat has no Items sidebar": {
+      "ok": true
+    },
+    "Activity button is in the Boss chat": {
+      "ok": true
+    },
+    "empty state": {
+      "ok": true
+    },
+    "Activity does not open the session rail": {
+      "ok": true
+    },
+    "empty no overflow": {
+      "ok": true
+    },
+    "Escape closes Activity": {
+      "ok": true
+    },
+    "first message lands in the Boss conversation": {
+      "ok": true,
+      "detail": {
+        "id": "322b9951-2238-4052-acab-dcf839e692fc",
+        "bot_id": "251cb0bb-0a52-41d1-9b31-9814d0c16f03",
+        "team_id": "a544db1b-5b1d-48a0-b10a-14ec27c48fd7"
+      }
+    },
+    "Boss SOUL applies from the first turn": {
+      "ok": true
+    },
+    "New chat stays plain Works": {
+      "ok": true,
+      "detail": {
+        "id": "6620440b-ac9e-4362-9008-d1a081e479ba",
+        "bot_id": null,
+        "team_id": "umum"
+      }
+    },
+    "plain chat has no Boss SOUL": {
+      "ok": true
+    },
+    "Boss tool limit applies": {
+      "ok": true,
+      "detail": {
+        "boss": [
+          "calculate",
+          "bot_item"
+        ],
+        "plain": 50,
+        "extra": []
+      }
+    },
+    "legacy team chat opens from Recents": {
+      "ok": true,
+      "detail": {
+        "hash": "#/chat?c=9db8a3b1-a8e1-413d-afa6-5ac6542402b9",
+        "recent": true,
+        "text": "FOld team chatFNotedThis branch has no saved answer yet. Edit the last message to continue.legacy team message18:48AaStandard·</>Rules offSupported types: images, audio, video, PDF, DOCX, XLSX, PPTX, CSV, TXT, MD. Up to 10 MB after compression per file (25 MB for audio and video), with 20 files per "
+      }
+    },
+    "recap marked done": {
+      "ok": true
+    },
+    "cards created": {
+      "ok": true,
+      "detail": [
+        [
+          "Plan the spring field day",
+          "working"
+        ],
+        [
+          "Newsletter issue 7",
+          "needs_you"
+        ],
+        [
+          "River survey sources",
+          "needs_you"
+        ],
+        [
+          "Fix broken links in issue 6",
+          "stale"
+        ],
+        [
+          "Compare trail maps",
+          "stale"
+        ],
+        [
+          "Publish issue 6 recap",
+          "done"
+        ]
+      ]
+    },
+    "stale items are computed": {
+      "ok": true
+    },
+    "count covers every Team": {
+      "ok": true,
+      "detail": "Activity, 2 waiting"
+    },
+    "plain chat shows all teams": {
+      "ok": true,
+      "detail": "All teams"
+    },
+    "window title is fully visible": {
+      "ok": true,
+      "detail": {
+        "w": 219,
+        "sw": 219,
+        "text": "Activity"
+      }
+    },
+    "four sections in order": {
+      "ok": true,
+      "detail": [
+        "needs_you",
+        "working",
+        "stale",
+        "done"
+      ]
+    },
+    "Stale starts folded": {
+      "ok": true
+    },
+    "session rail stays closed": {
+      "ok": true
+    },
+    "activity-all dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-all dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-all light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-all light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-all dark 720 no overflow": {
+      "ok": true
+    },
+    "activity-all dark 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-all light 720 no overflow": {
+      "ok": true
+    },
+    "activity-all light 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "X closes Activity": {
+      "ok": true
+    },
+    "Escape closes Activity again": {
+      "ok": true
+    },
+    "outside click closes Activity": {
+      "ok": true
+    },
+    "Bot chat filters to its Team": {
+      "ok": true,
+      "detail": "Video"
+    },
+    "activity-bot dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-bot dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-bot light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-bot light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 446.3999938964844,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-bot dark 720 no overflow": {
+      "ok": true
+    },
+    "activity-bot dark 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-bot light 720 no overflow": {
+      "ok": true
+    },
+    "activity-bot light 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 446.3999938964844,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "terminal tab opens": {
+      "ok": true
+    },
+    "terminal tab shows all teams": {
+      "ok": true,
+      "detail": "All teams"
+    },
+    "activity-terminal dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-terminal dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 482,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-terminal light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-terminal light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 482,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "three queued": {
+      "ok": true,
+      "detail": [
+        "first follow-up",
+        "second follow-up",
+        "third follow-up"
+      ]
+    },
+    "edit": {
+      "ok": true,
+      "detail": [
+        "first follow-up",
+        "second follow-up, edited",
+        "third follow-up"
+      ]
+    },
+    "delete": {
+      "ok": true,
+      "detail": [
+        "first follow-up",
+        "second follow-up, edited"
+      ]
+    },
+    "queue waits while the bot works": {
+      "ok": true
+    },
+    "queue dark 1280 no overflow": {
+      "ok": true
+    },
+    "queue light 1280 no overflow": {
+      "ok": true
+    },
+    "queue drains in order": {
+      "ok": true
+    },
+    "deleted follow-up is never sent": {
+      "ok": true
+    },
+    "each follow-up sent once": {
+      "ok": true
+    },
+    "Stop holds the queue": {
+      "ok": true,
+      "detail": "10 pass, 0 fail"
+    },
+    "Boss row shows the count": {
+      "ok": true,
+      "detail": "2"
+    },
+    "Activity button shows the same count": {
+      "ok": true,
+      "detail": "Activity, 2 waiting"
+    },
+    "no Items sidebar in the Boss chat": {
+      "ok": true
+    },
+    "boss dark 1280 no overflow": {
+      "ok": true
+    },
+    "boss light 1280 no overflow": {
+      "ok": true
+    },
+    "model text stays text": {
+      "ok": true
+    },
+    "pull request link": {
+      "ok": true
+    },
+    "question, options, and titles are not cut": {
+      "ok": true,
+      "detail": []
+    },
+    "activity-answer dark 1280 no overflow": {
+      "ok": true
+    },
+    "activity-answer dark 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 705.2000122070312,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-answer light 1280 no overflow": {
+      "ok": true
+    },
+    "activity-answer light 1280: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 764,
+        "top": 44,
+        "right": 1144,
+        "bottom": 705.2000122070312,
+        "width": 1280,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-answer dark 720 no overflow": {
+      "ok": true
+    },
+    "activity-answer dark 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 705.2000122070312,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "activity-answer light 720 no overflow": {
+      "ok": true
+    },
+    "activity-answer light 720: Activity in front, inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 705.2000122070312,
+        "width": 720,
+        "height": 800,
+        "inFront": true
+      }
+    },
+    "720x600 no overflow": {
+      "ok": true
+    },
+    "720x600: Activity inside the window": {
+      "ok": true,
+      "detail": {
+        "left": 328,
+        "top": 44,
+        "right": 708,
+        "bottom": 588,
+        "width": 720,
+        "height": 600,
+        "inFront": true
+      }
+    },
+    "option answer returns to Working": {
+      "ok": true
+    },
+    "option answer reaches the bot once": {
+      "ok": true,
+      "detail": 1
+    },
+    "typed answer returns to Working": {
+      "ok": true
+    },
+    "typed answer reaches the bot once": {
+      "ok": true
+    },
+    "answer lands in the origin chat": {
+      "ok": true,
+      "detail": {
+        "id": "b77dce06-7f71-4a9d-ae77-0efa96a7f7f1",
+        "bot_id": "edcbe886-9ddd-41a8-9410-c10db4044363",
+        "team_id": "a544db1b-5b1d-48a0-b10a-14ec27c48fd7"
+      }
+    },
+    "Resume returns to Working": {
+      "ok": true
+    },
+    "Resume reaches the bot": {
+      "ok": true
+    },
+    "Mark done": {
+      "ok": true
+    },
+    "failed state": {
+      "ok": true
+    },
+    "failed no overflow": {
+      "ok": true
+    },
+    "Retry recovers": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "stop": {
+    "runs": 10,
+    "passed": 10,
+    "failed": 0,
+    "detail": [
+      {
+        "run": 1,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 2,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 3,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 4,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 5,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 6,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 7,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 8,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 9,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      },
+      {
+        "run": 10,
+        "ok": true,
+        "queued": true,
+        "stopped": true,
+        "paused": true,
+        "unsent": true,
+        "resent": true,
+        "visibility": "visible"
+      }
+    ]
+  },
+  "expectedBlockedLogs": []
+}

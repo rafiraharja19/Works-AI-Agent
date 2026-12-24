@@ -47,6 +47,9 @@ import { SecretCard } from "@/components/secret-card/secret-card";
 import { useHealth } from "@/components/settings/diagnostics-section";
 import { SetupBanner } from "@/components/setup-banner";
 import { SideQueueBubbles } from "@/components/side-queue-bubbles";
+import { BotQueuePanel, botQueueKey } from "@/components/bots/bot-queue-panel";
+import { ApiError } from "@/lib/api";
+import { botQueueApi } from "@/lib/bot-items-api";
 import { StyleDashboard } from "@/components/style-dashboard";
 import { buttonVariants } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -375,6 +378,9 @@ export function ChatPaneContent({
     const message = openSideChatMessage(await openSideChatTab(conversationId, workspaceActions.openTab, { anchorMessageId: anchor }));
     if (message) notify.error(message);
   };
+
+  const paneRuntime = useConversationRuntime(runtimeKey);
+  const queueBotId = incognito ? undefined : (paneRuntime.conversation?.bot_id ?? tab.botId);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -730,8 +736,20 @@ export function ChatPaneContent({
       () => undefined,
     );
   };
-  const steering = pending && Boolean(conversationId) && !incognito && !activeQuestion;
+  // Chat milik Bot: pesan susulan masuk antrean server (35.5b), bukan steer atau antrean lokal.
+  const serverQueue = Boolean(queueBotId && conversationId);
+  const steering = pending && Boolean(conversationId) && !incognito && !activeQuestion && !serverQueue;
   const queueOrSteer = (text: string) => {
+    if (serverQueue && conversationId) {
+      void botQueueApi.add(conversationId, text).then(
+        () => queryClient.invalidateQueries({ queryKey: botQueueKey(conversationId) }),
+        (error: unknown) => {
+          setChatPrefill(text, { append: true, runtimeKey });
+          notify.error(error instanceof ApiError && error.code === "queue_full" ? "The queue is full (10 messages)." : "The follow-up could not be queued.");
+        },
+      );
+      return;
+    }
     if (!steering || !conversationId) return setQueued((current) => [...current, text]);
     void sendSteer(conversationId, text).then(
       (accepted) => accepted || setQueued((current) => [...current, text]),
@@ -1023,6 +1041,7 @@ export function ChatPaneContent({
                 }
               >
                 {!incognito ? <ChatBrowserBanner conversationId={conversationId} pending={pending} onStopped={stopTurn} /> : null}
+                {serverQueue && conversationId ? <BotQueuePanel conversationId={conversationId} botId={queueBotId!} busy={pending} /> : null}
                 {!incognito ? <ChatGoalBar conversationId={conversationId} streaming={pending} onContinue={send} /> : null}
                 {!incognito ? <ChatTodoProgress conversationId={conversationId} live={liveTodos} /> : null}
                 {!incognito ? <SideQueueBubbles conversationId={conversationId} onDelivered={() => conversationId && void refreshActiveConversationMessages(conversationId)} /> : null}

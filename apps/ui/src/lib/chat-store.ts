@@ -99,6 +99,7 @@ import type {
   LastRequest,
 } from "./chat/types";
 import { mapRow } from "./chat/persistence";
+import { botQueueApi } from "./bot-items-api";
 import { emitSteerUnused, markSteerStopped, settleSteer, takeUnusedSteer } from "./steer-store";
 import { withLoadRetry } from "./chat/load-retry";
 import {
@@ -1469,6 +1470,14 @@ export async function refreshActiveConversationMessages(conversationId: string) 
   }
 }
 
+/** Giliran gagal atau di-Stop: antrean lanjutan Bot ditahan, tidak dibuang dan tidak dikirim (35.5b). */
+function holdBotQueue(conversationId: string | null) {
+  if (!conversationId) return;
+  const meta = runtimes.get(conversationId)?.conversation ?? state.conversations.find((row) => row.id === conversationId);
+  // Hanya percakapan yang PASTI bukan milik Bot yang dilewati: metadata yang belum termuat tidak boleh meloloskan antrean.
+  if (!meta || meta.bot_id) void botQueueApi.hold(conversationId).catch(() => undefined);
+}
+
 export async function loadConversation(conversationId: string, focusMessageId?: string) {
   if (leaveGuard && !leaveGuard(conversationId, () => void loadConversation(conversationId, focusMessageId))) return;
   ++sessionEpoch;
@@ -2388,6 +2397,7 @@ async function runStream(params: {
             : "interrupted",
       });
       applySlice(run, { pending: false });
+      holdBotQueue(run.conversationId);
       return false;
     }
     completeEffects();
@@ -2424,6 +2434,8 @@ async function runStream(params: {
       );
     }
     applySlice(run, { pending: false });
+    // Abort tanpa Stop (pindah halaman) tidak menghentikan tugas di backend; Stop ditangani cancelStream.
+    if (!wasAborted) holdBotQueue(run.conversationId);
     return false;
   } finally {
     finishTail(run);
@@ -2471,6 +2483,7 @@ export function cancelStream(runtimeKey?: string | null) {
   // Run Manager melepas tugas dari koneksi HTTP: memutus fetch saja tidak menghentikan pekerjaan di backend.
   if (run.taskId) void stopTask(run.taskId);
   run.controller.abort();
+  holdBotQueue(sliceOfConversationId(run));
 }
 
 const MOVED_TO_BACKGROUND_TEXT = "Moved to background";
@@ -2551,8 +2564,10 @@ export async function sendChatMessage(options: {
   errorText: string;
   repairHint?: RepairHint;
   onConversationCreated?: (conversationId: string) => void;
+  /** Pesan pertama ke Bot (35.5b): buat percakapan ber-bot_id dulu. null = gagal, pesan TIDAK dikirim. */
+  ensureConversation?: (model: string | null) => Promise<string | null>;
 }): Promise<boolean> {
-  const k = resolveRuntimeKey(options.runtimeKey);
+  let k = resolveRuntimeKey(options.runtimeKey);
   const rec = ensureRecord(k);
   const text = options.text.trim();
   if (
@@ -2571,10 +2586,25 @@ export async function sendChatMessage(options: {
     notify.error(`Up to ${MAX_CONCURRENT_STREAMS} answers can run at once. Wait for one to finish.`);
     return false;
   }
-  const epoch = bumpRuntimeEpoch(k); // Kirim membatalkan load yang masih menunggu, termasuk resume init.
+  let epoch = bumpRuntimeEpoch(k); // Kirim membatalkan load yang masih menunggu, termasuk resume init.
   if (rec.activeQuestion?.pinned) {
     await closeActiveQuestion(k);
     if (getRuntimeEpoch(k) !== epoch) return false;
+  }
+  if (options.ensureConversation && !ensureRecord(k).conversationId && !ensureRecord(k).incognito) {
+    const before = ensureRecord(k);
+    const model = before.pendingModel ?? (k === activeRuntimeKey ? takePendingModel() : null);
+    patchRuntime(k, { pending: true, pendingModel: model }); // kirim kedua ditolak selama menunggu
+    // Mode dipasang sebelum percakapan dibuat: server mewarisinya saat pembuatan.
+    if (before.pendingMode !== null) await workModeApi.setLastMode(before.pendingMode).catch(() => undefined);
+    const created = await options.ensureConversation(model);
+    if (getRuntimeEpoch(k) !== epoch) return false;
+    patchRuntime(k, created ? { pending: false, pendingModel: null, pendingMode: null } : { pending: false });
+    if (!created) return false;
+    promoteDraftRuntime(k, created);
+    k = created;
+    epoch = getRuntimeEpoch(k);
+    options.onConversationCreated?.(created);
   }
   const latestRec = ensureRecord(k);
   const local = options.localAnswer?.();
@@ -3387,6 +3417,7 @@ async function runResumeStream(params: {
       });
       applySlice(run, { pending: false });
       params.onFailure?.("network");
+      holdBotQueue(run.conversationId);
       return false;
     }
     if (!run.finalized) applySlice(run, { pending: false });
@@ -3415,6 +3446,8 @@ async function runResumeStream(params: {
       });
     }
     applySlice(run, { pending: false });
+    // Abort tanpa Stop (pindah halaman) tidak menghentikan tugas di backend; Stop ditangani cancelStream.
+    if (!wasAborted) holdBotQueue(run.conversationId);
     return false;
   } finally {
     finishTail(run);

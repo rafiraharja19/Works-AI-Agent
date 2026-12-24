@@ -32,7 +32,7 @@ export function notificationText(value, max) {
 export const RENDERER_NOTIFY_CATEGORIES = Object.freeze(["response_done", "needs_answer", "needs_approval", "background_done"]);
 
 /** Rute yang boleh dibuka dari klik notifikasi (daftar putih; hash lain ditolak, bukan dipotong). */
-const ROUTE_PATTERN = /^#\/(chat(\?c=[A-Za-z0-9_-]{1,64})?|inbox|tasks\?tab=notifications|settings\?section=[a-z-]{1,32})$/;
+const ROUTE_PATTERN = /^#\/(chat(\?c=[A-Za-z0-9_-]{1,64})?|inbox|settings\?section=[a-z-]{1,32})$/;
 
 /**
  * Validasi argumen `desktop:notify` dari renderer: hanya {title, body, category, route}; kunci lain dan tipe salah ditolak.

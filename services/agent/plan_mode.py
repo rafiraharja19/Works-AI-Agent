@@ -20,7 +20,7 @@ import work_mode
 # Tool yang punya efek samping (menulis, menjalankan, mengirim, mengubah data atau konfigurasi).
 BLOCKED_NAMES = frozenset({
     "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "execute_code", "coding_agent", "send_message", "vault_fill",
-    "memory_save", "propose_skill", "propose_subagent_profile", "propose_bot_config", "create_skill", "update_skill", "delete_skill", "report_skill_outcome", "run_skill_script",
+    "memory_save", "propose_skill", "propose_subagent_profile", "propose_bot_config", "bot_item", "create_skill", "update_skill", "delete_skill", "report_skill_outcome", "run_skill_script",
     "create_tool", "update_tool", "delete_tool", "run_tool", "text_to_speech", "generate_image", "outside_access",
     "create_personal_reminder", "update_personal_reminder", "complete_personal_reminder", "delete_personal_reminder",
     "about_me_update", "todo",  # 21.6-1 (B-F3): menulis profil pengguna / daftar tugas bukan penelitian

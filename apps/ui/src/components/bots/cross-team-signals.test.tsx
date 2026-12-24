@@ -200,8 +200,13 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     expect(document.querySelectorAll('[data-team-row="video"] [data-team-signal-dot]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-team-row="umum"] [data-team-signal-dot]')).toHaveLength(0);
 
-    // Click Video team -> switches activeTeamId & clears unread
-    fireEvent.click(document.querySelector('[data-team-select="video"]')!);
+    // Klik bot Video -> pindah ruang kerja & hapus unread (klik profil Team hanya membuka pengaturan, 35.5b).
+    fireEvent.click(document.querySelector('[data-team-toggle="video"]')!);
+    fireEvent.click(await waitFor(() => {
+      const row = document.querySelector('[data-bot-row="bot-nar"]');
+      expect(row).toBeTruthy();
+      return row!;
+    }));
     await waitFor(() => {
       expect(getActiveTeamId()).toBe("video");
       expect(document.querySelector('[data-team-row="video"] [data-team-signal-dot="unread"]')).toBeNull();
@@ -284,30 +289,18 @@ describe("Cross-team signals UI (Fase 35.5d)", () => {
     await refreshConversationList();
     renderWithMiniRouter(<CrossTeamActivityPopover />);
 
-    const trigger = await screen.findByRole("button", { name: /Activity/i });
-    await waitFor(() => {
-      expect(trigger.getAttribute("data-activity-tone")).toBe("waiting");
-    });
-
-    fireEvent.click(trigger);
-
-    const popover = await screen.findByText("Activity across teams");
-    expect(popover).toBeTruthy();
-
-    const codingGroup = document.querySelector('[data-activity-team-group="coding"]') as HTMLElement;
-    const videoGroup = document.querySelector('[data-activity-team-group="video"]') as HTMLElement;
-    expect(codingGroup).toBeTruthy();
-    expect(videoGroup).toBeTruthy();
-    expect(within(codingGroup).getByText("Approve pytest run")).toBeTruthy();
-    expect(within(videoGroup).getByText("Render rough cut")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Activity, 1 waiting" }));
+    expect(await screen.findByRole("dialog", { name: "Activity" })).toBeTruthy();
 
     // Stop running task in Video Creation without switching away from General
-    fireEvent.click(within(videoGroup).getByRole("button", { name: /Stop Render rough cut/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Render rough cut/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop Render rough cut" }));
     await waitFor(() => expect(cancelSpy).toHaveBeenCalledTimes(1));
     expect(getActiveTeamId()).toBe("umum");
 
-    // Click waiting item in Coding -> switches activeTeamId to coding
-    fireEvent.click(within(codingGroup).getByText("Approve pytest run"));
+    // Opening a waiting row in Coding switches the active Team
+    fireEvent.click(screen.getByRole("button", { name: /Approve pytest run/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Open( chat)?$/ }));
     await waitFor(() => expect(getActiveTeamId()).toBe("coding"));
   });
 

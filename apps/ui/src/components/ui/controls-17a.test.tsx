@@ -143,6 +143,13 @@ describe("Checkbox (Works style)", () => {
     expect(visual.className).toContain("rounded-sm");
   });
 
+  it("outlines the empty box with the input control line, not the faint card line", () => {
+    const { container } = render(<Checkbox checked={false} onChange={() => {}} label="Remind me" />);
+    const visual = container.querySelector("[data-checkbox-box]")!;
+    expect(visual.className).toContain("border-emphasis"); // >= 3:1, dijaga design-tokens.test.ts
+    expect(visual.className).not.toContain("border-border-strong");
+  });
+
   it("is disabled and keeps the label alignment", () => {
     render(<Checkbox checked={false} disabled onChange={() => {}} label="Locked" />);
     expect((screen.getByRole("checkbox", { name: "Locked" }) as HTMLInputElement).disabled).toBe(true); // jsdom tetap menjalankan klik pada input nonaktif; peramban tidak

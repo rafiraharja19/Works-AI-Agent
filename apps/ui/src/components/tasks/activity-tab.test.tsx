@@ -15,6 +15,11 @@ const item = (over: Record<string, unknown>) => ({
 });
 const feed = (items: unknown[], extra: Record<string, unknown> = {}) => ({ items, total: items.length, waiting_count: 0, unread_count: 0, ...extra });
 
+const pick = async (name: string) => {
+  fireEvent.pointerDown(screen.getByRole("button", { name: /^Filter/ }), { button: 0, ctrlKey: false });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+};
+
 describe("Activity tab", () => {
   it("shows one list with the status label, reason, and summary of each item", async () => {
     stubBackend({
@@ -36,7 +41,8 @@ describe("Activity tab", () => {
     expect(screen.getByText(/Stopped by a restart/)).toBeTruthy();
     expect(screen.getByText("New")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open conversation" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Waiting (1)" })).toBeTruthy();
+    await pick("Waiting (1)");
+    expect(screen.queryByText("Chat answer", { selector: "span.font-semibold" })).toBeNull();
   });
 
   it("shows a friendly sentence for an approval, never the tool id", async () => {
@@ -50,10 +56,10 @@ describe("Activity tab", () => {
     stubBackend({ "GET /api/activity": feed([item({ id: "t1", status: "done", title: "Finished one" }), item({ id: "t2", status: "failed", title: "Broken one" })]) });
     renderWithApp(<ActivityTab />);
     expect(await screen.findByText("Finished one")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Failed" }));
+    await pick("Failed");
     expect(screen.queryByText("Finished one")).toBeNull();
     expect(screen.getByText("Broken one")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Running" }));
+    await pick("Running");
     expect(screen.getByText("Nothing here right now.")).toBeTruthy();
   });
 
@@ -66,7 +72,7 @@ describe("Activity tab", () => {
     renderWithApp(<ActivityTab />);
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/tasks/run1/stop")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/activity/read")?.body).toEqual({ items: [{ source: "task", id: "d1" }] }));
   });
 
@@ -74,7 +80,7 @@ describe("Activity tab", () => {
     stubBackend({ "GET /api/activity": feed([]) });
     renderWithApp(<ActivityTab />);
     expect(await screen.findByText("Nothing has run yet.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Mark read" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Mark all read" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("lists subagent and coding agent runs and opens the code detail in a dialog", async () => {
@@ -96,10 +102,6 @@ describe("Activity tab", () => {
   });
 
   describe("type menu and search", () => {
-    const pickType = async (name: string) => {
-      fireEvent.pointerDown(screen.getByRole("button", { name: /^Type/ }), { button: 0, ctrlKey: false });
-      fireEvent.click(await screen.findByRole("menuitemradio", { name }));
-    };
     const mixed = () =>
       stubBackend({
         "GET /api/activity": feed([
@@ -110,18 +112,19 @@ describe("Activity tab", () => {
           item({ source: "agent_run", id: "a1", title: "Codex refactor" }),
         ]),
       });
-    it("has one chip row and a Type menu, not a second chip row", async () => {
+    it("has one Filter menu and no chip rows", async () => {
       mixed();
       renderWithApp(<ActivityTab />);
       await screen.findByText("Refactor export");
       expect(screen.queryByRole("group", { name: "Activity category" })).toBeNull();
-      expect(screen.getByRole("button", { name: "Type" })).toBeTruthy();
+      expect(screen.queryByRole("radio")).toBeNull();
+      expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
     });
     it("filters by type from the menu", async () => {
       mixed();
       renderWithApp(<ActivityTab />);
       expect(await screen.findByText("Refactor export")).toBeTruthy();
-      await pickType("Jobs");
+      await pick("Jobs");
       expect(screen.getByText("Nightly backup")).toBeTruthy();
       expect(screen.getByText("Weekly report")).toBeTruthy();
       expect(screen.queryByText("Refactor export")).toBeNull();
@@ -135,10 +138,10 @@ describe("Activity tab", () => {
       expect(screen.getByText("Codex refactor")).toBeTruthy();
       expect(screen.queryByText("Nightly backup")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("2 of 5");
-      await pickType("Coding agents");
+      await pick("Coding agents");
       expect(screen.queryByText("Refactor export")).toBeNull();
       expect(screen.getByRole("status").textContent).toBe("1 of 5");
-      fireEvent.click(screen.getByRole("radio", { name: "Failed" }));
+      await pick("Failed");
       expect(screen.getByText("No results")).toBeTruthy();
     });
     it("says No results when nothing matches the search", async () => {
