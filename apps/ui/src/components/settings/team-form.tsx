@@ -2,12 +2,11 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useBlocker } from "@tanstack/react-router";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { Checkbox, Row } from "@/components/kit";
 import { paneInput, paneTextarea, PaneBlock, PaneNote } from "@/components/settings/pane-form";
 import { Button } from "@/components/ui/button";
 import { BOT_TEAMS_QUERY_KEY, extractBotApiError } from "@/lib/bot-teams-api";
-import { confirmAction } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
 
 /** Galat disimpan per `key` agar tampil di dekat nilainya. Tidak ada toast sukses: nilai dari server adalah buktinya. */
@@ -102,18 +101,6 @@ export function DraftText({
       }}
     />
   );
-}
-
-/** Tanya sebelum pindah halaman selagi `unsaved`; `save` yang berhasil melewati pertanyaan. */
-function useUnsavedPrompt(unsaved: boolean, save?: () => Promise<boolean>) {
-  useBlocker({
-    disabled: !unsaved,
-    enableBeforeUnload: false,
-    shouldBlockFn: async ({ current, next }) => {
-      if (JSON.stringify([current.pathname, current.search]) === JSON.stringify([next.pathname, next.search]) || (await save?.())) return false;
-      return !(await confirmAction("A value on this page has not been saved.", { title: "Discard unsaved changes?", confirmLabel: "Discard", destructive: true }));
-    },
-  });
 }
 
 /** Daftar izin (centang) atau folder (satu path per baris). Editor tetap terbuka dengan pilihan utuh bila server menolak. */
