@@ -42,6 +42,7 @@ Status: **draf, menunggu persetujuan pemilik (2026-12-24)**; belum ada kode dan 
 | SB-4 | Tiga pilihan tampil: Show, **Only when waiting** (Inbox, Memory, Skills & tools), dan Hide. Inbox tidak punya Hide |
 | SB-5 | Bila ada yang tersembunyi, tombol **More** muncul di kaki sidebar dan memuat semuanya |
 | SB-6 | Ukuran: bentuk, lebar, tinggi baris (28, 34, 40 px), dan angka penanda. Ukuran teks tetap mengikuti zoom 36.0d |
+| SB-6b | **Logo Works bisa dihilangkan** (permintaan pemilik). Barisnya ikut hilang; tombol Collapse sidebar pindah ke kanan item pertama. Dalam bentuk ikon, tombol Expand tetap paling atas |
 | SB-7 | Teams: urutan (My order, Needs you first, Latest activity, Name), pesan terakhir, dan sembunyikan Team yang sepi. Boss tetap pertama di Team-nya |
 | SB-8 | Recents: grup tanggal atau tanpa grup, jumlah chat, Starred, dan saringan kanal. Grup per folder dan agen ditambahkan oleh 38.2g di tempat yang sama |
 | SB-9 | Empat titik awal: Default, Chat focus, Teams first, Compact |
@@ -75,9 +76,10 @@ Urutan: `36.11a → 36.11b → 36.11c → 36.11d`. Tidak bersamaan dengan 36.0h,
 
 1. Batas tinggi Teams 420 px perlu diganti. Bila Teams dan Recents bisa berada di mana saja, area gulirnya harus satu; pengaruhnya pada daftar panjang belum diuji.
 2. Pencarian Settings membaca label langsung dari kode panel. Label di daftar urutan dibuat dari data, jadi perlu dipastikan ikut ditemukan.
-3. Checklist set up awal (36.6) juga tampil di sidebar. Letaknya tetap di atas kaki sidebar dan tidak ikut daftar urutan.
+3. Baris logo juga menjadi area untuk menggeser jendela. Tanpa baris itu, jendela digeser dari area kosong bilah tab; perlu diuji di Electron.
+4. Checklist set up awal (36.6) juga tampil di sidebar. Letaknya tetap di atas kaki sidebar dan tidak ikut daftar urutan.
 
 ## 6. Verifikasi
 
-- **Mockup:** uji interaksi jsdom 55 lulus, 0 gagal; kontras teks minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
+- **Mockup:** uji interaksi jsdom 59 lulus, 0 gagal; kontras teks minimal 4,5:1 (dihitung). Belum dilihat di browser atau Electron.
 - **Kode (oleh worker):** Vitest untuk penyimpanan, urutan, dan More; Electron gelap dan terang, 1280 dan 720 px, bentuk penuh dan ikon.
