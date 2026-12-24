@@ -8,6 +8,7 @@ import {
 import { Pin, X } from "lucide-react";
 import { AgentStatusChip } from "@/components/agent-status-chip";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { useTabGone } from "@/lib/file-preview";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 import { WorkspaceTabColorDot, WorkspaceTabIcon, WorkspaceTabStatusDot } from "./tab-meta";
@@ -60,6 +61,7 @@ export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps
     const displayTitle = tab.customTitle || tab.title;
     const closable = !tab.isPinned && !tab.isPinnedHome && Boolean(onClose);
     const resolvedProviderId = useWorkspaceTabProviderId(tab, active);
+    const gone = useTabGone(`${tab.id}\n${tab.filePath}`);
 
     return (
       <div
@@ -142,7 +144,8 @@ export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps
             title={displayTitle}
           />
           <WorkspaceTabColorDot color={tab.color} />
-          <span className="truncate">{displayTitle}</span>
+          <span className={cn("truncate", tab.isPreview && "italic", gone && "line-through")}>{displayTitle}</span>
+          {gone ? <span className="sr-only">(deleted)</span> : null}
           <WorkspaceTabStatusDot status={tab.status} />
           {tab.kind === "terminal" && tab.shellId === "agent-cli" ? <AgentStatusChip tabId={tab.id} compact /> : null}
           {tab.isPinned ? (

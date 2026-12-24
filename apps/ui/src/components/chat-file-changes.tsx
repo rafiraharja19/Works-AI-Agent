@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { checkpointBaseName, checkpointDisplayName, countDiffLines, openCheckpointInPreview } from "@/lib/checkpoint-preview";
+import { checkpointBaseName, checkpointDisplayName, countDiffLines, openCheckpointFile } from "@/lib/checkpoint-preview";
 import { CHECKPOINT_REASON_LABEL, checkpointsApi, type CheckpointDiff, type CheckpointFile, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { confirmAction } from "@/lib/confirm";
 import type { ArtifactEntry } from "@/lib/file-preview";
@@ -228,7 +228,7 @@ export function ChatFileChanges({
                   <UnstyledButton
                     type="button"
                     title={file.path}
-                    onClick={() => void openCheckpointInPreview(file, { entries, diffData: diffById.get(file.id), conversationId })}
+                    onClick={() => openCheckpointFile(file, { entries, diffData: diffById.get(file.id), conversationId })}
                     className="-mx-1 flex h-6 w-[calc(100%+0.5rem)] items-center gap-2 rounded-md px-1 text-left transition-colors hover:bg-surface"
                   >
                     <FileTypeIcon name={name} className="size-4 shrink-0" />

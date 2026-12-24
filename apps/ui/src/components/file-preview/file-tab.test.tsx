@@ -2,7 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopFiles, FileRefusal } from "@/lib/api";
-import type { WorkspaceTab } from "@/lib/workspace";
+import { openFileInTab } from "@/lib/file-preview";
+import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore, type WorkspaceTab } from "@/lib/workspace";
+import { WorkspaceTabPill } from "@/components/workspace/workspace-tab-pill";
 import { FileTab } from "./file-tab";
 import { PAGE_CHARS, remembered } from "./remembered";
 
@@ -240,5 +242,125 @@ describe("FileTab (34.18b)", () => {
     delete window.works;
     render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
     expect(screen.getByText("Open Works on this computer to see this file.")).toBeTruthy();
+  });
+});
+
+describe("FileTab: berkas terhapus (34.18c)", () => {
+  it("nama tab dicoret selama berkasnya hilang, lalu pulih saat ada lagi", async () => {
+    const file = tab("D:\\Garden\\gone.md");
+    files.read.mockResolvedValue(refused("not_found"));
+    render(
+      <>
+        <WorkspaceTabPill tab={file} active onActivate={() => {}} />
+        <FileTab tab={file} />
+      </>,
+    );
+    const name = () => screen.getByRole("tab").querySelector("span.truncate")!;
+    await waitFor(() => expect(name().className).toContain("line-through"));
+    expect(screen.getByRole("tab").textContent).toContain("(deleted)");
+    files.read.mockResolvedValue(content("# Back"));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(name().className).not.toContain("line-through"));
+  });
+});
+
+describe("FileTab: loncat ke baris (34.18c)", () => {
+  const scrolled: (string | null)[] = [];
+  beforeEach(() => {
+    scrolled.length = 0;
+    resetWorkspaceStore(createDefaultWorkspaceLayout());
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.getAttribute("data-line"));
+    };
+  });
+  const open = (line?: number) => {
+    openFileInTab("D:\\Garden\\README.md", { line, preview: true });
+    return getActiveTab(getWorkspaceLayout())!;
+  };
+  const highlighted = () => [...document.querySelectorAll('[data-line-highlight="true"]')].map((el) => el.getAttribute("data-line"));
+
+  it("Markdown dengan nomor baris membuka Source, menggulir sekali, dan menyorot; permintaan baru menggulir lagi", async () => {
+    files.read.mockResolvedValue(content("# Judul\n\ndua\ntiga\nempat"));
+    render(<FileTab tab={open(3)} />);
+    await waitFor(() => expect(highlighted()).toEqual(["3"]));
+    expect(screen.getByRole("combobox", { name: "View" }).textContent).toContain("Source");
+    expect(scrolled).toEqual(["3"]);
+    fireEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+    expect(await screen.findByText("Reloaded")).toBeTruthy();
+    expect(scrolled).toEqual(["3"]);
+    act(() => void open(5));
+    await waitFor(() => expect(highlighted()).toEqual(["5"]));
+    expect(scrolled).toEqual(["3", "5"]);
+  });
+
+  it("baris di luar potongan 'Show more' tetap tercapai", async () => {
+    const long = `${"x".repeat(PAGE_CHARS)}\ny\nsasaran`;
+    files.read.mockResolvedValue(content(long, "D:\\Garden\\README.md"));
+    render(<FileTab tab={open(3)} />);
+    await waitFor(() => expect(highlighted()).toEqual(["3"]));
+    expect(scrolled).toEqual(["3"]);
+  });
+});
+
+describe("FileTab: tampilan Changes (34.18c)", () => {
+  const PATH = "D:\\Garden\\plan.ts";
+  // Diff backend berarah "sekarang -> lama": baris `-` adalah tambahan agen.
+  const DIFF = "--- a/plan.ts\n+++ b/plan.ts\n@@ -1 +1 @@\n-const beds = 4;\n+const beds = 2;\n";
+  const turns = (status = "changed") => [{ id: "turn-1", created_at: "2026-12-24T01:00:00Z", tools: ["edit_file"], files: [{ id: 9, path: "d:/garden/plan.ts", existed: true, tool: "edit_file", size: 20, status }] }];
+  const serve = (list: unknown[]) =>
+    apiJson.mockImplementation(async (url: string) =>
+      url.startsWith("/api/checkpoints?") ? { turns: list } : url === "/api/checkpoints/9/diff" ? { diff: DIFF, binary: false, truncated: false } : { work_folder: "D:\\Garden" },
+    );
+  const view = () => screen.queryByRole("combobox", { name: "View" });
+  const changesTab = () => {
+    resetWorkspaceStore();
+    openFileInTab(PATH, { preview: true, changes: true, conversationId: "c1" });
+    return getActiveTab(getWorkspaceLayout())!;
+  };
+
+  it("pilihan Changes muncul hanya bila agen mengubah berkas itu", async () => {
+    files.read.mockResolvedValue(content("const beds = 4;", PATH));
+    serve(turns());
+    render(<FileTab tab={tab(PATH, { conversationId: "c1" })} />);
+    await waitFor(() => expect(view()?.textContent).toContain("Source"));
+    fireEvent.click(view()!);
+    fireEvent.click(await screen.findByRole("option", { name: "Changes by Works" }));
+    expect(await screen.findByText("const beds = 2;", { exact: false })).toBeTruthy();
+    expect(apiJson).toHaveBeenCalledWith("/api/checkpoints/9/diff");
+  });
+
+  it.each([["tanpa checkpoint", []], ["isi sudah sama dengan sebelumnya", turns("unchanged")]])("%s: tidak ada pilihan Changes", async (_, list) => {
+    files.read.mockResolvedValue(content("const beds = 4;", PATH));
+    serve(list);
+    render(<FileTab tab={changesTab()} />);
+    expect((await screen.findByLabelText("plan.ts")).textContent).toContain("const beds = 4;");
+    expect(view()).toBeNull();
+  });
+
+  it("dibuka dengan changes: langsung menampilkan diff, arah tambah dan hapus dari sudut agen", async () => {
+    files.read.mockResolvedValue(content("const beds = 4;", PATH));
+    serve(turns());
+    render(<FileTab tab={changesTab()} />);
+    await waitFor(() => expect(view()?.textContent).toContain("Changes by Works"));
+    const diffView = await screen.findByRole("group", { name: "Changes by Works" });
+    expect(diffView.textContent).toMatch(/\+\s*const beds = 4;/);
+    expect(diffView.textContent).toMatch(/\u2212\s*const beds = 2;/);
+  });
+
+  it("berkas terhapus tetap memperlihatkan perubahan; berkas yang ditolak tidak", async () => {
+    serve(turns());
+    files.read.mockResolvedValue(refused("not_found"));
+    const first = render(<FileTab tab={changesTab()} />);
+    expect(await screen.findByText(/const beds = 2;/)).toBeTruthy();
+    first.unmount();
+    for (const code of ["denied", "forbidden"] as const) {
+      remembered.clear();
+      files.read.mockResolvedValue(refused(code));
+      const shown = render(<FileTab tab={changesTab()} />);
+      await waitFor(() => expect(screen.queryByText("Loading file…")).toBeNull());
+      expect(screen.queryByText(/const beds/)).toBeNull();
+      expect(view()).toBeNull();
+      shown.unmount();
+    }
   });
 });

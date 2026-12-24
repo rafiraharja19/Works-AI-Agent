@@ -4,7 +4,7 @@
  * dan membuka berkas checkpoint di modal tengah 25c.4 lewat `openFilePreview`.
  */
 import { checkpointsApi, type CheckpointDiff, type CheckpointFile } from "@/lib/checkpoints-api";
-import { openFilePreview, previewKind, type ArtifactEntry, type PreviewKind } from "@/lib/file-preview";
+import { canOpenInTab, openFileInTab, openFilePreview, previewKind, type ArtifactEntry, type PreviewKind } from "@/lib/file-preview";
 
 const VISUAL_PREVIEW_KINDS = new Set<PreviewKind>([
   "pdf",
@@ -49,7 +49,18 @@ export function countDiffLines(diff: string | null | undefined): { added: number
 
 /** Balik tanda diff `current -> restored` menjadi `before -> after` agar `+` = ditambah agent, `-` = dihapus agent, selaras dengan header hunk `@@ -old +new @@`. */
 export function invertRestoreDiff(diff: string): string {
-  return diff
+  const out: string[] = [];
+  // Menukar tanda membuat baris baru berada di depan; tiap blok ubahan ditahan agar `-` keluar sebelum `+`.
+  let removed: string[] = [];
+  let added: string[] = [];
+  let block: string[] | null = null;
+  const flush = () => {
+    out.push(...removed, ...added);
+    removed = [];
+    added = [];
+    block = null;
+  };
+  const inverted = diff
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((line) => {
@@ -62,8 +73,19 @@ export function invertRestoreDiff(diff: string): string {
       if (line.startsWith("-")) return `+${line.slice(1)}`;
       if (line.startsWith("+")) return `-${line.slice(1)}`;
       return line;
-    })
-    .join("\n");
+    });
+  for (const line of inverted) {
+    // `\ No newline at end of file` mengikuti baris di atasnya.
+    if (line.startsWith("\\") && block) block.push(line);
+    else if (line.startsWith("-") && !line.startsWith("--- ")) (block = removed).push(line);
+    else if (line.startsWith("+") && !line.startsWith("+++ ")) (block = added).push(line);
+    else {
+      flush();
+      out.push(line);
+    }
+  }
+  flush();
+  return out.join("\n");
 }
 
 export type MatchedFileArtifact = {
@@ -198,4 +220,10 @@ export async function openCheckpointInPreview(
     conversationId: options?.conversationId ?? null,
     diff: invertRestoreDiff(diffData.diff).trimEnd(),
   });
+}
+
+/** Klik di kartu Files atau Changes: tab sementara di tampilan Changes; tanpa tab (web, audio, video, notebook) tetap modal. */
+export function openCheckpointFile(file: CheckpointFile, options?: Parameters<typeof openCheckpointInPreview>[1]): void {
+  if (canOpenInTab(file.path)) openFileInTab(file.path, { preview: true, changes: true, conversationId: options?.conversationId });
+  else void openCheckpointInPreview(file, options);
 }

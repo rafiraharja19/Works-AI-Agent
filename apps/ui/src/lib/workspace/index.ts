@@ -64,6 +64,7 @@ export {
   swapGroups,
   toggleFillGroup,
   closeGroup,
+  keepTab,
   togglePinTab,
   wakeDormantTab,
 } from "./model";
@@ -123,6 +124,7 @@ export {
   subscribeWorkspaceLayout,
   swapWorkspaceGroups,
   switchTeam,
+  keepWorkspaceTab,
   togglePinWorkspaceTab,
   toggleWorkspaceFillGroup,
   closeWorkspaceGroup,
