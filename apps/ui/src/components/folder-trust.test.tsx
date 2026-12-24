@@ -26,6 +26,8 @@ const OFF = "Claude Code tools and project instructions are off in this folder."
 const CHANGED = "Project settings changed. Claude Code tools are off until you review them.";
 const TRUST_URL = `${BASE}/project-trust`;
 
+const ASKS_AGAIN = "Works asks again if the .claude settings files change. It does not ask again when the scripts they run change, or when instruction files change or new ones are added.";
+
 const variable = (name: string, value: string) => ({ file: ".claude/settings.json", name, value });
 
 function trustState(extra: Partial<ProjectTrust> = {}): ProjectTrust {
@@ -82,7 +84,7 @@ describe("Folder trust", () => {
       "Environment variables",
       "API_URL=http://api.example",
       "GREETING=hi",
-      "Works asks again if these settings change, but not if the scripts they run change.",
+      ASKS_AGAIN,
     ])
       expect(dialog.textContent).toContain(text);
     expect(screen.getByRole("button", { name: "Trust folder" })).toBeTruthy();
@@ -242,8 +244,8 @@ describe("Folder trust", () => {
     backend(instructionOnly());
     show();
     const dialog = await screen.findByRole("dialog", { name: "Trust this folder?" });
-    for (const text of ["Instruction files", "CLAUDE.md\n../AGENTS.md", LOADS, "Works does not ask again when instruction files change or new ones are added."]) expect(dialog.textContent).toContain(text);
-    for (const text of ["commands", "can't be trusted", "settings"]) expect(dialog.textContent).not.toContain(text);
+    for (const text of ["Instruction files", "CLAUDE.md\n../AGENTS.md", LOADS, ASKS_AGAIN]) expect(dialog.textContent).toContain(text);
+    for (const text of ["own commands", "can't be trusted"]) expect(dialog.textContent).not.toContain(text);
     expect((screen.getByRole("button", { name: "Trust folder" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByRole("button", { name: "View settings files" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
@@ -254,7 +256,7 @@ describe("Folder trust", () => {
     backend(trustState({ findings: [".claude/settings.json: hook SessionStart", "instructions: CLAUDE.md"], instructions: ["CLAUDE.md"] }));
     show();
     const dialog = await screen.findByRole("dialog");
-    for (const text of ["This folder has its own commands.", LOADS, "Instruction files", "Works asks again if these settings change"]) expect(dialog.textContent).toContain(text);
+    for (const text of ["This folder has its own commands.", LOADS, "Instruction files", ASKS_AGAIN]) expect(dialog.textContent).toContain(text);
     expect(screen.getByRole("button", { name: "View settings files" })).toBeTruthy();
   });
 

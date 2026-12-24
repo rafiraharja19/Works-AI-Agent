@@ -23,6 +23,8 @@ FILES = ("settings.json", "settings.local.json")
 MAX_BYTES = 1_000_000
 MAX_SHOWN_CHARS = 100_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
 MASK = "***"
+MAX_RULES = 20  # berkas rules yang disebut satu per satu di layar percaya
+MAX_LISTED_RULES = 1000  # sesudah ini sisanya tidak dihitung lagi
 _COMMAND_LIKE = re.compile(r"[\s|;&<>`]|\$\(")  # spasi putih apa pun, rantai, pengalihan, substitusi
 _ALWAYS_SECRET = re.compile(r"HEADERS|COOKIE|BEARER|AUTH", re.IGNORECASE)
 _SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|PWD|AUTH|CREDENTIAL|COOKIE|BEARER|HEADERS|_PAT$", re.IGNORECASE)
@@ -174,6 +176,26 @@ def instruction_files(cwd: str) -> list[str]:
             for item in inside or []:
                 add(os.path.join(path, item), "/" if item.lower() == "rules" else "")
     return list(found.values())
+
+
+def shown_instructions(cwd: str, labels: list[str]) -> list[str]:
+    """``labels`` untuk layar percaya: folder ``rules/`` diganti daftar berkas ``.md``-nya (yang dimuat CLI), paling banyak 20."""
+    shown: list[str] = []
+    for label in labels:
+        names: list[str] = []
+        if label.lower().endswith(".claude/rules/"):
+            top = os.path.join(cwd, label)
+            for folder, subfolders, files in os.walk(top):
+                subfolders.sort()
+                names += [label + os.path.relpath(os.path.join(folder, name), top).replace("\\", "/")
+                          for name in sorted(files) if name.lower().endswith(".md")]
+                if len(names) > MAX_LISTED_RULES:  # junction bisa membuat pohonnya sangat besar: berhenti di sini
+                    break
+        more = len(names) - MAX_RULES
+        shown += [name.encode("utf-8", "backslashreplace").decode() for name in names[:MAX_RULES]] or [label]
+        if more > 0:
+            shown.append(f"{label} ({'more than ' if len(names) > MAX_LISTED_RULES else ''}{min(more, MAX_LISTED_RULES - MAX_RULES)} more file{'s' if more > 1 else ''})")
+    return shown
 
 
 def _text(value: Any) -> str:

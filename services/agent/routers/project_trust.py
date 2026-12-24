@@ -44,7 +44,8 @@ def _state(folder: Optional[str]) -> dict:
     if stored is not None:
         state["status"] = "trusted" if project_hooks.is_trusted(folder, findings, sha256) else "changed"
     state.update(findings=findings, sha256=sha256, trustable=project_hooks.trustable(findings))
-    state["instructions"] = [item.removeprefix(project_hooks.INSTRUCTION) for item in findings if item.startswith(project_hooks.INSTRUCTION)]
+    labels = [item.removeprefix(project_hooks.INSTRUCTION) for item in findings if item.startswith(project_hooks.INSTRUCTION)]
+    state["instructions"] = project_hooks.shown_instructions(folder, labels)
     return state
 
 

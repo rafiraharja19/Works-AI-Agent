@@ -280,6 +280,22 @@ class TrustRouteTests(Case):
         self.assertEqual(self.client.put(self.url, json={"sha256": body["sha256"]}).status_code, 200)
         self.assertIsNone(project_hooks.blocked(str(self.work)))
 
+    async def test_the_rules_folder_is_listed_file_by_file(self) -> None:  # audit d, temuan 4
+        rules = self.work / ".claude" / "rules"
+        (rules / "sub").mkdir(parents=True)
+        for name in ("a.md", "sub/b.MD", "catatan.txt"):
+            (rules / name).write_text("x", encoding="utf-8")
+        body = self.client.get(self.url).json()
+        self.assertEqual(body["instructions"], [".claude/rules/a.md", ".claude/rules/sub/b.MD"])
+        self.assertEqual(body["findings"], ["instructions: .claude/rules/"])
+        for index in range(23):
+            (rules / f"z{index:02}.md").write_text("x", encoding="utf-8")
+        shown = self.client.get(self.url).json()["instructions"]
+        self.assertEqual((len(shown), shown[-1]), (21, ".claude/rules/ (5 more files)"))
+        for path in rules.rglob("*.*"):
+            path.unlink()
+        self.assertEqual(self.client.get(self.url).json()["instructions"], [".claude/rules/"])
+
     async def test_status_says_changed_after_a_trusted_folder_is_edited(self) -> None:
         plant(self.work)
         trust(self.work)

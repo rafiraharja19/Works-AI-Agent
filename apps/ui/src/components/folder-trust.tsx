@@ -271,7 +271,7 @@ export function FolderTrust({ conversationId, active, pending }: { conversationI
               ) : null}
               <SettingsFiles key={shown.sha256} files={shown.files} />
               <p className="text-footnote text-muted-foreground">{trusted ? "You trust this folder. " : ""}
-                {settings ? "Works asks again if these settings change, but not if the scripts they run change." : "Works does not ask again when instruction files change or new ones are added."}
+                Works asks again if the .claude settings files change. It does not ask again when the scripts they run change, or when instruction files change or new ones are added.
               </p>
               {message ? (
                 <p role="alert" className="text-footnote text-destructive-text">
