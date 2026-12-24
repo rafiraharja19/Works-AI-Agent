@@ -64,6 +64,7 @@ import {
   loadActiveTeamId,
   loadWorkspaceLayout,
   nextTabId,
+  openNewChatWorkspaceTab,
   openTab,
   openWorkspaceTab,
   reloadWorkspaceLayoutFromStorage,
@@ -182,6 +183,20 @@ describe("Layout per Team & ketahanan sesi latar (Fase 35.4b)", () => {
     expect(getActiveTeamId()).toBe("umum");
     const restoredCoding = getTeamLayout("coding");
     expect(restoredCoding.groups.g0?.tabs.find((t) => t.id === "t-coding-term")?.dormant).toBe(true);
+  });
+
+  it("New chat dari dalam Team lain pindah ke Works biasa tanpa mewarisi bot (35.5b)", () => {
+    applyWorkspacePreset("2x1");
+    switchTeam("coding");
+    openWorkspaceTab({ id: "t-bot", kind: "chat", title: "Boss", botId: "bot-1" });
+
+    const { tabId, model } = openNewChatWorkspaceTab({ groupId: "g1" });
+
+    expect(getActiveTeamId()).toBe("umum");
+    const created = Object.values(model.groups).flatMap((g) => g.tabs).find((t) => t.id === tabId);
+    expect(created).toMatchObject({ kind: "chat", title: "New chat" });
+    expect((created as { botId?: string }).botId).toBeUndefined();
+    expect(JSON.stringify(getTeamLayout("coding"))).not.toContain(tabId!);
   });
 
   it("collectAllLiveTabs mencakup tab non-dormant dari Team aktif dan latar serta membuang dormant", () => {

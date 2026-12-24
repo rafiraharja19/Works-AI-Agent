@@ -43,11 +43,9 @@ class Migration0086BotsTeamsTests(unittest.TestCase):
             self.assertEqual(row["team_id"], "umum")
             self.assertIsNone(row["bot_id"])
 
-        # O-35-2: bot_items dan bot_item_queue tidak dibuat di 35.1.
+        # O-35-2: bot_items dan bot_item_queue baru dibuat di 0091 (35.5b), bukan 0086.
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertNotIn("bot_items", tables)
-        self.assertNotIn("bot_item_queue", tables)
-        for required in ("bot_teams", "bot_team_docs", "bots", "bot_docs", "bot_doc_revisions", "bot_proposals"):
+        for required in ("bot_teams", "bot_team_docs", "bots", "bot_docs", "bot_doc_revisions", "bot_proposals", "bot_items", "bot_item_queue"):
             self.assertIn(required, tables)
 
     def test_upgrade_from_0084_backfills_all_existing_tables_and_keeps_seed_idempotent(self) -> None:

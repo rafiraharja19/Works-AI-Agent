@@ -102,6 +102,31 @@ def start(bot_id: str) -> Optional[str]:
     return conversation_id
 
 
+def conversation_for_first_message(bot_id: str) -> str:
+    """Percakapan ber-``bot_id`` untuk pesan pertama pemilik (35.5b). Tanpa ini pesan jadi chat biasa: SOUL dan ``bot_policy`` tidak berlaku.
+
+    Menolak Bot/Team yang tidak ada atau diarsipkan. Idempoten: wawancara yang menunggu atau percakapan kosong dipakai lagi.
+    """
+    from conversations import get_or_create_conversation
+
+    with db.transaction():
+        bot = bots.get_bot(bot_id)
+        if bot is None:
+            raise ValueError("bot_not_found")
+        bot_policy.resolve(bot["team_id"], bot_id, channel="desktop")
+        interview = start(bot_id)
+        if interview:
+            return interview
+        empty = db.row(
+            "SELECT id FROM conversations c WHERE bot_id = ? AND team_id = ? AND archived = 0 "
+            "AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id) LIMIT 1",
+            (bot_id, bot["team_id"]),
+        )
+        if empty:
+            return empty["id"]
+        return get_or_create_conversation(None, team_id=bot["team_id"], bot_id=bot_id)["id"]
+
+
 def skip(bot_id: str) -> None:
     state = _state(bot_id)
     if state and state.get("status") in ("pending", "active"):

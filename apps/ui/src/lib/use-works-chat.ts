@@ -26,6 +26,7 @@ export function useWorksChat(options?: {
   runtimeKey?: string | null;
   skipInit?: boolean;
   onConversationCreated?: (conversationId: string) => void;
+  ensureConversation?: (model: string | null) => Promise<string | null>;
 }) {
   const runtimeKey = options?.runtimeKey ?? null;
   const store = useChatStore();
@@ -74,6 +75,7 @@ export function useWorksChat(options?: {
       userName,
       errorText: "Sorry, the local AI server is offline.",
       onConversationCreated: options?.onConversationCreated,
+      ensureConversation: options?.ensureConversation,
     });
   };
 

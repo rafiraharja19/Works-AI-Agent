@@ -188,6 +188,7 @@ const clickText = async (scope, text) => {
 try {
   page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
   await page.send("Runtime.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }); // jendela tertutup = "hidden": animasi keluar tidak jalan
   page.on((evt) => {
     if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") {
       report.consoleErrors.push((evt.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" "));

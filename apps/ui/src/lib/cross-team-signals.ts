@@ -147,7 +147,23 @@ export function shouldToastForTeamEvent(params: {
 
 export type CrossTeamActivitySource = ActivitySource | "inbox" | "terminal";
 
+/** Label asal baris di jendela Activity (AC-3); Item punya label sendiri. */
+export type ActivityOrigin = "Permission" | "Chat" | "Agent" | "Schedule";
+
+function feedOrigin(act: ActivityItem): ActivityOrigin {
+  if (act.status === "waiting" && act.reason === "approval") return "Permission";
+  if (act.source === "job_run") return "Schedule";
+  return act.source === "task" || act.source === "pending" ? "Chat" : "Agent";
+}
+
+function inboxOrigin(item: InboxItem, status: ActivityStatus): ActivityOrigin {
+  if (item.kind === "request") return "Permission";
+  if (item.kind === "question") return item.decision ? "Permission" : "Chat";
+  return item.kind === "background" && status === "waiting" ? "Permission" : "Agent";
+}
+
 export type CrossTeamActivityItem = {
+  origin: ActivityOrigin;
   key: string;
   id: string;
   source: CrossTeamActivitySource;
@@ -377,6 +393,7 @@ export function computeCrossTeamSignals(input: {
       key: `${act.source}:${act.id}`,
       id: act.id,
       source: act.source,
+      origin: feedOrigin(act),
       status: act.status,
       teamId,
       teamName: resolveTeamName(teamId),
@@ -429,6 +446,7 @@ export function computeCrossTeamSignals(input: {
       key: `inbox:${item.kind}:${item.id}`,
       id: item.background_id ?? item.id,
       source: item.kind === "background" ? "background_run" : "inbox",
+      origin: inboxOrigin(item, sig.status),
       status: sig.status,
       teamId,
       teamName: resolveTeamName(teamId, item.team_name),
@@ -468,6 +486,7 @@ export function computeCrossTeamSignals(input: {
           key: `conv-wait:${conv.id}`,
           id: conv.id,
           source: "pending",
+          origin: "Chat",
           status: "waiting",
           teamId,
           teamName: resolveTeamName(teamId),
@@ -498,6 +517,7 @@ export function computeCrossTeamSignals(input: {
           key: `conv-run:${conv.id}`,
           id: conv.id,
           source: "task",
+          origin: "Chat",
           status: "running",
           teamId,
           teamName: resolveTeamName(teamId),
@@ -527,6 +547,7 @@ export function computeCrossTeamSignals(input: {
         key: `conv-unread:${conv.id}`,
         id: conv.id,
         source: "task",
+        origin: "Chat",
         status: "done",
         teamId,
         teamName: resolveTeamName(teamId),
@@ -560,6 +581,7 @@ export function computeCrossTeamSignals(input: {
           key: `term:${tab.id}`,
           id: tab.id,
           source: "terminal",
+          origin: mapped.status === "waiting" ? "Permission" : "Agent",
           status: mapped.status,
           teamId,
           teamName: resolveTeamName(teamId),

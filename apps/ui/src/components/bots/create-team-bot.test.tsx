@@ -287,7 +287,7 @@ describe("CreateBotModal", () => {
 });
 
 describe("BotFirstScreen", () => {
-  it("renders Boss identity with crown, inherited policy summary, and fills composer on starter click", async () => {
+  it("renders the Boss start screen and fills the composer on a starter click", async () => {
     const onSelectPrompt = vi.fn();
     const team = makeTeam({
       id: "video",
@@ -321,11 +321,7 @@ describe("BotFirstScreen", () => {
       "/chat",
     );
 
-    expect(await screen.findByText("Boss Video")).toBeTruthy();
-    expect(screen.getByLabelText("Team boss")).toBeTruthy();
-    expect(screen.getByText("Video Creation")).toBeTruthy();
-    expect(screen.getByText("Plans tasks for Video Creation.")).toBeTruthy();
-    expect(screen.getByText("Inherits Video Creation policy · Auto · Balanced · works")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What should the team work on?" })).toBeTruthy();
 
     const group = screen.getByRole("group", { name: "Starter prompts" });
     const starters = within(group).getAllByRole("button");
@@ -334,7 +330,7 @@ describe("BotFirstScreen", () => {
     expect(onSelectPrompt).toHaveBeenCalledTimes(1);
     await waitFor(() => {
       const input = document.querySelector<HTMLElement>("[data-bot-first-screen] [data-composer-input]");
-      expect(input?.textContent || (input as HTMLInputElement | null)?.value || "").toContain("Video Creation");
+      expect(input?.textContent || (input as HTMLInputElement | null)?.value || "").toContain("Plan this week");
     });
   });
 
@@ -355,7 +351,54 @@ describe("BotFirstScreen", () => {
 
     renderWithApp(<BotFirstScreen tabId="tab-auditor" bot={bot} team={team} />, "/chat");
     expect(await screen.findByText("Custom bot policy · Manual · Detailed · works")).toBeTruthy();
-    expect(screen.queryByLabelText("Team boss")).toBeNull();
+  });
+});
+
+describe("BotFirstScreen first message (35.5b)", () => {
+  const team = makeTeam({ id: "video", name: "Video Creation" });
+  const boss = makeBotRecord({ id: "boss-video", team_id: "video", name: "Boss Video", is_boss: true });
+  const open = "POST /api/bots/boss-video/conversation";
+  beforeEach(() => localStorage.setItem("works.connection", JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "t" })));
+  afterEach(() => localStorage.removeItem("works.connection"));
+
+  // Runtime draf global per tabId: tiap tes memakai tab sendiri.
+  async function sendFromFirstScreen(tabId: string) {
+    renderWithApp(<BotFirstScreen tabId={tabId} bot={boss} team={team} />, "/chat");
+    const editor = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>("[data-bot-first-screen] [data-composer-input]");
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    editor.textContent = "Plan the week";
+    fireEvent.input(editor);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    fireEvent.keyDown(editor, { key: "Enter" });
+    return editor;
+  }
+
+  const streamCalls = () =>
+    (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([input]) => String(input).includes("/api/chat/stream"));
+
+  it("creates one bot conversation and sends the message into it", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [team] },
+      [open]: { conversation_id: "conv-boss" },
+    });
+    await sendFromFirstScreen("tab-first-ok");
+    await waitFor(() => expect(streamCalls()).toHaveLength(1));
+    expect((streamCalls()[0]![1].body as FormData).get("conversation_id")).toBe("conv-boss");
+    expect(calls.filter((call) => call.key === open)).toHaveLength(1);
+  });
+
+  it("does not send the message as a normal chat when the conversation cannot be created", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [team] },
+      [open]: new Response(JSON.stringify({ detail: { code: "team_archived", message: "Team is archived." } }), { status: 403 }),
+    });
+    const editor = await sendFromFirstScreen("tab-first-fail");
+    await waitFor(() => expect(calls.some((call) => call.key === open)).toBe(true));
+    await waitFor(() => expect(editor.textContent).toContain("Plan the week"));
+    expect(streamCalls()).toHaveLength(0);
   });
 });
 

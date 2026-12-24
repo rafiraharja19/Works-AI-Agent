@@ -252,3 +252,72 @@ class ProposalTests(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstMessageConversationTests(Base):
+    """35.5b: pesan pertama ke Bot tanpa wawancara harus lewat percakapan ber-``bot_id`` (bukan chat biasa)."""
+
+    def open(self, bot_id: str):
+        return self.client.post(f"/api/bots/{bot_id}/conversation")
+
+    def send(self, conversation_id: str) -> list[dict]:
+        captured: list[dict] = []
+
+        def fake_gated(*, start, **_kwargs):
+            with mock.patch.object(stream_response, "generate_agentic_stream", side_effect=lambda **kw: captured.append({**kw, "run": run_context.current()}) or iter(())):
+                list(start())
+            yield "done"
+
+        with (
+            mock.patch.object(stream_response, "gated_agentic_stream", side_effect=fake_gated),
+            mock.patch.object(stream_response, "set_ai_status"),
+            mock.patch.object(stream_response, "schedule_summary_refresh"),
+            mock.patch.object(stream_response, "web_search_configured", return_value=False),
+            mock.patch.object(stream_response, "_maybe_generate_title", return_value=None),  # judul memanggil model
+        ):
+            res = self.client.post("/api/chat/stream", data={"message": "hello", "conversation_id": conversation_id})
+        self.assertEqual(res.status_code, 200, res.text)
+        return captured
+
+    def test_first_boss_message_uses_soul_notes_and_policy(self) -> None:
+        boss_id = bots.get_team_boss(self.team_id)["id"]
+        soul = bots.get_bot_doc(boss_id, "soul") or {}
+        res = self.client.put(f"/api/bots/{boss_id}/docs/soul", json={"content": "SOUL-MARKER-BOSS", "expected_version": soul.get("version") or 0})
+        self.assertEqual(res.status_code, 200, res.text)
+        res = self.client.put(f"/api/bot-teams/{self.team_id}/docs/notes", json={"content": "NOTES-MARKER-TEAM"})
+        self.assertEqual(res.status_code, 200, res.text)
+        conversation_id = self.open(boss_id).json()["conversation_id"]
+        row = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,))
+        self.assertEqual((row["team_id"], row["bot_id"]), (self.team_id, boss_id))
+        turn = self.send(conversation_id)[0]
+        self.assertIn("SOUL-MARKER-BOSS", turn["system_instruction"])
+        self.assertIn("NOTES-MARKER-TEAM", turn["system_instruction"])
+        policy = bot_policy.resolve_for_conversation(row, "desktop")
+        self.assertEqual((turn["run"].team_id, turn["run"].bot_id), (self.team_id, boss_id))
+        self.assertEqual(bot_policy.check_tool_dispatch("run_command", {}, policy)["error"], "bot_policy_denied")
+        names = {d.name for tool in turn["tools"] for d in (getattr(tool, "function_declarations", None) or [])}
+        self.assertIn("calculate", names)
+        self.assertNotIn("run_command", names)
+        # New chat (tanpa conversation_id) tetap chat biasa.
+        self.send("")
+        self.assertEqual(db.row("SELECT COUNT(*) AS n FROM conversations WHERE bot_id IS NULL")["n"], 1)
+
+    def test_resend_reuses_the_empty_conversation_and_interview_stays_first(self) -> None:
+        interview = self.open(self.bot_id).json()["conversation_id"]
+        self.assertIn("first_chat_interview", bot_kickoff.prompt_block(self.bot_id, interview))
+        other = bots.create_bot(team_id=self.team_id, slug="old", name="Old")["id"]
+        first = self.open(other).json()["conversation_id"]
+        self.assertEqual(self.open(other).json()["conversation_id"], first)
+        self.send(first)
+        self.assertNotEqual(self.open(other).json()["conversation_id"], first)
+
+    def test_rejects_archived_missing_and_remote(self) -> None:
+        self.assertEqual(self.open("nope").status_code, 404)
+        with mock.patch.object(bot_teams_router, "principal_for", return_value=Principal(CHANNEL_WEB_REMOTE, "device")):
+            res = self.open(self.bot_id)
+        self.assertIn(res.status_code, (401, 403), res.text)
+        other = bots.create_bot(team_id=self.team_id, slug="gone", name="Gone")["id"]
+        self.assertEqual(self.client.delete(f"/api/bots/{other}").status_code, 200)
+        self.assertEqual(self.open(other).status_code, 403)
+        self.assertEqual(db.row("SELECT COUNT(*) AS n FROM conversations")["n"], 0)
+
