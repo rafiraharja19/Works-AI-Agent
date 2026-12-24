@@ -163,13 +163,15 @@ describe("Outline (34.18d)", () => {
 describe("Tautan dan gambar relatif (34.18d)", () => {
   const png = (path: string) => ({ ok: true as const, path, size: 3, mtimeMs: 1, binary: true, content: null, media: "png" as const, bytes: new Uint8Array([1, 2, 3]) });
 
-  it("tautan relatif membuka tab sementara; yang keluar folder, UNC, dan skema lain jadi teks", async () => {
+  it("tautan relatif (termasuk `..`) membuka tab sementara; UNC dan skema lain jadi teks", async () => {
     await open("[soil](notes/soil.md) [line](a.ts:5) [up](../up.md) [unc](//srv/share/a.md) [drive](file:///C:/a.md) [js](javascript:alert(1)) [web](https://example.com/x)", "D:\\Garden\\README.md");
     fireEvent.click(screen.getByRole("button", { name: "soil" }));
     expect(openFileInTab).toHaveBeenCalledWith("D:\\Garden\\notes\\soil.md", { line: undefined, preview: true });
     fireEvent.click(screen.getByRole("button", { name: "line" }));
     expect(openFileInTab).toHaveBeenLastCalledWith("D:\\Garden\\a.ts", { line: 5, preview: true });
-    for (const name of ["up", "unc", "drive", "js"]) {
+    fireEvent.click(screen.getByRole("button", { name: "up" }));
+    expect(openFileInTab).toHaveBeenLastCalledWith("D:\\up.md", { line: undefined, preview: true });
+    for (const name of ["unc", "drive", "js"]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
       expect(screen.getByText(name).closest("a")).toBeNull();
     }

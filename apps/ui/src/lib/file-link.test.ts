@@ -94,12 +94,18 @@ describe("resolveDocLink (34.18d)", () => {
     expect(resolveDocLink("D:\\README.md", "a.md")?.path).toBe("D:\\a.md");
   });
 
-  it("menolak yang keluar folder, UNC, perangkat, absolut, dan skema", () => {
+  it("`..` boleh keluar folder dokumen, tidak melewati akar drive atau share (34.18d)", () => {
+    expect(at("../secret.md")).toBe("D:\\Garden\\secret.md");
+    expect(at("a/../../secret.md")).toBe("D:\\Garden\\secret.md");
+    expect(at("%2e%2e/secret.md")).toBe("D:\\Garden\\secret.md");
+    expect(at("..%5C..%5Csecret.md")).toBe("D:\\secret.md");
+    expect(at("../../../secret.md")).toBeNull();
+    expect(resolveDocLink("\\\\srv\\share\\docs\\a.md", "../b.md")?.path).toBe("\\\\srv\\share\\b.md");
+    expect(resolveDocLink("\\\\srv\\share\\a.md", "../b.md")).toBeNull();
+  });
+
+  it("menolak UNC, perangkat, absolut, dan skema", () => {
     const refused = [
-      "../secret.md",
-      "a/../../secret.md",
-      "%2e%2e/secret.md",
-      "..%5Csecret.md",
       "a/.. /.. /secret.md",
       "a/.../secret.md",
       "//server/share/a.png",

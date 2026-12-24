@@ -26,7 +26,7 @@ Tidak ada IPC baru.
 
 ## Keputusan yang perlu diketahui
 
-- `..` yang keluar dari folder dokumen ditolak untuk gambar **dan** tautan; tautan seperti `../x.md` tampil sebagai teks. Ini pembacaan paling ketat dari tugas dan bisa dilonggarkan untuk tautan.
+- Keputusan koordinator (sesi 2): **tautan** relatif dengan `..` boleh keluar folder dokumen (tidak melewati akar drive atau share) dan tunduk pada aturan akses 34.18a. **Gambar** tetap hanya dari folder dokumen atau di bawahnya. UNC, jalur perangkat, dan skema lain tetap ditolak.
 - Tautan ke folder atau berkas tanpa ekstensi (`LICENSE`) tampil sebagai teks.
 - Gambar yang jalur aslinya (sesudah junction atau symlink) keluar dari folder dokumen tidak ditampilkan.
 - Word wrap mati secara bawaan, sesuai mockup. Sebelumnya Source dan kode di tab selalu membungkus baris. Modal pratinjau tidak berubah.
