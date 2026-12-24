@@ -58,3 +58,12 @@ Alat (di luar repo): `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf
 - `shots.mjs <outdir>`: jalankan dengan `NO_PROXY=127.0.0.1,localhost` sesudah `npm run build`; data dan kunci palsu di `WORKS_DATA_DIR` sementara; mencetak baris `measure` (jarak garis dan antarkelompok) serta potongan `*-garis-*.png`.
 - `python -I gabung.py <shotsdir> <out.png> dark|light`: menyusun lembar.
 - `body.md`: badan PR saat ini.
+
+## Sesi 5: garis pemisah kartu selesai
+
+- `CARD_LINE` dan `CardButton` di `components/kit.tsx`; baris tulisan tangan di `providers-section.tsx`, `keys-section.tsx`, dan `local-model-catalog.tsx` memakainya. `Row` bersama dan pane Google sudah menjorok.
+- Tes "card separators are inset (K1)" aktif lagi; langkah "Advanced" gagal karena tiruan `GET /api/secrets` tidak ada.
+- `origin/main` digabung. Vitest terfokus 977/977, typecheck lulus, eslint 0 galat (14 peringatan `react-refresh`), build UI lulus.
+- Electron (gelap dan terang): semua garis terukur 21/21 px (border 1 px + 20 px), jarak antarkelompok 40 px, tanpa gulir horizontal. Sorot hover tidak diukur di Electron.
+- Gambar di `chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/`: `models-gelap.png`, `models-terang.png`, `models-garis.png`.
+- Sisa: persetujuan gambar dan merge oleh pemilik.
