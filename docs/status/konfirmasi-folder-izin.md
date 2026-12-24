@@ -21,39 +21,36 @@ Branch `konfirmasi-folder-izin`. Keputusan pemilik 24 Desember 2026: folder izin
 
 Catatan: jalan 12 bisa dipakai skrip UI (kirim pesan, lalu jawab kartunya sendiri). Hal serupa berlaku untuk kartu shell, mode Auto/Full access, dan tab terminal; dialog folder tidak menutup jalan-jalan itu.
 
-## Status (serah terima, compact pertama terjadi sebelum butir 4)
+## Status (sesi 2 selesai: Electron dan UI)
 
 | Butir | Keadaan |
 |---|---|
 | 1 peta jalan | Selesai (`4b44fc69`) |
-| 2 bukti konfirmasi | Sisi backend selesai (`aa50ce3a`). Sisi Electron BELUM |
+| 2 bukti konfirmasi | Selesai: backend `aa50ce3a`, Electron `9078f4d9` |
 | 3 backend menolak tanpa bukti | Selesai (`aa50ce3a`), ditambah paket A (`2e10cf2a`, `f315093d`) |
-| 4 UI | BELUM (hanya daftar folder yang dilewati saat pulihan) |
-| 5 dokumen | `docs/security-model.md` §23 dan berkas ini; perbarui sesudah butir 2 dan 4 |
+| 4 UI | Selesai (`5756b141`) |
+| Uji Electron, dialog dipalsukan | Selesai (`cb8b7938`): `npm run test:konfirmasi-folder -w @works/desktop` |
+| 5 dokumen | `docs/security-model.md` §23 dan berkas ini |
 
-**Jangan gabung cabang ini dulu:** aplikasi belum mengirim bukti, jadi menambah folder dari UI ditolak `folder_confirmation_required`.
+`origin/main` sudah digabung (`136992ec`).
 
 ## Sisa pekerjaan
 
-1. **Electron (butir 2), tes dulu.**
-   - `apps/desktop/src/backend.mjs`: buat rahasia di `BackendProcess` (pola `generateToken`), `backendEnv` mengisi `WORKS_FOLDER_CONFIRM_SECRET` dan tetap membuang `WORKS_DISABLE_LOCAL_ACCESS`. Uji: jalan pintas tidak aktif di aplikasi terpasang.
-   - Berkas baru `apps/desktop/src/folder-confirm.mjs` (sudah dirujuk docstring `folder_gate.py`): IPC `desktop:grant-folder` `{kind, path, access, conversationId}`. Urutan: `assertTrusted`; `POST /api/permissions/folders/prepare` -> `{path, subject, needs_confirmation}`; bila perlu, `dialog.showMessageBox` (`["Cancel","Allow"]`, `defaultId` 0, `cancelId` 0, tampilkan `path` dan akses, satu dialog pada satu waktu); batal -> `POST .../declined`; izinkan -> tanda tangani, lalu **proses utama sendiri** memanggil `POST /api/permissions/folders` atau `PUT .../work-folder`. Bukti tidak boleh sampai ke renderer.
-   - Format: `mac = HMAC_SHA256(rahasia, [kind, access, subject, conversationId || "", exp, nonce].join("\n"))` heksadesimal; `proof = {nonce, exp, mac}`; `exp` detik Unix, +60.
-   - Preload dan tipe jembatan di `apps/ui/src/lib/api.ts`.
-2. **UI (butir 4):** `components/settings/access-section.tsx` (`foldersApi.add`), `components/inspector/environment-card.tsx` dan `git-row.tsx` (PUT work-folder, git/worktree) memakai jembatan itu. Batal tidak menampilkan galat. Tanpa jembatan, tampilkan pesan backend.
-3. **Uji Electron singkat** dengan dialog dipalsukan.
-4. **Paket B (keputusan pemilik 24 Desember 2026, commit terpisah).** Kartu akses berkas di luar folder izin hanya bisa disetujui lewat dialog Windows di komputer.
+1. **Paket B (keputusan pemilik 24 Desember 2026, commit terpisah).** Kartu akses berkas di luar folder izin hanya bisa disetujui lewat dialog Windows di komputer.
    - Bukti sekali pakai yang sama, terikat pada id kartu, jalur akhir, jenis akses, dan lingkup (sekali atau per percakapan); backend menolak persetujuan tanpa bukti.
    - Kartu tetap tampil di semua kanal dengan keterangan singkat bahwa persetujuan hanya bisa di komputer; menolak bisa dari mana saja. Web Remote, Telegram, WhatsApp, dan email hanya bisa menolak.
    - Kartu jenis lain tidak berubah. Kartu mesin CLI (PR #1115) yang menyentuh jalur di luar folder: pekerjaan lanjutan sesudah PR itu digabung.
    - Aturan izinkan, Auto, dan Full access tidak boleh menjadi jalan memutar.
    - Titik awal: `tools_local.run_approval`, `permissions.grant_once/grant_session`, `channels.py answer_approval`, `telegram_gateway.py` sekitar baris 817.
-5. PR, CI, dan audit terpisah.
+2. PR, CI, dan audit terpisah. Tampilan dialog Windows asli belum dilihat; periksa sekali dengan tangan sebelum digabung.
+
+Catatan untuk sesi berikutnya: skrip uji Electron manual yang menambah folder atau folder kerja lewat API memakai token renderer (`p5-6`, `p6-1`, `p6-2`, `p11-2i`, `desain-e2`, `o-e2e-shell-output`, `fase-34-15-uji-*`) sekarang akan ditolak bila jalurnya di luar folder izin `readwrite`. Tidak satu pun dijalankan CI dan belum dicoba. Perbaikannya: panggil `window.works.desktop.grantFolder` dengan `WORKS_TEST_FOLDER_CONFIRM=1`.
 
 ## Verifikasi sejauh ini
 
-- Backend (unittest terfokus, data sementara): 411 tes di modul terkait, 410 lulus. Satu gagal (`test_legacy_fallback`) karena dijalankan tanpa runner offline; lewat `run_offline_tests.py -k test_legacy_fallback` 13/13 lulus. Sesudah perubahan dokumen: 67 tes (docs_sync, folder_confirm, job_envelope, repo_hygiene) lulus. Suite penuh belum dijalankan.
-- Unit desktop: 344 tes, 343 lulus, 0 gagal.
-- Vitest `data-section.test.tsx` 2/2; `typecheck` dan eslint berkas yang diubah lulus.
-- Belum dijalankan: build UI, Electron, CI.
-- Dialog pemulihan database di `main.mjs` hanya diperiksa sintaksnya, tidak punya tes.
+- Backend lewat `run_offline_tests.py -k`: folder_confirm 18, job_envelope 36, route_inventory 3, remote_access 37, docs_sync 4; semua lulus. Suite penuh diserahkan ke CI.
+- Unit desktop: 355 tes, 354 lulus, 0 gagal, 1 dilewati (sebelum jenis `worktree` dibuang; sesudahnya `folder-confirm.test.mjs` 11/11).
+- Vitest 19 berkas terkait: 186/186. `typecheck` lulus, eslint 0 galat, build UI selesai.
+- Uji Electron `konfirmasi-folder-interaksi.mjs`: 22/22.
+- Belum dijalankan: CI (belum ada PR). Dialog pemulihan database di `main.mjs` hanya diperiksa sintaksnya, tidak punya tes.
+- Tidak ada perubahan tampilan UI, jadi tidak ada screenshot.

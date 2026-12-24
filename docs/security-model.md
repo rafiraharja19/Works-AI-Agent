@@ -287,10 +287,10 @@ Kode: `apps/desktop/src/file-media.mjs`. Semua aturan akses di atas tetap berlak
 
 Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bisa menambah folder sendiri lalu membaca isinya.
 
-**Status cabang `konfirmasi-folder-izin`:** backend sudah menolak penambahan tanpa bukti. Dialog di proses utama Electron dan sambungan UI belum dibuat, jadi cabang ini belum boleh digabung.
-
 * **Yang butuh bukti:** baris folder izin baru (juga bila di dalam induk yang diizinkan, karena tetap berlaku sesudah induknya dicabut), akses yang naik ke `readwrite`, folder kerja atau worktree di luar folder izin `readwrite`. Mencabut dan menurunkan akses tidak butuh bukti.
 * **Bukti:** HMAC-SHA256 atas jenis, akses, jalur akhir kanonik, id percakapan, masa berlaku, dan nonce. Sekali pakai, berlaku paling lama 120 detik. Kunci `WORKS_FOLDER_CONFIRM_SECRET` hanya dipegang proses utama dan backend; backend menghapusnya dari environment saat start.
+* **Alur desktop** (`apps/desktop/src/folder-confirm.mjs`): UI hanya mengirim jenis, jalur, dan akses lewat IPC `desktop:grant-folder`. Proses utama menanyakan jalur akhir ke backend, menampilkan dialog Windows (tombol bawaan Cancel; akses disebut; karakter kendali, bidi, dan tak terlihat ditampilkan sebagai `<U+XXXX>`; jalur lebih dari 600 karakter tampil ditolak agar tidak terpotong), memeriksa ulang jalur sesudah dijawab, lalu sendiri memanggil backend. Bukti dan rahasia tidak pernah sampai ke renderer. Satu dialog pada satu waktu; sesudah Cancel ada jeda 5 detik yang berlipat sampai 60 detik.
+* **Rahasia:** dibuat baru tiap proses backend, tidak ditaruh di `process.env` proses utama, dan dibuang dari environment backend sebelum proses anak apa pun dibuat.
 * **Selalu ditolak:** UNC, akar drive, folder pengguna dan induknya, folder Windows, folder data Works, dan jalur berisi karakter kendali atau bidi. Junction dan nama pendek diselesaikan dulu. Hasil tercatat di audit.
 * **Tes dan pengembangan:** tanpa rahasia, hanya `WORKS_DISABLE_LOCAL_ACCESS` yang melewati konfirmasi.
 * **Pulihan cadangan dan database rusak:** izin hasil pulihan yang tidak sedang berlaku dibuang atau disempitkan; pemilik diberi tahu folder mana. Database rusak yang tidak terbaca berarti tidak ada folder yang dihidupkan lagi.
