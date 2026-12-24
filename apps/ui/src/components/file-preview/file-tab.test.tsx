@@ -1,0 +1,243 @@
+/** @vitest-environment jsdom */
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DesktopFiles, FileRefusal } from "@/lib/api";
+import type { WorkspaceTab } from "@/lib/workspace";
+import { FileTab } from "./file-tab";
+import { PAGE_CHARS, remembered } from "./remembered";
+
+const apiJson = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), apiJson }));
+const addFileToChat = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/add-to-chat", async (original) => ({ ...(await original<typeof import("@/lib/add-to-chat")>()), addFileToChat }));
+
+const writeText = vi.fn().mockResolvedValue(undefined);
+const openFile = vi.fn().mockResolvedValue("");
+const openFolder = vi.fn().mockResolvedValue("");
+let emitChange: (id: number) => void = () => undefined;
+const offChanged = vi.fn();
+let files: { [K in keyof DesktopFiles]: ReturnType<typeof vi.fn> };
+
+const content = (text: string, path = "D:\\Garden\\README.md") => ({ ok: true as const, path, size: text.length, mtimeMs: 1, binary: false, content: text });
+const refused = (code: FileRefusal) => ({ ok: false as const, code });
+
+function tab(filePath: string, extra: Partial<WorkspaceTab> = {}): WorkspaceTab {
+  return { id: `t-${filePath}`, kind: "file-preview", title: filePath, isPinned: false, color: null, status: "idle", filePath, ...extra };
+}
+
+beforeEach(() => {
+  remembered.clear();
+  files = {
+    read: vi.fn().mockResolvedValue(content("# Raised bed plan\n\nFour beds.")),
+    watch: vi.fn().mockResolvedValue({ ok: true, id: 7 }),
+    unwatch: vi.fn().mockResolvedValue(undefined),
+    pick: vi.fn(),
+    onChanged: vi.fn((listener: (id: number) => void) => {
+      emitChange = listener;
+      return offChanged;
+    }),
+  };
+  window.works = { desktop: { files, openFile, openFolder } as never };
+  apiJson.mockResolvedValue({ work_folder: "D:\\Garden" });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  delete window.works;
+});
+
+describe("FileTab (34.18b)", () => {
+  it("Markdown membuka Preview, bisa pindah ke Source", async () => {
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect(screen.getByText("Loading file…")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Raised bed plan" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "View" }).textContent).toContain("Preview");
+    fireEvent.click(screen.getByRole("combobox", { name: "View" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Source" }));
+    expect((screen.getByLabelText("README.md")).textContent).toContain("# Raised bed plan");
+    expect(screen.queryByRole("heading", { name: "Raised bed plan" })).toBeNull();
+  });
+
+  it("CSV membuka Table", async () => {
+    files.read.mockResolvedValue(content("date,crop\n2026-04-18,Lettuce", "D:\\Garden\\harvest.csv"));
+    render(<FileTab tab={tab("D:\\Garden\\harvest.csv")} />);
+    expect(await screen.findByRole("columnheader", { name: "crop" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "View" }).textContent).toContain("Table");
+  });
+
+  it("HTML dan SVG tampil sebagai Source, tanpa iframe", async () => {
+    for (const name of ["page.html", "logo.svg"]) {
+      files.read.mockResolvedValue(content("<svg><script>x()</script></svg>", `D:\\Garden\\${name}`));
+      const view = render(<FileTab tab={tab(`D:\\Garden\\${name}`)} />);
+      expect((await screen.findByLabelText(name)).textContent).toContain("<script>x()</script>");
+      expect(view.container.querySelector("iframe, script")).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it("klik path menyalin; muat ulang membaca lagi", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    await screen.findByRole("heading", { name: "Raised bed plan" });
+    fireEvent.click(screen.getByRole("button", { name: "Copy path D:\\Garden\\README.md" }));
+    expect(writeText).toHaveBeenCalledWith("D:\\Garden\\README.md");
+    expect(await screen.findByText("Path copied")).toBeTruthy();
+    files.read.mockResolvedValue(content("# Changed"));
+    fireEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
+    expect(await screen.findByRole("heading", { name: "Changed" })).toBeTruthy();
+  });
+
+  it("menu titik tiga: path relatif, lokasi berkas, aplikasi bawaan", async () => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    files.read.mockResolvedValue(content("x", "D:\\Garden\\src\\a.md"));
+    render(<FileTab tab={tab("src/a.md", { conversationId: "c1" })} />);
+    await waitFor(() => expect(files.read).toHaveBeenCalledWith("D:\\Garden\\src\\a.md", "c1"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy relative path" }));
+    expect(writeText).toHaveBeenCalledWith("src\\a.md");
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Show in File Explorer" }));
+    expect(openFolder).toHaveBeenCalledWith("D:\\Garden\\src");
+    fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open with default app" }));
+    expect(openFile).toHaveBeenCalledWith("D:\\Garden\\src\\a.md", "c1");
+  });
+
+  it("Add to chat mengirim isi berkas; dimatikan bila lebih dari 1 MB", async () => {
+    const view = render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    await screen.findByRole("heading", { name: "Raised bed plan" });
+    fireEvent.click(screen.getByRole("button", { name: "Add to chat" }));
+    expect(addFileToChat).toHaveBeenCalledWith(expect.any(Blob), "README.md");
+    view.unmount();
+    files.read.mockResolvedValue({ ...content("x", "D:\\Garden\\big.txt"), size: 2 * 1024 * 1024 });
+    render(<FileTab tab={tab("D:\\Garden\\big.txt")} />);
+    await screen.findByLabelText("big.txt");
+    expect((screen.getByRole("button", { name: "Add to chat" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("di luar folder: dipilih lewat dialog lalu terbaca", async () => {
+    files.read.mockResolvedValueOnce(refused("denied"));
+    files.pick.mockResolvedValue({ ok: true, path: "D:\\Garden\\README.md" });
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect(await screen.findByText("This file is outside your folders")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose file…" }));
+    expect(await screen.findByRole("heading", { name: "Raised bed plan" })).toBeTruthy();
+  });
+
+  it("memilih berkas lain memberi tahu pemilik", async () => {
+    files.read.mockResolvedValue(refused("denied"));
+    files.pick.mockResolvedValue({ ok: true, path: "D:\\Other\\b.md" });
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Choose file…" }));
+    expect(await screen.findByText("You chose a different file. Choose README.md.")).toBeTruthy();
+  });
+
+  it("rahasia: tidak ditampilkan dan tidak bisa dipilih", async () => {
+    files.read.mockResolvedValue(refused("forbidden"));
+    render(<FileTab tab={tab("D:\\Garden\\.env")} />);
+    expect(await screen.findByText("This file may contain secrets")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Choose file…" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to chat" })).toBeNull();
+  });
+
+  it("biner: Open with default app untuk jenis yang boleh dibuka, selain itu lokasinya", async () => {
+    files.read.mockResolvedValue({ ok: true, path: "D:\\Garden\\a.pdf", size: 9, mtimeMs: 1, binary: true, content: null });
+    const view = render(<FileTab tab={tab("D:\\Garden\\a.pdf")} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open with default app" }));
+    expect(openFile).toHaveBeenCalledWith("D:\\Garden\\a.pdf", null);
+    view.unmount();
+    files.read.mockResolvedValue({ ok: true, path: "D:\\Garden\\pump.bin", size: 9, mtimeMs: 1, binary: true, content: null });
+    render(<FileTab tab={tab("D:\\Garden\\pump.bin")} />);
+    expect(await screen.findByText("This file can’t be shown here")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open with default app" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show in File Explorer" })).toBeTruthy();
+  });
+
+  it.each([
+    ["too_large", "This file is too large to show"],
+    ["not_found", "File not found"],
+    ["unreadable", "Unable to load file"],
+    ["invalid_path", "Unable to load file"],
+  ] as const)("kode %s: teks singkat dan Retry", async (code, title) => {
+    files.read.mockResolvedValueOnce(refused(code));
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect(await screen.findByText(title)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Raised bed plan" })).toBeTruthy();
+  });
+
+  it("pemantau: muat ulang saat berubah, isi terakhir tetap saat dihapus, dilepas saat ditutup", async () => {
+    const view = render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    await waitFor(() => expect(files.watch).toHaveBeenCalledWith("D:\\Garden\\README.md", null));
+    await screen.findByRole("heading", { name: "Raised bed plan" });
+    files.read.mockResolvedValue(content("# Second"));
+    await act(async () => emitChange(99));
+    expect(files.read).toHaveBeenCalledTimes(1);
+    await act(async () => emitChange(7));
+    expect(await screen.findByRole("heading", { name: "Second" })).toBeTruthy();
+    files.read.mockResolvedValue(refused("not_found"));
+    await act(async () => emitChange(7));
+    expect(await screen.findByText(/deleted from disk/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Second" })).toBeTruthy();
+    view.unmount();
+    expect(files.unwatch).toHaveBeenCalledWith(7);
+    expect(offChanged).toHaveBeenCalled();
+    // Dibuka lagi sesudah berkas hilang: isi terakhir masih ada.
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect(await screen.findByText(/deleted from disk/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Second" })).toBeTruthy();
+  });
+
+  it("izin dicabut saat muat ulang: isi lama dibuang", async () => {
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    await screen.findByRole("heading", { name: "Raised bed plan" });
+    await waitFor(() => expect(files.watch).toHaveBeenCalled());
+    files.read.mockResolvedValue(refused("forbidden"));
+    await act(async () => emitChange(7));
+    expect(await screen.findByText("This file may contain secrets")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Raised bed plan" })).toBeNull();
+  });
+
+  it("pemantau gagal: tombol muat ulang memberi tahu", async () => {
+    files.watch.mockResolvedValue(refused("limit"));
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect(await screen.findByRole("button", { name: "Reload from disk · auto-reload paused" })).toBeTruthy();
+  });
+
+  it("pemantau yang selesai dibuat sesudah tab ditutup langsung dilepas", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    files.watch.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const view = render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    await waitFor(() => expect(files.watch).toHaveBeenCalled());
+    view.unmount();
+    await act(async () => finish({ ok: true, id: 7 }));
+    expect(files.unwatch).toHaveBeenCalledWith(7);
+  });
+
+  it("berkas besar dipotong dengan Show more", async () => {
+    files.read.mockResolvedValue(content(`${"a".repeat(PAGE_CHARS)}TAIL`, "D:\\Garden\\log.txt"));
+    render(<FileTab tab={tab("D:\\Garden\\log.txt")} />);
+    const code = await screen.findByLabelText("log.txt");
+    expect((code).textContent).not.toContain("TAIL");
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect((screen.getByLabelText("log.txt")).textContent).toContain("TAIL");
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("tautan relatif di Markdown tidak memindahkan jendela", async () => {
+    files.read.mockResolvedValue(content("[log](data/harvest.csv)"));
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    const link = await screen.findByRole("link", { name: "log" });
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("tanpa jembatan desktop: keterangan, tanpa galat", () => {
+    delete window.works;
+    render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
+    expect(screen.getByText("Open Works on this computer to see this file.")).toBeTruthy();
+  });
+});
