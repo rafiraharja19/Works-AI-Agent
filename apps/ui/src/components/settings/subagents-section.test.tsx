@@ -83,6 +83,20 @@ describe("Subagents: tool picker (ToolList)", () => {
   });
 });
 
+describe("Subagents: profile page layout", () => {
+  it("keeps Advanced as the last row of Limits, uses emphasis borders, and has no stray line above the actions", async () => {
+    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] } });
+    renderWithApp(<SubagentsSection />);
+    await openRow("Researcher");
+    const limits = (await screen.findByRole("heading", { name: "Limits" })).closest("section") as HTMLElement;
+    fireEvent.click(within(limits).getByRole("button", { name: "Advanced" }));
+    expect(within(limits).getByRole("button", { name: "Change icon" })).toBeTruthy();
+    expect(within(limits).getByLabelText("Time limit").className).toContain("border-emphasis");
+    const actions = screen.getByRole("button", { name: "Save changes" }).parentElement as HTMLElement;
+    expect(actions.className).not.toContain("border-t");
+  });
+});
+
 describe("Subagents: skill picker", () => {
   it("lists only enabled, untampered skills and saves the chosen ones with the profile", async () => {
     const calls = stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] }, "PATCH /api/subagents/profiles/peneliti": profile({ skills: ["sp-systematic-debugging"] }) });
@@ -387,7 +401,9 @@ describe("Subagents: 22.U-sa-1 frame and list", () => {
     renderWithApp(<SubagentsSection />);
     await screen.findByRole("button", { name: /^Helper 2/ });
     expect(screen.queryByRole("button", { name: /^Helper 3/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show all 6" }));
+    const showAll = screen.getByRole("button", { name: "Show all 6" });
+    expect(showAll.getAttribute("data-variant")).toBe("plain"); // sama dengan "Show all N" di Tasks
+    fireEvent.click(showAll);
     expect(screen.getByRole("button", { name: /^Helper 3/ })).toBeTruthy();
   });
 

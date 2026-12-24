@@ -194,8 +194,6 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
       <Row label="Result length" description="Characters" htmlFor="profile-chars">
         <input id="profile-chars" className={paneNumber} value={form.max_result_chars} onChange={(e) => set("max_result_chars", e.target.value)} inputMode="numeric" />
       </Row>
-      </FormGroup>
-      <FormGroup flat={flat}>
       <PaneBlock className="py-2">
         <Button size={24} type="button" variant="secondary" aria-expanded={showAdvanced} onClick={() => setAdvanced((open) => !open)}>
           Advanced
@@ -236,14 +234,14 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         </>
       ) : null}
       </FormGroup>
-      <PaneBlock className="flex justify-end gap-2">
+      <div className={cn("flex justify-end gap-2", flat && "mx-5 border-t border-border py-3")}>
         <Button size={24} type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
         <Button size={24} type="submit" variant={suggestion ? "secondary" : "primary"} disabled={busy || invalid}>
           {editing ? "Save changes" : suggestion ? "Create turned-off profile" : "Create profile"}
         </Button>
-      </PaneBlock>
+      </div>
     </form>
   );
 }
@@ -494,9 +492,11 @@ function ListPage({ profiles, settings, view, onView }: { profiles: SubagentProf
           );
         })}
         {shown.length < matched.length ? (
-          <CardButton onClick={() => onView({ showAll: true })} className="min-h-11 cursor-pointer text-callout text-accent-link">
-            Show all {matched.length}
-          </CardButton>
+          <PaneBlock className="flex justify-end py-1.5">
+            <Button size={24} variant="plain" onClick={() => onView({ showAll: true })}>
+              Show all {matched.length}
+            </Button>
+          </PaneBlock>
         ) : null}
       </PaneCard>
       <SubagentsSettingsCard key={JSON.stringify(settings)} settings={settings} profiles={profiles} />

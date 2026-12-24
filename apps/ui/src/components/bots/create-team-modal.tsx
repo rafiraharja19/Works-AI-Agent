@@ -29,39 +29,6 @@ import {
 import { cn } from "@/lib/utils";
 import { switchTeam } from "@/lib/workspace";
 
-type TeamStarter = {
-  id: string;
-  label: string;
-  name: string;
-  description: string;
-  colorId: string;
-};
-
-const TEAM_STARTERS: readonly TeamStarter[] = [
-  { id: "blank", label: "Blank", name: "", description: "", colorId: "blue" },
-  {
-    id: "video",
-    label: "Video creation",
-    name: "Video creation",
-    description: "Scripts, editing checklists, and fact checks.",
-    colorId: "orange",
-  },
-  {
-    id: "coding",
-    label: "Coding",
-    name: "Coding",
-    description: "UI, backend, and code reviews for one project.",
-    colorId: "blue",
-  },
-  {
-    id: "research",
-    label: "Research",
-    name: "Research",
-    description: "Papers, notes, and source-backed summaries.",
-    colorId: "green",
-  },
-];
-
 export type CreateTeamModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -76,7 +43,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   const { createTeam, teams } = useBotTeams();
   const nameId = useId();
   const descId = useId();
-  const [starterId, setStarterId] = useState("blank");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [colorId, setColorId] = useState("blue");
@@ -99,7 +65,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
 
   useEffect(() => {
     if (!open) return;
-    setStarterId("blank");
     setName("");
     setDescription("");
     setColorId("blue");
@@ -117,14 +82,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   const slug = slugifyEntityName(trimmedName, "team");
   const previewInitials = getTeamInitials(trimmedName || "Team");
   const canSubmit = trimmedName.length > 0 && !submitting;
-
-  const applyStarter = (starter: TeamStarter) => {
-    setStarterId(starter.id);
-    setName(starter.name);
-    setDescription(starter.description);
-    setColorId(starter.colorId);
-    setError(null);
-  };
 
   const requestDraft = async () => {
     const text = goal.trim();
@@ -237,24 +194,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
               <ChevronRight aria-hidden className="icon-sm shrink-0 text-muted-foreground" />
             </Row>
           </PaneCard>
-
-          <div role="group" aria-label="Team starter" className="flex flex-wrap gap-1.5">
-            {TEAM_STARTERS.map((starter) => {
-              const active = starterId === starter.id;
-              return (
-                <Button
-                  key={starter.id}
-                  type="button"
-                  size={24}
-                  pressed={active}
-                  className={cn(active && "border-primary")}
-                  onClick={() => applyStarter(starter)}
-                >
-                  {starter.label}
-                </Button>
-              );
-            })}
-          </div>
 
           <div className="flex items-center gap-3.5">
             <span

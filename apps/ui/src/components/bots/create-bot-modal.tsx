@@ -300,10 +300,10 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
                   );
                 })}
               </div>
+              <Button type="button" variant="secondary" className="self-start" onClick={() => setPickerOpen(true)} data-choose-photo="">
+                Choose photo
+              </Button>
             </div>
-            <Button type="button" variant="secondary" onClick={() => setPickerOpen(true)} data-choose-photo="">
-              Choose photo
-            </Button>
           </div>
 
           {teamField}

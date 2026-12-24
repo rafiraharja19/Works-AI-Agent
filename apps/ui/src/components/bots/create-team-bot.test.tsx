@@ -117,7 +117,7 @@ describe("bot-teams 35.6 helpers", () => {
 });
 
 describe("CreateTeamModal", () => {
-  it("validates empty name, applies starter & color swatch, submits POST /api/bot-teams, and switches team", async () => {
+  it("validates empty name, applies the color swatch, submits POST /api/bot-teams, and switches team", async () => {
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();
     const generalTeam = makeTeam({ id: "umum", name: "General", is_default: true, sidebar_order: 0 });
@@ -142,8 +142,8 @@ describe("CreateTeamModal", () => {
     const submit = await screen.findByRole("button", { name: "Create team" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Video creation" }));
-    expect((screen.getByLabelText("Team name") as HTMLInputElement).value).toBe("Video creation");
+    // templat hanya lewat "Use a template"; tidak ada pil pemula
+    expect(screen.queryByRole("group", { name: "Team starter" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Podcast studio" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Weekly audio episodes." } });
@@ -170,17 +170,6 @@ describe("CreateTeamModal", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("marks the chosen starter with a readable pressed style, not a second primary button", async () => {
-    stubBackend({ "GET /api/bot-teams": { teams: [] } });
-    renderWithApp(<CreateTeamModal open onOpenChange={vi.fn()} />, "/chat");
-    const blank = await screen.findByRole("button", { name: "Blank" });
-    // primary + pressed memberi teks putih di atas bg-border (tidak terbaca)
-    expect(blank.getAttribute("aria-pressed")).toBe("true");
-    expect(blank.getAttribute("data-variant")).toBe("secondary");
-    expect(blank.classList.contains("border-primary")).toBe(true);
-    expect(screen.getByRole("button", { name: "Coding" }).classList.contains("border-primary")).toBe(false);
-  });
-
   it("shows friendly inline error when team slug already exists", async () => {
     const onOpenChange = vi.fn();
     stubBackend({
@@ -203,6 +192,13 @@ describe("CreateTeamModal", () => {
 });
 
 describe("CreateBotModal", () => {
+  it("puts Choose photo under the swatches so the eight colors stay on one row", async () => {
+    stubBackend({ "GET /api/bot-teams": { teams: [makeTeam({ id: "umum", name: "General", is_default: true })] } });
+    renderWithApp(<CreateBotModal open onOpenChange={vi.fn()} />, "/chat");
+    const colors = await screen.findByRole("group", { name: "Avatar color" });
+    expect(colors.parentElement?.querySelector("[data-choose-photo]")).toBeTruthy();
+  });
+
   it("defaults to initialTeamId, respects inherit policy switch, submits POST /api/bots, and opens bot-chat tab", async () => {
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();

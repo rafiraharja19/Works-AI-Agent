@@ -52,7 +52,7 @@ function Listed({ label, items, icon }: { label: string; items: string[]; icon?:
 
 function BotDetails({ bot, warnings }: { bot: TemplateBot; warnings: string[] }) {
   return (
-    <li className="flex gap-3 rounded-xl border-hairline bg-surface p-3">
+    <li className="flex gap-3 rounded-card border border-border bg-grouped-card p-3">
       <Initials name={bot.name} colorFrom={bot.color_from} colorTo={bot.color_to} avatarRef={bot.avatar_ref} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-footnote break-words">
         <p className="text-callout font-medium">{bot.name}</p>
@@ -154,7 +154,7 @@ export function TemplateGallery({ kind, teamId, onBack, children, onCreatedTeam,
       ) : (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((item) => (
-            <li key={item.id} data-template={item.id} className="flex flex-col gap-2 rounded-xl border-hairline bg-surface p-3">
+            <li key={item.id} data-template={item.id} className="flex flex-col gap-2 rounded-card border border-border bg-grouped-card p-3 hover:bg-foreground/5">
               <p className="text-callout font-medium">{item.name}</p>
               <p className="text-footnote text-muted-foreground">{item.description}</p>
               <div className="flex flex-wrap gap-1">
