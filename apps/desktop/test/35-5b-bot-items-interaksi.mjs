@@ -4,6 +4,7 @@
  *
  * Penggunaan:
  *   node apps/desktop/test/35-5b-bot-items-interaksi.mjs [outDir]
+ *   MINIMIZE_SECONDS=180 (Windows): minimalkan jendela selagi ada antrean, lalu ukur tundanya.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -74,7 +75,14 @@ const fake = createHttpServer((req, res) => {
       message = { role: "assistant", content: "", tool_calls: [{ index: 0, id: `call_${toolCalls}`, type: "function", function: { name: "bot_item", arguments: JSON.stringify(nextArgs) } }] };
       nextArgs = null;
     }
-    if (main && said.includes("HOLD")) await new Promise((r) => (release = r));
+    if (main && said.includes("HOLD")) {
+      // Giliran yang ditahan lama: header + komentar SSE supaya klien tidak timeout.
+      const long = body.stream && said.includes("HOLD minimized"); // tahanan lain tetap seperti semula
+      if (long) res.writeHead(200, { "Content-Type": "text/event-stream" });
+      const ping = long ? setInterval(() => res.write(": ping\n\n"), 5000) : null;
+      await new Promise((r) => (release = r));
+      clearInterval(ping);
+    }
     if (res.destroyed) return;
     const finish_reason = message.tool_calls ? "tool_calls" : "stop";
     const usage = { prompt_tokens: 5, completion_tokens: 5 };
@@ -82,7 +90,7 @@ const fake = createHttpServer((req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, message, finish_reason }], usage }));
     }
-    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    if (!res.headersSent) res.writeHead(200, { "Content-Type": "text/event-stream" });
     res.write("data: " + JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, delta: message, finish_reason: null }] }) + "\n\n");
     res.write("data: " + JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, delta: {}, finish_reason }], usage }) + "\n\n");
     res.end("data: [DONE]\n\n");
@@ -440,6 +448,37 @@ db.execute("UPDATE conversations SET last_message_at = ? WHERE id = ?", (old, co
   report.stop = { runs: STOP_RUNS, passed, failed: STOP_RUNS - passed, detail: stops };
   check("Stop holds the queue", passed === STOP_RUNS, `${passed} pass, ${STOP_RUNS - passed} fail`);
   await idleBot();
+
+  // Jendela diminimalkan selagi ada antrean: apakah tetap terkirim, dan berapa lama tertunda.
+  const minimizeSeconds = Number(process.env.MINIMIZE_SECONDS ?? 0);
+  if (minimizeSeconds) {
+    const win = (show) =>
+      execFileSync("powershell", ["-NoProfile", "-Command", `$w = Add-Type -PassThru -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);'; $h = (Get-Process -Id ${electron.pid}).MainWindowHandle; if (${show} -ge 0) { $null = $w::ShowWindow($h, ${show}) }; Start-Sleep -Milliseconds 500; $w::IsIconic($h)`], { encoding: "utf8" }).trim();
+    release = null;
+    await say("HOLD minimized.");
+    await see('[aria-label="Stop answer"]');
+    await waitFor(() => release);
+    const texts = ["minimized follow-up A", "minimized follow-up B"];
+    for (const text of texts) await say(text);
+    const queued = Boolean(await waitFor(async () => (await queueRows()).length === 2));
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: false }); // emulasi fokus memaksa halaman "visible"
+    const iconic = win(6);
+    const visibilityStart = await ev(`document.visibilityState`);
+    await sleep(minimizeSeconds * 1000);
+    const sentEarly = texts.filter((text) => got(text) > 0);
+    const visibilityEnd = await ev(`document.visibilityState`);
+    const releasedAt = Date.now();
+    release?.();
+    const delays = [];
+    for (const text of texts) delays.push((await waitFor(() => got(text) === 1, 180_000)) ? (Date.now() - releasedAt) / 1000 : null);
+    const stillIconic = win(-1); // -1: hanya baca keadaan jendela
+    report.minimized = { seconds: minimizeSeconds, queued, iconic, stillIconic, visibilityStart, visibilityEnd, sentEarly, delaysAfterReleaseSeconds: delays, queue: await queueRows() };
+    console.log("MINIMIZED", JSON.stringify(report.minimized));
+    check("queue drains while minimized", iconic === "True" && delays.every((d) => d !== null), report.minimized);
+    win(9);
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await idleBot();
+  }
 
   // Chat Boss: sidebar, angka sama dengan baris Boss, jawaban ke chat asal.
   await openBot(teamId, bossId);
