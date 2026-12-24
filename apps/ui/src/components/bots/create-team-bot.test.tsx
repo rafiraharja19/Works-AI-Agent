@@ -117,7 +117,7 @@ describe("bot-teams 35.6 helpers", () => {
 });
 
 describe("CreateTeamModal", () => {
-  it("validates empty name, applies starter & color swatch, submits POST /api/bot-teams, and switches team", async () => {
+  it("validates empty name, applies the color swatch, submits POST /api/bot-teams, and switches team", async () => {
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();
     const generalTeam = makeTeam({ id: "umum", name: "General", is_default: true, sidebar_order: 0 });
@@ -142,8 +142,8 @@ describe("CreateTeamModal", () => {
     const submit = await screen.findByRole("button", { name: "Create team" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Video creation" }));
-    expect((screen.getByLabelText("Team name") as HTMLInputElement).value).toBe("Video creation");
+    // templat hanya lewat "Use a template"; tidak ada pil pemula
+    expect(screen.queryByRole("group", { name: "Team starter" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Podcast studio" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Weekly audio episodes." } });
@@ -192,6 +192,13 @@ describe("CreateTeamModal", () => {
 });
 
 describe("CreateBotModal", () => {
+  it("puts Choose photo under the swatches so the eight colors stay on one row", async () => {
+    stubBackend({ "GET /api/bot-teams": { teams: [makeTeam({ id: "umum", name: "General", is_default: true })] } });
+    renderWithApp(<CreateBotModal open onOpenChange={vi.fn()} />, "/chat");
+    const colors = await screen.findByRole("group", { name: "Avatar color" });
+    expect(colors.parentElement?.querySelector("[data-choose-photo]")).toBeTruthy();
+  });
+
   it("defaults to initialTeamId, respects inherit policy switch, submits POST /api/bots, and opens bot-chat tab", async () => {
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();
@@ -263,6 +270,35 @@ describe("CreateBotModal", () => {
     expect(collectAllLiveTabs().some((t) => t.kind === "bot-chat" && t.botId === "bot-narrator")).toBe(true);
     expect(onCreated).toHaveBeenCalledWith(createdBot, "video");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps every field and the chosen Team through the template step and Back", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [makeTeam({ id: "umum", name: "General", is_default: true }), makeTeam({ id: "video", name: "Video Creation" })] },
+      "GET /api/bot-templates": { teams: [], bots: [] },
+    });
+    renderWithApp(<CreateBotModal open onOpenChange={vi.fn()} initialTeamId="umum" />, "/chat");
+    fireEvent.change(await screen.findByLabelText("Bot name"), { target: { value: "Narrator" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Writer" } });
+    fireEvent.change(screen.getByLabelText("Short role description"), { target: { value: "Outlines." } });
+    fireEvent.click(screen.getByRole("button", { name: "Orange" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Inherit team policy" }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Use a template/ }));
+    expect(screen.getByRole("dialog", { name: "Choose a template" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "Team" }));
+    fireEvent.click(screen.getByRole("option", { name: "Video Creation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByRole("dialog", { name: "New bot in Video Creation" })).toBeTruthy();
+    expect((screen.getByLabelText("Bot name") as HTMLInputElement).value).toBe("Narrator");
+    expect((screen.getByLabelText("Role") as HTMLInputElement).value).toBe("Writer");
+    expect((screen.getByLabelText("Short role description") as HTMLTextAreaElement).value).toBe("Outlines.");
+    expect(screen.getByRole("button", { name: "Orange" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Inherit team policy" }).getAttribute("aria-checked")).toBe("false");
+    expect(calls.some((call) => call.key.startsWith("POST"))).toBe(false);
   });
 
   it("shows friendly inline error when bot creation fails", async () => {

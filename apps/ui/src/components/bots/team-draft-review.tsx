@@ -161,7 +161,7 @@ export function TeamDraftReview({ initial, onBack, onDraftAgain, onSaved, onBusy
 
   return (
     <div data-team-draft-review="" className="flex flex-col gap-4">
-      <DialogHeader>
+      <DialogHeader onBack={onBack} backDisabled={saving}>
         <DialogTitle>Review draft</DialogTitle>
         <DialogDescription>Nothing is saved yet. Change any field before saving.</DialogDescription>
       </DialogHeader>
@@ -302,9 +302,6 @@ export function TeamDraftReview({ initial, onBack, onDraftAgain, onSaved, onBusy
       ) : null}
 
       <DialogFooter>
-        <Button type="button" variant="secondary" onClick={onBack} disabled={saving}>
-          Back
-        </Button>
         <Button type="button" variant="primary" onClick={() => void save()} disabled={!canSave} loading={saving}>
           {saving ? "Saving…" : `Save team and ${count}`}
         </Button>

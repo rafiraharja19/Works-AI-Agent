@@ -213,7 +213,7 @@ try {
 
   await clickSelector("[data-new-team]");
   check("New team dialog opens", await see(M));
-  await clickText(M, "From a description");
+  await clickText(M, "Describe it insteadWorks drafts the team for you");
   check("description mode shows the goal box", await see(GOAL));
   await setInputValue(GOAL, `Make science videos for high school students. One bot writes, one edits in ${workDir}, one checks facts.`);
   check("description light 1280 no overflow", !(await overflow()));

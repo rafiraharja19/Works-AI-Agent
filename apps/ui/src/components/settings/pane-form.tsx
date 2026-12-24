@@ -33,7 +33,7 @@ export function PaneBlock({ children, className, role, "aria-label": ariaLabel }
 
 /** Input angka pendek di baris (rata kanan, 96 px). */
 export const paneNumber =
-  "h-8 w-24 rounded-md border-hairline bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
+  "h-8 w-24 rounded-md border-[0.5px] border-emphasis bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
 
 /** Kelas `Select` di baris (sama dengan "Interface font" di Appearance). */
 export const PANE_SELECT = "min-w-40 text-footnote";

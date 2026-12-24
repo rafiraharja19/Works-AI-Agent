@@ -12,7 +12,7 @@ export function FilePickButton({ onPick, accept, label = "Choose file", variant 
   const input = React.useRef<HTMLInputElement>(null);
   const [name, setName] = React.useState<string | null>(null);
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-2", className)}>
+    <span className={cn("relative inline-flex min-w-0 items-center gap-2", className)}>
       <input
         ref={input}
         type="file"
