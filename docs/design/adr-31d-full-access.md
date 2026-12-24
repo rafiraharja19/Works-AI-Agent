@@ -73,7 +73,7 @@ Pembuat kartu di luar `request_approval` yang harus diputuskan satu per satu: `t
 | `untrusted` | `untrusted.mark`, `run_context.mark_tainted`, `tools_local._full_access_refusal` | Di Full access tanda ini menentukan apa yang ditolak (keputusan 2) |
 | `audit_log` | `tools_local.audit_event` | Ditulis sebelum aksi jalan, dengan `source=full_access`, `mode`, `channel`, `tainted_by`. Gagal menulis = aksi dibatalkan |
 | Aksi browser | `browser_control.plan` (deny), `admit` (100 aksi, 5 tab), situs yang diblokir | Kartu "buka situs baru" dan "submit/unduh" hilang; batas angka tetap |
-| Hard Stop dan Stop | Hard Stop (`automation_pause.set_paused`: tray, Settings, `/pause`) menahan pemicu otomatis lewat `budget_guard.block_reason` dan menghentikan setiap run yang mode hidupnya Full access (`run_manager.stop_full_access`), termasuk subagen latar depan dan shell latar depan. Stop per run lewat `cancel_event` | Run Manual, Plan, dan Auto tidak dihentikan (K-14). Proses yang sudah dilepas (`run_shell` `background=true`, run `coding_agent`) tidak dihentikan. Yang sudah dikerjakan tidak dibatalkan mundur; Resume tidak menjalankan ulang run yang dihentikan |
+| Hard Stop dan Stop | Hard Stop (`automation_pause.set_paused`: tray, Settings, `/pause`) menahan pemicu otomatis lewat `budget_guard.block_reason` dan menghentikan setiap run yang mode hidupnya Full access (`run_manager.stop_full_access`), termasuk subagen latar depan dan shell latar depan. Stop per run lewat `cancel_event` | Run Manual, Plan, dan Auto tidak dihentikan (K-14). Proses lepas (`run_shell` `background=true`, run `coding_agent`) yang dimulai saat Full access ikut dihentikan (keputusan 2026-12-24). Yang sudah dikerjakan tidak dibatalkan mundur; Resume tidak menjalankan ulang run yang dihentikan |
 
 ## Giliran yang sudah membaca isi luar (keputusan 2)
 
@@ -219,6 +219,12 @@ Perubahan Hard Stop dan lampiran disetujui pemilik pada 2026-12-23.
 
 ### Batas yang diketahui
 
-- Proses `run_shell` `background=true` dan run `coding_agent` yang sudah dilepas tidak dihentikan Hard Stop maupun Stop chat; hentikan lewat `process_manage` atau `coding_agent` `stop`.
+- Proses `run_shell` `background=true` dan run `coding_agent` yang sudah dilepas tidak dihentikan Stop chat. Hard Stop menghentikan yang dimulai saat Full access; sisanya lewat `process_manage` atau `coding_agent` `stop`.
 - Tombol Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya: `run_shell` hanya melihat `cancel_event` induk. Perintah itu selesai; aksi berikutnya tidak dijalankan. Stop chat dan Hard Stop mematikannya.
 
+## Keputusan pemilik sebelum rilis (2026-12-24)
+
+- **Hard Stop ikut menghentikan program latar belakang yang dimulai saat Full access**, beserta pohon anaknya, juga sesudah gilirannya selesai atau modenya diturunkan. Run `coding_agent` menjadi dibatalkan; worktree dan perubahannya tidak dihapus. Yang dimulai di Manual, Plan, atau Auto lanjut (K-14). Penanda dicatat di `process_manager.start` dari `work_mode.full_access_active()`.
+- **Dua batas diterima untuk rilis pertama:** Stop pada satu subagen tidak memutus shell yang sedang jalan, dan tanda isi luar hanya berlaku per giliran.
+- **F4 diperbaiki:** `POST /api/conversations` memakai kanal permintaan, jadi percakapan dari Web Remote mulai sebagai Manual.
+- **Batas jangkauan:** program yang dipisahkan sendiri oleh perintah latar depan atau lewat layanan lain (Task Scheduler, WMI) tidak terjangkau. Sisa proses dari sesi backend sebelumnya mati bersama backend (Job Object `KILL_ON_JOB_CLOSE`) atau dibunuh `reap_orphans` saat mulai; yang gagal dibunuh di sana dicoba lagi pada start berikutnya dan tidak dijangkau Hard Stop.
