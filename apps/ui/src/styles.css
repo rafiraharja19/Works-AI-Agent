@@ -205,6 +205,7 @@
   --duration-composer: 180ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spin: linear; /* putaran tanpa henti: kecepatan tetap (36.0h) */
   /* L7.2: `transition-colors`/`transition-opacity` tanpa durasi eksplisit memakai token, bukan 150 ms + kurva bawaan Tailwind. */
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
@@ -869,7 +870,7 @@ svg.lucide {
   background: var(--status-info-text);
 }
 .status-icon--working svg {
-  animation: status-spin var(--duration-status-spin) linear infinite;
+  animation: status-spin var(--duration-status-spin) var(--ease-spin) infinite;
 }
 .status-icon--approval svg {
   animation: status-hop var(--duration-status-attention) ease-in-out infinite;
