@@ -1,0 +1,2 @@
+[{"id":"img249","lib":"docx","file":"gambar-249mp.docx","action":"view","timeout":90000,"wait":30000},
+{"id":"z-img249","lib":"docx","file":"gambar-249mp.docx","action":"ops","stepsFile":"steps-z-bom-gambar.json","width":1280,"height":900,"timeout":120000}]

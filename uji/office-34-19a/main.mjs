@@ -6,7 +6,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = process.env.REPO || join(here, "../..").replace(/\\/g, "/");
+const repo = process.env.REPO;
 const { buildCsp } = await import(pathToFileURL(`${repo}/apps/desktop/src/csp.mjs`));
 const { resolveStaticPath, mimeFor, responseHeaders } = await import(pathToFileURL(`${repo}/apps/desktop/src/static-files.mjs`));
 const out = join(here, "out");
@@ -61,6 +61,7 @@ for (const c of cases) {
     const m = e.message;
     if (m.startsWith("RESULT ")) { Object.assign(r, JSON.parse(m.slice(7))); done(); }
     else if (m.startsWith("CSPV ")) r.csp.push(JSON.parse(m.slice(5)));
+    else if (m === "STEPS") void steps(win, c, r);
     else if (m.startsWith("TYPE ")) void type(win, JSON.parse(m.slice(5)));
     else if (/^(ERR|FONTERR) /.test(m)) r.errors.push(m.slice(0, 300));
     else if (e.level === "warning" || e.level === "error") r.console.push(m.slice(0, 250));
@@ -100,8 +101,37 @@ proxy.close();
 app.quit();
 });
 
+// Langkah suntingan lewat masukan sungguhan: klik, ketik, tombol, tempel sintetis (papan klip pemilik tidak disentuh), dan JS.
+async function steps(win, c, r) {
+  r.steps = [];
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const log = JSON.parse(readFileSync(c.stepsFile, "utf8"));
+  for (const s of log) {
+    try {
+      if (s.click) {
+        const find = () => js(`(() => { const re = new RegExp(${JSON.stringify(s.click)}); const w = document.createTreeWalker(document.querySelector("#host"), NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const m = re.exec(n.textContent); if (!m) continue; n.parentElement.scrollIntoView({ block: "center" }); const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + 1); const b = g.getClientRects()[0]; if (b && b.width) return { x: Math.round(b.left + 1), y: Math.round(b.top + b.height / 2) }; } return null; })()`);
+        let p = await find();
+        // Halaman di luar layar tidak digambar: gulir sampai target ada.
+        for (let y = 0; !p && y < 4000; y += 500) { await js(`[...document.querySelectorAll("#host *")].filter((e) => e.scrollHeight > e.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(e).overflowY)).forEach((e) => { e.scrollTop = ${y}; })`); await sleep(400); p = await find(); }
+        if (!p) throw new Error("target tidak ketemu");
+        await sleep(200);
+        win.webContents.focus();
+        for (let k = 1; k <= (s.count || 1); k++) for (const type of ["mouseDown", "mouseUp"]) win.webContents.sendInputEvent({ type, ...p, button: "left", clickCount: k });
+      } else if (s.type) await win.webContents.insertText(s.type);
+      else if (s.chars) for (const ch of s.chars) { for (const type of ["keyDown", "char", "keyUp"]) win.webContents.sendInputEvent({ type, keyCode: ch }); await sleep(30); }
+      else if (s.key) for (let i = 0; i < (s.n || 1); i++) { for (const type of ["keyDown", "keyUp"]) win.webContents.sendInputEvent({ type, keyCode: s.key, modifiers: s.mods || [] }); await sleep(80); }
+      else if (s.js) r.steps.push({ note: s.note, result: await js(s.js) });
+      else if (s.save) await js(`window.__save(${JSON.stringify(s.save)})`);
+      else if (s.zoom) win.webContents.setZoomFactor(s.zoom);
+      else if (s.shot) writeFileSync(join(out, "shots", `${s.shot}.png`), (await win.webContents.capturePage()).toPNG());
+      await sleep(s.wait || 350);
+    } catch (e) { r.steps.push({ step: JSON.stringify(s).slice(0, 80), error: String(e.message).slice(0, 200) }); }
+  }
+  await js("window.__done()");
+}
+
 async function type(win, text) {
-  const p = await win.webContents.executeJavaScript(`(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.textContent.includes("Paragraf biasa")) { const r = document.createRange(); r.selectNodeContents(n); const b = r.getClientRects()[0]; return { x: Math.round(b.left + 4), y: Math.round(b.top + b.height / 2) }; } return null; })()`);
+  const p = await win.webContents.executeJavaScript(`(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/Paragraf|Kalimat/.test(n.textContent)) { const r = document.createRange(); r.selectNodeContents(n); const b = r.getClientRects()[0]; return { x: Math.round(b.left + 4), y: Math.round(b.top + b.height / 2) }; } return null; })()`);
   if (!p) return console.log("TYPE: target tidak ketemu");
   win.webContents.focus();
   for (const type of ["mouseDown", "mouseUp"]) win.webContents.sendInputEvent({ type, ...p, button: "left", clickCount: 1 });

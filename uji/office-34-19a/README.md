@@ -12,3 +12,15 @@ Cara pakai (salin folder ini ke luar repo dulu, agar `npm install` tidak menyent
 Parameter kasus: `lib` (`none` | `silurus` | `docx` | `xlsx`), `file`, `mode` (`main` | `worker`), `page`, `theme`, `delim`, `markup`, `regional`, `sheetlimit`, `tight`, `action`.
 
 `lib: docx` (`@docx-editor.dev/react`) dan `lib: xlsx` (`@extend-ai/react-xlsx`) sudah bisa dibangun tetapi **belum pernah dijalankan**.
+
+## Sesi 2: docx-editor
+
+Jalankan dari folder sementara di luar repo, sama seperti sesi 1.
+
+- Kasus suntingan: `gen-ops.mjs`, `gen-ops2.mjs`, `run-ops.sh`, `steps-*.json`. `cases-ops*.json` dibuat skrip itu.
+- Simpan ulang: `cases-docx-save.json`, `cases-docx-edit.json`, lalu `cmp-parts.py` (bagian XML), `word-export.ps1` dan `cmp-pdf.py` (tampilan Word).
+- Contoh tambahan: `make-kaya.ps1` (`kaya.docx`), `make-docm.py` (`makro.docm`), `mk-img.mjs` (gambar 249 MP).
+- Memori, beku, berkas rusak, tema: `gen-p4.mjs`, `gen-z.mjs`, `cases-dk.json`, `cases-p4b.json`.
+- Ukuran: `npx vite build -c vite.size-docx.mjs` dari `app/`.
+
+Sebagian JSON memuat nama contoh yang dibuat skrip di atas. Salinan di repo belum dijalankan ulang dari lokasi repo.

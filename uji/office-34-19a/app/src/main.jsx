@@ -10,6 +10,7 @@ addEventListener("unhandledrejection", (e) => log("ERR", `rejection: ${e.reason?
 // Beku utas utama: long task terpanjang dan jeda detak terpanjang.
 const perf = { longest: 0, total: 0, gap: 0, last: performance.now(), changed: performance.now() };
 new PerformanceObserver((l) => { for (const e of l.getEntries()) { perf.longest = Math.max(perf.longest, e.duration); perf.total += e.duration; perf.changed = performance.now(); } }).observe({ entryTypes: ["longtask"] });
+window.__perf = perf;
 setInterval(() => { const t = performance.now(); perf.gap = Math.max(perf.gap, t - perf.last - 20); perf.last = t; }, 20);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function quiet(ms = 1500, max = 60000) { const start = performance.now(); perf.changed = start; while (performance.now() - perf.changed < ms && performance.now() - start < max) await sleep(100); }

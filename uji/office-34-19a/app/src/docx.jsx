@@ -19,7 +19,7 @@ export async function run({ bytes, opt, host, report, quiet, mark, save }) {
   mark();
   await quiet();
   report.info = { pages: document.querySelectorAll("[data-page-number],[data-page-index]").length };
-  const base = opt.file.replace(".docx", "");
+  const [base, ext] = opt.file.split(".");
   if (opt.action === "resave" || opt.action === "edit") {
     if (opt.action === "edit") {
       // Satu suntingan: ketik lewat papan ketik sungguhan (diminta ke proses utama).
@@ -27,9 +27,17 @@ export async function run({ bytes, opt, host, report, quiet, mark, save }) {
       await new Promise((r) => setTimeout(r, 2500));
       report.info.typed = document.body.innerText.includes("SUNTING");
     }
+    let t = performance.now();
     const out = await ref.current.save();
+    report.info.saveMs = Math.round(performance.now() - t);
     if (!out) throw new Error("save() null");
-    await save(`${base}-${opt.action}.docx`, out);
+    await save(`${base}-${opt.action}.${ext}`, out);
+  }
+  if (opt.action === "ops") {
+    window.__ed = ref.current;
+    window.__save = async (name) => save(name, await ref.current.save());
+    console.log("STEPS");
+    await new Promise((r) => { window.__done = r; });
   }
   if (opt.page) { const pages = document.querySelectorAll("[data-page-number],[data-page-index]"); pages[+opt.page]?.scrollIntoView(); await quiet(); }
 }
