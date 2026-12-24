@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 import project_instructions
-from store import audit
+from store import app_settings, audit
 
 router = APIRouter()
 
@@ -25,7 +25,11 @@ def _audit(summary: str, **detail: Any) -> None:
 
 @router.get("/api/project-instructions")
 async def get_project_instructions() -> dict:
-    return {"folders": await asyncio.to_thread(project_instructions.overview), "max_folders": project_instructions.MAX_FOLDERS}
+    def read() -> dict:
+        settings = app_settings.get_ui_settings()
+        return {"folders": project_instructions.overview(), "max_folders": settings["instruction_folders"], "max_chars": settings["instruction_chars"], "total_chars": project_instructions.TOTAL_CHARS}
+
+    return await asyncio.to_thread(read)
 
 
 @router.put("/api/project-instructions")

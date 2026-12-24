@@ -807,11 +807,11 @@ export const personalApi = {
 
 // --- instruksi proyek (15.4-f) ------------------------------------------------------------------------------------------------
 
-export type InstructionFile = { name: string; status: "ok" | "injection" | "too_large" | "unreadable"; chars: number; truncated: boolean; line: number | null };
+export type InstructionFile = { name: string; status: "ok" | "injection" | "too_large" | "unreadable"; chars: number; truncated: boolean; line: number | null; kept: number; total_cut: boolean };
 export type InstructionFolder = { path: string; access: "read" | "readwrite"; enabled: boolean; files: InstructionFile[] };
 
 export const projectInstructionsApi = {
-  get: () => apiJson<{ folders: InstructionFolder[]; max_folders: number }>("/api/project-instructions"),
+  get: () => apiJson<{ folders: InstructionFolder[]; max_folders: number; max_chars: number; total_chars: number }>("/api/project-instructions"),
   set: (path: string, enabled: boolean) => apiJson<{ folder: InstructionFolder }>("/api/project-instructions", { method: "PUT", json: { path, enabled } }),
 };
 
