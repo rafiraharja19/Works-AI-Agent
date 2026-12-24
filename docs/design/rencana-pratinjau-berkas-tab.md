@@ -27,7 +27,7 @@ Sumber: `stablyai/orca` @ `2309103a`, dibaca dari kode; aplikasinya tidak dijala
 
 | # | Keputusan | Status |
 |---|---|---|
-| PB-1 | Tab hanya untuk membaca. Penyunting, simpan otomatis, dan penyelesaian bentrok Orca tidak diambil | Disetujui 2026-12-23 |
+| PB-1 | Tab hanya untuk membaca. Penyunting, simpan otomatis, dan penyelesaian bentrok Orca tidak diambil | Disetujui 2026-12-23; direvisi 2026-12-24: Word, Excel, dan CSV boleh diedit lewat 34.19 ([rencana-office-asli-edit.md](rencana-office-asli-edit.md)) |
 | PB-2 | Tab sementara seperti Orca, bawaan menyala. Klik tautan dan kartu Files memakai tab sementara; Browse dan path yang diketik membuka tab tetap | Disetujui 2026-12-23 |
 | PB-3 | Folder kerja dan folder izin terbuka langsung. Berkas di luar itu harus dipilih pemilik lewat dialog Windows. Lebih ketat dari Orca, supaya path dari jawaban AI atau skrip di UI tidak bisa membaca berkas mana pun | Disetujui 2026-12-23 |
 | PB-4 | Jalur terlarang dan berkas rahasia (`forbidden_reason`: `.env`, kunci, sertifikat, data Works, profil browser) tidak ditampilkan walau dipilih sendiri. Lebih ketat dari Orca | Disetujui 2026-12-23 |
@@ -80,4 +80,4 @@ Saklar untuk mematikan tab sementara masuk 36.3 (Appearance › Workspace & Tabs
 
 ## 8. Tidak termasuk
 
-Penyuntingan, pohon folder seperti File Explorer Orca, git blame, review notes, ekspor PDF dari tab, dan pratinjau halaman `.html`. Tab "Bot settings" yang juga masih kosong adalah pekerjaan terpisah.
+Penyuntingan (kecuali Word, Excel, dan CSV di 34.19), pohon folder seperti File Explorer Orca, git blame, review notes, ekspor PDF dari tab, dan pratinjau halaman `.html`. Tab "Bot settings" yang juga masih kosong adalah pekerjaan terpisah.
