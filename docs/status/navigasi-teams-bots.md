@@ -1,11 +1,11 @@
 # Navigasi baru Settings > Teams & bots (irisan N1)
 
-- Status: berjalan (sesi 2 dari 3 selesai: tes, tombol Settings di chat, skrip Electron, gerbang lokal)
-- Diperbarui: 2026-12-24 (sesi 454ab805, claude-sonnet-5-6 effort high)
-- Branch / worktree: `navigasi-teams-bots` di `D:\Works-AI-Agent\navigasi-teams-bots` (`origin/main` sudah di-merge sampai 84e88278)
-- Langkah terakhir selesai: gerbang lokal hijau; tujuh skrip Electron lama disesuaikan dan lulus di Electron nyata.
-- Langkah berikutnya: sesi 3 (Electron skenario N1, screenshot, PR).
-- Menunggu: main chat / koordinator
+- Status: sesi 3 dari 3 selesai (celah N-9 editor daftar, skrip Electron, screenshot); PR menunggu `ci-ok` dan persetujuan pemilik
+- Diperbarui: 2026-12-24 (claude-sonnet-5-6 effort medium)
+- Branch / worktree: `navigasi-teams-bots` di `D:\Works-AI-Agent\navigasi-teams-bots` (`origin/main` sudah di-merge sampai 42e99b2f)
+- Langkah terakhir selesai: `apps/desktop/test/navigasi-teams-bots-interaksi.mjs` 37/37; screenshot di `docs/design/screenshots/navigasi-teams-bots/`.
+- Langkah berikutnya: pemilik memeriksa screenshot, lalu merge PR.
+- Menunggu: pemilik
 - Rencana disetujui: `docs/design/audit-navigasi-settings.md` (N1: baris 44, 54-56, 73), `docs/design/mockup-navigasi-teams-bots.html`, `docs/design/works-design.md` §9 (N-1 sampai N-9)
 - Aturan khusus alur: satu PR ke `main`, JANGAN merge; tidak mengubah backend, isi kartu halaman Bot, atau halaman Settings lain. Tombol segmen pemilih nilai (Answer style, Permission mode) tidak diubah di sini; itu irisan terpisah.
 
@@ -33,17 +33,19 @@
 
 - N-9: nilai `DraftText` yang tidak sah atau ditolak server (misalnya anggaran "abc") hilang diam-diam saat pindah halaman. Sekarang muncul dialog "Discard unsaved changes?".
 
-## Sisa pekerjaan (sesi 3)
+## Hasil sesi 3
 
-1. Electron nyata dengan `WORKS_DATA_DIR` sementara: 3 Team berisi 0, 1, 12 Bot; daftar ke Team ke Bot dan kembali; perubahan belum disimpan; tautan langsung; tombol kembali.
-2. Screenshot terang dan gelap 1280, terang 720, krem 1280 untuk daftar, Team, Bot di `docs/design/screenshots/navigasi-teams-bots/`; bandingkan dengan mockup; kirim ke pemilik.
-3. PR ke `main`, `ci-ok` hijau pada SHA terakhir.
+- Editor daftar (Folders, Tools, Skills, Connectors) dengan perubahan belum disimpan kini memunculkan "Discard unsaved changes?" (tes gagal dulu, lalu lulus).
+- Vitest `settings-teams-nav` + `components/settings`: 493/493. `tsc`: lulus. Lint: 0 galat, 87 peringatan. Build: selesai.
+- Electron skenario N1: 37/37.
+- Belum diperiksa: tombol kembali fisik mouse (diuji lewat `history.back()`); isi halaman Bot di bawah lipatan tidak ada di screenshot; skrip Electron lama dan Vitest `routes`/`lib`/`bots` tidak diulang di sesi 3.
 
 ## Catatan untuk laporan akhir
 
-- Celah yang diketahui, belum diperbaiki: editor daftar yang sedang terbuka (Folders, Tools, Skills, Connectors) dibuang tanpa peringatan saat pindah halaman.
+- Celah yang diketahui, belum diperbaiki: di halaman Team, daftar "Show all" terlipat lagi setelah kembali dari Bot (nilai gulir tetap pulih).
 - Skrip Electron lama menulis screenshot ke folder `docs/design/screenshots/` milik fasenya bila tanpa argumen. Beri argumen folder sementara saat menjalankannya.
 - Tidak ada tombol "Settings" di sidebar Team (tidak ada di `team-list.tsx` maupun mockup). Penggantinya: tombol "Settings" di layar pertama chat Bot kini membuka halaman Bot itu.
 - Beda dari mockup: daftar memakai judul 24 px dan deskripsi (kontrak N-2 dan tugas; mockup tidak menggambarnya); halaman Team punya kartu Template di antara catatan dan arsip (tugas memintanya; mockup tidak menggambarnya).
 - Jebakan tes: tunggu halaman Team termuat (`findByLabelText("Name")`) sebelum mengeklik baris Bot, kalau tidak klik kena daftar yang sedang hilang.
+- Beda lain dari mockup (komponen yang sudah ada, tidak diubah): tanpa ikon mahkota (lencana dan peran "Boss", bukan "Orchestrator"); judul kartu di luar kartu; kartu pertama halaman Bot berjudul "Profile" dan punya "Duplicate to…"; pemilih nilai masih segmen (T6).
 - Commit sesi 2 sebelum commit status ini tercatat dengan penulis "unknown" (tanpa `-c user.name`); squash merge menyatukannya.
