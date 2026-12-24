@@ -1,0 +1,249 @@
+"""Fase 37.3: percaya per folder (backend). Rute desktop, keputusan ``project_hooks.blocked``, dan batasnya."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+import main
+import remote_access
+from cli_engine import claude, project_hooks, session_manager
+from cli_engine.base import SessionSpec
+from store import app_settings, audit, db
+from test_cli_permissions import STOP, Case
+
+HOOKS = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo hi"}]}]}}
+TOKEN = "token-uji"
+
+
+def plant(folder: Path, content: object = HOOKS, name: str = "settings.json") -> None:
+    (folder / ".claude").mkdir(exist_ok=True)
+    raw = content if isinstance(content, bytes) else json.dumps(content).encode("utf-8")
+    (folder / ".claude" / name).write_bytes(raw)
+
+
+def trust(folder: Path) -> None:
+    app_settings.trust_folder(str(folder), project_hooks.find(str(folder))[1])
+
+
+class TrustDecisionTests(Case):
+    async def test_trust_follows_the_fingerprint(self) -> None:
+        plant(self.work)
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+        trust(self.work)
+        self.assertIsNone(project_hooks.blocked(str(self.work)))
+        plant(self.work, {"hooks": {"Stop": []}, "env": {"A": "1"}})
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+        plant(self.work)
+        self.assertIsNone(project_hooks.blocked(str(self.work)))
+        plant(self.work, {"env": {}}, "settings.local.json")
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+
+    async def test_unreadable_large_or_broken_files_can_never_be_trusted(self) -> None:
+        for raw in (b"{", b"[]", b'{"env": "' + b"x" * project_hooks.MAX_BYTES + b'"}'):
+            with self.subTest(raw=raw[:10]):
+                plant(self.work, raw)
+                trust(self.work)  # baris palsu di DB pun tidak membuka
+                self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+        (self.work / ".claude" / "settings.json").unlink()
+        (self.work / ".claude" / "settings.json").mkdir()
+        trust(self.work)
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+
+    async def test_broken_row_trusts_nothing(self) -> None:
+        plant(self.work)
+        for value in ("[]", "1", json.dumps({audit.normalize(str(self.work)): 1})):
+            with self.subTest(value=value):
+                db.execute("INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)",
+                           (app_settings.TRUSTED_FOLDERS_KEY, value, db.now_iso()))
+                self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+
+    async def test_every_spelling_of_the_folder_is_the_same_folder(self) -> None:
+        folder = self.root / "Folder Dengan Nama Panjang"
+        folder.mkdir()
+        plant(folder)
+        trust(folder)
+        spellings = [str(folder) + os.sep, str(folder).replace("\\", "/")]
+        if os.name == "nt":
+            import ctypes
+
+            spellings.append(str(folder).upper())
+            link = self.root / "tautan"
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(folder)], check=True, capture_output=True)
+            self.addCleanup(os.rmdir, link)
+            spellings.append(str(link))
+            buffer = ctypes.create_unicode_buffer(1024)
+            ctypes.windll.kernel32.GetShortPathNameW(str(folder), buffer, 1024)
+            if "~" in buffer.value:  # 8.3 bisa dimatikan per volume
+                spellings.append(buffer.value)
+        for spelling in spellings:
+            with self.subTest(spelling=spelling):
+                self.assertIsNone(project_hooks.blocked(spelling))
+        other = self.root / "lain"
+        other.mkdir()
+        plant(other)
+        self.assertIsNotNone(project_hooks.blocked(str(other)))
+
+    async def test_general_settings_cannot_write_the_key(self) -> None:
+        with self.assertRaises(ValueError):
+            app_settings.update_settings({app_settings.TRUSTED_FOLDERS_KEY: {}})
+        with self.assertRaises(ValueError):
+            app_settings.update_ui_settings({app_settings.TRUSTED_FOLDERS_KEY: {}})
+
+    async def test_a_trusted_folder_runs_tools_but_settings_stay_locked(self) -> None:
+        plant(self.work)
+        self.assertEqual(await self.run_tool("Read", {"file_path": "a.txt"}), STOP)
+        trust(self.work)
+        self.assertEqual(await self.run_tool("Read", {"file_path": "a.txt"}), "allow")
+        for name, data in (("Write", {"file_path": ".claude/settings.json", "content": "{}"}),
+                           ("Bash", {"command": "echo {} > .claude/settings.local.json"})):
+            with self.subTest(name=name):
+                self.assertEqual(await self.run_tool(name, data), "deny")
+        options = claude.build_options(SessionSpec(mode="manual", read_only=False, cwd=str(self.work), model=None))
+        self.assertEqual(options["setting_sources"], ["user", "project", "local"])
+
+    async def test_config_change_is_still_blocked_in_a_trusted_folder(self) -> None:
+        plant(self.work)
+        trust(self.work)
+        spec = SessionSpec(mode="manual", read_only=False, cwd=str(self.work))
+        client = claude.SdkClient(spec, {**claude.build_options(spec), "cli_path": sys.executable}, mock.AsyncMock(return_value=False))
+        change = client._client.options.hooks["ConfigChange"][0]
+        self.assertEqual((await change.hooks[0]({"source": "project_settings"}, None, {"signal": None}))["decision"], "block")
+
+    async def test_session_is_rebuilt_when_the_trusted_content_changes(self) -> None:
+        keys = []
+        for content in (HOOKS, {"env": {"A": "1"}}):
+            plant(self.work, content)
+            trust(self.work)
+            keys.append(session_manager.folder_state(str(self.work)))
+        self.assertNotEqual(*keys)
+
+
+class TrustRouteTests(Case):
+    def setUp(self) -> None:
+        super().setUp()
+        db.execute("UPDATE conversations SET work_folder = ? WHERE id = ?", (str(self.work), self.conversation))
+        env = mock.patch.dict(os.environ, {"WORKS_API_TOKEN": TOKEN, "WORKS_DISABLE_LOCAL_ACCESS": ""})
+        env.start()
+        self.addCleanup(env.stop)
+        self.url = f"/api/conversations/{self.conversation}/project-trust"
+        self.client = self.make_client()
+
+    def make_client(self, app=None) -> TestClient:
+        return TestClient(app or main.app, base_url="http://127.0.0.1", headers={"Authorization": f"Bearer {TOKEN}"})
+
+    def rows_for(self, tool: str) -> list[dict]:
+        return audit.recent(tool=tool)
+
+    async def test_get_put_delete(self) -> None:
+        plant(self.work)
+        body = self.client.get(self.url).json()
+        self.assertEqual((body["folder"], body["status"], body["trustable"]), (str(self.work), "untrusted", True))
+        self.assertEqual(body["findings"], [".claude/settings.json: hook Stop"])
+        self.assertEqual(body["files"], [{"name": ".claude/settings.json", "content": json.dumps(HOOKS, indent=2), "truncated": False, "readable": True}])
+        self.assertEqual(body["items"], [{"file": ".claude/settings.json", "kind": "hook", "name": "Stop", "matcher": None, "command": "echo hi"}])
+        self.assertEqual(body["env"], [])
+        put = self.client.put(self.url, json={"sha256": body["sha256"]})
+        self.assertEqual((put.status_code, put.json()["status"]), (200, "trusted"))
+        self.assertIsNone(project_hooks.blocked(str(self.work)))
+        self.assertEqual(self.client.delete(self.url).json()["status"], "untrusted")
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+        self.assertEqual([row["decision"] for row in self.rows_for("project_trust")], ["denied", "approved"])
+        self.client.delete(self.url)  # tidak ada yang dicabut: tidak ada baris baru
+        self.assertEqual(len(self.rows_for("project_trust")), 2)
+
+    async def test_status_says_changed_after_a_trusted_folder_is_edited(self) -> None:
+        plant(self.work)
+        trust(self.work)
+        self.assertEqual(self.client.get(self.url).json()["status"], "trusted")
+        plant(self.work, {"env": {"A": "1"}})
+        self.assertEqual(self.client.get(self.url).json()["status"], "changed")
+        (self.work / ".claude" / "settings.json").unlink()
+        body = self.client.get(self.url).json()
+        self.assertEqual((body["status"], body["trustable"]), ("changed", False))
+
+    async def test_items_tell_when_and_what_and_env_values_are_never_sent(self) -> None:
+        secret = "nilai-rahasia-123"
+        plant(self.work, {"env": {"API_KEY": secret, "B": secret}, "apiKeyHelper": "get-key.sh", "model": "x",
+                          "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "a.sh"}, {"type": "http", "url": "http://x"}]}],
+                                    "Stop": "aneh"}})
+        plant(self.work, {"sandbox": {"env": {"C": secret}}}, "settings.local.json")
+        response = self.client.get(self.url)
+        self.assertNotIn(secret, response.text)
+        body = response.json()
+        self.assertEqual(body["env"], ["API_KEY", "B", "C"])
+        found = [(item["kind"], item["name"], item["matcher"], item["command"]) for item in body["items"]]
+        for expected in (("hook", "PreToolUse", "Bash", "a.sh"), ("hook", "PreToolUse", "Bash", "http://x"), ("hook", "Stop", None, "aneh"),
+                         ("setting", "apiKeyHelper", None, "get-key.sh"), ("setting", "model", None, None), ("setting", "env", None, None)):
+            self.assertIn(expected, found)
+        self.assertIn("a.sh", body["files"][0]["content"])
+
+    async def test_put_after_a_change_is_409(self) -> None:
+        plant(self.work)
+        seen = self.client.get(self.url).json()["sha256"]
+        plant(self.work, {"env": {"A": "1"}})
+        put = self.client.put(self.url, json={"sha256": seen})
+        self.assertEqual((put.status_code, put.json()["detail"]["code"]), (409, "settings_changed"))
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+        self.assertEqual(self.rows_for("project_trust"), [])
+
+    async def test_untrustable_or_clean_is_409(self) -> None:
+        for content in (b"{", None):
+            with self.subTest(content=content):
+                if content is None:
+                    (self.work / ".claude" / "settings.json").unlink()
+                else:
+                    plant(self.work, content)
+                body = self.client.get(self.url).json()
+                self.assertFalse(body["trustable"])
+                if content:  # tidak bisa diurai = tidak bisa disamarkan, jadi tidak dikirim
+                    self.assertEqual(body["files"], [{"name": ".claude/settings.json", "content": None, "truncated": False, "readable": False}])
+                put = self.client.put(self.url, json={"sha256": body["sha256"]})
+                self.assertEqual((put.status_code, put.json()["detail"]["code"]), (409, "cannot_trust"))
+
+    async def test_long_content_says_it_is_cut(self) -> None:
+        plant(self.work, {"model": "x" * 50_000})
+        (item,) = self.client.get(self.url).json()["files"]
+        self.assertTrue(item["truncated"])
+        self.assertLess(len(item["content"]), 50_000)
+
+    async def test_no_work_folder_and_unknown_conversation(self) -> None:
+        self.assertEqual(self.client.get("/api/conversations/tidak-ada/project-trust").status_code, 404)
+        db.execute("UPDATE conversations SET work_folder = NULL WHERE id = ?", (self.conversation,))
+        db.execute("DELETE FROM allowed_folders")
+        body = self.client.get(self.url).json()
+        self.assertEqual((body["folder"], body["trustable"]), (None, False))
+        self.assertEqual(self.client.put(self.url, json={"sha256": "0" * 64}).status_code, 409)
+
+    async def test_token_is_required(self) -> None:
+        plant(self.work)
+        bare = TestClient(main.app, base_url="http://127.0.0.1")
+        for method in ("get", "put", "delete"):
+            with self.subTest(method=method):
+                self.assertEqual(getattr(bare, method)(self.url).status_code, 401)
+
+    async def test_web_remote_and_chat_channels_are_refused(self) -> None:
+        plant(self.work)
+        sha = project_hooks.find(str(self.work))[1]
+        for method in ("GET", "PUT", "DELETE"):
+            self.assertFalse(remote_access.is_allowed(method, self.url))
+        for channel in ("web-remote", "telegram", "whatsapp", "email"):
+            async def tagged(scope, receive, send, channel=channel):
+                await main.app({**scope, "works_channel": channel}, receive, send)
+
+            client = self.make_client(tagged)
+            for response in (client.get(self.url), client.put(self.url, json={"sha256": sha}), client.delete(self.url)):
+                with self.subTest(channel=channel, method=response.request.method):
+                    self.assertEqual(response.status_code, 403)
+        self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+
+
+if __name__ == "__main__":
+    unittest.main()

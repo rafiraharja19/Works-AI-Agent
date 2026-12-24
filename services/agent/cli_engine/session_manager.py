@@ -62,6 +62,11 @@ def _clean(value: Any, secrets: list[str], depth: int = 0) -> Any:
     return None
 
 
+def folder_state(cwd: str) -> Optional[str]:
+    """Sidik settings proyek bila boleh dimuat (bersih atau dipercaya), selain itu ``None``."""
+    return project_hooks.find(cwd)[1] if project_hooks.blocked(cwd) is None else None
+
+
 class SessionManager:
     def __init__(self, registry: Registry = default_registry, limits: Limits = Limits()) -> None:
         self.registry = registry
@@ -123,7 +128,7 @@ class SessionManager:
             failure = "engine_error"
         finally:
             lost = lost or failure == "session_not_found"
-            changed = entry.key[-1] != (project_hooks.blocked(spec.cwd) is None)  # temuan muncul selagi giliran jalan: tutup sesi
+            changed = entry.key[-1] != folder_state(spec.cwd)  # temuan muncul selagi giliran jalan: tutup sesi
             if finished and failure is None and not lost and not changed and not entry.cancelled.is_set():
                 self._release(conversation_id, entry)
             else:  # galat, batal, atau pemanggil berhenti membaca
@@ -139,7 +144,7 @@ class SessionManager:
 
     async def _claim(self, conversation_id: str, engine_id: str, spec: SessionSpec) -> _Entry:
         key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions, spec.builtin_tools,
-               project_hooks.blocked(spec.cwd) is None)  # status folder berubah = sesi baru; harus tetap di akhir
+               folder_state(spec.cwd))  # status atau isi settings folder berubah = sesi baru; harus tetap di akhir
         entry = self._entries.get(conversation_id)
         if entry is not None:
             if entry.busy:

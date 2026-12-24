@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-from store import db
+from store import audit, db
 
 DEFAULTS: dict[str, Any] = {"max_tokens_per_task": 0, "max_usd_per_month": None}
 BOUNDS: dict[str, tuple[int, int]] = {"max_tokens_per_task": (0, 50_000_000)}
@@ -74,6 +74,42 @@ def set_outside_access(enabled: bool) -> None:
         "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         (OUTSIDE_ACCESS_KEY, json.dumps(1 if enabled else 0), db.now_iso()),
     )
+
+
+# --- percaya per folder (37.3) ------------------------------------------------------------------------------------------------------
+# Tidak masuk ``DEFAULTS``/``UI_DEFAULTS``: rute pengaturan umum menolak kunci ini; hanya rute ``project-trust`` yang menulisnya.
+TRUSTED_FOLDERS_KEY = "engine.trusted_folders"
+
+
+def trusted_folders() -> dict[str, str]:
+    """``{jalur kanonik: sha256 isi settings yang disetujui}``. Baris rusak = tidak ada yang dipercaya."""
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (TRUSTED_FOLDERS_KEY,))
+    try:
+        data = json.loads(row["value"]) if row else {}
+    except (ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_trusted(folders: dict[str, str]) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (TRUSTED_FOLDERS_KEY, json.dumps(folders), db.now_iso()),
+    )
+
+
+def trust_folder(path: str, sha256: str) -> None:
+    with db.transaction():
+        _save_trusted({**trusted_folders(), audit.normalize(path): sha256})
+
+
+def untrust_folder(path: str) -> bool:
+    with db.transaction():
+        folders = trusted_folders()
+        if folders.pop(audit.normalize(path), None) is None:
+            return False
+        _save_trusted(folders)
+    return True
 
 
 # --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------

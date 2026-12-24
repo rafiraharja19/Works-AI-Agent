@@ -64,6 +64,8 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `cli_engine/base.py` | Kontrak adapter `AgentEngine`/`EngineSession`/`EngineCapabilities`; `SessionSpec` wajib menyebut `mode` dan `read_only` | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/events.py` | Skema event bersama dan pemetaannya ke frame chat (`token`, `tool_activity`, `tool_output`, `response_error`); keluaran mesin menandai giliran tercemar | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/live_cards.py` | Kartu izin mesin CLI yang run-nya masih hidup: registri memori tanpa baris DB, satu jawaban per kartu, hanya desktop dan Web Remote | [api-endpoints.md](api-endpoints.md) |
+| `routers/project_trust.py` | `GET/PUT/DELETE .../project-trust`: hanya desktop; isi settings dengan nilai `env` disamarkan | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/project_hooks.py` | Pemeriksa settings proyek sebelum tool bawaan mesin CLI jalan, dan keputusan percaya per folder | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/permissions.py` | Satu pintu keputusan izin: penangan hilang/galat/waktu habis/jawaban lain = tolak dan proses dihentikan | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/auth_env.py` | Lingkungan proses anak (`executor.minimal_env`; nama rahasia/penyedia ditolak) dan nilai rahasia untuk disensor | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/registry.py` | Daftar adapter dalam kode; menolak flag kemampuan yang tidak cocok dengan metodenya; sakelar `app_settings` `engine.<id>.enabled` | [api-endpoints.md](api-endpoints.md) |
