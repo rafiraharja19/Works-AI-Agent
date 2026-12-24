@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Download, ExternalLink, Loader2, Minus, MessageSquarePlus, Plus, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Loader2, Minus, MessageSquarePlus, PanelTop, Plus, X } from "lucide-react";
 import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
@@ -38,10 +38,12 @@ import { artifactFallbackText } from "@/lib/chat-segments";
 import { useChatStore } from "@/lib/chat-store";
 import { downloadChatFile, downloadCheckpointFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
 import {
+  canOpenInTab,
   fileKindLabel,
   isArtifactPreview,
   isDiffPreview,
   officeAppName,
+  openFileInTab,
   previewKind,
   type ArtifactPreviewTarget,
   type DiffPreviewTarget,
@@ -150,7 +152,7 @@ function ArtifactBody({
     case "audio":
       return <ChatArtifactAudio artifact={artifact} />;
     default:
-      return <ChatMarkdown text={artifactFallbackText(artifact)} />;
+      return <ChatMarkdown fileLinks={false} text={artifactFallbackText(artifact)} />;
   }
 }
 
@@ -295,6 +297,23 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
   );
 });
 
+function OpenInTabButton({ filePath, conversationId, changes, onClose }: { filePath?: string; conversationId?: string | null; changes?: boolean; onClose: () => void }) {
+  if (!filePath || !canOpenInTab(filePath)) return null;
+  return (
+    <Button
+      variant="secondary"
+      size={24}
+      onClick={() => {
+        openFileInTab(filePath, { conversationId, changes });
+        onClose();
+      }}
+    >
+      <PanelTop className="icon-sm" aria-hidden="true" />
+      Open in tab
+    </Button>
+  );
+}
+
 const DiffPreviewModal = memo(function DiffPreviewModal({
   target,
   onClose,
@@ -325,6 +344,7 @@ const DiffPreviewModal = memo(function DiffPreviewModal({
 
   const actions = (
     <>
+      <OpenInTabButton filePath={target.filePath} conversationId={effectiveConversationId} changes onClose={onClose} />
       {target.diff && (
         <Button variant="secondary" size={24} onClick={handleCopy}>
           {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
@@ -667,7 +687,12 @@ function FilePreviewModal({
       title={file.name}
       subtitle={subtitle}
       icon={<FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-5 w-auto shrink-0" />}
-      actions={actions}
+      actions={
+        <>
+          <OpenInTabButton filePath={file.filePath} conversationId={effectiveConversationId} onClose={onClose} />
+          {actions}
+        </>
+      }
       onClose={onClose}
     >
       {state.status === "loading" && (

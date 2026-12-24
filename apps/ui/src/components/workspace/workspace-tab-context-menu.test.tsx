@@ -302,3 +302,41 @@ describe("WorkspaceTabContextMenu & pintasan Fase 33.5", () => {
     expect(document.querySelector("#app-sidebar")?.getAttribute("data-sidebar-mode")).toBe(sidebarModeBefore);
   }, 30_000);
 });
+
+describe("tab sementara (34.18c)", () => {
+  const preview = () =>
+    openTab(createDefaultWorkspaceLayout(), { id: "t-file", kind: "file-preview", filePath: "C:\\a.ts", isPreview: true }, { activate: false });
+  const pill = () =>
+    waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-tab-id="t-file"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+  const stored = () => Object.values(getWorkspaceLayout().groups).flatMap((g) => g.tabs).find((t) => t.id === "t-file")!;
+  const mount = () =>
+    renderWithChatRouter(
+      <WorkspaceProvider initialModel={preview()}>
+        <WorkspaceTabBar />
+      </WorkspaceProvider>,
+    );
+
+  it("namanya miring; klik dua kali menahannya", async () => {
+    mount();
+    const el = await pill();
+    const name = () => el.querySelector('[role="tab"] span.truncate')!;
+    expect(name().className).toContain("italic");
+    fireEvent.doubleClick(el);
+    await waitFor(() => expect(name().className).not.toContain("italic"));
+    expect(stored().isPreview).toBeUndefined();
+  });
+
+  it("menu konteks Keep open menahannya, dan hanya ada untuk tab sementara", async () => {
+    mount();
+    fireEvent.contextMenu(await pill());
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Keep open" }));
+    await waitFor(() => expect(stored().isPreview).toBeUndefined());
+    fireEvent.contextMenu(await pill());
+    await screen.findByRole("menuitem", { name: /Pin tab/ });
+    expect(screen.queryByRole("menuitem", { name: "Keep open" })).toBeNull();
+  });
+});

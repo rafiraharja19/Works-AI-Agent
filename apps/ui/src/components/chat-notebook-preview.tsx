@@ -40,7 +40,7 @@ export function ChatNotebookPreview({ text, name }: { text: string | undefined; 
       {notebook.cells.map((cell, index) =>
         cell.type === "markdown" ? (
           <article key={index} className="rounded-lg border-hairline bg-background p-4">
-            <ChatMarkdown text={cell.source} />
+            <ChatMarkdown fileLinks={false} text={cell.source} />
           </article>
         ) : (
           <div key={index} className="overflow-hidden rounded-lg border-hairline bg-background">

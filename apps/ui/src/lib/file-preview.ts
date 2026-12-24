@@ -5,6 +5,7 @@
  * cara menampilkan file. Dokumen Office modern diproses lokal secara lazy saat panel dibuka.
  */
 import { useSyncExternalStore } from "react";
+import { getActiveTab, openOrFocusWorkspaceTab } from "@/lib/workspace";
 
 export type PreviewKind =
   | "image"
@@ -210,4 +211,68 @@ export function useFilePreview(): PreviewTarget | null {
     () => current,
     () => null,
   );
+}
+
+export type LineRequest = { line?: number; changes?: boolean; seq: number };
+/** Baris atau tampilan Changes yang diminta per tab; tidak disimpan, jadi restart membuka berkas apa adanya. */
+/** Jalur yang sama di Windows: tanpa beda huruf besar dan arah garis miring. */
+export const samePath = (a: string, b: string) => a.replace(/\//g, "\\").toLowerCase() === b.replace(/\//g, "\\").toLowerCase();
+
+/** Tab berkas yang berkasnya sudah hilang dari disk; pil tab mencoret namanya. */
+const goneTabs = new Set<string>();
+
+export function setTabGone(tabKey: string, gone: boolean) {
+  if (gone === goneTabs.has(tabKey)) return;
+  if (gone) goneTabs.add(tabKey);
+  else goneTabs.delete(tabKey);
+  emit();
+}
+
+export function useTabGone(tabKey: string): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => goneTabs.has(tabKey),
+    () => false,
+  );
+}
+
+const lineRequests = new Map<string, LineRequest>();
+let lineSeq = 0;
+
+export function useLineRequest(tabKey: string): LineRequest | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => lineRequests.get(tabKey) ?? null,
+    () => null,
+  );
+}
+
+/** Audio, video, dan notebook tetap di modal: tab tidak bisa menampilkannya. Di luar desktop tab tidak bisa membaca berkas. */
+export function canOpenInTab(filePath: string): boolean {
+  return Boolean(window.works?.desktop?.files) && !["audio", "video", "notebook"].includes(previewKind(filePath));
+}
+
+export type OpenFileOptions = {
+  /** Mulai dari 1. Tab membuka Source, menggulir ke baris itu, dan menyorotnya. */
+  line?: number;
+  /** Tab langsung membuka tampilan Changes bila agen mengubah berkas itu. */
+  changes?: boolean;
+  /** Tab sementara (tautan, kartu Files). Bawaan tab tetap (Browse, jalur yang diketik). */
+  preview?: boolean;
+  conversationId?: string | null;
+  groupId?: string;
+};
+
+/** Satu-satunya pembuka tab berkas. Jalurnya tidak memberi izin apa pun: proses utama yang memutuskan saat membaca. */
+export function openFileInTab(filePath: string, { line, changes, preview = false, conversationId, groupId }: OpenFileOptions = {}) {
+  const model = openOrFocusWorkspaceTab(
+    { kind: "file-preview", filePath, isPreview: preview, conversationId: conversationId ?? undefined },
+    { groupId },
+  );
+  const tab = getActiveTab(model);
+  if (!tab) return;
+  const key = `${tab.id}\n${tab.filePath}`;
+  if ((line && line > 0) || changes) lineRequests.set(key, { line: line && line > 0 ? line : undefined, changes, seq: ++lineSeq });
+  else lineRequests.delete(key);
+  emit();
 }

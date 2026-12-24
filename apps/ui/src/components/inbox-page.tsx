@@ -17,6 +17,8 @@ import { formatWhen } from "@/lib/format-when";
 
 const btnClass = "inline-flex h-[30px] items-center rounded-control border-hairline-strong bg-transparent px-3 text-footnote hover:bg-surface-2";
 
+const keyOf = (item: InboxItem) => item.id.slice(item.id.indexOf(":") + 1);
+
 /** Tautan ke tempat memutuskan: kartu persetujuan tetap di halaman masing-masing (Skills & tools, Settings, chat). */
 function ReviewLink({ item }: { item: InboxItem }) {
   const { link } = item;
@@ -24,8 +26,10 @@ function ReviewLink({ item }: { item: InboxItem }) {
   const label = item.actionable ? (item.kind === "skill" ? "Review and install" : item.kind === "question" ? "Open chat" : "Review") : "Details";
   const linkClass = btnClass;
   if (link.route === "chat") return <Link to="/chat" search={{ c: link.conversation }} className={linkClass}>{label}</Link>;
-  // Rute backend "knowledge" = Skills & tools: "waiting" untuk kandidat yang menunggu persetujuan, selain itu "installed".
-  if (link.route === "knowledge") return <Link to="/skills-tools" search={{ tab: link.tab === "waiting" ? "waiting" : "installed" }} className={linkClass}>{label}</Link>;
+  // Rute backend "knowledge" = Skills & tools: "waiting" (skill, tool, plugin) membuka halaman tinjaunya sendiri.
+  if (link.route === "knowledge") {
+    return link.tab === "waiting" ? <Link to="/skills-tools/review/$kind/$name" params={{ kind: item.kind, name: keyOf(item) }} className={linkClass}>{label}</Link> : <Link to="/skills-tools" className={linkClass}>{label}</Link>;
+  }
   if (link.route === "tasks") return <Link to="/tasks" search={{ tab: (link.tab ?? "scheduled") as "scheduled" }} className={linkClass}>{label}</Link>;
   return <Link to="/settings" search={{ section: (link.section ?? "models") as "models" }} className={linkClass}>{label}</Link>;
 }
@@ -39,9 +43,9 @@ function iconFor(item: InboxItem): LucideIcon {
 
 type Verdict = { label: string; run: () => Promise<unknown>; primary?: boolean };
 
-/** Tombol keputusan per jenis item. Kartu izin memakai opsi kartunya; skill tetap lewat Review and install (kodenya dilihat dulu). */
+/** Tombol keputusan per jenis item. Kartu izin memakai opsi kartunya; skill, tool, dan plugin disetujui di halaman tinjau (kodenya dilihat dulu). */
 function verdicts(item: InboxItem): Verdict[] {
-  const key = item.id.slice(item.id.indexOf(":") + 1);
+  const key = keyOf(item);
   const { decision } = item;
   if (decision) {
     // Izin job terjadwal: tanpa "Allow for this chat" (job tidak punya chat yang menunggu); "Add to job permissions" di antara Allow once dan Deny (mockup).
@@ -55,8 +59,8 @@ function verdicts(item: InboxItem): Verdict[] {
     }
     return list;
   }
-  if (item.kind === "tool") return [{ label: "Approve", primary: true, run: () => toolsApi.approve(key) }, { label: "Reject", run: () => toolsApi.reject(key) }];
-  if (item.kind === "plugin") return [{ label: "Approve", primary: true, run: () => pluginsApi.approve(key) }, { label: "Reject", run: () => pluginsApi.reject(key) }];
+  if (item.kind === "tool") return [{ label: "Reject", run: () => toolsApi.reject(key) }];
+  if (item.kind === "plugin") return [{ label: "Reject", run: () => pluginsApi.reject(key) }];
   if (item.kind === "mcp" && !key.endsWith(":changed")) return [{ label: "Approve", primary: true, run: () => mcpApi.approve(key) }, { label: "Deny", run: () => mcpApi.deny(key) }];
   return [];
 }
@@ -70,6 +74,8 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
   const choices = item.actionable && !done ? [...verdicts(item), ...(asked ? asked.options.map((option): Verdict => ({ label: option.label, run: () => inboxApi.answer(asked.pendingId, asked.question, option.label) })) : [])] : [];
   const Icon = iconFor(item);
   const when = item.created_at ? formatWhen(item.created_at) : "";
+  const review = done ? null : <ReviewLink item={item} />;
+  const reviewFirst = item.kind === "tool" || item.kind === "plugin"; // Review menempati tempat Approve
   return (
     <li className={"mb-2 flex items-start gap-3 rounded-xl border-hairline bg-grouped-card px-3.5 py-3"} data-inbox-item={item.id} data-done={done || undefined}>
       <div className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-surface text-muted-foreground" aria-hidden="true">
@@ -100,6 +106,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
           />
         ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Decide: ${item.title}`}>
+          {reviewFirst ? review : null}
           {choices.map((choice) => (
             <Button
               key={choice.label}
@@ -122,7 +129,7 @@ function Row({ item, onDecided, onHide }: { item: InboxItem; onDecided: (item: I
               Mark as read
             </Button>
           ) : null}
-          {done ? null : <ReviewLink item={item} />}
+          {reviewFirst ? null : review}
           {item.kind === "skill" && item.actionable && !done ? (
             <Button variant="secondary" size={28} className="bg-transparent font-normal hover:bg-surface-2" onClick={() => { hideInboxItem(item.id); onHide(); void queryClient.invalidateQueries({ queryKey: ["inbox"] }); }}>
               Not now

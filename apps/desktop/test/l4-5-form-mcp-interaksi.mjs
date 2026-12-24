@@ -105,7 +105,7 @@ async function suite(theme) {
 == tema ${theme} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}))`);
   await reloadTo("#/skills-tools");
-  check(`${theme}: Skills & tools memuat Create tool`, !!(await waitFor(() => has("Create tool"), 15_000)));
+  check(`${theme}: Skills & tools memuat New tool`, !!(await waitFor(() => has("New tool"), 15_000)));
   check(`${theme}: Skills & tools tanpa Add MCP server`, !(await has("Add MCP server")));
   await docShot(`${theme}-skills-tools`);
   await reloadTo("#/settings?section=developer");

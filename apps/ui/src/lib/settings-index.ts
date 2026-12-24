@@ -55,6 +55,9 @@ export const SOURCE_PANE: Record<string, string> = {
   "developer-section": "developer",
 };
 
+/** Plugin pindah ke Skills & tools: `plugins` bukan pane, jadi satu hasil pencarian tetap yang membuka daftarnya. */
+export const PLUGINS_ENTRY: SettingsEntry = { kind: "card", paneId: "plugins", label: "Plugins" };
+
 /** Segmen pane Models & keys (22.2-r, 25d.5a): kunci API di `keys`, Google di `google`, kartu Roles di `roles`, sisanya di `pm`. */
 function segmentOf(file: string, label: string): string | undefined {
   if (file === "keys-section") return "keys";

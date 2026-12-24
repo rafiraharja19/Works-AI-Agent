@@ -37,7 +37,9 @@ export type ToolCard = {
   env_set: Record<string, boolean>;
 };
 
-export type RegistryTool = { name: string; kind: string; versions: { version: number; status: string }[] };
+/** Manifest mentah satu versi; kunci yang tidak diisi memakai bawaan backend. */
+type ToolManifest = { description?: string; network?: string[]; mounts?: ToolPermissions["mounts"]; env?: string[]; cpu?: number; memory_mb?: number; timeout_seconds?: number; functions?: { name: string }[] };
+export type RegistryTool = { name: string; kind: string; versions: { version: number; status: string; manifest?: ToolManifest | null; tests?: { stage: string; passed: boolean; detail?: string | null }[] | null }[] };
 
 export const toolsApi = {
   list: () => apiJson<{ waiting: ToolCard[]; tools: RegistryTool[] }>("/api/supervisor/tools"),

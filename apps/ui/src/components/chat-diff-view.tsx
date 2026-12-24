@@ -25,9 +25,9 @@ export function diffLanguage(diff: string): string | undefined {
 }
 
 /** Diff berkas bertema kode (14b 9.9a): dua kolom nomor, kolom tanda +/−, baris tambah/hapus berlatar; tanda tetap tampil (warna bukan satu-satunya petunjuk). */
-export function ChatDiffView({ diff, className, maxHeight = "16rem" }: { diff: string; className?: string; maxHeight?: string | number }) {
+export function ChatDiffView({ diff, className, maxHeight = "16rem", label = "Proposed changes" }: { diff: string; className?: string; maxHeight?: string | number; label?: string }) {
   return (
-    <div role="group" aria-label="Proposed changes">
+    <div role="group" aria-label={label}>
       <CodeView unifiedDiff variant="card" code={diff} language={diffLanguage(diff)} maxHeight={maxHeight} className={className} />
     </div>
   );

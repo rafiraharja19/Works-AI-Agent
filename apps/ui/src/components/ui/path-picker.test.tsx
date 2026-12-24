@@ -23,6 +23,11 @@ describe("PathPicker", () => {
     expect(input.value).toBe("D:/x");
   });
 
+  it("uses the house input outline (works-design.md: border-emphasis)", () => {
+    render(<Host />);
+    expect(screen.getByLabelText("Folder").className).toContain("border-emphasis");
+  });
+
   it("desktop folder: Browse calls pickFolder with the current value and fills the input", async () => {
     const pickFolder = vi.fn().mockResolvedValue("E:/picked");
     (window as { works?: unknown }).works = { desktop: { pickFolder, pickFile: vi.fn() } };

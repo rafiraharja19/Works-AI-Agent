@@ -209,6 +209,7 @@ export const WorkspaceTabHoverCard = forwardRef<HTMLDivElement, WorkspaceTabHove
               {detailText}
             </div>
           ) : null}
+          {tab.isPreview ? <div className="mt-1.5 text-caption text-muted-foreground">Double-click to keep open</div> : null}
         </TooltipContent>
       </Tooltip>
     );

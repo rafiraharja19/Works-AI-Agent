@@ -13,6 +13,7 @@ import { useAppShell } from "@/lib/app-shell";
 import {
   activateWorkspaceTab,
   closeWorkspaceTab,
+  keepWorkspaceTab,
   moveWorkspaceTabToGroup,
   reorderWorkspaceTab,
   useWorkspaceLayout,
@@ -378,6 +379,7 @@ export function WorkspaceTabBar({
                       dropIndicator={dropTarget?.tabId === tab.id ? dropTarget.position : null}
                       onActivate={handleActivate}
                       onClose={handleClose}
+                      onDoubleClick={tab.isPreview ? () => keepWorkspaceTab(targetGroupId, tab.id) : undefined}
                       onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
                       onDragStart={handleDragStart}
                       onDragOver={handleDragOverTab}

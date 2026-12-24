@@ -152,6 +152,24 @@ describe("ChatFileChanges", () => {
     await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/checkpoints").length).toBeGreaterThanOrEqual(2));
   });
 
+  it("di desktop, klik berkas di kartu membuka tab sementara di Changes, bukan modal (34.18c)", async () => {
+    const modal = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    const inTab = vi.spyOn(filePreview, "openFileInTab").mockImplementation(() => {});
+    window.works = { desktop: { files: {} } as never };
+    try {
+      stubBackend({ "GET /api/checkpoints": TURNS, "GET /api/checkpoints/1/diff": { diff: DIFF, binary: false, truncated: false } });
+      renderWithApp(<ChatFileChanges variant="card" conversationId="c1" pending={false} />, "/chat");
+      fireEvent.click(await screen.findByRole("button", { name: /Changes/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /a\.txt/ }));
+      expect(inTab).toHaveBeenCalledWith("d:\\kerja\\a.txt", { preview: true, changes: true, conversationId: "c1" });
+      expect(modal).not.toHaveBeenCalled();
+    } finally {
+      delete window.works;
+      modal.mockRestore();
+      inTab.mockRestore();
+    }
+  });
+
   it("card variant renders inline file rows with +/−, opens modal 25c.4 via openFilePreview, and Undo all restores", async () => {
     const openSpy = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
     try {

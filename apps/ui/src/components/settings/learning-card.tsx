@@ -42,31 +42,6 @@ function Learned({ proposal, busy, onUndo }: { proposal: LearningProposal; busy:
   );
 }
 
-/** Hanya usulan skill; usulan memori diputuskan di halaman Memory. */
-function SkillSuggestion({ proposal, busy, onDecide }: { proposal: LearningProposal; busy: boolean; onDecide: (id: number, action: "approve" | "reject") => void }) {
-  return (
-    <li className="flex flex-wrap items-start gap-2 border-t-[0.5px] border-border px-3.5 py-[9px] first:border-t-0">
-      <div className="min-w-0 flex-1 basis-56">
-        <p className="flex flex-wrap items-center gap-2 text-body">
-          <Badge>Skill</Badge>
-          <span className="font-semibold">{proposal.payload.name}</span>
-        </p>
-        <details className="mt-1 text-body text-muted-foreground">
-          <summary className="cursor-pointer">{proposal.payload.description}</summary>
-          <p className="mt-2 whitespace-pre-wrap text-foreground">{proposal.payload.instructions}</p>
-        </details>
-        <p className="mt-1 text-footnote text-muted-foreground">Approving only sends it to the safety checks; it is not turned on until you approve it again.</p>
-      </div>
-      <Button size={24} variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "approve")}>
-        Approve
-      </Button>
-      <Button size={24} variant="secondary" disabled={busy} onClick={() => onDecide(proposal.id, "reject")}>
-        Reject
-      </Button>
-    </li>
-  );
-}
-
 export function LearningCard() {
   const queryClient = useQueryClient();
   const overview = useQuery({ queryKey: ["learning"], queryFn: learningApi.get });
@@ -85,8 +60,8 @@ export function LearningCard() {
   const weekAgo = Date.now() - 7 * 86_400_000;
   const lessons = (recent.data ?? []).filter((item) => item.decided_at && new Date(item.decided_at).getTime() >= weekAgo).length;
   const enabled = overview.data?.enabled ?? true;
-  const skills = (proposals.data ?? []).filter((proposal) => proposal.kind === "skill");
-  const memories = (proposals.data ?? []).length - skills.length;
+  const skills = (proposals.data ?? []).filter((proposal) => proposal.kind === "skill").length;
+  const memories = (proposals.data ?? []).length - skills;
 
   return (
     <>
@@ -170,23 +145,17 @@ export function LearningCard() {
       </PaneCard>
       <PaneCard title="Waiting for you">
         <QueryState query={proposals}>
-          {skills.length > 0 ? (
-            <ul>
-              {skills.map((proposal) => (
-                <SkillSuggestion
-                  key={proposal.id}
-                  proposal={proposal}
-                  busy={busy}
-                  onDecide={async (id, action) => {
-                    if (await run(() => (action === "approve" ? learningApi.approve(id) : learningApi.reject(id)), action === "approve" ? "Suggestion approved" : "Suggestion rejected")) await refresh();
-                  }}
-                />
-              ))}
-            </ul>
-          ) : memories === 0 ? (
+          {skills === 0 && memories === 0 ? (
             <div className="border-t-[0.5px] border-border px-3.5 py-3">
               <EmptyState icon={GraduationCap}>No suggestions waiting for you.</EmptyState>
             </div>
+          ) : null}
+          {skills > 0 ? (
+            <Row label="Skill suggestions" description="They are reviewed in Skills & tools.">
+              <Link to="/skills-tools" search={{ section: "waiting" }} className="text-body text-accent-link hover:underline">
+                Review {skills} in Skills & tools
+              </Link>
+            </Row>
           ) : null}
           {memories > 0 ? (
             <Row label="Memory suggestions" description="They are approved or rejected in Memory.">

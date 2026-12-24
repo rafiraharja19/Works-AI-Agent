@@ -6,6 +6,7 @@ import type { GoogleSettingsStatus } from "@/components/settings/google-section"
 import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
 import { driveSink } from "@/lib/files/sinks/drive";
 import * as officePreview from "@/lib/office-preview";
+import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
 import { localSink } from "@/lib/files/sinks/local";
 
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
@@ -267,5 +268,30 @@ describe("preview panel Save to Google Drive (25d.6)", () => {
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0]?.[1]).toBe("Approach-Options.md");
     resetGoogleStatusForTests();
+  });
+});
+
+describe("Open in tab (34.18c)", () => {
+  beforeEach(() => {
+    resetWorkspaceStore(createDefaultWorkspaceLayout());
+    (window as unknown as { works?: unknown }).works = { desktop: { files: {} } };
+  });
+  const loader = async () => ({ blob: new Blob(["x"], { type: "text/plain" }) });
+
+  it.each([
+    ["berkas", { fileId: "", name: "a.ts", filePath: "C:\\kerja\\a.ts", conversationId: "c1" }],
+    ["diff", { kind: "diff" as const, title: "a.ts", filePath: "C:\\kerja\\a.ts", diff: "+x", conversationId: "c1" }],
+  ])("%s dengan jalur disk: membuka tab tetap dan menutup modal", (_label, file) => {
+    const onClose = vi.fn();
+    render(<ChatFilePreviewPanel file={file} onClose={onClose} loader={loader} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open in tab" }));
+    const tab = getActiveTab(getWorkspaceLayout());
+    expect([tab?.filePath, Boolean(tab?.isPreview), tab?.conversationId]).toEqual(["C:\\kerja\\a.ts", false, "c1"]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lampiran tanpa jalur disk tidak punya tombolnya", () => {
+    render(<ChatFilePreviewPanel file={{ fileId: "f1", name: "a.ts" }} onClose={() => undefined} loader={loader} />);
+    expect(screen.queryByRole("button", { name: "Open in tab" })).toBeNull();
   });
 });
