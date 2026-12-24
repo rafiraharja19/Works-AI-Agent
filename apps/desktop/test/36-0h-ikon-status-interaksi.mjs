@@ -71,7 +71,7 @@ async function waitFor(expr, label, timeout = 30_000) {
 }
 
 async function click(sel) {
-  const pos = await ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return null;
+  const pos = await ev(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.getBoundingClientRect().width); if (!el) return null;
     el.scrollIntoView({ block: "nearest" }); const r = el.getBoundingClientRect();
     return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
   if (!pos) return false;
@@ -112,13 +112,15 @@ const animations = () =>
     anim: [...new Set([e, ...e.querySelectorAll("*")].map((n) => getComputedStyle(n).animationName).filter((a) => a !== "none"))].join(",") || "none",
   }))`);
 
-async function reload({ theme, collapsed = "0", layout }) {
+async function reload({ theme, rail = "0", layout }) {
   await ev(`(() => {
     for (const key of Object.keys(localStorage)) if (key.startsWith("works.workspaceLayout")) localStorage.removeItem(key);
     localStorage.setItem("works.setup.skipped", "1");
+    localStorage.removeItem("works.sidebarOpenTeams");
     localStorage.setItem("works.theme", ${JSON.stringify(theme)});
     window.works.desktop.setTheme(${JSON.stringify(theme)});
-    localStorage.setItem("works.sidebarCollapsed", ${JSON.stringify(collapsed)});
+    localStorage.setItem("works.sidebarCollapsed", "0");
+    localStorage.setItem("works.sidebarRail", ${JSON.stringify(rail)});
     localStorage.setItem("works.activeTeamId.v1", "umum");
     localStorage.setItem("works.workspaceLayout.v1:umum", ${JSON.stringify(JSON.stringify(layout))});
     window.__reloading = true;
@@ -207,7 +209,7 @@ conv("Episode 12 script", "unread", t("video"), ids["video"]["narrator"])
 conv("Fact check episode 12", "working", t("video"), ids["video"]["auditor"])
 conv("Draw the cover", "working", t("design"), ids["design"]["illustrator"])
 conv("Clean old logs", "idle", t("ops"), ids["ops"]["runner"])
-db.insert("notifications", {"event": "budget", "channel": "history", "title": "Budget limit reached", "body": "Writer stopped: limit reached.", "team_id": t("marketing"), "bot_id": ids["marketing"]["writer"]})
+db.execute("INSERT INTO notifications (event, channel, title, body, team_id, bot_id) VALUES ('budget', 'history', 'Budget limit reached', 'Writer stopped: limit reached.', ?, ?)", (t("marketing"), ids["marketing"]["writer"]))
 print(json.dumps(general))
 `;
   const general = JSON.parse(execFileSync(python, ["-c", seed], { env: pyEnv, encoding: "utf8" }).trim().split(/\r?\n/).pop());
@@ -250,7 +252,7 @@ print(json.dumps(general))
     await shot(`k5-tombol-${suffix}`, "[data-cross-team-activity-trigger]");
 
     for (const slug of ["coding", "marketing", "video"]) {
-      await click(`[data-team-toggle="${ids[slug].team}"]`);
+      if (!(await ev(`!!document.querySelector('[data-team-bots="${ids[slug].team}"]')`))) await click(`[data-team-toggle="${ids[slug].team}"]`);
       await waitFor(`!!document.querySelector('[data-team-bots="${ids[slug].team}"]')`, `Team ${slug} terbuka`, 5_000);
     }
     await parkMouse();
@@ -282,10 +284,11 @@ print(json.dumps(general))
     await noOverflow(`${suffix} 1280x800`);
     await shot(`03-activity-${suffix}`);
 
-    await reload({ theme, collapsed: "1", layout });
+    await reload({ theme, rail: "1", layout });
     await sleep(300);
     await shot(`04-rail-${suffix}`);
-    await shot(`k6-rail-${suffix}`, "[data-team-row]");
+    check(`${suffix}: rail memakai ikon Team`, await ev(`document.querySelectorAll('[data-team-rail-item] .status-icon').length >= 5`));
+    await shot(`k6-rail-${suffix}`, "[data-team-list=rail]");
 
     for (const height of [800, 600]) {
       await size(720, height);
@@ -296,8 +299,9 @@ print(json.dumps(general))
       await click(`button[aria-label="Open navigation"]`);
       await sleep(500);
       await shot(`06-720-nav-${suffix}`);
-      await click(`[data-team-toggle="${ids.coding.team}"]`);
+      if (!(await ev(`!!document.querySelector('[data-team-bots="${ids.coding.team}"]')`))) await click(`[data-team-toggle="${ids.coding.team}"]`);
       await sleep(500);
+      check(`${suffix} 720: Team terbuka di navigasi`, await ev(`[...document.querySelectorAll('[data-bot-signal-dot]')].some((e) => e.getBoundingClientRect().width)`));
       await shot(`07-720-nav-buka-${suffix}`);
       await reload({ theme, layout });
       await click("[data-cross-team-activity-trigger]");
