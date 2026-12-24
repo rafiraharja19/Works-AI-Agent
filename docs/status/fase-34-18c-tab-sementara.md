@@ -78,21 +78,31 @@ Perbaikan `645efbc4`: tautan berkas di chat tidak membawa percakapan pemilik tek
 - Sesudahnya: `lib/workspace`, `lib/file*`, `components/{chat*,side-chat*,file-preview}`, `text-sweep`, `design-tokens`: 748/748, 82 berkas. Typecheck lulus, ESLint 8 berkas exit 0, build exit 0.
 - Belum dibuktikan di Electron.
 
-## Sesi 3: sisa
+## Sesi 3b: PR dan bukti Electron (butir 1-2 selesai)
 
-2. Skrip Electron (belum ditulis), butirnya ada di brief tugas: tab sementara dari kartu Files, tautan dengan nomor baris, penolakan `.env`/luar folder/berkas tidak ada, tautan `javascript:`/`data:`/UNC, folder yang benar di chat Bot dan side chat, Changes dan Roll back, tata letak lama tanpa `isPreview`.
-3. Screenshot gelap dan terang (1280 px, satu tampilan 720 px), dua lembar PNG berlabel Indonesia ke `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tab-berkas-{gelap,terang}.png`. Gambar tidak di-commit.
-4. PR ke `main`, `ci-ok` hijau pada SHA terakhir, jangan merge. Isi PR memuat daftar periksa `works-design.md` §13 dan ringkasan banding mockup. Irisan 34.18d di luar fase ini.
+PR [#1114](https://github.com/rafiraharja19/Works-AI-Agent/pull/1114). `ci-ok` hijau pada `a3ac289f`. JANGAN merge.
 
-### Catatan untuk menulis skrip Electron
+Skrip `apps/desktop/test/34-18c-tab-sementara-interaksi.mjs` (data dan folder sementara; `shell.*` dan `ipcMain.handle` dicatat lewat `electron -r`).
 
-Jalankan hanya bila memori bebas minimal 700 MB, satu Electron saja, hentikan hanya PID sendiri.
+Hasil: run penuh terakhir 43/44. Satu GAGAL adalah waktu tunggu skrip (teks "Orchard reply" dibaca sebelum termuat); sesudah diperbaiki, butir side chat dan chat Bot 4/4. Run penuh tidak diulang sesudah perbaikan itu.
 
-- Contoh awal: `apps/desktop/test/34-18b-tab-teks-interaksi.mjs` (folder sementara, seed Python `-I` dengan `WORKS_DATA_DIR`, `audit.add_folder`, `./cdp.mjs`; env `WORKS_UI_DIR=apps/ui/dist`, `NO_PROXY`, hapus `ELECTRON_RUN_AS_NODE`).
-- Seed percakapan dan checkpoint: `test/fix-preview-checkpoint-interaksi.mjs`. `checkpoints.record_created` untuk berkas baru, `checkpoints.snapshot` sebelum mengubah berkas, `chat_data.set_work_folder`, `side_chat.create_tab`.
-- Tata letak: localStorage `works.workspaceLayout.v1`; contoh `open()` di `test/fase-34-3-side-chat-tab-interaksi.mjs`.
-- DOM: `[data-rail-toggle]`, `section[aria-label="Files"|"Changes"]`, `[data-tab-id][data-tab-kind]` (judul `italic` = sementara, `line-through` = terhapus), `[data-pane-group]`, `[data-line="N"][data-line-highlight="true"]`, `[role="combobox"][aria-label="View"]` berisi "Changes by Works". Tombol "Roll back" ada di `components/chat-file-changes.tsx`.
-- Teks penolakan: "This file may contain secrets", "This file is outside your folders", "File not found".
-- Jalur Windows di markdown: `[x](<C:\...\file.ts:60>)`.
-- Bukti tanpa `openPath`/jaringan (ide, belum dicoba): `electron -r <hook.cjs>` yang mencatat `ipcMain.handle` dan `shell.openPath/openExternal`, ditambah CDP `Network.enable`; sertakan kontrol positif.
-- Periksa lebih dulu penolakan `.env` di dalam folder kerja: `permissions.forbidden_reason` tidak diterapkan pada folder yang ditambahkan pengguna, dan sumber penolakan di pratinjau belum saya telusuri.
+| Butir | Hasil |
+|---|---|
+| Tiga klik di kartu Files satu tab, klik dua kali menahan, nama miring | Lulus |
+| Tautan markdown, jalur Windows, backtick: tab, gulir, sorot baris 60/40/20 | Lulus |
+| `.env` (lewat kartu Files), `.pem`, luar folder, berkas tidak ada: ditolak, isi tidak bocor | Lulus |
+| `javascript:`, `data:`, UNC: bukan tautan; tanpa tab, navigasi, `openPath`, jaringan (dengan kontrol positif) | Lulus |
+| Side chat dan chat Bot membuka berkas dari folder percakapannya sendiri | Lulus |
+| Changes hanya untuk berkas yang diubah percakapan itu; Roll back (tombol `Undo all` di kartu) tercapai | Lulus |
+| Tata letak tanpa `isPreview` tetap terbuka sebagai tab tetap | Lulus |
+| Berkas terhapus dicoret; 720 px tanpa gulir mendatar (gelap dan terang) | Lulus |
+
+Tidak ada cacat produk yang ditemukan, kode fitur tidak diubah. Keraguan lama soal `.env` di dalam folder kerja terjawab: ditolak (`is_secret_filename`).
+
+Pengamatan (dugaan, tidak diselidiki): tanpa penyedia AI, klik pertama pada tautan di pane yang belum aktif bisa meleset, kemungkinan karena `SetupBanner` hanya dipasang di pane aktif dan menggeser isi. Skrip mengaktifkan pane dulu.
+
+## Sisa
+
+1. Butir 3: screenshot gelap dan terang (1280 px, satu tampilan 720 px), dua lembar PNG berlabel Indonesia ke `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/tab-berkas-{gelap,terang}.png`. Gambar tidak di-commit. Skrip sudah mengambil 7 gambar per tema: `FP_OUT=<folder> node apps/desktop/test/34-18c-tab-sementara-interaksi.mjs`, lalu gabungkan dengan PIL dari `services/agent/.venv`. Gambar belum diperiksa.
+2. Daftar periksa `works-design.md` §13 dan ringkasan banding mockup ke isi PR, sesudah gambar diperiksa.
+3. `ci-ok` hijau pada SHA terakhir. Irisan 34.18d di luar fase ini.
