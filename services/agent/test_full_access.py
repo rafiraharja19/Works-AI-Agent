@@ -2,6 +2,7 @@
 
 import asyncio
 import dataclasses
+import json
 import os
 import tempfile
 import threading
@@ -31,7 +32,8 @@ import tool_runtime
 import tools_local
 import untrusted
 import work_mode
-from store import audit, db
+import workflows
+from store import audit, bot_teams, bots, db
 from store import jobs as job_store
 from store import rpc
 from store import subagents as subagent_store
@@ -799,6 +801,180 @@ class TaintedSkillScriptTests(test_skill_sandbox.Case):
 
     def test_a_clean_turn_keeps_the_network(self):
         self.assertNotIn("error", self.run_script(["api.example.com"], None))
+
+
+class BotModeRouteTests(Base):
+    """F1 dan F2 (audit 31d.9): rute menampilkan mode yang berlaku di chat Bot dan menolak mengubahnya."""
+
+    def bot_chat(self, mode="full_access", origin="desktop", stored="manual"):
+        team = bot_teams.create_team(f"t{origin}{mode}".replace("_", ""), "Team", default_work_mode=mode)
+        bot = bots.create_bot(team["id"], "editor", "Editor")
+        conversation = self.new_conversation(stored, origin)
+        db.execute("UPDATE conversations SET team_id = ?, bot_id = ? WHERE id = ?", (team["id"], bot["id"], conversation))
+        return conversation
+
+    def get(self, conversation, principal=channels.DESKTOP):
+        client = TestClient(main.app)
+        with mock.patch("routers.work_mode.principal_for", return_value=principal), mock.patch("routers.conversations.principal_for", return_value=principal):
+            row = client.get(f"/api/conversations/{conversation}").json()["conversation"]
+            listed = {item["id"]: item for item in client.get("/api/conversations").json()["conversations"]}
+            mode = client.get(f"/api/conversations/{conversation}/mode").json()["mode"]
+        self.assertEqual(listed.get(conversation, row).get("effective_work_mode"), row.get("effective_work_mode"))
+        return row, mode
+
+    def test_a_full_access_bot_chat_says_so_on_the_row_and_the_mode(self):
+        conversation = self.bot_chat()
+        for principal in (channels.DESKTOP, ViewOnlyDeviceTests.device(self, True)):
+            row, mode = self.get(conversation, principal)
+            self.assertEqual((row["effective_work_mode"], mode), ("full_access", "full_access"), principal.channel)
+
+    def test_a_view_only_device_and_an_outside_chat_are_not_shown_full_access(self):
+        row, mode = self.get(self.bot_chat(), ViewOnlyDeviceTests.device(self, False))
+        self.assertEqual((row["effective_work_mode"], mode), ("manual", "manual"))
+        row, mode = self.get(self.bot_chat(origin="email"))
+        self.assertEqual((row["effective_work_mode"], mode), ("manual", "manual"))
+
+    def test_a_lower_bot_mode_replaces_the_stored_one(self):
+        row, mode = self.get(self.bot_chat("auto", stored="full_access"))
+        self.assertEqual((row["effective_work_mode"], mode), ("auto", "auto"))
+
+    def test_a_plain_chat_is_unchanged(self):
+        row, mode = self.get(self.new_conversation("plan"))
+        self.assertEqual((row.get("effective_work_mode"), mode), (None, "plan"))
+
+    def test_setting_the_mode_of_a_bot_chat_is_refused(self):
+        conversation = self.bot_chat()
+        response = TestClient(main.app).put(f"/api/conversations/{conversation}/mode", json={"mode": "manual"})
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (409, "mode_set_on_bot"))
+        self.assertEqual(work_mode.get(conversation), "manual")
+
+
+class WorkflowChainTests(Base):
+    """F3 (audit 31d.9): langkah workflow yang menerima keluaran tercemar mulai dalam keadaan tercemar."""
+
+    def setUp(self):
+        super().setUp()
+        workflows._drivers.clear()
+        workflows._agent_runs.clear()
+        self.turns = []  # satu fungsi per giliran agent, berurutan
+        self.seen = []
+
+        async def receive(principal, text, *, conversation_id=None, tainted_by=None, **kwargs):
+            fn = self.turns.pop(0)
+
+            async def stream():
+                self.seen.append(fn())
+                yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+            return await run_manager.RunManager().start("chat", stream(), conversation_id=conversation_id or self.conversation, channel="desktop", tainted_by=tainted_by)
+
+        patcher = mock.patch.object(channels.layer, "receive_message", new=receive)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_workflow(self, steps, *, between=None):
+        """Jalankan sampai berhenti; ``between(run_id)`` dipanggil lalu run diteruskan sampai berhenti lagi."""
+
+        async def settle():
+            for _ in range(200):
+                drivers = [task for task in workflows._drivers.values() if not task.done()]
+                if not drivers:
+                    return
+                await asyncio.gather(*drivers, return_exceptions=True)
+                await asyncio.sleep(0)
+
+        async def go():
+            run_id = workflows.start(workflows.create_workflow("Rantai", steps)["id"], "")["id"]
+            await settle()
+            if between:
+                between(run_id)
+                await settle()
+            return workflows.get_run(run_id)
+
+        return asyncio.run(go())
+
+    def reads_web(self):
+        untrusted.mark({}, "web:example.com")
+        return "read"
+
+    def step(self, step_id, instruction):
+        return {"id": step_id, "type": "agent", "instruction": instruction}
+
+    def test_a_step_fed_by_a_tainted_step_is_refused_and_the_mark_carries_on(self):
+        self.turns = [self.reads_web, self.shell, self.send]
+        run = self.run_workflow([self.step("a", "Read the page"), self.step("b", "Do {{steps.a.output}}"), self.step("c", "Send it")])
+        self.assert_refused(self.seen[1])
+        self.assert_refused(self.seen[2])
+        self.assertEqual([r.get("tainted") for r in run["results"]], [True, True, True])
+
+    def test_the_mark_survives_an_approval_step_and_a_restart(self):
+        self.turns = [self.reads_web, self.shell]
+
+        def restart_then_approve(run_id):
+            workflows._drivers.clear()
+            workflows.recover()
+            workflows.approve(run_id)
+
+        self.run_workflow([self.step("a", "Read"), {"id": "ok", "type": "approval", "message": "Go?"}, self.step("b", "Do {{steps.a.output}}")], between=restart_then_approve)
+        self.assert_refused(self.seen[1])
+
+    def test_a_step_resumed_after_a_card_stays_tainted(self):
+        def pauses():
+            self.reads_web()
+            run_context.current().outcome["pending_question"] = True
+            return "asked"
+
+        summaries = [("needs_approval", "", None), ("completed", "done", None)]
+        self.turns = [pauses, self.shell]
+        with mock.patch("scheduler.summarize", side_effect=lambda run: summaries.pop(0)):
+            self.run_workflow([self.step("a", "Read then run")], between=workflows.resume)
+        self.assert_refused(self.seen[1])
+
+    def test_a_card_answer_or_chat_during_the_pause_taints_the_next_step(self):
+        self.turns = [lambda: "clean", self.shell]
+
+        def chat_then_approve(run_id):
+            conversation = workflows.get_run(run_id)["conversation_id"]
+
+            async def stream():
+                self.reads_web()
+                yield 'data: {"type": "done", "message": "ok"}\n\n'
+
+            async def turn():
+                run = await run_manager.RunManager().start("resume", stream(), conversation_id=conversation, channel="desktop")
+                await run.task
+
+            thread = threading.Thread(target=lambda: asyncio.run(turn()))
+            thread.start()
+            thread.join()
+            workflows.approve(run_id)
+
+        self.run_workflow([self.step("a", "Think"), {"id": "ok", "type": "approval", "message": "Go?"}, self.step("b", "Run it")], between=chat_then_approve)
+        self.assert_refused(self.seen[1])
+
+    def test_an_interrupted_step_runs_again_tainted_and_a_new_run_starts_clean(self):
+        self.turns = [self.shell, self.shell]
+        run_id = workflows.create_workflow("Rantai", [self.step("a", "Run")])["id"]
+        db.execute(
+            "INSERT INTO workflow_runs (id, workflow_id, name, steps, results, status, team_id, created_at, updated_at) VALUES ('cut', ?, 'Rantai', ?, ?, 'paused', 'umum', ?, ?)",
+            (run_id, json.dumps([self.step("a", "Run")]), json.dumps([{"id": "a", "type": "agent", "status": "running"}]), db.now_iso(), db.now_iso()),
+        )
+
+        async def go():
+            workflows.resume("cut")
+            await asyncio.gather(*workflows._drivers.values())
+            workflows.start(run_id, "")
+            await asyncio.gather(*workflows._drivers.values())
+
+        asyncio.run(go())
+        self.assert_refused(self.seen[0])
+        self.assert_ran(self.seen[1])
+
+    def test_clean_steps_are_unchanged(self):
+        self.turns = [lambda: "clean", self.shell]
+        run = self.run_workflow([self.step("a", "Think"), self.step("b", "Do {{steps.a.output}}")])
+        self.assert_ran(self.seen[1])
+        self.assertNotIn("tainted", run["results"][1])
 
 
 if __name__ == "__main__":

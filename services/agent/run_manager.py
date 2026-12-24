@@ -279,6 +279,13 @@ class RunManager:
                     await asyncio.to_thread(side_proposals.flush_queue, run.conversation_id)
                 except Exception as exc:  # noqa: BLE001 - kegagalan flush tidak boleh mengubah status Run; antrean tetap `queued`
                     logger.warning("flush antrean side chat gagal: %s", type(exc).__name__)
+                if run.outcome.get(run_context.TAINT_KEY):
+                    try:  # ADR 31d: isi luar di percakapan workflow mewarisi ke langkah berikutnya
+                        import workflows  # impor lokal: hindari siklus impor saat startup
+
+                        await asyncio.to_thread(workflows.note_taint, run.conversation_id)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("tanda isi luar workflow tidak tersimpan: %s", type(exc).__name__)
             for queue in run.subscribers:
                 queue.put_nowait(None)
             asyncio.get_running_loop().call_later(keep_seconds(), self.runs.pop, run.id, None)
