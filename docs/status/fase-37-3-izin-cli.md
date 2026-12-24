@@ -6,6 +6,22 @@
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
 
+## Serah terima sesi penutup (2026-12-24, berlaku sekarang)
+
+Sesi berhenti karena sudah dua kali compact. Tugas dokumen keamanan dan PR belum selesai; langkah di "Sisa sesudah sesi 4b" masih berlaku dan belum ada yang ditulis.
+
+Selesai di `60515d74` (sudah di-push): dua koreksi dialog dari koordinator. Folder yang sudah dipercaya berjudul "Trusted folder", dan hanya bagian tengah dialog yang bergulir. Vitest dialog 15/15, typecheck, ESLint, dan build UI bersih. Electron 60/60 (30 per tema). 22 screenshot kini di-commit di `docs/design/screenshots/fase-37-3-izin-cli/`. Ini menggantikan "52/52", "tidak di-commit", dan "Catatan tampilan" di bagian Electron sesi 4b.
+
+Fakta kode untuk `security-model.md` bagian 21, hasil baca sesi ini:
+
+- Tool bawaan hanya `Read`, `Edit`, `Write`, `Bash`, `PowerShell` (`cli_engine/claude.py:39`), dan hanya bila ada penangan izin serta settings folder bersih atau dipercaya (`claude.py:70-79`, `session_manager.py:82`). Folder yang belum dipercaya hanya memuat setting `user`. `strict_mcp_config` menyala.
+- Kartu menunggu di dalam hook `PreToolUse` (`claude.py:371-383`); `can_use_tool` memakai vonis yang sama (`claude.py:388-396`); `ConfigChange` selalu diblokir (`claude.py:385-386`); tool yang berhasil tanpa vonis menghentikan sesi dengan `tool_unguarded` (`claude.py:312-314`).
+- Urutan vonis di `cli_engine/permissions.py:283-318`: settings proyek, pemetaan, blocklist dan aturan, berkas rahasia atau perintah tak terperiksa, baca, lalu gate Works. Full access menolak berkas rahasia dan perintah tak terperiksa tanpa kartu; kanal selain `desktop` dan `web-remote` ditolak (`live_cards.py:21`).
+- Kartu hanya di memori (`live_cards.py`), tanpa baris `pending_tool_calls`: proses mati berarti kartu mati.
+- Giliran bukan pemilik ditolak sebelum mesin dimulai (`chat_pipeline/engine_turn.py:45-48`). Folder kerja kosong memakai `<data>/engine-workspace` (`engine_turn.py:57-63`).
+
+Perlu dicek sebelum ditulis: baris 261-an ("`.env` di dalam folder izin bisa ditulis dalam Full access") mungkin tidak berlaku untuk tool CLI, karena `permissions.py:295-298` menolak `call.secret` dalam Full access. Periksa apakah `_map`/`_inside` menandai tulisan `.env` sebagai `secret`.
+
 ## Sisa sesudah sesi 4b (2026-12-24)
 
 Sesi berhenti di sini karena sudah dua kali compact. Langkah 1 (suite) dan 2 (Electron) selesai di `b2f260c0`. Jangan diulang.
