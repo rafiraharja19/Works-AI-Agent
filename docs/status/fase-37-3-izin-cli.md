@@ -107,3 +107,40 @@ Laporan audit dan screenshot: `C:/Users/user/AppData/Roaming/orca/chat-scratch/6
 - Folder yang belum dipercaya juga tidak memuat `~/.claude/CLAUDE.md` pribadi.
 - Bila agen sendiri membuat `CLAUDE.md` di folder bersih, giliran berhenti pada tool berikutnya.
 - Tes yang membangun folder sementara wajib memakai `isolate_instructions` (`test_cli_permissions.py`), karena `AGENTS.md` pemilik berada di atas `%TEMP%`.
+
+## Penutup cara Orca (25 Desember 2026)
+
+Bagian ini menutup daftar "Belum dikerjakan" pada serah terima di atas. Pemeriksaan impor `@` (baris K2b/F4) sudah tidak ada.
+
+**Aturan yang berlaku:** keberadaan berkas petunjuk di folder kerja atau induknya memicu pertanyaan percaya. Yang tepat di folder profil pengguna atau di atasnya milik pemilik dan tidak dihitung, kecuali folder kerjanya folder profil itu. Rincian: [security-model.md bagian 21](../security-model.md).
+
+**Risiko yang diterima pemilik:**
+- Folder yang dipercaya dimuat Claude Code tanpa pemeriksaan isi. Petunjuk di folder tepercaya bisa memuat `.env` lewat `@` tanpa kartu.
+- Isi petunjuk yang berubah, atau berkas petunjuk baru di folder tepercaya, tidak ditanya lagi.
+
+**Ditambahkan:**
+- `6be47349`: berkas milik pemilik di folder profil dan di atasnya tidak memicu; `engine-workspace` jalan tanpa pertanyaan.
+- `8ff3e0a3`: dialog menampilkan "Instruction files" dan peringatan `.env`; folder hanya petunjuk tidak tampil rusak.
+- `ede5c3a8`: N6 (nilai `env` mirip perintah tampil) dan N7 (`$USERPROFILE` dan `..` di blocklist).
+- `32a97538`: tes slash command, `@berkas`, dan tugas latar tetap mati di folder tepercaya maupun tidak.
+- Sesudah merge `origin/main`: klik "Review folder" tidak lagi hilang saat kursor di composer (ditemukan skrip Electron; composer yang kehilangan fokus menyempitkan baris sehingga tombol bergeser di tengah klik).
+
+**Perlu diketahui pemilik:**
+- `C:\Users\user\AGENTS.md` tidak lagi membuat folder di bawahnya meminta percaya.
+- Folder yang belum dipercaya juga tidak memuat `~/.claude/CLAUDE.md` pribadi.
+- Bila agen sendiri membuat `CLAUDE.md` di folder bersih, giliran berhenti pada tool berikutnya.
+- Akibat N6: nilai rahasia yang memuat spasi atau `| ; & < > $` atau backtick (misalnya kata sandi) tampil di dialog percaya, kecuali nama berisi `HEADERS`, `COOKIE`, `BEARER`, atau `AUTH`.
+
+## Serah terima: berhenti pada compact kedua (25 Desember 2026)
+
+Status dan bukti di bagian atas dokumen ini belum memuat hasil putaran ini. Pakai yang di bawah.
+
+**Sudah lulus sesudah merge `origin/main`:**
+- Backend: 314 tes, 14 suite: `test_approval_policy` 26, `test_auto_mode` 18, `test_claude_engine` 56, `test_cli_cards` 22, `test_cli_engine` 33, `test_cli_permissions` 61, `test_engine_api` 6, `test_engine_sessions` 7, `test_engine_turn` 11, `test_project_trust` 37, `test_route_inventory` 3, `test_docs_sync` 4, `test_repo_hygiene` 10, `test_browser_attack` 20. Daftar "12 suite wajib" (372 tes) tidak disebut namanya, jadi 14 suite ini belum tentu mencakup semuanya.
+- `test_cli_real` 10/10 (`WORKS_REAL_CLI=1`, API tiruan, tanpa panggilan model nyata).
+- Electron skrip percaya folder 108/108 (mesin tiruan).
+
+**Sisa pekerjaan:**
+1. Vitest `folder-trust`, `chat-pane-content`, `text-sweep`; typecheck; ESLint; build UI. (Sesudah perbaikan klik, baru `folder-trust` 24/24 dan build UI yang dijalankan ulang.)
+2. Perbarui badan PR #1115 (draf belum dikirim).
+3. Kawal `ci-ok` sampai hijau pada SHA terakhir. Jangan merge; auditor memeriksa sesudahnya.
