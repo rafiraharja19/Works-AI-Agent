@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { toast } from "sonner";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccessSection } from "@/components/settings/access-section";
@@ -188,5 +189,39 @@ describe("Allowed folders and outside access (8.2d)", () => {
     await waitFor(() => expect((screen.getByLabelText("Folder path") as HTMLInputElement).value).toBe("D:/picked"));
     expect(calls.some((call) => call.key.startsWith("POST /api/permissions/folders"))).toBe(false);
     Reflect.deleteProperty(window, "works");
+  });
+});
+
+describe("Allowed folders (dialog Windows)", () => {
+  const submit = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Add folder" }));
+    fireEvent.change(document.getElementById("allowed-folder-path") as HTMLInputElement, { target: { value: "D:\\Data" } });
+    fireEvent.click(screen.getByRole("button", { name: "Allow folder" }));
+  };
+  const stub = () => stubBackend({ "GET /api/permissions/folders": { folders: [] }, "GET /api/mcp/servers": { servers: [] } });
+
+  it("menambah lewat jembatan desktop, bukan POST dari renderer", async () => {
+    const calls = stub();
+    const grantFolder = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("works", { desktop: { grantFolder } });
+    renderWithApp(<AccessSection />);
+    await submit();
+    await waitFor(() => expect(grantFolder).toHaveBeenCalledWith({ kind: "allowed", path: "D:\\Data", access: "read" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Allow folder" })).toBeNull());
+    expect(calls.some((c) => c.key === "POST /api/permissions/folders")).toBe(false);
+  });
+
+  it("batal: formulir tetap terbuka, tanpa galat dan tanpa pesan sukses", async () => {
+    stub();
+    const grantFolder = vi.fn().mockResolvedValue({ cancelled: true });
+    vi.stubGlobal("works", { desktop: { grantFolder } });
+    const success = vi.spyOn(toast, "success");
+    const failure = vi.spyOn(toast, "error");
+    renderWithApp(<AccessSection />);
+    await submit();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Allow folder" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(grantFolder).toHaveBeenCalledOnce();
+    expect(success).not.toHaveBeenCalled();
+    expect(failure).not.toHaveBeenCalled();
   });
 });

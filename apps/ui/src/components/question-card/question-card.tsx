@@ -9,7 +9,8 @@ import { IconButton } from "@/components/icon-button";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { CommandBlock, DiffBlock } from "@/components/question-card/approval-blocks";
 import { cn } from "@/lib/utils";
-import { approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, taintLabel, type CardKind } from "@/components/question-card/card-utils";
+import { approveCard, canApproveCards } from "@/lib/api";
+import { approvalScope, approvalTitle, cardKind, formatCountdown, parsePlan, remainingSeconds, taintLabel, type CardKind } from "@/components/question-card/card-utils";
 import { InlineCode } from "@/components/inline-code";
 import { answerErrorStale, answerErrorText } from "@/lib/chat/answer-retry";
 
@@ -215,6 +216,8 @@ export function QuestionCard({
   const [submitting, setSubmitting] = useState(false);
   const [sendFailed, setSendFailed] = useState(failed);
   const [needChoice, setNeedChoice] = useState(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [inDialog, setInDialog] = useState(false);
   // null = jawaban terakhir menyimpan aturan: Retry tidak ditawarkan.
   const lastPayload = useRef<AskUserQuestionAnswerInput[] | null | undefined>(failedRule ? null : retryAnswers);
   const questionId = useId();
@@ -235,7 +238,9 @@ export function QuestionCard({
   const cardRule = useCardRule(ruleCard ? pendingId : undefined);
   const checkingRule = ruleCard && Boolean(pendingId) && cardRule === undefined;
   const [ruleOpen, setRuleOpen] = useState(Boolean(failedRule));
-  const question = asked && ruleOptions(asked, cardRule);
+  // Kartu akses di luar folder tanpa aplikasi desktop (Web Remote): hanya bisa ditolak.
+  const denyOnly = Boolean(asked?.desktop_only) && !canApproveCards();
+  const question = asked && (denyOnly ? { ...asked, options: asked.options.filter((option) => approvalScope(option.id ?? option.label) === null) } : ruleOptions(asked, cardRule));
   const kind = question ? cardKind(question) : "question";
   const secondsLeft = useSecondsLeft(question?.expires_at, kind === "approval");
 
@@ -252,6 +257,20 @@ export function QuestionCard({
     lastPayload.current = rule ? null : payload; // Retry tidak boleh mengirim Allow tanpa aturan yang diminta
     setSubmitting(true);
     setSendFailed(false);
+    setDialogError(null);
+    // Batal di dialog = tidak mengirim apa pun; kartu tetap menunggu.
+    const scope = question.desktop_only ? approvalScope(payload[0]?.selected[0]) : null;
+    if (scope) {
+      setInDialog(true);
+      try {
+        if (!(await approveCard({ pendingId: pendingId ?? "", scope }))) return setSubmitting(false);
+      } catch (error) {
+        setDialogError((error as Error).message);
+        return setSubmitting(false);
+      } finally {
+        setInDialog(false);
+      }
+    }
     try {
       const result = await (rule ? onSubmit(payload, rule) : onSubmit(payload));
       if (result === false) throw new Error("Submit rejected");
@@ -297,7 +316,8 @@ export function QuestionCard({
     if (option.id === ALWAYS_ID && cardRule) return setRuleOpen((open) => !open);
     commitAndAdvance({ selected: [optionValue(kind, option)], otherText: "" });
   };
-  const primaryOption = question.options.find((option) => option.tone === "primary") ?? question.options[0];
+  // Kartu yang hanya bisa ditolak tidak punya pilihan utama: Ctrl+Enter tidak boleh menolak diam-diam.
+  const primaryOption = denyOnly ? undefined : (question.options.find((option) => option.tone === "primary") ?? question.options[0]);
   // Konfirmasi sederhana: tepat dua opsi pada pertanyaan satu pilihan (AS-57). Kartu izin dan selebihnya tetap baris bernomor.
   const confirmPair = kind === "question" && questions.length === 1 && question.options.length === 2 && !question.multiSelect && !question.rank && !question.input_type;
   const planButtons = kind === "plan" && !question.multiSelect && !question.rank && !question.input_type;
@@ -425,6 +445,7 @@ export function QuestionCard({
       </div>}
       {body}
       {kind !== "plan" && !toolApproval ? <DetailBlock question={question} /> : null}
+      {denyOnly && !expired ? <p className="mt-2 text-callout text-muted-foreground">Approve this on your computer.</p> : null}
       <div data-options className={cn("shrink-0 overflow-y-auto", (confirmPair || planButtons) && "mt-2.5")}>
         {expired ? (
           <p role="status" className="text-body text-muted-foreground">
@@ -492,9 +513,14 @@ export function QuestionCard({
           )}
         </div>
       )}
+      {dialogError ? (
+        <p role="alert" className="text-body text-destructive-text">
+          {dialogError}
+        </p>
+      ) : null}
       {submitting && (
         <p role="status" className="text-body text-muted-foreground">
-          Sending answers…
+          {inDialog ? "Confirm in the Windows dialog…" : "Sending answers…"}
         </p>
       )}
       {!confirmPair && !immediate && !expired ? (

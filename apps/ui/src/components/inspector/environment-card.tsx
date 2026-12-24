@@ -7,7 +7,7 @@ import { GitRow } from "@/components/inspector/git-row";
 import { InspectorCard, RailRow } from "@/components/inspector/session-rail";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { apiJson, isRemoteBrowser } from "@/lib/api";
+import { apiJson, grantFolder, isRemoteBrowser } from "@/lib/api";
 import { getConversationModel } from "@/lib/model-command";
 import { notify } from "@/lib/notify";
 
@@ -33,8 +33,7 @@ export function EnvironmentCard({ conversationId, pending = false }: { conversat
     mutationFn: async () => {
       const picked = await pickFolder!(folder ?? undefined);
       if (!picked) return false;
-      await apiJson(folderUrl, { method: "PUT", json: { path: picked } });
-      return true;
+      return grantFolder({ kind: "work", path: picked, conversationId: conversationId! });
     },
     onSuccess: async (changed) => {
       if (!changed) return;

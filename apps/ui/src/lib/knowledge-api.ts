@@ -185,7 +185,7 @@ export const catalogApi = {
 
 // --- pemulihan backup ---------------------------------------------------------------------------------------------------
 
-export type RestoreSummary = { restored_version: number; conversations: number; messages: number; secrets_kept: number; safety_copy: string; restart_recommended: boolean };
+export type RestoreSummary = { restored_version: number; conversations: number; messages: number; secrets_kept: number; safety_copy: string; restart_recommended: boolean; skipped_folders?: string[] };
 
 export const restoreApi = {
   restore: (name: string) => apiJson<RestoreSummary>(`/api/backups/${enc(name)}/restore`, { method: "POST", json: { confirm: "restore" } }),

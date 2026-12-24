@@ -1144,6 +1144,7 @@ test("system fonts IPC: preload dan main.mjs sinkron tanpa meneruskan argumen", 
   const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
   const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
   assert.match(preload, /listSystemFonts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("desktop:list-system-fonts"\)/);
+  assert.match(preload, /approveCard:\s*\(request\)\s*=>\s*ipcRenderer\.invoke\("desktop:approve-card", request\)/);
   assert.match(main, /ipcMain\.handle\("desktop:list-system-fonts",\s*async\s*\(event,\s*\.\.\.args\)/);
   assert.match(main, /validateListSystemFontsArgs\(args\)/);
 });

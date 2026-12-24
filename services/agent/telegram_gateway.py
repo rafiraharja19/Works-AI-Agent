@@ -72,6 +72,8 @@ AUTO_WARNING = (
     "It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. Send /mode manual or /stop to take control back."
 )
 AUTO_RAN_NOTE = "Ran automatically (Auto mode)."
+# Paket B: kartu akses di luar folder izin hanya bisa disetujui lewat dialog di komputer.
+DESKTOP_APPROVAL = "Approve this on your computer."
 
 
 class TelegramError(Exception):
@@ -753,7 +755,12 @@ class TelegramGateway:
         if not simple:
             await self._send(chat_id, split_text(body + "\n\nThis question needs the desktop app.")[0])
             return
-        markup = {"inline_keyboard": [[{"text": label[:60], "callback_data": f"a:{pending_id}:{index}"}] for index, label in enumerate(options[:4])]}
+        buttons = list(enumerate(options[:4]))
+        if first.get("desktop_only"):  # paket B: dari kanal hanya bisa menolak; indeks tombol tetap indeks opsi aslinya
+            ids = [option.get("id") for option in first.get("options") or [] if isinstance(option, dict)]
+            buttons = [(index, label) for index, label in buttons if ids[index] == "deny"]
+            body = f"{DESKTOP_APPROVAL}\n\n{body}"  # di depan agar tidak ikut terpotong
+        markup = {"inline_keyboard": [[{"text": label[:60], "callback_data": f"a:{pending_id}:{index}"}] for index, label in buttons]}
         await self._send(chat_id, split_text(body)[0], markup=markup)
 
     async def _send_connect_question(self, chat_id: int, pending_id: str, first: dict[str, Any], *, preface: str = "") -> None:
@@ -809,6 +816,9 @@ class TelegramGateway:
         options = [option for option in (questions[0].get("options") or []) if isinstance(option, dict)] if questions else []
         if not pending or str(pending.get("id")) != pending_id or not 0 <= index < len(options):
             await self._send(chat_id, "That question is no longer open.")
+            return
+        if questions[0].get("desktop_only") and options[index].get("id") != "deny":
+            await self._send(chat_id, DESKTOP_APPROVAL)
             return
         chosen = str(options[index].get("label", ""))
         answer = str(options[index].get("id") or chosen)  # 14b.B2c: kartu baru dijawab dengan `id` opsi, kartu lama dengan label

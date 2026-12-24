@@ -149,6 +149,11 @@ function BackupCard() {
         {restored ? (
           <PaneNote role="status" className="text-success-text">
             Restored {restored.conversations} conversations and {restored.messages} messages. Your previous data was saved as {restored.safety_copy}. Please restart Works so every part of the app picks up the restored data.
+            {restored.skipped_folders?.length ? (
+              <span className="mt-1 block break-all">
+                These folders were not allowed before the restore, so they were not turned back on: {restored.skipped_folders.join(", ")}. Add them again if you still need them.
+              </span>
+            ) : null}
           </PaneNote>
         ) : null}
         {query.data ? <PaneNote className="break-all">Saved in: {query.data.folder}</PaneNote> : null}
