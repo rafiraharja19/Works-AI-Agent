@@ -1,18 +1,16 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
 import { ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleHelp, Clock, X, type LucideIcon } from "lucide-react";
+import { ItemDetail } from "@/components/bots/activity-item-detail";
 import { BotAvatarContent } from "@/components/bots/bot-avatar";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { ApiError } from "@/lib/api";
 import { botItemsApi, type BotItem, type BotItemStatus } from "@/lib/bot-items-api";
 import { useItemsPanelOpen } from "@/lib/bot-items-panel";
 import { avatarStyle, formatTeamTime, getTeamInitials, useBotTeams, type BotSummary, type BotTeamSummary } from "@/lib/bot-teams-api";
 import { loadConversation } from "@/lib/chat-store";
-import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { openOrFocusWorkspaceTab } from "@/lib/workspace";
 
@@ -41,23 +39,6 @@ export function useBossItems(botId: string | null | undefined) {
   return { team, open, needYou: countNeedsYou(items) };
 }
 
-function ago(iso: string): string {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "" : formatDistanceToNow(date, { addSuffix: true });
-}
-
-/** Hanya https yang dirender sebagai tautan (server juga menolak yang lain). */
-function linkLabel(link: string): string | null {
-  if (!link.startsWith("https://")) return null;
-  try {
-    const url = new URL(link);
-    const pull = url.hostname === "github.com" ? /\/pull\/(\d+)/.exec(url.pathname) : null;
-    return pull ? `Pull request #${pull[1]}` : url.hostname;
-  } catch {
-    return null;
-  }
-}
-
 function Avatar({ bot, name, small }: { bot: BotSummary | undefined; name: string; small?: boolean }) {
   const style = avatarStyle(bot?.color_from, bot?.color_to);
   return (
@@ -81,96 +62,6 @@ const STATUS_ICON: Record<BotItemStatus, { icon: LucideIcon; tone: string }> = {
   stale: { icon: Clock, tone: "text-muted-foreground" },
   done: { icon: CircleCheck, tone: "text-status-success-text" },
 };
-
-function Detail({ item, teamId, onChanged }: { item: BotItem; teamId: string; onChanged: () => Promise<unknown> }) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const act = async (run: () => Promise<unknown>) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await run();
-      setText("");
-    } catch (error) {
-      const code = error instanceof ApiError ? error.code : undefined;
-      notify.error(
-        code === "already_answered" ? "This question was already answered."
-          : code === "queue_full" ? "The queue is full (10 messages). Try again after the bot catches up."
-          : "That did not work. Try again.",
-        { cause: error },
-      );
-    } finally {
-      await onChanged();
-      setBusy(false);
-    }
-  };
-  const question = item.status === "needs_you" ? item.question : null;
-  const answer = (body: { option?: number; text?: string }) =>
-    void act(() => botItemsApi.answer(teamId, item.id, { question_id: question!.id, ...body }));
-  const openChat = () => {
-    openOrFocusWorkspaceTab({ kind: "chat", conversationId: item.conversation_id, botId: item.bot_id, title: item.bot_name }, { teamId });
-    void loadConversation(item.conversation_id);
-  };
-  const when = question ? `asked ${ago(question.asked_at)}` : `updated ${ago(item.active_at)}`;
-  return (
-    <div className="flex flex-col gap-2 px-2 pb-2 pt-1">
-      <p className="text-footnote text-muted-foreground">{`${item.bot_name} · ${when}`}</p>
-      {question ? (
-        <div className="flex flex-col gap-2">
-          <p className="whitespace-pre-wrap break-words text-body text-foreground">{question.text}</p>
-          {question.options.map((option, index) => (
-            <Button key={option} type="button" variant="secondary" size={28} className="h-auto min-h-7 justify-start whitespace-normal py-1 text-left" disabled={busy} onClick={() => answer({ option: index })}>
-              <span className="min-w-0 break-words">{option}</span>
-            </Button>
-          ))}
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (text.trim()) answer({ text: text.trim() });
-            }}
-          >
-            <input
-              aria-label="Your own answer"
-              placeholder="Or type your own answer"
-              maxLength={2000}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              className="h-7 min-w-0 flex-1 rounded-control border-[0.5px] border-emphasis bg-background px-2.5 text-body text-foreground placeholder:text-muted-foreground"
-            />
-            <Button type="submit" variant="secondary" size={28} disabled={busy || !text.trim()}>
-              Send
-            </Button>
-          </form>
-        </div>
-      ) : null}
-      {item.links.map((link) => {
-        const label = linkLabel(link);
-        return label ? (
-          <a key={link} href={link} target="_blank" rel="noreferrer noopener" title={link} className="w-fit text-footnote text-accent-link underline">
-            {label}
-          </a>
-        ) : null;
-      })}
-      {item.queued > 0 ? <p className="text-footnote text-muted-foreground">{`${item.queued} follow-up${item.queued === 1 ? "" : "s"} queued`}</p> : null}
-      <div className="flex flex-wrap gap-2">
-        {item.status === "stale" ? (
-          <>
-            <Button type="button" variant="secondary" size={28} disabled={busy} onClick={() => void act(() => botItemsApi.resume(teamId, item.id))}>
-              Resume
-            </Button>
-            <Button type="button" variant="plain" size={28} disabled={busy} onClick={() => void act(() => botItemsApi.done(teamId, item.id))}>
-              Mark done
-            </Button>
-          </>
-        ) : null}
-        <Button type="button" variant="plain" size={28} onClick={openChat}>
-          Open chat
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 /** Sidebar Items satu Team di chat Boss (35.5b, K1 dan K2). Semua teks dari model dirender sebagai teks biasa. */
 export function BotItemsPanel({ team, onClose }: { team: BotTeamSummary; onClose: () => void }) {
@@ -209,7 +100,17 @@ export function BotItemsPanel({ team, onClose }: { team: BotTeamSummary; onClose
           <span className="sr-only">{item.bot_name}</span>
           <span className="shrink-0 text-footnote tabular-nums text-muted-foreground">{formatTeamTime(item.active_at)}</span>
         </UnstyledButton>
-        {open ? <Detail item={item} teamId={team.id} onChanged={refresh} /> : null}
+        {open ? (
+          <ItemDetail
+            item={item}
+            teamId={team.id}
+            onChanged={refresh}
+            onOpenChat={() => {
+              openOrFocusWorkspaceTab({ kind: "chat", conversationId: item.conversation_id, botId: item.bot_id, title: item.bot_name }, { teamId: team.id });
+              void loadConversation(item.conversation_id);
+            }}
+          />
+        ) : null}
       </div>
     );
   };

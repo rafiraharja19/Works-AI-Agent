@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CrossTeamActivityPopover } from "@/components/bots/cross-team-activity-popover";
+import type { BotItem } from "@/lib/bot-items-api";
+import { DEFAULT_GENERAL_TEAM, type BotSummary, type BotTeamSummary } from "@/lib/bot-teams-api";
+import { __devSeedChatState } from "@/lib/chat-store";
+import { renderWithApp, stubBackend } from "@/test/render";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  __devSeedChatState({ conversations: [], conversationId: null, liveConversationIds: [] });
+});
+
+const bot = (id: string, name: string) => ({ id, slug: id, name, role_tag: "research", is_boss: false }) as BotSummary;
+const team = (id: string, name: string, bots: BotSummary[]): BotTeamSummary => ({ ...DEFAULT_GENERAL_TEAM, id, name, is_default: false, bots });
+const teams = [team("t1", "Field Notes", [bot("b1", "Scout")]), team("t2", "Garden Club", [bot("b2", "Gardener")])];
+
+const now = new Date().toISOString();
+const item = (over: Partial<BotItem>): BotItem => ({
+  id: "i1",
+  bot_id: "b1",
+  bot_name: "Scout",
+  conversation_id: "c1",
+  title: "River survey",
+  status: "needs_you",
+  question: { id: "q1", text: "Which gauge?", options: ["North", "South"], asked_at: now },
+  links: [],
+  queued: 0,
+  created_at: now,
+  active_at: now,
+  updated_at: now,
+  ...over,
+});
+const running = (id: string, source: string, conversation: string, title: string) => ({
+  source,
+  id,
+  status: "running",
+  reason: null,
+  title,
+  summary: title,
+  conversation_id: conversation,
+  created_at: now,
+  updated_at: now,
+  unread: false,
+});
+
+function stub(extra: Record<string, unknown> = {}) {
+  return stubBackend({
+    "GET /api/bot-teams": { teams },
+    "GET /api/bot-teams/t1/items": {
+      items: [
+        item({ id: "i4", status: "done", title: "Sent issue", question: null, conversation_id: "c4" }),
+        item({ id: "i2", status: "stale", title: "Old draft", question: null, conversation_id: "c2" }),
+        item({ id: "i3", status: "working", title: "Archive scan", question: null, conversation_id: "c3" }),
+        item({ links: ["https://github.com/a/b/pull/14", "javascript:alert(1)"] }),
+      ],
+    },
+    "GET /api/bot-teams/t2/items": { items: [item({ id: "g1", bot_id: "b2", bot_name: "Gardener", title: "Plant list", conversation_id: "c5" })] },
+    "GET /api/inbox": {
+      count: 1,
+      items: [
+        {
+          id: "perm1",
+          kind: "request",
+          title: "Allow npm install?",
+          detail: "Works wants to run a command",
+          done: false,
+          actionable: true,
+          created_at: now,
+          team_id: "t2",
+          bot_id: "b2",
+          link: { route: "chat", conversation: "c9" },
+        },
+      ],
+    },
+    // c3 is the conversation of the "Archive scan" item: the same work must not get a second row.
+    "GET /api/activity": { items: [running("r1", "task", "c3", "Archive scan reply")], total: 1, waiting_count: 0, unread_count: 0 },
+    ...extra,
+  });
+}
+
+const titles = () => [...document.querySelectorAll("[data-activity-title]")].map((node) => node.textContent);
+const open = async (name: RegExp | string = "Activity, 3 waiting") => fireEvent.click(await screen.findByRole("button", { name }));
+const openRow = async (title: string) => fireEvent.click(await screen.findByRole("button", { name: new RegExp(title) }));
+
+describe("Activity window", () => {
+  it("counts what waits in every Team and lists each thing once, in section order, with its origin", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    await waitFor(() => expect(titles()).toContain("Plant list"));
+    expect([...document.querySelectorAll("[data-activity-section]")].map((node) => node.getAttribute("data-activity-section"))).toEqual(["needs_you", "working", "stale", "done"]);
+    expect(titles()).toEqual(expect.arrayContaining(["River survey", "Plant list", "Allow npm install?", "Archive scan", "Sent issue"]));
+    expect(titles()).toHaveLength(5);
+    expect(screen.queryByText("Old draft")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stale 1" }));
+    expect(screen.getByText("Old draft")).toBeTruthy();
+    const origin = (title: string) => screen.getByText(title).closest("[data-activity-item]")?.querySelector("[data-activity-origin]")?.textContent;
+    expect(origin("River survey")).toBe("Item");
+    expect(origin("Allow npm install?")).toBe("Permission");
+  });
+
+  it("opens filtered to the Team of the Bot chat, while the button still counts every Team", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover botId="b1" />, "/chat");
+    await open();
+    await waitFor(() => expect(titles()).toContain("River survey"));
+    expect(titles()).not.toContain("Plant list");
+    expect(titles()).not.toContain("Allow npm install?");
+    expect(screen.getByRole("combobox", { name: "Team" }).textContent).toContain("Field Notes");
+    expect(screen.getByRole("button", { name: "Activity, 3 waiting" }).textContent).toBe("3");
+  });
+
+  it("answers an Item in place by option or typed text, and never approves a permission here", async () => {
+    const calls = stub({ "POST /api/bot-teams/t1/items/i1/answer": {} });
+    const { container } = renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    await openRow("River survey");
+    expect(container.ownerDocument.querySelectorAll("a[href^='javascript']")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "Pull request #14" })).toBeTruthy();
+    const north = screen.getByRole("button", { name: "North" });
+    fireEvent.click(north);
+    fireEvent.click(north);
+    await waitFor(() => expect(calls.filter((call) => call.key.startsWith("POST"))).toHaveLength(1));
+    expect(calls.find((call) => call.key.startsWith("POST"))?.body).toEqual({ question_id: "q1", option: 0 });
+    await waitFor(() => expect((screen.getByRole("button", { name: "North" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.change(screen.getByRole("textbox", { name: "Your own answer" }), { target: { value: "East" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(calls.filter((call) => call.key.startsWith("POST")).at(-1)?.body).toEqual({ question_id: "q1", text: "East" }));
+
+    await openRow("Allow npm install");
+    expect(screen.queryByRole("button", { name: /allow once|approve|deny/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Open chat" })).toBeTruthy();
+  });
+
+  it("closes with the X button", async () => {
+    stub();
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Activity" })).toBeNull());
+  });
+
+  it("says when Items could not be loaded and can retry", async () => {
+    const calls = stubBackend({ "GET /api/bot-teams": { teams }, "GET /api/inbox": { count: 0, items: [] }, "GET /api/activity": { items: [], total: 0, waiting_count: 0, unread_count: 0 } });
+    renderWithApp(<CrossTeamActivityPopover />, "/chat");
+    await open("Activity");
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    const before = calls.length;
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
+  });
+});

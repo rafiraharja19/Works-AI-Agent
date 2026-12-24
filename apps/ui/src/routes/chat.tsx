@@ -199,7 +199,12 @@ function BotPage() {
                     onOpenChapters={() => openChaptersFor(groupId)}
                   />
                 ) : null}
-                {showActivity ? <CrossTeamActivityPopover /> : null}
+                {showActivity ? (
+                  <CrossTeamActivityPopover
+                    botId={showChatActions && activeTab && "botId" in activeTab ? activeTab.botId : undefined}
+                    conversationId={showChatActions && activeTab && "conversationId" in activeTab ? activeTab.conversationId : undefined}
+                  />
+                ) : null}
               </>
             );
           }}
