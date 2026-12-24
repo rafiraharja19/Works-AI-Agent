@@ -1,10 +1,22 @@
 # 37.3 izin satu pintu mesin CLI: serah terima (2026-12-24)
 
-- Status: backend "percaya per folder", aturan berkas rahasia untuk shell, `PowerShell` = `Bash`, blocklist disk dan pipa, serta dialog percaya di desktop selesai. Sisa: Electron dan screenshot, baris pemberitahuan Web Remote (perlu keputusan), sesi 2b-2 (Telegram, WhatsApp, email), dan sesi 4b.
-- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` sampai merge `dc9b95ca`. PR belum dibuka.
+- Status: kode selesai dan terbukti di Electron dengan mesin tiruan. Sisa: dokumen akhir dan PR (lihat "Sisa sesudah sesi 4b"). Telegram, WhatsApp, dan email (sesi 2b-2) memakai PR terpisah.
+- Cabang: `fase-37-3-izin-cli`, sudah berisi `origin/main` `25340d2b` (dicek ulang 2026-12-24: 0 commit tertinggal). PR belum dibuka.
 - Rencana dan rancangan: [rencana](../design/rencana-fase-37-3-izin-cli.md)
 - Panggilan model nyata: 7 dari 8
 - Mesin tetap mati bawaan dan tidak didaftarkan di aplikasi: perilaku untuk pemilik belum berubah. Di adapter, Read, Edit, Write, Bash, dan PowerShell menyala untuk folder yang settings proyeknya bersih. Kode sesi 1 sampai 3 dibuktikan dengan mesin tiruan, belum diuji di aplikasi atau UI nyata.
+
+## Sisa sesudah sesi 4b (2026-12-24)
+
+Sesi berhenti di sini karena sudah dua kali compact. Langkah 1 (suite) dan 2 (Electron) selesai di `b2f260c0`. Jangan diulang.
+
+Langkah 3, dokumen akhir (belum ada yang diubah):
+
+- `docs/security-model.md`: bagian 21 sudah usang ("Tool bawaan CLI mati ... sampai 37.3", dan risiko hook folder proyek sebelum ada percaya per folder). Tulis penjaga `PreToolUse`, percaya per folder, berkas rahasia di shell, Full access mesin CLI, Hard Stop, dan semua batas apa adanya. Bahannya ada di dokumen status ini; batas blocklist ada di `services/agent/docs/tools-and-permissions.md`. Sertakan batas Web Remote (tanpa baris pemberitahuan) dan draf "New chat".
+- `docs/design/adr-cli-di-chat.md`: "Cara menegakkan di 37.3" masih berupa rancangan; "Mode izin chat CLI" perlu dicocokkan dengan yang dibangun.
+- `docs/PLAN.md` baris 37 (baris 83): ubah hanya bila kontrak mengharuskannya di PR ini. Belum diperiksa tuntas; lihat `docs/status/README.md` dan `docs/contracts/git-ci-release.md`.
+
+Langkah 4: buka PR ke `main` (ringkasan aturan izin, tabel diuji dan belum diuji, batas, dan cacat layar awal yang diperbaiki), kawal sampai `ci-ok` hijau pada SHA terakhir, jangan merge. CI belum pernah berjalan untuk cabang ini lewat PR.
 
 ## Sesi 4b: verifikasi sebelum Electron (2026-12-24, tanpa panggilan model)
 
