@@ -607,7 +607,7 @@ async def _stream_chat_response(
         if account_length and response_profile.resolve_answer_style(account_length=account_length) != style_setting:
             account_preferences_text = drop_answer_length(account_preferences_text)  # ditimpa Bot/Team
         recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
-        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text, bot_policy=policy)
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text, bot_policy=policy, models=models)
         cur_ctx = run_context.current()
         if (effective_conv_id and cur_ctx.conversation_id != effective_conv_id) or cur_ctx.is_side_chat != side_chat_mode or cur_ctx.side_chat_id != side_chat_id:
             run_context.set_current(dataclasses.replace(cur_ctx, conversation_id=effective_conv_id or cur_ctx.conversation_id, side_chat_id=side_chat_id, is_side_chat=side_chat_mode))

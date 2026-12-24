@@ -7,7 +7,7 @@ dengan thread penulis dapat menahan event loop).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Sequence
 
 import agent_memory
 import personal
@@ -146,7 +146,7 @@ def _aggressive_learning() -> bool:
 NONE = Capabilities()
 
 
-def gather(message: str = "", enabled: bool = True, history_text: str = "", *, bot_policy: Optional[object] = None) -> Capabilities:
+def gather(message: str = "", enabled: bool = True, history_text: str = "", *, bot_policy: Optional[object] = None, models: Sequence[str] = ()) -> Capabilities:
     """``enabled=False`` (incognito/side chat) -> tidak ada kemampuan tambahan."""
     if not enabled:
         return NONE
@@ -179,7 +179,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
             memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning(), enforce_scope=True) if message else "",
             persona_block=personal.persona_block(),
             about_block=personal.about_block(),
-            project_block=project_instructions.prompt_block(),
+            project_block=project_instructions.prompt_block(models),
             environment_block=_environment_block(tools_local.main_local_tools_available()),
         )
 
@@ -217,7 +217,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
         memory_block=agent_memory.recall_block(message, context=history_text, aggressive=_aggressive_learning(), team_id=policy.team_id, bot_id=policy.bot_id, enforce_scope=True) if message else "",
         persona_block=personal.persona_block(),
         about_block=personal.about_block(),
-        project_block=project_instructions.prompt_block(),
+        project_block=project_instructions.prompt_block(models),
         environment_block=_environment_block(local_on, allowed_folders=policy.allowed_folders),
         bot_policy=policy,
     )

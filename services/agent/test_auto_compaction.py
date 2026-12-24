@@ -259,6 +259,11 @@ class AutoCompactionTests(ModelSwitchBase):
         self.assertIn("pesan 0 ", self.prompts[0])
         self.assertEqual(saved, [rows[199]["created_at"]])
 
+    def test_the_turn_tells_project_instructions_which_models_it_may_use(self) -> None:  # A3
+        with mock.patch.object(stream_response.capabilities, "gather", wraps=stream_response.capabilities.gather) as gather:
+            self._turn(self._conversation(count=2, size=40), model="small")
+        self.assertIn("small", gather.call_args.kwargs.get("models", ()))
+
     def test_resume_path_never_compacts(self) -> None:
         self.assertNotIn("auto_compact", inspect.getsource(resume_response))
 
