@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAction } from "@/components/kit";
 import type { PluginRow } from "@/components/settings/plugins-section";
 import { apiJson } from "@/lib/api";
-import type { Skill } from "@/lib/knowledge-api";
+import { catalogApi, type CatalogItem, type Skill } from "@/lib/knowledge-api";
 import { toolsCatalogApi } from "@/lib/settings-api";
 import { toolLabel } from "@/lib/tool-descriptions";
 import { toolsApi, type RegistryTool } from "@/lib/tools-api";
@@ -17,6 +18,11 @@ export function connectorOf(item: ToolItem): string | null {
 
 export function skillState(skill: Skill): string {
   return skill.tampered ? "Changed on disk: blocked" : skill.enabled ? "On" : "Off";
+}
+
+/** Baris katalog yang memasang skill ini: nama pasang sama dan asalnya repo yang sama. */
+export function catalogRowOf(rows: CatalogItem[], skill: Skill): CatalogItem | undefined {
+  return rows.find((row) => row.kind === "skill" && (row.install_as ?? row.name) === skill.name && (!row.url || Boolean(skill.origin?.startsWith(row.url))));
 }
 
 export function toolState(item: ToolItem): string {
@@ -35,4 +41,16 @@ export function useToolItems() {
     .filter((item) => item.source !== "authored" && (item.status === "active" || item.status === "available"))
     .map((item) => ({ name: item.name, label: toolLabel(item.name, item.name), source: item.source === "mcp" ? "mcp" : "builtin", description: item.description ?? "", approval: item.approval }));
   return { items: [...made, ...rest], queries: [registry, catalog] };
+}
+
+export function useApprovedItems() {
+  return useQuery({ queryKey: ["catalog", "approved"], queryFn: () => catalogApi.list("approved") });
+}
+
+/** Lupakan butir dari katalog; yang terpasang tetap ada. */
+export function useRemoveFromCatalog() {
+  const queryClient = useQueryClient();
+  const { busy, run } = useAction({ quiet: true });
+  const remove = async (id: string) => (await run(() => catalogApi.remove(id), "Item removed")) && (await queryClient.invalidateQueries({ queryKey: ["catalog"] }));
+  return { busy, remove };
 }

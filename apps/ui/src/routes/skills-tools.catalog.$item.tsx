@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CatalogPage } from "@/components/knowledge/skills-tools-catalog";
+import { CatalogItemPage } from "@/components/knowledge/skills-tools-catalog";
 import { RouteError } from "@/components/route-pages";
 
 export const Route = createFileRoute("/skills-tools/catalog/$item")({
   errorComponent: RouteError,
-  component: CatalogItemPage,
+  component: CatalogItemRoute,
 });
 
-function CatalogItemPage() {
-  return <CatalogPage item={Route.useParams().item} />;
+function CatalogItemRoute() {
+  return <CatalogItemPage item={Route.useParams().item} />;
 }

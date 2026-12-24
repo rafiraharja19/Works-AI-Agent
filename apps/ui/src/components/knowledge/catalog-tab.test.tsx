@@ -105,16 +105,13 @@ function backend(approved: CatalogItem[] = [], detail: CatalogDetail = DETAIL, m
 describe("Catalog tab: your manifest folder", () => {
   it("shows the folder, per-file errors and the last sync, with auto-approve off by default", async () => {
     backend();
-    renderWithApp(<><CatalogTab view="sources" /><CatalogTab view="catalog" /></>);
+    renderWithApp(<CatalogTab view="sources" />);
     expect(await screen.findByText(/Off by default/)).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Approve verified items automatically" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText(/2 valid items/)).toBeTruthy();
     expect(screen.getByText(/broken\.json/)).toBeTruthy();
     expect(screen.getByText(/Approved automatically/)).toBeTruthy();
     expect(screen.getByText(/published less than 14 days ago/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: "Details for alpha" }));
-    expect(screen.getByText("From your folder")).toBeTruthy();
-    expect(screen.getByText("Auto-approved")).toBeTruthy();
   });
 
   it("asks before turning auto-approve on, and does nothing when declined", async () => {
@@ -166,7 +163,7 @@ describe("Catalog tab: rejected items", () => {
 describe("Catalog tab: same name from another source", () => {
   it("shows the install name, does not claim to replace the owner's skill, and confirms with the alias", async () => {
     const calls = backend([], { ...DETAIL, installed_revision: 2, will_install_as: "acme-weather" });
-    renderWithApp(<ItemCard item={ITEM} waiting />);
+    renderWithApp(<ItemCard item={ITEM} />);
     await screen.findByText("weather");
     expect(await screen.findByText(/installs as/)).toBeTruthy();
     expect(screen.queryByText(/approving replaces it/)).toBeNull();
@@ -180,7 +177,7 @@ describe("Catalog tab: same name from another source", () => {
 
   it("cannot approve when no free install name exists", async () => {
     backend([], { ...DETAIL, install_problem: "Skills named 'weather' and 'acme-weather' are both already installed from other sources." });
-    renderWithApp(<ItemCard item={ITEM} waiting />);
+    renderWithApp(<ItemCard item={ITEM} />);
     await screen.findByText("weather");
     expect(await screen.findByText(/are both already installed/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
@@ -190,7 +187,7 @@ describe("Catalog tab: same name from another source", () => {
 describe("Catalog tab", () => {
   it("shows the risk, what the code does, and where the skill comes from", async () => {
     backend();
-    renderWithApp(<ItemCard item={ITEM} waiting />);
+    renderWithApp(<ItemCard item={ITEM} />);
     expect(await screen.findByText("weather")).toBeTruthy();
     expect(screen.getByText(/High risk/)).toBeTruthy();
     expect(screen.getByText(/Runs commands, talks to the network/)).toBeTruthy();
@@ -201,7 +198,7 @@ describe("Catalog tab", () => {
 
   it("cannot approve before the contents load, then approves after confirming the risk", async () => {
     const calls = backend();
-    renderWithApp(<ItemCard item={ITEM} waiting />);
+    renderWithApp(<ItemCard item={ITEM} />);
     await screen.findByText("weather");
     const approve = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
@@ -219,7 +216,7 @@ describe("Catalog tab", () => {
 
   it("rejects without reviewing", async () => {
     const calls = backend();
-    renderWithApp(<ItemCard item={ITEM} waiting />);
+    renderWithApp(<ItemCard item={ITEM} />);
     await screen.findByText("weather");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/item-1/reject")).toBe(true));
@@ -237,45 +234,10 @@ describe("Catalog tab", () => {
     expect(screen.getByText(/credential found/)).toBeTruthy();
   });
 
-  it("lists approved items separately and offers to remove them from the catalog", async () => {
-    backend([{ ...ITEM, id: "item-2", name: "converter", review_status: "approved", risk: "low", summary: "No scripts.", has_scripts: false, api_hosts: [], env_names: [] }]);
-    renderWithApp(<CatalogTab view="catalog" />);
-    expect(await screen.findByText("Installed from the catalog (1)")).toBeTruthy();
-    expect(screen.getByText("converter")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove from catalog" })).toBeTruthy();
-    expect(screen.getByText("Low risk")).toBeTruthy();
-  });
-
-  it("opens on the recommended list with tier, license, Windows status and missing programs", async () => {
-    backend();
-    renderWithApp(<CatalogTab view="catalog" />);
-    expect(await screen.findByText("hermes-docx")).toBeTruthy();
-    expect(screen.queryByText("Tier 1")).toBeNull();
-    expect(screen.queryByText(/@ 0123456/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Details for hermes-docx" }));
-    expect(screen.getByText("Tier 1")).toBeTruthy();
-    expect(screen.getByText(/@ 0123456/)).toBeTruthy();
-    expect(screen.getByText("Needs extra programs")).toBeTruthy();
-    expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
-  });
-
-  it("item yang dituju menggulir dan menyorot baris itu sekejap, hanya itu", async () => {
-    backend();
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    renderWithApp(<CatalogTab view="catalog" highlight="alpha" />, "/skills-tools/catalog/alpha");
-    await screen.findByText("alpha");
-    const active = (id: string) => document.querySelector(`[data-catalog-item="${id}"]`)?.hasAttribute("data-active");
-    await waitFor(() => expect(active("alpha")).toBe(true));
-    expect(active("hermes-docx")).toBe(false);
-    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
-    await waitFor(() => expect(active("alpha")).toBe(false), { timeout: 2500 });
-  });
-
   it("says where the list comes from and has no separate Refresh list button", async () => {
     backend([], undefined, { source: "bundled", sequence: 0, bundled_sequence: 0, refresh_available: false });
     renderWithApp(<CatalogTab view="catalog" />);
-    expect(await screen.findByText("List shipped with this version of Works.")).toBeTruthy();
+    expect(await screen.findByText(/List shipped with this version of Works\./)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Refresh list" })).toBeNull();
     expect(screen.getByRole("button", { name: "Check for updates" })).toBeTruthy();
   });
@@ -296,16 +258,6 @@ describe("Catalog tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Install" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/hermes-docx/install")).toBe(true));
     expect(calls.some((call) => call.key.endsWith("/approve"))).toBe(false);
-  });
-
-  it("checks for updates without installing anything", async () => {
-    const calls = backend();
-    renderWithApp(<CatalogTab view="catalog" />);
-    await screen.findByText("hermes-docx");
-    fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Details for hermes-docx" }));
-    expect(await screen.findByText(/A newer version exists upstream/)).toBeTruthy();
-    expect(calls.some((call) => call.key.includes("/install"))).toBe(false);
   });
 
   it("searches and filters the compact list, and shows 30 rows first", async () => {

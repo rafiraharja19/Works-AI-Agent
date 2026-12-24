@@ -48,7 +48,7 @@ function CatalogReview({ id, onDone }: PageProps) {
     <Frame query={query} title={item?.name}>
       {item ? (
         <PaneCard>
-          <ItemCard item={item} waiting onDone={onDone} />
+          <ItemCard item={item} onDone={onDone} />
         </PaneCard>
       ) : null}
     </Frame>

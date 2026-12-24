@@ -234,3 +234,100 @@ describe("old addresses", () => {
     expect(screen.getByText("Import from a repository")).toBeTruthy();
   });
 });
+
+const rec = (id: string, extra: Record<string, unknown> = {}) => ({ id, kind: "skill", repo: "https://github.com/acme/skills", path: id, commit_sha: "0123456789abcdef0123456789abcdef01234567", license: "MIT", tier: 1, windows: "ok", summary: `Summary of ${id}`, suggested_profiles: [], state: "available", installable: true, unmet: [], ...extra });
+const row = (name: string, extra: Record<string, unknown> = {}) => ({ id: `row-${name}`, kind: "skill", name, source: "git", url: "https://github.com/acme/skills", subdir: name, commit_sha: "abcdef1234567890", license: "Apache-2.0", tree_hash: "h", risk: "medium", categories: [], runtimes: [], env_names: [], api_hosts: ["example.com"], has_scripts: false, summary: "Reads pages.", review_status: "approved", image: null, updated_at: "", ...extra });
+const RECS = [rec("hermes-docx", { windows: "needs_bins", unmet: [{ kind: "bin", name: "pandoc", hint: "winget install pandoc" }] }), rec("github", { kind: "mcp", state: "approved", catalog_id: "row-github", source: "folder", auto_approved: true })];
+
+describe("Catalog", () => {
+  it("compact rows only; details, upstream updates and missing programs live on the item page", async () => {
+    const { router, calls } = await renderAt("/skills-tools/catalog", {
+      "GET /api/catalog/recommended": { items: RECS },
+      "POST /api/catalog/recommended/check-updates": { items: [{ id: "hermes-docx", update_available: true, error: null }] },
+    });
+    await screen.findByText("hermes-docx");
+    expect(screen.queryByText(/Installed from the catalog/)).toBeNull();
+    expect(screen.queryByText("Tier 1")).toBeNull();
+    expect(screen.getByText("Connector")).toBeTruthy();
+    fireEvent.click(button("Check for updates"));
+    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/catalog/recommended/check-updates")).toBe(true));
+    fireEvent.click(button("Details for hermes-docx"));
+    await waitFor(() => expect(path(router)).toBe("/skills-tools/catalog/hermes-docx"));
+    expect(await screen.findByText("Tier 1")).toBeTruthy();
+    expect(screen.getByText(/@ 0123456/)).toBeTruthy();
+    expect(screen.getByText("Needs extra programs")).toBeTruthy();
+    expect(screen.getByText(/Missing: pandoc \(winget install/)).toBeTruthy();
+    expect(screen.getByText(/A newer version exists upstream/)).toBeTruthy();
+    expect(button("Install")).toBeTruthy();
+    expect(calls.some((call) => call.key.includes("/install"))).toBe(false);
+  });
+
+  it("item page: an approved connector shows what it got and can leave the catalog", async () => {
+    const { calls } = await renderAt("/skills-tools/catalog/github", {
+      "GET /api/catalog/recommended": { items: RECS },
+      "GET /api/catalog": { items: [row("github", { kind: "mcp", auto_approved: true })] },
+      "DELETE /api/catalog/row-github": {},
+    });
+    expect(await screen.findByText("From your folder")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "From the catalog" })).toBeTruthy();
+    fireEvent.click(button("Remove from catalog"));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/catalog/row-github")).toBe(true));
+  });
+
+  it("an unknown item says so and leads back to the Catalog", async () => {
+    const { router } = await renderAt("/skills-tools/catalog/nope");
+    expect(await screen.findByText("Not in the catalog.")).toBeTruthy();
+    // Kembali ada di kepala halaman dan di kartu; yang terakhir milik kartu.
+    fireEvent.click(screen.getAllByRole("button", { name: "Back to Catalog" }).at(-1)!);
+    await waitFor(() => expect(path(router)).toBe("/skills-tools/catalog"));
+  });
+
+  it("nothing matching offers Clear filters", async () => {
+    await renderAt("/skills-tools/catalog", { "GET /api/catalog/recommended": { items: RECS } });
+    await screen.findByText("hermes-docx");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search the catalog" }), { target: { value: "zzz" } });
+    expect(await screen.findByText("Nothing matches.")).toBeTruthy();
+    fireEvent.click(button("Clear filters"));
+    expect(await screen.findByText("hermes-docx")).toBeTruthy();
+  });
+
+  it("skill page: From the catalog card; Remove from catalog keeps the skill", async () => {
+    const pdf = skill("pdf", { source: "git", origin: "https://github.com/acme/skills@abcdef1234567890" });
+    const { router, calls } = await renderAt("/skills-tools/skill/pdf", { "GET /api/skills": { skills: [pdf] }, "GET /api/skills/pdf": { ...pdf, versions: [], content: { instructions: "Read it." } }, "GET /api/catalog": { items: [row("pdf")] }, "DELETE /api/catalog/row-pdf": {} });
+    const from = (await screen.findByRole("heading", { level: 2, name: "From the catalog" })).closest("section") as HTMLElement;
+    for (const text of ["Medium risk", "Instructions only", "Apache-2.0", "example.com (only inside the sandbox)", "Nothing", "Approved by you"]) expect(within(from).getByText(text)).toBeTruthy();
+    expect(within(from).getByText(/skills\/?.*@ abcdef1/)).toBeTruthy();
+    // Kartu Delete paling bawah: lupakan dari katalog dulu, hapus skill terakhir.
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    expect(headings[headings.length - 1]!.textContent).toBe("Delete");
+    const danger = headings[headings.length - 1]!.closest("section") as HTMLElement;
+    expect(within(danger).getAllByRole("button").map((entry) => entry.textContent)).toEqual(["Remove from catalog", "Delete skill"]);
+    fireEvent.click(button("Remove from catalog"));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/catalog/row-pdf")).toBe(true));
+    expect(path(router)).toBe("/skills-tools/skill/pdf");
+    expect(calls.some((call) => call.key.startsWith("DELETE /api/skills"))).toBe(false);
+  });
+
+  it("a skill of the same name from elsewhere gets no catalog card", async () => {
+    const { calls } = await renderAt("/skills-tools/skill/pdf", { "GET /api/catalog": { items: [row("pdf")] } });
+    await screen.findByText(/Used 0×/);
+    await waitFor(() => expect(calls.some((call) => call.key === "GET /api/catalog")).toBe(true));
+    expect(screen.queryByRole("heading", { name: "From the catalog" })).toBeNull();
+  });
+
+  it("Catalog sources keeps a way to remove approved items that have no page", async () => {
+    const pdf = skill("pdf", { origin: "https://github.com/acme/skills@abc" });
+    const { calls } = await renderAt("/skills-tools/catalog/sources", {
+      "GET /api/skills": { skills: [pdf] },
+      "GET /api/catalog": { items: [row("pdf"), row("gone-skill"), row("github", { kind: "mcp" })] },
+      "GET /api/catalog/recommended": { items: RECS },
+      "DELETE /api/catalog/row-gone-skill": {},
+    });
+    const left = (await screen.findByRole("heading", { level: 2, name: "Left in the catalog" })).closest("section") as HTMLElement;
+    expect(within(left).getByText("gone-skill")).toBeTruthy();
+    expect(within(left).queryByText("pdf")).toBeNull();
+    expect(within(left).queryByText("github")).toBeNull();
+    fireEvent.click(within(left).getByRole("button", { name: "Remove gone-skill from catalog" }));
+    await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/catalog/row-gone-skill")).toBe(true));
+  });
+});

@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CodeView } from "@/components/code-view";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
+import { FromCatalogCard } from "@/components/knowledge/catalog-tab";
 import { GoneCard, LoadingCard, SkillsToolsShell } from "@/components/knowledge/skills-tools-shell";
-import { connectorOf, pluginsQuery, skillState, toolState, useToolItems, type ToolItem } from "@/components/knowledge/skills-tools-data";
+import { catalogRowOf, connectorOf, pluginsQuery, useApprovedItems, useRemoveFromCatalog, skillState, toolState, useToolItems, type ToolItem } from "@/components/knowledge/skills-tools-data";
 import { Permissions } from "@/components/knowledge/tools-section";
 import { BrandLogo } from "@/components/provider-logo";
 import { PaneBlock, PaneNote, PaneQuery } from "@/components/settings/pane-form";
@@ -19,9 +21,10 @@ import { toolsApi } from "@/lib/tools-api";
 export type DetailKind = "skill" | "plugin" | "tool" | "connector";
 
 /** Aksi hapus, selalu kartu terakhir. */
-function DangerCard({ title, button, description, busy, onClick }: { title: string; button: string; description: string; busy: boolean; onClick: () => void }) {
+function DangerCard({ title, button, description, busy, onClick, children }: { title: string; button: string; description: string; busy: boolean; onClick: () => void; children?: ReactNode }) {
   return (
     <PaneCard title={title}>
+      {children}
       <Row label={button} description={description}>
         <Button size={28} variant="destructive" disabled={busy} onClick={onClick}>
           {button}
@@ -37,6 +40,9 @@ function SkillDetail({ skill }: { skill: Skill }) {
   const { busy, run } = useAction({ quiet: true });
   const detail = useQuery({ queryKey: ["skill", skill.name, skill.revision], queryFn: () => skillsApi.detail(skill.name) });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["skills"] });
+  const approved = useApprovedItems();
+  const catalog = useRemoveFromCatalog();
+  const row = catalogRowOf(approved.data ?? [], skill);
 
   return (
     <>
@@ -67,6 +73,7 @@ function SkillDetail({ skill }: { skill: Skill }) {
           </PaneBlock>
         </PaneQuery>
       </PaneCard>
+      {row ? <FromCatalogCard item={row} /> : null}
       <PaneCard title="Versions">
         <Row label={`Revision ${skill.revision} (current)`}>
           <Button
@@ -96,7 +103,15 @@ function SkillDetail({ skill }: { skill: Skill }) {
           void navigate({ to: "/skills-tools" });
           await refresh();
         }}
-      />
+      >
+        {row ? (
+          <Row label="Remove from catalog" description="The skill stays installed; the catalog forgets it.">
+            <Button size={28} variant="destructive" disabled={catalog.busy} onClick={() => void catalog.remove(row.id)}>
+              Remove from catalog
+            </Button>
+          </Row>
+        ) : null}
+      </DangerCard>
     </>
   );
 }
