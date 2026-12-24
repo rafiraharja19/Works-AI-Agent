@@ -57,6 +57,8 @@ export type MessageRow = {
   web_sources: Json | null;
   /** Fase 34.2: "From side chat" card (D-6). */
   side_card?: Json | null;
+  /** Migration 0061: "owner", "channel_untrusted" or "tool". */
+  origin?: string | null;
   created_at: string;
 };
 

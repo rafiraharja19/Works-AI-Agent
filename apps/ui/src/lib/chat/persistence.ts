@@ -82,6 +82,7 @@ export function mapRow(row: MessageRow): ChatMessage {
     model: row.model ?? undefined,
     route: row.route ?? undefined,
     sideCard: row.role === "user" ? parseSideCard(row.side_card) : undefined,
+    origin: row.origin ?? undefined,
     createdAt: new Date(row.created_at).getTime(),
     createdAtIso: row.created_at,
   };
