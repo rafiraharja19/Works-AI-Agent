@@ -12,12 +12,11 @@ import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { BotPage } from "@/components/settings/bots-section";
 import { BotPickHint, BotRows, TeamsList } from "@/components/settings/teams-list";
 import { useTeamsNav, type TeamsPage } from "@/components/settings/teams-nav";
-import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, StaleNotice } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch, StaleNotice } from "@/components/settings/pane-form";
 import { DraftText, ListSetting, SaveError, useSaver } from "@/components/settings/team-form";
 import { EntityAvatar, ModelSelect, WorkModeControl, STYLE_OPTIONS, connectorLogo } from "@/components/settings/team-controls";
 import { TimeField } from "@/components/ui/date-time-field";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
@@ -225,7 +224,7 @@ function TeamSettings({ data, bots, onRemoved }: { data: TeamDetailResponse; bot
         </Row>
         <SaveError message={errors.model} />
         <Row label="Answer style">
-          <SegmentedControl variant="pane" label="Answer style" value={team.default_style as BotStyle} options={STYLE_OPTIONS} onChange={(style) => void patch("style", { default_style: style })} />
+          <Select aria-label="Answer style" className={PANE_SELECT} value={team.default_style} options={STYLE_OPTIONS} onValueChange={(style) => style !== team.default_style && void patch("style", { default_style: style as BotStyle })} />
         </Row>
         <SaveError message={errors.style} />
         <Row

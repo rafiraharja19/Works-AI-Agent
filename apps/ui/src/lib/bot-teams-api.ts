@@ -331,6 +331,9 @@ export function formatRoleTag(roleTag: string | null | undefined): string {
     .join(" ");
 }
 
+/** Urutan batas mode kerja; harus sama dengan `bot_policy.WORK_MODE_ORDER` (dijaga work-mode-rank.test.ts). */
+export const WORK_MODE_RANK: Record<BotWorkMode, number> = { plan: 0, manual: 1, auto: 2, full_access: 3 };
+
 export function formatWorkModeLabel(mode: string | null | undefined): string {
   switch (mode) {
     case "plan":

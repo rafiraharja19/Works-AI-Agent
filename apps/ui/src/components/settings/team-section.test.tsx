@@ -146,10 +146,41 @@ describe("TeamSection", () => {
     confirm.mockRestore();
   });
 
+  it("locks every mode above the team limit on the bot", async () => {
+    backend({}, { ...TEAM, default_work_mode: "plan" });
+    await openBot();
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
+    for (const name of ["Manual", "Auto", "Full access"]) {
+      const locked = screen.getByRole("option", { name: new RegExp(`^${name}`) });
+      expect(locked.getAttribute("aria-disabled")).toBe("true");
+      expect(locked.textContent).toContain("Locked: team is Plan");
+    }
+    expect(screen.getByRole("option", { name: /^Plan/ }).getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("keeps a stored mode above the lowered team limit readable, with the mode in effect and Reset", async () => {
+    const calls = backend(
+      { "GET /api/bots/b1": { bot: BOT, policy: { fields: { ...FIELDS, work_mode: field("plan", "overridden", "plan", "auto") } } }, "PATCH /api/bots/b1": {} },
+      { ...TEAM, default_work_mode: "plan" },
+    );
+    await openBot();
+    expect(screen.getByRole("combobox", { name: "Permission mode" }).textContent).toBe("Auto");
+    expect(screen.getByText("Auto is not applied. In effect: Plan.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Plan/ }));
+    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/bots/b1")?.body).toEqual({ work_mode_override: "plan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset permission mode" }));
+    await waitFor(() => expect(calls.filter((call) => call.key === "PATCH /api/bots/b1").at(-1)?.body).toEqual({ work_mode_override: null }));
+  });
+
   it("locks Full access on the bot while the team is not on it", async () => {
     backend();
     await openBot();
-    expect((screen.getByRole("radio", { name: "Full access (team is Auto)" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
+    const locked = screen.getByRole("option", { name: /^Full access/ });
+    expect(locked.getAttribute("aria-disabled")).toBe("true");
+    expect(locked.textContent).toContain("Locked: team is Auto");
   });
 
   it("archives a bot after confirming and returns to its team with a notice", async () => {
@@ -206,7 +237,9 @@ describe("TeamSection", () => {
     renderTeam();
 
     await screen.findByText(/Not applied \(outside global settings\): gone_tool/);
-    expect(screen.getByRole("radio", { name: "Full access" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
+    expect(screen.getByRole("option", { name: /^Full access.*Never asks before acting/ }).getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Permission mode" }));
     expect((screen.getByRole("switch", { name: /Default team for Telegram/ }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("switch", { name: /Default team for Email/ }));
@@ -217,7 +250,39 @@ describe("TeamSection", () => {
   it("shows Full access as checked when it is on", async () => {
     backend({}, { ...TEAM, default_work_mode: "full_access" });
     renderTeam();
-    expect((await screen.findByRole("radio", { name: "Full access" })).getAttribute("aria-checked")).toBe("true");
+    const mode = await screen.findByRole("combobox", { name: "Permission mode" });
+    expect(mode.textContent).toBe("Full access");
+    fireEvent.click(mode);
+    expect(screen.getByRole("option", { name: /^Full access/ }).getAttribute("aria-selected")).toBe("true");
+  });
+});
+
+describe("Value menus on Team and Bot pages", () => {
+  const pick = (menu: string, option: RegExp) => {
+    fireEvent.click(screen.getByRole("combobox", { name: menu }));
+    fireEvent.click(screen.getByRole("option", { name: option }));
+  };
+
+  it("saves the picked answer style and permission mode on the team", async () => {
+    const calls = backend({ "PATCH /api/bot-teams/video": { team: TEAM } });
+    renderTeam();
+    await screen.findByRole("combobox", { name: "Answer style" });
+
+    pick("Answer style", /^Detailed/);
+    pick("Permission mode", /^Manual.*Every risky action asks you first/);
+
+    await waitFor(() => expect(calls.filter((call) => call.key.startsWith("PATCH")).map((call) => call.body)).toEqual([{ default_style: "detailed" }, { default_work_mode: "manual" }]));
+  });
+
+  it("does not save when the current value is picked again", async () => {
+    const calls = backend({ "PATCH /api/bots/b1": { bot: BOT } });
+    await openBot();
+
+    pick("Answer style", /^Short/);
+    pick("Permission mode", /^Plan/);
+    pick("Answer style", /^Balanced/);
+
+    await waitFor(() => expect(calls.filter((call) => call.key.startsWith("PATCH")).map((call) => call.body)).toEqual([{ style_override: "balanced" }]));
   });
 });
 
