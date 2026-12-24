@@ -16,13 +16,14 @@ import hashlib
 import json
 import os
 import re
+from contextlib import suppress
 from typing import Any, Optional
 
 FILES = ("settings.json", "settings.local.json")
 MAX_BYTES = 1_000_000
 MAX_SHOWN_CHARS = 100_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
 MASK = "***"
-_COMMAND_LIKE = re.compile(r"[ |;&<>$`]")
+_COMMAND_LIKE = re.compile(r"[\s|;&<>`]|\$\(")  # spasi putih apa pun, rantai, pengalihan, substitusi
 _ALWAYS_SECRET = re.compile(r"HEADERS|COOKIE|BEARER|AUTH", re.IGNORECASE)
 _SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|PWD|AUTH|CREDENTIAL|COOKIE|BEARER|HEADERS|_PAT$", re.IGNORECASE)
 _USERINFO = re.compile(r"""(?<=://)[^/?#\\\s"']*@""")
@@ -177,7 +178,8 @@ def _is_secret(name: str, value: str) -> bool:
     if name.upper().endswith("TOKENS") and value.isdigit():  # batas jumlah token, bukan token
         return False
     # Nilai yang bisa dijalankan (``eval "$EVAL_KEY"``) harus terbaca pemilik di layar percaya.
-    if _COMMAND_LIKE.search(value) and not _ALWAYS_SECRET.search(name):
+    # ``$`` sendirian lazim di sandi dan cookie, jadi hanya dihitung untuk nama di luar ``_ALWAYS_SECRET``.
+    if _COMMAND_LIKE.search(value) or ("$" in value and not _ALWAYS_SECRET.search(name)):
         return False
     return bool(_SECRET_NAME.search(name))
 
@@ -234,6 +236,29 @@ def _masked(value: Any, secrets: list[str], env: list[dict], label: str, problem
     return out
 
 
+def _strings(value: Any):
+    """Setiap teks di dalam ``value``; nama kunci tidak ikut."""
+    if isinstance(value, str):
+        yield value
+    for item in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+        yield from _strings(item)
+
+
+def _used_hidden(data: dict, everything: str) -> list[str]:
+    """Nama ``env`` yang dirujuk setelan mana pun padahal nilainya disamarkan: yang akan jalan tidak terbaca pemilik.
+
+    shortcut: rujukan dicari sebagai kata (``$X``, ``%x%``, ``printenv X``); nama yang dirakit saat jalan tidak terlihat.
+    """
+    found: list[str] = []
+    for key, item in data.items():
+        if key == "env" and isinstance(item, dict):
+            found += [name for name, raw in item.items() if _env_value(name, raw) != _text(raw)
+                      and re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", everything, re.IGNORECASE)]
+        elif isinstance(item, dict):
+            found += _used_hidden(item, everything)
+    return found
+
+
 def _items(label: str, data: dict) -> list[dict]:
     """Satu baris per hal yang bisa jalan: kapan (event hook) dan perintahnya. Bentuk yang tidak dikenal ditampilkan utuh, tidak dibuang."""
     found: list[dict] = []
@@ -270,6 +295,9 @@ def view(files: list[tuple[str, bytes]]) -> tuple[list[dict], list[dict], list[d
             data = None
         parsed.append((label, data))
     secrets = sorted((item for item in found if len(item) >= 4), key=len, reverse=True)
+    everything = "\n"
+    with suppress(RecursionError):  # terlalu dalam: ``_masked`` di bawah juga gagal, jadi tidak bisa dipercaya
+        everything = "\n".join(text for _, data in parsed if data for text in _strings(data))
     shown: list[dict] = []
     items: list[dict] = []
     env: list[dict] = []
@@ -284,6 +312,8 @@ def view(files: list[tuple[str, bytes]]) -> tuple[list[dict], list[dict], list[d
                 text = json.dumps(masked, indent=2, ensure_ascii=False)
                 text.encode("utf-8")  # surrogate tunggal tidak bisa dikirim
                 items += _items(label, masked)
+                problems.update(f"{name[:100]} is used by another setting, but its value holds a secret, so it can't be shown"
+                                .encode("utf-8", "backslashreplace").decode() for name in _used_hidden(data, everything))
             except (UnicodeError, RecursionError):
                 text = None
                 problems.add("contains text that can't be shown")

