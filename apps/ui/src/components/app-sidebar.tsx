@@ -226,7 +226,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           <span className="nav-label">Skills &amp; tools</span>
           <CountBadge count={waiting} rail={rail} />
         </Link>
-        <Link to="/tasks" search={{ tab: "scheduled" }} className={rowClass} onClick={onNavigate}>
+        <Link to="/tasks" className={rowClass} onClick={onNavigate}>
           <ListChecks aria-hidden="true" />
           <span className="nav-label">Tasks</span>
         </Link>

@@ -103,7 +103,7 @@ const ROW_CLASS = "card-row mx-5 border-t border-border py-[9px] min-h-11 text-c
  * Satu baris pane (mockup `.r`): label dan deskripsi di kiri, kontrol di kanan, garis 1 px di atas kecuali baris pertama.
  * Dengan `onClick` (K2) seluruh baris menjadi satu tombol: `children` harus tanpa kontrol interaktif dan `htmlFor` diabaikan.
  */
-export function Row({ label, description, htmlFor, icon, onClick, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; onClick?: () => void; children?: ReactNode }) {
+export function Row({ label, description, htmlFor, icon, lead, onClick, children }: { label: ReactNode; description?: ReactNode; htmlFor?: string; icon?: ReactNode; lead?: ReactNode; onClick?: () => void; children?: ReactNode }) {
   // Di dalam tombol hanya boleh isi frasa, dan label tidak boleh.
   const Box = onClick ? "span" : "div";
   const Label = onClick ? "span" : "label";
@@ -121,7 +121,9 @@ export function Row({ label, description, htmlFor, icon, onClick, children }: { 
   );
   if (!onClick) return <div className={cn("flex items-center gap-2.5", ROW_CLASS)}>{content}</div>;
   return (
-    <div className={cn("card-link", ROW_CLASS, "py-0")}>
+    <div className={cn("card-link", ROW_CLASS, "py-0", lead && "flex items-center gap-2.5")}>
+      {/* Kontrol sendiri (mis. centang) di samping tombol baris: tombol tidak boleh berisi kontrol lain. */}
+      {lead}
       <UnstyledButton type="button" onClick={onClick} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 py-[9px] text-left">
         {content}
       </UnstyledButton>

@@ -41,7 +41,7 @@ export function SRow({ children, sub, trailing }: { children?: ReactNode; sub?: 
 /** Developer mode (8.2f): setelan tampilan per perangkat di localStorage, mati bawaan; tanpa migrasi backend. */
 const DEV_KEY = "works.developerMode";
 const devListeners = new Set<() => void>();
-function readDevMode(): boolean {
+export function readDevMode(): boolean {
   try {
     return window.localStorage.getItem(DEV_KEY) === "1";
   } catch {
