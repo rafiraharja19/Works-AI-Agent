@@ -1,6 +1,6 @@
 # Rencana: resource manager (36.10a–36.10d)
 
-Status: **disetujui pemilik 2026-12-24** dengan posisi tombol A; belum ada kode. **Revisi hari yang sama** (RM-11, RM-12): tampilan "This PC" atas permintaan pemilik; mockup revisi menunggu persetujuan. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html).
+Status: **disetujui pemilik 2026-12-24** dengan posisi tombol A; belum ada kode. **Revisi hari yang sama** (RM-11, RM-12): tampilan "This PC" atas permintaan pemilik; mockup revisi disetujui. Mockup: [mockup-resource-manager.html](mockup-resource-manager.html).
 
 ## 1. Tujuan
 
