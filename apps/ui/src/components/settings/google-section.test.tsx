@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GoogleSection, type GoogleSettingsStatus } from "@/components/settings/google-section";
-import { ProvidersSection } from "@/components/settings/providers-section";
 import { ConfirmHost } from "@/lib/confirm";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -225,15 +224,5 @@ describe("GoogleSection (D8 states)", () => {
     expect(within(dialog).getByText("Sign out of Google Drive?")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/google/drive/disconnect")).toBe(true));
-  });
-
-  it("shows the Google cards on the Models page", async () => {
-    stubBackend({
-      "GET /api/providers": { providers: [] },
-      "GET /api/models": { models: [] },
-      "GET /api/google": EMPTY,
-    });
-    renderWithApp(<ProvidersSection />);
-    expect(await screen.findByRole("heading", { name: "Google sign-in" })).toBeTruthy();
   });
 });

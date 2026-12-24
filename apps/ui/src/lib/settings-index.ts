@@ -22,7 +22,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "providers-section": "models",
   "local-model-catalog": "models",
   "keys-section": "models",
-  "google-section": "models",
+  "google-section": "google",
   "usage-section": "usage",
   "approvals-section": "approvals",
   "access-section": "access",

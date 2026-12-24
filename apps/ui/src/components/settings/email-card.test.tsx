@@ -20,13 +20,12 @@ afterEach(() => {
 const BASE: EmailStatus = { enabled: false, allowed_senders: [], running: false, error: null, address: "", google: { client_configured: false, connected: false, login_in_progress: false, error: null } };
 
 describe("Email channel card", () => {
-  it("links to Models & keys > Google when no Google client is configured", async () => {
+  it("links to the Google pane when no Google client is configured", async () => {
     stubBackend({ "GET /api/email": BASE });
     renderWithApp(<EmailCard />);
-    const link = (await screen.findByRole("link", { name: /Set up in Models & keys › Google/ })) as HTMLAnchorElement;
+    const link = (await screen.findByRole("link", { name: /Set up in Settings › Google/ })) as HTMLAnchorElement;
     expect(link.getAttribute("href")).toContain("/settings");
-    expect(link.getAttribute("href")).toContain("section=models");
-    expect(link.getAttribute("href")).toContain("at=google");
+    expect(link.getAttribute("href")).toContain("section=google");
     expect(screen.queryByLabelText(/^Google client secret/)).toBeNull();
   });
 

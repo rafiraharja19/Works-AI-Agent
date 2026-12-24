@@ -24,7 +24,6 @@ import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { KeysSection, ProviderKeysRow, isLocalWithoutKeys, ownedSecretNames } from "@/components/settings/keys-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
-import { GoogleSection } from "@/components/settings/google-section";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
 import { ProviderSheet } from "@/components/settings/provider-quick-add";
 import { toast } from "sonner";
@@ -951,10 +950,10 @@ export function ProviderTrail() {
   return <Trail crumbs={[{ label: "Models & keys", onClick: () => void navigate({ to: "/settings", search: { section: "models" } }) }, { label: name }]} />;
 }
 
-/** Bagian halaman yang bisa dituju alamat lama atau tautan (`?section=models&at=keys`); Google masih di halaman ini sampai punya pane sendiri. */
-type Anchor = "roles" | "models" | "keys" | "google";
+/** Bagian halaman yang bisa dituju alamat lama atau tautan (`?section=models&at=keys`). */
+type Anchor = "roles" | "models" | "keys";
 
-export function ProvidersSection({ at, openAdd = false, providerId, onProviderChange }: { at?: "keys" | "google"; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean; /** Halaman provider yang dibuka. */ providerId?: string; onProviderChange?: (id?: string) => void }) {
+export function ProvidersSection({ at, openAdd = false, providerId, onProviderChange }: { at?: "keys"; /** Banner "Finish setup": buka sheet Add provider saat pane muncul. */ openAdd?: boolean; /** Halaman provider yang dibuka. */ providerId?: string; onProviderChange?: (id?: string) => void }) {
   const queryClient = useQueryClient();
   const providersQuery = useQuery({ queryKey: ["providers"], queryFn: providersApi.list });
   const modelsQuery = useQuery({ queryKey: ["models"], queryFn: providersApi.models });
@@ -1030,10 +1029,6 @@ export function ProvidersSection({ at, openAdd = false, providerId, onProviderCh
         <KeysSection />
       </div>
       <CatalogCard />
-      {/* shortcut: kartu Google tinggal di halaman ini sampai pane Google dibuat. */}
-      <div id="models-google">
-        <GoogleSection />
-      </div>
     </div>
   );
 }

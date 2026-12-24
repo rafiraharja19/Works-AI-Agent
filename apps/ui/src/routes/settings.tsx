@@ -1,7 +1,7 @@
 import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, MessageSquare, Monitor, PanelLeft, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, KeyRound, MessageSquare, Monitor, PanelLeft, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
@@ -14,6 +14,7 @@ import { DesktopSection, desktopAvailable } from "@/components/settings/desktop-
 import { BrowserSection } from "@/components/settings/browser-section";
 import { DeveloperSection } from "@/components/settings/developer-section";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
+import { GoogleSection } from "@/components/settings/google-section";
 import { NotificationsSection } from "@/components/settings/notifications-section";
 import { ProvidersSection, ProviderTrail } from "@/components/settings/providers-section";
 import { RemoteSection } from "@/components/settings/remote-section";
@@ -57,6 +58,7 @@ const PANES = [
   { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, newIn: "1.10" },
   { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
   { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
+  { id: "google", label: "Google", group: "Models", icon: KeyRound, component: GoogleSection, newIn: "1.13" },
   { id: "usage", label: "Usage & budget", group: "Models", icon: BarChart3, component: UsageSection },
   { id: "approvals", label: "Approvals & safety", group: "Safety", icon: ShieldCheck, component: ApprovalsSection },
   { id: "access", label: "Access", group: "Safety", icon: FolderLock, component: AccessSection },
@@ -80,7 +82,7 @@ const sourceName = (path: string) => path.slice(path.lastIndexOf("/") + 1).repla
 
 export const Route = createFileRoute("/settings")({
   errorComponent: RouteError,
-  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys" | "google"; add?: boolean; team?: string; bot?: string; provider?: string } => {
+  validateSearch: (search: Record<string, unknown>): { section: PaneId; at?: "keys"; add?: boolean; team?: string; bot?: string; provider?: string } => {
     const raw = typeof search.section === "string" ? search.section : "";
     // Section tak dikenal membuka pane pertama; URL dinormalkan di SettingsPage.
     // Alias lama: section=plugins (Connectors) lolos sebagai penanda lalu dialihkan di beforeLoad ke Skills & tools.
@@ -95,7 +97,9 @@ export const Route = createFileRoute("/settings")({
     if (section === "teams" && search.team) return { section, team: String(search.team), ...(search.bot ? { bot: String(search.bot) } : {}) };
     // Alamat lama `seg=` (segmen yang sudah dihapus) tetap membuka bagian yang sama.
     const at = search.at ?? search.seg;
-    return section === "models" && (at === "keys" || at === "google") ? { section, at } : { section };
+    // Kartu Google pindah ke pane sendiri: `at=google` dan `seg=google` diarahkan ke sana.
+    if (section === "models" && at === "google") return { section: "google", at: undefined };
+    return section === "models" && at === "keys" ? { section, at } : { section };
   },
   beforeLoad: ({ search }) => {
     if ((search.section as string) === "plugins") throw redirect({ to: "/skills-tools", search: { type: "plugin" }, replace: true });

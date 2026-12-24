@@ -69,11 +69,11 @@ describe("one page (T4: no segments)", () => {
     await screen.findByRole("heading", { name: "Other keys" });
     expect(screen.queryByRole("radiogroup", { name: "Models and keys" })).toBeNull();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    const order = ["Roles", "Providers", "Models", "Other keys", "Model catalog", "Google sign-in"];
+    const order = ["Roles", "Providers", "Models", "Other keys", "Model catalog"];
     expect(headings.filter((h) => order.includes(h ?? ""))).toEqual(order);
   });
 
-  it.each([["keys", "Other keys"], ["google", "Google sign-in"]] as const)("at=%s scrolls to %s", async (at, heading) => {
+  it.each([["keys", "Other keys"]] as const)("at=%s scrolls to %s", async (at, heading) => {
     const scrolled: Element[] = [];
     Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
     backend([]);

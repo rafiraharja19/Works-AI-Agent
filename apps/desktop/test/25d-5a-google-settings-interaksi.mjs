@@ -168,7 +168,7 @@ try {
   check("email-client-form-replaced-with-link", !emailHasSecretInput, { emailHasSecretInput });
   await clickExpr(byText("a", "Set up in Models & keys › Google"));
   const landedGoogle = await waitFor(
-    () => ev(`location.hash.includes("section=models") && location.hash.includes("seg=google") && document.body.innerText.includes("Google sign-in")`),
+    () => ev(`location.hash.includes("section=google") && document.body.innerText.includes("Google sign-in")`),
     15000,
   );
   check("email-link-navigates-to-google-segment", Boolean(landedGoogle), await ev(`location.hash`));

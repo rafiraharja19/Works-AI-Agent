@@ -46,12 +46,12 @@ export function EmailCard() {
                   <BrandLogo name="google" />
                   Google sign-in client
                 </span>}
-                description="Save one OAuth client (Desktop app) in Models & keys › Google to connect Gmail and Google Drive."
+                description="Save one OAuth client (Desktop app) in Settings › Google to connect Gmail and Google Drive."
               >
                 <Badge tone="neutral">Not set</Badge>
                 <Button size={24} variant="secondary" asChild>
-                  <Link to="/settings" search={{ section: "models", at: "google" }} replace>
-                    Set up in Models &amp; keys › Google
+                  <Link to="/settings" search={{ section: "google" }} replace>
+                    Set up in Settings › Google
                   </Link>
                 </Button>
               </Row>
@@ -93,7 +93,7 @@ export function EmailCard() {
                   </Button>
                 )}
                 <Button size={24} variant="plain" asChild>
-                  <Link to="/settings" search={{ section: "models", at: "google" }} replace>
+                  <Link to="/settings" search={{ section: "google" }} replace>
                     Manage client
                   </Link>
                 </Button>

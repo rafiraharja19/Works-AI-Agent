@@ -36,9 +36,10 @@ describe("settings-index", () => {
 
   it("Models & keys satu halaman: tanpa segmen, kartu halaman provider tidak diindeks", () => {
     const index = buildSettingsIndex(sources, panes);
-    for (const label of ["Providers", "Model catalog", "Roles", "Other keys", "Google sign-in", "Google Drive", "Checklist"]) {
+    for (const label of ["Providers", "Model catalog", "Roles", "Other keys"]) {
       expect(index).toContainEqual({ kind: "card", paneId: "models", label });
     }
+    for (const label of ["Google sign-in", "Google Drive", "Checklist"]) expect(index).toContainEqual({ kind: "card", paneId: "google", label });
     const labels = index.filter((e) => e.paneId === "models").map((e) => e.label);
     for (const label of ["API keys", "Provider settings", "Remove", "Remove this provider", "LM Studio", "Enabled"]) expect(labels).not.toContain(label);
   });

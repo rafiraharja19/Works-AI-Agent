@@ -45,7 +45,7 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Data & backups", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Google", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Data & backups", "Diagnostics"]);
   });
 
   it("shows Developer in the list only while Developer mode is on, and section=developer falls back to Diagnostics", async () => {
@@ -64,7 +64,7 @@ describe("Settings pane list", () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Notifications", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Notifications", "Personal", "Models & keys", "Google", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
   });
 
   it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {
@@ -108,14 +108,16 @@ describe("Settings pane list", () => {
   it.each([
     ["section=keys", "?section=models&at=keys"],
     ["section=models&seg=keys", "?section=models&at=keys"],
-    ["section=models&seg=google", "?section=models&at=google"],
+    ["section=models&seg=google", "?section=google"],
+    ["section=models&at=google", "?section=google"],
     ["section=models&seg=roles", "?section=models"],
     ["section=models&seg=pm", "?section=models"],
   ])("the old address ?%s is redirected", async (from, to) => {
     const router = await renderAt(`/settings?${from}`);
-    expect(await screen.findByRole("heading", { name: "Other keys" })).toBeTruthy();
+    const google = to === "?section=google";
+    expect(await screen.findByRole("heading", { name: google ? "Google sign-in" : "Other keys" })).toBeTruthy();
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: google ? /^Google/ : "Models & keys" }).getAttribute("aria-current")).toBe("page");
     await waitFor(() => expect(router.history.location.search).toBe(to));
     expect(router.history.length).toBe(1);
   });
@@ -126,6 +128,16 @@ describe("Settings pane list", () => {
     expect(within(nav).getByRole("link", { name: "Chat" }).getAttribute("aria-current")).toBe("page");
     await waitFor(() => expect(router.history.location.search).toBe("?section=chat"));
     expect(router.history.length).toBe(1);
+  });
+
+  it("Google has its own pane, and Models & keys no longer carries the Google cards", async () => {
+    await renderAt("/settings?section=google");
+    for (const name of ["Google sign-in", "Google Drive"]) expect(await screen.findByRole("heading", { name })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Other keys" })).toBeNull();
+    cleanup();
+    await renderAt("/settings?section=models");
+    expect(await screen.findByRole("heading", { name: "Other keys" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Google sign-in" })).toBeNull();
   });
 
   it("the toolbar has no tab strip of its own and the old tab strip is gone", async () => {
@@ -294,7 +306,7 @@ describe("Settings frame (22U)", () => {
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     const rightPane = nav.nextElementSibling as HTMLElement;
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(18);
+    expect(links).toHaveLength(19);
     for (const link of links) {
       fireEvent.click(link);
       await waitFor(() => expect(link.getAttribute("aria-current")).toBe("page"));
