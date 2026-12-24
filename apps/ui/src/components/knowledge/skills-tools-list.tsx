@@ -48,8 +48,8 @@ function WaitingBox({ focus }: { focus: boolean }) {
 
   const rows: Waiting[] = [
     ...(skills.data ?? []).map((p): Waiting => ({ key: `skill-${p.name}`, kind: "skill", id: p.name, name: p.name, meta: `Skill · ${p.kind === "update" ? "Update" : "New"} · ${p.proposed_by === "user" ? "from you" : "proposed by Works"}`, description: p.description, reject: () => skillsApi.reject(p.name), done: "Proposal rejected", refresh: ["skill-proposals"] })),
-    ...(catalog.data ?? []).map((item): Waiting => ({ key: `catalog-${item.id}`, kind: "catalog", id: item.id, name: item.name, meta: "Catalog", description: item.description, reject: () => catalogApi.reject(item.id), done: "Rejected", refresh: ["catalog"] })),
-    ...(tools.data?.waiting ?? []).map((card): Waiting => ({ key: `tool-${card.name}`, kind: "tool", id: card.name, name: card.name, meta: `Tool · ${card.changes.is_new ? "New" : "Update"} · v${card.version} · proposed by Works`, description: card.description, reject: () => toolsApi.reject(card.name), done: "Tool rejected", refresh: ["supervisor-tools"] })),
+    ...(catalog.data ?? []).map((item): Waiting => ({ key: `catalog-${item.id}`, kind: "catalog", id: item.id, name: item.name, meta: "Skill · From the catalog", description: item.source, reject: () => catalogApi.reject(item.id), done: "Rejected", refresh: ["catalog"] })),
+    ...(tools.data?.waiting ?? []).map((card): Waiting => ({ key: `tool-${card.name}`, kind: "tool", id: card.name, name: card.name, meta: `Tool · ${card.changes.is_new ? "New" : "Update"} · v${card.version} · proposed by Works`, description: card.description ?? "", reject: () => toolsApi.reject(card.name), done: "Tool rejected", refresh: ["supervisor-tools"] })),
     ...(plugins.data?.proposals ?? []).map((p): Waiting => ({ key: `plugin-${p.name}`, kind: "plugin", id: p.name, name: p.name, meta: `Plugin · ${p.kind === "update" ? "Update" : "New"} · ${p.version}`, description: p.description, reject: () => pluginsApi.reject(p.name), done: "Plugin rejected", refresh: ["plugins"] })),
   ];
   // Satu antrean yang gagal tidak menyembunyikan yang lain; baris gagalnya muncul di bawah.
@@ -67,7 +67,7 @@ function WaitingBox({ focus }: { focus: boolean }) {
     <div ref={box} tabIndex={-1} className="outline-none">
       <PaneCard title="Waiting for your approval" badge={rows.length > 0 ? <Badge tone="warn">{rows.length}</Badge> : null} note="Nothing here is active until you approve it.">
         {rows.map((row) => (
-          <Row key={row.key} icon={row.kind === "plugin" ? <BrandLogo name={row.name} /> : undefined} label={<span className="break-words">{row.name}</span>} description={<><span className="block">{row.meta}</span><span className="line-clamp-2 break-words">{row.description}</span></>}>
+          <Row key={row.key} icon={row.kind === "plugin" || row.kind === "catalog" ? <BrandLogo name={row.name} /> : undefined} label={<span className="break-words">{row.name}</span>} description={<><span className="block">{row.meta}</span><span className="line-clamp-2 break-words">{row.description}</span></>}>
             <Button size={28} variant="secondary" aria-label={`Review ${row.name}`} onClick={() => void navigate({ to: "/skills-tools/review/$kind/$name", params: { kind: row.kind, name: row.id } })}>
               Review
             </Button>
