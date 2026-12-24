@@ -112,6 +112,17 @@ class FeedTests(ActivityCase):
         self.assertEqual([(item["source"], item["status"]) for item in feed["items"]], [("background_run", "waiting")])
         self.assertEqual(feed["waiting_count"], 1)
 
+    def test_waiting_entries_say_whether_they_need_approval_or_an_answer(self):
+        for name in ("ask", "allow", "blank", "job"):
+            self.conversation(name)
+        self.pending("p-ask", "ask", header="Question")
+        self.pending("p-allow", "allow")
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions, status) VALUES ('p-blank', 'blank', 't', '{}', '[{}]', 'pending')")
+        db.execute("INSERT INTO background_runs (id, kind, title, instruction, conversation_id, status, created_at) VALUES ('b1', 'bg', 'Report', 'x', 'job', 'needs_approval', ?)", (ago(0.1),))
+        self.pending("p-job", "job", header="Question")  # kartu pertanyaan di bawah baris run: jenis kartu menang
+        items = activity.collect(now=NOW)["items"]
+        self.assertEqual({item["conversation_id"]: item["waiting_kind"] for item in items}, {"ask": "question", "allow": "approval", "blank": "question", "job": "question"})
+
     def test_goals_show_only_while_alive_or_stopped(self):
         for number, phase in enumerate(("working", "paused", "waiting", "done", "stopped")):
             self.conversation(f"g{number}")
