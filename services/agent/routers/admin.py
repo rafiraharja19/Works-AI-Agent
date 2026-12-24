@@ -17,6 +17,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import folder_gate
+import job_envelope
 import mcp_import
 import mcp_manager
 import mcp_oauth
@@ -176,7 +177,10 @@ async def confirm_card(pending_id: str, body: CardConfirmRequest) -> dict:
 async def add_folder(body: FolderRequest) -> dict:
     try:
         real = await asyncio.to_thread(folder_gate.authorize, "allowed", body.path, body.access, body.proof)
+        narrowed = body.access == "read" and any(row["path"] == audit.normalize(real) and row["access"] == "readwrite" for row in await asyncio.to_thread(audit.list_folders))
         folder = await asyncio.to_thread(audit.add_folder, real, body.access)
+        if narrowed:
+            await asyncio.to_thread(job_envelope.revoke, folder["path"])  # izin tulis dicabut
     except folder_gate.GateError as exc:
         raise api_error(exc.status, exc.code, exc.message) from None
     except ValueError as exc:
@@ -191,6 +195,7 @@ async def remove_folder(path: str = Query(min_length=1)) -> dict:
     if not removed:
         raise api_error(404, "folder_not_found", "That folder is not on the allowed list.")
     await asyncio.to_thread(db.execute, "DELETE FROM instruction_folders WHERE path = ?", (audit.normalize(path),))  # instruksi proyek ikut mati (15.4-f)
+    await asyncio.to_thread(job_envelope.revoke, path)
     await asyncio.to_thread(_record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
     return {"removed": True}
 

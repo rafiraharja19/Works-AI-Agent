@@ -294,7 +294,7 @@ Alasan: skrip di dalam UI memegang token lokal yang sama dengan UI, sehingga bis
 * **Selalu ditolak:** UNC, akar drive, folder pengguna dan induknya, folder Windows, folder data Works, dan jalur berisi karakter kendali atau bidi. Junction dan nama pendek diselesaikan dulu. Hasil tercatat di audit.
 * **Tes dan pengembangan:** tanpa rahasia, hanya `WORKS_DISABLE_LOCAL_ACCESS` yang melewati konfirmasi.
 * **Pulihan cadangan dan database rusak:** izin hasil pulihan yang tidak sedang berlaku dibuang atau disempitkan; pemilik diberi tahu folder mana. Database rusak yang tidak terbaca berarti tidak ada folder yang dihidupkan lagi.
-* **Amplop jadwal:** folder baru atau yang diperlebar harus di dalam folder izin. Jadwal lama dengan folder luar tetap berjalan sampai folder itu diubah. Akibatnya, "Add to job permissions" tidak lagi menawarkan folder di luar folder izin.
+* **Amplop jadwal:** folder baru atau yang diperlebar harus di dalam folder izin. Jadwal lama dengan folder luar tetap memakainya sampai folder itu diubah (juga sesudah disetujui ulang untuk perubahan lain). Folder yang dicabut atau dipersempit dibuang dari semua amplop yang terkena, lama maupun baru; jadwal itu harus disetujui lagi dan pemilik diberi notifikasi. Persetujuan sesudah gerbang (awalan `g:` pada `envelope_hash`) juga disaring saat dijalankan. Yang tidak tertangkap: folder yang dicabut **sebelum** pembaruan ini dan masih tercantum di jadwal lama. Akibatnya, "Add to job permissions" tidak lagi menawarkan folder di luar folder izin.
 
 ### Kartu akses di luar folder izin
 
@@ -307,5 +307,5 @@ Skrip UI memegang token yang sama dengan UI, jadi tanpa gerbang ini ia bisa menj
 
 * Konfirmasi ini **tidak** melindungi kartu shell, mode Auto, mode Full access, atau tab terminal. UI yang disusupi masih bisa memakai jalan itu untuk menjangkau berkas di luar folder izin.
 * Mencabut folder induk tidak mengosongkan folder kerja percakapan di dalamnya.
-* Cadangan yang dipulihkan membawa amplop jadwal dan pengaturan izin lain (mode, aturan) apa adanya.
+* Cadangan yang dipulihkan membawa pengaturan izin lain (mode, aturan) apa adanya. Folder amplop jadwal yang tidak diizinkan dan tidak ada di jadwal itu sebelum dipulihkan dibuang.
 * Belum diverifikasi: di konteks Bot, grant luar folder yang bukan hasil irisan dengan folder global menghasilkan kartu tanpa `desktop_only`. Dugaan jalur nyatanya: folder dicabut di tengah giliran.

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import re
 import sqlite3
@@ -113,7 +114,7 @@ def _record(kind: str, decision: str, summary: str, path: str, access: str, conv
     )
 
 
-def snapshot(conn: Any) -> tuple[list[dict[str, str]], dict[str, str]]:
+def snapshot(conn: Any) -> tuple[list[dict[str, str]], dict[str, str], dict[str, set[tuple[str, str]]]]:
     """Izin yang berlaku SEBELUM database ditimpa; yang tidak terbaca dianggap tidak ada."""
     try:
         grants = [{"path": path, "access": access} for path, access in conn.execute("SELECT path, access FROM allowed_folders")]
@@ -123,12 +124,21 @@ def snapshot(conn: Any) -> tuple[list[dict[str, str]], dict[str, str]]:
         work = {cid: folder for cid, folder in conn.execute("SELECT id, work_folder FROM conversations WHERE work_folder IS NOT NULL")}
     except sqlite3.Error:
         work = {}
-    return grants, work
+    try:
+        jobs = {jid: _envelope_folders(raw) for jid, raw in conn.execute("SELECT id, envelope FROM scheduled_jobs WHERE envelope IS NOT NULL")}
+    except (sqlite3.Error, ValueError):
+        jobs = {}
+    return grants, work, jobs
 
 
-def prune(conn: Any, before: tuple[list[dict[str, str]], dict[str, str]]) -> list[str]:
+def _envelope_folders(raw: str) -> set[tuple[str, str]]:
+    envelope = json.loads(raw)
+    return {(key, folder) for key in ("read_folders", "write_folders") for folder in envelope.get(key) or []}
+
+
+def prune(conn: Any, before: tuple[list[dict[str, str]], dict[str, str], dict[str, set[tuple[str, str]]]]) -> list[str]:
     """Sesudah pemulihan: buang atau sempitkan izin yang tidak berlaku sebelumnya. Mengembalikan jalur yang dilewati."""
-    grants, work = before
+    grants, work, jobs = before
     current = {audit.normalize(row["path"]): row["access"] for row in grants}
     skipped: dict[str, str] = {}  # kunci kanonik: satu folder disebut sekali
     try:
@@ -151,6 +161,21 @@ def prune(conn: Any, before: tuple[list[dict[str, str]], dict[str, str]]) -> lis
                 skipped[audit.normalize(folder)] = folder
     except sqlite3.OperationalError:
         pass  # cadangan lama tanpa kolom ini
+    try:
+        # Folder amplop dari cadangan yang tidak diizinkan DAN tidak ada di jadwal itu sebelum dipulihkan (mis. sudah dicabut): buang.
+        for jid, raw in conn.execute("SELECT id, envelope FROM scheduled_jobs WHERE envelope IS NOT NULL").fetchall():
+            envelope = json.loads(raw)
+            dropped = []
+            for key, access in (("read_folders", "read"), ("write_folders", "readwrite")):
+                keep = []
+                for folder in envelope.get(key) or []:
+                    (keep if (key, folder) in jobs.get(jid, set()) or covered(folder, access, grants) else dropped).append(folder)
+                envelope[key] = keep
+            if dropped:
+                conn.execute("UPDATE scheduled_jobs SET envelope = ?, envelope_hash = NULL, envelope_approved_at = NULL WHERE id = ?", (json.dumps(envelope, ensure_ascii=False), jid))
+                skipped.update({audit.normalize(folder): folder for folder in dropped})
+    except (sqlite3.OperationalError, ValueError):
+        pass  # cadangan lama tanpa tabel atau kolom ini, atau amplop rusak (tidak pernah dimuat saat run)
     return sorted(skipped.values())
 
 

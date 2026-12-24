@@ -1,5 +1,6 @@
 """Fase 18.5b: jadwal dengan izin di depan (amplop izin)."""
 
+import asyncio
 import json
 import tempfile
 import unittest
@@ -16,6 +17,7 @@ import main
 import remote_access
 import run_context
 import scheduler
+from routers import admin
 import tools_local as tl
 from store import audit, checkpoints, db
 from store import jobs as job_store
@@ -127,6 +129,80 @@ class AllowedFolderRuleTests(EnvelopeCase):
         db.execute("UPDATE scheduled_jobs SET envelope = ? WHERE id = ?", (json.dumps(job_envelope.validate(old)), self.job["id"]))
         self.assertIsNotNone(job_envelope.set_envelope(self.job["id"], {**old, "max_actions": 7}))
         self.refused(read_folders=[str(self.elsewhere)], write_folders=[str(self.elsewhere)])
+
+    # --- F4: folder lama dan folder yang dicabut, diuji saat DIJALANKAN ---
+
+    def approve_before_the_gate(self, **change) -> str:
+        """Amplop yang disetujui sebelum gerbang folder: hash polos, tanpa tanda."""
+        envelope = job_envelope.validate({**self.envelope, **change})
+        db.execute("UPDATE scheduled_jobs SET envelope = ?, envelope_hash = NULL WHERE id = ?", (json.dumps(envelope), self.job["id"]))
+        db.execute("UPDATE scheduled_jobs SET envelope_hash = ?, envelope_approved_at = ? WHERE id = ?", (job_envelope.status(self.job["id"])["hash"], db.now_iso(), self.job["id"]))
+        return audit.normalize(str(self.elsewhere))
+
+    def loaded(self):
+        return job_envelope.load_for_run(job_store.get_job(self.job["id"]))
+
+    def notices(self) -> list[dict]:
+        return db.rows("SELECT * FROM notifications WHERE job_id = ?", (self.job["id"],))
+
+    def revoke(self, folder) -> None:
+        asyncio.run(admin.remove_folder(str(folder)))
+
+    def test_an_old_approval_still_runs_with_its_outside_folder_also_after_an_unrelated_edit(self):
+        outside = self.approve_before_the_gate(read_folders=[str(self.elsewhere)])
+        self.assertIn(outside, self.loaded().read_folders)
+        status = job_envelope.set_envelope(self.job["id"], {**job_envelope.status(self.job["id"])["envelope"], "max_actions": 7})
+        job_envelope.approve(self.job["id"], status["hash"])
+        self.assertIn(outside, self.loaded().read_folders)
+        self.assertEqual(self.notices(), [])
+
+    def test_a_new_approval_never_opens_a_folder_that_is_no_longer_allowed(self):
+        self.approve()
+        audit.remove_folder(str(self.dl))  # tanpa rute: penyaringan saat dijalankan tetap berlaku
+        self.assertNotIn(audit.normalize(str(self.dl)), self.loaded().read_folders + self.loaded().write_folders)
+
+    def test_revoking_a_folder_removes_it_from_old_and_new_envelopes_and_tells_the_owner(self):
+        for approve in (self.approve, lambda: self.approve_before_the_gate(read_folders=[str(self.dl)])):
+            audit.add_folder(str(self.dl), "readwrite")
+            db.execute("DELETE FROM notifications")
+            approve()
+            self.revoke(self.dl)
+            status = job_envelope.status(self.job["id"])
+            self.assertFalse(status["approved"])
+            self.assertNotIn(audit.normalize(str(self.dl)), status["envelope"]["read_folders"] + status["envelope"]["write_folders"])
+            self.assertIsNone(self.loaded())
+            self.assertEqual({row["channel"] for row in self.notices()}, {"history", "desktop"})
+            self.assertIn("approve", self.notices()[0]["body"])
+
+    def test_revoking_a_parent_drops_the_child_and_narrowing_to_read_drops_write_access(self):
+        audit.add_folder(str(self.root), "readwrite")
+        audit.remove_folder(str(self.dl))
+        audit.remove_folder(str(self.sorted))
+        self.approve()
+        self.revoke(self.root)
+        self.assertEqual(job_envelope.status(self.job["id"])["envelope"]["write_folders"], [])
+        audit.add_folder(str(self.sorted), "readwrite")
+        self.approve_before_the_gate(read_folders=[], write_folders=[str(self.sorted)])
+        asyncio.run(admin.add_folder(admin.FolderRequest(path=str(self.sorted), access="read")))
+        self.assertEqual(job_envelope.status(self.job["id"])["envelope"]["write_folders"], [])
+        self.assertIsNone(self.loaded())
+
+    def test_revoking_an_unrelated_folder_leaves_an_old_envelope_alone(self):
+        outside = self.approve_before_the_gate(read_folders=[str(self.elsewhere)])
+        self.revoke(self.sorted)
+        self.assertIsNotNone(job_envelope.status(self.job["id"])["envelope"])
+        self.assertIn(outside, job_envelope.status(self.job["id"])["envelope"]["read_folders"])
+
+    def test_a_restore_does_not_bring_a_dropped_folder_back_through_a_job(self):
+        self.approve_before_the_gate(read_folders=[])
+        with db.connection() as conn:
+            live = folder_gate.snapshot(conn)
+        self.approve_before_the_gate(read_folders=[str(self.elsewhere)])  # isi cadangan: folder yang kini tidak ada di mana pun
+        with db.connection() as conn:
+            skipped = folder_gate.prune(conn, live)
+        self.assertIn(audit.normalize(str(self.elsewhere)), skipped)
+        self.assertIsNone(self.loaded())
+        self.assertEqual(job_envelope.status(self.job["id"])["envelope"]["read_folders"], [])
 
     def test_a_suggested_grant_never_names_an_outside_folder(self):
         self.assertIsNone(job_envelope.propose_grant(self.job["id"], "write_file", str(self.elsewhere / "x.txt")))
