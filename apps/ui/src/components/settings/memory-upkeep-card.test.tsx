@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryUpkeepCard } from "@/components/settings/memory-upkeep-card";
-import { MemoryTab } from "@/components/knowledge/memory-tab";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -57,27 +56,5 @@ describe("Memory upkeep card", () => {
     renderWithApp(<MemoryUpkeepCard />);
     expect((await screen.findByRole("button", { name: "Undo last run" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/\(undone\)/)).toBeTruthy();
-  });
-});
-
-describe("Memory tab: stale and archived memories", () => {
-  const BASE = { id: "m9", kind: "fact", content: "Nomor proyek lama 4711", importance: 3, source: "agent", use_count: 0, created_at: "2026-09-01T00:00:00+00:00", last_used_at: null };
-
-  it("labels archived memories and restores them with one click", async () => {
-    const calls = stubBackend({
-      "GET /api/memories": { memories: [{ ...BASE, state: "archived" }], total: 1 },
-      "PATCH /api/memories/m9": { ...BASE, state: "active" },
-    });
-    renderWithApp(<MemoryTab />);
-    expect(await screen.findByText("Archived: hidden from Works")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-    await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/memories/m9")?.body).toEqual({ state: "active" }));
-  });
-
-  it("shows no restore button for active memories", async () => {
-    stubBackend({ "GET /api/memories": { memories: [{ ...BASE, state: "active" }], total: 1 } });
-    renderWithApp(<MemoryTab />);
-    await screen.findByText("Nomor proyek lama 4711");
-    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
   });
 });

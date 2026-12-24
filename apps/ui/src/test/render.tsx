@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 
-const PATHS = ["/chat", "/inbox", "/knowledge", "/memory", "/memory/$id", "/settings", "/tasks"];
+const PATHS = ["/chat", "/inbox", "/knowledge", "/memory", "/memory/$id", "/skills-tools", "/settings", "/tasks"];
 
 // Radix RadioGroup/Switch di dalam <form> merender BubbleInput yang memakai ResizeObserver (tidak ada di jsdom).
 if (typeof globalThis.ResizeObserver === "undefined") {

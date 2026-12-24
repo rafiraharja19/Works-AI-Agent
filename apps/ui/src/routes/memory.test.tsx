@@ -111,6 +111,7 @@ describe("Memory detail", () => {
   it("shows origin and use, saves content and type, with Delete last", async () => {
     const { router, calls } = await renderAt("/memory/m1", { "PATCH /api/memories/m1": memory(1) });
     expect(await screen.findByText("added by you")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
     expect(screen.getByText("used 14×")).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "Memory" }), { target: { value: "Changed" } });
     pickOption("Type", /^Fact/);
@@ -154,5 +155,31 @@ describe("Memory detail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save memory" }));
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/memories")?.body).toEqual({ content: "New thing", kind: "preference", importance: 3 }));
     await waitFor(() => expect(path(router)).toBe("/memory"));
+  });
+});
+
+describe("old addresses", () => {
+  it("Skills & tools has no Memory segment any more", async () => {
+    await renderAt("/skills-tools");
+    expect(await screen.findByRole("heading", { level: 1, name: "Skills & tools" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Knowledge sections" })).toBeNull();
+  });
+
+  it.each([["/knowledge"], ["/knowledge?tab=memory"], ["/knowledge?tab=search"]])("%s opens Memory", async (from) => {
+    const { router } = await renderAt(from);
+    await waitFor(() => expect(path(router)).toBe("/memory"));
+  });
+
+  it.each([
+    ["/knowledge?tab=skills", { tab: "installed" }],
+    ["/knowledge?tab=skills&view=waiting", { tab: "waiting" }],
+    ["/knowledge?tab=skills&view=sources", { tab: "sources" }],
+    ["/knowledge?tab=catalog&item=github", { tab: "catalog", item: "github" }],
+    ["/settings?section=plugins", { tab: "installed" }],
+  ])("%s opens Skills & tools", async (from, search) => {
+    const { router } = await renderAt(from);
+    await waitFor(() => expect(path(router)).toBe("/skills-tools"));
+    expect(router.state.location.search).toEqual(search);
+    expect(screen.queryByRole("radiogroup", { name: "Knowledge sections" })).toBeNull();
   });
 });
