@@ -150,6 +150,24 @@ def _from_others(context: run_context.RunContext) -> bool:
     return origin in OTHERS_CHANNELS
 
 
+def shown_mode(conversation: dict, channel: str, device: str = "") -> Optional[str]:
+    """Mode yang berlaku di chat Bot bila pemilik mengirim pesan dari ``channel``; None = bukan chat Bot (mode tersimpan yang berlaku).
+
+    Hanya untuk tampilan (penegakan tetap ``live_mode``). Tanda pengirim hanya-lihat terakhir sengaja diabaikan: pesan berikutnya menghapusnya."""
+    if not conversation.get("bot_id"):
+        return None
+    import bot_policy
+
+    try:
+        mode = bot_policy.resolve_for_conversation(conversation, channel).work_mode
+        context = run_context.RunContext(channel=channel, conversation_id=conversation["id"])
+        if mode == "full_access" and (_from_others(context) or (channel == "web-remote" and not remote.device_can_approve(device))):
+            return DEFAULT_MODE
+        return mode if valid(mode) else DEFAULT_MODE
+    except Exception:  # noqa: BLE001 - sama dengan ``live_mode``: gagal membaca = manual
+        return DEFAULT_MODE
+
+
 def full_access_active() -> bool:
     """Satu-satunya jawaban "apakah aksi ini boleh jalan tanpa kartu karena Full access"."""
     try:

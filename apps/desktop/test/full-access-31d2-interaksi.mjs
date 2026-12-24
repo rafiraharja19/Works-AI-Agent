@@ -236,7 +236,7 @@ try {
         await go(`#/chat?c=${ids.bot}`, PICKER, teamId);
         await waitFor(() => has(BADGE), "lencana chat Bot", 8_000);
         await click(q(PICKER), "pemilih mode");
-        await expectText(tag("bot-chat"), "Set on the Bot. Change it in Settings > Bot.");
+        await expectText(tag("bot-chat"), "Set on the Bot. Change it in Settings > Teams & bots.");
         await snap(tag("bot-chat"));
       });
 
