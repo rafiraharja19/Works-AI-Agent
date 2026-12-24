@@ -19,7 +19,7 @@ from typing import Any, Optional
 
 FILES = ("settings.json", "settings.local.json")
 MAX_BYTES = 1_000_000
-MAX_SHOWN_CHARS = 20_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
+MAX_SHOWN_CHARS = 100_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
 MASK = "***"
 _SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|PWD|AUTH|CREDENTIAL|COOKIE|BEARER|HEADERS|_PAT$", re.IGNORECASE)
 _USERINFO = re.compile(r"""(?<=://)[^/?#\\\s"']*@""")

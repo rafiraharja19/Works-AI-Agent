@@ -250,7 +250,7 @@ describe("Folder trust", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain('{"note": "<img src=x> **bold**"}');
     expect(dialog.querySelector("img, strong")).toBeNull();
-    expect(dialog.textContent).toContain("Cut off: only the first 20,000 characters are shown.");
+    expect(dialog.textContent).toContain("Cut off: only the first 100,000 characters are shown.");
   });
 
   it("opens a trusted folder from the menu and can stop trusting it", async () => {

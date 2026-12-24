@@ -111,7 +111,7 @@ function SettingsFiles({ files }: { files: ProjectTrust["files"] }) {
               ) : (
                 <CodeView code={visible(file.content)} label={file.name} variant="compact" wrap maxHeight="30vh" className="rounded-control border-hairline" />
               )}
-              {file.truncated ? <p className="mt-1 text-footnote text-warning">Cut off: only the first 20,000 characters are shown.</p> : null}
+              {file.truncated ? <p className="mt-1 text-footnote text-warning">Cut off: only the first 100,000 characters are shown.</p> : null}
             </div>
           ))
         : null}

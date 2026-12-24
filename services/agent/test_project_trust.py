@@ -310,9 +310,9 @@ class TrustRouteTests(Case):
                 self.assertEqual((put.status_code, put.json()["detail"]["code"]), (409, "cannot_trust"))
 
     async def test_a_folder_that_cannot_be_shown_in_full_cannot_be_trusted(self) -> None:
-        allow = {"allow": [f"Bash(cmd-{index}:*)" for index in range(2_000)]}
-        for content, reason in (({"model": "x" * 50_000}, "too long to show in full (more than 20,000 characters)"),
-                                ({**HOOKS, "permissions": allow}, "too long to show in full (more than 20,000 characters)"),
+        allow = {"allow": [f"Bash(cmd-{index}:*)" for index in range(6_000)]}
+        for content, reason in (({"model": "x" * 150_000}, "too long to show in full (more than 100,000 characters)"),
+                                ({**HOOKS, "permissions": allow}, "too long to show in full (more than 100,000 characters)"),
                                 ({**HOOKS, "model": "\ud800"}, "contains text that can't be shown"),
                                 ({**HOOKS, "env": "A=1"}, "env is not a set of names and values")):
             with self.subTest(reason=reason):
@@ -323,10 +323,17 @@ class TrustRouteTests(Case):
                 self.assertIn(f".claude/settings.json: {reason}", body["findings"])
                 self.assertIsNotNone(project_hooks.blocked(str(self.work)))
                 self.assertEqual(self.client.put(self.url, json={"sha256": body["sha256"]}).status_code, 409)
-        plant(self.work, {"model": "x" * 50_000})
+        plant(self.work, {"model": "x" * 150_000})
         (item,) = self.client.get(self.url).json()["files"]
         self.assertTrue(item["truncated"])
-        self.assertLess(len(item["content"]), 50_000)
+        self.assertLess(len(item["content"]), 150_000)
+
+    async def test_a_long_permission_list_next_to_hooks_can_still_be_trusted(self) -> None:
+        plant(self.work, {**HOOKS, "permissions": {"allow": [f"Bash(cmd-{index}:*)" for index in range(2_000)]}})
+        body = self.client.get(self.url).json()
+        (item,) = body["files"]
+        self.assertGreater(len(item["content"]), 20_000)
+        self.assertEqual((body["trustable"], item["truncated"]), (True, False))
 
     async def test_long_permissions_alone_need_no_trust(self) -> None:
         plant(self.work, {"permissions": {"allow": [f"Bash(cmd-{index}:*)" for index in range(2_000)]}})
