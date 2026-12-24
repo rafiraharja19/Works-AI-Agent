@@ -33,31 +33,28 @@ Backend:
 - `apps/desktop/test/35-5d-cross-team-signals-interaksi.mjs` disesuaikan (titik Coding = `question`), hanya `node --check`, tidak dijalankan.
 - Electron tidak dijalankan (tidak diminta).
 
-## 36.0h: serah terima (dispatch 2026-12-24)
+## 36.0h: serah terima (sesi 2, 2026-12-25)
 
-Status: **baru sebagian butir 1.** Berhenti karena compact pertama terjadi sebelum butir 5, sesuai aturan tugas. PR #1127 tetap hanya berisi 36.0g yang terpasang di layar; jangan merge sebagai 36.0h.
+Status: **butir 1 dan 2 selesai.** Berhenti sebelum butir 3 karena compact pertama, sesuai aturan tugas. PR #1127 belum boleh di-merge sebagai 36.0h.
 
-### Sudah ada
-- `apps/ui/src/components/ui/status-icon.tsx` + tes: enam keadaan, ukuran `row` / `badge-team` / `badge-bot`, `still`, tooltip dan `aria-label` berjumlah. Atribut data diteruskan (`data-team-signal-dot` dan sejenisnya tetap bisa dipakai tes). **Belum dipasang di mana pun.**
-- `styles.css`: token `--duration-status-attention`, `--duration-status-spin`, blok `.status-icon`. Aturan lama **belum dihapus** karena pemakainya masih ada.
-
-### Sumber `status` tab workspace (hasil telusur)
-- Hanya `components/workspace/workspace-provider.tsx` (dua effect, sekitar baris 250-343) yang menulisnya: `pending` = `working`, `activeQuestion` = `waiting`, selain itu `idle`. `setWorkspaceTabStatus` tidak punya pemanggil; `unread`, `question`, `running`, `done` tidak pernah diisi; `persistence.ts` mereset ke `idle`.
-- Rancangan: tambah `approval` ke `WORKSPACE_TAB_STATUSES` (`lib/workspace/types.ts`). Provider mengisi `approval` bila `activeQuestion.questions.some(q => q.kind === "approval")`, selain itu `question`. Tanpa runtime aktif, pakai `conversationState(row, ...)`. Di `tab-meta.tsx`: `running`/`working` = working, `waiting`/`question` = question, `done` = unread; label dari `statusLabel`. `WorkspaceTabColorDot` tidak berubah.
+### Selesai
+- Butir 1 (commit `52045748`): `StatusIcon` di Team, rail, Bot, Recents, arsip. `conversation-status-dot.tsx` dihapus. Full access di Recents memakai `Zap`.
+- Butir 2: tab workspace, jendela Activity, app toolbar.
+  - `runtimeStatus` (`lib/conversation-status.ts`) mengisi status tab; status `approval` ditambahkan. Titik warna tab tidak berubah.
+  - `CrossTeamActivityItem.state` baru. Baris Item `needs_you` memakai ikon "bertanya"; baris Done yang sudah dibaca tanpa ikon.
+  - Tombol Activity mengikuti mockup: ikon keadaan tertinggi + "Activity · N", label "Activity, N <teks §3>". Sebelumnya tombol ikon 28 px; **sesi 3 cek lebarnya di 720 px.**
+  - Prop `titleFade` dihapus.
 
 ### Sisa
-1. Pasang `StatusIcon` (hapus aturan CSS lama bersama pemakainya, tes dulu):
-   - `components/bots/team-list.tsx` `SignalDot`: `count={counts?.[signal] ?? 1}`, `budget` bila `budgetCount === count`, `still` pada ikon Team saat Team terbuka; jangan pakai `pointer-events-none`. Teks "N working" jadi `text-muted-foreground`.
-   - `components/sidebar-recents.tsx`: titik lampu jadi `StatusIcon` (`conversationState`, pertahankan `data-conv-dot`), buang `title-fade`, badge Full access pakai `Zap` (IS-6).
-   - `components/conversation-status-dot.tsx` (dipakai `chat-archive-dialog.tsx`).
-   - `components/workspace/tab-meta.tsx`, `workspace-tab-pill.tsx`, `workspace-tab-hover-card.tsx`.
-   - `components/bots/cross-team-activity-popover.tsx` (jendela Activity; ikon di awal baris, tombol Activity menampilkan keadaan tertinggi dan jumlah).
-   - `titleFade` di `components/app-toolbar.tsx` dan pemanggilnya; `TITLE_FADE_DURATION` di `lib/motion.ts`.
-2. CSS yang dihapus: `.cross-team-dot--*` dan dua keyframes `cross-team-*`, `.conv-lamp*`, `conv-lamp-blink`, `.title-fade`, `.workspace-tab-working`, `@keyframes blink`, `--duration-lamp` (cek pemakai lain dulu).
-3. Tes yang ikut berubah: `conv-lamp-contrast.test.ts`, `lib/motion.test.ts`, `app-toolbar.test.tsx`, `sidebar-recents.test.tsx`, `workspace-tab-bar.test.tsx`.
-4. `works-design.md` (Status dot, §9, Lampiran A) dan lima skrip `apps/desktop/test/` yang disebut §4 rencana.
-5. Butir 4-6 tugas: gerbang lokal, build, merge origin/main, Electron, screenshot gelap dan terang, badan PR 36.0g + 36.0h.
+- Butir 3:
+  - CSS di `styles.css`: `.cross-team-dot--*` + keyframes `cross-team-attention-glow` dan `cross-team-working-pulse`, `.conv-lamp*` + `conv-lamp-blink`, `.workspace-tab-working`, `.title-fade` + `--title-fade-duration`, `@keyframes blink`, `--duration-lamp` (cek pemakai lain dulu).
+  - `lib/motion.ts` `TITLE_FADE_DURATION`, tesnya di `lib/motion.test.ts`, dan `conv-lamp-contrast.test.ts`.
+  - Lima skrip `apps/desktop/test/`: `35-5d-cross-team-signals`, `l7-4-pudar-judul`, `audit-14b-c-activity`, `p5-5-riwayat`, `desain-e1` (`node --check`). `35-5b-bot-items` sudah disesuaikan dengan label tombol baru, hanya `node --check`.
+- Butir 4: `works-design.md` (Status dot, §9, Lampiran A), termasuk bentuk tombol Activity.
+- Butir 5: gerbang lokal lengkap, build UI, `ci-ok`.
+- Sesi 3: Electron, screenshot, badan PR.
 
-### Verifikasi sampai titik ini
-- Vitest `status-icon`, `conv-lamp-contrast`, `motion`, `design-tokens`: 190 lulus, 0 gagal; `text-sweep` 4 lulus. Typecheck dan eslint berkas baru lulus.
-- Build, Electron, dan screenshot belum dijalankan. Merge origin/main belum dilakukan.
+### Verifikasi sesi 2
+- Vitest `workspace`, `bots`, `app-toolbar`, `cross-team`, `lib/workspace`, `design-tokens`, `text-sweep`, `motion` (`--maxWorkers=2`): 36 berkas, 393 tes lulus, 0 gagal. `src/routes` lulus pada putaran sebelumnya.
+- Typecheck lulus; eslint berkas yang diubah: 0 temuan.
+- Build UI, Electron, screenshot: belum dijalankan.
