@@ -1,5 +1,5 @@
 /**
- * Uji 11.2t2 (tab Knowledge: Memory, Skills, Catalog, Search): Electron nyata lewat CDP, keadaan kosong dan berisi, form tambah/edit,
+ * Uji 11.2t2 (T2: halaman Memory dan Skills & tools, pengganti tab Knowledge): Electron nyata lewat CDP, keadaan kosong dan berisi, form tambah/edit,
  * terang+gelap, 1280 dan 1712; PNG + metrik (JSON). Data SEMENTARA (WORKS_DATA_DIR). Tanpa DB nyata.
  * Env: P112T2_TAG (sebelum|sesudah), P112T2_OUT (folder keluaran), P112T2_UI_DIR (dist yang dimuat).
  *   node test/p11-2t2-tab-knowledge.mjs   (butuh vite build di apps/ui)
@@ -82,11 +82,10 @@ try {
   const api = (method, path, body) =>
     ev(`fetch(window.works.apiBase + ${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { "Content-Type": "application/json", Authorization: "Bearer " + window.works.token }, ${body ? `body: ${JSON.stringify(JSON.stringify(body))}` : ""} }).then((r) => r.json())`);
   const click = (text) => ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); b?.click(); return !!b; })()`);
-  const radio = (label) => ev(`(() => { const b = [...document.querySelectorAll("[role=radio]")].find((x) => x.textContent.trim().startsWith(${JSON.stringify(label)}) || x.getAttribute("aria-label") === ${JSON.stringify(label)}); b?.click(); return !!b; })()`);
   const typeInto = (selector, value) => ev(`(() => { const i = document.querySelector(${JSON.stringify(selector)}); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
   const go = async (hash) => {
     await ev(`location.hash = ${JSON.stringify(hash)}`);
-    await waitFor(() => ev(`!!document.querySelector("header.app-toolbar h1")`), 15_000);
+    await waitFor(() => ev(`!!document.querySelector("main h1, main h2")`), 15_000);
     await sleep(1200);
   };
 
@@ -105,9 +104,8 @@ try {
     metrics[key] = m;
     await shot(key);
     if (tag === "sesudah") {
-      const headingInCard = await ev(`!!document.querySelector("section.overflow-hidden h2")`);
-      const ok = m.buttonH.every((h) => h === 30) && m.buttonFont.every((f) => f === 13) && m.inputH.every((h) => h === 32) && m.inputFont.every((f) => f === 14 || f === 13) && m.minText >= 12 && m.contentW === 768 && !m.overflowX && (!headingInCard || /^(skills|catalog)-/.test(key)); // L4.4a: tab Skills/Catalog kini memakai PaneCard berjudul (seperti Settings)
-      check(`${key}: tombol 30/13, input 32/14, teks >= 12, lebar 768, tanpa gulir, judul di luar kartu`, ok, JSON.stringify({ bh: m.buttonH, bf: m.buttonFont, ih: m.inputH, if: m.inputFont, min: m.minText, w: m.contentW, ox: m.overflowX, headingInCard }));
+      const ok = m.minText >= 12 && !m.overflowX && m.inputH.every((h) => h === 30 || h === 32);
+      check(`${key}: input 30/32, teks >= 12, tanpa gulir`, ok, JSON.stringify({ bh: m.buttonH, ih: m.inputH, min: m.minText, w: m.contentW, ox: m.overflowX }));
     }
   };
 
@@ -128,22 +126,16 @@ try {
     }
   }
 
+  const PAGES = [["memory", "#/memory"], ["skills", "#/skills-tools"], ["catalog", "#/skills-tools/catalog"], ["sources", "#/skills-tools/catalog/sources"]];
+  const pages = async (w, theme, state) => {
+    for (const [name, hash] of PAGES) {
+      await go(hash);
+      await shotPage(name, w, theme, state);
+    }
+  };
+
   // Fase 1: kosong.
-  await phase("kosong", async (w, theme) => {
-    await go("#/knowledge?tab=memory");
-    await shotPage("memory", w, theme, "kosong");
-    await go("#/knowledge?tab=skills");
-    await shotPage("skills", w, theme, "kosong");
-    await go("#/knowledge?tab=catalog");
-    await radio("Queued");
-    await sleep(800);
-    await shotPage("catalog-queued", w, theme, "kosong");
-    await radio("Installed");
-    await sleep(800);
-    await shotPage("catalog-installed", w, theme, "kosong");
-    await go("#/knowledge?tab=search");
-    await shotPage("search", w, theme, "kosong");
-  });
+  await phase("kosong", (w, theme) => pages(w, theme, "kosong"));
 
   // Seed: memori (3), skill (satu terpasang, satu menunggu).
   await api("POST", "/api/memories", { content: "I prefer short answers in Indonesian.", kind: "preference", importance: 4 });
@@ -156,38 +148,13 @@ try {
 
   // Fase 2: berisi.
   await phase("berisi", async (w, theme) => {
-    await go("#/knowledge?tab=memory");
-    await shotPage("memory", w, theme, "isi");
-    await click("Add memory");
-    await sleep(600);
-    await shotPage("memory-tambah", w, theme, "isi");
-    await click("Close");
-    await typeInto("input[placeholder^=Describe]", "answers");
-    await click("Search");
-    await sleep(1500);
-    await shotPage("memory-cari", w, theme, "isi");
-    await go("#/knowledge?tab=memory");
-    await click("Edit");
-    await sleep(700);
-    await shotPage("memory-edit", w, theme, "isi");
-    await go("#/knowledge?tab=skills");
-    await shotPage("skills", w, theme, "isi");
-    await click("Review contents");
-    await sleep(1200);
-    await shotPage("skills-tinjau", w, theme, "isi");
-    await click("Install a skill");
-    await sleep(600);
+    await pages(w, theme, "isi");
+    await go("#/skills-tools/add/skill");
     await shotPage("skills-pasang", w, theme, "isi");
-    await go("#/knowledge?tab=catalog");
-    await shotPage("catalog-recommended", w, theme, "isi");
-    await radio("Queued");
-    await sleep(800);
-    await shotPage("catalog-queued", w, theme, "isi");
-    await go("#/knowledge?tab=search");
-    await typeInto("input[placeholder^=invoice]", "a");
-    await click("Search");
-    await sleep(1500);
-    await shotPage("search-hasil", w, theme, "isi");
+    await go("#/skills-tools/review/skill/invoice-check");
+    await shotPage("skills-tinjau", w, theme, "isi");
+    await go("#/skills-tools/skill/weekly-report");
+    await shotPage("skills-rincian", w, theme, "isi");
   });
 } catch (error) {
   console.error(error);

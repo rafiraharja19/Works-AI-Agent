@@ -70,7 +70,7 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    check("R4: daftar satu halaman, tanpa tab", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('[data-page-scroll] [role=radiogroup], [data-page-scroll] [role=tablist]')`))));
+    check("R4: daftar satu halaman, tanpa tab", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('main [role=radiogroup], main [role=tablist]')`))));
     await sleep(300);
     await shot(`${theme}-daftar`);
     check("R5: baris Manage connectors in Settings", Boolean(await waitFor(() => ev(`!!([...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Manage connectors in Settings"))`))));

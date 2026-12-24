@@ -70,7 +70,7 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    check("daftar Tools tanpa kotak centang", Boolean(await waitFor(() => ev(`/New tool/.test(document.body.innerText) && !document.querySelector("[data-page-scroll] input[type=checkbox]")`))));
+    check("daftar Tools tanpa kotak centang", Boolean(await waitFor(() => ev(`/New tool/.test(document.body.innerText) && !document.querySelector("main input[type=checkbox]")`))));
     await sleep(500);
     await shot(`${theme}-daftar-tools`);
     await ev(`location.hash = "#/settings?section=subagents"`);

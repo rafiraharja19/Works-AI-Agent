@@ -74,7 +74,7 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    check("tanpa tab atau segmen", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('[data-page-scroll] [role=radiogroup], [data-page-scroll] [role=tablist]')`))));
+    check("tanpa tab atau segmen", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('main [role=radiogroup], main [role=tablist]')`))));
     check("daftar tanpa form Install", Boolean(await waitFor(() => ev(`!document.querySelector('input[id$="-location"], #plugin-location')`))));
     await sleep(400);
     await shot(`${theme}-daftar`);
@@ -93,7 +93,7 @@ try {
     for (const [name, from, to, pattern] of [
       ["knowledge-skills", "#/knowledge?tab=skills", "/skills-tools", "Add skill"],
       ["settings-plugins", "#/settings?section=plugins", "/skills-tools", "Add plugin"],
-      ["knowledge-catalog", "#/knowledge?tab=catalog&item=github", "/skills-tools/catalog/github", "Recommended"],
+      ["knowledge-catalog", "#/knowledge?tab=catalog&item=github", "/skills-tools/catalog/github", "Source"],
     ]) {
       await open(from);
       const ok = await waitFor(() => ev(`location.hash.startsWith("#${to}") && /${pattern}/.test(document.body.innerText)`));

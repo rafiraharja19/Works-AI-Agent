@@ -74,11 +74,11 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    check("tanpa tab atau segmen", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('[data-page-scroll] [role=radiogroup], [data-page-scroll] [role=tablist]')`))));
+    check("tanpa tab atau segmen", Boolean(await waitFor(() => ev(`/Add skill/.test(document.body.innerText) && !document.querySelector('main [role=radiogroup], main [role=tablist]')`))));
     check("daftar memuat empat jenis", Boolean(await waitFor(() => ev(`["Add skill", "Add plugin", "New tool", "Manage connectors in Settings", "Add from catalog"].every((t) => document.body.innerText.includes(t))`))));
     await sleep(500);
     await shot(`${theme}-daftar`);
-    const catalogRow = `[...document.querySelectorAll("[data-page-scroll] button")].find((b) => b.textContent.startsWith("Add from catalog"))`;
+    const catalogRow = `[...document.querySelectorAll("main button")].find((b) => b.textContent.startsWith("Add from catalog"))`;
     await ev(`${catalogRow}?.scrollIntoView({ block: "center" })`);
     await sleep(300);
     check("klik Add from catalog", await click(catalogRow));
