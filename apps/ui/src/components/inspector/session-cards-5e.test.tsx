@@ -12,6 +12,7 @@ import * as filePreview from "@/lib/file-preview";
 import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
 import { driveSink } from "@/lib/files/sinks/drive";
 import type { ChatMessage } from "@/lib/chat-store";
+import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => {
@@ -238,6 +239,34 @@ describe("FilesCard", () => {
     await waitFor(() => expect(driveSave).toHaveBeenCalledTimes(1));
     expect(driveSave.mock.calls[0]?.[1]).toBe("a.pdf");
     resetGoogleStatusForTests();
+  });
+
+  it("berkas buatan AI dengan jalur disk membuka tab sementara di desktop (34.18c)", async () => {
+    const openSpy = vi.spyOn(filePreview, "openFilePreview").mockImplementation(() => {});
+    resetWorkspaceStore(createDefaultWorkspaceLayout());
+    (window as unknown as { works?: unknown }).works = { desktop: { files: {} } };
+    try {
+      stubBackend({
+        "GET /api/checkpoints": {
+          turns: [
+            {
+              id: "t1",
+              created_at: "2026-11-27T09:00:00Z",
+              tools: ["write_file"],
+              files: [{ id: 10, path: "d:\\kerja\\kalkulator.py", existed: false, tool: "write_file", size: 6144, status: "changed" }],
+            },
+          ],
+        },
+      });
+      renderWithApp(<FilesCard conversationId="c1" messages={[]} entries={[]} onOpenArtifact={() => undefined} />, "/chat");
+      fireEvent.click(await screen.findByRole("button", { name: /Files/ }));
+      fireEvent.click(await screen.findByRole("button", { name: /kalkulator\.py/ }));
+      const tab = getActiveTab(getWorkspaceLayout());
+      expect([tab?.filePath, tab?.isPreview, tab?.conversationId]).toEqual(["d:\\kerja\\kalkulator.py", true, "c1"]);
+      expect(openSpy).not.toHaveBeenCalled();
+    } finally {
+      delete (window as unknown as { works?: unknown }).works;
+    }
   });
 
   it("Created by AI menampilkan berkas existed=false dari checkpointsApi.list, menyegarkan saat giliran selesai, dan membuka modal 25c.4", async () => {
