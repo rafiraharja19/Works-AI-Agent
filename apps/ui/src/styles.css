@@ -213,6 +213,8 @@
   --duration-lamp: 1100ms;
   --duration-blink: 1000ms;
   --duration-highlight: 1500ms;
+  --duration-status-attention: 2400ms;
+  --duration-status-spin: 1000ms;
   --animate-pulse: pulse var(--duration-pulse) ease-in-out infinite;
 
   /* Skala z-index (14b.6a, 4.8): komponen memakai z-(--z-nama), bukan angka (lint melarang z-<angka>). Urutan: base < raised < rail = sidechat < modal < menu < toast.
@@ -793,6 +795,162 @@ svg.lucide {
   }
   50% {
     opacity: 0.1;
+  }
+}
+
+/* Ikon status (36.0h, components/ui/status-icon.tsx): bentuk terisi, tanda di dalamnya sewarna latar baris. */
+.status-icon {
+  --status-row: var(--shell);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+}
+.hover\:bg-shell-hover:hover .status-icon {
+  --status-row: var(--shell-hover);
+}
+.bg-shell-selected .status-icon {
+  --status-row: var(--shell-selected);
+}
+.status-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+.status-icon--badge-team,
+.status-icon--badge-bot {
+  position: absolute;
+  border-radius: var(--radius-full);
+  background: var(--status-row);
+}
+.status-icon--badge-team {
+  right: -0.3125rem;
+  bottom: -0.3125rem;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.status-icon--badge-team svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+.status-icon--badge-bot {
+  right: -0.375rem;
+  bottom: -0.375rem;
+}
+.status-icon--badge-bot svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+.status-icon--approval,
+.status-icon--question {
+  color: var(--status-warning-text);
+}
+.status-icon--failed {
+  color: var(--status-danger-text);
+}
+.status-icon--working {
+  color: var(--muted);
+}
+.status-icon--approval path,
+.status-icon--question circle,
+.status-icon--failed path:first-child {
+  fill: currentColor;
+}
+.status-icon--question path,
+.status-icon--failed path:not(:first-child) {
+  stroke: var(--status-row);
+  stroke-width: 2.6;
+}
+.status-icon__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--status-info-text);
+}
+.status-icon--working svg {
+  animation: status-spin var(--duration-status-spin) linear infinite;
+}
+.status-icon--approval svg {
+  animation: status-hop var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--question svg {
+  animation: status-tilt var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--failed svg {
+  animation: status-shake var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--unread .status-icon__dot {
+  animation: status-beat var(--duration-status-attention) ease-in-out infinite;
+}
+.status-icon--still:not(.status-icon--working) * {
+  animation: none;
+}
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes status-hop {
+  0%,
+  18%,
+  36%,
+  100% {
+    transform: none;
+  }
+  9%,
+  27% {
+    transform: translateY(-3px) scale(1.12);
+  }
+}
+@keyframes status-tilt {
+  0%,
+  36%,
+  100% {
+    transform: rotate(0deg);
+  }
+  7%,
+  21% {
+    transform: rotate(-20deg);
+  }
+  14%,
+  28% {
+    transform: rotate(20deg);
+  }
+}
+@keyframes status-shake {
+  0%,
+  34%,
+  100% {
+    transform: none;
+  }
+  5%,
+  17%,
+  29% {
+    transform: translateX(-2px);
+  }
+  11%,
+  23% {
+    transform: translateX(2px);
+  }
+}
+@keyframes status-beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(1.55);
+  }
+}
+/* Gerak dikurangi: semua diam, keadaan tetap terbaca dari bentuk. */
+:root[data-motion="reduced"] .status-icon * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .status-icon * {
+    animation: none;
   }
 }
 
