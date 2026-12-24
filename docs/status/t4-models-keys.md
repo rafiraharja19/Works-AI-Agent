@@ -1,6 +1,6 @@
 # T4: Models & keys tanpa tab dan pane Google
 
-Branch `t4-models-keys` (sudah di-merge dengan `origin/main`). Butir 1 (+ hapus kunci) dan butir 2 selesai. Sesi 2 berhenti sesudah butir 2 karena compact pertama. Belum ada PR, CI, build UI, atau Electron.
+Branch `t4-models-keys` (sudah di-merge dengan `origin/main`). Butir 1 (+ hapus kunci) dan butir 2 selesai. Sesi 2 berhenti sesudah butir 2 karena compact pertama. Sesi 3 di bawah.
 
 ## Selesai
 
@@ -18,13 +18,12 @@ Branch `t4-models-keys` (sudah di-merge dengan `origin/main`). Butir 1 (+ hapus 
 - Tautan masuk diperbarui: `sources-card`, `external-agents-section`, `email-card`, `setup-banner`, teks `ProviderForm`. Indeks Search settings tidak lagi memakai segmen dan tidak mengindeks kartu halaman provider.
 - Verifikasi: Vitest `components/settings`, `components/inspector`, `routes`, `settings-index`, a11y, `text-sweep`, `design-tokens` lulus; typecheck bersih; eslint 0 error.
 
-## Sisa
+## Sesi 3
 
-- Butir 3: pane Google sendiri. Pindahkan `GoogleSection` dari bawah halaman Models (ditandai `shortcut:` di `providers-section.tsx`), alihkan `at=google` dan `seg=google` ke `section=google` (`routes/settings.tsx`), perbarui `email-card.tsx` dan teks di `lib/describe-error.ts`, `lib/settings-index.ts` (`SOURCE_PANE` `google-section`), tes urutan pane di `routes/settings-panes.test.tsx`.
-- Butir 4: `components/ui/radio-group.tsx` garis tepi `border-emphasis`.
-- Butir 5: gerbang penuh (termasuk build UI), PR ke `main` dengan daftar beda di bawah, kawal `ci-ok`. JANGAN merge.
-- Sesi 3: Electron dan screenshot. Skrip lama `apps/desktop/test/22-2r-*.mjs` dan `22-2d-*.mjs` memakai radiogroup "Models and keys" dan tombol Edit.
-- `access-section.tsx` masih menyebut "API keys tab" (wilayah worker lain): ganti sesudah PR mereka masuk.
+- Pane Google sendiri (`section=google`, grup Models, ikon kunci, badge New 1.13); `at=google` dan `seg=google` dialihkan; isi `GoogleSection` tidak diubah (`7ae7f6ee`).
+- `radio-group.tsx` memakai `border-emphasis`; teks "API keys tab" di `access-section.tsx` diganti.
+- Gerbang lokal: Vitest 1063/1063 (routes, settings, ui, inspector, text-sweep, primary-buttons, design-tokens, a11y), typecheck bersih, eslint 0 error, build UI exit 0.
+- Sisa: screenshot Electron, `ci-ok` di PR. JANGAN merge.
 
 ## Beda dari mockup (perlu dicatat di PR)
 
@@ -32,6 +31,6 @@ Branch `t4-models-keys` (sudah di-merge dengan `origin/main`). Butir 1 (+ hapus 
 - Kartu "Provider settings" memuat semua kolom form lama (ID, Type, Base URL, referensi kunci, rotasi, batas harian); mockup tidak menggambarnya.
 - Judul kartu peran tetap "Roles"; katalog Ollama tetap di halaman daftar.
 - Other keys juga menampilkan kunci AI bawaan yang belum dipakai provider (Groq, Anthropic) dan form "Add key" di balik Advanced, supaya fungsi lama tidak hilang.
-- Kartu Google masih di bawah halaman Models sampai butir 3.
+- Pane Google: isi kartu lama dipertahankan (judul kartu, tombol "Save client" di dalam kartu, kartu Checklist), tanpa judul dan subjudul pane "Google / Sign-in and Drive…" (pane lain juga tidak punya).
 - Cek "kunci dipakai bersama" hanya melihat provider: kunci yang juga dirujuk server MCP ikut terhapus saat provider dihapus.
 
