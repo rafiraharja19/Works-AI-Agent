@@ -1,6 +1,6 @@
-/** Tab Bots (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; halaman Bot satu halaman panjang. */
+/** Halaman Bot (35.7, mockup Layar 3): nilai efektif dari `bot_policy`, tanda diwarisi/ditimpa, Reset; satu halaman panjang. */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { FullAccessPill } from "@/components/chat-toolbar-actions";
 import { BotAlerts } from "@/components/settings/bot-alerts";
 import { BotDocs } from "@/components/settings/bot-docs";
@@ -17,7 +17,6 @@ import {
   formatRoleTag,
   formatStyleLabel,
   formatWorkModeLabel,
-  sortBotsBossFirst,
   teamDisplayName,
   useBotDetail,
   useBotTeams,
@@ -25,72 +24,26 @@ import {
   type BotTeamSummary,
   type BotUpdateInput,
   type PolicyField,
-  useTeamBots,
-  type BotPolicyFields,
 } from "@/lib/bot-teams-api";
 import { confirmAction } from "@/lib/confirm";
 
-/** `wanted`: bagian halaman Bot yang dicari lewat Search settings saat belum ada Bot terbuka. */
-type Props = { team: BotTeamSummary; onTeamChange: (teamId: string) => void; onOpenTeam: () => void; wanted?: string | null; onWantedDone?: () => void };
+type Props = {
+  botId: string;
+  team: BotTeamSummary;
+  onMoved: (teamId: string) => void;
+  onArchived: (name: string) => void;
+  onOpenTeam: () => void;
+};
 
-export function BotsSection({ team, onTeamChange, onOpenTeam, wanted, onWantedDone }: Props) {
-  const [botId, setBotId] = useState<string | null>(null);
-  const bots = sortBotsBossFirst(team.bots);
-  const open = bots.find((bot) => bot.id === botId);
-  const detail = useBotDetail(open?.id);
-  useEffect(() => {
-    if (open && wanted) onWantedDone?.();
-  }, [open, wanted, onWantedDone]);
-  // Bot hanya bisa Full access bila Timnya Full access; asal nilai diambil dari server (`policy.fields.work_mode`).
-  const teamFull = team.default_work_mode === "full_access";
-  const listed = useTeamBots(team.id).data;
-  const modeOf = (id: string) => (teamFull ? (listed?.find((bot) => bot.id === id)?.policy?.fields as BotPolicyFields | undefined)?.work_mode : undefined);
-
-  if (!open) {
-    return (
-      <PaneCard title={`Bots in ${teamDisplayName(team)}`}>
-        {bots.length === 0 ? <PaneNote>No bots in this team yet.</PaneNote> : null}
-        {wanted && bots.length > 0 ? (
-          <PaneNote role="status">
-            <span data-bot-pick-hint="">Choose a bot to see its {wanted}.</span>
-          </PaneNote>
-        ) : null}
-        {bots.map((bot) => {
-          const mode = modeOf(bot.id);
-          const note = mode && (mode.source === "overridden" ? `Set on the bot: ${formatWorkModeLabel(mode.value)}` : "Inherited from the team");
-          return (
-            <Row key={bot.id} label={bot.name} description={note ? `${formatRoleTag(bot.role_tag)} · ${note}` : formatRoleTag(bot.role_tag)} icon={<EntityAvatar entity={bot} name={bot.name} />}>
-              {mode?.value === "full_access" ? <FullAccessPill /> : null}
-              {bot.is_boss ? <Badge>Boss</Badge> : null}
-              <Button size={24} variant="secondary" aria-label={`Open ${bot.name}`} onClick={() => setBotId(bot.id)}>
-                Open
-              </Button>
-            </Row>
-          );
-        })}
-      </PaneCard>
-    );
-  }
-
+/** Halaman Bot: satu halaman panjang. Jejak di header menggantikan judul dan tombol kembali. */
+export function BotPage({ botId, team, onMoved, onArchived, onOpenTeam }: Props) {
+  const detail = useBotDetail(botId);
   return (
     <>
-      <div className="mb-3 flex items-center gap-2">
-        <Button size={24} variant="plain" onClick={() => setBotId(null)}>
-          Back to bots
-        </Button>
-        <h2 className="text-headline font-semibold">{open.name}</h2>
-      </div>
       {/* Muat ulang yang gagal tidak mengosongkan halaman yang sudah terisi. */}
       <StaleNotice query={detail} />
       {detail.data ? (
-        <BotSettings
-          key={open.id}
-          data={detail.data}
-          team={team}
-          onMoved={(teamId) => onTeamChange(teamId)}
-          onArchived={() => setBotId(null)}
-          onOpenTeam={onOpenTeam}
-        />
+        <BotSettings key={botId} data={detail.data} team={team} onMoved={onMoved} onArchived={() => onArchived(detail.data.bot.name)} onOpenTeam={onOpenTeam} />
       ) : (
         <PaneQuery query={detail}>{null}</PaneQuery>
       )}
@@ -151,7 +104,7 @@ function BotSettings({
 
   return (
     <>
-      <PaneCard title="Profile">
+      <PaneCard title="Profile" badge={fields?.work_mode.value === "full_access" ? <FullAccessPill /> : null}>
         <Row label="Photo" icon={<EntityAvatar entity={bot} name={bot.name} />}>
           <Button size={24} variant="secondary" aria-label="Change photo" onClick={() => setAvatarOpen(true)}>
             Change

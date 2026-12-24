@@ -112,25 +112,16 @@ async function type(sel, value, commit = true) {
 
 const openPane = async () => {
   await ev(`location.hash = "#/settings?section=teams"`);
-  if (!(await waitFor(`!!${q('[aria-label="Team settings view"]')}`, 30_000))) throw new Error("pane did not load");
+  if (!(await waitFor(`!!(${byText("button", "New team")})`, 30_000))) throw new Error("pane did not load");
 };
 const reload = async () => {
   await page.send("Page.reload", {});
   await sleep(1000);
   await openPane();
 };
-const chooseTeam = async (name) => {
-  const chosen = `${q("#team-name")}?.value === ${JSON.stringify(name)}`;
-  // Sesudah muat ulang daftar Tim bisa belum lengkap saat menu pertama dibuka; ulangi sampai terpilih.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await click(q('[aria-label="Team"]'));
-    if (await waitFor(`!!(${byText('[role="option"]', name)})`, 3000)) await click(byText('[role="option"]', name));
-    else await press("Escape");
-    // Menu yang sedang menutup masih menutupi tombol di bawahnya: tunggu sampai hilang.
-    if (await waitFor(`${chosen} && !document.querySelector("[role=listbox]")`, 8000)) return;
-  }
-  throw new Error(`team not selected: ${name}`);
-};
+/** Baris Team/Bot di halaman Teams & bots, dicari lewat labelnya (avatar ikut di textContent). */
+const row = (name) => `[...document.querySelectorAll("[data-settings-page] .settings-scale button")].find((b) => b.querySelector("span.font-medium")?.textContent === ${JSON.stringify(name)})`;
+const crumb = (name) => byText('nav[aria-label="Breadcrumb"] button', name);
 const SOUL = 'textarea[aria-label="Soul"]';
 const NOTE = 'input[aria-label="New memory"]';
 const DIALOG = '[role="alertdialog"]';
@@ -150,7 +141,7 @@ const overflow = (anchor) => ev(`(() => {
 })()`);
 /** Gulir panel Settings ke judul kartu (atau ke atas bila kosong). */
 const scrollTo = async (title) => {
-  await ev(title ? `(${byText("h2, h3", title)})?.scrollIntoView({ block: "start" })` : `${q('[aria-label="Team settings view"]')}.scrollIntoView({ block: "center" })`);
+  await ev(title ? `(${byText("h2, h3", title)})?.scrollIntoView({ block: "start" })` : `${q(".settings-scale")}.scrollTop = 0`);
   await sleep(250);
 };
 
@@ -183,10 +174,8 @@ try {
   const doc = async (kind) => (await api("GET", `/api/bots/${botId}`)).docs[kind];
   const openDocs = async () => {
     await reload();
-    await chooseTeam("Marketing");
-    await click(byText("button, [role=radio], [role=tab]", "Bots"));
-    await click(q('[aria-label="Open Scribe"]'));
-    await click(byText("button, [role=radio], [role=tab]", "Soul & memory"));
+    await click(row("Marketing"));
+    await click(row("Scribe"));
     await waitFor(`!!${q(SOUL)} && ${has("Sources: You")}`);
   };
   /** Tiga keadaan wajib: terang + gelap 1280, terang 720. */

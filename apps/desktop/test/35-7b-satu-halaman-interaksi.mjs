@@ -107,26 +107,16 @@ async function press(key, modifiers = 0) {
 
 const openPane = async () => {
   await ev(`location.hash = "#/settings?section=teams"`);
-  if (!(await waitFor(`!!${q('[aria-label="Team settings view"]')}`, 90_000))) throw new Error("pane did not load");
+  if (!(await waitFor(`!!(${byText("button", "New team")})`, 90_000))) throw new Error("pane did not load");
 };
 const reload = async () => {
   await page.send("Page.reload", {});
   await sleep(1000);
   await openPane();
 };
-const chooseTeam = async (name) => {
-  const chosen = `${q("#team-name")}?.value === ${JSON.stringify(name)}`;
-  if (await waitFor(chosen, 5000)) return;
-  // Sesudah muat ulang daftar Tim bisa belum lengkap saat menu pertama dibuka; ulangi sampai terpilih.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await click(q('[aria-label="Team"]'));
-    if (await waitFor(`!!(${byText('[role="option"]', name)})`, 3000)) await click(byText('[role="option"]', name));
-    else await press("Escape");
-    // Menu yang sedang menutup masih menutupi tombol di bawahnya: tunggu sampai hilang.
-    if (await waitFor(`${chosen} && !document.querySelector("[role=listbox]")`, 8000)) return;
-  }
-  throw new Error(`team not selected: ${name}; ` + (await ev(`JSON.stringify({ hash: location.hash, value: document.querySelector("#team-name")?.value ?? null, id: document.querySelector("input")?.id, listbox: document.querySelector("[role=listbox]")?.outerHTML.slice(0, 400), inputs: [...document.querySelectorAll("input")].map((i) => i.id + "=" + i.value).slice(0, 8) })`)));
-};
+/** Baris Team/Bot di halaman Teams & bots, dicari lewat labelnya (avatar ikut di textContent). */
+const row = (name) => `[...document.querySelectorAll("[data-settings-page] .settings-scale button")].find((b) => b.querySelector("span.font-medium")?.textContent === ${JSON.stringify(name)})`;
+const crumb = (name) => byText('nav[aria-label="Breadcrumb"] button', name);
 const setTheme = async (theme) => {
   await ev(`(() => { localStorage.setItem("works.theme", ${JSON.stringify(theme)}); document.documentElement.dataset.theme = ${JSON.stringify(theme)}; window.works?.desktop?.setTheme?.(${JSON.stringify(theme)}); })()`);
   await sleep(300);
@@ -175,9 +165,9 @@ try {
   for (let i = 1; i <= notes.length; i += 1) await putDoc("memory", notes.slice(0, i).join("\n"), "Added 1 memory");
 
   const openBot = async () => {
-    await chooseTeam("Marketing");
-    await click(byText("button, [role=radio], [role=tab]", "Bots"));
-    await click(q('[aria-label="Open Scribe"]'));
+    await openPane();
+    await click(row("Marketing"));
+    await click(row("Scribe"));
     await waitFor(`!!${card("History")} && !!${q('[aria-label="Restore Memory version 10"]')}`);
   };
   const fresh = async () => {
@@ -260,11 +250,12 @@ try {
   await click(byText("button", "Retry"));
   check("Retry clears the notice", await waitFor(`!${has("Could not refresh")}`));
 
-  // Ke daftar Bot lalu kembali.
-  await click(byText("button", "Back to bots"));
-  await click(q('[aria-label="Open Scribe"]'));
-  await waitFor(`!!${q('textarea[aria-label="Soul"]')}`);
-  check("draft survives leaving the bot page", (await soulValue()) === "Unsaved soul draft", await soulValue());
+  // Keluar dari halaman Bot dengan draf belum tersimpan: ditanya dulu (N-9).
+  const dialog = '[role="alertdialog"]';
+  await click(crumb("Marketing"));
+  check("leaving with a draft asks first", await waitFor(`!!${q(dialog)}`));
+  await click(byText(`${dialog} button`, "Cancel"));
+  check("Cancel stays and keeps the draft", (await waitFor(`!${q(dialog)}`)) && (await soulValue()) === "Unsaved soul draft", await soulValue());
 
   // Konflik: dokumen berubah di server selagi draf terbuka.
   await putDoc("soul", "Changed from chat.", "Soul edited");
@@ -288,7 +279,7 @@ try {
   }
   check("draft survives searching", (await soulValue()) === "Unsaved soul draft", await soulValue());
 
-  // Pencarian tanpa Bot terbuka (dari daftar Bot, tab Team, dan pane lain): daftar Bot + petunjuk.
+  // Pencarian tanpa Bot terbuka (dari daftar, halaman Team, dan pane lain): baris Bot + petunjuk.
   const search = async (title) => {
     await click(q('[aria-label="Search settings"]'));
     await setValue('[aria-label="Search settings"]', title);
@@ -296,33 +287,24 @@ try {
   };
   for (const [from, title] of [["list", "Soul"], ["team", "Memory"], ["pane", "History"], ["pane", "Notifications"]]) {
     if (from === "pane") await ev(`location.hash = "#/settings?section=chat"`);
-    else {
-      await click(byText("button", "Back to bots"));
-      if (from === "team") await click(byText("button, [role=radio], [role=tab]", "Team"));
-    }
+    else await click(crumb(from === "list" ? "Teams & bots" : "Marketing"));
+    // Draf Soul dari atas dibuang di putaran pertama.
+    if (from === "list") await click(byText('[role="alertdialog"] button', "Discard"));
     await sleep(300);
     await search(title);
     const hint = `Choose a bot to see its ${title}.`;
     const ok = await waitFor(`!!${q("[data-bot-pick-hint]")} && ${has(hint)} && document.activeElement === ${q("[data-bot-pick-hint]")}?.closest("section")`, 8000);
     check(`search "${title}" from ${from} without a bot: list with hint`, ok, await ev(`document.activeElement?.textContent?.slice(0, 80)`));
     if (title === "Soul") await shot("petunjuk-pilih-bot-light-1280");
-    // Dari pane lain pilihan Team kembali ke yang pertama (perilaku lama pemilih Team).
-    if (from === "pane") {
-      // `chooseTeam` membaca nama Team dari tab Team.
-      await click(byText("button, [role=radio], [role=tab]", "Team"));
-      await chooseTeam("Marketing");
-      await click(byText("button, [role=radio], [role=tab]", "Bots"));
-    }
-    await click(q('[aria-label="Open Scribe"]'));
+    await click(row("Scribe"));
     await waitFor(`!!${q('textarea[aria-label="Soul"]')}`);
   }
 
   // History gagal dimuat: bagian lain tetap tampil.
   await page.send("Network.setBlockedURLs", { urls: [`*api/bots/${botId}/history`] });
   await reload();
-  await chooseTeam("Marketing");
-  await click(byText("button, [role=radio], [role=tab]", "Bots"));
-  await click(q('[aria-label="Open Scribe"]'));
+  await click(row("Marketing"));
+  await click(row("Scribe"));
   await waitFor(`!!${card("History")}?.querySelector("[role=alert]")`, 15_000);
   await sleep(1500);
   check("failed history leaves the other sections", (await sectionTitles()).length === want.length && (await soulValue()) === "Changed from chat.", await sectionTitles());

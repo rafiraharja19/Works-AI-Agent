@@ -113,27 +113,23 @@ async function type(sel, value, commit = true) {
 
 const openPane = async () => {
   await ev(`location.hash = "#/settings?section=teams"`);
-  if (!(await waitFor(`!!${q('[aria-label="Team settings view"]')}`, 30_000))) throw new Error("pane did not load");
+  if (!(await waitFor(`!!(${byText("button", "New team")})`, 30_000))) throw new Error("pane did not load");
 };
 const reload = async () => {
   await page.send("Page.reload", {});
   await sleep(1000);
   await openPane();
 };
-const chooseTeam = async (name) => {
-  const chosen = `${q("#team-name")}?.value === ${JSON.stringify(name)}`;
-  // Sesudah muat ulang daftar Tim bisa belum lengkap saat menu pertama dibuka; ulangi sampai terpilih.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await click(q('[aria-label="Team"]'));
-    if (await waitFor(`!!(${byText('[role="option"]', name)})`, 3000)) await click(byText('[role="option"]', name));
-    else await press("Escape");
-    if (await waitFor(chosen, 3000)) return;
-  }
-  throw new Error(`team not selected: ${name}`);
+/** Baris Team/Bot di halaman Teams & bots, dicari lewat labelnya (avatar ikut di textContent). */
+const row = (name) => `[...document.querySelectorAll("[data-settings-page] .settings-scale button")].find((b) => b.querySelector("span.font-medium")?.textContent === ${JSON.stringify(name)})`;
+const crumb = (name) => byText('nav[aria-label="Breadcrumb"] button', name);
+const openTeam = async () => {
+  await openPane();
+  await click(row("Marketing"));
+  if (!(await waitFor(`${q("#team-name")}?.value === "Marketing"`))) throw new Error("team page did not load");
 };
 const openBot = async () => {
-  await click(byText("button, [role=radio], [role=tab]", "Bots"));
-  await click(q('[aria-label="Open Scribe"]'));
+  await click(row("Scribe"));
   await waitFor(`!!${q("#bot-budget")}`);
 };
 const setTheme = async (theme) => {
@@ -152,7 +148,7 @@ const overflow = (anchor) => ev(`(() => {
 })()`);
 /** Gulir panel Settings ke judul kartu (atau ke atas bila kosong). */
 const scrollTo = async (title) => {
-  await ev(title ? `(${byText("h2, h3", title)})?.scrollIntoView({ block: "start" })` : `${q('[aria-label="Team settings view"]')}.scrollIntoView({ block: "center" })`);
+  await ev(title ? `(${byText("h2, h3", title)})?.scrollIntoView({ block: "start" })` : `${q(".settings-scale")}.scrollTop = 0`);
   await sleep(250);
 };
 
@@ -184,7 +180,7 @@ try {
   await api("POST", "/api/bots", { team_id: teamId, slug: "scribe", name: "Scribe", role_tag: "writer" });
 
   await reload();
-  await chooseTeam("Marketing");
+  await openTeam();
   check("team pane loads", await waitFor(has("Defaults for bots")));
 
   // Ubah nilai Team, muat ulang, tetap.
@@ -194,7 +190,7 @@ try {
   await click(q('[aria-label="Mute this team"]'));
   await sleep(500);
   await reload();
-  await chooseTeam("Marketing");
+  await openTeam();
   check("team description persists", await waitFor(`${q("#team-description")}?.value === "Launch campaigns."`));
   check("team budget persists", await waitFor(`${q("#team-budget")}?.value === "10"`));
   check("mute persists", await waitFor(`${q('[aria-label="Mute this team"]')}?.getAttribute("aria-checked") === "true"`));
@@ -228,7 +224,7 @@ try {
   await type("#bot-budget", "5");
   check("override shows source and Reset", await waitFor(`${has("Overridden · team: $10")} && !!${q('[aria-label="Reset budget"]')}`));
   await reload();
-  await chooseTeam("Marketing");
+  await openTeam();
   await openBot();
   check("bot override persists", await waitFor(`${q("#bot-budget")}?.value === "5"`));
 
@@ -257,15 +253,15 @@ try {
   await click(q('[aria-label="Reset budget"]'));
   check("Reset returns to inherited", await waitFor(`!${q('[aria-label="Reset budget"]')} && ${has("In effect: $10")} && ${q("#bot-budget")}.value === ""`));
   await reload();
-  await chooseTeam("Marketing");
+  await openTeam();
   await openBot();
   check("Reset persists", await waitFor(`${q("#bot-budget")}?.value === "" && ${has("In effect: $10")}`));
 
-  // Tanpa overflow pada ukuran uji, kedua tab.
+  // Tanpa overflow pada ukuran uji, halaman Bot dan Team.
   for (const [width, height] of [[1280, 800], [720, 800], [720, 600]]) {
     await viewport(width, height);
     const bot = await overflow("#bot-budget");
-    await click(byText("button, [role=radio], [role=tab]", "Team"));
+    await click(crumb("Marketing"));
     await waitFor(`!!${q("#team-name")}`);
     const teamSize = await overflow("#team-name");
     check(`no horizontal overflow ${width}x${height}`, [bot, teamSize].every((o) => o.doc <= 0 && o.pane <= 0), { bot, teamSize });

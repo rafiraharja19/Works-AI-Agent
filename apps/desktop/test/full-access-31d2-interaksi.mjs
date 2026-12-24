@@ -201,20 +201,22 @@ try {
         await snap(tag("lowered"));
       });
 
+      // Baris Team/Bot dicari lewat labelnya (avatar ikut di textContent).
+      const row = (name) => `[...document.querySelectorAll("[data-settings-page] .settings-scale button")].find((b) => b.querySelector("span.font-medium")?.textContent.startsWith(${JSON.stringify(name)}))`;
+
       await step(tag("team"), async () => {
-        await go("#/settings?section=teams", '[aria-label="Team"]', teamId);
-        await click(q('[aria-label="Team"]'), "pilih Team");
-        await click(byText('[role="option"]', "Ops"), "Team Ops");
+        await go(`#/settings?section=teams&team=${teamId}`, "#team-name", teamId);
         await waitFor(() => has(BADGE), "lencana Team", 8_000);
         await ev(`[...document.querySelectorAll("p, span, div")].filter((el) => !el.children.length && el.textContent.startsWith("Bots in this team never ask")).at(0)?.scrollIntoView({ block: "center" })`);
         await sleep(500);
         await expectText(tag("team"), "Bots in this team never ask before acting, including scheduled runs.");
         await snap(tag("team"));
-        await click(byText('[role="radio"], [role="tab"], button', "Bots"), "tab Bots");
         await expectText(tag("bots"), "Inherited from the team");
         await expectText(tag("bots"), "Set on the bot: Manual");
+        await ev(`${row("Builder")}?.scrollIntoView({ block: "center" })`);
+        await sleep(500);
         await snap(tag("bots"));
-        await click(q('button[aria-label="Open Builder"]'), "buka Builder");
+        await click(row("Builder"), "buka Builder");
         await expectText(tag("bot-settings"), "Full access does not widen folders.");
         await ev(`[...document.querySelectorAll("p, span, div")].filter((el) => !el.children.length && el.textContent.startsWith("Never asks before acting")).at(0)?.scrollIntoView({ block: "center" })`);
         await sleep(500);
@@ -222,11 +224,8 @@ try {
       });
 
       await step(tag("bot-under-manual"), async () => {
-        await go("#/settings?section=teams", '[aria-label="Team"]');
-        await click(q('[aria-label="Team"]'), "pilih Team");
-        await click(byText('[role="option"]', "General"), "Team General");
-        await click(byText('[role="radio"], [role="tab"], button', "Bots"), "tab Bots");
-        await click(`document.querySelector('button[aria-label^="Open Boss"]')`, "buka Boss");
+        await go("#/settings?section=teams&team=umum", "#team-name");
+        await click(row("Boss"), "buka Boss");
         await expectText(tag("bot-under-manual"), "A bot can never go above its team (Manual).");
         await ev(`[...document.querySelectorAll("p, span, div")].filter((el) => !el.children.length && el.textContent.startsWith("A bot can never go above")).at(0)?.scrollIntoView({ block: "center" })`);
         await sleep(500);

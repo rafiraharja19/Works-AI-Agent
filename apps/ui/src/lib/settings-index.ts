@@ -8,7 +8,8 @@ import { createContext } from "react";
 
 export type SettingsEntryKind = "pane" | "card" | "option";
 /** `segment`: segmen di dalam pane (Models & keys: pm | roles | keys) yang harus dibuka sebelum target dicari. */
-export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string };
+/** `page`: pane Teams saja; halaman tempat kartunya tampil (halaman Team atau halaman Bot). */
+export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string; page?: "team" | "bot" };
 export type SettingsPaneInfo = { id: string; label: string };
 
 /** Berkas sumber pane (selain `*-section.tsx` pane itu sendiri) → id pane tempat kartunya tampil. */
@@ -90,7 +91,8 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
         if (seen.has(key)) continue;
         seen.add(key);
         const segment = segmentOf(file, label);
-        entries.push(segment ? { kind, paneId, label, segment } : { kind, paneId, label });
+        const page = paneId !== "teams" ? undefined : file === "team-section" ? "team" : "bot";
+        entries.push({ kind, paneId, label, ...(segment && { segment }), ...(page && { page }) });
       }
     }
   }
@@ -123,9 +125,8 @@ export function splitMatch(label: string, query: string): { text: string; hit: b
   ].filter((part) => part.text);
 }
 
-/** Kartu yang hanya ada di halaman Bot (pane Teams): tanpa Bot terbuka, pencarian berhenti di daftar Bot. */
-export const BOT_PAGE_SECTIONS: readonly string[] = ["Soul", "Memory", "Notifications", "History"];
-export const isBotPageTarget = (entry: SettingsEntry) => entry.paneId === "teams" && entry.kind === "card" && BOT_PAGE_SECTIONS.includes(entry.label);
+/** Target di halaman Bot: tanpa Bot terbuka, pencarian berhenti di daftar Bot. */
+export const isBotPageTarget = (entry: SettingsEntry) => entry.page === "bot";
 /** Target pencarian yang sedang dituju, untuk pane yang harus membuka sesuatu lebih dulu. */
 export const SettingsTargetContext = createContext<SettingsEntry | null>(null);
 

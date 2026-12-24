@@ -6,6 +6,9 @@ import { BotDocs } from "@/components/settings/bot-docs";
 import { ApiError } from "@/lib/api";
 import { botTeamsApi, type BotRecord } from "@/lib/bot-teams-api";
 
+// Penahan navigasi butuh router; perilakunya diuji di routes/settings-teams-nav.test.tsx.
+vi.mock("@tanstack/react-router", async (original) => ({ ...(await original<object>()), useBlocker: () => undefined }));
+
 const bot = { id: "b1", name: "Scout" } as BotRecord;
 const docs = { soul: { content: "Old soul", version: 2 }, memory: { content: "alpha\nbeta", version: 3 } };
 const stale = () => new ApiError("http", "Doc version conflict.", 409, "doc_version_conflict");
