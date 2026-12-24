@@ -40,7 +40,7 @@ async function openMenu(name: string) {
   fireEvent.keyDown(trigger, { key: "Enter" });
 }
 const pickItem = async (name: string) => fireEvent.click(await screen.findByRole("menuitem", { name }));
-/** Klik baris profil supaya terbuka (satu baris terbuka sekaligus). */
+/** Klik baris profil: rinciannya terbuka sebagai halaman berjejak. */
 const openRow = async (name: string) => fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
 
 const openAdvanced = async () => fireEvent.click(await screen.findByRole("button", { name: "Advanced" }));
@@ -189,8 +189,7 @@ describe("Subagents: suggested profiles", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const calls = stubBackend({ ...base([]), "POST /api/subagents/proposals-reset-dismissed": { cleared: 2 } });
     renderWithApp(<SubagentsSection />);
-    await openMenu("More actions");
-    await pickItem("Forget dismissed suggestions…");
+    fireEvent.click(await screen.findByRole("button", { name: "Forget" }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(confirm.mock.calls[0]?.[0]).toMatch(/Forget dismissed suggestions\?/);
     expect(calls.some((call) => call.key === "POST /api/subagents/proposals-reset-dismissed")).toBe(false);
@@ -198,42 +197,36 @@ describe("Subagents: suggested profiles", () => {
 });
 describe("Subagents: per-profile switch", () => {
   const second = () => profile({ id: "analis-kode", name: "Code analyst", builtin: false, enabled: false });
+  const two = { ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] } };
 
-  it("shows the count, dims turned-off rows to 70% and filters Active/All", async () => {
-    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] } });
+  it("tags a turned-off profile in the list and keeps the switch on its own page", async () => {
+    stubBackend(two);
     renderWithApp(<SubagentsSection />);
-    await screen.findByText("2 profiles");
-    const off = screen.getByRole("switch", { name: /Code analyst: turned on/ });
-    expect(off.getAttribute("aria-checked")).toBe("false");
-    expect(off.className).toContain("opacity-70"); // keputusan pemilik (A): sakelar, avatar, nama 70%
-    expect(screen.getByText("Code analyst").className).toContain("opacity-70");
-    expect(within(off.closest("[data-profile-row]") as HTMLElement).getByText(/Default model/).className).not.toContain("opacity-70"); // teks abu penuh
-    expect(screen.getByRole("switch", { name: /Researcher: turned on/ }).className).not.toContain("opacity-70");
-    fireEvent.click(screen.getByRole("radio", { name: "Active" }));
-    await waitFor(() => expect(screen.queryByRole("switch", { name: /Code analyst: turned on/ })).toBeNull());
-    expect(screen.getByText("1 of 2")).toBeTruthy();
-    expect(screen.getByRole("switch", { name: /Researcher: turned on/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "All" }));
-    expect(await screen.findByRole("switch", { name: /Code analyst: turned on/ })).toBeTruthy();
+    const row = await screen.findByRole("button", { name: /^Code analyst/ });
+    expect(within(row).getByText("Off")).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: /turned on/ })).toBeNull();
+    fireEvent.click(row);
+    expect((await screen.findByRole("switch", { name: /Code analyst: turned on/ })).getAttribute("aria-checked")).toBe("false");
   });
 
   it("turns a profile on with one click, without a Save step", async () => {
-    const calls = stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] }, "PATCH /api/subagents/profiles/analis-kode": { ...second(), enabled: true } });
+    const calls = stubBackend({ ...two, "PATCH /api/subagents/profiles/analis-kode": { ...second(), enabled: true } });
     renderWithApp(<SubagentsSection />);
+    await openRow("Code analyst");
     fireEvent.click(await screen.findByRole("switch", { name: /Code analyst: turned on/ }));
     await waitFor(() => expect(calls.find((call) => call.key === "PATCH /api/subagents/profiles/analis-kode")?.body).toEqual({ enabled: true }));
   });
 
   it("does not let the default profile be turned off and offers only active profiles as default", async () => {
-    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second()] } });
+    stubBackend(two);
     renderWithApp(<SubagentsSection />);
-    const toggle = (await screen.findByRole("switch", { name: /Researcher: turned on/ })) as HTMLButtonElement;
-    expect(toggle.disabled).toBe(true);
-    expect(screen.getByText("Default")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("combobox", { name: "Default profile" }));
     const options = within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
     expect(options).toEqual(["Researcher"]); // analis-kode mati: tidak ditawarkan sebagai default
+    cleanup();
+    renderWithApp(<SubagentsSection />);
+    await openRow("Researcher");
+    expect(((await screen.findByRole("switch", { name: /Researcher: turned on/ })) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 describe("Subagents: import profiles", () => {
@@ -300,68 +293,79 @@ describe("Subagents: 22.U-sa-1 frame and list", () => {
   const third = () => profile({ id: "penulis", name: "Writer", description: "Writes mail.", builtin: false, enabled: false, tools: [] });
   const three = { ...BASE, "GET /api/subagents/profiles": { profiles: [profile(), second(), third()] }, "GET /api/subagents/proposals": { proposals: [], max_open: 3 } };
 
-  it("shows one line per profile with model and tool count, no ids, one primary button", async () => {
+  it("shows one line per profile with model and tool count, no ids, no view segment", async () => {
     stubBackend(three);
     renderWithApp(<SubagentsSection />);
-    await screen.findByText("3 profiles");
-    expect(screen.getByText("Default model · 1 tool")).toBeTruthy();
+    expect(await screen.findByText("Default model · 1 tool")).toBeTruthy();
     expect(screen.getByText("claude-haiku-5-5 · 2 tools")).toBeTruthy();
     expect(screen.getByText("Default model · no tools")).toBeTruthy();
     expect(screen.queryByText("peneliti")).toBeNull();
     expect(screen.queryByText("Researches.")).toBeNull(); // deskripsi hanya di form
     expect(screen.getByRole("img", { name: "Risky tool mix" }).querySelector("svg")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("⚠");
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^More actions for/ })).toBeNull(); // ⋯ baris hanya di baris terbuka
-    expect(screen.getAllByRole("button").filter((b) => b.getAttribute("data-variant") === "primary")).toHaveLength(1);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    for (const title of ["Profiles", "How they run", "More"]) expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Let Works use subagents" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Restore" })).toBeTruthy();
+    expect(screen.queryByRole("searchbox", { name: "Search profiles" })).toBeNull(); // hanya untuk daftar panjang
   });
 
-  it("opens one row at a time with the form under it and a row menu", async () => {
+  it("opens a profile as its own page with the form and the profile actions", async () => {
     stubBackend(three);
-    renderWithApp(<SubagentsSection />);
-    await openRow("Researcher");
-    expect(await screen.findByLabelText("Name")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "More actions for Researcher" })).toBeTruthy();
+    const { router } = renderWithApp(<SubagentsSection />);
     await openRow("Code analyst");
-    await waitFor(() => expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Code analyst"));
-    expect(screen.getAllByLabelText("Name")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "More actions for Researcher" })).toBeNull();
-    await openMenu("More actions for Code analyst");
-    expect(await screen.findByRole("menuitem", { name: "Make default" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "Duplicate…" })).toBeTruthy();
-    expect(screen.getByRole("menuitem", { name: "Delete…" })).toBeTruthy();
+    expect(((await screen.findByLabelText("Name")) as HTMLInputElement).value).toBe("Code analyst");
+    expect(router.state.location.search).toMatchObject({ section: "subagents", profile: "analis-kode" });
+    expect(screen.queryByRole("heading", { name: "How they run" })).toBeNull();
+    for (const name of [/^Make default/, /^Duplicate profile/]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("heading", { name: "How they run" })).toBeTruthy();
+  });
+
+  it("goes back to the list when the address names a profile that is gone", async () => {
+    stubBackend(three);
+    const { router } = renderWithApp(<SubagentsSection />, "/settings?section=subagents&profile=hilang");
+    expect(await screen.findByRole("heading", { name: "How they run" })).toBeTruthy();
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("profile"));
   });
 
   it("Make default saves the settings with the new default profile", async () => {
     const calls = stubBackend({ ...three, "PUT /api/subagents/settings": settings });
     renderWithApp(<SubagentsSection />);
     await openRow("Code analyst");
-    await openMenu("More actions for Code analyst");
-    await pickItem("Make default");
+    fireEvent.click(await screen.findByRole("button", { name: /^Make default/ }));
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/subagents/settings")).toBe(true));
     expect(calls.find((call) => call.key === "PUT /api/subagents/settings")?.body).toMatchObject({ default_profile: "analis-kode", enabled: true });
   });
 
-  it("searches by name and description, shows the filtered count and a no-results state with Clear search", async () => {
-    stubBackend(three);
+  const many = () => [profile(), second(), third(), ...[1, 2, 3].map((n) => profile({ id: `p${n}`, name: `Helper ${n}`, description: "", builtin: false, enabled: false }))];
+
+  it("shows five profiles first, then all of them", async () => {
+    stubBackend({ ...three, "GET /api/subagents/profiles": { profiles: many() } });
     renderWithApp(<SubagentsSection />);
-    await screen.findByText("3 profiles");
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search profiles" }), { target: { value: "mail" } });
-    await screen.findByText("1 of 3");
-    expect(screen.getByRole("switch", { name: /Writer: turned on/ })).toBeTruthy();
-    expect(screen.queryByRole("switch", { name: /Code analyst: turned on/ })).toBeNull();
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search profiles" }), { target: { value: "invoice" } });
-    expect(await screen.findByText("No profiles match “invoice”.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
-    await screen.findByText("3 profiles");
+    await screen.findByRole("button", { name: /^Helper 2/ });
+    expect(screen.queryByRole("button", { name: /^Helper 3/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 6" }));
+    expect(screen.getByRole("button", { name: /^Helper 3/ })).toBeTruthy();
   });
 
-  it("says so when no profile is active", async () => {
-    stubBackend({ ...BASE, "GET /api/subagents/profiles": { profiles: [profile({ enabled: false })] }, "GET /api/subagents/proposals": { proposals: [], max_open: 3 } });
+  it("searches a long list and filters Active with a menu, with a no-results state", async () => {
+    stubBackend({ ...three, "GET /api/subagents/profiles": { profiles: many() } });
     renderWithApp(<SubagentsSection />);
-    await screen.findByText("1 profile");
-    fireEvent.click(screen.getByRole("radio", { name: "Active" }));
-    expect(await screen.findByText("No active profiles. Turn one on to offer it to Works.")).toBeTruthy();
+    const search = await screen.findByRole("searchbox", { name: "Search profiles" });
+    fireEvent.change(search, { target: { value: "mail" } });
+    await screen.findByText("1 of 6");
+    expect(screen.getByRole("button", { name: /^Writer/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Code analyst/ })).toBeNull();
+    fireEvent.change(search, { target: { value: "invoice" } });
+    expect(await screen.findByText("No profiles match “invoice”.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Show profiles" }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Active" }));
+    await screen.findByText("2 of 6");
+    expect(screen.queryByRole("button", { name: /^Writer/ })).toBeNull();
   });
 
   it("says so when there are no profiles at all and offers a restore", async () => {
@@ -372,14 +376,13 @@ describe("Subagents: 22.U-sa-1 frame and list", () => {
     expect(screen.queryByRole("searchbox", { name: "Search profiles" })).toBeNull();
   });
 
-  it("New profile opens the form at the top of the list", async () => {
+  it("New profile opens its own page", async () => {
     stubBackend(three);
     renderWithApp(<SubagentsSection />);
     fireEvent.click(await screen.findByRole("button", { name: "New profile" }));
-    expect(await screen.findByRole("button", { name: "Create profile" })).toBeTruthy();
-    const first = document.querySelector("[data-profile-row]");
-    const form = document.querySelector("form");
-    expect(form && first && (form.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    const create = await screen.findByRole("button", { name: "Create profile" });
+    expect(create.getAttribute("data-variant")).toBe("primary");
+    expect(screen.queryByRole("heading", { name: "How they run" })).toBeNull();
   });
 
   it("when subagents are off, Profiles shows a notice with Turn on", async () => {
@@ -393,7 +396,6 @@ describe("Subagents: 22.U-sa-1 frame and list", () => {
   it("when subagents are off, Settings disables the other rows instead of hiding them", async () => {
     stubBackend({ ...three, "GET /api/subagents/settings": { ...settings, enabled: false } });
     renderWithApp(<SubagentsSection />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Settings" }));
     expect(((await screen.findByRole("button", { name: "Advanced" })) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText("Run in parallel") as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByRole("switch", { name: "Let Works use subagents" }).getAttribute("aria-checked")).toBe("false");
@@ -404,21 +406,22 @@ describe("Subagents: 22.U-sa-2 form basics and Advanced", () => {
   const risky = () => profile({ id: "triase", name: "Inbox triage", builtin: false, tools: ["read_file", "web_search"], warnings: [{ code: "read_and_outbound", message: "It can read files and use the web." }] });
   const clean = { ...BASE, "GET /api/subagents/profiles": { profiles: [profile({ id: "peneliti", name: "Web researcher" }), profile({ id: "peneliti-lokal", name: "Local researcher", tools: ["read_file"] })] }, "GET /api/subagents/proposals": { proposals: [], max_open: 3 } };
 
-  it("shows only Name, Description, Instruction, Model and Tools until Advanced is opened", async () => {
+  it("shows the profile fields and the Limits group, with ID, icon and skills behind Advanced", async () => {
     stubBackend(clean);
     renderWithApp(<SubagentsSection />);
     await openRow("Web researcher");
     for (const label of ["Name", "Description", "Model"]) expect(await screen.findByLabelText(label)).toBeTruthy();
     expect(screen.getByLabelText(/^Instruction/)).toBeTruthy();
     expect(screen.getByText("Tools")).toBeTruthy();
-    for (const hidden of [/^Time limit/, /^Steps/, /^Result length/, /^ID/]) expect(screen.queryByLabelText(hidden)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Limits" })).toBeTruthy();
+    for (const shown of [/^Time limit/, /^Steps/, /^Result length/]) expect(screen.getByLabelText(shown)).toBeTruthy();
+    expect(screen.queryByLabelText(/^ID/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Change icon" })).toBeNull();
     expect(screen.queryByText("Skills")).toBeNull();
     const toggle = screen.getByRole("button", { name: "Advanced" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    for (const shown of [/^Time limit/, /^Steps/, /^Result length/]) expect(screen.getByLabelText(shown)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Change icon" })).toBeTruthy();
     expect(screen.getByText("Skills")).toBeTruthy();
     expect(screen.queryByLabelText(/^ID/)).toBeNull(); // profil yang ada: tanpa ID
@@ -481,35 +484,23 @@ describe("Subagents: 22.U-sa-2 form basics and Advanced", () => {
     const submit = await screen.findByRole("button", { name: "Create turned-off profile" });
     const form = submit.closest("form") as HTMLFormElement;
     expect(form.closest("section")?.getAttribute("aria-label")).toBe("Suggested profiles");
-    expect(within(form).queryByLabelText(/^Time limit/)).toBeNull();
+    expect(within(form).queryByLabelText(/^ID/)).toBeNull();
     fireEvent.click(submit);
     await waitFor(() => expect(calls.find((call) => call.key === "POST /api/subagents/proposals/p1/create")?.body).toMatchObject({ id: "ringkas-email", name: "Email summarizer" }));
     expect(calls.some((call) => call.key.startsWith("PATCH"))).toBe(false); // tidak pernah dinyalakan
   });
 });
 
-describe("Subagents: Settings segment", () => {
+describe("Subagents: How they run", () => {
   const rows = { ...BASE, "GET /api/subagents/profiles": { profiles: [profile()] }, "GET /api/subagents/proposals": { proposals: [], max_open: 3 } };
 
-  it("has no New profile button and hides numeric limits behind Advanced", async () => {
+  it("sits on the same page and hides numeric limits behind Advanced", async () => {
     stubBackend(rows);
     renderWithApp(<SubagentsSection />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Settings" }));
     await screen.findByText("Run in parallel");
-    expect(screen.queryByRole("button", { name: "New profile" })).toBeNull();
     expect(screen.queryByText("Per task")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
     expect(screen.getByText("Per task")).toBeTruthy();
     expect(screen.getByText("Skill text limit")).toBeTruthy();
-  });
-
-  it("remembers the chosen segment for the session", async () => {
-    stubBackend(rows);
-    renderWithApp(<SubagentsSection />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Settings" }));
-    cleanup();
-    renderWithApp(<SubagentsSection />);
-    expect(await screen.findByText("Run in parallel")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Settings" }).getAttribute("aria-checked")).toBe("true");
   });
 });
