@@ -66,31 +66,32 @@ async function click(sel) {
 }
 const byText = (sel, text) => `[...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.textContent.trim() === ${JSON.stringify(text)})`;
 const byStart = (sel, text) => `[...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.textContent.trim().startsWith(${JSON.stringify(text)}))`;
-const radio = (group, label) => `[...document.querySelectorAll('[role=radiogroup][aria-label="${group}"] [role=radio]')].find((e) => e.textContent.trim() === ${JSON.stringify(label)})`;
 const api = (method, path, body) =>
   ev(`(async () => { const r = await fetch(window.works.apiBase + ${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: ${body === undefined ? "undefined" : JSON.stringify(JSON.stringify(body))} }); return r.status; })()`);
 async function go() {
   await ev(`location.hash = "#/settings?section=subagents"`);
   await page.send("Page.reload");
   await waitFor(() => ev(`document.readyState === "complete" && !!document.querySelector("main, aside")`));
-  await waitFor(() => ev(`!!document.querySelector('[role=radiogroup][aria-label="Subagents view"]')`), 15000);
+  await waitFor(() => ev(`!!${card("Profiles")}`), 15000);
   await sleep(900);
 }
-const root = `document.querySelector('[role=radiogroup][aria-label="Subagents view"]').parentElement.parentElement`;
+/** Halaman T5: tanpa segmen; daftar berupa kartu "Profiles", rincian satu halaman per profil. */
+const card = (title) => `[...document.querySelectorAll("section.pane-card")].find((s) => s.querySelector("h2")?.textContent.trim() === ${JSON.stringify(title)})`;
+const rows = `[...(${card("Profiles")}?.querySelectorAll("[data-card-body] .card-row > button") ?? [])]`;
+const rowByName = (name) => `${rows}.find((b) => b.querySelector("span.truncate")?.textContent.trim() === ${JSON.stringify(name)})`;
+const rowNames = () => ev(`${rows}.map((b) => b.querySelector("span.truncate")?.textContent.trim())`);
+const trailBack = `[...document.querySelectorAll("button")].filter((e) => e.textContent.trim() === "Subagents" && e.getBoundingClientRect().width).pop()`;
 const primaries = () => ev(`[...document.querySelectorAll("button")].filter((b) => b.getAttribute("data-variant") === "primary" && b.offsetParent).map((b) => b.textContent.trim())`);
-const hscroll = () => ev(`document.documentElement.scrollWidth > document.documentElement.clientWidth`);
-const controls = () => ev(`(() => { const r = ${root}; const q = 'button:not([aria-expanded]), input, [role=radio], [role=switch], [role=combobox], a[href]'; return [...r.querySelectorAll(q)].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden" && e.getAttribute("aria-hidden") !== "true" && e.closest("[hidden]") === null; }).length; })()`);
-const contentHeight = () => ev(`Math.round(${root}.getBoundingClientRect().height)`);
-const rowNames = () => ev(`[...document.querySelectorAll("[data-profile-row]")].map((r) => r.querySelector("button[aria-expanded]").querySelector("span.truncate")?.textContent.trim())`);
-const openRows = () => ev(`document.querySelectorAll('[data-profile-row][data-open="true"]').length`);
-/** Kontras teks baris mati: nama dan "model · tool" pada opasitas 70% (tabel §2.2: >= 4,5:1). */
+const hscroll = () => ev(`[document.documentElement, document.querySelector(".settings-scale")].some((e) => e.scrollWidth > e.clientWidth + 1)`);
+const shifted = () => ev(`(() => { const a = document.querySelector("div.h-dvh"); return a.scrollHeight > a.clientHeight + 1; })()`);
+const segments = () => ev(`document.querySelectorAll('.settings-scale [role=tablist], [role=radiogroup][aria-label="Subagents view"]').length`);
+/** Kontras teks baris mati (opasitas 70%, tabel §2.2: >= 4,5:1). */
 const dimContrast = () =>
   ev(`(() => {
     const out = [];
-    for (const row of document.querySelectorAll('[data-profile-row]')) {
-      const sw = row.querySelector('[role=switch]');
-      if (!sw || sw.getAttribute('aria-checked') === 'true') continue;
-      for (const el of row.querySelectorAll('button[aria-expanded] span')) {
+    for (const row of ${rows}) {
+      if (![...row.querySelectorAll("span")].some((s) => s.textContent.trim() === "Off")) continue;
+      for (const el of row.querySelectorAll("span")) {
         if (el.children.length || !el.textContent.trim()) continue;
         const { fg, bg, opacity } = window.__sweep.effective(el);
         out.push({ text: el.textContent.trim().slice(0, 28), opacity, ratio: Math.round(window.__sweep.ratio(fg, bg) * 100) / 100 });
@@ -106,114 +107,105 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60000);
-    for (const theme of ["light", "dark"]) {
+  for (const theme of ["light", "dark"]) {
     for (const width of [720, 1280, 1920]) {
       const tag = `${theme}-${width}`;
       const r = (report[tag] = {});
       await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
       await ev(`localStorage.setItem("works.theme", ${JSON.stringify(theme)}); sessionStorage.clear()`);
       // keadaan awal: hanya profil bawaan, tanpa usulan, subagen nyala
-      for (const p of ["peneliti-lokal", "pengekstrak-tabel", "penulis-email", "penyiap-rapat", "triase-inbox", "catatan-rilis"]) await api("DELETE", `/api/subagents/profiles/${p}`);
+      for (const p of ["pengekstrak-tabel", "penulis-email", "penyiap-rapat", "triase-inbox", "catatan-rilis"]) await api("DELETE", `/api/subagents/profiles/${p}`);
       await ev(`(async () => { const h = { Authorization: "Bearer " + window.works.token }; const r = await (await fetch(window.works.apiBase + "/api/subagents/proposals", { headers: h })).json(); for (const p of r.proposals) await fetch(window.works.apiBase + "/api/subagents/proposals/" + p.id + "/dismiss", { method: "POST", headers: h }); })()`);
       await api("PUT", "/api/subagents/settings", { enabled: true, default_profile: "peneliti" });
       await go();
       await ev(PAGE_HELPERS);
-      // 3 profil
-      r.segments = await ev(`[...document.querySelectorAll('[role=radiogroup][aria-label="Subagents view"] [role=radio]')].map((e) => e.textContent.trim() + (e.getAttribute("aria-checked") === "true" ? "*" : ""))`);
+      check(r, "tanpa-segmen", (await segments()) === 0);
       r.rows3 = await rowNames();
-      r.controls3 = await controls();
-      r.height3 = await contentHeight();
-      r.primaries3 = await primaries();
-      check(r, "primary-satu", (await primaries()).length === 1);
-      if (width >= 1280) check(r, "tinggi-3-profil<=260", r.height3 <= 260, r.height3);
-      check(r, "kontrol<=9-lebar>=1280", width < 1280 || r.controls3 <= 9, r.controls3);
+      check(r, "3-bawaan", r.rows3.length === 3, r.rows3);
+      check(r, "primary-satu", JSON.stringify(await primaries()) === JSON.stringify(["New profile"]), await primaries());
       check(r, "tanpa-hscroll", !(await hscroll()));
       await shot(`3-profil-${tag}`);
-      // baris terbuka: satu sekaligus
-      await click(byStart("[data-profile-row] button[aria-expanded]", "Summarizer"));
-      await shot(`baris-terbuka-${tag}`);
-      await click(byStart("[data-profile-row] button[aria-expanded]", "Researcher"));
-      check(r, "satu-baris-terbuka", (await openRows()) === 1);
-      await click(`document.querySelector('button[aria-label^="More actions for"]')`);
-      r.rowMenu = await ev(`[...document.querySelectorAll('[role=menuitem]')].map((m) => m.textContent.trim())`);
-      check(r, "menu-baris", JSON.stringify(r.rowMenu) === JSON.stringify(["Make default", "Duplicate…", "Delete…"]), r.rowMenu);
-      await shot(`menu-baris-${tag}`);
-      await key("Escape", { code: "Escape", vk: 27 });
-      await sleep(300);
-      // New profile di puncak daftar
+      // satu profil = satu halaman berjejak; aksi baris lama kini ada di halaman
+      await click(rowByName("Summarizer"));
+      await waitFor(() => ev(`!!document.querySelector("#profile-name")`));
+      check(r, "halaman-profil", await ev(`document.querySelector("#profile-name").value === "Summarizer" && !${card("Profiles")}`));
+      r.profileActions = await ev(`["Make default", "Duplicate profile…", "Delete profile"].filter((t) => document.querySelector(".settings-scale").textContent.includes(t)).length`);
+      check(r, "aksi-profil", r.profileActions === 3, r.profileActions);
+      check(r, "primary-satu-profil", JSON.stringify(await primaries()) === JSON.stringify(["Save changes"]), await primaries());
+      await shot(`halaman-profil-${tag}`);
+      await click(trailBack);
+      check(r, "jejak-kembali", !!(await waitFor(() => ev(`!!${card("Profiles")}`))));
+      // New profile = halaman sendiri
       await click(byText("button", "New profile"));
-      check(r, "form-baru-di-atas", await ev(`(() => { const f = document.querySelector("form"); const row = document.querySelector("[data-profile-row]"); return !!f && !!row && (f.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0; })()`));
+      check(r, "halaman-baru", !!(await waitFor(() => ev(`document.querySelector("#profile-name")?.value === "" && !${card("Profiles")}`))));
       await shot(`profil-baru-${tag}`);
       await click(byText("form button", "Cancel"));
-      // menu pane
-      await click(`document.querySelector('button[aria-label="More actions"]')`);
-      r.paneMenu = await ev(`[...document.querySelectorAll('[role=menuitem]')].map((m) => m.textContent.trim())`);
-      check(r, "menu-pane", r.paneMenu.length === 3, r.paneMenu);
-      await shot(`menu-pane-${tag}`);
-      await key("Escape", { code: "Escape", vk: 27 });
-      await sleep(300);
-      // cari tanpa hasil + hitungan
+      await waitFor(() => ev(`!!${card("Profiles")}`));
+      r.more = await ev(`["Import profiles", "Restore built-in profiles", "Forget dismissed suggestions"].filter((t) => ${card("More")}?.textContent.includes(t)).length`);
+      check(r, "kartu-more", r.more === 3, r.more);
+      // 8 profil + satu mati + satu berisiko
+      seed("more");
+      await go();
+      await ev(PAGE_HELPERS);
+      r.rows8 = (await rowNames()).length;
+      check(r, "5-ditampilkan", r.rows8 === 5, r.rows8);
+      check(r, "show-all-8", await ev(`!!${byText("button", "Show all 8")}`));
+      r.risky = await ev(`${rows}.filter((b) => b.querySelector('[role=img][aria-label="Risky tool mix"]')).length`);
+      check(r, "tanda-risky", r.risky >= 1, r.risky);
+      r.dimContrast = await dimContrast();
+      check(r, "kontras-baris-mati>=4.5", r.dimContrast.length > 0 && r.dimContrast.every((x) => x.ratio >= 4.5), r.dimContrast);
       await click(`document.querySelector('input[aria-label="Search profiles"]')`);
       await page.send("Input.insertText", { text: "invoice" });
       await sleep(400);
       check(r, "cari-kosong", await ev(`/No profiles match/.test(document.body.innerText)`));
       await shot(`cari-kosong-${tag}`);
       await click(byText("button", "Clear search"));
-      // tidak ada yang aktif: matikan lewat filter tidak mungkin tanpa mengubah data; cek filter Active saja
-      await click(radio("Show profiles", "Active"));
-      r.activeCount = await ev(`document.querySelector('[role=status]')?.textContent.trim()`);
-      await click(radio("Show profiles", "All"));
-      // 8 profil + satu mati + satu berisiko
-      seed("more");
-      await go();
-      await ev(PAGE_HELPERS);
-      r.rows8 = (await rowNames()).length;
-      r.height8 = await contentHeight();
-      check(r, "7-profil", r.rows8 === 7, r.rows8); // 2 bawaan (Researcher belum dipecah) + 5 seed
-      r.risky = await ev(`document.querySelectorAll('[data-profile-row] [role=img][aria-label="Risky tool mix"]').length`);
-      r.dimContrast = await dimContrast();
-      check(r, "kontras-baris-mati>=4.5", r.dimContrast.length > 0 && r.dimContrast.every((x) => x.ratio >= 4.5), r.dimContrast);
+      await click(`document.querySelector('[aria-label="Show profiles"]')`);
+      await click(byText("[role=option]", "Active"));
+      r.active = (await rowNames()).length;
+      check(r, "filter-aktif", r.active === 7, r.active);
+      await click(`document.querySelector('[aria-label="Show profiles"]')`);
+      await click(byText("[role=option]", "All"));
+      await click(byText("button", "Show all 8"));
+      check(r, "8-profil", (await rowNames()).length === 8, await rowNames());
       await shot(`8-profil-${tag}`);
       // usulan
       seed("sugg", `${theme[0]}${width}`);
       await go();
       await ev(PAGE_HELPERS);
       check(r, "strip-usulan", await ev(`!!document.querySelector('section[aria-label="Suggested profiles"]')`));
-      r.suggHeight = await contentHeight();
       await shot(`usulan-${tag}`);
       await click(`document.querySelector('section[aria-label="Suggested profiles"] button[aria-label^="More actions for"]')`);
       r.suggMenu = await ev(`[...document.querySelectorAll('[role=menuitem]')].map((m) => m.textContent.trim())`);
-      await shot(`menu-usulan-${tag}`);
+      check(r, "menu-usulan", JSON.stringify(r.suggMenu) === JSON.stringify(["Edit then create…", "Dismiss"]), r.suggMenu);
       await click(byText("[role=menuitem]", "Edit then create…"));
-      check(r, "edit-lalu-buat", await ev(`!!document.querySelector("form button[type=submit]") && /Create turned-off profile/.test(document.body.innerText)`));
+      check(r, "edit-lalu-buat", !!(await waitFor(() => ev(`!!${byText('section[aria-label="Suggested profiles"] form button', "Create turned-off profile")}`))));
       await shot(`edit-usulan-${tag}`);
-      await click(byText("form button", "Cancel"));
-      // subagen mati
+      await click(byText('section[aria-label="Suggested profiles"] form button', "Cancel"));
+      // subagen mati lalu dinyalakan lagi dari pemberitahuan
       await api("PUT", "/api/subagents/settings", { enabled: false });
       await go();
       check(r, "pemberitahuan-mati", await ev(`/Subagents are turned off/.test(document.body.innerText)`));
+      const advanced = byText("button", "Advanced");
+      check(r, "pengaturan-mati", await ev(`document.querySelector("#sub-max_parallel")?.disabled === true && ${advanced}?.disabled === true`));
       await shot(`subagen-mati-${tag}`);
-      await click(radio("Subagents view", "Settings"));
-      check(r, "settings-baris-disabled", await ev(`document.querySelector("#sub-max_parallel")?.disabled === true && [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Advanced")?.disabled === true`));
-      await shot(`settings-mati-${tag}`);
-      await api("PUT", "/api/subagents/settings", { enabled: true });
-      await go();
-      // segmen diingat: setelah muat ulang masih Settings
-      r.afterReloadSegments = await ev(`[...document.querySelectorAll('[role=radiogroup][aria-label="Subagents view"] [role=radio]')].map((e) => e.textContent.trim() + (e.getAttribute("aria-checked") === "true" ? "*" : ""))`);
-      check(r, "segmen-diingat", JSON.stringify(r.afterReloadSegments) === JSON.stringify(["Profiles", "Settings*"]), r.afterReloadSegments);
-      check(r, "settings-tanpa-new-profile", !(await ev(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "New profile")`)));
-      await shot(`settings-${tag}`);
-      await click(byText("button", "Advanced"));
-      check(r, "advanced-lima-batas", (await ev(`document.querySelectorAll('input[id^="sub-max_"], #sub-skill_char_budget').length`)) === 6);
-      await shot(`settings-advanced-${tag}`);
-      check(r, "tanpa-hscroll-settings", !(await hscroll()));
-      // kembali ke Profiles untuk iterasi berikut
-      await click(radio("Subagents view", "Profiles"));
+      await click(byText("button", "Turn on"));
+      check(r, "turn-on", !!(await waitFor(() => ev(`document.querySelector("#sub-max_parallel")?.disabled === false`))));
+      await click(advanced);
+      check(r, "advanced-enam-isian", (await ev(`document.querySelectorAll('input[id^="sub-max_"], #sub-skill_char_budget').length`)) === 6);
+      await ev(`${byText("button", "Save settings")}.scrollIntoView({ block: "end" })`);
+      await shot(`pengaturan-advanced-${tag}`);
+      check(r, "tanpa-hscroll-pengaturan", !(await hscroll()));
+      check(r, "layout-tidak-tergulir", !(await shifted()));
     }
   }
   report.failures = failures;
   writeFileSync(join(outDir, "hasil.json"), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ failures, perTag: Object.fromEntries(Object.entries(report).filter(([k]) => /^(light|dark)-/.test(k)).map(([k, v]) => [k, { controls3: v.controls3, height3: v.height3, height8: v.height8, suggHeight: v.suggHeight, dimMin: Math.min(...(v.dimContrast ?? []).map((x) => x.ratio)) }])) }, null, 2));
+  console.log(JSON.stringify({ failures }, null, 2));
+  process.exitCode = failures.length ? 1 : 0;
+} catch (e) {
+  console.log("GALAT", e.message, JSON.stringify({ failures }, null, 1).slice(0, 6000));
+  process.exitCode = 1;
 } finally {
   try { electron.kill(); } catch { /* sudah mati */ }
 }
