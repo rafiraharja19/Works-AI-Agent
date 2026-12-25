@@ -67,6 +67,8 @@ Keputusan yang perlu dilihat auditor:
 
 ## Untuk sesi 2b-2
 
+Sudah dikerjakan: lihat "Sesi 2b-2" di bawah.
+
 - Tambahkan kanal ke `live_cards.CHANNELS` hanya sesudah jalur jawabnya membaca registri hidup: `ChannelLayer.pending_approval` dan `answer_approval`.
 - `_follow` di `telegram_gateway.py` dan `whatsapp_gateway.py` berlangganan dari 0; lanjutan kartu perlu `after=card_seq` supaya teks tidak terkirim ulang. `email_gateway.py` juga membaca frame kartu.
 - 31d.2 menambah awalan `[Full access]` di Telegram dan WhatsApp (`channel_progress.full_access_prefix`).
@@ -204,3 +206,42 @@ Sumber: `audit-1115-e.md` di folder chat-scratch di atas. Tes ditulis lebih dulu
 - Temuan 3 dan 4 diterima dan dicatat di [security-model.md bagian 21](../security-model.md).
 - Sesudah merge `origin/main` (`dd0f9163`): `test_project_trust` 47, `test_claude_engine` 56, `test_cli_cards` 22, `test_route_inventory` 3, `test_docs_sync` 4, `test_repo_hygiene` 10, `test_cli_real` 11 (CLI asli, API tiruan) lulus.
 - UI tidak diubah oleh kedua perbaikan, jadi typecheck, Vitest, dan skrip Electron tidak diulang.
+
+## Sesi 2b-2: kartu CLI lewat Telegram dan WhatsApp (25 Desember 2026)
+
+- Cabang: `fase-37-3-kanal`. Mesin tetap mati dan tidak didaftarkan. Tanpa UI, tanpa pesan sungguhan, tanpa model.
+- Aturan yang berlaku: [security-model.md bagian 21](../security-model.md). Tes: `services/agent/test_cli_channel_cards.py`.
+- Email tidak bisa menjawab kartu (diikuti yang lebih ketat); kode `email_gateway.py` tidak diubah.
+- **Ditutup sekalian, cacat 2b-1:** kartu hidup akses luar folder bisa disetujui desktop dan Web Remote tanpa dialog Windows.
+- **Ditutup sekalian:** perintah yang menyebut berkas rahasia melompati `WORKS_TELEGRAM_EXEC`.
+
+Batas yang diketahui:
+
+- `/stop` di Telegram dan WhatsApp tidak menghentikan run yang menunggu di kartu; jawab "Deny" atau Stop dari desktop.
+- Pesan baru saat kartu menunggu memulai giliran baru, sementara sesi mesin masih sibuk.
+- Kartu yang dijawab di desktop tidak mengirim lanjutannya ke chat asal; tombol di chat menjadi "no longer open".
+- Kartu biasa (bukan CLI, baris database) di kanal masih dipotong bila terlalu panjang (perilaku lama, di luar cakupan).
+- Tombol Telegram: audit kini ditulis sesudah jawaban diterima, dengan keputusan `denied` untuk Deny.
+
+### Serah terima (sesi berhenti: batas 2 kali compact)
+
+Kode, tes, dan dokumen 2b-2 sudah di-commit dan di-push di `fase-37-3-kanal`. PR **belum** dibuka.
+
+Sudah lulus (lokal, dengan env tes): `test_cli_channel_cards` (17), `test_cli_cards`, `test_cli_permissions`, `test_telegram_gateway`, `test_telegram_progress`, `test_whatsapp`, `test_whatsapp_progress`, `test_team_runtime_channels`, `test_email_gateway`, `test_route_inventory`, `test_docs_sync`, `test_repo_hygiene`. Satu run gabungan `test_cli_*` hanya gagal di dua tes lama soal daftar kanal; keduanya diperbarui dan diulang hijau.
+
+Sisa pekerjaan:
+
+1. Tes terfokus yang belum dijalankan: `test_approval_policy` (sebelum `test_auto_mode`), `test_auto_mode`, `test_claude_engine`, `test_cli_engine`, `test_engine_turn`, `test_engine_api`, `test_engine_sessions`, `test_project_trust`, `test_fase_34_1_side_chat_tools`, dan tes Web Remote.
+2. Buka PR 🔒 ke `main`, kawal `ci-ok` hijau pada SHA terakhir. Jangan merge.
+3. Kirim `worker_done`.
+
+Env tes (dalam satu panggilan shell, dari `services/agent`): `WORKS_DATA_DIR=<worktree>/.tmp-works-data WORKS_DISABLE_LOCAL_ACCESS=1 WORKS_DB_PATH=:memory: NO_PROXY=127.0.0.1,localhost`.
+
+
+## Tinjauan akhir 2b-2 (25 Desember 2026)
+
+| Temuan | Perbaikan |
+|---|---|
+| WhatsApp: tiga backtick di teks agen membongkar blok mentah, `*_~` di perintah hilang dari tampilan | teks itu dikirim terpisah dari kartu |
+| Jawaban sesudah tunggu kartu dibatalkan (kedaluwarsa, Stop) dilaporkan diterima | 409 |
+| Tes kanal hanya hijau lewat `unittest` langsung; `run_offline_tests.py` mematikan `AI_CONVERSATION_TREE`, 3 gagal | tes menyalakan pohon |

@@ -7,6 +7,8 @@ export const TOO_MANY_PAGES = `This document has more than ${MAX_DOCX_PAGES} pag
 // Contoh 474 halaman: XML 1,8 MiB. Lebih longgar dari 200 halaman contoh itu supaya Word biasa berformat berat tidak ditolak.
 const MAX_DOCX_XML = 1.5 * MiB;
 
+export const DELIMITER_NAMES = { ",": "comma", ";": "semicolon", "\t": "tab", "|": "pipe" };
+
 /** Opsi muat untuk ketiga format; batas ketat supaya zip bom tidak menghabiskan memori (uji 34.19a §6). */
 export function nativeOptions() {
   return {

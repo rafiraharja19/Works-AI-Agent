@@ -88,7 +88,8 @@ type FileWriteAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileWr
 export interface DesktopFiles {
   /**
    * `path` = jalur nyata. Berkas biner (byte NUL di 8 KB pertama): `content` = `null`. Ekstensi gambar/PDF/Office tidak pernah
-   * memberi teks; `media` + `bytes` ada hanya bila isinya cocok. `granted` = terbaca karena dipilih lewat dialog.
+   * memberi teks; `media` + `bytes` ada hanya bila isinya cocok. `.csv` sampai 5 MB juga membawa `bytes`
+   * (dan yang ber-BOM UTF-16 dibaca sebagai teks). `granted` = terbaca karena dipilih lewat dialog.
    */
   read(path: string, conversationId?: string | null): FileAnswer<{ path: string; size: number; mtimeMs: number; binary: boolean; content: string | null; media?: FileMedia; bytes?: Uint8Array<ArrayBuffer>; granted?: boolean }>;
   /** Hanya tanda perubahan lewat `onChanged(id)`; baca ulang dengan `read`. Lepas dengan `unwatch` saat tab ditutup atau tersembunyi. */
