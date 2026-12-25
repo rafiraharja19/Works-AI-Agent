@@ -26,7 +26,7 @@ import untrusted
 import worktrees
 from providers.tools import FunctionDeclaration, Tool
 from secret_redaction import redact_secrets
-from store import agent_runs, audit
+from store import agent_runs, audit, db
 from store import jobs as job_store
 
 logger = logging.getLogger(__name__)
@@ -288,13 +288,22 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _reachable(row: dict[str, Any]) -> bool:
+    """Pada giliran Bot hanya run dari percakapan Team (dan Bot) itu; run tanpa percakapan tidak termasuk."""
+    if not run_context.current().bot_id:
+        return True
+    owner = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (row.get("conversation_id"),))
+    return owner is not None and run_context.bot_can_reach(owner["team_id"], owner["bot_id"])
+
+
 def _run(run_id: Any) -> Optional[dict[str, Any]]:
-    return agent_runs.get(run_id) if isinstance(run_id, str) and run_id.strip() else None
+    row = agent_runs.get(run_id) if isinstance(run_id, str) and run_id.strip() else None
+    return row if row is not None and _reachable(row) else None
 
 
 def _status(run_id: Any) -> dict[str, Any]:
     if run_id in (None, ""):
-        return untrusted.mark({"runs": [_public(row) for row in agent_runs.list_recent(10)]}, "coding_agent")
+        return untrusted.mark({"runs": [_public(row) for row in [row for row in agent_runs.list_recent(200) if _reachable(row)][:10]]}, "coding_agent")
     row = _run(run_id)
     if row is None:
         return _error("run_not_found", "No coding agent run with that id.")

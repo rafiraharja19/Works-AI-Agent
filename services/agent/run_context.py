@@ -76,6 +76,12 @@ def current_origin_channel() -> str:
     return origin_channel_for(current().channel)
 
 
+def bot_can_reach(team_id: Optional[str], bot_id: Optional[str]) -> bool:
+    """Giliran Bot hanya menjangkau milik Team-nya, dan milik Bot itu atau tanpa Bot; chat biasa menjangkau semua."""
+    context = current()
+    return not context.bot_id or (team_id == context.team_id and bot_id in (None, context.bot_id))
+
+
 def run_in_channel(channel: str, fn, /, *args, **kwargs):
     """Jalankan ``fn`` dengan ``channel`` sebagai kanal run. Untuk ``asyncio.to_thread``: persiapan chat membuat percakapan
     SEBELUM ``RunManager._drive`` mengisi konteks, sehingga tanpa ini percakapan baru dari gateway tercatat ``desktop``."""
