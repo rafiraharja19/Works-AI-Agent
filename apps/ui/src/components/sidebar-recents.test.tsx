@@ -347,7 +347,9 @@ describe("Recents choices (36.11c, SB-8)", () => {
   afterEach(() => window.localStorage.clear());
   const save = (layout: object) => window.localStorage.setItem("works.sidebarLayout", JSON.stringify({ version: 1, ...layout }));
   const titles = () => [...document.querySelectorAll("[data-recent-chat]")].map((node) => node.getAttribute("data-recent-chat"));
-  const many = [row("s", "Starred one", { pinned: true }), ...Array.from({ length: 8 }, (_, i) => row(`c${i}`, `Chat ${i}`))];
+  // Satu cap waktu: urutan "terbaru" tidak boleh bergantung pada milidetik antar baris.
+  const at = { last_message_at: new Date().toISOString() };
+  const many = [row("s", "Starred one", { pinned: true, ...at }), ...Array.from({ length: 8 }, (_, i) => row(`c${i}`, `Chat ${i}`, at))];
 
   it("drops date labels, limits the list, and folds Starred back into it", async () => {
     save({ chatGroup: "none", chatLimit: 5, starred: false });
