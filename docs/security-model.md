@@ -389,6 +389,15 @@ Rancangan: [design/rencana-fase-34-19c-simpan-aman.md](design/rencana-fase-34-19
 * **Rollback umum tidak menyentuhnya:** `restore`, `diff`, dan `content` di `/api/checkpoints` menolak baris `file_save`, karena rute itu tidak meminta bukti.
 * **Batas yang diketahui:** penolakan ACL tampil sebagai `locked`; ada celah beberapa milidetik antara pemeriksaan hash terakhir dan `rename`.
 
+### Save a copy saat layanan Works mati (keputusan pemilik 25 Desember 2026)
+
+* **Kapan:** hanya bila proses utama melihat proses backend sudah keluar (`exitInfo`). Backend hidup tetapi lambat, menolak, atau galat tetap ditolak. Halaman tidak bisa mengaku backend mati.
+* **Yang dilewati:** hanya `writeDecision`, yaitu daftar folder terlarang milik backend (termasuk jalur terlarang §22 yang hanya diketahui backend). Tujuan dipilih pemilik sendiri lewat jendela simpan Windows.
+* **Hanya berkas baru:** tujuan yang sudah ada ditolak walau pemilik menekan ganti di jendela Windows; dibuat dengan `wx`. Gagal menulis = berkas buatan sendiri dihapus.
+* **Tetap berlaku:** folder data Works, alamat jaringan, symlink/junction, ekstensi sama, pemeriksaan isi, batas ukuran, hanya bingkai utama.
+* **Tetap ditolak:** Save, Overwrite, Restore, dan daftar versi. Tab tetap "belum disimpan" untuk berkas asli.
+* **Catatan:** satu baris di `desktop.log` tanpa nama berkas atau isi. Tidak ada audit susulan saat backend hidup lagi.
+
 ## 25. Berkas rahasia pada tool Works (keputusan pemilik 25 Desember 2026)
 
 Berlaku untuk tool Works (model lewat API). Mesin CLI punya aturannya sendiri (§21) dan memakai aturan nama yang sama.
