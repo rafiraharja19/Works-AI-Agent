@@ -1,0 +1,186 @@
+<div role="dialog" aria-modal="true" aria-label="Main navigation" tabindex="-1" class="fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col gap-0.5 border-r-[0.5px] border-border bg-shell px-2 py-2.5 shadow-(--shadow-window)">
+<div class="flex items-center justify-between px-2.5">
+<span class="flex items-center gap-2">
+<span aria-hidden="true" class="flex size-6 items-center justify-center rounded-md bg-primary text-callout font-semibold text-primary-foreground">W</span>
+<span class="text-body font-semibold">Works</span>
+</span>
+<button type="button" aria-label="Close navigation" data-variant="plain" class="inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color] duration-(--duration-fast) ease-(--ease-standard) aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&amp;_svg]:pointer-events-none h-7 min-w-7 [&amp;_svg]:icon-md text-muted-foreground hover:bg-surface hover:text-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</div>
+<nav aria-label="Main" class="flex flex-col gap-0.5">
+<button type="button" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
+<path d="M5 12h14">
+</path>
+<path d="M12 5v14">
+</path>
+</svg>
+<span class="nav-label">New chat</span>
+</button>
+<button type="button" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
+<path d="m21 21-4.34-4.34">
+</path>
+<circle cx="11" cy="11" r="8">
+</circle>
+</svg>
+<span class="nav-label">Search</span>
+<span aria-hidden="true" class="ml-auto text-caption text-muted-foreground">Ctrl K</span>
+</button>
+<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/inbox">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-inbox" aria-hidden="true">
+<polyline points="22 12 16 12 14 15 10 15 8 12 2 12">
+</polyline>
+<path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z">
+</path>
+</svg>
+<span class="nav-label">Inbox</span>
+<span aria-label="3 waiting" class="inline-flex items-center justify-center rounded-full text-caption ml-auto min-w-[18px] bg-shell-selected [.active_&amp;]:bg-shell px-1.5 py-px text-foreground">3</span>
+</a>
+<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/memory">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-brain" aria-hidden="true">
+<path d="M12 18V5">
+</path>
+<path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4">
+</path>
+<path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5">
+</path>
+<path d="M17.997 5.125a4 4 0 0 1 2.526 5.77">
+</path>
+<path d="M18 18a4 4 0 0 0 2-7.464">
+</path>
+<path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517">
+</path>
+<path d="M6 18a4 4 0 0 1-2-7.464">
+</path>
+<path d="M6.003 5.125a4 4 0 0 0-2.526 5.77">
+</path>
+</svg>
+<span class="nav-label">Memory</span>
+</a>
+<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/skills-tools">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench" aria-hidden="true">
+<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z">
+</path>
+</svg>
+<span class="nav-label">Skills &amp; tools</span>
+<span aria-label="1 waiting" class="inline-flex items-center justify-center rounded-full text-caption ml-auto min-w-[18px] bg-shell-selected [.active_&amp;]:bg-shell px-1.5 py-px text-foreground">1</span>
+</a>
+<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/tasks">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-checks" aria-hidden="true">
+<path d="M13 5h8">
+</path>
+<path d="M13 12h8">
+</path>
+<path d="M13 19h8">
+</path>
+<path d="m3 17 2 2 4-4">
+</path>
+<path d="m3 7 2 2 4-4">
+</path>
+</svg>
+<span class="nav-label">Tasks</span>
+</a>
+</nav>
+<div class="flex min-h-0 flex-1 flex-col">
+<section data-sidebar-section="teams" class="flex min-h-0 flex-col">
+<div class="flex items-center gap-1 pr-1 pt-2.5 pb-1">
+<button type="button" aria-expanded="true" aria-controls="sidebar-section-teams" class="flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 py-0.5 text-left text-footnote text-muted-foreground hover:text-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon-sm shrink-0" aria-hidden="true">
+<path d="m6 9 6 6 6-6">
+</path>
+</svg>
+<span class="truncate">Teams</span>
+</button>
+<button type="button" aria-label="New team" data-variant="plain" class="inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color] duration-(--duration-fast) ease-(--ease-standard) aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&amp;_svg]:pointer-events-none h-6 min-w-6 [&amp;_svg]:icon-sm text-muted-foreground hover:bg-surface hover:text-foreground" data-new-team="">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus icon-sm" aria-hidden="true">
+<path d="M5 12h14">
+</path>
+<path d="M12 5v14">
+</path>
+</svg>
+</button>
+</div>
+<div id="sidebar-section-teams" class="flex min-h-0 flex-col">
+<div class="max-h-[420px] min-h-0 flex flex-col">
+<div data-team-list="expanded" class="flex min-h-0 flex-col gap-0.5 overflow-y-auto px-0.5 pb-1">
+<div data-team-item="umum" data-team-pinned="true" class="flex flex-col">
+<div data-team-row="umum" data-team-active="true" class="group/team-row flex items-center gap-0.5 rounded-control px-1 py-1 transition-colors duration-(--duration-fast) ease-(--ease-standard) bg-shell-selected text-foreground">
+<button type="button" data-team-select="umum" aria-label="General settings" title="Team settings" aria-current="true" class="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-0.5 text-left">
+<span class="relative flex shrink-0">
+<span aria-hidden="true" class="flex shrink-0 items-center justify-center overflow-hidden font-semibold select-none size-8 rounded-lg text-caption border-[0.5px] border-border-strong bg-selected text-foreground">GE</span>
+</span>
+<span class="flex min-w-0 flex-1 flex-col">
+<span class="flex items-baseline gap-1">
+<span class="min-w-0 flex-1 truncate text-callout font-medium text-foreground">General</span>
+</span>
+<span class="truncate text-caption text-muted-foreground">Everyday chats and older bots</span>
+</span>
+</button>
+<div class="flex shrink-0 items-center">
+<button type="button" aria-label="Collapse bots for General" data-variant="plain" class="inline-flex shrink-0 items-center justify-center rounded-md transition-[color,background-color] duration-(--duration-fast) ease-(--ease-standard) aria-disabled:cursor-not-allowed aria-disabled:opacity-40 disabled:cursor-not-allowed disabled:opacity-40 [&amp;_svg]:pointer-events-none h-6 min-w-6 [&amp;_svg]:icon-sm text-muted-foreground hover:bg-surface hover:text-foreground" data-team-toggle="umum" aria-expanded="true" aria-controls="team-bots-umum">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon-sm" aria-hidden="true">
+<path d="m6 9 6 6 6-6">
+</path>
+</svg>
+</button>
+</div>
+</div>
+<div id="team-bots-umum" data-team-bots="umum" class="ml-4 mt-0.5 flex flex-col gap-0.5 border-l border-border-strong pl-2.5 pb-1">
+<p class="px-2 py-1 text-caption text-muted-foreground">No bots yet</p>
+<button type="button" data-team-new-bot="umum" class="flex min-h-7 w-full items-center gap-1.5 rounded-control px-1.5 py-1 text-left text-caption text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) hover:bg-surface-2 hover:text-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus icon-sm shrink-0" aria-hidden="true">
+<path d="M5 12h14">
+</path>
+<path d="M12 5v14">
+</path>
+</svg>New bot</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section data-sidebar-section="recents" class="flex min-h-0 flex-col flex-1">
+<div class="flex items-center gap-1 pr-1 pt-2.5 pb-1">
+<button type="button" aria-expanded="true" aria-controls="sidebar-section-recents" class="flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 py-0.5 text-left text-footnote text-muted-foreground hover:text-foreground">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon-sm shrink-0" aria-hidden="true">
+<path d="m6 9 6 6 6-6">
+</path>
+</svg>
+<span class="truncate">Recents</span>
+</button>
+</div>
+<div id="sidebar-section-recents" class="flex min-h-0 flex-col flex-1">
+<div class="-mx-2 flex min-h-0 flex-1 flex-col">
+<div data-sidebar-recents="" class="flex min-h-0 flex-1 flex-col">
+<div class="sr-only" role="status" aria-live="polite">
+</div>
+<div class="group/overlay relative flex min-h-0 flex-1 flex-col">
+<div class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&amp;::-webkit-scrollbar]:hidden space-y-0.5 px-3 pb-4">
+<p class="py-6 text-center text-footnote text-muted-foreground">No conversations yet.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="border-t-[0.5px] border-border pt-2">
+<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/settings?section=models">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings" aria-hidden="true">
+<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<span class="nav-label">Settings</span>
+</a>
+</div>
+</div>

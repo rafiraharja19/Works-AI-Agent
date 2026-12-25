@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Brain, ChevronDown, ChevronRight, Inbox, ListChecks, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Wrench, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Ellipsis, PanelLeftClose, PanelLeftOpen, Plus, Settings, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useMemorySuggestions } from "@/components/knowledge/memory-data";
@@ -9,6 +9,7 @@ import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
 import { SidebarRecents } from "@/components/sidebar-recents";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   SIDEBAR_WIDTH_DEFAULT,
@@ -18,12 +19,15 @@ import {
   type SidebarMode,
 } from "@/lib/app-shell";
 import { startNewConversation } from "@/lib/chat-store";
+import { useCrossTeamSignals } from "@/lib/cross-team-signals";
+import { isSidebarItemShown, showSidebarItem, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId } from "@/lib/sidebar-layout";
 import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
 /**
  * Sidebar navigasi aplikasi (docs/design/works-design.md §7, Lampiran A A3.1): Chat, Inbox, Memory, Skills & tools (ketiganya dengan angka), Tasks; Settings di
  * bawah. Di layar ≥ 900 px menempel di kiri; di layar sempit tampil sebagai overlay modal yang dibuka dari bilah atas.
+ * Urutan dan item yang disembunyikan datang dari `lib/sidebar-layout.ts` (36.11a).
  */
 type AppSidebarProps = {
   /** Jumlah permintaan yang menunggu di Inbox. */
@@ -170,6 +174,41 @@ function CountBadge({ count, noun = "waiting", rail = false }: { count: number; 
   );
 }
 
+type ItemCounts = Partial<Record<SidebarItemId, number>>;
+
+const sidebarItem = (id: SidebarItemId) => SIDEBAR_ITEMS.find((item) => item.id === id)!;
+
+/** Tombol More: semua item yang disembunyikan. Titik = ada yang menunggu di balik salah satunya. */
+function SidebarMore({ hidden, counts, rail, onSelect }: { hidden: SidebarItemId[]; counts: ItemCounts; rail: boolean; onSelect: (id: SidebarItemId) => void }) {
+  const { byTeam } = useCrossTeamSignals();
+  const teams = [...byTeam.values()].reduce((sum, team) => sum + team.counts.approval + team.counts.question, 0);
+  const countOf = (id: SidebarItemId) => (id === "teams" ? teams : (counts[id] ?? 0));
+  const waiting = hidden.reduce((sum, id) => sum + countOf(id), 0);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton label={`More, ${hidden.length} hidden${waiting > 0 ? `, ${waiting} waiting` : ""}`} tooltip="More" size={36} className={cn("relative", !rail && "ml-auto")}>
+          <Ellipsis aria-hidden="true" />
+          {waiting > 0 ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 size-2 rounded-full bg-status-warning" /> : null}
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side={rail ? "right" : "top"} align="end" wide>
+        {hidden.map((id) => {
+          const item = sidebarItem(id);
+          return (
+            <DropdownMenuItem key={id} onSelect={() => onSelect(id)}>
+              <item.icon aria-hidden="true" />
+              <span className="flex-1">{item.label}</span>
+              {"section" in item ? <span className="text-caption text-muted-foreground">show again</span> : null}
+              <CountBadge count={countOf(id)} noun={"noun" in item ? item.noun : undefined} />
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
@@ -179,85 +218,120 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
   const suggested = useMemorySuggestions(30_000).data?.length ?? 0;
   const waiting = useWaitingCount(30_000);
   const railClass = rail ? "items-center [&_a]:relative [&_a]:size-9 [&_a]:min-h-9 [&_button]:size-9 [&_button]:min-h-9 [&_a]:justify-center [&_button]:justify-center [&_a]:p-0 [&_button]:p-0 [&_.nav-label]:sr-only" : "";
+  const layout = useSidebarLayout();
+  const counts: ItemCounts = { inbox: pending, memory: suggested, skills: waiting };
+  const shown = layout.order.filter((id) => isSidebarItemShown(layout, id, counts[id] ?? 0));
+  const hidden = layout.order.filter((id) => !shown.includes(id));
+  // Baris sebelum bagian pertama masuk `<nav>`; sisanya (bagian dan baris di antaranya) mengikuti urutan tersimpan.
+  const firstSection = shown.findIndex((id) => "section" in sidebarItem(id));
+  const headCount = firstSection < 0 ? shown.length : firstSection;
+  const blocks: ("teams" | "recents" | SidebarItemId[])[] = [];
+  for (const id of shown.slice(headCount)) {
+    const last = blocks[blocks.length - 1];
+    if (id === "teams" || id === "recents") blocks.push(id);
+    else if (Array.isArray(last)) last.push(id);
+    else blocks.push([id]);
+  }
+
+  const startChat = () => {
+    openNewChatWorkspaceTab();
+    startNewConversation();
+    void navigate({ to: "/chat" });
+    onNavigate?.();
+  };
+  const openSearch = () => {
+    setSearchOpen(true);
+    onNavigate?.();
+  };
+  const selectHidden = (id: SidebarItemId) => {
+    const item = sidebarItem(id);
+    if (id === "search") openSearch();
+    else if ("to" in item) {
+      void navigate({ to: item.to });
+      onNavigate?.();
+    } else showSidebarItem(id);
+  };
+
+  const renderRow = (id: SidebarItemId) => {
+    const item = sidebarItem(id);
+    if ("to" in item) {
+      return (
+        <Link key={id} to={item.to} activeOptions={id === "skills" ? { includeSearch: false } : undefined} className={rowClass} onClick={onNavigate}>
+          <item.icon aria-hidden="true" />
+          <span className="nav-label">{item.label}</span>
+          <CountBadge count={counts[id] ?? 0} noun={"noun" in item ? item.noun : undefined} rail={rail} />
+        </Link>
+      );
+    }
+    return (
+      <UnstyledButton key={id} type="button" className={rowClass} onClick={id === "new" ? startChat : openSearch}>
+        <item.icon aria-hidden="true" />
+        <span className="nav-label">{item.label}</span>
+        {id === "search" && !rail ? (
+          <span aria-hidden="true" className="ml-auto text-caption text-muted-foreground">
+            Ctrl K
+          </span>
+        ) : null}
+      </UnstyledButton>
+    );
+  };
+
+  const renderBlock = (block: (typeof blocks)[number]) => {
+    if (Array.isArray(block)) {
+      return (
+        <div key={block[0]} data-rail={rail || undefined} className={cn("flex flex-col gap-0.5", railClass)}>
+          {block.map(renderRow)}
+        </div>
+      );
+    }
+    if (block === "teams") {
+      if (rail) return <TeamList key="teams" rail onNavigate={onNavigate} />;
+      return (
+        <SidebarSection
+          key="teams"
+          id="teams"
+          title="Teams"
+          open={sections.teams}
+          onToggle={toggleSection}
+          action={
+            <IconButton
+              data-new-team=""
+              label="New team"
+              size={24}
+              onClick={() => setCreateTeamOpen(true)}
+            >
+              <Plus className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          }
+        >
+          <div className="max-h-[420px] min-h-0 flex flex-col">
+            <TeamList onNavigate={onNavigate} onNewBot={(teamId) => setCreateBotTeamId(teamId)} />
+          </div>
+        </SidebarSection>
+      );
+    }
+    if (rail) return null;
+    return (
+      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow>
+        <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>
+      </SidebarSection>
+    );
+  };
+
   return (
     <>
       <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-0.5", railClass)}>
-        <UnstyledButton
-          type="button"
-          className={rowClass}
-          onClick={() => {
-            openNewChatWorkspaceTab();
-            startNewConversation();
-            void navigate({ to: "/chat" });
-            onNavigate?.();
-          }}
-        >
-          <Plus aria-hidden="true" />
-          <span className="nav-label">New chat</span>
-        </UnstyledButton>
-        <UnstyledButton
-          type="button"
-          className={rowClass}
-          onClick={() => {
-            setSearchOpen(true);
-            onNavigate?.();
-          }}
-        >
-          <Search aria-hidden="true" />
-          <span className="nav-label">Search</span>
-          {rail ? null : (
-            <span aria-hidden="true" className="ml-auto text-caption text-muted-foreground">
-              Ctrl K
-            </span>
-          )}
-        </UnstyledButton>
-        <Link to="/inbox" className={rowClass} onClick={onNavigate}>
-          <Inbox aria-hidden="true" />
-          <span className="nav-label">Inbox</span>
-          <CountBadge count={pending} rail={rail} />
-        </Link>
-        <Link to="/memory" className={rowClass} onClick={onNavigate}>
-          <Brain aria-hidden="true" />
-          <span className="nav-label">Memory</span>
-          <CountBadge count={suggested} noun="suggested" rail={rail} />
-        </Link>
-        <Link to="/skills-tools" activeOptions={{ includeSearch: false }} className={rowClass} onClick={onNavigate}>
-          <Wrench aria-hidden="true" />
-          <span className="nav-label">Skills &amp; tools</span>
-          <CountBadge count={waiting} rail={rail} />
-        </Link>
-        <Link to="/tasks" className={rowClass} onClick={onNavigate}>
-          <ListChecks aria-hidden="true" />
-          <span className="nav-label">Tasks</span>
-        </Link>
+        {shown.slice(0, headCount).map(renderRow)}
       </nav>
       {rail ? (
-        <TeamList rail onNavigate={onNavigate} />
+        <>
+          {blocks.map(renderBlock)}
+          {/* Daftar Team rail yang mendorong Settings ke bawah; tanpa dia perlu pengisi. */}
+          {shown.includes("teams") ? null : <div className="flex-1" />}
+        </>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
-          <SidebarSection
-            id="teams"
-            title="Teams"
-            open={sections.teams}
-            onToggle={toggleSection}
-            action={
-              <IconButton
-                data-new-team=""
-                label="New team"
-                size={24}
-                onClick={() => setCreateTeamOpen(true)}
-              >
-                <Plus className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
-              </IconButton>
-            }
-          >
-            <div className="max-h-[420px] min-h-0 flex flex-col">
-              <TeamList onNavigate={onNavigate} onNewBot={(teamId) => setCreateBotTeamId(teamId)} />
-            </div>
-          </SidebarSection>
-          <SidebarSection id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow>
-            <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>
-          </SidebarSection>
+          {blocks.map(renderBlock)}
           {sections.recents ? null : <div className="flex-1" />}
         </div>
       )}
@@ -284,12 +358,15 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           />
         </>
       )}
-      {showSettings ? (
-        <div className={cn("border-t-[0.5px] border-border pt-2", rail && "flex justify-center [&_.nav-label]:sr-only")}>
-          <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "size-9 min-h-9 justify-center p-0")} onClick={onNavigate}>
-            <Settings aria-hidden="true" />
-            <span className="nav-label">Settings</span>
-          </Link>
+      {showSettings || hidden.length > 0 ? (
+        <div className={cn("border-t-[0.5px] border-border pt-2", hidden.length > 0 && (rail ? "flex-col items-center gap-0.5" : "flex items-center gap-0.5"), rail && "flex justify-center [&_.nav-label]:sr-only")}>
+          {showSettings ? (
+            <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "size-9 min-h-9 justify-center p-0", hidden.length > 0 && !rail && "min-w-0 flex-1")} onClick={onNavigate}>
+              <Settings aria-hidden="true" />
+              <span className="nav-label">Settings</span>
+            </Link>
+          ) : null}
+          {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} onSelect={selectHidden} /> : null}
         </div>
       ) : null}
     </>
