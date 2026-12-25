@@ -3,23 +3,31 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 import json
+import os
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import httpx2
+from mcp.client.session import ClientSession
+from mcp.client.streamable_http import streamable_http_client
 
-from cli_engine import claude, permissions, works_mcp
+import run_context
+import tool_registry
+from chat_pipeline import helpers
+from cli_engine import claude, permissions
 from cli_engine.base import EngineError, SessionSpec
 from cli_engine.registry import Registry
 from cli_engine.session_manager import SessionManager
 from cli_engine.testing.contract import set_enabled
 from cli_engine.testing.fake_engine import FakeEngine
 from mcp_serve import Gate
-from store import db
+from store import audit, db
 from test_cli_permissions import isolate_instructions
 
 
@@ -185,6 +193,136 @@ class RevokeTests(Case):
         with self.assertRaises(httpx2.TransportError):
             await status(url, token)
         self.assertEqual(await status(*await self.session(self.a)), 200)  # hidup lagi saat dibutuhkan
+
+
+@contextlib.asynccontextmanager
+async def client(url: str, token: str):
+    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, trust_env=False) as http:
+        async with streamable_http_client(url, http_client=http) as streams:
+            async with ClientSession(streams[0], streams[1]) as session:
+                await session.initialize()
+                yield session
+
+
+async def call(session: ClientSession, name: str, args: dict) -> tuple[bool, dict]:
+    result = await session.call_tool(name, args)
+    return bool(result.is_error), json.loads(result.content[0].text)
+
+
+class CallTests(Case):
+    def setUp(self) -> None:
+        super().setUp()
+        patched = mock.patch.dict(os.environ)
+        patched.start()
+        self.addCleanup(patched.stop)
+        os.environ.pop("WORKS_DISABLE_LOCAL_ACCESS", None)
+        audit.add_folder(str(self.work), "readwrite")
+        (self.work / "a.txt").write_text("halo\napi_key = sk-proj-abcdefghijklmnopqrstuvwxyz0123456789\n", encoding="utf-8")
+
+    @contextlib.asynccontextmanager
+    async def running(self, cid: str):
+        """Giliran yang berhenti di tengah: konteks terikat selama blok ini."""
+        token = run_context.set_current(run_context.RunContext(conversation_id=cid, task_id=f"t-{cid}"))
+        ask = permissions.make_handler(str(self.work), mock.AsyncMock(return_value=None))
+        events = self.manager.run_turn(cid, "fake", self.spec(), "stall:", ask)
+        try:
+            await events.__anext__()
+            spec = self.engine.specs[-1]
+            yield spec.mcp_endpoint, spec.mcp_token
+        finally:
+            await self.manager.cancel(cid)
+            await events.aclose()
+            run_context._current.reset(token)
+
+    async def test_read_tools_are_listed_and_run_like_in_chat(self) -> None:
+        async with self.running(self.a) as (url, token), client(url, token) as mcp:
+            listed = {tool.name for tool in (await mcp.list_tools()).tools}
+            self.assertLessEqual({"read_file", "list_dir", "search_files", "calculate", "web_search", "run_shell"}, listed)
+            self.assertLessEqual(listed, tool_registry.names(tool_registry.SELECTABLE))
+            failed, result = await call(mcp, "read_file", {"path": str(self.work / "a.txt")})
+            self.assertFalse(failed, result)
+            self.assertIn("halo", json.dumps(result))
+            self.assertNotIn("abcdefghijklmnopqrstuvwxyz", json.dumps(result))
+
+    async def test_tools_that_need_a_card_are_refused_before_they_run(self) -> None:
+        async with self.running(self.a) as (url, token), client(url, token) as mcp:
+            target = self.work / "baru.txt"
+            with mock.patch.object(helpers, "_dispatch_any_tool_call", side_effect=AssertionError("tidak boleh jalan")):
+                for name, args in (("write_file", {"path": str(target), "content": "x"}), ("run_shell", {"command": "echo 1"}),
+                                   ("memory_save", {"content": "x"})):
+                    failed, result = await call(mcp, name, args)
+                    self.assertTrue(failed)
+                    self.assertIn(result["error"], ("approval_unavailable", "tool_unavailable"), name)
+                failed, result = await call(mcp, "request_secret", {})
+                self.assertEqual((failed, result["error"]), (True, "tool_unavailable"))
+            self.assertFalse(target.exists())
+
+    async def test_a_read_that_would_open_its_own_card_is_refused(self) -> None:
+        (self.work / ".env").write_text("RAHASIA=isi-sangat-rahasia", encoding="utf-8")
+        async with self.running(self.a) as (url, token), client(url, token) as mcp:
+            failed, result = await call(mcp, "read_file", {"path": str(self.work / ".env")})
+            self.assertEqual((failed, result["error"]), (True, "approval_unavailable"))
+            self.assertNotIn("isi-sangat-rahasia", json.dumps(result))
+
+    async def test_the_token_picks_the_context_and_arguments_cannot(self) -> None:
+        def seen(name, args):
+            return {"seen": run_context.current().conversation_id}, None
+
+        with mock.patch.object(helpers, "_dispatch_any_tool_call", seen):
+            async with self.running(self.a) as first, self.running(self.b) as second:
+                for (url, token), own, other in ((first, self.a, self.b), (second, self.b, self.a)):
+                    async with client(url, token) as mcp:
+                        _, result = await call(mcp, "read_file", {"path": "x", "conversation_id": other})
+                        self.assertEqual(result["seen"], own)
+
+    async def test_taint_from_a_call_reaches_the_run(self) -> None:
+        def web(name, args):
+            run_context.mark_tainted("web_search")
+            return {"ok": True}, None
+
+        with mock.patch.object(helpers, "_dispatch_any_tool_call", web):
+            async with self.running(self.a) as (url, token), client(url, token) as mcp:
+                held = run_context.current()
+                await call(mcp, "read_file", {"path": "x"})
+                self.assertEqual(held.outcome.get(run_context.TAINT_KEY), "web_search")
+
+    async def test_without_a_running_turn_nothing_is_offered_or_run(self) -> None:
+        url, token = await self.session(self.a)
+        async with client(url, token) as mcp:
+            self.assertEqual((await mcp.list_tools()).tools, [])
+            failed, result = await call(mcp, "read_file", {"path": str(self.work / "a.txt")})
+            self.assertEqual((failed, result["error"]), (True, "no_running_turn"))
+
+    async def test_tools_can_be_listed_while_the_engine_is_still_starting(self) -> None:
+        listed: list[str] = []
+        real = self.engine.start
+
+        async def start(spec):
+            async with client(spec.mcp_endpoint, spec.mcp_token) as mcp:
+                listed.extend(tool.name for tool in (await mcp.list_tools()).tools)
+            return await real(spec)
+
+        self.engine.start = start
+        await self.turn(self.a)
+        self.assertIn("read_file", listed)
+
+    async def test_unbinding_cancels_a_call_in_flight(self) -> None:
+        entered, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        def slow(name, args):
+            entered.set()
+            release.wait(30)
+            return {"late": True}, None
+
+        with mock.patch.object(helpers, "_dispatch_any_tool_call", slow):
+            async with self.running(self.a) as (url, token), client(url, token) as mcp:
+                pending = asyncio.create_task(call(mcp, "read_file", {"path": "x"}))
+                self.assertTrue(await asyncio.to_thread(entered.wait, 10))
+                self.manager._entries[self.a].grant.unbind()
+                failed, result = await asyncio.wait_for(pending, 10)
+                release.set()
+                self.assertEqual((failed, result["error"]), (True, "turn_ended"))
 
 
 class ClaudeOptionsTests(unittest.TestCase):

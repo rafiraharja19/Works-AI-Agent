@@ -92,7 +92,9 @@ class SessionManager:
         try:
             session = entry.session
             if session is None:
-                session = await self._start(conversation_id, engine_id, spec, entry)
+                session = await self._start(conversation_id, engine_id, spec, entry, text)
+            elif entry.grant:
+                entry.grant.bind(text)
             deadline = time.monotonic() + self.limits.turn_seconds
             await asyncio.wait_for(session.send(text), self.limits.turn_seconds)
             stream = session.events().__aiter__()
@@ -132,6 +134,8 @@ class SessionManager:
             logger.warning("giliran mesin %s gagal: %s", engine_id, type(exc).__name__)
             failure = "engine_error"
         finally:
+            if entry.grant:
+                entry.grant.unbind()  # sesudah giliran tidak ada konteks: panggilan tool ditolak, yang masih jalan dibatalkan
             lost = lost or failure == "session_not_found"
             changed = entry.key[-1] != folder_state(spec.cwd)  # temuan muncul selagi giliran jalan: tutup sesi
             if finished and failure is None and not lost and not changed and not entry.cancelled.is_set():
@@ -174,7 +178,7 @@ class SessionManager:
             await self._close_session(stale)
         return fresh
 
-    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry) -> EngineSession:
+    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry, text: str) -> EngineSession:
         engine = self.registry.get(engine_id)
         entry.trusted = project_hooks.loads_trusted(spec.cwd)
         resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd, entry.trusted)
@@ -182,6 +186,7 @@ class SessionManager:
             spec = replace(spec, resume_id=resume_id)
         if engine.capabilities.mcp_tools and spec.builtin_tools:  # tanpa penangan tidak ada tool, termasuk tool Works
             entry.grant = self.works.issue(conversation_id)  # sinkron: Hard Stop selagi start harus sudah melihatnya
+            entry.grant.bind(text)  # sebelum start: CLI mengambil daftar tool saat menyambung
             spec = replace(spec, mcp_endpoint=await self.works.url(entry.grant), mcp_token=entry.grant.token)
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
         entry.session = session

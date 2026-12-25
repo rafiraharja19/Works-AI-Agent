@@ -68,6 +68,10 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
 RENDER_TOOL_NAMES = ("render_table", "render_chart", "render_quiz", "render_diagram", "render_comparison", "render_options", "render_steps")
 
 
+# Daftar baca mesin CLI (37.4): satu-satunya tool Works yang jalan tanpa kartu lewat listener sesi. Selain ini berkartu (gagal tertutup).
+READ_ONLY: frozenset[str] = frozenset({"web_search", "calculate", "read_file", "list_dir", "search_files", "memory_search", "session_search", "use_skill"})
+
+
 def names(role: str) -> frozenset[str]:
     return frozenset(name for name, entry_role, _ in _ENTRIES if entry_role == role)
 
