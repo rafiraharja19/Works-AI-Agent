@@ -323,7 +323,7 @@ async function interact() {
     });
     await section("word-panjang", async () => {
       await openFile(longWord);
-      const message = "This document has more than 200 pages. Open it in Word to read it.";
+      const message = "This document is too long to show here. Open it in Word to read it.";
       check("Word panjang: ditolak dengan pesan jelas", await waitFor(() => has(message), 90_000), await ev(`${PANE}.innerText.slice(-200)`));
       await shot("word-panjang-terang-1280");
     });

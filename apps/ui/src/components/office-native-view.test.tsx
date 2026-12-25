@@ -53,7 +53,7 @@ const docx = vi.hoisted(() => ({
   load: vi.fn(),
   destroy: vi.fn(),
   pages: 3,
-  laidOut: vi.fn(),
+  complete: true,
 }));
 vi.mock("@silurus/ooxml/docx", () => ({
   DocxScrollViewer: class {
@@ -62,7 +62,7 @@ vi.mock("@silurus/ooxml/docx", () => ({
     }
     load = docx.load;
     destroy = docx.destroy;
-    waitUntilLayoutComplete = docx.laidOut;
+    get layoutComplete() { return docx.complete; }
     partFailures = [];
     get pageCount() { return docx.pages; }
     getScale() { return 1; }
@@ -75,7 +75,7 @@ beforeEach(() => {
   xlsx.load.mockReset().mockResolvedValue(undefined);
   xlsx.goToSheet.mockReset().mockResolvedValue(undefined);
   xlsx.partFailures = [];
-  docx.laidOut.mockReset().mockResolvedValue(undefined);
+  docx.complete = true;
   xlsx.scale = 1;
   docx.load.mockReset().mockResolvedValue(undefined);
   docx.destroy.mockReset();
@@ -186,16 +186,38 @@ describe("tampilan asli Word", () => {
     expect(officePreview.parseOfficePreview).not.toHaveBeenCalled();
   });
 
-  // Tata letak bertahap: total halaman bertambah sesudah `load` tanpa laporan halaman terlihat.
-  it("total sesudah tata letak selesai menimpa angka awal dan menerapkan batas", async () => {
-    let done!: () => void;
-    docx.laidOut.mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
+  it("tata letak belum lengkap: angka bertanda +, angka pasti sesudah selesai", async () => {
+    docx.pages = 63;
+    docx.complete = false;
     word();
-    await screen.findByText("3 pages");
-    docx.pages = 474;
-    await act(async () => done());
-    expect(await screen.findByText("This document has more than 200 pages. Open it in Word to read it.")).toBeTruthy();
-    docx.pages = 3;
+    expect(await screen.findByText("63+ pages")).toBeTruthy();
+    docx.pages = 70;
+    act(() => (docx.options.onLayoutComplete as () => void)());
+    expect(screen.getByText("70 pages")).toBeTruthy();
+  });
+
+  const docxZip = (pages: string, xmlBytes: number) =>
+    new Blob([
+      zipSync({
+        "word/document.xml": new Uint8Array(xmlBytes),
+        ...(pages ? { "docProps/app.xml": strToU8(`<Properties><Pages>${pages}</Pages></Properties>`) } : {}),
+      }) as Uint8Array<ArrayBuffer>,
+    ]);
+
+  it.each([
+    ["<Pages> lebih dari 200", "201", 10, "This document has more than 200 pages. Open it in Word to read it."],
+    // Contoh 474 halaman menulis <Pages>1</Pages>: ukuran XML yang menahannya.
+    ["XML terlalu besar", "1", 1.5 * 1024 * 1024 + 1, "This document is too long to show here. Open it in Word to read it."],
+  ])("%s: pesan dan tombol buka tanpa memuat", async (_name, pages, size, message) => {
+    view(docxZip(pages, size), { kind: "docx", name: "f.docx", onOpenApp: vi.fn() });
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open in Word" })).toBeTruthy();
+    expect(docx.load).not.toHaveBeenCalled();
+  });
+
+  it.each([["tanpa <Pages>", ""], ["<Pages> rusak", "abc"]])("%s: berkas biasa tetap dibuka", async (_name, pages) => {
+    view(docxZip(pages, 500_000), { kind: "docx", name: "f.docx" });
+    expect(await screen.findByText("3 pages")).toBeTruthy();
   });
 
   it("gagal digambar: tampilan lama dengan keterangan Word", async () => {

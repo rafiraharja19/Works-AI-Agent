@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Loader2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { csvDelimiter, MAX_DOCX_PAGES, nativeOptions } from "@/lib/office-native";
+import { csvDelimiter, docxTooLong, MAX_DOCX_PAGES, nativeOptions, TOO_MANY_PAGES } from "@/lib/office-native";
 
 const DELIMITER_NAMES = { ",": "comma", ";": "semicolon", "\t": "tab", "|": "pipe" };
 
@@ -111,8 +111,8 @@ export function NativeOfficeView({
   const [sheets, setSheets] = useState<string[]>([]);
   const [sheet, setSheet] = useState(0);
   const [delimiter, setDelimiter] = useState<keyof typeof DELIMITER_NAMES>(",");
-  const [pages, setPages] = useState(0);
-  const [tooLong, setTooLong] = useState<Blob | null>(null);
+  const [pages, setPages] = useState({ total: 0, complete: true });
+  const [tooLong, setTooLong] = useState<{ blob: Blob; message: string } | null>(null);
   const [deck, setDeck] = useState<Deck | null>(null);
   const [slide, setSlide] = useState(0);
 
@@ -137,18 +137,24 @@ export function NativeOfficeView({
     setSlide(0);
     picked.current = false;
     const options = { ...nativeOptions(), comments: true, onError: fail, onPartFailure: fail, onScaleChange: setScale };
-    const showPages = (total: number) => {
+    const showPages = (total: number, complete: boolean) => {
       if (cancelled || stopped) return;
-      setPages(total);
+      setPages({ total, complete });
       if (total <= MAX_DOCX_PAGES) return;
       stopped = true;
-      setTooLong(blob);
+      setTooLong({ blob, message: TOO_MANY_PAGES });
       queueMicrotask(release); // dipanggil dari dalam penampil; dilepas sesudah kembali
     };
     const openDocument = async () => {
       const [{ DocxScrollViewer }, { chartEx }] = await Promise.all([import("@silurus/ooxml/docx"), import("@silurus/ooxml/chart-ex")]);
       const data = await blob.arrayBuffer();
       if (cancelled) return;
+      const reason = await docxTooLong(data);
+      if (cancelled) return;
+      if (reason) {
+        stopped = true;
+        return setTooLong({ blob, message: reason });
+      }
       // Selalu di worker: tata letak Word besar tidak boleh membekukan jendela (uji 34.19a §6).
       const created = new DocxScrollViewer(host, {
         ...options,
@@ -157,18 +163,17 @@ export function NativeOfficeView({
         progressiveLayout: true,
         showTrackedChanges: true,
         background: "transparent",
-        onVisiblePageChange: (_top, total) => showPages(total),
+        onVisiblePageChange: (_top, total, complete) => showPages(total, complete),
+        // Tata letak bertahap: total akhir tidak dilaporkan `onVisiblePageChange` bila halaman terlihat tetap.
+        onLayoutComplete: (error) => (error ? fail() : showPages(created.pageCount, true)),
       });
       viewer.current = created;
       await created.load(data);
       if (cancelled || stopped) return;
       if (created.partFailures.length) return fail();
-      showPages(created.pageCount);
+      showPages(created.pageCount, created.layoutComplete);
       setScale(created.getScale());
       setReady(true);
-      // Tata letak bertahap: total akhir tidak dilaporkan `onVisiblePageChange` bila halaman terlihat tetap.
-      await created.waitUntilLayoutComplete();
-      showPages(created.pageCount);
     };
     const openSlides = async () => {
       const [{ PptxPresentation, PptxScrollViewer }, { chartEx }] = await Promise.all([import("@silurus/ooxml/pptx"), import("@silurus/ooxml/chart-ex")]);
@@ -245,10 +250,10 @@ export function NativeOfficeView({
     viewer.current?.scrollToSlide?.(index);
   };
 
-  if (tooLong === blob) {
+  if (tooLong?.blob === blob) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-background p-6 text-center">
-        <p className="max-w-sm text-body text-muted-foreground">{`This document has more than ${MAX_DOCX_PAGES} pages. Open it in Word to read it.`}</p>
+        <p className="max-w-sm text-body text-muted-foreground">{tooLong.message}</p>
         {openApp}
       </div>
     );
@@ -286,7 +291,7 @@ export function NativeOfficeView({
           </>
         )}
         <div className="min-w-0 flex-1 overflow-x-auto">
-          {kind === "docx" ? ready && `${pages} ${pages === 1 ? "page" : "pages"}` : kind === "csv" ? `CSV · ${DELIMITER_NAMES[delimiter]} · UTF-8` : sheets.length > 0 && <SheetTabs names={sheets} index={sheet} onChange={goToSheet} />}
+          {kind === "docx" ? ready && `${pages.total}${pages.complete ? "" : "+"} ${pages.total === 1 && pages.complete ? "page" : "pages"}` : kind === "csv" ? `CSV · ${DELIMITER_NAMES[delimiter]} · UTF-8` : sheets.length > 0 && <SheetTabs names={sheets} index={sheet} onChange={goToSheet} />}
         </div>
         <Button variant="plain" size={24} square aria-label="Zoom out" disabled={!ready} onClick={() => zoom(-1)}>
           <ZoomOut aria-hidden />
