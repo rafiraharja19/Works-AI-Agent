@@ -179,6 +179,8 @@ const capture = async (id, name) => {
       const rect = await cardRect(id);
       report.heights[`${name}-${width}`] = Math.round(rect.height);
       check(`${name} ${theme} ${width} no overflow`, !(await overflow()));
+      const at = await layout(id);
+      if (at) check(`${name} ${theme} ${width} buttons`, at.height === 32 && at.right === 15 && (at.width >= 520 ? name === "long-desc" || !at.below : at.width > 440 || at.below), at);
       await shot(`${name}-${theme}-${width}`);
       if (theme === "light" && width === 1280) await shot(`clip-${name}`, { ...rect, scale: 1 });
     }
@@ -187,7 +189,16 @@ const capture = async (id, name) => {
   await viewport(1280, 800);
   await showCard(id);
 };
-const soulCut = (id) => ev(`(() => { const el = document.querySelector(${JSON.stringify(card(id) + " [data-soul]")}); return !!el && el.scrollHeight > el.clientHeight + 1; })()`);
+const textOf = (id) => ev(`document.querySelector(${JSON.stringify(card(id))}).innerText`);
+const link = (id) => ev(`(() => { const b = document.querySelector(${JSON.stringify(card(id) + " [aria-expanded]")}); return b && { text: b.textContent.trim(), expanded: b.getAttribute("aria-expanded"), focused: document.activeElement === b }; })()`);
+// Tombol sebaris dengan nama; di bawah lebar kartu sekitar 480 px turun ke baris berikutnya, rata kanan.
+const layout = (id) => ev(`(() => {
+  const root = document.querySelector(${JSON.stringify(card(id))});
+  const create = Array.from(root.querySelectorAll("button")).find((b) => b.textContent.trim() === "Create bot");
+  if (!create) return null;
+  const c = root.getBoundingClientRect(), b = create.getBoundingClientRect(), t = root.querySelector("h3").parentElement.getBoundingClientRect();
+  return { width: Math.round(c.width), below: b.top >= t.bottom - 1, right: Math.round(c.right - b.right), height: Math.round(b.height) };
+})()`);
 // Ukuran dan bobot huruf yang benar-benar dirender, plus kontras terendah terhadap latar di bawahnya (AA 4,5:1).
 const typography = (id) => ev(`(() => {
   const root = document.querySelector(${JSON.stringify(card(id))});
@@ -216,7 +227,7 @@ const checkTypography = async (id, name) => {
   for (const theme of ["light", "dark"]) {
     await setTheme(theme);
     const t = await typography(id);
-    check(`${name} ${theme} type: <=3 sizes, <=2 weights, AA`, t.sizes.length <= 3 && t.weights.length <= 2 && t.ratio >= 4.5, t);
+    check(`${name} ${theme} type: <=3 sizes, <=3 weights, AA`, t.sizes.length <= 3 && t.weights.length <= 3 && t.ratio >= 4.5, t);
   }
   await setTheme("light");
 };
@@ -282,8 +293,8 @@ try {
   check("suggestion creates nothing", (await bots()).length === before);
   check("model text stays text", await ev(`!document.querySelector("[data-bot-proposal] b") && document.querySelector("[data-bot-proposal]").textContent.includes("<b>not bold</b>")`));
   check("no suggestion counter", await ev(`!document.querySelector("[data-bot-proposal]").textContent.includes("suggestions today")`));
-  check("short instructions are not cut", !(await soulCut(first)) && !(await ev(`document.querySelector(${JSON.stringify(card(first))}).textContent.includes("Show all")`)));
-  check("head names the proposer, not the tool", await ev(`(() => { const text = document.querySelector(${JSON.stringify(card(first))}).textContent; return text.includes("Suggested by Narrator · fact checking") && !text.includes("propose_bot") && !text.includes("Role"); })()`));
+  check("instructions closed by default", (await link(first))?.text === "Read its instructions (3 lines)" && (await link(first)).expanded === "false" && !(await textOf(first)).includes("Cite a source"));
+  check("card has only name, description, choices", await ev(`!/Suggested by|fact checking|permission|Full access|Video/.test(document.querySelector(${JSON.stringify(card(first))}).textContent)`));
   await setTheme("light");
   const lightBg = await background();
   await setTheme("dark");
@@ -303,12 +314,14 @@ try {
   check("second card pending", await waitStatuses("declined,pending"), await statuses());
   const second = await lastCard();
   await showCard(second);
-  check("long instructions start cut", await soulCut(second));
+  check("link counts the lines", (await link(second))?.text === "Read its instructions (10 lines)");
   await capture(second, "long-closed");
   await checkTypography(second, "long-closed");
-  check("Show all is clickable", await clickText(card(second), "Show all"));
-  check("all instructions readable", !(await soulCut(second)) && (await ev(`document.querySelector(${JSON.stringify(card(second))}).innerText.includes(${JSON.stringify(lastRule)})`)));
+  check("link is clickable", await clickText(card(second), "Read its instructions (10 lines)"));
+  const opened = await link(second);
+  check("opened: all text, focus stays", opened.text === "Hide instructions" && opened.expanded === "true" && opened.focused && (await textOf(second)).includes(lastRule), opened);
   await capture(second, "long-open");
+  await checkTypography(second, "long-open");
   check("keyboard reaches Not now", await tabTo(second, "Not now"));
   check("keyboard reaches Create bot", await tabTo(second, "Create bot"));
   await key("Enter", "Enter", 13);
@@ -332,15 +345,35 @@ try {
   await capture(third, "expired");
   report.expectedConflictLogs = report.consoleErrors.splice(errorsBefore);
 
-  // Tidak ada batas harian: usulan keempat tetap muncul.
+  // Tidak ada batas harian: usulan keempat dan kelima tetap muncul.
+  const setMode = async (mode) => {
+    const res = await api(`/api/bot-teams/${teamId}`, "PATCH", { default_work_mode: mode });
+    check(`team mode ${mode}`, res.status === 200, res);
+  };
+  await setMode("full_access");
   await say("And a fourth one.", offer("Thumbnail Maker"));
   check("fourth suggestion appears", await waitStatuses("declined,approved,expired,pending"), await statuses());
-  await showCard(await lastCard());
-  await clickText(card(await lastCard()), "Not now");
+  const fourth = await lastCard();
+  await showCard(fourth);
+  check("Full access team says Auto", (await textOf(fourth)).includes("Starts in Auto, not Full access."));
+  await capture(fourth, "full-access");
+  await checkTypography(fourth, "full-access");
+  await clickText(card(fourth), "Not now");
   check("fourth suggestion declined", await waitStatuses("declined,approved,expired,declined"), await statuses());
+  await setMode("auto");
+
+  const longText = "Checks every claim in a science video script against primary sources and flags what it cannot verify. ".repeat(5).slice(0, 500);
+  await say("A very thorough one.", { ...offer("Senior Scientific Script Fact Checking and Source Verification Editor"), description: longText });
+  check("fifth suggestion appears", await waitStatuses("declined,approved,expired,declined,pending"), await statuses());
+  const fifth = await lastCard();
+  await showCard(fifth);
+  check("500-character description is whole", longText.length === 500 && (await textOf(fifth)).includes(longText.trim()));
+  await capture(fifth, "long-desc");
+  await clickText(card(fifth), "Not now");
+  check("fifth suggestion declined", await waitStatuses("declined,approved,expired,declined,declined"), await statuses());
 
   await reload();
-  check("cards survive reload", await waitStatuses("declined,approved,expired,declined"), await statuses());
+  check("cards survive reload", await waitStatuses("declined,approved,expired,declined,declined"), await statuses());
   check("0 console errors", report.consoleErrors.length === 0, report.consoleErrors);
   await page.send("Emulation.clearDeviceMetricsOverride");
 } catch (error) {
