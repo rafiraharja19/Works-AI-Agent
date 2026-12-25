@@ -1,9 +1,10 @@
 import { RouteError } from "@/components/route-pages";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, KeyRound, MessageSquare, Monitor, PanelLeft, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bot, Code2, Cpu, ChevronRight, Database, Globe, FolderLock, ArrowLeft, KeyRound, MessageSquare, Monitor, PanelLeft, PanelLeftDashed, Palette, Search, ShieldCheck, Smartphone, Stethoscope, User, Users, UsersRound, Wrench, Zap, type LucideIcon } from "lucide-react";
 import { ChatSection } from "@/components/settings/chat-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
+import { SidebarSettingsSection } from "@/components/settings/sidebar-section";
 import { ApprovalsSection } from "@/components/settings/approvals-section";
 import { isNewIn, revealInScroller } from "@/components/settings/pane-nav";
 import { AutomationsSection } from "@/components/settings/automations-section";
@@ -46,7 +47,7 @@ function ModelsAndKeys() {
 }
 
 type Group = "General" | "Models" | "Safety" | "Work" | "Devices";
-type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; newIn?: string };
+type Pane = { id: string; label: string; group: Group; icon: LucideIcon; component: ComponentType; desktopOnly?: boolean; newIn?: string; /** Isi lebih lebar (kolom pratinjau). */ wide?: boolean };
 
 /**
  * Daftar pane Settings sesuai mockup `docs/design/mockup-14b.html` (grup dan urutannya). Id tidak berubah agar tautan lama
@@ -55,6 +56,7 @@ type Pane = { id: string; label: string; group: Group; icon: LucideIcon; compone
 const PANES = [
   { id: "chat", label: "Chat", group: "General", icon: MessageSquare, component: ChatSection },
   { id: "appearance", label: "Appearance", group: "General", icon: Palette, component: AppearanceSection },
+  { id: "sidebar", label: "Sidebar", group: "General", icon: PanelLeftDashed, component: SidebarSettingsSection, wide: true },
   { id: "notifications", label: "Notifications", group: "General", icon: Bell, component: NotificationsSection, desktopOnly: true, newIn: "1.10" },
   { id: "personal", label: "Personal", group: "General", icon: User, component: PersonalSection },
   { id: "models", label: "Models & keys", group: "Models", icon: Cpu, component: ModelsAndKeys },
@@ -391,7 +393,7 @@ function SettingsPage() {
             scrollAt.current.set(shownPage.current, event.currentTarget.scrollTop);
             setScrolled(event.currentTarget.scrollTop > 4);
           }} className="settings-scale min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-4 max-md:px-5">
-            <div className="mx-auto w-full max-w-180">
+            <div className={cn("mx-auto w-full", "wide" in active ? "max-w-250" : "max-w-180")}>
               <SettingsTargetContext.Provider value={pending}>
                 <Active />
               </SettingsTargetContext.Provider>

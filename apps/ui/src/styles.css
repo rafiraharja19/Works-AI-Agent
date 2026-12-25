@@ -1972,3 +1972,11 @@ button:not(:disabled):active {
 .card-link:hover + ul > :first-child {
   border-top-color: transparent;
 }
+
+/* Tinggi baris sidebar (36.11b, Settings › Sidebar). Atributnya hanya ada bila bukan bawaan 34 px; bentuk ikon tidak ikut. */
+[data-sidebar-row="28"] { --sidebar-row: 28px; }
+[data-sidebar-row="40"] { --sidebar-row: 40px; }
+[data-sidebar-row]:not([data-sidebar-mode="rail"]) .min-h-\[34px\] { min-height: var(--sidebar-row); }
+[data-sidebar-row]:not([data-sidebar-mode="rail"]) [data-team-list="expanded"] .min-h-8 { min-height: calc(var(--sidebar-row) + 6px); padding-block: 0; } /* baris bot dua baris teks */
+[data-sidebar-row]:not([data-sidebar-mode="rail"]) [data-sidebar-recents] .min-h-\[30px\] { min-height: calc(var(--sidebar-row) - 4px); }
+[data-sidebar-row="28"]:not([data-sidebar-mode="rail"]) [data-sidebar-recents] [aria-label="Conversation menu"] { height: 24px; width: 24px; } /* tombol 28 px menahan baris */
