@@ -1638,7 +1638,8 @@ button:not(:disabled):active {
 }
 @media (max-width: 767px) {
   .ask-surface button,
-  [data-chat-page] button:not([data-composer-controls] button),
+  /* 38.2h: garis penanda pesan berjarak 11 px; target 40 px mendorongnya menimpa komposer. */
+  [data-chat-page] button:not([data-composer-controls] button, [data-tick]),
   [data-chat-code-dialog] button,
   /* Restore/Delete arsip tetap 32 px (mockup Obsidian; WCAG 2.5.8 min 24 px). */
   [data-chat-archive] button:not([data-archive-action]) {

@@ -34,28 +34,24 @@ Verifikasi 2026-12-24, semua di `apps/ui`:
 
 Bukti render: tes "without re-rendering the list" menghitung render daftar di samping penanda saat gulir, arah kursor, dan roda.
 
-## 3. Sesi 2: pemasangan (sesudah PR #1115 dan #1083 digabung)
+## 3. Sesi 2: pemasangan (selesai 2026-12-25)
 
-Di `apps/ui/src/components/chat-pane-content.tsx`:
+`ChatMessageRail` terpasang di `chat-pane-content.tsx`, satu per panel.
 
-```tsx
-import { ChatMessageRail } from "@/components/chat-message-rail";
-```
+### Beda dari mockup (keputusan koordinator 2026-12-25, pilihan A)
 
-Sisipkan sesudah `</FeatureBoundary>` milik `ChatExplainMarkers` (label `explain`) dan sebelum `<div ref={dockRef} data-chat-dock="">`, di fragmen `!isLanding && !openingConversation` yang sama dengan penggulir:
+| Nilai | Mockup | Sekarang |
+|---|---|---|
+| Kolom garis | `right: insw+14px`, lebar 24 px | `right: insw+8px`, lebar 20 px (garis di posisi yang sama dengan kolom 24 px pada `insw+6px`) |
+| Pratinjau | `right: insw+38px` (mockup `40px`) | `right: insw+28px`, menempel pada kolom garis |
 
-```tsx
-<FeatureBoundary label="message rail">
-  <ChatMessageRail key={conversationId ?? runtimeKey} messages={messages} scrollRef={scrollRef} />
-</FeatureBoundary>
-```
+Alasan: pada `+14px` garis menimpa isi chat 5-7 px (split tanpa scrollbar, Session rail terbuka). Kolom 20 px pada `+8px` juga menjaga area klik di luar scrollbar.
 
-- `messages` = daftar pane yang sudah ada (steer tersaring); `scrollRef` = penggulir `data-page-scroll`. Keduanya sudah ada.
-- `--insw` tidak perlu ditambah: sudah diset di pembungkus `data-chat-area`. Garis duduk `calc(var(--insw) + 14px)` dari kanan.
-- `--dock-h` sudah diset pada `[data-chat-page]`; penanda berakhir di atas composer lewat variabel itu.
-- Satu penanda per pane, jadi split pane ikut tanpa kerja tambahan. Tanpa toggle Settings.
+Perbaikan lain: aturan target 40 px di bawah 768 px (`styles.css`) membuat jarak garis 40 px sehingga menimpa komposer pada 720 px; `[data-tick]` dikecualikan. Akibatnya target garis di layar sempit setinggi 11 px, sama dengan mockup.
 
-Sisa sesi 2:
-- Electron terang + gelap, `1280x800`, `720x800`, `720x600`; screenshot ke `docs/design/screenshots/penanda-pesan/`; persetujuan pemilik; PR.
-- Periksa di aplikasi asli: tumpang tindih dengan daftar Chapters, kartu penjelas margin, dan Session rail yang mengambang; lompatan jauh pada percakapan tervirtualisasi (> ambang); lompatan saat jawaban masih mengalir; kontras garis di tema terang.
-- Catat keputusan UI di `docs/design/works-design.md` Lampiran A §11.
+### Verifikasi
+
+- `node test/38-2h-penanda-pesan-interaksi.mjs` di `apps/desktop`: 72/72 (sebelum perbaikan 64/72). Screenshot: `docs/design/screenshots/penanda-pesan/`.
+- `typecheck` dan `vite build` lulus; ESLint tiga berkas penanda 0 galat (3 peringatan `react-refresh`); Vitest 5 berkas 214 tes lulus, lalu `chat-message-rail` + `design-tokens` 189 tes lulus sesudah perubahan posisi.
+- Tidak diperiksa: tumpang tindih dengan daftar Chapters dan kartu penjelas margin, lompatan saat jawaban mengalir, gerak dikurangi, ukuran kontras garis tema terang, lint seluruh UI, suite penuh. Perbandingan mockup lewat nilai CSS, bukan screenshot berdampingan.
+- Menunggu: persetujuan pemilik atas screenshot, lalu merge.

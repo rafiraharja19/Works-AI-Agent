@@ -388,13 +388,14 @@ export function ChatMessageRail({ messages, scrollRef }: { messages: ChatMessage
           role="toolbar"
           aria-label="Your messages"
           aria-orientation="vertical"
-          className="pointer-events-auto absolute top-1/2 w-6 -translate-y-1/2"
-          style={{ right: "calc(var(--insw, 0px) + 14px)" }}
+          // 8 px keeps the click area off the scrollbar; 20 px wide keeps the lines off the chat text.
+          className="pointer-events-auto absolute top-1/2 w-5 -translate-y-1/2"
+          style={{ right: "calc(var(--insw, 0px) + 8px)" }}
         >
           {open ? (
             <div className="absolute inset-x-0 bottom-full flex flex-col items-center pb-1">
               {search ? null : (
-                <IconButton label="Filter your messages" size={24} showTooltip tooltipSide="left" onClick={() => openSearch(active)}>
+                <IconButton label="Filter your messages" className="self-end" size={24} showTooltip tooltipSide="left" onClick={() => openSearch(active)}>
                   <Search aria-hidden />
                 </IconButton>
               )}
@@ -451,7 +452,7 @@ export function ChatMessageRail({ messages, scrollRef }: { messages: ChatMessage
             search ? "border-border-strong" : "border-border",
           )}
           // Touches the lines, so moving the pointer across does not leave the rail.
-          style={{ right: "calc(var(--insw, 0px) + 38px)" }}
+          style={{ right: "calc(var(--insw, 0px) + 28px)" }}
         >
           {search ? (
             <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border pr-2 pl-3">
