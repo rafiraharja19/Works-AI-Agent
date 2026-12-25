@@ -169,7 +169,9 @@ try {
 
   // Tutup tab dengan perubahan.
   await type("LAGI ");
-  await waitFor(async () => (await unsaved()) === 1);
+  const typedAgain = await waitFor(async () => (await unsaved()) === 1, 10_000);
+  const state = `JSON.stringify({ focus: document.activeElement?.className, typed: document.querySelector(".docx-editor")?.textContent.includes("LAGI") ?? "tanpa editor", saving: document.body.innerText.includes("Saving") })`;
+  check("ketikan sesudah simpan tercatat", typedAgain, typedAgain ? "" : await ev(state));
   const afterSave = sha(plan);
   await key("w", "KeyW", 87, 2);
   check("Ctrl+W dengan perubahan memunculkan dialog", await waitFor(() => has("Save changes to Plan.docx?"), 10_000));
