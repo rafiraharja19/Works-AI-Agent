@@ -187,16 +187,19 @@ def _better(a: dict[str, Any], b: dict[str, Any]) -> tuple[dict[str, Any], dict[
 
 
 def _propose_merges(run_id: int) -> int:
-    pending = int(db.scalar("SELECT COUNT(*) FROM curator_merges WHERE status = 'pending'") or 0)
+    pending = pending_merge_count()
     if pending >= MAX_PENDING_MERGES:
         return 0
-    rows = db.rows("SELECT id, kind, content, importance, use_count, created_at FROM agent_memories WHERE state != 'archived' ORDER BY created_at DESC LIMIT ?", (MAX_MERGE_SCAN,))
+    rows = db.rows("SELECT id, kind, content, importance, use_count, created_at, source_conversation_id FROM agent_memories WHERE state != 'archived' ORDER BY created_at DESC LIMIT ?", (MAX_MERGE_SCAN,))
     words = {row["id"]: _words(row["content"]) for row in rows}
+    scopes = {row["id"]: agent_memory.scope_of(row["source_conversation_id"]) for row in rows}
     proposed = 0
     for index, left in enumerate(rows):
         for right in rows[index + 1 :]:
             if pending + proposed >= MAX_PENDING_MERGES:
                 return proposed
+            if scopes[left["id"]] != scopes[right["id"]]:  # gabungan lintas Team/Bot menghapus memori dari scope lain
+                continue
             if left["kind"] != right["kind"] or not words[left["id"]] or not words[right["id"]]:
                 continue
             union = words[left["id"]] | words[right["id"]]
@@ -214,7 +217,29 @@ def _propose_merges(run_id: int) -> int:
     return proposed
 
 
+def _crosses_scope(merge: dict[str, Any]) -> bool:
+    keep, drop = agent_memory.get(merge["keep_id"]), agent_memory.get(merge["drop_id"])
+    return keep is not None and drop is not None and agent_memory.scope_of(keep["source_conversation_id"]) != agent_memory.scope_of(drop["source_conversation_id"])
+
+
+def _dismiss(merge_id: int) -> None:
+    db.execute("UPDATE curator_merges SET status = 'rejected', decided_at = ? WHERE id = ?", (db.now_iso(), merge_id))
+
+
+def pending_merge_count() -> int:
+    """Jumlah usulan menunggu; usulan lintas scope dari versi lama dibatalkan di sini."""
+    count = 0
+    for row in db.rows("SELECT id, keep_id, drop_id FROM curator_merges WHERE status = 'pending'"):
+        if _crosses_scope(row):
+            _dismiss(row["id"])
+        else:
+            count += 1
+    return count
+
+
 def list_merges(status: str = "pending", limit: int = 50) -> list[dict[str, Any]]:
+    if status == "pending":
+        pending_merge_count()
     return db.rows("SELECT * FROM curator_merges WHERE status = ? ORDER BY id DESC LIMIT ?", (status, limit))
 
 
@@ -238,8 +263,11 @@ def approve_merge(merge_id: int) -> dict[str, Any]:
     merge = _pending_merge(merge_id)
     keep, drop = agent_memory.get(merge["keep_id"]), agent_memory.get(merge["drop_id"])
     if keep is None or drop is None:
-        db.execute("UPDATE curator_merges SET status = 'rejected', decided_at = ? WHERE id = ?", (db.now_iso(), merge_id))
+        _dismiss(merge_id)
         raise CuratorError(409, "memory_missing", "One of the memories no longer exists, so the suggestion was dismissed.")
+    if _crosses_scope(merge):
+        _dismiss(merge_id)
+        raise CuratorError(409, "cross_scope", "These memories belong to different scopes, so the suggestion was dismissed.")
     snapshot = {key: drop.get(key) for key in ("content", "kind", "importance", "source", "created_at", "use_count")}
     with db.transaction():
         db.execute(
@@ -265,5 +293,5 @@ def overview() -> dict[str, Any]:
         "enabled": enabled(),
         "last_run": runs[0] if runs else None,
         "counts": {state: counts.get(state, 0) for state in ("active", "stale", "archived")},
-        "pending_merges": int(db.scalar("SELECT COUNT(*) FROM curator_merges WHERE status = 'pending'") or 0),
+        "pending_merges": pending_merge_count(),
     }
