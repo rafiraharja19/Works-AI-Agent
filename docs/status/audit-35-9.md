@@ -1,7 +1,7 @@
 # Audit penutup Fase 35 (35.9), bagian A: izin dan isolasi
 
 Basis: `origin/main` @ `c31b27701`. Hanya baca; tidak ada kode yang diperbaiki.
-Status: **bagian A belum selesai**. Empat temuan terbukti; sisa pekerjaan ada di "Serah terima" di bawah.
+Status: **bagian A belum selesai**. Delapan temuan terbukti (C1 sampai C4 putaran A1, C5 sampai C8 putaran A2); sisa pekerjaan ada di "Serah terima" di bawah.
 
 Cara mengulang: tes sementara (tidak di-commit) dijalankan dari `services/agent` dengan `WORKS_DATA_DIR` ke folder sementara dan `db.reset(":memory:")`. Langkah inti tiap temuan ditulis di bawah.
 
@@ -38,6 +38,35 @@ Cara mengulang: tes sementara (tidak di-commit) dijalankan dari `services/agent`
 - Hasil: daftar memuat `bravo-secret-job` beserta instruksi `RAHASIA-BRAVO kirim laporan`; `get` atas id-nya juga berhasil. `check_tool_dispatch` mengizinkan.
 - Perbaikan terkecil: bila konteks punya `bot_id`, saring `list`/`get`/aksi tulis ke job dengan `team_id` sama (dan `bot_id` kosong atau milik Bot itu); selain itu balas `not_found`.
 
+### C5 (TINGGI, terbukti): `/bg` dari chat Bot berjalan dengan kebijakan global, bukan kebijakan Bot
+- Lokasi: `services/agent/background.py:169-175` (`_default_start` memanggil `receive_message` tanpa `team_id`/`bot_id`), `:123` (`start_bg` tidak membaca Bot dari percakapan sumber), `:114-121` (`_check_budget` membaca konteks rute, yang tidak punya Bot). UI menawarkan `/bg` juga di chat Bot (`apps/ui/src/components/chat-pane-content.tsx:863`, `:1091`, tanpa syarat).
+- Akibat: tugas yang diketik pemilik di chat Bot berjalan di Team `umum` tanpa Bot: alat, folder, skill, MCP, mode, SOUL, dan memori global. Anggaran Team dan Bot tidak diperiksa. Pemakaian dan hasilnya tercatat di luar Team. Dipicu pemilik, tetapi isi web atau berkas yang dibaca giliran itu bertindak dengan hak global, bukan hak Bot.
+- Cara mengulang: Team dan Bot dengan lima alat (`delegate`, `calculate`, `memory_search`, `session_search`, `memory_save`); percakapan milik Bot; `background.start_bg("cek laporan", <percakapan Bot>)` dengan generator model di-mock.
+- Hasil: percakapan baru `{'team_id': 'umum', 'bot_id': None}`; `RunContext` `umum None None`; 50 alat ditawarkan (mis. `apply_patch`, `browser_manage`, `create_tool`); `budget_guard.block_reason` dipanggil dengan `team_id=None, bot_id=None`.
+- Perbaikan terkecil: `start_bg` mengambil `team_id`/`bot_id` percakapan sumber, meneruskannya ke `receive_message` (parameternya sudah ada) dan ke `_check_budget`.
+
+### C6 (SEDANG, terbukti): hasil `delegate` latar dari Bot ditulis ke Team `umum`
+- Lokasi: `services/agent/background.py:275-285` (`_write_conversation` memakai `chat_data.create_conversation()`, `services/agent/store/chat_data.py:88-92`, tanpa `team_id`/`bot_id`).
+- Akibat: temuan penelitian Bot Team A terbaca chat biasa lewat `session_search`, dan menurut aturan scope juga Bot Team `umum` (dibaca dari kode). Bot yang memintanya justru tidak bisa mencarinya. Melanjutkan percakapan itu memakai kebijakan global. Subagennya sendiri tetap dibatasi kebijakan Bot.
+- Cara mengulang: konteks giliran Bot Team Alpha, `background.start_delegate(..., runner=<palsu>, wait=True)`, lalu `session_search.search` sebagai chat biasa dan sebagai Bot asal.
+- Hasil: percakapan `{'team_id': 'umum', 'bot_id': None}`; chat biasa `1 hit`; Bot asal `0 hit`.
+- Perbaikan terkecil: `_write_conversation` menyalin `team_id` dan `bot_id` dari percakapan sumber. Satu perbaikan terpisah dari C5.
+
+### C7 (SEDANG, terbukti): curator memori mingguan mengusulkan gabungan lintas Team, dan menyetujuinya menghapus memori scope lain
+- Lokasi: `services/agent/memory_curator.py:189-210` (`_propose_merges` memasangkan semua memori tanpa melihat scope), `:236-250` (`approve_merge` menghapus yang dibuang).
+- Akibat: memori chat biasa yang mirip dengan memori Team A diusulkan digabung; sesudah disetujui, yang tersisa hanya terbaca Team A. Isinya tidak bocor, tetapi scope lain kehilangan memorinya. Butuh persetujuan pemilik; usulan hanya memuat teks, tidak memuat scope (`curator_merges` menyimpan `keep_text`, `drop_text`). Menurut kode, memori pemilik tanpa percakapan sumber (terlihat semua scope) juga bisa terbuang dengan cara yang sama.
+- Cara mengulang: dua memori hampir sama, satu dari percakapan Team Alpha (penting 4), satu dari chat biasa (penting 3); `memory_curator.run(manual=True)`, lalu `approve_merge`.
+- Hasil: satu usulan; sesudah disetujui memori chat biasa hilang dan pencarian chat biasa `0 hit`.
+- Perbaikan terkecil: di `_propose_merges`, hanya pasangkan memori dengan scope sumber yang sama (`team_id`, `bot_id`; tanpa sumber = global).
+
+### C8 (RENDAH, terbukti): dedup memori tidak per-Team, sehingga "ingat ini" bisa tidak tersimpan untuk scope pemanggil
+- Lokasi: `services/agent/agent_memory.py:113-117` (cocok `content_hash` di seluruh tabel; kolomnya `UNIQUE`, `store/migrations/0005_search_memory.sql:33`).
+- Akibat: isi yang persis sama dengan memori Team lain dibalas berhasil (`duplicate: true`), tetap milik scope lama, dan tidak terbaca oleh pemanggil. `importance` baris scope lain juga bisa naik. Tidak ada isi yang terbaca lintas scope.
+- Cara mengulang: Bot Team Alpha `memory_save "Rapat proyek setiap Jumat"`, lalu chat biasa menyimpan teks yang sama, lalu cari dari chat biasa.
+- Hasil: simpan kedua `{'ok': True, ..., 'duplicate': True}` dengan id yang sama; pencarian chat biasa `0 hit`.
+- Terkait, dibaca dari kode, tidak dites: pembelajaran otomatis (`learning.py:431`, `:437`) memakai cek hash dan `find_similar` global, jadi parafrase dari scope lain memperkuat memori scope pertama lalu dibuang.
+- Perbaikan terkecil: hash menyertakan scope untuk penulisan dari Bot atau Team selain `umum` (tanpa migrasi), dipakai juga di `learning.py`; hash lama tetap berlaku untuk scope global.
+
 ## Dicoba dan tahan
 
 Diuji dengan tes sementara:
@@ -52,25 +81,37 @@ Dibaca dari kode, tidak dites:
 - `process_manage` dan `read_shell_output` dibatasi per percakapan (proses tanpa pemilik terlihat semua); `open_file` hanya percakapan sendiri; item papan dicek pemilik kartunya (`services/agent/store/bot_items.py:75-89`).
 - Pencarian memori dan sesi dibatasi scope yang gagal tertutup (`bot_memory.resolve_memory_scope`).
 
+Putaran A2, diuji dengan tes sementara:
+- Subagen Bot (profil berisi `memory_search`, `session_search`, `memory_save`, `web_search`, `read_file`): yang ditawarkan hanya tiga alat yang dimiliki Bot; `web_search` ditolak `tool_not_in_profile`; `memory_search` hanya memuat memori Team Alpha; meminta `team_id` Team Beta ditolak `cross_team_forbidden`; `session_search` tidak memuat obrolan Team Beta (tanpa kontrol positif untuk sesi).
+- Side chat (`side_chat_of`) dari chat Bot: Team, Bot, dan kebijakan Bot terpasang, SOUL ada di prompt, memori Team Beta tidak ada di prompt. Alat di luar allowlist hanya `bot_item`, `propose_bot`, `propose_bot_config`, yang memang bawaan chat Bot (`bot_policy.py:154-155`).
+- Side chat, dari dalam giliran: percakapan induk ber-mode `auto` dan Team `manual` menghasilkan `manual`; folder Team diizinkan, folder global lain ditolak; `memory_search` dan `session_search` hanya memuat Team Alpha (Team Beta punya data yang cocok); `team_id` Team Beta ditolak `cross_team_forbidden`.
+
+Putaran A2, tes repo yang sudah ada (lewat `run_offline_tests.py -k`), semua lulus: `test_side_chat` 18, `test_background` 41, `test_bot_upkeep` 12, `test_bot_look_around` 18, `test_subagent_bot_policy` 4, `test_bot_memory_isolation` 12. Termasuk "upkeep hanya membaca Bot ini", "look around hanya alat baca dan hanya data Bot ini", dan "instruksi sisipan tidak bisa bertindak".
+
+Putaran A2, dibaca dari kode:
+- Upkeep: satu panggilan model tanpa tool dengan skema jawaban; hanya `memory` Bot itu yang dibaca dan ditulis; baris tulisan pemilik terkunci; tautan dan angka baru ditolak (`bot_upkeep.py`). Perintah di dalam memori paling jauh mengubah kata pada baris buatan Bot sendiri, tidak menjadi tindakan.
+- Look around: hanya `list_dir`, `read_file`, `search_files` pada folder Bot; nama lain ditolak di dispatcher; runner tidak menambah alat sisi server; percakapan disaring `bot_id` dan `team_id`; hasilnya hanya teks saran (`bot_look_around.py`).
+- Kelanjutan sesudah kartu atau jawaban (`chat_pipeline/resume_response.py`) membaca ulang kebijakan dari percakapan. Kartu side chat hanya menjalankan operasi pengingat pribadi (`side_actions.py`).
+
 Catatan untuk bagian B (bukan temuan): `propose_bot_config` tidak memeriksa taint, berbeda dengan `propose_bot`. Isi luar pada giliran desktop bisa memicu usulan setelan; pemilik tetap harus menyetujui.
 
 ## Dugaan, belum dibuktikan
 
-- **Delegate latar:** `services/agent/background.py:283-291` (`_write_conversation`) membuat percakapan tanpa `team_id`/`bot_id`, sehingga masuk Team `umum`. Bila delegate latar dipanggil Bot Team A, hasilnya mungkin terbaca Bot `umum` lewat `session_search`, dan Team lain lewat scope memori percakapan `umum` tanpa Bot. Uji: jalankan delegate latar dari giliran Bot, lalu cari dari Bot Team lain.
-- **`/bg` dari chat Bot:** `background.py` (`_default_start`) memanggil `receive_message` tanpa `team_id`/`bot_id`, jadi mungkin berjalan dengan kebijakan global, bukan kebijakan Bot. Belum dicek apakah composer chat Bot menawarkan `/bg`, dan apakah `_check_budget` mendapat Team/Bot dari rute. Hanya `routers/background.py:80,90` yang memanggil `start_bg`/`adopt`.
+Dua dugaan putaran A1 (delegate latar, `/bg` dari chat Bot) sudah terbukti: C6 dan C5.
 
 ## Tidak diperiksa
 
-- Area 2: side chat; upkeep dan `memory_extract`; dedup `agent_memory` lewat `content_hash` lintas Team.
-- Area 1: pewarisan subagen (hanya sekilas dari kode); dimensi skill; impor `~/.orca/bots` di luar kolom mode; langkah workflow (`_run_agent_step`).
+- Area 2: `memory_extract` hanya dibaca sekilas (scope mengikuti percakapan sumber; mati secara bawaan) dan tidak dites; side chat tidak diuji sampai melanjutkan kartu; `side_proposals.py` (antrean kirim ke chat utama) tidak dibaca penuh; subagen: anggaran dan batas biaya tidak diperiksa. Side chat dengan `incognito=true` menurut kode kehilangan kebijakan Bot, tetapi UI selalu mengirim `false`; tidak dites.
+- Area 1: dimensi skill (termasuk pada subagen); impor `~/.orca/bots` di luar kolom mode; langkah workflow (`_run_agent_step`).
 - Area 3: baru sebagian. Belum diuji Full access pada giliran jadwal, webhook, Telegram, dan email.
 - Area 4: seluruhnya (apakah Telegram/WhatsApp/email bisa masuk ke percakapan Bot, menjawab kartunya, atau memunculkan usulan; routing `/tim`; `resolve_channel_team`). *Who can ask* memang belum dibangun (ARCHITECTURE §18.10 butir 4).
-- Area 5: seluruhnya (`bot_look_around.py`, `bot_upkeep.py`, `proactive.py`, `budget_guard.py`, antrean tindak lanjut: cakupan tulis, jam tenang, anggaran, putaran tanpa henti).
-- Suite repo tidak dijalankan, termasuk `test_bot_memory_isolation`, `test_subagent_bot_policy`, `test_job_mode`. Tidak ada build, Vitest, atau Electron.
+- Area 5: `proactive.py`, `budget_guard.py`, antrean tindak lanjut seluruhnya; `bot_look_around.py` dan `bot_upkeep.py` baru diperiksa cakupan baca dan tulisnya (A2), bukan jam tenang, anggaran, atau putaran tanpa henti.
+- Suite penuh tidak dijalankan (`test_job_mode` juga belum); hanya enam modul di atas. Tidak ada build, Vitest, atau Electron. Probe A2 memakai model palsu dan memanggil fungsi backend, bukan UI.
 - Bagian B tidak dikerjakan.
 
 ## Serah terima
 
-- Alasan berhenti: batas 2 kali compact. Branch `audit-35-9`, belum ada PR (dibuka sesudah bagian B), tidak ada kode yang diubah.
-- Usul pemecahan sisa bagian A: (1) jalur latar, side chat, subagen, upkeep (area 2); (2) kanal dan Full access (area 3 dan 4); (3) otomasi mandiri (area 5).
+- Alasan berhenti putaran A1: batas 2 kali compact. Branch `audit-35-9`, belum ada PR (dibuka sesudah bagian B), tidak ada kode yang diubah.
+- Area 2 dikerjakan di putaran A2. Sisa bagian A: (2) kanal dan Full access (area 3 dan 4); (3) otomasi mandiri (area 5).
 - Skrip probe ada di scratchpad sesi (`C:\Users\user\AppData\Local\Temp\claude\b07a7da193e71474\aae894d6-3c06-4ad5-8c74-fd7bc512578a\scratchpad\probe_a.py` untuk C1 dan C2, `probe_b.py` untuk C3 dan pewarisan, `probe_c.py` untuk C4, di folder yang sama). Folder itu bisa terhapus; langkah ulang di tiap temuan cukup untuk menulisnya lagi. Ketiganya lulus saat terakhir dijalankan.
+- Skrip probe A2: `C:\Users\user\AppData\Local\Temp\claude\b07a7da193e71474\8b83ac2c-7e8e-4ffe-b79f-981ae65d6f99\scratchpad\audit-35-9\probe.py` (C5 sampai C8, subagen) dan `probe_side.py` di folder yang sama (side chat), keduanya lulus saat terakhir dijalankan.
