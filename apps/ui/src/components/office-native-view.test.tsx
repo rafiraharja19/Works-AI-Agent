@@ -5,6 +5,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as officePreview from "@/lib/office-preview";
 import { ChatOfficePreview } from "./chat-office-preview";
 
+const pptx = vi.hoisted(() => ({
+  load: vi.fn(),
+  renderSlide: vi.fn().mockResolvedValue(undefined),
+  destroyDeck: vi.fn(),
+  destroy: vi.fn(),
+  scrollToSlide: vi.fn(),
+  options: {} as Record<string, unknown> & { onVisibleSlideChange?: (top: number) => void },
+}));
+vi.mock("@silurus/ooxml/pptx", () => ({
+  PptxPresentation: { load: pptx.load },
+  PptxScrollViewer: {
+    fromPresentation: (_host: HTMLElement, _deck: unknown, options: Record<string, unknown>) => {
+      pptx.options = options;
+      return { scrollToSlide: pptx.scrollToSlide, destroy: pptx.destroy, partFailures: [], getScale: () => 1, zoomIn() {}, zoomOut() {} };
+    },
+  },
+}));
 const xlsx = vi.hoisted(() => ({
   options: {} as Record<string, unknown>,
   load: vi.fn(),
@@ -60,6 +77,13 @@ beforeEach(() => {
   docx.load.mockReset().mockResolvedValue(undefined);
   docx.destroy.mockReset();
   docx.pages = 3;
+  pptx.load.mockReset().mockResolvedValue({ slideCount: 3, slideWidth: 960, slideHeight: 540, renderSlide: pptx.renderSlide, destroy: pptx.destroyDeck });
+  // jsdom tanpa IntersectionObserver: semua gambar kecil dianggap terlihat.
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private seen: (entries: { isIntersecting: boolean }[]) => void) {}
+    observe() { this.seen([{ isIntersecting: true }]); }
+    disconnect() {}
+  });
   vi.spyOn(officePreview, "parseOfficePreview").mockResolvedValue({ kind: "xlsx", sheets: [{ name: "Old", rows: [["A"], ["1"]] }] });
 });
 afterEach(() => {
@@ -165,5 +189,40 @@ describe("tampilan asli Word", () => {
     word();
     expect(await screen.findByTitle("f.docx")).toBeTruthy();
     expect(screen.getByText(/as it looks in Word/)).toBeTruthy();
+  });
+});
+
+describe("tampilan asli PowerPoint", () => {
+  const show = () => view(undefined, { kind: "pptx", name: "f.pptx" });
+
+  it("maju, mundur, gambar kecil, dan Slide N of M", async () => {
+    show();
+    expect(await screen.findByText("Slide 1 of 3")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Previous slide" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+    expect(pptx.scrollToSlide).toHaveBeenCalledWith(1);
+    expect(screen.getByText("Slide 2 of 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Slide 3" }));
+    expect(pptx.scrollToSlide).toHaveBeenCalledWith(2);
+    expect((screen.getByRole("button", { name: "Next slide" }) as HTMLButtonElement).disabled).toBe(true);
+    act(() => pptx.options.onVisibleSlideChange!(0));
+    expect(screen.getByText("Slide 1 of 3")).toBeTruthy();
+    expect(pptx.renderSlide).toHaveBeenCalledTimes(3);
+  });
+
+  it("melepas penampil dan presentasi saat ditutup", async () => {
+    const { unmount } = show();
+    await screen.findByText("Slide 1 of 3");
+    unmount();
+    expect(pptx.destroy).toHaveBeenCalled();
+    expect(pptx.destroyDeck).toHaveBeenCalled();
+  });
+
+  it("gagal digambar: tampilan lama dengan keterangan PowerPoint", async () => {
+    pptx.load.mockRejectedValue(new Error("rusak"));
+    vi.mocked(officePreview.parseOfficePreview).mockResolvedValue({ kind: "pptx", slides: [["Old slide"]], truncated: false });
+    show();
+    expect(await screen.findByText("Old slide")).toBeTruthy();
+    expect(screen.getByText(/as it looks in PowerPoint/)).toBeTruthy();
   });
 });

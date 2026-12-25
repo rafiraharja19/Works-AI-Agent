@@ -151,7 +151,7 @@ function OpenApp({ app, onClick }: { app: string; onClick: () => void }) {
 export function ChatOfficePreview(props: Props) {
   const [failed, setFailed] = useState<Blob | null>(null);
   const { blob, kind, initialSheet, onSheetChange, onOpenApp } = props;
-  if (kind !== "pptx" && failed !== blob) {
+  if (failed !== blob) {
     const openApp = onOpenApp && <OpenApp app={APP_NAMES[kind]} onClick={onOpenApp} />;
     return <NativeOfficeView blob={blob} kind={kind} initialSheet={initialSheet} onSheetChange={onSheetChange} onFail={setFailed} openApp={openApp} />;
   }
