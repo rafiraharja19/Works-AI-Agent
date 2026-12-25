@@ -57,6 +57,25 @@ describe("hanya baris yang berubah ditulis ulang", () => {
     expect(saved(doc)).toEqual([...utf8('"code","name",n\r\n007,"z",2\n008,b\r009,"c",3,extra')]);
   });
 
+  // Satu sel di baris tengah diubah: byte di luar sel itu harus sama persis dengan masukan.
+  const bom = (text: string) => bytes([0xef, 0xbb, 0xbf], utf8(text));
+  const variants: [string, (text: string) => Uint8Array, string][] = [
+    ["UTF-8 tanpa BOM, CRLF", utf8, '"é",b\r\n007,OLD\r\nz , 1\r\n'],
+    ["UTF-8 dengan BOM", bom, '"é",b\r\n007,OLD\r\nz , 1\r\n'],
+    ["UTF-16 LE", utf16, '"é",b\r\n007,OLD\r\nz , 1\r\n'],
+    ["UTF-16 BE", (text) => utf16(text, true), '"é",b\r\n007,OLD\r\nz , 1\r\n'],
+    ["Windows-1252", latin, '"\xe9",b\r\n007,OLD\r\nz , 1\r\n'],
+    ["LF", utf8, '"é",b\n007,OLD\nz , 1\n'],
+    ["akhir baris campuran", utf8, '"é",b\n007,OLD\r\nz , 1\rx,y'],
+    ["titik koma", utf8, '"é";b\r\n007;OLD\r\nz ; 1\r\n'],
+    ["tab", utf8, '"é"\tb\r\n007\tOLD\r\nz \t 1\r\n'],
+  ];
+  it.each(variants)("menyisakan byte lain: %s", (_, encode, text) => {
+    const doc = open(encode(text));
+    setCell(doc, 1, 1, "NEW");
+    expect(saved(doc)).toEqual([...encode(text.replace("OLD", "NEW"))]);
+  });
+
   it("mengutip hanya bila perlu", () => {
     const doc = open(utf8("a;b\n1;2\n"));
     setCell(doc, 1, 0, 'x;"y"\nz');
