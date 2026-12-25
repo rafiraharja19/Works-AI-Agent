@@ -13,9 +13,10 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+import automation_pause
 import main
 import run_context
-from cli_engine import auth_env, registry as registry_module
+from cli_engine import auth_env, registry as registry_module, session_manager
 from cli_engine.base import Availability, EngineCapabilities, EngineError, ModelInfo, SessionSpec
 from cli_engine.events import EngineEvent, to_frames
 from cli_engine.registry import Registry
@@ -31,6 +32,14 @@ PACKAGE = Path(__file__).parent / "cli_engine"
 class FakeEngineContractTests(EngineContract, unittest.IsolatedAsyncioTestCase):
     def make_engine(self) -> FakeEngine:
         return FakeEngine()
+
+    async def test_hard_stop_closes_only_full_access_sessions(self) -> None:
+        await self.turn("hi", mode="full_access")
+        await self.turn("hi", conversation="manual")
+        with mock.patch.object(session_manager, "sessions", self.manager):
+            await asyncio.to_thread(automation_pause.set_paused, True, channel="test")  # rute jeda jalan di thread lain
+            await asyncio.sleep(0.2)
+        self.assertEqual(list(self.manager._entries), ["manual"])
 
 
 class RegistryTests(unittest.TestCase):
@@ -103,12 +112,16 @@ class AuthEnvTests(unittest.TestCase):
         forbidden_calls = {"open", "read_text", "read_bytes", "write_text", "write_bytes"}
         forbidden_text = (".claude", ".codex", ".gemini", "auth.json", "credentials.json")
         for path in PACKAGE.rglob("*.py"):
+            # Satu pengecualian (37.3): pemeriksa settings PROYEK membaca ``<cwd>/.claude/settings*.json``, bukan login atau konfigurasi pemilik.
+            reads_project = path.name == "project_hooks.py"
+            banned_calls = forbidden_calls - ({"open"} if reads_project else set())
+            banned_text = tuple(item for item in forbidden_text if not (reads_project and item == ".claude"))
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call):
                     name = getattr(node.func, "id", getattr(node.func, "attr", ""))
-                    self.assertNotIn(name, forbidden_calls, path.name)
+                    self.assertNotIn(name, banned_calls, path.name)
                 if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    self.assertFalse([item for item in forbidden_text if item in node.value], path.name)
+                    self.assertFalse([item for item in banned_text if item in node.value], path.name)
 
 
 class EnginesApiTests(unittest.TestCase):

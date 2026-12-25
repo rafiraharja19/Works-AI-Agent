@@ -125,8 +125,8 @@ class EngineTurnTests(unittest.TestCase):
         self.assertNotIn("rahasia-mentah", error["message"])
         self.works.assert_not_called()
 
-    def test_permission_request_fails_closed(self) -> None:
-        self.assertEqual(self.error(self.turn("permission:shell"))["code"], "permission_handler_missing")
+    def test_permission_request_fails_closed(self) -> None:  # tanpa name/input (dan tanpa run): tolak dan hentikan
+        self.assertEqual(self.error(self.turn("permission:shell"))["code"], "permission_handler_error")
 
     def test_turn_from_someone_else_never_starts_the_cli(self) -> None:
         # Hook dari folder proyek jalan saat sesi CLI dimulai, jadi giliran orang lain tidak boleh memulai proses apa pun.

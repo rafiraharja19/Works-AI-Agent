@@ -26,7 +26,7 @@ import {
   splitGroup,
 } from "@/lib/workspace";
 import { routeTree } from "@/routeTree.gen";
-import { stubBackend } from "@/test/render";
+import { renderWithApp, stubBackend } from "@/test/render";
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -322,5 +322,38 @@ describe("34.17e tahap 3–4: chat penuh per pane, O-B cermin, O-A pesan UI, fok
 
   it("export ChatPaneContent terpasang tanpa error", () => {
     expect(typeof ChatPaneContent).toBe("function");
+  });
+});
+
+describe("37.3: dialog percaya folder sebelum giliran pertama", () => {
+  it("percakapan mesin CLI tanpa pesan sudah menampilkan dialog dan baris pemberitahuan", async () => {
+    stubBackend({
+      "GET /api/conversations/c1": { conversation: makeConv("c1", "Toko") },
+      "GET /api/conversations/c1/messages": { messages: [] },
+      "GET /api/conversations/c1/active-path": { messages: [] },
+      "GET /api/conversations/c1/engine": { engine: "claude", model: null },
+      "GET /api/conversations/c1/work-folder": { work_folder: "D:\\Projects\\toko" },
+      "GET /api/conversations/c1/project-trust": {
+        folder: "D:\\Projects\\toko", status: "untrusted", trustable: true, sha256: "aaa",
+        findings: [".claude/settings.json: hook SessionStart"], items: [], env: [], files: [], instructions: [],
+      },
+      "GET /api/models": { selectable: [] },
+    });
+    renderWithApp(
+      <ChatPaneContent
+        groupId="g1"
+        tab={{ id: "t1", kind: "chat", title: "Toko", conversationId: "c1", isPinned: false, color: null, status: "idle" }}
+        isActive
+        visiblePanes={1}
+        isFilled={false}
+        railOpen={false}
+        onToggleRail={() => undefined}
+        onOpenRail={() => undefined}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Trust this folder?" });
+    expect(document.querySelector("[data-chat-landing]")).not.toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
+    expect(await screen.findByRole("button", { name: "Review folder" })).not.toBeNull();
   });
 });

@@ -1,4 +1,5 @@
-"""Adapter Claude Code lewat Claude Agent SDK (37.2): tool bawaan mati, hanya obrolan.
+"""Adapter Claude Code lewat Claude Agent SDK. Tool bawaan (37.3) hanya menyala untuk folder yang settings proyeknya bersih,
+dan setiap pemanggilannya divonis di hook ``PreToolUse`` sebelum jalan.
 
 Izin, batas, dan siklus hidup ada di ``session_manager``; modul ini hanya menerjemahkan. Pesan SDK dikenali dari nama kelasnya
 supaya tiruan dan rekaman stream-json memakai jalur yang sama, dan paket SDK baru diimpor saat sesi asli dibuat.
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import shutil
@@ -16,21 +18,33 @@ import subprocess
 import sys
 from contextlib import suppress
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, AsyncIterator, Callable, Optional
 
 import executor
 import process_manager
-from cli_engine import auth_env
+from cli_engine import auth_env, project_hooks
 from cli_engine.base import (AgentEngine, Availability, EngineCapabilities, EngineError, EngineInfo, EngineProtocolError,
                              EngineSession, SessionSpec)
 from cli_engine.events import EngineEvent
 from cli_engine.transport.agent_sdk import env_overrides
 
+logger = logging.getLogger(__name__)
+
 MIN_VERSION = "2.1.355"
 DETECT_SECONDS = 15.0
 QUEUE_EVENTS = 256
 MCP_PREFIX = "mcp__works__"
+BUILTIN_TOOLS = ("Read", "Edit", "Write", "Bash", "PowerShell")  # menambah nama = ajari dulu ``permissions`` menilai isinya
+HOOK_SECONDS = 90_000  # di atas batas tunggu kartu terpanjang (1440 menit)
+NO_VERDICT = "Refused: Works has no verdict for this tool call."
+HOOKS_CHANGED = "Works blocks settings changes during a session."
+# ``@jalur`` di pesan dibaca tanpa hook; tugas latar hidup sesudah giliran dan Hard Stop (audit #1115 K2 dan T1).
+FORCED_ENV = {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "1", "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"}
+
+# Belum dipercaya: petunjuk (``CLAUDE.md``, ``AGENTS.md``) tidak dimuat sama sekali; ``@``-nya bisa memuat ``.env`` tanpa kartu.
+UNTRUSTED_ENV = {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1"}
 
 _PERMISSION_MODES = {"plan": "plan", "auto": "acceptEdits"}  # selain itu "default"; bypass tidak pernah dipakai
 _KINDS = {"Bash": "shell", "PowerShell": "shell", "Edit": "edit", "Write": "edit", "NotebookEdit": "edit",
@@ -54,18 +68,29 @@ def _base_env() -> dict[str, str]:
 
 
 def build_options(spec: SessionSpec) -> dict[str, Any]:
-    """Opsi ``ClaudeAgentOptions``. ``setting_sources`` = konfigurasi CLI pemilik ikut berlaku (ADR, keputusan 4)."""
+    """Opsi ``ClaudeAgentOptions``. Konfigurasi CLI pemilik selalu ikut; setting folder proyek hanya bila bersih (ADR, keputusan 4 dan 16)."""
     preset: dict[str, str] = {"type": "preset", "preset": "claude_code"}
     if spec.append_instructions:
         preset["append"] = spec.append_instructions
+    clean = project_hooks.blocked(spec.cwd) is None  # tanpa folder kerja = temuan
+    env = _base_env()
+    bash = _find_git_bash()
+    if bash:  # CLI hanya menebak dari letak ``git`` di PATH dan meleset untuk ``ucrt64\\bin``; jalur bukan rahasia
+        env["CLAUDE_CODE_GIT_BASH_PATH"] = bash
+    forced = FORCED_ENV if clean else {**FORCED_ENV, **UNTRUSTED_ENV}
+    env.update(forced)
     return {
-        "tools": [],  # semua tool bawaan mati sampai kartu izin ada (37.3)
+        "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
-        "setting_sources": ["user", "project", "local"],
+        # ``/nama`` menjalankan ``!`cmd` `` dan hook frontmatter proyek tanpa lewat ``PreToolUse`` (audit #1115 F1).
+        "extra_args": {"disable-slash-commands": None},
+        # Hook SessionStart/UserPromptSubmit proyek jalan tanpa kartu saat tersambung.
+        "setting_sources": ["user", "project", "local"] if clean else ["user"],
         "system_prompt": preset,
         "include_partial_messages": True,
         "permission_mode": "plan" if spec.read_only else _PERMISSION_MODES.get(spec.mode, "default"),
-        "env": env_overrides(_base_env()),
+        "env": env_overrides(env),
+        "settings": json.dumps({"env": forced}),  # ``env`` di settings user/proyek menimpa env proses; lapisan flag menang
         "cwd": spec.cwd,
         "model": spec.model,
         "resume": spec.resume_id,
@@ -101,9 +126,10 @@ def _text_of(content: Any) -> str:
 
 
 class Translator:
-    """Pesan SDK satu sesi → ``EngineEvent``. Gagal tertutup: tanpa ``init``, atau ada tool di luar MCP Works, sesi dihentikan."""
+    """Pesan SDK satu sesi → ``EngineEvent``. Gagal tertutup: tanpa ``init``, atau ada tool yang tidak ditawarkan, sesi dihentikan."""
 
-    def __init__(self) -> None:
+    def __init__(self, builtin: "list[str] | tuple[str, ...]" = ()) -> None:
+        self.builtin = frozenset(builtin)
         self.session_id: Optional[str] = None
         self.version: Optional[str] = None
         self.interrupted = False
@@ -124,7 +150,8 @@ class Translator:
         kind = type(message).__name__
         if kind == "SystemMessage" and message.subtype == "init":
             tools = message.data.get("tools")
-            if not isinstance(tools, list) or any(not str(name).startswith(MCP_PREFIX) for name in tools):
+            if not isinstance(tools, list) or any(
+                    name not in self.builtin and not str(name).startswith(MCP_PREFIX) for name in tools):
                 raise EngineProtocolError("builtin_tools_present")
             self._ready = True
             self.session_id = message.data.get("session_id") or self.session_id
@@ -244,11 +271,12 @@ def _failure(exc: Exception) -> EngineError:
 
 
 class ClaudeSession(EngineSession):
-    def __init__(self) -> None:
+    def __init__(self, builtin: "list[str] | tuple[str, ...]" = ()) -> None:
         self.client: Any = None  # diisi ``ClaudeEngine.start``; klien butuh ``can_use_tool`` milik sesi ini saat dibuat
-        self._translator = Translator()
+        self._translator = Translator(builtin)
         self._queue: asyncio.Queue = asyncio.Queue(maxsize=QUEUE_EVENTS)
         self._pending: dict[str, asyncio.Future] = {}
+        self._allowed: set[str] = set()  # id pemanggilan yang lolos vonis
         self._closed = False
 
     @property
@@ -259,7 +287,7 @@ class ClaudeSession(EngineSession):
     def engine_version(self) -> Optional[str]:
         return self._translator.version
 
-    async def can_use_tool(self, name: str, args: dict[str, Any], context: Any) -> bool:
+    async def can_use_tool(self, name: str, args: dict[str, Any], context: Any) -> "bool | str":
         """``context`` = ``ToolPermissionContext`` SDK, atau id permintaan pada tiruan."""
         request_id = context if isinstance(context, str) else context.tool_use_id
         if self._closed or not request_id:
@@ -267,13 +295,16 @@ class ClaudeSession(EngineSession):
         answer = self._pending[request_id] = asyncio.get_running_loop().create_future()
         await self._queue.put(EngineEvent("permission_request", {
             "request_id": request_id, "kind": _tool_kind(name), "name": name, "input": args, "call_id": request_id}))
-        return await answer
+        verdict = await answer
+        if verdict is True:
+            self._allowed.add(request_id)
+        return verdict
 
     async def answer_permission(self, request_id: str, decision: str) -> None:
         answer = self._pending.pop(request_id, None)
         if answer is None or answer.done():
             raise EngineError("unknown_permission_request")
-        answer.set_result(decision == "allow")
+        answer.set_result(True if decision == "allow" else getattr(decision, "message", False))  # hanya ``True`` yang mengizinkan
 
     async def send(self, text: str) -> None:
         self._translator.interrupted = False
@@ -288,6 +319,9 @@ class ClaudeSession(EngineSession):
         try:
             async for message in self.client.receive_response():
                 for event in self._translator.feed(message):
+                    ran = event.type == "tool_finished" and "error" not in event.data
+                    if ran and event.data["call_id"] not in self._allowed:  # hook tidak jalan: jangan teruskan sesi ini
+                        raise EngineProtocolError("tool_unguarded")
                     await self._queue.put(event)
         except Exception as exc:  # noqa: BLE001
             end = _failure(exc)
@@ -314,6 +348,10 @@ class ClaudeSession(EngineSession):
         self._translator.interrupted = True
         await self.client.interrupt()
 
+    async def kill(self) -> None:
+        self.client._stopped = True  # ``disconnect`` mematikan pohonnya selagi CLI masih hidup
+        await self.close()
+
     async def close(self) -> None:
         if self._closed:
             return
@@ -338,13 +376,38 @@ class SdkClient:
     def __init__(self, spec: SessionSpec, options: dict[str, Any], can_use_tool: Callable) -> None:
         if not options.get("cli_path"):
             raise EngineError("not_installed")  # tanpa ini SDK memakai CLI bawaan wheel-nya
-        from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, PermissionResultAllow, PermissionResultDeny
+        from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, HookMatcher, PermissionResultAllow, PermissionResultDeny
         from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
+        verdicts: dict[str, tuple[str, dict[str, Any], Any]] = {}
+        self._verdicts = verdicts
+
+        async def pre_tool_use(data: dict[str, Any], tool_use_id: Optional[str], context: Any) -> dict[str, Any]:
+            # Satu-satunya tempat kartu menunggu: hook dipanggil untuk setiap tool, ``can_use_tool`` tidak.
+            try:
+                name, args = data["tool_name"], data["tool_input"]
+                verdict = await can_use_tool(name, args, tool_use_id or "")  # ``True``, ``False``, atau alasan tolak
+                verdicts[tool_use_id] = (name, args, verdict)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("penjaga tool gagal: %s", type(exc).__name__)
+                verdict = NO_VERDICT
+            answer = {"hookEventName": "PreToolUse", "permissionDecision": "allow" if verdict is True else "deny"}
+            if verdict is not True:
+                answer["permissionDecisionReason"] = verdict or "Denied by the user."
+            return {"hookSpecificOutput": answer}
+
+        async def config_change(*_args: Any) -> dict[str, Any]:
+            return {"decision": "block", "reason": HOOKS_CHANGED}  # hook yang ditulis di tengah sesi tidak boleh berlaku
+
         async def permission(name: str, args: dict[str, Any], context: Any) -> Any:
-            if await can_use_tool(name, args, context):
+            judged = verdicts.get(context.tool_use_id)
+            if judged is None:  # CLI bertanya tanpa lewat hook: hentikan giliran
+                return PermissionResultDeny(message=NO_VERDICT, interrupt=True)
+            if judged[:2] != (name, args):
+                return PermissionResultDeny(message=NO_VERDICT)
+            if judged[2] is True:
                 return PermissionResultAllow(updated_input=args)
-            return PermissionResultDeny(message="Denied by the user.")
+            return PermissionResultDeny(message=judged[2] or "Denied by the user.")
 
         class Transport(SubprocessCLITransport):
             job: Any = None
@@ -357,7 +420,11 @@ class SdkClient:
             return
             yield {}
 
-        configured = ClaudeAgentOptions(**options, can_use_tool=permission)
+        hooks = {
+            "PreToolUse": [HookMatcher(matcher=None, hooks=[pre_tool_use], timeout=HOOK_SECONDS, on_failure="block")],
+            "ConfigChange": [HookMatcher(matcher=None, hooks=[config_change], on_failure="block")],
+        }
+        configured = ClaudeAgentOptions(**options, can_use_tool=permission, hooks=hooks)
         # ``permission_prompt_tool_name`` diisi SDK sendiri hanya untuk transport buatannya.
         self._transport = Transport(prompt=idle(), options=replace(configured, permission_prompt_tool_name="stdio"))
         self._client = ClaudeSDKClient(configured, transport=self._transport)
@@ -369,6 +436,7 @@ class SdkClient:
 
     async def query(self, text: str) -> None:
         self._busy, self._stopped = True, False
+        self._verdicts.clear()
         await self._client.query(text)
 
     async def receive_response(self) -> AsyncIterator[Any]:
@@ -396,8 +464,41 @@ class SdkClient:
 
 
 def _find_cli() -> Optional[str]:
-    # shortcut: hanya PATH; installer native menaruh claude.exe di ~/.local/bin. Shim npm ``claude.cmd`` ditolak SDK di Windows.
-    return shutil.which("claude.exe" if sys.platform == "win32" else "claude")
+    # PATH dulu, lalu folder installer native. Shim npm ``claude.cmd`` ditolak SDK di Windows.
+    name = "claude.exe" if sys.platform == "win32" else "claude"
+    native = Path.home() / ".local" / "bin" / name
+    return shutil.which(name) or (str(native) if native.is_file() else None)
+
+
+def _registry_git() -> list[str]:
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    found = []
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        with suppress(OSError), winreg.OpenKey(hive, r"SOFTWARE\GitForWindows") as key:
+            found.append(str(winreg.QueryValueEx(key, "InstallPath")[0]))
+    return found
+
+
+def _find_git_bash() -> Optional[str]:
+    """``bash.exe`` Git for Windows untuk tool Bash CLI: setelan pemilik, ``git`` di PATH, registri, lalu folder pemasangan baku.
+
+    ``bash`` di PATH sengaja tidak dipakai (bisa milik WSL).
+    """
+    if sys.platform != "win32":
+        return None
+    own = os.environ.get("CLAUDE_CODE_GIT_BASH_PATH")
+    if own and os.path.isfile(own):
+        return own
+    git = shutil.which("git.exe")
+    roots = list(Path(git).parents)[1:3] if git else []  # ``<root>\cmd`` atau ``<root>\mingw64\bin``
+    roots += map(Path, _registry_git())
+    roots += [Path(base, "Git") for base in map(os.environ.get, ("ProgramFiles", "ProgramFiles(x86)")) if base]
+    if local := os.environ.get("LOCALAPPDATA"):
+        roots.append(Path(local, "Programs", "Git"))
+    return next((str(root / "bin" / "bash.exe") for root in roots if (root / "bin" / "bash.exe").is_file()), None)
 
 
 def _run(argv: list[str], env: dict[str, str]) -> str:
@@ -433,8 +534,9 @@ class ClaudeEngine(AgentEngine):
         return Availability(installed=True, version=version, signed_in=signed_in, reason=None if signed_in else "not_signed_in")
 
     async def start(self, spec: SessionSpec) -> ClaudeSession:
-        session = ClaudeSession()
-        session.client = self._factory(spec, {**build_options(spec), "cli_path": self._find()}, session.can_use_tool)
+        options = {**build_options(spec), "cli_path": self._find()}
+        session = ClaudeSession(options["tools"])
+        session.client = self._factory(spec, options, session.can_use_tool)
         try:
             await session.client.connect()
         except BaseException as exc:
