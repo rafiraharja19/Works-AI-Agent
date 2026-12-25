@@ -22,6 +22,7 @@ from typing import Any, Callable, Optional
 
 import run_context
 import run_status
+import team_runtime
 import work_mode
 from secret_redaction import redact_secrets
 from store import audit, db
@@ -111,20 +112,33 @@ def _finish(run_id: str, status: str, *, conversation_id: Optional[str] = None, 
 # --- /bg: sesi agent penuh --------------------------------------------------------------------------------------------
 
 
-def _check_budget() -> None:
+def _source_scope(conversation_id: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    """Team dan Bot percakapan sumber; (None, None) untuk chat biasa (35.9 C5/C6)."""
+    row = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,)) if conversation_id else None
+    if row is None or (row["bot_id"] is None and row["team_id"] in (None, "umum")):
+        return None, None
+    return row["team_id"], row["bot_id"]
+
+
+def _check_budget(team_id: Optional[str] = None, bot_id: Optional[str] = None) -> None:
     """22.6-d: tugas latar baru tidak dimulai saat batas belanja bulanan tercapai (``adopt`` memindahkan giliran yang sudah berjalan, jadi tidak diperiksa)."""
     import budget_guard
 
     ctx = run_context.current()
-    if budget_guard.block_reason("background", respect_pause=False, team_id=ctx.team_id, bot_id=ctx.bot_id):
+    team_id, bot_id = team_id or ctx.team_id, bot_id or ctx.bot_id
+    if budget_guard.block_reason("background", respect_pause=False, team_id=team_id, bot_id=bot_id):
         raise BackgroundError(409, "budget_exceeded", "The monthly budget is reached. Raise the limit in Settings › Usage & budget to start background tasks.")
 
 
 async def start_bg(instruction: str, source_conversation_id: Optional[str] = None, *, start_run: Optional[Callable[..., Any]] = None) -> dict[str, Any]:
-    await asyncio.to_thread(_check_budget)
+    team_id, bot_id = await asyncio.to_thread(_source_scope, source_conversation_id)
+    gone = await asyncio.to_thread(team_runtime.scope_error, team_id, bot_id)
+    if gone:
+        raise BackgroundError(409, gone, "This chat's Team or Bot is not available.")
+    await asyncio.to_thread(_check_budget, team_id, bot_id)
     row = await asyncio.to_thread(_create, "bg", instruction, source_conversation_id)
     try:
-        run = await (start_run or _default_start)(row["instruction"])
+        run = await (start_run or _default_start)(row["instruction"], team_id=team_id, bot_id=bot_id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("tugas latar gagal dimulai: %s", type(exc).__name__)
         await asyncio.to_thread(_finish, row["id"], "failed", error="start_failed")
@@ -166,11 +180,11 @@ def adopt(task_id: str, conversation_id: str) -> dict[str, Any]:
     return get(row["id"])  # type: ignore[return-value]
 
 
-async def _default_start(instruction: str) -> Any:
+async def _default_start(instruction: str, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> Any:
     from channels import DESKTOP, layer
     from conversations import set_conversation_title
 
-    run = await layer.receive_message(DESKTOP, instruction, user_name="Pengguna", protocol="1", seconds=BG_SECONDS, max_steps=BG_STEPS)
+    run = await layer.receive_message(DESKTOP, instruction, user_name="Pengguna", protocol="1", seconds=BG_SECONDS, max_steps=BG_STEPS, team_id=team_id, bot_id=bot_id)
     if run.conversation_id:
         try:
             await asyncio.to_thread(set_conversation_title, run.conversation_id, f"Background: {_title(instruction)}"[:200])
@@ -276,7 +290,7 @@ def _write_conversation(row: dict[str, Any], text: str) -> str:
     from conversations import insert_message, set_conversation_title
     from store import chat_data
 
-    conversation = chat_data.create_conversation()
+    conversation = chat_data.create_conversation(**dict(zip(("team_id", "bot_id"), _source_scope(row.get("source_conversation_id")))))
     set_conversation_title(conversation["id"], f"Background: {row['title']}"[:200])
     insert_message(conversation["id"], "assistant", text, model="subagents", route="background")
     return conversation["id"]

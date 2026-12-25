@@ -46,8 +46,59 @@ def normalize(content: str) -> str:
     return re.sub(r"\s+", " ", content or "").strip()
 
 
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def _hash(content: str) -> str:
-    return hashlib.sha256(normalize(content).lower().encode("utf-8")).hexdigest()
+    return _sha(normalize(content).lower())
+
+
+Scope = Optional[tuple[str, str]]
+
+
+def scope_of(conversation_id: Optional[str]) -> Scope:
+    """Scope satu memori menurut percakapan sumbernya. None = global (tanpa sumber, atau chat biasa di Team "umum")."""
+    if conversation_id is None:
+        return None
+    row = db.row("SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,))
+    if row is None:
+        return ("orphan", conversation_id)  # percakapan hilang: tidak terbaca scope mana pun, jadi tidak setara apa pun
+    if row["team_id"] == "umum" and row["bot_id"] is None:
+        return None
+    return (row["team_id"], row["bot_id"] or "")
+
+
+def find_duplicate(content: str, conversation_id: Optional[str]) -> tuple[Optional[dict[str, Any]], bool]:
+    """``(memori berisi sama, satu_scope)``: milik scope penulis, atau milik scope lain yang memang terbaca olehnya. Selain itu ``(None, False)``."""
+    key = normalize(content).lower()
+    # ``content`` tersimpan sudah dinormalisasi; dibandingkan di Python karena lower() SQLite hanya ASCII.
+    matches = [
+        row
+        for row in db.rows("SELECT rowid AS rid, id, content, source_conversation_id FROM agent_memories WHERE length(content) = ?", (len(normalize(content)),))
+        if row["content"].lower() == key
+    ]
+    scope = scope_of(conversation_id)
+    for row in matches:
+        if scope_of(row["source_conversation_id"]) == scope:
+            return get(row["id"]), True
+    reader = scope if scope is not None and scope[0] != "orphan" and scope[1] else ("umum", None)
+    visible = _filter_rowids_by_scope([row["rid"] for row in matches], reader, 1)
+    return next(((get(row["id"]), False) for row in matches if row["rid"] in visible), (None, False))
+
+
+def _free_hash(content: str, scope: Scope, memory_id: Optional[str] = None) -> str:
+    """Nilai ``content_hash`` (UNIQUE) untuk satu baris: hash lama untuk global, hash berscope untuk yang lain.
+
+    Dedup tidak bergantung pada nilai ini (``find_duplicate``); bila sudah dipakai baris scope lain, diberi nomor urut.
+    """
+    key = normalize(content).lower()
+    seed = key if scope is None else "\0".join((*scope, key))
+    digest, number = _sha(seed), 0
+    while db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ? AND id IS NOT ?", (digest, memory_id)):
+        number += 1
+        digest = _sha(f"{seed}\0{number}")
+    return digest
 
 
 # --- vektor --------------------------------------------------------------------------------------------------------
@@ -99,7 +150,10 @@ def add(
     embedder: Optional[Embedder] = None,
     embed: bool = True,
 ) -> dict[str, Any]:
-    """Simpan satu memori. Isi yang sama persis (setelah normalisasi) tidak digandakan: hanya importance-nya dinaikkan."""
+    """Simpan satu memori. Isi yang sama persis (setelah normalisasi) di scope yang sama tidak digandakan: hanya importance-nya dinaikkan.
+
+    Sama persis dengan memori scope lain yang terbaca penulis: dipakai ulang tanpa diubah. Yang tidak terbaca tidak dihitung.
+    """
     text = normalize(redact_secrets(content or ""))  # semua jalur tulis (tool agent, ekstraksi, API pemilik): memori ikut ke prompt penyedia saat diingat
     if not text:
         raise MemoryError_("The memory text is empty.")
@@ -110,11 +164,12 @@ def add(
     if source not in SOURCES:
         raise MemoryError_(f"Unknown memory source: {source}")
     importance = min(max(int(importance), 1), 5)
-    digest = _hash(text)
-    existing = db.row("SELECT * FROM agent_memories WHERE content_hash = ?", (digest,))
+    existing, same_scope = find_duplicate(text, conversation_id)
     if existing is not None:
-        db.execute("UPDATE agent_memories SET importance = MAX(importance, ?), updated_at = ? WHERE id = ?", (importance, db.now_iso(), existing["id"]))
+        if same_scope:
+            db.execute("UPDATE agent_memories SET importance = MAX(importance, ?), updated_at = ? WHERE id = ?", (importance, db.now_iso(), existing["id"]))
         return {**get(existing["id"]), "duplicate": True}  # type: ignore[dict-item]
+    digest = _free_hash(text, scope_of(conversation_id))
     row = db.insert(
         "agent_memories",
         {"kind": kind, "content": text, "content_hash": digest, "importance": importance, "source": source, "source_conversation_id": conversation_id, "source_task_id": task_id, "id": db.new_id()},
@@ -132,14 +187,17 @@ def _words(text: str) -> set[str]:
     return {token for token in _TOKEN.findall(normalize(text).lower()) if len(token) >= 3}
 
 
-def find_similar(content: str, threshold: float = SIMILAR_JACCARD) -> Optional[dict[str, Any]]:
-    """21.5 (A5): memori aktif yang mirip (Jaccard kata >= ambang) dengan ``content``; None bila tidak ada. Kata Unicode, bukan hanya ASCII."""
+def find_similar(content: str, conversation_id: Optional[str] = None, threshold: float = SIMILAR_JACCARD) -> Optional[dict[str, Any]]:
+    """21.5 (A5): memori aktif di scope yang sama yang mirip (Jaccard kata >= ambang) dengan ``content``; None bila tidak ada. Kata Unicode, bukan hanya ASCII."""
     mine = _words(content)
     if not mine:
         return None
     best: Optional[dict[str, Any]] = None
     best_score = 0.0
-    for row in db.rows("SELECT id, content FROM agent_memories WHERE state != 'archived' ORDER BY updated_at DESC LIMIT ?", (SIMILAR_SCAN_LIMIT,)):
+    scope = scope_of(conversation_id)
+    for row in db.rows("SELECT id, content, source_conversation_id FROM agent_memories WHERE state != 'archived' ORDER BY updated_at DESC LIMIT ?", (SIMILAR_SCAN_LIMIT,)):
+        if scope_of(row["source_conversation_id"]) != scope:
+            continue
         other = _words(row["content"])
         if not other:
             continue
@@ -187,12 +245,12 @@ def update(
             raise MemoryError_("The memory text is empty.")
         if len(text) > MAX_CONTENT_CHARS:
             raise MemoryError_(f"The memory text is longer than {MAX_CONTENT_CHARS} characters.")
-        digest = _hash(text)
-        clash = db.scalar("SELECT id FROM agent_memories WHERE content_hash = ? AND id <> ?", (digest, memory_id))
-        if clash is not None:
-            raise MemoryError_("Another memory already has this text.")
         if text != current["content"]:
-            changes.update({"content": text, "content_hash": digest, "embedded": 0})
+            source_id = current["source_conversation_id"]
+            other, same_scope = find_duplicate(text, source_id)
+            if other is not None and same_scope and other["id"] != memory_id:
+                raise MemoryError_("Another memory already has this text.")
+            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0})
     if kind is not None:
         if kind not in KINDS:
             raise MemoryError_(f"Unknown memory kind: {kind}")
