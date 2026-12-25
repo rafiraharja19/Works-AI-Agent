@@ -151,8 +151,8 @@ class EffectiveBotPolicy:
         return self.work_mode == "full_access" and self.channel in FULL_ACCESS_CHANNELS and run_context.tainted_by() != run_context.WEBHOOK_TAINT
 
     def allows_tool(self, name: str) -> bool:
-        # propose_bot_config hanya menulis usulan pending untuk bot ini sendiri (35.6e): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff.available()
-        return isinstance(name, str) and (name in self.allowed_tools or name in ("propose_bot_config", "bot_item"))
+        # propose_bot_config/propose_bot hanya menulis usulan pending (35.6e, 35.8c): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff
+        return isinstance(name, str) and (name in self.allowed_tools or name in ("propose_bot_config", "propose_bot", "bot_item"))
 
     def allows_skill(self, name: str) -> bool:
         return isinstance(name, str) and name in self.allowed_skills

@@ -3,7 +3,7 @@
 
 Hanya untuk layar di PC ini: tidak ada di daftar izin remote (``remote_access.ALLOWED``) dan bukan tool agen."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -29,6 +29,7 @@ class StopUnusedBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     confirm: bool = False
+    ids: list[Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]] = Field(max_length=500)  # yang disebut dialog
 
 
 @router.get("/api/resources")
@@ -55,6 +56,6 @@ async def stop_unused_resources(request: Request, body: StopUnusedBody) -> dict[
     if not body.confirm:
         raise api_error(409, "confirmation_required", "Confirm to stop everything that is not in use.")
     try:
-        return await resource_stop.stop_unused(getattr(request.app.state, "whatsapp_service", None))
+        return await resource_stop.stop_unused(body.ids, getattr(request.app.state, "whatsapp_service", None))
     except process_table.LayoutError:
         raise api_error(*_UNREADABLE) from None

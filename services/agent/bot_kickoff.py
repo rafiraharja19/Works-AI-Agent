@@ -1,7 +1,7 @@
-"""Wawancara chat pertama Bot baru dan tool ``propose_bot_config`` (35.6e, TB-10).
+"""Wawancara chat pertama Bot baru, tool ``propose_bot_config`` (35.6e, TB-10), dan ``propose_bot`` (35.8c).
 
 * Wawancara: hanya Bot yang dibuat lewat ``POST /api/bots``; keadaan disimpan di ``app_settings`` (``bot_kickoff.<bot_id>``), sapaan ditulis sekali sebagai pesan biasa.
-* Tool: hanya menulis baris ``pending`` di ``bot_proposals`` untuk Bot pemilik percakapan (diambil dari ``run_context``). Tidak pernah menulis ``bots``/``bot_docs``.
+* Tool: hanya menulis baris ``pending`` di ``bot_proposals`` atas nama Bot pemilik percakapan (diambil dari ``run_context``). Tidak pernah menulis ``bots``/``bot_docs``.
 * Menerapkan usulan hanya lewat ``approve`` (endpoint pemilik desktop), yang memvalidasi ulang dalam satu transaksi.
 """
 
@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import unicodedata
 from typing import Any, Optional
 
 from fastapi import HTTPException
@@ -22,8 +24,10 @@ from providers.tools import FunctionDeclaration, Tool
 from store import audit, bot_teams, bots, db
 
 TOOL_NAME = "propose_bot_config"
-TOOL_NAMES = {TOOL_NAME}
+NEW_BOT_TOOL_NAME = "propose_bot"
+TOOL_NAMES = {TOOL_NAME, NEW_BOT_TOOL_NAME}
 MAX_PENDING = 3
+NEW_BOT_LIMITS = {"name": 80, "description": 500, "role_tag": 40, "soul": 8000}
 MAX_ITEMS = 40
 MAX_ITEM_CHARS = 512
 TEXT_LIMITS = {"soul": 8000, "description": 500, "role_tag": 40, "reason": 500}
@@ -273,12 +277,119 @@ def propose(bot_id: str, conversation_id: str, args: dict[str, Any]) -> dict[str
     return row
 
 
+# --- usulan Bot baru (35.8c) ---------------------------------------------------------------------------------------
+
+
+def _new_bot_fields(args: dict[str, Any]) -> dict[str, str]:
+    """Hanya identitas dan instruksi. Izin, folder, alat, mesin, dan Team tidak bisa diminta: Bot baru mewarisi Team."""
+    from bot_team_drafter import has_secret
+
+    if set(args) - set(NEW_BOT_LIMITS):
+        raise ProposalError("invalid_arguments", "Only name, description, role_tag, and soul can be suggested.")
+    clean: dict[str, str] = {}
+    for key, limit in NEW_BOT_LIMITS.items():
+        value = args.get(key, "umum" if key == "role_tag" else "")
+        if not isinstance(value, str) or len(value) > limit:
+            raise ProposalError("invalid_arguments", f"'{key}' is not text or is too long.")
+        value = value.strip()
+        # karakter tak terlihat (bidi, zero-width, tag Unicode) membuat kartu berbeda dari yang disimpan
+        if any(unicodedata.category(char) in ("Cc", "Cf", "Co", "Cs") and not (key == "soul" and char in "\n\r\t") for char in value):
+            raise ProposalError("invalid_arguments", f"'{key}' contains hidden or control characters.")
+        if has_secret(value):
+            raise ProposalError("secret_not_allowed", "Remove the password, key, or token from the suggestion.")
+        clean[key] = value
+    if not clean["name"] or not clean["description"]:
+        raise ProposalError("invalid_arguments", "'name' and 'description' are required.")
+    return clean
+
+
+def _slug(name: str) -> str:
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_name).strip("-")[:32].strip("-") or "bot-" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:8]
+
+
+def _name_taken(team_id: str, name: str) -> bool:
+    slug = _slug(name)
+    return any(bot["slug"] == slug or bot["name"].casefold() == name.casefold() for bot in bots.list_bots(team_id=team_id, include_archived=True))
+
+
+def _new_bot_stale(row: dict[str, Any]) -> bool:
+    proposer = bots.get_bot(row["proposer_bot_id"]) if row["proposer_bot_id"] else None
+    team = bot_teams.get_team(row["team_id"])
+    if proposer is None or proposer["archived"] or proposer["team_id"] != row["team_id"] or team is None or team["archived"]:
+        return True
+    return _name_taken(row["team_id"], row["payload"]["bot"]["name"])
+
+
+def _new_bot_work_mode(team: Optional[dict[str, Any]]) -> Optional[str]:
+    """Bot usulan AI tidak pernah Full access, juga bila Team-nya Full access (TB-10)."""
+    return "auto" if team and team.get("default_work_mode") == "full_access" else None
+
+
+def propose_new_bot(bot_id: str, conversation_id: str, args: dict[str, Any]) -> dict[str, Any]:
+    with db.transaction():
+        bot = bots.get_bot(bot_id)
+        conversation = db.row("SELECT bot_id, origin_channel FROM conversations WHERE id = ?", (conversation_id,))
+        if bot is None or bot["archived"] or not conversation or conversation["bot_id"] != bot_id or (conversation["origin_channel"] or "desktop") != "desktop":
+            raise ProposalError("not_available", "This chat cannot suggest a new bot.")
+        fields = _new_bot_fields(args)
+        team = bot_teams.get_team(bot["team_id"])
+        if team is None or team["archived"]:
+            raise ProposalError("team_unavailable", "The team is no longer available.")
+        pending = bots.list_bot_proposals(team_id=bot["team_id"], status="pending", kind="new_bot")
+        if _name_taken(bot["team_id"], fields["name"]) or any(_slug(row["payload"]["bot"]["name"]) == _slug(fields["name"]) for row in pending):
+            raise ProposalError("name_taken", "A bot or an open suggestion with this name already exists.")
+        return bots.create_bot_proposal("new_bot", bot["team_id"], {"bot": fields}, proposer_bot_id=bot_id, conversation_id=conversation_id)
+
+
+def _new_bot_view(row: dict[str, Any]) -> dict[str, Any]:
+    proposer = bots.get_bot(row["proposer_bot_id"]) if row["proposer_bot_id"] else None
+    team = bot_teams.get_team(row["team_id"])
+    status = "expired" if row["status"] == "pending" and _new_bot_stale(row) else row["status"]
+    return {
+        "id": row["id"],
+        "kind": "new_bot",
+        "bot_id": row["proposer_bot_id"],
+        "bot_name": proposer["name"] if proposer else "Bot",
+        "status": status,
+        **row["payload"]["bot"],
+        "team_name": str(team["name"]) if team else "",
+        "work_mode": _new_bot_work_mode(team),
+        "created_at": row["created_at"],
+    }
+
+
+def _approve_new_bot(proposal_id: str) -> None:
+    with db.transaction():
+        row = _pending_row(proposal_id)
+        stale = _new_bot_stale(row)
+        if stale:
+            bots.decide_bot_proposal(proposal_id, "expired")
+        else:
+            try:
+                fields = _new_bot_fields(row["payload"]["bot"])
+            except ProposalError as exc:
+                raise api_error(409, exc.code, exc.message) from None
+            created = bots.create_bot(
+                row["team_id"], _slug(fields["name"]), fields["name"], role_tag=fields["role_tag"], description=fields["description"], soul=fields["soul"],
+                work_mode_override=_new_bot_work_mode(bot_teams.get_team(row["team_id"])), is_boss=False, inherit_global=False, doc_source="bot_chat",
+            )
+            mark_new(created["id"])
+            bots.decide_bot_proposal(proposal_id, "approved")
+            audit.record("bot:proposal", "write", "approved", summary="create suggested bot", detail={"proposal_id": proposal_id, "bot_id": created["id"], "team_id": row["team_id"]}, channel="desktop", actor="user")
+    if stale:  # di luar transaksi supaya status "expired" tetap tersimpan
+        raise api_error(409, "proposal_stale", "This bot can no longer be created. Ask for a new suggestion.")
+
+
 def view(row: dict[str, Any]) -> dict[str, Any]:
+    if row["kind"] == "new_bot":
+        return _new_bot_view(row)
     bot = bots.get_bot(row["target_bot_id"])
     status = "expired" if row["status"] == "pending" and _stale(row, bot) else row["status"]
     payload = row["payload"]
     return {
         "id": row["id"],
+        "kind": "config_diff",
         "bot_id": row["target_bot_id"],
         "bot_name": bot["name"] if bot else "Bot",
         "status": status,
@@ -292,14 +403,14 @@ def view(row: dict[str, Any]) -> dict[str, Any]:
 def conversation_view(conversation_id: str) -> dict[str, Any]:
     conversation = db.row("SELECT bot_id FROM conversations WHERE id = ?", (conversation_id,))
     bot_id = conversation["bot_id"] if conversation else None
-    rows = db.rows("SELECT id FROM bot_proposals WHERE conversation_id = ? AND kind = 'config_diff' ORDER BY created_at, id", (conversation_id,))
+    rows = db.rows("SELECT id FROM bot_proposals WHERE conversation_id = ? ORDER BY created_at, id", (conversation_id,))
     proposals = [view(bots.get_bot_proposal(row["id"])) for row in rows]
     return {"proposals": proposals, "interview_bot_id": bot_id if is_active(bot_id, conversation_id) else None}
 
 
 def _pending_row(proposal_id: str) -> dict[str, Any]:
     row = bots.get_bot_proposal(proposal_id)
-    if row is None or row["kind"] != "config_diff":
+    if row is None:
         raise api_error(404, "proposal_not_found", "Suggestion not found.")
     if row["status"] != "pending":
         raise api_error(409, "proposal_already_decided", "This suggestion was already decided.")
@@ -308,6 +419,9 @@ def _pending_row(proposal_id: str) -> dict[str, Any]:
 
 def approve(proposal_id: str) -> dict[str, Any]:
     """Terapkan sekali, atomik. Galat validasi membatalkan semuanya dan usulan tetap ``pending``."""
+    if (bots.get_bot_proposal(proposal_id) or {}).get("kind") == "new_bot":
+        _approve_new_bot(proposal_id)
+        return view(bots.get_bot_proposal(proposal_id))
     with db.transaction():
         row = _pending_row(proposal_id)
         bot = bots.get_bot(row["target_bot_id"])
@@ -366,6 +480,24 @@ PROPOSE_BOT_CONFIG = FunctionDeclaration(
     },
 )
 PROPOSE_BOT_CONFIG_TOOL = Tool(function_declarations=[PROPOSE_BOT_CONFIG])
+PROPOSE_BOT = FunctionDeclaration(
+    name=NEW_BOT_TOOL_NAME,
+    description=(
+        f"Suggest ONE new bot for your team when no existing bot covers a recurring need. It only shows the owner a card; no bot exists until the owner presses Create. "
+        f"The new bot gets the team's permissions, never more. Only use it when the owner's own request calls for it."
+    ),
+    parameters={
+        "type": "OBJECT",
+        "properties": {
+            "name": {"type": "STRING", "description": "Bot name (max 80)."},
+            "description": {"type": "STRING", "description": "What it does and why the team needs it (max 500)."},
+            "role_tag": {"type": "STRING", "description": "Short lowercase role tag (max 40)."},
+            "soul": {"type": "STRING", "description": "Its full instructions (max 8000 characters)."},
+        },
+        "required": ["name", "description"],
+    },
+)
+PROPOSE_BOT_TOOL = Tool(function_declarations=[PROPOSE_BOT])
 
 
 def _offered_here() -> bool:
@@ -384,8 +516,35 @@ def available() -> bool:
         return False
 
 
+def new_bot_available() -> bool:
+    """Seperti ``available`` tetapi Boss juga boleh, dan giliran berisi muatan luar (webhook, web, penyaring kanal) tidak."""
+    if not _offered_here() or run_context.tainted_by():
+        return False
+    try:
+        bot = bots.get_bot(run_context.current().bot_id)
+        return bool(bot) and not bot["archived"]
+    except Exception:  # noqa: BLE001 - DB tidak boleh menjatuhkan chat
+        return False
+
+
+def _dispatch_propose_bot(args: dict[str, Any]) -> dict[str, Any]:
+    context = run_context.current()
+    # taint diperiksa lagi di sini: bisa muncul di tengah giliran, setelah tool ditawarkan
+    if not _offered_here() or run_context.tainted_by() or not context.conversation_id:
+        return {"error": "not_available", "message": "A new bot can only be suggested in the bot's desktop chat, on the owner's own request without outside content."}
+    try:
+        row = propose_new_bot(context.bot_id, context.conversation_id, args if isinstance(args, dict) else {})
+    except ProposalError as exc:
+        _audit("blocked", exc.code, {"bot_id": context.bot_id}, NEW_BOT_TOOL_NAME)
+        return {"error": exc.code, "message": exc.message}
+    _audit("asked", "suggested a new bot", {"bot_id": context.bot_id, "proposal_id": row["id"]}, NEW_BOT_TOOL_NAME)
+    return {"status": "pending_owner_decision", "proposal_id": row["id"], "note": "A card is now shown to the owner. No bot exists yet. Do not claim it was created."}
+
+
 def dispatch_propose_bot_config_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     context = run_context.current()
+    if name == NEW_BOT_TOOL_NAME:
+        return _dispatch_propose_bot(args), None
     if name != TOOL_NAME or not _offered_here() or not context.conversation_id:
         return {"error": "not_available", "message": "A bot setup can only be suggested by the bot itself in its desktop chat."}, None
     try:
@@ -401,9 +560,9 @@ def dispatch_propose_bot_config_call(name: str, args: dict[str, Any]) -> tuple[d
     }, None
 
 
-def _audit(decision: str, summary: str, detail: dict[str, Any]) -> None:
+def _audit(decision: str, summary: str, detail: dict[str, Any], tool: str = TOOL_NAME) -> None:
     context = run_context.current()
     try:
-        audit.record(TOOL_NAME, "write", decision, summary=summary, detail=detail, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id, actor="agent")
+        audit.record(tool, "write", decision, summary=summary, detail=detail, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id, actor="agent")
     except Exception:  # noqa: BLE001 - audit gagal tidak boleh menutupi hasil tool
         pass
