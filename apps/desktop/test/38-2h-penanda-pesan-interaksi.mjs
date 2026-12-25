@@ -160,8 +160,6 @@ async function keyboard(theme) {
   await ev(`document.activeElement.blur()`);
 }
 
-// Tumpang tindih yang diketahui (menunggu keputusan tata letak): dicatat apa adanya, bukan lulus/gagal.
-const note = (name, detail) => console.log(`  CATAT ${name} — ${detail}`);
 // Kotak gabungan tombol penanda dibanding elemen lain: gap > 0 berarti terpisah pada sumbu itu.
 const overlap = (selector) => ev(`(() => {
   const ticks = [...document.querySelectorAll("[data-tick]")].map((n) => n.getBoundingClientRect());
@@ -196,6 +194,12 @@ for n, row in enumerate(rows):
 
 async function extras() {
   console.log("\n== chapters, kartu penjelas, gerak dikurangi, aliran ==");
+  // Tanpa tumpang tindih = tidak ada kotak yang kena, di kedua tema dan ukuran.
+  const clear = (got) => got.others > 0 && got.hit === 0;
+  const paint = async (theme) => {
+    await ev(`(document.documentElement.dataset.theme = ${JSON.stringify(theme)})`);
+    await sleep(400);
+  };
   chapters(true);
   await page.send("Page.reload");
   await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 40_000);
@@ -205,9 +209,12 @@ async function extras() {
     await size(w, h);
     const toggle = await ev(`(() => { const b = document.querySelector("[data-chapter-toc][data-wide=false] button"); if (b) b.click(); return !!b; })()`);
     await sleep(400);
-    const got = await overlap("[data-chapter-toc] nav");
-    note(`Chapters ${w}x${h} (${toggle ? "melayang" : "kolom tetap"}), 16 bab`, JSON.stringify(got));
-    await shot(`dark-chapters-${w}x${h}`);
+    for (const theme of ["light", "dark"]) {
+      await paint(theme);
+      const got = await overlap("[data-chapter-toc] nav");
+      check(`Chapters ${theme} ${w}x${h} (${toggle ? "melayang" : "kolom tetap"}): tidak menimpa penanda`, clear(got), JSON.stringify(got));
+      await shot(`${theme}-chapters-${w}x${h}`);
+    }
     if (toggle) await ev(`document.querySelector("[data-chapter-toc] button").click()`);
   }
   chapters(false);
@@ -216,12 +223,23 @@ async function extras() {
   const rail = `document.querySelector('[aria-label="Hide session rail"]')`;
   await ev(`${rail}?.click()`);
   await sleep(900);
-  for (const [w, h] of [[1600, 900], [1280, 800]]) {
+  // Di 1280 dengan sidebar kartu margin tidak tampil; sidebar ditutup supaya lebar area mencapai batas mode margin.
+  for (const [w, h, sidebar] of [[1600, 900, true], [1280, 800, false]]) {
     await size(w, h);
-    const got = await overlap("[data-explain-margin-card]");
-    if (w === 1600) check("kartu margin tampil di 1600", got.others > 0, JSON.stringify(got));
-    note(`kartu margin ${w}x${h}`, JSON.stringify(got));
-    await shot(`dark-kartu-penjelas-${w}x${h}`);
+    // Ctrl+B memutar lebar -> rail -> tersembunyi.
+    if (!sidebar) for (let i = 0; i < 2; i++) await key("b", 66, 2);
+    await sleep(900);
+    for (const theme of ["light", "dark"]) {
+      await paint(theme);
+      const got = await overlap("[data-explain-margin-card]");
+      check(`kartu margin ${theme} ${w}x${h}: tidak menimpa penanda`, clear(got) && got.gapX >= 0, JSON.stringify(got));
+      // Titik garis tetap di tepi kolom chat dan ujung garis tepat di tepi kartu.
+      const guides = await ev(`[...document.querySelectorAll("[data-explain-guide]")].map((svg) => { const card = svg.parentElement.querySelector("aside").getBoundingClientRect(), g = svg.getBoundingClientRect(), col = document.querySelector("[data-chat-column]").getBoundingClientRect(); return { dot: Math.round(g.left - col.right), end: Math.round(card.left - g.right), width: Math.round(card.width) }; })`);
+      check(`garis penghubung ${theme} ${w}x${h} tepat`, guides.length > 0 && guides.every((g) => Math.abs(g.dot) <= 1 && Math.abs(g.end) <= 1), JSON.stringify(guides));
+      await shot(`${theme}-kartu-penjelas-${w}x${h}`);
+    }
+    if (!sidebar) await key("b", 66, 2);
+    await sleep(600);
   }
 
   await size(1280, 800);

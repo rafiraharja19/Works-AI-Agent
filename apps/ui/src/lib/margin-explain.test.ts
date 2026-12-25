@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { MARGIN_MIN_WIDTH, marginCardsAllowed, readMarginExplain, stackMarginCards, visibleChatCount, writeMarginExplain } from "@/lib/margin-explain";
+import { fitMarginCard, MARGIN_MIN_WIDTH, marginCardsAllowed, readMarginExplain, stackMarginCards, visibleChatCount, writeMarginExplain } from "@/lib/margin-explain";
 
 const ok = { enabled: true, railOpen: false, previewOpen: false, areaWidth: MARGIN_MIN_WIDTH, chatCount: 1 };
 
@@ -46,5 +46,14 @@ describe("margin preference", () => {
     expect(readMarginExplain()).toBe(false);
     writeMarginExplain(true);
     expect(readMarginExplain()).toBe(true);
+  });
+});
+
+describe("fitMarginCard", () => {
+  it("shifts left first, then narrows, so the card ends left of the message rail", () => {
+    expect(fitMarginCard(400)).toEqual({ gap: 32, width: 248 });
+    expect(fitMarginCard(280)).toEqual({ gap: 32, width: 248 });
+    expect(fitMarginCard(270)).toEqual({ gap: 22, width: 248 });
+    expect(fitMarginCard(255)).toEqual({ gap: 16, width: 239 });
   });
 });

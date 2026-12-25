@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ExplainResult } from "@/lib/explain-notes-api";
 import { explainAge, type ExplainNote } from "@/lib/explain-notes";
-import { MARGIN_CARD_MAX_HEIGHT, MARGIN_CARD_WIDTH, MARGIN_GUIDE, stackMarginCards } from "@/lib/margin-explain";
+import { fitMarginCard, MARGIN_CARD_MAX_HEIGHT, MARGIN_CARD_WIDTH, MARGIN_GUIDE, MARGIN_RAIL_CLEARANCE, stackMarginCards } from "@/lib/margin-explain";
 import { stripInlineMarkdown } from "@/lib/math-text";
 
 /**
@@ -82,7 +82,7 @@ function MarginCard({ target, onPin, onAgain, onDelete }: { target: MarginTarget
       aria-label={`${KIND_LABEL[note.kind]}: ${title}`}
       data-explain-margin-card={note.id}
       className={`group flex flex-col rounded-xl border-[0.5px] bg-surface-2 px-3 pb-2.5 pt-1.5 text-callout text-foreground ${pinned ? "border-accent" : "border-hairline-strong"}`}
-      style={{ width: MARGIN_CARD_WIDTH, maxHeight: MARGIN_CARD_MAX_HEIGHT }}
+      style={{ maxHeight: MARGIN_CARD_MAX_HEIGHT }}
     >
       <header className="flex h-7 shrink-0 items-center gap-1.5 text-footnote text-muted-foreground">
         <span className="flex flex-1 items-center gap-1.5">
@@ -185,11 +185,13 @@ export function ChatExplainMargin({ contentRef, targets, onPin, onAgain, onDelet
     if (!content || !scroller) return;
     const bounds = scroller.getBoundingClientRect();
     const column = content.getBoundingClientRect();
-    const left = column.right - bounds.left + scroller.scrollLeft + MARGIN_GUIDE;
+    const { gap, width } = fitMarginCard(bounds.right - MARGIN_RAIL_CLEARANCE - column.right);
+    const left = column.right - bounds.left + scroller.scrollLeft + gap;
     const entries = targetsRef.current.flatMap((target) => {
       const slot = slots.current.get(target.key);
       const rect = anchorRect(target);
       if (!slot) return [];
+      slot.style.width = `${width}px`; // sebelum offsetHeight: kartu yang lebih sempit bisa lebih tinggi
       if (!rect) {
         slot.style.visibility = "hidden";
         return [];
@@ -205,9 +207,11 @@ export function ChatExplainMargin({ contentRef, targets, onPin, onAgain, onDelet
       entry.slot.style.visibility = "";
       const svg = entry.slot.querySelector("svg");
       if (!svg) return;
+      svg.style.left = `-${gap}px`;
+      svg.style.width = `${gap}px`;
       const dotY = entry.y - top;
       const cardY = dotY + elbow;
-      svg.querySelector("path")?.setAttribute("d", Math.abs(elbow) < 2 ? `M4 ${dotY} H${MARGIN_GUIDE}` : `M4 ${dotY} H16 V${cardY} H${MARGIN_GUIDE}`);
+      svg.querySelector("path")?.setAttribute("d", Math.abs(elbow) < 2 ? `M4 ${dotY} H${gap}` : `M4 ${dotY} H${gap / 2} V${cardY} H${gap}`);
       svg.querySelector("circle")?.setAttribute("cy", String(dotY));
     });
   }, [contentRef]);

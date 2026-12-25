@@ -51,7 +51,7 @@ Perbaikan lain: aturan target 40 px di bawah 768 px (`styles.css`) membuat jarak
 
 ### Verifikasi
 
-- `node test/38-2h-penanda-pesan-interaksi.mjs` di `apps/desktop`: 82/82 (ditambah 4 baris `CATAT` untuk ukuran tumpang tindih, bukan lulus/gagal). Screenshot: `docs/design/screenshots/penanda-pesan/`.
+- `node test/38-2h-penanda-pesan-interaksi.mjs` di `apps/desktop`: 93/93. Screenshot: `docs/design/screenshots/penanda-pesan/`.
 - `typecheck` dan `vite build` lulus; ESLint tiga berkas penanda 0 galat (3 peringatan `react-refresh`); Vitest 5 berkas 214 tes lulus, lalu `chat-message-rail` + `design-tokens` 189 tes lulus sesudah perubahan posisi.
 - Tidak diperiksa: ukuran kontras garis tema terang, lint seluruh UI, suite penuh. Perbandingan mockup lewat nilai CSS, bukan screenshot berdampingan.
 
@@ -60,7 +60,6 @@ Perbaikan lain: aturan target 40 px di bawah 768 px (`styles.css`) membuat jarak
 - Cacat garis aktif (terbukti): sesudah chat panjang dibuka, `scrollTop` 0 tetapi garis menyala "Message 150 of 150", lebih dari 2 detik kemudian dan tanpa klik. Penyebab: posisi hanya dibaca sesudah peristiwa `scroll`. Perbaikan: baca juga saat dipasang dan saat jumlah pesan berubah. Sekarang "Message 1 of 150".
 - Lompat saat jawaban mengalir (provider palsu): posisi tetap di pesan tujuan selama aliran dan sesudahnya.
 - Gerak dikurangi: garis tanpa transisi, pratinjau tanpa animasi, lompatan langsung sampai, tidak ada animasi berjalan.
-- **Masih tumpang tindih, belum diperbaiki:** daftar Chapters kolom tetap (16 bab, 1600x900 dan 1280x800) menimpa penanda 12 px mendatar; `dark-chapters-*.png`.
-- **Masih tumpang tindih, belum diperbaiki:** kartu penjelas margin (1600x900) menimpa penanda 10 px mendatar; garis berada di tepi kartu (`dark-kartu-penjelas-1600x900.png`). Di 1280x800 dengan sidebar, kartu margin tidak tampil.
+- Tumpang tindih diperbaiki (keputusan koordinator): Chapters kolom tetap digeser ke `insw+32px`; kartu penjelas margin berhenti di kiri `28px` paling kanan (digeser dulu, garis minimal 16 px, baru dipersempit; di 1280x800 lebar 216 px). Diperiksa terang dan gelap, 1280x800 dan 1600x900. Ambang lebar mode margin tidak berubah.
 
 - Menunggu: persetujuan pemilik atas screenshot, lalu merge.
