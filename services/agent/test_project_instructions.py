@@ -1,9 +1,11 @@
 """AGENTS.md / CLAUDE.md dari folder diizinkan (15.4-f): opt-in per folder, dipindai injeksi sebelum masuk prompt."""
 
+import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
@@ -194,6 +196,40 @@ class PromptWiringTests(Case):
         pi.set_enabled(str(self.root), True)
         self.assertIn("Pakai pnpm.", capabilities.gather("halo", True).project_block)
         self.assertEqual(capabilities.gather("halo", False).project_block, "")
+
+
+class WindowFenceTests(Case):
+    """31c.10 (A3): pagar total ikut jendela terkecil rantai model (~25%), paling banyak 32.000 karakter."""
+
+    def setUp(self):
+        super().setUp()
+        app_settings.update_ui_settings({"instruction_chars": 16_000})
+        self.write("AGENTS.md", "a" * 16_000)
+        self.write("CLAUDE.md", "b" * 16_000)
+        pi.set_enabled(str(self.root), True)
+        windows = {"m8k": 8_000, "m32k": 32_000, "m200k": 200_000}
+        patcher = mock.patch("context_manager._window", side_effect=windows.get)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def body(self, block):
+        return sum(len(part) for part in re.findall(r"a{100,}|b{100,}", block))
+
+    def test_the_smallest_window_in_the_chain_sets_the_fence_and_cut_files_are_logged(self):
+        with self.assertLogs("project_instructions", "WARNING") as logs:
+            self.assertEqual(self.body(pi.prompt_block(["m200k", "m8k"])), 7_000)
+        self.assertEqual(len(logs.output), 2)
+        self.assertIn("AGENTS.md", logs.output[0])
+        self.assertEqual(self.body(pi.prompt_block(["m32k"])), 28_000)
+
+    def test_a_big_or_unknown_window_keeps_32000_and_the_card_does_not_change(self):
+        for models in ((), ("unknown",), ("m200k",)):
+            with self.subTest(models):
+                self.assertEqual(self.body(pi.prompt_block(models)), 32_000)
+        self.assertEqual([f["kept"] for f in pi.overview()[0]["files"]], [16_000, 16_000])
+
+    def test_capabilities_pass_the_chain_on(self):
+        self.assertEqual(self.body(capabilities.gather("halo", True, models=["m8k"]).project_block), 7_000)
 
 
 class ApiTests(Case):

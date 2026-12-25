@@ -19,7 +19,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Optional, Sequence
+from typing import Any, Callable, Iterator, Mapping, Optional, Sequence
 
 from store.migrate import SchemaTooNew, current_version, has_pending, migrate
 
@@ -234,6 +234,14 @@ def connection() -> sqlite3.Connection:
         return _conn
 
 
+_reset_hooks: list[Callable[[], None]] = []
+
+
+def on_reset(hook: Callable[[], None]) -> None:
+    """Daftarkan pembuang cache modul: isinya basi begitu basis data diganti (31c.10, A6)."""
+    _reset_hooks.append(hook)
+
+
 def reset(path: Optional[str] = None) -> sqlite3.Connection:
     """Tutup koneksi lama dan buka yang baru (``None`` = path dari env). Test memakai ``reset(':memory:')``."""
     global _conn, _depth
@@ -243,6 +251,8 @@ def reset(path: Optional[str] = None) -> sqlite3.Connection:
             _conn.close()
         _conn, _depth = None, 0
         _conn = _open(path if path is not None else db_path())
+        for hook in _reset_hooks:
+            hook()
         return _conn
 
 
