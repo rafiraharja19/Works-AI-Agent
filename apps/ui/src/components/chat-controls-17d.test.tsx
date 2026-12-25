@@ -3,8 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatArtifactAction } from "@/components/chat-artifact-action";
-import { ChatBranchControls } from "@/components/chat-branch-controls";
+import { ChatBranchComparison, ChatBranchControls } from "@/components/chat-branch-controls";
 import type { ConversationTree, TreeNode } from "@/lib/chat/tree";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 /** 14b.17d: kontrol di blok chat memakai Select/DateTimeField Works, bukan kontrol bawaan peramban. */
 beforeAll(() => {
@@ -18,7 +19,7 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe("ChatArtifactAction edit form (17d)", () => {
-  it("memilih kategori lewat segmented dan tenggat lewat DateTimeField masuk ke payload_override", async () => {
+  it("memilih kategori lewat menu dan tenggat lewat DateTimeField masuk ke payload_override", async () => {
     const onSubmit = vi.fn(async () => ({ ok: true, results: [{ id: "op1", status: "applied" }] }));
     const artifact = { operations: [{ id: "op1", kind: "create", summary: "Buy milk", payload: { title: "Buy milk" } }] };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -29,9 +30,9 @@ describe("ChatArtifactAction edit form (17d)", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(container.querySelector("select, input[type=datetime-local]")).toBeNull();
-    expect(screen.getByRole("radio", { name: "No category" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(screen.getByRole("radio", { name: "Work" }));
-    expect(screen.getByRole("radio", { name: "Work" }).getAttribute("aria-checked")).toBe("true");
+    expect(selectedLabel("Category")).toBe("No category");
+    pickOption("Category", "Work");
+    expect(selectedLabel("Category")).toBe("Work");
     const due = screen.getByRole("textbox", { name: "Due date" });
     fireEvent.change(due, { target: { value: "2026-11-05 14:30" } });
     fireEvent.blur(due);
@@ -56,5 +57,15 @@ describe("ChatBranchControls compare column (17d)", () => {
   it("tidak memakai <select> bawaan", () => {
     const { container } = render(<ChatBranchControls tree={tree} messageId="b2" disabled={false} onSelect={vi.fn(async () => true)} />);
     expect(container.querySelector("select")).toBeNull();
+  });
+
+  it("Compare versions menampilkan kedua versi bersusun, tanpa tab (T6)", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatBranchComparison siblings={tree.nodes.slice(1)} initialId="b1" open onOpenChange={vi.fn()} disabled={false} onSelect={vi.fn(async () => true)} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole("tab")).toBeNull();
+    for (const name of ["Left version", "Right version"]) expect(screen.getByRole("region", { name }).className).not.toContain("hidden");
   });
 });

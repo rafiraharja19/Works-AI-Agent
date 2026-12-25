@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { StyleDashboard, STYLE_DASHBOARD_STORAGE_KEY, setShowStyleDashboard } from "@/components/style-dashboard";
 import type { AnswerLength, CodingRulesLevel, StyleUsageStats } from "@/lib/settings-api";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption } from "@/test/pick-option";
 
 vi.mock("@/lib/chat-sse", () => ({ CHAT_API_BASE: "", getAuthHeaders: async () => ({ Authorization: "Bearer test" }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -131,10 +132,10 @@ describe("StyleDashboard (25.10)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Style: answers Standard, rules off" }));
     await screen.findByRole("dialog", { name: "Style dashboard" });
 
-    fireEvent.click(screen.getByRole("radio", { name: "Terse" }));
+    pickOption("Answer style", "Terse");
     await waitFor(() => expect(calls.find((c) => c.key === "PUT /api/memory/preferences/response_length")?.body).toEqual({ value: "terse" }));
 
-    fireEvent.click(screen.getByRole("radio", { name: "Full" }));
+    pickOption("Coding rules", "Full");
     await waitFor(() => expect(calls.find((c) => c.key === "PUT /api/ui-settings")?.body).toEqual({ coding_rules: "full" }));
 
     await screen.findByRole("button", { name: "Style: answers Terse, rules full" });

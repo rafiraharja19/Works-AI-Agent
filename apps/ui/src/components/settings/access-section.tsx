@@ -10,12 +10,12 @@ import { Folder, FolderX, Plug, Settings } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { BrandLogo } from "@/components/provider-logo";
 import { ListToolbar } from "@/components/ui/list-toolbar";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { grantFolder } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
 import { ProjectInstructionsCard } from "@/components/settings/project-instructions-card";
+import { PANE_SELECT } from "@/components/settings/pane-form";
 import { Select } from "@/components/ui/select";
 import { Switch, SwitchRow } from "@/components/ui/switch";
 
@@ -512,7 +512,7 @@ function McpCard() {
               <ListToolbar query={search} onQueryChange={setSearch} searchLabel="Search servers" placeholder="Search servers…" count={`${shown.length} of ${all.length}`} />
             </div>
             <div className="px-3.5 pb-2.5">
-              <SegmentedControl<McpFilter> variant="pane" label="Filter servers by status" value={filter} onChange={setFilter} options={MCP_FILTERS.map((item) => ({ value: item.value, label: `${item.label} ${counts(item.value)}` }))} />
+              <Select aria-label="Filter servers by status" className={`${PANE_SELECT} w-auto`} value={filter} onValueChange={(next) => setFilter(next as McpFilter)} options={MCP_FILTERS.map((item) => ({ value: item.value, label: `${item.label} ${counts(item.value)}` }))} />
             </div>
             <ul>
               {shown.map((server) => {

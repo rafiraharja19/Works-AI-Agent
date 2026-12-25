@@ -659,6 +659,8 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     },
 
     count: () => tabs.size,
+    /** 36.10a: BUKAN IPC. Id tab dan PID renderer-nya, untuk atribusi panel resource. */
+    processList: () => [...tabs].filter(([, tab]) => !tab.view.webContents.isDestroyed()).map(([id, tab]) => ({ id, pid: tab.view.webContents.getOSProcessId() })),
     // 34.9b: BUKAN IPC (tidak ada di daftar `browser:*` main.mjs). Hanya kode proses main (API loopback agen) yang memanggil; peta `tabs` hanya berisi view tab browser.
     agentTarget(tabId) {
       const tab = tabs.get(tabId);

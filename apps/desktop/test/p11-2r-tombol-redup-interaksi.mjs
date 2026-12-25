@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -85,14 +86,15 @@ try {
     await stripColor("2-settings", theme);
     // Ganti tema lewat UI (Appearance) saat Settings terbuka: strip harus mengikuti tema baru sambil tetap redup.
     const other = t === "light" ? "Dark" : "Light";
+    const setThemeUi = (name) => ev(`(async () => { const m = ${trigger("Theme")}; if (!m) return false; m.click(); await new Promise((r) => setTimeout(r, 250)); const o = ${option(name)}; o?.click(); return !!o; })()`);
     const click = (text, sel) => ev(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => (x.textContent?.trim() === ${JSON.stringify(text)} || x.getAttribute("aria-label") === ${JSON.stringify(text)})); if (!b) return false; b.click(); return true; })()`);
     check(`${theme}: pane Appearance`, await click("Appearance", "[data-settings-page] button, [data-settings-page] a"));
     await sleep(600);
-    check(`${theme}: ganti tema ke ${other}`, await click(other, "[data-settings-page] button, [data-settings-page] [role=radio]"));
+    check(`${theme}: ganti tema ke ${other}`, await setThemeUi(other));
     await sleep(700);
     check(`${theme}: Settings masih terbuka setelah ganti tema`, await ev(`!!document.querySelector("[data-settings-page]")`));
     await stripColor("3-settings-tema-diganti", theme);
-    await click(t === "light" ? "Light" : "Dark", "[data-settings-page] button, [data-settings-page] [role=radio]");
+    await setThemeUi(t === "light" ? "Light" : "Dark");
     await sleep(500);
     await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
     await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });

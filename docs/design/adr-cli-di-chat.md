@@ -24,9 +24,9 @@ Yang ada sekarang: `coding_agent` menjalankan `claude -p --output-format json --
 | K-23 | Jadwal, webhook, dan kanal (Telegram, WhatsApp, email) juga boleh memakai CLI |
 | K-24 | `cli_engine/` netral vendor (kontrak `AgentEngine`, skema event bersama, test kontrak). Rincian: [arsitektur-mesin-agent.md](arsitektur-mesin-agent.md) |
 | K-25 | Integrasi penuh: CLI sebagai otak, Works sebagai penunjang. Skill, server MCP pihak ketiga, plugin, subagen, dan memori Works dipakai lewat Works MCP sesi agar gerbang Works tetap berlaku. Fitur di dalam loop CLI tidak digantikan |
-| K-26 | CLI boleh memakai subagen bawaannya. Tool yang dipanggil subagen tetap lewat kartu izin Works; bila tidak tercakup, subagen bawaan dimatikan untuk mesin itu |
+| K-26 | *(direvisi 2026-12-25, RA-7: pilihan per agen Works, bawaan, atau Off; bawaannya Works)* CLI boleh memakai subagen bawaannya. Tool yang dipanggil subagen tetap lewat kartu izin Works; bila tidak tercakup, subagen bawaan dimatikan untuk mesin itu |
 | K-27 | CLI boleh membuat git worktree sendiri di dalam folder yang diizinkan. Works mendeteksi, mencatat, dan tidak menghapusnya otomatis |
-| K-28 | Subagen dan worktree milik CLI dipantau dan dibatasi, tidak dimatikan |
+| K-28 | *(direvisi 2026-12-25, RA-7: pilihan per agen Works, bawaan, atau Off; bawaannya Works)* Subagen dan worktree milik CLI dipantau dan dibatasi, tidak dimatikan |
 | K-29, K-30 | Subagen CLI tampil di kartu Subagents; sesi worktree tampil di sidebar di bawah sesi induk |
 | K-4, K-5 | Works tidak menyimpan token; CLI memakai login-nya sendiri |
 | KM-1..KM-8 | Mode mesin dan serah-terima (bagian [Mode mesin dan serah-terima](#mode-mesin-dan-serah-terima)) |

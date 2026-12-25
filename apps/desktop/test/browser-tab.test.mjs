@@ -847,3 +847,15 @@ test("protokol aplikasi eksternal (34.17a): dialog konfirmasi dulu, lalu openExt
   await new Promise((r) => setImmediate(r));
   assert.equal(opened.includes("mailto:a@b.c"), false);
 });
+
+test("36.10a: processList memberi id tab dan PID renderer-nya", () => {
+  const { tabs, owner } = setup();
+  assert.deepEqual(tabs.processList(), []);
+  FakeContents.prototype.getOSProcessId = () => 4321;
+  try {
+    tabs.open(owner.event(), { tabId: "t1", url: "https://example.com/", bounds: BOUNDS });
+    assert.deepEqual(tabs.processList(), [{ id: "t1", pid: 4321 }]);
+  } finally {
+    delete FakeContents.prototype.getOSProcessId;
+  }
+});

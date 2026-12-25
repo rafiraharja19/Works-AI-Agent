@@ -202,7 +202,7 @@ describe("Recents by channel (14b.2c)", () => {
       expect(radio.textContent).toBe("");
     }
     expect(radios[0]!.textContent).toBe("All");
-    expect(screen.getByRole("radiogroup", { name: "Filter by channel" }).getAttribute("data-variant")).toBe("underline");
+    expect(screen.getByRole("radiogroup", { name: "Filter by channel" }).className).toContain("border-b");
   });
 
   it("channel row: arrow keys move the choice and filter the list (36.0f)", async () => {

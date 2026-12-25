@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, freePort } from "./cdp.mjs";
+import { option, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -225,7 +226,7 @@ const outDirDocs = join(repoRoot, "docs", "status", "uji-14b-l", "l3-4");
 mkdirSync(outDirDocs, { recursive: true });
 const docShot = async (name) => writeFileSync(join(outDirDocs, `${name}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 const modal = `document.querySelector("[data-settings-page]")`;
-const radio = (name) => `[...document.querySelectorAll('[role=radio]')].find((r) => r.getAttribute("aria-label") === ${JSON.stringify(name)} || r.textContent.trim() === ${JSON.stringify(name)})`;
+const menu = trigger("Tool activity");
 
 async function reloadTo(hash) {
   await ev(`location.hash = ${JSON.stringify(hash)}`);
@@ -237,15 +238,17 @@ async function reloadTo(hash) {
 async function setView(theme, label) {
   await reloadTo("#/settings?section=chat");
   check(`${theme}: pane Chat terbuka`, !!(await waitFor(() => ev(`!!${modal} && /Tool activity/.test(${modal}.innerText)`), 10_000)));
-  await click(radio(label));
+  await click(menu);
+  await sleep(250);
+  await click(option(label));
   await sleep(900);
-  check(`${theme}: ${label} terpilih dan pratinjau mengikuti`, await ev(`${radio(label)}.getAttribute("aria-checked") === "true" && ${JSON.stringify(label === "Expanded")} === !!document.querySelector('[data-testid="tool-activity-preview"] code')`));
+  check(`${theme}: ${label} terpilih dan pratinjau mengikuti`, await ev(`${valueOf("Tool activity")} === ${JSON.stringify(label)} && ${JSON.stringify(label === "Expanded")} === !!document.querySelector('[data-testid="tool-activity-preview"] code')`));
   await docShot(`${theme}-pane-${label.toLowerCase()}`);
   // simpan benar-benar sampai backend: muat ulang, nilai tetap
   await reloadTo("#/settings?section=chat");
-  await waitFor(() => ev(`!!${radio(label)}`), 10_000);
+  await waitFor(() => ev(`!!${menu}`), 10_000);
   await sleep(800);
-  check(`${theme}: ${label} tersimpan setelah muat ulang`, await ev(`${radio(label)}.getAttribute("aria-checked") === "true"`));
+  check(`${theme}: ${label} tersimpan setelah muat ulang`, await ev(`${valueOf("Tool activity")} === ${JSON.stringify(label)}`));
 }
 
 async function turn(theme, label, withError = false) {

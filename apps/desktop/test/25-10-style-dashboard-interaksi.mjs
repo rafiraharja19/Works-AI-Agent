@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -177,12 +178,18 @@ try {
 
       // Pada light 1280: uji interaksi penuh (ubah Terse + Full, verifikasi No estimate yet & Estimated, Esc, sinkron ke Settings, sembunyikan)
       if (theme === "light" && width === 1280) {
-        const terseBtn = await rectOf(`[...document.querySelectorAll('[role="dialog"][aria-label="Style dashboard"] [role="radio"]')].find((e) => e.textContent.trim() === "Terse")`);
+        const terseBtnMenu = await rectOf(trigger("Answer style"));
+        await clickAt(terseBtnMenu.x, terseBtnMenu.y);
+        await sleep(250);
+        const terseBtn = await rectOf(option("Terse"));
         await clickAt(terseBtn.x, terseBtn.y);
         await waitFor(() => ev(`document.querySelector('[data-style-chip]')?.textContent?.includes("Terse")`), 5000);
         check("klik Terse di kartu mengubah label chip", true);
 
-        const fullBtn = await rectOf(`[...document.querySelectorAll('[role="dialog"][aria-label="Style dashboard"] [role="radio"]')].find((e) => e.textContent.trim() === "Full")`);
+        const fullBtnMenu = await rectOf(trigger("Coding rules"));
+        await clickAt(fullBtnMenu.x, fullBtnMenu.y);
+        await sleep(250);
+        const fullBtn = await rectOf(option("Full"));
         await clickAt(fullBtn.x, fullBtn.y);
         await waitFor(() => ev(`document.querySelector('[data-style-chip]')?.textContent?.includes("Rules full")`), 5000);
         check("klik Full di kartu mengubah label chip", true);
@@ -214,7 +221,7 @@ try {
         // Buka Settings > Chat dan verifikasi satu sumber kebenaran + toggle Show style dashboard
         await go("#/settings?section=chat");
         const settingsTerse = await waitFor(
-          () => ev(`[...document.querySelectorAll('[aria-label="Answer length"] [role="radio"]')].find((e) => e.textContent.trim() === "Terse")?.getAttribute("aria-checked") === "true"`),
+          () => ev(`${valueOf("Answer length")} === "Terse"`),
           8000,
         );
         check("Settings > Chat menampilkan Answer length = Terse (satu sumber kebenaran)", !!settingsTerse);

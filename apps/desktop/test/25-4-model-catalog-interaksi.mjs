@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, stateOf, trigger } from "./select.mjs";
 import { PAGE_HELPERS } from "./ui-sweep-scenarios.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -144,8 +145,8 @@ try {
 
       // Buka baris model OpenRouter dan cek pemilih Price source (Manual / models.dev / OpenRouter)
       await click(byStart("section li > button[aria-expanded]", "openai/gpt-oss-120b"));
-      await waitFor(() => ev(`!!document.querySelector('[role=radiogroup][aria-label="Price source"]')`), 10000);
-      const opts = await ev(`[...document.querySelectorAll('[role=radiogroup][aria-label="Price source"] [role=radio]')].map((el) => el.textContent.trim())`);
+      await waitFor(() => ev(`!!${trigger("Price source")}`), 10000);
+      const opts = (await ev(stateOf("Price source")))?.labels;
       check(r, "opsi-price-source-openrouter", JSON.stringify(opts) === JSON.stringify(["Manual", "models.dev", "OpenRouter"]), opts);
 
       // Scroll agar kartu Model catalog dan detail baris terlihat di screenshot
@@ -155,7 +156,8 @@ try {
 
       if (theme === "light" && width === 1280) {
         // Interaksi nyata: klik models.dev di pemilih Price source dan pastikan harga baris berubah dari $0.15 / $0.60 ke $0.20 / $0.80
-        await click(`[...document.querySelectorAll('[role=radiogroup][aria-label="Price source"] [role=radio]')].find((e) => e.textContent.trim() === "models.dev")`);
+        await click(trigger("Price source"));
+        await click(option("models.dev"));
         const switched = await waitFor(() => ev(`document.body.innerText.includes("$0.20 / $0.80")`), 10000);
         check(r, "ganti-sumber-ke-models-dev", Boolean(switched));
 

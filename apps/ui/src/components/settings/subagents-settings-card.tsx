@@ -63,7 +63,6 @@ export function SubagentsSettingsCard({ settings, profiles }: { settings: Subage
           <Select
             aria-label="Default profile"
             className={PANE_SELECT}
-            selectorIcon
             disabled={off}
             value={form.default_profile}
             onValueChange={(value) => set("default_profile", value)}
