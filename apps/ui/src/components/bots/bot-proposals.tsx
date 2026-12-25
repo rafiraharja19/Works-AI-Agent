@@ -1,23 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { UnstyledButton } from "@/components/ui/unstyled";
 import { apiJson } from "@/lib/api";
-import { BOT_TEAMS_QUERY_KEY, formatStyleLabel, formatWorkModeLabel } from "@/lib/bot-teams-api";
+import { BOT_TEAMS_QUERY_KEY, formatStyleLabel, formatWorkModeLabel, getTeamInitials } from "@/lib/bot-teams-api";
 import { describeError } from "@/lib/describe-error";
 
 export type BotProposalValue = string | string[];
 
-export type BotProposal = {
+type ProposalBase = {
   id: string;
   bot_id: string;
   bot_name: string;
   status: "pending" | "approved" | "declined" | "expired";
+  created_at: string;
+};
+
+export type ConfigProposal = ProposalBase & {
+  kind?: "config_diff";
   changes: Record<string, BotProposalValue>;
   before: Record<string, BotProposalValue>;
   reason: string;
-  created_at: string;
 };
+
+export type NewBotProposal = ProposalBase & {
+  kind: "new_bot";
+  name: string;
+  description: string;
+  role_tag: string;
+  soul: string;
+  team_name: string;
+  work_mode: string | null;
+};
+
+export type BotProposal = ConfigProposal | NewBotProposal;
 
 type ConversationProposals = { proposals: BotProposal[]; interview_bot_id: string | null };
 
@@ -150,7 +167,7 @@ function ChangeRow({ field, before, after }: { field: string; before: BotProposa
   );
 }
 
-export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
+function useDecision(proposalId: string) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,7 +176,7 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
     setBusy(true);
     setError(null);
     try {
-      await apiJson(`/api/bot-proposals/${encodeURIComponent(proposal.id)}/${decision}`, { method: "POST" });
+      await apiJson(`/api/bot-proposals/${encodeURIComponent(proposalId)}/${decision}`, { method: "POST" });
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -169,6 +186,101 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
       setBusy(false);
     }
   };
+
+  return { busy, error, decide };
+}
+
+export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
+  return proposal.kind === "new_bot" ? <NewBotCard proposal={proposal} /> : <ConfigCard proposal={proposal} />;
+}
+
+/** Instruksi tertutup bawaan; seluruhnya bisa dibaca sebelum Create. */
+function Instructions({ text }: { text: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const soul = text.trim();
+  const lines = soul.split("\n").length;
+  if (!soul) return <p className="mt-1.5 ml-12 text-callout text-muted-foreground">No instructions yet</p>;
+  return (
+    <div className="mt-1.5 ml-12">
+      <UnstyledButton type="button" className="cursor-pointer text-left text-callout font-medium text-accent-link hover:underline" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        {open ? "Hide instructions" : lines > 1 ? `Read its instructions (${lines} lines)` : "Read its instructions"}
+      </UnstyledButton>
+      {open ? (
+        <p id={id} data-soul="" className="mt-2 whitespace-pre-wrap break-words text-body leading-[1.6] text-foreground">
+          {soul}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+// Kartu satu baris pilihan pemilik 2026-12-25 (mockup-kartu-usulan-bot.html, B); setelah dijawab tinggal nama dan status.
+function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
+  const { busy, error, decide } = useDecision(proposal.id);
+  const pending = proposal.status === "pending";
+  const avatar = (size: string) => (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-callout font-semibold text-foreground ${size}`}>
+      {getTeamInitials(proposal.name)}
+    </span>
+  );
+  const name = <h3 className="min-w-0 break-words text-headline font-semibold text-foreground">{proposal.name}</h3>;
+  return (
+    <section
+      aria-label={`${proposal.bot_name} suggests a new bot`}
+      data-bot-proposal={proposal.id}
+      data-status={proposal.status}
+      className="rounded-card border border-border bg-chat-surface px-3.5 py-3"
+    >
+      {pending ? (
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {avatar("size-9")}
+            {/* basis 220 px: di bawah lebar kartu sekitar 480 px tombol turun ke baris berikutnya */}
+            <div className="min-w-55 flex-1">
+              {name}
+              <p className="whitespace-pre-wrap break-words text-callout text-foreground">{proposal.description}</p>
+            </div>
+            <div className="ml-auto">
+              <DecisionButtons size={32} decline="Not now" approve="Create bot" busy={busy} decide={decide} />
+            </div>
+          </div>
+          <Instructions text={proposal.soul} />
+          {proposal.work_mode ? <p className="mt-1.5 ml-12 text-callout text-muted-foreground">Starts in {formatWorkModeLabel(proposal.work_mode)}, not Full access.</p> : null}
+          {error ? <p role="alert" className="mt-1.5 ml-12 text-footnote text-destructive-text">{error}</p> : null}
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {avatar("size-6")}
+          {name}
+          <p role="status" className="min-w-0 break-words text-footnote text-muted-foreground">
+            {proposal.status === "approved"
+              ? `Created. Now in ${proposal.team_name}.`
+              : proposal.status === "declined"
+                ? "Not created."
+                : "Expired. This bot can no longer be created."}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DecisionButtons({ size = 28, decline, approve, busy, decide }: { size?: 28 | 32; decline: string; approve: string; busy: boolean; decide: ReturnType<typeof useDecision>["decide"] }) {
+  return (
+    <div className="flex justify-end gap-2">
+      <Button size={size} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
+        {decline}
+      </Button>
+      <Button size={size} variant="primary" disabled={busy} onClick={() => void decide("approve")}>
+        {approve}
+      </Button>
+    </div>
+  );
+}
+
+function ConfigCard({ proposal }: { proposal: ConfigProposal }) {
+  const { busy, error, decide } = useDecision(proposal.id);
 
   return (
     <section
@@ -190,14 +302,7 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
       </div>
       {error && proposal.status === "pending" ? <p role="alert" className="mb-2 text-footnote text-destructive-text">{error}</p> : null}
       {proposal.status === "pending" ? (
-        <div className="flex justify-end gap-2">
-          <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
-            Reject
-          </Button>
-          <Button size={28} variant="primary" disabled={busy} onClick={() => void decide("approve")}>
-            Approve
-          </Button>
-        </div>
+        <DecisionButtons decline="Reject" approve="Approve" busy={busy} decide={decide} />
       ) : (
         <p role="status" className="text-footnote font-medium text-muted-foreground">{STATUS_TEXT[proposal.status]}</p>
       )}

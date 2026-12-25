@@ -215,7 +215,7 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 35.6e 🔒 | Wawancara chat pertama: kickoff bot baru + tool `propose_bot_config` → kartu diff | `bot_kickoff.py` *(baru)*, `tool_registry.py`, kartu chat | Sesuai mockup layar 6 | Test: tanpa persetujuan tidak ada perubahan | S-m |
 | 35.7 | Settings > Tim & Bot: halaman tim (identitas, bawaan, izin, folder, budget, notifikasi, kanal, templat) + tab bot dengan tanda diwarisi/ditimpa + Reset | `components/settings/bots-section.tsx`, `team-section.tsx` *(baru)* | Sesuai mockup layar 2–3 | Vitest | S-m |
 | 35.8b *(diperluas)* | Katalog templat tim + bot berbentuk paket; disalin sekali | `bot_templates/` *(baru)*, `components/bots/template-gallery.tsx` *(baru)* | Sesuai mockup layar 5 | Test salin sekali; jadwal mati | S-m |
-| 35.8c 🔒 | Bot mengusulkan bot: tool `propose_bot` → kartu Create, batas usulan per hari | `tool_registry.py`, kartu chat, `routers/bots.py` | Sesuai mockup layar 6 | Test: tanpa klik Create tidak ada bot | S-m |
+| 35.8c 🔒 | Bot mengusulkan bot: tool `propose_bot` → kartu Create (batas usulan harian dihapus atas keputusan pemilik 2026-12-25) | `tool_registry.py`, kartu chat, `routers/bots.py` | Sesuai mockup layar 6 | Test: tanpa klik Create tidak ada bot | S-m |
 | 35.9 | Audit fase `securitymaxxing:llm`: pewarisan, isolasi memori, Full access per tim, draf AI, `propose_*` | dokumen | — | — | S-m |
 | 35.10 ⏸ | ADR ruang tim (Orca Bot group: `replyMode` bot/all/mentions, thread, batas oper Bot↔Bot selaras Fase 39) | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
 | 35.11 🔒 | Ruang tim: satu chat tim, balasan sesuai `replyMode`, Stop per bot | `routers/bot_teams.py`, `components/bots/team-room.tsx` *(baru)* | Narator → video → auditor saling oper di satu ruang | Test replyMode, Stop | S-h |
@@ -270,6 +270,13 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 36.12d *(baru 2026-12-25)* | **UI Settings › Storage** | `components/settings/storage-section.tsx` *(baru)*, `routes/settings.tsx` | Sesuai [mockup](mockup-storage.html) | Vitest; Electron terang dan gelap, 720/1280 | S-h |
 | 36.12e *(baru 2026-12-25)* | **Pembersihan otomatis**, mati bawaan | `store/retention.py` | Tidak pernah menyentuh "Check first" | Test jadwal dan batas | S-m |
 | 36.12f *(baru 2026-12-25)* | **Audit Storage** | dokumen | Temuan tinggi ditutup | — | S-m |
+| 36.13a 🔒 *(baru 2026-12-25)* | **Uji coba driver sensor** dan penetapan ADR. **Berhenti untuk keputusan pemilik.** Rincian: [rencana-hardware-monitor.md](rencana-hardware-monitor.md) | dokumen | Akurasi, Defender, Memory Integrity, biaya, dan kipas tercatat | Dibandingkan dengan HWiNFO | S-h |
+| 36.13b *(baru 2026-12-25)* | **Pembaca hardware dari Windows**: GPU, VRAM per proses, SSD, clock, daya, ruang disk. Rincian: [rencana-hardware-monitor.md](rencana-hardware-monitor.md) | `hardware_status.py` *(baru)*, `routers/resources.py` | Sensor kosong tidak menjadi 0; ditolak dari remote | Data rekaman; dicocokkan dengan Task Manager | S-h |
+| 36.13c 🔒 *(baru 2026-12-25)* | **Layanan "Works Sensors"**, hanya baca. Rincian: [rencana-hardware-monitor.md](rencana-hardware-monitor.md) | proyek C# *(baru)* | Tidak menerima masukan; akses dari PC lain ditolak | Audit `securitymaxxing:diff` | S-h |
+| 36.13d 🔒 *(baru 2026-12-25)* | **Pemasangan driver dan layanan**, pembaruan, perbaikan, uninstall. Rincian: [rencana-hardware-monitor.md](rencana-hardware-monitor.md) | `installer/installer.nsh`, `electron-builder.yml` | Works tetap terpasang bila izin ditolak | Pasang, tolak, perbarui, uninstall di Windows bersih. Audit `securitymaxxing:diff` | S-h |
+| 36.13e *(baru 2026-12-25)* | **Halaman Device dan ringkasan panel** | `routes/device.tsx` *(baru)*, `components/resources/*` | Sesuai [mockup](mockup-hardware-monitor.html) | Vitest; Electron terang dan gelap, 720/1280 | S-h |
+| 36.13f *(baru 2026-12-25)* | **Titik dan notifikasi panas** | `resource-button.tsx`, `apps/desktop/src/main.mjs`, `notifications-section.tsx` | Paling sering sekali per 30 menit per perangkat; bisa dimatikan | Vitest; Electron | S-m |
+| 36.13g *(baru 2026-12-25)* | **Audit pemantauan hardware** | dokumen | Temuan tinggi ditutup; `security-model.md` diperbarui | — | S-m |
 | 36.9 | **Audit fase.** | dokumen | — | — | S-l |
 
 ### Fase R Riset (dokumen saja, kapan saja)

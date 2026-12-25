@@ -295,8 +295,12 @@ def pending_count() -> int:
     return int(db.scalar("SELECT COUNT(*) FROM learning_proposals WHERE status = 'pending'") or 0)
 
 
-def _is_pending(kind: str, key: str) -> bool:
-    for row in db.rows("SELECT payload FROM learning_proposals WHERE status = 'pending' AND kind = ?", (kind,)):
+def _is_pending(kind: str, key: str, conversation_id: Optional[str] = None) -> bool:
+    """Memori: hanya usulan dari scope yang sama. Skill: semua usulan."""
+    scope = agent_memory.scope_of(conversation_id) if kind == "memory" else None
+    for row in db.rows("SELECT payload, conversation_id FROM learning_proposals WHERE status = 'pending' AND kind = ?", (kind,)):
+        if kind == "memory" and agent_memory.scope_of(row["conversation_id"]) != scope:
+            continue
         payload = json.loads(row["payload"])
         if (payload.get("name") if kind == "skill" else agent_memory.normalize(payload.get("content", ""))) == key:
             return True
@@ -428,13 +432,13 @@ def _auto_save_memory(idea: MemoryIdea, trigger: str, conversation_id: Optional[
     if injection_scan.injection_lines(content):
         _reject(idea, "injection", trigger, conversation_id)
         return None
-    if db.row("SELECT 1 AS x FROM agent_memories WHERE content_hash = ?", (agent_memory._hash(key),)) or _is_pending("memory", key):
+    if agent_memory.find_duplicate(key, conversation_id)[0] is not None or _is_pending("memory", key, conversation_id):
         _reject(idea, "duplicate", trigger, conversation_id)
         return None
     if source_kind:  # sebelum penguatan parafrase: teks luar tidak boleh mengubah memori yang ada
         return hold_memory(content, kind, idea.importance, trigger, conversation_id, source_kind)
     if aggressive():
-        similar = agent_memory.find_similar(content)
+        similar = agent_memory.find_similar(content, conversation_id)
         if similar is not None:
             # 21.5 (A5): parafrase memori yang ada diperkuat, bukan ditumpuk.
             agent_memory.reinforce(similar["id"], idea.importance)

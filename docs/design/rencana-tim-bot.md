@@ -79,7 +79,7 @@ Keputusan TB-9: keempat cara dipakai. TB-10: AI boleh mengusulkan semua setelan,
 | Dari deskripsi (35.6d) | Pemilik menulis tujuan tim. Model murah (role routing 31b) menyusun JSON draf tim + N bot (nama, peran, SOUL, warna, foto, mesin, gaya, tool/skill/MCP, izin, folder). Layar tinjau bisa diedit per kolom, lalu Simpan | Validasi skema; tool/skill/MCP hanya yang terpasang; folder harus ada dan bukan berkas terproteksi; izin maksimal Auto |
 | Katalog templat (35.8b) | Galeri paket tim + bot: SOUL bibit, skill, jadwal (mati), event yang ditawarkan di chat pertama | Disalin sekali; jadwal mati sampai pemilik menyalakannya |
 | Wawancara chat pertama (35.6e) | Bot baru bertanya (peran, gaya, folder, alat), lalu `propose_bot_config` memunculkan kartu diff | Tidak tersimpan tanpa persetujuan |
-| Bot mengusulkan bot (35.8c) | `propose_bot` memunculkan kartu Create dengan tim tujuan dan profil draf | Tidak dibuat sebelum pemilik menekan Create; batas usulan per hari |
+| Bot mengusulkan bot (35.8c) | `propose_bot` memunculkan kartu Create dengan tim tujuan dan profil draf | Tidak dibuat sebelum pemilik menekan Create; batas usulan harian dihapus atas keputusan pemilik 2026-12-25 |
 
 ## 7. Foto profil (TB-11)
 
@@ -150,7 +150,7 @@ Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 3
 | 35.6e 🔒 | Wawancara chat pertama: kickoff bot baru + tool `propose_bot_config` → kartu diff | `bot_kickoff.py` *(baru)*, `tool_registry.py`, kartu chat | Sesuai mockup layar 6 | Test: tanpa persetujuan tidak ada perubahan | S-m |
 | 35.7 | Settings > Tim & Bot: halaman tim (identitas, bawaan, izin, folder, budget, notifikasi, kanal, templat) + tab bot dengan tanda diwarisi/ditimpa + Reset | `components/settings/bots-section.tsx`, `team-section.tsx` *(baru)* | Sesuai mockup layar 2–3. Keputusan pemilik: Settings hanya menawarkan Manual/Plan/Auto (nilai `full_access` yang sudah ada tetap tampil dan bisa diturunkan); kontrol menyalakan Full access masuk Fase 31d | Vitest | S-m |
 | 35.8b *(diperluas)* | Katalog templat tim + bot berbentuk paket; disalin sekali | `bot_templates/` *(baru)*, `components/bots/template-gallery.tsx` *(baru)* | Sesuai mockup layar 5 | Test salin sekali; jadwal mati | S-m |
-| 35.8c 🔒 | Bot mengusulkan bot: tool `propose_bot` → kartu Create, batas usulan per hari | `tool_registry.py`, kartu chat, `routers/bots.py` | Sesuai mockup layar 6 | Test: tanpa klik Create tidak ada bot | S-m |
+| 35.8c 🔒 | Bot mengusulkan bot: tool `propose_bot` → kartu Create (batas usulan harian dihapus atas keputusan pemilik 2026-12-25) | `tool_registry.py`, kartu chat, `routers/bots.py` | Sesuai mockup layar 6 | Test: tanpa klik Create tidak ada bot | S-m |
 | 35.9 | Audit fase `securitymaxxing:llm`: pewarisan, isolasi memori, Full access per tim, draf AI, `propose_*` | dokumen | — | — | S-m |
 | 35.10 ⏸ | ADR ruang tim (Orca Bot group: `replyMode` bot/all/mentions, thread, batas oper Bot↔Bot selaras Fase 39) | `docs/ARCHITECTURE.md` | Pemilik menyetujui | — | S-m |
 | 35.11 🔒 | Ruang tim: satu chat tim, balasan sesuai `replyMode`, Stop per bot | `routers/bot_teams.py`, `components/bots/team-room.tsx` *(baru)* | Narator → video → auditor saling oper di satu ruang | Test replyMode, Stop | S-h |

@@ -18,7 +18,7 @@ ONE = {"suggestions": [{"title": "Summarise the new survey file", "detail": "dat
 FORBIDDEN = (
     "run_shell", "execute_code", "process_manage", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files",
     "send_message", "browser_manage", "delegate", "coding_agent", "mcp_call", "tool_search", "tool_describe", "dispatch_action",
-    "memory_save", "schedule_manage", "bot_item", "propose_bot_config", "create_personal_reminder", "vault_fill",
+    "memory_save", "schedule_manage", "bot_item", "propose_bot_config", "propose_bot", "create_personal_reminder", "vault_fill",
     "ask_user_question", "web_search", "web_extract", "open_file",
 )
 

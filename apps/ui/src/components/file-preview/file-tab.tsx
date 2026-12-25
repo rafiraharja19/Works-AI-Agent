@@ -26,6 +26,7 @@ import { markdownDoc } from "@/components/file-preview/doc-markdown";
 import { FindInFile } from "@/components/file-preview/find-in-file";
 import { Outline } from "@/components/file-preview/outline";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
+import { VersionsDialog } from "@/components/file-preview/versions-dialog";
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
@@ -35,10 +36,11 @@ import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal, type FileWriteRefusal } from "@/lib/api";
 import { invertRestoreDiff } from "@/lib/checkpoint-preview";
 import { checkpointsApi, type CheckpointTurn } from "@/lib/checkpoints-api";
+import type { CsvSaveRefusal } from "@/lib/csv-document";
 import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
-import { discardEdit, diskContent, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState } from "@/lib/docx-edit";
+import { discardEdit, diskContent, refuseEdit, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState } from "@/lib/docx-edit";
 import { getWorkspaceLayout, keepWorkspaceTab } from "@/lib/workspace/store";
 import { notify } from "@/lib/notify";
 import type { CodeThemeMode } from "@/lib/code-themes";
@@ -109,13 +111,19 @@ const EDIT_REFUSED: Partial<Record<FileWriteRefusal, string>> = {
   expands_too_much: "This file is too large to edit.",
   locked: "Another app has this file open. Close it there, then try again.",
 };
-const SAVE_PROBLEM: Partial<Record<FileWriteRefusal, string>> = {
+const CSV_REFUSED: Partial<Record<FileWriteRefusal | "failed", string>> = {
+  failed: "Works can’t read this file’s text encoding, so it can’t be edited.",
+  too_large: "CSV files over 5 MB are read-only in Works.",
+};
+const SAVE_PROBLEM: Partial<Record<FileWriteRefusal | CsvSaveRefusal, string>> = {
   changed: "This file changed on disk since you started editing. Your changes aren’t saved.",
   locked: "Another app has this file open. Your changes aren’t saved.",
   backup_failed: "Works couldn’t back up the original, so nothing was saved.",
   disk_full: "The disk is full. Your changes aren’t saved.",
   read_only: "This file is read-only. Your changes aren’t saved.",
   not_found: "This file is no longer there. Your changes aren’t saved.",
+  encoding: "Some characters can’t be written in this file’s text encoding, so nothing was saved. Save a copy as UTF-8 instead.",
+  encoding_unknown: "Works can’t tell which text encoding this file uses, so it wasn’t overwritten. Save a copy instead.",
 };
 
 function EditBanner({ text, children }: { text: string; children: ReactNode }) {
@@ -130,7 +138,8 @@ function EditBanner({ text, children }: { text: string; children: ReactNode }) {
 
 /** Editor hidup di `host` milik sesi; di sini hanya ditempel. */
 function EditorSlot({ host }: { host: HTMLElement }) {
-  return <div className="h-full min-h-0 overflow-hidden" ref={(slot) => void slot?.appendChild(host)} />;
+  // Ref ini dipanggil tiap render; memasang ulang elemen yang sama membuang fokus yang sedang mengetik.
+  return <div className="h-full min-h-0 overflow-hidden" ref={(slot) => void (slot && host.parentNode !== slot && slot.appendChild(host))} />;
 }
 
 const isAbsolutePath = (path: string) => /^[a-z]:[\\/]/i.test(path) || path.startsWith("/");
@@ -172,6 +181,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [finding, setFinding] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const findFromMenu = useRef(false);
   const [outline, setOutline] = useState(() => remembered.get(key)?.outline ?? false);
   const [zoom, setZoom] = useState<number | null>(() => remembered.get(key)?.zoom ?? null);
@@ -430,7 +440,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = <Notice icon={File} title="Open Works on this computer to see this file." />;
   } else if (view.status === "loading") {
     body = loading("Loading file…");
-  } else if (changeId !== undefined) {
+  } else if (changeId !== undefined && !session) {
     body = !shownDiff ? (
       loading("Loading changes…")
     ) : shownDiff.text ? (
@@ -604,10 +614,12 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   // dipasang lagi bisa lebih lama dari yang disunting, jadi tidak dibandingkan (bisa memuat ulang tanpa henti).
   const mountedBytes = useRef(bytes);
   useEffect(() => {
-    if (media === "docx" && bytes && bytes !== mountedBytes.current) void diskContent(tab.id, bytes);
-  }, [bytes, media, tab.id]);
+    if ((media === "docx" || extension === "csv") && bytes && bytes !== mountedBytes.current) void diskContent(tab.id, bytes);
+  }, [bytes, extension, media, tab.id]);
+  const editable = media === "docx" || (extension === "csv" && (!!bytes || (data?.size ?? 0) > MAX_TABLE_BYTES));
   const beginEdit = () => {
     keepWorkspaceTab(getWorkspaceLayout().activeGroupId, tab.id);
+    if (extension === "csv" && data!.size > MAX_TABLE_BYTES) return refuseEdit(tab.id, "too_large");
     void startEdit(tab.id, data!.path, conversationId);
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -645,8 +657,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <RotateCw className={`icon-md ${reloading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
         </IconButton>
         <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-        {media === "docx" && <EditActions tabId={tab.id} session={session} onEdit={beginEdit} />}
-        {modes.length > 1 && (text !== null || gone) && (
+        {(editable || session) && <EditActions tabId={tab.id} session={session} onEdit={beginEdit} />}
+        {!session && modes.length > 1 && (text !== null || gone) && (
           <Select
             aria-label="View"
             size="sm"
@@ -702,6 +714,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             <DropdownMenuItem disabled={!files || !openable || !data} onSelect={() => void openWith()}>
               Open with default app
             </DropdownMenuItem>
+            {(media === "docx" || extension === "csv") && files?.versions && data && !deleted && (
+              <DropdownMenuItem onSelect={() => setVersionsOpen(true)}>Previous versions…</DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!files} onSelect={() => void reload()}>
               Reload from disk
@@ -737,6 +752,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
+        {versionsOpen && data && (
+          <VersionsDialog tabId={tab.id} path={data.path} conversationId={conversationId} onClose={() => setVersionsOpen(false)} onRestored={() => void load()} />
+        )}
       </div>
 
       {banner && (
@@ -754,7 +772,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
       )}
 
       {refused && (
-        <EditBanner text={refused === "failed" ? "The editor couldn’t open this file. It may be damaged or password protected." : EDIT_REFUSED[refused] ?? "Works couldn’t open this file for editing."}>
+        <EditBanner text={(extension === "csv" ? CSV_REFUSED[refused] : undefined) ?? (refused === "failed" ? "The editor couldn’t open this file. It may be damaged or password protected." : EDIT_REFUSED[refused] ?? "Works couldn’t open this file for editing.")}>
           <Button variant="plain" size={24} onClick={() => discardEdit(tab.id)}>
             Dismiss
           </Button>
@@ -770,9 +788,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <Button variant="plain" size={24} disabled={session.saving} onClick={() => void saveEditCopy(tab.id)}>
             Save a copy
           </Button>
-          <Button variant="plain" size={24} disabled={session.saving} onClick={() => void saveEdit(tab.id, session.problem === "changed")}>
-            {session.problem === "changed" ? "Overwrite" : "Try again"}
-          </Button>
+          {session.problem !== "encoding" && session.problem !== "encoding_unknown" && (
+            <Button variant="plain" size={24} disabled={session.saving} onClick={() => void saveEdit(tab.id, session.problem === "changed")}>
+              {session.problem === "changed" ? "Overwrite" : "Try again"}
+            </Button>
+          )}
         </EditBanner>
       )}
       {session?.hidden && <p className="shrink-0 border-b border-border px-3 py-1 text-footnote text-muted-foreground">{`${session.hidden} don’t show while editing. Saving keeps them.`}</p>}
