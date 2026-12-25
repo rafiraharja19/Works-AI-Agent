@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LearningCard } from "@/components/settings/learning-card";
 import { renderWithApp } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 let waiting: unknown[] = [];
 
@@ -96,9 +97,9 @@ describe("Learning card (moved to Personal)", () => {
   it("switches the learning level and hides it when learning is off", async () => {
     const calls = backend({ ...OVERVIEW, mode: "standar" } as typeof OVERVIEW);
     renderWithApp(<LearningCard />);
-    const thorough = await screen.findByRole("radio", { name: "Thorough" });
-    expect((screen.getByRole("radio", { name: "Standard" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(thorough);
+    await screen.findByRole("combobox", { name: "Learning level" });
+    expect(selectedLabel("Learning level")).toBe("Standard");
+    pickOption("Learning level", "Thorough");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/learning/settings")?.body).toEqual({ mode: "agresif" }));
     cleanup();
     backend({ ...OVERVIEW, enabled: false, mode: "off" } as typeof OVERVIEW);
@@ -106,7 +107,7 @@ describe("Learning card (moved to Personal)", () => {
     const toggle = await screen.findByRole("switch", { name: "Learn from my work in the background" });
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.queryByRole("radio", { name: "Thorough" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Learning level" })).toBeNull();
   });
 
   it("sets a daily limit and goes back to no limit", async () => {

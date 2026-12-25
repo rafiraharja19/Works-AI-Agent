@@ -169,52 +169,23 @@ export function ChatBranchComparison({
   const [right, setRight] = useState(
     siblings.find((node) => node.id !== initialId)?.id ?? initialId,
   );
-  const [tab, setTab] = useState<"left" | "right">("left");
   const columns = [
-    { side: "left" as const, id: left, change: setLeft, label: "Left version" },
-    { side: "right" as const, id: right, change: setRight, label: "Right version" },
+    { side: "left", id: left, change: setLeft, label: "Left version" },
+    { side: "right", id: right, change: setRight, label: "Right version" },
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto rounded-2xl p-4 sm:p-6">
         <DialogTitle>Compare versions</DialogTitle>
         <DialogDescription>Compare answers or user messages. Choosing a version opens its branch and continuation.</DialogDescription>
-        <div className="flex gap-2 sm:hidden" role="tablist" aria-label="Compare versions">
-          {columns.map((column) => (
-            <UnstyledButton
-              key={column.side}
-              id={`branch-tab-${column.side}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === column.side}
-              aria-controls={`branch-panel-${column.side}`}
-              tabIndex={tab === column.side ? 0 : -1}
-              className={`${button} flex-1 ${tab === column.side ? "bg-surface-2 text-foreground" : ""}`}
-              onClick={() => setTab(column.side)}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                  event.preventDefault();
-                  const next = column.side === "left" ? "right" : "left";
-                  setTab(next);
-                  document.getElementById(`branch-tab-${next}`)?.focus();
-                }
-              }}
-            >
-              {column.label}
-            </UnstyledButton>
-          ))}
-        </div>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {columns.map((column) => {
             const node = siblings.find((item) => item.id === column.id) ?? siblings[0];
             return (
               <section
-                role="tabpanel"
-                aria-labelledby={`branch-tab-${column.side}`}
                 key={column.side}
-                id={`branch-panel-${column.side}`}
                 aria-label={column.label}
-                className={`min-w-0 space-y-3 rounded-lg border-hairline p-3 ${tab !== column.side ? "hidden sm:block" : ""}`}
+                className="min-w-0 space-y-3 rounded-lg border-hairline p-3"
               >
                 <label className="block space-y-1 text-body">
                   <span>{column.label}</span>

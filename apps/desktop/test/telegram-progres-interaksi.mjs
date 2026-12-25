@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, freePort } from "./cdp.mjs";
+import { option } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -48,7 +49,7 @@ async function waitFor(fn, timeout = 20_000, step = 150) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const reveal = () => ev("(() => { const g = document.querySelector('[role=radiogroup][aria-label*=Progress]'); const p = document.querySelector('[data-testid=telegram-progress-preview]') || g?.closest('[class*=row],div'); (p || g)?.scrollIntoView({ block: 'center' }); return !!g; })()");
+const reveal = () => ev("(() => { const g = document.querySelector('[role=combobox][aria-label*=Progress]'); const p = document.querySelector('[data-testid=telegram-progress-preview]') || g?.closest('[class*=row],div'); (p || g)?.scrollIntoView({ block: 'center' }); return !!g; })()");
 const shot = async (name) => { await reveal(); await sleep(400); await shotRaw(name); };
 const shotRaw = async (name) => writeFileSync(join(outDir, (process.env.BUKTI_PREFIX ?? "14c-7a") + "-1280-" + name + ".png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 async function key(keyName, { ctrl = false, code = keyName, vk = 0, text } = {}) {
@@ -65,8 +66,9 @@ async function click(selectorExpr) {
   return true;
 }
 const buttonByText = (re) => "[...document.querySelectorAll('button')].find((b) => " + re + ".test((b.innerText || '') + ' ' + (b.getAttribute('aria-label') || '')))";
-const radio = (name) => "[...document.querySelectorAll('[role=radiogroup][aria-label*=Progress] [role=radio]')].find((r) => r.getAttribute('aria-label') === " + JSON.stringify(name) + " || r.textContent.trim() === " + JSON.stringify(name) + ")";
-const level = () => ev("(() => { const r = [...document.querySelectorAll('[role=radiogroup][aria-label*=Progress] [role=radio]')].find((x) => x.getAttribute('aria-checked') === 'true'); return r ? r.textContent.trim() : null; })()");
+const menu = `document.querySelector('[role=combobox][aria-label="Progress updates"]')`;
+const choose = async (name) => { await click(menu); await sleep(300); await click(option(name)); await waitFor(async () => (await level()) === name, 30_000); };
+const level = () => ev(`${menu}?.textContent.trim() ?? null`);
 const shellState = () => ev(`(() => {
   const badge = document.querySelector('[aria-label$=" waiting"]');
   return {
@@ -80,7 +82,7 @@ const shellOk = (x) => !x.waiting && !x.dot && x.inbox === "0" && x.sidebar;
 const open = async () => {
   await ev("location.hash = '#/settings?section=remote'");
   await page.send("Page.reload");
-  await waitFor(() => ev("!!document.querySelector('[role=radiogroup][aria-label*=Progress]')"), 30_000);
+  await waitFor(() => ev("!!document.querySelector('[role=combobox][aria-label*=Progress]')"), 30_000);
   await sleep(500);
 };
 async function suite(theme) {
@@ -90,18 +92,18 @@ async function suite(theme) {
   check("kartu Telegram dan kontrol Progress updates tampil", await ev("/Telegram/.test(document.body.innerText) && /One message that updates while Works works. Removed when the answer arrives./.test(document.body.innerText)"));
   check("kartu Telegram berada di atas kartu Remote access (urutan mockup)", await ev("(() => { const t = [...document.querySelectorAll('h2,h3,header,[class*=title]')].find((e) => e.textContent.trim() === 'Telegram'); const r = [...document.querySelectorAll('h2,h3,header,[class*=title]')].find((e) => /^Remote access/.test(e.textContent.trim())); return !!t && !!r && !!(t.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); })()"));
   check("bawaan Detailed (atau nilai dari proses sebelumnya) tampil terpilih", ["Detailed", "Summary", "Off"].includes(await level()), String(await level()));
-  await click(radio("Detailed"));
+  await choose("Detailed");
   await sleep(700);
   check("Detailed: pratinjau gelembung tampil", await ev("!!document.querySelector('[data-testid=telegram-progress-preview]') && /Search src/.test(document.querySelector('[data-testid=telegram-progress-preview]').innerText)"));
   await shot(theme + "-1-detailed");
   const before = await shellState();
   check("sebelum muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada", shellOk(before), JSON.stringify(before));
-  await click(radio("Summary"));
+  await choose("Summary");
   await waitFor(() => ev("/Progress updates saved|saved/i.test(document.body.innerText)"), 5_000);
   await sleep(1200);
   check("Summary terpilih dan pratinjau berganti", (await level()) === "Summary" && (await ev("/2 steps done/.test(document.querySelector('[data-testid=telegram-progress-preview]')?.innerText || '')")));
   await shot(theme + "-2-summary");
-  await click(radio("Off"));
+  await choose("Off");
   await sleep(1500);
   check("Off terpilih, pratinjau hilang, catatan 'No progress message' tampil", (await level()) === "Off" && (await ev("!document.querySelector('[data-testid=telegram-progress-preview]') && /No progress message/.test(document.body.innerText)")));
   await shot(theme + "-3-off");
@@ -109,7 +111,7 @@ async function suite(theme) {
   check("setelah muat ulang: Off tetap tersimpan", (await level()) === "Off", String(await level()));
   const after = await shellState();
   check("sesudah muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada", shellOk(after), JSON.stringify(after));
-  await click(radio("Detailed"));
+  await choose("Detailed");
   await sleep(1500);
   await open();
   check("Detailed dipulihkan dan tetap setelah muat ulang", (await level()) === "Detailed", String(await level()));
@@ -123,6 +125,8 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await waitFor(() => ev("typeof window.works === 'object' && !!window.works.apiBase"), 60_000);
+  // Backend bisa diam ±40 dtk sesudah start di mesin sesak; tanpa ini tema pertama gagal karena kartu belum termuat.
+  await waitFor(() => ev("fetch(window.works.apiBase + '/health', { signal: AbortSignal.timeout(2000) }).then((r) => r.ok)"), 180_000, 1000);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await suite("dark");
   await suite("light");

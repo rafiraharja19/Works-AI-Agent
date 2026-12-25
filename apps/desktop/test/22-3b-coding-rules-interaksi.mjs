@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, stateOf, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -79,8 +80,9 @@ const hitExtent = (pick) => ev(`(() => {
 
 const THEME_SET = (t) => `(localStorage.setItem("works.theme", ${JSON.stringify(t)}), window.works.desktop.setTheme(${JSON.stringify(t)}))`;
 
-const pick = (label) => `[...document.querySelectorAll('[role=radio]')].find((e) => e.closest('[aria-label="Coding rules"]') && e.textContent.trim() === ${JSON.stringify(label)})`;
-const state = () => ev(`(() => { const g = document.querySelector('[aria-label="Coding rules"]'); if (!g) return null; const rs = [...g.querySelectorAll('[role=radio]')]; return { labels: rs.map((r) => r.textContent.trim()), checked: rs.filter((r) => r.getAttribute("aria-checked") === "true").map((r) => r.textContent.trim()), note: document.body.innerText.includes("Rules text from Ponytail (MIT License)."), desc: document.body.innerText.includes("Applies to coding tasks only.") }; })()`);
+const pick = (label) => option(label);
+const state = async () => { const s = await ev(stateOf("Coding rules")); return s && { ...s, note: await ev(`document.body.innerText.includes("Rules text from Ponytail (MIT License).")`), desc: await ev(`document.body.innerText.includes("Applies to coding tasks only.")`) }; };
+const openMenu = async () => { const t = await rectOf(trigger("Coding rules")); await clickAt(t.x, t.y); await sleep(250); };
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
   page = await connectPage(port);
@@ -100,6 +102,7 @@ try {
       check(`4 pilihan Off/Lite/Full/Ultra, Off terpilih, catatan Ponytail tampil (${theme} ${width})`, !!s0 && s0.labels.join() === "Off,Lite,Full,Ultra" && s0.checked[0] === "Off" && s0.note && s0.desc, JSON.stringify(s0));
       await shot(`coding-rules-awal-${width}`);
       for (const target of ["Lite", "Full", "Ultra", "Off"]) {
+        await openMenu();
         const r = await rectOf(pick(target));
         await clickAt(r.x, r.y);
         await waitFor(async () => (await state())?.checked[0] === target, 5000);

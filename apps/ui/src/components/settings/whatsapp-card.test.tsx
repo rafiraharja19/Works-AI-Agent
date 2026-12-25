@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { WhatsAppCard, type WhatsAppStatus } from "@/components/settings/whatsapp-card";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption } from "@/test/pick-option";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -65,7 +66,7 @@ describe("WhatsApp channel card", () => {
     const calls = stubBackend({ "GET /api/whatsapp": linked, "PUT /api/whatsapp": { ...linked, progress: "off" } });
     renderWithApp(<WhatsAppCard />);
     expect((await screen.findByTestId("whatsapp-progress-preview")).textContent).toContain("Search src");
-    fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+    pickOption("Progress updates", "Off");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/whatsapp")?.body).toEqual({ whatsapp_progress: "off" }));
   });
 });

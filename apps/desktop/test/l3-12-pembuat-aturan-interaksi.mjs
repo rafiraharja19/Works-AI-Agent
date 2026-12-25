@@ -99,7 +99,7 @@ const api = (method, path, json) => ev(`(async () => { const c = window.works; c
 
 const text = () => ev(`document.body.innerText`);
 const sel = (label) => `document.querySelector('button[role=combobox][aria-label=${JSON.stringify(label)}]')`;
-const radio = (name) => `[...document.querySelectorAll('[role=radio]')].find((r) => r.textContent.trim() === ${JSON.stringify(name)} && r.closest('[aria-label="Rule action"]'))`;
+const pickAction = async (name) => { await click(sel("Rule action")); await sleep(250); await click(option(name)); await sleep(250); };
 const option = (name) => `[...document.querySelectorAll('[role=option]')].find((o) => o.textContent.trim() === ${JSON.stringify(name)})`;
 const setInput = async (id, value) => {
   await ev(`(() => { const el = document.getElementById(${JSON.stringify(id)}); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
@@ -115,7 +115,7 @@ async function suite(theme) {
   check(`${theme}: formulir Match tampil`, !!(await waitFor(() => ev(`!!(${sel("Match")})`), 15_000)));
   check(`${theme}: tanpa kolom "Pattern" mentah di mode biasa`, !(await ev(`[...document.querySelectorAll("label")].some((l) => l.textContent.trim() === "Pattern")`)));
   await ev(`${sel("Match")}.scrollIntoView({ block: "center" })`);
-  await click(radio("Deny"));
+  await pickAction("Deny");
   await click(sel("Match"));
   check(`${theme}: Deny menawarkan contains, tanpa Regular expression`, !!(await waitFor(() => ev(`!!(${option("Command contains")}) && !(${option("Regular expression")})`), 5_000)));
   await click(option("Command contains"));
@@ -124,7 +124,7 @@ async function suite(theme) {
   await click(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add rule")`);
   check(`${theme}: aturan tampil sebagai kalimat`, !!(await waitFor(() => ev(`document.body.innerText.includes("Command contains rm -rf /")`), 10_000)));
   await docShot(`${theme}-daftar`);
-  await click(radio("Allow"));
+  await pickAction("Allow");
   await click(sel("Match"));
   check(`${theme}: Allow tidak menawarkan contains`, !!(await waitFor(() => ev(`!!(${option("Command starts with")}) && !(${option("Command contains")})`), 5_000)));
   await key("Escape", { code: "Escape", vk: 27 });

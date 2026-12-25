@@ -598,7 +598,6 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <Select
             aria-label="View"
             size="sm"
-            selectorIcon
             className="mr-1 w-auto shrink-0"
             value={activeMode}
             options={modes.map((value) => ({ value, label: MODE_LABELS[value] }))}

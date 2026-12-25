@@ -145,7 +145,6 @@ export function ToolHooksCard() {
               <Select
                 aria-label="When"
                 className={PANE_SELECT}
-                selectorIcon
                 value={event}
                 onValueChange={(value) => setEvent(value as ToolHook["event"])}
                 options={[
