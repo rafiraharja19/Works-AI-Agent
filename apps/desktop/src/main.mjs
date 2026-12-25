@@ -3,7 +3,7 @@
  * Menyalakan backend lokal, memuat UI statis lewat app://works, tray (Open Works / Close window / Quit), autostart, notifikasi OS.
  */
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray, WebContentsView } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerSaveBlocker, protocol, screen, session, shell, Tray, WebContentsView, webContents } from "electron";
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
@@ -43,7 +43,7 @@ import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTermin
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
 import { mimeFor, resolveStaticPath, responseHeaders } from "./static-files.mjs";
-import { SPLASH_FADE_MS, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
+import { SPLASH_FADE_MS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, normalizeZoomLevel, zoomFactor, nativeThemeSource, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "./theme.mjs";
 import { trayMenuTemplate } from "./tray-menu.mjs";
 import { inboxCountFrom, runningCountFrom, trayTooltip, waitingCountFrom } from "./waiting-count.mjs";
 import { MIN_WINDOW, resolveWindowBounds, windowChanged } from "./window-state.mjs";
@@ -168,12 +168,13 @@ function createWindow() {
     show: false,
     backgroundColor: windowBackground(state.persisted.theme, nativeTheme.shouldUseDarkColors),
     // Bilah judul bawaan disembunyikan; tombol jendela asli menempel di toolbar halaman (wilayah drag ada di CSS toolbar dan splash).
-    ...windowChrome(process.platform, currentTheme()),
+    ...windowChrome(process.platform, currentTheme(), state.persisted.uiZoom),
     title: "Works",
     icon: iconPath,
     autoHideMenuBar: true,
-    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
+    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true, zoomFactor: zoomFactor(state.persisted.uiZoom) },
   });
+  keepZoom(window);
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (shouldOpenExternally(url)) void shell.openExternal(url); // Picker loopback (ADR §10 D-1 b1) dan tautan https luar dibuka di browser sistem
     return { action: "deny" };
@@ -231,6 +232,37 @@ function createWindow() {
   return window;
 }
 
+/** Zoom Chromium tersimpan per origin di sesi; nilai milik Works dipasang lagi tiap dokumen, sebelum cat pertama. */
+function keepZoom(window) {
+  window.webContents.on("did-navigate", () => window.webContents.setZoomLevel(state.persisted.uiZoom));
+}
+
+/** Jendela UI Works (utama, side chat, pop-out chat); jendela ekspor PDF tidak termasuk. */
+const uiWindows = () => BrowserWindow.getAllWindows().filter((window) => window === state.window || isTrustedUrl(window.webContents.getURL()));
+
+/** Zoom UI (36.0d): disimpan, dipasang ke semua jendela UI, lalu diberitahukan (penanda dan baris di Appearance). */
+function setUiZoom(value) {
+  const level = normalizeZoomLevel(value);
+  if (state.persisted.uiZoom !== level) {
+    state.persisted = { ...state.persisted, uiZoom: level };
+    saveState(statePath(), state.persisted);
+  }
+  for (const window of uiWindows()) {
+    window.webContents.setZoomLevel(level);
+    window.webContents.send("desktop:zoom-changed", level);
+  }
+  applyTitleBarOverlay();
+  return level;
+}
+
+/** Ctrl +/-/0 dan menu View. Fokus di luar jendela UI (tab browser, DevTools) tetap menzoom halaman itu sendiri, seperti role lama. */
+function zoomByMenu(direction) {
+  const focused = webContents.getFocusedWebContents();
+  if (focused && !uiWindows().some((window) => window.webContents === focused)) {
+    focused.setZoomLevel(direction === 0 ? 0 : focused.getZoomLevel() + direction * ZOOM_STEP);
+  } else setUiZoom(direction === 0 ? 0 : state.persisted.uiZoom + direction * ZOOM_STEP);
+}
+
 /** Render HTML ekspor ke PDF di jendela tersembunyi: tanpa JavaScript, tanpa jaringan, tanpa navigasi; berkas sementara dihapus sesudahnya. */
 async function renderPdf(html) {
   const dir = await mkdtemp(join(tmpdir(), "works-export-"));
@@ -263,8 +295,9 @@ function createSideChatBrowserWindow(tabId) {
     title: "Works – Side chat",
     icon: iconPath,
     autoHideMenuBar: true,
-    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true },
+    webPreferences: { preload: join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: true, zoomFactor: zoomFactor(state.persisted.uiZoom) },
   });
+  keepZoom(window);
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (shouldOpenExternally(url)) void shell.openExternal(url);
     return { action: "deny" };
@@ -452,9 +485,9 @@ function browserTabs() {
   const processes = () => ({
     windows: app.getAppMetrics().map((m) => ({ pid: m.pid, startedAt: m.creationTime })),
     tabs: tabs.processList(),
-    terminals: terminalPty.sessionList().map(({ id, pid, startedAt }) => ({ id, pid, startedAt })),
+    terminals: terminalPty.sessionList().map(({ id, pid, startedAt, busy }) => ({ id, pid, startedAt, busy })),
   });
-  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line), processes });
+  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line), processes, stopProcess: (kind, id) => (kind === "tab" ? tabs.stopProcess(id) : terminalPty.stopById(id)) });
   void browserTabAgent.ensure().then(() => {
     // Hanya uji/pengembangan (tidak pernah di aplikasi terpasang): tulis alamat+token ke berkas yang ditunjuk penguji. Tidak ada jalur ke renderer/log/PTY.
     const file = !app.isPackaged && process.env.WORKS_TEST_AGENT_API_FILE;
@@ -930,7 +963,7 @@ function assertTrusted(event) {
 function applyTitleBarOverlay() {
   if (process.platform !== "win32") return;
   try {
-    state.window?.setTitleBarOverlay(titleBarOverlay(resolveTheme(state.persisted.theme, nativeTheme.shouldUseDarkColors), state.titleBarDim === true));
+    state.window?.setTitleBarOverlay(titleBarOverlay(resolveTheme(state.persisted.theme, nativeTheme.shouldUseDarkColors), state.titleBarDim === true, state.persisted.uiZoom));
   } catch (error) {
     logLine(`setTitleBarOverlay gagal: ${error?.message ?? error}`); // jendela tanpa overlay (mis. diuji): abaikan
   }
@@ -969,6 +1002,7 @@ function buildAppMenu() {
       appMenuTemplate({
         isPackaged: app.isPackaged,
         send: sendCommand,
+        onZoom: zoomByMenu,
         onClose: () => state.window?.close(),
         onAbout: () => void dialog.showMessageBox(state.window ?? undefined, { type: "info", noLink: true, title: "About Works", message: "Works", detail: `Version ${app.getVersion()}`, buttons: ["OK"] }),
         onCheckUpdates: app.isPackaged ? () => void state.updates?.check({ manual: true }) : undefined,
@@ -1044,6 +1078,12 @@ function registerIpc() {
   ipcMain.handle("desktop:set-settings", (event, patch) => (assertTrusted(event), updateSettings(patch)));
   ipcMain.handle("desktop:get-theme", (event) => (assertTrusted(event), state.persisted.theme));
   ipcMain.handle("desktop:set-theme", (event, choice) => (assertTrusted(event), setTheme(choice)));
+  ipcMain.handle("desktop:get-zoom", (event) => (assertTrusted(event), state.persisted.uiZoom));
+  ipcMain.handle("desktop:set-zoom", (event, level) => {
+    assertTrusted(event);
+    if (!Number.isFinite(level) || level < ZOOM_MIN || level > ZOOM_MAX) throw new Error("level zoom tidak valid");
+    return setUiZoom(level);
+  });
   ipcMain.handle("desktop:set-title-bar-dim", (event, dim) => (assertTrusted(event), setTitleBarDim(dim)));
   const listSystemFonts = createSystemFontsProvider();
   // Fase 28.3: hanya nama keluarga font OS, tanpa path/berkas dan tanpa argumen dari renderer.
