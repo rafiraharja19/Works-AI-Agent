@@ -48,8 +48,8 @@ class CreateTests(Base):
         self.assertEqual(self.bot_count(), before)
         card = self.cards()[0]
         self.assertEqual(
-            (card["kind"], card["status"], card["name"], card["description"], card["role_tag"], card["soul"], card["team_name"], card["ordinal"], card["daily_limit"], card["work_mode"]),
-            ("new_bot", "pending", CARD["name"], CARD["description"], CARD["role_tag"], CARD["soul"], "Video", 1, 3, None),
+            (card["kind"], card["status"], card["name"], card["description"], card["role_tag"], card["soul"], card["team_name"], card["work_mode"]),
+            ("new_bot", "pending", CARD["name"], CARD["description"], CARD["role_tag"], CARD["soul"], "Video", None),
         )
         self.assertEqual(self.approve(pid).json()["proposal"]["status"], "approved")
         self.assertEqual(self.bot_count(), before + 1)
@@ -131,17 +131,13 @@ class RefusalTests(Base):
         self.assert_no_card()
 
 
-class DailyLimitTests(Base):
-    def test_three_a_day_whatever_the_conversation_or_answer(self) -> None:
-        first = self.propose(name="One")
-        self.client.post(f"/api/bot-proposals/{first}/decline")
-        self.approve(self.propose(name="Two"))
-        self.propose(name="Three")
-        other = db.new_id()
-        db.execute("INSERT INTO conversations (id, title, team_id, bot_id) VALUES (?, 'x', ?, ?)", (other, self.team_id, self.bot_id))
-        self.assertEqual(self.offer({**CARD, "name": "Four"}, conversation_id=other).get("error"), "daily_limit")
-        db.execute("UPDATE bot_proposals SET created_at = ?", (db.now_iso(-2 * 86400),))
-        self.assertEqual(self.offer({**CARD, "name": "Four"}, conversation_id=other).get("status"), "pending_owner_decision")
+class NoDailyLimitTests(Base):
+    def test_suggestions_are_not_counted_or_capped(self) -> None:
+        for name in ("One", "Two", "Three", "Four", "Five"):
+            self.propose(name=name)
+        self.assertEqual(len(self.cards()), 5)
+        self.assertFalse({"ordinal", "daily_limit"} & set(self.cards()[0]))
+        self.assertNotIn("per day", bot_kickoff.PROPOSE_BOT.description)
 
 
 class OfferTests(Base):

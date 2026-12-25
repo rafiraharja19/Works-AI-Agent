@@ -12,7 +12,6 @@ import json
 import os
 import re
 import unicodedata
-from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException
@@ -28,7 +27,6 @@ TOOL_NAME = "propose_bot_config"
 NEW_BOT_TOOL_NAME = "propose_bot"
 TOOL_NAMES = {TOOL_NAME, NEW_BOT_TOOL_NAME}
 MAX_PENDING = 3
-DAILY_NEW_BOT_LIMIT = 3  # per Bot pengusul per hari lokal (35.8c, mockup layar 6)
 NEW_BOT_LIMITS = {"name": 80, "description": 500, "role_tag": 40, "soul": 8000}
 MAX_ITEMS = 40
 MAX_ITEM_CHARS = 512
@@ -334,13 +332,6 @@ def propose_new_bot(bot_id: str, conversation_id: str, args: dict[str, Any]) -> 
         conversation = db.row("SELECT bot_id, origin_channel FROM conversations WHERE id = ?", (conversation_id,))
         if bot is None or bot["archived"] or not conversation or conversation["bot_id"] != bot_id or (conversation["origin_channel"] or "desktop") != "desktop":
             raise ProposalError("not_available", "This chat cannot suggest a new bot.")
-        midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
-        used = db.scalar(
-            "SELECT COUNT(*) FROM bot_proposals WHERE kind = 'new_bot' AND proposer_bot_id = ? AND created_at >= ?",
-            (bot_id, midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")),
-        )
-        if used >= DAILY_NEW_BOT_LIMIT:
-            raise ProposalError("daily_limit", f"This bot already made {DAILY_NEW_BOT_LIMIT} bot suggestions today. Try again tomorrow.")
         fields = _new_bot_fields(args)
         team = bot_teams.get_team(bot["team_id"])
         if team is None or team["archived"]:
@@ -348,8 +339,7 @@ def propose_new_bot(bot_id: str, conversation_id: str, args: dict[str, Any]) -> 
         pending = bots.list_bot_proposals(team_id=bot["team_id"], status="pending", kind="new_bot")
         if _name_taken(bot["team_id"], fields["name"]) or any(_slug(row["payload"]["bot"]["name"]) == _slug(fields["name"]) for row in pending):
             raise ProposalError("name_taken", "A bot or an open suggestion with this name already exists.")
-        payload = {"bot": fields, "ordinal": used + 1}
-        return bots.create_bot_proposal("new_bot", bot["team_id"], payload, proposer_bot_id=bot_id, conversation_id=conversation_id)
+        return bots.create_bot_proposal("new_bot", bot["team_id"], {"bot": fields}, proposer_bot_id=bot_id, conversation_id=conversation_id)
 
 
 def _new_bot_view(row: dict[str, Any]) -> dict[str, Any]:
@@ -365,8 +355,6 @@ def _new_bot_view(row: dict[str, Any]) -> dict[str, Any]:
         **row["payload"]["bot"],
         "team_name": str(team["name"]) if team else "",
         "work_mode": _new_bot_work_mode(team),
-        "ordinal": row["payload"].get("ordinal"),
-        "daily_limit": DAILY_NEW_BOT_LIMIT,
         "created_at": row["created_at"],
     }
 
@@ -496,7 +484,7 @@ PROPOSE_BOT = FunctionDeclaration(
     name=NEW_BOT_TOOL_NAME,
     description=(
         f"Suggest ONE new bot for your team when no existing bot covers a recurring need. It only shows the owner a card; no bot exists until the owner presses Create. "
-        f"The new bot gets the team's permissions, never more. Limit: {DAILY_NEW_BOT_LIMIT} suggestions per day. Only use it when the owner's own request calls for it."
+        f"The new bot gets the team's permissions, never more. Only use it when the owner's own request calls for it."
     ),
     parameters={
         "type": "OBJECT",

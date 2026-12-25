@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiJson } from "@/lib/api";
 import { BOT_TEAMS_QUERY_KEY, formatStyleLabel, formatWorkModeLabel, getTeamInitials } from "@/lib/bot-teams-api";
@@ -31,8 +31,6 @@ export type NewBotProposal = ProposalBase & {
   soul: string;
   team_name: string;
   work_mode: string | null;
-  ordinal: number;
-  daily_limit: number;
 };
 
 export type BotProposal = ConfigProposal | NewBotProposal;
@@ -195,69 +193,101 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
   return proposal.kind === "new_bot" ? <NewBotCard proposal={proposal} /> : <ConfigCard proposal={proposal} />;
 }
 
+/** Instruksi 3 baris; tombol muncul hanya bila benar-benar terpotong, supaya seluruhnya bisa dibaca sebelum Create. */
+function Instructions({ text }: { text: string }) {
+  const id = useId();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || open) return;
+    const measure = () => setCut(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    // lebar berubah (720 px, panel dibuka) atau font baru selesai dimuat
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    void document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, [open, text]);
+  return (
+    <div className="border-t border-border pt-2">
+      <h4 className="text-footnote font-normal text-muted-foreground">Instructions</h4>
+      <p ref={ref} id={id} data-soul="" className={`whitespace-pre-wrap break-words text-callout text-foreground ${open ? "" : "line-clamp-3"}`}>
+        {text || "Empty"}
+      </p>
+      {cut ? (
+        <Button size={24} variant="plain" className="-ml-2.5" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          {open ? "Show less" : "Show all"}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+// Kartu K3 (works-design.md §4.1); setelah dijawab menyusut jadi satu baris (dua di layar sempit).
 function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
   const { busy, error, decide } = useDecision(proposal.id);
   const pending = proposal.status === "pending";
+  const identity = (
+    <>
+      <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-footnote font-semibold text-foreground">
+        {getTeamInitials(proposal.name)}
+      </span>
+      <h3 className="min-w-0 break-words text-headline font-semibold text-foreground">{proposal.name}</h3>
+    </>
+  );
   return (
     <section
       aria-label={`${proposal.bot_name} suggests a new bot`}
       data-bot-proposal={proposal.id}
       data-status={proposal.status}
-      className="rounded-xl border-[0.5px] border-border bg-surface px-3.5 py-3"
+      className="rounded-card border border-border bg-chat-surface"
     >
-      <h3 className="flex items-center gap-1.5 text-callout font-semibold text-foreground">
-        <Plus className="icon-sm shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
-        <span className="min-w-0 break-words">{proposal.bot_name} suggests a new bot</span>
-      </h3>
-      <p className="text-caption text-muted-foreground">
-        propose_bot · {proposal.ordinal} of {proposal.daily_limit} suggestions today
-      </p>
-      <div className="mt-2 flex gap-2.5 border-t-[0.5px] border-border pt-2">
-        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-caption font-semibold text-foreground">
-          {getTeamInitials(proposal.name)}
-        </span>
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h4 className="min-w-0 break-words text-footnote font-semibold text-foreground">{proposal.name}</h4>
-            <span className="min-w-0 break-words rounded-full border-[0.5px] border-border px-2 text-caption text-muted-foreground">{proposal.team_name}</span>
-          </div>
-          <p className="whitespace-pre-wrap break-words text-footnote text-foreground">{proposal.description}</p>
-        </div>
-      </div>
-      <dl className="mt-2 space-y-2 text-footnote">
-        <div>
-          <dt className="text-caption text-muted-foreground">Role</dt>
-          <dd className="break-words text-foreground">{proposal.role_tag}</dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">Instructions (SOUL)</dt>
-          <dd className="whitespace-pre-wrap break-words text-foreground">{proposal.soul || "Empty"}</dd>
-        </div>
-      </dl>
-      <p className="mt-2 text-caption text-muted-foreground">
-        {proposal.work_mode
-          ? `Uses the team's folders and tools. Permission mode: ${formatWorkModeLabel(proposal.work_mode)}, not Full access.`
-          : "Uses the team's permissions, folders, and tools."}
-      </p>
-      {error && pending ? <p role="alert" className="mt-2 text-footnote text-destructive-text">{error}</p> : null}
       {pending ? (
-        <DecisionButtons className="mt-2" decline="Not now" approve="Create bot" busy={busy} decide={decide} />
+        <>
+          <header className="border-b border-border px-3.5 py-2.5">
+            <div className="flex items-center gap-2">
+              {identity}
+              <span className="min-w-0 break-words rounded-full border-[0.5px] border-border px-2 text-footnote text-muted-foreground">{proposal.team_name}</span>
+            </div>
+            <p className="mt-1 break-words text-footnote text-muted-foreground">
+              Suggested by {proposal.bot_name} · {proposal.role_tag}
+            </p>
+          </header>
+          <div className="space-y-2 px-3.5 py-2.5">
+            <p className="whitespace-pre-wrap break-words text-callout text-foreground">{proposal.description}</p>
+            <Instructions text={proposal.soul} />
+          </div>
+          <footer className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-border px-3.5 py-2.5">
+            {error ? <p role="alert" className="w-full text-footnote text-destructive-text">{error}</p> : null}
+            <p className="mr-auto min-w-0 flex-1 basis-64 text-footnote text-muted-foreground">
+              {proposal.work_mode
+                ? `Uses the team's folders and tools. Permission mode: ${formatWorkModeLabel(proposal.work_mode)}, not Full access.`
+                : "Uses the team's permissions, folders, and tools."}
+            </p>
+            <DecisionButtons decline="Not now" approve="Create bot" busy={busy} decide={decide} />
+          </footer>
+        </>
       ) : (
-        <p role="status" className="mt-2 text-footnote font-medium text-muted-foreground">
-          {proposal.status === "approved"
-            ? `Created. ${proposal.name} is now in ${proposal.team_name}.`
-            : proposal.status === "declined"
-              ? "Not created."
-              : "Expired. This bot can no longer be created."}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5">
+          {identity}
+          <p role="status" className="min-w-0 break-words text-footnote text-muted-foreground">
+            {proposal.status === "approved"
+              ? `Created. ${proposal.name} is now in ${proposal.team_name}.`
+              : proposal.status === "declined"
+                ? "Not created."
+                : "Expired. This bot can no longer be created."}
+          </p>
+        </div>
       )}
     </section>
   );
 }
 
-function DecisionButtons({ decline, approve, busy, decide, className = "" }: { decline: string; approve: string; busy: boolean; decide: ReturnType<typeof useDecision>["decide"]; className?: string }) {
+function DecisionButtons({ decline, approve, busy, decide }: { decline: string; approve: string; busy: boolean; decide: ReturnType<typeof useDecision>["decide"] }) {
   return (
-    <div className={`flex justify-end gap-2 ${className}`}>
+    <div className="flex justify-end gap-2">
       <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
         {decline}
       </Button>

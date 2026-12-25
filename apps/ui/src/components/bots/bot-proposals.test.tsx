@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BotProposalCard, SkipInterviewButton, type BotProposal, type ConfigProposal, type NewBotProposal } from "@/components/bots/bot-proposals";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -86,8 +86,6 @@ const offer = (over: Partial<NewBotProposal> = {}): NewBotProposal => ({
   soul: "Always offer three options.",
   team_name: "Video Creation",
   work_mode: null,
-  ordinal: 1,
-  daily_limit: 3,
   created_at: "2026-12-25T10:00:00Z",
   ...over,
 });
@@ -96,9 +94,10 @@ describe("BotProposalCard for a new bot", () => {
   it("shows everything that will be created, as plain text, and creates only on click", async () => {
     const calls = stubBackend({ "POST /api/bot-proposals/p2/approve": () => ({ proposal: offer({ status: "approved" }) }) });
     renderWithApp(<BotProposalCard proposal={offer()} />, "/chat");
-    expect(await screen.findByText("Narrator suggests a new bot")).toBeTruthy();
-    expect(screen.getByText("propose_bot · 1 of 3 suggestions today")).toBeTruthy();
-    for (const text of ["Thumbnail Designer", "Video Creation", "Makes 3 thumbnail options per episode. <img src=x>", "design", "Always offer three options."]) {
+    expect(await screen.findByRole("heading", { name: "Thumbnail Designer" })).toBeTruthy();
+    expect(screen.getByText("Suggested by Narrator · design")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/propose_bot|suggestions today|Role/);
+    for (const text of ["Video Creation", "Makes 3 thumbnail options per episode. <img src=x>", "Instructions", "Always offer three options."]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getByText("Uses the team's permissions, folders, and tools.")).toBeTruthy();
@@ -106,6 +105,28 @@ describe("BotProposalCard for a new bot", () => {
     expect(calls.filter((call) => call.key.startsWith("POST"))).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Create bot" }));
     await waitFor(() => expect(calls.filter((call) => call.key.startsWith("POST")).map((call) => call.key)).toEqual(["POST /api/bot-proposals/p2/approve"]));
+  });
+
+  it("has no Show all when the instructions fit", async () => {
+    renderWithApp(<BotProposalCard proposal={offer()} />, "/chat");
+    await screen.findByText("Always offer three options.");
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
+  });
+
+  it("cuts long instructions and shows the whole text on request", async () => {
+    const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(200);
+    const short = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(57);
+    const soul = Array.from({ length: 10 }, (_, i) => `Rule ${i + 1}`).join("\n");
+    renderWithApp(<BotProposalCard proposal={offer({ soul })} />, "/chat");
+    const toggle = await screen.findByRole("button", { name: "Show all" });
+    const text = document.querySelector("[data-soul]")!;
+    expect(text.textContent).toBe(soul);
+    expect(text.className).toContain("line-clamp-3");
+    fireEvent.click(toggle);
+    expect(text.className).not.toContain("line-clamp-3");
+    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
+    tall.mockRestore();
+    short.mockRestore();
   });
 
   it("names the permission mode when the team runs with Full access", async () => {
@@ -121,5 +142,6 @@ describe("BotProposalCard for a new bot", () => {
     renderWithApp(<BotProposalCard proposal={offer({ status })} />, "/chat");
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("Always offer three options.")).toBeNull();
   });
 });

@@ -1,5 +1,8 @@
 {
   "checks": {
+    "backend ready": {
+      "ok": true
+    },
     "seed team": {
       "ok": true,
       "detail": 201
@@ -17,22 +20,28 @@
     "model text stays text": {
       "ok": true
     },
-    "counter shown": {
+    "no suggestion counter": {
       "ok": true
     },
-    "card light 1280 no overflow": {
+    "short instructions are not cut": {
       "ok": true
     },
-    "card light 720 no overflow": {
+    "head names the proposer, not the tool": {
       "ok": true
     },
     "dark theme changes background": {
       "ok": true
     },
-    "card dark 1280 no overflow": {
+    "short light 1280 no overflow": {
       "ok": true
     },
-    "card dark 720 no overflow": {
+    "short light 720 no overflow": {
+      "ok": true
+    },
+    "short dark 1280 no overflow": {
+      "ok": true
+    },
+    "short dark 720 no overflow": {
       "ok": true
     },
     "720x600 no overflow": {
@@ -48,9 +57,116 @@
     "Not now creates nothing": {
       "ok": true
     },
+    "declined light 1280 no overflow": {
+      "ok": true
+    },
+    "declined light 720 no overflow": {
+      "ok": true
+    },
+    "declined dark 1280 no overflow": {
+      "ok": true
+    },
+    "declined dark 720 no overflow": {
+      "ok": true
+    },
+    "declined light type: <=3 sizes, <=2 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "12px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "600"
+        ],
+        "ratio": 5.49,
+        "worst": "Not created."
+      }
+    },
+    "declined dark type: <=3 sizes, <=2 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "12px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "600"
+        ],
+        "ratio": 7.34,
+        "worst": "Not created."
+      }
+    },
     "second card pending": {
       "ok": true,
       "detail": "declined,pending"
+    },
+    "long instructions start cut": {
+      "ok": true
+    },
+    "long-closed light 1280 no overflow": {
+      "ok": true
+    },
+    "long-closed light 720 no overflow": {
+      "ok": true
+    },
+    "long-closed dark 1280 no overflow": {
+      "ok": true
+    },
+    "long-closed dark 720 no overflow": {
+      "ok": true
+    },
+    "long-closed light type: <=3 sizes, <=2 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "12px",
+          "13px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "600"
+        ],
+        "ratio": 5.42,
+        "worst": "Create bot"
+      }
+    },
+    "long-closed dark type: <=3 sizes, <=2 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "12px",
+          "13px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "600"
+        ],
+        "ratio": 7.34,
+        "worst": "Video"
+      }
+    },
+    "Show all is clickable": {
+      "ok": true
+    },
+    "all instructions readable": {
+      "ok": true
+    },
+    "long-open light 1280 no overflow": {
+      "ok": true
+    },
+    "long-open light 720 no overflow": {
+      "ok": true
+    },
+    "long-open dark 1280 no overflow": {
+      "ok": true
+    },
+    "long-open dark 720 no overflow": {
+      "ok": true
     },
     "keyboard reaches Not now": {
       "ok": true
@@ -65,172 +181,22 @@
     "the shown bot exists": {
       "ok": true,
       "detail": {
-        "id": "9dc33e46-7299-49f9-b5a2-43f5f6d464f4",
-        "team_id": "7433b1f5-fccb-4d0b-97f8-5afd82241070",
-        "slug": "fact-checker",
-        "name": "Fact Checker",
-        "role_tag": "fact checking",
-        "description": "Checks every claim in a script against sources.",
-        "is_boss": false,
-        "archived": false,
-        "color_from": "#636366",
-        "color_to": "#aeaeb2",
-        "avatar_kind": "initials",
-        "avatar_ref": null,
-        "avatar_poster_ref": null,
-        "avatar_mime": null,
-        "avatar_meta": {},
-        "inherit_global": false,
-        "engine_override": null,
-        "model_override": null,
-        "style_override": null,
-        "work_mode_override": null,
-        "allowed_folders_override": null,
-        "allowed_tools_override": null,
-        "allowed_skills_override": null,
-        "allowed_mcp_override": null,
-        "max_usd_per_month_override": null,
-        "who_can_ask": {
-          "mode": "owner_only",
-          "allowlist": []
-        },
-        "notify_prefs": {},
-        "look_around_cfg": {
-          "enabled": false,
-          "frequency": "daily_8",
-          "weekdays_only": true,
-          "look_for": "",
-          "enabled_at": null,
-          "consecutive_failures": 0,
-          "last_run_at": null,
-          "last_result": null,
-          "last_error": null,
-          "last_count": 0,
-          "suggestions": [],
-          "dismissed": []
-        },
-        "upkeep_cfg": {
-          "enabled": false,
-          "schedule": "weekly",
-          "consecutive_failures": 0,
-          "last_run_at": null,
-          "last_result": null,
-          "last_error": null,
-          "last_changes": null,
-          "last_version": null
-        },
-        "stale_after_hours": 72,
-        "created_at": "2026-12-25T09:25:12.564154+00:00",
-        "updated_at": "2026-12-25T09:25:12.564154+00:00",
-        "policy": {
-          "team_id": "7433b1f5-fccb-4d0b-97f8-5afd82241070",
-          "bot_id": "9dc33e46-7299-49f9-b5a2-43f5f6d464f4",
-          "channel": "desktop",
-          "is_boss": false,
-          "inherit_global": false,
-          "work_mode": "auto",
-          "engine": "works",
-          "model": null,
-          "model_fallback_to_routing": false,
-          "style": "balanced",
-          "allowed_tools": [
-            "calculate",
-            "web_search"
-          ],
-          "allowed_skills": [],
-          "allowed_mcp": [],
-          "allowed_folders": [
-            {
-              "path": "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-so7uj6",
-              "access": "readwrite"
-            }
-          ],
-          "fields": {
-            "allowed_tools": {
-              "value": [
-                "calculate",
-                "web_search"
-              ],
-              "source": "inherited",
-              "team_value": [
-                "calculate",
-                "web_search"
-              ],
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "allowed_skills": {
-              "value": [],
-              "source": "inherited",
-              "team_value": [],
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "allowed_mcp": {
-              "value": [],
-              "source": "inherited",
-              "team_value": [],
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "allowed_folders": {
-              "value": [
-                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-so7uj6"
-              ],
-              "source": "inherited",
-              "team_value": [
-                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-so7uj6"
-              ],
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "work_mode": {
-              "value": "auto",
-              "source": "inherited",
-              "team_value": "auto",
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "max_usd_per_month": {
-              "value": null,
-              "source": "global_default",
-              "team_value": null,
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "engine": {
-              "value": "works",
-              "source": "inherited",
-              "team_value": "works",
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "model": {
-              "value": null,
-              "source": "global_default",
-              "team_value": null,
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            },
-            "style": {
-              "value": "balanced",
-              "source": "global_default",
-              "team_value": null,
-              "bot_override": null,
-              "clamped": false,
-              "dropped": []
-            }
-          }
-        }
+        "team": "1621a7a5-b38b-4ab9-a31e-39ca9917fde8",
+        "role": "fact checking",
+        "mode": null
       }
+    },
+    "created light 1280 no overflow": {
+      "ok": true
+    },
+    "created light 720 no overflow": {
+      "ok": true
+    },
+    "created dark 1280 no overflow": {
+      "ok": true
+    },
+    "created dark 720 no overflow": {
+      "ok": true
     },
     "third card pending": {
       "ok": true,
@@ -247,21 +213,48 @@
     "stale suggestion creates nothing": {
       "ok": true
     },
-    "fourth call reaches the model": {
+    "expired light 1280 no overflow": {
       "ok": true
     },
-    "fourth suggestion is refused": {
+    "expired light 720 no overflow": {
+      "ok": true
+    },
+    "expired dark 1280 no overflow": {
+      "ok": true
+    },
+    "expired dark 720 no overflow": {
+      "ok": true
+    },
+    "fourth suggestion appears": {
       "ok": true,
-      "detail": "declined,approved,expired"
+      "detail": "declined,approved,expired,pending"
+    },
+    "fourth suggestion declined": {
+      "ok": true,
+      "detail": "declined,approved,expired,declined"
     },
     "cards survive reload": {
       "ok": true,
-      "detail": "declined,approved,expired"
+      "detail": ""
     },
     "0 console errors": {
       "ok": true,
       "detail": []
     }
+  },
+  "heights": {
+    "short-1280": 245,
+    "short-720": 257,
+    "declined-1280": 46,
+    "declined-720": 46,
+    "long-closed-1280": 270,
+    "long-closed-720": 297,
+    "long-open-1280": 402,
+    "long-open-720": 429,
+    "created-1280": 46,
+    "created-720": 46,
+    "expired-1280": 46,
+    "expired-720": 46
   },
   "consoleErrors": [],
   "expectedConflictLogs": []

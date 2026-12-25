@@ -188,6 +188,38 @@ const capture = async (id, name) => {
   await showCard(id);
 };
 const soulCut = (id) => ev(`(() => { const el = document.querySelector(${JSON.stringify(card(id) + " [data-soul]")}); return !!el && el.scrollHeight > el.clientHeight + 1; })()`);
+// Ukuran dan bobot huruf yang benar-benar dirender, plus kontras terendah terhadap latar di bawahnya (AA 4,5:1).
+const typography = (id) => ev(`(() => {
+  const root = document.querySelector(${JSON.stringify(card(id))});
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = (color) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); return Array.from(canvas.getImageData(0, 0, 1, 1).data); };
+  const over = (top, under) => under.slice(0, 3).map((v, i) => top[i] * (top[3] / 255) + v * (1 - top[3] / 255));
+  const background = (el) => {
+    const layers = [];
+    for (let node = el; node; node = node.parentElement) layers.unshift(rgba(getComputedStyle(node).backgroundColor));
+    return layers.reduce((under, top) => over(top, under), [255, 255, 255]);
+  };
+  const luminance = (c) => c.slice(0, 3).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const sizes = new Set(), weights = new Set();
+  let ratio = 99, worst = "";
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const style = getComputedStyle(el);
+    sizes.add(style.fontSize); weights.add(style.fontWeight);
+    const bg = background(el);
+    const [a, b] = [luminance(over(rgba(style.color), bg)), luminance(bg)].sort((x, y) => y - x);
+    if ((a + 0.05) / (b + 0.05) < ratio) { ratio = (a + 0.05) / (b + 0.05); worst = el.textContent.trim().slice(0, 40); }
+  }
+  return { sizes: [...sizes].sort(), weights: [...weights].sort(), ratio: Math.round(ratio * 100) / 100, worst };
+})()`);
+const checkTypography = async (id, name) => {
+  for (const theme of ["light", "dark"]) {
+    await setTheme(theme);
+    const t = await typography(id);
+    check(`${name} ${theme} type: <=3 sizes, <=2 weights, AA`, t.sizes.length <= 3 && t.weights.length <= 2 && t.ratio >= 4.5, t);
+  }
+  await setTheme("light");
+};
 // Hanya keyboard: Tab mundur dari composer sampai tombol kartu terfokus.
 const tabTo = async (id, label) => {
   await ev(`(${composer}).focus()`);
@@ -211,6 +243,8 @@ try {
   });
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase && !!window.works.token`), 60_000);
   await viewport(1280, 800);
+  // Mesin penuh: backend bisa baru siap setelah lebih dari satu timeout CDP.
+  check("backend ready", Boolean(await waitFor(async () => (await api("/api/bots")).status === 200, 240_000)));
   const team = await api("/api/bot-teams", "POST", { slug: "video", name: "Video", default_work_mode: "auto", allowed_folders: [workDir], allowed_tools: ["web_search", "calculate"] });
   const teamId = team.body.id ?? team.body.team?.id;
   check("seed team", team.status === 201, team.status);
@@ -248,7 +282,8 @@ try {
   check("suggestion creates nothing", (await bots()).length === before);
   check("model text stays text", await ev(`!document.querySelector("[data-bot-proposal] b") && document.querySelector("[data-bot-proposal]").textContent.includes("<b>not bold</b>")`));
   check("no suggestion counter", await ev(`!document.querySelector("[data-bot-proposal]").textContent.includes("suggestions today")`));
-  check("short instructions are not cut", !(await soulCut(first)));
+  check("short instructions are not cut", !(await soulCut(first)) && !(await ev(`document.querySelector(${JSON.stringify(card(first))}).textContent.includes("Show all")`)));
+  check("head names the proposer, not the tool", await ev(`(() => { const text = document.querySelector(${JSON.stringify(card(first))}).textContent; return text.includes("Suggested by Narrator · fact checking") && !text.includes("propose_bot") && !text.includes("Role"); })()`));
   await setTheme("light");
   const lightBg = await background();
   await setTheme("dark");
@@ -262,6 +297,7 @@ try {
   check("Not now marks the card", await waitStatuses("declined"), await statuses());
   check("Not now creates nothing", (await bots()).length === before);
   await capture(first, "declined");
+  await checkTypography(first, "declined");
 
   await say("On second thought, suggest it again.", offer("Fact Checker", longSoul));
   check("second card pending", await waitStatuses("declined,pending"), await statuses());
@@ -269,6 +305,7 @@ try {
   await showCard(second);
   check("long instructions start cut", await soulCut(second));
   await capture(second, "long-closed");
+  await checkTypography(second, "long-closed");
   check("Show all is clickable", await clickText(card(second), "Show all"));
   check("all instructions readable", !(await soulCut(second)) && (await ev(`document.querySelector(${JSON.stringify(card(second))}).innerText.includes(${JSON.stringify(lastRule)})`)));
   await capture(second, "long-open");
