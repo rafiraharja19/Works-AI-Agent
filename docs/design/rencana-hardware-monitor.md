@@ -1,6 +1,6 @@
 # Rencana: pemantauan hardware dan halaman Device (36.13a–36.13g)
 
-Status: **draf, menunggu persetujuan pemilik**; belum ada kode. Mockup: [mockup-hardware-monitor.html](mockup-hardware-monitor.html).
+Status: **disetujui pemilik 2026-12-25**; belum ada kode. Mockup: [mockup-hardware-monitor.html](mockup-hardware-monitor.html).
 
 ## 1. Tujuan
 

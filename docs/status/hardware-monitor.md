@@ -1,8 +1,8 @@
 # Status: pemantauan hardware dan halaman Device (36.13)
 
-- **2026-12-25:** audit, riset library, mockup, dan draf rencana selesai. **Menunggu persetujuan pemilik.** `docs/PLAN.md` belum diubah.
+- **2026-12-25:** audit, riset library, mockup, dan draf rencana selesai. **Disetujui pemilik** dan dimasukkan ke PLAN.
 - Mockup diperiksa dengan jsdom (36 lulus, 0 gagal) dan hitung kontras. Belum dilihat di browser atau Electron.
 - Tidak ada driver yang dipasang di PC pemilik.
-- **Berikutnya:** setelah disetujui, masukkan 36.13a–36.13g ke PLAN dan tabel irisan, lalu buka PR dokumen.
+- **Berikutnya:** 36.13a (uji coba driver) dan 36.13b (pembaca Windows) oleh worker; keduanya bisa paralel.
 
 Rencana: [../design/rencana-hardware-monitor.md](../design/rencana-hardware-monitor.md)
