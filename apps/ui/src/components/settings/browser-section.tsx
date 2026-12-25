@@ -6,9 +6,9 @@ import { Globe, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListToolbar } from "@/components/ui/list-toolbar";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { Badge, FormRow, PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch, paneInput } from "@/components/settings/pane-form";
 import { getLocalAppsEnabled, setLocalAppsEnabled } from "@/lib/local-apps";
 import { getLinkTarget, setLinkTarget, type LinkTarget } from "@/lib/open-link";
 import { confirmAction } from "@/lib/confirm";
@@ -90,10 +90,11 @@ function BrowserCard() {
           onCheckedChange={async (enabled) => (await run(() => browserApi.setEnabled(enabled), enabled ? "Browser on" : "Browser off")) && (await refresh())}
         />
         <Row label="Browser to use" description={personal ? <>Your daily <Named name="edge" label="Edge" /> or <Named name="chrome" label="Chrome" /> profile. Only from this app or Telegram.</> : agentTab ? "A tab inside Works with its own sign-ins, apart from your Works browser tabs. Same site rules as the Works browser." : "A separate window with its own profile. Also used by scheduled tasks."}>
-          <SegmentedControl
-            label="Browser to use"
+          <Select
+            aria-label="Browser to use"
+            className={PANE_SELECT}
             value={data?.mode ?? "works"}
-            onChange={(next) => void chooseMode(next)}
+            onValueChange={(next) => next !== (data?.mode ?? "works") && void chooseMode(next as Parameters<typeof chooseMode>[0])}
             options={[
               { value: "works", label: "Works browser" },
               { value: "personal", label: "Your browser" },
@@ -111,8 +112,8 @@ function BrowserCard() {
             !data?.plugin_connected ? (
               <>
                 Install the Playwright plugin in{" "}
-                <Link to="/skills-tools" search={{ tab: "installed" }} className="underline underline-offset-4">
-                  Knowledge › Skills &amp; tools
+                <Link to="/skills-tools" className="underline underline-offset-4">
+                  Skills &amp; tools
                 </Link>
                 .
               </>
@@ -345,10 +346,12 @@ function LinksCard() {
   return (
     <PaneCard title="Links">
       <Row label="Open links in" description="Where links from answers and sources open. Hold Ctrl (or Cmd), or middle-click, to use your system browser once.">
-        <SegmentedControl
-          label="Open links in"
+        <Select
+          aria-label="Open links in"
+          className={PANE_SELECT}
           value={target}
-          onChange={(next) => {
+          onValueChange={(choice) => {
+            const next = choice as typeof target;
             setLinkTarget(next);
             setTarget(next);
           }}

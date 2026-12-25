@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, Folder, GitFork, Globe, ListChecks, MessageSquare, Lightbulb, Minimize2, MoreHorizontal, Pencil, Play, SquareTerminal, Target, VenetianMask } from "lucide-react";
+import { Archive, ArrowDownToLine, Bookmark, Coffee, Download, Folder, GitFork, Globe, ListChecks, MessageSquare, Lightbulb, Minimize2, MoreHorizontal, Pencil, Play, ShieldCheck, SquareTerminal, Target, VenetianMask } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { ChatExportDialog } from "@/components/chat-export-dialog";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import { apiJson, showBrowser } from "@/lib/api";
+import { hasProjectSettings, openFolderTrust, useProjectTrust } from "@/lib/folder-trust";
 import type { ConversationExportFormat } from "@/lib/chat-export";
 import { describeError } from "@/lib/describe-error";
 import { useMarginExplain, writeMarginExplain } from "@/lib/margin-explain";
@@ -84,6 +85,7 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
       retry: false,
     }).data?.work_folder ?? "";
   const canOpen = Boolean(bridge);
+  const trustable = hasProjectSettings(useProjectTrust(conversationId));
   const runDesktopAction = (failed: string, action: (path?: string) => Promise<unknown>) => async () => {
     if (!canOpen) return;
     try {
@@ -187,6 +189,12 @@ export function ConversationMenu({ conversation, onBackgroundTasks, onPlan, onSe
             <SquareTerminal aria-hidden="true" />
             {folder ? "Open terminal" : "Open terminal in home"}
           </DropdownMenuItem>
+          {trustable ? (
+            <DropdownMenuItem onSelect={() => openFolderTrust(conversationId as string, triggerRef.current)}>
+              <ShieldCheck aria-hidden="true" />
+              Folder trust…
+            </DropdownMenuItem>
+          ) : null}
           {onIncognito ? <DropdownMenuSeparator /> : null}
           {onIncognito ? (
             <DropdownMenuItem onSelect={onIncognito}>

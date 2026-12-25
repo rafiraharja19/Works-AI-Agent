@@ -166,7 +166,6 @@ function ImportCard() {
           <Select
             aria-label="App"
             className={PANE_SELECT}
-            selectorIcon
             value={agent}
             onValueChange={(value) => setAgent(value as ImportAgent)}
             options={(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => ({ value: key, label: AGENT_LABEL[key] }))}
@@ -184,7 +183,7 @@ function ImportCard() {
       {last ? (
         <PaneBlock role="status" className="text-footnote text-muted-foreground">
           <p>{`Found ${last.queued.length} text item${last.queued.length === 1 ? "" : "s"} and ${last.skills.queued.length} skill${last.skills.queued.length === 1 ? "" : "s"} in ${last.root}.`}</p>
-          {last.skills.queued.length > 0 ? <p>Review the skills in Knowledge, Catalog.</p> : null}
+          {last.skills.queued.length > 0 ? <p>Review the skills in Skills &amp; tools, Catalog.</p> : null}
           {last.skipped.length > 0 ? (
             <ul className="mt-1 list-disc pl-5">
               {last.skipped.slice(0, 5).map((entry, index) => (
@@ -254,7 +253,7 @@ function BuildCard() {
 
 export function DeveloperSection() {
   return (
-    <div className="space-y-4">
+    <div>
       <McpServeCard />
       <CompressionPreviewCard />
       <BuildCard />

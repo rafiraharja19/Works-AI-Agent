@@ -31,4 +31,16 @@ describe("Data pane", () => {
     expect(screen.getByLabelText("Old tool versions to keep")).toBeTruthy();
     expect(screen.getByLabelText("Keep audit log for (days)")).toBeTruthy();
   });
+
+  it("names the folders a restore did not turn back on", async () => {
+    stubBackend({
+      "GET /api/settings/retention": { log_days: 90, audit_days: 365, backups_keep: 5, tool_versions_keep: 2 },
+      "GET /api/backups": { backups: [{ name: "works-1.db", size: 1, created_at: "2026-01-01T00:00:00Z" }], folder: "C:/x" },
+      "POST /api/backups/works-1.db/restore": { restored_version: 1, conversations: 1, messages: 1, secrets_kept: 0, safety_copy: "s.db", restart_recommended: true, skipped_folders: ["D:/old"] },
+    });
+    vi.stubGlobal("confirm", () => true);
+    renderWithApp(<DataSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Restore" }));
+    expect((await screen.findByText(/were not turned back on/)).textContent).toContain("D:/old");
+  });
 });

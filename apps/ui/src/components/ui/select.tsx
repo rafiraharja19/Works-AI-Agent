@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronDown, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * (docs/design/works-design.md §8 dan Lampiran A A4). Panah naik/turun menggeser sorotan, Enter memilih, Esc menutup, Home/End ke ujung. Pilihan
  * memakai `role="option"` dengan `aria-selected`; pemicu `role="combobox"` membawa `aria-expanded`.
  */
-export type SelectOption = { value: string; label: string; description?: string; disabled?: boolean; /** Pratinjau: baris opsi ditulis dengan font ini (pemilih font). */ fontFamily?: string; /** Alasan opsi dinonaktifkan atau penjelasan panjang; tampil sebagai tooltip bawaan. */ title?: string };
+export type SelectOption = { value: string; label: string; description?: string; /** Deskripsi dibungkus ke baris berikut, tidak dipotong. */ wrapDescription?: boolean; disabled?: boolean; /** Pratinjau: baris opsi ditulis dengan font ini (pemilih font). */ fontFamily?: string; /** Alasan opsi dinonaktifkan atau penjelasan panjang; tampil sebagai tooltip bawaan. */ title?: string };
 
 type SelectProps = {
   value: string;
@@ -29,8 +29,6 @@ type SelectProps = {
   searchPlaceholder?: string;
   /** Combobox: kolom cari berikon kaca pembesar, latar `surface`, tanpa cincin (mockup pemilih tema kode). */
   searchIcon?: boolean;
-  /** Ikon naik-turun (mockup `ti-selector`) menggantikan chevron di pemicu; dipakai kontrol baris pane Settings. */
-  selectorIcon?: boolean;
 };
 
 function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder = "Search…", searchIcon }: { options: SelectOption[]; value: string; onPick: (value: string) => void; searchable: boolean; listId: string; searchPlaceholder?: string; searchIcon?: boolean }) {
@@ -115,7 +113,7 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-foreground" style={option.fontFamily ? { fontFamily: option.fontFamily } : undefined}>{option.label}</span>
-              {option.description ? <span className="block truncate text-caption leading-[1.35] text-muted-foreground">{option.description}</span> : null}
+              {option.description ? <span className={cn("block text-caption leading-[1.35] text-muted-foreground", !option.wrapDescription && "truncate")}>{option.description}</span> : null}
             </span>
             {option.value === value ? <Check aria-hidden="true" className="mt-0.5 icon-sm shrink-0 text-accent-link" /> : null}
           </div>
@@ -125,7 +123,7 @@ function Listbox({ options, value, onPick, searchable, listId, searchPlaceholder
   );
 }
 
-function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, searchPlaceholder, searchIcon, selectorIcon, ...rest }: SelectProps & { searchable: boolean }) {
+function Picker({ value, onValueChange, options, placeholder = "Select…", disabled, searchable, className, id, size = "md", name, required, searchPlaceholder, searchIcon, ...rest }: SelectProps & { searchable: boolean }) {
   const [open, setOpen] = React.useState(false);
   const listId = React.useId();
   const current = options.find((option) => option.value === value);
@@ -157,7 +155,7 @@ function Picker({ value, onValueChange, options, placeholder = "Select…", disa
           )}
         >
           <span title={current?.label} className={cn("truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
-          {selectorIcon ? <ChevronsUpDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" /> : <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />}
+          <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" tone="menu" className="w-(--radix-popover-trigger-width) min-w-48">

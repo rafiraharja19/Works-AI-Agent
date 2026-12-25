@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-from store import db
+from store import audit, db
 
 DEFAULTS: dict[str, Any] = {"max_tokens_per_task": 0, "max_usd_per_month": None}
 BOUNDS: dict[str, tuple[int, int]] = {"max_tokens_per_task": (0, 50_000_000)}
@@ -76,6 +76,42 @@ def set_outside_access(enabled: bool) -> None:
     )
 
 
+# --- percaya per folder (37.3) ------------------------------------------------------------------------------------------------------
+# Tidak masuk ``DEFAULTS``/``UI_DEFAULTS``: rute pengaturan umum menolak kunci ini; hanya rute ``project-trust`` yang menulisnya.
+TRUSTED_FOLDERS_KEY = "engine.trusted_folders"
+
+
+def trusted_folders() -> dict[str, str]:
+    """``{jalur kanonik: sha256 isi settings yang disetujui}``. Baris rusak = tidak ada yang dipercaya."""
+    row = db.row("SELECT value FROM app_settings WHERE key = ?", (TRUSTED_FOLDERS_KEY,))
+    try:
+        data = json.loads(row["value"]) if row else {}
+    except (ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_trusted(folders: dict[str, str]) -> None:
+    db.execute(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (TRUSTED_FOLDERS_KEY, json.dumps(folders), db.now_iso()),
+    )
+
+
+def trust_folder(path: str, sha256: str) -> None:
+    with db.transaction():
+        _save_trusted({**trusted_folders(), audit.normalize(path): sha256})
+
+
+def untrust_folder(path: str) -> bool:
+    with db.transaction():
+        folders = trusted_folders()
+        if folders.pop(audit.normalize(path), None) is None:
+            return False
+        _save_trusted(folders)
+    return True
+
+
 # --- pengaturan tampilan (14b.B3d) ------------------------------------------------------------------------------------------------------
 
 UI_DEFAULTS: dict[str, Any] = {
@@ -86,7 +122,10 @@ UI_DEFAULTS: dict[str, Any] = {
     "automation_paused": False,
     "coding_rules": "off",
     "auto_continue_on_quota": True,
+    "instruction_chars": 4000,  # 31c.5: batas per berkas AGENTS.md/CLAUDE.md
+    "instruction_folders": 3,
 }
+UI_INT_RANGES = {"instruction_chars": (500, 16_000), "instruction_folders": (1, 8)}
 UI_TOOL_ACTIVITY_VIEWS = ("collapsed", "expanded")
 UI_CODING_RULES = ("off", "lite", "full", "ultra")
 _UI_PREFIX = "ui."
@@ -103,8 +142,15 @@ def get_ui_settings() -> dict[str, Any]:
         except ValueError:
             continue
         if _valid_ui(key, value):
-            settings[key] = value
+            settings[key] = _clamp_ui(key, value)
     return settings
+
+
+def _clamp_ui(key: str, value: Any) -> Any:
+    if key not in UI_INT_RANGES:
+        return value
+    low, high = UI_INT_RANGES[key]
+    return min(max(value, low), high)
 
 
 def _valid_ui(key: str, value: Any) -> bool:
@@ -112,6 +158,8 @@ def _valid_ui(key: str, value: Any) -> bool:
         return value in UI_TOOL_ACTIVITY_VIEWS
     if key == "coding_rules":
         return value in UI_CODING_RULES
+    if key in UI_INT_RANGES:
+        return type(value) is int  # bool dan pecahan ditolak
     return isinstance(value, bool)
 
 
@@ -125,7 +173,7 @@ def update_ui_settings(changes: dict[str, Any]) -> dict[str, Any]:
         for key, value in changes.items():
             db.execute(
                 "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
-                (_UI_PREFIX + key, json.dumps(value), db.now_iso()),
+                (_UI_PREFIX + key, json.dumps(_clamp_ui(key, value)), db.now_iso()),
             )
     return get_ui_settings()
 

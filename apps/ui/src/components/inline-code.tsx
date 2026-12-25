@@ -8,7 +8,7 @@ export function InlineCode({ children, className = "", style }: { children?: Rea
     <code
       data-inline-code=""
       data-code-theme={theme?.id}
-      className={`rounded-sm bg-surface px-1 py-0.5 text-inline ${theme ? "" : "text-foreground"} ${className}`}
+      className={`rounded-sm bg-code-inline px-1 py-0.5 text-inline ${theme ? "" : "text-foreground"} ${className}`}
       style={{ fontFamily: "var(--font-code)", ...(theme ? { color: theme.fg } : null), ...style }}
     >
       {children}

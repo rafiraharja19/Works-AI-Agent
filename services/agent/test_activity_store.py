@@ -32,8 +32,11 @@ class ActivityCase(unittest.TestCase):
     def conversation(self, conversation_id: str, title: str = "Chat") -> None:
         db.execute("INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)", (conversation_id, title, ago(1), ago(1)))
 
-    def task(self, task_id: str, status: str, created: str, error: str | None = None) -> None:
-        db.execute("INSERT INTO agent_tasks (id, kind, status, error, created_at, updated_at) VALUES (?, 'chat', ?, ?, ?, ?)", (task_id, status, error, created, created))
+    def task(self, task_id: str, status: str, created: str, error: str | None = None, conversation_id: str | None = None) -> None:
+        db.execute("INSERT INTO agent_tasks (id, kind, conversation_id, status, error, created_at, updated_at) VALUES (?, 'chat', ?, ?, ?, ?, ?)", (task_id, conversation_id, status, error, created, created))
+
+    def message(self, message_id: str, conversation_id: str, content: str, created: str, role: str = "user") -> None:
+        db.execute("INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)", (message_id, conversation_id, role, content, created))
 
     def pending(self, pending_id: str, conversation_id: str, header: str = "Approval", question: str = "Run it?") -> None:
         db.execute(
@@ -57,6 +60,23 @@ class FeedTests(ActivityCase):
         self.assertEqual((feed["waiting_count"], feed["unread_count"]), (1, 2))
         self.assertEqual(feed["items"][0]["reason"], "approval")
         self.assertEqual(feed["items"][0]["title"], "Deploy chat")
+
+    def test_a_chat_task_is_named_after_its_conversation_then_its_first_user_message(self):
+        self.conversation("titled", "Release notes")
+        self.message("m0", "titled", "ignored when there is a title", ago(3))
+        self.conversation("untitled", None)
+        self.message("m1", "untitled", "assistant text is not a title", ago(3), role="assistant")
+        self.message("m2", "untitled", "Check the\nsupplier invoice with password=hunter2secret " + "x" * 300, ago(2))
+        self.message("m3", "untitled", "a later message", ago(1))
+        self.conversation("empty", "  ")
+        for task_id, conversation_id in (("a", "titled"), ("b", "untitled"), ("c", "empty"), ("d", "deleted"), ("e", None)):
+            self.task(task_id, "completed", ago(1), conversation_id=conversation_id)
+        titles = {item["id"]: item["title"] for item in activity.collect(now=NOW)["items"]}
+        self.assertEqual(titles["a"], "Release notes")
+        self.assertTrue(titles["b"].startswith("Check the supplier invoice"), titles["b"])
+        self.assertNotIn("hunter2secret", titles["b"])
+        self.assertLessEqual(len(titles["b"]), 160)
+        self.assertEqual((titles["c"], titles["d"], titles["e"]), ("Chat task",) * 3)
 
     def test_status_filter_and_unknown_status(self):
         self.task("t1", "running", ago(0.1))
@@ -91,6 +111,17 @@ class FeedTests(ActivityCase):
         feed = activity.collect(now=NOW)
         self.assertEqual([(item["source"], item["status"]) for item in feed["items"]], [("background_run", "waiting")])
         self.assertEqual(feed["waiting_count"], 1)
+
+    def test_waiting_entries_say_whether_they_need_approval_or_an_answer(self):
+        for name in ("ask", "allow", "blank", "job"):
+            self.conversation(name)
+        self.pending("p-ask", "ask", header="Question")
+        self.pending("p-allow", "allow")
+        db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions, status) VALUES ('p-blank', 'blank', 't', '{}', '[{}]', 'pending')")
+        db.execute("INSERT INTO background_runs (id, kind, title, instruction, conversation_id, status, created_at) VALUES ('b1', 'bg', 'Report', 'x', 'job', 'needs_approval', ?)", (ago(0.1),))
+        self.pending("p-job", "job", header="Question")  # kartu pertanyaan di bawah baris run: jenis kartu menang
+        items = activity.collect(now=NOW)["items"]
+        self.assertEqual({item["conversation_id"]: item["waiting_kind"] for item in items}, {"ask": "question", "allow": "approval", "blank": "question", "job": "question"})
 
     def test_goals_show_only_while_alive_or_stopped(self):
         for number, phase in enumerate(("working", "paused", "waiting", "done", "stopped")):

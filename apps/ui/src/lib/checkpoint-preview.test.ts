@@ -55,6 +55,12 @@ afterEach(() => {
 });
 
 describe("invertRestoreDiff", () => {
+  it("puts the old lines before the new lines in each changed block", () => {
+    const raw = ["@@ -1,4 +1,4 @@", " a", "-new1", "-new2", "+old1", "\\ No newline at end of file", " b", "-new3", "+old3"].join("\n");
+
+    expect(invertRestoreDiff(raw).split("\n")).toEqual(["@@ -1,4 +1,4 @@", " a", "-old1", "\\ No newline at end of file", "+new1", "+new2", " b", "-old3", "+new3"]);
+  });
+
   it("inverts hunk header @@ -old +new @@ along with line signs for a new file", () => {
     const raw = [
       "--- a/kalkulator.py",
@@ -91,8 +97,8 @@ describe("invertRestoreDiff", () => {
         "+++ b/app.py",
         "@@ -12,7 +10,5 @@ def calc():",
         " unchanged",
-        "+added_line",
         "-removed_line",
+        "+added_line",
       ].join("\n"),
     );
   });

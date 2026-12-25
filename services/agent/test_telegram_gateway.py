@@ -300,6 +300,25 @@ class ApprovalTests(GatewayCase):
         entry = db.row("SELECT * FROM audit_log WHERE tool = 'telegram_approval'")
         self.assertEqual((entry["channel"], entry["decision"]), ("telegram", "approved"))
 
+    async def test_outside_folder_card_can_only_be_denied_from_telegram(self):
+        options = [{"id": "approve", "label": "Allow once"}, {"id": "approve_session", "label": "Allow for this chat"}, {"id": "deny", "label": "Deny"}]
+        card = {**self.QUESTION, "options": options, "desktop_only": True}
+        self.layer.frames = [frame(type="ask_user_question", pending_id="p3", conversation_id="conv-1", questions=[card])]
+        await self.gateway.handle_update(message(OWNER, "baca berkas luar"))
+        sent = self.client.sent()[-1]
+        self.assertIn("Write file notes.txt?", sent["text"])  # notifikasinya tetap terkirim
+        self.assertIn("Approve this on your computer.", sent["text"])
+        self.assertEqual(sent["reply_markup"]["inline_keyboard"], [[{"text": "Deny", "callback_data": "a:p3:2"}]])
+        self.layer.pending = {"id": "p3", "questions": [card]}
+        for data in ("a:p3:0", "a:p3:1"):  # tombol setuju yang dipalsukan atau lama
+            await self.gateway.handle_update(callback(OWNER, data))
+            self.assertEqual(self.client.texts()[-1], "Approve this on your computer.")
+        self.assertEqual(self.layer.answers, [])
+        self.assertEqual(self.client.sent("editMessageReplyMarkup"), [])
+        self.layer.frames = [frame(type="done")]
+        await self.gateway.handle_update(callback(OWNER, "a:p3:2"))
+        self.assertEqual(self.layer.answers[0]["answers"][0]["selected"], ["deny"])
+
     async def test_stale_or_mismatched_buttons_do_nothing(self):
         store.set_chat_conversation(OWNER, "conv-1")
         self.layer.pending = {"id": "other", "questions": [self.QUESTION]}

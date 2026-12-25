@@ -133,9 +133,6 @@ const SIDES = {
   cmp: {
     mockup: `({
       btn: document.querySelector('#root .btn.sm'),
-      seg: document.querySelector('#root .seg'),
-      segOn: document.querySelector('#root .seg [aria-checked=true]'),
-      segOff: document.querySelector('#root .seg [aria-checked=false]'),
       add: document.querySelector('#root .ibtn'),
       th: document.querySelector('#root table thead th.on'),
       td: document.querySelector('#root table td.n.on'),
@@ -144,9 +141,6 @@ const SIDES = {
     })`,
     app: `({
       btn: ${byText("document", "button", "Find a value")},
-      seg: document.querySelector('[role=radiogroup][aria-label=Scenarios]'),
-      segOn: document.querySelector('[role=radiogroup][aria-label=Scenarios] [aria-checked=true]'),
-      segOff: document.querySelector('[role=radiogroup][aria-label=Scenarios] [aria-checked=false]'),
       add: document.querySelector('button[aria-label="Add scenario"]'),
       th: document.querySelector('table thead th[class*="bg-accent"]'),
       td: document.querySelector('table tbody td[class*="bg-accent"]'),
@@ -276,7 +270,7 @@ try {
           const sec = document.querySelector('section[aria-label="Interactive formula"]');
           const ul = sec.querySelector('ul[aria-label="Formula variables"]');
           const bar = [...sec.querySelectorAll('button')].find((b) => b.textContent.trim() === "Compare scenarios")?.parentElement;
-          const tabs = sec.querySelector('[role=radiogroup][aria-label=Scenarios]')?.parentElement;
+          const tabs = sec.querySelector('[role=combobox][aria-label=Scenarios]')?.parentElement;
           const table = sec.querySelector('table')?.parentElement;
           const r = (el) => el.getBoundingClientRect();
           const n = (v) => Math.round(v * 10) / 10;

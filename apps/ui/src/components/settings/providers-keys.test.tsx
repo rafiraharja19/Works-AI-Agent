@@ -44,9 +44,7 @@ describe("Provider key order (15.10-d)", () => {
       "GET /api/roles": { roles: {} },
       "PUT /api/providers/groq": { provider: POOL },
     });
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    renderWithApp(<ProvidersSection providerId="groq" />);
     await screen.findByRole("combobox", { name: "Key order" });
     expect(selectedLabel("Key order")).toBe("Take turns");
     fireEvent.click(screen.getByRole("combobox", { name: "Key order" }));
@@ -58,9 +56,7 @@ describe("Provider key order (15.10-d)", () => {
 
   it("defaults to taking turns for a provider that does not report an order yet", async () => {
     stubBackend({ "GET /api/providers": { providers: [POOL] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    renderWithApp(<ProvidersSection providerId="groq" />);
     await screen.findByRole("combobox", { name: "Key order" });
     expect(selectedLabel("Key order")).toBe("Take turns");
   });
@@ -69,17 +65,13 @@ describe("Provider key order (15.10-d)", () => {
 describe("Provider key pool", () => {
   it("shows the state of every key of a pool, never a key value", async () => {
     stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
-    renderWithApp(<ProvidersSection />);
-    expect(await screen.findByText("Cooling down (42 s)")).toBeTruthy();
-    expect(screen.getByText("Disabled (HTTP 401)")).toBeTruthy();
+    renderWithApp(<ProvidersSection providerId="groq" />);
+    expect(await screen.findByText(/Cooling down · \d+s/)).toBeTruthy();
+    expect(screen.getByText("Disabled · key rejected")).toBeTruthy();
     expect(screen.queryByText("env:GROQ_KEY_2")).toBeNull(); // ref env: hanya di Developer mode (L3.10)
     expect(screen.getByText("Key 2")).toBeTruthy();
-    expect(screen.getByText("secret:groq_three")).toBeTruthy();
-    // Re-enable keys ada di menu ⋯ dan hanya untuk provider yang punya kunci tidak aktif; baris paling banyak dua tombol.
+    // Re-enable keys ada di menu ⋯ dan hanya untuk provider yang punya kunci tidak aktif.
     expect(screen.queryByText("Re-enable keys")).toBeNull();
-    const rowButtons = (name: string) => within(screen.getByText(name).closest("li") as HTMLElement).getAllByRole("button").length;
-    expect(rowButtons("Groq")).toBeLessThanOrEqual(2);
-    expect(rowButtons("Solo")).toBeLessThanOrEqual(2);
     fireEvent.keyDown(screen.getByRole("button", { name: "More actions for Groq" }), { key: "Enter" });
     expect(await screen.findByRole("menuitem", { name: "Re-enable keys" })).toBeTruthy();
   });
@@ -87,7 +79,7 @@ describe("Provider key pool", () => {
   it("shows env: references in Developer mode only", async () => {
     window.localStorage.setItem("works.developerMode", "1");
     stubBackend({ "GET /api/providers": { providers: [POOL] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
-    renderWithApp(<ProvidersSection />);
+    renderWithApp(<ProvidersSection providerId="groq" />);
     expect(await screen.findByText("env:GROQ_KEY_2")).toBeTruthy();
     window.localStorage.setItem("works.developerMode", "0");
   });
@@ -99,7 +91,7 @@ describe("Provider key pool", () => {
       "GET /api/roles": { roles: {} },
       "POST /api/providers/groq/keys/reset": { provider: POOL },
     });
-    renderWithApp(<ProvidersSection />);
+    renderWithApp(<ProvidersSection providerId="groq" />);
     fireEvent.keyDown(await screen.findByRole("button", { name: "More actions for Groq" }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Re-enable keys" }));
     await waitFor(() => expect(calls.some((call) => call.key === "POST /api/providers/groq/keys/reset")).toBe(true));
@@ -112,9 +104,7 @@ describe("Provider key pool", () => {
       "GET /api/roles": { roles: {} },
       "PUT /api/providers/groq": { provider: POOL },
     });
-    renderWithApp(<ProvidersSection />);
-    const row = (await screen.findByText("Groq")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    renderWithApp(<ProvidersSection providerId="groq" />);
     const box = (await screen.findByLabelText(/Extra keys/)) as HTMLTextAreaElement;
     expect(box.value).toBe("env:GROQ_KEY_2\nsecret:groq_three");
     fireEvent.change(box, { target: { value: "env:GROQ_KEY_2\n\n  env:GROQ_KEY_3  \n" } });
@@ -127,16 +117,22 @@ describe("Models & keys pane (8.2b)", () => {
   const REJECTED = { ...SINGLE, id: "anthropic", name: "Anthropic", keys: [{ ref: "env:A", primary: true, state: "disabled", reason: "http_401", cooldown_seconds: 0, has_key: true }] };
   const MODEL = { model_id: "alpha/one", provider_id: "solo", remote_name: "alpha/one", capabilities: { max_output_tokens: 1000 }, input_usd_per_mtok: null, output_usd_per_mtok: null };
 
-  it("counts connected providers and flags a rejected key with a Replace key button", async () => {
+  it("says No key, not 1 key, on a provider page without a saved key", async () => {
+    const empty = { ...SINGLE, has_key: false, keys: [{ ...SINGLE.keys[0], has_key: false }] };
+    stubBackend({ "GET /api/providers": { providers: [empty] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
+    renderWithApp(<ProvidersSection providerId="solo" />);
+    expect(await screen.findAllByText("No key")).toHaveLength(2); // subjudul kartu dan status baris kunci
+    expect(screen.queryByText("1 key")).toBeNull();
+  });
+
+  it("counts connected providers and flags a rejected key", async () => {
     stubBackend({ "GET /api/providers": { providers: [POOL, SINGLE, REJECTED] }, "GET /api/models": { models: [] }, "GET /api/roles": { roles: {} } });
     renderWithApp(<ProvidersSection />);
-    expect(await screen.findByText("· 2 connected")).toBeTruthy();
+    expect(await screen.findByText("2 connected")).toBeTruthy();
     expect(screen.getByText("Key rejected. Replace it to use Anthropic models.")).toBeTruthy();
     expect(screen.getByText("1 key")).toBeTruthy();
     expect(screen.getByText("3 keys · rotates on limit")).toBeTruthy();
-    const row = screen.getByText("Anthropic").closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Replace key" }));
-    expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(screen.getByText("Failed")).toBeTruthy();
   });
 
   it("turns off Reads images in the model details and keeps other capabilities when saving", async () => {
@@ -159,7 +155,7 @@ describe("Models & keys pane (8.2b)", () => {
       "GET /api/roles": { roles: { agent_step: ["alpha/one"] } },
       "PUT /api/roles/agent_step": { models: [] },
     });
-    renderWithApp(<ProvidersSection initialSegment="roles" />);
+    renderWithApp(<ProvidersSection />);
     await screen.findByRole("combobox", { name: "Chat model" });
     pickOption("Chat model", "beta/two");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/roles/agent_step")?.body).toMatchObject({ models: ["beta/two", "alpha/one"] }));
@@ -188,26 +184,24 @@ describe("Setup status invalidation on provider mutations", () => {
       "GET /api/providers": { providers: [SINGLE] },
       "GET /api/models": { models: [] },
       "GET /api/roles": { roles: {} },
+      "GET /api/secrets": { secrets: [], storage: "x" },
       "PUT /api/providers/solo": { provider: SINGLE },
       "DELETE /api/providers/solo": { ok: true },
     });
     const { client } = renderWithApp(
       <>
         <ConfirmHost />
-        <ProvidersSection />
+        <ProvidersSection providerId="solo" />
       </>,
     );
     const invalidate = vi.spyOn(client, "invalidateQueries");
-    const row = (await screen.findByText("Solo")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
     fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(calls.some((call) => call.key === "PUT /api/providers/solo")).toBe(true));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["setup-status"] }));
 
     invalidate.mockClear();
-    fireEvent.keyDown(screen.getByRole("button", { name: "More actions for Solo" }), { key: "Enter" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Delete…" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/providers/solo")).toBe(true));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["setup-status"] }));
   });

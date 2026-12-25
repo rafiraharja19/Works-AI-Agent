@@ -48,6 +48,8 @@ Klik dihitung dari sidebar. Ukuran: K kecil, S sedang, B besar.
 
 ### Bentuk yang diusulkan untuk halaman kerja
 
+Usul segmen Tasks di bawah, dan keputusan 2 di §5, **digantikan** keputusan pemilik 2026-12-24 (§7).
+
 - **Inbox:** tetap satu daftar, keputusan di atas, jawaban inline. Bukan halaman rincian, jadi tidak perlu kolom 720 px. N-5: "Updates" menampilkan 5 baris + "Show all".
 - **Tasks:** segmen Scheduled / Reminders / Workflows / Activity **tetap**. Keempatnya daftar setara yang sering dipindai; menumpuknya jadi satu halaman panjang (N-4) atau empat baris sidebar akan memperburuk. Yang diubah: satu jejak (N-2), "New ..." di akhir daftar (N-7), saringan dan gulir pulih (N-9).
 
@@ -121,3 +123,34 @@ Patokan `D:/Obsidian-Vaults/mockup-works-unified.html` menggambar sidebar New ch
 - Mockup vault hanya dicari teks sidebarnya, tidak dirender.
 - Chat, panel inspector, tab Browser/Terminal/Files, modal buat Team/Bot, dan dialog pintasan tidak diaudit rinci: bukan halaman sidebar.
 - Settings tidak diaudit.
+
+## 7. Rencana irisan tanpa tombol tab (pemilik 2026-12-24)
+
+Keputusan:
+
+1. Tombol tab atau segmen untuk berpindah halaman dihapus di seluruh Works.
+2. Tombol segmen untuk memilih nilai (Theme, Answer style, Permission mode, dan sejenisnya) diganti menu pilihan: satu tombol berisi nilai sekarang.
+3. Pilihan Source / Preview / Table di tab berkas memakai menu.
+4. Tetap: pemilih kanal di Recents (36.0f) dan bilah tab workspace (tab chat, terminal, browser).
+5. Tasks menjadi satu halaman. Ini menggantikan keputusan 2 di §5.
+6. Kunci API tiap provider pindah ke halaman provider; Google menjadi pane sendiri di Settings.
+
+Acuan: [mockup-tasks-memory-skills-tanpa-tab.html](mockup-tasks-memory-skills-tanpa-tab.html), [mockup-settings-tanpa-tab.html](mockup-settings-tanpa-tab.html). Untuk Memory dan Skills & tools, [mockup-memory-skills.html](mockup-memory-skills.html) tetap acuan rinci (alamat lama, fungsi lama); mockup baru hanya menyamakan gaya.
+
+Urutan T1 → T6. Path relatif terhadap `apps/ui/src/`. Daftar berkas adalah perkiraan. Ukuran: K kecil, S sedang, B besar. Bukti tiap irisan: Vitest yang ditulis lebih dulu dan gagal sebelum perubahan (`--maxWorkers=2`), typecheck, lint, dan screenshot terang + gelap (1280 dan 720) di `docs/design/screenshots/<slug>/` untuk persetujuan pemilik sebelum merge.
+
+| Irisan | Isi | Berkas yang diperkirakan | Bukti | Ukuran |
+|---|---|---|---|---|
+| T1 Teams & bots (selesai 2026-12-24) | Segmen "Team settings view" hilang; navigasi lewat baris dan jejak | `components/settings/team-section.tsx`, `bots-section.tsx`, `team-controls.tsx`, `routes/settings.tsx`, tesnya | Vitest: tidak ada segmen perpindahan, tiap tujuan terbuka dari baris; screenshot daftar dan rincian | S |
+| T2 Memory dan Skills & tools | Dua baris sidebar, tanpa tab; bagian Waiting, Catalog, Catalog sources | `routes/knowledge.tsx`, `routes/skills-tools.tsx`, `components/app-sidebar.tsx`, `components/knowledge/*`, `components/inbox-page.tsx` (tautan), tesnya | Vitest: dua baris sidebar, tautan lama dialihkan, tidak ada tab; screenshot Memory, Skills & tools, Catalog | B |
+| T3 Tasks | Satu halaman: Scheduled, Reminders, Workflows, Activity, Audit log (Developer mode); rincian sebagai halaman berjejak | `routes/tasks.tsx`, `components/tasks/*`, `routes/tabs-toolbar.test.tsx` | Vitest: semua bagian di satu halaman, tautan lama tetap membuka bagiannya, peringatan perubahan belum disimpan; screenshot halaman dan satu rincian | B |
+| T4 Models & keys dan Google | Segmen "Models and keys" hilang; kunci di halaman provider; pane Google | `routes/settings.tsx`, `components/settings/providers-section.tsx`, `keys-section.tsx`, `google-section.tsx`, `settings-panes.test.tsx` | Vitest: kunci tampil di halaman provider dan tidak pernah ditampilkan ulang, `?section=keys` dan `seg=` lama dialihkan; screenshot pane, halaman provider, Google | B |
+| T5 Subagents, New team, New bot | Segmen "Subagents view" dan "How to create" hilang; pilihan lewat baris di jendela | `components/settings/subagents-section.tsx`, `components/bots/create-team-modal.tsx`, `create-bot-modal.tsx`, tesnya | Vitest: tiap cara membuat tetap bisa dicapai dan Back kembali; screenshot Subagents dan kedua jendela | S |
+| T6 Menu pilihan nilai di semua halaman | Semua segmen pemilih nilai dan saringan menjadi `components/ui/select`; varian `SegmentedControl` yang tidak terpakai dihapus (varian `underline` tetap untuk Recents) | `components/settings/{appearance,chat,approvals,browser,external-agents,access,usage,providers}-section.tsx`, `learning-card.tsx`, `progress-updates.tsx`, `components/style-dashboard.tsx`, `chat-file-preview-panel.tsx`, `chat-artifact-action.tsx`, `chat-calc-tools.tsx`, `question-card/rule-panel.tsx`, `ui/segmented-control.tsx`, `apps/desktop/test/29-2-kontrol-pilihan-interaksi.mjs` | Vitest: nilai tersimpan lewat menu, keyboard jalan, `SegmentedControl` hanya diimpor Recents; screenshot Appearance, Chat, tab berkas, kartu izin | B |
+
+Bagian Teams & bots dari T6 selesai lebih dulu (2026-12-24, revisi pemilik): Answer style dan Permission mode di halaman Team dan Bot sudah menjadi `components/ui/select`. Jendela New team dan New bot tetap di T5; segmen halaman lain tetap di T6.
+
+Keputusan pemilik untuk T6 (2026-12-24), tentang dua pemilih yang berpindah isi di dalam satu kartu:
+
+1. Tab lembar Excel pada pratinjau spreadsheet (`components/chat-office-preview.tsx`) tetap.
+2. "Compare versions" di jendela sempit (`components/chat-branch-controls.tsx`) menampilkan kedua versi bersusun, tanpa tab.

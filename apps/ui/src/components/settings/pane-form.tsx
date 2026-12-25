@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import { QueryState, Row } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-const ROW = "border-t-[0.5px] border-border px-3.5 first:border-t-0";
+const ROW = "mx-5 border-t border-border first:border-t-0";
 
 /** Input dan textarea di dalam `FormRow`: tinggi 32, teks 13 (callout), sama dengan kontrol baris foto 3. */
 export const paneInput =
@@ -21,7 +22,7 @@ export function PaneNote({ children, className, role }: { children: ReactNode; c
   );
 }
 
-/** Blok bebas di dalam kartu (daftar, form, pratinjau) dengan garis 0,5 px di atas. */
+/** Blok bebas di dalam kartu (daftar, form, pratinjau) dengan garis 1 px di atas. */
 export function PaneBlock({ children, className, role, "aria-label": ariaLabel }: { children: ReactNode; className?: string; role?: string; "aria-label"?: string }) {
   return (
     <div role={role} aria-label={ariaLabel} className={cn(ROW, "py-3", className)}>
@@ -32,7 +33,7 @@ export function PaneBlock({ children, className, role, "aria-label": ariaLabel }
 
 /** Input angka pendek di baris (rata kanan, 96 px). */
 export const paneNumber =
-  "h-8 w-24 rounded-md border-hairline bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
+  "h-8 w-24 rounded-md border-[0.5px] border-emphasis bg-background px-2.5 text-right text-callout text-foreground disabled:opacity-60";
 
 /** Kelas `Select` di baris (sama dengan "Interface font" di Appearance). */
 export const PANE_SELECT = "min-w-40 text-footnote";
@@ -47,6 +48,19 @@ export function PaneQuery({ query, children }: { query: { isPending: boolean; is
     );
   }
   return <>{children}</>;
+}
+
+/** Muat ulang latar gagal: isi lama tetap tampil, ditandai, dan bisa dicoba lagi. */
+export function StaleNotice({ query }: { query: { isError: boolean; data?: unknown; refetch: () => unknown } }) {
+  if (!query.isError || query.data === undefined) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 px-5 py-1.5 text-footnote text-muted-foreground">
+      Could not refresh. Showing the last loaded data.
+      <Button size={24} variant="plain" onClick={() => void query.refetch()}>
+        Retry
+      </Button>
+    </div>
+  );
 }
 
 /** Baris sakelar (pengganti `SwitchRow` di dalam kartu): label 13 + deskripsi 12 di kiri, `Switch` di kanan. */

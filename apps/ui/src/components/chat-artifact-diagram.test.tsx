@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ChatArtifactDiagram } from "@/components/chat-artifact-diagram";
+import { PreviewThemeContext } from "@/lib/use-code-theme";
 
 vi.mock("mermaid", () => ({
   default: {
@@ -133,6 +134,23 @@ describe("inline diagram card", () => {
     render(<ChatArtifactDiagram artifact={artifact("broken two")} variant="inline" />);
     await waitFor(() => expect(document.querySelector("[data-diagram-error]")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Try to fix" })).toBeNull();
+  });
+});
+
+describe("diagram di tab berkas bertema lain (34.18e)", () => {
+  afterEach(() => delete document.documentElement.dataset.theme);
+
+  it("digambar memakai tema wadah, bukan tema aplikasi, dan layar penuhnya ikut", async () => {
+    const mermaid = (await import("mermaid")).default;
+    document.documentElement.dataset.theme = "dark";
+    const diagram = <ChatArtifactDiagram artifact={artifact("flowchart LR; scoped-->b")} />;
+    const view = render(diagram);
+    await drawn();
+    expect(vi.mocked(mermaid.initialize).mock.lastCall![0].themeVariables.darkMode).toBe(true);
+    view.rerender(<PreviewThemeContext.Provider value="light">{diagram}</PreviewThemeContext.Provider>);
+    await waitFor(() => expect(vi.mocked(mermaid.initialize).mock.lastCall![0].themeVariables.darkMode).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Expand to fullscreen" }));
+    expect(screen.getByRole("dialog").getAttribute("data-theme")).toBe("light");
   });
 });
 

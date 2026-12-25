@@ -14,11 +14,14 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 import bot_kickoff
+import bot_look_around
+import bot_upkeep
 import bot_policy
 import permissions
 from api_errors import api_error
 from routers.bot_avatars import STORED_NAME_RE, remove_unreferenced
 from routers.bot_teams import audit_write, check_remote_full_access, raise_store_error, request_channel
+import team_runtime
 from store import audit, bot_teams, bots
 
 router = APIRouter()
@@ -270,6 +273,7 @@ async def get_bot(request: Request, bot_id: str) -> dict[str, Any]:
             raise ValueError("bot_not_found")
         return {
             "bot": bot,
+            "team_silenced": team_runtime.is_team_silenced(bot.get("team_id")),
             "policy": _policy_metadata_for(bot, channel),
             "docs": {
                 "soul": bots.get_bot_doc(bot_id, "soul"),
@@ -289,6 +293,8 @@ async def patch_bot(request: Request, bot_id: str, body: BotUpdate) -> dict[str,
     changes = body.model_dump(exclude_unset=True)
     if "work_mode_override" in changes and changes["work_mode_override"] is not None:
         check_remote_full_access(request, changes["work_mode_override"])
+    if "look_around_cfg" in changes and channel != "desktop":
+        raise api_error(403, "desktop_only", "Look around can only be changed in the Works desktop app.")
 
     def work() -> dict[str, Any]:
         current = bots.get_bot(bot_id)
@@ -475,6 +481,52 @@ async def _owner_desktop(request: Request, work: Callable[[], Any]) -> Any:
         return await asyncio.to_thread(work)
     except Exception as exc:  # noqa: BLE001
         raise_store_error(exc)
+
+
+def _upkeep(bot_id: str, action: str, work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        result = work()
+    except bot_upkeep.UpkeepError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
+    audit_write(f"bot:upkeep_{action}", "perapian memori Bot", {"bot_id": bot_id, "result": result.get("result", action), "version": (result["doc"] or {}).get("version")})
+    return result
+
+
+@router.post("/api/bots/{bot_id}/upkeep/run")
+async def run_bot_upkeep(request: Request, bot_id: str) -> dict[str, Any]:
+    """"Tidy now": hanya memori Bot ini."""
+    return await _owner_desktop(request, lambda: _upkeep(bot_id, "run", lambda: bot_upkeep.run(bot_id)))
+
+
+@router.post("/api/bots/{bot_id}/upkeep/undo")
+async def undo_bot_upkeep(request: Request, bot_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: _upkeep(bot_id, "undo", lambda: bot_upkeep.undo(bot_id)))
+
+
+def _look_around(bot_id: str, action: str, work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        result = work()
+    except bot_look_around.LookAroundError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
+    audit_write(f"bot:look_around_{action}", "look around Bot", {"bot_id": bot_id, "result": result.get("result", action)})
+    return result
+
+
+@router.post("/api/bots/{bot_id}/look-around/run")
+async def run_bot_look_around(request: Request, bot_id: str) -> dict[str, Any]:
+    """"Look now": hanya membaca; hasilnya daftar saran."""
+    return await _owner_desktop(request, lambda: _look_around(bot_id, "run", lambda: bot_look_around.run(bot_id)))
+
+
+@router.post("/api/bots/{bot_id}/look-around/suggestions/{suggestion_id}/dismiss")
+async def dismiss_bot_suggestion(request: Request, bot_id: str, suggestion_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: _look_around(bot_id, "dismiss", lambda: bot_look_around.dismiss(bot_id, suggestion_id)))
+
+
+@router.post("/api/bots/{bot_id}/conversation")
+async def open_bot_conversation(request: Request, bot_id: str) -> dict[str, Any]:
+    """Dipanggil saat pesan pertama dikirim, bukan saat layar Bot dibuka."""
+    return await _owner_desktop(request, lambda: {"conversation_id": bot_kickoff.conversation_for_first_message(bot_id)})
 
 
 @router.post("/api/bots/{bot_id}/kickoff/start")

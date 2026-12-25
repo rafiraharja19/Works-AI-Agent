@@ -6,9 +6,14 @@ import type { GoogleSettingsStatus } from "@/components/settings/google-section"
 import { resetGoogleStatusForTests, setGoogleStatus } from "@/lib/files/google/status";
 import { driveSink } from "@/lib/files/sinks/drive";
 import * as officePreview from "@/lib/office-preview";
+import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
 import { localSink } from "@/lib/files/sinks/local";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
+
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tampilan sederhana (cadangan) yang diuji.
+vi.mock("@silurus/ooxml/docx", () => ({ DocxScrollViewer: class { constructor() { throw new Error("no canvas"); } } }));
 
 beforeEach(() => {
   if (!URL.createObjectURL) {
@@ -139,7 +144,24 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
     });
 
     expect(screen.getByRole("button", { name: "Download" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open in Word" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Open in Word" })[0]).toBeTruthy();
+  });
+
+  it("says there is no text when the document can't be read for Copy text", async () => {
+    vi.spyOn(officePreview, "parseOfficePreview").mockRejectedValue(new Error("broken"));
+    render(
+      <ChatFilePreviewPanel
+        file={{ fileId: "doc-2", name: "Broken.docx" }}
+        onClose={() => undefined}
+        loader={async () => ({ blob: new Blob(["docx"]) })}
+      />,
+    );
+
+    const copyBtn = await screen.findByRole("button", { name: "Copy text" });
+    await waitFor(() => expect((copyBtn as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(copyBtn);
+    expect(await screen.findByRole("button", { name: "No text to copy" })).toBeTruthy();
+    expect(writeTextMock).not.toHaveBeenCalled();
   });
 
   it("renders Markdown with Preview/Source toggle, Copy, and Download", async () => {
@@ -155,11 +177,10 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
       expect(screen.queryByRole("status")).toBeNull();
     });
 
-    expect(screen.getByRole("radio", { name: "Preview" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Source" }).getAttribute("aria-checked")).toBe("false");
+    expect(selectedLabel("Markdown view")).toBe("Preview");
 
-    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
-    expect(screen.getByRole("radio", { name: "Source" }).getAttribute("aria-checked")).toBe("true");
+    pickOption("Markdown view", "Source");
+    expect(selectedLabel("Markdown view")).toBe("Source");
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => {
@@ -267,5 +288,30 @@ describe("preview panel Save to Google Drive (25d.6)", () => {
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0]?.[1]).toBe("Approach-Options.md");
     resetGoogleStatusForTests();
+  });
+});
+
+describe("Open in tab (34.18c)", () => {
+  beforeEach(() => {
+    resetWorkspaceStore(createDefaultWorkspaceLayout());
+    (window as unknown as { works?: unknown }).works = { desktop: { files: {} } };
+  });
+  const loader = async () => ({ blob: new Blob(["x"], { type: "text/plain" }) });
+
+  it.each([
+    ["berkas", { fileId: "", name: "a.ts", filePath: "C:\\kerja\\a.ts", conversationId: "c1" }],
+    ["diff", { kind: "diff" as const, title: "a.ts", filePath: "C:\\kerja\\a.ts", diff: "+x", conversationId: "c1" }],
+  ])("%s dengan jalur disk: membuka tab tetap dan menutup modal", (_label, file) => {
+    const onClose = vi.fn();
+    render(<ChatFilePreviewPanel file={file} onClose={onClose} loader={loader} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open in tab" }));
+    const tab = getActiveTab(getWorkspaceLayout());
+    expect([tab?.filePath, Boolean(tab?.isPreview), tab?.conversationId]).toEqual(["C:\\kerja\\a.ts", false, "c1"]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lampiran tanpa jalur disk tidak punya tombolnya", () => {
+    render(<ChatFilePreviewPanel file={{ fileId: "f1", name: "a.ts" }} onClose={() => undefined} loader={loader} />);
+    expect(screen.queryByRole("button", { name: "Open in tab" })).toBeNull();
   });
 });

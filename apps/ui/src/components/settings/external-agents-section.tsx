@@ -4,12 +4,12 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { apiJson } from "@/lib/api";
 import { ChatDiffView } from "@/components/chat-diff-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge, PaneCard, Row, useAction } from "@/components/kit";
-import { PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
+import { PANE_SELECT, PaneBlock, PaneNote, PaneQuery, PaneSwitch } from "@/components/settings/pane-form";
 import { confirmAction } from "@/lib/confirm";
 import { agentRunsApi, externalAgentsApi, type AgentRun, type AgentRunStatus } from "@/lib/settings-api";
 import { InlineCode } from "@/components/inline-code";
@@ -64,7 +64,7 @@ function AgentsCard() {
           description={
             <>
               Create one with <InlineCode className="font-mono">claude setup-token</InlineCode>, then save it as the Claude Code token in{" "}
-              <Link to="/settings" search={{ section: "models" }} className="underline underline-offset-4">
+              <Link to="/settings" search={{ section: "models", at: "keys" }} className="underline underline-offset-4">
                 Models &amp; keys
               </Link>
               .
@@ -116,7 +116,7 @@ function CodingRulesCard() {
     <PaneCard title="Coding rules">
       <PaneQuery query={query}>
         <Row label="Keep changes small" description={`${RULES_NOTE[value]} Applies to coding tasks only.`}>
-          <SegmentedControl label="Coding rules" variant="pane" value={value} options={RULES} onChange={(next) => !busy && void save(next)} />
+          <Select aria-label="Coding rules" className={PANE_SELECT} value={value} options={[...RULES]} onValueChange={(next) => next !== value && !busy && void save(next as Rules)} />
         </Row>
         <PaneNote>Rules text from Ponytail (MIT License).</PaneNote>
       </PaneQuery>

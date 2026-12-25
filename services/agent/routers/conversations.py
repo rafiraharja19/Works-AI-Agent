@@ -3,16 +3,24 @@
 import asyncio
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 import compaction
+import folder_gate
 import conversation_summary
 import learning
 import memory_extract
 import provider_router
 import tools_todo
+import run_context
+import work_mode
+from channels import principal_for
+from cli_engine import live_cards
+from cli_engine.registry import registry as engine_registry
+from routers.engines import MODEL_ID
+from run_manager import manager as run_manager
 from store import audit, chat_data
 from store import chapters as chapters_store
 
@@ -33,6 +41,7 @@ class WorkFolderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(max_length=2000)
+    proof: Optional[dict] = None
 
 
 class ArchiveRequest(BaseModel):
@@ -61,10 +70,26 @@ class ModelBody(BaseModel):
     model: Optional[str] = Field(default=None, max_length=128)
 
 
+class EngineBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    engine: Optional[str] = Field(max_length=40)  # wajib: body kosong tidak boleh mengosongkan diam-diam
+    model: Optional[str] = Field(default=None, max_length=128)
+
+
 def _found(row: Optional[dict]) -> dict:
     if row is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     return row
+
+
+def _with_shown_mode(rows: list[dict], request: Request) -> None:
+    """Chat Bot: tambahkan ``effective_work_mode`` (Web Remote tidak boleh membaca rute Bot maupun `…/mode`)."""
+    principal = principal_for(request)
+    for row in rows:
+        shown = work_mode.shown_mode(row, principal.channel, principal.id)
+        if shown:
+            row["effective_work_mode"] = shown
 
 
 # Rute statis dideklarasikan sebelum rute `{conversation_id}`.
@@ -72,13 +97,19 @@ def _found(row: Optional[dict]) -> dict:
 
 @router.get("/api/conversations")
 async def list_conversations(
+    request: Request,
     archived: bool = False,
     q: str = Query(default="", max_length=200),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     channel: Optional[Literal["desktop", "web-remote", "telegram", "whatsapp", "email", "scheduler", "webhook"]] = None,
 ) -> dict:
-    return await asyncio.to_thread(lambda: chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel))
+    def work() -> dict:
+        page = chat_data.list_conversations(archived=archived, query=q, limit=limit, offset=offset, channel=channel)
+        _with_shown_mode(page["conversations"], request)
+        return page
+
+    return await asyncio.to_thread(work)
 
 
 @router.get("/api/conversations/latest")
@@ -107,23 +138,27 @@ async def delete_all(confirm: str = Query(default="")) -> dict:
 
 
 @router.post("/api/conversations", status_code=201)
-async def create_conversation() -> dict:
+async def create_conversation(request: Request) -> dict:
+    channel = principal_for(request).channel
     def work() -> dict:
         created = chat_data.create_conversation()
         try:
-            import work_mode
-
-            work_mode.inherit_for_new(created["id"])  # percakapan baru memakai mode terakhir (Fase 18.1), sama seperti yang dibuat lewat chat
+            work_mode.inherit_for_new(created["id"], channel)  # mode terakhir hanya untuk desktop (Fase 18.1), sama seperti yang dibuat lewat chat
             return {**created, "work_mode": work_mode.get(created["id"])}
         except Exception:  # noqa: BLE001 - pewarisan mode tidak boleh menggagalkan pembuatan percakapan
             return created
 
-    return {"conversation": await asyncio.to_thread(work)}
+    return {"conversation": await asyncio.to_thread(run_context.run_in_channel, channel, work)}
 
 
 @router.get("/api/conversations/{conversation_id}")
-async def read_conversation(conversation_id: str) -> dict:
-    return {"conversation": _found(await asyncio.to_thread(chat_data.get_conversation, conversation_id))}
+async def read_conversation(conversation_id: str, request: Request) -> dict:
+    def work() -> dict:
+        row = _found(chat_data.get_conversation(conversation_id))
+        _with_shown_mode([row], request)
+        return {"conversation": row}
+
+    return await asyncio.to_thread(work)
 
 
 @router.patch("/api/conversations/{conversation_id}")
@@ -179,6 +214,7 @@ class SwitchWorktreeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(max_length=2000)
+    proof: Optional[dict] = None
 
 
 def _git_target(conversation_id: str) -> str:
@@ -225,9 +261,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
         folder = _git_target(conversation_id)
         try:
             target = worktrees.resolve_worktree(folder, body.path)
+            folder_gate.authorize("work", target, "readwrite", body.proof, conversation_id)
             saved = chat_data.set_work_folder(conversation_id, target)
         except worktrees.WorktreeError as exc:
             raise api_error(400, "git_worktree_invalid", str(exc)) from None
+        except folder_gate.GateError as exc:
+            raise api_error(exc.status, exc.code, exc.message) from None
         except chat_data.WorkFolderError as exc:
             raise api_error(400, "work_folder_invalid", str(exc)) from None
         worktrees.invalidate_info(folder, target)
@@ -240,7 +279,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:
         try:
-            saved = chat_data.set_work_folder(conversation_id, body.path)
+            real = chat_data.check_work_folder_path(body.path)
+            _found(chat_data.get_conversation(conversation_id))
+            real = folder_gate.authorize("work", real, "readwrite", body.proof, conversation_id)
+            saved = chat_data.set_work_folder(conversation_id, real)
+        except folder_gate.GateError as exc:
+            raise api_error(exc.status, exc.code, exc.message) from None
         except chat_data.WorkFolderError as exc:
             raise api_error(400, "work_folder_invalid", str(exc)) from None
         if saved is None:
@@ -323,6 +367,46 @@ async def put_conversation_model(conversation_id: str, body: ModelBody) -> dict:
     return {"model": result["model"], "cache_reset": result["cache_reset"]}
 
 
+@router.get("/api/conversations/{conversation_id}/engine")
+async def get_conversation_engine(conversation_id: str) -> dict:
+    """Mesin CLI percakapan ini (``null`` = loop Works) dan modelnya (37.2)."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation
+
+        conversation = get_or_create_conversation(conversation_id)
+        return {"engine": conversation.get("engine_id"), "model": conversation.get("engine_model")}
+
+    return await asyncio.to_thread(work)
+
+
+@router.put("/api/conversations/{conversation_id}/engine")
+async def put_conversation_engine(conversation_id: str, body: EngineBody) -> dict:
+    """Pilih mesin CLI yang dinyalakan untuk SATU percakapan; ``engine: null`` kembali ke loop Works."""
+
+    def work() -> dict:
+        from conversations import get_or_create_conversation, set_engine
+
+        conversation = get_or_create_conversation(conversation_id)
+        engine = body.engine or None
+        model = (body.model or None) if engine else None
+        if engine is not None and not engine_registry.is_enabled(engine):
+            raise api_error(400, "engine_unavailable", "That engine is not available.")
+        if model is not None and not MODEL_ID.match(model):
+            raise api_error(400, "invalid_model", "That model name is not valid.")
+        set_engine(conversation_id, engine, model)
+        return {"previous": conversation.get("engine_id"), "engine": engine, "model": model}
+
+    if run_manager.active_for(conversation_id):
+        raise api_error(409, "run_active", "Stop the run before changing the engine.")
+    result = await asyncio.to_thread(work)
+    await asyncio.to_thread(
+        audit.record, "conversation:engine", "admin", "approved",
+        summary="ganti mesin percakapan", detail={"conversation_id": conversation_id, "from": result["previous"], "to": result["engine"], "model": result["model"]}, actor="user",
+    )
+    return {"engine": result["engine"], "model": result["model"]}
+
+
 @router.delete("/api/conversations/{conversation_id}")
 async def delete_conversation(conversation_id: str) -> dict:
     if not await asyncio.to_thread(chat_data.delete_conversation, conversation_id):
@@ -374,6 +458,10 @@ async def read_pending_tool_call(conversation_id: str) -> dict:
 
 @router.delete("/api/pending-tool-calls/{pending_id}")
 async def cancel_pending_tool_call(pending_id: str) -> dict:
+    card = live_cards.claim(pending_id, "desktop")  # kartu mesin CLI (37.3): tolak dan hentikan; rute ini tidak dibuka untuk remote
+    if card is not None:
+        live_cards.dismiss(card)
+        return {"deleted": True}
     outcome = await asyncio.to_thread(chat_data.delete_pending_tool_call, pending_id)
     if outcome == "not_found":
         raise api_error(404, "pending_question_not_found", "Pending question not found.")

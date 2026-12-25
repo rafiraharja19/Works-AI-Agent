@@ -45,7 +45,7 @@ describe("Settings pane list", () => {
   it("lists the panes as links in a left-hand list, in the order of the information map", async () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Data & backups", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Personal", "Models & keys", "Google", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Data & backups", "Diagnostics"]);
   });
 
   it("shows Developer in the list only while Developer mode is on, and section=developer falls back to Diagnostics", async () => {
@@ -64,7 +64,7 @@ describe("Settings pane list", () => {
     (window as unknown as { works: unknown }).works = { desktop: {} };
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Notifications", "Personal", "Models & keys", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
+    expect(paneLabels(nav)).toEqual(["Chat", "Appearance", "Notifications", "Personal", "Models & keys", "Google", "Usage & budget", "Approvals & safety", "Access", "Automations", "Teams & bots", "Subagents", "Coding agents", "Browser & vault", "Remote", "Data & backups", "Desktop", "Diagnostics"]);
   });
 
   it("keeps the old section=desktop deep link working next to the new Notifications pane", async () => {
@@ -86,7 +86,7 @@ describe("Settings pane list", () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     expect(within(nav).getByRole("link", { name: "Appearance" }).getAttribute("aria-current")).toBe("page");
-    expect(await screen.findByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(await screen.findByRole("combobox", { name: "Theme" })).toBeTruthy();
   });
 
   it("clicking a pane changes the section in the URL and the content", async () => {
@@ -95,34 +95,31 @@ describe("Settings pane list", () => {
     fireEvent.click(within(nav).getByRole("link", { name: "Access" }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ section: "access" }));
     await waitFor(() => expect(within(nav).getByRole("link", { name: "Access" }).getAttribute("aria-current")).toBe("page"));
-    expect(screen.queryByRole("radiogroup", { name: "Theme" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Theme" })).toBeNull();
   });
 
-  it("Models & keys opens on Providers & models and shows one segment at a time", async () => {
+  it("Models & keys is one page: providers, roles and other keys together", async () => {
     await renderAt("/settings?section=models");
-    expect(await screen.findByRole("heading", { name: "Providers" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Providers & models" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByRole("heading", { name: "API keys" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Roles" })).toBeNull();
+    for (const name of ["Roles", "Providers", "Other keys"]) expect(await screen.findByRole("heading", { name })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Models and keys" })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "On this pane" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "API keys" }));
-    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Providers" })).toBeNull();
   });
 
-  it("the old ?section=keys opens Models & keys on the API keys segment", async () => {
-    const router = await renderAt("/settings?section=keys");
-    expect(await screen.findByRole("heading", { name: "API keys" })).toBeTruthy();
+  it.each([
+    ["section=keys", "?section=models&at=keys"],
+    ["section=models&seg=keys", "?section=models&at=keys"],
+    ["section=models&seg=google", "?section=google"],
+    ["section=models&at=google", "?section=google"],
+    ["section=models&seg=roles", "?section=models"],
+    ["section=models&seg=pm", "?section=models"],
+  ])("the old address ?%s is redirected", async (from, to) => {
+    const router = await renderAt(`/settings?${from}`);
+    const google = to === "?section=google";
+    expect(await screen.findByRole("heading", { name: google ? "Google sign-in" : "Other keys" })).toBeTruthy();
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
-    expect(within(nav).getByRole("link", { name: "Models & keys" }).getAttribute("aria-current")).toBe("page");
-    await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=keys"));
-  });
-
-  it("?section=models&seg=google opens Models & keys on the Google segment", async () => {
-    const router = await renderAt("/settings?section=models&seg=google");
-    expect(await screen.findByRole("heading", { name: "Google sign-in" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Google" }).getAttribute("aria-checked")).toBe("true");
-    await waitFor(() => expect(router.history.location.search).toBe("?section=models&seg=google"));
+    expect(within(nav).getByRole("link", { name: google ? /^Google/ : "Models & keys" }).getAttribute("aria-current")).toBe("page");
+    await waitFor(() => expect(router.history.location.search).toBe(to));
+    expect(router.history.length).toBe(1);
   });
 
   it.each(["nope"])("unknown section %s opens the first pane and normalizes the URL with replace", async (name) => {
@@ -131,6 +128,16 @@ describe("Settings pane list", () => {
     expect(within(nav).getByRole("link", { name: "Chat" }).getAttribute("aria-current")).toBe("page");
     await waitFor(() => expect(router.history.location.search).toBe("?section=chat"));
     expect(router.history.length).toBe(1);
+  });
+
+  it("Google has its own pane, and Models & keys no longer carries the Google cards", async () => {
+    await renderAt("/settings?section=google");
+    for (const name of ["Google sign-in", "Google Drive"]) expect(await screen.findByRole("heading", { name })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Other keys" })).toBeNull();
+    cleanup();
+    await renderAt("/settings?section=models");
+    expect(await screen.findByRole("heading", { name: "Other keys" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Google sign-in" })).toBeNull();
   });
 
   it("the toolbar has no tab strip of its own and the old tab strip is gone", async () => {
@@ -171,7 +178,7 @@ describe("source", () => {
 describe("Settings layar penuh (36.0a)", () => {
   it("opens a deep link as a full page, not a dialog, with the app sidebar hidden and search focused", async () => {
     await renderAt("/settings?section=appearance");
-    expect(await screen.findByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(await screen.findByRole("combobox", { name: "Theme" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
@@ -244,7 +251,7 @@ describe("Settings pane column", () => {
 
     const fade = scroller!.parentElement?.querySelector<HTMLElement>('[aria-hidden="true"].bg-gradient-to-b');
     expect(fade).toBeTruthy();
-    expect(fade!.className).toContain("from-surface");
+    expect(fade!.className).toContain("from-shell");
     expect(fade!.className).toContain("to-transparent");
     expect(fade!.className).toContain("pointer-events-none");
 
@@ -255,6 +262,17 @@ describe("Settings pane column", () => {
 });
 
 describe("Search settings", () => {
+  it("finds Plugins, labels it Skills & tools, and opens the plugin list", async () => {
+    const router = await renderAt("/settings?section=appearance");
+    fireEvent.change(await screen.findByRole("combobox", { name: "Search settings" }), { target: { value: "plugin" } });
+    const list = await screen.findByRole("listbox", { name: "Search results" });
+    const hit = await within(list).findByRole("option", { name: /Plugins/ });
+    expect(hit.textContent).toContain("Skills & tools");
+    fireEvent.click(hit);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
+    expect(router.state.location.search).toEqual({ type: "plugin" });
+  });
+
   it("finds an option, moves with the arrow keys, jumps with Enter, and Esc clears the field first", async () => {
     const router = await renderAt("/settings?section=appearance");
     const box = await screen.findByRole("combobox", { name: "Search settings" });
@@ -288,7 +306,7 @@ describe("Settings frame (22U)", () => {
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     const rightPane = nav.nextElementSibling as HTMLElement;
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(18);
+    expect(links).toHaveLength(19);
     for (const link of links) {
       fireEvent.click(link);
       await waitFor(() => expect(link.getAttribute("aria-current")).toBe("page"));

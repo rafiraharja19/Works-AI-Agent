@@ -42,6 +42,15 @@ function renderHoverPill(tab: WorkspaceTab, active = true) {
 }
 
 describe("WorkspaceTabHoverCard (Fase 33.5)", () => {
+  it.each([true, false])("tab berkas sementara=%s: petunjuk klik dua kali hanya untuk yang sementara (34.18c)", async (isPreview) => {
+    const tab: WorkspaceTab = { id: "tab-file", kind: "file-preview", title: "a.ts", filePath: "D:\\a.ts", isPreview, isPinned: false, color: null, status: "idle" };
+    const { container } = renderHoverPill(tab, true);
+    fireEvent.focus(container.querySelector('[data-tab-id="tab-file"]')!);
+    await waitFor(() => expect(document.querySelector('[data-tab-hover-card="tab-file"]')).not.toBeNull());
+    const text = document.querySelector('[data-tab-hover-card="tab-file"]')!.textContent;
+    expect(text?.includes("Double-click to keep open")).toBe(isPreview);
+  });
+
   it("menampilkan pratinjau hover di side='bottom' dengan judul penuh, judul asli, status, dan detail URL", async () => {
     const tab: WorkspaceTab = {
       id: "tab-web",
@@ -151,7 +160,7 @@ describe("WorkspaceTabHoverCard (Fase 33.5)", () => {
     const sideCard = await waitFor(() => document.querySelector('[data-tab-hover-card="tab-side"]')!);
     expect(sideCard.textContent).toContain("Side chat");
     expect(sideCard.textContent).toContain("Architecture review thread");
-    expect(sideCard.textContent).toContain("Done");
+    expect(sideCard.textContent).toContain("Unread");
   });
 
   it("menutup hover card saat contextMenu atau dragStart dipicu dan tetap membuka ContextMenu", async () => {

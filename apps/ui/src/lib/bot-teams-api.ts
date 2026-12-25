@@ -45,7 +45,13 @@ export type BotRecord = BotSummary & {
   team_id: string;
   description: string;
   policy?: Record<string, unknown> | null;
+  notify_prefs?: BotNotifyPrefs | null;
+  look_around_cfg?: LookAroundCfg | null;
+  upkeep_cfg?: UpkeepCfg | null;
 };
+
+/** Notifikasi per Bot (35.7b). Kunci yang tidak ada berarti bawaan: tidak dibisukan, ketiga jenis menyala. */
+export type BotNotifyPrefs = { muted?: boolean; needs_attention?: boolean; done?: boolean; failed?: boolean };
 
 /** `FieldPolicy` dari `bot_policy` (server): UI menampilkannya apa adanya, tidak menghitung ulang. */
 export type PolicyField<T> = {
@@ -132,6 +138,7 @@ export type BotTeamUpdateInput = Partial<
 >;
 
 export type BotUpdateInput = Partial<AvatarFields> & {
+  notify_prefs?: BotNotifyPrefs;
   name?: string;
   description?: string;
   color_from?: string;
@@ -144,6 +151,8 @@ export type BotUpdateInput = Partial<AvatarFields> & {
   allowed_skills_override?: string[] | null;
   allowed_mcp_override?: string[] | null;
   max_usd_per_month_override?: number | null;
+  look_around_cfg?: Pick<LookAroundCfg, "enabled" | "frequency" | "weekdays_only" | "look_for">;
+  upkeep_cfg?: Pick<UpkeepCfg, "enabled" | "schedule">;
 };
 
 export type TeamDetailResponse = {
@@ -196,6 +205,8 @@ export type BotTeamCreateResponse = {
 
 export type BotDetailResponse = {
   bot: BotRecord;
+  /** Team sedang dibisukan atau dalam jam tenang (dihitung server). */
+  team_silenced?: boolean;
   policy: (Record<string, unknown> & { fields?: BotPolicyFields }) | null;
   docs?: {
     soul?: BotDoc | null;
@@ -208,6 +219,33 @@ export type BotDoc = { content?: string; version?: number; updated_at?: string }
 export type BotDocSource = "owner" | "bot_chat" | "upkeep" | "import" | "undo";
 export type BotRevision = { doc_kind: BotDocKind; version: number; source: BotDocSource; summary: string; created_at: string };
 export type BotHistory = { revisions: BotRevision[]; entries: { text: string; source: BotDocSource; created_at: string }[] };
+
+export type LookFrequency = "daily_8" | "twice_daily" | "every_4h" | "every_2h";
+export type LookSuggestion = { id: string; title: string; detail?: string; created_at: string };
+/** `bots.look_around_cfg`: setelan + keadaan yang ditulis server. Semua opsional: Bot lama belum punya. */
+export type LookAroundCfg = {
+  enabled?: boolean;
+  frequency?: LookFrequency;
+  weekdays_only?: boolean;
+  look_for?: string;
+  suggestions?: LookSuggestion[];
+  last_run_at?: string | null;
+  last_result?: "suggested" | "nothing" | "failed" | null;
+  last_count?: number;
+  last_error?: string | null;
+  consecutive_failures?: number;
+};
+export type UpkeepSchedule = "weekly" | "daily";
+export type UpkeepCfg = {
+  enabled?: boolean;
+  schedule?: UpkeepSchedule;
+  consecutive_failures?: number;
+  last_run_at?: string | null;
+  last_result?: string | null;
+  last_error?: string | null;
+  last_changes?: { merged?: number; archived?: number } | null;
+  last_version?: number | null;
+};
 
 export const BOT_TEAMS_QUERY_KEY = ["bot-teams"] as const;
 
@@ -323,6 +361,9 @@ export function formatRoleTag(roleTag: string | null | undefined): string {
     .map((part) => (part.length <= 2 ? part.toUpperCase() : part[0]!.toUpperCase() + part.slice(1)))
     .join(" ");
 }
+
+/** Urutan batas mode kerja; harus sama dengan `bot_policy.WORK_MODE_ORDER` (dijaga work-mode-rank.test.ts). */
+export const WORK_MODE_RANK: Record<BotWorkMode, number> = { plan: 0, manual: 1, auto: 2, full_access: 3 };
 
 export function formatWorkModeLabel(mode: string | null | undefined): string {
   switch (mode) {
@@ -522,6 +563,18 @@ export const botTeamsApi = {
   },
   async restoreBotDoc(botId: string, kind: BotDocKind, version: number, expectedVersion: number): Promise<unknown> {
     return apiJson(`/api/bots/${encodeURIComponent(botId)}/docs/${kind}/restore`, { method: "POST", json: { version, expected_version: expectedVersion } });
+  },
+  async lookNow(botId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/look-around/run`, { method: "POST" });
+  },
+  async dismissSuggestion(botId: string, suggestionId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/look-around/suggestions/${encodeURIComponent(suggestionId)}/dismiss`, { method: "POST" });
+  },
+  async tidyNow(botId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/upkeep/run`, { method: "POST" });
+  },
+  async undoTidy(botId: string): Promise<unknown> {
+    return apiJson(`/api/bots/${encodeURIComponent(botId)}/upkeep/undo`, { method: "POST" });
   },
   async botHistory(botId: string): Promise<BotHistory> {
     return apiJson<BotHistory>(`/api/bots/${encodeURIComponent(botId)}/history`);

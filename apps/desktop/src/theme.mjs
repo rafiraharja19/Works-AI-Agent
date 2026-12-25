@@ -10,8 +10,8 @@ export const THEME_CHOICES = Object.freeze(["system", "light", "dark", "tasku-li
 
 export const THEME_COLORS = Object.freeze({
   dark: Object.freeze({ background: "#0a0a0a", foreground: "#f0f0f0", muted: "#acacac" }),
-  light: Object.freeze({ background: "#ffffff", foreground: "#000000", muted: "rgba(60,60,67,0.75)" }),
-  "tasku-light": Object.freeze({ background: "#f3ecdc", foreground: "#1a1610", muted: "#6b6358" }),
+  light: Object.freeze({ background: "#ffffff", foreground: "#0a0a0a", muted: "#696969" }),
+  "tasku-light": Object.freeze({ background: "#f3ecdc", foreground: "#1a1610", muted: "#6a6257" }),
 });
 
 export function normalizeThemeChoice(value) {

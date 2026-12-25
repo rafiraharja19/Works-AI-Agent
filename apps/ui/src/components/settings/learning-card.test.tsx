@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LearningCard } from "@/components/settings/learning-card";
 import { renderWithApp } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 let waiting: unknown[] = [];
 
@@ -35,8 +36,6 @@ function backend(overview = OVERVIEW) {
         "GET /api/learning/proposals": { proposals: status === "approved" ? LEARNED : waiting.length ? waiting : PENDING },
         "PUT /api/learning/settings": overview,
         "DELETE /api/memories/mem-5": { ok: true },
-        "POST /api/learning/proposals/2/approve": {},
-        "POST /api/learning/proposals/2/reject": {},
       };
       if (!(key in answers)) return new Response(JSON.stringify({ detail: { code: "not_found", message: "Not found." } }), { status: 404, headers: { "Content-Type": "application/json" } });
       return new Response(JSON.stringify(answers[key]), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -46,23 +45,25 @@ function backend(overview = OVERVIEW) {
 }
 
 describe("Learning card (moved to Personal)", () => {
-  it("explains why a memory is waiting, per source, and drops the 'moved here' note", async () => {
-    const kinds = { web: "this chat read a web page", browser: "this chat used the browser", attachment: "this chat looked at an attachment", outside_file: "this chat read a file outside your work folder" };
-    for (const [kind, text] of Object.entries(kinds)) {
-      waiting = [{ ...HELD, source_kind: kind }];
-      backend();
-      renderWithApp(<LearningCard />);
-      expect(await screen.findByText(`Not saved automatically: ${text}. Check that it is really about you.`)).toBeTruthy();
-      expect(screen.queryByText(/moved here from/)).toBeNull();
-      cleanup();
-    }
-  });
-
-  it("keeps the plain text for a waiting memory with no reason", async () => {
-    waiting = [{ ...HELD, reason: null, source_kind: null }];
+  it("only links to what waits: memories in Memory, skills in Skills & tools", async () => {
+    waiting = [HELD, { ...HELD, id: 4 }, ...PENDING];
     backend();
     renderWithApp(<LearningCard />);
-    expect(await screen.findByText("Saved to memory when you approve.")).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Review 2 in Memory" });
+    expect(link.getAttribute("href")).toBe("/memory?section=suggested");
+    expect(screen.getByRole("link", { name: "Review 1 in Skills & tools" }).getAttribute("href")).toBe("/skills-tools?section=waiting");
+    expect(screen.queryByText("laporan-jumat")).toBeNull();
+    expect(screen.queryByText(HELD.payload.content)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+  });
+
+  it("shows the Memory link, not the empty state, when only memories wait", async () => {
+    waiting = [HELD];
+    backend();
+    renderWithApp(<LearningCard />);
+    expect(await screen.findByRole("link", { name: "Review 1 in Memory" })).toBeTruthy();
+    expect(screen.queryByText("No suggestions waiting for you.")).toBeNull();
   });
 
   it("is on by default with no daily limit, and shows what was learned and what waits", async () => {
@@ -70,7 +71,7 @@ describe("Learning card (moved to Personal)", () => {
     renderWithApp(<LearningCard />);
     expect(await screen.findByText("Pengguna biasanya bekerja malam hari.")).toBeTruthy();
     expect(screen.getByText("rapikan-catatan")).toBeTruthy();
-    expect(screen.getByText("laporan-jumat")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review 1 in Skills & tools" })).toBeTruthy();
     expect(screen.getByText(/3 background calls today, no daily limit/)).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Learn from my work in the background" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByRole("checkbox", { name: "No daily limit" }) as HTMLInputElement).checked).toBe(true);
@@ -96,9 +97,9 @@ describe("Learning card (moved to Personal)", () => {
   it("switches the learning level and hides it when learning is off", async () => {
     const calls = backend({ ...OVERVIEW, mode: "standar" } as typeof OVERVIEW);
     renderWithApp(<LearningCard />);
-    const thorough = await screen.findByRole("radio", { name: "Thorough" });
-    expect((screen.getByRole("radio", { name: "Standard" }) as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(thorough);
+    await screen.findByRole("combobox", { name: "Learning level" });
+    expect(selectedLabel("Learning level")).toBe("Standard");
+    pickOption("Learning level", "Thorough");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/learning/settings")?.body).toEqual({ mode: "agresif" }));
     cleanup();
     backend({ ...OVERVIEW, enabled: false, mode: "off" } as typeof OVERVIEW);
@@ -106,7 +107,7 @@ describe("Learning card (moved to Personal)", () => {
     const toggle = await screen.findByRole("switch", { name: "Learn from my work in the background" });
     await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.queryByRole("radio", { name: "Thorough" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Learning level" })).toBeNull();
   });
 
   it("sets a daily limit and goes back to no limit", async () => {
@@ -122,15 +123,5 @@ describe("Learning card (moved to Personal)", () => {
     await screen.findByText("Pengguna biasanya bekerja malam hari.");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(calls.some((call) => call.key === "DELETE /api/memories/mem-5")).toBe(true));
-  });
-
-  it("approves and rejects suggestions that still wait", async () => {
-    const calls = backend();
-    renderWithApp(<LearningCard />);
-    await screen.findByText("laporan-jumat");
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/learning/proposals/2/approve")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
-    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/learning/proposals/2/reject")).toBe(true));
   });
 });

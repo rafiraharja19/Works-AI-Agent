@@ -83,12 +83,31 @@ describe("Inbox decisions (8.4)", () => {
     expect(row.querySelector("button")).toBeNull();
   });
 
-  it("approves a waiting tool with Approve", async () => {
-    const tool = { id: "tool:csv_diff", kind: "tool", title: "Tool: csv_diff", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "skills" } };
-    const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [tool] }, "POST /api/supervisor/tools/csv_diff/approve": {} });
+  it.each([
+    ["tool", "csv_diff", "/api/supervisor/tools/csv_diff/reject"],
+    ["plugin", "kitchen-pack", "/api/plugins/kitchen-pack/reject"],
+  ])("a waiting %s has Review to its own page and Reject, never Approve", async (kind, name, path) => {
+    const item = { id: `${kind}:${name}`, kind, title: name, detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
+    const calls = stubBackend({ "GET /api/inbox": { count: 1, items: [item] }, [`POST ${path}`]: {} });
     renderWithApp(<InboxPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
-    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/supervisor/tools/csv_diff/approve")).toBe(true));
+    const review = await screen.findByRole("link", { name: "Review" });
+    expect(review.getAttribute("href")).toBe(`/skills-tools/review/${kind}/${name}`);
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(calls.some((c) => c.key === `POST ${path}`)).toBe(true));
+  });
+  it("links a task item without a conversation to the Activity page", async () => {
+    const task = { id: "background:t1", kind: "background", title: "Background task", detail: "", created_at: "", actionable: true, link: { route: "tasks", tab: "activity" } };
+    stubBackend({ "GET /api/inbox": { count: 1, items: [task] } });
+    renderWithApp(<InboxPage />);
+    expect((await screen.findByRole("link", { name: "Review" })).getAttribute("href")).toBe("/tasks/activity");
+  });
+
+  it("links a skill proposal to its review page", async () => {
+    const skill = { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "", created_at: "", actionable: true, link: { route: "knowledge", tab: "waiting" } };
+    stubBackend({ "GET /api/inbox": { count: 1, items: [skill] } });
+    renderWithApp(<InboxPage />);
+    expect((await screen.findByRole("link", { name: "Review and install" })).getAttribute("href")).toBe("/skills-tools/review/skill/recap");
   });
   it("clamps the description to two lines with the full text in a tooltip, and shows the target in mono", async () => {
     const long = "Run a very long command. ".repeat(30).trim();

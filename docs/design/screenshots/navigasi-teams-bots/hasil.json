@@ -1,0 +1,186 @@
+{
+  "checks": {
+    "teams hold 0, 1 and 12 bots": {
+      "ok": true,
+      "detail": {
+        "counts": {
+          "General": 0,
+          "Research": 0,
+          "Marketing": 1,
+          "Video": 12
+        },
+        "seeded": [
+          "General:0"
+        ]
+      }
+    },
+    "list: every team and bot row": {
+      "ok": true
+    },
+    "list: Full access badges on the team and its bots": {
+      "ok": true,
+      "detail": 13
+    },
+    "list: no Team dropdown": {
+      "ok": true
+    },
+    "no old tab controls on list": {
+      "ok": true,
+      "detail": {
+        "segments": false,
+        "radios": [],
+        "back": false
+      }
+    },
+    "bot page starts at the top": {
+      "ok": true
+    },
+    "back button restores the list scroll": {
+      "ok": true,
+      "detail": {
+        "listAt": 928,
+        "now": 928
+      }
+    },
+    "team: trail names the team": {
+      "ok": true,
+      "detail": "Video"
+    },
+    "team: 5 rows then Show all 13": {
+      "ok": true
+    },
+    "team: Full access badge": {
+      "ok": true
+    },
+    "team: no Team dropdown": {
+      "ok": true
+    },
+    "no old tab controls on team": {
+      "ok": true,
+      "detail": {
+        "segments": false,
+        "radios": [],
+        "back": false
+      }
+    },
+    "bot: trail names the bot": {
+      "ok": true,
+      "detail": "Reviewer"
+    },
+    "bot: Full access badge": {
+      "ok": true
+    },
+    "no old tab controls on bot": {
+      "ok": true,
+      "detail": {
+        "segments": false,
+        "radios": [],
+        "back": false
+      }
+    },
+    "trail: bot > team": {
+      "ok": true
+    },
+    "trail: scroll restored on the expanded team list": {
+      "ok": true,
+      "detail": {
+        "teamAt": 584.7999877929688,
+        "now": 584.7999877929688
+      }
+    },
+    "back button: bot > team with scroll restored": {
+      "ok": true,
+      "detail": {
+        "teamAt": 584.7999877929688,
+        "now": 584.7999877929688
+      }
+    },
+    "Escape: bot > team": {
+      "ok": true
+    },
+    "Escape: team > list": {
+      "ok": true
+    },
+    "team with 0 bots: only the Boss and New bot": {
+      "ok": true
+    },
+    "unsaved Soul asks before leaving": {
+      "ok": true
+    },
+    "Cancel keeps the Soul draft": {
+      "ok": true
+    },
+    "Discard leaves": {
+      "ok": true
+    },
+    "open Folders editor with changes asks before leaving": {
+      "ok": true
+    },
+    "Cancel keeps the Folders text": {
+      "ok": true
+    },
+    "Discard drops the editor": {
+      "ok": true
+    },
+    "direct link to an existing bot": {
+      "ok": true,
+      "detail": "Narrator"
+    },
+    "direct link to a missing bot lands on its team with a notice": {
+      "ok": true,
+      "detail": "#/settings?section=teams&team=55c34abc-9c1a-43da-a6b9-0154abe79cd4"
+    },
+    "direct link to a missing team lands on the list with a notice": {
+      "ok": true,
+      "detail": "#/settings?section=teams"
+    },
+    "720: no horizontal overflow on daftar": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "720: no horizontal overflow on team": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "720: no horizontal overflow on bot": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "720: trail shows parent and current page, plus the back arrow": {
+      "ok": true,
+      "detail": {
+        "shown": [
+          "Video",
+          "Narrator"
+        ],
+        "back": true
+      }
+    },
+    "720: parent crumb goes up": {
+      "ok": true
+    },
+    "720: back arrow leaves Settings": {
+      "ok": true,
+      "detail": "#/chat"
+    },
+    "0 unexpected console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "expectedRejections": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "expandedAfterReturn": false
+}

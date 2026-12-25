@@ -79,31 +79,31 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 | 35.5b | 35.5 | Item / Needs you: papan kerja, pertanyaan + pilihan, stale after, antre follow-up saat Bot bekerja (B4) |
 | 35.6b | 35.6 | Soul + Memory per Bot: lihat, tambah, lupakan, riwayat, konflik (S17, C3 per Bot) |
 | 35.6c | 35.6b | Look-around per Bot + Memory upkeep per Bot dengan Undo dan mati otomatis setelah gagal berturut-turut (B5) |
-| 35.7b | 35.7 | Who can ask per Bot untuk kanal Telegram/WhatsApp/Email (S18); notifikasi per Bot (S19) |
+| 35.7b | 35.7 | Notifikasi per Bot (S19). *Who can ask* per Bot (S18) dipindah ke 35.7c, menunggu ADR ([rencana-tim-bot.md](rencana-tim-bot.md) §8.1) |
 | 35.8b | 35.8 | Template Bot: reproduksi bug, triase CI, standup (O9) |
 
 | Irisan baru | Sesudah | Isi (butir audit) |
 |---|---|---|
 | 36.0b | awal Fase 36 | **Fondasi i18n** Indonesia + English (S3): kamus, `t()`, pemilih bahasa di Appearance, Settings search dua bahasa; terjemahan per area menempel ke irisan yang mengubah area itu |
 | 36.5b | 36.5 | Pane Confirmations (S1); Undo untuk Memory upkeep global (B5) |
-| 36.5c | 36.5b | Models: editor rantai cadangan memakai `RoleEditor` yang ada + status circuit breaker (UI C1); roster pemakaian + peringatan 80% + % terpakai/sisa (UI B2); saldo/kredit provider (S13); tabel harga lokal (CO3); profil gaya + model penamaan (UI C4, CO1) |
+| 36.5c | 36.5b | Models: editor rantai cadangan memakai `RoleEditor` yang ada + status circuit breaker (UI C1); roster pemakaian + peringatan 80% + % terpakai/sisa (UI B2) dipindah ke 37.9f (2026-12-24); saldo/kredit provider (S13); tabel harga lokal (CO3); profil gaya + model penamaan (UI C4, CO1) |
 | 36.6b | 36.6 | Diagnostics: berkas diagnostik untuk ditinjau (S15), watchdog hang lokal (O8), status izin mikrofon/kamera Windows (S16) |
 | 36.7b | 36.7 🔒 | Desktop: update delay + saluran (S2), keep-awake "saat agen bekerja" (S8), proxy jaringan (S20), efek jendela/kontras (S4), halaman Uninstall (S22) |
 | 36.8b | 36.7b | Kesegaran skill (S10), `.mcp.json` per folder (S11 bagian folder), rujukan rahasia `op://` (O7) |
 | 36.9b | sebelum 36.9 | Penyapu terjemahan untuk berkas UI yang tidak disentuh fase mana pun (S3) |
 | 37.5b | 37.5 🔒 | MCP per agen/per folder + impor dari config agen (S11) |
-| 37.9b 🔒 | 37.9 🔒 | Multi-akun Claude Code/Codex + ganti akun otomatis saat limit, menunggu giliran selesai (O12); variabel lingkungan yang diteruskan ke agen (S21) |
+| 37.9b 🔒 | 37.9 🔒 | Multi-akun Claude Code/Codex + ganti akun otomatis saat limit, menunggu giliran selesai (O12) *(2026-12-24: dipecah menjadi 37.9b–37.9h, [rencana-multi-akun-kuota.md](rencana-multi-akun-kuota.md))*; variabel lingkungan yang diteruskan ke agen (S21) dipindah ke 37.11 |
 | 37.10b 🔒 | 37.10 🔒 | MCP Apps di kartu tool (B6); status kirim setelah crash tanpa duplikat (B8) |
 | 37.11e | 37.11d | Riwayat sesi agen CLI + Resume di chat Works (B10) |
 | 37.3/37.6b/37.6c/34.5c (revisi) | — | Flag lewati izin hanya dirakit bila Full access aktif (31d); test negatif lama diganti |
 | 38.2b | 38.2 | Rewind ke pesan + pulihkan berkas (B3) |
 | 38.2c | 38.2b | Chat Behavior: antrean bawaan, scroll, stop agen menganggur, lanjutkan setelah restart (S5); pemberitahuan auto-continue + "Jangan lanjutkan" (UI B1) |
-| 38.2d | 38.2c | Message rail (O1), antrean diatur ulang + Send all (O2), tombol angka (O3), link preview (O10), toggle inline visuals (S6) |
+| 38.2d | 38.2c | Message rail (O1) dipisah menjadi 38.2h (2026-12-24, [rencana-penanda-pesan.md](rencana-penanda-pesan.md)); antrean diatur ulang + Send all (O2), tombol angka (O3), link preview (O10), toggle inline visuals (S6) |
 | 38.2e | 38.2d | Banner kesiapan (UI C5), chip "beralih model" (UI C1), timer cache prompt (S9) |
 | 38.2f | 38.2e | Voice: mikrofon, Test, Stop after silence, Hold/Toggle, Vocabulary, buang kata pengisi (S12); rapikan dikte (B9) |
 | 38.2g | 38.2f | Riwayat percakapan dikelompokkan per folder/agen (CO4) |
 | 39.7c | 39.7b | Strip tugas latar + Stop per tugas (O4) |
-| 39.8b | 39.8 | Hibernasi sesi menganggur (O13); bersihkan workspace/worktree tak aktif (I2) |
+| 39.8b | 39.8 | Hibernasi sesi menganggur (O13); bersihkan workspace/worktree tak aktif (I2); keduanya tampil di panel resource manager 36.10c; pembersihan memakai pemindai Storage 36.12b (2026-12-25) |
 
 ## Belum terverifikasi
 

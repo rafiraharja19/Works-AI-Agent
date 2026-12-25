@@ -51,8 +51,7 @@ describe("GitRow", () => {
     stubBackend({ ...base, "GET /api/conversations/c1/git/pr": { github: "not_connected", catalog_id: "github" } });
     const { router } = renderWithApp(<GitRow conversationId="c1" pending={false} folder="D:/w/feat" />, "/chat");
     fireEvent.click(await screen.findByRole("button", { name: "Connect GitHub" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools"));
-    expect(router.state.location.search).toMatchObject({ tab: "catalog", item: "github" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/skills-tools/catalog/github"));
     expect(screen.queryByText("me/works")).toBeNull();
   });
 
@@ -86,6 +85,34 @@ describe("GitRow", () => {
     fireEvent.click(screen.getByText("D:/w/main"));
     await waitFor(() => expect(calls.find((c) => c.key === "PUT /api/conversations/c1/work-folder")?.body).toEqual({ path: "D:/w/main" }));
     await waitFor(() => expect(calls.filter((c) => c.key === "GET /api/conversations/c1/git").length).toBeGreaterThanOrEqual(2));
+  });
+
+  it("desktop: pindah worktree lewat dialog Windows; batal tidak menampilkan galat", async () => {
+    const calls = stubBackend(base);
+    const grantFolder = vi.fn().mockResolvedValue({ cancelled: true });
+    vi.stubGlobal("works", { desktop: { grantFolder } });
+    renderWithApp(<GitRow conversationId="c1" pending={false} folder="D:/w/feat" />, "/chat");
+    await open();
+    fireEvent.click(screen.getByText("D:/w/main"));
+    await waitFor(() => expect(grantFolder).toHaveBeenCalledWith({ kind: "work", path: "D:/w/main", conversationId: "c1" }));
+    expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
+    expect(screen.queryByText(/Could not switch worktree/)).toBeNull();
+  });
+
+  it("desktop: folder kerja percakapan lewat jembatan, bukan PUT dari renderer", async () => {
+    const calls = stubBackend({
+      ...base,
+      "GET /api/conversations/c1/model": { model: "m", available: [] },
+      "GET /api/conversations/c1/work-folder": { work_folder: "D:/w/feat", is_default: false },
+      "GET /api/remote": { enabled: false, hostname: null },
+    });
+    const grantFolder = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("works", { desktop: { grantFolder, pickFolder: vi.fn().mockResolvedValue("D:/baru") } });
+    renderWithApp(<EnvironmentCard conversationId="c1" />, "/chat");
+    fireEvent.click(await screen.findByRole("button", { name: "Change…" }));
+    await waitFor(() => expect(grantFolder).toHaveBeenCalledWith({ kind: "work", path: "D:/baru", conversationId: "c1" }));
+    await waitFor(() => expect(calls.filter((c) => c.key === "GET /api/conversations/c1/work-folder").length).toBeGreaterThanOrEqual(2));
+    expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
   });
 
   it("Esc menutup popover dan fokus kembali ke pemicu", async () => {

@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setDeveloperMode } from "@/components/settings/diagnostics-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption } from "@/test/pick-option";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -66,7 +67,7 @@ describe("Usage pane", () => {
     });
     renderWithApp(<UsageSection />);
     await screen.findByText("6,000");
-    fireEvent.click(screen.getByRole("radio", { name: "By tool" }));
+    pickOption("Group by", "By tool");
     const table = await screen.findByRole("table", { name: "Usage by tool" });
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(4);
@@ -88,7 +89,8 @@ describe("Usage pane", () => {
     const calls = stubBackend({ "GET /api/usage": DATA });
     renderWithApp(<UsageSection />);
     await screen.findByText("6,000");
-    fireEvent.click(screen.getByRole("radio", { name: "30 days" }));
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    pickOption("Period", "30 days");
     await waitFor(() => expect(calls.filter((call) => call.key === "GET /api/usage")).toHaveLength(3)); // bulan berjalan + 7 hari + 30 hari
   });
 

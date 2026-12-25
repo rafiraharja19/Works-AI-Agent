@@ -6,6 +6,7 @@ import steer_inbox
 from stream_runtime import run_in_executor_with_context
 import calc_model
 import coding_rules
+import response_profile
 import terse_style
 import style_stats
 import calc_tool
@@ -23,7 +24,7 @@ import side_proposals
 import work_mode
 import json
 import logging
-from account_memory import AccountMemory, enabled as account_memory_enabled, preferences_block_for
+from account_memory import AccountMemory, drop_answer_length, enabled as account_memory_enabled, preferences_block_for
 from app_logging import _log_exception_frames
 import provider_router
 from store import audit, auto_continue as auto_continue_store, db
@@ -97,6 +98,8 @@ from capability_repair import (
 from response_telemetry import MAX_MODEL_SWITCHES, ResponseTelemetry
 from rollout import COHORT_LEGACY, begin_request as begin_rollout_request
 from router import classify_message
+from chat_pipeline import auto_compact, engine_turn
+from store import engine_sessions
 from schemas import FileContext, ImageArtifact
 from secret_redaction import redact_secrets
 from storage_utils import upload_ai_generated_image
@@ -231,7 +234,7 @@ def _maybe_schedule_auto_continue(
             return None
 
         raw_resume_state = checkpoint_sink.get("resume_state")
-        raw_tainted = run_context.tainted_by()
+        raw_tainted = run_context.turn_taint()
         if not raw_tainted and isinstance(raw_resume_state, dict):
             raw_tainted = raw_resume_state.get("tainted_by")
         tainted_by = raw_tainted.strip()[:80] if isinstance(raw_tainted, str) and raw_tainted.strip() else None
@@ -487,7 +490,16 @@ async def _stream_chat_response(
             }
         )
         # Kebiasaan ringkas terpelajar (Phase 145); incognito tidak membaca riwayat apa pun.
-        prefers_brief = False if incognito else await asyncio.to_thread(prefers_brief_for_user)
+        # 31c.4: ``policy.style`` sudah memuat Bot > Team > "Answer length"; permintaan di pesan ini menang.
+        account_length = None if incognito else await asyncio.to_thread(response_profile.account_length)
+        style_setting = policy.style if policy is not None else response_profile.resolve_answer_style(account_length=account_length)
+        answer_style = response_profile.resolve_answer_style(message, bot_style=style_setting)
+        if answer_style == "short":
+            prefers_brief = True
+        elif answer_style == "detailed" or account_length or incognito:
+            prefers_brief = False
+        else:
+            prefers_brief = await asyncio.to_thread(prefers_brief_for_user)
         route = classify_message(
             message=message,
             has_file=bool(file_refs),
@@ -495,7 +507,12 @@ async def _stream_chat_response(
             prefers_brief=prefers_brief,
         )
         edit_sources: list = []
-        if route.task_kind in ("TEXT", "IMAGE_GEN") and not side_chat_mode:
+        # 37.2: percakapan bermesin tidak pernah jatuh ke loop Works; incognito dan side chat tetap loop Works.
+        engine_id = None if (incognito or side_chat_mode) else conversation.get("engine_id")
+        if engine_id:
+            engine_turn.check_turn(has_files=bool(file_refs or upload_candidates))
+            route = engine_turn.route_for(route, engine_id, conversation.get("engine_model"))
+        if route.task_kind in ("TEXT", "IMAGE_GEN") and not side_chat_mode and not engine_id:
             # 15.2-f: permintaan mengubah gambar (lampiran atau gambar buatan sebelumnya) masuk jalur IMAGE_GEN sebagai edit.
             edit_sources = await asyncio.to_thread(image_edit.resolve_sources, message, upload_candidates, conversation["id"])
             if edit_sources and route.task_kind != "IMAGE_GEN":
@@ -503,7 +520,7 @@ async def _stream_chat_response(
         if route.task_kind == "TTS":  # kata kunci TTS ("bacakan") tidak punya jalur sendiri: giliran ini teks biasa, jadi /model dan peran tetap berlaku (21.7-8, AB-03-17)
             route = dataclasses.replace(route, task_kind="TEXT")
         primary_role_model = None
-        if route.task_kind == "TEXT":
+        if route.task_kind == "TEXT" and not engine_id:
             turn_has_image = provider_router.turn_has_image(file_refs)
             primary_role_model = await asyncio.to_thread(provider_router.primary_role_model, turn_has_image)
             # 15.3-d: model pilihan pengguna untuk percakapan ini (/model) menang atas rute dan peran.
@@ -540,21 +557,32 @@ async def _stream_chat_response(
             history = await asyncio.to_thread(get_recent_messages, conversation_id=conversation["id"], limit=FETCH_TURNS)
         telemetry.record_tree(mode=tree_mode_enabled(), operation=tree_operation, path_len=len(history or []))
         side_proposals.taint_from_history(history)  # D-12: kartu bersumber web -> giliran tercemar (gerbang learning.untrusted_source)
-        summary = None if side_chat_mode else conversation.get("running_summary")
-        if summary and tree_mode_enabled() and conversation.get("summary_leaf_id"):
-            path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
-            if str(conversation.get("summary_leaf_id")) not in path_ids:
-                summary = None
-        if summary and conversation.get("compact_upto"):
-            # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
-            history = compaction.visible_history(history, conversation["compact_upto"], conversation.get("summary_upto"))
-        context = await asyncio.to_thread(build_context,
-            current_message=message,
-            history=history,
-            current_intent=route.intent,
-            summary=summary,
-            models=[m for m in (route.model, *route.fallback_models, primary_role_model) if m],
-        )
+        def _turn_context() -> tuple:
+            summary = None if side_chat_mode else conversation.get("running_summary")
+            if summary and tree_mode_enabled() and conversation.get("summary_leaf_id"):
+                path_ids = {str(turn.get("id")) for turn in (full_path or history or []) if isinstance(turn, dict)}
+                if str(conversation.get("summary_leaf_id")) not in path_ids:
+                    summary = None
+            turns = history
+            if summary and conversation.get("compact_upto"):
+                # 15.3-c: pesan yang sudah terangkum lewat /compact tidak dikirim lagi sebagai riwayat (hanya bila ringkasannya ikut dipakai).
+                turns = compaction.visible_history(history, conversation["compact_upto"], conversation.get("summary_upto"))
+            return turns, summary, build_context(
+                current_message=message, history=turns, current_intent=route.intent, summary=summary, models=models,
+            )
+
+        models = [m for m in (route.model, *route.fallback_models, primary_role_model) if m]
+        turns, summary, context = await asyncio.to_thread(_turn_context)
+        # 31c.2: paling banyak sekali per giliran. Incognito/side chat tidak menulis; mesin CLI mengurus konteksnya sendiri.
+        if not (incognito or side_chat_mode or engine_id) and context.history_budget is not None:
+            compaction_frame = await auto_compact.run(
+                conversation, turns, sent=len(context.recent_history), summary=summary, models=models,
+                save_fn=save_conversation_summary, generate_fn=generate_summary_text,
+            )
+            if compaction_frame:
+                yield _sse(compaction_frame)
+                turns, summary, context = await asyncio.to_thread(_turn_context)
+        history = turns
         telemetry.record_context(context)
 
         stages = ["routing", "context"]
@@ -576,15 +604,17 @@ async def _stream_chat_response(
         )
         # Memori akun: True hanya bila blok preferensi benar-benar disuntikkan ke prompt jawaban ini.
         account_preferences_text = "" if incognito else await asyncio.to_thread(preferences_block_for)
+        if account_length and response_profile.resolve_answer_style(account_length=account_length) != style_setting:
+            account_preferences_text = drop_answer_length(account_preferences_text)  # ditimpa Bot/Team
         recent_text = " ".join(str((turn or {}).get("text") or (turn or {}).get("content") or "") for turn in list(history or [])[-2:])
-        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text, bot_policy=policy)
+        caps = await asyncio.to_thread(capabilities.gather, message, not incognito, recent_text, bot_policy=policy, models=models)
         cur_ctx = run_context.current()
         if (effective_conv_id and cur_ctx.conversation_id != effective_conv_id) or cur_ctx.is_side_chat != side_chat_mode or cur_ctx.side_chat_id != side_chat_id:
             run_context.set_current(dataclasses.replace(cur_ctx, conversation_id=effective_conv_id or cur_ctx.conversation_id, side_chat_id=side_chat_id, is_side_chat=side_chat_mode))
         plan_active = bool(effective_conv_id) and plan_mode.is_active(effective_conv_id)
         memory_used = bool(account_preferences_text.strip())
         rules_applied = bool(caps.local_tools)
-        terse_text = "" if incognito else await asyncio.to_thread(terse_style.block_for_turn, message)
+        terse_text = "" if incognito or answer_style != "short" else await asyncio.to_thread(terse_style.block_for_turn, message)
         await asyncio.to_thread(style_stats.note_turn, terse_text=terse_text, rules_applied=rules_applied)  # 25.7: level gaya untuk usage_call_style
         try:
             bot_prompt_ctx = await asyncio.to_thread(
@@ -595,7 +625,27 @@ async def _stream_chat_response(
             )
         except ValueError as exc:
             raise HTTPException(status_code=403, detail={"code": "bot_memory_forbidden", "message": str(exc)}) from None
+        # 31c.3: daftar tool dasar disusun sebelum prompt supaya tabel "tool untuk tugas" hanya menyebut yang ditawarkan.
+        base_tools = [
+            PERSONAL_REMINDERS_TOOL,
+            WEB_SEARCH_TOOL,
+            CALCULATOR_TOOL,
+        ]
+        if not incognito:
+            base_tools.append(ASK_USER_QUESTION_TOOL)
+            base_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
+            if stored_files:
+                base_tools.append(OPEN_FILE_TOOL)
+        if side_chat_mode and side_chat_id and not incognito:
+            base_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
+
+        def _allowed_tools(tools):
+            if plan_active:
+                tools = plan_mode.filter_tools(tools, effective_conv_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
+            return tools if policy is None else bot_policy_mod.filter_tool_objects(tools, policy)
+
         prompt = build_prompt(
+            tool_names=[d.name for tool in _allowed_tools(base_tools) for d in tool.function_declarations or []],
             message=message,
             route=route,
             context=context,
@@ -606,15 +656,17 @@ async def _stream_chat_response(
             web_search_available=web_search_configured(),
             coding_rules_text=coding_rules.block() if rules_applied else "",
             terse_text=terse_text,
+            answer_style=style_setting,
             bot_context=bot_prompt_ctx,
             global_memory_text=caps.memory_block,
+            persona_text=caps.persona_block,
+            about_text=caps.about_block,
+            project_text=caps.project_block,
         )
         if policy is not None and policy.bot_id:
             interview = await asyncio.to_thread(bot_kickoff.prompt_block, policy.bot_id, run_context.current().conversation_id)
             if interview:
                 prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + interview)
-        if caps.personal_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.personal_block)
         if status_conversation_id:
             goal_block = await asyncio.to_thread(goals.begin_turn, status_conversation_id)
             goal_frame = await asyncio.to_thread(goals.frame, status_conversation_id) if goal_block else None
@@ -636,8 +688,6 @@ async def _stream_chat_response(
         if caps.local_tools:
             # Fase 21 (kepatuhan): aturan eksekusi tetap + perintah per giliran saat pesan berupa konfirmasi/perintah pendek.
             prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + execution_discipline.instruction(message))
-        if caps.project_block:
-            prompt = dataclasses.replace(prompt, system_instruction=prompt.system_instruction + chr(10) * 2 + caps.project_block)
         if caps.memory_tools and run_context.current_origin() == run_context.ORIGIN_OWNER:
             guidance = await asyncio.to_thread(learning.prompt_guidance)  # 21.5 (A7): hanya mode agresif
             if guidance:
@@ -738,7 +788,7 @@ async def _stream_chat_response(
                     logger.warning(f"simpan otomatis dilewati: {type(exc).__name__}")
 
         response_outline = None
-        if (outline_enabled() and rollout_cohort != COHORT_LEGACY and route.task_kind != "IMAGE_GEN"
+        if (outline_enabled() and rollout_cohort != COHORT_LEGACY and route.task_kind != "IMAGE_GEN" and not engine_id
                 and not (file_resolution is not None and file_resolution.needs_clarification)):
             response_outline = validate_outline(getattr(prompt, "response_outline", None))
         if response_outline is not None:
@@ -759,7 +809,17 @@ async def _stream_chat_response(
             images_private=incognito,
         )
 
-        if route.task_kind == "IMAGE_GEN":
+        engine_usage: dict = {}
+        if engine_id:
+            async with aclosing(engine_turn.stream(
+                engine_id, conversation.get("engine_model"), conversation["id"], message, finalizer, engine_usage,
+            )) as engine_frames:
+                async for frame in engine_frames:
+                    yield _sse(frame)
+            leftover_steer = steer_inbox.clear(conversation["id"])
+            if leftover_steer:
+                yield _sse({"type": "steer_unused", "items": leftover_steer})
+        elif route.task_kind == "IMAGE_GEN":
             try:
                 image_bytes = await asyncio.to_thread(generate_image, message, telemetry=telemetry, **({"source_images": edit_sources} if edit_sources else {}))
             except ImageGenerationError as exc:
@@ -800,18 +860,7 @@ async def _stream_chat_response(
                 "file": {"files": len(file_refs), "resolution": file_resolution.status},
             })
         else:
-            agentic_tools = [
-                PERSONAL_REMINDERS_TOOL,
-                WEB_SEARCH_TOOL,
-                CALCULATOR_TOOL,
-            ]
-            if not incognito:
-                agentic_tools.append(ASK_USER_QUESTION_TOOL)
-                agentic_tools.extend(caps.tools())  # memori, skill, file/shell lokal (persetujuan), server MCP
-                if stored_files:
-                    agentic_tools.append(OPEN_FILE_TOOL)
-            if side_chat_mode and side_chat_id and not incognito:
-                agentic_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
+            agentic_tools = list(base_tools)
             if calc_tool_mode:
                 agentic_tools.append(calc_tool.CALC_TOOL)  # Calc v2: rumus interaktif lewat function call
             if artifact_tools_enabled() and prompt.response_plan is not None:
@@ -819,11 +868,9 @@ async def _stream_chat_response(
                 render_tool = render_tool_for(render_tool_kinds(prompt.response_plan, message))
                 if render_tool is not None:
                     agentic_tools.append(render_tool)
-            if plan_active:
-                agentic_tools = plan_mode.filter_tools(agentic_tools, effective_conv_id) + [tools_plan.PLAN_TOOL]  # Plan: tool berefek samping tidak ditawarkan; kartu Rencana (18.3)
+            agentic_tools = _allowed_tools(agentic_tools)
             readonly_tools = [WEB_SEARCH_TOOL, CALCULATOR_TOOL] + ([calc_tool.CALC_TOOL] if calc_tool_mode else [])
             if policy is not None:
-                agentic_tools = bot_policy_mod.filter_tool_objects(agentic_tools, policy)
                 readonly_tools = bot_policy_mod.filter_tool_objects(readonly_tools, policy)
             force_calc = calc_tool_mode and calc_tool.should_force(message, route)
 
@@ -1074,7 +1121,7 @@ async def _stream_chat_response(
         if route.task_kind != "IMAGE_GEN":
             for segment_event in finalizer.iter_empty_notice():
                 yield _sse(segment_event)
-        final_events, finalized = finalizer.finalize(allow_action_artifact=route.task_kind != "IMAGE_GEN" and not side_chat_mode)
+        final_events, finalized = finalizer.finalize(allow_action_artifact=route.task_kind != "IMAGE_GEN" and not side_chat_mode and not engine_id)
         for segment_event in final_events:
             yield _sse(segment_event)
         clean_message = finalized.content
@@ -1095,6 +1142,8 @@ async def _stream_chat_response(
         save_failed = False
         turn_usage = _message_usage(telemetry, route.model)  # R4a: angka yang sama dipersist dan dikirim di frame penutup
         actual_model = turn_usage.pop("actual_model", None) or route.model
+        if engine_id:
+            turn_usage.update(engine_usage, cost_usd=None)  # langganan CLI: biaya tidak diketahui Works
 
         # Konten (teks + artifact) sudah sukses dikirim ke klien di atas.
         # Kegagalan menyimpan ke database di titik ini TIDAK BOLEH ditampilkan
@@ -1151,6 +1200,8 @@ async def _stream_chat_response(
                 await asyncio.to_thread(touch_conversation, conversation["id"])
                 assistant_message_id = assistant_message["id"]
                 assistant_created_at = assistant_message.get("created_at")
+                if engine_id:
+                    await asyncio.to_thread(engine_sessions.mark_seen, conversation["id"], engine_id, assistant_message_id)
                 schedule_summary_refresh(
                     conversation,
                     fetch_fn=lambda cid, limit: get_recent_messages(conversation_id=cid, limit=limit),

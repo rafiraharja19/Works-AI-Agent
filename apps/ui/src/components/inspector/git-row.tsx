@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { RailRow } from "@/components/inspector/session-rail";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuItemText, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { ApiError, apiJson } from "@/lib/api";
+import { ApiError, apiJson, grantFolder } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/provider-logo";
@@ -57,7 +57,7 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
     onError: (e) => setError(e instanceof ApiError && e.code === "git_dirty" ? DIRTY_TEXT : e instanceof Error ? e.message : "Could not switch branch."),
   });
   const switchWorktree = useMutation({
-    mutationFn: (path: string) => apiJson(`${base}/work-folder`, { method: "PUT", json: { path } }),
+    mutationFn: (path: string) => grantFolder({ kind: "work", path, conversationId }),
     onSuccess: async () => {
       setOpen(false);
       await refresh();
@@ -146,7 +146,7 @@ export function GitRow({ conversationId, pending, folder }: { conversationId: st
       {pr?.github === "not_connected" ? (
         <RailRow>
           <BrandLogo name="github" size="sm" />
-          <UnstyledButton type="button" className="rounded-control text-caption text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/skills-tools", search: { tab: "catalog", item: pr.catalog_id } })}>
+          <UnstyledButton type="button" className="rounded-control text-caption text-accent-link outline-none hover:underline" onClick={() => void navigate({ to: "/skills-tools/catalog/$item", params: { item: pr.catalog_id } })}>
             Connect GitHub
           </UnstyledButton>
         </RailRow>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { openFileInTab } from "@/lib/file-preview";
 import { isRemoteBrowser } from "@/lib/api";
 import { useChatStore } from "@/lib/chat-store";
 import { notify } from "@/lib/notify";
@@ -299,14 +300,7 @@ export function NewTabMenu({
     try {
       const picked = await pickFile("all");
       if (picked) {
-        actions.openTab(
-          {
-            kind: "file-preview",
-            filePath: picked,
-            title: baseFileName(picked),
-          },
-          { groupId },
-        );
+        openFileInTab(picked, { groupId });
         closeMenu();
       }
     } catch {
@@ -334,7 +328,7 @@ export function NewTabMenu({
           badgeTone: "neutral",
           iconProps: { kind: "file-preview", filePath, title: name },
           run: () => {
-            actions.openTab({ kind: "file-preview", filePath, title: name }, { groupId });
+            openFileInTab(filePath, { groupId });
             closeMenu();
           },
         });
@@ -377,14 +371,7 @@ export function NewTabMenu({
           badgeTone: "neutral",
           iconProps: { kind: "file-preview", filePath: detectedFile, title: fileName },
           run: () => {
-            actions.openTab(
-              {
-                kind: "file-preview",
-                filePath: detectedFile,
-                title: fileName,
-              },
-              { groupId },
-            );
+            openFileInTab(detectedFile, { groupId });
             closeMenu();
           },
         });

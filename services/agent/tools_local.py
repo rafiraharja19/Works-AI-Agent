@@ -22,6 +22,7 @@ import shutil
 import stat
 import time
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -302,7 +303,7 @@ CLEANUP_TEMP_FILES = FunctionDeclaration(
 )
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, CLEANUP_TEMP_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC}
 
 
 def local_tools_available() -> bool:
@@ -318,7 +319,8 @@ def main_local_tools_available() -> bool:
     return local_tools_available() or permissions_module.outside_enabled()
 
 
-def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> None:
+def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] = None, actor: str = "agent") -> bool:
+    """False bila baris audit gagal ditulis; pemanggil Full access membatalkan aksinya (keputusan 9)."""
     context = run_context.current()
     try:
         audit.record(tool, TIERS[tool], decision, summary=summary, detail=detail, channel=context.channel, task_id=context.task_id, conversation_id=context.conversation_id, actor=actor)
@@ -326,6 +328,8 @@ def audit_event(tool: str, decision: str, summary: str, detail: Optional[dict] =
         import logging
 
         logging.getLogger(__name__).warning("gagal menulis audit_log untuk %s", tool)
+        return False
+    return True
 
 
 def _error(code: str, message: str) -> dict[str, Any]:
@@ -382,6 +386,7 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 
 OUTSIDE_TOOLS = ("list_dir", "read_file", "search_files", "view_image", "write_file", "edit", "apply_patch")
 OUTSIDE_WRITE_TOOLS = ("write_file", "edit", "apply_patch")
+OUTSIDE_ACTIONS = {"list_dir": "List the folder", "read_file": "Read the file", "search_files": "Search in", "view_image": "View the image", "write_file": "Write the file", "edit": "Edit the file", "apply_patch": "Change the files"}
 
 
 def _paths_of(name: str, args: dict[str, Any]) -> list[str]:
@@ -389,6 +394,16 @@ def _paths_of(name: str, args: dict[str, Any]) -> list[str]:
         changes = args.get("changes")
         return [str(item.get("path") or "") for item in changes if isinstance(item, dict)] if isinstance(changes, list) else []
     return [str(args.get("path") or "")]
+
+
+def _too_many_outside(tool: str, args: dict[str, Any]) -> Optional[dict]:
+    """Kartu yang jalur luarnya tidak muat di dialog tidak pernah bisa disetujui: tolak sebelum dibuat supaya model membagi tindakannya."""
+    import folder_gate
+
+    info = folder_gate.card_info({"tool": tool, "args": args}, run_context.current().conversation_id)  # hitungan yang sama dengan dialog
+    if info is None or len(info["outside"]) <= folder_gate.MAX_OUTSIDE_SHOWN:
+        return None
+    return _error("too_many_outside_paths", f"At most {folder_gate.MAX_OUTSIDE_SHOWN} paths outside your allowed folders per action. Split it into smaller actions.")
 
 
 def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
@@ -406,13 +421,14 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
         except PermissionDenied as inner:  # salah satu jalur terlarang: seluruh panggilan ditolak
             audit_event(name, "blocked", str(inner), {"path": item[:200]})
             return _error("permission_denied", str(inner))
-    action = {"list_dir": "List the folder", "read_file": "Read the file", "search_files": "Search in", "view_image": "View the image", "write_file": "Write the file", "edit": "Edit the file", "apply_patch": "Change the files"}[name]
+    action = OUTSIDE_ACTIONS[name]
     shown = outside or [exc.path]
     summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
-    preview = "These paths are not in an allowed folder:\n" + "\n".join(shown[:10]) + f"\n\nTool: {name}\n{_preview(str(args))}"
+    preview = "These paths are not in an allowed folder:\n" + "\n".join(shown) + f"\n\nTool: {name}\n{_preview(str(args))}"
     grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
     access = "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read"
-    return request_approval("outside_access", {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}, summary, preview)
+    card = {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}
+    return _too_many_outside("outside_access", card) or request_approval("outside_access", card, summary, preview)
 
 
 def _run_outside(args: dict[str, Any]) -> dict[str, Any]:
@@ -501,6 +517,7 @@ def _read_file(args: dict) -> dict:
     }
     if next_offset is not None:
         result["next_offset"] = next_offset
+    untrusted.mark_if_downloaded(path)
     audit_event("read_file", "allowed", f"read {path.name}", {"bytes": len(data), "lines": [offset, end_line]})
     return untrusted.mark(result, f"file:{path}")
 
@@ -573,6 +590,8 @@ def _search_files(args: dict) -> dict:
                 break
         if truncated:
             break
+    for found in {hit["path"] for hit in results if hit["match"] == "content"}:
+        untrusted.mark_if_downloaded(found)
     audit_event("search_files", "allowed", f"search {root.name}", {"results": len(results), "scanned": scanned, "query_chars": len(query), "scope": scope})
     return untrusted.mark(
         {"path": str(root), "results": results, "truncated": truncated, "scanned_files": scanned, "skipped_large": skipped_large},
@@ -692,6 +711,58 @@ def _card_only(channel: str, tool: str) -> bool:
     return channel == "whatsapp" and TIERS.get(tool) == TIER_EXEC
 
 
+# Keputusan 2 (ADR 31d): giliran yang sudah membaca isi luar tidak boleh menjalankan perintah atau mengirim data keluar tanpa kartu.
+# ``browser_manage`` ikut: ``allow_site`` dan ``set_mode`` melonggarkan batas browser secara permanen.
+_TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "coding_agent", "vault_fill", "browser_manage"})
+# Keputusan pemilik: aksi ``browser_manage`` yang menambah kemampuan menetap (situs, profil, menyalakan) selalu berkartu, sama seperti menghubungkan server MCP baru.
+_LASTING_BROWSER_ACTIONS = frozenset({"allow_site", "enable", "set_mode"})
+
+
+def _full_access_refusal(tool: str, args: dict, taint: Optional[str]) -> Optional[str]:
+    """Alasan aksi ini ditolak di Full access, atau None bila boleh jalan. ``taint``: isi luar menurut pemanggil (dipakai juga mesin CLI)."""
+    if tool == "outside_access" or (tool == "move_files" and approval_policy.touches_outside(args)):
+        return "It touches a path outside your allowed folders. Full access never goes outside them."
+    if tool == "tool_gate" or tool_hooks.forced():
+        return "A hook asks for confirmation, and Full access has no approval cards."
+    if taint and (
+        tool in _TAINT_BLOCKED_TOOLS
+        or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))
+        or (tool == "schedule_manage" and args.get("action") != "pause")  # run_now menjalankan job dengan giliran bersih; resume dan delete sama permanennya
+    ):
+        return (
+            f"This turn has read untrusted outside content ({taint}), so commands, sending data out, and browser permission or schedule changes are refused until the turn ends. "
+            "Other work can continue. The owner can send a new message to do this step."
+        )
+    return None
+
+
+def tainted_code_refusal(tool: str, name: str) -> Optional[dict]:
+    """Tool buatan dan skrip skill tidak lewat ``request_approval``: di giliran Full access yang tercemar, yang punya jaringan atau bisa menulis ditolak (31d.1).
+
+    Pemanggil hanya memanggil ini bila sandbox-nya TIDAK terbukti hanya-baca dan tanpa jaringan."""
+    import work_mode
+
+    taint = run_context.turn_taint()
+    if not taint or not work_mode.full_access_active():
+        return None
+    reason = f"This turn has read untrusted outside content ({taint}), so code with network or write access is refused until the turn ends."
+    audit_event(tool, "blocked", reason, {"source": "full_access", "tainted_by": taint, "name": name, "channel": run_context.current().channel})
+    return _error("denied_in_full_access", f"Refused: {reason} The owner can send a new message to do this step. Tell the owner why this step did not run.")
+
+
+def _run_full_access(tool: str, args: dict, summary: str) -> dict:
+    context = run_context.current()
+    tainted = run_context.turn_taint()
+    refusal = _full_access_refusal(tool, args, tainted)
+    detail = {"source": "full_access", "mode": "full_access", "tainted_by": tainted, **_audit_args(args)}
+    if refusal:
+        audit_event(tool, "blocked", refusal, {**detail, "channel": context.channel})
+        return _error("denied_in_full_access", f"Refused: {refusal} Tell the owner why this step did not run.")
+    if not audit_event(tool, "approved", summary, detail, actor="system"):  # tanpa kartu, audit satu-satunya jejak
+        return _error("audit_unavailable", "Refused: the audit log could not be written, so nothing was run.")
+    return _mark_auto(_execute_approved(tool, args), "full_access")
+
+
 def _args_sha(tool: Any, args: Any) -> str:
     """Sidik tool + argumen pada saat kartu dibuat (26.1). Dinormalkan lewat JSON karena state jeda disimpan sebagai JSON."""
     # shortcut: sidik tanpa kunci; tidak menahan penulis works.db yang menghitung ulang. Pakai HMAC bila ada kunci di luar DB.
@@ -699,8 +770,22 @@ def _args_sha(tool: Any, args: Any) -> str:
     return hashlib.sha256(json.dumps(plain, sort_keys=True).encode("ascii")).hexdigest()
 
 
-def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
-    """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
+@dataclass(frozen=True)
+class Gate:
+    """Keputusan ``gate_request``. ``action``: ``run`` / ``deny`` / ``ask`` / ``full_access``; pemanggil menulis ``audit`` lalu bertindak."""
+
+    action: str
+    source: str = ""  # bot_policy / policy / blocklist / rule / session / smart / mode_auto / envelope / card / full_access
+    reason: str = ""
+    audit: Optional[tuple] = None  # (decision, summary, detail, actor) untuk ``audit_event``
+    error: Optional[dict] = None  # hasil tool bila ``deny``
+
+
+def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, taint: Optional[Callable[[], Optional[str]]] = None) -> Gate:
+    """Satu rangkaian gerbang untuk tool Works dan mesin CLI: HANYA memutuskan, tidak mengeksekusi dan tidak menulis audit.
+
+    ``rollback=False`` (mesin CLI menulis sendiri, tanpa salinan Roll back): tulis berkas tidak pernah jalan otomatis.
+    ``taint``: pembaca isi luar milik pemanggil (mesin CLI, lihat ``cli_engine.permissions.make_handler``)."""
     import bot_policy
 
     context = run_context.current()
@@ -708,66 +793,79 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
     if policy is not None:
         denied = bot_policy.check_tool_dispatch(tool, args, policy)
         if denied is not None:
-            audit_event(tool, "blocked", "bot_policy", {"channel": context.channel, "bot_id": policy.bot_id})
-            return denied
+            return Gate("deny", "bot_policy", "bot_policy", ("blocked", "bot_policy", {"channel": context.channel, "bot_id": policy.bot_id}), denied)
     decision = decide(TIERS[tool], context.channel)
     if decision.action == ACTION_DENY and context.channel == "telegram" and approval_policy.is_browser_call(tool, args) and browser_control.telegram_allowed():
         decision = permissions_module.Decision(ACTION_ASK, "Browser harian dari Telegram: setiap aksi tetap lewat kartu.")  # keputusan pemilik 2026-10-29 (19.10b)
     if decision.action == ACTION_DENY:
-        audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
-        return _error("denied_by_policy", decision.reason)
+        return Gate("deny", "policy", decision.reason, ("blocked", decision.reason, {"channel": context.channel}), _error("denied_by_policy", decision.reason))
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: menjalankan atau menolak; satu-satunya kartu ada di bawah
+        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args, (taint or run_context.turn_taint)()):
+            return Gate("full_access", "full_access")
+        verdict = approval_policy.Verdict("ask")
     if _card_only(context.channel, tool) and verdict.kind in ("allow", "session"):  # 21.9-1 (R-01): tool exec dari WhatsApp selalu kartu; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     if tool_hooks.forced() and verdict.kind in ("allow", "session"):  # hook meminta kartu (15.5-h): hanya memperketat; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
-    tainted = run_context.tainted_by() if not approval_policy.is_browser_call(tool, args) else None  # aksi browser punya gerbang per situs sendiri (10.2-10.3)
+    tainted = run_context.strong_taint((taint or run_context.turn_taint)()) if not approval_policy.is_browser_call(tool, args) else None  # aksi browser punya gerbang per situs sendiri (10.2-10.3)
     if tainted and verdict.kind in ("allow", "session"):  # giliran tercemar konten web/browser (10.1): aturan izinkan dan izin sesi tidak berlaku; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     subagent = bool(getattr(context, "subagent", False))
     if subagent and verdict.kind in ("allow", "session"):  # AB-06-01: subagent hanya mengusulkan; izin sesi/aturan milik induk tidak berlaku (kontrak subagents.py)
         verdict = approval_policy.Verdict("ask")
     if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
-        audit_event(tool, "blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel})
-        return _error("blocked_by_policy", f"Permanently blocked by the security policy: {verdict.reason}. This command will not run, whatever you approve.")
+        return Gate("deny", "blocklist", verdict.reason, ("blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel}),
+                    _error("blocked_by_policy", f"Permanently blocked by the security policy: {verdict.reason}. This command will not run, whatever you approve."))
     if verdict.kind == "deny":
-        audit_event(tool, "blocked", verdict.reason, {"rule_id": verdict.rule_id})
-        return {**_error("denied_by_rule", f"Denied by a user rule ({verdict.reason}). Do not try again unless asked; explain the alternatives."), "rule_id": verdict.rule_id}
+        error = {**_error("denied_by_rule", f"Denied by a user rule ({verdict.reason}). Do not try again unless asked; explain the alternatives."), "rule_id": verdict.rule_id}
+        return Gate("deny", "rule", verdict.reason, ("blocked", verdict.reason, {"rule_id": verdict.rule_id}), error)
     if verdict.kind in ("allow", "session"):  # diizinkan aturan atau izin sesi: jalan tanpa kartu, tetap tercatat
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
-        audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
-        return _execute_approved(tool, args)
+        source = "rule" if verdict.kind == "allow" else "session"
+        return Gate("run", source, verdict.reason, ("approved", summary, {"source": source, "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, "system"))
     if tool in smart_approval.SMART_TOOLS and not subagent and not tainted and not _card_only(context.channel, tool) and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
-            audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
-            return _execute_approved(tool, args)
+            return Gate("run", "smart", why, ("approved", summary, {"source": "smart", "via": why}, "system"))
     import auto_mode
 
-    if tool in auto_mode.AUTO_TOOLS and not subagent and not tainted:  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
+    if tool in auto_mode.AUTO_TOOLS and not subagent and not tainted and (rollback or tool not in auto_mode.FILE_TOOLS):  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
         passed, why = auto_mode.allows(tool, args, summary, conversation_id=context.conversation_id, channel=context.channel, hooks_forced=tool_hooks.forced())
         if passed:
-            audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
-            return _mark_auto(_execute_approved(tool, args), "mode_auto")
-    if policy is not None and policy.is_full_access and not subagent and not tainted and not _card_only(context.channel, tool) and not args.get("secrets") and not tool_hooks.forced():
-        # Full access eksplisit pemilik di desktop (31d + TB-10): blocklist/deny/protected/allowed_folders tetap sudah ditegakkan di atas dan di _execute_approved.
-        audit_event(tool, "approved", summary, {"source": "bot_full_access", "bot_id": policy.bot_id, "team_id": policy.team_id}, actor="system")
-        return _mark_auto(_execute_approved(tool, args), "bot_full_access")
+            return Gate("run", "mode_auto", why, ("approved", summary, {"source": "mode_auto", "via": why}, "system"))
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
-    if envelope is not None and not subagent and not tainted and tool in job_envelope.ENVELOPE_TOOLS:  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
+    if envelope is not None and not subagent and not tainted and tool in job_envelope.ENVELOPE_TOOLS and (rollback or tool not in auto_mode.FILE_TOOLS):  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
         passed, why = job_envelope.allows(tool, args, envelope, hooks_forced=tool_hooks.forced())
         if passed:
-            audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
-            return _mark_auto(_execute_approved(tool, args), "envelope")
-    audit_event(tool, "asked", summary, {**_audit_args(args), **({"tainted_by": tainted} if tainted else {})})
+            return Gate("run", "envelope", why, ("approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, "system"))
+    return Gate("ask", "card", verdict.reason, ("asked", summary, {**_audit_args(args), **({"tainted_by": tainted} if tainted else {})}))
+
+
+def build_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time(), "args_sha": _args_sha(tool, args)}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
-    return {"__approval__": approval}
+    return approval
+
+
+def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
+    """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
+    gate = gate_request(tool, args, summary)
+    if gate.action == "full_access":
+        return _run_full_access(tool, args, summary)
+    if gate.audit:
+        audit_event(tool, *gate.audit)
+    if gate.action == "deny":
+        return gate.error
+    if gate.action == "run":
+        result = _execute_approved(tool, args)
+        return _mark_auto(result, gate.source) if gate.source in ("mode_auto", "envelope") else result
+    return {"__approval__": build_approval(tool, args, summary, preview, diff)}
 
 
 # --- kartu persetujuan dan eksekusi setelah disetujui --------------------------------------------------------------
@@ -790,6 +888,7 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
     ]
     if tool == "outside_access":
         options[1]["description"] = "Allow this folder for this conversation until the app closes."
+    desktop_only = tool == "outside_access" or (tool == "move_files" and approval_policy.touches_outside(args))
     if approval_policy.is_browser_call(tool, args):  # browser (19.10a): izin sesi hanya per situs dan hanya di kartu yang memang boleh
         site = browser_control.grant_host_for(str(args.get("tool") or ""), args.get("arguments") or {})
         hide_session = not site
@@ -811,6 +910,8 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         "reason": approval_card.reason_for(approval.get("tier")),
         "expires_at": approval_card.expires_at(approval.get("asked_at"), approval_policy.timeout_seconds()),
     }
+    if desktop_only:
+        item["desktop_only"] = True  # paket B: disetujui hanya lewat dialog di komputer; kanal lain hanya bisa menolak
     tainted = run_context.tainted_by()
     if tainted:
         item["tainted_by"] = tainted  # UI menandai kartu dari giliran tercemar konten web (34.15)
@@ -1046,6 +1147,12 @@ def run_approval(approval: dict[str, Any], approved: bool, *, remember_for_sessi
     if approval.get("args_sha") != _args_sha(tool, args):  # 26.1: yang dijalankan harus persis yang tampil di kartu; tanpa sidik = tolak
         audit_event(tool, "blocked", "hook_changed_after_approval: arguments differ from the approval card", None, actor="system")
         return _error("hook_changed_after_approval", "The arguments changed after the approval card was created, so the action was not run. Ask again if it is still needed.")
+    import folder_gate
+
+    scope = "session" if remember_for_session and tool == "outside_access" else "once"
+    if not folder_gate.card_confirmed(approval.get("pending_id"), approval, run_context.current().conversation_id, scope, consume=True):
+        audit_event(tool, "blocked", "denied: not confirmed on this computer", None, actor="system")
+        return _error("desktop_confirmation_required", "This needs approval on the user's computer, so the action was not run.")
     audit_event(tool, "approved", approval.get("summary", ""), None, actor="user")
     if tool == "outside_access" and remember_for_session and isinstance(args.get("grant_dir"), str):  # folder itu untuk percakapan ini sampai aplikasi ditutup
         permissions_module.grant_session(run_context.current().conversation_id, args["grant_dir"], "readwrite" if args.get("access") == "readwrite" else "read")
@@ -1337,16 +1444,17 @@ def _prepare_move(args: dict) -> dict:
     if error or plan is None:
         return error or _error("invalid_arguments", "The plan is not valid.")
     total = sum(source.stat().st_size for source, _ in plan)
-    lines = [f"{source} -> {dest}" for source, dest in plan[:40]]
-    if len(plan) > 40:
-        lines.append(f"... and {len(plan) - 40} more")
+    listed = len(plan) if outside else 40  # ke luar folder: semua pemindahan harus terbaca di kartu
+    lines = [f"{source} -> {dest}" for source, dest in plan[:listed]]
+    if len(plan) > listed:
+        lines.append(f"... and {len(plan) - listed} more")
     notes = []
     if outside:
         notes.append(f"{len(outside)} path(s) are outside your allowed folders (approving this card allows ONLY this move).")
     notes.append("Each file is copied first so it can be restored by a rollback." if total <= MOVE_CHECKPOINT_MAX_BYTES else f"Total {total // (1024 * 1024)} MB: NO copy for rollback (too large).")
     summary = f"Move {len(plan)} file(s)" + (" (some outside your allowed folders)" if outside else "")
     clean = {"moves": [{"from": str(source), "to": str(dest)} for source, dest in plan]}  # kartu memakai jalur kanonik yang sudah diperiksa
-    return request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
+    return _too_many_outside("move_files", clean) or request_approval("move_files", clean, summary, "\n".join(notes) + "\n\n" + "\n".join(lines))
 
 
 def _do_move(args: dict) -> dict:
@@ -1805,6 +1913,7 @@ def _view_image(args: dict) -> dict:
         if path.stat().st_size > IMAGE_MAX_BYTES:
             return _error("too_large", f"The image is larger than {IMAGE_MAX_BYTES} bytes.")
         data = path.read_bytes()
+        untrusted.mark_if_downloaded(path)
         info = {"path": str(path)}
     else:
         import chat_files
@@ -1821,6 +1930,7 @@ def _view_image(args: dict) -> dict:
             data = chat_files.read_blob(row["storage_path"])
         except (OSError, ValueError):
             return _error("attachment_not_found", "The stored attachment could not be read.")
+        run_context.mark_external("attachment")
         info = {"attachment": row["id"], "name": row["name"]}
     mime = _sniff_image(data)
     if mime is None:

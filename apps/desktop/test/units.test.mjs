@@ -246,8 +246,9 @@ test("desktop:notify: argumen dibatasi daftar putih (kunci, kategori, rute)", ()
     { title: "a", body: "b", category: "response_done", route: "#/chat?c=a&x=javascript:1" },
     { title: "a", body: "b", category: "response_done", route: "#/settings" },
     { title: "a", body: "b", category: "response_done", route: 5 },
+    { title: "a", body: "b", category: "response_done", route: "#/tasks?tab=notifications" }, // alamat tab lama
   ]) assert.equal(normalizeNotifyRequest(bad), null, JSON.stringify(bad));
-  for (const route of ["#/inbox", "#/tasks?tab=notifications", "#/settings?section=notifications"]) {
+  for (const route of ["#/inbox", "#/settings?section=notifications"]) {
     assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "needs_approval", route }).route, route);
   }
 });
@@ -597,7 +598,7 @@ test("jendela: bilah judul bawaan Windows disembunyikan dan tombol jendela asli 
   assert.equal(dark.titleBarStyle, "hidden");
   assert.deepEqual(dark.titleBarOverlay, { color: "#0a0a0a", symbolColor: "#f0f0f0", height: 48 });
   const light = windowChrome("win32", "light");
-  assert.deepEqual(light.titleBarOverlay, { color: "#ffffff", symbolColor: "#000000", height: 48 });
+  assert.deepEqual(light.titleBarOverlay, { color: "#ffffff", symbolColor: "#0a0a0a", height: 48 });
 });
 
 test("jendela: platform lain tetap memakai bilah judul bawaan (Windows saja yang didukung)", () => {
@@ -975,7 +976,7 @@ test("jendela: overlay redup = campuran solid dengan hitam beralfa --overlay (te
   const css = readFileSync(new URL("../../ui/src/styles.css", import.meta.url), "utf8");
   const alphas = [...css.matchAll(/--overlay:\s*rgba\(0,\s*0,\s*0,\s*([\d.]+)\)/g)].map((m) => Number(m[1]));
   assert.deepEqual(alphas, [DIM_ALPHA.dark, DIM_ALPHA.light, DIM_ALPHA["tasku-light"]]); // urutan blok di berkas: dark, light, tasku-light
-  assert.deepEqual(titleBarOverlay("light", true), { color: "#999999", symbolColor: "#000000", height: 48 });
+  assert.deepEqual(titleBarOverlay("light", true), { color: "#999999", symbolColor: "#060606", height: 48 });
   assert.deepEqual(titleBarOverlay("dark", true), { color: "#030303", symbolColor: "#434343", height: 48 });
   assert.deepEqual(titleBarOverlay("dark", false), titleBarOverlay("dark"));
 });
@@ -1143,6 +1144,7 @@ test("system fonts IPC: preload dan main.mjs sinkron tanpa meneruskan argumen", 
   const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
   const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
   assert.match(preload, /listSystemFonts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("desktop:list-system-fonts"\)/);
+  assert.match(preload, /approveCard:\s*\(request\)\s*=>\s*ipcRenderer\.invoke\("desktop:approve-card", request\)/);
   assert.match(main, /ipcMain\.handle\("desktop:list-system-fonts",\s*async\s*\(event,\s*\.\.\.args\)/);
   assert.match(main, /validateListSystemFontsArgs\(args\)/);
 });

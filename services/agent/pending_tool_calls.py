@@ -136,6 +136,8 @@ def _copy_card_metadata(item: dict, question: dict) -> None:
     """Metadata kartu 14b.B2a yang ikut pulih saat dimuat ulang: ``kind``, teks pendek, ``detail`` dan ``diff`` utuh (N14b-1)."""
     if item.get("kind") in approval_card.KINDS:
         question["kind"] = item["kind"]
+    if item.get("desktop_only") is True:
+        question["desktop_only"] = True
     for key, limit in _CARD_TEXT_LIMITS + (("tainted_by", 200),):  # badge "untrusted" (34.15) bertahan setelah muat ulang
         if isinstance(item.get(key), str) and item[key].strip():
             question[key] = item[key].strip()[:limit]
@@ -198,8 +200,10 @@ def save_pending_tool_call(
     task_id = run_context.current().task_id
     if task_id and not state.get("task_id"):
         state = {**state, "task_id": task_id}  # resume memakai id tugas yang sama (21.7-7, AB-07-14)
-    tainted_by = run_context.tainted_by()
-    if tainted_by and not (isinstance(state.get("tainted_by"), str) and state["tainted_by"].strip()):
+    tainted_by = run_context.turn_taint()
+    held = state.get("tainted_by")
+    weak = not (isinstance(held, str) and held.strip()) or held.startswith(run_context.EXTERNAL_TAINT)  # nilai kuat tidak pernah ditimpa
+    if tainted_by and weak:
         state = {**state, "tainted_by": tainted_by}  # taint giliran (web/penyaring kanal) bertahan lewat jeda & resume (26b.9b S1)
     try:
         row = rpc.pending_tool_call_replace(

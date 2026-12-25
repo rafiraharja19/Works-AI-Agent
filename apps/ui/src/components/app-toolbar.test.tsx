@@ -81,22 +81,6 @@ describe("AppToolbar", () => {
     expect(screen.queryByRole("button", { name: "Toggle sidebar" })).toBeNull();
   });
 
-  it("title-fade only when titleFade is set (L7.4)", () => {
-    stubViewport(true);
-    const { rerender } = render(
-      <AppShellProvider>
-        <AppToolbar title="Chat A" bare status={<span>s</span>} />
-      </AppShellProvider>,
-    );
-    expect(screen.getByRole("heading", { name: "Chat A" }).className).not.toContain("title-fade");
-    rerender(
-      <AppShellProvider>
-        <AppToolbar title="Chat A" bare titleFade status={<span>s</span>} />
-      </AppShellProvider>,
-    );
-    expect(screen.getByRole("heading", { name: "Chat A" }).className).toContain("title-fade");
-  });
-
   it("toggle is wired to the shell: switches the docked sidebar expanded ↔ rail and persists it", () => {
     stubViewport(true);
     render(
@@ -181,7 +165,7 @@ describe("AppSidebar collapsed", () => {
 describe("every page uses the toolbar", () => {
   const read = (path: string) => readFileSync(new NodeURL(`../${path}`, import.meta.url), "utf8");
 
-  for (const file of ["routes/knowledge.tsx", "routes/tasks.tsx", "routes/pair.tsx", "components/inbox-page.tsx"]) {
+  for (const file of ["components/knowledge/skills-tools-list.tsx", "components/tasks/tasks-list.tsx", "routes/pair.tsx", "components/inbox-page.tsx"]) {
     it(`${file} renders AppToolbar and no second h1`, () => {
       const source = read(file);
       expect(source).toContain("<AppToolbar");
@@ -200,7 +184,8 @@ describe("every page uses the toolbar", () => {
     const files = import.meta.glob("/src/**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
     const offenders = Object.entries(files)
       // Settings is full-window (36.0a): no AppToolbar, its breadcrumb is the page heading.
-      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && !path.endsWith("/routes/settings.tsx") && /<h1[\s>]/.test(text))
+      // Memory, Skills & tools and Tasks pages give AppToolbar a trail (N-2), which replaces its h1, so they draw their own.
+      .filter(([path, text]) => !path.endsWith(".test.tsx") && !path.endsWith("/components/app-toolbar.tsx") && !path.endsWith("/routes/settings.tsx") && !/\/knowledge\/(memory-(detail-)?page|skills-tools-(shell|list))\.tsx$/.test(path) && !/\/tasks\/(tasks-list|task-detail-page)\.tsx$/.test(path) && /<h1[\s>]/.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
   });

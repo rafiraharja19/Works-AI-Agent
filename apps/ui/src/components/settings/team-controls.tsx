@@ -5,27 +5,36 @@ import { Plug } from "lucide-react";
 import { BrandLogo } from "@/components/provider-logo";
 import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
 import { PANE_SELECT } from "@/components/settings/pane-form";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { apiJson } from "@/lib/api";
-import { avatarStyle, formatStyleLabel, formatWorkModeLabel, getTeamInitials, type BotStyle, type BotWorkMode } from "@/lib/bot-teams-api";
+import { avatarStyle, formatStyleLabel, formatWorkModeLabel, getTeamInitials, WORK_MODE_RANK, type BotStyle, type BotWorkMode } from "@/lib/bot-teams-api";
 import type { SelectableModel } from "@/lib/model-command";
 import { cn } from "@/lib/utils";
 
 export const STYLE_OPTIONS = (["short", "balanced", "detailed"] as const).map((value: BotStyle) => ({ value, label: formatStyleLabel(value) }));
 
-/** Settings tidak menyalakan Full access; hanya menampilkannya bila sudah aktif agar bisa diturunkan. */
-const WORK_MODES: BotWorkMode[] = ["manual", "plan", "auto"];
+const WORK_MODES: BotWorkMode[] = ["manual", "plan", "auto", "full_access"];
 
-export function WorkModeControl({ value, onChange }: { value: BotWorkMode; onChange: (next: BotWorkMode) => void }) {
-  const modes = value === "full_access" ? [...WORK_MODES, value] : WORK_MODES;
+const WORK_MODE_HINTS: Record<BotWorkMode, string> = {
+  manual: "Every risky action asks you first",
+  plan: "Only researches and writes a plan",
+  auto: "Runs safe actions on its own",
+  full_access: "Never asks before acting",
+};
+
+/** `teamMode` (halaman Bot): mode di atas batas Team ditolak server, jadi tampil nonaktif. */
+export function WorkModeControl({ value, onChange, teamMode }: { value: BotWorkMode; onChange: (next: BotWorkMode) => void; teamMode?: BotWorkMode }) {
   return (
-    <SegmentedControl
-      variant="pane"
-      label="Permission mode"
+    <Select
+      aria-label="Permission mode"
+      className={PANE_SELECT}
       value={value}
-      options={modes.map((mode) => ({ value: mode, label: formatWorkModeLabel(mode) }))}
-      onChange={onChange}
+      options={WORK_MODES.map((mode) => {
+        const locked = teamMode !== undefined && WORK_MODE_RANK[mode] > WORK_MODE_RANK[teamMode];
+        return { value: mode, label: formatWorkModeLabel(mode), description: locked ? `Locked: team is ${formatWorkModeLabel(teamMode)}` : WORK_MODE_HINTS[mode], wrapDescription: true, disabled: locked };
+      })}
+      // Memilih ulang nilai sekarang tidak menyimpan: di Bot itu akan membuat timpaan palsu.
+      onValueChange={(next) => next !== value && onChange(next as BotWorkMode)}
     />
   );
 }

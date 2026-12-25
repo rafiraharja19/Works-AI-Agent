@@ -10,9 +10,10 @@ Invarian keamanan yang ditegakkan di lapisan store:
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 from store import bot_teams, db
 
@@ -32,8 +33,21 @@ STALE_AFTER_MAX_HOURS = 720
 
 DEFAULT_WHO_CAN_ASK: dict[str, Any] = {"mode": "owner_only", "allowlist": []}
 DEFAULT_NOTIFY_PREFS: dict[str, Any] = {}
-DEFAULT_LOOK_AROUND_CFG: dict[str, Any] = {"enabled": False}
-DEFAULT_UPKEEP_CFG: dict[str, Any] = {"enabled": False, "consecutive_failures": 0}
+NOTIFY_PREF_KEYS = ("muted", "needs_attention", "done", "failed")
+# 35.6c-2: ``LOOK_AROUND_SETTINGS`` diatur pemanggil; sisanya keadaan yang hanya ditulis ``bot_look_around``.
+LOOK_AROUND_SETTINGS = ("enabled", "frequency", "weekdays_only", "look_for")
+LOOK_AROUND_FREQUENCIES = ("daily_8", "twice_daily", "every_4h", "every_2h")
+LOOK_FOR_MAX_CHARS = 500
+DEFAULT_LOOK_AROUND_CFG: dict[str, Any] = {
+    "enabled": False, "frequency": "daily_8", "weekdays_only": True, "look_for": "", "enabled_at": None, "consecutive_failures": 0,
+    "last_run_at": None, "last_result": None, "last_error": None, "last_count": 0, "suggestions": [], "dismissed": [],
+}
+UPKEEP_SCHEDULES = ("weekly", "daily")
+# 35.6c-1: ``enabled``/``schedule`` diatur pemanggil; sisanya keadaan yang hanya ditulis ``bot_upkeep``.
+DEFAULT_UPKEEP_CFG: dict[str, Any] = {
+    "enabled": False, "schedule": "weekly", "consecutive_failures": 0, "last_run_at": None,
+    "last_result": None, "last_error": None, "last_changes": None, "last_version": None,
+}
 
 _BOT_JSON_OBJECT_FIELDS = ("avatar_meta", "who_can_ask", "notify_prefs", "look_around_cfg", "upkeep_cfg")
 _BOT_JSON_ARRAY_OVERRIDE_FIELDS = (
@@ -115,6 +129,10 @@ def _decode_bot(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     for key in _BOT_BOOL_FIELDS:
         if key in out and out[key] is not None:
             out[key] = bool(out[key])
+    if isinstance(out.get("upkeep_cfg"), dict):  # baris lama hanya punya enabled + consecutive_failures
+        out["upkeep_cfg"] = {**DEFAULT_UPKEEP_CFG, **out["upkeep_cfg"]}
+    if isinstance(out.get("look_around_cfg"), dict):  # baris lama hanya punya enabled
+        out["look_around_cfg"] = {**copy.deepcopy(DEFAULT_LOOK_AROUND_CFG), **out["look_around_cfg"]}
     return out
 
 
@@ -143,6 +161,13 @@ def _validate_bot_doc_content(value: Any, field: str = "content") -> str:
     if len(normalized) > BOT_DOC_MAX_CHARS:
         raise ValueError("bot_doc_too_long")
     return normalized
+
+
+def _validate_notify_prefs(value: Any) -> dict[str, bool]:
+    """Setelan notifikasi per Bot (35.7b): hanya kunci yang dikenal, semuanya boolean. Kunci yang tidak ada berarti bawaan."""
+    if not isinstance(value, dict) or any(key not in NOTIFY_PREF_KEYS or not isinstance(item, bool) for key, item in value.items()):
+        raise ValueError("invalid_notify_prefs")
+    return dict(value)
 
 
 def _validate_override_style(value: Any) -> Optional[str]:
@@ -204,6 +229,39 @@ def get_team_boss(team_id: str) -> Optional[dict[str, Any]]:
     return _decode_bot(
         db.row("SELECT * FROM bots WHERE team_id = ? AND is_boss = 1 AND archived = 0 LIMIT 1", (team_id,))
     )
+
+
+def _upkeep_settings(value: Any) -> dict[str, Any]:
+    """Ambil setelan yang boleh diatur pemanggil; kunci keadaan yang ikut terkirim diabaikan."""
+    clean = bot_teams.validate_json_object(value, "upkeep_cfg")
+    settings = {key: clean[key] for key in ("enabled", "schedule") if key in clean}
+    if "enabled" in settings and not isinstance(settings["enabled"], bool):
+        raise ValueError("invalid_upkeep_cfg")
+    if "schedule" in settings and settings["schedule"] not in UPKEEP_SCHEDULES:
+        raise ValueError("invalid_upkeep_cfg")
+    return settings
+
+
+def _look_around_settings(value: Any) -> dict[str, Any]:
+    """Seperti ``_upkeep_settings``: hanya setelan yang diambil, kunci keadaan diabaikan."""
+    clean = bot_teams.validate_json_object(value, "look_around_cfg")
+    settings = {key: clean[key] for key in LOOK_AROUND_SETTINGS if key in clean}
+    if any(key in settings and not isinstance(settings[key], bool) for key in ("enabled", "weekdays_only")):
+        raise ValueError("invalid_look_around_cfg")
+    if "frequency" in settings and settings["frequency"] not in LOOK_AROUND_FREQUENCIES:
+        raise ValueError("invalid_look_around_cfg")
+    if "look_for" in settings:
+        if not isinstance(settings["look_for"], str) or len(settings["look_for"].strip()) > LOOK_FOR_MAX_CHARS:
+            raise ValueError("invalid_look_around_cfg")
+        settings["look_for"] = settings["look_for"].strip()
+    return settings
+
+
+def _merge_look_around(current: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    if patch.get("enabled") and not current.get("enabled"):
+        # ``enabled_at``: slot yang sudah lewat sebelum dinyalakan tidak disusul.
+        current = {**current, "consecutive_failures": 0, "last_error": None, "enabled_at": db.now_iso()}
+    return {**current, **patch}
 
 
 def create_bot(
@@ -270,18 +328,11 @@ def create_bot(
         who_can_ask if who_can_ask is not None else DEFAULT_WHO_CAN_ASK,
         "who_can_ask",
     )
-    clean_notify = bot_teams.validate_json_object(
-        notify_prefs if notify_prefs is not None else DEFAULT_NOTIFY_PREFS,
-        "notify_prefs",
+    clean_notify = _validate_notify_prefs(notify_prefs if notify_prefs is not None else DEFAULT_NOTIFY_PREFS)
+    clean_look_around = _merge_look_around(
+        copy.deepcopy(DEFAULT_LOOK_AROUND_CFG), _look_around_settings(look_around_cfg if look_around_cfg is not None else {})
     )
-    clean_look_around = bot_teams.validate_json_object(
-        look_around_cfg if look_around_cfg is not None else DEFAULT_LOOK_AROUND_CFG,
-        "look_around_cfg",
-    )
-    clean_upkeep = bot_teams.validate_json_object(
-        upkeep_cfg if upkeep_cfg is not None else DEFAULT_UPKEEP_CFG,
-        "upkeep_cfg",
-    )
+    clean_upkeep = {**DEFAULT_UPKEEP_CFG, **_upkeep_settings(upkeep_cfg if upkeep_cfg is not None else {})}
     clean_stale = bot_teams.validate_int_range(
         stale_after_hours, "stale_after_hours", STALE_AFTER_MIN_HOURS, STALE_AFTER_MAX_HOURS
     )
@@ -459,9 +510,12 @@ def update_bot(
         updates["max_usd_per_month_override"] = bot_teams.validate_positive_float(
             payload["max_usd_per_month_override"], "max_usd_per_month_override"
         )
-    for key in ("who_can_ask", "notify_prefs", "look_around_cfg", "upkeep_cfg"):
+    for key in ("who_can_ask", "notify_prefs"):
         if key in payload:
-            updates[key] = bot_teams.dump_json(bot_teams.validate_json_object(payload[key], key))
+            clean = _validate_notify_prefs(payload[key]) if key == "notify_prefs" else bot_teams.validate_json_object(payload[key], key)
+            updates[key] = bot_teams.dump_json(clean)
+    upkeep_patch = _upkeep_settings(payload["upkeep_cfg"]) if "upkeep_cfg" in payload else None
+    look_around_patch = _look_around_settings(payload["look_around_cfg"]) if "look_around_cfg" in payload else None
     if "stale_after_hours" in payload:
         updates["stale_after_hours"] = bot_teams.validate_int_range(
             payload["stale_after_hours"], "stale_after_hours", STALE_AFTER_MIN_HOURS, STALE_AFTER_MAX_HOURS
@@ -475,6 +529,13 @@ def update_bot(
             )
             if exists is not None:
                 raise ValueError("bot_slug_exists")
+        if upkeep_patch is not None:  # digabung, bukan diganti: riwayat perapian tidak boleh hilang
+            merged = get_bot(bot_id)["upkeep_cfg"]
+            if upkeep_patch.get("enabled") and not merged.get("enabled"):
+                merged.update(consecutive_failures=0, last_error=None)
+            updates["upkeep_cfg"] = bot_teams.dump_json({**merged, **upkeep_patch})
+        if look_around_patch is not None:  # digabung juga: saran dan riwayat tidak boleh hilang
+            updates["look_around_cfg"] = bot_teams.dump_json(_merge_look_around(get_bot(bot_id)["look_around_cfg"], look_around_patch))
         assignments = ", ".join(f"{col} = ?" for col in updates)
         db.execute(
             f"UPDATE bots SET {assignments}, updated_at = ? WHERE id = ?",
@@ -535,9 +596,6 @@ def duplicate_bot(bot_id: str, target_team_id: str, new_slug: str, new_name: str
     soul_doc = get_bot_doc(bot_id, "soul")
     soul_text = soul_doc["content"] if soul_doc is not None else ""
     role_tag = "umum" if source["is_boss"] and source["role_tag"] == "boss" else source["role_tag"]
-    upkeep = dict(source["upkeep_cfg"]) if isinstance(source.get("upkeep_cfg"), dict) else dict(DEFAULT_UPKEEP_CFG)
-    upkeep["consecutive_failures"] = 0
-
     return create_bot(
         target_team_id,
         new_slug,
@@ -572,8 +630,8 @@ def duplicate_bot(bot_id: str, target_team_id: str, new_slug: str, new_name: str
         max_usd_per_month_override=source["max_usd_per_month_override"],
         who_can_ask=dict(source["who_can_ask"]) if isinstance(source.get("who_can_ask"), dict) else None,
         notify_prefs=dict(source["notify_prefs"]) if isinstance(source.get("notify_prefs"), dict) else None,
-        look_around_cfg=dict(source["look_around_cfg"]) if isinstance(source.get("look_around_cfg"), dict) else None,
-        upkeep_cfg=upkeep,
+        look_around_cfg=source["look_around_cfg"],  # create_bot hanya mengambil setelan
+        upkeep_cfg=source["upkeep_cfg"],  # create_bot hanya mengambil saklar dan jadwal
         stale_after_hours=source["stale_after_hours"],
         soul=soul_text,
         memory="",
@@ -652,6 +710,44 @@ def _check_memory_limits(content: str, previous: str) -> None:
     known = set(before)
     if any(len(line) > MEMORY_ENTRY_MAX_CHARS and line not in known for line in after):
         raise ValueError("memory_entry_too_long")
+
+
+def update_bot_upkeep_state(bot_id: str, change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
+    """Baca-ubah-tulis ``upkeep_cfg`` dalam satu transaksi, agar saklar yang baru diubah pemilik tidak tertimpa."""
+    with db.transaction():
+        bot = get_bot(bot_id)
+        if bot is None:
+            raise ValueError("bot_not_found")
+        cfg = bot["upkeep_cfg"]
+        change(cfg)
+        db.execute("UPDATE bots SET upkeep_cfg = ? WHERE id = ?", (bot_teams.dump_json(cfg), bot_id))
+    return cfg
+
+
+def update_bot_look_around_state(bot_id: str, change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
+    """Baca-ubah-tulis ``look_around_cfg`` dalam satu transaksi, seperti ``update_bot_upkeep_state``."""
+    with db.transaction():
+        bot = get_bot(bot_id)
+        if bot is None:
+            raise ValueError("bot_not_found")
+        cfg = bot["look_around_cfg"]
+        change(cfg)
+        db.execute("UPDATE bots SET look_around_cfg = ? WHERE id = ?", (bot_teams.dump_json(cfg), bot_id))
+    return cfg
+
+
+def memory_line_origins(bot_id: str) -> tuple[set[str], set[str]]:
+    """``(semua baris yang pernah ada, baris yang pernah diperkenalkan pemilik)`` dari seluruh riwayat memori Bot."""
+    known: set[str] = set()
+    owned: set[str] = set()
+    previous: set[str] = set()
+    for row in db.rows("SELECT content, source FROM bot_doc_revisions WHERE bot_id = ? AND doc_kind = 'memory' ORDER BY version", (bot_id,)):
+        current = {line.strip() for line in row["content"].split("\n") if line.strip()}
+        if row["source"] == "owner":
+            owned |= current - previous
+        known |= current
+        previous = current
+    return known, owned
 
 
 def keep_current_doc(bot_id: str, kind: str, mine: str, expected_version: int) -> dict[str, Any]:

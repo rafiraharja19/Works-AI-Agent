@@ -7,6 +7,7 @@ import { AppearanceSection } from "@/components/settings/appearance-section";
 import { APPEARANCE_STORAGE_KEY, TEXT_SIZE_VAR, applyAppearance, setAppearance } from "@/lib/appearance";
 import { resetLocalFontsCache } from "@/lib/local-fonts";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 function stubOs(dark: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -33,36 +34,32 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Appearance pane", () => {
-  it("shows Theme and Transcript text size as radio groups with System and Medium selected", () => {
+  it("shows Theme and the sizes as menus with System and Medium selected, without segments", () => {
     render(<AppearanceSection />);
-    const theme = screen.getByRole("radiogroup", { name: "Theme" });
-    expect(theme).toBeTruthy();
-    expect((within(theme).getByRole("radio", { name: "System" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Light" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Dark" })).toBeTruthy();
-    expect(screen.getByRole("radiogroup", { name: "Transcript text size" })).toBeTruthy();
-    expect((within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
-    expect((within(screen.getByRole("radiogroup", { name: "Transcript width" })).getByRole("radio", { name: "Medium" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(selectedLabel("Theme")).toBe("System");
+    expect(selectedLabel("Transcript text size")).toBe("Medium");
+    expect(selectedLabel("Transcript width")).toBe("Medium");
   });
 
   it("choosing Dark applies data-theme immediately and stores the choice", () => {
     render(<AppearanceSection />);
-    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    pickOption("Theme", "Dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect((screen.getByRole("radio", { name: "Dark" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect(selectedLabel("Theme")).toBe("Dark");
   });
 
   it("choosing Light while the OS is dark keeps Light", () => {
     stubOs(true);
     render(<AppearanceSection />);
-    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+    pickOption("Theme", "Light");
     expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("choosing Large sets the reading text size and stores it", () => {
     render(<AppearanceSection />);
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Large" }));
+    pickOption("Transcript text size", "Large");
     expect(document.documentElement.dataset.textSize).toBe("18");
     expect(document.documentElement.style.getPropertyValue(TEXT_SIZE_VAR)).toBe("18px");
     expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").textSize).toBe(18);
@@ -70,8 +67,7 @@ describe("Appearance pane", () => {
 
   it("Custom transcript text size steps by 1 px, accepts numeric input, and syncs live from Ctrl+Scroll/setAppearance", () => {
     render(<AppearanceSection />);
-    const group = screen.getByRole("radiogroup", { name: "Transcript text size" });
-    fireEvent.click(within(group).getByRole("radio", { name: "Custom" }));
+    pickOption("Transcript text size", "Custom");
     const input = screen.getByRole("spinbutton", { name: "Custom transcript text size" }) as HTMLInputElement;
     expect(input.value).toBe("16");
 
@@ -91,20 +87,19 @@ describe("Appearance pane", () => {
       setAppearance({ textSize: 15 });
     });
     expect(input.value).toBe("15");
-    expect(within(group).getByRole("radio", { name: "Custom" }).getAttribute("aria-checked")).toBe("true");
+    expect(selectedLabel("Transcript text size")).toBe("Custom");
   });
 
   it("has no Settings size control (Settings is always full screen); an old stored value is ignored", () => {
     window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ chatWidth: "wide", settingsSize: "fullscreen" }));
     render(<AppearanceSection />);
-    expect(screen.queryByRole("radiogroup", { name: "Settings size" })).toBeNull();
-    expect(screen.queryByRole("radio", { name: "Full screen" })).toBeNull();
-    expect(within(screen.getByRole("radiogroup", { name: "Transcript width" })).getByRole("radio", { name: "Wide" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("combobox", { name: "Settings size" })).toBeNull();
+    expect(selectedLabel("Transcript width")).toBe("Wide");
   });
 
   it("choosing Wide sets the transcript width and stores it", () => {
     render(<AppearanceSection />);
-    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Transcript width" })).getByRole("radio", { name: "Wide" }));
+    pickOption("Transcript width", "Wide");
     expect(document.documentElement.dataset.chatWidth).toBe("wide");
     expect(JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}").chatWidth).toBe("wide");
   });
@@ -113,8 +108,8 @@ describe("Appearance pane", () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ textSize: "sm" }));
     render(<AppearanceSection />);
-    expect((screen.getByRole("radio", { name: "Light" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
-    expect((within(screen.getByRole("radiogroup", { name: "Transcript text size" })).getByRole("radio", { name: "Small" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
+    expect(selectedLabel("Theme")).toBe("Light");
+    expect(selectedLabel("Transcript text size")).toBe("Small");
   });
 });
 
@@ -171,6 +166,16 @@ describe("fonts and motion", () => {
     expect(html.getAttribute("data-response-font")).toBe("match");
     const saved = JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}");
     expect(saved).toMatchObject({ uiFont: "system", responseFont: "match" });
+  });
+
+  it("Interface font: Geist is the default and Inter stays selectable with its registered face", () => {
+    resetLocalFontsCache();
+    render(<AppearanceSection />);
+    const box = screen.getByRole("combobox", { name: "Interface font" });
+    expect(box.textContent).toBe("Default (Geist)");
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("option", { name: "Inter" }));
+    expect(html.style.getPropertyValue("--font-sans").startsWith('"Inter Variable"')).toBe(true);
   });
 
   it("Code font size picks 11-16 px (13 default) and sets data-code-size", () => {
@@ -254,13 +259,12 @@ describe("fonts and motion", () => {
 
   it("Motion defaults to System; Reduced and Full set data-motion, System removes it", () => {
     render(<AppearanceSection />);
-    const group = screen.getByRole("radiogroup", { name: "Motion" });
-    expect(within(group).getByRole("radio", { name: "System" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(within(group).getByRole("radio", { name: "Reduced" }));
+    expect(selectedLabel("Motion")).toBe("System");
+    pickOption("Motion", "Reduced");
     expect(html.getAttribute("data-motion")).toBe("reduced");
-    fireEvent.click(within(group).getByRole("radio", { name: "Full" }));
+    pickOption("Motion", "Full");
     expect(html.getAttribute("data-motion")).toBe("full");
-    fireEvent.click(within(group).getByRole("radio", { name: "System" }));
+    pickOption("Motion", "System");
     expect(html.hasAttribute("data-motion")).toBe(false);
   });
 
@@ -292,14 +296,14 @@ describe("fonts and motion", () => {
     Reflect.deleteProperty(window, "works");
   });
 
-  it("Theme is three icon-only options named System, Light and Dark", () => {
+  it("Theme menu lists every theme in order and keeps the current theme icon beside it", () => {
     render(<AppearanceSection />);
-    const group = screen.getByRole("radiogroup", { name: "Theme" });
-    for (const name of ["System", "Light", "Dark"]) {
-      const radio = within(group).getByRole("radio", { name });
-      expect(radio.getAttribute("title")).toBe(name);
-      expect(radio.textContent).toBe("");
-    }
+    const icon = () => screen.getByTestId("theme-icon").querySelector("svg")!.getAttribute("class");
+    const before = icon();
+    fireEvent.click(screen.getByRole("combobox", { name: "Theme" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["System", "Light", "Dark", "Tasku light"]);
+    fireEvent.click(screen.getByRole("option", { name: "Dark" }));
+    expect(icon()).not.toBe(before);
   });
 
   it("describes Code font size and Motion with the mockup wording", () => {

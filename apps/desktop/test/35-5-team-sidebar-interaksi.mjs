@@ -287,7 +287,8 @@ print(c2["id"])
   await waitFor(() => ev(`document.querySelector('[data-team-item="${seeded.researchId}"]')?.getAttribute('data-team-pinned') === "false"`), 5000);
 
   // 4. Test switching active team filters Recents & remembers layout
-  await clickSelector(`[data-team-select="${seeded.videoId}"]`);
+  // Klik Team membuka pengaturan (35.5b); hanya klik Bot yang memindahkan workspace.
+  await clickSelector(`[data-team-bots="${seeded.videoId}"] [data-bot-row]`);
   await waitFor(() => ev(`localStorage.getItem("works.activeTeamId.v1") === ${JSON.stringify(seeded.videoId)}`), 5000);
   await waitFor(() => ev(`document.querySelector('[data-sidebar-recents]')?.textContent?.includes("Episode 12 script")`), 5000);
   const videoRecentsOk = await ev(`(() => {

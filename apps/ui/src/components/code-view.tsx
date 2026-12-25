@@ -151,6 +151,8 @@ export function CodeView({
   const pad = card ? "py-1" : variant === "compact" ? "px-2 py-2" : "p-4";
   const noWidth = Math.max(2, ...(uni ?? []).flatMap((row) => [row.oldNo, row.newNo]).map((n) => String(n ?? "").length), String(Math.max(last, 1)).length);
   const rowH = card ? 20 : undefined;
+  // Garis sorot 2px di tepi baris menimpa digit pertama; gutter `card` sudah punya bantalan sendiri.
+  const barGap = !card && (marked.size > 0 || focusLine !== undefined) ? 6 : undefined;
   const lineHighlight = mode === "dark" ? HIGHLIGHT_DARK : HIGHLIGHT_LIGHT;
   const bg = theme?.bg ?? "var(--code-bg)";
   const fg = foreground ?? theme?.fg ?? "var(--code-fg)";
@@ -173,7 +175,7 @@ export function CodeView({
         tabSize: 2,
       }}
     >
-      <code style={{ fontFamily: "inherit", display: "block", width: card ? "max-content" : undefined, minWidth: card ? "100%" : "fit-content" }}>
+      <code style={{ fontFamily: "inherit", display: "block", width: card && !wrap ? "max-content" : undefined, minWidth: card ? "100%" : "fit-content" }}>
         {lines.map((tokens, index) => {
           const n = firstLine + index;
           const kind = rowKinds?.[index];
@@ -194,7 +196,7 @@ export function CodeView({
               data-line-highlight={isMarked ? "true" : undefined}
               data-line-focus={isFocus ? "true" : undefined}
               data-diff-line={kind === "add" || kind === "remove" || kind === "hunk" ? kind : undefined}
-              style={{ display: "flex", minHeight: rowH ? undefined : "1.6em", height: rowH, background, boxShadow: isMarked || isFocus ? "inset 2px 0 0 var(--accent)" : undefined }}
+              style={{ display: "flex", minHeight: rowH ? undefined : "1.6em", height: rowH, paddingLeft: barGap, background, boxShadow: isMarked || isFocus ? "inset 2px 0 0 var(--accent)" : undefined }}
             >
               {urow ? (
                 <>

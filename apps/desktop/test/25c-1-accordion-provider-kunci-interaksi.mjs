@@ -246,15 +246,6 @@ try {
   check("t1-subagents-tools-terlipat", Boolean(subagentTools?.allFalse), subagentTools);
   await shot("t1-subagents-tools-collapsed-light-1280");
 
-  // --- T1c: Knowledge > Skills & tools > Tools (terang 1280) ---
-  await navigate("#/knowledge?tab=skills&view=installed", "light", 1280, 800, `document.querySelectorAll('section[aria-label] button[aria-expanded]').length > 0`);
-  const knowledgeTools = await ev(`(() => {
-    const btns = [...document.querySelectorAll('section[aria-label] button[aria-expanded]')];
-    return { count: btns.length, allFalse: btns.length > 0 && btns.every((b) => b.getAttribute("aria-expanded") === "false") };
-  })()`);
-  check("t1-knowledge-tools-terlipat", Boolean(knowledgeTools?.allFalse), knowledgeTools);
-  await shot("t1-knowledge-tools-collapsed-light-1280");
-
   // --- Gelap 1280 + 720 (T1 + T2) ---
   await navigate("#/settings?section=models", "dark", 1280, 800, `!![...document.querySelectorAll("h2")].find((h) => h.textContent.trim() === "Models")`);
   const darkTheme = await ev(`({ theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor })`);

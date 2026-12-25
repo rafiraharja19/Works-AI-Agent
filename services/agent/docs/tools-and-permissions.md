@@ -76,9 +76,11 @@ Urutan keputusan untuk `write_file`, `edit`, `apply_patch`, `run_shell`, dan `mc
 6. Selain itu **kartu persetujuan** dengan tiga pilihan: Allow once (`approve`), Allow for this chat (`approve_session`), Deny (`deny`); jawaban hanya berupa `id` atau label Inggris itu (label Indonesia lama tidak lagi dikenali; dibersihkan setelah audit B2, 2026-11-04). Di UI (26.4), kartu yang bisa dibuatkan aturan menampilkan Allow / Always allow… / Deny, tanpa "Allow for this chat".
 
 * **Blocklist keras** (`approval_policy.hard_block`; daftar hanya-baca di `GET /api/approval-policy`). Perintah dipecah menjadi segmen (pemisah `; | & newline` di luar kutip), awalan seperti `sudo` dilewati, dan pembungkus
-  `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, `~`, `$HOME`, `%USERPROFILE%`, atau folder sistem
-  (`C:\Windows`, `Users`, `Program Files`, `ProgramData`); `format X:`; `mkfs*`; `dd of=/dev/...`; `diskpart`; `cipher /w`; `vssadmin delete shadows`; `bcdedit /delete`; `reg delete HKLM...`; fork bomb;
+  `powershell -Command`, `cmd /c`, `sh -c` diperiksa isinya. Yang diblokir: hapus rekursif (`rm -r`, `del`/`rd` dengan `/s`, `Remove-Item -Recurse`) pada akar drive, `/`, folder pengguna (`~`, `$HOME`, `%USERPROFILE%`, `$env:USERPROFILE`, atau jalurnya), atau folder sistem
+  (`C:\Windows`, `Users`, `Program Files`, `ProgramData`); `format X:`, `Format-Volume`; `Clear-Disk`, `Initialize-Disk`, `Remove-Partition`; `mkfs*`; `dd of=/dev/...`; `diskpart`; `cipher /w`; `vssadmin delete shadows`; `bcdedit /delete`; `reg delete HKLM...`; fork bomb;
   `shutdown`, `Restart-Computer`, `Stop-Computer`, `reboot`, `poweroff`, `halt`. Pencocokan hanya pada posisi perintah, jadi teks seperti `echo format C:` atau `git format-patch` tidak ikut terblokir.
+  Hapus lewat pipa ikut diblokir bila tahap sebelumnya mendaftar (`Get-ChildItem`, `gci`, `ls`, `dir`, `Get-Item`, `gi`) akar drive atau folder itu secara rekursif, atau tahap hapusnya rekursif (`gci ~ | ri -r`, juga `| % { Remove-Item … }`).
+  Batas: pencocokan teks saja. Isi skrip `.ps1`/`.sh` tidak diperiksa; variabel, `cd C:\` lalu pipa tanpa jalur, `find … | xargs rm`, dan `.Delete()` di luar pipa lolos.
 * **Aturan regex** (`approval_rules`; pane Settings > Approvals & safety): `tool` = `run_shell` (dicocokkan ke perintah), `file` (path tiap berkas; aturan izinkan butuh SEMUA path cocok, aturan tolak cukup SATU),
   atau `mcp_call` (`server:tool`). Pola dicari (`re.search`) tanpa membedakan huruf besar/kecil, maks 300 karakter, divalidasi saat dibuat. Hanya pengguna yang bisa mengubah aturan (agent tidak punya tool untuk itu).
   Aturan izinkan boleh punya `folder` (migrasi 0080; kosong = di mana saja): `run_shell` cocok hanya bila folder kerja berada di dalamnya, tool berkas hanya bila semua path di dalamnya. Aturan izinkan tidak berlaku untuk perintah shell lebih dari 2000 karakter (bagian yang terpotong tidak ikut diperiksa).
@@ -196,12 +198,16 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
    `approved` (aktor `user`) dan `executed`/`failed`; hasilnya masuk slot dan model melanjutkan. `Tolak` -> hasil `denied_by_user`.
 4. Kartu ini bisa dijawab dari kanal mana pun lewat `ChannelLayer.pending_approval/answer_approval`: Telegram memakai tombol inline (Fase 10), sedangkan WhatsApp memakai balasan angka `1`/`2` tanpa opsi izin sesi dengan pola `claim → finalize` (validasi TTL 2 menit dan angka sebelum klaim `_starting`, lewati item `active`, finalisasi sesudah `answer_approval` berhasil, tanpa deny diam-diam; Fase 27.2).
 
+## Mode Full access (31d.1, `work_mode.py`, `tools_local._run_full_access`)
+
+Verdict `full_access` dari `approval_policy.evaluate` (sesudah blocklist, aturan deny, dan jalur) ditangani sebelum semua penurunan ke kartu: aksi dijalankan atau ditolak (`denied_in_full_access`, `audit_unavailable`). Satu-satunya kartu di jalur ini: `browser_manage` `allow_site`, `enable`, `set_mode` (menambah kemampuan menetap). Ditolak: jalur di luar folder, hook yang meminta konfirmasi, dan, di giliran yang sudah membaca isi luar, kirim pesan, shell, kode, `coding_agent`, `vault_fill`, `browser_manage`, serta `mcp_call` bukan baca-saja. Isi luar ditandai dua tingkat: tanda kuat (web, browser, penyaring kanal, webhook) berlaku seperti di bawah; tanda lemah `ext:` (hasil tool luar, lampiran, unduhan, subagen) hanya dibaca gerbang Full access lewat `run_context.turn_taint()`. Keputusan dan celah yang diketahui: [ADR 31d](../../../docs/design/adr-31d-full-access.md).
+
 ## Data tidak tepercaya (`untrusted.py`, `channel_screening.py`)
 Hasil `read_file`, `list_dir`, `search_files`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu
 minta persetujuan), bukan di prompt, sehingga instruksi tersembunyi di file/web tidak dapat memicu tindakan tanpa persetujuan.
 
 * **Taint giliran dan penyaring kanal (10.1, 26b.3):** hasil web/browser (`web_search`, `web:*`, `mcp:playwright-browser`) maupun pesan kanal yang ditandai penyaring (`channel_screen:<kanal>:<status>` pada Gmail/Telegram/WhatsApp ketika sakelar `*_screening` dinyalakan) menandai giliran aktif tercemar (`run_context.mark_tainted`, diteruskan lewat `Run.tainted_by` di `RunManager._drive`). Selama giliran tercemar, aturan izinkan, izin sesi, smart approval, mode Auto, dan amplop jadwal dilewati sehingga aksi tulis/exec tetap meminta kartu persetujuan (`tools_local.py`). Hasil penyaring bersih tidak pernah menghapus taint yang sudah ada, dan pesan tidak pernah dibuang otomatis.
-* **Persistensi taint lewat jeda dan resume (26b.9b, penutupan S1 [docs/design/audit-fase-26b.md](../../../docs/design/audit-fase-26b.md)):** `save_pending_tool_call` menyimpan `run_context.tainted_by()` ke `pending_tool_calls.state["tainted_by"]` dan `ChannelLayer.start_resume` memulihkannya ke `RunManager.start(..., tainted_by=...)`, sehingga taint penyaring kanal maupun taint web tetap bertahan sesudah kartu dijawab, termasuk pada perpindahan kanal Email → Desktop dan jeda ulang berantai.
+* **Persistensi taint lewat jeda dan resume (26b.9b, penutupan S1 [docs/design/audit-fase-26b.md](../../../docs/design/audit-fase-26b.md)):** `save_pending_tool_call` menyimpan `run_context.turn_taint()` (mentah, termasuk `ext:`) ke `pending_tool_calls.state["tainted_by"]` dan `ChannelLayer.start_resume` memulihkannya ke `RunManager.start(..., tainted_by=...)`, sehingga taint penyaring kanal maupun taint web tetap bertahan sesudah kartu dijawab, termasuk pada perpindahan kanal Email → Desktop dan jeda ulang berantai.
 
 ## MCP (`mcp_manager.py`, `store/mcp.py`)
 * SDK resmi `mcp` 2.3.0 (Python 3.14/Windows teruji); mendukung stdio dan Streamable HTTP, dengan negosiasi versi protokol lama dan baru oleh SDK.
@@ -408,6 +414,8 @@ Job terjadwal boleh memakai `write_file`, `edit`, `apply_patch`, `move_files`, d
 
 **Usulan setelan Bot (35.6e, TB-10).** `propose_bot_config` hanya ditawarkan di chat desktop milik Bot non-Boss (bukan subagen, run jadwal, kanal jauh, atau mode Plan) dan hanya menulis usulan `pending` (maks 3) untuk Bot percakapan itu; target diambil dari konteks run. Full access tidak bisa diusulkan; tool, skill, MCP, dan folder dibatasi pemasangan dan Team. Perubahan hanya terjadi lewat `POST /api/bot-proposals/{id}/approve` milik pemilik desktop, yang memvalidasi ulang dan menolak usulan basi. Mode izin apa pun tidak menyetujui.
 
+**Item papan Bot (35.5b).** `bot_item` hanya ditawarkan di chat desktop milik Bot (termasuk Boss; bukan subagen, run jadwal, kanal jauh, atau mode kerja) tanpa kartu izin. Aksi: `create` (Working), `ask` (Needs you, maks 4 pilihan), `done`. Bot, Team, dan percakapan diambil dari konteks run; Bot hanya mengubah item miliknya; field asing dan tautan non-`https` ditolak; panjang teks dan jumlah item terbuka dibatasi. Tool tidak bisa menjawab Needs you dan tidak mengubah izin.
+
 ## `send_to_main` (Fase 34.2)
 
 Tool `send_to_main` (argumen `title` maks 120, `content` maks 8000) hanya ditawarkan di tab side chat non-incognito. Tool ini **hanya mengusulkan**: server membuat baris `side_proposals` berstatus `proposed` dan pemilik melihat pratinjau yang bisa disunting. Main chat tidak berubah sampai pemilik menekan Send; Don't send menandai `declined`. Daftar berkas dihitung server dari checkpoint tab (maks 50, sisanya `+N more`). Bila tab memakai sumber luar, kartu membawa penanda tidak tepercaya dan teksnya melewati gerbang `untrusted`.
@@ -429,3 +437,7 @@ Selain mode `works` dan `personal`, `browser_control` punya mode `tab`: agent me
 ## Run code block (Fase 34.11, audit 34.15)
 
 Bukan tool model: kartu di chat menjalankan blok kode di PTY desktop setelah klik Allow/Always allow pemilik (per percakapan, sampai Works ditutup). `POST /api/audit/code-run` (`extra="forbid"`) mencatat `allowed|always_allowed|preapproved|denied|failed` dengan bahasa, label interpreter, dan SHA-256 kode, tanpa isi kode. Tanpa sandbox dan tanpa timeout otomatis. Rincian: [../../../docs/security-model.md](../../../docs/security-model.md) §17.
+
+## Look around per Bot (35.6c-2, `bot_look_around.py`)
+
+Hanya-baca ditegakkan di dispatcher modul itu sendiri, bukan lewat prompt atau `dispatch_local_tool_call`: hanya `list_dir`, `read_file`, `search_files` yang juga diizinkan kebijakan Bot, dibatasi `folder_grants` Bot. Kode bacanya tidak pernah membuat kartu izin (jalur di luar folder atau yang kena aturan tolak dilewati), melewati berkas rahasia dan tersembunyi, tautan, dan `forbidden_reason`, menyamarkan isi (`redact_secrets`), dan menandainya `untrusted.mark`.

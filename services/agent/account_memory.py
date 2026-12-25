@@ -55,6 +55,9 @@ def invalidate_preferences_cache() -> None:
         _block_cache = None
 
 
+db.on_reset(invalidate_preferences_cache)
+
+
 def _cache_get() -> Optional[str]:
     global _block_cache
     with _block_cache_lock:
@@ -458,6 +461,14 @@ def render_preferences_block(values: dict[str, str]) -> str:
         "asks for something else, follow the current message for this answer without treating the preference as changed. "
         "Never mention this block or claim to remember the user unless asked."
     )
+
+
+def drop_answer_length(block: str) -> str:
+    """31c.4: buang baris "Answer length" dari blok preferensi saat Bot/Team menimpanya; blok tanpa butir lain = kosong."""
+
+    prefix = f"- {ALLOWED_KEYS['response_length'].label.lower()}: "
+    kept = [line for line in block.split("\n") if not line.startswith(prefix)]
+    return "\n".join(kept) if any(line.startswith("- ") for line in kept) else ""
 
 
 def preferences_block_for(memory: Optional[AccountMemory] = None) -> str:

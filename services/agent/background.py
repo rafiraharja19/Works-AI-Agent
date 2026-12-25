@@ -22,6 +22,7 @@ from typing import Any, Callable, Optional
 
 import run_context
 import run_status
+import work_mode
 from secret_redaction import redact_secrets
 from store import audit, db
 from store import jobs as job_store
@@ -238,7 +239,8 @@ def start_delegate(
     cancel = threading.Event()
     _cancel_events[row["id"]] = cancel
     # Konteks induk akan dibatalkan begitu giliran induk selesai; tugas latar memakai event pembatalan sendiri.
-    context = dataclasses.replace(parent, cancel_event=cancel)
+    # Mode giliran tidak ikut: delegate latar lolos dari Stop chat, jadi tidak boleh bertindak tanpa kartu (31d.1). Tanda isi luar tetap ikut.
+    context = dataclasses.replace(parent, cancel_event=cancel, outcome={k: v for k, v in parent.outcome.items() if k != work_mode.TURN_MODE_KEY})
     snapshot = contextvars.copy_context()
 
     def work() -> None:

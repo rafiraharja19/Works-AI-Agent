@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Check, ChevronRight, LayoutTemplate } from "lucide-react";
 import { AvatarPicker, INITIALS_AVATAR } from "@/components/bots/avatar-picker";
 import { BotAvatarContent, type AvatarFields } from "@/components/bots/bot-avatar";
 import { TemplateGallery } from "@/components/bots/template-gallery";
+import { PaneCard, Row } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -27,19 +27,13 @@ import {
   slugifyEntityName,
   teamDisplayName,
   useBotTeams,
+  WORK_MODE_RANK,
   type BotRecord,
   type BotStyle,
   type BotWorkMode,
 } from "@/lib/bot-teams-api";
 import { cn } from "@/lib/utils";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
-
-const WORK_MODE_RANK: Record<BotWorkMode, number> = {
-  plan: 0,
-  manual: 1,
-  auto: 2,
-  full_access: 3,
-};
 
 const STYLE_OPTIONS = [
   { value: "short", label: "Short", description: "Concise replies" },
@@ -57,7 +51,7 @@ export type CreateBotModalProps = {
 };
 
 /**
- * Dialog untuk membuat Bot baru di dalam sebuah Team (Fase 35.6, mockup-tim-bot.html Layar 3).
+ * Dialog untuk membuat Bot baru di dalam sebuah Team (Fase 35.6, mockup-tim-bot.html Layar 3). Langkah pertama: baris templat di atas isian manual (T5).
  * Mode Full access tidak pernah disetel dari modal pembuatan (TB-10).
  */
 export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }: CreateBotModalProps) {
@@ -184,19 +178,6 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
     onOpenChange(false);
   };
 
-  const modeSwitch = (
-    <SegmentedControl
-      label="How to create the bot"
-      value={mode}
-      options={[{ value: "manual", label: "Fill it in" }, { value: "template", label: "From a template" }]}
-      onChange={(next) => {
-        setMode(next);
-        setError(null);
-      }}
-      className="self-start"
-    />
-  );
-
   const teamField = (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={teamSelectId} className="text-callout text-foreground">
@@ -248,11 +229,15 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
           <TemplateGallery
             kind="bot"
             teamId={selectedTeam?.id}
-            modeSwitch={<>{modeSwitch}{teamField}</>}
+            onBack={() => {
+              setMode("manual");
+              setError(null);
+            }}
             onCreatedBot={finish}
             onBusyChange={setSubmitting}
-            onCancel={() => onOpenChange(false)}
-          />
+          >
+            {teamField}
+          </TemplateGallery>
         ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
           <DialogHeader>
@@ -262,7 +247,19 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
             </DialogDescription>
           </DialogHeader>
 
-          {modeSwitch}
+          <PaneCard>
+            <Row
+              icon={<LayoutTemplate aria-hidden className="icon-sm shrink-0 text-muted-foreground" />}
+              label="Use a template"
+              description="Start from a ready-made bot"
+              onClick={() => {
+                setMode("template");
+                setError(null);
+              }}
+            >
+              <ChevronRight aria-hidden className="icon-sm shrink-0 text-muted-foreground" />
+            </Row>
+          </PaneCard>
 
           <div className="flex items-center gap-3.5">
             <span
@@ -303,10 +300,10 @@ export function CreateBotModal({ open, onOpenChange, initialTeamId, onCreated }:
                   );
                 })}
               </div>
+              <Button type="button" variant="secondary" className="self-start" onClick={() => setPickerOpen(true)} data-choose-photo="">
+                Choose photo
+              </Button>
             </div>
-            <Button type="button" variant="secondary" onClick={() => setPickerOpen(true)} data-choose-photo="">
-              Choose photo
-            </Button>
           </div>
 
           {teamField}

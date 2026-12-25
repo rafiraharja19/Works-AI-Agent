@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExternalAgentsSection } from "@/components/settings/external-agents-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -40,8 +41,8 @@ describe("External agents pane", () => {
     renderWithApp(<ExternalAgentsSection />);
     expect(await screen.findByText("No extra rules are added. Applies to coding tasks only.")).toBeTruthy();
     expect(screen.getByText("Rules text from Ponytail (MIT License).")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(screen.getByRole("radio", { name: "Full" }));
+    expect(selectedLabel("Coding rules")).toBe("Off");
+    pickOption("Coding rules", "Full");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/ui-settings")?.body).toEqual({ coding_rules: "full" }));
   });
 

@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { AppWindow, Brain, Check, ChevronDown, ChevronRight, FilePlus, FileText, Globe, Loader2, Pencil, Plug, Search, SlidersHorizontal, Square, Terminal, Wrench, X, type LucideIcon } from "lucide-react";
 import { ActivityCardBody, hasCardBody } from "@/components/activity/activity-cards";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { failureText, listedCount, mcpTitle, runningLabel } from "@/lib/activity/label";
+import { failureText, listedCount, mcpTitle, refusalText, runningLabel, withoutRepeatedRefusal } from "@/lib/activity/label";
 import type { ToolActivityItem, ToolKind } from "@/lib/activity/model";
 
 const ICONS: Record<ToolKind, LucideIcon> = { shell: Terminal, read: FileText, edit: Pencil, write: FilePlus, search: Search, fetch: Globe, mcp: Plug, browser: AppWindow, memory: Brain, preference: SlidersHorizontal, other: Wrench, steer: Wrench };
@@ -24,8 +24,10 @@ function Title({ item }: { item: ToolActivityItem }) {
 
 function CompactRow({ item }: { item: ToolActivityItem }) {
   const failed = item.status === "error";
-  const hasBody = hasCardBody(item);
-  const [manual, setManual] = useState<boolean | null>(failed ? true : null);
+  const refusal = refusalText(item);
+  const detail = withoutRepeatedRefusal(item, refusal);
+  const hasBody = hasCardBody(detail);
+  const [manual, setManual] = useState<boolean | null>(failed && !refusal ? true : null); // penolakan sudah dijelaskan: rincian tertutup
   const open = manual ?? (item.status === "running" && Boolean(item.live_output)); // 14c-2: keluaran yang mengalir terbuka sendiri; pengguna bisa melipatnya
   const bodyId = useId();
   const Icon = item.status === "ok" && item.kind === "shell" ? Check : failed ? X : item.status === "cancelled" ? Square : ICONS[item.kind];
@@ -33,7 +35,7 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
     <>
       {item.status === "running" ? <Loader2 className="icon-sm shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className={`icon-sm shrink-0 ${failed ? "text-destructive-text" : ""}`} aria-hidden />}
       <span data-activity-summary="" className="min-w-0 truncate"><Title item={item} /></span>
-      {failed ? <span className="shrink-0 font-mono text-destructive-text">{failureText(item)}</span> : null}
+      {failed && !refusal ? <span className="shrink-0 font-mono text-destructive-text">{failureText(item)}</span> : null}
       {item.status === "cancelled" ? <span className="shrink-0">Stopped</span> : null}
       {hasBody ? (open ? <ChevronDown className="icon-sm shrink-0" aria-hidden /> : <ChevronRight className="icon-sm shrink-0" aria-hidden />) : null}
     </>
@@ -48,9 +50,10 @@ function CompactRow({ item }: { item: ToolActivityItem }) {
       ) : (
         <div className={headClass}>{head}</div>
       )}
+      {refusal ? <p data-refusal="" className="pl-6 activity-detail-text text-destructive-text">{refusal}</p> : null}
       {hasBody && open ? (
         <div id={bodyId} className="my-0.5 ml-[7px] border-l-[0.5px] border-border pl-3 font-mono text-footnote">
-          <ActivityCardBody item={item} />
+          <ActivityCardBody item={detail} />
         </div>
       ) : null}
     </li>

@@ -7,6 +7,7 @@ import pending_expiry
 import run_context
 import side_chat
 from chat_pipeline.resume_response import _prepare_ask_user_response
+from cli_engine import live_cards
 from fastapi import APIRouter, Header, HTTPException, Request
 from conversations import get_active_path, get_or_create_conversation
 from pending_tool_calls import load_conversation_pending_question, public_pending_question
@@ -54,21 +55,30 @@ async def chat_ask_user_response(
     """Lanjutkan turn yang dijeda tool ask_user_question setelah user menjawab."""
 
     principal = principal_for(request)
+    answers = [answer.model_dump() for answer in body.answers]
+    card = live_cards.claim(body.pending_id, principal.channel)  # kartu mesin CLI yang run-nya masih hidup (37.3): tanpa baris DB
+    if card is not None:
+        live_cards.answer(card, answers)
+        return _follow(card.run.id)  # dari awal: desktop memulai akumulator kosong, dan frame kartu yang dijawab sudah diganti
     pending = await asyncio.to_thread(run_context.run_in_channel, principal.channel, _prepare_ask_user_response, body)
 
     run = await layer.start_resume(
         principal,
         pending,
-        [answer.model_dump() for answer in body.answers],
+        answers,
         negotiate_protocol(x_response_protocol),
     )
+    return _follow(run.id)
+
+
+def _follow(run_id: str) -> StreamingResponse:
     return StreamingResponse(
-        layer.subscribe(run.id),
+        layer.subscribe(run_id),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
-            "X-Task-Id": run.id,
+            "X-Task-Id": run_id,
         },
     )

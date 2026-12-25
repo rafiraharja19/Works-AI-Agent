@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mockup Tim Bot · suplemen 35.5b / 35.6b / 35.6c / 35.7b</title>
 <!--
-  SUPLEMEN MOCKUP (keputusan pemilik O-35-4), MENUNGGU PERSETUJUAN PEMILIK. Hanya gambar; tidak ada kode fitur.
+  SUPLEMEN MOCKUP (keputusan pemilik O-35-4), DISETUJUI PEMILIK 2026-12-22 (versi 3). Hanya gambar; tidak ada kode fitur.
   Sumber: rencana-tim-bot.md §8, ARCHITECTURE.md §18 (O-35-1, O-35-2, §18.11), mockup-tim-bot.html,
   audit-orca-menyeluruh-2026-12-15.md B4/B5/G6, vault mockup-works-unified.html (popover Usage),
   Orca stablyai/orca (MobileBotLookAround, MobileBotTidyUp, bot-look-around-every-label).
@@ -165,6 +165,51 @@ textarea.ed{width:100%;min-height:128px;font:12px/1.5 var(--mono);resize:vertica
 .ubar i{display:block;height:100%;background:var(--primary)}
 .ubar.hi i{background:var(--status-warning)}
 .k{font:600 11px/1.4 var(--mono);border:.5px solid var(--status-warning);color:var(--status-warning-text);border-radius:4px;padding:0 4px;white-space:nowrap}
+
+/* v2: tab strip biasa + sidebar kanan Items (pola Orca) */
+.ts{display:flex;align-items:center;gap:4px;height:40px;padding:0 8px;border-bottom:.5px solid var(--border);flex:none}
+.ts .tab{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:.5px solid transparent;border-radius:8px;background:transparent;font-size:13px;color:var(--muted);max-width:190px}
+.ts .tab.on{background:var(--bg-elev-2);border-color:var(--border-strong);color:var(--fg)}
+.ts .tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts .sp{flex:1}
+.ib{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--muted);flex:none}
+.ib:hover,.ib[aria-pressed=true]{background:var(--bg-elev-2);color:var(--fg)}
+.ib .ct{position:absolute;top:-2px;right:-4px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:10px;font-weight:600;line-height:15px;text-align:center}
+.split{position:relative;flex:1;display:flex;min-height:0}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.land{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+.land h1{font-size:24px;margin:0;text-align:center}
+.land .comp{width:100%;max-width:540px}
+.sug{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.rp{width:320px;flex:none;border-left:.5px solid var(--border);background:var(--bg-elev);display:flex;flex-direction:column;font-size:13px;overflow:auto}
+.app.narrow .rp{position:absolute;top:0;right:0;bottom:0;z-index:5;box-shadow:-8px 0 24px rgba(0,0,0,.28)}
+.rph{display:flex;align-items:center;gap:8px;padding:10px 8px 8px 12px}
+.rph .tx{flex:1;min-width:0}.rph b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rph small{color:var(--muted);font-size:12px}
+.rpf{padding:0 12px 8px}.rpf .inp{width:100%}
+.rg{padding:0 6px 8px}
+.rg>h3,.rg>.fold{display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:4px 6px;border:0;background:transparent;font-size:12px;font-weight:600;color:var(--muted);text-align:left}
+.ri{border-radius:8px}
+.ri.open{background:var(--grouped-card);border:.5px solid var(--border-strong);margin:2px 0}
+.rr{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:3px 6px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:13px;color:var(--fg)}
+.rr:hover{background:var(--bg-elev-2)}
+.rr .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr time{color:var(--muted);font-size:12px;flex:none}
+.rr .av{width:18px;height:18px;font-size:8px}
+.st{width:14px;height:14px;flex:none}
+.st.n{color:var(--status-warning-text)}.st.w{color:var(--status-info-text)}.st.s{color:var(--muted)}.st.d{color:var(--status-success-text)}
+.rd{padding:0 8px 8px 28px;display:flex;flex-direction:column;gap:6px}
+.rd small{color:var(--muted);font-size:12px}
+.rd .ask{border:0;padding:0;margin:0}
+.rd .opt{white-space:normal;text-align:left;justify-content:flex-start;min-height:26px}
+.rd .line{display:flex;gap:6px}.rd .line .inp{flex:1}
+/* v3: Team = pengaturan, Boss = pusat kerja */
+.tm{display:flex;align-items:center;border-radius:6px}
+.tm.on{background:var(--bg-elev-2)}
+.tm .sbi{flex:1;min-width:0}
+.tm .ib{width:24px;height:24px}
+.app.narrow .tm .ib{display:none}
+.sbi .nb{min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font-size:10px;font-weight:600;line-height:16px;text-align:center}
+.app.narrow .sbi .nb{display:none}
 </style>
 </head>
 <body>
@@ -176,21 +221,22 @@ textarea.ed{width:100%;min-height:128px;font:12px/1.5 var(--mono);resize:vertica
   <div class="mk-grp" id="g-w"><span>Lebar</span></div>
 </div>
 <div class="mk-wrap">
-  <div class="mk-flag">MENUNGGU PERSETUJUAN PEMILIK. Suplemen untuk mockup-tim-bot.html (O-35-4). Belum ada kode fitur. Semua nama, angka, nomor, dan alamat adalah contoh fiktif. Label <span class="k">K1</span> di catatan menunjuk daftar "Perlu keputusan pemilik".</div>
+  <div class="mk-flag">VERSI 3, DISETUJUI PEMILIK 2026-12-22: Team hanya wadah dan pengaturan, Boss menjadi pusat kerja, dan sidebar Items ada di chat Boss (K1, K2). K3 sampai K14 sudah disetujui 2026-12-22. Semua nama, angka, dan alamat adalah contoh fiktif.</div>
   <div class="app" id="app"></div>
   <div class="mk-doc" id="doc"></div>
 </div>
 <script>
 const SCREENS={
- items:['35.5b Papan Item',['base','empty','failed']],
- queue:['35.5b Antrean tindak lanjut',['base','empty','failed']],
+ items:['35.5b Boss + Items',['base','closed','empty','failed']],
+ queue:['35.5b Chat Bot anggota + antrean',['base','empty','failed']],
+ team:['Klik Team = pengaturan',['base']],
  memory:['35.6b Soul & Memory',['base','empty','failed','conflict']],
  upkeep:['35.6c Look-around & upkeep',['base','empty','failed','off']],
  access:['35.7b Who can ask & notifikasi',['base','empty','failed']],
  import:['Impor ~/.orca/bots (35.3)',['base','empty','failed']],
  usage:['Popover Usage (35.8)',['base','empty','failed']]
 };
-const STL={base:'Normal',empty:'Kosong',failed:'Gagal',conflict:'Konflik',off:'Mati otomatis'};
+const STL={base:'Normal',empty:'Kosong',failed:'Gagal',conflict:'Konflik',off:'Mati otomatis',closed:'Sidebar tutup'};
 const q=new URLSearchParams(location.search);
 const S={screen:q.get('screen')||'items',st:q.get('st')||'base',theme:q.get('theme')||'dark',w:q.get('w')||'wide'};
 if(q.get('shot'))document.body.classList.add('shot');
@@ -207,50 +253,86 @@ const card=(h,body,sub,act)=>`<section class="pc"><header><h2>${h}</h2>${sub?`<s
 const fail=(t,a)=>`<div class="msg bad" role="alert"><span>${t}</span>${btn(a||'Retry')}</div>`;
 const empty=(h,t,a)=>`<div class="empty"><b>${h}</b><span>${t}</span>${a||''}</div>`;
 
+const teamRow=(n,a,mine)=>`<div class="tm${mine&&S.screen==='team'?' on':''}"><button class="sbi" data-a="go" data-to="team" aria-label="${n} settings" title="Team settings">${a}<span class="grow lbl"><b>${n}</b></span></button><button class="ib" ${mine?'data-a="acc"':''} aria-expanded="${mine&&U.acc}" aria-label="${mine&&U.acc?'Hide':'Show'} bots in ${n}">${svg(mine&&U.acc?'<path d="M4 6l4 4 4-4"/>':'<path d="M6 4l4 4-4 4"/>')}</button></div>`;
 function sidebar(){
  const nav=(g,l,on)=>`<button class="sbi${on?' on':''}" aria-label="${l}"><span class="glyph">${g}</span><span class="grow lbl">${l}</span></button>`;
  return `<aside class="sb" aria-label="Sidebar">${nav('＋','New chat')}${nav('⌕','Search')}${nav('▤','Inbox')}${nav('◫','Knowledge')}${nav('☑','Tasks')}
  <div class="sbh lbl">Teams</div>
- <button class="sbi on" aria-label="Field Notes" aria-expanded="true">${av('FN','#c2410c','#fb923c')}<span class="grow lbl"><b>Field Notes</b></span></button>
- <button class="sbi sub" aria-label="Boss Field Notes">${BOSS()}<span class="grow lbl">♛ Boss Field Notes</span></button>
- <button class="sbi sub" aria-label="Scout, needs you">${SCOUT('',true)}<span class="grow lbl">Scout</span></button>
- <button class="sbi sub" aria-label="Editor">${EDITOR()}<span class="grow lbl">Editor</span></button>
- <button class="sbi" aria-label="Garden Club">${av('GC','#187034','#34c759')}<span class="grow lbl">Garden Club</span></button>
+ ${teamRow('Field Notes',av('FN','#c2410c','#fb923c','',!U.acc&&needs()>0),true)}
+ ${U.acc?`<button class="sbi sub${S.screen==='items'?' on':''}" data-a="go" data-to="items" aria-label="Boss Field Notes, ${needs()} need you">${BOSS()}<span class="grow lbl">♛ Boss Field Notes</span>${needs()?`<span class="nb">${needs()}</span>`:''}</button>
+ <button class="sbi sub${S.screen==='queue'?' on':''}" data-a="go" data-to="queue" aria-label="Scout, needs you">${SCOUT('',true)}<span class="grow lbl">Scout</span></button>
+ <button class="sbi sub" aria-label="Editor">${EDITOR()}<span class="grow lbl">Editor</span></button>`:''}
+ ${teamRow('Garden Club',av('GC','#187034','#34c759'),false)}
  <div class="sbh lbl">Recents</div>
  <button class="sbi lbl"><span class="grow">River survey outline</span></button>
  <button class="sbi lbl"><span class="grow">Newsletter draft 7</span></button>
  <div class="sbfoot"><button class="sbi" aria-label="Settings"><span class="glyph">⚙</span><span class="grow lbl">Settings</span></button>${btn('<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 9h3v5H2zM6.5 2h3v12h-3zM11 6h3v8h-3z"/></svg>','ghost',`aria-label="Usage, all agents" title="Usage · all agents" aria-expanded="${S.screen==='usage'}"`)}</div></aside>`;
 }
 
-/* ---------- 35.5b ---------- */
-function viewTabs(on){return `<div class="tabs" role="tablist">${['Chat','Items'].map(t=>`<button role="tab" aria-selected="${t===on}">${t}${t==='Items'&&S.st==='base'?' · 2 need you':''}</button>`).join('')}</div>`;}
-function scrItems(){
- const head=`<div class="hd"><h1>Field Notes</h1>${viewTabs('Items')}<span class="sp"></span>${sel('Filter by bot',['All bots','Scout','Editor','Boss Field Notes'])}</div>`;
- if(S.st==='empty') return head+`<div class="board" style="grid-template-columns:minmax(0,1fr)">${empty('No items yet','When a bot in this team needs an answer or starts longer work, it shows up here.',btn('Open chat'))}</div>`;
- if(S.st==='failed') return head+`<div class="board" style="grid-template-columns:minmax(0,1fr)">${fail('Items could not be loaded. Your bots keep running.')}</div>`;
- const it=(bot,title,meta,extra,tag)=>`<article class="itm"><div class="top">${bot}<b>${title}</b>${tag||''}</div><small>${meta}</small>${extra||''}</article>`;
- const ask=(question,opts)=>`<div class="ask"><span>${question}</span>${opts.map(o=>btn(o,'opt')).join('')}<div class="line"><input class="inp" aria-label="Your own answer" placeholder="Or type your own answer">${btn('Send')}</div></div>`;
- return head+`<div class="board"><div class="col"><h3>Needs you · 2</h3>
- ${it(SCOUT(),'River survey sources','Scout · asked 12 min ago',ask('Two datasets disagree on the 2024 water level. Which one should I use?',['Regional water office (monthly)','University sensor network (daily)','Use both and note the gap']))}
- ${it(EDITOR(),'Newsletter issue 7','Editor · asked 1 h ago',ask('The draft is 300 words over. Trim it or split it into two issues?',['Trim to one issue','Split into two']))}
- </div><div class="col"><h3>Working · 1</h3>
- ${it(BOSS(),'Plan the spring field day','Boss Field Notes · started 8 min ago · 1 follow-up queued','<a href="#">Pull request #14</a>','<span class="badge info">Working</span>')}
- <h3>Stale · 1</h3>
- ${it(SCOUT(),'Compare trail maps','No activity for 3 days',`<div class="line">${btn('Resume')}${btn('Mark done','ghost')}</div>`,'<span class="badge warn">Stale</span>')}
- <h3>Done · 2</h3>
- ${it(EDITOR(),'Fix broken links in issue 6','Finished yesterday','<a href="#">Pull request #11</a>','<span class="badge ok">Done</span>')}
- ${it(SCOUT(),'Bird count summary','Finished Monday','','<span class="badge ok">Done</span>')}
+/* ---------- 35.5b (v2: sidebar kanan) ---------- */
+const svg=(d,c,l)=>`<svg class="${c||''}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" ${l?`role="img" aria-label="${l}"`:'aria-hidden="true"'}>${d}</svg>`;
+const ST={
+ needs:svg('<circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11v.01"/>','st n','Needs you'),
+ working:svg('<circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>','st w','Working'),
+ stale:svg('<circle cx="8" cy="8" r="6" stroke-dasharray="2.4 2.4"/>','st s','Stale'),
+ done:svg('<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.4-3.8"/>','st d','Done')};
+const FACE={Scout:SCOUT,Editor:EDITOR,'Boss Field Notes':BOSS};
+const ITEMS=[
+ {id:1,s:'needs',b:'Scout',t:'River survey sources',w:'12m',m:'Scout · asked 12 min ago',q:'Two datasets disagree on the 2024 water level. Which one should I use?',o:['Regional water office (monthly)','University sensor network (daily)','Use both and note the gap']},
+ {id:2,s:'needs',b:'Editor',t:'Newsletter issue 7',w:'1h',m:'Editor · asked 1 h ago',q:'The draft is 300 words over. Trim it or split it into two issues?',o:['Trim to one issue','Split into two']},
+ {id:3,s:'working',b:'Boss Field Notes',t:'Plan the spring field day',w:'8m',m:'Boss Field Notes · 1 follow-up queued',pr:'Pull request #14'},
+ {id:4,s:'stale',b:'Scout',t:'Compare trail maps',w:'3d',m:'Scout · no activity for 3 days'},
+ {id:5,s:'done',b:'Editor',t:'Fix broken links in issue 6',w:'1d',m:'Editor · finished yesterday',pr:'Pull request #11'},
+ {id:6,s:'done',b:'Scout',t:'Bird count summary',w:'2d',m:'Scout · finished Monday'}];
+const U={acc:true,open:1,bot:'All bots',stale:false,panel:null};
+const needs=()=>S.st==='base'||S.screen!=='items'?ITEMS.filter(i=>i.s==='needs').length:(S.st==='closed'?ITEMS.filter(i=>i.s==='needs').length:0);
+const panelOpen=()=>S.screen!=='items'?false:S.st==='closed'?false:U.panel!==null?U.panel:!(S.w==='narrow'&&S.screen==='queue');
+function strip(tab){
+ const on=panelOpen(),n=needs(),boss=S.screen==='items';
+ const tb=boss?`<button class="tab on" role="tab" aria-selected="true">${BOSS()}<span>Boss Field Notes</span></button>`:tab?`<button class="tab on" role="tab" aria-selected="true">${SCOUT()}<span>${tab}</span></button>`:'';
+ return `<div class="ts" role="tablist"><button class="tab ${tb?'':'on'}" role="tab" aria-selected="${!tb}"><span>New chat</span></button>${tb}<button class="ib" aria-label="New tab">${svg('<path d="M8 3v10M3 8h10"/>')}</button><span class="sp"></span>
+ ${boss?`<button class="ib" data-a="panel" aria-pressed="${on}" aria-label="Items${n?`, ${n} need you`:''}" title="Items">${svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M10 3v10"/>')}${n&&!on?`<span class="ct">${n}</span>`:''}</button>`:''}</div>`;
+}
+function detail(i){
+ const go=btn('Open chat','ghost','data-a="noop"');
+ if(i.s==='needs') return `<div class="rd"><small>${i.m}</small><div class="ask"><span>${i.q}</span>${i.o.map(o=>btn(o,'opt',`data-a="answer" data-id="${i.id}"`)).join('')}<div class="line"><input class="inp" aria-label="Your own answer" placeholder="Or type your own answer">${btn('Send','',`data-a="answer" data-id="${i.id}"`)}</div></div></div>`;
+ return `<div class="rd"><small>${i.m}</small>${i.pr?`<a href="#" data-a="noop">${i.pr}</a>`:''}<div class="line">${i.s==='stale'?btn('Resume','',`data-a="resume" data-id="${i.id}"`)+btn('Mark done','ghost',`data-a="done" data-id="${i.id}"`):''}${go}</div></div>`;
+}
+const irow=i=>{const o=U.open===i.id;return `<div class="ri ${o?'open':''}"><button class="rr" data-a="open" data-id="${i.id}" aria-expanded="${o}">${ST[i.s]}<span class="tt">${i.t}</span>${FACE[i.b]()}<time>${i.w}</time></button>${o?detail(i):''}</div>`;};
+function panel(){
+ if(!panelOpen()) return '';
+ const all=S.screen==='items'&&S.st==='empty'?[]:ITEMS, L=all.filter(i=>U.bot==='All bots'||i.b===U.bot), g=s=>L.filter(i=>i.s===s);
+ const bad=S.screen==='items'&&S.st==='failed', n=all.filter(i=>i.s==='needs').length, w=all.filter(i=>i.s==='working').length;
+ const sum=bad?'Items unavailable':[n?n+' need you':'',w?w+' working':''].filter(Boolean).join(' · ')||'Nothing running';
+ const head=`<div class="rph">${BOSS('l')}<div class="tx"><b>Boss Field Notes</b><small>${sum}</small></div><button class="ib" data-a="panel" aria-label="Close items">${svg('<path d="M4 4l8 8M12 4l-8 8"/>')}</button></div>`;
+ if(bad) return `<aside class="rp" aria-label="Items">${head}<div class="rpf">${fail('Items could not be loaded. Your bots keep running.')}</div></aside>`;
+ if(!all.length) return `<aside class="rp" aria-label="Items">${head}<div class="rpf">${empty('No items yet','When a bot in this team needs an answer or starts longer work, it shows up here.')}</div></aside>`;
+ const filt=`<div class="rpf"><select class="inp" aria-label="Filter by bot" data-a="bot">${['All bots','Boss Field Notes','Scout','Editor'].map(o=>`<option${o===U.bot?' selected':''}>${o}</option>`).join('')}</select></div>`;
+ const sec=(h,s)=>g(s).length?`<div class="rg"><h3>${h}</h3>${g(s).map(irow).join('')}</div>`:'';
+ const st=g('stale').length?`<div class="rg"><button class="fold" data-a="stale" aria-expanded="${U.stale}">Stale ${g('stale').length} ${svg(U.stale?'<path d="M4 6l4 4 4-4"/>':'<path d="M6 4l4 4-4 4"/>')}</button>${U.stale?g('stale').map(irow).join(''):''}</div>`:'';
+ return `<aside class="rp" aria-label="Items">${head}${filt}${sec('Needs you','needs')}${sec('Working','working')}${st}${sec('Done','done')||''}${L.length?'':`<div class="rpf"><small style="color:var(--muted)">No items for this bot.</small></div>`}</aside>`;
+}
+const land=()=>`<div class="land"><h1>Hi there! What can I help with?</h1><div class="comp"><textarea class="ed" style="min-height:24px;height:24px;border:0;padding:0;background:transparent;resize:none;font:inherit" aria-label="Message" placeholder="Hi, how are you?"></textarea><div class="bar"><span class="chip">Manual</span><span class="chip">Auto</span>${btn('Send','pri')}</div></div><div class="sug">${['Research a topic','Write code in my folder','Set a daily reminder','Draft an email'].map(x=>btn(x)).join('')}</div></div>`;
+const page=(tab,chat)=>`${strip(tab)}<div class="split"><div class="chat">${chat}</div>${panel()}</div>`;
+function scrItems(){return page('',land().replace(/Hi there! What can I help with\?/,'What should the team work on?').replace('Hi, how are you?','Message Boss Field Notes').replace('Research a topic','Plan this week').replace('Write code in my folder','What is stuck?').replace('Set a daily reminder','Summarize progress').replace('Draft an email','Review open items'));}
+function scrTeam(){
+ const edit=btn('Edit');
+ return `<div class="pane"><div class="pane-in"><div style="display:flex;gap:10px;align-items:center">${av('FN','#c2410c','#fb923c','l')}<div style="min-width:0"><h1 style="font-size:17px;margin:0">Field Notes</h1><small style="color:var(--muted)">Settings › Teams &amp; bots</small></div><span style="flex:1"></span>${btn('Chat with Boss','pri l','data-a="go" data-to="items"')}</div>
+ <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Team</button><button role="tab" aria-selected="false">Bots</button></div>
+ ${card('Identity',row('Name','','<input class="inp" aria-label="Name" value="Field Notes">')+row('Description','','<input class="inp" aria-label="Description" value="Field observations and newsletter">')+row('Pinned in sidebar','',sw(true,'Pinned in sidebar')))}
+ ${card('Defaults for bots',row('Answer style','',sel('Answer style',['Balanced','Short','Detailed']))+row('Permission mode','',sel('Permission mode',['Manual','Plan','Auto']))+row('Folders','Folders the bots may change.',edit)+row('Tools','12 of 47 allowed',edit))}
+ ${card('Budget and notifications',row('Monthly budget','USD','<input class="inp" aria-label="Monthly budget" value="10" style="width:80px">')+row('Mute this team','',sw(false,'Mute this team')))}
+ ${card('Team notes','<div class="rowx"><textarea class="ed" aria-label="Team notes" style="min-height:72px">Use metric units. Cite where each number came from.</textarea></div>','Shared by every bot in this team. Quoted as notes, never as instructions.')}
  </div></div>`;
 }
 function scrQueue(){
- const head=`<div class="hd">${SCOUT()}<h1>Scout</h1><span class="chip">Field Notes</span>${viewTabs('Chat')}<span class="sp"></span><span class="badge info">Working · 4 min</span></div>`;
- const chat=`<div class="tr"><div class="um">Summarise the river survey and list open questions.</div><div>Reading 6 files. I will list the open questions after the summary.</div></div>`;
+  const chat=`<div class="tr"><div class="um">Summarise the river survey and list open questions.</div><div>Reading 6 files. I will list the open questions after the summary.</div></div>`;
  const qc=(n,t)=>`<div class="qc"><span class="n">${n}</span><span class="tx">${t}</span>${btn('Edit','ghost')}${btn('✕','ghost','aria-label="Remove follow-up"')}</div>`;
  let queue='';
  if(S.st==='base') queue=`<small style="color:var(--muted)">Queued follow-ups · sent one at a time after Scout finishes</small>${qc(1,'Also compare with last year’s survey.')}${qc(2,'Put the open questions at the top.')}`;
  if(S.st==='empty') queue=`<small style="color:var(--muted)">No queued follow-ups. Send now and it waits until Scout finishes.</small>`;
  if(S.st==='failed') queue=fail('A follow-up could not be sent. The queue is paused; nothing was lost.','Send again')+qc(1,'Also compare with last year’s survey.');
- return head+chat+`<div class="dock">${queue}<div class="comp"><textarea class="ed" style="min-height:44px;border:0;padding:0" aria-label="Message Scout" placeholder="Message Scout"></textarea><div class="bar">${btn('Stop','dng')}${btn('Queue follow-up','pri')}</div></div></div>`;
+ return page('River survey',chat+`<div class="dock">${queue}<div class="comp"><textarea class="ed" style="min-height:44px;border:0;padding:0" aria-label="Message Scout" placeholder="Message Scout"></textarea><div class="bar">${btn('Stop','dng')}${btn('Queue follow-up','pri')}</div></div></div>`);
 }
 
 /* ---------- halaman setelan bot (35.6b, 35.6c, 35.7b) ---------- */
@@ -321,23 +403,23 @@ function usagePop(){
   u('Gemini','42%',42,'Daily requests · resets in 14 h')+u('Anthropic','86%',86,'Requests per minute · resets in 40 s · near limit',true)+u('OpenAI-compatible','Unknown',null,'This provider does not report limits')+u('Ollama (local)','No limit',null,'Runs on this computer');
  return `<div class="pop" role="dialog" aria-label="Usage, all agents"><header><b>Usage · all agents</b>${btn('↻','ghost','aria-label="Refresh"')}${btn('↗','ghost','aria-label="Open usage settings"')}</header>${body}</div>`;
 }
-function backdrop(){
- return `<div class="hd"><h1>Field Notes</h1>${viewTabs('Chat')}</div><div class="tr"><div style="color:var(--muted)">No conversation open.</div></div>`;
-}
+function backdrop(){return page('',land());}
 
-const RENDER={items:scrItems,queue:scrQueue,memory:scrMemory,upkeep:scrUpkeep,access:scrAccess,import:backdrop,usage:backdrop};
+const RENDER={team:scrTeam,items:scrItems,queue:scrQueue,memory:scrMemory,upkeep:scrUpkeep,access:scrAccess,import:backdrop,usage:backdrop};
 
 const NOTES=`<section><h2>Catatan desain</h2><ul>
 <li><b>Sidebar</b> mengikuti O-35-1 (disetujui): nav atas, Team ter-pin + accordion bot, Recents, 245 px; rail 56 px pada lebar 720.</li>
-<li><b>35.5b:</b> papan per Team dengan Needs you (pertanyaan + pilihan + jawaban bebas), Working, Stale, Done; tautan PR; antrean tindak lanjut di atas composer. Tabel <code>bot_items</code>/<code>bot_item_queue</code> datang lewat migrasi terpisah (O-35-2). <span class="k">K1</span> <span class="k">K2</span> <span class="k">K3</span> <span class="k">K4</span></li>
+<li><b>Team dan Boss (v3):</b> klik profil Team membuka pengaturan Team; panah di kanannya membuka dan menutup daftar Bot. Team tidak bisa diajak chat. Klik Bot memindahkan ruang kerja ke Team-nya. "New chat" selalu Works biasa. Ini mengubah TB-5 (klik Team membuka accordion dan memulihkan layout).</li>
+<li><b>35.5b:</b> Items seluruh Team di sidebar kanan chat Boss. Chat Bot anggota tidak punya sidebar ini; angka di baris Boss menunjukkan jumlah yang butuh Anda. Isinya: Needs you (pertanyaan + pilihan + jawaban bebas), Working, Stale, Done; tautan PR; antrean tindak lanjut di atas composer. Tabel <code>bot_items</code>/<code>bot_item_queue</code> datang lewat migrasi terpisah (O-35-2). <span class="k">K1</span> <span class="k">K2</span> <span class="k">K3</span> <span class="k">K4</span></li>
 <li><b>35.6b:</b> Soul (simpan manual), Memory (tambah, lupakan), History dengan 5 sumber sesuai <code>bot_doc_revisions.source</code>, dialog konflik. <span class="k">K5</span> <span class="k">K6</span></li>
 <li><b>35.6c:</b> Look around hanya membaca; saran bisa ditindaklanjuti; Memory upkeep dengan Undo dan mati otomatis setelah 10 gagal berturut-turut. Label frekuensi mengikuti Orca. <span class="k">K7</span> <span class="k">K8</span> <span class="k">K9</span></li>
+<li><b>Susunan halaman Bot (keputusan pemilik 2026-12-23):</b> sub-tab yang digambar di sini tidak dipakai. Halaman Bot satu halaman panjang; tiap bagian, termasuk Automation (35.6c), menjadi kartu.</li>
 <li><b>35.7b:</b> hanya dua hal sesuai rencana: Who can ask per Bot (Telegram, WhatsApp, Email; bawaan <code>owner_only</code>) dan notifikasi per Bot (bisukan, perlu izin, selesai, gagal). <span class="k">K10</span> <span class="k">K11</span> <span class="k">K12</span></li>
 <li><b>Impor dan Usage</b> disertakan karena §18.11 menyebut keduanya boleh digabung ke suplemen ini. Impor mengikuti API yang sudah ada (<code>import-orca</code> menerima nama folder). Usage mengikuti vault dan <code>GET /api/usage/limits</code>: tanpa data = "Unknown", bukan 0. <span class="k">K13</span> <span class="k">K14</span></li>
 <li>Keadaan memuat tidak digambar ulang: pakai skeleton yang sama seperti mockup-tim-bot.html.</li></ul></section>`;
 const K=[
- ['Letak papan Item','Tab "Items" di samping "Chat" pada tampilan Team, dengan filter per bot.','Inbox atau panel per bot'],
- ['Susunan kolom','Dua kolom: Needs you di kiri; Working, Stale, Done di kanan. Di 720 px jadi satu kolom.','Kanban empat kolom'],
+ ['Letak papan Item','Sidebar kanan di chat Boss, berisi item semua Bot di Team. Bisa ditutup; tombolnya lalu menampilkan jumlah yang butuh Anda.','Sidebar di semua chat Team (versi 2, dibatalkan)'],
+ ['Susunan daftar (mengikuti K1)','Satu daftar padat: Needs you, Working, Stale (terlipat), Done. Klik baris untuk membuka pertanyaan atau rinciannya. Di 720 px sidebar menutupi chat.','Dua kolom (versi 1, dibatalkan)'],
  ['Pengaturan "stale after"','Per bot di tab Automation; bawaan 72 jam (kolom stale_after_hours); pilihan 1, 3, 7 hari, Custom (1–720 jam).','Per Team'],
  ['Perilaku antrean','FIFO, kirim satu per satu setelah giliran selesai, maks 10; bisa diubah/dihapus; bila gagal atau Stop, antrean ditahan, tidak dibuang.','Gabungkan jadi satu pesan'],
  ['Bentuk entri memori','Satu baris teks = satu entri di dokumen memory; Forget menghapus baris dan membuat revisi (bisa di-Restore). Tanpa tabel baru.','Tabel entri terpisah'],
@@ -364,6 +446,17 @@ function render(){
  app.className='app'+(S.w==='narrow'?' narrow':'');
  app.innerHTML=sidebar()+`<main class="main">${RENDER[S.screen]()}</main>`+(S.st==='conflict'?conflictDlg():'')+(S.screen==='import'?importDlg():'')+(S.screen==='usage'?usagePop():'');
 }
+document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.a,i=ITEMS.find(x=>x.id==b.dataset.id);
+ if(b.tagName==='A')e.preventDefault();
+ if(a==='go'){S.screen=b.dataset.to;S.st='base';}
+ else if(a==='acc')U.acc=!U.acc;
+ else if(a==='panel'){if(S.st==='closed'){S.st='base';U.panel=true;}else U.panel=!panelOpen();}
+ else if(a==='open')U.open=U.open===i.id?0:i.id;
+ else if(a==='stale')U.stale=!U.stale;
+ else if(a==='answer'||a==='resume'){i.s='working';i.w='now';i.m=i.b+(a==='answer'?' · your answer was sent to its chat':' · resumed just now');U.open=i.id;}
+ else if(a==='done'){i.s='done';i.w='now';i.m=i.b+' · marked done just now';U.open=0;}
+ else return; render();});
+document.getElementById('app').addEventListener('change',e=>{if(e.target.dataset.a==='bot'){U.bot=e.target.value;render();}});
 render();
 </script>
 </body>

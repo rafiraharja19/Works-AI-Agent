@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Pin } from "lucide-react";
+import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatPaneContent } from "@/components/chat-pane-content";
 import { SideChatContent } from "@/components/side-chat-content";
 import { IconButton } from "@/components/icon-button";
@@ -86,20 +87,23 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
                 : "Pop-out window. Closing it returns this tab to the workspace."}
             </span>
           </p>
-          {isChatWindow && chatTab ? (
-            <ChatPaneContent
-              groupId={`popout:${tabId}`}
-              tab={chatTab}
-              isActive
-              visiblePanes={1}
-              isFilled={false}
-              railOpen={false}
-              onToggleRail={() => undefined}
-              onOpenRail={() => undefined}
-            />
-          ) : (
-            <SideChatContent conversationId={conversationId} sideChatId={tabId} userName="User" />
-          )}
+          {/* Jendela ini tidak punya tab berkas dan jembatan berkasnya ditolak proses utama. */}
+          <FileLinkScope conversationId={false}>
+            {isChatWindow && chatTab ? (
+              <ChatPaneContent
+                groupId={`popout:${tabId}`}
+                tab={chatTab}
+                isActive
+                visiblePanes={1}
+                isFilled={false}
+                railOpen={false}
+                onToggleRail={() => undefined}
+                onOpenRail={() => undefined}
+              />
+            ) : (
+              <SideChatContent conversationId={conversationId} sideChatId={tabId} userName="User" />
+            )}
+          </FileLinkScope>
         </>
       ) : (
         <p className="m-auto px-6 text-footnote text-muted-foreground">

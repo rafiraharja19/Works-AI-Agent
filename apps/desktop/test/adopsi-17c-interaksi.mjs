@@ -140,8 +140,7 @@ async function suite(theme, geometry) {
   await shot(`${tag}-memory`);
 
   // --- Knowledge > Skills (form Install)
-  await openTab("#/skills-tools?tab=waiting", "Waiting"); // L4.4a/b: Skills pindah ke halaman Skills & tools; form Install di tab Waiting
-  await waitFor(() => click(byText("button", "Install a skill")), 8000);
+  await ev(`location.hash = "#/skills-tools/add/skill"`); // form Install ada di halaman Add skill
   await waitFor(() => ev(`!!(${combo("Source")})`), 5000);
   if (!BEFORE) {
     const r = await selectByMouse("Source", "Git repository URL");

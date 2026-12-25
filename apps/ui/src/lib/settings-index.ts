@@ -3,9 +3,12 @@
  * komponen pane (`PaneCard title`, `Row`/`PaneRow`/`PaneSwitch label`), jadi tidak ada daftar manual yang bisa basi.
  * Label dinamis (bukan string literal) tidak masuk indeks.
  */
+
+import { createContext } from "react";
+
 export type SettingsEntryKind = "pane" | "card" | "option";
-/** `segment`: segmen di dalam pane (Models & keys: pm | roles | keys) yang harus dibuka sebelum target dicari. */
-export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; segment?: string };
+/** `page`: pane Teams saja; halaman tempat kartunya tampil (halaman Team atau halaman Bot). */
+export type SettingsEntry = { kind: SettingsEntryKind; paneId: string; label: string; page?: "team" | "bot" };
 export type SettingsPaneInfo = { id: string; label: string };
 
 /** Berkas sumber pane (selain `*-section.tsx` pane itu sendiri) → id pane tempat kartunya tampil. */
@@ -19,7 +22,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "providers-section": "models",
   "local-model-catalog": "models",
   "keys-section": "models",
-  "google-section": "models",
+  "google-section": "google",
   "usage-section": "usage",
   "approvals-section": "approvals",
   "access-section": "access",
@@ -31,6 +34,8 @@ export const SOURCE_PANE: Record<string, string> = {
   "team-section": "teams",
   "bots-section": "teams",
   "bot-docs": "teams",
+  "bot-alerts": "teams",
+  "bot-automation": "teams",
   "subagents-section": "subagents",
   "subagents-settings-card": "subagents",
   "subagent-icon-picker": "subagents",
@@ -50,14 +55,11 @@ export const SOURCE_PANE: Record<string, string> = {
   "developer-section": "developer",
 };
 
-/** Segmen pane Models & keys (22.2-r, 25d.5a): kunci API di `keys`, Google di `google`, kartu Roles di `roles`, sisanya di `pm`. */
-function segmentOf(file: string, label: string): string | undefined {
-  if (file === "keys-section") return "keys";
-  if (file === "google-section") return "google";
-  if (file === "local-model-catalog") return "pm";
-  if (file === "providers-section") return label === "Roles" ? "roles" : "pm";
-  return undefined;
-}
+/** Plugin pindah ke Skills & tools: `plugins` bukan pane, jadi satu hasil pencarian tetap yang membuka daftarnya. */
+export const PLUGINS_ENTRY: SettingsEntry = { kind: "card", paneId: "plugins", label: "Plugins" };
+
+/** Kartu dan baris milik halaman satu provider: tidak bisa dicapai dari daftar, jadi tidak diindeks. */
+const PROVIDER_PAGE_ONLY = new Set(["API keys", "Provider settings", "Remove", "Remove this provider", "LM Studio", "Enabled"]);
 
 const CARD_TAGS = "PaneCard";
 const OPTION_TAGS = "Row|PaneRow|PaneSwitch";
@@ -82,11 +84,12 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
     const { cards, options } = parseSource(source);
     for (const [kind, labels] of [["card", cards], ["option", options]] as const) {
       for (const label of labels) {
+        if (file === "providers-section" && PROVIDER_PAGE_ONLY.has(label)) continue;
         const key = `${paneId}|${label.toLowerCase()}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const segment = segmentOf(file, label);
-        entries.push(segment ? { kind, paneId, label, segment } : { kind, paneId, label });
+        const page = paneId !== "teams" ? undefined : file === "team-section" ? "team" : "bot";
+        entries.push({ kind, paneId, label, ...(page && { page }) });
       }
     }
   }
@@ -118,6 +121,11 @@ export function splitMatch(label: string, query: string): { text: string; hit: b
     { text: label.slice(at + q.length), hit: false },
   ].filter((part) => part.text);
 }
+
+/** Target di halaman Bot: tanpa Bot terbuka, pencarian berhenti di daftar Bot. */
+export const isBotPageTarget = (entry: SettingsEntry) => entry.page === "bot";
+/** Target pencarian yang sedang dituju, untuk pane yang harus membuka sesuatu lebih dulu. */
+export const SettingsTargetContext = createContext<SettingsEntry | null>(null);
 
 /** Elemen target di isi pane: judul kartu (`h2` → `section`) atau label opsi (`label` → baris `Row`). Pane: tanpa target. */
 export function findTarget(root: ParentNode, entry: SettingsEntry): HTMLElement | null {

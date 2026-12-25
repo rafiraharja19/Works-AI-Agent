@@ -1,7 +1,8 @@
 /** Potongan bersama Settings › Teams & bots (35.7): simpan dengan galat di tempat, draf yang tak hilang saat ditolak, editor daftar. */
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUnsavedPrompt } from "@/hooks/use-unsaved-prompt";
 import { Checkbox, Row } from "@/components/kit";
 import { paneInput, paneTextarea, PaneBlock, PaneNote } from "@/components/settings/pane-form";
 import { Button } from "@/components/ui/button";
@@ -60,15 +61,29 @@ export function DraftText({
   placeholder?: string;
   inputMode?: "decimal";
   type?: "time";
+  maxLength?: number;
+  disabled?: boolean;
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
 
-  async function commit() {
-    if (draft === null) return;
+  // Blur dan pindah halaman bisa bersamaan: satu nilai dikirim sekali.
+  const sending = useRef<{ text: string; done: Promise<boolean> } | null>(null);
+
+  async function commit(): Promise<boolean> {
+    if (draft === null) return true;
     const submitted = draft;
-    if (submitted === value || (await onCommit(submitted))) setDraft((current) => (current === submitted ? null : current));
+    if (sending.current?.text !== submitted) {
+      const done = submitted === value ? Promise.resolve(true) : onCommit(submitted);
+      sending.current = { text: submitted, done: done.finally(() => (sending.current = null)) };
+    }
+    const saved = await sending.current.done;
+    if (saved) setDraft((current) => (current === submitted ? null : current));
+    return saved;
   }
+
+  // N-9: pindah halaman (juga lewat Esc atau tombol mouse) menyimpan dulu; yang ditolak ditanyakan, tidak hilang diam-diam.
+  useUnsavedPrompt(draft !== null, commit);
 
   const shared = {
     ...rest,
@@ -126,8 +141,12 @@ export function ListSetting({
   };
   const all = [...new Set([...options, ...selected])].sort();
 
+  const next = mode === "lines" ? (draft ?? "").split("\n").map((line) => line.trim()).filter(Boolean) : (checked ?? []);
+  // Urutan folder berarti; urutan centang tidak.
+  const key = (list: string[]) => JSON.stringify(mode === "lines" ? list : [...list].sort());
+  useUnsavedPrompt(open && key(next) !== key(selected));
+
   async function submit() {
-    const next = mode === "lines" ? (draft ?? "").split("\n").map((line) => line.trim()).filter(Boolean) : (checked ?? []);
     if (await onSave(next)) close();
   }
 

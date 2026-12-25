@@ -547,7 +547,7 @@ async def _stream_ask_user_response(
                 save_failed=save_failed,
                 side_chat=True,
                 message_id=None,
-                tainted_by=resumable_state.get("tainted_by") or run_context.tainted_by(),
+                tainted_by=run_context.strong_taint(resumable_state.get("tainted_by")) or run_context.tainted_by(),
             )
         else:
             resume_message = await asyncio.to_thread(learning_turn.last_owner_message, conversation_id)
@@ -720,6 +720,18 @@ def _schedule_checkpoint_release(
         run_in_executor_with_context(loop, _release)
 
 
+def _require_desktop_confirmation(body: AskUserQuestionResponseRequest, approval: object, conversation_id: str) -> None:
+    """Menyetujui kartu akses luar folder butuh dialog di komputer. Menolak, kartu kedaluwarsa, dan kirim ulang sesudah tool jalan tidak."""
+    import folder_gate
+
+    if not isinstance(approval, dict) or tools_local.approval_choice([answer.model_dump() for answer in body.answers]) == "deny":
+        return
+    if tools_local._approval_expired(approval) or load_action_result(body.pending_id) is not None or action_started(body.pending_id):
+        return
+    if not folder_gate.card_confirmed(body.pending_id, approval, conversation_id):
+        raise HTTPException(status_code=403, detail={"code": "desktop_confirmation_required", "message": "Approve this on your computer."})
+
+
 def _prepare_ask_user_response(
     body: AskUserQuestionResponseRequest,
 ) -> dict:
@@ -798,6 +810,8 @@ def _prepare_ask_user_response(
         expected_tree = {"conversation_id": conversation_id,
                          "tree_parent_id": resumable_state["tree_parent_id"],
                          "tree_expected_leaf_id": resumable_state["tree_expected_leaf_id"]}
+
+    _require_desktop_confirmation(body, resumable_state.get("approval"), conversation_id)  # paket B: sebelum klaim, kartu tetap menunggu
 
     try:
         claimed = claim_pending_tool_call(

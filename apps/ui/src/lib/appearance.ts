@@ -63,7 +63,7 @@ export const CODE_FONT_VAR = "--font-code-user";
 export const UI_FONT_USER_ATTR = "data-ui-font-custom";
 export const UI_FONT_SANS_VAR = "--font-sans";
 export const UI_FONT_DISPLAY_VAR = "--font-display";
-export const DEFAULT_SANS_FALLBACK = '"Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+export const DEFAULT_SANS_FALLBACK = '"Geist", "Inter Variable", "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 export function clampTextSize(px: number): number {
   return Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(px)));

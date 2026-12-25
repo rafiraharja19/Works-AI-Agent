@@ -1,13 +1,14 @@
-import { apiJson } from "@/lib/api";
+import { apiJson, isRemoteBrowser } from "@/lib/api";
 
 /** Mode pengerjaan (Fase 18): Manual (bawaan), Plan (hanya meneliti dan merencanakan), Auto (jalan sendiri dalam batas). */
-export type WorkMode = "manual" | "plan" | "auto";
-export const WORK_MODES: WorkMode[] = ["manual", "plan", "auto"];
-export const MODE_LABEL: Record<WorkMode, string> = { manual: "Manual", plan: "Plan", auto: "Auto" };
+export type WorkMode = "manual" | "plan" | "auto" | "full_access";
+export const WORK_MODES: WorkMode[] = ["manual", "plan", "auto", "full_access"];
+export const MODE_LABEL: Record<WorkMode, string> = { manual: "Manual", plan: "Plan", auto: "Auto", full_access: "Full access" };
 export const MODE_HINT: Record<WorkMode, string> = {
   manual: "Every risky action asks you first.",
   plan: "Works only researches and writes a plan. Nothing is changed until you approve it.",
   auto: "Works runs safe actions on its own. Anything risky still asks you.",
+  full_access: "Never asks before acting. Shell commands can reach anything your Windows account can.",
 };
 
 export const isWorkMode = (value: unknown): value is WorkMode => typeof value === "string" && (WORK_MODES as string[]).includes(value);
@@ -23,7 +24,12 @@ export type ConversationMode = { mode: WorkMode; last_mode: WorkMode; modes: Wor
 const conversationPath = (conversationId: string) => `/api/conversations/${encodeURIComponent(conversationId)}/mode`;
 
 export const workModeApi = {
-  get: (conversationId: string) => apiJson<ConversationMode>(conversationPath(conversationId)),
+  // Web Remote tidak boleh memanggil `…/mode` (remote_access.ALLOWED); baris percakapan boleh dibaca dan membawa `work_mode` (chat Bot: `effective_work_mode`).
+  get: async (conversationId: string): Promise<{ mode: WorkMode }> => {
+    if (!isRemoteBrowser()) return apiJson<ConversationMode>(conversationPath(conversationId));
+    const { conversation } = await apiJson<{ conversation: { work_mode?: WorkMode; effective_work_mode?: WorkMode } }>(`/api/conversations/${encodeURIComponent(conversationId)}`);
+    return { mode: conversation.effective_work_mode ?? conversation.work_mode ?? "manual" };
+  },
   set: (conversationId: string, mode: WorkMode) => apiJson<{ mode: WorkMode }>(conversationPath(conversationId), { method: "PUT", json: { mode } }),
   lastMode: () => apiJson<{ last_mode: WorkMode; modes: WorkMode[] }>("/api/work-mode/settings"),
   setLastMode: (mode: WorkMode) => apiJson<{ last_mode: WorkMode }>("/api/work-mode/settings", { method: "PUT", json: { mode } }),

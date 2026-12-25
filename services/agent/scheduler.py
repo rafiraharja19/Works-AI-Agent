@@ -152,7 +152,7 @@ async def default_start_auto_continue(task: dict[str, Any]) -> Run:
     )
     if user_row is None:
         raise ValueError("auto_continue user_message missing")
-    tainted_by = tainted_by or untrusted.web_attachment_taint(None, user_row.get("content"))
+    tainted_by = run_context.strong_taint(tainted_by) or untrusted.web_attachment_taint(None, user_row.get("content")) or tainted_by
     prepared = await asyncio.to_thread(
         run_context.run_in_channel,
         principal.channel,

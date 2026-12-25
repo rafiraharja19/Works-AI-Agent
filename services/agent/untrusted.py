@@ -8,6 +8,7 @@ lewat persetujuan pengguna), bukan di prompt.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from typing import Any
@@ -32,6 +33,24 @@ def _is_taint_source(source: str) -> bool:
     return _is_web_source(source) or source.startswith(CHANNEL_SCREEN_PREFIX)
 
 
+def _is_external_source(source: str) -> bool:
+    """Hasil tool luar. Berkas lokal, output shell, dan memori sendiri bukan."""
+    if source.startswith(("mcp:", "skill:", "coding_agent")):
+        return True
+    return source.startswith("tool:") and source != "tool:list_tools"
+
+
+def is_downloaded(path: object) -> bool:
+    """Berkas unduhan (Mark-of-the-Web Windows, ``Zone.Identifier``)."""
+    return os.path.exists(f"{path}:Zone.Identifier")
+
+
+def mark_if_downloaded(path: object) -> None:
+    """Berkas unduhan = isi dari luar; berkas lokal biasa tidak."""
+    if is_downloaded(path):
+        run_context.mark_external("download")
+
+
 def channel_taint_source(channel: str, status: str) -> str | None:
     """Nama sumber taint untuk hasil penyaring kanal (26b.3). Status bersih/tidak dinilai mengembalikan None dan tidak pernah menghapus taint yang ada."""
     if status not in CHANNEL_TAINT_STATUSES or not channel:
@@ -49,6 +68,8 @@ def mark(response: Any, source: str) -> Any:
     """Tambahkan penanda ke hasil tool (dict). Hasil non-dict dibungkus. Sumber web/browser/penyaring kanal juga menandai giliran tercemar (10.1, 26b.3)."""
     if _is_taint_source(source):
         run_context.mark_tainted(source)
+    elif _is_external_source(source):
+        run_context.mark_external(source)
     if isinstance(response, dict):
         marked = dict(response)
         marked["untrusted_notice"] = NOTICE

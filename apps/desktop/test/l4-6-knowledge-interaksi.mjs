@@ -70,15 +70,14 @@ try {
     await page.send("Page.reload");
     await waitFor(() => ev(`document.readyState === "complete" && !!window.works`));
     check(`tema ${theme} aktif`, Boolean(await waitFor(() => ev(`document.documentElement.dataset.theme === "${theme}"`), 10_000)));
-    const radios = await waitFor(() => ev(`JSON.stringify([...document.querySelectorAll('[role=radiogroup][aria-label="Knowledge sections"] [role=radio]')].map((r) => r.textContent))`));
-    check("Knowledge: hanya Memory dan Skills & tools", radios === JSON.stringify(["Memory", "Skills & tools"]), String(radios));
-    check("Memory aktif dengan tombol Add memory terlipat (form belum terbuka)", Boolean(await waitFor(() => ev(`[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Add memory") && !document.querySelector("textarea")`))));
+    check("tautan lama ?tab=memory membuka Memory", Boolean(await waitFor(() => ev(`location.hash === "#/memory" && document.querySelector("main h1")?.textContent === "Memory"`))));
+    check("tanpa pemilih segmen Knowledge", await ev(`!document.querySelector('main [role=radiogroup], main [role=tablist]')`));
     await sleep(400);
-    await shot(`${theme}-knowledge-memory`);
+    await shot(`${theme}-memory`);
     await ev(`location.hash = "#/knowledge?tab=search"`);
-    check("tautan lama ?tab=search membuka Memory", Boolean(await waitFor(() => ev(`location.hash.startsWith("#/knowledge") && document.querySelector('[role=radiogroup] [role=radio][aria-checked=true]')?.textContent === "Memory"`))));
-    check("klik Skills & tools", await click(`[...document.querySelectorAll('[role=radio]')].find((r) => r.textContent === "Skills & tools")`));
-    check("membuka halaman Skills & tools", Boolean(await waitFor(() => ev(`location.hash.startsWith("#/skills-tools") && document.querySelector("h1")?.textContent === "Skills & tools"`))));
+    check("tautan lama ?tab=search membuka Memory", Boolean(await waitFor(() => ev(`location.hash === "#/memory"`))));
+    check("klik Skills & tools di sidebar", await click(`[...document.querySelectorAll('a[href$="#/skills-tools"], a[href$="/skills-tools"]')][0]`));
+    check("membuka halaman Skills & tools", Boolean(await waitFor(() => ev(`location.hash.startsWith("#/skills-tools") && document.querySelector("main h1")?.textContent === "Skills & tools"`))));
     await sleep(400);
     await shot(`${theme}-skills-tools`);
   }

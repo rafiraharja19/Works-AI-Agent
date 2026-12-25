@@ -87,6 +87,10 @@ _CHECKPOINT_CONTENT_MIMES: dict[str, str] = {
 }
 
 
+# 34.19c: cadangan simpan berkas hanya keluar lewat /api/checkpoints/file-version (berbukti desktop), tidak pernah lewat rollback umum.
+_ROW_SQL = "SELECT * FROM checkpoints WHERE id = ? AND tool != 'file_save'"
+
+
 class CheckpointContentError(Exception):
     """Galat terstruktur saat membaca isi berkas checkpoint untuk pratinjau."""
 
@@ -226,7 +230,7 @@ def list_turns(conversation_id: str, limit: int = DEFAULT_TURNS) -> list[dict[st
 
 
 def _row(checkpoint_id: int) -> dict[str, Any]:
-    row = db.row("SELECT * FROM checkpoints WHERE id = ?", (checkpoint_id,))
+    row = db.row(_ROW_SQL, (checkpoint_id,))
     if not row:
         raise LookupError(f"checkpoint {checkpoint_id} tidak ada")
     return row
@@ -338,7 +342,7 @@ def restore(checkpoint_ids: list[int]) -> dict[str, Any]:
     skipped: list[dict[str, Any]] = []
     chosen: dict[str, dict[str, Any]] = {}
     for checkpoint_id in sorted(set(checkpoint_ids)):
-        row = db.row("SELECT * FROM checkpoints WHERE id = ?", (checkpoint_id,))
+        row = db.row(_ROW_SQL, (checkpoint_id,))
         if not row:
             skipped.append({"id": checkpoint_id, "path": None, "reason": "not_found"})
             continue

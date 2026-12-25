@@ -6,7 +6,7 @@ import { startNewConversation } from "@/lib/chat-store";
 import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import appCommands from "../../../desktop/src/app-commands.json";
 
-export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "search" | "go-chat" | "go-inbox" | "go-knowledge" | "go-tasks" | "side-chat" | "shortcuts";
+export type AppCommand = "new-chat" | "settings" | "toggle-sidebar" | "search" | "go-chat" | "go-inbox" | "go-memory" | "go-tasks" | "side-chat" | "shortcuts";
 
 /** Peristiwa untuk perintah menu yang pelaksananya ada di komponen lain (root: dialog shortcut; chat: side chat). Side chat tidak berbuat apa-apa di luar rute chat (keputusan pemilik 2026-11-19). */
 export const APP_COMMAND_EVENT = "works:app-command";
@@ -36,11 +36,11 @@ export function runAppCommand(command: string, navigate: Navigate, toggleSidebar
     case "go-inbox":
       void navigate({ to: "/inbox" });
       break;
-    case "go-knowledge":
-      void navigate({ to: "/knowledge", search: { tab: "memory" } });
+    case "go-memory":
+      void navigate({ to: "/memory" });
       break;
     case "go-tasks":
-      void navigate({ to: "/tasks", search: { tab: "scheduled" } });
+      void navigate({ to: "/tasks" });
       break;
     case "side-chat":
     case "shortcuts":

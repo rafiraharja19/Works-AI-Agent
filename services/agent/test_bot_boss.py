@@ -356,9 +356,9 @@ class BotBossTests(unittest.TestCase):
             self.assertIs(result.require_dispatch_approval, req_dispatch)
             self.assertIs(result.require_risky_action_approval, req_risky)
 
-        # full_access di kanal remote tidak pernah mendapat otonomi penuh
+        # full_access di kanal milik orang lain (email) tidak pernah mendapat otonomi penuh
         bot_teams.update_team(self.team_a["id"], default_work_mode="full_access")
-        remote_policy = bot_policy.resolve(self.team_a["id"], self.boss_a["id"], channel="telegram")
+        remote_policy = bot_policy.resolve(self.team_a["id"], self.boss_a["id"], channel="email")
         remote_auto = bot_policy.boss_autonomy_mode(remote_policy)
         self.assertNotEqual(remote_auto.mode, "auto_dispatch_full")
         self.assertFalse(remote_auto.auto_dispatch)

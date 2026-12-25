@@ -8,11 +8,10 @@ import { formatWithUnit, isIncompleteCalcInput, parseCalcInput, sanitizeCalcInpu
 import { solvableInputs, solveForInput } from "@/lib/calc/solver";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 
 /**
- * Alat bantu di kartu rumus (Calc v2 Gerbang 4): tab + tabel perbandingan skenario, dan solver balik "cari nilai".
+ * Alat bantu di kartu rumus (Calc v2 Gerbang 4): pemilih + tabel perbandingan skenario, dan solver balik "cari nilai".
  * Semua berjalan di klien di atas konteks `ChatCalcScope`; tidak ada panggilan jaringan.
  */
 
@@ -25,17 +24,19 @@ function scenarioLabel(views: CalcScenarioView[], index: number): string {
   return `Scenario ${String.fromCharCode(66 + ordinal)}`;
 }
 
-/** Tab skenario di bawah bilah alat; hanya muncul bila ada lebih dari satu skenario. */
+/** Pemilih skenario di bawah bilah alat; hanya muncul bila ada lebih dari satu skenario. */
 export function CalcScenarioTabs() {
   const calc = useCalc();
   if (!calc || calc.scenarios.length < 2) return null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <SegmentedControl
-        label="Scenarios"
+      <Select
+        aria-label="Scenarios"
+        size="sm"
+        className="w-auto shrink-0"
         value={String(calc.activeScenario)}
         options={calc.scenarios.map((view, index) => ({ value: String(index), label: scenarioLabel(calc.scenarios, index) }))}
-        onChange={(next) => calc.selectScenario(Number(next))}
+        onValueChange={(next) => calc.selectScenario(Number(next))}
       />
       {calc.scenarios.length < 6 && (
         <IconButton label="Add scenario" size={28} variant="secondary" showTooltip onClick={() => calc.addScenario()}>

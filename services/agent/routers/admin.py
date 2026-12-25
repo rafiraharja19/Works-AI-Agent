@@ -6,6 +6,7 @@ dapat dilakukan pengguna lewat UI/API, bukan oleh model dan bukan lewat kanal ch
 
 import asyncio
 import logging
+import os
 import sqlite3
 import threading
 from typing import Any, Literal, Optional
@@ -15,13 +16,16 @@ from fastapi.responses import HTMLResponse
 from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+import folder_gate
+import job_envelope
 import mcp_import
 import mcp_manager
 import mcp_oauth
 import mcp_secrets
 import osv_check
+import permissions
 import secret_store
-from store import audit, db
+from store import audit, chat_data, db
 from store import mcp as mcp_store
 
 logger = logging.getLogger(__name__)
@@ -32,6 +36,31 @@ class FolderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(min_length=1, max_length=1024)
+    access: Literal["read", "readwrite"] = "read"
+    proof: Optional[dict[str, Any]] = None
+
+
+class CardConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scope: Literal["once", "session"] = "once"
+    proof: Optional[dict[str, Any]] = None
+
+
+class FolderCheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=1, max_length=2000)
+    access: Literal["read", "readwrite"] = "read"
+    kind: Literal["allowed", "work"] = "allowed"
+    conversation_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class FileAccessRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str = Field(min_length=1, max_length=4096)
+    conversation_id: Optional[str] = Field(default=None, max_length=64)
     access: Literal["read", "readwrite"] = "read"
 
 
@@ -82,10 +111,79 @@ async def list_folders() -> dict:
     return {"folders": await asyncio.to_thread(audit.list_folders)}
 
 
+@router.post("/api/permissions/folders/prepare")
+async def prepare_folder(body: FolderCheckRequest) -> dict:
+    """Jalur akhir untuk ditampilkan di dialog Windows, dan apakah dialog itu perlu. Tidak mengubah apa pun."""
+
+    def work() -> dict:
+        real = chat_data.check_work_folder_path(body.path) if body.kind == "work" else body.path
+        real = folder_gate.resolve(real)
+        return {"path": real, "subject": audit.normalize(real), "needs_confirmation": folder_gate.needs_confirmation(body.kind, real, body.access)}
+
+    try:
+        return await asyncio.to_thread(work)
+    except chat_data.WorkFolderError as exc:
+        raise api_error(400, "work_folder_invalid", str(exc)) from None
+    except folder_gate.GateError as exc:
+        await asyncio.to_thread(_record, "work_folder" if body.kind == "work" else "allowed_folders", "admin", "denied", summary=f"folder ditolak: {exc.message}", detail={"path": body.path[:500]}, actor="user")
+        raise api_error(exc.status, exc.code, exc.message) from None
+
+
+@router.post("/api/permissions/folders/declined")
+async def declined_folder(body: FolderCheckRequest) -> dict:
+    await asyncio.to_thread(folder_gate.declined, body.kind, body.path, body.access, body.conversation_id or "")
+    return {"ok": True}
+
+
+def _waiting_card(pending_id: str) -> tuple[dict, str]:
+    from pending_tool_calls import load_pending_tool_call
+    from resume_guard import validate_resumable_state
+
+    row = load_pending_tool_call(pending_id)
+    try:
+        approval = validate_resumable_state(row["state"]).get("approval") if row else None
+    except ValueError:
+        approval = None
+    if not isinstance(approval, dict):
+        raise api_error(404, "card_not_found", "This card is no longer waiting.")
+    return approval, row["conversation_id"]
+
+
+@router.get("/api/permissions/cards/{pending_id}")
+async def card_to_confirm(pending_id: str) -> dict:
+    """Isi dialog Windows untuk kartu akses luar folder. Tidak mengubah apa pun."""
+
+    def work() -> dict:
+        return folder_gate.dialog_info(*_waiting_card(pending_id))
+
+    try:
+        return await asyncio.to_thread(work)
+    except folder_gate.GateError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
+
+
+@router.post("/api/permissions/cards/{pending_id}/confirm")
+async def confirm_card(pending_id: str, body: CardConfirmRequest) -> dict:
+    def work() -> None:
+        folder_gate.confirm_card(pending_id, *_waiting_card(pending_id), body.scope, body.proof)
+
+    try:
+        await asyncio.to_thread(work)
+    except folder_gate.GateError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
+    return {"ok": True}
+
+
 @router.post("/api/permissions/folders")
 async def add_folder(body: FolderRequest) -> dict:
     try:
-        folder = await asyncio.to_thread(audit.add_folder, body.path, body.access)
+        real = await asyncio.to_thread(folder_gate.authorize, "allowed", body.path, body.access, body.proof)
+        narrowed = body.access == "read" and any(row["path"] == audit.normalize(real) and row["access"] == "readwrite" for row in await asyncio.to_thread(audit.list_folders))
+        folder = await asyncio.to_thread(audit.add_folder, real, body.access)
+        if narrowed:
+            await asyncio.to_thread(job_envelope.revoke, folder["path"])  # izin tulis dicabut
+    except folder_gate.GateError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     await asyncio.to_thread(_record, "allowed_folders", "admin", "approved", summary=f"izinkan folder ({body.access})", detail={"path": folder["path"]}, actor="user")
@@ -98,8 +196,28 @@ async def remove_folder(path: str = Query(min_length=1)) -> dict:
     if not removed:
         raise api_error(404, "folder_not_found", "That folder is not on the allowed list.")
     await asyncio.to_thread(db.execute, "DELETE FROM instruction_folders WHERE path = ?", (audit.normalize(path),))  # instruksi proyek ikut mati (15.4-f)
+    await asyncio.to_thread(job_envelope.revoke, path)
     await asyncio.to_thread(_record, "allowed_folders", "admin", "denied", summary="cabut izin folder", detail={"path": path}, actor="user")
     return {"removed": True}
+
+
+def _file_access(path: str, conversation_id: Optional[str], access: str) -> dict:
+    canonical = audit.normalize(path)
+    return {
+        "inside": permissions.inside_allowed(canonical, access, conversation_id),
+        # 34.19c: berkas penjaga agent boleh dilihat, tidak boleh ditulis.
+        "forbidden": permissions.forbidden_reason(canonical) is not None or (access == "readwrite" and permissions.is_protected(canonical)),
+        # False = jalur masih lewat tautan/``..`` atau berubah sejak diselesaikan proses utama: keputusan ini bukan untuk berkas yang akan dibuka.
+        "canonical": os.path.normcase(path) == canonical,
+    }
+
+
+@router.post("/api/permissions/file-access")
+async def file_access(body: FileAccessRequest) -> dict:
+    """34.18a/34.19c: keputusan saja untuk pratinjau dan simpan berkas; isi dibaca dan ditulis proses utama Electron. Tidak ada di daftar putih perangkat remote."""
+    if "\x00" in body.path:
+        raise api_error(400, "invalid_path", "That path is not valid.")
+    return await asyncio.to_thread(_file_access, body.path, body.conversation_id, body.access)
 
 
 @router.get("/api/audit")

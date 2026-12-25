@@ -40,6 +40,29 @@ contextBridge.exposeInMainWorld("works", {
     openFolder: (which) => ipcRenderer.invoke("desktop:open-folder", which),
     openFile: (path, conversationId) => ipcRenderer.invoke("desktop:open-file", path, conversationId),
     openTerminal: (path) => ipcRenderer.invoke("desktop:open-terminal", path),
+    // Tambah folder izin / folder kerja / pindah worktree: proses utama menampilkan dialog Windows dan memanggil backend sendiri.
+    grantFolder: (request) => ipcRenderer.invoke("desktop:grant-folder", request),
+    // Kartu akses di luar folder: dialog Windows dulu, jawaban kartunya baru dikirim sesudah `ok`.
+    approveCard: (request) => ipcRenderer.invoke("desktop:approve-card", request),
+    // Pratinjau berkas (34.18a). Proses utama memeriksa izin pada setiap pembacaan; `pick` tanpa argumen (izin hanya dari dialog sistem).
+    files: {
+      read: (path, conversationId) => ipcRenderer.invoke("file:read", path, conversationId),
+      watch: (path, conversationId) => ipcRenderer.invoke("file:watch", path, conversationId),
+      unwatch: (id) => ipcRenderer.invoke("file:unwatch", id),
+      pick: () => ipcRenderer.invoke("file:pick"),
+      revoke: (path) => ipcRenderer.invoke("file:revoke", path),
+      // Simpan (34.19c): hanya `edit` menerima jalur; yang lain memakai id izin tulis darinya.
+      edit: (path, conversationId) => ipcRenderer.invoke("file:edit", path, conversationId),
+      save: (id, data, baseHash, options) => ipcRenderer.invoke("file:save", id, data, baseHash, options),
+      saveCopy: (id, data) => ipcRenderer.invoke("file:save-copy", id, data),
+      versions: (id) => ipcRenderer.invoke("file:versions", id),
+      restore: (id, versionId, baseHash) => ipcRenderer.invoke("file:restore", id, versionId, baseHash),
+      onChanged: (listener) => {
+        const handler = (_event, id) => listener(Number(id));
+        ipcRenderer.on("file:changed", handler);
+        return () => ipcRenderer.removeListener("file:changed", handler);
+      },
+    },
     openLmStudio: () => ipcRenderer.invoke("local-app:open-lm-studio"),
     pickFolder: (defaultPath) => ipcRenderer.invoke("desktop:pick-folder", defaultPath),
     pickFile: (filter, defaultPath) => ipcRenderer.invoke("desktop:pick-file", filter, defaultPath),

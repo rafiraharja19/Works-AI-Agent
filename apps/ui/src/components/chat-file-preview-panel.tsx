@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, Download, ExternalLink, Loader2, Minus, MessageSquarePlus, Plus, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Loader2, Minus, MessageSquarePlus, PanelTop, Plus, X } from "lucide-react";
 import { ChatArtifactAudio } from "@/components/chat-artifact-audio";
 import { artifactTypeLabel } from "@/components/chat-artifact-card";
 import { ChatArtifactCarousel } from "@/components/chat-artifact-carousel";
@@ -24,25 +24,26 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { ChatNotebookPreview } from "@/components/chat-notebook-preview";
 import { ChatTablePreview } from "@/components/chat-table-preview";
-import { CodeSelectionMenu } from "@/components/code-selection-menu";
-import { CodeView } from "@/components/code-view";
 import { FeatureBoundary } from "@/components/feature-boundary";
+import { copyText } from "@/components/file-preview/copy-text";
+import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { FileTypeIcon } from "@/components/file-type-icon";
 import { SaveMenu } from "@/components/files/save-menu";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { artifactFallbackText } from "@/lib/chat-segments";
 import { useChatStore } from "@/lib/chat-store";
-import { normalizeCodeLanguage } from "@/lib/code-block-meta";
 import { downloadChatFile, downloadCheckpointFile, downloadStoredFile, type ChatFileDownloadResult } from "@/lib/conversations";
 import {
+  canOpenInTab,
   fileKindLabel,
   isArtifactPreview,
   isDiffPreview,
   officeAppName,
+  openFileInTab,
   previewKind,
   type ArtifactPreviewTarget,
   type DiffPreviewTarget,
@@ -56,7 +57,6 @@ import { useShowLineNumbers } from "@/lib/use-code-theme";
 
 const MAX_TEXT_CHARS = 200_000;
 const MAX_TABLE_BYTES = 5 * 1024 * 1024;
-const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300] as const;
 const MARKDOWN_MODES = [
   { value: "preview", label: "Preview" },
   { value: "source", label: "Source" },
@@ -74,31 +74,6 @@ type State =
   | { status: "loading" }
   | { status: "error"; error: LoadError }
   | ({ status: "ready" } & Loaded);
-
-async function copyText(text: string): Promise<boolean> {
-  if (!text) return false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fallback ke textarea sementara
-  }
-  try {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
 
 async function copyImage(blob: Blob, fallbackName: string): Promise<boolean> {
   try {
@@ -177,7 +152,7 @@ function ArtifactBody({
     case "audio":
       return <ChatArtifactAudio artifact={artifact} />;
     default:
-      return <ChatMarkdown text={artifactFallbackText(artifact)} />;
+      return <ChatMarkdown fileLinks={false} text={artifactFallbackText(artifact)} />;
   }
 }
 
@@ -322,6 +297,23 @@ const ArtifactPreviewModal = memo(function ArtifactPreviewModal({
   );
 });
 
+function OpenInTabButton({ filePath, conversationId, changes, onClose }: { filePath?: string; conversationId?: string | null; changes?: boolean; onClose: () => void }) {
+  if (!filePath || !canOpenInTab(filePath)) return null;
+  return (
+    <Button
+      variant="secondary"
+      size={24}
+      onClick={() => {
+        openFileInTab(filePath, { conversationId, changes });
+        onClose();
+      }}
+    >
+      <PanelTop className="icon-sm" aria-hidden="true" />
+      Open in tab
+    </Button>
+  );
+}
+
 const DiffPreviewModal = memo(function DiffPreviewModal({
   target,
   onClose,
@@ -352,6 +344,7 @@ const DiffPreviewModal = memo(function DiffPreviewModal({
 
   const actions = (
     <>
+      <OpenInTabButton filePath={target.filePath} conversationId={effectiveConversationId} changes onClose={onClose} />
       {target.diff && (
         <Button variant="secondary" size={24} onClick={handleCopy}>
           {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
@@ -416,7 +409,8 @@ function FilePreviewModal({
   const [mdMode, setMdMode] = useState<"preview" | "source">("preview");
   const [zoomIndex, setZoomIndex] = useState(() => ZOOM_STEPS.indexOf(100));
   const [imageDims, setImageDims] = useState<{ w: number; h: number } | null>(null);
-  const [officeText, setOfficeText] = useState("");
+  /** Berkas yang teksnya kosong atau tak terbaca; dipakai label tombol "Copy text". */
+  const [noTextBlob, setNoTextBlob] = useState<Blob | null>(null);
   const { copied, trigger } = useCopiedFlag();
   const showLineNumbers = useShowLineNumbers();
   const kind = previewKind(file.name, file.mimeType);
@@ -426,7 +420,6 @@ function FilePreviewModal({
     setMdMode("preview");
     setZoomIndex(ZOOM_STEPS.indexOf(100));
     setImageDims(null);
-    setOfficeText("");
   }, [file.checkpointId, file.fileId, file.storagePath]);
 
   useEffect(() => {
@@ -501,6 +494,8 @@ function FilePreviewModal({
 
   const zoom = ZOOM_STEPS[zoomIndex] ?? 100;
   const isOffice = kind === "docx" || kind === "xlsx" || kind === "pptx";
+  // CSV yang terbaca digambar seperti di Excel; TSV dan berkas besar tetap tabel sederhana.
+  const nativeCsv = kind === "csv" && ready?.text !== undefined && !/\.tsv$/i.test(file.name);
 
   const downloadButton = (
     <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
@@ -549,16 +544,32 @@ function FilePreviewModal({
     );
   } else if (isOffice) {
     const appLabel = `Open in ${officeAppName(kind)}`;
+    const noText = ready !== null && ready.blob === noTextBlob;
+    // Teks diurai saat diklik: tampilan asli menggambar ke kanvas dan tidak menyediakannya.
+    const copyOfficeText = async (blob: Blob) => {
+      try {
+        const [{ officePreviewText, parseOfficePreview }, { tooBigForSimpleView }] = await Promise.all([
+          import("@/lib/office-preview"),
+          import("@/lib/office-native"),
+        ]);
+        if (await tooBigForSimpleView(kind, blob)) return setNoTextBlob(blob);
+        const text = officePreviewText(await parseOfficePreview(kind, blob));
+        if (!text) return setNoTextBlob(blob);
+        trigger(await copyText(text));
+      } catch {
+        setNoTextBlob(blob);
+      }
+    };
     actions = (
       <>
         <Button
           variant="secondary"
           size={24}
-          disabled={!ready || !officeText}
-          onClick={() => void copyText(officeText).then(trigger)}
+          disabled={!ready || noText}
+          onClick={() => ready && void copyOfficeText(ready.blob)}
         >
           {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
-          {copied ? "Copied" : "Copy text"}
+          {copied ? "Copied" : noText ? "No text to copy" : "Copy text"}
         </Button>
         {downloadButton}
         <Button variant="secondary" size={24} disabled={!ready} onClick={handleOpenExternal}>
@@ -580,11 +591,13 @@ function FilePreviewModal({
   } else if (kind === "markdown") {
     actions = (
       <>
-        <SegmentedControl
-          label="Markdown view"
+        <Select
+          aria-label="Markdown view"
+          size="sm"
+          className="w-auto shrink-0"
           value={mdMode}
-          options={MARKDOWN_MODES}
-          onChange={setMdMode}
+          options={[...MARKDOWN_MODES]}
+          onValueChange={(next) => setMdMode(next as (typeof MARKDOWN_MODES)[number]["value"])}
         />
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         <Button
@@ -694,7 +707,12 @@ function FilePreviewModal({
       title={file.name}
       subtitle={subtitle}
       icon={<FileTypeIcon name={file.name} mimeType={file.mimeType} className="h-5 w-auto shrink-0" />}
-      actions={actions}
+      actions={
+        <>
+          <OpenInTabButton filePath={file.filePath} conversationId={effectiveConversationId} onClose={onClose} />
+          {actions}
+        </>
+      }
       onClose={onClose}
     >
       {state.status === "loading" && (
@@ -735,65 +753,22 @@ function FilePreviewModal({
       )}
 
       {ready && kind === "image" && (
-        <div className="flex min-h-full items-center justify-center rounded-lg border-hairline bg-background p-4">
-          <img
-            src={ready.url}
-            alt={file.name}
-            onLoad={(event) => {
-              const img = event.currentTarget;
-              if (img.naturalWidth && img.naturalHeight) {
-                setImageDims({ w: img.naturalWidth, h: img.naturalHeight });
-              }
-            }}
-            style={zoom === 100 ? undefined : { width: `${zoom}%`, maxWidth: "none" }}
-            className={zoom === 100 ? "max-h-full max-w-full rounded object-contain" : "h-auto rounded object-contain"}
-          />
-        </div>
+        <ImageViewer src={ready.url} alt={file.name} width={zoom === 100 ? undefined : `${zoom}%`} onSize={setImageDims} />
       )}
 
-      {ready && kind === "pdf" && (
-        <iframe
-          key={`${ready.url}#page=${pdfPage}`}
-          src={`${ready.url}#page=${pdfPage}`}
-          title={file.name}
-          className="h-full min-h-[24rem] w-full rounded-lg border-hairline bg-paper"
-        />
+      {ready && kind === "pdf" && <PdfViewer url={ready.url} page={pdfPage} title={file.name} />}
+
+      {ready && kind === "markdown" && (
+        <MarkdownViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} source={mdMode !== "preview"} />
       )}
 
-      {ready && kind === "markdown" &&
-        (mdMode === "preview" ? (
-          <article className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline bg-background p-5">
-            <ChatMarkdown text={ready.text ?? ""} />
-          </article>
-        ) : (
-          <CodeView
-            code={(ready.text ?? "").replace(/\n$/, "")}
-            language="markdown"
-            lineNumbers={showLineNumbers}
-            wrap
-            label={file.name}
-            className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
-          />
-        ))}
-
-      {ready && kind === "csv" && <ChatTablePreview text={ready.text} name={file.name} />}
+      {ready && kind === "csv" && !nativeCsv && <ChatTablePreview text={ready.text} name={file.name} />}
 
       {ready && kind === "notebook" && <ChatNotebookPreview text={ready.text} name={file.name} />}
 
-      {ready && kind === "text" && (
-        <CodeSelectionMenu name={file.name}>
-        <CodeView
-          code={(ready.text ?? "").replace(/\n$/, "")}
-          language={normalizeCodeLanguage(file.name.includes(".") ? file.name.split(".").pop() : undefined)}
-          lineNumbers={showLineNumbers}
-          wrap
-          label={file.name}
-          className="mx-auto w-full max-w-(--chat-column-width) rounded-lg border-hairline"
-        />
-        </CodeSelectionMenu>
-      )}
+      {ready && kind === "text" && <CodeViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} />}
 
-      {ready && isOffice && (
+      {ready && (isOffice || nativeCsv) && (
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
@@ -807,7 +782,8 @@ function FilePreviewModal({
             kind={kind}
             name={file.name}
             downloadAction={downloadButton}
-            onTextReady={setOfficeText}
+            onOpenApp={handleOpenExternal}
+            fallback={nativeCsv ? <ChatTablePreview text={ready.text} name={file.name} /> : undefined}
           />
         </Suspense>
       )}

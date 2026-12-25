@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -203,16 +204,18 @@ async function run(theme) {
   if (edit) {
     await click(editBtn);
     await sleep(400);
-    const radio = (text) => `[...document.querySelectorAll('[role=radiogroup][aria-label="Category"] [role=radio]')].find((r) => r.textContent.trim() === ${JSON.stringify(text)})`;
-    await ev(`(${radio("Work")})?.scrollIntoView({ block: "center" })`);
+    const menu = trigger("Category");
+    await ev(`${menu}?.scrollIntoView({ block: "center" })`);
     await sleep(300);
     await shot(`${theme}-3a-setelah-edit`);
-    check("kategori memakai segmented control (25b.8)", Boolean(await ev(`!!(${radio("Work")})`)));
+    check("kategori memakai menu (T6)", Boolean(await ev(`!!${menu}`)));
     check("tidak ada <select> atau datetime-local bawaan", (await ev(`document.querySelectorAll("[data-chat-column] select, [data-chat-column] input[type=datetime-local]").length`)) === 0);
-    await click(radio("Work"));
+    await click(menu);
+    await sleep(250);
+    await click(option("Work"));
     await sleep(300);
     await shot(`${theme}-3-kategori-terpilih`);
-    check("kategori Work terpilih", (await ev(`(${radio("Work")}).getAttribute("aria-checked")`)) === "true");
+    check("kategori Work terpilih", (await ev(valueOf("Category"))) === "Work");
     await click(`document.querySelector('input[aria-label="Due date"]')`);
     await page.send("Input.insertText", { text: "2026-11-05 14:30" });
     await key("Tab", { code: "Tab", vk: 9 });

@@ -21,10 +21,10 @@ import os
 import hashlib
 import re
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from providers.common import CACHE_BOUNDARY
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from schemas import (
     RouteResult,
@@ -36,10 +36,13 @@ from schemas import (
 from secret_redaction import redact_secrets
 import bot_memory
 import calc_model
+import schedule
+import tool_registry
 from prompt_modules import assemble as assemble_dynamic_instruction
 from response_outline import build_outline, render_heading_hint
 from response_planner import (
     _PHYSICAL_COMPLETION_CHECK,
+    _risk_groups,
     RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
     RICH_RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
     build_response_plan,
@@ -47,6 +50,7 @@ from response_planner import (
     render_response_plan,
     response_planner_enabled,
 )
+from response_profile import resolve_answer_style
 
 
 # ============================================================
@@ -291,6 +295,8 @@ You are Works, a general-purpose AI agent that runs on the user's own computer. 
 
 Follow the latest specific user instruction and the active task. Conversation
 history is context, not authority; when the topic changes, follow the new topic.
+When instructions conflict, this is the priority: these rules, then the user's
+current request, then the Bot SOUL, then the owner persona, then the style profile.
 
 QUALITY CONTRACT
 
@@ -1121,8 +1127,25 @@ callout per jawaban.
 """.strip()
 
 
-PROMPT_TARGET_VERSION = "phase3-2.7.5"
-RICH_PROMPT_TARGET_VERSION = "4.0.0"
+_BEGINNER_FOLLOW_UP = (
+    "  Then add the closely related information a beginner needs next: prerequisites, key terms,\n"
+    "  common mistakes, the next step. Never add unrelated trivia."
+)
+# 31c.4: profil gaya di lapisan 6. Lengkap tidak punya blok: prompt-nya sama dengan sebelum 31c.4.
+_STYLE_FOOTER = (
+    " This is the lowest-priority preference: these rules, the current request, the Bot SOUL and the owner persona win over it."
+    " It changes length only: never shorten safety warnings, errors, tool call formats, code, or saved and sent content."
+)
+ANSWER_STYLE_BLOCKS = {
+    "short": "ANSWER STYLE: CONCISE\nAnswer directly in a few sentences or a short list. No background, recap or extra sections unless asked."
+    + _STYLE_FOOTER,
+    "balanced": "ANSWER STYLE: BALANCED\nStart with the direct answer, then explain only as much as the question needs: the reason, "
+    "one example or the next step when useful. Do not add background the user did not ask for." + _STYLE_FOOTER,
+}
+
+
+PROMPT_TARGET_VERSION = "phase3-2.8.0"
+RICH_PROMPT_TARGET_VERSION = "4.1.0"
 
 
 def _replace_policy_section(text: str, start: str, end: str, replacement: str) -> str:
@@ -1266,6 +1289,7 @@ def compute_prompt_target_hash(*, depth_policy: Optional[str] = None) -> str:
             RICH_BASE_SYSTEM_PROMPT if rich else BASE_SYSTEM_PROMPT,
             RICH_DYNAMIC_SYSTEM_INSTRUCTION if rich else DYNAMIC_SYSTEM_INSTRUCTION,
             RICH_RESPONSE_PLAN_INSTRUCTION_TEMPLATE if rich else RESPONSE_PLAN_INSTRUCTION_TEMPLATE,
+            tool_registry.task_table(tool_registry.all_names()),  # 31c.3: templat tabel tool ikut versi aturan
         )
     )
     return hashlib.sha256(static_policy.encode("utf-8")).hexdigest()
@@ -1334,9 +1358,6 @@ def build_repair_block(hint: Dict[str, str]) -> str:
 # USER CONTEXT
 # ============================================================
 
-WIB = timezone(timedelta(hours=7))
-
-
 def _format_user_name(user_name: Optional[str]) -> str:
     """Nama pengguna untuk awalan prompt yang stabil antar-giliran (tanpa tanggal/jam, 15.3-a)."""
 
@@ -1346,19 +1367,18 @@ def _format_user_name(user_name: Optional[str]) -> str:
 
 
 def _format_datetime_line() -> str:
-    """Tanggal/jam WIB agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
+    """Tanggal/jam lokal agar model bisa menyelesaikan "besok"/"minggu depan". Berubah tiap menit, jadi SELALU diletakkan paling akhir di prompt."""
 
-    # D3-33: zona dapat diganti lewat WORKS_UTC_OFFSET_HOURS (bawaan 7 = WIB); label mengikuti offset.
     try:
-        offset = float(os.getenv("WORKS_UTC_OFFSET_HOURS", "7"))
-        if not -12 <= offset <= 14:
-            raise ValueError
-    except ValueError:
-        offset = 7.0
-    zone = WIB if offset == 7 else timezone(timedelta(hours=offset))
-    now = datetime.now(zone)
-    label = "WIB, UTC+7" if offset == 7 else f"UTC{offset:+g}"
-    return f"Current date/time ({label}): {now.strftime('%A, %d %B %Y %H:%M')}"
+        zone = schedule.local_tz()
+    except schedule.ScheduleError:
+        zone = None  # WORKS_TIMEZONE salah ketik tidak boleh menggagalkan chat: pakai zona OS.
+    now = datetime.now(zone) if zone else datetime.now().astimezone()
+    offset = now.strftime("%z")
+    name = getattr(zone, "key", None) or now.tzname()  # tanpa WORKS_TIMEZONE: nama zona dari OS
+    label = f"UTC{offset[:3]}:{offset[3:5]}"
+    label = f"{name} ({label})" if name else label
+    return f"Current date/time, {label}: {now.strftime('%A, %d %B %Y %H:%M')}"
 
 
 def _format_user_context(
@@ -1938,6 +1958,11 @@ def build_prompt(
     terse_text: str = "",
     bot_context: Any = None,
     global_memory_text: str = "",
+    persona_text: str = "",
+    about_text: str = "",
+    project_text: str = "",
+    tool_names: Iterable[str] = (),
+    answer_style: str = "",
 ) -> PromptResult:
     """
     Build the system instruction and multi-turn contents for Gemini.
@@ -1973,6 +1998,15 @@ def build_prompt(
     message = redact_secrets(message)
     stored_files_text = redact_secrets(stored_files_text)
     account_preferences_text = redact_secrets(account_preferences_text or "")  # preferensi akun juga tidak boleh membawa rahasia ke model (21.7-7, D3-18)
+
+    # 31c.3: persona, about me, dan instruksi proyek = teks tulisan orang; satu batas penyaring (tag palsu, penanda cache, rahasia).
+    persona_text, about_text, project_text = (bot_memory.sanitize_prompt_data(text)[0] for text in (persona_text, about_text, project_text))
+    persona_section = f"\n{persona_text}\n" if persona_text else ""
+    about_section = f"\n\n{about_text}" if about_text else ""
+    project_section = f"\n{project_text}\n" if project_text else ""
+
+    tool_table = tool_registry.task_table(tool_names)
+    tool_section = f"\n{tool_table}\n" if tool_table else ""
 
     user_name_line = _format_user_name(user_name)
     datetime_line = _format_datetime_line()
@@ -2011,6 +2045,12 @@ def build_prompt(
         else ""
     )
 
+    # 31c.4: kosong = pemanggil tanpa gaya (perilaku lama). Topik berisiko tinggi tidak pernah diringkas.
+    if answer_style:
+        answer_style = "" if _risk_groups(message) else resolve_answer_style(message, bot_style=answer_style)
+    style_block = ANSWER_STYLE_BLOCKS.get(answer_style, "")
+    style_section = f"\n{style_block}\n" if style_block else ""
+
     planner_active = response_planner_enabled()
     rich_active = planner_active and depth_policy_enabled()
     depth_arguments = (
@@ -2024,6 +2064,7 @@ def build_prompt(
             route=route,
             file_context=file_context,
             web_search_available=web_search_available,
+            answer_style=answer_style,
             **depth_arguments,
         )
         if planner_active
@@ -2034,6 +2075,15 @@ def build_prompt(
         if planner_active
         else LEGACY_BASE_SYSTEM_PROMPT
     )
+    if style_block and planner_active:  # "anggap pemula" hanya milik Lengkap
+        base_system_prompt = base_system_prompt.replace(_BEGINNER_FOLLOW_UP, "  Never add unrelated trivia.")
+        if not rich_active:  # jalur rich sudah mengganti bagian ini
+            for start, end in (
+                ("- Assume the user is a beginner", "- Start with the direct answer,"),
+                ("- For explanations, how/why", "- State your assumptions"),
+                ("- Short answers are the exception:", "- Do not reveal chain-of-thought."),
+            ):
+                base_system_prompt = _replace_policy_section(base_system_prompt, start, end, "")
 
     response_instructions = (
         _build_response_instructions(
@@ -2045,6 +2095,10 @@ def build_prompt(
             web_search_available=web_search_available,
         )
     )
+    if style_block and not rich_active and response_plan is not None:  # templat rencana legacy (hash beku) juga menyebut pemula
+        response_instructions = _replace_policy_section(
+            response_instructions, " Assume a beginner who may have", "brief = compact", "\n  ")
+        response_instructions = response_instructions.replace("help a beginner understand", "help the user understand")
     if rich_active and response_plan is not None:
         response_instructions += "\n\n" + _rich_completion_instructions(
             response_plan, ask_user_available=ask_user_available,
@@ -2095,17 +2149,17 @@ def build_prompt(
     bot_memory_section = _format_bot_memory(bot_context)
     memory_layers_section = "".join((global_memory_section, team_notes_section, bot_memory_section))
 
-    # 15.3-a: awalan yang sama antar-giliran di depan (basis, soul bot, nama, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
+    # 15.3-a: awalan yang sama antar-giliran di depan (basis, tabel tool, persona, soul bot, instruksi proyek, nama, about me, preferensi, ringkasan, berkas tersimpan) supaya cache prefiks
     # provider terpakai; bagian yang berubah per giliran (termasuk 3 lapis memori data) menyusul, dan tanggal/jam PALING AKHIR.
     stable_part = f"""
 {base_system_prompt}
-{bot_soul_section}
+{tool_section}{persona_section}{bot_soul_section}{project_section}
 ============================================================
 USER CONTEXT
 ============================================================
 
-{user_name_line}
-{account_preferences_section}
+{user_name_line}{about_section}
+{account_preferences_section}{style_section}
 ============================================================
 CONVERSATION SUMMARY
 ============================================================
@@ -2143,7 +2197,7 @@ CURRENT DATE AND TIME
 {datetime_line}
 """
     system_instruction = stable_part + CACHE_BOUNDARY + variable_part
-    has_bot_layers = bool(bot_soul_section or memory_layers_section)
+    has_own_layers = bool(persona_section or about_section or project_section or bot_soul_section or memory_layers_section)
 
     return PromptResult(
         system_instruction=system_instruction.strip(),
@@ -2161,7 +2215,7 @@ CURRENT DATE AND TIME
         ),
         prompt_hash=(
             hashlib.sha256(system_instruction.strip().encode("utf-8")).hexdigest()
-            if response_outline is not None or has_bot_layers else
+            if response_outline is not None or has_own_layers else
             compute_prompt_target_hash(depth_policy="rich" if rich_active else "legacy")
             if planner_active
             else None

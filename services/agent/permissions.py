@@ -70,7 +70,7 @@ def _is_within(child: str, parent: str) -> bool:
 
 # Jalur terlindungi (Fase 9.2, docs/design/self-improvement.md bagian 8): tidak dapat DITULIS lewat tool agent walau foldernya diizinkan
 # ``readwrite``; membaca tetap boleh. Isinya: kode supervisor dan registry, kebijakan izin, kode eksekusi/sandbox, dan audit.
-PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_access.py", "store/audit.py", "store/migrations")
+PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_access.py", "store/audit.py", "store/migrations", "approval_policy.py", "work_mode.py", "bot_policy.py", "tools_local.py")
 
 
 def protected_paths() -> list[Path]:

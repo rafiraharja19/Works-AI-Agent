@@ -2,7 +2,7 @@ import { CitationChip } from "@/components/citation-chip";
 import { ChatSectionHeading } from "@/components/chat-section-actions";
 import { memo, useMemo, type ReactNode } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lightbulb, Sparkles } from "lucide-react";
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform, type Components, type UrlTransform } from "react-markdown";
 import { splitStreamingMarkdown } from "@/lib/streaming-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -23,6 +23,9 @@ import { useCalc } from "@/lib/calc/context";
 import { CALC_EQUATION_LANGUAGE, transformCalcText, unitsByVariable, valueIdFromHref } from "@/lib/calc/tokens";
 import "katex/dist/katex.min.css";
 import { InlineCode } from "@/components/inline-code";
+import { FileCode, FileLinkButton, InLink } from "@/components/chat-file-link";
+import { parseFileLink } from "@/lib/file-link";
+import { canOpenInTab } from "@/lib/file-preview";
 
 /**
  * Gemini menulis rumus sebagai \( \), \[ \], atau fenced ```math -- ubah
@@ -265,15 +268,22 @@ export function isBlockCode(language: string | undefined, original: string): boo
 }
 
 const MARKDOWN_PLUGINS = [remarkGfm, remarkMath, remarkSoftBreaks];
+
+/** Hanya `href` tautan yang berbentuk jalur berkas yang lolos; skema lain tetap dibuang react-markdown. */
+const keepFileLinks: UrlTransform = (url, key, node) =>
+  key === "href" && node.tagName === "a" && parseFileLink(url) ? url : defaultUrlTransform(url);
 const MarkdownBlock = memo(function MarkdownBlock({
   text,
   components,
+  urlTransform,
 }: {
   text: string;
   components: Components;
+  urlTransform?: UrlTransform;
 }) {
   return (
     <ReactMarkdown
+      urlTransform={urlTransform}
       remarkPlugins={MARKDOWN_PLUGINS}
       components={components}
     >
@@ -298,6 +308,9 @@ export function prepareMarkdownText(
   );
 }
 
+/** Isi berkas (34.18d): tautan dan gambar relatif dirender oleh penampil berkas; gambar tidak pernah dimuat lewat `src` aslinya. */
+export type MarkdownDoc = { link: (href: string, children: ReactNode) => ReactNode; image: (src: string, alt: string) => ReactNode };
+
 /** Renders an AI answer as markdown, with highlighted code blocks. */
 export const ChatMarkdown = memo(function ChatMarkdown({
   text,
@@ -306,6 +319,8 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   streaming,
   renderMode = "progressive",
   sectionScope,
+  fileLinks = true,
+  doc,
 }: {
   text: string;
   webSources?: WebSource[];
@@ -314,6 +329,9 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   /** Pembanding harness; produksi memakai progressive. */
   renderMode?: "full" | "progressive";
   sectionScope?: string;
+  /** Jalur berkas menjadi tombol pembuka tab. Matikan untuk isi berkas, yang tautannya relatif ke berkas itu. */
+  fileLinks?: boolean;
+  doc?: MarkdownDoc;
 }) {
   // Phase 309: blok ```calc disembunyikan; token rumus interaktif menjadi fence/tautan yang dirender komponen khusus.
   const calc = useCalc();
@@ -358,11 +376,18 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         if (external) {
           return (
             <InlineLink href={external.href} domain={external.domain} className="">
-              {children}
+              <InLink>{children}</InLink>
             </InlineLink>
           );
         }
-        return <a href={href}>{children}</a>;
+        if (doc && !/^(https?|mailto|ircs?|xmpp):|^#/i.test(href ?? "")) return doc.link(href ?? "", children);
+        if (fileLinks && !/^(https?|mailto|ircs?|xmpp):|^#/i.test(href ?? "")) {
+          // Selain web dan jangkar, `href` tidak pernah dipasang: jalur tidak boleh bisa dinavigasi.
+          const file = href ? parseFileLink(href) : null;
+          if (file && canOpenInTab(file.path)) return <FileLinkButton file={file}>{children}</FileLinkButton>;
+          return <span><InLink>{children}</InLink></span>;
+        }
+        return <a href={href}><InLink>{children}</InLink></a>;
       },
       code({ node, className, children, ...props }) {
         const mathKind = mathKindOf(className);
@@ -401,10 +426,9 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         if (isBlockCode(language, original)) {
           return <CodeBlock language={language ?? ""} code={raw} info={info} files={files} />;
         }
-        return (
-          <InlineCode>{children}</InlineCode>
-        );
+        return fileLinks ? <FileCode>{children}</FileCode> : <InlineCode>{children}</InlineCode>;
       },
+      ...(doc && { img: ({ src, alt }) => doc.image(typeof src === "string" ? src : "", alt ?? "") }),
       pre({ children }) {
         return <>{children}</>;
       },
@@ -447,7 +471,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         );
       },
     }),
-    [webSources, images, streaming, files, sectionScope],
+    [webSources, images, streaming, files, sectionScope, fileLinks, doc],
   );
   const blocks =
     streaming && renderMode === "progressive" ? splitStreamingMarkdown(normalized) : [normalized];
@@ -457,7 +481,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       {blocks.map((text) => {
         const key = offset;
         offset += text.length;
-        return <MarkdownBlock key={key} text={text} components={components} />;
+        return <MarkdownBlock key={key} text={text} components={components} urlTransform={fileLinks || doc ? keepFileLinks : undefined} />;
       })}
     </div>
   );

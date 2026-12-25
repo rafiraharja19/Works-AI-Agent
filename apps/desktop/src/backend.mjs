@@ -51,12 +51,15 @@ export function resolveAgentDir({ resourcesPath, repoRoot, packaged, exists = ex
 }
 
 /** Lingkungan proses backend: warisi lingkungan pengguna, tetapi token dan port ditentukan di sini, bukan dari luar. */
-export function backendEnv(base, { port, token, parentPid = process.pid }) {
+export function backendEnv(base, { port, token, folderSecret, parentPid = process.pid }) {
   // WORKS_PARENT_PID: backend memantau proses ini dan keluar sendiri bila ia mati mendadak (services/agent/parent_watch.py).
   const env = { ...base, PORT: String(port), WORKS_API_TOKEN: token, WORKS_PARENT_PID: String(parentPid), PYTHONUNBUFFERED: "1", PYTHONUTF8: "1" };
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.WORKS_DISABLE_LOCAL_ACCESS; // kunci akses tidak boleh dimatikan lewat lingkungan pengguna
   delete env.UVICORN_RELOAD;
+  // Rahasia konfirmasi folder hanya diberikan ke backend (yang membuangnya dari lingkungannya sendiri); tidak pernah di process.env.
+  delete env.WORKS_FOLDER_CONFIRM_SECRET;
+  if (folderSecret) env.WORKS_FOLDER_CONFIRM_SECRET = folderSecret;
   return env;
 }
 
@@ -122,7 +125,8 @@ export class BackendProcess extends EventEmitter {
     this.agentDir = agentDir;
     this.port = port;
     this.token = token;
-    this.env = backendEnv(env, { port, token });
+    this.folderSecret = generateToken();
+    this.env = backendEnv(env, { port, token, folderSecret: this.folderSecret });
     this.logPath = logPath;
     this.child = null;
     this.exitInfo = null;

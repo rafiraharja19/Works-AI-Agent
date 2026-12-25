@@ -28,6 +28,11 @@ describe("CodeView", () => {
     expect(lines(container).filter((l) => l.dataset.lineHighlight).map((l) => l.dataset.line)).toEqual(["6", "7"]);
   });
 
+  it("keeps the line number clear of the highlight bar on every row", () => {
+    const { container } = render(<CodeView code={CODE} lineNumbers highlightLines={[2]} />);
+    expect(lines(container).map((l) => l.style.paddingLeft)).toEqual(["6px", "6px", "6px", "6px"]);
+  });
+
   it("scrolls focusLine into view and marks it", () => {
     const spy = vi.fn();
     HTMLElement.prototype.scrollIntoView = spy;

@@ -46,6 +46,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("execute_code", LOCKED, "Code is run only by the main model, with your approval."),
     ("plugins_list", LOCKED, "The plugin list is only for the main model."),
     ("propose_subagent_profile", LOCKED, "Subagent profile proposals only come from the main model; the owner creates the profile."),
+    ("bot_item", LOCKED, "A bot only tracks its own work items; answering them is up to the owner."),
     ("propose_bot_config", LOCKED, "A bot setup is only suggested by the bot itself; the owner approves it."),
     ("capabilities_overview", LOCKED, "The capabilities overview is only for the main model."),
     ("vault_list", LOCKED, "The credential vault is only used by the main model."),
@@ -102,3 +103,34 @@ def locked_reasons() -> dict[str, str]:
 def all_names() -> frozenset[str]:
     """Semua nama yang tidak boleh diambil tool buatan agent: setiap entri (kecuali pola ``render_*``) ditambah nama ``render_*`` yang nyata."""
     return frozenset(name for name, _, _ in _ENTRIES if name != "render_*") | frozenset(RENDER_TOOL_NAMES)
+
+
+# 31c.3: tabel "tool mana untuk tugas apa" untuk system prompt. Urutan baris dan nama tetap supaya cache prefiks tidak pecah.
+# Tool per-pesan (render_*, define_calculation) dan tool MCP pihak ketiga sengaja tidak masuk.
+TASK_ROWS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Current or web facts", ("web_search", "web_extract")),
+    ("Arithmetic", ("calculate",)),
+    ("Find and read files", ("search_files", "list_dir", "read_file", "view_image", "open_file")),
+    ("Change files", ("edit", "apply_patch", "write_file")),
+    ("Run commands or code", ("run_shell", "execute_code", "process_manage", "read_shell_output")),
+    ("Move or clean up files", ("move_files", "cleanup_temp_files")),
+    ("Recall or save memory", ("memory_search", "session_search", "memory_save")),
+    ("Reminders", ("create_personal_reminder", "list_personal_reminders")),
+    ("Scheduled or recurring jobs", ("schedule_manage",)),
+    ("Parallel subtasks", ("delegate",)),
+    ("Multi-step progress", ("todo",)),
+    ("Saved procedures", ("use_skill",)),
+    ("A decision only the user can make", ("ask_user_question",)),
+    ("Message a channel", ("send_message",)),
+    ("Large coding jobs", ("coding_agent",)),
+    ("Browser control", ("browser_manage",)),
+    ("Website sign-in", ("vault_list", "vault_fill")),
+)
+TABLE_HEADER = "TOOLS FOR THE JOB (offered in this turn)"
+
+
+def task_table(available: Iterable[str]) -> str:
+    """Baris hanya memuat tool yang ada di ``available``; kosong bila tidak satu pun."""
+    names = set(available)
+    lines = [f"- {task}: {', '.join(found)}" for task, tools in TASK_ROWS if (found := [t for t in tools if t in names])]
+    return "\n".join([TABLE_HEADER, *lines]) if lines else ""

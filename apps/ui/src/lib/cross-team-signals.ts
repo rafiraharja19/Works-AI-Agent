@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import {
   teamDisplayName,
   useBotTeams,
@@ -7,8 +7,9 @@ import {
   type TeamQuietHours,
 } from "@/lib/bot-teams-api";
 import { backgroundApi } from "@/lib/bg-command";
+import { botItemsApi, botItemsKey, type BotItem } from "@/lib/bot-items-api";
 import { useChatStore } from "@/lib/chat-store";
-import { STALE_GENERATING_MS } from "@/lib/conversation-status";
+import { STALE_GENERATING_MS, STATUS_PRIORITY, type StatusState } from "@/lib/conversation-status";
 import type { ConversationRow } from "@/lib/conversations";
 import { inboxApi, type InboxItem } from "@/lib/inbox-api";
 import { agentRunsApi } from "@/lib/settings-api";
@@ -34,21 +35,17 @@ import {
   type WorkspaceTab,
 } from "@/lib/workspace";
 
-/** Prioritas tunggal sinyal lintas Team: attention > unread > working > idle (ADR §18.9). */
-export type TeamSignal = "attention" | "unread" | "working" | "idle";
+/** Keadaan yang ditampilkan per Team dan Bot (rencana-ikon-status-sidebar §3). */
+export type TeamSignal = StatusState;
 
-export const SIGNAL_PRIORITY: Record<TeamSignal, number> = {
-  idle: 0,
-  working: 1,
-  unread: 2,
-  attention: 3,
-};
+/** Sinyal kasar untuk toast, jam tenang, dan `topItem`: attention > unread > working > idle (ADR §18.9). */
+export type ToastSignal = "attention" | "unread" | "working" | "idle";
 
-export const SIGNAL_LABEL: Record<Exclude<TeamSignal, "idle">, string> = {
-  attention: "Needs attention",
-  unread: "Unread activity",
-  working: "Working in background",
-};
+const TOAST_PRIORITY: Record<ToastSignal, number> = { idle: 0, working: 1, unread: 2, attention: 3 };
+
+export type StatusCounts = Record<Exclude<TeamSignal, "idle">, number>;
+
+const emptyCounts = (): StatusCounts => ({ approval: 0, question: 0, failed: 0, unread: 0, working: 0 });
 
 /** Peristiwa penting yang selalu menembus mute & jam tenang Team (selaras `services/agent/team_runtime.py`). */
 export const ESSENTIAL_SIGNAL_EVENTS = new Set([
@@ -67,7 +64,7 @@ export const DEFAULT_TOAST_COOLDOWN_MS = 15_000;
 const TIME_HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export function pickHigherSignal(a: TeamSignal, b: TeamSignal): TeamSignal {
-  return SIGNAL_PRIORITY[b] > SIGNAL_PRIORITY[a] ? b : a;
+  return STATUS_PRIORITY[b] > STATUS_PRIORITY[a] ? b : a;
 }
 
 function parseHhmm(value: string | undefined): number | null {
@@ -147,11 +144,29 @@ export function shouldToastForTeamEvent(params: {
 
 export type CrossTeamActivitySource = ActivitySource | "inbox" | "terminal";
 
+/** Label asal baris di jendela Activity (AC-3); Item punya label sendiri. */
+export type ActivityOrigin = "Permission" | "Chat" | "Agent" | "Schedule";
+
+function feedOrigin(act: ActivityItem): ActivityOrigin {
+  if (act.status === "waiting" && act.reason === "approval") return "Permission";
+  if (act.source === "job_run") return "Schedule";
+  return act.source === "task" || act.source === "pending" ? "Chat" : "Agent";
+}
+
+function inboxOrigin(item: InboxItem, status: ActivityStatus): ActivityOrigin {
+  if (item.kind === "request") return "Permission";
+  if (item.kind === "question") return item.decision ? "Permission" : "Chat";
+  return item.kind === "background" && status === "waiting" ? "Permission" : "Agent";
+}
+
 export type CrossTeamActivityItem = {
+  origin: ActivityOrigin;
   key: string;
   id: string;
   source: CrossTeamActivitySource;
   status: ActivityStatus;
+  /** Keadaan ikon status baris ini; `idle` = tanpa ikon. */
+  state: TeamSignal;
   teamId: string;
   teamName: string;
   botId: string | null;
@@ -171,10 +186,15 @@ export type CrossTeamActivityItem = {
 export type TeamSignalSnapshot = {
   teamId: string;
   signal: TeamSignal;
+  toastSignal: ToastSignal;
+  counts: StatusCounts;
+  /** Bagian dari `counts.failed` yang berasal dari batas anggaran. */
+  budgetCount: number;
   attentionCount: number;
   unreadCount: number;
   workingCount: number;
   byBot: Map<string, TeamSignal>;
+  byBotCounts: Map<string, StatusCounts>;
   topItem: CrossTeamActivityItem | null;
   silenced: boolean;
   silenceReason: "muted" | "quiet_hours" | null;
@@ -202,39 +222,39 @@ function isBudgetEscalation(item: InboxItem): boolean {
   return hay.includes("100%") || hay.includes("limit reached") || hay.includes("stopped") || hay.includes("exceeded");
 }
 
-function inboxItemSignal(item: InboxItem): { signal: TeamSignal; isEssential: boolean; status: ActivityStatus } | null {
+type Signal = { signal: ToastSignal; state: Exclude<TeamSignal, "idle">; status: ActivityStatus; isEssential: boolean };
+
+const sig = (signal: ToastSignal, state: Signal["state"], status: ActivityStatus, isEssential = false): Signal => ({
+  signal,
+  state,
+  status,
+  isEssential,
+});
+
+function inboxItemSignal(item: InboxItem): Signal | null {
   if (item.done) return null;
-  if (item.kind === "question" || item.kind === "request") {
-    return { signal: "attention", isEssential: true, status: "waiting" };
-  }
+  if (item.kind === "question") return sig("attention", item.waiting_kind ?? "question", "waiting", true);
+  // `request` = permintaan Agent yang ditolak atau gagal.
+  if (item.kind === "request") return sig("attention", "failed", "waiting", true);
   if (item.kind === "background") {
-    if (item.detail.toLowerCase().includes("approval")) {
-      return { signal: "attention", isEssential: true, status: "waiting" };
-    }
-    if (item.detail.toLowerCase().includes("running")) {
-      return { signal: "working", isEssential: false, status: "running" };
-    }
-    return item.actionable ? { signal: "unread", isEssential: false, status: "done" } : null;
+    const detail = item.detail.toLowerCase();
+    if (detail.includes("approval")) return sig("attention", "approval", "waiting", true);
+    if (detail.includes("running")) return sig("working", "working", "running");
+    if (!item.actionable) return null;
+    return sig("unread", detail.includes("failed") ? "failed" : "unread", "done");
   }
   if (item.kind === "budget") {
-    const essential = isBudgetEscalation(item);
-    return {
-      signal: essential ? "attention" : "unread",
-      isEssential: essential,
-      status: essential ? "waiting" : "failed",
-    };
+    return isBudgetEscalation(item) ? sig("attention", "failed", "waiting", true) : sig("unread", "unread", "failed");
   }
-  if (item.kind === "screening") {
-    return { signal: "unread", isEssential: false, status: "waiting" };
-  }
+  if (item.kind === "screening") return sig("unread", "unread", "waiting");
   return null;
 }
 
-function terminalSignalForStatus(entry: AgentStatusEntry): { signal: TeamSignal; status: ActivityStatus; isEssential: boolean } | null {
-  if (entry.status === "waiting") return { signal: "attention", status: "waiting", isEssential: true };
-  if (entry.status === "error") return { signal: "attention", status: "failed", isEssential: true };
-  if (entry.status === "working") return { signal: "working", status: "running", isEssential: false };
-  if (entry.status === "done") return { signal: "unread", status: "done", isEssential: false };
+function terminalSignalForStatus(entry: AgentStatusEntry): Signal | null {
+  if (entry.status === "waiting") return sig("attention", "approval", "waiting", true);
+  if (entry.status === "error") return sig("attention", "failed", "failed", true);
+  if (entry.status === "working") return sig("working", "working", "running");
+  if (entry.status === "done") return sig("unread", "unread", "done");
   return null;
 }
 
@@ -260,10 +280,14 @@ function makeEmptySnapshot(team: BotTeamSummary, nowMs: number): TeamSignalSnaps
   return {
     teamId: team.id,
     signal: "idle",
+    toastSignal: "idle",
+    counts: emptyCounts(),
+    budgetCount: 0,
     attentionCount: 0,
     unreadCount: 0,
     workingCount: 0,
     byBot: new Map(),
+    byBotCounts: new Map(),
     topItem: null,
     silenced: silence.silenced,
     silenceReason: silence.reason,
@@ -277,6 +301,7 @@ export function computeCrossTeamSignals(input: {
   viewingConversationId: string | null;
   inboxItems: readonly InboxItem[];
   activityItems: readonly ActivityItem[];
+  botItems?: ReadonlyArray<{ teamId: string; item: BotItem }>;
   terminalStatuses?: ReadonlyMap<string, AgentStatusEntry>;
   liveTabsByTeam?: ReadonlyMap<string, readonly WorkspaceTab[]>;
   nowMs?: number;
@@ -301,10 +326,14 @@ export function computeCrossTeamSignals(input: {
       snap = {
         teamId: clean,
         signal: "idle",
+        toastSignal: "idle",
+        counts: emptyCounts(),
+        budgetCount: 0,
         attentionCount: 0,
         unreadCount: 0,
         workingCount: 0,
         byBot: new Map(),
+        byBotCounts: new Map(),
         topItem: null,
         silenced: false,
         silenceReason: null,
@@ -321,38 +350,31 @@ export function computeCrossTeamSignals(input: {
     return teamId === DEFAULT_TEAM_ID ? "General" : teamId;
   };
 
-  const applySignal = (
-    teamId: string,
-    botId: string | null,
-    signal: TeamSignal,
-    item?: CrossTeamActivityItem,
-  ) => {
-    if (signal === "idle") return;
+  const applyState = (teamId: string, botId: string | null, state: Exclude<TeamSignal, "idle">) => {
     const snap = ensureSnapshot(teamId);
-    snap.signal = pickHigherSignal(snap.signal, signal);
+    snap.counts[state] += 1;
+    snap.signal = pickHigherSignal(snap.signal, state);
+    if (botId) {
+      const counts = snap.byBotCounts.get(botId) ?? emptyCounts();
+      counts[state] += 1;
+      snap.byBotCounts.set(botId, counts);
+      snap.byBot.set(botId, pickHigherSignal(snap.byBot.get(botId) ?? "idle", state));
+    }
+  };
+
+  const applyToast = (teamId: string, signal: ToastSignal, item: CrossTeamActivityItem) => {
+    const snap = ensureSnapshot(teamId);
+    if (TOAST_PRIORITY[signal] > TOAST_PRIORITY[snap.toastSignal]) snap.toastSignal = signal;
     if (signal === "attention") snap.attentionCount += 1;
     else if (signal === "unread") snap.unreadCount += 1;
     else if (signal === "working") snap.workingCount += 1;
-
-    if (botId) {
-      const prevBot = snap.byBot.get(botId) ?? "idle";
-      snap.byBot.set(botId, pickHigherSignal(prevBot, signal));
+    if (!snap.topItem) {
+      snap.topItem = item;
+      return;
     }
-    if (item) {
-      if (!snap.topItem) {
-        snap.topItem = item;
-      } else {
-        const curSig: TeamSignal =
-          snap.topItem.status === "waiting"
-            ? "attention"
-            : snap.topItem.status === "running"
-              ? "working"
-              : "unread";
-        if (SIGNAL_PRIORITY[signal] > SIGNAL_PRIORITY[curSig]) {
-          snap.topItem = item;
-        }
-      }
-    }
+    const current: ToastSignal =
+      snap.topItem.status === "waiting" ? "attention" : snap.topItem.status === "running" ? "working" : "unread";
+    if (TOAST_PRIORITY[signal] > TOAST_PRIORITY[current]) snap.topItem = item;
   };
 
   const convMap = new Map<string, ConversationRow>();
@@ -365,6 +387,8 @@ export function computeCrossTeamSignals(input: {
   const feedItems: CrossTeamActivityItem[] = [];
   const waitingConvIds = new Set<string>();
   const runningConvIds = new Set<string>();
+  // Chat yang gagal tidak dihitung lagi sebagai belum dibaca.
+  const failedConvIds = new Set<string>();
 
   // 1. Unified backend activity feed
   for (const act of input.activityItems) {
@@ -377,7 +401,18 @@ export function computeCrossTeamSignals(input: {
       key: `${act.source}:${act.id}`,
       id: act.id,
       source: act.source,
+      origin: feedOrigin(act),
       status: act.status,
+      state:
+        act.status === "waiting"
+          ? (act.waiting_kind ?? (act.reason === "approval" ? "approval" : "question"))
+          : act.status === "running"
+            ? "working"
+            : act.status === "failed"
+              ? "failed"
+              : act.unread
+                ? "unread"
+                : "idle",
       teamId,
       teamName: resolveTeamName(teamId),
       botId,
@@ -395,22 +430,29 @@ export function computeCrossTeamSignals(input: {
     };
     if (act.status === "waiting") {
       if (act.conversation_id) waitingConvIds.add(act.conversation_id);
-      applySignal(teamId, botId, "attention", entry);
+      applyState(teamId, botId, entry.state as Exclude<TeamSignal, "idle">);
+      applyToast(teamId, "attention", entry);
       feedItems.push(entry);
     } else if (act.status === "running") {
       if (act.conversation_id) runningConvIds.add(act.conversation_id);
-      applySignal(teamId, botId, "working", entry);
+      applyState(teamId, botId, "working");
+      applyToast(teamId, "working", entry);
       feedItems.push(entry);
     } else if (act.status === "failed" || (act.status === "done" && act.unread)) {
-      if (act.unread) applySignal(teamId, botId, "unread", entry);
+      if (act.unread) {
+        const failed = act.status === "failed";
+        if (failed && act.conversation_id) failedConvIds.add(act.conversation_id);
+        applyState(teamId, botId, failed ? "failed" : "unread");
+        applyToast(teamId, "unread", entry);
+      }
       feedItems.push(entry);
     }
   }
 
   // 2. Scoped Inbox items (approvals, questions, budget alerts, background approvals)
   for (const item of input.inboxItems) {
-    const sig = inboxItemSignal(item);
-    if (!sig) continue;
+    const found = inboxItemSignal(item);
+    if (!found) continue;
     const convId = item.link.route === "chat" ? (item.link.conversation ?? null) : null;
     const conv = convId ? convMap.get(convId) : undefined;
     const teamId = item.team_id || conv?.team_id || DEFAULT_TEAM_ID;
@@ -418,10 +460,10 @@ export function computeCrossTeamSignals(input: {
     const botName = item.bot_name ?? (botId ? (botNameMap.get(botId) ?? null) : null);
 
     // Avoid double-counting waiting items already represented in the activity feed for the same conversation
-    if (sig.signal === "attention" && convId && waitingConvIds.has(convId) && item.kind === "question") {
+    if (found.signal === "attention" && convId && waitingConvIds.has(convId) && item.kind === "question") {
       continue;
     }
-    if (item.kind === "background" && sig.status === "running" && convId && runningConvIds.has(convId)) {
+    if (item.kind === "background" && found.status === "running" && convId && runningConvIds.has(convId)) {
       continue;
     }
 
@@ -429,7 +471,9 @@ export function computeCrossTeamSignals(input: {
       key: `inbox:${item.kind}:${item.id}`,
       id: item.background_id ?? item.id,
       source: item.kind === "background" ? "background_run" : "inbox",
-      status: sig.status,
+      origin: inboxOrigin(item, found.status),
+      status: found.status,
+      state: found.state,
       teamId,
       teamName: resolveTeamName(teamId, item.team_name),
       botId,
@@ -441,13 +485,15 @@ export function computeCrossTeamSignals(input: {
       reason: item.kind === "budget" ? "budget" : item.kind === "question" ? "approval" : null,
       createdAt: item.created_at,
       updatedAt: item.created_at,
-      unread: sig.signal === "unread",
-      stoppable: item.kind === "background" && sig.status === "running" && Boolean(item.background_id),
-      isEssential: sig.isEssential,
+      unread: found.signal === "unread",
+      stoppable: item.kind === "background" && found.status === "running" && Boolean(item.background_id),
+      isEssential: found.isEssential,
     };
-    if (convId && sig.signal === "attention") waitingConvIds.add(convId);
-    if (convId && sig.signal === "working") runningConvIds.add(convId);
-    applySignal(teamId, botId, sig.signal, entry);
+    if (convId && found.status === "waiting" && (found.state === "question" || found.state === "approval")) waitingConvIds.add(convId);
+    if (convId && found.signal === "working") runningConvIds.add(convId);
+    if (item.kind === "budget" && found.state === "failed") ensureSnapshot(teamId).budgetCount += 1;
+    applyState(teamId, botId, found.state);
+    applyToast(teamId, found.signal, entry);
     feedItems.push(entry);
   }
 
@@ -468,7 +514,9 @@ export function computeCrossTeamSignals(input: {
           key: `conv-wait:${conv.id}`,
           id: conv.id,
           source: "pending",
+          origin: "Chat",
           status: "waiting",
+          state: conv.waiting_kind ?? "question",
           teamId,
           teamName: resolveTeamName(teamId),
           botId,
@@ -484,10 +532,10 @@ export function computeCrossTeamSignals(input: {
           stoppable: false,
           isEssential: true,
         };
-        applySignal(teamId, botId, "attention", entry);
+        waitingConvIds.add(conv.id);
+        applyState(teamId, botId, entry.state as Exclude<TeamSignal, "idle">);
+        applyToast(teamId, "attention", entry);
         feedItems.push(entry);
-      } else {
-        applySignal(teamId, botId, "attention");
       }
       continue;
     }
@@ -498,7 +546,9 @@ export function computeCrossTeamSignals(input: {
           key: `conv-run:${conv.id}`,
           id: conv.id,
           source: "task",
+          origin: "Chat",
           status: "running",
+          state: "working",
           teamId,
           teamName: resolveTeamName(teamId),
           botId,
@@ -514,10 +564,9 @@ export function computeCrossTeamSignals(input: {
           stoppable: false,
           isEssential: false,
         };
-        applySignal(teamId, botId, "working", entry);
+        applyState(teamId, botId, "working");
+        applyToast(teamId, "working", entry);
         feedItems.push(entry);
-      } else {
-        applySignal(teamId, botId, "working");
       }
       continue;
     }
@@ -527,7 +576,9 @@ export function computeCrossTeamSignals(input: {
         key: `conv-unread:${conv.id}`,
         id: conv.id,
         source: "task",
+        origin: "Chat",
         status: "done",
+        state: "unread",
         teamId,
         teamName: resolveTeamName(teamId),
         botId,
@@ -543,7 +594,8 @@ export function computeCrossTeamSignals(input: {
         stoppable: false,
         isEssential: false,
       };
-      applySignal(teamId, botId, "unread", entry);
+      if (!failedConvIds.has(conv.id)) applyState(teamId, botId, "unread");
+      applyToast(teamId, "unread", entry);
     }
   }
 
@@ -560,7 +612,9 @@ export function computeCrossTeamSignals(input: {
           key: `term:${tab.id}`,
           id: tab.id,
           source: "terminal",
+          origin: mapped.status === "waiting" ? "Permission" : "Agent",
           status: mapped.status,
+          state: mapped.state,
           teamId,
           teamName: resolveTeamName(teamId),
           botId: tab.botId ?? null,
@@ -583,12 +637,19 @@ export function computeCrossTeamSignals(input: {
           stoppable: false,
           isEssential: mapped.isEssential,
         };
-        applySignal(teamId, tab.botId ?? null, mapped.signal, entry);
+        applyState(teamId, tab.botId ?? null, mapped.state);
+        applyToast(teamId, mapped.signal, entry);
         if (mapped.status === "waiting" || mapped.status === "running" || mapped.status === "failed") {
           feedItems.push(entry);
         }
       }
     }
+  }
+
+  // 5. Item Bot "Needs you" = bertanya. Hanya ikon status: toast dan daftar Activity tidak berubah.
+  for (const { teamId, item } of input.botItems ?? []) {
+    if (item.status !== "needs_you" || waitingConvIds.has(item.conversation_id)) continue;
+    applyState(teamId, item.bot_id, "question");
   }
 
   feedItems.sort(compareActivityItems);
@@ -619,7 +680,7 @@ export type CrossTeamToastCandidate = {
   botName: string | null;
   conversationId: string | null;
   tabId: string | null;
-  signal: Exclude<TeamSignal, "idle">;
+  signal: Exclude<ToastSignal, "idle">;
   title: string;
   description: string;
   isEssential: boolean;
@@ -659,9 +720,9 @@ export class CrossTeamToastController {
 
     const activeKeys = new Set<string>();
     for (const [teamId, snap] of params.signals.byTeam.entries()) {
-      if (snap.signal === "idle") continue;
+      if (snap.toastSignal === "idle") continue;
       const item = snap.topItem;
-      const eventKey = `${teamId}:${snap.signal}:${item?.key ?? "signal"}`;
+      const eventKey = `${teamId}:${snap.toastSignal}:${item?.key ?? "signal"}`;
       activeKeys.add(eventKey);
 
       if (!ready || !this.seeded) {
@@ -672,11 +733,11 @@ export class CrossTeamToastController {
       this.seenKeys.add(eventKey);
 
       // Toast hanya untuk peristiwa penting (attention / unread), bukan start pasif working.
-      if (snap.signal === "working") continue;
+      if (snap.toastSignal === "working") continue;
 
       const team = teamMap.get(teamId);
-      const isEssential = snap.signal === "attention" || Boolean(item?.isEssential);
-      const eventKind = isEssential ? "needs_approval" : snap.signal;
+      const isEssential = snap.toastSignal === "attention" || Boolean(item?.isEssential);
+      const eventKind = isEssential ? "needs_approval" : snap.toastSignal;
       if (
         !shouldToastForTeamEvent({
           team,
@@ -689,7 +750,7 @@ export class CrossTeamToastController {
         continue;
       }
 
-      const rateKey = `${teamId}:${snap.signal}`;
+      const rateKey = `${teamId}:${snap.toastSignal}`;
       const prevAt = this.lastTeamToastAt.get(rateKey);
       if (prevAt !== undefined && nowMs - prevAt < this.cooldownMs) continue;
       this.lastTeamToastAt.set(rateKey, nowMs);
@@ -697,11 +758,11 @@ export class CrossTeamToastController {
       const teamName = team ? teamDisplayName(team) : item?.teamName || teamId;
       const botName = item?.botName ?? null;
       const title =
-        snap.signal === "attention"
+        snap.toastSignal === "attention"
           ? botName
             ? `${teamName} · ${botName} needs you`
             : `${teamName} needs attention`
-          : snap.signal === "unread"
+          : snap.toastSignal === "unread"
             ? botName
               ? `${teamName} · ${botName}`
               : `${teamName} · New activity`
@@ -709,21 +770,21 @@ export class CrossTeamToastController {
       const description =
         item?.summary?.trim() ||
         item?.title?.trim() ||
-        (snap.signal === "attention"
+        (snap.toastSignal === "attention"
           ? "Review the pending request."
-          : snap.signal === "unread"
+          : snap.toastSignal === "unread"
             ? "New response ready to read."
             : "Running in the background.");
 
       candidates.push({
-        toastId: `cross-team:${teamId}:${snap.signal}`,
+        toastId: `cross-team:${teamId}:${snap.toastSignal}`,
         teamId,
         teamName,
         botId: item?.botId ?? null,
         botName,
         conversationId: item?.conversationId ?? null,
         tabId: item?.tabId ?? null,
-        signal: snap.signal,
+        signal: snap.toastSignal,
         title,
         description,
         isEssential,
@@ -788,6 +849,22 @@ export function useCrossTeamSignals(): CrossTeamSignalsResult & {
     retry: false,
   });
 
+  // Query yang sama dengan panel Activity (cache bersama).
+  const combineItems = useCallback(
+    (queries: { data?: BotItem[] }[]) =>
+      teams.flatMap((team, index) => (queries[index]?.data ?? []).map((item) => ({ teamId: team.id, item }))),
+    [teams],
+  );
+  const botItems = useQueries({
+    queries: teams.map((team) => ({
+      queryKey: botItemsKey(team.id),
+      queryFn: () => botItemsApi.list(team.id).then((data) => data.items),
+      refetchInterval: 10_000,
+      retry: false,
+    })),
+    combine: combineItems,
+  });
+
   const result = useMemo(() => {
     void agentStatusVersion;
     return computeCrossTeamSignals({
@@ -797,6 +874,7 @@ export function useCrossTeamSignals(): CrossTeamSignalsResult & {
       viewingConversationId: conversationId,
       inboxItems: inboxQuery.data?.items ?? [],
       activityItems: activityQuery.data?.items ?? [],
+      botItems,
       terminalStatuses: getAllAgentStatuses(),
       liveTabsByTeam: collectLiveTabsByTeam(),
     });
@@ -808,6 +886,7 @@ export function useCrossTeamSignals(): CrossTeamSignalsResult & {
     inboxQuery.data?.items,
     activityQuery.data?.items,
     agentStatusVersion,
+    botItems,
   ]);
 
   const isReady = !teamsLoading && conversationsLoaded && !inboxQuery.isLoading && !activityQuery.isLoading;

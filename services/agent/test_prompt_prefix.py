@@ -2,11 +2,11 @@
 
 import re
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import prompt_builder
-from prompt_builder import WIB, build_prompt
+from prompt_builder import build_prompt
 from schemas import ContextResult, FileContext, RouteResult
 
 ROUTE_A = RouteResult(intent="general", complexity="standard", model="m")
@@ -17,9 +17,11 @@ STORED = "- id f1: laporan.pdf (digest: laporan keuangan)"
 DATE_RE = re.compile(r"Current date/time[^\n]*")
 
 
+ZONE = timezone(timedelta(hours=7))
+
 def build(message, route=ROUTE_A, *, summary=SUMMARY, user="Rafi", prefs=PREFS, stored=STORED, history=None, file_context=None, when=None):
     context = ContextResult(recent_history=history or [], current_intent="general", summary=summary)
-    fixed = when or datetime(2026, 10, 25, 9, 30, tzinfo=WIB)
+    fixed = when or datetime(2026, 10, 25, 9, 30, tzinfo=ZONE)
     with mock.patch.object(prompt_builder, "datetime") as fake:
         fake.now.return_value = fixed
         return build_prompt(message=message, route=route, context=context, user_name=user, account_preferences_text=prefs, stored_files_text=stored, file_context=file_context)
@@ -52,8 +54,8 @@ class StablePrefixTests(unittest.TestCase):
             self.assertIn(expected, first.system_instruction[: first.stable_prefix_chars], expected)
 
     def test_the_clock_never_breaks_the_prefix(self):  # C13-03
-        morning = build("Halo", when=datetime(2026, 10, 25, 9, 30, tzinfo=WIB))
-        evening = build("Halo", when=datetime(2026, 10, 26, 21, 5, tzinfo=WIB))
+        morning = build("Halo", when=datetime(2026, 10, 25, 9, 30, tzinfo=ZONE))
+        evening = build("Halo", when=datetime(2026, 10, 26, 21, 5, tzinfo=ZONE))
         self.assertEqual(morning.system_instruction[: morning.stable_prefix_chars], evening.system_instruction[: evening.stable_prefix_chars])
         # Hanya baris tanggal yang berbeda di seluruh prompt untuk pesan yang sama.
         self.assertEqual(DATE_RE.sub("", morning.system_instruction), DATE_RE.sub("", evening.system_instruction))
@@ -86,7 +88,7 @@ class CodingRulesBlockTests(unittest.TestCase):  # 22.3-b
     @staticmethod
     def with_rules(text):
         context = ContextResult(recent_history=[], current_intent="general", summary=SUMMARY)
-        fixed = datetime(2026, 10, 25, 9, 30, tzinfo=WIB)
+        fixed = datetime(2026, 10, 25, 9, 30, tzinfo=ZONE)
         with mock.patch.object(prompt_builder, "datetime") as fake:
             fake.now.return_value = fixed
             return build_prompt(message="Halo", route=ROUTE_A, context=context, user_name="Rafi", account_preferences_text=PREFS, stored_files_text=STORED, coding_rules_text=text)

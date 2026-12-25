@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActivityStreamHeader } from "@/components/activity/activity-stream-header";
 import { ChatArtifactAction } from "@/components/chat-artifact-action";
 import { ChatComposer } from "@/components/chat-composer";
+import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { SideProposalCard } from "@/components/side-proposal-card";
 import { Button } from "@/components/ui/button";
@@ -100,13 +101,15 @@ export function SideChatContent({ conversationId, sideChatId, userName }: { conv
       data-side-chat=""
       // Teks side chat 2 px lebih kecil dari chat utama (Markdown membaca token ini).
       style={{ "--chat-body-size": "calc(1rem - 2px)", "--chat-body-leading": "1.6" } as React.CSSProperties}
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-card-foreground"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-chat-bg text-card-foreground"
     >
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {tab.messages.length === 0 ? (
           <p className="px-1 py-2 text-footnote text-muted-foreground">Ask anything about the answer this tab was opened on. Use Send to main chat to share a result with the main chat.</p>
         ) : (
-          tab.messages.map((message) => <SideChatBubble key={message.id} tab={tab} message={message} />)
+          <FileLinkScope conversationId={conversationId}>
+            {tab.messages.map((message) => <SideChatBubble key={message.id} tab={tab} message={message} />)}
+          </FileLinkScope>
         )}
         {tab.question ? (
           <div data-side-chat-question="">

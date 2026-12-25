@@ -50,7 +50,7 @@ export type ScheduleJob = {
   last_run_at: string | null;
 };
 
-export type JobMode = "manual" | "plan" | "auto";
+export type JobMode = "manual" | "plan" | "auto" | "full_access";
 
 export type JobInput = {
   name: string;
@@ -259,6 +259,8 @@ export type ActivityItem = {
   created_at: string | null;
   updated_at: string | null;
   unread: boolean;
+  /** Hanya status `waiting`. */
+  waiting_kind?: "question" | "approval";
 };
 
 export type ActivityFeed = { items: ActivityItem[]; total: number; waiting_count: number; unread_count: number };

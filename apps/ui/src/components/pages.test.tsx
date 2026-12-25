@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { InboxPage } from "@/components/inbox-page";
 import { SetupBanner } from "@/components/setup-banner";
 import { Route as IndexRoute } from "@/routes/index";
-import { RemindersTab } from "@/components/tasks/reminders-tab";
 import { useInboxCount } from "@/lib/inbox-api";
 import { renderWithApp, stubBackend } from "@/test/render";
 
@@ -54,7 +53,7 @@ describe("InboxPage and badge", () => {
     count: 2,
     items: [
       { id: "question:p1", kind: "question", title: "Question in: Plan trip", detail: "Write file notes.txt?", created_at: "2026-10-22T03:00:00+00:00", actionable: true, link: { route: "chat", conversation: "c-1" } },
-      { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "Recap meetings", created_at: "2026-10-22T02:00:00+00:00", actionable: true, link: { route: "knowledge", tab: "skills" } },
+      { id: "skill:recap", kind: "skill", title: "Skill: recap", detail: "Recap meetings", created_at: "2026-10-22T02:00:00+00:00", actionable: true, link: { route: "knowledge", tab: "waiting" } },
       { id: "request:7", kind: "request", title: "Agent skill request rejected: bad", detail: "secrets: API key in SKILL.md", created_at: "2026-10-22T01:00:00+00:00", actionable: false, link: { route: "knowledge", tab: "skills" } },
     ],
   };
@@ -65,7 +64,7 @@ describe("InboxPage and badge", () => {
     expect(await screen.findByText("Question in: Plan trip")).toBeTruthy();
     expect(screen.getByText(/Needs your decision \(2\)/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open chat" }).getAttribute("href")).toBe("/chat?c=c-1");
-    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/skills-tools?tab=installed");
+    expect(screen.getByRole("link", { name: "Review and install" }).getAttribute("href")).toBe("/skills-tools/review/skill/recap");
     expect(screen.queryByRole("link", { name: "Details" })).toBeNull();
     expect(screen.getByText(/^Updates/)).toBeTruthy();
   });
@@ -93,28 +92,5 @@ describe("InboxPage and badge", () => {
     stubBackend({});
     renderWithApp(<Probe />);
     await waitFor(() => expect(screen.getByTestId("count").textContent).toBe("0"));
-  });
-});
-
-describe("RemindersTab", () => {
-  const REMINDER = { id: "r1", title: "Call mom", detail: null, category: null, due_at: null, is_completed: false, completed_at: null, priority: "high", recurrence: "none", tags: [], created_at: "2026-10-22T00:00:00+00:00" };
-
-  it("lists open reminders and marks one as done", async () => {
-    const calls = stubBackend({ "GET /api/reminders": { reminders: [REMINDER], has_more: false }, "POST /api/reminders/r1/complete": { ok: true } });
-    renderWithApp(<RemindersTab />);
-    expect(await screen.findByText("Call mom")).toBeTruthy();
-    expect(screen.getByText("High priority")).toBeTruthy();
-    fireEvent.click(screen.getByRole("checkbox", { name: 'Mark "Call mom" as done' }));
-    await waitFor(() => expect(calls.find((call) => call.key === "POST /api/reminders/r1/complete")?.body).toEqual({ is_completed: true }));
-  });
-
-  it("creates a reminder from the form", async () => {
-    const calls = stubBackend({ "GET /api/reminders": { reminders: [], has_more: false }, "POST /api/reminders": { reminder: REMINDER } });
-    renderWithApp(<RemindersTab />);
-    fireEvent.click(await screen.findByRole("button", { name: "New reminder" }));
-    fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Buy milk" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add reminder" }));
-    await waitFor(() => expect(calls.some((call) => call.key === "POST /api/reminders")).toBe(true));
-    expect(calls.find((call) => call.key === "POST /api/reminders")?.body).toMatchObject({ title: "Buy milk", priority: "medium", recurrence: "none", due_at: null });
   });
 });

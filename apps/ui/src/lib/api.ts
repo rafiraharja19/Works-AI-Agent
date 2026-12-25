@@ -76,6 +76,43 @@ export interface RunPrepared {
   /** Always allow (E-8) sudah dicatat proses utama untuk percakapan + bahasa ini. */
   preapproved: boolean;
 }
+
+/** Alasan proses utama menolak (34.18a). `denied` = di luar folder yang diizinkan (bisa dipilih lewat `pick`); `forbidden` = tidak pernah bisa. */
+export type FileRefusal = "invalid_path" | "denied" | "forbidden" | "not_found" | "not_file" | "too_large" | "changed" | "unreadable" | "unavailable" | "limit" | "canceled" | "expands_too_much";
+export type FileMedia = "png" | "jpeg" | "gif" | "webp" | "avif" | "bmp" | "pdf" | "docx" | "xlsx" | "pptx";
+type FileAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileRefusal }>;
+/** Alasan tambahan dari simpan aman (34.19c). `changed` = berkas di disk sudah berubah sejak `edit`. */
+export type FileWriteRefusal = FileRefusal | "unsupported" | "mismatch" | "read_only" | "locked" | "disk_full" | "backup_failed" | "write_failed";
+type FileWriteAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileWriteRefusal }>;
+
+export interface DesktopFiles {
+  /**
+   * `path` = jalur nyata. Berkas biner (byte NUL di 8 KB pertama): `content` = `null`. Ekstensi gambar/PDF/Office tidak pernah
+   * memberi teks; `media` + `bytes` ada hanya bila isinya cocok. `granted` = terbaca karena dipilih lewat dialog.
+   */
+  read(path: string, conversationId?: string | null): FileAnswer<{ path: string; size: number; mtimeMs: number; binary: boolean; content: string | null; media?: FileMedia; bytes?: Uint8Array<ArrayBuffer>; granted?: boolean }>;
+  /** Hanya tanda perubahan lewat `onChanged(id)`; baca ulang dengan `read`. Lepas dengan `unwatch` saat tab ditutup atau tersembunyi. */
+  watch(path: string, conversationId?: string | null): FileAnswer<{ id: number }>;
+  unwatch(id: number): Promise<void>;
+  /** Dialog berkas sistem; berkas yang dipilih boleh dibaca walau di luar folder. */
+  pick(): FileAnswer<{ path: string }>;
+  /** Cabut izin berkas yang dipilih lewat dialog. Tidak pernah menambah izin. */
+  revoke(path: string): Promise<void>;
+  onChanged(listener: (id: number) => void): () => void;
+}
+
+/** Simpan aman (34.19c). Terpisah dari `DesktopFiles` (baca) supaya pemakai dan mock baca tidak ikut berubah. */
+export interface DesktopFileWrites {
+  /** Izin tulis untuk .docx/.xlsx/.csv (34.19c); di luar folder baca-tulis memunculkan dialog Windows. Semua penulisan memakai `id`, bukan jalur. */
+  edit(path: string, conversationId?: string | null): FileWriteAnswer<{ id: string; path: string; hash: string; data: Uint8Array<ArrayBuffer> }>;
+  /** `baseHash` = hash isi yang disunting; `overwrite` hanya setelah pengguna setuju menimpa perubahan di disk. */
+  save(id: string, data: Uint8Array, baseHash: string, options?: { overwrite?: boolean }): FileWriteAnswer<{ hash: string; unchanged?: boolean }>;
+  /** Tujuan dipilih pengguna di dialog simpan Windows. */
+  saveCopy(id: string, data: Uint8Array): FileWriteAnswer<{ path: string; hash: string }>;
+  versions(id: string): FileWriteAnswer<{ versions: { id: number; size: number; created_at: string }[] }>;
+  restore(id: string, versionId: number, baseHash: string): FileWriteAnswer<{ hash: string; unchanged?: boolean; data: Uint8Array<ArrayBuffer> }>;
+}
+
 export interface LocalAppsResult {
   supported: boolean;
   enabled: boolean;
@@ -112,6 +149,8 @@ export type CookieProfileResult = Exclude<CookiePickResult, { status: "rejected"
 export type CookieImportResult = { imported: number; skipped: number; failed: number; domains: number };
 export type BrowserClearRequest = { history?: boolean; cookies?: boolean; cache?: boolean; bookmarks?: boolean };
 
+export type FolderGrantRequest = { kind: "allowed"; path: string; access: "read" | "readwrite" } | { kind: "work"; path: string; conversationId: string };
+
 export type DesktopBridge = {
   version: string;
   platform: string;
@@ -137,8 +176,14 @@ export type DesktopBridge = {
   openFile(path: string, conversationId?: string | null): Promise<string>;
   /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
   openTerminal(path?: string): Promise<{ pid: number | null }>;
+  /** Baca dan pantau berkas untuk tab pratinjau (34.18a); hanya jendela utama. Tidak ada di perangkat remote. */
+  files?: DesktopFiles & DesktopFileWrites;
   /** Buka aplikasi desktop LM Studio dari jalur yang dipin di proses utama (25.8, KL-4); tanpa argumen. */
   openLmStudio?(): Promise<{ ok: boolean; code?: "not_installed" | "open_failed" | "unsupported" }>;
+  /** Tambah folder izin / folder kerja sesudah dialog Windows; proses utama yang memanggil backend (bukti tidak pernah ke renderer). */
+  grantFolder?(request: FolderGrantRequest): Promise<{ ok: true } | { cancelled: true } | { error: { code: string; message: string } }>;
+  /** Dialog Windows untuk kartu akses di luar folder; sesudah `ok` barulah jawaban setuju diterima backend. */
+  approveCard?(request: CardApproveRequest): Promise<{ ok: true } | { cancelled: true } | { error: { code: string; message: string } }>;
   /** Dialog pilih folder sistem; `null` bila dibatalkan. Backend (`PUT work-folder`) yang memvalidasi hasilnya. */
   pickFolder(defaultPath?: string): Promise<string | null>;
   /** Dialog pilih berkas sistem dengan filter dari daftar tetap; `null` bila dibatalkan. */
@@ -415,6 +460,33 @@ export async function apiJson<T>(path: string, init: RequestInit & { json?: unkn
   if (json !== undefined) headers.set("Content-Type", "application/json");
   const response = await apiFetch(path, { ...rest, headers, body: json !== undefined ? JSON.stringify(json) : rest.body });
   return (await response.json()) as T;
+}
+
+/** Menambah folder izin atau folder kerja. Desktop: lewat jembatan (dialog Windows + bukti); tanpa jembatan langsung ke API dan backend yang memutuskan. `false` = dibatalkan di dialog. */
+export async function grantFolder(request: FolderGrantRequest): Promise<boolean> {
+  const bridge = window.works?.desktop?.grantFolder;
+  if (!bridge) {
+    if (request.kind === "allowed") await apiJson("/api/permissions/folders", { method: "POST", json: { path: request.path, access: request.access } });
+    else await apiJson(`/api/conversations/${encodeURIComponent(request.conversationId)}/work-folder`, { method: "PUT", json: { path: request.path } });
+    return true;
+  }
+  const result = await bridge(request);
+  if ("error" in result) throw new ApiError("http", result.error.message, undefined, result.error.code);
+  return !("cancelled" in result);
+}
+
+export type CardApproveRequest = { pendingId: string; scope: "once" | "session" };
+
+/** Persetujuan kartu akses di luar folder hanya ada di aplikasi desktop; perangkat lain hanya bisa menolak. */
+export const canApproveCards = (): boolean => Boolean(window.works?.desktop?.approveCard);
+
+/** Dialog komputer sebelum jawaban setuju dikirim. `false` = dibatalkan. */
+export async function approveCard(request: CardApproveRequest): Promise<boolean> {
+  const bridge = window.works?.desktop?.approveCard;
+  if (!bridge) throw new ApiError("http", "Approve this on your computer.", undefined, "desktop_confirmation_required");
+  const result = await bridge(request);
+  if ("error" in result) throw new ApiError("http", result.error.message, undefined, result.error.code);
+  return !("cancelled" in result);
 }
 
 /** Tombol globe di toolbar chat (3.8): memunculkan jendela browser Works. Galat 409 `browser_disabled`/`browser_personal_mode` tidak menyalakan apa pun. */

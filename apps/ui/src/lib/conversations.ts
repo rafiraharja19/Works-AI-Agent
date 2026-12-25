@@ -10,6 +10,8 @@ export type ConversationRow = {
   unread: boolean;
   ai_status: string;
   ai_status_at: string;
+  /** Hanya saat `awaiting_input`: kartu yang ditunggu. */
+  waiting_kind?: "question" | "approval";
   running_summary: string | null;
   summary_upto: string | null;
   last_message_at: string | null;
@@ -20,6 +22,9 @@ export type ConversationRow = {
   forked_from_title?: string | null;
   team_id?: string | null;
   bot_id?: string | null;
+  work_mode?: string | null;
+  /** Hanya chat Bot: mode yang berlaku menurut kebijakan Bot, untuk peminta ini. */
+  effective_work_mode?: string | null;
   origin_channel?: "desktop" | "web-remote" | "telegram" | "whatsapp" | "email" | "scheduler" | "webhook";
 };
 

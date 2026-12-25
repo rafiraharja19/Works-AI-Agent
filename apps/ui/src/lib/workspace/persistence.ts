@@ -129,6 +129,7 @@ function parseTab(raw: unknown): WorkspaceTab | null {
   }
   if (typeof raw.agentCliId === "string" && raw.agentCliId.trim()) tab.agentCliId = raw.agentCliId;
   if (typeof raw.filePath === "string" && raw.filePath.trim()) tab.filePath = raw.filePath;
+  if (raw.isPreview === true && kind === "file-preview" && !tab.isPinned) tab.isPreview = true;
 
   // Aturan restore aman O-3: terminal tidak auto-run, browser tidak auto-reload.
   if (kind === "terminal") {

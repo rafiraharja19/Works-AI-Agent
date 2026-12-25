@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { WorkspaceTabBar, WorkspaceTabViewport } from "@/components/workspace";
@@ -13,6 +13,7 @@ import {
   openTab,
   resetWorkspaceStore,
   setTabStatus,
+  setWorkspaceTabStatus,
 } from "@/lib/workspace";
 import { routeTree } from "@/routeTree.gen";
 import { stubBackend } from "@/test/render";
@@ -90,10 +91,13 @@ describe("WorkspaceTabBar (Fase 33.2)", () => {
     expect(container.querySelector('[data-tab-id="t-chat"]')?.getAttribute("data-tab-color")).toBe("blue");
     expect(container.querySelector('[data-tab-id="t-term"]')?.getAttribute("data-tab-color")).toBe("none");
     expect(container.querySelector('[data-tab-id="t-chat"] [role="tab"]')?.hasAttribute("title")).toBe(false);
-    expect(container.querySelector('[data-tab-status="working"]')?.className).toContain("workspace-tab-working");
-    expect(container.querySelector('[data-tab-status="waiting"]')).toBeTruthy();
-    expect(container.querySelector('[data-tab-status="unread"]')).toBeTruthy();
-    expect(container.querySelector('[data-tab-status="done"]')).toBeTruthy();
+    const icon = (status: string) => container.querySelector(`[data-tab-status="${status}"]`);
+    expect(icon("working")?.className).toContain("status-icon--working");
+    expect(icon("waiting")?.getAttribute("aria-label")).toBe("Has a question for you");
+    expect(icon("unread")?.getAttribute("aria-label")).toBe("Unread");
+    expect(icon("done")?.getAttribute("data-status")).toBe("unread");
+    act(() => setWorkspaceTabStatus("g0", "t-web", "approval"));
+    expect(icon("approval")?.getAttribute("aria-label")).toBe("Needs your approval");
     expect(screen.getByRole("button", { name: "New tab" }).className).toContain("size-8");
   });
 

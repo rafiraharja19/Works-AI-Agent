@@ -188,6 +188,7 @@ const clickText = async (scope, text) => {
 try {
   page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
   await page.send("Runtime.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }); // jendela tertutup = "hidden": animasi keluar tidak jalan
   page.on((evt) => {
     if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") {
       report.consoleErrors.push((evt.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" "));
@@ -212,7 +213,7 @@ try {
 
   await clickSelector("[data-new-team]");
   check("New team dialog opens", await see(M));
-  await clickText(M, "From a description");
+  await clickText(M, "Describe it insteadWorks drafts the team for you");
   check("description mode shows the goal box", await see(GOAL));
   await setInputValue(GOAL, `Make science videos for high school students. One bot writes, one edits in ${workDir}, one checks facts.`);
   check("description light 1280 no overflow", !(await overflow()));

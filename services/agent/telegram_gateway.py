@@ -39,7 +39,7 @@ import mcp_oauth
 import secret_store
 import team_runtime
 import upload_limits
-from channel_progress import ProgressBubble, ProgressState, render as render_progress
+from channel_progress import ProgressBubble, ProgressState, full_access_prefix, render as render_progress
 from channels import CHANNEL_TELEGRAM, Principal, layer as default_layer
 from store import audit, remote
 from store import jobs as job_store
@@ -72,6 +72,8 @@ AUTO_WARNING = (
     "It still asks before anything outside your allowed folders, anything that uses the network, secrets, or other apps. Send /mode manual or /stop to take control back."
 )
 AUTO_RAN_NOTE = "Ran automatically (Auto mode)."
+# Paket B: kartu akses di luar folder izin hanya bisa disetujui lewat dialog di komputer.
+DESKTOP_APPROVAL = "Approve this on your computer."
 
 
 class TelegramError(Exception):
@@ -542,7 +544,8 @@ class TelegramGateway:
                     kind = payload.get("type")
                     if level != "off" and kind in ("tool_activity", "tool_output", "status"):
                         state.feed(payload)
-                        bubble.update(render_progress(state, level))  # teks sama dengan yang tampil tidak dikirim ulang
+                        prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_TELEGRAM)
+                        bubble.update(prefix + render_progress(state, level))  # teks sama dengan yang tampil tidak dikirim ulang
                     if kind == "token":
                         text += str(payload.get("text", ""))
                     elif kind == "ask_user_question":
@@ -570,13 +573,14 @@ class TelegramGateway:
             text = failure
         if not text.strip() and documents:  # jawaban hanya berupa artefak: Telegram tidak menampilkannya, kirim isinya sebagai teks
             text = "\n\n".join(documents)
-        note = f"\n\n{AUTO_RAN_NOTE}" if ran_auto else ""
+        prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_TELEGRAM)
+        note = f"\n\n{AUTO_RAN_NOTE}" if ran_auto and not prefix else ""
         if question is not None:
-            await self._send_question(chat_id, question, preface=text.rstrip() + note if text.strip() else "")
+            await self._send_question(chat_id, question, preface=(prefix + text).rstrip() + note)
         elif status is not None and status.get("status") in ("cancelled", "interrupted", "budget_exceeded", "failed"):
-            await self._send(chat_id, str(status.get("message") or "The task did not finish.") + note)
+            await self._send(chat_id, prefix + str(status.get("message") or "The task did not finish.") + note)
         else:
-            for part in split_text(text.rstrip() + note if text.strip() else text):
+            for part in split_text(prefix + text.rstrip() + note if text.strip() else text):
                 await self._send(chat_id, part)
             await self._voice_reply(chat_id, text, from_voice)
         if actions is not None and question is None:
@@ -711,7 +715,7 @@ class TelegramGateway:
             if age > NOTIFICATION_MAX_AGE_SECONDS:
                 await asyncio.to_thread(job_store.mark_delivered, row["id"])
                 continue
-            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram") != "send":
+            if await asyncio.to_thread(team_runtime.notification_disposition, row.get("team_id"), str(row.get("event") or ""), "telegram", bot_id=row.get("bot_id")) != "send":
                 continue  # Team sedang dibisukan atau dalam jam tenang; tahan pengiriman sampai selesai
             text = split_text(f"{row['title']}\n{row['body']}".strip(), max_parts=1)[0]
             delivered = False
@@ -751,7 +755,12 @@ class TelegramGateway:
         if not simple:
             await self._send(chat_id, split_text(body + "\n\nThis question needs the desktop app.")[0])
             return
-        markup = {"inline_keyboard": [[{"text": label[:60], "callback_data": f"a:{pending_id}:{index}"}] for index, label in enumerate(options[:4])]}
+        buttons = list(enumerate(options[:4]))
+        if first.get("desktop_only"):  # paket B: dari kanal hanya bisa menolak; indeks tombol tetap indeks opsi aslinya
+            ids = [option.get("id") for option in first.get("options") or [] if isinstance(option, dict)]
+            buttons = [(index, label) for index, label in buttons if ids[index] == "deny"]
+            body = f"{DESKTOP_APPROVAL}\n\n{body}"  # di depan agar tidak ikut terpotong
+        markup = {"inline_keyboard": [[{"text": label[:60], "callback_data": f"a:{pending_id}:{index}"}] for index, label in buttons]}
         await self._send(chat_id, split_text(body)[0], markup=markup)
 
     async def _send_connect_question(self, chat_id: int, pending_id: str, first: dict[str, Any], *, preface: str = "") -> None:
@@ -807,6 +816,9 @@ class TelegramGateway:
         options = [option for option in (questions[0].get("options") or []) if isinstance(option, dict)] if questions else []
         if not pending or str(pending.get("id")) != pending_id or not 0 <= index < len(options):
             await self._send(chat_id, "That question is no longer open.")
+            return
+        if questions[0].get("desktop_only") and options[index].get("id") != "deny":
+            await self._send(chat_id, DESKTOP_APPROVAL)
             return
         chosen = str(options[index].get("label", ""))
         answer = str(options[index].get("id") or chosen)  # 14b.B2c: kartu baru dijawab dengan `id` opsi, kartu lama dengan label
