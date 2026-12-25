@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 from store import bot_teams, db
 
@@ -34,7 +34,12 @@ DEFAULT_WHO_CAN_ASK: dict[str, Any] = {"mode": "owner_only", "allowlist": []}
 DEFAULT_NOTIFY_PREFS: dict[str, Any] = {}
 NOTIFY_PREF_KEYS = ("muted", "needs_attention", "done", "failed")
 DEFAULT_LOOK_AROUND_CFG: dict[str, Any] = {"enabled": False}
-DEFAULT_UPKEEP_CFG: dict[str, Any] = {"enabled": False, "consecutive_failures": 0}
+UPKEEP_SCHEDULES = ("weekly", "daily")
+# 35.6c-1: ``enabled``/``schedule`` diatur pemanggil; sisanya keadaan yang hanya ditulis ``bot_upkeep``.
+DEFAULT_UPKEEP_CFG: dict[str, Any] = {
+    "enabled": False, "schedule": "weekly", "consecutive_failures": 0, "last_run_at": None,
+    "last_result": None, "last_error": None, "last_changes": None, "last_version": None,
+}
 
 _BOT_JSON_OBJECT_FIELDS = ("avatar_meta", "who_can_ask", "notify_prefs", "look_around_cfg", "upkeep_cfg")
 _BOT_JSON_ARRAY_OVERRIDE_FIELDS = (
@@ -116,6 +121,8 @@ def _decode_bot(row: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     for key in _BOT_BOOL_FIELDS:
         if key in out and out[key] is not None:
             out[key] = bool(out[key])
+    if isinstance(out.get("upkeep_cfg"), dict):  # baris lama hanya punya enabled + consecutive_failures
+        out["upkeep_cfg"] = {**DEFAULT_UPKEEP_CFG, **out["upkeep_cfg"]}
     return out
 
 
@@ -214,6 +221,17 @@ def get_team_boss(team_id: str) -> Optional[dict[str, Any]]:
     )
 
 
+def _upkeep_settings(value: Any) -> dict[str, Any]:
+    """Ambil setelan yang boleh diatur pemanggil; kunci keadaan yang ikut terkirim diabaikan."""
+    clean = bot_teams.validate_json_object(value, "upkeep_cfg")
+    settings = {key: clean[key] for key in ("enabled", "schedule") if key in clean}
+    if "enabled" in settings and not isinstance(settings["enabled"], bool):
+        raise ValueError("invalid_upkeep_cfg")
+    if "schedule" in settings and settings["schedule"] not in UPKEEP_SCHEDULES:
+        raise ValueError("invalid_upkeep_cfg")
+    return settings
+
+
 def create_bot(
     team_id: str,
     slug: str,
@@ -283,10 +301,7 @@ def create_bot(
         look_around_cfg if look_around_cfg is not None else DEFAULT_LOOK_AROUND_CFG,
         "look_around_cfg",
     )
-    clean_upkeep = bot_teams.validate_json_object(
-        upkeep_cfg if upkeep_cfg is not None else DEFAULT_UPKEEP_CFG,
-        "upkeep_cfg",
-    )
+    clean_upkeep = {**DEFAULT_UPKEEP_CFG, **_upkeep_settings(upkeep_cfg if upkeep_cfg is not None else {})}
     clean_stale = bot_teams.validate_int_range(
         stale_after_hours, "stale_after_hours", STALE_AFTER_MIN_HOURS, STALE_AFTER_MAX_HOURS
     )
@@ -464,10 +479,11 @@ def update_bot(
         updates["max_usd_per_month_override"] = bot_teams.validate_positive_float(
             payload["max_usd_per_month_override"], "max_usd_per_month_override"
         )
-    for key in ("who_can_ask", "notify_prefs", "look_around_cfg", "upkeep_cfg"):
+    for key in ("who_can_ask", "notify_prefs", "look_around_cfg"):
         if key in payload:
             clean = _validate_notify_prefs(payload[key]) if key == "notify_prefs" else bot_teams.validate_json_object(payload[key], key)
             updates[key] = bot_teams.dump_json(clean)
+    upkeep_patch = _upkeep_settings(payload["upkeep_cfg"]) if "upkeep_cfg" in payload else None
     if "stale_after_hours" in payload:
         updates["stale_after_hours"] = bot_teams.validate_int_range(
             payload["stale_after_hours"], "stale_after_hours", STALE_AFTER_MIN_HOURS, STALE_AFTER_MAX_HOURS
@@ -481,6 +497,11 @@ def update_bot(
             )
             if exists is not None:
                 raise ValueError("bot_slug_exists")
+        if upkeep_patch is not None:  # digabung, bukan diganti: riwayat perapian tidak boleh hilang
+            merged = get_bot(bot_id)["upkeep_cfg"]
+            if upkeep_patch.get("enabled") and not merged.get("enabled"):
+                merged.update(consecutive_failures=0, last_error=None)
+            updates["upkeep_cfg"] = bot_teams.dump_json({**merged, **upkeep_patch})
         assignments = ", ".join(f"{col} = ?" for col in updates)
         db.execute(
             f"UPDATE bots SET {assignments}, updated_at = ? WHERE id = ?",
@@ -541,9 +562,6 @@ def duplicate_bot(bot_id: str, target_team_id: str, new_slug: str, new_name: str
     soul_doc = get_bot_doc(bot_id, "soul")
     soul_text = soul_doc["content"] if soul_doc is not None else ""
     role_tag = "umum" if source["is_boss"] and source["role_tag"] == "boss" else source["role_tag"]
-    upkeep = dict(source["upkeep_cfg"]) if isinstance(source.get("upkeep_cfg"), dict) else dict(DEFAULT_UPKEEP_CFG)
-    upkeep["consecutive_failures"] = 0
-
     return create_bot(
         target_team_id,
         new_slug,
@@ -579,7 +597,7 @@ def duplicate_bot(bot_id: str, target_team_id: str, new_slug: str, new_name: str
         who_can_ask=dict(source["who_can_ask"]) if isinstance(source.get("who_can_ask"), dict) else None,
         notify_prefs=dict(source["notify_prefs"]) if isinstance(source.get("notify_prefs"), dict) else None,
         look_around_cfg=dict(source["look_around_cfg"]) if isinstance(source.get("look_around_cfg"), dict) else None,
-        upkeep_cfg=upkeep,
+        upkeep_cfg=source["upkeep_cfg"],  # create_bot hanya mengambil saklar dan jadwal
         stale_after_hours=source["stale_after_hours"],
         soul=soul_text,
         memory="",
@@ -658,6 +676,32 @@ def _check_memory_limits(content: str, previous: str) -> None:
     known = set(before)
     if any(len(line) > MEMORY_ENTRY_MAX_CHARS and line not in known for line in after):
         raise ValueError("memory_entry_too_long")
+
+
+def update_bot_upkeep_state(bot_id: str, change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
+    """Baca-ubah-tulis ``upkeep_cfg`` dalam satu transaksi, agar saklar yang baru diubah pemilik tidak tertimpa."""
+    with db.transaction():
+        bot = get_bot(bot_id)
+        if bot is None:
+            raise ValueError("bot_not_found")
+        cfg = bot["upkeep_cfg"]
+        change(cfg)
+        db.execute("UPDATE bots SET upkeep_cfg = ? WHERE id = ?", (bot_teams.dump_json(cfg), bot_id))
+    return cfg
+
+
+def memory_line_origins(bot_id: str) -> tuple[set[str], set[str]]:
+    """``(semua baris yang pernah ada, baris yang pernah diperkenalkan pemilik)`` dari seluruh riwayat memori Bot."""
+    known: set[str] = set()
+    owned: set[str] = set()
+    previous: set[str] = set()
+    for row in db.rows("SELECT content, source FROM bot_doc_revisions WHERE bot_id = ? AND doc_kind = 'memory' ORDER BY version", (bot_id,)):
+        current = {line.strip() for line in row["content"].split("\n") if line.strip()}
+        if row["source"] == "owner":
+            owned |= current - previous
+        known |= current
+        previous = current
+    return known, owned
 
 
 def keep_current_doc(bot_id: str, kind: str, mine: str, expected_version: int) -> dict[str, Any]:

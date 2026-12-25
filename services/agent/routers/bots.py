@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 import bot_kickoff
+import bot_upkeep
 import bot_policy
 import permissions
 from api_errors import api_error
@@ -477,6 +478,26 @@ async def _owner_desktop(request: Request, work: Callable[[], Any]) -> Any:
         return await asyncio.to_thread(work)
     except Exception as exc:  # noqa: BLE001
         raise_store_error(exc)
+
+
+def _upkeep(bot_id: str, action: str, work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        result = work()
+    except bot_upkeep.UpkeepError as exc:
+        raise api_error(exc.status, exc.code, exc.message) from None
+    audit_write(f"bot:upkeep_{action}", "perapian memori Bot", {"bot_id": bot_id, "result": result.get("result", action), "version": (result["doc"] or {}).get("version")})
+    return result
+
+
+@router.post("/api/bots/{bot_id}/upkeep/run")
+async def run_bot_upkeep(request: Request, bot_id: str) -> dict[str, Any]:
+    """"Tidy now": hanya memori Bot ini."""
+    return await _owner_desktop(request, lambda: _upkeep(bot_id, "run", lambda: bot_upkeep.run(bot_id)))
+
+
+@router.post("/api/bots/{bot_id}/upkeep/undo")
+async def undo_bot_upkeep(request: Request, bot_id: str) -> dict[str, Any]:
+    return await _owner_desktop(request, lambda: _upkeep(bot_id, "undo", lambda: bot_upkeep.undo(bot_id)))
 
 
 @router.post("/api/bots/{bot_id}/conversation")
