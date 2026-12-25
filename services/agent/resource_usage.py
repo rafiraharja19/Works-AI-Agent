@@ -21,6 +21,7 @@ from store import bot_teams, chat_data
 _MIN_GAP_SECONDS = 1.0  # pembacaan lebih rapat dari ini tidak menggantikan acuan CPU
 _MAX_GAP_SECONDS = 10.0  # acuan lebih tua dari ini (panel sempat ditutup) tidak dipakai
 _REUSE_SLACK_SECONDS = 2.0
+MACHINE = 0  # kunci total seluruh PC di hasil CpuSampler; PID 0 (Idle) tidak pernah ada di daftar proses
 _DESKTOP_TIMEOUT_SECONDS = 2.0
 _MODEL_APPS = {"ollama.exe": "Ollama", "ollama app.exe": "Ollama", "lm studio.exe": "LM Studio", "lms.exe": "LM Studio"}
 _WINDOWS_NAMES = {"svchost": "Windows services", "msmpeng": "Antimalware Service Executable", "dwm": "Desktop Window Manager",
@@ -71,18 +72,23 @@ class CpuSampler:
         self._lock = threading.Lock()
         self._cpu: dict[tuple[int, float], float] = {}
         self._at: Optional[float] = None
+        self._system: Optional[tuple[float, float]] = None
 
-    def percent(self, procs: list[process_table.Proc], now: float, cores: int) -> Optional[dict[int, float]]:
+    def percent(self, procs: list[process_table.Proc], now: float, cores: int,
+                system: Optional[tuple[float, float]] = None) -> Optional[dict[int, float]]:
         current = {(row.pid, row.created): row.cpu for row in procs}
         with self._lock:
-            previous, then = self._cpu, self._at
+            previous, then, before = self._cpu, self._at, self._system
             gap = None if then is None else now - then
             if gap is None or gap >= _MIN_GAP_SECONDS:
-                self._cpu, self._at = current, now
+                self._cpu, self._at, self._system = current, now, system
         if gap is None or not 0 < gap <= _MAX_GAP_SECONDS:
             return None
         # Proses yang tidak ada di acuan lahir sesudahnya, jadi seluruh waktu CPU-nya jatuh di selang ini.
-        return {row.pid: max(0.0, row.cpu - previous.get((row.pid, row.created), 0.0)) / (gap * cores) * 100 for row in procs}
+        result = {row.pid: max(0.0, row.cpu - previous.get((row.pid, row.created), 0.0)) / (gap * cores) * 100 for row in procs}
+        if system is not None and before is not None and system[1] > before[1]:
+            result[MACHINE] = min(100.0, max(0.0, (system[0] - before[0]) / (system[1] - before[1]) * 100))
+        return result
 
 
 _sampler = CpuSampler()
@@ -237,15 +243,16 @@ def pc_view(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optio
     rows.sort(key=lambda row: (-row["memory"], row["name"].lower()))
     return {"total": total, "used": used, "available": available, "percent": round(used / total * 100, 1), "works": by_section["works"],
             "other_apps": by_section["apps"], "windows": by_section["windows"] + other,
-            "cpu": _total_cpu([row.pid for row in procs], cpu), "rows": rows}
+            "cpu": None if cpu is None or MACHINE not in cpu else round(cpu[MACHINE], 1), "rows": rows}
 
 
 def snapshot(view: str, whatsapp: Any = None) -> dict[str, Any]:
     """Satu pembacaan untuk ``view`` "works" atau "pc". ``LayoutError`` diteruskan ke pemanggil."""
     desktop = _desktop()
     procs = process_table.read()
+    system = process_table.system_times()
     total, available = process_table.memory_status()
-    cpu = _sampler.percent(procs, time.monotonic(), os.cpu_count() or 1)
+    cpu = _sampler.percent(procs, time.monotonic(), os.cpu_count() or 1, system)
     claims = attribute(procs, collect_roots(procs, desktop, whatsapp))
     body = works_view(procs, claims, cpu, total) if view == "works" else pc_view(procs, claims, cpu, total, available)
     return {"view": view, "desktop": desktop is not None, **body}

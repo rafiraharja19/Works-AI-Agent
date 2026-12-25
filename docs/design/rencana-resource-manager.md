@@ -138,7 +138,7 @@ Satu kali jalan, pembanding `Get-Counter`, CIM `Win32_PerfRawData_PerfProc_Proce
 
 - Jumlah proses: 100 pembacaan beruntun melihat semua 478 PID `Get-Process` (0 terlewat), jadi selisihnya proses berumur pendek, bukan salah urai.
 - CPU: pembanding tiga pasang pertama kali `GetSystemTimes` pada jendela yang sama: 33,4/47,9, 38,0/49,4, 36,1/48,4. DPC dan interupsi hanya sekitar 2,4 poin. Sisanya **diduga** CPU proses yang lahir dan mati di dalam jendela (banyak `git`/`bash` saat itu), yang tidak terlihat oleh jumlah per proses.
-- **Belum diputuskan:** total CPU di kepala This PC sebaiknya diambil dari `GetSystemTimes`, bukan jumlah baris. Usul untuk sebelum 36.10c; kode 36.10a belum diubah.
+- **Selesai (keputusan review PR #1137, mengikuti RM-12):** total CPU di kepala This PC diambil dari `GetSystemTimes` dengan jendela waktu yang sama dengan `CpuSampler`; pembacaan pertama kosong. Baris per program tetap dari jumlah proses, jadi jumlahnya bisa di bawah total. Tabel di atas adalah ukuran sebelum perubahan ini.
 - "Other Windows memory" 5.881 MB dari sekitar 11.067 MB terpakai pada saat diukur.
 
 ## 9. Verifikasi

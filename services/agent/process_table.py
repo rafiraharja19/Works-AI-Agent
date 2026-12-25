@@ -93,6 +93,17 @@ def memory_status() -> tuple[int, int]:
     return status.total, status.available
 
 
+def system_times() -> tuple[float, float]:
+    """(waktu sibuk, waktu total) semua inti sejak boot, seperti sumber angka CPU Task Manager. Termasuk proses yang sudah mati."""
+    if sys.platform != "win32":
+        raise LayoutError("only Windows is supported")
+    idle, kernel, user = ctypes.c_uint64(), ctypes.c_uint64(), ctypes.c_uint64()
+    if not ctypes.WinDLL("kernel32").GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
+        raise LayoutError("system times are unavailable")
+    total = kernel.value + user.value  # waktu kernel sudah mencakup idle
+    return (total - idle.value) / 1e7, total / 1e7
+
+
 def _image_name() -> str:
     """Nama exe proses ini menurut Windows (``sys.executable`` di venv menunjuk peluncur, bukan exe yang berjalan)."""
     buffer = ctypes.create_unicode_buffer(32768)

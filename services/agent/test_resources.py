@@ -133,6 +133,20 @@ class CpuTests(unittest.TestCase):
         self.assertEqual(sampler.percent([proc(10, 1, cpu=2.0)], 202.0, 1), {10: 50.0})
 
 
+    def test_machine_total_uses_the_same_window_as_the_rows(self):
+        sampler = resource_usage.CpuSampler()
+        rows = [proc(10, 1)]
+        self.assertIsNone(sampler.percent(rows, 100.0, 4, (100.0, 200.0)))
+        sampler.percent(rows, 100.5, 4, (150.0, 260.0))  # terlalu dekat: acuan sistem juga tetap t=100
+        self.assertEqual(sampler.percent(rows, 102.0, 4, (130.0, 260.0))[resource_usage.MACHINE], 50.0)
+        self.assertIsNone(sampler.percent(rows, 200.0, 4, (500.0, 900.0)))
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows only")
+    def test_real_system_times_are_busy_within_total(self):
+        busy, total = process_table.system_times()
+        self.assertTrue(0 < busy < total)
+
+
 class EndpointTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -163,10 +177,12 @@ class EndpointTests(unittest.TestCase):
             "tabs": [{"id": "tab-1", "pid": 5_000_002}],
             "terminals": [{"id": "pty-1", "pid": 5_000_003, "startedAt": 970_000}],
         }
+        self.times = (100.0, 200.0)
         sessions = [("conversation", self.chat, 5_000_005)]
         for target, value in (
             ("process_table.read", lambda: list(self.table)),
             ("process_table.memory_status", lambda: (8 * GB, 3 * GB)),
+            ("process_table.system_times", lambda: self.times),
             ("_cli_processes", lambda: [(chat, pid) for _, chat, pid in sessions]),
         ):
             patcher = mock.patch(f"resource_usage.{target}", value)
@@ -219,6 +235,14 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(body["windows"], 5 * GB - works - 110 * MB)
         self.assertEqual(rows["Other Windows memory"]["memory"], 5 * GB - 870 * MB)
         self.assertFalse([line for line in records if "secretapp" in line])
+
+    def test_pc_header_cpu_comes_from_system_times_not_from_the_rows(self):
+        with mock.patch("resource_usage.time", mock.Mock(monotonic=mock.Mock(side_effect=[100.0, 102.0]))):
+            self.assertIsNone(self.rows("pc")["cpu"])
+            self.times = (148.0, 300.0)  # 48 dari 100 sibuk, proses tidak memakai CPU
+            body = self.rows("pc")
+        self.assertEqual(body["cpu"], 48.0)
+        self.assertEqual({row["cpu"] for row in body["rows"] if row["processes"]}, {0.0})
 
     def test_without_desktop_the_parent_process_still_counts_as_works(self):
         self.rpc.side_effect = browser_tab.TabError("The Works agent tab did not respond.")
