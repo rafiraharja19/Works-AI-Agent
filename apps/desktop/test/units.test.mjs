@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
-import { quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
+import { allowUnload, confirmUnsaved, quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { DIM_ALPHA, LOGO_W_PATH, SPLASH_FADE_MS, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome, ZOOM_MAX, ZOOM_MIN, normalizeZoomLevel, zoomFactor } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
@@ -1189,4 +1189,43 @@ test("menu aplikasi: Ctrl+=/-/0 menjalankan UI zoom, bukan role zoom bawaan", ()
   assert.equal(items.some((item) => ["zoomIn", "zoomOut", "resetZoom"].includes(item.role)), false);
   for (const item of items.filter((item) => /Zoom|Actual/i.test(item.label ?? ""))) item.click();
   assert.deepEqual([...new Set(calls)].sort(), [-1, 0, 1]);
+});
+
+test("34.19f S1: restart dan Quit memakai pemeriksaan suntingan yang sama", async () => {
+  const asked = [];
+  const run = (action, unsaved, answer) => confirmUnsaved({ read: () => unsaved, ask: (options) => (asked.push(options), answer), action });
+  assert.equal(await run("Restart", 0, 1), true);
+  assert.equal(asked.length, 0);
+  assert.equal(await run("Restart", 2, 1), false);
+  assert.equal(await run("Restart", 2, 0), true);
+  assert.equal(asked[0].title, "Restart Works");
+  assert.equal(asked[0].message, "2 files have unsaved changes. Restart without saving?");
+  assert.deepEqual(asked[0].buttons, ["Restart without saving", "Cancel"]);
+  assert.equal(asked[0].cancelId, 1);
+  // Backend mati: Save tidak bisa (cadangan lewat backend), jadi dialog tidak boleh menyuruh menyimpan.
+  const dead = "The file can\u2019t be saved while Works is stopped. To keep your changes, cancel and copy them into another app before restarting Works.";
+  asked.length = 0;
+  await confirmUnsaved({ read: () => 1, ask: (options) => (asked.push(options), 1), action: "Quit", stopped: true });
+  allowUnload({ preventDefault() {} }, { approved: false, stopped: true, ask: (options) => (asked.push(options), 1) });
+  assert.deepEqual(asked.map((options) => options.detail), [dead, dead]);
+  assert.equal(unsavedDialogOptions(1).detail, "To keep the changes, cancel and save the file first.");
+  // Halaman macet atau tanpa jendela tidak menahan apa pun.
+  const keep = setInterval(() => {}, 1000);
+  assert.equal(await confirmUnsaved({ read: () => new Promise(() => {}), ask: () => 1, action: "Quit", timeoutMs: 10 }), true);
+  clearInterval(keep);
+  assert.equal(await confirmUnsaved({ read: () => Promise.reject(new Error("x")), ask: () => 1, action: "Quit" }), true);
+});
+
+test("34.19f S2: muat ulang dengan suntingan bertanya, yang sudah disetujui diloloskan", () => {
+  const run = (approved, answer) => {
+    const seen = { asked: [], allowed: false };
+    allowUnload({ preventDefault: () => (seen.allowed = true) }, { approved, ask: (options) => (seen.asked.push(options), answer) });
+    return seen;
+  };
+  assert.deepEqual(run(true, 1), { asked: [], allowed: true });
+  assert.equal(run(false, 1).allowed, false);
+  const yes = run(false, 0);
+  assert.equal(yes.allowed, true);
+  assert.equal(yes.asked[0].message, "There are unsaved file changes. Reload without saving?");
+  assert.deepEqual(yes.asked[0].buttons, ["Reload without saving", "Cancel"]);
 });

@@ -423,3 +423,16 @@ Jalur berikut bisa membaca atau mengirim isi berkas rahasia tanpa kartu `secret_
 * **Kartu `edit`, `apply_patch`, dan `write_file`** hanya menyebut nama, tanpa diff: pemilik tidak melihat isi yang disetujui.
 
 Skrip skill (`run_skill_script`) dan tool buatan (`run_tool`) jalan di kontainer tanpa folder pengguna.
+
+## 26. Cakupan Team dan Bot pada pekerjaan tanpa pemilik (Fase 35.9)
+
+Jadwal, auto-continue, webhook, workflow, dan `/bg` memakai Team dan Bot asalnya.
+
+* **Team atau Bot yang mati** (`team_runtime.scope_error`: diarsipkan, dihapus, atau Bot pindah Team): pekerjaan tidak dijalankan, juga tidak dialihkan ke asisten umum.
+  * Jadwal: run `skipped` berisi alasan, satu notifikasi `failed` per alasan, lalu maju ke waktu berikutnya tanpa mengejar yang terlewat. Jadwal sekali jalan selesai. Run now mencatat hal yang sama.
+  * Auto-continue: tugas ditutup `superseded` dengan kode alasan.
+  * Webhook menjawab `503` dan workflow `409`, dengan kode alasan. `/bg` menjawab `409`.
+* **Galat satu jadwal atau satu tugas auto-continue** tidak menahan yang lain.
+* **Anggaran:** auto-continue dan `/bg` memeriksa anggaran global, Team, dan Bot percakapan asal. Auto-continue yang tertahan menunggu, lalu kedaluwarsa sesudah 24 jam.
+* **`/bg` dari chat Team atau Bot** berjalan sebagai Team dan Bot itu (kebijakan, folder, alat, mode, SOUL, memori). Chat biasa tidak berubah. Hasil `/bg` dan `delegate` latar disimpan di percakapan bercakupan sama.
+* **Batas yang diketahui:** baris jadwal dengan `envelope` rusak hanya dicatat di log, tanpa run atau notifikasi. Auto-continue yang tertahan anggaran menempati slot klaim (10 per tick).

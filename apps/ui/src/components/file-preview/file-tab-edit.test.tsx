@@ -20,6 +20,8 @@ const editor = vi.hoisted(() => ({
   gone: new Set<Events>(),
   /** `true`: editor berikutnya tidak pernah siap sampai tes memanggil `onReady`. */
   hold: false,
+  /** Ketikan yang masuk selagi pustaka menyerialisasi. */
+  during: null as null | (() => void),
 }));
 vi.mock("@/components/file-preview/docx-edit-host", () => ({
   mountEditor: (host: HTMLElement, _name: string, _bytes: Uint8Array, events: NonNullable<typeof editor.events>) => {
@@ -27,7 +29,12 @@ vi.mock("@/components/file-preview/docx-edit-host", () => ({
     editor.events = events;
     if (!editor.hold) queueMicrotask(() => events.onReady());
     return {
-      save: async () => editor.saved.slice().buffer,
+      save: async () => {
+        const bytes = editor.saved.slice().buffer;
+        await Promise.resolve();
+        editor.during?.();
+        return bytes;
+      },
       destroy: () => {
         editor.destroyed++;
         editor.gone.add(events);
@@ -59,6 +66,7 @@ beforeEach(() => {
   editor.destroyed = 0;
   editor.gone.clear();
   editor.hold = false;
+  editor.during = null;
   files = {
     read: vi.fn(async () => ({ ok: true, path: PATH, size: disk.length, mtimeMs, binary: true, content: null, media: "docx", bytes: disk })),
     watch: vi.fn().mockResolvedValue({ ok: true, id: 7 }),
@@ -194,6 +202,20 @@ describe("mode edit Word", () => {
     expect(screen.getByRole("button", { name: "Save a copy" })).toBeTruthy();
   });
 
+  it("muat ulang jendela ditahan hanya selama ada suntingan", async () => {
+    const reload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await startEditing();
+    expect(reload()).toBe(false);
+    type();
+    expect(reload()).toBe(true);
+    act(() => discardEdit(tab.id));
+    expect(reload()).toBe(false);
+  });
+
   it("menutup tab dengan suntingan ditahan sampai pengguna memilih", async () => {
     act(() => void openWorkspaceTab({ kind: "file-preview", title: "Plan.docx", filePath: PATH }));
     const groupId = getWorkspaceLayout().activeGroupId;
@@ -289,6 +311,45 @@ describe("muat ulang tidak menghilangkan ketikan", () => {
     expect(editor.gone.has(first)).toBe(false);
     expect(unsavedCount()).toBe(1);
     expect(screen.getByRole("button", { name: "Overwrite" })).toBeTruthy();
+  });
+
+  it.each(["Save", "Overwrite"])("%s: ketikan selama serialisasi membuat tab tetap belum disimpan", async (label) => {
+    await startEditing();
+    type();
+    if (label === "Overwrite") {
+      files.save!.mockResolvedValueOnce({ ok: false, code: "changed" });
+      fireEvent.click(saveButton());
+      await screen.findByRole("button", { name: "Overwrite" });
+    }
+    editor.during = () => editor.events!.onChange();
+    const before = files.save!.mock.calls.length;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: label })));
+    await waitFor(() => expect(files.save).toHaveBeenCalledTimes(before + 1));
+    await settle();
+    expect(unsavedCount()).toBe(1);
+  });
+
+  it("Save changes di dialog tutup: ketikan selama serialisasi menahan tab dan editornya", async () => {
+    act(() => void openWorkspaceTab({ kind: "file-preview", title: "Plan.docx", filePath: PATH }));
+    const groupId = getWorkspaceLayout().activeGroupId;
+    const opened = getWorkspaceLayout().groups[groupId]!.tabs.find((item) => item.filePath === PATH)!;
+    render(
+      <>
+        <FileTab tab={opened} />
+        <UnsavedDialog />
+      </>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(editor.events).not.toBeNull());
+    type();
+    editor.during = () => editor.events!.onChange();
+    act(() => void closeWorkspaceTab(groupId, opened.id));
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: "Save changes" })));
+    await settle();
+    expect(getWorkspaceLayout().groups[groupId]!.tabs.some((item) => item.id === opened.id)).toBe(true);
+    expect(editor.destroyed).toBe(0);
+    expect(unsavedCount()).toBe(1);
+    act(() => discardEdit(opened.id));
   });
 
   it("Save changes saat simpan masih berjalan: menunggu, menyimpan ketikan terakhir, lalu menutup tab", async () => {

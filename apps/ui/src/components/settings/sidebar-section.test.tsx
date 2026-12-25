@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SidebarSettingsSection } from "@/components/settings/sidebar-section";
 import { AppShellProvider, SIDEBAR_RAIL_KEY, SIDEBAR_WIDTH_KEY } from "@/lib/app-shell";
+import { CONVERSATION_LIST_LIMIT } from "@/lib/conversations";
 import { notify } from "@/lib/notify";
 import { readSidebarLayout, SIDEBAR_LAYOUT_KEY } from "@/lib/sidebar-layout";
 import { renderWithApp } from "@/test/render";
@@ -99,5 +100,105 @@ describe("Settings › Sidebar (36.11b)", () => {
     expect(preview.hasAttribute("inert")).toBe(true);
     expect(within(preview).queryByText("Tasks")).toBeNull();
     expect(within(preview).getByText("Recents")).toBeTruthy();
+  });
+});
+
+describe("Settings › Sidebar Teams and Recents (36.11c)", () => {
+  it("names the longest chat list after the server limit", async () => {
+    render();
+    fireEvent.click(await screen.findByRole("combobox", { name: "Number of chats" }));
+    expect(screen.getByRole("option", { name: `Latest ${CONVERSATION_LIST_LIMIT}` })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "All chats" })).toBeNull();
+  });
+
+  it("saves each Teams and Recents choice", async () => {
+    render();
+    await pick("Sort teams by", "Needs you first");
+    await pick("Group chats by", "No groups");
+    await pick("Number of chats", "Latest 20");
+    for (const name of ["Show last message", "Hide quiet teams", "Starred at the top", "Channel filter"]) fireEvent.click(screen.getByRole("switch", { name }));
+    expect(readSidebarLayout()).toMatchObject({ teamSort: "needs", teamPreview: false, teamHideQuiet: true, chatGroup: "none", chatLimit: 20, starred: false, channelFilter: false });
+    await pick("Sort teams by", "My order");
+    expect(readSidebarLayout().teamSort).toBeUndefined();
+  });
+
+  it("sets the Teams choices from the starting points", async () => {
+    undoSpy();
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: /^Teams first/ }));
+    expect(readSidebarLayout().teamSort).toBe("needs");
+    fireEvent.click(screen.getByRole("button", { name: /^Compact/ }));
+    expect(readSidebarLayout()).toMatchObject({ teamPreview: false });
+    expect(readSidebarLayout().teamSort).toBeUndefined();
+  });
+});
+
+describe("Settings › Sidebar preview examples (36.11c)", () => {
+  const show = async (saved: object = {}) => {
+    window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, ...saved }));
+    render();
+    return screen.findByTestId("sidebar-preview");
+  };
+  const teams = (preview: HTMLElement) => [...preview.querySelectorAll("[data-preview-team]")].map((el) => el.getAttribute("data-preview-team"));
+  const chats = (preview: HTMLElement) => [...preview.querySelectorAll("[data-preview-chat]")].map((el) => el.textContent);
+
+  it("draws example teams, bots, and chats without calling the API", async () => {
+    const fetchSpy = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetchSpy);
+    const preview = await show();
+    expect(teams(preview)).toEqual(["Old crew", "General", "Video"]);
+    expect(within(preview).getByText("Narrator: Narrator setup")).toBeTruthy();
+    expect(within(preview).getByText("Boss Video")).toBeTruthy();
+    expect(within(preview).getByText("Starred")).toBeTruthy();
+    expect(within(preview).getAllByText("Yesterday")).not.toHaveLength(0);
+    expect(chats(preview)).toHaveLength(10);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["needs", ["Video", "General", "Old crew"]],
+    ["recent", ["Video", "General", "Old crew"]],
+    ["name", ["General", "Old crew", "Video"]],
+  ])("sorts the example teams by %s", async (teamSort, order) => {
+    expect(teams(await show({ teamSort }))).toEqual(order);
+  });
+
+  it("hides the quiet example team but keeps the one waiting for permission", async () => {
+    expect(teams(await show({ teamHideQuiet: true }))).toEqual(["General", "Video"]);
+  });
+
+  it("hides last messages", async () => {
+    const preview = await show({ teamPreview: false });
+    expect(within(preview).queryByText("Narrator: Narrator setup")).toBeNull();
+    expect(within(preview).queryByText("Editor setup")).toBeNull();
+  });
+
+  it("drops date groups, Starred, and the channel filter", async () => {
+    const preview = await show({ chatGroup: "none", starred: false, channelFilter: false });
+    expect(within(preview).queryByText("Yesterday")).toBeNull();
+    expect(within(preview).queryByText("Starred")).toBeNull();
+    expect(within(preview).queryByRole("radiogroup", { hidden: true })).toBeNull();
+    expect(chats(preview)).toContain("Budget 2027");
+  });
+
+  it("shows the channel filter and limits the chats", async () => {
+    const preview = await show({ chatLimit: 5 });
+    expect(preview.querySelector("[data-preview-filter]")).toBeTruthy();
+    expect(chats(preview)).toHaveLength(6); // Starred + 5
+  });
+
+  it("applies row height, counts, and icon-only shape", async () => {
+    const preview = await show({ row: 28 });
+    expect(preview.getAttribute("data-sidebar-row")).toBe("28");
+    expect(preview.querySelector("[data-sidebar-recents] [class*='min-h-[30px]']")).toBeTruthy();
+    expect(preview.querySelector("[data-team-list='expanded'] .min-h-8")).toBeTruthy();
+    expect(preview.querySelectorAll("[aria-label='2 waiting']")).toHaveLength(2);
+    cleanup();
+    expect((await show({ counts: false })).querySelector("[aria-label='2 waiting']")).toBeNull();
+    cleanup();
+    window.localStorage.setItem(SIDEBAR_RAIL_KEY, "1");
+    const rail = await show();
+    expect(teams(rail)).toEqual(["Old crew", "General", "Video"]);
+    expect(chats(rail)).toHaveLength(0);
   });
 });

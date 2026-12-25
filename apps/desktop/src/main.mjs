@@ -16,7 +16,7 @@ import { BackendProcess, BlockedError, findFreePort, generateToken, resolveAgent
 import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
-import { quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "./lifecycle.mjs";
+import { allowUnload, confirmUnsaved, quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
@@ -87,6 +87,7 @@ const state = {
   connection: { apiBase: "", token: "", version: app.getVersion(), platform: process.platform },
   restartHistory: /** @type {number[]} */ ([]),
   quitting: false,
+  unloadApproved: false,
   backendStopped: false,
   waitingCount: 0,
   runningCount: 0,
@@ -184,6 +185,16 @@ function createWindow() {
   window.webContents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {
     if (isMainFrame && !inPlace && state.titleBarDim) setTitleBarDim(false); // halaman dimuat ulang: penghitung lapisan renderer mulai dari 0
   });
+  // Halaman menahan muat ulang selagi ada suntingan (`beforeunload`). Quit yang sudah disetujui dan pembaruan tidak ditahan.
+  window.webContents.on("will-prevent-unload", (event) =>
+    allowUnload(event, {
+      approved: state.quitting || state.unloadApproved,
+      stopped: backendStopped(),
+      ask: (options) =>
+        !app.isPackaged && process.env.WORKS_TEST_UNSAVED_RESPONSE !== undefined ? Number(process.env.WORKS_TEST_UNSAVED_RESPONSE) : dialog.showMessageBoxSync(window, options),
+    }),
+  );
+  window.webContents.on("did-navigate", () => (state.unloadApproved = false));
   window.webContents.on("context-menu", (_event, params) => {
     const template = contextMenuTemplate(params, {
       replaceMisspelling: (word) => window.webContents.replaceMisspelling(word),
@@ -577,7 +588,7 @@ async function onBackendCrashed(info) {
     if (choice === "Restart") {
       state.restartHistory = decision.history;
       await restartBackend();
-    } else quitApp();
+    } else if (await confirmLoseEdits("Quit")) quitApp();
     return;
   }
 }
@@ -630,7 +641,23 @@ async function offerRecovery(error) {
   }
 }
 
+/** Suntingan berkas yang belum disimpan hanya diketahui halaman (34.19d). `true` = boleh dibuang. */
+function confirmLoseEdits(action) {
+  return confirmUnsaved({
+    read: () => state.window?.webContents.executeJavaScript("window.__worksUnsaved?.() ?? 0"),
+    ask: (options) => ask(options, "WORKS_TEST_UNSAVED_RESPONSE"),
+    action,
+    stopped: backendStopped(),
+  });
+}
+
+function backendStopped() {
+  return Boolean(state.backend?.exitInfo);
+}
+
 async function restartBackend() {
+  if (!(await confirmLoseEdits("Restart"))) return;
+  state.unloadApproved = true; // sudah ditanya: `will-prevent-unload` tidak bertanya lagi
   stopNotifier();
   await state.backend?.stop();
   state.window?.loadURL(SPLASH("Restarting Works…"));
@@ -665,12 +692,7 @@ function quitApp() {
 /** Quit: bila ada tugas berjalan, tanya dulu; "Stop tasks and quit" menghentikan tugas lewat backend lalu keluar. */
 async function requestQuit({ install = false } = {}) {
   if (state.quitting) return true;
-  // Suntingan berkas yang belum disimpan hanya diketahui halaman (34.19d). Halaman macet tidak boleh menahan Quit.
-  const unsaved = await Promise.race([
-    state.window?.webContents.executeJavaScript("window.__worksUnsaved?.() ?? 0").catch(() => 0),
-    new Promise((resolve) => setTimeout(resolve, 2000, 0).unref()),
-  ]);
-  if (unsaved > 0 && (await ask(unsavedDialogOptions(unsaved), "WORKS_TEST_UNSAVED_RESPONSE")) !== 0) return false;
+  if (!(await confirmLoseEdits("Quit"))) return false;
   let running = [];
   try {
     const response = await backendFetch("/api/tasks?limit=100");
@@ -1204,6 +1226,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", () => showWindow());
   app.on("before-quit", () => {
     state.quitting = true;
+    // Jendela macet yang punya `beforeunload` tidak menjawab penutupan: Quit yang sudah disetujui tetap selesai.
+    setTimeout(() => state.window?.destroy(), 3000).unref();
     sideChatWindows.closeAll();
     terminalPty.dispose();
     browserTabAgent?.dispose();

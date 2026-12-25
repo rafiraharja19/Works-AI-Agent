@@ -22,6 +22,7 @@ import secrets
 from typing import Any, Optional
 
 import run_context
+import team_runtime
 import untrusted
 from secret_redaction import redact_secrets
 import budget_guard
@@ -237,6 +238,9 @@ async def default_start_run(row: dict[str, Any], text: str) -> Any:
 
 async def fire(row: dict[str, Any], body: bytes, *, start_run: Any = None) -> str:
     """Mulai satu run untuk hook ini dan kembalikan id run-nya. ``HookError`` 409 bila hook masih berjalan."""
+    gone = team_runtime.scope_error(row.get("team_id"), row.get("bot_id"))
+    if gone:
+        raise HookError(503, gone, "This webhook's Team or Bot is not available.")
     reason = budget_guard.block_reason("webhook", team_id=row.get("team_id"), bot_id=row.get("bot_id"))  # bacaan kecil, sinkron: tidak menambah titik tunda sebelum ``_running`` diisi
     if reason == "paused":
         raise HookError(503, "paused", "Works is paused.")  # henti darurat (22.6-b); dicek setelah autentikasi, jadi penelepon asing tetap 401

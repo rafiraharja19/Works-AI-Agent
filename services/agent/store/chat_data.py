@@ -85,11 +85,13 @@ def search_titles(query: str, limit: int = 20) -> list[dict[str, Any]]:
     )
 
 
-def create_conversation(origin_channel: Optional[str] = None) -> dict[str, Any]:
+def create_conversation(origin_channel: Optional[str] = None, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> dict[str, Any]:
     """Percakapan kosong. ``origin_channel`` bawaan = kanal run yang sedang berjalan (``desktop`` di luar run)."""
     import run_context
 
-    return db.insert("conversations", {"origin_channel": run_context.origin_channel_for(origin_channel) if origin_channel else run_context.current_origin_channel()})
+    values = {"origin_channel": run_context.origin_channel_for(origin_channel) if origin_channel else run_context.current_origin_channel()}
+    values.update({key: value for key, value in (("team_id", team_id), ("bot_id", bot_id)) if value is not None})
+    return db.insert("conversations", values)
 
 
 class WorkFolderError(ValueError):
