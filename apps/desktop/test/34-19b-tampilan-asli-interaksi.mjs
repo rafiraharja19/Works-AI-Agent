@@ -175,7 +175,7 @@ const OUTCOME = `(() => {
   const pane = document.querySelector('[data-pane-group]');
   const text = pane.innerText;
   if (/too large to show/.test(text)) return "ditolak: terlalu besar";
-  if (/more than 200 pages/.test(text)) return "ditolak: lebih dari 200 halaman";
+  if (/more than 200 pages|too long to show/.test(text)) return "ditolak: dokumen terlalu panjang";
   if (/too big for the simple view/.test(text)) return "ditolak: terlalu besar untuk tampilan sederhana";
   if (/damaged|could not be previewed|can’t be shown/.test(text)) return "ditolak: rusak";
   if (pane.querySelector('button[aria-label="Zoom out"]:not([disabled])')) return "tampilan asli";

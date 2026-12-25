@@ -43,7 +43,7 @@ Acuan: `docs/design/rencana-office-asli-edit.md` (§4, §5, §6, §8), `docs/des
 - `raksasa.docx` (474 halaman) menulis `<Pages>1</Pages>`, `word/document.xml` 1,89 MB. Sebelum memuat: `<Pages>` di atas 200 atau XML di atas 1,5 MiB menampilkan pesan dan tombol buka.
 - `waitUntilLayoutComplete` dihapus; `onLayoutComplete` dan `layoutComplete` dipakai. Belum lengkap: bilah bawah menulis "N+ pages".
 - Electron penuh 123/123 (termasuk `excel-besar` dan `bom`); `office-native-view.test.tsx` 19/19; typecheck lulus; lint 0 galat; tes desktop 361 lulus, 1 dilewati.
-- Memori untuk `MAX_PARSED` **belum diukur** (bebas di bawah 2 GB).
+- Memori (`FP_MEASURE`, puncak seluruh proses aplikasi, awal ~0,4 GB): `docx-teks-1.4` 651 MB, `docx-word-1.4` 609 MB, `besar.docx` 836 MB, `xlsx-3` 485 MB, `besar.xlsx` 621 MB, `besar.pptx` 533 MB; semua tampilan asli. **Belum diukur:** xlsx dekat 20 MB XML terburuk, dan pptx dekat 2 MB (fixture `pptx-teks`/`pptx-word` terlalu minimal, jatuh ke tampilan sederhana).
 
 ## Catatan lingkungan
 
