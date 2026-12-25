@@ -64,4 +64,19 @@ Batas lama yang tidak diubah: sidebar hanya memuat 30 percakapan terbaru (`CONVE
 
 - Opsi "All chats" diganti `Latest ${CONVERSATION_LIST_LIMIT}`; tes gagal dulu (1 dari 10), lalu `sidebar` + `text-sweep` 117 lulus, typecheck exit 0.
 - Screenshot kartu Teams, Recents, dan pratinjau: `docs/design/screenshots/36-11c-teams-recents/settings-*.png`.
-- Selisih dengan mockup, tidak diubah: pratinjau menggambar balok abu-abu untuk isi Teams dan Recents (mockup menggambar baris asli), jadi pilihan di kedua kartu tidak terlihat di pratinjau. Di 720 px, Recents di pratinjau terpotong (tinggi 380 px).
+- Screenshot `settings-teams-recents-*` dan `settings-jumlah-chat-*` dibuat sebelum pratinjau berisi contoh; pratinjau terkini ada di `pratinjau-*.png`.
+
+## Pratinjau berisi contoh Teams dan Recents (permintaan pemilik sebelum merge)
+
+- `components/sidebar-preview-sections.tsx` (baru): contoh tetap dari mockup, memakai `arrangeTeams` dan `arrangeRecents` yang sama dengan sidebar asli. Tanpa panggilan API, `inert` dan `aria-hidden`.
+- Bingkai pratinjau bergulir sendiri; tingginya tidak melebihi jendela.
+- Tes gagal dulu: 8 dari 19 di `sidebar-section.test.tsx`. Sesudah merge `main`: `sidebar text-sweep design-tokens team-list` 307 lulus, 0 gagal; typecheck dan build lulus; eslint berkas yang diubah 0 galat, 1 peringatan lama.
+- Tes "latest 5" lama goyah (cap waktu per baris beda milidetik); baris uji kini berbagi satu cap waktu.
+- Skrip Electron `36-11c-pratinjau-interaksi.mjs`: LULUS, terang dan gelap, 1280 dan 720: bawaan, tiap titik awal, pilihan diubah, bentuk ikon.
+
+Selisih yang tersisa:
+
+- Angka di pratinjau contoh tetap (Inbox 2, Memory 2), bukan angka asli.
+- Contoh chat hanya 10, jadi "Latest 20" dan "Latest 30" tampak sama.
+- Di susunan bawaan, Recents ada di bawah lipatan; terlihat dengan menggulir pratinjau.
+- Urutan contoh "My order" (Old crew, General, Video) beda dari mockup agar tiap urutan terlihat; kanal memakai judul asli, bukan chip "Works".
