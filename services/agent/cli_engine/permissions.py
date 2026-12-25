@@ -447,5 +447,6 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
         return approval_policy.timeout_seconds() + 60  # longgar: kedaluwarsa kartu (tolak, giliran lanjut) harus lebih dulu dari penghentian proses
 
     handler.timeout_seconds = timeout_seconds
+    handler.outside = outside  # tool Works lewat MCP memakai pembaca isi luar yang sama (37.4)
     handler.observe = lambda event: note(str(event.data.get("name") or ""), event.data.get("input"))  # alat yang diizinkan CLI sendiri
     return handler

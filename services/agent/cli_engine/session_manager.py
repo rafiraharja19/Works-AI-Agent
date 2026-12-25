@@ -11,7 +11,7 @@ import sqlite3
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
-from typing import Any, AsyncIterator, Optional
+from typing import Any, AsyncIterator, Callable, Optional
 
 from cli_engine import auth_env, permissions, project_hooks, works_mcp
 from cli_engine.base import EngineError, EngineSession, SessionSpec
@@ -70,6 +70,20 @@ def folder_state(cwd: str) -> Optional[str]:
     return project_hooks.find(cwd)[1] if project_hooks.blocked(cwd) is None else None
 
 
+async def _next_event(stream, left: Callable[[], float]) -> EngineEvent:
+    """``__anext__`` dengan sisa waktu yang bisa bertambah selagi ditunggu; habis = dibatalkan dan ``TimeoutError``."""
+    step = asyncio.ensure_future(stream.__anext__())
+    try:
+        while not (await asyncio.wait({step}, timeout=max(left(), 0.001)))[0]:
+            if left() <= 0:
+                raise asyncio.TimeoutError
+        return step.result()
+    finally:
+        if not step.done():
+            step.cancel()
+            await asyncio.gather(step, return_exceptions=True)  # generator harus lepas sebelum ditutup
+
+
 class SessionManager:
     def __init__(self, registry: Registry = default_registry, limits: Limits = Limits()) -> None:
         self.registry = registry
@@ -92,9 +106,11 @@ class SessionManager:
         try:
             session = entry.session
             if session is None:
-                session = await self._start(conversation_id, engine_id, spec, entry, text)
+                session = await self._start(conversation_id, engine_id, spec, entry, text, handler)
             elif entry.grant:
-                entry.grant.bind(text)
+                entry.grant.bind(text, getattr(handler, "outside", None))
+            paused = entry.grant.paused if entry.grant else (lambda: 0.0)
+            base = paused()  # 37.4: menunggu kartu tool Works juga tidak dihitung
             deadline = time.monotonic() + self.limits.turn_seconds
             await asyncio.wait_for(session.send(text), self.limits.turn_seconds)
             stream = session.events().__aiter__()
@@ -102,7 +118,7 @@ class SessionManager:
             count = 0
             while not finished and failure is None:
                 try:
-                    event = await asyncio.wait_for(stream.__anext__(), max(deadline - time.monotonic(), 0.001))
+                    event = await _next_event(stream, lambda: deadline + paused() - base - time.monotonic())
                 except StopAsyncIteration:
                     failure = "engine_exited"
                     break
@@ -178,7 +194,8 @@ class SessionManager:
             await self._close_session(stale)
         return fresh
 
-    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry, text: str) -> EngineSession:
+    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry, text: str,
+                     handler: Optional[permissions.PermissionHandler] = None) -> EngineSession:
         engine = self.registry.get(engine_id)
         entry.trusted = project_hooks.loads_trusted(spec.cwd)
         resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd, entry.trusted)
@@ -186,7 +203,7 @@ class SessionManager:
             spec = replace(spec, resume_id=resume_id)
         if engine.capabilities.mcp_tools and spec.builtin_tools:  # tanpa penangan tidak ada tool, termasuk tool Works
             entry.grant = self.works.issue(conversation_id)  # sinkron: Hard Stop selagi start harus sudah melihatnya
-            entry.grant.bind(text)  # sebelum start: CLI mengambil daftar tool saat menyambung
+            entry.grant.bind(text, getattr(handler, "outside", None))  # sebelum start: CLI mengambil daftar tool saat menyambung
             spec = replace(spec, mcp_endpoint=await self.works.url(entry.grant), mcp_token=entry.grant.token)
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
         entry.session = session

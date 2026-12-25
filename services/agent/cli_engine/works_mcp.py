@@ -1,5 +1,7 @@
 """Listener MCP per sesi mesin CLI (37.4): loopback, port acak, satu token per sesi di ``/mcp/<grant_id>``.
 
+Tool berefek selalu menunggu kartu pemilik (pilihan A): ``requiring_card`` di gerbang, lalu kartu hidup di run giliran ini.
+
 Terpisah dari server read-only 15.8-a (``mcp_serve``): listener ini hidup saat pertama dibutuhkan, tokennya hanya di memori dan
 env anak, dan dicabut bersama sesinya. Token menentukan percakapan; argumen tool tidak pernah menentukan konteks.
 """
@@ -7,19 +9,25 @@ env anak, dan dicabut bersama sesinya. Token menentukan percakapan; argumen tool
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import contextvars
 import hmac
 import json
 import logging
 import secrets
 import socket
+import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Coroutine, Optional
+from typing import Any, Callable, Coroutine, Iterator, Optional
 
 import uvicorn
 
+import approval_card
+import approval_policy
 import run_context
 import tool_registry
+import tools_local
+from cli_engine import live_cards
 from mcp_serve import Gate, _QuietServer
 from secret_redaction import redact_secrets
 
@@ -29,7 +37,8 @@ _REFUSALS = {
     "no_running_turn": "Works tools only run while a turn is running.",
     "turn_ended": "The turn ended before this call finished.",
     "tool_unavailable": "This tool is not available in this conversation.",
-    "approval_unavailable": "This action needs an approval card, which Works tools cannot open from this engine yet.",
+    "approval_unavailable": "This action needs an approval card, and no card can be shown for this turn.",
+    "approval_timeout": "The approval card expired, so the action was not run.",
     "tool_failed": "The tool failed.",
 }
 
@@ -42,11 +51,32 @@ class Grant:
     context: Optional[contextvars.Context] = field(default=None, repr=False)  # salinan konteks giliran yang sedang jalan
     dispatch: Optional[Callable] = field(default=None, repr=False)
     calls: set = field(default_factory=set, repr=False)
+    taint: Optional[Callable] = field(default=None, repr=False)  # pembaca isi luar milik penangan izin giliran ini
+    _waiting: int = 0
+    _since: float = 0.0
+    _waited: float = 0.0
 
-    def bind(self, message: str) -> None:
+    def paused(self) -> float:
+        """Total detik menunggu kartu pemilik, termasuk yang sedang berjalan; tidak dihitung ke ``turn_seconds``."""
+        return self._waited + (time.monotonic() - self._since if self._waiting else 0.0)
+
+    @contextlib.contextmanager
+    def card_wait(self) -> Iterator[None]:
+        if not self._waiting:
+            self._since = time.monotonic()
+        self._waiting += 1
+        try:
+            yield
+        finally:
+            self._waiting -= 1
+            if not self._waiting:
+                self._waited += time.monotonic() - self._since
+
+    def bind(self, message: str, taint: Optional[Callable] = None) -> None:
         from chat_pipeline.helpers import _make_agentic_dispatcher
 
         self.context = contextvars.copy_context()
+        self.taint = taint
         self.dispatch = _make_agentic_dispatcher(message)  # satu per giliran, seperti chat (batas web_search ikut)
 
     def unbind(self) -> None:
@@ -95,17 +125,47 @@ def _redact(value: Any) -> Any:
     return redact_secrets(str(value))
 
 
-async def _execute(dispatch: Callable, name: str, args: dict) -> tuple[bool, Any]:
+async def _card(grant: Grant, approval: dict) -> tuple[bool, Any]:
+    """Tunggu jawaban pemilik, lalu jalankan persis argumen di kartu. Selain "boleh" yang sah = tidak jalan."""
+    tool = approval["tool"]
+    item = approval["question"]["questions"][0]
+    if tool != "outside_access":  # izin sesi tidak berlaku untuk tool dari mesin CLI, jadi tidak ditawarkan
+        item["options"] = [option for option in item["options"] if option["id"] != approval_card.SESSION_ID]
+    approval["confirm_on_run"] = True  # konfirmasi desktop dipakai habis oleh ``run_approval``, bukan saat menjawab
+    try:
+        with grant.card_wait():
+            answers = await asyncio.wait_for(live_cards.ask(approval), approval_policy.timeout_seconds())
+    except asyncio.TimeoutError:
+        tools_local.audit_event(tool, "denied", "denied: timeout, the approval card expired", None, actor="system")
+        return True, "approval_timeout"
+    except asyncio.CancelledError:
+        tools_local.audit_event(tool, "denied", "denied: the turn was cancelled", None, actor="system")
+        raise
+    except Exception as exc:  # noqa: BLE001 - kartu gagal tampil = tolak
+        tools_local.audit_event(tool, "denied", f"denied: the approval card failed: {type(exc).__name__}", None, actor="system")
+        return True, "approval_unavailable"
+    choice = tools_local.approval_choice(answers)
+    if choice == "session" and tool != "outside_access":
+        choice = "deny"
+    context = run_context.current()
+    if context.cancel_event.is_set() or context.hard_stop.is_set():  # Stop yang datang bersama jawaban
+        return True, "turn_ended"
+    response = await asyncio.to_thread(tools_local.run_approval, approval, choice != "deny", remember_for_session=choice == "session")
+    return "error" in response, response
+
+
+async def _execute(grant: Grant, dispatch: Callable, name: str, args: dict) -> tuple[bool, Any]:
     if name not in {decl.name for decl in await asyncio.to_thread(_declarations)}:
         return True, "tool_unavailable"
-    if name not in tool_registry.READ_ONLY:
-        return True, "approval_unavailable"
-    response, _staged = await asyncio.to_thread(dispatch, name, args)
+    gate = contextlib.nullcontext() if name in tool_registry.READ_ONLY else tools_local.requiring_card(grant.taint)
+    with gate:  # ``to_thread`` menyalin konteks, jadi gerbang di thread ikut melihatnya
+        response, _staged = await asyncio.to_thread(dispatch, name, args)
+    failed = False
+    if isinstance(response, dict) and "__approval__" in response:  # juga baca yang berkartu: berkas rahasia, di luar folder, hook "ask"
+        failed, response = await _card(grant, response["__approval__"])
     if isinstance(response, dict):
-        if "__approval__" in response:  # berkas rahasia, di luar folder, atau hook "ask": kartunya belum ada di jalur ini
-            return True, "approval_unavailable"
         response = {key: value for key, value in response.items() if key not in ("__images__", "__artifact__")}
-    return False, response
+    return failed, response
 
 
 def build_server():
@@ -122,7 +182,7 @@ def build_server():
         grant = ctx.request.scope["works_grant"]
         dispatch = grant.dispatch
         try:
-            done = await grant.run(lambda: _execute(dispatch, params.name, dict(params.arguments or {})))
+            done = await grant.run(lambda: _execute(grant, dispatch, params.name, dict(params.arguments or {})))
         except Exception as exc:  # noqa: BLE001 - isi galat bisa memuat jalur atau rahasia: hanya jenisnya yang dicatat
             logger.warning("tool Works %s gagal: %s", params.name, type(exc).__name__)
             done = True, "tool_failed"

@@ -14,20 +14,27 @@ from pathlib import Path
 from unittest import mock
 
 import httpx2
+from fastapi import HTTPException
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+import approval_card
+import approval_policy
+import channels
 import run_context
 import tool_registry
+import tools_local
+import work_mode
 from chat_pipeline import helpers
-from cli_engine import claude, permissions
+from cli_engine import claude, live_cards, permissions
 from cli_engine.base import EngineError, SessionSpec
-from cli_engine.registry import Registry
-from cli_engine.session_manager import SessionManager
+from cli_engine.registry import Registry, registry
+from cli_engine.session_manager import SessionManager, sessions
 from cli_engine.testing.contract import set_enabled
 from cli_engine.testing.fake_engine import FakeEngine
 from mcp_serve import Gate
 from store import audit, db
+from test_cli_cards import Case as PipelineCase, manager
 from test_cli_permissions import isolate_instructions
 
 
@@ -66,11 +73,11 @@ class Case(unittest.IsolatedAsyncioTestCase):
         patched.start()
         self.addCleanup(patched.stop)
         isolate_instructions(self, root)
-        registry = Registry()
+        own = Registry()
         self.engine = self.engine_class()
-        registry.register(self.engine)
+        own.register(self.engine)
         set_enabled("fake", True)
-        self.manager = SessionManager(registry)
+        self.manager = SessionManager(own)
         self.a, self.b = (db.insert("conversations", {})["id"] for _ in range(2))
 
     async def asyncTearDown(self) -> None:
@@ -244,10 +251,10 @@ class CallTests(Case):
             self.assertIn("halo", json.dumps(result))
             self.assertNotIn("abcdefghijklmnopqrstuvwxyz", json.dumps(result))
 
-    async def test_tools_that_need_a_card_are_refused_before_they_run(self) -> None:
+    async def test_without_a_run_that_can_show_a_card_nothing_is_changed(self) -> None:
         async with self.running(self.a) as (url, token), client(url, token) as mcp:
             target = self.work / "baru.txt"
-            with mock.patch.object(helpers, "_dispatch_any_tool_call", side_effect=AssertionError("tidak boleh jalan")):
+            with mock.patch.object(tools_local, "_execute_approved", side_effect=AssertionError("tidak boleh jalan")):
                 for name, args in (("write_file", {"path": str(target), "content": "x"}), ("run_shell", {"command": "echo 1"}),
                                    ("memory_save", {"content": "x"})):
                     failed, result = await call(mcp, name, args)
@@ -323,6 +330,183 @@ class CallTests(Case):
                 failed, result = await asyncio.wait_for(pending, 10)
                 release.set()
                 self.assertEqual((failed, result["error"]), (True, "turn_ended"))
+
+
+class CardCase(PipelineCase):
+    """Satu giliran pipeline chat yang mesinnya diam, sehingga klien MCP bisa memanggil tool di tengahnya."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        patched = mock.patch.dict(os.environ, {"WORKS_TELEGRAM_EXEC": "1"})
+        patched.start()
+        self.addCleanup(patched.stop)
+        os.environ.pop("WORKS_DISABLE_LOCAL_ACCESS", None)
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name).resolve()
+        audit.add_folder(str(self.work), "readwrite")
+        self.engine = McpEngine()
+        registry._engines.pop("fake")  # dict ini sudah ditambal ``PipelineCase``
+        registry.register(self.engine)
+
+    @contextlib.asynccontextmanager
+    async def turn_open(self, channel: str = "desktop", ident: str = ""):
+        before = len(self.engine.specs)
+        run = await channels.layer.receive_message(channels.Principal(channel, ident), "stall:", conversation_id=self.cid)
+        try:
+            async with asyncio.timeout(20):
+                while len(self.engine.specs) == before or not sessions._entries[self.cid].grant.dispatch:
+                    await asyncio.sleep(0.05)
+            spec = self.engine.specs[-1]
+            async with client(spec.mcp_endpoint, spec.mcp_token) as mcp:
+                yield run, mcp
+        finally:
+            manager.stop(run.id)
+            await asyncio.wait({run.task}, timeout=10)
+
+    def call_later(self, mcp: ClientSession, name: str, args: dict) -> asyncio.Task:
+        return asyncio.create_task(call(mcp, name, args))
+
+    async def next_card(self):
+        async with asyncio.timeout(20):
+            while (card := live_cards.waiting(self.cid)) is None:
+                await asyncio.sleep(0.02)
+        return card
+
+    def press(self, card, choice: str = "approve") -> None:
+        live_cards.answer(card, [{"question": "Approval", "selected": [choice]}], channels.Principal("desktop", ""))
+
+
+class CardTests(CardCase):
+    """Fase 37.4 langkah 5: panggilan tool berefek lewat MCP menunggu kartu pemilik (pipeline chat penuh, mesin tiruan)."""
+
+    async def test_full_access_waits_for_the_card_then_runs_exactly_what_was_shown(self) -> None:
+        work_mode.set_mode(self.cid, "full_access", channel="desktop")
+        target = self.work / "baru.txt"
+        async with self.turn_open() as (run, mcp):
+            pending = self.call_later(mcp, "write_file", {"path": str(target), "content": "isi kartu"})
+            card = await self.next_card()
+            question = card.questions[0]
+            self.assertIn(str(target), question["question"])
+            self.assertEqual([o["id"] for o in question["options"]], ["approve", "deny"])
+            self.assertFalse(pending.done())
+            self.assertFalse(target.exists())
+            self.press(card)
+            failed, result = await pending
+        self.assertFalse(failed, result)
+        self.assertEqual(target.read_text(encoding="utf-8"), "isi kartu")
+
+    async def test_allow_rules_and_session_grants_still_card_and_deny_stops(self) -> None:
+        approval_policy.add_rule("allow", "run_shell", "echo hai")
+        approval_policy.remember_session("write_file", {"path": str(self.work / "a.txt")}, self.cid)
+        with mock.patch.object(tools_local, "_execute_approved", side_effect=AssertionError("tidak boleh jalan")):
+            async with self.turn_open() as (run, mcp):
+                for name, args in (("run_shell", {"command": "echo hai", "cwd": str(self.work)}), ("write_file", {"path": str(self.work / "x.txt"), "content": "x"}),
+                                   ("memory_save", {"content": "pemilik suka teh"})):
+                    with self.subTest(name):
+                        pending = self.call_later(mcp, name, args)
+                        self.press(await self.next_card(), "deny")
+                        failed, result = await pending
+                        self.assertEqual((failed, result["error"]), (True, "denied_by_user"))
+        self.assertFalse((self.work / "x.txt").exists())
+
+    async def test_an_approved_tool_without_its_own_card_runs_once(self) -> None:
+        ran = []
+        async with self.turn_open() as (run, mcp):
+            with mock.patch.object(helpers, "_dispatch_any_tool_call", lambda name, args: (ran.append((name, args)) or {"ok": True}, None)):
+                pending = self.call_later(mcp, "memory_save", {"content": "teh"})
+                self.press(await self.next_card())
+                self.assertEqual(await pending, (False, {"ok": True}))
+        self.assertEqual(ran, [("memory_save", {"content": "teh"})])
+
+    async def test_a_session_answer_that_was_not_offered_denies(self) -> None:
+        async with self.turn_open() as (run, mcp):
+            pending = self.call_later(mcp, "write_file", {"path": str(self.work / "x.txt"), "content": "x"})
+            self.press(await self.next_card(), approval_card.SESSION_ID)
+            self.assertEqual((await pending)[1]["error"], "denied_by_user")
+        self.assertFalse((self.work / "x.txt").exists())
+
+    async def test_an_unanswered_card_is_a_no(self) -> None:
+        async with self.turn_open() as (run, mcp):
+            with mock.patch("approval_policy.timeout_seconds", return_value=0.3):
+                failed, result = await call(mcp, "write_file", {"path": str(self.work / "x.txt"), "content": "x"})
+            self.assertEqual((failed, result["error"]), (True, "approval_timeout"))
+            self.assertIsNone(live_cards.waiting(self.cid))
+        self.assertFalse((self.work / "x.txt").exists())
+
+    async def test_two_calls_get_one_card_at_a_time(self) -> None:
+        async with self.turn_open() as (run, mcp):
+            both = [self.call_later(mcp, "write_file", {"path": str(self.work / f"{n}.txt"), "content": n}) for n in ("1", "2")]
+            for _ in both:
+                card = await self.next_card()
+                self.assertEqual(len(live_cards._cards), 1)
+                self.press(card)
+            for failed, result in await asyncio.gather(*both):
+                self.assertFalse(failed, result)
+
+    async def test_a_read_that_needs_its_own_card_waits_for_it(self) -> None:
+        (self.work / ".env").write_text("RAHASIA=isi-sangat-rahasia", encoding="utf-8")
+        async with self.turn_open() as (run, mcp):
+            pending = self.call_later(mcp, "read_file", {"path": str(self.work / ".env")})
+            self.press(await self.next_card(), "deny")
+            failed, result = await pending
+        self.assertEqual((failed, result["error"]), (True, "denied_by_user"))
+
+    async def test_waiting_for_the_owner_does_not_use_the_turn_time(self) -> None:
+        with mock.patch.object(sessions, "limits", dataclasses.replace(sessions.limits, turn_seconds=2.0)):
+            async with self.turn_open() as (run, mcp):
+                pending = self.call_later(mcp, "write_file", {"path": str(self.work / "x.txt"), "content": "x"})
+                card = await self.next_card()
+                await asyncio.sleep(3.0)
+                self.assertFalse(run.finished)
+                self.press(card)
+                self.assertFalse((await pending)[0])
+
+    async def test_a_turn_without_cards_still_times_out(self) -> None:
+        with mock.patch.object(sessions, "limits", dataclasses.replace(sessions.limits, turn_seconds=1.0)):
+            async with self.turn_open() as (run, mcp):
+                await asyncio.wait_for(asyncio.shield(run.task), 10)
+
+    async def test_hard_stop_closes_the_card_and_nothing_runs(self) -> None:
+        target = self.work / "x.txt"
+        async with self.turn_open() as (run, mcp):
+            pending = self.call_later(mcp, "write_file", {"path": str(target), "content": "x"})
+            card = await self.next_card()
+            manager.stop(run.id)
+            sessions.stop_full_access()
+            await asyncio.wait({pending}, timeout=10)
+            self.assertIsNone(live_cards.get(card.id))
+        self.assertFalse(target.exists())
+
+
+class ChannelCardTests(CardCase):
+    """Telegram dan WhatsApp: hanya kartu yang tampil utuh yang bisa disetujui."""
+
+    async def press_from(self, channel: str, ident: str, card, choice: str = "approve"):
+        return await channels.layer.answer_approval(channels.Principal(channel, ident), card.id,
+                                                    [{"question": "Approval", "selected": [choice]}], protocol="1")
+
+    async def test_a_card_that_shows_everything_can_be_approved_from_the_chat(self) -> None:
+        async with self.turn_open(channels.CHANNEL_TELEGRAM, "42") as (run, mcp):
+            pending = self.call_later(mcp, "run_shell", {"command": "echo hai", "cwd": str(self.work)})
+            card = await self.next_card()
+            self.assertFalse(card.questions[0].get("channel_deny_only"))
+            await self.press_from(channels.CHANNEL_TELEGRAM, "42", card)
+            self.assertFalse((await pending)[0])
+
+    async def test_hidden_content_can_only_be_denied_from_the_chat(self) -> None:
+        (self.work / "x.txt").write_text("lama\n", encoding="utf-8")  # isi panjang di bawah terpangkas di kartu
+        for name, args in (("write_file", {"path": str(self.work / "x.txt"), "content": "baris panjang\n" * 5000, "overwrite": True}), ("memory_save", {"content": "x"})):
+            with self.subTest(name):
+                async with self.turn_open(channels.CHANNEL_WHATSAPP, "62") as (run, mcp):
+                    pending = self.call_later(mcp, name, args)
+                    card = await self.next_card()
+                    self.assertTrue(card.questions[0].get("channel_deny_only"), card.questions)
+                    with self.assertRaises(HTTPException):
+                        await self.press_from(channels.CHANNEL_WHATSAPP, "62", card)
+                    await self.press_from(channels.CHANNEL_WHATSAPP, "62", card, "deny")
+                    self.assertEqual((await pending)[1]["error"], "denied_by_user")
+                self.assertEqual((self.work / "x.txt").read_text(encoding="utf-8"), "lama\n")
 
 
 class ClaudeOptionsTests(unittest.TestCase):

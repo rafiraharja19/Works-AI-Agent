@@ -55,7 +55,7 @@ def _shown_whole(approval: dict, channel: str) -> bool:
     if tool == "run_shell":
         values = [args.get("command"), args.get("cwd")]
     elif tool in ("write_file", "read_file", "search_files"):
-        values = [args.get("path")]
+        values = [args.get("path"), *([args["content"]] if "content" in args else [])]  # isi yang tidak tampil = hanya bisa ditolak
     else:  # data alat lain bisa terpangkas diam-diam di lapisan sesi: tidak pernah dianggap utuh
         return False
     text = str(approval["question"]["questions"][0].get("question", ""))
@@ -76,10 +76,18 @@ async def ask(approval: dict) -> Any:
     run = next((run for run in manager.runs.values() if run.context is not None and run.context.outcome is context.outcome), None)
     if run is None or run.finished or not run.conversation_id or run.channel not in CHANNELS:
         raise RuntimeError("no live run can show an approval card")
+    async with run.card_lock:  # ``hold_seq`` satu per run: kartu berikutnya menunggu yang ini ditutup
+        if run.finished:
+            raise RuntimeError("the run ended before the card could be shown")
+        return await _show(run, approval)
+
+
+async def _show(run: Run, approval: dict) -> Any:
     questions = approval["question"]["questions"]
     if run.channel in CHAT_CHANNELS and not _shown_whole(approval, run.channel):
         questions = [{**item, "channel_deny_only": True} for item in questions]
     card = Card(f"live-{uuid.uuid4().hex}", run, approval, asyncio.get_running_loop().create_future(), questions)
+    approval["pending_id"] = card.id  # dipakai ``run_approval`` untuk mencocokkan konfirmasi desktop
     _cards[card.id] = card
     try:
         card.card_seq = await manager.hold(run, _frame({  # urutan kunci dipakai penyaring replay (``LIVE_CARD_PREFIX``)
@@ -136,7 +144,7 @@ def answer(card: Card, answers: list[dict], principal: Any) -> None:
         if chat and (item.get("desktop_only") or item.get("channel_deny_only")):
             raise confirm_on_computer
         scope = "session" if choice == "session" and card.approval.get("tool") == "outside_access" else "once"
-        if item.get("desktop_only") and not folder_gate.card_confirmed(card.id, card.approval, card.run.conversation_id, scope, consume=True):
+        if item.get("desktop_only") and not folder_gate.card_confirmed(card.id, card.approval, card.run.conversation_id, scope, consume=not card.approval.get("confirm_on_run")):
             raise confirm_on_computer
     card.card_seq = card.card_seq or card.run.hold_seq or 0  # dijawab sebelum ``hold`` sempat kembali
     card.run.answered_seq = card.card_seq  # kanal chat melanjutkan dari sini: teks yang sudah terkirim tidak dikirim ulang
