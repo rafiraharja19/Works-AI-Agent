@@ -46,6 +46,12 @@ def set_paused(value: bool, *, channel: str, changes: Optional[dict[str, Any]] =
             process_manager.stop_full_access()
         except Exception as exc:  # noqa: BLE001
             logger.warning("Hard Stop gagal menghentikan proses latar Full access: %s", type(exc).__name__)
+        try:  # sesi CLI menganggur masih bisa memegang anak yang dilepas
+            from cli_engine import session_manager
+
+            session_manager.sessions.stop_full_access()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Hard Stop gagal menutup sesi mesin Full access: %s", type(exc).__name__)
     return result
 
 

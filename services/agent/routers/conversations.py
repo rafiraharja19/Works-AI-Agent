@@ -17,6 +17,7 @@ import tools_todo
 import run_context
 import work_mode
 from channels import principal_for
+from cli_engine import live_cards
 from cli_engine.registry import registry as engine_registry
 from routers.engines import MODEL_ID
 from run_manager import manager as run_manager
@@ -457,6 +458,10 @@ async def read_pending_tool_call(conversation_id: str) -> dict:
 
 @router.delete("/api/pending-tool-calls/{pending_id}")
 async def cancel_pending_tool_call(pending_id: str) -> dict:
+    card = live_cards.claim(pending_id, "desktop")  # kartu mesin CLI (37.3): tolak dan hentikan; rute ini tidak dibuka untuk remote
+    if card is not None:
+        live_cards.dismiss(card)
+        return {"deleted": True}
     outcome = await asyncio.to_thread(chat_data.delete_pending_tool_call, pending_id)
     if outcome == "not_found":
         raise api_error(404, "pending_question_not_found", "Pending question not found.")

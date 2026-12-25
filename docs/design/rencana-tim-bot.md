@@ -164,6 +164,7 @@ Susunan (keputusan pemilik 2026-12-23): halaman Bot satu halaman panjang tanpa t
 |---|---|---|
 | 35.7b | Notifikasi per Bot: bisukan, perlu izin atau jawaban, tugas selesai, tugas gagal; semua menyala secara bawaan; bisu dan jam tenang Team tetap berlaku | Dikerjakan |
 | 35.7c | Akses tamu per Bot lewat kanal (*Who can ask*) | **Menunggu ADR**; belum dimulai |
+| 35.7d 🔒 *(baru 2026-12-25)* | **Ingatan bot**: `memory_save` dan peninjau belajar otomatis punya tujuan (memori bot, catatan Team, memori Works), dengan pilihan Automatically, Ask me first, atau No | Rincian RA-11 di [rencana-roles-agen.md](rencana-roles-agen.md); bisa dikerjakan sekarang |
 
 Temuan yang mendasari pemecahan:
 

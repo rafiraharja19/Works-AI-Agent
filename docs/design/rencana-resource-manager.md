@@ -87,11 +87,59 @@ Urutan: `36.10a 🔒 → 36.10b 🔒 → 36.10c → 36.10d`. Tidak menunggu Fase
 | 36.10c | **UI panel dan tombol** sesuai mockup, posisi A | Sesuai mockup; gelap, terang, 1280 dan 720 px; keyboard |
 | 36.10d | **Audit dan dokumen** | Temuan tinggi ditutup; `security-model.md` diperbarui |
 
-## 8. Belum terverifikasi (dijawab 36.10a)
+## 8. Jawaban 36.10a (diukur 2026-12-25)
 
-1. Biaya pembacaan di dalam layanan Works (Python). Ukuran 7 ms di atas diambil dengan skrip uji terpisah, dan letak kolom datanya perlu diuji pada versi Windows lain.
-2. Apakah PID proses `claude` dari Agent SDK bisa dipetakan ke chat; kalau tidak, dipakai pohon proses.
-3. Apakah terminal Works bisa tertinggal tanpa tab. Bila tidak pernah terjadi, bagian itu hanya memuat proses latar.
+Diukur di PC pemilik: Windows 11 build 26300, 20 inti, 453–496 proses, sekitar 0,9 GB RAM bebas, worker lain berjalan bersamaan. Python 3.14.6 dari `.venv` backend, `WORKS_DATA_DIR` sementara, aplikasi desktop tidak berjalan (biaya RPC ke Electron belum terukur). Semua pengukuran hanya membaca.
+
+### 8.1 Biaya pembacaan di layanan Python
+
+| Yang diukur (100 kali) | Rata-rata | Median | p95 | Maks |
+|---|---|---|---|---|
+| `process_table.read()` | 66 ms | 63 ms | 92 ms | 112 ms |
+| `snapshot("works")` | 66 ms | 69 ms | 95 ms | 115 ms |
+| `snapshot("pc")` | 87 ms | 85 ms | 118 ms | 138 ms |
+
+- Ini waktu dinding, sekitar 10 kali angka 7 ms di §2. Pada run terpisah: panggilan `NtQuerySystemInformation` sendiri rata-rata 60 ms (713 KB) dan pengurai Python 34 ms; angka antar-run berubah mengikuti beban, jadi tidak bisa dijumlahkan.
+- Pada jeda 2 detik (§5), `pc` memakai sekitar 4% waktu satu inti. Masih jauh di bawah cara PowerShell di §2 (sekitar 1 detik tunggu per pembacaan).
+- Letak kolom lolos pemeriksaan pada build 26300 saja; versi Windows lain belum diuji.
+
+### 8.2 PID `claude` bisa dipetakan ke chat
+
+Ya. `SdkClient` di-`connect()` tanpa `query` (tidak ada panggilan model, `CLAUDE_CONFIG_DIR` sementara), lalu ditaruh di `sessions._entries` sebagai chat uji:
+
+- `_cli_processes()` mengembalikan PID dari `client._transport._process`; baris proses itu `claude.exe` dengan induk skrip uji.
+- `attribute()` menempelkannya ke `session:<conversation_id>`.
+- Sesudah `disconnect()`, daftar kosong dan PID hilang.
+- Keturunan CLI (hook, MCP) tidak muncul pada konfigurasi kosong ini; penempelan keturunan diuji dengan tabel tiruan di `test_resources.py`.
+
+Ini memakai bagian privat SDK yang dipin. Bila berubah, prosesnya jatuh ke layanan latar lewat pohon proses.
+
+### 8.3 Terminal tanpa tab
+
+Tab terminal tidak bisa ditinggalkan tanpa terminal dimatikan, menurut pembacaan kode (tidak diuji di Electron):
+
+- Tab ditutup atau dormant: `reap()` di `apps/ui/src/lib/terminal/session.ts` memanggil `stopTerminalSession`; tab yang ditutup selagi membuka dibunuh di `startTerminalPty`.
+- Jendela ditutup, dimuat ulang, atau renderer mati: `destroyOwner` di `apps/desktop/src/terminal-pty.mjs`.
+
+Pengecualian: PTY kartu "Run code" hidup di kartu chat, bukan tab, jadi terbaca sebagai terminal tanpa tab walau sedang dipakai. Ada juga balapan di `code-run-card.tsx` yang meninggalkan PTY yatim sampai jendela dimuat ulang. Jadi "Not in use" (36.10b) pada dasarnya berisi proses latar, dan tidak boleh menganggap PTY "Run code" yang hidup sebagai tidak dipakai.
+
+### 8.4 Pencocokan This PC
+
+Satu kali jalan, pembanding `Get-Counter`, CIM `Win32_PerfRawData_PerfProc_Process`, dan `Get-Process` (penghitung per proses `Get-Counter` gagal dengan sampel tidak sah, jadi dipakai CIM).
+
+| Angka | This PC | Pembanding | Selisih |
+|---|---|---|---|
+| RAM total | 11.996 MB | 11.996 MB | 0 |
+| RAM tersedia | 929 MB | 869 MB | 60 MB (waktu baca beda) |
+| Jumlah private working set | 5.629 MB | 5.687 MB | 58 MB (1%) |
+| Per aplikasi (126 nama cocok) | | | median 0,09 MB; terbesar 235 MB (run pertama), 81 MB (run kedua) |
+| Jumlah proses | 477 | 496 | lihat di bawah |
+| **CPU total** | **30,6–38,0%** | **47,9–49,4%** | **11–18 poin lebih rendah** |
+
+- Jumlah proses: 100 pembacaan beruntun melihat semua 478 PID `Get-Process` (0 terlewat), jadi selisihnya proses berumur pendek, bukan salah urai.
+- CPU: pembanding tiga pasang pertama kali `GetSystemTimes` pada jendela yang sama: 33,4/47,9, 38,0/49,4, 36,1/48,4. DPC dan interupsi hanya sekitar 2,4 poin. Sisanya **diduga** CPU proses yang lahir dan mati di dalam jendela (banyak `git`/`bash` saat itu), yang tidak terlihat oleh jumlah per proses.
+- **Selesai (keputusan review PR #1137, mengikuti RM-12):** total CPU di kepala This PC diambil dari `GetSystemTimes` dengan jendela waktu yang sama dengan `CpuSampler`; pembacaan pertama kosong. Baris per program tetap dari jumlah proses, jadi jumlahnya bisa di bawah total. Tabel di atas adalah ukuran sebelum perubahan ini.
+- "Other Windows memory" 5.881 MB dari sekitar 11.067 MB terpakai pada saat diukur.
 
 ## 9. Verifikasi
 
