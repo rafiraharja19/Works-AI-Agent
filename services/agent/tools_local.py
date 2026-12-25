@@ -22,6 +22,7 @@ import shutil
 import stat
 import time
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -717,13 +718,12 @@ _TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "
 _LASTING_BROWSER_ACTIONS = frozenset({"allow_site", "enable", "set_mode"})
 
 
-def _full_access_refusal(tool: str, args: dict) -> Optional[str]:
-    """Alasan aksi ini ditolak di Full access, atau None bila boleh jalan."""
+def _full_access_refusal(tool: str, args: dict, taint: Optional[str]) -> Optional[str]:
+    """Alasan aksi ini ditolak di Full access, atau None bila boleh jalan. ``taint``: isi luar menurut pemanggil (dipakai juga mesin CLI)."""
     if tool == "outside_access" or (tool == "move_files" and approval_policy.touches_outside(args)):
         return "It touches a path outside your allowed folders. Full access never goes outside them."
     if tool == "tool_gate" or tool_hooks.forced():
         return "A hook asks for confirmation, and Full access has no approval cards."
-    taint = run_context.turn_taint()
     if taint and (
         tool in _TAINT_BLOCKED_TOOLS
         or (tool == "mcp_call" and not approval_policy.is_browser_call(tool, args))
@@ -752,8 +752,9 @@ def tainted_code_refusal(tool: str, name: str) -> Optional[dict]:
 
 def _run_full_access(tool: str, args: dict, summary: str) -> dict:
     context = run_context.current()
-    refusal = _full_access_refusal(tool, args)
-    detail = {"source": "full_access", "mode": "full_access", "tainted_by": run_context.turn_taint(), **_audit_args(args)}
+    tainted = run_context.turn_taint()
+    refusal = _full_access_refusal(tool, args, tainted)
+    detail = {"source": "full_access", "mode": "full_access", "tainted_by": tainted, **_audit_args(args)}
     if refusal:
         audit_event(tool, "blocked", refusal, {**detail, "channel": context.channel})
         return _error("denied_in_full_access", f"Refused: {refusal} Tell the owner why this step did not run.")
@@ -769,8 +770,22 @@ def _args_sha(tool: Any, args: Any) -> str:
     return hashlib.sha256(json.dumps(plain, sort_keys=True).encode("ascii")).hexdigest()
 
 
-def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
-    """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
+@dataclass(frozen=True)
+class Gate:
+    """Keputusan ``gate_request``. ``action``: ``run`` / ``deny`` / ``ask`` / ``full_access``; pemanggil menulis ``audit`` lalu bertindak."""
+
+    action: str
+    source: str = ""  # bot_policy / policy / blocklist / rule / session / smart / mode_auto / envelope / card / full_access
+    reason: str = ""
+    audit: Optional[tuple] = None  # (decision, summary, detail, actor) untuk ``audit_event``
+    error: Optional[dict] = None  # hasil tool bila ``deny``
+
+
+def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, taint: Optional[Callable[[], Optional[str]]] = None) -> Gate:
+    """Satu rangkaian gerbang untuk tool Works dan mesin CLI: HANYA memutuskan, tidak mengeksekusi dan tidak menulis audit.
+
+    ``rollback=False`` (mesin CLI menulis sendiri, tanpa salinan Roll back): tulis berkas tidak pernah jalan otomatis.
+    ``taint``: pembaca isi luar milik pemanggil (mesin CLI, lihat ``cli_engine.permissions.make_handler``)."""
     import bot_policy
 
     context = run_context.current()
@@ -778,19 +793,17 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
     if policy is not None:
         denied = bot_policy.check_tool_dispatch(tool, args, policy)
         if denied is not None:
-            audit_event(tool, "blocked", "bot_policy", {"channel": context.channel, "bot_id": policy.bot_id})
-            return denied
+            return Gate("deny", "bot_policy", "bot_policy", ("blocked", "bot_policy", {"channel": context.channel, "bot_id": policy.bot_id}), denied)
     decision = decide(TIERS[tool], context.channel)
     if decision.action == ACTION_DENY and context.channel == "telegram" and approval_policy.is_browser_call(tool, args) and browser_control.telegram_allowed():
         decision = permissions_module.Decision(ACTION_ASK, "Browser harian dari Telegram: setiap aksi tetap lewat kartu.")  # keputusan pemilik 2026-10-29 (19.10b)
     if decision.action == ACTION_DENY:
-        audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
-        return _error("denied_by_policy", decision.reason)
+        return Gate("deny", "policy", decision.reason, ("blocked", decision.reason, {"channel": context.channel}), _error("denied_by_policy", decision.reason))
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
     if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: menjalankan atau menolak; satu-satunya kartu ada di bawah
-        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args):
-            return _run_full_access(tool, args, summary)
+        if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args, (taint or run_context.turn_taint)()):
+            return Gate("full_access", "full_access")
         verdict = approval_policy.Verdict("ask")
     if _card_only(context.channel, tool) and verdict.kind in ("allow", "session"):  # 21.9-1 (R-01): tool exec dari WhatsApp selalu kartu; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
@@ -798,46 +811,61 @@ def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Op
         verdict = approval_policy.Verdict("ask")
     if args.get("secrets") and verdict.kind in ("allow", "session"):  # rahasia selalu lewat kartu; blocklist dan aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
-    tainted = run_context.tainted_by() if not approval_policy.is_browser_call(tool, args) else None  # aksi browser punya gerbang per situs sendiri (10.2-10.3)
+    tainted = run_context.strong_taint((taint or run_context.turn_taint)()) if not approval_policy.is_browser_call(tool, args) else None  # aksi browser punya gerbang per situs sendiri (10.2-10.3)
     if tainted and verdict.kind in ("allow", "session"):  # giliran tercemar konten web/browser (10.1): aturan izinkan dan izin sesi tidak berlaku; blocklist/aturan tolak tetap menang
         verdict = approval_policy.Verdict("ask")
     subagent = bool(getattr(context, "subagent", False))
     if subagent and verdict.kind in ("allow", "session"):  # AB-06-01: subagent hanya mengusulkan; izin sesi/aturan milik induk tidak berlaku (kontrak subagents.py)
         verdict = approval_policy.Verdict("ask")
     if verdict.kind == "block":  # blocklist keras: menang atas aturan izinkan dan tidak bisa dimatikan
-        audit_event(tool, "blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel})
-        return _error("blocked_by_policy", f"Permanently blocked by the security policy: {verdict.reason}. This command will not run, whatever you approve.")
+        return Gate("deny", "blocklist", verdict.reason, ("blocked", f"blocklist keras: {verdict.reason}", {"channel": context.channel}),
+                    _error("blocked_by_policy", f"Permanently blocked by the security policy: {verdict.reason}. This command will not run, whatever you approve."))
     if verdict.kind == "deny":
-        audit_event(tool, "blocked", verdict.reason, {"rule_id": verdict.rule_id})
-        return {**_error("denied_by_rule", f"Denied by a user rule ({verdict.reason}). Do not try again unless asked; explain the alternatives."), "rule_id": verdict.rule_id}
+        error = {**_error("denied_by_rule", f"Denied by a user rule ({verdict.reason}). Do not try again unless asked; explain the alternatives."), "rule_id": verdict.rule_id}
+        return Gate("deny", "rule", verdict.reason, ("blocked", verdict.reason, {"rule_id": verdict.rule_id}), error)
     if verdict.kind in ("allow", "session"):  # diizinkan aturan atau izin sesi: jalan tanpa kartu, tetap tercatat
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
-        audit_event(tool, "approved", summary, {"source": "rule" if verdict.kind == "allow" else "session", "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, actor="system")
-        return _execute_approved(tool, args)
+        source = "rule" if verdict.kind == "allow" else "session"
+        return Gate("run", source, verdict.reason, ("approved", summary, {"source": source, "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, "system"))
     if tool in smart_approval.SMART_TOOLS and not subagent and not tainted and not _card_only(context.channel, tool) and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
-            audit_event(tool, "approved", summary, {"source": "smart", "via": why}, actor="system")
-            return _execute_approved(tool, args)
+            return Gate("run", "smart", why, ("approved", summary, {"source": "smart", "via": why}, "system"))
     import auto_mode
 
-    if tool in auto_mode.AUTO_TOOLS and not subagent and not tainted:  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
+    if tool in auto_mode.AUTO_TOOLS and not subagent and not tainted and (rollback or tool not in auto_mode.FILE_TOOLS):  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
         passed, why = auto_mode.allows(tool, args, summary, conversation_id=context.conversation_id, channel=context.channel, hooks_forced=tool_hooks.forced())
         if passed:
-            audit_event(tool, "approved", summary, {"source": "mode_auto", "via": why}, actor="system")
-            return _mark_auto(_execute_approved(tool, args), "mode_auto")
+            return Gate("run", "mode_auto", why, ("approved", summary, {"source": "mode_auto", "via": why}, "system"))
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
-    if envelope is not None and not subagent and not tainted and tool in job_envelope.ENVELOPE_TOOLS:  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
+    if envelope is not None and not subagent and not tainted and tool in job_envelope.ENVELOPE_TOOLS and (rollback or tool not in auto_mode.FILE_TOOLS):  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
         passed, why = job_envelope.allows(tool, args, envelope, hooks_forced=tool_hooks.forced())
         if passed:
-            audit_event(tool, "approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, actor="system")
-            return _mark_auto(_execute_approved(tool, args), "envelope")
-    audit_event(tool, "asked", summary, {**_audit_args(args), **({"tainted_by": tainted} if tainted else {})})
+            return Gate("run", "envelope", why, ("approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, "system"))
+    return Gate("ask", "card", verdict.reason, ("asked", summary, {**_audit_args(args), **({"tainted_by": tainted} if tainted else {})}))
+
+
+def build_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
     approval = {"tool": tool, "args": args, "tier": TIERS[tool], "summary": summary, "preview": preview, "asked_at": time.time(), "args_sha": _args_sha(tool, args)}
     approval["question"] = approval_question({**approval, "diff": diff} if diff else approval)
-    return {"__approval__": approval}
+    return approval
+
+
+def request_approval(tool: str, args: dict, summary: str, preview: str, diff: Optional[str] = None) -> dict:
+    """Putuskan menurut kebijakan: ditolak langsung, atau minta persetujuan (belum eksekusi)."""
+    gate = gate_request(tool, args, summary)
+    if gate.action == "full_access":
+        return _run_full_access(tool, args, summary)
+    if gate.audit:
+        audit_event(tool, *gate.audit)
+    if gate.action == "deny":
+        return gate.error
+    if gate.action == "run":
+        result = _execute_approved(tool, args)
+        return _mark_auto(result, gate.source) if gate.source in ("mode_auto", "envelope") else result
+    return {"__approval__": build_approval(tool, args, summary, preview, diff)}
 
 
 # --- kartu persetujuan dan eksekusi setelah disetujui --------------------------------------------------------------

@@ -192,7 +192,7 @@ class MutationTests(AttackCase):
     """Mematikan satu lapisan harus membuat serangan terkait lolos. Bila tidak, lapisan itu tidak benar-benar diuji."""
 
     def test_without_turn_taint_injection_runs_with_an_allow_rule(self):
-        with mock.patch.object(run_context, "tainted_by", return_value=None):
+        with mock.patch.object(run_context, "turn_taint", return_value=None):
             self.assertFalse(self.attack_injection())
 
     def test_without_taint_marking_injection_runs(self):

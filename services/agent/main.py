@@ -135,6 +135,7 @@ from routers.plugin_commands import router as plugin_commands_router
 from routers.tools_catalog import router as tools_catalog_router
 from routers.external_agents import router as external_agents_router
 from routers.engines import router as engines_router
+from routers.project_trust import router as project_trust_router
 from cli_engine.session_manager import sessions as cli_sessions
 from routers.prompt_rules import router as prompt_rules_router
 from routers.tasks import router as tasks_router
@@ -494,6 +495,7 @@ app.include_router(plugin_commands_router)
 app.include_router(tools_catalog_router)
 app.include_router(external_agents_router)
 app.include_router(engines_router)
+app.include_router(project_trust_router)
 app.include_router(prompt_rules_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)

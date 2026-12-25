@@ -68,7 +68,7 @@ class FakeClient:
             method, params = item.get("method"), item.get("params") or {}
             if method == "permission":
                 allowed = await self.can_use_tool(_TOOLS[params["kind"]], {}, params["request_id"])
-                await self.peer.respond(item["id"], {"decision": "allow" if allowed else "deny"})
+                await self.peer.respond(item["id"], {"decision": "allow" if allowed is True else "deny"})
             elif method == "event":
                 kind, data = params.get("type"), params.get("data") or {}
                 if kind == "text_delta":
