@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Ellipsis, PanelLeftClose, PanelLeftOpen, Plus, Settings, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Ellipsis, PanelLeftClose, PanelLeftOpen, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useMemorySuggestions } from "@/components/knowledge/memory-data";
@@ -9,18 +9,22 @@ import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
 import { SidebarRecents } from "@/components/sidebar-recents";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
+  clampSidebarWidth,
+  setSidebarWidth,
   SIDEBAR_WIDTH_DEFAULT,
-  SIDEBAR_WIDTH_KEY,
-  SIDEBAR_WIDTH_RESET_EVENT,
+  SIDEBAR_WIDTH_MAX,
+  SIDEBAR_WIDTH_MIN,
   useAppShell,
+  useSidebarWidth,
   type SidebarMode,
 } from "@/lib/app-shell";
 import { startNewConversation } from "@/lib/chat-store";
 import { useCrossTeamSignals } from "@/lib/cross-team-signals";
-import { isSidebarItemShown, showSidebarItem, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId } from "@/lib/sidebar-layout";
+import { useInboxCount } from "@/lib/inbox-api";
+import { isSidebarItemShown, showSidebarItem, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout } from "@/lib/sidebar-layout";
 import { openNewChatWorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
 
@@ -42,24 +46,8 @@ type AppSidebarProps = {
   onOverlayClose: () => void;
 };
 
-/** Lebar sidebar (KP-5): bawaan 245 px, rentang tarik 190-360 px (nilai pemilik dari mockup Obsidian `mockup-works-unified.html`, menggantikan KP-5 280/200-440), tersimpan dan sinkron lintas jendela lewat event `storage`. */
 const SIDEBAR_SECTIONS_KEY = "works.sidebarSections";
-const SIDEBAR_WIDTH_MIN = 190;
-const SIDEBAR_WIDTH_MAX = 360;
 const WIDTH_KEY_STEP = 16;
-
-function clampSidebarWidth(value: number): number {
-  return Number.isFinite(value) ? Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(value))) : SIDEBAR_WIDTH_DEFAULT;
-}
-
-function readWidth(): number {
-  try {
-    const raw = window.localStorage.getItem(SIDEBAR_WIDTH_KEY);
-    return raw === null ? SIDEBAR_WIDTH_DEFAULT : clampSidebarWidth(Number(raw));
-  } catch {
-    return SIDEBAR_WIDTH_DEFAULT;
-  }
-}
 
 function writeStorage(key: string, value: string) {
   try {
@@ -179,7 +167,7 @@ type ItemCounts = Partial<Record<SidebarItemId, number>>;
 const sidebarItem = (id: SidebarItemId) => SIDEBAR_ITEMS.find((item) => item.id === id)!;
 
 /** Tombol More: semua item yang disembunyikan. Titik = ada yang menunggu di balik salah satunya. */
-function SidebarMore({ hidden, counts, rail, onSelect }: { hidden: SidebarItemId[]; counts: ItemCounts; rail: boolean; onSelect: (id: SidebarItemId) => void }) {
+function SidebarMore({ hidden, counts, rail, onSelect, onCustomize }: { hidden: SidebarItemId[]; counts: ItemCounts; rail: boolean; onSelect: (id: SidebarItemId) => void; onCustomize?: () => void }) {
   const { byTeam } = useCrossTeamSignals();
   const teams = [...byTeam.values()].reduce((sum, team) => sum + team.counts.approval + team.counts.question, 0);
   const countOf = (id: SidebarItemId) => (id === "teams" ? teams : (counts[id] ?? 0));
@@ -204,12 +192,21 @@ function SidebarMore({ hidden, counts, rail, onSelect }: { hidden: SidebarItemId
             </DropdownMenuItem>
           );
         })}
+        {onCustomize ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onCustomize}>
+              <SlidersHorizontal aria-hidden="true" />
+              Customize sidebar…
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-function NavContent({ pending, showSettings, onNavigate, rail = false }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean }) {
+function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: { pending: number; showSettings: boolean; onNavigate?: () => void; rail?: boolean; fold?: React.ReactNode }) {
   const navigate = useNavigate();
   const { setSearchOpen } = useAppShell();
   const [sections, toggleSection] = useSidebarSections();
@@ -243,6 +240,10 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
     setSearchOpen(true);
     onNavigate?.();
   };
+  const customize = () => {
+    void navigate({ to: "/settings", search: { section: "sidebar" } });
+    onNavigate?.();
+  };
   const selectHidden = (id: SidebarItemId) => {
     const item = sidebarItem(id);
     if (id === "search") openSearch();
@@ -252,6 +253,18 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
     } else showSidebarItem(id);
   };
 
+  // Tanpa logo (36.11b, SB-6b), tombol lipat ikut item pertama.
+  const foldFor = (id: SidebarItemId) => (id === shown[0] ? fold : null);
+  const renderHeadRow = (id: SidebarItemId) =>
+    foldFor(id) ? (
+      <div key={id} className="flex items-center gap-0.5">
+        <div className="min-w-0 flex-1">{renderRow(id)}</div>
+        {fold}
+      </div>
+    ) : (
+      renderRow(id)
+    );
+
   const renderRow = (id: SidebarItemId) => {
     const item = sidebarItem(id);
     if ("to" in item) {
@@ -259,7 +272,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
         <Link key={id} to={item.to} activeOptions={id === "skills" ? { includeSearch: false } : undefined} className={rowClass} onClick={onNavigate}>
           <item.icon aria-hidden="true" />
           <span className="nav-label">{item.label}</span>
-          <CountBadge count={counts[id] ?? 0} noun={"noun" in item ? item.noun : undefined} rail={rail} />
+          <CountBadge count={layout.counts === false ? 0 : (counts[id] ?? 0)} noun={"noun" in item ? item.noun : undefined} rail={rail} />
         </Link>
       );
     }
@@ -294,14 +307,17 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
           open={sections.teams}
           onToggle={toggleSection}
           action={
-            <IconButton
-              data-new-team=""
-              label="New team"
-              size={24}
-              onClick={() => setCreateTeamOpen(true)}
-            >
-              <Plus className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
-            </IconButton>
+            <>
+              <IconButton
+                data-new-team=""
+                label="New team"
+                size={24}
+                onClick={() => setCreateTeamOpen(true)}
+              >
+                <Plus className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+              {foldFor("teams")}
+            </>
           }
         >
           <div className="max-h-[420px] min-h-0 flex flex-col">
@@ -312,7 +328,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
     }
     if (rail) return null;
     return (
-      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow>
+      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow action={foldFor("recents")}>
         <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>
       </SidebarSection>
     );
@@ -321,7 +337,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
   return (
     <>
       <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-0.5", railClass)}>
-        {shown.slice(0, headCount).map(renderRow)}
+        {shown.slice(0, headCount).map(renderHeadRow)}
       </nav>
       {rail ? (
         <>
@@ -366,7 +382,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false }: { pendi
               <span className="nav-label">Settings</span>
             </Link>
           ) : null}
-          {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} onSelect={selectHidden} /> : null}
+          {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} onSelect={selectHidden} onCustomize={showSettings ? customize : undefined} /> : null}
         </div>
       ) : null}
     </>
@@ -377,6 +393,7 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useModalPanelFocus({ active: true, modal: true, containerRef: panelRef, initialFocusRef: closeRef, onClose });
+  const layout = useSidebarLayout();
   return (
     <div className="min-[900px]:hidden">
       <div data-testid="app-sidebar-backdrop" className="fixed inset-0 z-(--z-rail) bg-[var(--overlay)]" onClick={onClose} aria-hidden="true" />
@@ -386,10 +403,11 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
         aria-modal="true"
         aria-label="Main navigation"
         tabIndex={-1}
+        data-sidebar-row={layout.row}
         className="fixed inset-y-0 left-0 z-(--z-modal) flex w-64 flex-col gap-0.5 border-r-[0.5px] border-border bg-shell px-2 py-2.5 shadow-(--shadow-window)"
       >
-        <div className="flex items-center justify-between px-2.5">
-          <SidebarLogo />
+        <div className={cn("flex items-center", layout.logo === false ? "justify-end" : "justify-between", "px-2.5")}>
+          {layout.logo === false ? null : <SidebarLogo />}
           <IconButton ref={closeRef} label="Close navigation" size={28} onClick={onClose}>
             <X aria-hidden="true" />
           </IconButton>
@@ -403,26 +421,16 @@ function SidebarOverlay({ pending, showSettings, onClose }: { pending: number; s
 export function AppSidebar({ pending, showSettings, collapsed = false, mode = "expanded", overlayOpen, onOverlayClose }: AppSidebarProps) {
   const rail = mode === "rail";
   const { toggleRail } = useAppShell();
-  const [width, setWidth] = useState(readWidth);
+  const [width, setWidth] = useSidebarWidth();
+  const layout = useSidebarLayout();
+  const logo = layout.logo !== false;
   const [dragging, setDragging] = useState(false);
   // Ref (bukan state) agar gerakan pointer yang datang sebelum render ulang tidak hilang.
   const dragStart = useRef<{ x: number; width: number } | null>(null);
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === SIDEBAR_WIDTH_KEY) setWidth(readWidth());
-    };
-    const onWidthReset = () => setWidth(readWidth());
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(SIDEBAR_WIDTH_RESET_EVENT, onWidthReset);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(SIDEBAR_WIDTH_RESET_EVENT, onWidthReset);
-    };
-  }, []);
   const commit = (next: number) => {
     const clamped = clampSidebarWidth(next);
     setWidth(clamped);
-    writeStorage(SIDEBAR_WIDTH_KEY, String(clamped));
+    setSidebarWidth(clamped);
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -447,12 +455,18 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
     event.preventDefault();
     commit(next);
   };
+  const collapseButton = (
+    <IconButton label="Collapse sidebar" size={28} showTooltip data-no-drag="" onClick={toggleRail}>
+      <PanelLeftClose aria-hidden="true" />
+    </IconButton>
+  );
   return (
     <>
       <aside
         id="app-sidebar"
         style={rail ? undefined : { width }}
         data-sidebar-mode={collapsed ? "hidden" : mode}
+        data-sidebar-row={layout.row}
         className={cn(
           "relative hidden shrink-0 flex-col gap-0.5 overflow-hidden whitespace-nowrap border-r-[0.5px] border-border bg-shell px-2 py-2.5",
           !dragging && "transition-[width] duration-(--duration-base) ease-(--ease-standard)",
@@ -460,20 +474,18 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
           !collapsed && "min-[900px]:flex",
         )}
       >
-        <div className={cn("app-toolbar-drag flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
-          <SidebarLogo wordmark={!rail} />
-          {rail ? null : (
-            <IconButton label="Collapse sidebar" size={28} showTooltip data-no-drag="" onClick={toggleRail}>
-              <PanelLeftClose aria-hidden="true" />
-            </IconButton>
-          )}
-        </div>
+        {logo ? (
+          <div className={cn("app-toolbar-drag flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
+            <SidebarLogo wordmark={!rail} />
+            {rail ? null : collapseButton}
+          </div>
+        ) : null}
         {rail ? (
           <IconButton label="Expand sidebar" size={36} showTooltip data-no-drag="" className="self-center" onClick={toggleRail}>
             <PanelLeftOpen aria-hidden="true" />
           </IconButton>
         ) : null}
-        <NavContent pending={pending} showSettings={showSettings} rail={rail} />
+        <NavContent pending={pending} showSettings={showSettings} rail={rail} fold={logo || rail ? undefined : collapseButton} />
         {rail ? null : (
           <div
             role="separator"
@@ -504,5 +516,76 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
       </aside>
       {overlayOpen ? <SidebarOverlay pending={pending} showSettings={showSettings} onClose={onOverlayClose} /> : null}
     </>
+  );
+}
+
+/**
+ * Pratinjau di Settings › Sidebar (36.11b): tiruan diam dari sidebar, karena Settings menutupi yang asli. Baris dan angkanya sama
+ * dengan aslinya; isi Teams dan Recents hanya garis pengganti.
+ */
+export function SidebarPreview({ layout, rail, width }: { layout: SidebarLayout; rail: boolean; width: number }) {
+  const pending = useInboxCount();
+  const suggested = useMemorySuggestions(30_000).data?.length ?? 0;
+  const waiting = useWaitingCount(30_000);
+  const counts: ItemCounts = { inbox: pending, memory: suggested, skills: waiting };
+  const shown = layout.order.filter((id) => isSidebarItemShown(layout, id, counts[id] ?? 0));
+  const logo = layout.logo !== false;
+  const fold = rail ? null : <PanelLeftClose aria-hidden="true" className="mx-1.5 size-4 shrink-0 text-muted-foreground" />;
+  const row = cn(rowClass, rail && "relative size-9 min-h-9 justify-center p-0");
+  return (
+    <div
+      data-testid="sidebar-preview"
+      inert
+      aria-hidden="true"
+      data-sidebar-row={layout.row}
+      data-sidebar-mode={rail ? "rail" : "expanded"}
+      style={{ width: rail ? 64 : width }}
+      className="pointer-events-none flex h-95 max-w-full select-none flex-col gap-0.5 overflow-hidden whitespace-nowrap rounded-card border border-border bg-shell px-2 py-2.5 @3xl:h-147.5"
+    >
+      {logo ? (
+        <div className={cn("flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
+          <SidebarLogo wordmark={!rail} />
+          {fold}
+        </div>
+      ) : null}
+      {rail ? <PanelLeftOpen aria-hidden="true" className="my-2.5 size-4 shrink-0 self-center text-muted-foreground" /> : null}
+      <div className={cn("flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden", rail && "items-center")}>
+        {shown.map((id, index) => {
+          const item = sidebarItem(id);
+          const end = !logo && index === 0 ? fold : null;
+          if ("section" in item) {
+            if (rail) return null;
+            return (
+              <div key={id} className="flex flex-col gap-1.5 pt-2.5">
+                <div className="flex items-center gap-1.5 px-2.5 text-footnote text-muted-foreground">
+                  <ChevronDown className="icon-sm shrink-0" />
+                  <span className="flex-1 truncate">{item.label}</span>
+                  {end}
+                </div>
+                <span className="mx-2.5 my-1.5 h-2 w-3/4 rounded-full bg-surface-2" />
+                <span className="mx-2.5 my-1.5 h-2 w-1/2 rounded-full bg-surface-2" />
+              </div>
+            );
+          }
+          return (
+            <div key={id} className={cn("flex shrink-0 items-center gap-0.5", !rail && "w-full")}>
+              <span className={row}>
+                <item.icon aria-hidden="true" />
+                {rail ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+                {layout.counts === false ? null : <CountBadge count={counts[id] ?? 0} rail={rail} />}
+              </span>
+              {end}
+            </div>
+          );
+        })}
+      </div>
+      <div className={cn("flex items-center gap-0.5 border-t-[0.5px] border-border pt-2", rail && "flex-col")}>
+        <span className={cn(row, !rail && "min-w-0 flex-1")}>
+          <Settings aria-hidden="true" />
+          {rail ? null : <span>Settings</span>}
+        </span>
+        {shown.length < layout.order.length ? <Ellipsis aria-hidden="true" className="mx-2.5 size-[18px] shrink-0 text-muted-foreground" /> : null}
+      </div>
+    </div>
   );
 }

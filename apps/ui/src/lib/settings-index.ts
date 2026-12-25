@@ -5,6 +5,7 @@
  */
 
 import { createContext } from "react";
+import { SIDEBAR_ITEMS } from "./sidebar-layout";
 
 export type SettingsEntryKind = "pane" | "card" | "option";
 /** `page`: pane Teams saja; halaman tempat kartunya tampil (halaman Team atau halaman Bot). */
@@ -16,6 +17,7 @@ export const SOURCE_PANE: Record<string, string> = {
   "chat-section": "chat",
   "appearance-section": "appearance",
   "code-theme-picker": "appearance",
+  "sidebar-section": "sidebar",
   "notifications-section": "notifications",
   "personal-section": "personal",
   "learning-card": "personal",
@@ -92,6 +94,10 @@ export function buildSettingsIndex(sources: Record<string, string>, panes: reado
         entries.push({ kind, paneId, label, ...(page && { page }) });
       }
     }
+  }
+  // Daftar urutan Settings › Sidebar dibuat dari data, jadi labelnya tidak terbaca dari sumber pane.
+  if (visible.has("sidebar")) {
+    for (const { label } of SIDEBAR_ITEMS) entries.push({ kind: "option", paneId: "sidebar", label });
   }
   return entries;
 }
