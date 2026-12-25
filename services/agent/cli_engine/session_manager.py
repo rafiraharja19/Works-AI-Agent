@@ -109,6 +109,8 @@ class SessionManager:
                 session = await self._start(conversation_id, engine_id, spec, entry, text, handler)
             elif entry.grant:
                 entry.grant.bind(text, getattr(handler, "outside", None))
+            if entry.grant:
+                handler.grant = entry.grant  # 37.4: hanya sesi bertoken yang meloloskan ``mcp__works__*``
             paused = entry.grant.paused if entry.grant else (lambda: 0.0)
             base = paused()  # 37.4: menunggu kartu tool Works juga tidak dihitung
             deadline = time.monotonic() + self.limits.turn_seconds

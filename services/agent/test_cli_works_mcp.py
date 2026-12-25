@@ -20,6 +20,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 import approval_card
 import approval_policy
+import bot_policy
 import channels
 import run_context
 import tool_registry
@@ -27,7 +28,8 @@ import tools_local
 import work_mode
 from chat_pipeline import helpers
 from cli_engine import claude, live_cards, permissions
-from cli_engine.base import EngineError, SessionSpec
+from cli_engine.base import EngineError, EngineProtocolError, SessionSpec
+from cli_engine.events import EngineEvent
 from cli_engine.registry import Registry, registry
 from cli_engine.session_manager import SessionManager, sessions
 from cli_engine.testing.contract import set_enabled
@@ -227,9 +229,9 @@ class CallTests(Case):
         (self.work / "a.txt").write_text("halo\napi_key = sk-proj-abcdefghijklmnopqrstuvwxyz0123456789\n", encoding="utf-8")
 
     @contextlib.asynccontextmanager
-    async def running(self, cid: str):
+    async def running(self, cid: str, policy: object = None):
         """Giliran yang berhenti di tengah: konteks terikat selama blok ini."""
-        token = run_context.set_current(run_context.RunContext(conversation_id=cid, task_id=f"t-{cid}"))
+        token = run_context.set_current(run_context.RunContext(conversation_id=cid, task_id=f"t-{cid}", bot_policy=policy))
         ask = permissions.make_handler(str(self.work), mock.AsyncMock(return_value=None))
         events = self.manager.run_turn(cid, "fake", self.spec(), "stall:", ask)
         try:
@@ -250,6 +252,17 @@ class CallTests(Case):
             self.assertFalse(failed, result)
             self.assertIn("halo", json.dumps(result))
             self.assertNotIn("abcdefghijklmnopqrstuvwxyz", json.dumps(result))
+
+    async def test_a_bot_turn_offers_and_runs_only_what_its_policy_allows(self) -> None:
+        policy = bot_policy.EffectiveBotPolicy(
+            team_id="t1", bot_id="b1", channel="desktop", is_boss=False, allowed_tools=frozenset({"calculate"}), allowed_skills=frozenset(),
+            allowed_mcp=frozenset(), folder_grants=(), work_mode="manual", engine="works", model=None, model_fallback_to_routing=False,
+            style="", global_max_usd_per_month=None, team_max_usd_per_month=None, bot_max_usd_per_month=None, fields={},
+        )
+        async with self.running(self.a, policy) as (url, token), client(url, token) as mcp:
+            self.assertEqual({tool.name for tool in (await mcp.list_tools()).tools}, {"calculate"})
+            failed, result = await call(mcp, "run_shell", {"command": "echo 1"})
+            self.assertEqual((failed, result["error"]), (True, "tool_unavailable"))
 
     async def test_without_a_run_that_can_show_a_card_nothing_is_changed(self) -> None:
         async with self.running(self.a) as (url, token), client(url, token) as mcp:
@@ -332,6 +345,52 @@ class CallTests(Case):
                 self.assertEqual((failed, result["error"]), (True, "turn_ended"))
 
 
+def asked(name: str, data: dict | None = None) -> EngineEvent:
+    return EngineEvent("permission_request", {"request_id": "r1", "name": name, "kind": "mcp", "input": data or {}})
+
+
+class PermissionTests(Case):
+    """``mcp__works__<tool>`` lolos vonis CLI (kartunya ada di listener); selain itu tidak."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        token = run_context.set_current(run_context.RunContext(conversation_id=self.a, task_id="t1"))
+        self.addCleanup(run_context._current.reset, token)
+        self.ask = mock.AsyncMock(return_value=[{"selected": [approval_card.DENY_ID]}])
+        self.handler = permissions.make_handler(str(self.work), self.ask)
+
+    async def test_without_a_valid_grant_a_works_tool_is_refused(self) -> None:
+        grant = self.manager.works.issue(self.a)
+        for label, current in (("tanpa grant", None), ("belum terikat", grant)):
+            with self.subTest(label):
+                self.handler.grant = current
+                self.assertEqual(await self.handler(asked("mcp__works__write_file")), "deny")
+        grant.bind("x")
+        self.handler.grant = grant
+        self.assertEqual(await self.handler(asked("mcp__works__write_file")), "allow")
+        self.manager.works.revoke(grant)
+        self.assertEqual(await self.handler(asked("mcp__works__write_file")), "deny")
+        self.ask.assert_not_awaited()
+
+    async def test_lookalike_names_keep_the_cli_card(self) -> None:
+        self.handler.grant = self.manager.works.issue(self.a)
+        self.handler.grant.bind("x")
+        names = ("mcp__works2__write_file", "mcp__Works__write_file", "mcp__plugin_p_works__write_file", "mcp__works__srv__write_file",
+                 "mcp__works__request_secret", "mcp__works__write_file ", "write_file")
+        for name in names:
+            with self.subTest(name):
+                self.ask.reset_mock()
+                self.assertEqual(await self.handler(asked(name)), "deny")
+                self.assertEqual(self.ask.await_args.args[0]["tool"], "tool_gate")
+
+    async def test_a_works_tool_does_not_count_as_outside_content_for_the_cli(self) -> None:
+        self.handler.grant = self.manager.works.issue(self.a)
+        self.handler.grant.bind("x")
+        await self.handler(asked("mcp__works__write_file"))
+        self.handler.observe(EngineEvent("tool_started", {"name": "mcp__works__write_file", "kind": "mcp", "input": {}}))
+        self.assertIsNone(self.handler.outside())
+
+
 class CardCase(PipelineCase):
     """Satu giliran pipeline chat yang mesinnya diam, sehingga klien MCP bisa memanggil tool di tengahnya."""
 
@@ -395,6 +454,24 @@ class CardTests(CardCase):
             failed, result = await pending
         self.assertFalse(failed, result)
         self.assertEqual(target.read_text(encoding="utf-8"), "isi kartu")
+
+    async def test_one_call_shows_exactly_one_card(self) -> None:
+        made: list = []
+        real = permissions.make_handler
+
+        def capture(cwd, ask):
+            made.append(real(cwd, ask))
+            return made[-1]
+
+        target = self.work / "x.txt"
+        with mock.patch.object(permissions, "make_handler", capture), mock.patch.object(live_cards, "ask", wraps=live_cards.ask) as shown:
+            async with self.turn_open() as (run, mcp):
+                self.assertEqual(await made[-1](asked("mcp__works__write_file", {"path": str(target), "content": "x"})), "allow")
+                self.assertEqual(shown.await_count, 0)
+                pending = self.call_later(mcp, "write_file", {"path": str(target), "content": "x"})
+                self.press(await self.next_card())
+                self.assertFalse((await pending)[0])
+        self.assertEqual(shown.await_count, 1)
 
     async def test_allow_rules_and_session_grants_still_card_and_deny_stops(self) -> None:
         approval_policy.add_rule("allow", "run_shell", "echo hai")
@@ -467,6 +544,40 @@ class CardTests(CardCase):
             async with self.turn_open() as (run, mcp):
                 await asyncio.wait_for(asyncio.shield(run.task), 10)
 
+    async def test_plan_switched_on_while_the_card_is_open_still_blocks(self) -> None:
+        for name, args in (("write_file", {"path": str(self.work / "x.txt"), "content": "x"}), ("memory_save", {"content": "teh"})):
+            with self.subTest(name):
+                work_mode.set_mode(self.cid, "manual", channel="desktop")
+                async with self.turn_open() as (run, mcp):
+                    pending = self.call_later(mcp, name, args)
+                    card = await self.next_card()
+                    work_mode.set_mode(self.cid, "plan", channel="desktop")
+                    self.press(card)
+                    failed, result = await pending
+                    self.assertEqual((failed, result["error"]), (True, "plan_mode_blocked"))
+        self.assertFalse((self.work / "x.txt").exists())
+
+    async def test_stop_reaches_a_tool_that_is_already_running(self) -> None:
+        entered, stopped = threading.Event(), []
+
+        def shell(args):
+            event = run_context.current().cancel_event  # yang dibaca executor untuk mematikan proses
+            entered.set()
+            stopped.append(event.wait(15))
+            return {"ok": True}
+
+        with mock.patch.object(tools_local, "_do_shell", shell):
+            async with self.turn_open() as (run, mcp):
+                pending = self.call_later(mcp, "run_shell", {"command": "echo hai", "cwd": str(self.work)})
+                self.press(await self.next_card())
+                self.assertTrue(await asyncio.to_thread(entered.wait, 10))
+                manager.stop(run.id)
+                await asyncio.wait({pending}, timeout=10)
+                async with asyncio.timeout(10):
+                    while not stopped:
+                        await asyncio.sleep(0.05)
+        self.assertEqual(stopped, [True])
+
     async def test_hard_stop_closes_the_card_and_nothing_runs(self) -> None:
         target = self.work / "x.txt"
         async with self.turn_open() as (run, mcp):
@@ -510,6 +621,16 @@ class ChannelCardTests(CardCase):
 
 
 class ClaudeOptionsTests(unittest.TestCase):
+    def test_no_other_mcp_server_can_reach_the_session(self) -> None:
+        for endpoint, token, servers in ((None, None, []), ("http://127.0.0.1:5/mcp/ab", "t", ["works"])):
+            options = claude.build_options(SessionSpec(mode="manual", read_only=False, cwd=None, model=None, mcp_endpoint=endpoint, mcp_token=token))
+            self.assertIs(options["strict_mcp_config"], True)  # konfigurasi MCP proyek, pengguna, dan plugin diabaikan CLI
+            self.assertEqual(list(options.get("mcp_servers", {})), servers)
+        for foreign in ("mcp__srv__write_file", "mcp__plugin_p_works__write_file", "mcp__works2__write_file"):
+            translator = claude.Translator(["Read"])
+            with self.subTest(foreign), self.assertRaises(EngineProtocolError):
+                translator.feed(claude.from_stream_json({"type": "system", "subtype": "init", "tools": ["Read", foreign]}))
+
     def test_only_the_child_env_holds_the_token(self) -> None:
         spec = SessionSpec(mode="manual", read_only=False, cwd=None, model=None, mcp_endpoint="http://127.0.0.1:5/mcp/ab",
                            mcp_token="token-sangat-rahasia")
