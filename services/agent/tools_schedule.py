@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any
+from typing import Any, Optional
 
 import run_context
 import untrusted
@@ -74,6 +74,11 @@ def _run_summary(run: dict[str, Any]) -> dict[str, Any]:
     return {"status": run["status"], "trigger": run["trigger"], "started_at": run.get("started_at"), "result": _clip(run.get("result_text") or run.get("error"), RESULT_CLIP)}
 
 
+def _get_job(job_id: Any) -> Optional[dict[str, Any]]:
+    job = job_store.get_job(job_id) if isinstance(job_id, str) and job_id else None
+    return job if job is not None and run_context.bot_can_reach(job["team_id"], job["bot_id"]) else None
+
+
 def dispatch_schedule_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     if name != "schedule_manage":
@@ -86,12 +91,12 @@ def dispatch_schedule_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[s
             status = args.get("status")
             if status is not None and status not in STATUS_FILTERS:
                 return _error("invalid_arguments", "status must be active, paused or done."), None
-            jobs = job_store.list_jobs(status)
+            jobs = [job for job in job_store.list_jobs(status) if run_context.bot_can_reach(job["team_id"], job["bot_id"])]
             return untrusted.mark({"jobs": [_summary(job) for job in jobs[:MAX_JOBS]], "total": len(jobs)}, "schedule"), None
         if action not in READ_ACTIONS + WRITE_ACTIONS:
             return _error("invalid_arguments", "action must be list, get, pause, resume, run_now or delete."), None
         job_id = args.get("job_id")
-        job = job_store.get_job(job_id) if isinstance(job_id, str) and job_id else None
+        job = _get_job(job_id)
         if job is None:
             return _error("not_found", "No scheduled task has that id. Use action list first."), None
         if action == "get":
@@ -127,7 +132,7 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
     if action not in WRITE_ACTIONS or not isinstance(job_id, str):
         return _error("invalid_approval", "The approval is not valid.")
     try:
-        job = job_store.get_job(job_id)
+        job = _get_job(job_id)
         if job is None:
             return _error("not_found", "The task no longer exists.")
         if action == "pause":

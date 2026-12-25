@@ -238,6 +238,14 @@ Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-acc
 * **Celah yang diketahui:** `curl` lewat shell tidak menandai giliran; URL `web_search`/`web_extract` dan argumen tool MCP baca-saja bisa membawa data keluar; aksi browser bisa mengirim formulir atau mengunggah berkas. Tanda tercemar hanya per giliran: isi luar tetap ada di riwayat, jadi giliran berikutnya dari pesan pemilik boleh menjalankan perintah. Ringkasan otomatis (kompaksi) juga bisa membawa isi luar ke instruksi sistem giliran berikutnya tanpa tanda; riwayat mentah sudah membawa isi yang sama. Situs yang dibuka tanpa kartu tetap diizinkan untuk percakapan itu sampai aplikasi ditutup. Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya (Stop chat dan Hard Stop mematikannya).
 * **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
 
+### Batas giliran Bot (audit 35.9)
+
+Berlaku juga pada side chat Bot. Chat biasa tanpa Bot tidak berubah.
+
+* **Mode (C3):** kebijakan Team dan Bot dibaca ulang di setiap aksi. Menurunkan mode berlaku pada aksi berikutnya di giliran yang sedang berjalan; menaikkan baru berlaku pada giliran berikutnya. Daftar tool, skill, MCP, dan folder masih potret awal giliran.
+* **Jadwal (C2):** `schedule_manage` hanya melihat dan mengubah jadwal Team yang sama, milik Bot itu atau tanpa Bot. Selain itu `not_found`.
+* **Coding agent (C4):** `coding_agent` `status`, `diff`, `stop`, dan `merge` hanya untuk run dari percakapan Team yang sama, milik Bot itu atau tanpa Bot. Selain itu `run_not_found`. Tombol Stop di Settings tidak dibatasi.
+
 ## 21. Mesin CLI di chat (Fase 37.2 dan 37.3; adapter Claude Code, belum didaftarkan)
 
 Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md). Kode: `services/agent/cli_engine/` (`permissions.py`, `claude.py`, `project_hooks.py`, `live_cards.py`).

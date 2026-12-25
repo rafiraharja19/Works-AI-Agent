@@ -85,7 +85,10 @@ def _resolve(conversation_id: Optional[str], current: run_context.RunContext) ->
 
     policy = bot_policy.active_policy()
     if policy is not None and (conversation_id is None or conversation_id == current.conversation_id):
-        return policy.work_mode
+        if current.channel == "scheduler":
+            return policy.work_mode
+        # potret awal giliran dan sumber sekarang, yang paling sempit: menurunkan berlaku pada aksi berikutnya, menaikkan pada giliran berikutnya
+        return min(policy.work_mode, live_mode(current), key=bot_policy.WORK_MODE_ORDER.__getitem__)
     override = current.work_mode
     if valid(override):
         return override  # type: ignore[return-value]
