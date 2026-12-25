@@ -96,7 +96,7 @@ export function ChatModePicker({
             <ChevronDown className="icon-sm shrink-0" aria-hidden />
           </UnstyledButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-[236px] max-w-[90vw]" onCloseAutoFocus={(event) => {
+        <DropdownMenuContent align="start" side="top" className="w-[236px] max-w-[90vw]" onCloseAutoFocus={(event) => {
           // Setelah memilih, kembali mengetik di composer pane ini, bukan pane pertama di dokumen.
           const scope = triggerRef.current?.closest("[data-pane-group], [data-chat-composer]") ?? document;
           const editor = scope.querySelector<HTMLElement>("[data-composer-input]");

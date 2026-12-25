@@ -1115,17 +1115,16 @@ svg.lucide {
   }
 }
 @container composer (max-width: 320px) {
+  /* Tetap jadi pengisi ruang agar lampiran + mode di kiri, sisanya di kanan (38.2i). */
   .composer-strip-placeholder {
-    display: none;
+    visibility: hidden;
+    padding: 0;
   }
   [data-composer-controls] {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 2px;
     row-gap: 4px;
-  }
-  [data-composer-controls] > :first-child {
-    margin-right: auto;
   }
   [data-composer-controls] :is([data-mode-picker], [data-model-picker]) {
     padding-inline: 6px;
