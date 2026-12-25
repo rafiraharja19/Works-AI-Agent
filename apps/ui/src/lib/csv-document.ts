@@ -166,7 +166,18 @@ function withBom(text: string): Uint8Array {
 /** `copy`: Save a copy boleh beralih ke UTF-8 bila encoding asli tidak sanggup. */
 export function encodeCsv(doc: CsvDocument, copy: boolean): Uint8Array | CsvSaveRefusal {
   if (doc.rows.every((row, at) => row === doc.original[at])) return doc.bytes;
-  const text = doc.rows.map((row) => row.fields.join(doc.delimiter) + row.end).join("");
+  const join = (rows: CsvRow[]) => rows.map((row) => row.fields.join(doc.delimiter) + row.end).join("");
+  let text = join(doc.rows);
+  // Nilai baru berisi calon pemisah lain bisa membuat berkas dibaca lagi memakai pemisah yang salah; baru saat itu dikutip.
+  if (detectDelimiter(text.slice(0, 65_536)) !== doc.delimiter) {
+    text = join(
+      doc.rows.map((row, at) => {
+        const before = doc.original[at]!;
+        if (row === before) return row;
+        return { ...row, fields: row.fields.map((field, column) => (field !== before.fields[column] && /^[^"]*[,;\t|]/.test(field) ? `"${field}"` : field)) };
+      }),
+    );
+  }
   if (doc.encoding === "utf-16le" || doc.encoding === "utf-16be") return writeUtf16(text, doc.encoding === "utf-16le");
   if (doc.encoding === "utf-8") return doc.bom ? withBom(text) : new TextEncoder().encode(text);
   const single = write1252(text);
