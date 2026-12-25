@@ -10,8 +10,11 @@ Acuan: `docs/design/rencana-office-asli-edit.md` (baris 34.19d), `docs/design/uj
   spanduk bentrok; bilah judul editor menulis "Untitled".
 - Vitest terfokus 186/186 (25 berkas, sebelum ubahan judul; tes edit 9/9 sesudahnya), unit desktop 89/89, typecheck,
   lint (0 galat), build. Editor ada di chunk `docx-edit-host-*` yang tidak dimuat `index.html`.
-- Electron `apps/desktop/test/34-19d-edit-word-interaksi.mjs` 38/38, termasuk bukti simpan ulang `contoh.docx` dan
+- Electron `apps/desktop/test/34-19d-edit-word-interaksi.mjs` 39/39, termasuk bukti simpan ulang `contoh.docx` dan
   pembukaan di Word 16 (tanpa perbaikan; jumlah paragraf, komentar, revisi, tabel, objek sama).
+- Satu jalan sebelumnya gagal (18/20): sesudah simpan, Ctrl+W menutup tab `Plan.docx` tanpa dialog. Dugaan (belum
+  terbukti): ketikan kedua tidak tercatat saat mesin sibuk. Tidak terulang; cek "ketikan sesudah simpan tercatat" kini
+  mencetak keadaan editor bila terjadi lagi.
 - Screenshot: `docs/design/screenshots/34-19d/`. **Menunggu persetujuan pemilik sebelum merge.**
 
 ## Batas yang diketahui
