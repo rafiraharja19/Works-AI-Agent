@@ -53,22 +53,15 @@ Empat snapshot `app-sidebar-*.html` hanya bertambah atribut `draggable` dan `dat
 
 Screenshot: `docs/design/screenshots/36-11c-teams-recents/`.
 
-Batas lama yang tidak diubah: sidebar hanya memuat 30 percakapan terbaru (`CONVERSATION_LIST_LIMIT`), jadi "All chats" dan "Latest activity" hanya melihat 30 itu.
+Batas lama yang tidak diubah: sidebar hanya memuat 30 percakapan terbaru (`CONVERSATION_LIST_LIMIT`), jadi opsi terpanjang berlabel "Latest 30" (menyimpang dari teks mockup "All chats"), dan "Latest activity" hanya melihat 30 itu.
 
 ## Catatan
 
 - `node_modules` sudah junction ke `fase-34-19b-tampilan-asli`; jangan tulis ke dalamnya.
 - `rtk vitest` tidak bisa mem-parse keluarannya; baca `apps/ui/.vitest/json/output.json`.
 
-## Serah terima: tinjauan PR #1156 (`task_9e1c62971925`), BELUM dikerjakan
+## Tinjauan PR #1156 (sudah dikerjakan)
 
-Sesi berhenti karena batas 2 kali compact. Belum ada kode yang diubah; `ci-ok` terakhir hijau pada `2ab5a5d77`.
-
-1. Label jumlah chat salah: `apps/ui/src/components/settings/sidebar-section.tsx` (~baris 213) menulis "All chats", padahal
-   daftar dibatasi `CONVERSATION_LIST_LIMIT` (30, `apps/ui/src/lib/conversations.ts:69`; jangan diubah). Ganti labelnya menjadi
-   `` `Latest ${CONVERSATION_LIST_LIMIT}` ``; `value: "all"` tetap. Tulis tes gagal dulu di `sidebar-section.test.tsx` (dekat baris 110).
-   Sebutkan bahwa ini menyimpang dari teks mockup ("All chats"), lalu sesuaikan juga kalimat batas di dokumen ini dan di badan PR.
-2. Screenshot kartu Teams dan Recents di Settings › Sidebar beserta Preview, terang dan gelap, 1280 dan 720 px, ke
-   `docs/design/screenshots/36-11c-teams-recents/`. Pola skrip: `apps/desktop/test/36-11b-settings-sidebar-interaksi.mjs`
-   (`#/settings?section=sidebar`, `shootPane`); bangun UI dulu. Cocokkan dengan `docs/design/mockup-sidebar-kustom.html` baris 263-264.
-3. Jalankan `text-sweep.test.ts` dan tes `sidebar`, push, kawal `ci-ok`, laporkan SHA. Tidak ada perubahan lain; jangan merge.
+- Opsi "All chats" diganti `Latest ${CONVERSATION_LIST_LIMIT}`; tes gagal dulu (1 dari 10), lalu `sidebar` + `text-sweep` 117 lulus, typecheck exit 0.
+- Screenshot kartu Teams, Recents, dan pratinjau: `docs/design/screenshots/36-11c-teams-recents/settings-*.png`.
+- Selisih dengan mockup, tidak diubah: pratinjau menggambar balok abu-abu untuk isi Teams dan Recents (mockup menggambar baris asli), jadi pilihan di kedua kartu tidak terlihat di pratinjau. Di 720 px, Recents di pratinjau terpotong (tinggi 380 px).
