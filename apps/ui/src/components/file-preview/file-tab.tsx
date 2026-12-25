@@ -26,6 +26,7 @@ import { markdownDoc } from "@/components/file-preview/doc-markdown";
 import { FindInFile } from "@/components/file-preview/find-in-file";
 import { Outline } from "@/components/file-preview/outline";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
+import { VersionsDialog } from "@/components/file-preview/versions-dialog";
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
@@ -181,6 +182,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [finding, setFinding] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const findFromMenu = useRef(false);
   const [outline, setOutline] = useState(() => remembered.get(key)?.outline ?? false);
   const [zoom, setZoom] = useState<number | null>(() => remembered.get(key)?.zoom ?? null);
@@ -713,6 +715,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             <DropdownMenuItem disabled={!files || !openable || !data} onSelect={() => void openWith()}>
               Open with default app
             </DropdownMenuItem>
+            {(media === "docx" || extension === "csv") && files?.versions && data && !deleted && (
+              <DropdownMenuItem onSelect={() => setVersionsOpen(true)}>Previous versions…</DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!files} onSelect={() => void reload()}>
               Reload from disk
@@ -748,6 +753,9 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
+        {versionsOpen && data && (
+          <VersionsDialog tabId={tab.id} path={data.path} conversationId={conversationId} onClose={() => setVersionsOpen(false)} onRestored={() => void load()} />
+        )}
       </div>
 
       {banner && (
