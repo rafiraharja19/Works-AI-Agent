@@ -366,6 +366,10 @@ Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersam
 - **504 `stt_timeout`**: batas waktu permintaan penyedia terlampaui.
 Audio, nama berkas, transkrip, kunci API, dan isi teks galat mentah tidak pernah ditulis ke disk, DB, log, atau respons galat.
 
+# Fase 35.6c-1: perapian memori per Bot
+
+`409 paused` / `budget_exceeded` / `upkeep_running`: tidak dihitung gagal, memori tetap. `409 upkeep_nothing_to_undo` / `upkeep_undo_conflict`: Undo ditolak. Kegagalan model atau usulan yang tidak sah bukan galat HTTP: respons 200 ber-`result: "failed"`, dihitung; pada 10 beruntun perapian mati dan `upkeep_cfg.last_error` menyimpan galat terakhir.
+
 # Fase 36.10a: resource manager (`GET /api/resources`)
 
 `503 process_list_unavailable`: daftar proses Windows tidak bisa dibaca, atau hasilnya tidak lolos pemeriksaan letak kolom (bukan Windows 64-bit, buffer di luar batas, data proses sendiri tidak cocok). Endpoint gagal dengan jelas, tidak mengembalikan angka yang salah.
