@@ -61,6 +61,8 @@ export function DraftText({
   placeholder?: string;
   inputMode?: "decimal";
   type?: "time";
+  maxLength?: number;
+  disabled?: boolean;
   "aria-label"?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
