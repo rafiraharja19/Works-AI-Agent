@@ -409,7 +409,8 @@ function FilePreviewModal({
   const [mdMode, setMdMode] = useState<"preview" | "source">("preview");
   const [zoomIndex, setZoomIndex] = useState(() => ZOOM_STEPS.indexOf(100));
   const [imageDims, setImageDims] = useState<{ w: number; h: number } | null>(null);
-  const [officeText, setOfficeText] = useState("");
+  /** Berkas yang teksnya kosong atau tak terbaca; dipakai label tombol "Copy text". */
+  const [noTextBlob, setNoTextBlob] = useState<Blob | null>(null);
   const { copied, trigger } = useCopiedFlag();
   const showLineNumbers = useShowLineNumbers();
   const kind = previewKind(file.name, file.mimeType);
@@ -419,7 +420,6 @@ function FilePreviewModal({
     setMdMode("preview");
     setZoomIndex(ZOOM_STEPS.indexOf(100));
     setImageDims(null);
-    setOfficeText("");
   }, [file.checkpointId, file.fileId, file.storagePath]);
 
   useEffect(() => {
@@ -494,6 +494,8 @@ function FilePreviewModal({
 
   const zoom = ZOOM_STEPS[zoomIndex] ?? 100;
   const isOffice = kind === "docx" || kind === "xlsx" || kind === "pptx";
+  // CSV yang terbaca digambar seperti di Excel; TSV dan berkas besar tetap tabel sederhana.
+  const nativeCsv = kind === "csv" && ready?.text !== undefined && !/\.tsv$/i.test(file.name);
 
   const downloadButton = (
     <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
@@ -542,16 +544,32 @@ function FilePreviewModal({
     );
   } else if (isOffice) {
     const appLabel = `Open in ${officeAppName(kind)}`;
+    const noText = ready !== null && ready.blob === noTextBlob;
+    // Teks diurai saat diklik: tampilan asli menggambar ke kanvas dan tidak menyediakannya.
+    const copyOfficeText = async (blob: Blob) => {
+      try {
+        const [{ officePreviewText, parseOfficePreview }, { tooBigForSimpleView }] = await Promise.all([
+          import("@/lib/office-preview"),
+          import("@/lib/office-native"),
+        ]);
+        if (await tooBigForSimpleView(kind, blob)) return setNoTextBlob(blob);
+        const text = officePreviewText(await parseOfficePreview(kind, blob));
+        if (!text) return setNoTextBlob(blob);
+        trigger(await copyText(text));
+      } catch {
+        setNoTextBlob(blob);
+      }
+    };
     actions = (
       <>
         <Button
           variant="secondary"
           size={24}
-          disabled={!ready || !officeText}
-          onClick={() => void copyText(officeText).then(trigger)}
+          disabled={!ready || noText}
+          onClick={() => ready && void copyOfficeText(ready.blob)}
         >
           {copied ? <Check className="icon-sm" aria-hidden="true" /> : <Copy className="icon-sm" aria-hidden="true" />}
-          {copied ? "Copied" : "Copy text"}
+          {copied ? "Copied" : noText ? "No text to copy" : "Copy text"}
         </Button>
         {downloadButton}
         <Button variant="secondary" size={24} disabled={!ready} onClick={handleOpenExternal}>
@@ -744,13 +762,13 @@ function FilePreviewModal({
         <MarkdownViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} source={mdMode !== "preview"} />
       )}
 
-      {ready && kind === "csv" && <ChatTablePreview text={ready.text} name={file.name} />}
+      {ready && kind === "csv" && !nativeCsv && <ChatTablePreview text={ready.text} name={file.name} />}
 
       {ready && kind === "notebook" && <ChatNotebookPreview text={ready.text} name={file.name} />}
 
       {ready && kind === "text" && <CodeViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} />}
 
-      {ready && isOffice && (
+      {ready && (isOffice || nativeCsv) && (
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
@@ -764,7 +782,8 @@ function FilePreviewModal({
             kind={kind}
             name={file.name}
             downloadAction={downloadButton}
-            onTextReady={setOfficeText}
+            onOpenApp={handleOpenExternal}
+            fallback={nativeCsv ? <ChatTablePreview text={ready.text} name={file.name} /> : undefined}
           />
         </Suspense>
       )}

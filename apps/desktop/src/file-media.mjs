@@ -7,12 +7,13 @@ const MB = 1024 * 1024;
 export const MEDIA_LIMITS = { png: 50 * MB, jpeg: 50 * MB, gif: 50 * MB, webp: 50 * MB, avif: 50 * MB, bmp: 50 * MB, pdf: 50 * MB, docx: 25 * MB, xlsx: 25 * MB, pptx: 25 * MB };
 export const MAX_ZIP_EXPANDED = 200 * MB;
 const MAX_ZIP_ENTRIES = 5000;
-// XML yang diurai renderer di utas utama, dijumlahkan per jenis: di atas ini jendela beku lebih dari ~1 detik.
-// shortcut: bagian yang diberi nama lain lolos (hanya beku, batas zip bom tetap berlaku); kalau perlu baca .rels, atau urai di worker.
+// Ukuran XML mengembang, dijumlahkan: bagian utama (lihat docs/status/fase-34-19b-tampilan-asli.md) dan seluruh XML,
+// supaya bom di header, gaya, atau tata letak tidak sampai ke pengurai. Batas per entri penampil 32 MiB.
+const ALL_XML = [32 * MB, /\.(xml|rels)$/i];
 const MAX_PARSED = {
-  docx: [2 * MB, /^word\/document\.xml$/i],
-  xlsx: [6 * MB, /^xl\/(worksheets\/[^/]+|sharedStrings)\.xml$/i],
-  pptx: [2 * MB, /^ppt\/slides\/slide\d+\.xml$/i],
+  docx: [[2 * MB, /^word\/document\.xml$/i], ALL_XML],
+  xlsx: [[20 * MB, /^xl\/(worksheets\/[^/]+|sharedStrings)\.xml$/i], ALL_XML],
+  pptx: [[2 * MB, /^ppt\/slides\/slide\d+\.xml$/i], ALL_XML],
 };
 
 const EXTENSIONS = { png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp", avif: "avif", bmp: "bmp", pdf: "pdf", docx: "docx", xlsx: "xlsx", pptx: "pptx" };
@@ -126,7 +127,7 @@ function renamedByExtra(extra, name) {
  * Daftar isi zip dibaca dari central directory, sama seperti JSZip dan fflate. Bentuk yang bisa membuat mereka membaca
  * daftar lain (data di depan, zip64, jumlah entri palsu, dua nama untuk satu entri) ditolak. Mengembalikan nama entri; melempar bila rusak.
  */
-async function checkZip(data, [parsedLimit, parsedPart]) {
+async function checkZip(data, limits) {
   const end = data.lastIndexOf("PK\x05\x06", data.length - 22, "latin1");
   if (end < 0 || (end >= 20 && at(data, end - 20, "PK\x06\x07"))) throw new Error("zip");
   const count = data.readUInt16LE(end + 10);
@@ -136,7 +137,7 @@ async function checkZip(data, [parsedLimit, parsedPart]) {
   if (count > MAX_ZIP_ENTRIES) throw new ExpandsTooMuch();
   const names = new Set();
   let total = 0;
-  let parsed = 0;
+  const parsed = limits.map(() => 0);
   let packed = 0;
   for (let index = 0; index < count; index += 1) {
     if (!at(data, offset, "PK\x01\x02")) throw new Error("zip");
@@ -163,8 +164,8 @@ async function checkZip(data, [parsedLimit, parsedPart]) {
     const actual = method === 0 ? packedSize : await inflatedSize(data.subarray(start, start + packedSize), MAX_ZIP_EXPANDED - total);
     const size = Math.max(declared, actual);
     total += size;
-    if (parsedPart.test(name)) parsed += size;
-    if (total > MAX_ZIP_EXPANDED || parsed > parsedLimit) throw new ExpandsTooMuch();
+    for (const [i, [limit, part]] of limits.entries()) if (part.test(name) && (parsed[i] += size) > limit) throw new ExpandsTooMuch();
+    if (total > MAX_ZIP_EXPANDED) throw new ExpandsTooMuch();
     offset += 46 + nameLength + data.readUInt16LE(offset + 30) + data.readUInt16LE(offset + 32);
   }
   if (offset !== end) throw new Error("zip");
@@ -173,7 +174,7 @@ async function checkZip(data, [parsedLimit, parsedPart]) {
 
 /** Zip Office bertanda tangan digital atau membawa proyek VBA (dari nama entri). Zip rusak melempar. */
 export async function hasSignatureOrMacro(data) {
-  const names = await checkZip(data, [Infinity, /(?!)/]);
+  const names = await checkZip(data, []);
   return [...names].some((name) => /^_xmlsignatures\/|(^|\/)vbaProject[^/]*\.bin$/i.test(name));
 }
 

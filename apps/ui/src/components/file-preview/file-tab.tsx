@@ -287,6 +287,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const media = data?.media;
   const bytes = data?.bytes;
   const blob = useMemo(() => (media && bytes ? new Blob([bytes], { type: MIME[media] }) : null), [media, bytes]);
+  // `.csv` digambar seperti di Excel; TSV dan berkas besar tetap tabel sederhana.
+  const csvBlob = useMemo(
+    () => (extension === "csv" && text !== null && data!.size <= MAX_TABLE_BYTES ? new Blob([text]) : null),
+    [extension, text, data],
+  );
   const office = media === "docx" || media === "xlsx" || media === "pptx" ? media : null;
   const image = !!media && !office && media !== "pdf";
   const url = object && object.blob === blob ? object.url : null;
@@ -462,6 +467,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           errorText="This file could not be previewed. It may be damaged or password protected."
           initialSheet={remembered.get(key)?.sheet}
           onSheetChange={(sheet) => remember(key, { sheet })}
+          onOpenApp={openable ? () => void openWith() : undefined}
         />
       </Suspense>
     );
@@ -473,10 +479,25 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
       </Notice>
     );
   } else if (activeMode === "table") {
-    body = (
+    const table = (
       <div className="h-full [&_[data-table-preview]]:rounded-none [&_[data-table-preview]]:border-0">
         <ChatTablePreview text={data!.size > MAX_TABLE_BYTES ? undefined : text} name={name} />
       </div>
+    );
+    // Kanvas tidak bisa dicari, jadi Find in file kembali ke tabel teks.
+    body = csvBlob && !finding ? (
+      <Suspense fallback={loading("Preparing Office preview…")}>
+        <ChatOfficePreview
+          blob={csvBlob}
+          kind="csv"
+          name={name}
+          downloadAction={external}
+          fallback={table}
+          onOpenApp={openable ? () => void openWith() : undefined}
+        />
+      </Suspense>
+    ) : (
+      table
     );
   } else {
     // Potongan diperpanjang sampai baris yang diminta.

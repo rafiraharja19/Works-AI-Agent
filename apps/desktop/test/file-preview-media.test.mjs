@@ -316,7 +316,8 @@ test("media: XML Office yang diurai di renderer dibatasi per jenis, gambar di da
     // Nama entri, jumlah entri, dan ukuran per entri: tepat di batas diterima, lebih satu byte ditolak.
     const cases = [
       ["docx", "word/document.xml", ["word/document.xml"], 2 * MB],
-      ["xlsx", "xl/workbook.xml", ["xl/worksheets/sheet1.xml", "xl/sharedStrings.xml"], 3 * MB],
+      // Excel 50 ribu baris (34.19a: lembar + teks bersama sekitar 17 MB) harus lolos.
+      ["xlsx", "xl/workbook.xml", ["xl/worksheets/sheet1.xml", "xl/sharedStrings.xml"], 10 * MB],
       ["pptx", "ppt/presentation.xml", ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"], MB],
     ];
     for (const [ext, main, parts, each] of cases) {
@@ -326,6 +327,17 @@ test("media: XML Office yang diurai di renderer dibatasi per jenis, gambar di da
       };
       assert.equal((await t.read(t.put(`pas.${ext}`, file(0)))).media, ext, ext);
       assert.deepEqual(await t.read(t.put(`lebih.${ext}`, file(1))), { ok: false, code: "expands_too_much" }, ext);
+    }
+    // Semua XML dijumlahkan juga: bom di header, gaya, atau tata letak slide tidak boleh sampai ke pengurai.
+    const rest = [
+      ["docx", "word/document.xml", "word/header1.xml"],
+      ["xlsx", "xl/workbook.xml", "xl/styles.xml"],
+      ["pptx", "ppt/presentation.xml", "ppt/slideLayouts/slideLayout1.xml"],
+    ];
+    for (const [ext, main, part] of rest) {
+      const file = (size) => office(main, { name: part, data: Buffer.alloc(size) });
+      assert.equal((await t.read(t.put(`rapat.${ext}`, file(31 * MB)))).media, ext, ext);
+      assert.deepEqual(await t.read(t.put(`bom.${ext}`, file(32 * MB))), { ok: false, code: "expands_too_much" }, ext);
     }
     const foto = office("word/document.xml", { name: "word/media/foto.png", data: Buffer.alloc(20 * MB) });
     assert.equal((await t.read(t.put("foto.docx", foto))).media, "docx");
