@@ -63,6 +63,8 @@ protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: 
 
 // Port debug dan jawaban dialog palsu hanya untuk pengembangan/uji (tidak pernah di aplikasi terpasang).
 if (!app.isPackaged && process.env.WORKS_DEBUG_PORT) app.commandLine.appendSwitch("remote-debugging-port", process.env.WORKS_DEBUG_PORT);
+// Backend cache disk Chromium bisa menahan semua permintaan puluhan detik pada profil baru (docs/status/investigasi-renderer-lambat.md).
+if (!app.isPackaged) app.commandLine.appendSwitch("disable-http-cache");
 
 const dataRoot = process.env.WORKS_DATA_DIR || join(app.getPath("appData"), "Works");
 app.setPath("userData", join(dataRoot, "desktop"));
