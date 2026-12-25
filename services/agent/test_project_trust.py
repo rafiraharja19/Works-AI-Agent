@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -295,6 +296,41 @@ class TrustRouteTests(Case):
         for path in rules.rglob("*.*"):
             path.unlink()
         self.assertEqual(self.client.get(self.url).json()["instructions"], [".claude/rules/"])
+
+    async def test_junctions_that_loop_in_the_rules_folder_do_not_hang_the_list(self) -> None:  # audit e, temuan 2
+        rules = self.work / ".claude" / "rules"
+        rules.mkdir(parents=True)
+        for name in ("a", "b"):
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(rules / name), str(rules)], check=True, capture_output=True)
+            self.addCleanup(os.rmdir, rules / name)
+
+        def listed() -> list[str]:
+            found: list[list[str]] = []
+            worker = threading.Thread(target=lambda: found.append(project_hooks.shown_instructions(str(self.work), [".claude/rules/"])),
+                                      daemon=True)
+            worker.start()
+            worker.join(30)
+            self.assertFalse(worker.is_alive(), "daftar rules tidak selesai")
+            return found[0]
+
+        (rules / "catatan.txt").write_text("x", encoding="utf-8")  # pohon tanpa ``.md``
+        self.assertEqual(listed(), [".claude/rules/"])
+        (rules / "r.md").write_text("x", encoding="utf-8")
+        self.assertEqual(listed(), [".claude/rules/r.md"])
+
+    async def test_the_rules_walk_stops_after_a_thousand_folders(self) -> None:  # audit e, temuan 2
+        rules = self.work / ".claude" / "rules"
+        rules.mkdir(parents=True)
+        for index in range(1000):
+            (rules / f"d{index:03}").mkdir()
+        for index in range(21):
+            (rules / f"z{index:02}.md").write_text("x", encoding="utf-8")
+        shown = project_hooks.shown_instructions(str(self.work), [".claude/rules/"])
+        self.assertEqual(shown[-1], ".claude/rules/ (more than 1 more file)")
+        for index in range(20):
+            (rules / f"z{index:02}.md").unlink()
+        self.assertEqual(project_hooks.shown_instructions(str(self.work), [".claude/rules/"]),
+                         [".claude/rules/z20.md", ".claude/rules/ (not every file is listed)"])
 
     async def test_status_says_changed_after_a_trusted_folder_is_edited(self) -> None:
         plant(self.work)

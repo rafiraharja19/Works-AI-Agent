@@ -24,7 +24,7 @@ MAX_BYTES = 1_000_000
 MAX_SHOWN_CHARS = 100_000  # per berkas; lebih dari ini dipotong di layar percaya, jadi tidak bisa dipercaya
 MASK = "***"
 MAX_RULES = 20  # berkas rules yang disebut satu per satu di layar percaya
-MAX_LISTED_RULES = 1000  # sesudah ini sisanya tidak dihitung lagi
+MAX_LISTED_RULES = 1000  # berkas dan folder rules yang ditelusuri; sesudah ini sisanya tidak dihitung lagi
 _COMMAND_LIKE = re.compile(r"[\s|;&<>`]|\$\(")  # spasi putih apa pun, rantai, pengalihan, substitusi
 _ALWAYS_SECRET = re.compile(r"HEADERS|COOKIE|BEARER|AUTH", re.IGNORECASE)
 _SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|PWD|AUTH|CREDENTIAL|COOKIE|BEARER|HEADERS|_PAT$", re.IGNORECASE)
@@ -183,18 +183,29 @@ def shown_instructions(cwd: str, labels: list[str]) -> list[str]:
     shown: list[str] = []
     for label in labels:
         names: list[str] = []
+        cut = False
+        walked: set[str] = set()
         if label.lower().endswith(".claude/rules/"):
             top = os.path.join(cwd, label)
-            for folder, subfolders, files in os.walk(top):
+            for visited, (folder, subfolders, files) in enumerate(os.walk(top), 1):
+                real = _canon(folder)
+                if real in walked:  # junction ke folder yang sudah ditelusuri (bisa berputar): jangan diulang
+                    subfolders.clear()
+                    files = []
+                walked.add(real)
                 subfolders.sort()
                 names += [label + os.path.relpath(os.path.join(folder, name), top).replace("\\", "/")
                           for name in sorted(files) if name.lower().endswith(".md")]
-                if len(names) > MAX_LISTED_RULES:  # junction bisa membuat pohonnya sangat besar: berhenti di sini
+                # junction bisa membuat pohonnya sangat besar: berhenti di sini
+                if len(names) > MAX_LISTED_RULES or visited >= MAX_LISTED_RULES:
+                    cut = True
                     break
         more = len(names) - MAX_RULES
         shown += [name.encode("utf-8", "backslashreplace").decode() for name in names[:MAX_RULES]] or [label]
         if more > 0:
-            shown.append(f"{label} ({'more than ' if len(names) > MAX_LISTED_RULES else ''}{min(more, MAX_LISTED_RULES - MAX_RULES)} more file{'s' if more > 1 else ''})")
+            shown.append(f"{label} ({'more than ' if cut else ''}{min(more, MAX_LISTED_RULES - MAX_RULES)} more file{'s' if more > 1 else ''})")
+        elif cut and names:  # batas folder tercapai sebelum berkasnya habis
+            shown.append(f"{label} (not every file is listed)")
     return shown
 
 
