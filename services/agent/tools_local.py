@@ -392,16 +392,21 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 
 SECRET_CARD = "secret_file_access"
 SECRET_READS = frozenset({"read_file", "view_image"})
-SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename", "run_shell": "Run a command on"}
+SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename", "run_shell": "Run a command on", "write_file": "Overwrite", "mcp_call": "Open or upload in the browser"}
 _secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
 
 
 def secret_targets(name: str, args: dict[str, Any]) -> list[str]:
-    """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama. ``run_shell`` dinilai dari teksnya di ``_prepare_shell``."""
-    if name not in SECRET_ACTIONS or name == "run_shell":
+    """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama. ``run_shell`` dinilai di ``_prepare_shell``; ``write_file`` (hanya menimpa) di ``_prepare_write``."""
+    if name not in SECRET_ACTIONS or name in ("run_shell", "mcp_call", "write_file"):
         return []
     paths = _paths_of(name, args) if name != "move_files" else [str(item.get(key) or "") for item in _moves(args) for key in ("from", "to")]
     return [path for path in paths if path and permissions_module.is_secret_path(path)]
+
+
+def secret_approved(path: str) -> bool:
+    """Apakah kartu yang sedang dijalankan mengizinkan jalur ini."""
+    return audit.normalize(path) in _secret_once.get()
 
 
 def _moves(args: dict[str, Any]) -> list[dict]:
@@ -466,7 +471,7 @@ def _secret_card(tool: str, args: dict[str, Any], paths: list[str], detail: Opti
     names = ", ".join(dict.fromkeys(os.path.basename(path) for path in paths))
     summary = f"{SECRET_ACTIONS[tool]} a file that may hold secrets: {names}"
     lines = [f"{item.get('from')} -> {item.get('to')}" for item in _moves(args)] if tool == "move_files" else paths
-    preview = "It may hold passwords, API keys or private keys. Allow only if you want Works to do this once.\n\n" + (detail or "\n".join(lines))
+    preview = "It may hold passwords, API keys or private keys.\nAllow only if you want Works to do this once.\n\n" + (detail or "\n".join(lines))
     audit_event(SECRET_CARD, "asked", summary, {"tool": tool})
     return {"__approval__": build_approval(SECRET_CARD, {"tool": tool, "args": args, "paths": paths}, summary, preview)}
 
@@ -479,11 +484,11 @@ def _run_secret(args: dict[str, Any]) -> dict[str, Any]:
     refused = _secret_refusal(name, inner)
     if refused is not None:
         return refused
-    if name not in SECRET_READS:
+    if name not in SECRET_READS and name != "mcp_call":
         return _execute_approved(name, inner)
     token = _secret_once.set(_secret_once.get() | {audit.normalize(str(path)) for path in args.get("paths") or []})
     try:
-        return dispatch_local_tool_call(name, inner)[0]
+        return _execute_approved(name, inner) if name == "mcp_call" else dispatch_local_tool_call(name, inner)[0]
     finally:
         _secret_once.reset(token)
 
@@ -720,7 +725,10 @@ def _prepare_write(args: dict) -> dict:
         return _error("exists", "The file already exists; set overwrite=true to replace it.")
     if path.is_dir():
         return _error("is_directory", "The path is a folder.")
-    return request_approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Write file {path} ({len(content)} characters)", _preview(content))
+    request = {"path": str(path), "content": content, "overwrite": overwrite}
+    if path.exists() and permissions_module.is_secret_path(path):  # menimpa rahasia selalu minta izin; berkas baru ikut izin tulis biasa
+        return _secret_card("write_file", request, [str(path)])
+    return request_approval("write_file", request, f"Write file {path} ({len(content)} characters)", _preview(content))
 
 
 MAX_SECRET_REFS = 8
@@ -1035,6 +1043,8 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         item["target"] = target
     detail = approval_card.detail_for(tool, args, preview, approval.get("diff"))
     if detail:
+        if tool == SECRET_CARD:  # kartu desktop hanya menampilkan detail: tanpa ini Read dan Overwrite tampak sama
+            detail = {**detail, "text": f"{approval['summary']}\n\n{detail['text']}"}
         item["detail"] = detail
     if approval.get("diff"):
         item["diff"] = approval["diff"]  # tampilan lama (kartu diff di UI); eksekusi menghitung ulang dari argumen

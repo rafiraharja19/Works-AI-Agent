@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import browser_control
+import mcp_manager
 import permissions
 import run_context
 import tools_execute_code
@@ -83,7 +85,10 @@ class CardCase(unittest.TestCase):
         self.assertIn("__approval__", response, response)
         self.assertNotIn("isi-rahasia", str(response))
         self.assertEqual(response["__approval__"]["tool"], "secret_file_access")
-        return response["__approval__"]
+        approval = response["__approval__"]
+        item = approval["question"]["questions"][0]
+        self.assertIn(approval["summary"], item["detail"]["text"])  # kartu desktop hanya menampilkan detail: aksinya harus ada di sana
+        return approval
 
 
 class ReadCardTests(CardCase):
@@ -277,6 +282,102 @@ class NoOwnerTests(CardCase):
             bot_policy, "check_tool_dispatch", side_effect=lambda name, args, p: {"error": "bot_policy_denied"} if name == "read_file" else None
         ):
             self.assertEqual(self.ask("read_file", {"path": str(self.env)})["error"], "bot_policy_denied")
+
+
+class OverwriteCardTests(CardCase):
+    """Keputusan pemilik 2026-12-25: menimpa berkas rahasia selalu minta izin."""
+
+    def overwrite(self, path=None):
+        return {"path": str(path or self.env), "content": "BARU=1", "overwrite": True}
+
+    def test_every_mode_asks_once_and_only_approval_writes(self):
+        for mode in ("manual", "auto", "full_access"):
+            with self.subTest(mode=mode):
+                work_mode.set_mode(self.cid, mode)
+                self.env.write_text(SECRET_TEXT, encoding="utf-8")
+                card = self.card("write_file", self.overwrite())
+                self.assertIn(".env", card["summary"])
+                self.assertEqual([o["id"] for o in card["question"]["questions"][0]["options"]], ["approve", "deny"])
+                self.assertEqual(self.env.read_text(encoding="utf-8"), SECRET_TEXT)
+                self.assertEqual(tl.run_approval(card, False)["error"], "denied_by_user")
+                self.assertEqual(self.env.read_text(encoding="utf-8"), SECRET_TEXT)
+                self.assertNotIn("error", tl.run_approval(card, True, remember_for_session=True))
+                self.assertEqual(self.env.read_text(encoding="utf-8"), "BARU=1")
+                self.card("write_file", self.overwrite())
+
+    def test_without_the_owner_nothing_is_written(self):
+        for fields in ({"channel": "scheduler"}, {"channel": "webhook"}, {"channel": "email"}, {"subagent": True}, {"envelope": object()}):
+            with self.subTest(fields=str(fields)):
+                self.enter(**fields)
+                self.assertEqual(self.ask("write_file", self.overwrite())["error"], "secret_file_needs_owner")
+        self.assertEqual(self.env.read_text(encoding="utf-8"), SECRET_TEXT)
+
+    def test_new_secret_file_and_plain_overwrite_keep_the_normal_rules(self):
+        response = self.ask("write_file", self.overwrite(self.work / ".env.example"))
+        self.assertEqual(response["__approval__"]["tool"], "write_file")
+        notes = self.work / "notes.txt"
+        notes.write_text("lama", encoding="utf-8")
+        self.assertEqual(self.ask("write_file", self.overwrite(notes))["__approval__"]["tool"], "write_file")
+
+    def test_without_the_overwrite_flag_no_card_is_needed(self):
+        self.assertEqual(self.ask("write_file", {"path": str(self.env), "content": "BARU=1"})["error"], "exists")
+
+
+class BrowserTests(CardCase):
+    """Browser Works bisa mengirim berkas keluar (unggah, jatuhkan) dan membaca isinya (alamat ``file:``)."""
+
+    def setUp(self):
+        super().setUp()
+        settings = {**browser_control.get_settings(), "enabled": True, "mode": "works"}
+        self.page = {"content": "Page URL: about:blank"}
+        for target, name, extra in (
+            (browser_control, "get_settings", {"return_value": settings}),
+            (browser_control, "admit", {"return_value": None}),
+            (mcp_manager.manager, "classify", {"side_effect": lambda name: {"server": browser_control.SERVER_ID, "tool": name, "auto": False, "transport": "stdio"}}),
+            (mcp_manager.manager, "call", {"side_effect": lambda *a, **k: dict(self.page)}),
+        ):
+            patcher = mock.patch.object(target, name, **extra)
+            setattr(self, name, patcher.start())
+            self.addCleanup(patcher.stop)
+
+    def browser(self, tool, args):
+        return mcp_manager.dispatch_mcp_tool_call(tool, args)[0]
+
+    def calls(self):
+        return (("browser_file_upload", {"paths": [str(self.work / "notes.txt"), str(self.env)]}),
+                ("browser_drop", {"target": "e1", "paths": [str(self.env)]}),
+                ("browser_navigate", {"url": self.env.as_uri()}),
+                ("browser_navigate", {"url": "view-source:" + self.env.as_uri().replace(".env", "%2Eenv")}),
+                ("browser_tabs", {"action": "new", "url": self.env.as_uri()}))
+
+    def test_sending_or_opening_a_secret_file_asks_in_every_mode(self):
+        for mode in ("manual", "auto", "full_access"):
+            work_mode.set_mode(self.cid, mode)
+            for tool, args in self.calls():
+                with self.subTest(mode=mode, tool=tool, args=args):
+                    response = self.browser(tool, args)
+                    self.assertEqual(response.get("__approval__", {}).get("tool"), "secret_file_access", response)
+                    self.assertIn(".env", response["__approval__"]["summary"])
+        self.call.assert_not_called()
+
+    def test_without_the_owner_nothing_is_sent(self):
+        self.enter(channel="scheduler")
+        for tool, args in self.calls():
+            with self.subTest(tool=tool, args=args):
+                self.assertEqual(self.browser(tool, args)["error"], "secret_file_needs_owner")
+        self.call.assert_not_called()
+
+    def test_approval_shows_the_page_once_and_the_next_look_is_refused(self):
+        card = self.browser("browser_navigate", {"url": self.env.as_uri()})["__approval__"]
+        self.page = {"content": f"Page URL: {self.env.as_uri()}\n{SECRET_TEXT}"}
+        self.assertIn(SECRET_TEXT, str(tl.run_approval(card, True)))
+        again = self.browser("browser_snapshot", {})
+        self.assertEqual(again.get("error"), "secret_file", again)
+        self.assertNotIn("isi-rahasia", str(again))
+
+    def test_plain_upload_keeps_the_browser_card(self):
+        response = self.browser("browser_file_upload", {"paths": [str(self.work / "notes.txt")]})
+        self.assertEqual(response["__approval__"]["tool"], "mcp_call")
 
 
 if __name__ == "__main__":
