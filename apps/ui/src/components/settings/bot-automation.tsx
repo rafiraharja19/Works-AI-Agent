@@ -37,6 +37,8 @@ const STALE_RANGE_ERROR = "Enter a whole number of hours from 1 to 720.";
 /** Batas backend: sesudah sebanyak ini gagal beruntun, saklar dimatikan server. */
 const FAILURE_LIMIT = 10;
 
+/** Pekerjaan latar tidak memakai model Bot; sebut model yang benar-benar dipakai. */
+const withModel = (text: string, model?: string) => (model ? `${text} Runs on the light model, ${model}.` : text);
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function when(iso: string): string {
@@ -118,7 +120,7 @@ function LookAroundCard({ bot, remote, locked }: CardProps) {
           <Badge>{enabled ? "On" : "Off"}</Badge>
         </Row>
       ) : (
-        <PaneSwitch label="Suggest next steps" description="Read-only. Each look uses your model budget." checked={enabled} disabled={disabled} onCheckedChange={(value) => void patch({ look_around_cfg: { enabled: value } })} />
+        <PaneSwitch label="Suggest next steps" description={withModel("Read-only. Each look uses your model budget.", bot.background_model)} checked={enabled} disabled={disabled} onCheckedChange={(value) => void patch({ look_around_cfg: { enabled: value } })} />
       )}
 
       {!enabled ? (
@@ -255,7 +257,7 @@ function UpkeepCard({ bot, remote, locked }: CardProps) {
         </Row>
       ) : (
         <>
-          <PaneSwitch label="Tidy memory" description="Merges repeats and archives old lines." checked={enabled} disabled={disabled} onCheckedChange={(value) => void patch({ upkeep_cfg: { enabled: value } })} />
+          <PaneSwitch label="Tidy memory" description={withModel("Merges repeats and archives old lines.", bot.background_model)} checked={enabled} disabled={disabled} onCheckedChange={(value) => void patch({ upkeep_cfg: { enabled: value } })} />
           <Row label="Schedule" description="Uses this computer’s clock.">
             <Select
               aria-label="Upkeep schedule"
