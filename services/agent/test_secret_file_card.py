@@ -205,7 +205,7 @@ class NoOwnerTests(CardCase):
         self.assertNotIn("isi-rahasia", str(response))
 
     def test_channels_and_runs_without_the_owner(self):
-        for fields in ({"channel": "scheduler"}, {"channel": "webhook"}, {"channel": "email"}, {"subagent": True}, {"envelope": object()}):
+        for fields in ({"channel": "scheduler"}, {"channel": "webhook"}, {"channel": "email"}, {"channel": "slack"}, {"subagent": True}, {"envelope": object()}):
             with self.subTest(**{k: str(v) for k, v in fields.items()}):
                 self.enter(**fields)
                 self.refused()
@@ -213,6 +213,41 @@ class NoOwnerTests(CardCase):
     def test_conversation_opened_by_someone_else(self):
         db.execute("UPDATE conversations SET origin_channel = 'email' WHERE id = ?", (self.cid,))
         self.refused()
+
+    def actions(self):
+        return (("edit", {"path": str(self.env), "old_text": "TOKEN", "new_text": "KEY"}),
+                ("move_files", {"moves": [{"from": str(self.env), "to": str(self.work / "notes.txt")}]}),
+                ("run_shell", {"command": "type .env", "cwd": str(self.work)}))
+
+    def test_writes_and_commands_without_the_owner(self):
+        for fields in ({"channel": "scheduler"}, {"subagent": True}, {"envelope": object()}):
+            self.enter(**fields)
+            for name, args in self.actions():
+                with self.subTest(tool=name, fields=str(fields)):
+                    self.assertEqual(self.ask(name, args)["error"], "secret_file_needs_owner")
+
+    def test_background_task_of_the_owner_gets_a_card(self):
+        db.insert("background_runs", {"kind": "bg", "title": "t", "instruction": "t", "status": "running", "task_id": "t1"})
+        self.enter(channel="desktop")
+        self.card("read_file", {"path": str(self.env)})
+
+    def test_plan_mode_refuses_changes_even_after_the_card(self):
+        cards = [self.card(name, args) for name, args in self.actions()]
+        work_mode.set_mode(self.cid, "plan")
+        for (name, args), card in zip(self.actions(), cards):
+            with self.subTest(tool=name):
+                self.assertNotIn("__approval__", self.ask(name, args))
+                self.assertIn("error", tl.run_approval(card, True))
+        self.assertEqual(self.env.read_text(encoding="utf-8"), SECRET_TEXT)
+
+    def test_read_only_folder_gets_no_change_card(self):
+        audit.add_folder(str(self.work), "read")
+        response = self.ask("edit", {"path": str(self.env), "old_text": "TOKEN", "new_text": "KEY"})
+        self.assertEqual(response.get("error"), "permission_denied", response)
+
+    def test_blocklist_wins_over_the_card(self):
+        response = self.ask("run_shell", {"command": "type .env && format C:", "cwd": str(self.work)})
+        self.assertEqual(response.get("error"), "blocked_by_policy", response)
 
     def test_view_only_device(self):
         with mock.patch.object(remote, "sent_by_view_only", return_value=True):

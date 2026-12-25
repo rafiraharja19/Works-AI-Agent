@@ -350,7 +350,7 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         secrets = secret_targets(name, args)
         if any(audit.normalize(path) not in _secret_once.get() for path in secrets):
             for path in secrets:  # folder, jalur terlindung, dan lingkup Bot menang sebelum ada kartu
-                resolve_path(path, "read")
+                resolve_path(path, "read" if name in SECRET_READS else "readwrite")
             return _secret_card(name, args, secrets), None
         if name == "list_dir":
             return _list_dir(args), None
