@@ -11,16 +11,28 @@ import { closeWorkspaceTab, getWorkspaceLayout, openWorkspaceTab } from "@/lib/w
 import { FileTab } from "./file-tab";
 import { remembered } from "./remembered";
 
+type Events = { onChange(): void; onReady(): void; onFail(): void; onSave(): void };
 const editor = vi.hoisted(() => ({
-  events: null as null | { onChange(): void; onFail(): void; onSave(): void },
+  events: null as null | Events,
   saved: new Uint8Array([9, 9, 9]),
   destroyed: 0,
+  /** Editor yang sudah dibuang, dikenali dari `events`-nya. */
+  gone: new Set<Events>(),
+  /** `true`: editor berikutnya tidak pernah siap sampai tes memanggil `onReady`. */
+  hold: false,
 }));
 vi.mock("@/components/file-preview/docx-edit-host", () => ({
   mountEditor: (host: HTMLElement, _name: string, _bytes: Uint8Array, events: NonNullable<typeof editor.events>) => {
     host.textContent = "editor";
     editor.events = events;
-    return { save: async () => editor.saved.slice().buffer, destroy: () => void editor.destroyed++ };
+    if (!editor.hold) queueMicrotask(() => events.onReady());
+    return {
+      save: async () => editor.saved.slice().buffer,
+      destroy: () => {
+        editor.destroyed++;
+        editor.gone.add(events);
+      },
+    };
   },
 }));
 vi.mock("@/components/office-native-view", () => ({ default: () => <div>preview</div>, OfficeNativeView: () => <div>preview</div> }));
@@ -45,6 +57,8 @@ beforeEach(() => {
   mtimeMs = 1;
   editor.events = null;
   editor.destroyed = 0;
+  editor.gone.clear();
+  editor.hold = false;
   files = {
     read: vi.fn(async () => ({ ok: true, path: PATH, size: disk.length, mtimeMs, binary: true, content: null, media: "docx", bytes: disk })),
     watch: vi.fn().mockResolvedValue({ ok: true, id: 7 }),
@@ -203,6 +217,104 @@ describe("mode edit Word", () => {
     await waitFor(() => expect(has()).toBe(false));
     expect(files.save).toHaveBeenCalled();
     expect(editor.destroyed).toBe(1);
+  });
+});
+
+const read = (bytes: Uint8Array, mtime: number) => ({ ok: true, path: PATH, size: bytes.length, mtimeMs: mtime, binary: true, content: null, media: "docx", bytes });
+const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 50)));
+/** Aplikasi lain menulis berkas: pengawas membaca isi baru. */
+async function changeOnDisk(bytes: Uint8Array<ArrayBuffer>) {
+  disk = bytes;
+  mtimeMs++;
+  await act(async () => changed(7));
+}
+
+describe("muat ulang tidak menghilangkan ketikan", () => {
+  it("byte lama yang tiba sesudah simpan tidak memuat ulang editor atau melapor bentrok", async () => {
+    files.save!.mockImplementation(async () => {
+      disk = editor.saved.slice();
+      return { ok: true, hash: sha(editor.saved) };
+    });
+    await startEditing();
+    const first = editor.events!;
+    type();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(unsavedCount()).toBe(0));
+
+    files.read!.mockResolvedValueOnce(read(original.slice(), 2));
+    await act(async () => changed(7));
+    await settle();
+    expect(editor.gone.has(first)).toBe(false);
+    expect(editor.events).toBe(first);
+
+    type();
+    files.read!.mockResolvedValueOnce(read(original.slice(), 3));
+    await act(async () => changed(7));
+    await settle();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(unsavedCount()).toBe(1);
+  });
+
+  it("mengetik selagi isi baru diambil: editor lama tetap, lalu spanduk bentrok", async () => {
+    await startEditing();
+    const first = editor.events!;
+    const newer = docx("<w:p/><w:p/>");
+    let answer!: (value: unknown) => void;
+    files.edit!.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    await changeOnDisk(newer);
+    await waitFor(() => expect(files.edit).toHaveBeenCalledTimes(2));
+    expect(editor.gone.has(first)).toBe(false);
+
+    act(() => first.onChange());
+    await act(async () => answer({ ok: true, id: "g2", path: PATH, hash: sha(newer), data: newer }));
+    await settle();
+    expect(editor.gone.has(first)).toBe(false);
+    expect(unsavedCount()).toBe(1);
+    expect(screen.getByRole("button", { name: "Overwrite" })).toBeTruthy();
+  });
+
+  it("mengetik selagi editor baru belum siap: editor baru dibuang, suntingan tetap", async () => {
+    await startEditing();
+    const first = editor.events!;
+    editor.hold = true;
+    await changeOnDisk(docx("<w:p/><w:p/>"));
+    await waitFor(() => expect(editor.events).not.toBe(first));
+    const next = editor.events!;
+    expect(editor.gone.has(first)).toBe(false);
+
+    act(() => first.onChange());
+    act(() => next.onReady());
+    await settle();
+    expect(editor.gone.has(next)).toBe(true);
+    expect(editor.gone.has(first)).toBe(false);
+    expect(unsavedCount()).toBe(1);
+    expect(screen.getByRole("button", { name: "Overwrite" })).toBeTruthy();
+  });
+
+  it("Save changes saat simpan masih berjalan: menunggu, menyimpan ketikan terakhir, lalu menutup tab", async () => {
+    let finish!: (value: unknown) => void;
+    files.save!.mockImplementationOnce(() => new Promise((done) => (finish = done)));
+    act(() => void openWorkspaceTab({ kind: "file-preview", title: "Plan.docx", filePath: PATH }));
+    const groupId = getWorkspaceLayout().activeGroupId;
+    const opened = getWorkspaceLayout().groups[groupId]!.tabs.find((item) => item.filePath === PATH)!;
+    render(
+      <>
+        <FileTab tab={opened} />
+        <UnsavedDialog />
+      </>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(editor.events).not.toBeNull());
+    const has = () => getWorkspaceLayout().groups[groupId]?.tabs.some((item) => item.id === opened.id) ?? false;
+    type();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(files.save).toHaveBeenCalledTimes(1));
+    type();
+    act(() => void closeWorkspaceTab(groupId, opened.id));
+    fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
+    await act(async () => finish({ ok: true, hash: "h1" }));
+    await waitFor(() => expect(has()).toBe(false));
+    expect(files.save).toHaveBeenCalledTimes(2);
   });
 });
 

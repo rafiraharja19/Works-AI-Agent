@@ -2,7 +2,7 @@
 // dan pindah halaman melepas FileTab, sedangkan suntingan yang belum disimpan harus bertahan.
 import { unzipSync } from "fflate";
 import { useSyncExternalStore } from "react";
-import type { DesktopFileWrites, FileWriteRefusal } from "@/lib/api";
+import type { DesktopFiles, DesktopFileWrites, FileWriteRefusal } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { setCloseGuard } from "@/lib/workspace/store";
 
@@ -21,7 +21,21 @@ export type EditState = EditSession | { refused: FileWriteRefusal | "failed" } |
 export type PendingClose = { tabId: string; name: string; proceed: () => void } | null;
 
 type Editor = { save(): Promise<ArrayBuffer | null>; destroy(): void };
-type Internal = { id: string; path: string; conversationId: string | null; hash: string; revision: number; editor: Editor | null };
+/** Editor di elemennya sendiri, supaya isi baru bisa disiapkan selagi yang lama masih dipakai. */
+type Layer = { editor: Editor; element: HTMLDivElement };
+type Internal = {
+  id: string;
+  path: string;
+  conversationId: string | null;
+  hash: string;
+  revision: number;
+  current: Layer | null;
+  /** Isi baru yang belum siap. */
+  next: Layer | null;
+  /** Muat ulang terakhir; yang lebih lama diabaikan. */
+  turn: number;
+  writing: Promise<boolean> | null;
+};
 
 const states = new Map<string, Exclude<EditState, null>>();
 const internals = new Map<string, Internal>();
@@ -33,7 +47,7 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 };
-const writes = () => window.works?.desktop?.files as DesktopFileWrites | undefined;
+const writes = () => window.works?.desktop?.files as (DesktopFiles & DesktopFileWrites) | undefined;
 
 export const useEditState = (tabId: string): EditState => useSyncExternalStore(subscribe, () => states.get(tabId) ?? null);
 export const usePendingClose = () => useSyncExternalStore(subscribe, () => pending);
@@ -74,9 +88,53 @@ export function hiddenInEditor(bytes: Uint8Array): string | null {
   return list[0]!.toUpperCase() + list.slice(1);
 }
 
+function drop(layer: Layer | null) {
+  layer?.editor.destroy();
+  layer?.element.remove();
+}
+
 function destroy(tabId: string) {
-  internals.get(tabId)?.editor?.destroy();
+  const internal = internals.get(tabId);
+  if (!internal) return;
+  drop(internal.current);
+  drop(internal.next);
   internals.delete(tabId);
+}
+
+const isDirty = (tabId: string) => {
+  const state = states.get(tabId);
+  return Boolean(state && "dirty" in state && state.dirty);
+};
+
+const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+type Mount = typeof import("@/components/file-preview/docx-edit-host").mountEditor;
+
+function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name: string, data: Uint8Array, events: { ready(layer: Layer): void; fail(layer: Layer): void }): Layer {
+  const element = document.createElement("div");
+  element.className = "h-full w-full";
+  const alive = () => internals.get(tabId) === internal;
+  const layer: Layer = {
+    element,
+    editor: mountEditor(element, name, data, {
+      onChange: () => {
+        if (!alive() || internal.current !== layer) return;
+        internal.revision++;
+        patch(tabId, { dirty: true });
+      },
+      onReady: () => alive() && events.ready(layer),
+      onFail: () => alive() && events.fail(layer),
+      onSave: () => void saveEdit(tabId),
+    }),
+  };
+  return layer;
+}
+
+function refuse(tabId: string) {
+  destroy(tabId);
+  states.set(tabId, { refused: "failed" });
+  emit();
 }
 
 export function discardEdit(tabId: string) {
@@ -101,32 +159,19 @@ export async function startEdit(tabId: string, path: string, conversationId: str
     const { mountEditor } = await import("@/components/file-preview/docx-edit-host");
     destroy(tabId);
     const host = document.createElement("div");
-    host.className = "h-full w-full";
+    host.className = "relative h-full w-full";
     host.addEventListener("keydown", (event) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
       event.preventDefault();
       event.stopPropagation();
       void saveEdit(tabId);
     });
-    const internal: Internal = { id: answer.id, path: answer.path, conversationId, hash: answer.hash, revision: 0, editor: null };
+    const internal: Internal = { id: answer.id, path: answer.path, conversationId, hash: answer.hash, revision: 0, current: null, next: null, turn: 0, writing: null };
     internals.set(tabId, internal);
     const name = answer.path.split(/[\\/]/).pop()!;
     states.set(tabId, { host, name, hidden: hiddenInEditor(answer.data), dirty: false, saving: false, problem: null });
-    const current = () => internals.get(tabId) === internal;
-    internal.editor = mountEditor(host, name, answer.data, {
-      onChange: () => {
-        if (!current()) return;
-        internal.revision++;
-        patch(tabId, { dirty: true });
-      },
-      onFail: () => {
-        if (!current()) return;
-        destroy(tabId);
-        states.set(tabId, { refused: "failed" });
-        emit();
-      },
-      onSave: () => void saveEdit(tabId),
-    });
+    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: () => refuse(tabId) });
+    host.append(internal.current.element);
     emit();
   } catch {
     discardEdit(tabId);
@@ -138,29 +183,36 @@ export async function startEdit(tabId: string, path: string, conversationId: str
 }
 
 /** Tulis lewat `send`; suntingan tetap ada bila ditolak. `resolves`: berhasil berarti masalah lama selesai. */
-async function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Promise<FileWriteRefusal | null>, resolves = true) {
+function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Promise<FileWriteRefusal | null>, resolves = true): Promise<boolean> {
   const internal = internals.get(tabId);
-  const state = states.get(tabId);
-  if (!internal?.editor || !state || "refused" in state || state.saving) return false;
-  patch(tabId, { saving: true });
-  let code: FileWriteRefusal | null = "write_failed";
-  try {
-    const buffer = await internal.editor.save();
-    if (buffer) code = await send(internal, new Uint8Array(buffer));
-  } catch {
-    // tetap "write_failed"
-  }
-  if (internals.get(tabId) !== internal) return false;
-  patch(tabId, { saving: false, ...(code === "canceled" || (code === null && !resolves) ? {} : { problem: code }) });
-  return code === null;
+  const editor = internal?.current?.editor;
+  if (!internal || !editor || internal.writing) return Promise.resolve(false);
+  const run = async () => {
+    patch(tabId, { saving: true });
+    let code: FileWriteRefusal | null = "write_failed";
+    try {
+      const buffer = await editor.save();
+      if (buffer) code = await send(internal, new Uint8Array(buffer));
+    } catch {
+      // tetap "write_failed"
+    }
+    if (internals.get(tabId) !== internal) return false;
+    patch(tabId, { saving: false, ...(code === "canceled" || (code === null && !resolves) ? {} : { problem: code }) });
+    return code === null;
+  };
+  internal.writing = run().finally(() => (internal.writing = null));
+  return internal.writing;
 }
 
 /** `true` = tidak ada lagi yang belum disimpan. */
 export async function saveEdit(tabId: string, overwrite = false): Promise<boolean> {
+  // Simpan yang sedang berjalan ditunggu dulu: ia belum tentu membawa ketikan terakhir.
+  let busy: Promise<boolean> | null | undefined;
+  while ((busy = internals.get(tabId)?.writing)) await busy;
   const state = states.get(tabId);
   if (!state || "refused" in state) return false;
   if (!state.dirty && !overwrite) return true;
-  return write(tabId, async (internal, data) => {
+  const written = await write(tabId, async (internal, data) => {
     const revision = internal.revision;
     const answer = await writes()!.save(internal.id, data, internal.hash, overwrite ? { overwrite } : undefined);
     if (!answer.ok) return answer.code;
@@ -168,6 +220,7 @@ export async function saveEdit(tabId: string, overwrite = false): Promise<boolea
     if (internal.revision === revision) patch(tabId, { dirty: false });
     return null;
   });
+  return written && !isDirty(tabId);
 }
 
 export function saveEditCopy(tabId: string) {
@@ -191,12 +244,63 @@ export function reloadEdit(tabId: string) {
 export async function diskContent(tabId: string, bytes: Uint8Array<ArrayBuffer>) {
   const internal = internals.get(tabId);
   if (!internal) return;
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const hash = await sha256(bytes);
+  if (internals.get(tabId) !== internal || internal.writing || hash === internal.hash) return;
+  await refresh(tabId, internal);
+}
+
+/**
+ * Editor lama hidup sampai isi baru siap, dan hanya diganti bila tidak ada ketikan sejak keputusan memuat ulang.
+ * Byte dari FileTab bisa hasil baca yang mulai sebelum simpan selesai, jadi disk dibaca lagi dulu.
+ */
+async function refresh(tabId: string, internal: Internal) {
+  const files = writes()!;
+  const turn = ++internal.turn;
+  const revision = internal.revision;
+  drop(internal.next);
+  internal.next = null;
+  const latest = () => internals.get(tabId) === internal && internal.turn === turn;
+  const edited = () => isDirty(tabId) || internal.revision !== revision;
+  const conflict = () => patch(tabId, { problem: "changed" });
+
+  const disk = await files.read(internal.path, internal.conversationId).catch(() => null);
+  if (!disk?.ok || !disk.bytes) return;
+  const diskHash = await sha256(disk.bytes);
+  if (!latest() || diskHash === internal.hash) return;
+  if (edited()) return conflict();
+
+  const answer = await files.edit(internal.path, internal.conversationId).catch(() => null);
+  if (!latest()) return;
+  if (!answer?.ok || edited()) return conflict();
+  const { mountEditor } = await import("@/components/file-preview/docx-edit-host");
   const state = states.get(tabId);
-  if (internals.get(tabId) !== internal || !state || "refused" in state || state.saving || hash === internal.hash) return;
-  if (state.dirty) patch(tabId, { problem: "changed" });
-  else reloadEdit(tabId);
+  if (!latest() || !state || "refused" in state) return;
+  internal.next = mountLayer(mountEditor, tabId, internal, state.name, answer.data, {
+    ready: (layer) => {
+      if (internal.next !== layer) return;
+      internal.next = null;
+      if (edited()) {
+        drop(layer);
+        return conflict();
+      }
+      drop(internal.current);
+      internal.current = layer;
+      internal.id = answer.id;
+      internal.hash = answer.hash;
+      layer.element.className = "h-full w-full";
+      patch(tabId, { hidden: hiddenInEditor(answer.data), problem: null });
+    },
+    fail: (layer) => {
+      if (internal.current !== layer && internal.next !== layer) return;
+      if (!edited()) return refuse(tabId);
+      drop(layer);
+      internal.next = null;
+      conflict();
+    },
+  });
+  // Tak terlihat tetapi tetap berukuran, supaya editor bisa menata halamannya.
+  internal.next.element.className = "invisible absolute inset-0";
+  state.host.append(internal.next.element);
 }
 
 /** Tutup mode edit; dengan suntingan, `proceed` menunggu jawaban dialog. */
@@ -218,7 +322,7 @@ export async function answerClose(choice: "save" | "discard" | "cancel") {
   emit();
   if (choice === "cancel") return;
   if (choice === "save" && !(await saveEdit(asked.tabId))) {
-    notify.error(`Could not save ${asked.name}. The tab stays open with your changes.`);
+    notify.error(`Not all changes to ${asked.name} were saved. The tab stays open.`);
     return;
   }
   discardEdit(asked.tabId);
