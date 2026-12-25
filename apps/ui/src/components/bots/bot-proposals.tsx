@@ -237,7 +237,7 @@ function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
       <p className="mt-2 text-caption text-muted-foreground">
         {proposal.work_mode
           ? `Uses the team's folders and tools. Permission mode: ${formatWorkModeLabel(proposal.work_mode)}, not Full access.`
-          : "Uses the team's permissions, folders, and tools. Never Full access."}
+          : "Uses the team's permissions, folders, and tools."}
       </p>
       {error && pending ? <p role="alert" className="mt-2 text-footnote text-destructive-text">{error}</p> : null}
       {pending ? (

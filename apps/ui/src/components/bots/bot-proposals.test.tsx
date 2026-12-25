@@ -101,7 +101,7 @@ describe("BotProposalCard for a new bot", () => {
     for (const text of ["Thumbnail Designer", "Video Creation", "Makes 3 thumbnail options per episode. <img src=x>", "design", "Always offer three options."]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    expect(screen.getByText("Uses the team's permissions, folders, and tools. Never Full access.")).toBeTruthy();
+    expect(screen.getByText("Uses the team's permissions, folders, and tools.")).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
     expect(calls.filter((call) => call.key.startsWith("POST"))).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Create bot" }));
