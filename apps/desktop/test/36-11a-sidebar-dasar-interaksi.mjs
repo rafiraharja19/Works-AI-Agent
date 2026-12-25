@@ -351,8 +351,8 @@ def row(cells):
         x += width + 16
     return strip
 def pair(size, theme):
-    return [("Before " + size + " " + theme[1], "sebelum-" + size + "-" + theme[0]), ("After", "sesudah-" + size + "-" + theme[0])]
-themes = [("terang", "light"), ("gelap", "dark")]
+    return [("Sebelum " + size + " " + theme, "sebelum-" + size + "-" + theme), ("Sesudah", "sesudah-" + size + "-" + theme)]
+themes = ["terang", "gelap"]
 rows = [row([c for t in themes for c in pair("1280", t)]), row([c for t in themes for c in pair("720", t)]), row([c for t in themes for c in pair("1280-rail", t)])]
 width = max(r.width for r in rows)
 canvas = Image.new("RGB", (width, sum(r.height for r in rows)), (128, 128, 128))
@@ -360,16 +360,20 @@ y = 0
 for r in rows:
     canvas.paste(r, (0, y))
     y += r.height
-more = [Image.open(raw + "/more-" + t + ".png").convert("RGB").crop((0, 380, 520, 800)) for t, _ in themes]
+more = [Image.open(raw + "/more-" + t + ".png").convert("RGB").crop((0, 380, 520, 800)) for t in themes]
 final = Image.new("RGB", (max(canvas.width, 16 + sum(m.width + 16 for m in more)), canvas.height + more[0].height + 40), (128, 128, 128))
 final.paste(canvas, (0, 0))
 draw = ImageDraw.Draw(final)
-draw.text((16, canvas.height + 8), "New: More button when items are hidden (light, dark)", fill=(0, 0, 0), font=font)
+draw.text((16, canvas.height + 8), "Baru: tombol More saat ada item yang disembunyikan (terang, gelap)", fill=(0, 0, 0), font=font)
 for i, m in enumerate(more):
     final.paste(m, (16 + i * (m.width + 16), canvas.height + 32))
 if final.width > 1600:
     final = final.resize((1600, round(final.height * 1600 / final.width)), Image.LANCZOS)
-final.save(out, optimize=True)
+titled = Image.new("RGB", (final.width, final.height + 36), (128, 128, 128))
+titled.paste(final, (0, 36))
+ImageDraw.Draw(titled).text((16, 8), "36.11a: sidebar bawaan sebelum dan sesudah daftar item", fill=(0, 0, 0), font=font)
+titled.save(out, optimize=True)
+final = titled
 print(final.size)
 `;
     const out = resolve(process.argv[4]);
