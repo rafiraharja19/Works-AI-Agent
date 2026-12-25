@@ -850,13 +850,56 @@ test("protokol aplikasi eksternal (34.17a): dialog konfirmasi dulu, lalu openExt
   assert.equal(opened.includes("mailto:a@b.c"), false);
 });
 
+test("36.10b: processList membuang PID <= 0 dan menandai tab sibuk (agen, memuat, bersuara)", () => {
+  const { tabs, owner } = setup();
+  let pid = 0;
+  FakeContents.prototype.getOSProcessId = () => pid;
+  try {
+    tabs.open(owner.event(), { tabId: "t1", url: "https://example.com/", bounds: BOUNDS });
+    assert.deepEqual(tabs.processList(), []); // renderer mati: PID 0
+    pid = 7;
+    const wc = created[0].webContents;
+    wc.isLoading = () => false;
+    assert.equal(tabs.processList()[0].busy, false);
+    wc.isCurrentlyAudible = () => true;
+    assert.equal(tabs.processList()[0].busy, true);
+    wc.isCurrentlyAudible = () => false;
+    wc.isLoading = () => true;
+    assert.equal(tabs.processList()[0].busy, true);
+  } finally {
+    delete FakeContents.prototype.getOSProcessId;
+  }
+});
+
+test("36.10b: stopProcess mematikan renderer tab yang hidup; id asing atau PID <= 0 ditolak", () => {
+  const killed = [];
+  let dead = false;
+  const { tabs, owner } = setup({ killProcess: (target) => { if (dead) throw new Error("ESRCH"); killed.push(target); } });
+  let pid = 9;
+  FakeContents.prototype.getOSProcessId = () => pid;
+  try {
+    tabs.open(owner.event(), { tabId: "t1", url: "https://example.com/", bounds: BOUNDS });
+    assert.equal(tabs.stopProcess("asing"), false);
+    assert.equal(tabs.stopProcess("t1"), true);
+    assert.deepEqual(killed, [9]);
+    pid = 0;
+    assert.equal(tabs.stopProcess("t1"), false); // PID 0 di Windows = seluruh grup proses
+    assert.deepEqual(killed, [9]);
+    pid = 9;
+    dead = true;
+    assert.equal(tabs.stopProcess("t1"), false); // sudah mati sendiri
+  } finally {
+    delete FakeContents.prototype.getOSProcessId;
+  }
+});
+
 test("36.10a: processList memberi id tab dan PID renderer-nya", () => {
   const { tabs, owner } = setup();
   assert.deepEqual(tabs.processList(), []);
   FakeContents.prototype.getOSProcessId = () => 4321;
   try {
     tabs.open(owner.event(), { tabId: "t1", url: "https://example.com/", bounds: BOUNDS });
-    assert.deepEqual(tabs.processList(), [{ id: "t1", pid: 4321 }]);
+    assert.deepEqual(tabs.processList(), [{ id: "t1", pid: 4321, busy: false }]);
   } finally {
     delete FakeContents.prototype.getOSProcessId;
   }

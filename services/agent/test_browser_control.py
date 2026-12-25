@@ -241,7 +241,8 @@ class ProcessTests(BrowserCase):
             first = bc.port()
             self.assertNotEqual(first, bc.DEFAULT_PORT)
             self.assertIn(f"--remote-debugging-port={first}", popen.call_args.args[0])
-            bc.stop()
+            with mock.patch.object(bc.executor_module, "_kill_tree"):  # pid tiruan: jangan jalankan taskkill
+                bc.stop()
             self.assertEqual(bc.port(), bc.DEFAULT_PORT)
 
     def test_the_owner_can_pin_the_port_with_the_environment(self):

@@ -70,7 +70,7 @@ export function summarizeAxTree(nodes, { maxNodes = MAX_SNAPSHOT_NODES } = {}) {
  * @param {{ createFromBuffer(buffer: Buffer): any }} deps.nativeImage  Electron `nativeImage` (decode PNG dari CDP ke batas ukuran yang sama dengan 34.9)
  * @param {() => Set<number>} deps.blockedPorts
  */
-export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts = () => new Set(), log = () => {}, now = Date.now, processes = () => ({}) }) {
+export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts = () => new Set(), log = () => {}, now = Date.now, processes = () => ({}), stopProcess = () => false }) {
   const token = randomBytes(24).toString("hex"); // 192 bit
   const tokenDigest = createHash("sha256").update(token).digest();
   const leases = new Map(); // leaseId -> { tabId, wc, weAttached, refs, last, onNav }
@@ -177,6 +177,11 @@ export function createBrowserTabAgent({ tabs, session, nativeImage, blockedPorts
   const methods = {
     // 36.10a: PID jendela, tab, dan terminal untuk panel resource. Hanya angka PID, id, dan waktu mulai; diminta backend saat panel dibaca.
     processes: async () => processes(),
+    // 36.10b: Stop dari panel resource (backend yang memeriksa baris dan konfirmasi). Hanya tab dan terminal.
+    "process.stop": async ({ kind, id }) => {
+      if ((kind !== "tab" && kind !== "terminal") || typeof id !== "string") fail("argumen tidak valid");
+      return { stopped: stopProcess(kind, id) === true };
+    },
     // 34.9c: tab agen dibuat proses main (partisi `persist:works-agent-tab`); backend hanya meminta. Satu tab: dipakai ulang dan sewa lamanya dilepas.
     "tab.open": async ({ url }) => {
       const href = checkedUrl(url);

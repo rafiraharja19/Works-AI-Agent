@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+import executor as executor_module
 import run_context
 import vault
 from store import db
@@ -716,8 +717,8 @@ def stop() -> None:
         process, _process = _process, None
         _port = None
     if process is not None and process.poll() is None:
+        executor_module._kill_tree(process)  # 36.10b: proses anak Chromium ikut berhenti
         try:
-            process.terminate()
             process.wait(timeout=5)
         except Exception:  # noqa: BLE001
             process.kill()

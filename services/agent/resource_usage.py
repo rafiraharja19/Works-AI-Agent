@@ -27,6 +27,7 @@ _MODEL_APPS = {"ollama.exe": "Ollama", "ollama app.exe": "Ollama", "lm studio.ex
 _WINDOWS_NAMES = {"svchost": "Windows services", "msmpeng": "Antimalware Service Executable", "dwm": "Desktop Window Manager",
                   "searchindexer": "Windows Search"}
 _SHELL_APPS = {"explorer", "dwm", "csrss", "winlogon", "sihost", "fontdrvhost", "taskhostw"}  # sesi pengguna, tetapi bagian Windows
+_STOPPABLE_KINDS = {"tab", "terminal", "process", "session", "browser"}  # RM-3: hanya yang dimulai Works
 _ID_SALT = secrets.token_bytes(16)
 
 
@@ -41,6 +42,7 @@ class Root(NamedTuple):
     before: Optional[float] = None
     conversation_id: Optional[str] = None
     target: Optional[str] = None
+    busy: bool = False  # sedang bekerja: Stop butuh konfirmasi
 
 
 def attribute(procs: list[process_table.Proc], roots: list[Root]) -> dict[int, Root]:
@@ -137,7 +139,16 @@ def _started(entry: Any) -> Optional[float]:
 
 def _entries(desktop: Optional[dict[str, Any]], key: str) -> list[dict[str, Any]]:
     rows = (desktop or {}).get(key)
-    return [row for row in rows if isinstance(row, dict) and isinstance(row.get("pid"), int)] if isinstance(rows, list) else []
+    # PID 0 (renderer yang sudah mati) adalah "System Idle Process", bukan milik Works.
+    return [row for row in rows if isinstance(row, dict) and isinstance(row.get("pid"), int) and row["pid"] > 0] if isinstance(rows, list) else []
+
+
+def _session_busy(conversation_id: str) -> bool:
+    from cli_engine.session_manager import sessions
+    from run_manager import manager
+
+    entry = sessions._entries.get(conversation_id)
+    return bool(entry and entry.busy) or manager.active_for(conversation_id)
 
 
 def collect_roots(procs: list[process_table.Proc], desktop: Optional[dict[str, Any]], whatsapp: Any = None) -> list[Root]:
@@ -146,24 +157,25 @@ def collect_roots(procs: list[process_table.Proc], desktop: Optional[dict[str, A
     roots: list[Root] = []
 
     def add(pid: int, group: str, key: str, before: Optional[float] = None, *, name: str = "", conversation_id: Optional[str] = None,
-            target: Optional[str] = None) -> None:
+            target: Optional[str] = None, busy: bool = False) -> None:
         row = table.get(pid)
         if row is not None:
-            roots.append(Root(pid, group, key, name or _app_name(row.name), before, conversation_id, target))
+            roots.append(Root(pid, group, key, name or _app_name(row.name), before, conversation_id, target, busy))
 
     for tab in _entries(desktop, "tabs"):
-        add(tab["pid"], "browser", f"tab:{tab.get('id')}", name="Browser tab", target=str(tab.get("id")))
+        add(tab["pid"], "browser", f"tab:{tab.get('id')}", name="Browser tab", target=str(tab.get("id")), busy=bool(tab.get("busy")))
     for terminal in _entries(desktop, "terminals"):
-        add(terminal["pid"], "terms", f"terminal:{terminal.get('id')}", _started(terminal), target=str(terminal.get("id")))
+        add(terminal["pid"], "terms", f"terminal:{terminal.get('id')}", _started(terminal), target=str(terminal.get("id")), busy=bool(terminal.get("busy")))
     for info in list(process_manager._processes.values()):
         if info.status == "running":
             add(info.process.pid, "agents", f"process:{info.id}", info.started_at + _REUSE_SLACK_SECONDS, name=info.label,
-                conversation_id=info.conversation_id, target=info.conversation_id)
+                conversation_id=info.conversation_id, target=info.conversation_id, busy=True)
     for conversation_id, pid in _cli_processes():
-        add(pid, "agents", f"session:{conversation_id}", name="Claude", conversation_id=conversation_id, target=conversation_id)
+        add(pid, "agents", f"session:{conversation_id}", name="Claude", conversation_id=conversation_id, target=conversation_id,
+            busy=_session_busy(conversation_id))
     browser = browser_control._process
     if browser is not None and browser.poll() is None:
-        add(browser.pid, "browser", "browser", name="Agent browser")
+        add(browser.pid, "browser", "browser", name="Agent browser", busy=True)
     sidecar = getattr(whatsapp, "sidecar", None)
     if sidecar is not None and sidecar.alive:
         add(sidecar.process.pid, "works", "sidecar", name="WhatsApp sidecar")
@@ -200,7 +212,8 @@ def _total_cpu(pids: list[int], cpu: Optional[dict[int, float]]) -> Optional[flo
     return None if cpu is None else round(sum(cpu.get(pid, 0.0) for pid in pids), 1)
 
 
-def works_view(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optional[dict[int, float]], total_memory: int) -> dict[str, Any]:
+def _rows(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optional[dict[int, float]]) -> list[tuple[Root, dict[str, Any], float]]:
+    """(root, baris, waktu mulai proses kepala) per baris tampilan Works. Stop (36.10b) memakai root dan waktu mulainya."""
     groups: dict[tuple[str, str], list[process_table.Proc]] = {}
     heads: dict[tuple[str, str], Root] = {}
     for row in procs:
@@ -208,14 +221,29 @@ def works_view(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Op
         if root is not None:
             groups.setdefault((root.group, root.key), []).append(row)
             heads[root.group, root.key] = root
-    rows = []
+    created = {row.pid: row.created for row in procs}
+    found = []
     for identity, members in sorted(groups.items()):
         root = heads[identity]
+        kind = root.key.partition(":")[0]
         chat, team = _chat(root.conversation_id)
-        rows.append({"id": _opaque(root.key), "group": root.group, "kind": root.key.partition(":")[0], "name": root.name,
-                     "cpu": _total_cpu([row.pid for row in members], cpu), "memory": sum(row.private_ws for row in members),
-                     "processes": len(members), "team": team, "chat": chat, "target": root.target})
-    mine = [row for members in groups.values() for row in members]
+        # Terminal tidak pernah "Not in use": tanpa tab hanya PTY kartu "Run code" yang hidup (§8.3), dan itu sedang dipakai.
+        unused = kind in ("process", "session") and bool(root.conversation_id) and chat is None
+        stoppable = kind in _STOPPABLE_KINDS
+        # shortcut: terminal yang sibuk dengan perintah bawaan shell (tanpa proses anak) terbaca menganggur; perlu shell integration bila jadi soal.
+        busy = root.busy or (kind == "terminal" and len(members) > 1)
+        found.append((root, {
+            "id": _opaque(root.key), "group": root.group, "kind": kind, "name": root.name,
+            "cpu": _total_cpu([row.pid for row in members], cpu), "memory": sum(row.private_ws for row in members),
+            "processes": len(members), "team": team, "chat": chat, "target": root.target,
+            "stoppable": stoppable, "confirm": stoppable and busy and not (unused and kind == "process"), "unused": unused,
+        }, created[root.pid]))
+    return found
+
+
+def works_view(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optional[dict[int, float]], total_memory: int) -> dict[str, Any]:
+    rows = [row for _, row, _ in _rows(procs, claims, cpu)]
+    mine = [row for row in procs if row.pid in claims]
     return {"total_memory": total_memory, "memory": sum(row.private_ws for row in mine),
             "committed_memory": sum(row.private_bytes for row in mine), "cpu": _total_cpu([row.pid for row in mine], cpu), "rows": rows}
 
@@ -256,3 +284,10 @@ def snapshot(view: str, whatsapp: Any = None) -> dict[str, Any]:
     claims = attribute(procs, collect_roots(procs, desktop, whatsapp))
     body = works_view(procs, claims, cpu, total) if view == "works" else pc_view(procs, claims, cpu, total, available)
     return {"view": view, "desktop": desktop is not None, **body}
+
+
+def current(whatsapp: Any = None) -> list[tuple[Root, dict[str, Any], float]]:
+    """Baris Works dari pembacaan baru, untuk Stop. Tidak menyentuh sampel CPU. ``LayoutError`` diteruskan ke pemanggil."""
+    desktop = _desktop()
+    procs = process_table.read()
+    return _rows(procs, attribute(procs, collect_roots(procs, desktop, whatsapp)), None)
