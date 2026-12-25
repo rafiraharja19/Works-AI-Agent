@@ -85,6 +85,10 @@ Berlaku hanya di Full access. Sesudah giliran membaca web, hasil browser, lampir
 
 Pekerjaan lain (baca, tulis dan ubah berkas lokal, aksi di halaman browser) tetap jalan. Penolakan menyebut sebabnya kepada model dan menyarankan pemilik mengirim pesan baru. Tanda ini bertahan saat giliran dijeda lalu dilanjutkan, saat model dipindah, dan turun serta naik lewat subagen; model tidak bisa menghapusnya. Berkas lokal biasa dan keluaran shell sendiri tidak menandai giliran.
 
+### Mesin CLI (37.3, disetujui koordinator 2026-12-23, belum dikerjakan)
+
+Teks mesin CLI menandai giliran `cli_engine`, sehingga tanpa pengecualian semua shell ditolak sesudah teks pertama. Di pemeriksaan isi luar jalur CLI saja, sumber `cli_engine` diabaikan. Taint sebelum giliran tetap berlaku. Hanya alat lokal di daftar yang dikenal aman yang tidak menandai; alat lain, termasuk yang tidak dikenal, adalah isi luar. Tanda dipasang saat alat diminta, tidak bisa dihapus sampai giliran selesai, dan alat luar di subagen CLI menandai giliran induk. Rincian: [rencana 37.3](rencana-fase-37-3-izin-cli.md#benturan-self-taint-mesin-dan-full-access).
+
 ### Celah yang diketahui
 
 - `curl` dan sejenisnya lewat shell tidak menandai giliran: isi yang diambil lewat shell tidak dikenali sebagai isi luar.

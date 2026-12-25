@@ -36,6 +36,60 @@ class ResolverTableTest(unittest.TestCase):
                 )
 
 
+class BriefNegationTest(unittest.TestCase):
+    """31c.10 (A5): penyangkalan dan permintaan meringkas dokumen bukan permintaan jawaban singkat."""
+
+    def test_table(self):
+        table = [
+            ("Don't be brief", False),
+            ("don't be brief, explain everything", False),
+            ("Don’t keep it short.", False),
+            ("Do not keep it short", False),
+            ("Please don't make it too short", False),
+            ("not too short please", False),
+            ("No need to be concise here", False),
+            ("jangan terlalu singkat", False),
+            ("Jangan dibuat terlalu singkat ya", False),
+            ("Jangan jawab singkat, jelaskan semuanya", False),
+            ("Apa arti 'brief' dalam hukum?", False),
+            ("What does \"concise\" mean?", False),
+            ("apa arti kata singkat", False),
+            ("Ringkas dokumen ini secara lengkap", False),
+            ("Tolong ringkaskan laporan rapat tadi", False),
+            ("Ringkas isi berkas ini", False),
+            ("Jawab singkat: apa itu DNS?", True),
+            ("Be brief", True),
+            ("Keep it short, please", True),
+            ("Jelaskan DNS dengan ringkas", True),
+            ("Ringkas saja", True),
+            ("Ringkas dokumen ini, singkat saja", True),
+            ("Short answer please", True),
+            ("Tidak perlu panjang-panjang", True),
+            ("jangan terlalu detail", True),
+            ("Not too detailed, thanks", True),
+            ("Don't be long, keep it short", True),
+        ]
+        for message, short in table:
+            with self.subTest(message):
+                self.assertEqual(resolve_answer_style(message, account_length="detailed") == "short", short)
+
+
+class PreferenceCacheIsolationTest(unittest.TestCase):
+    """31c.10 (A6): mengganti basis data (tes) membuang cache blok preferensi."""
+
+    def test_a_database_swap_drops_the_cached_block(self):
+        import account_memory
+        from store import db
+
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        with patch.object(account_memory, "enabled", return_value=True):
+            account_memory.AccountMemory().set("response_length", "brief")
+            self.assertIn("brief", account_memory.preferences_block_for())
+            db.reset(":memory:")
+            self.assertEqual(account_memory.preferences_block_for(), "")
+
+
 class PromptPerProfileTest(unittest.TestCase):
     MESSAGE = "Jelaskan apa itu DNS"
     NEUTRAL = "Apa itu DNS?"

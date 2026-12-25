@@ -9,15 +9,16 @@ import asyncio
 import logging
 import sqlite3
 import time
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Optional
 
-from cli_engine import auth_env, permissions
+from cli_engine import auth_env, permissions, project_hooks
 from cli_engine.base import EngineError, EngineSession, SessionSpec
 from cli_engine.events import EngineEvent
 from cli_engine.registry import Registry, registry as default_registry
 from secret_redaction import redact_secrets, redact_values
-from store import engine_sessions
+from store import audit, engine_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +44,7 @@ class _Entry:
     key: tuple
     session: Optional[EngineSession] = None
     busy: bool = True
+    trusted: bool = False  # sesi ini memuat isi folder tepercaya: tidak boleh di-resume sesudah percaya hilang
     used_at: float = field(default_factory=time.monotonic)
     cancelled: asyncio.Event = field(default_factory=asyncio.Event)
     idle_timer: Optional[asyncio.TimerHandle] = None
@@ -62,18 +64,25 @@ def _clean(value: Any, secrets: list[str], depth: int = 0) -> Any:
     return None
 
 
+def folder_state(cwd: str) -> Optional[str]:
+    """Sidik settings proyek bila boleh dimuat (bersih atau dipercaya), selain itu ``None``."""
+    return project_hooks.find(cwd)[1] if project_hooks.blocked(cwd) is None else None
+
+
 class SessionManager:
     def __init__(self, registry: Registry = default_registry, limits: Limits = Limits()) -> None:
         self.registry = registry
         self.limits = limits
         self._entries: dict[str, _Entry] = {}
         self._closing: set[asyncio.Task] = set()
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
 
     async def run_turn(self, conversation_id: str, engine_id: str, spec: SessionSpec, text: str,
                        handler: Optional[permissions.PermissionHandler]) -> AsyncIterator[EngineEvent]:
         """Event satu giliran, selalu diakhiri ``turn_done``. ``EngineError`` bila giliran tidak bisa dimulai."""
         if not self.registry.is_enabled(engine_id):
             raise EngineError("engine_disabled")
+        spec = replace(spec, builtin_tools=handler is not None)  # tanpa penangan tidak ada yang memvonis tool
         entry = await self._claim(conversation_id, engine_id, spec)
         finished = False
         lost = False  # CLI tidak lagi mengenal sesi yang di-resume
@@ -106,6 +115,8 @@ class SessionManager:
                     lost = lost or data["code"] == "session_not_found"
                 event = EngineEvent(event.type, data)
                 finished = event.type == "turn_done"
+                if event.type == "tool_started" and (observe := getattr(handler, "observe", None)):
+                    observe(event)  # alat yang diizinkan CLI sendiri tidak pernah sampai ke penangan
                 yield event
                 if event.type == "permission_request":
                     waited = time.monotonic()
@@ -120,7 +131,8 @@ class SessionManager:
             failure = "engine_error"
         finally:
             lost = lost or failure == "session_not_found"
-            if finished and failure is None and not lost and not entry.cancelled.is_set():
+            changed = entry.key[-1] != folder_state(spec.cwd)  # temuan muncul selagi giliran jalan: tutup sesi
+            if finished and failure is None and not lost and not changed and not entry.cancelled.is_set():
                 self._release(conversation_id, entry)
             else:  # galat, batal, atau pemanggil berhenti membaca
                 await self._discard(conversation_id, entry)
@@ -134,7 +146,9 @@ class SessionManager:
                 yield EngineEvent("turn_done", {"reason": "error"})
 
     async def _claim(self, conversation_id: str, engine_id: str, spec: SessionSpec) -> _Entry:
-        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions)
+        self._loop = asyncio.get_running_loop()
+        key = (engine_id, spec.mode, spec.read_only, spec.cwd, spec.model, spec.mcp_endpoint, spec.append_instructions, spec.builtin_tools,
+               folder_state(spec.cwd))  # status atau isi settings folder berubah = sesi baru; harus tetap di akhir
         entry = self._entries.get(conversation_id)
         if entry is not None:
             if entry.busy:
@@ -160,7 +174,8 @@ class SessionManager:
 
     async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry) -> EngineSession:
         engine = self.registry.get(engine_id)
-        resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd)
+        entry.trusted = project_hooks.loads_trusted(spec.cwd)
+        resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd, entry.trusted)
         if resume_id and engine.capabilities.resume:
             spec = replace(spec, resume_id=resume_id)
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
@@ -177,7 +192,8 @@ class SessionManager:
         if read_only and event.data.get("kind") not in READ_KINDS:
             decision, failure = permissions.DENY, None  # ditolak tanpa kartu; giliran tetap jalan
         else:
-            decision, failure = await permissions.decide(handler, event, self.limits.permission_seconds, entry.cancelled)
+            own = getattr(handler, "timeout_seconds", None)  # penangan berkartu menentukan sendiri batas tunggunya
+            decision, failure = await permissions.decide(handler, event, own() if own else self.limits.permission_seconds, entry.cancelled)
         assert entry.session is not None
         try:
             await asyncio.wait_for(entry.session.answer_permission(request_id, decision), self.limits.stop_seconds)
@@ -211,7 +227,8 @@ class SessionManager:
         if session and session.session_id:
             engine_id, cwd = entry.key[0], entry.key[3]
             try:
-                engine_sessions.save(conversation_id, engine_id, session.session_id, cwd, getattr(session, "engine_version", None))
+                engine_sessions.save(conversation_id, engine_id, session.session_id, cwd, getattr(session, "engine_version", None),
+                                     entry.trusted)
             except sqlite3.Error as exc:  # resume hilang lebih baik daripada sesi yang tidak tertutup
                 logger.warning("id sesi mesin tidak tersimpan: %s", type(exc).__name__)
 
@@ -220,8 +237,13 @@ class SessionManager:
             entry.idle_timer.cancel()
         if entry.session is None:
             return
+        trusted = entry.key[-1]  # sidik settings yang dimuat sesi ini
+        revoked = trusted is not None
+        with suppress(Exception):  # ragu = matikan
+            revoked = revoked and trusted != folder_state(entry.key[3])
         try:
-            await asyncio.shield(entry.session.close())  # pembatalan pemanggil tidak boleh menyisakan proses
+            close = entry.session.kill if revoked else entry.session.close
+            await asyncio.shield(close())  # pembatalan pemanggil tidak boleh menyisakan proses
         except Exception as exc:  # noqa: BLE001
             logger.warning("sesi mesin gagal ditutup: %s", type(exc).__name__)
 
@@ -237,6 +259,27 @@ class SessionManager:
             except Exception as exc:  # noqa: BLE001
                 logger.info("interrupt mesin tidak berhasil: %s", type(exc).__name__)
         await self._discard(conversation_id, entry)
+
+    async def close_folder(self, folder: str) -> None:
+        """Percaya dicabut: sesi menganggur di folder itu ditutup sekarang; yang sibuk ditutup di akhir gilirannya."""
+        wanted = audit.normalize(folder)
+        for conversation_id, entry in list(self._entries.items()):
+            if self._entries.get(conversation_id) is entry and not entry.busy and entry.key[3] and audit.normalize(entry.key[3]) == wanted:
+                await self._discard(conversation_id, entry)
+
+    def stop_full_access(self) -> None:
+        """Hard Stop: anak yang dilepas ``&`` hanya mati bersama sesi CLI (Job Object). Aman dari thread lain."""
+        if self._loop is None or self._loop.is_closed():
+            return
+
+        def close() -> None:
+            for conversation_id, entry in list(self._entries.items()):
+                if entry.key[1] == "full_access":  # kunci = mode saat giliran; alat tanpa kartu hanya jalan di giliran Full access
+                    task = asyncio.ensure_future(self.cancel(conversation_id))
+                    self._closing.add(task)
+                    task.add_done_callback(self._closing.discard)
+
+        self._loop.call_soon_threadsafe(close)
 
     async def stop_all(self) -> None:
         """Penutupan aplikasi: semua sesi, termasuk yang sedang start (``_start`` menutupnya sendiri)."""

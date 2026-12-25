@@ -447,7 +447,13 @@ function browserTabs() {
   void mkdir(browserDownloadsTmp(), { recursive: true }).then(() => readdir(browserDownloadsTmp())).then((names) => Promise.all(names.map((name) => rm(join(browserDownloadsTmp(), name), { force: true })))).catch(() => undefined); // sisa unduhan yang terputus
   configureBrowserSession(partition, { blockedPorts: browserBlockedPorts, onDownload: (item, wc) => void tabs.handleDownload(item, wc).catch((error) => { logLine(`browser download gagal: ${error?.message ?? error}`); try { item.cancel(); } catch { /* selesai */ } }) });
   configureBrowserSession(agentPartition, { blockedPorts: browserBlockedPorts, onDownload: (item) => { try { item.cancel(); } catch { /* selesai */ } } }); // tab agen: tanpa unduhan; blokir port Works/API, izin, dll. sama
-  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line) });
+  // 36.10a: PID yang hanya diketahui proses main, diminta backend lewat API loopback bertoken yang sama.
+  const processes = () => ({
+    windows: app.getAppMetrics().map((m) => ({ pid: m.pid, startedAt: m.creationTime })),
+    tabs: tabs.processList(),
+    terminals: terminalPty.sessionList().map(({ id, pid, startedAt }) => ({ id, pid, startedAt })),
+  });
+  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line), processes });
   void browserTabAgent.ensure().then(() => {
     // Hanya uji/pengembangan (tidak pernah di aplikasi terpasang): tulis alamat+token ke berkas yang ditunjuk penguji. Tidak ada jalur ke renderer/log/PTY.
     const file = !app.isPackaged && process.env.WORKS_TEST_AGENT_API_FILE;

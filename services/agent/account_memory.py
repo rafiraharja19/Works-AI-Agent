@@ -55,6 +55,9 @@ def invalidate_preferences_cache() -> None:
         _block_cache = None
 
 
+db.on_reset(invalidate_preferences_cache)
+
+
 def _cache_get() -> Optional[str]:
     global _block_cache
     with _block_cache_lock:

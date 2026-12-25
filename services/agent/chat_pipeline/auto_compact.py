@@ -12,7 +12,7 @@ import context_manager
 import context_usage
 import conversation_summary
 import memory_extract
-from conversations import get_or_create_conversation, set_compact_upto
+from conversations import get_or_create_conversation, get_recent_messages, set_compact_upto
 from store import audit, db
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,10 @@ def _triggered(conversation: dict, history: list, sent: int, summary: Optional[s
     windows = [window for window in map(context_manager._window, models) if window]
     if not windows:
         return False
+    # hanya riwayat yang bisa dikecilkan: overhead prompt/tool/instruksi sendiri tidak boleh memicu tiap giliran (31c.10, A2)
+    older = [t for t in history[: -compaction.KEEP_LAST] if str(t.get("created_at") or "") > covered]
+    if sum(conversation_summary.estimate_tokens(str(t.get("text") or "")) for t in older) < conversation_summary.MIN_TOKENS_TO_SUMMARIZE:
+        return False
     rows = [{"id": t.get("id"), "role": t.get("role"), "content": t.get("text"), "created_at": t.get("created_at")} for t in history]
     used = context_usage.usage({**conversation, "running_summary": summary}, rows)["used_tokens"]
     return used >= min(windows) * TRIGGER_RATIO
@@ -45,6 +49,15 @@ def _waiting_card_cut(conversation_id: str, history: list) -> Optional[str]:
         return None
     asked = [str(t["created_at"]) for t in history if t.get("role") == "user" and t.get("created_at") and str(t["created_at"]) <= pending["created_at"]]
     return max(asked, default="")  # tidak ketemu: tidak ada pesan yang aman dipadatkan
+
+
+def _with_older(conversation_id: str, turns: list) -> list:
+    """Riwayat giliran hanya pesan-pesan terbaru: yang lebih lama harus ikut diringkas sebelum batas boleh melewatinya (31c.10, A4)."""
+    if not turns:
+        return turns
+    first = str(turns[0].get("created_at") or "")
+    stored = get_recent_messages(conversation_id, conversation_summary.ALL_MESSAGES)
+    return [m for m in stored if str(m.get("created_at") or "") < first] + turns
 
 
 async def run(
@@ -70,7 +83,7 @@ async def run(
                 state["committed"] = True
 
     def work() -> Optional[dict[str, Any]]:
-        if not _triggered(conversation, history, sent, summary, models):
+        if conversation_summary.backing_off(conversation["id"], history) or not _triggered(conversation, history, sent, summary, models):
             return None
         conversation_id = conversation["id"]
         cut = _waiting_card_cut(conversation_id, history)
@@ -78,7 +91,7 @@ async def run(
         return compaction.compact_conversation(
             conversation,
             None,
-            fetch_fn=lambda _cid, _limit: turns,  # persis jalur giliran ini (juga edit/regenerate)
+            fetch_fn=lambda cid, _limit: _with_older(cid, turns),  # jalur giliran ini (juga edit/regenerate) plus yang lebih lama
             save_fn=save_fn,
             set_compact_fn=commit,
             generate_fn=lambda prompt: None if state["abandoned"] else generate_fn(prompt),
@@ -93,6 +106,8 @@ async def run(
     finally:
         with lock:  # thread yang masih berjalan (batas waktu/stop) tidak boleh menggeser batas belakangan
             state["abandoned"] = True
+    if result is not None and result.get("reason") in ("timeout", "error"):
+        conversation_summary.note_failure(conversation["id"], history)
     if state["committed"]:
         result = result if result.get("compacted") else {"compacted": True}
     if result is None or result.get("reason") in ("nothing_to_compact", "summary_disabled"):
