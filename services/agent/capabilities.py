@@ -55,6 +55,7 @@ class Capabilities:
     capabilities_overview: bool = False  # capabilities_overview: gambaran kemampuan untuk menjawab 'apa yang kamu butuhkan?' (selalu untuk model utama)
     plugins: bool = False  # plugins_list: hanya bila ada plugin terpasang (15.8-f)
     propose_bot: bool = False  # propose_bot_config: bot mengusulkan setelannya sendiri; pemilik yang menyetujui (35.6e)
+    propose_new_bot: bool = False  # propose_bot: kartu Create untuk Bot baru; hanya pemilik yang membuat (35.8c)
     bot_items: bool = False  # bot_item: item papan Bot sendiri (35.5b)
     propose_profile: bool = False  # propose_subagent_profile: model utama mengusulkan profil subagen; pemilik yang membuat (20.3 tahap C)
     browser_manage: bool = False  # browser_manage: nyalakan/atur browser Works lewat chat dengan kartu (19.10a)
@@ -102,6 +103,8 @@ class Capabilities:
             extra.append(tools_plugins.PLUGINS_TOOL)
         if self.propose_bot:
             extra.append(bot_kickoff.PROPOSE_BOT_CONFIG_TOOL)
+        if self.propose_new_bot:
+            extra.append(bot_kickoff.PROPOSE_BOT_TOOL)
         if self.bot_items:
             extra.append(tools_bot_items.BOT_ITEM_TOOL)
         if self.propose_profile:
@@ -171,6 +174,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
             execute_code=tools_execute_code.available(),
             plugins=tools_plugins.available(),
             propose_bot=bot_kickoff.available(),
+            propose_new_bot=bot_kickoff.new_bot_available(),
             bot_items=tools_bot_items.available(),
             propose_profile=tools_subagent_profiles.available(),
             capabilities_overview=tools_capabilities.available(),
@@ -209,6 +213,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
         execute_code=tools_execute_code.available() and any(policy.allows_tool(n) for n in tools_execute_code.EXECUTE_CODE_TOOL_NAMES),
         plugins=tools_plugins.available() and any(policy.allows_tool(n) for n in tools_plugins.PLUGINS_TOOL_NAMES),
         propose_bot=bot_kickoff.available(),
+        propose_new_bot=bot_kickoff.new_bot_available(),
             bot_items=tools_bot_items.available(),
         propose_profile=tools_subagent_profiles.available() and any(policy.allows_tool(n) for n in tools_subagent_profiles.PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES),
         capabilities_overview=tools_capabilities.available() and any(policy.allows_tool(n) for n in tools_capabilities.CAPABILITIES_TOOL_NAMES),

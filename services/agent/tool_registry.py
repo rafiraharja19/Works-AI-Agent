@@ -48,6 +48,7 @@ _ENTRIES: tuple[tuple[str, str, str], ...] = (
     ("propose_subagent_profile", LOCKED, "Subagent profile proposals only come from the main model; the owner creates the profile."),
     ("bot_item", LOCKED, "A bot only tracks its own work items; answering them is up to the owner."),
     ("propose_bot_config", LOCKED, "A bot setup is only suggested by the bot itself; the owner approves it."),
+    ("propose_bot", LOCKED, "A new bot is only suggested by a bot in its own chat; the owner creates it."),
     ("capabilities_overview", LOCKED, "The capabilities overview is only for the main model."),
     ("vault_list", LOCKED, "The credential vault is only used by the main model."),
     ("vault_fill", LOCKED, "Filling credentials from the vault is only done by the main model, with your approval."),

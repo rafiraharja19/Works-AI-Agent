@@ -317,6 +317,8 @@ Acuan gambar: [mockup-kartu-baru.html](mockup-kartu-baru.html). Warna mockup itu
 | **K7** tanpa kartu (baris datar, banner, chip) | tidak berubah | tidak berubah | tidak berubah |
 | **K8** dialog dan popover | di header mengambang (tidak berubah) | header dan footer **penuh** | radius 16, header dan footer `10px 16px` |
 
+**Pengecualian K3, kartu usulan Bot baru (pilihan pemilik 2026-12-25, [mockup B](mockup-kartu-usulan-bot.html)):** tanpa kepala, kaki, dan garis pemisah. Satu baris (avatar 36, nama 15/600 dan deskripsi 13, tombol tinggi 32 di kanan), tautan instruksi di bawahnya, isi `12px 14px`; radius 14, garis 1 px, latar `--chat-surface`.
+
 Judul halaman 24/600 dengan deskripsi 14 `--muted` hanya di halaman tingkat pertama (N-2).
 
 ## 5. Gerak
