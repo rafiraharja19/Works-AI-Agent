@@ -121,8 +121,17 @@ describe("Resource panel (36.10c)", () => {
     data = works([row("u1", { name: "old preview", unused: true, chat: null, team: null }), row("u2", { name: "old server", unused: true, chat: null, team: null })]);
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Stop all 2" }));
-    await waitFor(() => expect(posts).toEqual([{ path: "/api/resources/stop-unused", body: { confirm: true } }]));
+    await waitFor(() => expect(posts).toEqual([{ path: "/api/resources/stop-unused", body: { confirm: true, ids: ["u1", "u2"] } }]));
     expect(confirm.confirmAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the current view next to the title", async () => {
+    data = works([]);
+    open();
+    const title = screen.getByRole("heading", { level: 2 });
+    expect(title.textContent).toBe("ResourcesWorks");
+    fireEvent.click(screen.getByRole("switch", { name: "Show this PC" }));
+    await waitFor(() => expect(title.textContent).toBe("ResourcesThis PCCPU 12%"));
   });
 
   it("says when nothing is running", async () => {

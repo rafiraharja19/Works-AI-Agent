@@ -267,6 +267,18 @@ class EndpointTests(_Panel):
         rows = {row["kind"]: row for row in body["rows"]}
         self.assertEqual(rows["window"]["processes"], 4)  # electron, tab, terminal, dan anaknya
 
+    def test_local_models_count_in_memory_but_not_in_the_warning_number(self):
+        body = self.rows()
+        mine = [row for row in self.table if row.pid not in (5_000_006, 5_000_007, 5_000_008)]
+        self.assertIn("models", {row["group"] for row in body["rows"]})
+        self.assertEqual(body["committed_memory"], sum(row.private_bytes for row in mine))
+        self.assertEqual(body["memory"], sum(row["memory"] for row in body["rows"]))
+
+    def test_tabs_sharing_a_process_are_busy_if_any_of_them_is(self):
+        self.desktop["tabs"] = [{"id": "tab-1", "pid": 5_000_002}, {"id": "tab-2", "pid": 5_000_002, "busy": True}]
+        tabs = [row for row in self.rows()["rows"] if row["kind"] == "tab"]
+        self.assertEqual([row["confirm"] for row in tabs], [True])
+
     def test_read_failure_is_a_clear_error(self):
         with mock.patch("resource_usage.process_table.read", side_effect=process_table.LayoutError("own process is missing")):
             response = self.client.get("/api/resources")
@@ -382,6 +394,29 @@ class StopTests(_Panel):
             stop.assert_called_once_with("run-1")
         self.assertEqual(self.cancel.await_count, 2)
 
+    def test_an_idle_chat_agent_with_a_child_process_needs_confirmation(self):
+        self.table.append(proc(5_000_009, 5_000_005, "node.exe", created=990))
+        session = self.row("session")
+        self.assertTrue(session["confirm"])
+        self.refused(self.stop(session["id"]), 409, "confirmation_required")
+        self.cancel.assert_not_awaited()
+
+    def stop_unused(self, *ids):
+        return self.client.post("/api/resources/stop-unused", json={"confirm": True, "ids": list(ids)})
+
+    def test_stop_all_only_stops_what_the_dialog_listed(self):
+        unlisted = self.row("session")["id"]
+        chat_data.delete_conversation(self.chat)  # masuk "Not in use" sesudah dialog dibuka
+        self.assertEqual(self.stop_unused().json(), {"stopped": 0, "failed": 0})
+        self.assertEqual(self.stop_unused("0123456789abcdef").json(), {"stopped": 0, "failed": 0})
+        self.cancel.assert_not_awaited()
+        self.assertEqual(self.stop_unused(unlisted).json(), {"stopped": 1, "failed": 0})
+
+    def test_stop_all_refuses_a_body_without_a_bounded_list_of_ids(self):
+        for body in ({"confirm": True}, {"confirm": True, "ids": ["5000005"]}, {"confirm": True, "ids": ["0" * 16] * 501}):
+            self.assertEqual(self.client.post("/api/resources/stop-unused", json=body).status_code, 422, str(body)[:80])
+        self.cancel.assert_not_awaited()
+
     def test_agent_browser_stops_through_the_banner_stop_path(self):
         self.table.append(proc(5_000_009, os.getpid(), "msedge.exe", created=990))
         self.created[5_000_009] = 990
@@ -417,7 +452,7 @@ class StopTests(_Panel):
         terminal = self.row("terminal")
         with mock.patch("resource_usage.process_table.read", side_effect=process_table.LayoutError("x")):
             self.refused(self.stop(terminal["id"], confirm=True), 503, "process_list_unavailable")
-            self.refused(self.client.post("/api/resources/stop-unused", json={"confirm": True}), 503, "process_list_unavailable")
+            self.refused(self.stop_unused(), 503, "process_list_unavailable")
         self.assertEqual(self.stops, [])
 
         def lost(method, params=None, timeout=0):
@@ -434,9 +469,10 @@ class StopTests(_Panel):
         chat_data.delete_conversation(self.chat)
         self.assertEqual([row["kind"] for row in self.rows()["rows"] if row["unused"]], ["session"])
 
-        self.refused(self.client.post("/api/resources/stop-unused", json={}), 409, "confirmation_required")
+        ids = [row["id"] for row in self.rows()["rows"]]
+        self.refused(self.client.post("/api/resources/stop-unused", json={"ids": ids}), 409, "confirmation_required")
         self.cancel.assert_not_awaited()
-        response = self.client.post("/api/resources/stop-unused", json={"confirm": True})
+        response = self.stop_unused(*ids)  # id yang masih dipakai ikut dikirim: tetap dibiarkan
         self.assertEqual((response.status_code, response.json()), (200, {"stopped": 1, "failed": 0}))
         self.cancel.assert_awaited_once_with(self.chat)
         self.assertEqual(self.stops, [])
@@ -444,7 +480,7 @@ class StopTests(_Panel):
     def test_stop_all_checks_each_row_again(self):
         chat_data.delete_conversation(self.chat)
         self.created[5_000_005] = 5000.0  # PID sesi sudah dipakai ulang
-        response = self.client.post("/api/resources/stop-unused", json={"confirm": True})
+        response = self.stop_unused(*(row["id"] for row in self.rows()["rows"]))
         self.assertEqual(response.json(), {"stopped": 0, "failed": 0})
         self.cancel.assert_not_awaited()
 
@@ -485,6 +521,10 @@ class RealStopTests(unittest.TestCase):
             time.sleep(0.05)
         return info, int(printed.split()[0])
 
+    def stop_unused(self):
+        ids = [row["id"] for row in self.client.get("/api/resources").json()["rows"]]
+        return self.client.post("/api/resources/stop-unused", json={"confirm": True, "ids": ids}).json()
+
     def alive(self, pid):
         return any(row.pid == pid for row in process_table.read())
 
@@ -494,11 +534,11 @@ class RealStopTests(unittest.TestCase):
         other, other_child = self.start(None)  # tanpa chat: bukan "Not in use"
         rows = [row for row in self.client.get("/api/resources").json()["rows"] if row["kind"] == "process"]
         self.assertEqual([(row["processes"] >= 2, row["confirm"], row["unused"]) for row in rows], [(True, True, False)] * 2)
-        self.assertEqual(self.client.post("/api/resources/stop-unused", json={"confirm": True}).json(), {"stopped": 0, "failed": 0})
+        self.assertEqual(self.stop_unused(), {"stopped": 0, "failed": 0})
         self.assertTrue(self.alive(child))
 
         chat_data.delete_conversation(chat)
-        self.assertEqual(self.client.post("/api/resources/stop-unused", json={"confirm": True}).json(), {"stopped": 1, "failed": 0})
+        self.assertEqual(self.stop_unused(), {"stopped": 1, "failed": 0})
         self.assertFalse(self.alive(info.process.pid) or self.alive(child))
         self.assertTrue(self.alive(other.process.pid) and self.alive(other_child))
 

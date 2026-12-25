@@ -143,7 +143,7 @@ const MOCK = `(() => {
   };
   const pc = () => {
     const app = (name, mb, processes, section = "apps", cpu = 0) => ({ id: name, name, section, processes, cpu, memory: mb * MB });
-    return { view: "pc", desktop: true, total: 11.7 * GB, used: 7.9 * GB, available: 3.8 * GB, percent: 67.5, works: 2.4 * GB, other_apps: 2.4 * GB, windows: 3.1 * GB, cpu: 14,
+    return { view: "pc", desktop: true, total: 11.7 * GB, used: 7.9 * GB, available: 3.8 * GB, percent: 67.5, works: 2.4 * GB, other_apps: 2.4 * GB, windows: 3.1 * GB, cpu: 100,
       rows: [app("Works", 2460, 9, "works", 7), app("Google Chrome", 1180, 14, "apps", 3), app("Visual Studio Code", 640, 9, "apps", 1), app("Discord", 310, 6), app("Notepad", 24, 1), app("Printer helper", 18, 2), app("Service Host", 420, 40, "windows", 1), app("Other Windows memory", 2650, 0, "windows", null)] };
   };
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -151,7 +151,7 @@ const MOCK = `(() => {
     const target = new URL(typeof input === "string" ? input : input.url ?? String(input), location.href);
     const scenario = localStorage.getItem("mock.scenario");
     if (!scenario || !target.pathname.startsWith("/api/resources")) return real(input, init);
-    if (target.pathname.endsWith("/stop-unused")) { window.__mockPosts.push("unused"); stopped.push("x1", "x2"); return json({ stopped: 2, failed: 0 }); }
+    if (target.pathname.endsWith("/stop-unused")) { window.__mockPosts.push("unused:" + JSON.parse(init.body).ids.join()); stopped.push("x1", "x2"); return json({ stopped: 2, failed: 0 }); }
     if (target.pathname.endsWith("/stop")) { const { id } = JSON.parse(init.body); window.__mockPosts.push(id); stopped.push(id); return json({ stopped: true }); }
     if (scenario === "fail") return json({ detail: "boom" }, 500);
     return json(target.searchParams.get("view") === "pc" ? pc() : works(scenario));
@@ -252,11 +252,17 @@ try {
     await enter();
     check(`${theme}: panel terbuka lewat keyboard`, await waitFor(`!!${PANEL} && ${PANEL}.contains(document.activeElement)`, null, 5_000));
     await waitFor(`!!${stopButton("Claude Code")}`, "data tiruan");
+    const header = async (label) => {
+      const h = await ev(`(() => { const el = ${PANEL}.querySelector("h2"); return { text: el.textContent, cut: el.scrollWidth > el.clientWidth }; })()`);
+      check(`${theme}: kepala panel ${label} utuh`, h.text.startsWith(`Resources${label}`) && !h.cut, h);
+    };
+    await header("Works");
     await shot(`works-1280-${theme}`);
     await noOverflow(`${theme} 1280 works`);
     await ev(`${PANEL}.querySelector('[role="switch"]').focus()`);
     await press(" ", 32, " ");
     check(`${theme}: sakelar lewat Spasi membuka This PC`, await waitFor(`${PANEL}.textContent.includes("Google Chrome")`, null, 8_000));
+    await header("This PC");
     await shot(`pc-1280-${theme}`);
     await noOverflow(`${theme} 1280 pc`);
     check(`${theme}: This PC tanpa tombol Stop`, await ev(`!${PANEL}.querySelector('[aria-label^="Stop "]')`));
@@ -282,6 +288,7 @@ try {
     check(`${theme}: dialog Stop all di atas panel`, await onTop(button(DIALOG, "Stop all")));
     await shot(`konfirmasi-stop-all-${theme}`);
     await click(button(DIALOG, "Stop all"), "konfirmasi Stop all");
+    check(`${theme}: Stop all mengirim id yang tampil di dialog`, await waitFor(`window.__mockPosts.some((p) => p.startsWith("unused:") && p.slice(7).split(",").sort().join() === "x1,x2")`, null, 8_000), await ev(`window.__mockPosts`));
     check(`${theme}: Not in use hilang`, await waitFor(`!${PANEL}.textContent.includes("Not in use")`, null, 8_000));
     await ev(`${PANEL}.querySelector('[aria-label="Close"]').focus()`);
     await escape();
