@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -10,6 +11,8 @@ import schedule
 from store import app_settings, db
 
 JOB_FIELDS = ("name", "instruction", "schedule_kind", "schedule_spec", "catch_up", "max_seconds", "max_steps", "notify", "mode", "team_id", "bot_id")
+logger = logging.getLogger(__name__)
+
 JOB_MODES = ("manual", "plan", "auto", "full_access")
 
 NOTIFY_CHANNELS_AVAILABLE = ("history", "desktop", "telegram")  # telegram: dikirim gateway ke ID yang diizinkan (Fase 12.5)
@@ -223,7 +226,13 @@ def delete_job(job_id: str) -> bool:
 
 def due_jobs(now_iso: str) -> list[dict[str, Any]]:
     rows = db.rows("SELECT * FROM scheduled_jobs WHERE status = 'active' AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at", (now_iso,))
-    return [_decode(row) for row in rows]  # type: ignore[misc]
+    due: list[dict[str, Any]] = []
+    for row in rows:
+        try:
+            due.append(_decode(row))  # type: ignore[arg-type]
+        except ValueError:  # satu baris rusak tidak boleh menahan seluruh antrean (35.9 D1)
+            logger.warning("jadwal %s dilewati: data tersimpan rusak", row["id"])
+    return due
 
 
 def advance(job_id: str, next_run_at: Optional[str], last_run_at: Optional[str] = None) -> None:

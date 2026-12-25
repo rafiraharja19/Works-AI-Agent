@@ -26,6 +26,7 @@ import uuid
 from typing import Any, Callable, Optional
 
 import run_context
+import team_runtime
 import untrusted
 from secret_redaction import redact_secrets
 from store import db
@@ -248,6 +249,9 @@ def start(workflow_id: str, input_text: str = "") -> dict[str, Any]:
         raise WorkflowError(404, "workflow_not_found", "Workflow not found.")
     wf_team = workflow.get("team_id") or "umum"
     wf_bot = workflow.get("bot_id")
+    gone = team_runtime.scope_error(wf_team, wf_bot)
+    if gone:
+        raise WorkflowError(409, gone, "This workflow's Team or Bot is not available.")
     if budget_guard.block_reason("workflow", respect_pause=False, team_id=wf_team, bot_id=wf_bot):
         raise WorkflowError(503, "budget_exceeded", "The monthly budget is reached.")
     text = redact_secrets(input_text or "").strip()

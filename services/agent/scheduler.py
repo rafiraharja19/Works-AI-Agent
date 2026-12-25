@@ -25,6 +25,7 @@ from typing import Any, Optional
 import budget_guard
 import notifier
 import schedule
+import team_runtime
 from conversations import set_conversation_title
 from channels import Principal
 from run_manager import Run
@@ -37,6 +38,15 @@ TICK_SECONDS = 15.0
 LATE_GRACE_SECONDS = 120.0
 MAX_PARALLEL_JOBS = 2
 STALE_RUN_SECONDS = 3600.0  # baris ``running`` tanpa pengawas hidup yang lebih tua dari ini dianggap terputus (21.6-7, C-F17)
+
+SKIP_REASONS = {
+    "bot_archived": "The Bot for this job is archived.",
+    "bot_not_found": "The Bot for this job was deleted.",
+    "bot_team_mismatch": "The Bot for this job moved to another Team.",
+    "team_archived": "The Team for this job is archived.",
+    "team_not_found": "The Team for this job no longer exists.",
+}
+
 
 def enabled() -> bool:
     return (os.getenv("AGENT_SCHEDULER") or "on").strip().lower() not in {"off", "0", "false", "no"}
@@ -238,63 +248,108 @@ class Scheduler:
         if not await asyncio.to_thread(budget_guard.block_reason, "schedule", now=moment):
             due = await asyncio.to_thread(job_store.due_jobs, schedule.iso(moment))
             for job in due:
-                if job.get("team_id") or job.get("bot_id"):
-                    blocked = await asyncio.to_thread(
-                        budget_guard.block_reason, "schedule", now=moment, team_id=job.get("team_id"), bot_id=job.get("bot_id"),
-                    )
-                    if blocked:
-                        continue  # batas belanja Team/Bot ini habis: tahan job ini tanpa menahan Team lain (35.4)
-                run_id = await self._fire(job, moment)
+                try:  # satu jadwal yang galat tidak boleh menahan jadwal lain atau auto-continue (35.9 D1)
+                    run_id = await self._fire_due(job, moment)
+                except Exception as exc:  # noqa: BLE001
+                    code = str(getattr(exc, "code", None) or type(exc).__name__)
+                    logger.warning("jadwal dilewati karena galat: %s", code)
+                    try:
+                        run_id = await self._skip(job, code, moment)
+                    except Exception as inner:  # noqa: BLE001
+                        logger.warning("mencatat jadwal yang dilewati juga gagal: %s", type(inner).__name__)
+                        continue
                 if run_id:
                     created.append(run_id)
         await self._tick_auto_continue(moment)
         return created
 
+    async def _fire_due(self, job: dict[str, Any], moment: datetime) -> Optional[str]:
+        reason = await asyncio.to_thread(team_runtime.scope_error, job.get("team_id"), job.get("bot_id"))
+        if reason:
+            return await self._skip(job, reason, moment)
+        if job.get("team_id") or job.get("bot_id"):
+            blocked = await asyncio.to_thread(
+                budget_guard.block_reason, "schedule", now=moment, team_id=job.get("team_id"), bot_id=job.get("bot_id"),
+            )
+            if blocked:
+                return None  # batas belanja Team/Bot ini habis: tahan job ini tanpa menahan Team lain (35.4)
+        return await self._fire(job, moment)
+
+    async def _skip(self, job: dict[str, Any], code: str, now: datetime, *, trigger: str = "schedule") -> str:
+        """Catat run ``skipped`` yang terbaca pemilik dan beri tahu sekali per alasan; jadwal maju tanpa mengejar yang terlewat (35.9)."""
+        message = SKIP_REASONS.get(code, f"The job could not be run ({code}).")
+        previous = await asyncio.to_thread(job_store.list_runs, job["id"], 1)
+        manual = trigger == "manual"
+        run = await asyncio.to_thread(job_store.create_run, job["id"], trigger, None if manual else job["next_run_at"], "skipped", message)
+        if not manual:
+            self._deferred.discard(job["id"])
+            await asyncio.to_thread(job_store.advance, job["id"], await asyncio.to_thread(self._next_after, job, now))
+        if not previous or previous[0]["error"] != message:
+            await asyncio.to_thread(notifier.notify, job, run, "failed", f"{job['name']}: skipped", message)
+        return run["id"]
+
     async def _tick_auto_continue(self, moment: datetime) -> list[str]:
         """Proses tugas ``auto_continue_tasks`` yang sudah jatuh tempo (Fase 31b.6)."""
-        from channels import layer
-        from chat_pipeline.stream_response import _current_leaf_id
-
         await asyncio.to_thread(auto_continue_store.expire_stale, moment)
         if await asyncio.to_thread(budget_guard.block_reason, "auto_continue"):
             return []
         claimed = await asyncio.to_thread(auto_continue_store.claim_due_tasks, moment)
         started: list[str] = []
         for task in claimed:
-            task_id = task["id"]
-            conv_id = task["conversation_id"]
-            if layer.runs.active_for(conv_id):
-                await asyncio.to_thread(auto_continue_store.release_to_pending, task_id)
-                continue
-            conv = await asyncio.to_thread(
-                db.row,
-                "SELECT id, archived FROM conversations WHERE id = ?",
-                (conv_id,),
-            )
-            if conv is None or conv.get("archived"):
-                await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code="conversation_archived", now=moment)
-                continue
-            current_leaf = await asyncio.to_thread(_current_leaf_id, conv_id)
-            if current_leaf != task["expected_leaf_id"]:
-                await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code="conversation_changed", now=moment)
-                continue
             try:
-                run = await self._start_auto_continue(task)
-            except Exception as exc:  # noqa: BLE001 - satu tugas gagal tidak mematikan scheduler
-                logger.warning("auto-continue gagal dimulai: %s", type(exc).__name__)
-                await asyncio.to_thread(
-                    auto_continue_store.mark_failed,
-                    task_id,
-                    error_code=f"start_failed_{type(exc).__name__.lower()}"[:64],
-                    now=moment,
-                )
-                continue
-            await asyncio.to_thread(auto_continue_store.attach_run_id, task_id, run.id)
-            watcher = asyncio.create_task(self._watch_auto_continue(task_id, run))
-            self._watchers.add(watcher)
-            watcher.add_done_callback(self._watchers.discard)
-            started.append(task_id)
+                if await self._continue_task(task, moment):
+                    started.append(task["id"])
+            except Exception as exc:  # noqa: BLE001 - satu tugas galat tidak menahan tugas lain (35.9)
+                logger.warning("auto-continue dilewati karena galat: %s", type(exc).__name__)
+                await asyncio.to_thread(auto_continue_store.mark_failed, task["id"], error_code=f"start_failed_{type(exc).__name__.lower()}"[:64], now=moment)
         return started
+
+    async def _continue_task(self, task: dict[str, Any], moment: datetime) -> bool:
+        from channels import layer
+        from chat_pipeline.stream_response import _current_leaf_id
+
+        task_id = task["id"]
+        conv_id = task["conversation_id"]
+        if layer.runs.active_for(conv_id):
+            await asyncio.to_thread(auto_continue_store.release_to_pending, task_id)
+            return False
+        conv = await asyncio.to_thread(
+            db.row,
+            "SELECT id, archived, team_id, bot_id FROM conversations WHERE id = ?",
+            (conv_id,),
+        )
+        if conv is None or conv.get("archived"):
+            await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code="conversation_archived", now=moment)
+            return False
+        scope = {"team_id": conv.get("team_id"), "bot_id": conv.get("bot_id")}
+        reason = await asyncio.to_thread(team_runtime.scope_error, scope["team_id"], scope["bot_id"])
+        if reason:
+            await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code=reason, now=moment)
+            return False
+        # shortcut: tugas yang ditahan anggaran tetap menempati slot klaim; perluas klaim bila >10 tertahan sekaligus.
+        if await asyncio.to_thread(budget_guard.block_reason, "auto_continue", now=moment, **scope):
+            await asyncio.to_thread(auto_continue_store.release_to_pending, task_id)
+            return False
+        current_leaf = await asyncio.to_thread(_current_leaf_id, conv_id)
+        if current_leaf != task["expected_leaf_id"]:
+            await asyncio.to_thread(auto_continue_store.mark_superseded, task_id, error_code="conversation_changed", now=moment)
+            return False
+        try:
+            run = await self._start_auto_continue(task)
+        except Exception as exc:  # noqa: BLE001 - satu tugas gagal tidak mematikan scheduler
+            logger.warning("auto-continue gagal dimulai: %s", type(exc).__name__)
+            await asyncio.to_thread(
+                auto_continue_store.mark_failed,
+                task_id,
+                error_code=f"start_failed_{type(exc).__name__.lower()}"[:64],
+                now=moment,
+            )
+            return False
+        await asyncio.to_thread(auto_continue_store.attach_run_id, task_id, run.id)
+        watcher = asyncio.create_task(self._watch_auto_continue(task_id, run))
+        self._watchers.add(watcher)
+        watcher.add_done_callback(self._watchers.discard)
+        return True
 
     async def _watch_auto_continue(self, task_id: str, run: Run) -> None:
         try:
@@ -345,7 +400,7 @@ class Scheduler:
     def _next_after(job: dict[str, Any], now: datetime) -> Optional[str]:
         try:
             return schedule.iso(schedule.next_run(job["schedule_kind"], job["schedule_spec"], now))
-        except schedule.ScheduleError:
+        except Exception:  # noqa: BLE001 - spek rusak tidak boleh membuat jadwal macet di antrean (35.9 D1)
             return None
 
     async def run_now(self, job_id: str) -> Optional[str]:
@@ -353,8 +408,12 @@ class Scheduler:
         job = await asyncio.to_thread(job_store.get_job, job_id)
         if job is None:
             return None
-        if await asyncio.to_thread(self._active_run, job_id, datetime.now(timezone.utc)):
+        now = datetime.now(timezone.utc)
+        if await asyncio.to_thread(self._active_run, job_id, now):
             return ""
+        reason = await asyncio.to_thread(team_runtime.scope_error, job.get("team_id"), job.get("bot_id"))
+        if reason:
+            return await self._skip(job, reason, now, trigger="manual")
         return await self._launch(job, "manual", None)
 
     def _active_run(self, job_id: str, now: datetime) -> Optional[dict[str, Any]]:

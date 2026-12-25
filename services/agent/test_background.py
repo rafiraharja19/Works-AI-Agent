@@ -37,7 +37,7 @@ class BgCase(unittest.TestCase):
         self.started = []
 
     def start_run(self, run=None):
-        async def fake(instruction):
+        async def fake(instruction, **_scope):
             self.started.append(instruction)
             return run or make_run(f"run-{len(self.started)}", f"conv-{len(self.started)}")
 
