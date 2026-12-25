@@ -93,6 +93,7 @@ from routers.session_state import router as session_state_router
 from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
 from routers.background import router as background_router
+from routers.resources import router as resources_router
 from routers.catalog import router as catalog_router
 from routers.workflows import router as workflows_router
 from routers.tool_hooks import router as tool_hooks_router
@@ -529,6 +530,7 @@ app.include_router(session_state_router)
 app.include_router(proactive_router)
 app.include_router(hooks_router)
 app.include_router(background_router)
+app.include_router(resources_router)
 app.include_router(catalog_router)
 app.include_router(workflows_router)
 app.include_router(tool_hooks_router)

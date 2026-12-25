@@ -285,7 +285,7 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
         }
         throw new Error(`terminal gagal dibuka: ${error?.code ?? "spawn"}`); // pesan asli bisa memuat jalur; tidak diteruskan
       }
-      const session = { term, owner, release, pid: term.pid, cleanup: launch?.cleanup ?? null };
+      const session = { term, owner, release, pid: term.pid, startedAt: Date.now(), cleanup: launch?.cleanup ?? null };
       sessions.set(id, session);
       wire(owner);
       term.onData((data) => {
@@ -334,9 +334,9 @@ export function createTerminalPty({ pty, leases, assertTrusted, log = () => {}, 
       log(`terminal ${id} killed`);
       return true;
     },
-    /** Internal (bukan IPC): sesi hidup untuk atribusi port aplikasi lokal (34.7b). Hanya id, webContents pemilik, dan PID shell. */
+    /** Internal (bukan IPC): sesi hidup untuk atribusi port aplikasi lokal (34.7b) dan panel resource (36.10a). Hanya id, webContents pemilik, PID shell, dan waktu mulai. */
     sessionList() {
-      return [...sessions].map(([id, session]) => ({ id, owner: session.owner, pid: session.pid }));
+      return [...sessions].map(([id, session]) => ({ id, owner: session.owner, pid: session.pid, startedAt: session.startedAt }));
     },
     /** Dipanggil dari `before-quit`/`will-quit`: tanpa proses yatim. */
     dispose: destroyAll,
