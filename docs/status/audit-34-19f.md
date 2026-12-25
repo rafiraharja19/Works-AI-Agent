@@ -4,14 +4,14 @@ Dasar: `origin/main` `28811bdc4` (sesudah PR #1154). Auditor bukan penulis kode.
 
 ## Ringkasan
 
-Dua temuan tinggi, tiga sedang, empat rendah. Jalur tulis di proses utama tahan terhadap semua percobaan merusak berkas. Celahnya ada di sisi halaman (ketikan hilang) dan di pemulihan cadangan (tidak ada tombolnya).
+Dua temuan tinggi, tiga sedang, empat rendah. Di jalur tulis proses utama, tidak ada percobaan yang merusak isi berkas (metadata berkas lain soal, lihat R1). Celahnya ada di sisi halaman (ketikan hilang) dan di pemulihan cadangan (tidak ada tombolnya).
 
 ## Temuan
 
 ### T1 (tinggi): ketikan di `.docx` selama simpan berjalan hilang tanpa peringatan
 
 - **Tempat:** `apps/ui/src/lib/docx-edit.ts:200` (`await editor.save`) dan `:223`–`:227` (`revision` dicatat **sesudah** serialisasi selesai).
-- **Sebab:** pustaka menyerialisasi dokumen bertahap dan melepas kendali tiap 12 ms (`@docx-editor.dev/core`, fungsi `Hz`), dari salinan isi yang diambil di awal. Ketikan selama itu tidak ikut byte, tetapi sudah terhitung di `revision`. Sesudah simpan, `dirty` menjadi `false`.
+- **Sebab:** pustaka menyerialisasi dokumen bertahap dan melepas kendali tiap 12 ms (`@docx-editor.dev/core`, fungsi `Hz`). Ketikan selama itu tidak dijamin ikut byte, tetapi sudah terhitung di `revision`. Sesudah simpan, `dirty` menjadi `false`.
 - **Ulangi:** buka `.docx` besar, Edit, ketik, Ctrl+S, terus mengetik selama simpan berjalan, lalu tutup tab. Tab tertutup tanpa dialog; ketikan terakhir tidak ada di berkas.
 - **Bukti:** tes Vitest sementara dengan editor tiruan yang `save()`-nya ditunda dan memanggil `onChange` di tengahnya: `saveEdit` melapor berhasil dan `window.__worksUnsaved()` = 0 (diharapkan lebih dari 0; tes gagal). Belum diulang dengan pustaka asli di Electron, dan lama serialisasi dokumen nyata tidak diukur.
 - **Perbaikan terkecil:** catat `const revision = internal.revision` di `write` **sebelum** `editor.save(...)`, teruskan ke `send`. CSV tidak terdampak (serialisasinya seketika).
@@ -78,7 +78,7 @@ Dua temuan tinggi, tiga sedang, empat rendah. Jalur tulis di proses utama tahan 
 | Berkas sementara tertinggal sesudah simpan normal | Tidak ada |
 | Hanya-baca, dikunci, dihapus, diganti di luar, symlink/junction, izin dicabut, cadangan gagal, makro dan tanda tangan | `file-save.test.mjs` dan `file-preview*.test.mjs`: 64 tes, 63 lulus, 1 dilewati, 0 gagal |
 | CSV acak `parseCsvDocument` + `encodeCsv` + `setCell`, tiga jalan 50–55 detik, lebih dari 90 ribu suntingan per jalan | Tanpa suntingan: byte identik. Disunting lalu dikembalikan: identik. Perbedaan saat dibuka ulang hanya R2, R3, dan karakter U+FEFF yang diketik di sel pertama |
-| Agen atau perangkat remote memicu simpan | Penulisan hanya lewat IPC bingkai utama; rute cadangan backend butuh bukti HMAC proses utama; `remote_server.py` dan `remote_access.py` tidak menyebut rute `checkpoints`. Dari membaca kode |
+| Agen atau perangkat remote memicu simpan | Penulisan hanya lewat IPC bingkai utama; rute cadangan backend butuh bukti HMAC proses utama; grep tidak menemukan `checkpoints` di `remote_access.py`, `remote_server.py`, `routers/remote.py`, `local_access.py`; daftar izin remote tidak dibaca penuh |
 
 ## Catatan
 
@@ -86,7 +86,7 @@ Dua temuan tinggi, tiga sedang, empat rendah. Jalur tulis di proses utama tahan 
 
 ## Permintaan jaringan dari dokumen
 
-BELUM_DIISI
+**Belum diuji.** Butir 4 tugas ("uji bahwa tidak ada permintaan keluar") belum terpenuhi. Gerbang memori tidak pernah lolos: bacaan terakhir 460 MB bebas (batas 900 MB) dan ada 4 proses `electron.exe` milik pihak lain. Yang ada hanya pembacaan kode: CSP `apps/desktop/src/csp.mjs` (`img-src` tanpa `https:` kecuali `allowRemoteImages`), dan `@docx-editor.dev/core` melewati gambar ber-`TargetMode="External"`. Penanganan sumber luar pada penampil `@silurus/ooxml` tidak diperiksa. Status 34.19b mencatat 0 permintaan keluar untuk sampel biasa (tidak saya ulang).
 
 ## Tidak diperiksa
 
@@ -97,3 +97,10 @@ BELUM_DIISI
 - Perbandingan visual penuh dengan mockup, pembaca layar, IME.
 - Sel CSV berisi CR tunggal yang diedit lewat textarea (dugaan berubah menjadi LF).
 - Suite Python dan Vitest penuh.
+
+## Serah terima (batas 2 kali compact tercapai)
+
+Sisa pekerjaan:
+
+1. Uji jaringan di atas. Skrip sudah siap, belum pernah dijalankan, di folder sementara sesi ini (`C:/Users/user/AppData/Local/Temp/claude/131c68fc9bd6be27/e5e7fc72-c188-4f42-b565-8834c8451487/scratchpad/net`): `net.mjs` (proxy perekam, `allowRemoteImages: true`, permintaan kontrol `control-img.invalid`, membuka empat berkas, menekan Edit pada `.docx`, mencetak `OUTBOUND`) dan `samples/ext-{embed,link}.{docx,xlsx}` (gambar luar `https://*.invalid`). Jalankan dari akar worktree, hanya bila memori bebas minimal 900 MB dan tidak ada `electron.exe` lain: `OFFICE_SAMPLES=<net>/samples node <net>/net.mjs`. Hasil yang diharapkan: hanya permintaan kontrol yang keluar. `apps/ui/dist` sudah ada.
+2. Buka PR dokumen `audit-34-19f` ke `main`, tunggu `ci-ok`, jangan merge.
