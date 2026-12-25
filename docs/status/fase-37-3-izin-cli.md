@@ -191,3 +191,16 @@ Bagian ini menutup ketiga butir di atas. Kode dan skrip tidak diubah (HEAD kode 
 - Bila terulang: salin `.tmp-works-data/desktop/logs/` sebelum menjalankan ulang.
 
 Screenshot di `docs/design/screenshots/fase-37-3-izin-cli/` (28 berkas) serta `percaya-gelap.png` dan `percaya-terang.png` di folder chat-scratch sudah diperbarui dari putaran kedua: catatan kaki baru dan `.claude/rules/style.md` per berkas terlihat. Badan PR #1115 sudah diperbarui.
+
+## Dua temuan audit ulang (25 Desember 2026)
+
+Sumber: `audit-1115-e.md` di folder chat-scratch di atas. Tes ditulis lebih dulu dan gagal tanpa perbaikan.
+
+| Temuan | Perbaikan | Commit |
+|---|---|---|
+| 1. Token header dan cookie tampil utuh di dialog | nama `HEADERS`, `COOKIE`, `BEARER`, `AUTH` selalu disamarkan; nama rahasia lain dipangkas sebelum dicek mirip perintah; salinan tanpa spasi ujung ikut disamarkan | `0610047f` |
+| 2. Daftar rules menggantung pada junction berulang | berhenti di 1000 folder, dan folder asli yang sama tidak ditelusuri ulang (dengan batas saja masih 75 detik di mesin ini) | `5313deaf` |
+
+- Temuan 3 dan 4 diterima dan dicatat di [security-model.md bagian 21](../security-model.md).
+- Sesudah merge `origin/main` (`dd0f9163`): `test_project_trust` 47, `test_claude_engine` 56, `test_cli_cards` 22, `test_route_inventory` 3, `test_docs_sync` 4, `test_repo_hygiene` 10, `test_cli_real` 11 (CLI asli, API tiruan) lulus.
+- UI tidak diubah oleh kedua perbaikan, jadi typecheck, Vitest, dan skrip Electron tidak diulang.
