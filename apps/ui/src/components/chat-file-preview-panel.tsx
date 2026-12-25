@@ -576,7 +576,6 @@ function FilePreviewModal({
         <Select
           aria-label="Markdown view"
           size="sm"
-          selectorIcon
           className="w-auto shrink-0"
           value={mdMode}
           options={[...MARKDOWN_MODES]}

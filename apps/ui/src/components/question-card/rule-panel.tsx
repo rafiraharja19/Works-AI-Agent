@@ -173,7 +173,6 @@ export function RulePanel({
         <Select
           aria-label="Where"
           size="sm"
-          selectorIcon
           className="w-auto"
           value={scope}
           onValueChange={(next) => {

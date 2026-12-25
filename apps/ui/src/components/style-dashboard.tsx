@@ -351,7 +351,6 @@ export function StyleDashboard({
             <Select
               aria-label="Answer style"
               size="sm"
-              selectorIcon
               value={answerLevel}
               options={[...ANSWER_OPTIONS]}
               onValueChange={(next) => void saveAnswer(next as typeof answerLevel)}
@@ -384,7 +383,6 @@ export function StyleDashboard({
             <Select
               aria-label="Coding rules"
               size="sm"
-              selectorIcon
               value={codingLevel}
               options={[...CODING_OPTIONS]}
               onValueChange={(next) => void saveCoding(next as typeof codingLevel)}

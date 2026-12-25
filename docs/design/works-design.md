@@ -356,7 +356,7 @@ Setiap komponen mencantumkan keadaan yang wajib digambar di mockup.
 | Switch | 32×18, aksen saat nyala | nyala, mati, nonaktif |
 | Switch sm | 28×16, knob 12, untuk menu dan rail (`size="sm"`) | nyala, mati, nonaktif |
 | Segmented control | hanya pemilih kanal Recents (`SegmentedControl`, garis bawah, N-3; impor dijaga tes). Pemilih satu nilai = menu (`Select`) | tiap nilai terpilih |
-| Menu pilihan | satu tombol berisi nilai sekarang + chevron; daftar opsi terbuka di bawahnya, opsi terpilih bertanda centang (`Select`, `components/ui/select`) | tertutup, terbuka, nonaktif |
+| Menu pilihan | satu tombol berisi nilai sekarang + chevron bawah (`ChevronDown`, satu ikon untuk semua `Select` dan `Combobox`); daftar opsi terbuka di bawahnya, opsi terpilih bertanda centang (`Select`, `components/ui/select`) | tertutup, terbuka, nonaktif |
 | Input / Textarea / Select | garis `border-emphasis`, radius 8 | kosong + placeholder, terisi, galat inline, nonaktif |
 | Card | anatomi per kategori di §4.1; aksi kelompok di kanan judul; `pnote` 12 px di kaki | isi, kosong (`empty` 28 px tengah) |
 | Row | label + sub 12 px + kanan (badge, nilai, ≤ 2 tombol) | biasa, galat (sub merah), nonaktif |

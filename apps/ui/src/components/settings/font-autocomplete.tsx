@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -196,7 +196,7 @@ export function FontAutocomplete({
           >
             {current?.label ?? placeholder}
           </span>
-          <ChevronsUpDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
+          <ChevronDown aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
         </UnstyledButton>
       </PopoverTrigger>
       <PopoverContent align="end" tone="menu" className="w-72">

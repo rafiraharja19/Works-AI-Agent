@@ -295,7 +295,6 @@ export function ChatArtifactAction({
                       <Select
                         aria-label="Category"
                         size="sm"
-                        selectorIcon
                         className="w-auto shrink-0"
                         value={categoryValue}
                         onValueChange={(next) => setOverride(op.id, { category: next })}

@@ -111,7 +111,6 @@ export function ChatSection() {
             onValueChange={(language) => setVoiceSettings({ language })}
             options={[...VOICE_LANGUAGE_OPTIONS]}
             className={PANE_SELECT}
-            selectorIcon
           />
         </Row>
         <PaneSwitch

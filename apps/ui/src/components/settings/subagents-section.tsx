@@ -166,7 +166,6 @@ function ProfileForm({ initial, tools, skills, models, onDone, suggestion }: { i
         <Combobox
           aria-label="Model"
           className={PANE_SELECT}
-          selectorIcon
           value={form.model}
           onValueChange={(value) => set("model", value)}
           options={[{ value: "", label: "Default" }, ...models.map((model) => ({ value: model, label: model }))]}

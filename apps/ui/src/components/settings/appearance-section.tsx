@@ -287,7 +287,6 @@ export function AppearanceSection() {
           <Select
             aria-label="Response font"
             className={SELECT_CLASS}
-            selectorIcon
             value={responseFont}
             options={[...RESPONSE_FONT_OPTIONS]}
             onValueChange={(next) => {
@@ -446,7 +445,6 @@ export function AppearanceSection() {
           <Select
             aria-label="Code font size"
             className={SELECT_CLASS}
-            selectorIcon
             value={codeFontSize}
             options={CODE_SIZE_OPTIONS}
             onValueChange={(next) => {

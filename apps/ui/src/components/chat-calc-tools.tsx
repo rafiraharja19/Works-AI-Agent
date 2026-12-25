@@ -33,7 +33,6 @@ export function CalcScenarioTabs() {
       <Select
         aria-label="Scenarios"
         size="sm"
-        selectorIcon
         className="w-auto shrink-0"
         value={String(calc.activeScenario)}
         options={calc.scenarios.map((view, index) => ({ value: String(index), label: scenarioLabel(calc.scenarios, index) }))}
