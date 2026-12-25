@@ -104,7 +104,7 @@ function SignalDot({
   );
 }
 
-function TeamAvatar({
+export function TeamAvatar({
   name,
   colorFrom,
   colorTo,

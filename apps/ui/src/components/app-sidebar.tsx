@@ -10,6 +10,7 @@ import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
 import { useSidebarArrange } from "@/components/sidebar-arrange";
 import { ResourceButton } from "@/components/resources/resource-button";
+import { PreviewRecents, PreviewTeams } from "@/components/sidebar-preview-sections";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -534,72 +535,76 @@ export function AppSidebar({ pending, showSettings, collapsed = false, mode = "e
 }
 
 /**
- * Pratinjau di Settings › Sidebar (36.11b): tiruan diam dari sidebar, karena Settings menutupi yang asli. Baris dan angkanya sama
- * dengan aslinya; isi Teams dan Recents hanya garis pengganti.
+ * Pratinjau di Settings › Sidebar (36.11b, 36.11c): tiruan diam dari sidebar, karena Settings menutupi yang asli. Isi dan angkanya
+ * contoh tetap dari mockup, bukan data pengguna. Bingkainya yang bergulir; isinya `inert`.
  */
 export function SidebarPreview({ layout, rail, width }: { layout: SidebarLayout; rail: boolean; width: number }) {
-  const pending = useInboxCount();
-  const suggested = useMemorySuggestions(30_000).data?.length ?? 0;
-  const waiting = useWaitingCount(30_000);
-  const counts: ItemCounts = { inbox: pending, memory: suggested, skills: waiting };
+  // Angka contoh dari mockup; Skills nol supaya "Only when waiting" terlihat menyembunyikannya.
+  const counts: ItemCounts = { inbox: 2, memory: 2, skills: 0 };
   const shown = layout.order.filter((id) => isSidebarItemShown(layout, id, counts[id] ?? 0));
   const logo = layout.logo !== false;
   const fold = rail ? null : <PanelLeftClose aria-hidden="true" className="mx-1.5 size-4 shrink-0 text-muted-foreground" />;
   const row = cn(rowClass, rail && "relative size-9 min-h-9 justify-center p-0");
   return (
     <div
-      data-testid="sidebar-preview"
-      inert
-      aria-hidden="true"
-      data-sidebar-row={layout.row}
-      data-sidebar-mode={rail ? "rail" : "expanded"}
+      role="group"
+      aria-label="Sidebar preview"
+      tabIndex={0}
       style={{ width: rail ? 64 : width }}
-      className="pointer-events-none flex h-95 max-w-full select-none flex-col gap-0.5 overflow-hidden whitespace-nowrap rounded-card border border-border bg-shell px-2 py-2.5 @3xl:h-147.5"
+      className="h-147.5 max-h-[70vh] max-w-full overflow-y-auto rounded-card border border-border bg-shell @3xl:max-h-[calc(100vh-9rem)]"
     >
-      {logo ? (
-        <div className={cn("flex min-h-9 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
-          <SidebarLogo wordmark={!rail} />
-          {fold}
-        </div>
-      ) : null}
-      {rail ? <PanelLeftOpen aria-hidden="true" className="my-2.5 size-4 shrink-0 self-center text-muted-foreground" /> : null}
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden", rail && "items-center")}>
-        {shown.map((id, index) => {
-          const item = sidebarItem(id);
-          const end = !logo && index === 0 ? fold : null;
-          if ("section" in item) {
-            if (rail) return null;
-            return (
-              <div key={id} className="flex flex-col gap-1.5 pt-2.5">
-                <div className="flex items-center gap-1.5 px-2.5 text-footnote text-muted-foreground">
-                  <ChevronDown className="icon-sm shrink-0" />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  {end}
+      <div
+        data-testid="sidebar-preview"
+        inert
+        aria-hidden="true"
+        data-sidebar-row={layout.row}
+        data-sidebar-mode={rail ? "rail" : "expanded"}
+        className="pointer-events-none flex min-h-full select-none flex-col gap-0.5 whitespace-nowrap px-2 pt-2.5"
+      >
+        {logo ? (
+          <div className={cn("flex min-h-9 shrink-0 items-center", rail ? "justify-center" : "justify-between px-2.5")}>
+            <SidebarLogo wordmark={!rail} />
+            {fold}
+          </div>
+        ) : null}
+        {rail ? <PanelLeftOpen aria-hidden="true" className="my-2.5 size-4 shrink-0 self-center text-muted-foreground" /> : null}
+        <div className={cn("flex flex-1 flex-col gap-0.5", rail && "items-center")}>
+          {shown.map((id, index) => {
+            const item = sidebarItem(id);
+            const end = !logo && index === 0 ? fold : null;
+            if ("section" in item) {
+              if (rail) return id === "teams" ? <PreviewTeams key={id} layout={layout} rail /> : null;
+              return (
+                <div key={id} className="flex shrink-0 flex-col gap-0.5 pt-2.5">
+                  <div className="flex items-center gap-1.5 px-2.5 text-footnote text-muted-foreground">
+                    <ChevronDown className="icon-sm shrink-0" />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {end}
+                  </div>
+                  {id === "teams" ? <PreviewTeams layout={layout} /> : <PreviewRecents layout={layout} />}
                 </div>
-                <span className="mx-2.5 my-1.5 h-2 w-3/4 rounded-full bg-shell-selected" />
-                <span className="mx-2.5 my-1.5 h-2 w-1/2 rounded-full bg-shell-selected" />
+              );
+            }
+            return (
+              <div key={id} className={cn("flex shrink-0 items-center gap-0.5", !rail && "w-full")}>
+                <span className={row}>
+                  <item.icon aria-hidden="true" />
+                  {rail ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+                  {layout.counts === false ? null : <CountBadge count={counts[id] ?? 0} rail={rail} />}
+                </span>
+                {end}
               </div>
             );
-          }
-          return (
-            <div key={id} className={cn("flex shrink-0 items-center gap-0.5", !rail && "w-full")}>
-              <span className={row}>
-                <item.icon aria-hidden="true" />
-                {rail ? null : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
-                {layout.counts === false ? null : <CountBadge count={counts[id] ?? 0} rail={rail} />}
-              </span>
-              {end}
-            </div>
-          );
-        })}
-      </div>
-      <div className={cn("flex items-center gap-0.5 border-t-[0.5px] border-border pt-2", rail && "flex-col")}>
-        <span className={cn(row, !rail && "min-w-0 flex-1")}>
-          <Settings aria-hidden="true" />
-          {rail ? null : <span>Settings</span>}
-        </span>
-        <Gauge aria-hidden="true" className="mx-2 size-4 shrink-0 text-muted-foreground" />
-        {shown.length < layout.order.length ? <Ellipsis aria-hidden="true" className="mx-2.5 size-[18px] shrink-0 text-muted-foreground" /> : null}
+          })}
+        </div>
+        <div className={cn("sticky bottom-0 flex shrink-0 items-center gap-0.5 border-t-[0.5px] border-border bg-shell pb-2.5 pt-2", rail && "flex-col")}>
+          <span className={cn(row, !rail && "min-w-0 flex-1")}>
+            <Settings aria-hidden="true" />
+            {rail ? null : <span>Settings</span>}
+          </span>
+          <Gauge aria-hidden="true" className="mx-2 size-4 shrink-0 text-muted-foreground" />
+          {shown.length < layout.order.length ? <Ellipsis aria-hidden="true" className="mx-2.5 size-[18px] shrink-0 text-muted-foreground" /> : null}
+        </div>
       </div>
     </div>
   );

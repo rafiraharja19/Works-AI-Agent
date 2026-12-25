@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { isToday, isYesterday, subDays } from "date-fns";
 import { Brain, History, Inbox, ListChecks, Plus, Search, UsersRound, Wrench } from "lucide-react";
+import { CHANNEL_FILTERS, channelOf, groupByChannel, type ChannelGroup } from "@/lib/conversation-channels";
+import type { ConversationRow } from "@/lib/conversations";
 
 /**
  * Susunan sidebar yang bisa diatur (36.11a, docs/design/rencana-sidebar-kustom.md): satu daftar item dan penyimpanannya.
@@ -115,6 +118,56 @@ export function arrangeTeams<T>(teams: T[], { teamSort, teamHideQuiet }: Sidebar
     });
   }
   return ranked.map((entry) => entry.team);
+}
+
+function dateLabel(dateIso: string | null): string {
+  if (!dateIso) return "Older";
+  const date = new Date(dateIso);
+  if (isToday(date)) return "Today";
+  if (isYesterday(date)) return "Yesterday";
+  if (date > subDays(new Date(), 7)) return "Previous 7 days";
+  return "Older";
+}
+
+const DATE_ORDER = ["Today", "Yesterday", "Previous 7 days", "Older", ""];
+
+/** Isi Recents (SB-8), dipakai sidebar asli dan pratinjaunya: Starred, saringan kanal, jumlah chat, dan grup tanggal. */
+export function arrangeRecents<T extends Pick<ConversationRow, "origin_channel" | "pinned" | "last_message_at" | "updated_at">>(
+  rows: T[],
+  { chatGroup, chatLimit, starred, channelFilter }: SidebarLayout,
+  filter: "all" | ChannelGroup,
+) {
+  const channels = groupByChannel(rows);
+  // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
+  const multiChannel = channels.length > 1;
+  // Chip hanya bila lebih dari satu kanal yang punya chip (Automations tidak punya chip).
+  const filterOptions = CHANNEL_FILTERS.filter((entry) => entry.id === "all" || channels.some((channel) => channel.id === entry.id));
+  const showFilter = channelFilter !== false && filterOptions.length > 2;
+  const activeFilter = showFilter ? filter : "all";
+  const visible = activeFilter === "all" ? rows : rows.filter((row) => channelOf(row) === activeFilter);
+  // Starred dimatikan: chat berbintang kembali ke daftar biasa.
+  const inStarred = (row: T) => starred !== false && row.pinned;
+  const latest = chatLimit
+    ? new Set(
+        visible
+          .filter((row) => !inStarred(row))
+          .sort((a, b) => (b.last_message_at ?? b.updated_at).localeCompare(a.last_message_at ?? a.updated_at))
+          .slice(0, chatLimit),
+      )
+    : null;
+  const grouped = multiChannel && activeFilter === "all";
+  const sections = (grouped ? channels : groupByChannel(visible)).flatMap((channel) => {
+    const listed = channel.rows.filter((row) => !inStarred(row) && (!latest || latest.has(row)));
+    if (listed.length === 0) return [];
+    const byDate = new Map<string, T[]>();
+    for (const row of listed) {
+      const label = chatGroup === "none" ? "" : dateLabel(row.last_message_at ?? row.updated_at);
+      byDate.set(label, [...(byDate.get(label) ?? []), row]);
+    }
+    const groups = DATE_ORDER.filter((label) => byDate.has(label)).map((label) => [label, byDate.get(label)!] as const);
+    return [{ id: channel.id, label: channel.label, count: listed.length, groups }];
+  });
+  return { pinned: visible.filter(inStarred), showFilter, filterOptions, activeFilter, grouped, sections };
 }
 
 /** Pindahkan `id` ke tempat `targetId`: ke atas berarti di depannya, ke bawah berarti di belakangnya. */

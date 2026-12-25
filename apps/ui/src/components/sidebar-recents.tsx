@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight, Clock, Mail, Monitor, Zap } from "lucide-rea
 import { isFullAccessChat, useFullAccessBots } from "@/lib/full-access";
 import { TelegramIcon, WhatsAppIcon } from "@/components/icons/channel-icons";
 import { useEffect, useRef, useState } from "react";
-import { isToday, isYesterday, subDays } from "date-fns";
 import {
   Archive,
   Columns2,
@@ -30,8 +29,6 @@ import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { StatusIcon } from "@/components/ui/status-icon";
 import { conversationState, lampFor, type ConversationLamp } from "@/lib/conversation-status";
 import {
-  CHANNEL_FILTERS,
-  groupByChannel,
   readCollapsedChannels,
   writeCollapsedChannels,
   type ChannelGroup,
@@ -56,7 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useBotTeams } from "@/lib/bot-teams-api";
-import { useSidebarLayout } from "@/lib/sidebar-layout";
+import { arrangeRecents, useSidebarLayout } from "@/lib/sidebar-layout";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, useActiveTeamId } from "@/lib/workspace";
 import {
   CHAT_DRAG_MIME,
@@ -64,35 +61,11 @@ import {
   setActiveWorkspaceDrag,
 } from "@/components/workspace/workspace-drag";
 
-function groupLabel(dateIso: string | null): string {
-  if (!dateIso) return "Older";
-  const date = new Date(dateIso);
-  if (isToday(date)) return "Today";
-  if (isYesterday(date)) return "Yesterday";
-  if (date > subDays(new Date(), 7)) return "Previous 7 days";
-  return "Older";
-}
-
-function groupConversations(
-  conversations: ConversationRow[],
-): Map<string, ConversationRow[]> {
-  const groups = new Map<string, ConversationRow[]>();
-  for (const conversation of conversations) {
-    const label = groupLabel(
-      conversation.last_message_at ?? conversation.updated_at,
-    );
-    const bucket = groups.get(label) ?? [];
-    bucket.push(conversation);
-    groups.set(label, bucket);
-  }
-  return groups;
-}
-
 /**
  * Bagian Recents sidebar gabungan (14b.2a): daftar percakapan (Starred, grup tanggal), menu baris, Archived dan Incognito.
  * Menggantikan kolom `ChatHistorySidebar` lama; New chat dan Search ada di `AppSidebar`.
  */
-function ChannelIcon({ id }: { id: ChannelGroup }) {
+export function ChannelIcon({ id }: { id: ChannelGroup }) {
   // Ikon WhatsApp/Telegram buatan sendiri sudah berukuran `icon-sm`; ikon lucide diberi token yang sama.
   if (id === "whatsapp") return <WhatsAppIcon />;
   if (id === "telegram") return <TelegramIcon />;
@@ -100,13 +73,9 @@ function ChannelIcon({ id }: { id: ChannelGroup }) {
   return <Icon className="icon-sm shrink-0" aria-hidden="true" />;
 }
 
-function channelGroupOf(conversation: ConversationRow): ChannelGroup {
-  return groupByChannel([conversation])[0]!.id;
-}
-
 /** `inline` (36.11c): digulir bersama Teams oleh sidebar, jadi tanpa area gulir sendiri. */
 export function SidebarRecents({ inline = false }: { inline?: boolean }) {
-  const { chatGroup, chatLimit, starred, channelFilter } = useSidebarLayout();
+  const layout = useSidebarLayout();
   const fullBots = useFullAccessBots();
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
@@ -169,33 +138,7 @@ export function SidebarRecents({ inline = false }: { inline?: boolean }) {
   const [collapsed, setCollapsed] = useState<ChannelGroup[]>(
     readCollapsedChannels,
   );
-  const channels = groupByChannel(teamConversations);
-  // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
-  const multiChannel = channels.length > 1;
-  // Chip hanya bila lebih dari satu kanal yang punya chip (Automations tidak punya chip).
-  const filterOptions = CHANNEL_FILTERS.filter(
-    (entry) =>
-      entry.id === "all" || channels.some((channel) => channel.id === entry.id),
-  );
-  const showFilter = channelFilter !== false && filterOptions.length > 2;
-  const activeFilter = showFilter ? filter : "all";
-  const visible =
-    activeFilter === "all"
-      ? teamConversations
-      : teamConversations.filter(
-          (conversation) => channelGroupOf(conversation) === activeFilter,
-        );
-  // Starred dimatikan: chat berbintang kembali ke daftar biasa.
-  const inStarred = (conversation: ConversationRow) => starred !== false && conversation.pinned;
-  const pinnedConversations = visible.filter(inStarred);
-  const latest = chatLimit
-    ? new Set(
-        visible
-          .filter((conversation) => !inStarred(conversation))
-          .sort((a, b) => (b.last_message_at ?? b.updated_at).localeCompare(a.last_message_at ?? a.updated_at))
-          .slice(0, chatLimit),
-      )
-    : null;
+  const { pinned: pinnedConversations, showFilter, filterOptions, activeFilter, grouped, sections } = arrangeRecents(teamConversations, layout, filter);
   const toggleChannel = (id: ChannelGroup) =>
     setCollapsed((current) => {
       const next = current.includes(id)
@@ -204,12 +147,6 @@ export function SidebarRecents({ inline = false }: { inline?: boolean }) {
       writeCollapsedChannels(next);
       return next;
     });
-  const groupOrder = [
-    "Today",
-    "Yesterday",
-    "Previous 7 days",
-    "Older",
-  ];
   const startEdit = (conversation: ConversationRow) => {
     setEditingId(conversation.id);
     setEditValue(conversation.title ?? "");
@@ -437,24 +374,15 @@ export function SidebarRecents({ inline = false }: { inline?: boolean }) {
                 />
               </div>
             )}
-            {(multiChannel && activeFilter === "all"
-              ? channels
-              : groupByChannel(visible)
-            ).map((channel) => {
-              const rows = channel.rows.filter(
-                (conversation) => !inStarred(conversation) && (!latest || latest.has(conversation)),
-              );
-              if (rows.length === 0) return null;
-              const groups = chatGroup === "none" ? new Map([["", rows]]) : groupConversations(rows);
-              const grouped = multiChannel && activeFilter === "all";
-              const isCollapsed = grouped && collapsed.includes(channel.id);
+            {sections.map((section) => {
+              const isCollapsed = grouped && collapsed.includes(section.id);
               return (
-                <section key={channel.id} data-channel-group={channel.id}>
-                  {multiChannel && activeFilter === "all" ? (
+                <section key={section.id} data-channel-group={section.id}>
+                  {grouped ? (
                     <UnstyledButton
                       type="button"
                       aria-expanded={!isCollapsed}
-                      onClick={() => toggleChannel(channel.id)}
+                      onClick={() => toggleChannel(section.id)}
                       className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-footnote text-muted-foreground hover:bg-shell-hover"
                     >
                       {isCollapsed ? (
@@ -462,33 +390,27 @@ export function SidebarRecents({ inline = false }: { inline?: boolean }) {
                       ) : (
                         <ChevronDown className="icon-sm" aria-hidden="true" />
                       )}
-                      <ChannelIcon id={channel.id} />
+                      <ChannelIcon id={section.id} />
                       <span className="min-w-0 flex-1 truncate">
-                        {channel.label}
+                        {section.label}
                       </span>
-                      <span>{rows.length}</span>
+                      <span>{section.count}</span>
                     </UnstyledButton>
                   ) : null}
                   {isCollapsed
                     ? null
-                    : [...groupOrder, ""]
-                        .filter((label) => groups.has(label))
-                        .map((label) => (
-                          <div key={label}>
-                            {label ? (
-                              <p className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}>
-                                {label}
-                              </p>
-                            ) : null}
-                            <div className="space-y-0.5">
-                              {groups
-                                .get(label)!
-                                .map((conversation) =>
-                                  renderConversation(conversation, grouped),
-                                )}
-                            </div>
+                    : section.groups.map(([label, rows]) => (
+                        <div key={label}>
+                          {label ? (
+                            <p className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}>
+                              {label}
+                            </p>
+                          ) : null}
+                          <div className="space-y-0.5">
+                            {rows.map((conversation) => renderConversation(conversation, grouped))}
                           </div>
-                        ))}
+                        </div>
+                      ))}
                 </section>
               );
             })}
