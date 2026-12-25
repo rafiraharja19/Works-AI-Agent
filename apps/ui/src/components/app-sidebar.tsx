@@ -562,8 +562,8 @@ export function SidebarPreview({ layout, rail, width }: { layout: SidebarLayout;
                   <span className="flex-1 truncate">{item.label}</span>
                   {end}
                 </div>
-                <span className="mx-2.5 my-1.5 h-2 w-3/4 rounded-full bg-surface-2" />
-                <span className="mx-2.5 my-1.5 h-2 w-1/2 rounded-full bg-surface-2" />
+                <span className="mx-2.5 my-1.5 h-2 w-3/4 rounded-full bg-shell-selected" />
+                <span className="mx-2.5 my-1.5 h-2 w-1/2 rounded-full bg-shell-selected" />
               </div>
             );
           }
