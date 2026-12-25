@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SidebarSettingsSection } from "@/components/settings/sidebar-section";
 import { AppShellProvider, SIDEBAR_RAIL_KEY, SIDEBAR_WIDTH_KEY } from "@/lib/app-shell";
+import { CONVERSATION_LIST_LIMIT } from "@/lib/conversations";
 import { notify } from "@/lib/notify";
 import { readSidebarLayout, SIDEBAR_LAYOUT_KEY } from "@/lib/sidebar-layout";
 import { renderWithApp } from "@/test/render";
@@ -103,6 +104,13 @@ describe("Settings › Sidebar (36.11b)", () => {
 });
 
 describe("Settings › Sidebar Teams and Recents (36.11c)", () => {
+  it("names the longest chat list after the server limit", async () => {
+    render();
+    fireEvent.click(await screen.findByRole("combobox", { name: "Number of chats" }));
+    expect(screen.getByRole("option", { name: `Latest ${CONVERSATION_LIST_LIMIT}` })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "All chats" })).toBeNull();
+  });
+
   it("saves each Teams and Recents choice", async () => {
     render();
     await pick("Sort teams by", "Needs you first");

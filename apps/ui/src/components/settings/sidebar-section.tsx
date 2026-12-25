@@ -10,6 +10,7 @@ import { ReorderList } from "@/components/ui/reorder-list";
 import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { setSidebarWidth, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, useAppShell, useSidebarWidth, type SidebarMode } from "@/lib/app-shell";
+import { CONVERSATION_LIST_LIMIT } from "@/lib/conversations";
 import { notify } from "@/lib/notify";
 import { hiddenMessage, parseSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
 import { cn } from "@/lib/utils";
@@ -210,7 +211,7 @@ export function SidebarSettingsSection() {
                   className={PANE_SELECT}
                   value={String(layout.chatLimit ?? "all")}
                   onValueChange={(value) => change({ chatLimit: Number(value) as SidebarLayout["chatLimit"] })}
-                  options={[{ value: "all", label: "All chats" }, { value: "5", label: "Latest 5" }, { value: "20", label: "Latest 20" }]}
+                  options={[{ value: "all", label: `Latest ${CONVERSATION_LIST_LIMIT}` }, { value: "5", label: "Latest 5" }, { value: "20", label: "Latest 20" }]}
                 />
               </Row>
               <PaneSwitch label="Starred at the top" checked={layout.starred !== false} onCheckedChange={(on) => change({ starred: on ? undefined : false })} />
