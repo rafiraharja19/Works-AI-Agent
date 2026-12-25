@@ -37,7 +37,7 @@ export function ResourceButton({ className, onNavigate }: { className?: string; 
         collisionPadding={10}
         aria-label="Resources"
         // Lapisan modal, bukan menu: dialog konfirmasi (dipasang belakangan) harus tampil di atas panel.
-        className="z-(--z-modal) flex max-h-[min(660px,var(--radix-popover-content-available-height))] w-110 max-w-[calc(100vw-20px)] flex-col"
+        className="z-(--z-modal) flex max-h-[min(660px,var(--radix-popover-content-available-height))] w-88 max-w-[calc(100vw-20px)] flex-col"
         onInteractOutside={(event) => {
           if (document.querySelector('[role="alertdialog"]')) event.preventDefault();
         }}

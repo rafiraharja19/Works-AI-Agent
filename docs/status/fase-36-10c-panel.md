@@ -33,6 +33,10 @@ Acuan: `docs/design/rencana-resource-manager.md` (RM-1 sampai RM-11, baris 36.10
 - `node apps/desktop/test/36-10c-panel-interaksi.mjs`: 76 ok, 0 gagal. Stop nyata hanya pada terminal dan tab buatan tes; screenshot memakai data tiruan.
 - Temuan: di mesin yang sibuk, bacaan pertama `/api/resources` di renderer bisa makan sekitar 100 detik (panel menampilkan "Reading running processes…"). Header tiba di bawah 100 ms dan `/api/conversations`, `/api/bot-queue`, `/api/activity` juga tertunda 12 sampai 51 detik, sedangkan dari Node semuanya di bawah 50 ms. Akar masalahnya belum dicari; di luar cakupan 36.10c.
 
+## Revisi lebar (permintaan pemilik)
+
+Panel 440 px menjadi 352 px (`w-88`), kolom CPU `w-11` dan Memory `w-16`, indentasi 12 px, Stop tinggal ikon (24 px, di kolom CPU; mockup menulis "Stop"). Skrip Electron 87 ok, 0 gagal; Vitest terkait 237 lulus.
+
 ## Sisa
 
 Kawal `ci-ok`, persetujuan screenshot pemilik, merge oleh koordinator.

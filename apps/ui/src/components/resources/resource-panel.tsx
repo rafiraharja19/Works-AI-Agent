@@ -73,33 +73,33 @@ function SortHeader({ sort, onSort }: { sort: SortKey; onSort: (key: SortKey) =>
   return (
     <div className="sticky top-0 z-(--z-raised) flex gap-2 bg-pop px-2 text-caption text-muted-foreground">
       {cell("name", "Name", "min-w-0 flex-1 pl-5")}
-      {cell("cpu", "CPU", "w-14 justify-end")}
-      {cell("memory", "Memory", "w-19 justify-end")}
+      {cell("cpu", "CPU", "w-11 justify-end")}
+      {cell("memory", "Memory", "w-16 justify-end")}
     </div>
   );
 }
 
-/** Satu baris: nama (dan anak panah lipat), CPU, memori, serta Stop yang menimpa kolom CPU. */
+/** Satu baris: nama (dan anak panah lipat), CPU, memori, serta Stop (ikon saja) yang menggantikan angka CPU, sehingga nama dan memori tidak tertutup. */
 function Row({ depth = 0, lead, cpu, memory, stop, children }: { depth?: number; lead?: ReactNode; cpu: number | null | ""; memory: number; stop?: { name: string; onClick: () => void }; children: ReactNode }) {
   return (
-    <div className="group/row relative flex min-h-8 items-center gap-2 rounded-item px-2 hover:bg-surface" style={{ paddingLeft: 8 + depth * 18 }}>
+    <div className="group/row relative flex min-h-8 items-center gap-2 rounded-item px-2 hover:bg-surface" style={{ paddingLeft: 8 + depth * 12 }}>
       <span className="flex w-3 shrink-0 justify-center">{lead}</span>
       <div className="min-w-0 flex-1">{children}</div>
-      <span className={cn("w-14 shrink-0 text-right text-footnote text-muted-foreground tabular-nums", stop && "group-focus-within/row:invisible group-hover/row:invisible max-md:invisible")}>
+      <span className={cn("w-11 shrink-0 text-right text-footnote text-muted-foreground tabular-nums", stop && "group-focus-within/row:invisible group-hover/row:invisible max-md:invisible")}>
         {cpu === "" ? null : formatCpu(cpu)}
       </span>
-      <span className="w-19 shrink-0 text-right text-footnote tabular-nums">{formatMemory(memory)}</span>
+      <span className="w-16 shrink-0 text-right text-footnote tabular-nums">{formatMemory(memory)}</span>
       {stop ? (
-        <Button
+        <IconButton
           variant="secondary"
           size={24}
-          aria-label={`Stop ${stop.name}`}
+          label={`Stop ${stop.name}`}
+          title="Stop"
           onClick={stop.onClick}
-          className="absolute right-22 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-md:opacity-100"
+          className="absolute right-20 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-md:opacity-100"
         >
-          <Square aria-hidden="true" className="size-2.5 fill-current" />
-          Stop
-        </Button>
+          <Square aria-hidden="true" className="size-2.5! fill-current" />
+        </IconButton>
       ) : null}
     </div>
   );

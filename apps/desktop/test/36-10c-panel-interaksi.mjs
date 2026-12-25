@@ -119,6 +119,7 @@ const MOCK = `(() => {
   const MB = 1024 ** 2, GB = 1024 ** 3;
   const row = (id, group, name, cpu, mb, extra = {}) => ({ id, group, kind: "process", name, cpu, memory: mb * MB, processes: 1, team: null, chat: null, target: null, stoppable: true, confirm: false, unused: false, ...extra });
   const video = { id: "tv", name: "Video" };
+  const LONG = "python render_every_scene_of_the_documentary_series --quality ultra --output final";
   let stopped = [];
   window.__mockPosts = [];
   const works = (scenario) => {
@@ -135,6 +136,7 @@ const MOCK = `(() => {
       row("x1", "agents", "npm run preview", 0, 141, { unused: true, chat: { id: "gone", title: "Old chat" } }),
       row("x2", "agents", "python worker", 0, 88, { unused: true }),
     ];
+    if (scenario === "long") busy.push(row("long", "agents", LONG, 100, 99.9 * 1024, { team: video, chat: { id: "c1", title: "Narrator setup" } }));
     const rows = [...base, ...busy].filter((r) => !stopped.includes(r.id));
     const committed = scenario === "full" ? 9.9 : scenario === "high" ? 7.6 : 4.1;
     return { view: "works", desktop: true, total_memory: 11.7 * GB, memory: rows.reduce((s, r) => s + r.memory, 0), committed_memory: committed * GB, cpu: 10, rows };
@@ -302,6 +304,30 @@ try {
         check(`${theme} fail: Try again memulihkan`, await waitFor(`!!${stopButton("Claude Code")}`, null, 8_000));
       }
     }
+
+    await scenario("long");
+    await reload(theme);
+    await openPanel();
+    await waitFor(`${PANEL}.textContent.includes("99.9 GB")`, "nama panjang", 8_000);
+    await ev(`[...${PANEL}.querySelectorAll('[aria-label^="Stop python render"]')][0].focus()`);
+    const fit = await ev(`(() => {
+      const panel = ${PANEL};
+      const stop = panel.querySelector('[aria-label^="Stop python render"]');
+      const row = stop.parentElement;
+      const name = row.querySelector("[title]");
+      const [lead, box, cpu, memory] = row.children;
+      const s = stop.getBoundingClientRect();
+      const hits = (el) => { const r = el.getBoundingClientRect(); return r.left < s.right && s.left < r.right; };
+      const clipped = [...panel.querySelectorAll(".tabular-nums, [aria-label^='Sort by']")].filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth).map((el) => el.textContent);
+      return { width: panel.getBoundingClientRect().width, ellipsis: name.scrollWidth > name.clientWidth, title: name.title === name.textContent, name: name.clientWidth, overName: hits(box), overMemory: hits(memory), clipped };
+    })()`);
+    console.log(`  info lebar ${theme}: ${JSON.stringify(fit)}`);
+    check(`${theme}: panel 352 px`, fit.width === 352, fit.width);
+    check(`${theme}: nama panjang dipotong dan punya title`, fit.ellipsis && fit.title, fit);
+    check(`${theme}: Stop tidak menutupi nama atau memori`, !fit.overName && !fit.overMemory, fit);
+    check(`${theme}: angka dan judul kolom tidak terpotong`, fit.clipped.length === 0, fit.clipped);
+    await noOverflow(`${theme} nama panjang`);
+    await shot(`nama-panjang-${theme}`);
 
     for (const height of [800, 600]) {
       await size(720, height);
