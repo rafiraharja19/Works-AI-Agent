@@ -20,6 +20,7 @@ import { ChatForkOrigin } from "@/components/chat-fork-origin";
 import { ChatGoalBar } from "@/components/chat-goal-bar";
 import { ChatLandingState, LandingGreetingGhost, landingSnapshot } from "@/components/chat-landing-state";
 import { ChatMessageItem } from "@/components/chat-message-item";
+import { ChatMessageRail } from "@/components/chat-message-rail";
 import { ChatMessageViewport, VIRTUALIZE_AFTER } from "@/components/chat-message-viewport";
 import { ChatNotice } from "@/components/chat-notice";
 import { OpeningChatSkeleton } from "@/components/chat-skeletons";
@@ -1005,6 +1006,9 @@ export function ChatPaneContent({
                   chatCount: visiblePanes > 1 && !isFilled ? visiblePanes : visibleChatCount(),
                 })}
               />
+            </FeatureBoundary>
+            <FeatureBoundary label="message rail">
+              <ChatMessageRail key={conversationId ?? runtimeKey} messages={messages} scrollRef={scrollRef} />
             </FeatureBoundary>
             <div ref={dockRef} data-chat-dock="" className="absolute inset-x-0 bottom-0 transition-[padding] duration-(--duration-base) ease-(--ease-standard) motion-reduce:transition-none" style={{ paddingRight: "var(--railpush)" }}>
               <ChatDock

@@ -63,6 +63,8 @@ export type ChatMessage = {
   contextNote?: string;
   /** "From side chat" card (D-6); the message is not a prompt and triggers no answer. */
   sideCard?: SideCard;
+  /** Stored rows only: who started the turn ("owner", "channel_untrusted", "tool"). */
+  origin?: string;
   createdAt: number;
   createdAtIso?: string;
   prompt?: string;
