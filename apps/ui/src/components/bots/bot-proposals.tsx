@@ -1,23 +1,41 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiJson } from "@/lib/api";
-import { BOT_TEAMS_QUERY_KEY, formatStyleLabel, formatWorkModeLabel } from "@/lib/bot-teams-api";
+import { BOT_TEAMS_QUERY_KEY, formatStyleLabel, formatWorkModeLabel, getTeamInitials } from "@/lib/bot-teams-api";
 import { describeError } from "@/lib/describe-error";
 
 export type BotProposalValue = string | string[];
 
-export type BotProposal = {
+type ProposalBase = {
   id: string;
   bot_id: string;
   bot_name: string;
   status: "pending" | "approved" | "declined" | "expired";
+  created_at: string;
+};
+
+export type ConfigProposal = ProposalBase & {
+  kind?: "config_diff";
   changes: Record<string, BotProposalValue>;
   before: Record<string, BotProposalValue>;
   reason: string;
-  created_at: string;
 };
+
+export type NewBotProposal = ProposalBase & {
+  kind: "new_bot";
+  name: string;
+  description: string;
+  role_tag: string;
+  soul: string;
+  team_name: string;
+  work_mode: string | null;
+  ordinal: number;
+  daily_limit: number;
+};
+
+export type BotProposal = ConfigProposal | NewBotProposal;
 
 type ConversationProposals = { proposals: BotProposal[]; interview_bot_id: string | null };
 
@@ -150,7 +168,7 @@ function ChangeRow({ field, before, after }: { field: string; before: BotProposa
   );
 }
 
-export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
+function useDecision(proposalId: string) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,7 +177,7 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
     setBusy(true);
     setError(null);
     try {
-      await apiJson(`/api/bot-proposals/${encodeURIComponent(proposal.id)}/${decision}`, { method: "POST" });
+      await apiJson(`/api/bot-proposals/${encodeURIComponent(proposalId)}/${decision}`, { method: "POST" });
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -169,6 +187,83 @@ export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
       setBusy(false);
     }
   };
+
+  return { busy, error, decide };
+}
+
+export function BotProposalCard({ proposal }: { proposal: BotProposal }) {
+  return proposal.kind === "new_bot" ? <NewBotCard proposal={proposal} /> : <ConfigCard proposal={proposal} />;
+}
+
+function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
+  const { busy, error, decide } = useDecision(proposal.id);
+  const pending = proposal.status === "pending";
+  return (
+    <section
+      aria-label={`${proposal.bot_name} suggests a new bot`}
+      data-bot-proposal={proposal.id}
+      data-status={proposal.status}
+      className="rounded-xl border-[0.5px] border-border bg-surface px-3.5 py-3"
+    >
+      <h3 className="flex items-center gap-1.5 text-callout font-semibold text-foreground">
+        <Plus className="icon-sm shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />
+        <span className="min-w-0 break-words">{proposal.bot_name} suggests a new bot</span>
+      </h3>
+      <p className="text-caption text-muted-foreground">
+        propose_bot · {proposal.ordinal} of {proposal.daily_limit} suggestions today
+      </p>
+      <div className="mt-2 flex gap-2.5 border-t-[0.5px] border-border pt-2">
+        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-foreground">
+          {getTeamInitials(proposal.name)}
+        </span>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="min-w-0 break-words text-footnote font-semibold text-foreground">{proposal.name}</h4>
+            <span className="min-w-0 break-words rounded-full border-[0.5px] border-border px-2 text-caption text-muted-foreground">{proposal.team_name}</span>
+          </div>
+          <p className="whitespace-pre-wrap break-words text-footnote text-foreground">{proposal.description}</p>
+        </div>
+      </div>
+      <dl className="mt-2 space-y-2 text-footnote">
+        <div>
+          <dt className="text-caption text-muted-foreground">Role</dt>
+          <dd className="break-words text-foreground">{proposal.role_tag}</dd>
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">Instructions (SOUL)</dt>
+          <dd className="whitespace-pre-wrap break-words text-foreground">{proposal.soul || "Empty"}</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-caption text-muted-foreground">
+        {proposal.work_mode
+          ? `Uses the team's folders and tools. Permission mode: ${formatWorkModeLabel(proposal.work_mode)}, not Full access.`
+          : "Uses the team's permissions, folders, and tools. Never Full access."}
+      </p>
+      {error && pending ? <p role="alert" className="mt-2 text-footnote text-destructive-text">{error}</p> : null}
+      {pending ? (
+        <div className="mt-2 flex justify-end gap-2">
+          <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
+            Not now
+          </Button>
+          <Button size={28} variant="primary" disabled={busy} onClick={() => void decide("approve")}>
+            Create bot
+          </Button>
+        </div>
+      ) : (
+        <p role="status" className="mt-2 text-footnote font-medium text-muted-foreground">
+          {proposal.status === "approved"
+            ? `Created. ${proposal.name} is now in ${proposal.team_name}.`
+            : proposal.status === "declined"
+              ? "Not created."
+              : "Expired. This bot can no longer be created."}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function ConfigCard({ proposal }: { proposal: ConfigProposal }) {
+  const { busy, error, decide } = useDecision(proposal.id);
 
   return (
     <section

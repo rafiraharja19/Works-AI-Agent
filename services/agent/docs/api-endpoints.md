@@ -436,8 +436,8 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `POST /api/bots/{bot_id}/conversation` | Bearer (desktop saja) | Percakapan ber-`bot_id` untuk pesan pertama ke Bot (35.5b); wawancara yang menunggu atau percakapan kosong dipakai lagi; `team_id` dari baris Bot | 401, 403 (`desktop_only`, `bot_archived`, `team_archived`), 404 |
 | `POST /api/bots/{bot_id}/kickoff/start` | Bearer (desktop saja) | Mulai wawancara chat pertama sekali (35.6e); `conversation_id` null bila Bot tidak menunggu | 401, 403 (`desktop_only`) |
 | `POST /api/bots/{bot_id}/kickoff/skip` | Bearer (desktop saja) | Lewati wawancara | 401, 403 (`desktop_only`) |
-| `GET /api/bot-proposals` | Bearer (desktop saja) | Kartu usulan setelan Bot satu percakapan (`?conversation_id=`) + status wawancara | 401, 403 (`desktop_only`), 422 |
-| `POST /api/bot-proposals/{proposal_id}/approve` | Bearer (desktop saja) | Setujui: validasi ulang lalu terapkan atomik | 401, 403 (`desktop_only`), 404, 409 (`proposal_already_decided`, `proposal_stale`, `policy_widening_forbidden`, `folder_not_allowed`) |
+| `GET /api/bot-proposals` | Bearer (desktop saja) | Kartu usulan setelan Bot dan Bot baru satu percakapan (`?conversation_id=`) + status wawancara | 401, 403 (`desktop_only`), 422 |
+| `POST /api/bot-proposals/{proposal_id}/approve` | Bearer (desktop saja) | Setujui: validasi ulang lalu terapkan atomik; untuk usulan `new_bot` (tombol Create) membuat persis Bot di kartu | 401, 403 (`desktop_only`), 404, 409 (`proposal_already_decided`, `proposal_stale`, `policy_widening_forbidden`, `folder_not_allowed`) |
 | `POST /api/bot-proposals/{proposal_id}/decline` | Bearer (desktop saja) | Tolak usulan | 401, 403 (`desktop_only`), 404, 409 |
 | `GET /api/bot-teams/{team_id}/items` | Bearer (desktop saja) | Papan item satu Team (`?bot_id=`) | 401, 403 (`desktop_only`), 404 |
 | `POST /api/bot-teams/{team_id}/items/{item_id}/answer` | Bearer (desktop saja) | Jawab Needs you (pilihan atau teks bebas), sekali; masuk antrean percakapan asal | 401, 403, 404, 409 (`already_answered`, `queue_full`), 422 |

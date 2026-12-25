@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { BotProposalCard, SkipInterviewButton, type BotProposal } from "@/components/bots/bot-proposals";
+import { BotProposalCard, SkipInterviewButton, type BotProposal, type ConfigProposal, type NewBotProposal } from "@/components/bots/bot-proposals";
 import { renderWithApp, stubBackend } from "@/test/render";
 
 afterEach(() => cleanup());
 
-const proposal = (over: Partial<BotProposal> = {}): BotProposal => ({
+const proposal = (over: Partial<ConfigProposal> = {}): BotProposal => ({
   id: "p1",
   bot_id: "b1",
   bot_name: "Auditor",
@@ -71,5 +71,55 @@ describe("BotProposalCard", () => {
     renderWithApp(<SkipInterviewButton botId="b1" />, "/chat");
     fireEvent.click(await screen.findByRole("button", { name: "Skip setup" }));
     await waitFor(() => expect(calls.map((c) => c.key)).toContain("POST /api/bots/b1/kickoff/skip"));
+  });
+});
+
+const offer = (over: Partial<NewBotProposal> = {}): NewBotProposal => ({
+  id: "p2",
+  kind: "new_bot",
+  bot_id: "b1",
+  bot_name: "Narrator",
+  status: "pending",
+  name: "Thumbnail Designer",
+  description: "Makes 3 thumbnail options per episode. <img src=x>",
+  role_tag: "design",
+  soul: "Always offer three options.",
+  team_name: "Video Creation",
+  work_mode: null,
+  ordinal: 1,
+  daily_limit: 3,
+  created_at: "2026-12-25T10:00:00Z",
+  ...over,
+});
+
+describe("BotProposalCard for a new bot", () => {
+  it("shows everything that will be created, as plain text, and creates only on click", async () => {
+    const calls = stubBackend({ "POST /api/bot-proposals/p2/approve": () => ({ proposal: offer({ status: "approved" }) }) });
+    renderWithApp(<BotProposalCard proposal={offer()} />, "/chat");
+    expect(await screen.findByText("Narrator suggests a new bot")).toBeTruthy();
+    expect(screen.getByText("propose_bot · 1 of 3 suggestions today")).toBeTruthy();
+    for (const text of ["Thumbnail Designer", "Video Creation", "Makes 3 thumbnail options per episode. <img src=x>", "design", "Always offer three options."]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    expect(screen.getByText("Uses the team's permissions, folders, and tools. Never Full access.")).toBeTruthy();
+    expect(document.querySelector("img")).toBeNull();
+    expect(calls.filter((call) => call.key.startsWith("POST"))).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Create bot" }));
+    await waitFor(() => expect(calls.filter((call) => call.key.startsWith("POST")).map((call) => call.key)).toEqual(["POST /api/bot-proposals/p2/approve"]));
+  });
+
+  it("names the permission mode when the team runs with Full access", async () => {
+    renderWithApp(<BotProposalCard proposal={offer({ work_mode: "auto" })} />, "/chat");
+    expect(await screen.findByText("Uses the team's folders and tools. Permission mode: Auto, not Full access.")).toBeTruthy();
+  });
+
+  it.each([
+    ["approved", "Created. Thumbnail Designer is now in Video Creation."],
+    ["declined", "Not created."],
+    ["expired", "Expired. This bot can no longer be created."],
+  ] as const)("has no buttons when %s", async (status, text) => {
+    renderWithApp(<BotProposalCard proposal={offer({ status })} />, "/chat");
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
