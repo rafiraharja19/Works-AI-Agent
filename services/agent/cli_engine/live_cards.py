@@ -123,6 +123,8 @@ def answer(card: Card, answers: list[dict], principal: Any) -> None:
     Penolakan di sini terjadi sebelum kartu ditutup: kartu tetap menunggu pemiliknya."""
     if principal.channel not in CHANNELS:
         raise _refuse("channel_cannot_answer", "This channel cannot answer approvals.")
+    if card.answers.done():  # kedaluwarsa atau Stop sudah membatalkan tunggu, kartunya belum sempat ditutup
+        raise HTTPException(status_code=409, detail={"code": "approval_already_answered", "message": "This card is no longer open."})
     chat = principal.channel in CHAT_CHANNELS
     if chat and (card.run.channel, card.run.route) != (principal.channel, principal.id):
         raise _refuse("not_your_card", "This card belongs to another chat.")
@@ -138,8 +140,7 @@ def answer(card: Card, answers: list[dict], principal: Any) -> None:
     card.card_seq = card.card_seq or card.run.hold_seq or 0  # dijawab sebelum ``hold`` sempat kembali
     card.run.answered_seq = card.card_seq  # kanal chat melanjutkan dari sini: teks yang sudah terkirim tidak dikirim ulang
     _close(card)  # sebelum pemanggil berlangganan lagi: replay tidak boleh berhenti di kartu ini
-    if not card.answers.done():
-        card.answers.set_result(answers)
+    card.answers.set_result(answers)
 
 
 def dismiss(card: Card) -> None:

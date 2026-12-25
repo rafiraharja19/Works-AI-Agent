@@ -41,7 +41,7 @@ def outside_call(*_):
 class ChannelCase(Case):
     def setUp(self) -> None:
         super().setUp()
-        shell = mock.patch.dict(os.environ, {"WORKS_TELEGRAM_EXEC": "1"})
+        shell = mock.patch.dict(os.environ, {"WORKS_TELEGRAM_EXEC": "1", "AI_CONVERSATION_TREE": "on"})  # runner tes mematikan pohon; produksi menyalakannya
         shell.start()
         self.addCleanup(shell.stop)
 
@@ -104,6 +104,11 @@ class LayerTests(ChannelCase):
         self.assertIsNone(live_cards.get(card["pending_id"]))
         with self.assertRaises(HTTPException):
             await self.say(card["pending_id"])
+
+    async def test_an_answer_after_the_wait_ended_is_refused(self) -> None:
+        run, card = await self.card("ask:echo 1")
+        live_cards.get(card["pending_id"]).answers.cancel()  # kedaluwarsa sudah membatalkan tunggu, kartu belum sempat ditutup
+        await self.no(card["pending_id"], 409)
 
     async def test_secret_cards(self) -> None:
         for channel in (channels.CHANNEL_EMAIL, channels.CHANNEL_WEBHOOK, channels.CHANNEL_SCHEDULER):
@@ -271,6 +276,13 @@ class WhatsAppTests(ChannelCase):
         await self.send("ask:say " + "y" * 3300 + "|echo " + "z" * 200)
         self.assertIn("$ echo " + "z" * 200, self.texts()[-1])
         self.assertIn("Reply with the number", self.texts()[-1])
+
+    async def test_agent_text_cannot_break_the_raw_block_around_the_command(self) -> None:
+        await self.send("ask:say look ```|echo *a*")
+        card = self.texts()[-1]
+        self.assertTrue(card.startswith("```\n"), card)
+        self.assertIn("$ echo *a*", card)
+        self.assertIn("look ```", self.texts()[-2])
 
     async def test_a_late_reply_denies_the_live_card(self) -> None:
         await self.send("ask:echo 1")

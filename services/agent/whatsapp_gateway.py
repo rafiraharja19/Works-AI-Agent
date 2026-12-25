@@ -503,7 +503,7 @@ class WhatsAppGateway:
         if event.get("live_card"):  # kartu mesin CLI: teks mentah (``*_~`` tidak dimakan format) dan tidak pernah dipotong
             if not first.get("channel_deny_only"):
                 question = f"```\n{question}\n```"
-            if len(preface) + len(question) > MAX_MESSAGE_CHARS - 150:
+            if "```" in preface or len(preface) + len(question) > MAX_MESSAGE_CHARS - 150:  # ``` di teks agen membongkar blok mentah
                 if preface:
                     await self._send(number, preface)
                 preface = prefix.strip()

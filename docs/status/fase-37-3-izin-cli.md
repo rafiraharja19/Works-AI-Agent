@@ -237,3 +237,11 @@ Sisa pekerjaan:
 
 Env tes (dalam satu panggilan shell, dari `services/agent`): `WORKS_DATA_DIR=<worktree>/.tmp-works-data WORKS_DISABLE_LOCAL_ACCESS=1 WORKS_DB_PATH=:memory: NO_PROXY=127.0.0.1,localhost`.
 
+
+## Tinjauan akhir 2b-2 (25 Desember 2026)
+
+| Temuan | Perbaikan |
+|---|---|
+| WhatsApp: tiga backtick di teks agen membongkar blok mentah, `*_~` di perintah hilang dari tampilan | teks itu dikirim terpisah dari kartu |
+| Jawaban sesudah tunggu kartu dibatalkan (kedaluwarsa, Stop) dilaporkan diterima | 409 |
+| Tes kanal hanya hijau lewat `unittest` langsung; `run_offline_tests.py` mematikan `AI_CONVERSATION_TREE`, 3 gagal | tes menyalakan pohon |
