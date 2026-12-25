@@ -6,7 +6,7 @@
  *   node apps/desktop/test/36-0d-ui-zoom-interaksi.mjs [outDir]
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -56,16 +56,19 @@ await new Promise((r) => web.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${web.address().port}`;
 
 let electron, page, main, port, inspectPort;
+const outLog = join(tmpdir(), "works-36-0d-electron.log");
+rmSync(outLog, { force: true });
 const ev = (expr) => page.evaluate(expr);
 /** Jalankan di proses utama lewat inspector Node. */
 const inMain = (expr) => main.evaluate(`(async () => { const { BrowserWindow, desktopCapturer, app } = process.mainModule?.require("electron") ?? (await import("electron")).default; ${expr} })()`);
 
 async function launch() {
+  const log = openSync(join(outLog), "a");
   port = await freePort();
   inspectPort = await freePort();
   const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, NO_PROXY: "127.0.0.1,localhost" };
   delete env.ELECTRON_RUN_AS_NODE;
-  electron = spawn(createRequire(import.meta.url)("electron"), [`--inspect=${inspectPort}`, desktopDir, "--disable-features=CalculateNativeWinOcclusion"], { env, stdio: "ignore" });
+  electron = spawn(createRequire(import.meta.url)("electron"), [`--inspect=${inspectPort}`, desktopDir, "--disable-features=CalculateNativeWinOcclusion"], { env, stdio: ["ignore", log, log] });
   page = await waitForPage(port, { timeout: 90_000 });
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await page.send("Page.enable").catch(() => {});
@@ -75,6 +78,8 @@ async function launch() {
     return connectNode(target.webSocketDebuggerUrl);
   });
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
+  // Jendela baru tampil setelah splash; overlay dan desktopCapturer basi sebelum itu.
+  await waitFor(() => inMain(`${uiWindow} if (!win) return false; win.show(); win.moveTop(); return win.isVisible();`), 30_000);
 }
 
 async function connectNode(url) {
@@ -237,6 +242,25 @@ try {
     await press("Reset");
     await ev(`location.hash = "#/chat"`);
     await sleep(800);
+
+    // lebar 720
+    await inMain(`${uiWindow} win.setSize(720, 800);`);
+    for (const [lv, percent] of [[-3, 58], [0, 100], [5, 249]]) {
+      await setZoom(lv);
+      await tab("tab-main");
+      await sleep(1_900);
+      const m = await ev(`(() => { const p = document.createElement("div"); p.style.cssText = "position:fixed;top:0;height:env(titlebar-area-height);width:env(titlebar-area-width)"; document.body.append(p); const r = p.getBoundingClientRect(); p.remove(); const edge = r.width; const under = [...document.querySelectorAll("button, [role=tab]")].filter((b) => { const q = b.getBoundingClientRect(); return q.width > 0 && q.top < 48 && q.right > edge + 1 && document.elementFromPoint(Math.min(q.right - 1, innerWidth - 1), q.top + q.height / 2)?.closest("button, [role=tab]") === b; }).map((b) => b.getAttribute("aria-label") || b.textContent); return { h: r.height, under, hscroll: document.documentElement.scrollWidth > innerWidth, vw: innerWidth }; })()`);
+      check(`[${theme} 720 ${percent}%] strip 48 px, tombol jendela bebas, 0 gulir mendatar`, Math.abs(m.h - 48) <= 1 && m.under.length === 0 && !m.hscroll, JSON.stringify(m));
+      await shot(`${theme}-720-${percent}-chat`);
+    }
+    await setZoom(0);
+    await ev(`location.hash = "#/settings?section=appearance"`);
+    await waitFor(() => ev(`!!document.querySelector('[aria-label="Zoom in"]')`));
+    check(`[${theme} 720] Appearance 0 gulir mendatar`, await ev(`document.documentElement.scrollWidth <= innerWidth`));
+    await shot(`${theme}-720-appearance`);
+    await ev(`location.hash = "#/chat"`);
+    await inMain(`${uiWindow} win.setSize(1280, 800);`);
+    await sleep(800);
   }
 
   // pintasan
@@ -263,13 +287,24 @@ try {
   await zero(BASE);
   await inMain(`${uiWindow} win.webContents.focus();`);
 
+  // batas atas dan bawah
+  await setZoom(5);
+  await plus("app://");
+  const top = await level();
+  await setZoom(-3);
+  await minus("app://");
+  check("pintasan berhenti di batas 249% dan 58%", top === 5 && (await level()) === -3, `${top} ${await level()}`);
+  await zero("app://");
+
   // simpan dan buka ulang
   await setZoom(2.5);
   const saved = JSON.parse(readFileSync(join(dataDir, "desktop", "desktop-state.json"), "utf8")).uiZoom;
   check("level tersimpan di desktop-state.json", saved === 2.5, String(saved));
   page.close();
   main.close();
+  const exited = new Promise((ok) => electron.once("exit", ok));
   killProcessTree(electron);
+  await exited;
   await sleep(2_000);
   await launch();
   const first = await state();
