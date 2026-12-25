@@ -264,6 +264,12 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 36.11b *(baru 2026-12-24)* | **Settings › Sidebar.** Pratinjau, titik awal, urutan, ukuran, logo, dan Reset. Rincian: [rencana-sidebar-kustom.md](rencana-sidebar-kustom.md) | `components/settings/sidebar-section.tsx` *(baru)*, `routes/settings.tsx` | Sesuai [mockup](mockup-sidebar-kustom.html); garis kartu mengikuti K1 | Vitest; Electron terang dan gelap, 720/1280; keyboard | S-h |
 | 36.11c *(baru 2026-12-24)* | **Pilihan Teams dan Recents**, klik kanan, dan menyeret di sidebar. Rincian: [rencana-sidebar-kustom.md](rencana-sidebar-kustom.md) | `components/bots/team-list.tsx`, `components/sidebar-recents.tsx` | Sesuai mockup | Vitest; Electron | S-m |
 | 36.11d *(baru 2026-12-24)* | **Audit sidebar** | dokumen | Semua halaman bisa dibuka pada setiap kombinasi; permintaan izin selalu terlihat | — | S-m |
+| 36.12a 🔒 *(baru 2026-12-25)* | **Perbaikan bug salinan tugas yatim** dan folder sementara yang tidak disapu. Rincian: [rencana-storage.md](rencana-storage.md) | `store/retention.py`, `worktrees.py`, `routers/agent_runs.py` | Tugas baru tidak lagi tertolak karena salinan yatim | Repo git sementara; catatan lewat 90 hari. Audit `securitymaxxing:diff` | S-m |
+| 36.12b *(baru 2026-12-25)* | **Pemindai dan status** Safe, Check, Keep; hanya membaca. Rincian: [rencana-storage.md](rencana-storage.md) | `storage_scan.py` *(baru)*, `routers/` | Yang tidak dikenal = Keep | Satu tes per aturan status | S-h |
+| 36.12c 🔒 *(baru 2026-12-25)* | **Pembersih**: pemeriksaan ulang, Recycle Bin, pemadatan basis data, audit. Rincian: [rencana-storage.md](rencana-storage.md) | `storage_clean.py` *(baru)*, `store/maintenance.py`, `apps/desktop/src/main.mjs` | Junction ke luar folder tidak pernah ikut terhapus | Junction, berkas terkunci, status berubah. Audit `securitymaxxing:diff` | S-h |
+| 36.12d *(baru 2026-12-25)* | **UI Settings › Storage** | `components/settings/storage-section.tsx` *(baru)*, `routes/settings.tsx` | Sesuai [mockup](mockup-storage.html) | Vitest; Electron terang dan gelap, 720/1280 | S-h |
+| 36.12e *(baru 2026-12-25)* | **Pembersihan otomatis**, mati bawaan | `store/retention.py` | Tidak pernah menyentuh "Check first" | Test jadwal dan batas | S-m |
+| 36.12f *(baru 2026-12-25)* | **Audit Storage** | dokumen | Temuan tinggi ditutup | — | S-m |
 | 36.9 | **Audit fase.** | dokumen | — | — | S-l |
 
 ### Fase R Riset (dokumen saja, kapan saja)

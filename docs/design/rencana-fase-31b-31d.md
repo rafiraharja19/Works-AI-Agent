@@ -103,7 +103,7 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 | 38.2f | 38.2e | Voice: mikrofon, Test, Stop after silence, Hold/Toggle, Vocabulary, buang kata pengisi (S12); rapikan dikte (B9) |
 | 38.2g | 38.2f | Riwayat percakapan dikelompokkan per folder/agen (CO4) |
 | 39.7c | 39.7b | Strip tugas latar + Stop per tugas (O4) |
-| 39.8b | 39.8 | Hibernasi sesi menganggur (O13); bersihkan workspace/worktree tak aktif (I2); keduanya tampil di panel resource manager 36.10c |
+| 39.8b | 39.8 | Hibernasi sesi menganggur (O13); bersihkan workspace/worktree tak aktif (I2); keduanya tampil di panel resource manager 36.10c; pembersihan memakai pemindai Storage 36.12b (2026-12-25) |
 
 ## Belum terverifikasi
 
