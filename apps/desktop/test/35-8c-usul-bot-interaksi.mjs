@@ -1,0 +1,310 @@
+/**
+ * Fase 35.8c: uji Electron nyata & screenshot untuk kartu usulan Bot baru (model palsu lokal, folder data sementara).
+ *
+ * Penggunaan:
+ *   node apps/desktop/test/35-8c-usul-bot-interaksi.mjs [outDir]
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer as createHttpServer } from "node:http";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { killProcessTree, waitForPage } from "./cdp.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const desktopDir = join(here, "..");
+const repoRoot = join(desktopDir, "..", "..");
+const outDir = resolve(process.argv[2] ?? join(repoRoot, "docs", "design", "screenshots", "35-8c-usul-bot"));
+mkdirSync(outDir, { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const python = [
+  process.env.WORKS_PYTHON,
+  join(repoRoot, "services", "agent", ".venv", "Scripts", "python.exe"),
+  "D:/VSCode/Works-AI-Agent/services/agent/.venv/Scripts/python.exe",
+].find((p) => p && existsSync(p));
+if (!python) throw new Error("Python backend not found (set WORKS_PYTHON)");
+
+const freePort = () =>
+  new Promise((res, rej) => {
+    const srv = createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => res(port));
+    });
+    srv.on("error", rej);
+  });
+
+// Isolated temp WORKS_DATA_DIR: never touch %APPDATA%\\Works\\works.db
+const dataDir = mkdtempSync(join(tmpdir(), "works-35-8c-"));
+const workDir = mkdtempSync(join(tmpdir(), "works-35-8c-work-"));
+let nextArgs = null; // argumen propose_bot untuk giliran berikutnya
+let toolCalls = 0;
+const fake = createHttpServer((req, res) => {
+  let raw = "";
+  req.on("data", (chunk) => (raw += chunk));
+  req.on("end", () => {
+    if (!req.url.endsWith("/chat/completions")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ data: [] }));
+    }
+    const body = raw ? JSON.parse(raw) : {};
+    const offered = (body.tools ?? []).some((t) => t.function?.name === "propose_bot");
+    let message = { role: "assistant", content: "Here is my suggestion. Check the card and decide." };
+    if (offered && nextArgs && body.messages?.at(-1)?.role !== "tool") {
+      toolCalls += 1;
+      message = { role: "assistant", content: "", tool_calls: [{ index: 0, id: `call_${toolCalls}`, type: "function", function: { name: "propose_bot", arguments: JSON.stringify(nextArgs) } }] };
+      nextArgs = null;
+    }
+    const finish_reason = message.tool_calls ? "tool_calls" : "stop";
+    const usage = { prompt_tokens: 5, completion_tokens: 5 };
+    if (!body.stream) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, message, finish_reason }], usage }));
+    }
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write("data: " + JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, delta: message, finish_reason: null }] }) + "\n\n");
+    res.write("data: " + JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, delta: {}, finish_reason }], usage }) + "\n\n");
+    res.end("data: [DONE]\n\n");
+  });
+});
+await new Promise((r) => fake.listen(0, "127.0.0.1", r));
+execFileSync(python, ["-I", join(here, "stop-proses-seed.py"), dataDir, `http://127.0.0.1:${fake.address().port}/v1`, workDir], { encoding: "utf8" });
+
+const port = await freePort();
+const env = {
+  ...process.env,
+  WORKS_DATA_DIR: dataDir,
+  WORKS_DEBUG_PORT: String(port),
+  WORKS_PYTHON: python,
+  WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist"),
+  NO_PROXY: "127.0.0.1,localhost",
+};
+delete env.ELECTRON_RUN_AS_NODE;
+
+const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
+let page;
+const ev = (expr) => page.evaluate(expr);
+const report = { checks: {}, consoleErrors: [] };
+const failures = [];
+
+const check = (name, ok, detail) => {
+  report.checks[name] = { ok: Boolean(ok), detail };
+  console.log(`  ${ok ? "OK   " : "FAIL "} ${name}${detail !== undefined ? ` — ${typeof detail === "string" ? detail : JSON.stringify(detail)}` : ""}`);
+  if (!ok) failures.push(name);
+};
+
+const shot = async (name) => {
+  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(outDir, `${name}.png`), Buffer.from(data, "base64"));
+};
+
+async function waitFor(fn, timeout = 25000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    try {
+      const v = await fn();
+      if (v) return v;
+    } catch {
+      // retry
+    }
+    await sleep(150);
+  }
+  return null;
+}
+
+const setTheme = async (theme) => {
+  await ev(`(() => {
+    localStorage.setItem("works.theme", ${JSON.stringify(theme)});
+    document.documentElement.dataset.theme = ${JSON.stringify(theme)};
+    window.works?.desktop?.setTheme?.(${JSON.stringify(theme)});
+  })()`);
+  await sleep(300);
+};
+const background = () => ev(`getComputedStyle(document.body).backgroundColor`);
+const overflow = () => ev(`document.documentElement.scrollWidth > document.documentElement.clientWidth + 1`);
+const viewport = async (width, height) => {
+  await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await sleep(300);
+};
+const api = (path, method = "GET", body) =>
+  ev(`fetch(window.works.apiBase + ${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { Authorization: "Bearer " + window.works.token, "Content-Type": "application/json" }, body: ${body === undefined ? "undefined" : JSON.stringify(JSON.stringify(body))} }).then(async (r) => ({ status: r.status, body: await r.json() }))`);
+const key = async (name, code, vk, modifiers = 0) => {
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: name, code, windowsVirtualKeyCode: vk, modifiers, ...(name === "Enter" ? { text: "\r" } : {}) });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code, windowsVirtualKeyCode: vk, modifiers });
+  await sleep(150);
+};
+const clickText = async (scope, text) => {
+  const pos = await ev(`(() => {
+    const el = Array.from(document.querySelectorAll(${JSON.stringify(scope)} + " button")).find((b) => b.textContent?.trim() === ${JSON.stringify(text)} && !b.disabled);
+    if (!el) return null;
+    el.scrollIntoView({ block: "center" });
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  })()`);
+  if (!pos) return false;
+  for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, ...pos, button: "left", clickCount: 1 });
+  await sleep(250);
+  return true;
+};
+const composer = `Array.from(document.querySelectorAll("[data-composer-input]")).find((el) => el.getBoundingClientRect().width > 0)`;
+const cards = () => ev(`Array.from(document.querySelectorAll("[data-bot-proposal]")).map((el) => ({ id: el.getAttribute("data-bot-proposal"), status: el.getAttribute("data-status") }))`);
+const statuses = async () => (await cards()).map((c) => c.status).join(",");
+const waitStatuses = async (want) => Boolean(await waitFor(async () => (await statuses()) === want, 30_000));
+const say = async (text, args) => {
+  nextArgs = args;
+  await waitFor(() => ev(`!!(${composer})`));
+  await ev(`(${composer}).focus()`);
+  await page.send("Input.insertText", { text });
+  await sleep(150);
+  await key("Enter", "Enter", 13);
+};
+const card = (id) => `[data-bot-proposal="${id}"]`;
+const lastCard = async () => (await cards()).at(-1)?.id;
+// Gulir percakapan sampai awal kartu (kartu lebih tinggi dari jendela kecil) atau dasarnya (tombol).
+const showCard = async (id, block = "start") => {
+  await ev(`document.querySelector(${JSON.stringify(card(id))})?.scrollIntoView({ block: ${JSON.stringify(block)} })`);
+  await sleep(400);
+};
+// Hanya keyboard: Tab mundur dari composer sampai tombol kartu terfokus.
+const tabTo = async (id, label) => {
+  await ev(`(${composer}).focus()`);
+  for (let i = 0; i < 40; i++) {
+    await key("Tab", "Tab", 9, 8);
+    if (await ev(`document.activeElement?.textContent?.trim() === ${JSON.stringify(label)} && !!document.activeElement.closest(${JSON.stringify(card(id))})`)) return true;
+  }
+  return false;
+};
+
+try {
+  page = await waitForPage(port, { urlIncludes: "app://works/", timeout: 90_000 });
+  await page.send("Runtime.enable");
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  page.on((evt) => {
+    if (evt.method === "Runtime.consoleAPICalled" && evt.params?.type === "error") {
+      report.consoleErrors.push((evt.params.args ?? []).map((a) => a.value ?? a.description ?? "").join(" "));
+    } else if (evt.method === "Runtime.exceptionThrown") {
+      report.consoleErrors.push(evt.params?.exceptionDetails?.text ?? "exceptionThrown");
+    }
+  });
+  await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase && !!window.works.token`), 60_000);
+  await viewport(1280, 800);
+  const team = await api("/api/bot-teams", "POST", { slug: "video", name: "Video", default_work_mode: "auto", allowed_folders: [workDir], allowed_tools: ["web_search", "calculate"] });
+  const teamId = team.body.id ?? team.body.team?.id;
+  check("seed team", team.status === 201, team.status);
+  const reload = async () => {
+    await ev(`window.__preReload = true`);
+    await page.send("Page.reload");
+    await waitFor(() => ev(`!window.__preReload && !!document.querySelector('[data-new-team]')`), 30_000);
+    await sleep(500);
+  };
+  await ev(`localStorage.setItem("works.setup.skipped", "1"); localStorage.setItem("works.activeTeamId.v1", ${JSON.stringify(teamId)}); location.hash = "#/chat";`);
+  await reload();
+  await setTheme("light");
+
+  // Bot pengusul dibuat lewat UI agar percakapannya langsung terbuka.
+  if (!(await ev(`!!document.querySelector('[data-team-new-bot="${teamId}"]')`))) await ev(`document.querySelector('[data-team-toggle="${teamId}"]').click()`);
+  await waitFor(() => ev(`!!document.querySelector('[data-team-new-bot="${teamId}"]')`));
+  await ev(`document.querySelector('[data-team-new-bot="${teamId}"]').click()`);
+  await waitFor(() => ev(`!!document.querySelector("[data-create-bot-modal]")`));
+  for (const [placeholder, value] of [["Narrator", "Narrator"], ["Script writer", "Script writer"]]) {
+    await ev(`document.querySelector('[data-create-bot-modal] input[placeholder=${JSON.stringify(placeholder)}]').focus()`);
+    await page.send("Input.insertText", { text: value });
+  }
+  await ev(`document.querySelector('[data-create-bot-modal] button[type="submit"]').click()`);
+  check("bot chat opens", Boolean(await waitFor(() => ev(`document.body.textContent.includes("Hi, I am Narrator")`), 20_000)));
+  const bots = async () => (await api("/api/bots")).body.bots;
+  const before = (await bots()).length;
+
+  const soul = "You check facts in science video scripts.\nCite a source for every claim.\n<b>not bold</b>";
+  const offer = (name) => ({ name, description: "Checks every claim in a script against sources.", role_tag: "fact checking", soul });
+  await say("I keep getting facts wrong. Is there a bot that could help?", offer("Fact Checker"));
+  check("new bot card appears", await waitStatuses("pending"), await statuses());
+  const first = await lastCard();
+  check("suggestion creates nothing", (await bots()).length === before);
+  check("model text stays text", await ev(`!document.querySelector("[data-bot-proposal] b") && document.querySelector("[data-bot-proposal]").textContent.includes("<b>not bold</b>")`));
+  check("counter shown", await ev(`document.querySelector("[data-bot-proposal]").textContent.includes("1 of 3 suggestions today")`));
+
+  await showCard(first);
+  const lightBg = await background();
+  for (const theme of ["light", "dark"]) {
+    await setTheme(theme);
+    if (theme === "dark") check("dark theme changes background", (await background()) !== lightBg);
+    for (const [width, height] of [[1280, 800], [720, 800]]) {
+      await viewport(width, height);
+      await showCard(first);
+      check(`card ${theme} ${width} no overflow`, !(await overflow()));
+      await shot(`card-${theme}-${width}`);
+      if (width === 720) {
+        await showCard(first, "end");
+        await shot(`card-actions-${theme}-720`);
+      }
+    }
+  }
+  await setTheme("light");
+  await viewport(720, 600);
+  check("720x600 no overflow", !(await overflow()));
+  await viewport(1280, 800);
+
+  await showCard(first, "end");
+  check("Not now is clickable", await clickText(card(first), "Not now"));
+  check("Not now marks the card", await waitStatuses("declined"), await statuses());
+  check("Not now creates nothing", (await bots()).length === before);
+
+  await say("On second thought, suggest it again.", offer("Fact Checker"));
+  check("second card pending", await waitStatuses("declined,pending"), await statuses());
+  const second = await lastCard();
+  await showCard(second, "end");
+  check("keyboard reaches Not now", await tabTo(second, "Not now"));
+  check("keyboard reaches Create bot", await tabTo(second, "Create bot"));
+  await key("Enter", "Enter", 13);
+  check("Create bot by keyboard", await waitStatuses("declined,approved"), await statuses());
+  const made = (await bots()).find((b) => b.name === "Fact Checker");
+  check("the shown bot exists", made && made.team_id === teamId && made.role_tag === "fact checking" && made.work_mode_override == null, made);
+  await showCard(second, "end");
+  await shot("created-light-1280");
+
+  // Basi: nama keburu dipakai setelah kartu dibuat.
+  await say("One more: an editor.", offer("Editor"));
+  check("third card pending", await waitStatuses("declined,approved,pending"), await statuses());
+  const third = await lastCard();
+  const taken = await api("/api/bots", "POST", { team_id: teamId, slug: "editor", name: "Editor" });
+  check("owner takes the name", taken.status === 201, taken.status);
+  const count = (await bots()).length;
+  const errorsBefore = report.consoleErrors.length;
+  await showCard(third, "end");
+  await clickText(card(third), "Create bot");
+  check("stale suggestion expires", await waitStatuses("declined,approved,expired"), await statuses());
+  check("stale suggestion creates nothing", (await bots()).length === count);
+  await showCard(third, "end");
+  await shot("stale-light-1280");
+  report.expectedConflictLogs = report.consoleErrors.splice(errorsBefore);
+
+  // Batas harian: tiga sudah terpakai, percobaan keempat tidak memunculkan kartu.
+  await say("And a fourth one.", offer("Thumbnail Maker"));
+  check("fourth call reaches the model", Boolean(await waitFor(async () => nextArgs === null)));
+  await sleep(2000);
+  check("fourth suggestion is refused", (await statuses()) === "declined,approved,expired", await statuses());
+
+  await reload();
+  check("cards survive reload", await waitStatuses("declined,approved,expired"), await statuses());
+  check("0 console errors", report.consoleErrors.length === 0, report.consoleErrors);
+  await page.send("Emulation.clearDeviceMetricsOverride");
+} catch (error) {
+  console.error(error);
+  check("script ran without exception", false, String(error));
+} finally {
+  writeFileSync(join(outDir, "hasil.json"), JSON.stringify(report, null, 2));
+  try { page?.close?.(); } catch {}
+  killProcessTree(electron);
+  fake.closeAllConnections();
+  fake.close();
+  for (const dir of [dataDir, workDir]) {
+    try { rmSync(dir, { recursive: true, force: true }); } catch {}
+  }
+  console.log(`\nTotal checks: ${Object.keys(report.checks).length}, failed: ${failures.length}`);
+  process.exit(failures.length ? 1 : 0);
+}

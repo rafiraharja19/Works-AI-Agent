@@ -1,0 +1,268 @@
+{
+  "checks": {
+    "seed team": {
+      "ok": true,
+      "detail": 201
+    },
+    "bot chat opens": {
+      "ok": true
+    },
+    "new bot card appears": {
+      "ok": true,
+      "detail": "pending"
+    },
+    "suggestion creates nothing": {
+      "ok": true
+    },
+    "model text stays text": {
+      "ok": true
+    },
+    "counter shown": {
+      "ok": true
+    },
+    "card light 1280 no overflow": {
+      "ok": true
+    },
+    "card light 720 no overflow": {
+      "ok": true
+    },
+    "dark theme changes background": {
+      "ok": true
+    },
+    "card dark 1280 no overflow": {
+      "ok": true
+    },
+    "card dark 720 no overflow": {
+      "ok": true
+    },
+    "720x600 no overflow": {
+      "ok": true
+    },
+    "Not now is clickable": {
+      "ok": true
+    },
+    "Not now marks the card": {
+      "ok": true,
+      "detail": "declined"
+    },
+    "Not now creates nothing": {
+      "ok": true
+    },
+    "second card pending": {
+      "ok": true,
+      "detail": "declined,pending"
+    },
+    "keyboard reaches Not now": {
+      "ok": true
+    },
+    "keyboard reaches Create bot": {
+      "ok": true
+    },
+    "Create bot by keyboard": {
+      "ok": true,
+      "detail": "declined,approved"
+    },
+    "the shown bot exists": {
+      "ok": true,
+      "detail": {
+        "id": "9b30e9cf-4482-48ca-b952-ba8402619c11",
+        "team_id": "6dc421c8-8b43-42ae-a88f-051633a0686f",
+        "slug": "fact-checker",
+        "name": "Fact Checker",
+        "role_tag": "fact checking",
+        "description": "Checks every claim in a script against sources.",
+        "is_boss": false,
+        "archived": false,
+        "color_from": "#636366",
+        "color_to": "#aeaeb2",
+        "avatar_kind": "initials",
+        "avatar_ref": null,
+        "avatar_poster_ref": null,
+        "avatar_mime": null,
+        "avatar_meta": {},
+        "inherit_global": false,
+        "engine_override": null,
+        "model_override": null,
+        "style_override": null,
+        "work_mode_override": null,
+        "allowed_folders_override": null,
+        "allowed_tools_override": null,
+        "allowed_skills_override": null,
+        "allowed_mcp_override": null,
+        "max_usd_per_month_override": null,
+        "who_can_ask": {
+          "mode": "owner_only",
+          "allowlist": []
+        },
+        "notify_prefs": {},
+        "look_around_cfg": {
+          "enabled": false,
+          "frequency": "daily_8",
+          "weekdays_only": true,
+          "look_for": "",
+          "enabled_at": null,
+          "consecutive_failures": 0,
+          "last_run_at": null,
+          "last_result": null,
+          "last_error": null,
+          "last_count": 0,
+          "suggestions": [],
+          "dismissed": []
+        },
+        "upkeep_cfg": {
+          "enabled": false,
+          "schedule": "weekly",
+          "consecutive_failures": 0,
+          "last_run_at": null,
+          "last_result": null,
+          "last_error": null,
+          "last_changes": null,
+          "last_version": null
+        },
+        "stale_after_hours": 72,
+        "created_at": "2026-12-25T09:02:29.694353+00:00",
+        "updated_at": "2026-12-25T09:02:29.694353+00:00",
+        "policy": {
+          "team_id": "6dc421c8-8b43-42ae-a88f-051633a0686f",
+          "bot_id": "9b30e9cf-4482-48ca-b952-ba8402619c11",
+          "channel": "desktop",
+          "is_boss": false,
+          "inherit_global": false,
+          "work_mode": "auto",
+          "engine": "works",
+          "model": null,
+          "model_fallback_to_routing": false,
+          "style": "balanced",
+          "allowed_tools": [
+            "calculate",
+            "web_search"
+          ],
+          "allowed_skills": [],
+          "allowed_mcp": [],
+          "allowed_folders": [
+            {
+              "path": "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-4zfpvf",
+              "access": "readwrite"
+            }
+          ],
+          "fields": {
+            "allowed_tools": {
+              "value": [
+                "calculate",
+                "web_search"
+              ],
+              "source": "inherited",
+              "team_value": [
+                "calculate",
+                "web_search"
+              ],
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "allowed_skills": {
+              "value": [],
+              "source": "inherited",
+              "team_value": [],
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "allowed_mcp": {
+              "value": [],
+              "source": "inherited",
+              "team_value": [],
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "allowed_folders": {
+              "value": [
+                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-4zfpvf"
+              ],
+              "source": "inherited",
+              "team_value": [
+                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-4zfpvf"
+              ],
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "work_mode": {
+              "value": "auto",
+              "source": "inherited",
+              "team_value": "auto",
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "max_usd_per_month": {
+              "value": null,
+              "source": "global_default",
+              "team_value": null,
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "engine": {
+              "value": "works",
+              "source": "inherited",
+              "team_value": "works",
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "model": {
+              "value": null,
+              "source": "global_default",
+              "team_value": null,
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            },
+            "style": {
+              "value": "balanced",
+              "source": "global_default",
+              "team_value": null,
+              "bot_override": null,
+              "clamped": false,
+              "dropped": []
+            }
+          }
+        }
+      }
+    },
+    "third card pending": {
+      "ok": true,
+      "detail": "declined,approved,pending"
+    },
+    "owner takes the name": {
+      "ok": true,
+      "detail": 201
+    },
+    "stale suggestion expires": {
+      "ok": true,
+      "detail": "declined,approved,expired"
+    },
+    "stale suggestion creates nothing": {
+      "ok": true
+    },
+    "fourth call reaches the model": {
+      "ok": true
+    },
+    "fourth suggestion is refused": {
+      "ok": true,
+      "detail": "declined,approved,expired"
+    },
+    "cards survive reload": {
+      "ok": true,
+      "detail": "declined,approved,expired"
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": [],
+  "expectedConflictLogs": []
+}
