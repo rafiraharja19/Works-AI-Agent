@@ -176,3 +176,18 @@ Empat butir di atas selesai, lulus gerbang lokal, dan sudah di-push. `ci-ok` hij
 - Dugaan belum terbukti: lapisan jaringan Chromium (izin akses jaringan lokal untuk asal `app://`), bukan perubahan branch ini. `git diff c45e270f..HEAD` di `apps/desktop/src` tidak menyentuh jaringan. Pembanding murah: jalankan skrip Electron lain yang memanggil backend di mesin ini sekarang.
 - Skrip sekarang meniadakan konfirmasi folder Windows (#1124) lewat `sitecustomize`, karena folder kerja sementara butuh konfirmasi itu. Belum terbukti lulus, dan bukan penyebab gantungnya.
 - Sesudah gagal, skrip bisa meninggalkan proses Electron dan Python sendiri yang memegang `.tmp-works-data` (EPERM pada putaran berikutnya). Hentikan hanya PID worktree ini.
+
+## Penutup serah terima kedua (25 Desember 2026)
+
+Bagian ini menutup ketiga butir di atas. Kode dan skrip tidak diubah (HEAD kode `6bf7023a`).
+
+**Gantungnya skrip percaya folder: tidak terulang, penyebab tidak ditemukan.**
+
+- `konfirmasi-folder-interaksi.mjs` (pembanding, worktree ini): baris cek yang terlihat semuanya OK, permintaan renderer sampai ke backend. Skrip berakhir dengan `EPERM` saat menghapus folder sementaranya, jadi ringkasan akhir tidak tercetak.
+- `fase-37-3-percaya-folder-interaksi.mjs` tanpa perubahan: 108/108, dua kali berturut-turut. Pembanding di `main` tidak dijalankan karena keduanya lulus di sini.
+- Jadi bukan cacat tetap pada skrip, mesin, atau produk. Gangguan sesaat di mesin paling mungkin, tetapi tidak terbukti: log putaran yang gagal sudah terhapus oleh putaran berikutnya.
+- Dugaan izin jaringan lokal lemah: proses anak Electron berjalan dengan `LocalNetworkAccessChecks` sudah dimatikan.
+- Saat diperiksa tidak ada proses Electron/Python sisa sebelum uji, tidak ada `LockApp`/`LogonUI`, dan service worker hanya didaftarkan oleh Web Push. Log Windows 05.30 sampai 07.00 tidak memuat peristiwa daya atau crash Electron/Python.
+- Bila terulang: salin `.tmp-works-data/desktop/logs/` sebelum menjalankan ulang.
+
+Screenshot di `docs/design/screenshots/fase-37-3-izin-cli/` (28 berkas) serta `percaya-gelap.png` dan `percaya-terang.png` di folder chat-scratch sudah diperbarui dari putaran kedua: catatan kaki baru dan `.claude/rules/style.md` per berkas terlihat. Badan PR #1115 sudah diperbarui.
