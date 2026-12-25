@@ -17,8 +17,10 @@ export type EditSession = {
   /** Simpan terakhir ditolak: `changed` = berubah di disk. */
   problem: FileWriteRefusal | CsvSaveRefusal | null;
 };
-/** `refused` = kenapa berkas tidak bisa diedit; `failed` = editor tidak bisa membukanya. */
-export type EditState = EditSession | { refused: FileWriteRefusal | "failed" } | null;
+/** `failed` = editor tidak bisa membukanya. */
+export type EditRefusal = FileWriteRefusal | "failed" | "unclosed_quote";
+/** `refused` = kenapa berkas tidak bisa diedit. */
+export type EditState = EditSession | { refused: EditRefusal } | null;
 export type PendingClose = { tabId: string; name: string; proceed: () => void } | null;
 
 /** `copy`: untuk Save a copy. String = editor sendiri yang menolak menulis. */
@@ -111,12 +113,12 @@ export const isDirty = (tabId: string) => {
 const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-type Mount = (host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(): void; onSave(): void }) => Editor;
+type Mount = (host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(code?: EditRefusal): void; onSave(): void }) => Editor;
 
 const loadEditor = async (path: string): Promise<Mount> =>
   (/\.csv$/i.test(path) ? await import("@/components/file-preview/csv-edit-host") : await import("@/components/file-preview/docx-edit-host")).mountEditor;
 
-function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name: string, data: Uint8Array, events: { ready(layer: Layer): void; fail(layer: Layer): void }): Layer {
+function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name: string, data: Uint8Array, events: { ready(layer: Layer): void; fail(layer: Layer, code?: EditRefusal): void }): Layer {
   const element = document.createElement("div");
   element.className = "h-full w-full";
   const alive = () => internals.get(tabId) === internal;
@@ -129,14 +131,14 @@ function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name:
         patch(tabId, { dirty: true });
       },
       onReady: () => alive() && events.ready(layer),
-      onFail: () => alive() && events.fail(layer),
+      onFail: (code) => alive() && events.fail(layer, code),
       onSave: () => void saveEdit(tabId),
     }),
   };
   return layer;
 }
 
-export function refuseEdit(tabId: string, code: FileWriteRefusal | "failed" = "failed") {
+export function refuseEdit(tabId: string, code: EditRefusal = "failed") {
   destroy(tabId);
   states.set(tabId, { refused: code });
   emit();
@@ -175,7 +177,7 @@ export async function startEdit(tabId: string, path: string, conversationId: str
     internals.set(tabId, internal);
     const name = answer.path.split(/[\\/]/).pop()!;
     states.set(tabId, { host, name, hidden: hiddenInEditor(answer.data), dirty: false, saving: false, problem: null });
-    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: () => refuseEdit(tabId) });
+    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: (_, code) => refuseEdit(tabId, code) });
     host.append(internal.current.element);
     emit();
   } catch {
@@ -298,9 +300,9 @@ async function refresh(tabId: string, internal: Internal) {
       layer.element.className = "h-full w-full";
       patch(tabId, { hidden: hiddenInEditor(answer.data), problem: null });
     },
-    fail: (layer) => {
+    fail: (layer, code) => {
       if (internal.current !== layer && internal.next !== layer) return;
-      if (!edited()) return refuseEdit(tabId);
+      if (!edited()) return refuseEdit(tabId, code);
       drop(layer);
       internal.next = null;
       conflict();

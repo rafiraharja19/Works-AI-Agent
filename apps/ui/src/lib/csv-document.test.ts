@@ -153,4 +153,11 @@ describe("pemisah dan kutip (34.19f)", () => {
     expect(values(open(Uint8Array.from(saved(doc))))).toEqual([["name"], [value], ["bob"]]);
   });
 
+  it.each(['a\n"0,', 'a,b\n1,"x', 'a\n"x""'])("kutip yang tidak ditutup ditandai: %j", (text) => {
+    expect(open(utf8(text)).unclosed).toBe(true);
+  });
+
+  it.each(['a\n"x"', '"a""b",1\n', 'a\nx"y\n', 'a\n""', ""])("kutip yang utuh tidak ditandai: %j", (text) => {
+    expect(open(utf8(text)).unclosed).toBe(false);
+  });
 });

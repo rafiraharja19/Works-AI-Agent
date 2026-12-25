@@ -39,7 +39,7 @@ import type { CsvSaveRefusal } from "@/lib/csv-document";
 import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
-import { discardEdit, diskContent, refuseEdit, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState } from "@/lib/docx-edit";
+import { discardEdit, diskContent, refuseEdit, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState, type EditRefusal } from "@/lib/docx-edit";
 import { getWorkspaceLayout, keepWorkspaceTab } from "@/lib/workspace/store";
 import { notify } from "@/lib/notify";
 import type { CodeThemeMode } from "@/lib/code-themes";
@@ -102,7 +102,7 @@ function usePreviewTheme() {
 
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
 
-const EDIT_REFUSED: Partial<Record<FileWriteRefusal, string>> = {
+const EDIT_REFUSED: Partial<Record<EditRefusal, string>> = {
   read_only: "This document can only be viewed. It may be signed, contain macros, or be marked read-only.",
   denied: "Works isn’t allowed to change this file.",
   forbidden: "Works isn’t allowed to change this file.",
@@ -110,7 +110,8 @@ const EDIT_REFUSED: Partial<Record<FileWriteRefusal, string>> = {
   expands_too_much: "This file is too large to edit.",
   locked: "Another app has this file open. Close it there, then try again.",
 };
-const CSV_REFUSED: Partial<Record<FileWriteRefusal | "failed", string>> = {
+const CSV_REFUSED: Partial<Record<EditRefusal, string>> = {
+  unclosed_quote: "This file has a quote that is never closed, so it can only be viewed.",
   failed: "Works can’t read this file’s text encoding, so it can’t be edited.",
   too_large: "CSV files over 5 MB are read-only in Works.",
 };

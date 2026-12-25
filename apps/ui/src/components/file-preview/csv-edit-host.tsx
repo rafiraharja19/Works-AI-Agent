@@ -329,12 +329,12 @@ function CsvGrid({ doc, name, onChange, onReady }: { doc: CsvDocument; name: str
   );
 }
 
-export function mountEditor(host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(): void; onSave(): void }) {
+export function mountEditor(host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(code?: "unclosed_quote"): void; onSave(): void }) {
   const doc = parseCsvDocument(bytes);
   const root = createRoot(host);
   // Kegagalan dilaporkan sesudah pemanggil selesai memasang lapisan ini.
-  if (doc) root.render(<CsvGrid doc={doc} name={name} onChange={events.onChange} onReady={events.onReady} />);
-  else setTimeout(events.onFail);
+  if (doc && !doc.unclosed) root.render(<CsvGrid doc={doc} name={name} onChange={events.onChange} onReady={events.onReady} />);
+  else setTimeout(() => events.onFail(doc ? "unclosed_quote" : undefined));
   return {
     save: (copy = false) => Promise.resolve(doc && encodeCsv(doc, copy)),
     destroy: () => queueMicrotask(() => root.unmount()),

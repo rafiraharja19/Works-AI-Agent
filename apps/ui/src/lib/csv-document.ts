@@ -12,6 +12,8 @@ export type CsvDocument = {
   delimiter: Delimiter;
   rows: CsvRow[];
   columns: number;
+  /** Kutip pembuka tanpa penutup: sel terakhir menelan sisa berkas, jadi tidak boleh disunting. */
+  unclosed: boolean;
   bytes: Uint8Array;
   /** Baris asli dari berkas; tidak pernah diubah. */
   original: CsvRow[];
@@ -64,10 +66,11 @@ function decode(bytes: Uint8Array): { text: string; encoding: CsvEncoding; bom: 
   return { text, encoding: looksSingleByte(raw) ? "windows-1252" : "unknown", bom: false };
 }
 
-function parseRows(text: string, delimiter: string): CsvRow[] {
+function parseRows(text: string, delimiter: string): { rows: CsvRow[]; unclosed: boolean } {
   const rows: CsvRow[] = [];
   let fields: string[] = [];
   let at = 0;
+  let unclosed = false;
   while (at < text.length || fields.length) {
     const start = at;
     if (text[at] === '"') {
@@ -76,6 +79,7 @@ function parseRows(text: string, delimiter: string): CsvRow[] {
         if (text[at + 1] === '"') at++;
         else break;
       }
+      unclosed ||= at >= text.length;
       at++;
     }
     while (at < text.length && text[at] !== delimiter && text[at] !== "\n" && text[at] !== "\r") at++;
@@ -90,16 +94,16 @@ function parseRows(text: string, delimiter: string): CsvRow[] {
     rows.push({ fields, end });
     fields = [];
   }
-  return rows;
+  return { rows, unclosed };
 }
 
 export function parseCsvDocument(bytes: Uint8Array): CsvDocument | null {
   const decoded = decode(bytes);
   if (!decoded) return null;
   const delimiter = detectDelimiter(decoded.text.slice(0, 65_536));
-  const original = parseRows(decoded.text, delimiter);
+  const { rows: original, unclosed } = parseRows(decoded.text, delimiter);
   const columns = original.reduce((most, row) => Math.max(most, row.fields.length), 0);
-  return { encoding: decoded.encoding, bom: decoded.bom, delimiter, original, rows: original.slice(), columns, bytes };
+  return { encoding: decoded.encoding, bom: decoded.bom, delimiter, original, rows: original.slice(), columns, unclosed, bytes };
 }
 
 /** Teks mentah satu sel menjadi nilainya. Kutip yang rusak tetap terbaca. */
