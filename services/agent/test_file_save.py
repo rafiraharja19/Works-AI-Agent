@@ -18,7 +18,9 @@ os.environ["WORKS_DATA_DIR"] = str(Path(_TEMP) / "data")
 from fastapi import HTTPException  # noqa: E402
 
 import folder_gate  # noqa: E402
+import permissions  # noqa: E402
 import remote_access  # noqa: E402
+import rollback  # noqa: E402
 from routers import admin, checkpoints as routes  # noqa: E402
 from store import audit, chat_data, checkpoints, db  # noqa: E402
 
@@ -69,6 +71,14 @@ class FileSaveRouteTests(unittest.TestCase):
         self.assertEqual(set(listed[0]), {"id", "size", "created_at"})
         content = asyncio.run(routes.file_version(routes.FileVersionBody(path=str(self.path), proof=proof(str(self.path)), version_id=first["id"])))
         self.assertEqual(content.body, b"isi lama")
+
+    def test_generic_rollback_cannot_use_these_backups(self):
+        stored = asyncio.run(routes.file_backup(body(self.path)))
+        self.path.write_bytes(b"isi baru")
+        self.assertEqual(rollback.restore([stored["id"]])["restored"], [])
+        with self.assertRaises(LookupError):
+            rollback.diff_for(stored["id"])
+        self.assertEqual(self.path.read_bytes(), b"isi baru")
 
     def test_version_of_another_file_is_not_served(self):
         other = self.folder / "lain.docx"
@@ -122,11 +132,10 @@ class FileSaveRouteTests(unittest.TestCase):
         self.assertTrue(ask(writable / "a.docx", "readwrite")["inside"])
         self.assertTrue(ask(self.path, "readwrite", work)["inside"])
         self.assertFalse(ask(self.path, "readwrite")["inside"])
-        from permissions import protected_paths
-
-        guarded = next(path for path in protected_paths() if path.name == "permissions.py")
-        self.assertTrue(ask(guarded, "readwrite")["forbidden"])
-        self.assertFalse(ask(guarded, "read")["forbidden"])
+        # Jalur terlindungi di luar folder kode agen (mis. folder katalog): boleh dilihat, tidak boleh ditulis.
+        with mock.patch.object(permissions, "protected_paths", return_value=[self.path]):
+            self.assertTrue(ask(self.path, "readwrite")["forbidden"])
+            self.assertFalse(ask(self.path, "read")["forbidden"])
 
     def test_remote_devices_cannot_reach_these_routes(self):
         for route in ("file-backup", "file-versions", "file-version"):
