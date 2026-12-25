@@ -187,8 +187,9 @@ CURATOR_CHECK_SECONDS = 900
 
 async def _curator_loop() -> None:
     """Curator memori (15.4-c): tiap 15 menit cek apakah sudah seminggu, aplikasi idle >= 10 menit, dan tidak ada tugas chat berjalan.
-    Sekalian perapian per Bot (35.6c-1) yang jatuh tempo, bila tidak ada tugas chat berjalan."""
+    Sekalian perapian (35.6c-1) dan look around (35.6c-2) per Bot yang jatuh tempo, bila tidak ada tugas chat berjalan."""
     import activity
+    import bot_look_around
     import bot_upkeep
     import memory_curator
     from datetime import datetime, timezone
@@ -206,6 +207,11 @@ async def _curator_loop() -> None:
                 await asyncio.to_thread(bot_upkeep.run_due)
         except Exception as exc:  # noqa: BLE001
             logger.warning("perapian memori Bot dilewati: %s", type(exc).__name__)
+        try:
+            if all(run.finished for run in run_manager.runs.values()):
+                await asyncio.to_thread(bot_look_around.run_due)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("look around Bot dilewati: %s", type(exc).__name__)
 
 
 HABITS_CHECK_SECONDS = 1800
