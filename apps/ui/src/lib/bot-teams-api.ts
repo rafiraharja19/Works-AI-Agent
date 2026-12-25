@@ -48,6 +48,7 @@ export type BotRecord = BotSummary & {
   notify_prefs?: BotNotifyPrefs | null;
   look_around_cfg?: LookAroundCfg | null;
   upkeep_cfg?: UpkeepCfg | null;
+  stale_after_hours?: number;
 };
 
 /** Notifikasi per Bot (35.7b). Kunci yang tidak ada berarti bawaan: tidak dibisukan, ketiga jenis menyala. */
@@ -153,6 +154,7 @@ export type BotUpdateInput = Partial<AvatarFields> & {
   max_usd_per_month_override?: number | null;
   look_around_cfg?: Pick<LookAroundCfg, "enabled" | "frequency" | "weekdays_only" | "look_for">;
   upkeep_cfg?: Pick<UpkeepCfg, "enabled" | "schedule">;
+  stale_after_hours?: number;
 };
 
 export type TeamDetailResponse = {
