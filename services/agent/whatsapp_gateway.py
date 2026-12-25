@@ -36,6 +36,7 @@ import team_runtime
 import whatsapp_install
 from channel_progress import ProgressBubble, ProgressState, full_access_prefix, render as render_progress
 from channels import CHANNEL_WHATSAPP, Principal, layer as default_layer
+from cli_engine import live_cards
 from store import audit, db
 from store import whatsapp as wa_store
 
@@ -459,7 +460,7 @@ class WhatsAppGateway:
             typing = asyncio.ensure_future(self._keep_typing(number))
         try:
             buffer = ""
-            async for chunk in self.layer.subscribe(run.id):
+            async for chunk in self.layer.subscribe(run.id, getattr(run, "answered_seq", 0)):
                 payloads, buffer = parse_frames(buffer + chunk)
                 for payload in payloads:
                     kind = payload.get("type")
@@ -482,13 +483,13 @@ class WhatsAppGateway:
             await bubble.close()  # gelembung dihapus; jawaban dikirim sebagai pesan baru supaya ponsel berbunyi
         prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_WHATSAPP)
         if question is not None:
-            await self._ask(number, question, preface=(prefix + text.strip()).strip())
+            await self._ask(number, question, preface=(prefix + text.strip()).strip(), prefix=prefix)
         else:
             await self._send(number, prefix + (text.strip() or failure or "I have no answer for that."))
 
     # persetujuan bernomor
 
-    async def _ask(self, number: str, event: dict[str, Any], *, preface: str = "") -> None:
+    async def _ask(self, number: str, event: dict[str, Any], *, preface: str = "", prefix: str = "") -> None:
         questions = event.get("questions") or []
         first = questions[0] if questions else {}
         if first.get("kind") == "connect":
@@ -498,12 +499,20 @@ class WhatsAppGateway:
         labels = [str(option.get("label", "")) for option in raw_options]
         is_approval = first.get("kind") == "approval"
         simple = len(questions) == 1 and labels and not first.get("multiSelect") and not first.get("rank") and not first.get("input_type")
-        body = (preface + "\n\n" if preface else "") + str(first.get("question", "The agent needs your decision."))
+        question = str(first.get("question", "The agent needs your decision."))
+        if event.get("live_card"):  # kartu mesin CLI: teks mentah (``*_~`` tidak dimakan format) dan tidak pernah dipotong
+            if not first.get("channel_deny_only"):
+                question = f"```\n{question}\n```"
+            if "```" in preface or len(preface) + len(question) > MAX_MESSAGE_CHARS - 150:  # ``` di teks agen membongkar blok mentah
+                if preface:
+                    await self._send(number, preface)
+                preface = prefix.strip()
+        body = (preface + "\n\n" if preface else "") + question
         if not (simple and is_approval):
             await self._send(number, split_text(body + "\n\n" + DESKTOP_ONLY)[0])
             return
         offered = [option for option in raw_options if option.get("id") != "approve_session"][:2]  # izin sesi tidak pernah ditawarkan lewat WhatsApp
-        if first.get("desktop_only"):  # paket B: dari kanal hanya bisa menolak
+        if first.get("desktop_only") or first.get("channel_deny_only"):  # paket B: dari kanal hanya bisa menolak
             offered = [option for option in raw_options if option.get("id") == "deny"]
             body = f"Approve this on your computer.\n\n{body}"
         if not offered:
@@ -552,6 +561,9 @@ class WhatsAppGateway:
             return
         if self.clock() > pending["expires_at"]:
             self._clear_pending(number, pending)
+            card = live_cards.get(pending["pending_id"])
+            if card is not None:  # kedaluwarsa = tolak: run mesin CLI tidak dibiarkan menggantung
+                live_cards.dismiss(card)
             await asyncio.to_thread(self._audit, "approval", "blocked", "balasan persetujuan kedaluwarsa", pending.get("conversation_id"))
             await self._send(number, "That approval expired. Send your request again if you still need it.")
             return

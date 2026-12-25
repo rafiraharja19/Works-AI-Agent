@@ -163,6 +163,32 @@ test("file-preview: biner dikenali dari byte NUL di 8 KB pertama dan isinya tida
   }
 });
 
+test("file-preview: CSV sampai 5 MB membawa byte aslinya, dan UTF-16 dibaca sebagai teks", async () => {
+  const t = setup();
+  try {
+    const write = (name, data) => {
+      writeFileSync(join(t.dirs.allowed, name), data);
+      return join(t.dirs.allowed, name);
+    };
+    const western = Buffer.from("Kaf\xe9;1\r\n", "latin1");
+    assert.deepEqual((await t.read(write("a.csv", western))).bytes, western);
+    for (const [name, data] of [
+      ["le.csv", Buffer.from("\ufeffa,é", "utf16le")],
+      ["be.csv", Buffer.from("\ufeffa,é", "utf16le").swap16()],
+    ]) {
+      const result = await t.read(write(name, data));
+      assert.equal(result.binary, false);
+      assert.equal(result.content, "a,é");
+      assert.deepEqual(result.bytes, data);
+    }
+    assert.equal((await t.read(write("big.csv", Buffer.alloc(5 * 1024 * 1024 + 1, 65)))).bytes, undefined);
+    assert.equal((await t.read(write("blob.csv", Buffer.from([65, 0, 66])))).bytes, undefined);
+    assert.equal((await t.read(write("a.log", "x"))).bytes, undefined);
+  } finally {
+    t.done();
+  }
+});
+
 test("file-preview: `..`, huruf besar-kecil, dan junction keluar folder", async () => {
   const t = setup();
   try {

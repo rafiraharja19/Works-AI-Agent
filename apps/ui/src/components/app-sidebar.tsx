@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Ellipsis, PanelLeftClose, PanelLeftOpen, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Ellipsis, Gauge, PanelLeftClose, PanelLeftOpen, Plus, Settings, SlidersHorizontal, X } from "lucide-react";
 import { IconButton } from "@/components/icon-button";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { useMemorySuggestions } from "@/components/knowledge/memory-data";
@@ -9,6 +9,7 @@ import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
 import { useSidebarArrange } from "@/components/sidebar-arrange";
+import { ResourceButton } from "@/components/resources/resource-button";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -385,13 +386,15 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
         </>
       )}
       {showSettings || hidden.length > 0 ? (
-        <div className={cn("border-t-[0.5px] border-border pt-2", hidden.length > 0 && (rail ? "flex-col items-center gap-0.5" : "flex items-center gap-0.5"), rail && "flex justify-center [&_.nav-label]:sr-only")}>
+        <div className={cn("flex items-center gap-0.5 border-t-[0.5px] border-border pt-2", rail && "flex-col [&_.nav-label]:sr-only")}>
           {showSettings ? (
-            <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "size-9 min-h-9 justify-center p-0", hidden.length > 0 && !rail && "min-w-0 flex-1")} onClick={onNavigate}>
+            <Link to="/settings" search={{ section: "models" }} className={cn(rowClass, rail && "size-9 min-h-9 justify-center p-0", !rail && "min-w-0 flex-1")} onClick={onNavigate}>
               <Settings aria-hidden="true" />
               <span className="nav-label">Settings</span>
             </Link>
           ) : null}
+          {/* RM-8: tidak ada di web jarak jauh (showSettings false). */}
+          {showSettings ? <ResourceButton onNavigate={onNavigate} /> : null}
           {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} onSelect={selectHidden} onCustomize={showSettings ? customize : undefined} /> : null}
         </div>
       ) : null}
@@ -595,6 +598,7 @@ export function SidebarPreview({ layout, rail, width }: { layout: SidebarLayout;
           <Settings aria-hidden="true" />
           {rail ? null : <span>Settings</span>}
         </span>
+        <Gauge aria-hidden="true" className="mx-2 size-4 shrink-0 text-muted-foreground" />
         {shown.length < layout.order.length ? <Ellipsis aria-hidden="true" className="mx-2.5 size-[18px] shrink-0 text-muted-foreground" /> : null}
       </div>
     </div>

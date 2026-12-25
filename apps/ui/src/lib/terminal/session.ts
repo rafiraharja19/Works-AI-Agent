@@ -56,6 +56,11 @@ const bridge = () => window.works?.desktop?.terminal;
 export function getTerminalSession(tabId: string): TerminalSession | undefined {
   return sessions.get(tabId);
 }
+/** 36.10c: tab terminal dari id PTY yang dilaporkan resource manager. */
+export function terminalTabByPty(ptyId: string): string | undefined {
+  return byPty.get(ptyId)?.tabId;
+}
+
 export function activeTerminalCount(): number {
   return [...sessions.values()].filter((s) => s.status === "running" || s.status === "starting").length;
 }

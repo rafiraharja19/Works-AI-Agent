@@ -58,7 +58,7 @@ async def chat_ask_user_response(
     answers = [answer.model_dump() for answer in body.answers]
     card = live_cards.claim(body.pending_id, principal.channel)  # kartu mesin CLI yang run-nya masih hidup (37.3): tanpa baris DB
     if card is not None:
-        live_cards.answer(card, answers)
+        live_cards.answer(card, answers, principal)
         return _follow(card.run.id)  # dari awal: desktop memulai akumulator kosong, dan frame kartu yang dijawab sudah diganti
     pending = await asyncio.to_thread(run_context.run_in_channel, principal.channel, _prepare_ask_user_response, body)
 

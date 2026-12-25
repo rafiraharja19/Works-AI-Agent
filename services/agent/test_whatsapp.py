@@ -54,7 +54,7 @@ class FakeLayer:
         self.calls.append((principal, text, kwargs))
         return FakeRun()
 
-    async def subscribe(self, run_id):
+    async def subscribe(self, run_id, after=0):
         frames, self.frames = self.frames, [{"type": "token", "text": "Selesai."}]
         for frame in frames:
             yield "data: " + json.dumps(frame) + "\n\n"
@@ -345,7 +345,7 @@ class ApprovalTests(Case):
                 self.run_frames["r-b1"] = [{"type": "token", "text": "B1"}, approval_2]
                 return FakeRun("r-b1", "conv-b")
 
-            async def subscribe(self, run_id):
+            async def subscribe(self, run_id, after=0):
                 for frame in self.run_frames.get(run_id, [{"type": "token", "text": "Selesai."}]):
                     yield "data: " + json.dumps(frame) + "\n\n"
 
