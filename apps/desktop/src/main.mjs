@@ -16,7 +16,7 @@ import { BackendProcess, BlockedError, findFreePort, generateToken, resolveAgent
 import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
-import { confirmUnsaved, quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
+import { allowUnload, confirmUnsaved, quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
@@ -85,6 +85,7 @@ const state = {
   connection: { apiBase: "", token: "", version: app.getVersion(), platform: process.platform },
   restartHistory: /** @type {number[]} */ ([]),
   quitting: false,
+  unloadApproved: false,
   backendStopped: false,
   waitingCount: 0,
   runningCount: 0,
@@ -182,6 +183,15 @@ function createWindow() {
   window.webContents.on("did-start-navigation", (_event, _url, inPlace, isMainFrame) => {
     if (isMainFrame && !inPlace && state.titleBarDim) setTitleBarDim(false); // halaman dimuat ulang: penghitung lapisan renderer mulai dari 0
   });
+  // Halaman menahan muat ulang selagi ada suntingan (`beforeunload`). Quit yang sudah disetujui dan pembaruan tidak ditahan.
+  window.webContents.on("will-prevent-unload", (event) =>
+    allowUnload(event, {
+      approved: state.quitting || state.unloadApproved,
+      ask: (options) =>
+        !app.isPackaged && process.env.WORKS_TEST_UNSAVED_RESPONSE !== undefined ? Number(process.env.WORKS_TEST_UNSAVED_RESPONSE) : dialog.showMessageBoxSync(window, options),
+    }),
+  );
+  window.webContents.on("did-navigate", () => (state.unloadApproved = false));
   window.webContents.on("context-menu", (_event, params) => {
     const template = contextMenuTemplate(params, {
       replaceMisspelling: (word) => window.webContents.replaceMisspelling(word),
@@ -639,6 +649,7 @@ function confirmLoseEdits(action) {
 
 async function restartBackend() {
   if (!(await confirmLoseEdits("Restart"))) return;
+  state.unloadApproved = true; // sudah ditanya: `will-prevent-unload` tidak bertanya lagi
   stopNotifier();
   await state.backend?.stop();
   state.window?.loadURL(SPLASH("Restarting Works…"));
@@ -1207,6 +1218,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", () => showWindow());
   app.on("before-quit", () => {
     state.quitting = true;
+    // Jendela macet yang punya `beforeunload` tidak menjawab penutupan: Quit yang sudah disetujui tetap selesai.
+    setTimeout(() => state.window?.destroy(), 3000).unref();
     sideChatWindows.closeAll();
     terminalPty.dispose();
     browserTabAgent?.dispose();

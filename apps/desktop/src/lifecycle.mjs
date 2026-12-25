@@ -53,3 +53,8 @@ export async function confirmUnsaved({ read, ask, action, timeoutMs = 2000 }) {
   clearTimeout(timer);
   return !(unsaved > 0) || (await ask(unsavedDialogOptions(unsaved, action))) === 0;
 }
+
+/** `will-prevent-unload`: `preventDefault` di sini berarti halaman BOLEH dimuat ulang atau ditutup. */
+export function allowUnload(event, { approved, ask }) {
+  if (approved || ask(unsavedDialogOptions(0, "Reload")) === 0) event.preventDefault();
+}

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
-import { confirmUnsaved, quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
+import { allowUnload, confirmUnsaved, quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { DIM_ALPHA, LOGO_W_PATH, SPLASH_FADE_MS, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome, ZOOM_MAX, ZOOM_MIN, normalizeZoomLevel, zoomFactor } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
@@ -1207,4 +1207,18 @@ test("34.19f S1: restart dan Quit memakai pemeriksaan suntingan yang sama", asyn
   assert.equal(await confirmUnsaved({ read: () => new Promise(() => {}), ask: () => 1, action: "Quit", timeoutMs: 10 }), true);
   clearInterval(keep);
   assert.equal(await confirmUnsaved({ read: () => Promise.reject(new Error("x")), ask: () => 1, action: "Quit" }), true);
+});
+
+test("34.19f S2: muat ulang dengan suntingan bertanya, yang sudah disetujui diloloskan", () => {
+  const run = (approved, answer) => {
+    const seen = { asked: [], allowed: false };
+    allowUnload({ preventDefault: () => (seen.allowed = true) }, { approved, ask: (options) => (seen.asked.push(options), answer) });
+    return seen;
+  };
+  assert.deepEqual(run(true, 1), { asked: [], allowed: true });
+  assert.equal(run(false, 1).allowed, false);
+  const yes = run(false, 0);
+  assert.equal(yes.allowed, true);
+  assert.equal(yes.asked[0].message, "There are unsaved file changes. Reload without saving?");
+  assert.deepEqual(yes.asked[0].buttons, ["Reload without saving", "Cancel"]);
 });

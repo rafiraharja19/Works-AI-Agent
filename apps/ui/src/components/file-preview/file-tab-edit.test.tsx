@@ -202,6 +202,20 @@ describe("mode edit Word", () => {
     expect(screen.getByRole("button", { name: "Save a copy" })).toBeTruthy();
   });
 
+  it("muat ulang jendela ditahan hanya selama ada suntingan", async () => {
+    const reload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await startEditing();
+    expect(reload()).toBe(false);
+    type();
+    expect(reload()).toBe(true);
+    act(() => discardEdit(tab.id));
+    expect(reload()).toBe(false);
+  });
+
   it("menutup tab dengan suntingan ditahan sampai pengguna memilih", async () => {
     act(() => void openWorkspaceTab({ kind: "file-preview", title: "Plan.docx", filePath: PATH }));
     const groupId = getWorkspaceLayout().activeGroupId;

@@ -348,5 +348,11 @@ setCloseGuard((tabIds, proceed) => {
   return false;
 });
 
-// Proses utama menanyakan ini sebelum Quit: suntingan yang belum disimpan tidak hilang diam-diam.
-if (typeof window !== "undefined") window.__worksUnsaved = unsavedCount;
+// Proses utama menanyakan ini sebelum Quit dan restart: suntingan yang belum disimpan tidak hilang diam-diam.
+if (typeof window !== "undefined") {
+  window.__worksUnsaved = unsavedCount;
+  // Muat ulang: di Electron proses utama yang bertanya (`will-prevent-unload`).
+  window.addEventListener("beforeunload", (event) => {
+    if (unsavedCount()) event.preventDefault();
+  });
+}
