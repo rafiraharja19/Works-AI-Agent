@@ -160,3 +160,12 @@ Side Chat /btw (Phase 303): giliran `side_chat_of` memakai jalur incognito sehin
 - **Isolasi kepemilikan `conversation_id`:** query `conversation_id` wajib (1–200 karakter). Checkpoint yang tidak ada, tanpa pemilik, atau milik percakapan lain ditolak seragam `404 checkpoint_not_found`.
 - **Isolasi jalur, penolakan tautan, dan penutupan TOCTOU:** sebelum dan sesudah `_resolve(path)`, seluruh komponen jalur (`_has_link_component`) ditolak bila berupa symlink atau junction Windows (`403 unsafe_path`); izin folder diperiksa via `_resolve` (`403 folder_not_allowed`). Nama berkas sensitif (`is_secret_filename` / `_SENSITIVE_NAME`) ditolak `403`, dan ekstensi di luar allowlist `_CHECKPOINT_CONTENT_MIMES` (selaras `_SHELL_ARTIFACT_EXTENSIONS`, tanpa HTML/SVG/eksekutabel/skrip/kunci) ditolak `415 unsupported_file_type`. Pembukaan berkas memakai satu `open(..., "rb")` (dengan `O_NOFOLLOW` di POSIX), diikuti verifikasi pegangan terbuka `os.fstat` (`S_ISREG`), `os.path.samestat` terhadap `os.lstat` pra-buka, `_has_link_component`, `_same_regular_file`, serta `_resolve(os.path.realpath(path))`, lalu dibaca terbatas `read(MAX_UPLOAD_FILE_BYTES + 1)` (`413 file_too_large` di atas 10 MB) dan dikirim langsung lewat `Response(content=data)` tanpa `open` kedua.
 - **Header keamanan & batas jarak jauh:** respons selalu menyertakan `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox`, `Cache-Control: no-store`, serta `Content-Type` tetap dari `_CHECKPOINT_CONTENT_MIMES`. Rute tidak masuk `remote_access.ALLOWED` (desktop saja).
+
+## Fase 36.10b: Stop di resource manager
+
+- **Komponen:** `routers/resources.py`, `resource_stop.py`, RPC `process.stop` di `apps/desktop/src/browser-tab-agent.mjs`.
+- **Siapa boleh:** hanya layar di PC ini (Bearer lokal). Dua rute tidak ada di `remote_access.ALLOWED` dan bukan tool agen.
+- **Sasaran:** klien hanya mengirim id buram; `extra="forbid"` menolak PID. Backend membaca ulang daftar, menolak baris Works sendiri dan aplikasi lain, lalu memeriksa waktu mulai PID tepat sebelum berhenti.
+- **Sisi desktop:** `process.stop` berjalan di API loopback bertoken (403 kosong tanpa token), hanya `kind` `tab`/`terminal` dengan id dari peta proses main. Tab tidak pernah dimatikan lewat PID.
+- **Audit:** `resource_stop` hanya memuat jenis dan id internal, tanpa nama baris atau perintah.
+
