@@ -75,3 +75,13 @@ Sisa:
 1. Diagnosis `telegram-progres` (periksa `menu`/`choose`/`level` yang ditambal), lalu jalankan `whatsapp-progres`.
 2. Cari sebab `22-3c-terse` dan `25-10` (bandingkan dengan `origin/main`).
 3. Merge `origin/main` (tertinggal 3 commit, `mergeable`), pastikan `ci-ok` hijau pada SHA terakhir. JANGAN merge PR #1134.
+
+## Sesi 4 (2026-12-25): satu ikon, diagnosis skrip, CI
+
+- Semua `Select`, `Combobox`, dan pemilih font memakai `ChevronDown`; prop `selectorIcon` dihapus. Tes ikon merah sebelum perbaikan, lalu hijau.
+- Skrip T6 `failed: 0`. Lembar gambar baru `t6-settings.png` dan `t6-lainnya.png` di `C:/Users/user/AppData/Roaming/orca/chat-scratch/027e590f20c31fd60f52dcfc2bccf18d/`. Persetujuan pemilik belum ada.
+- `telegram-progres` dan `whatsapp-progres`: bukan cacat `progress-updates.tsx`. Sebabnya muat pertama backend diam ±40 dtk (`/health` dan `/api/*` tertahan, di mesin sesak) dan skrip mengecek nilai sebelum simpan selesai. Skrip kini menunggu `/health` dan nilai tersimpan: 20/20 keduanya.
+- `22-3c-terse`: 60/60 pada run terakhir (build T6). T6 bukan penyebab kegagalan sebelumnya (tidak stabil saat mesin sesak).
+- `25-10-style-dashboard`: build dan skrip `merge-base` (`origin/main` 989c8c9b) gagal sama, 2/5 pada chip `[data-style-chip]` light 720. Bukan T6; tidak diperbaiki.
+- Di luar cakupan, untuk dicatat: backend diam ±40 dtk sesudah start; `electron.kill()` di skrip manual meninggalkan proses `electron.exe`.
+- Sisa: persetujuan tangkapan layar oleh pemilik, lalu merge.
