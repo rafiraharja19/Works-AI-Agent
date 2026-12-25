@@ -21,6 +21,8 @@ tercatat di sini. Menambah/mengubah variabel → perbarui tabel ini (dan [deploy
 | `WORKS_REASONING` | `1` | Minta ringkasan pikiran model (frame `reasoning`) dari model Gemini 2.5/3; `0` mematikan (14b.B4c) |
 | `APPDATA` | (variabel sistem Windows) | Dasar `WORKS_DATA_DIR` bila tidak diset; tanpa `APPDATA`, dipakai `~/.works` |
 | `CLAUDE_CONFIG_DIR` | `%USERPROFILE%\.claude` (bawaan Claude Code) | Milik Claude Code, bukan setelan Works: bila diset, diteruskan ke CLI supaya login dan konfigurasi pemilik di folder itu ditemukan (`cli_engine/claude.py`, 37.2) |
+| `CLAUDE_CODE_GIT_BASH_PATH` | otomatis | Milik Claude Code: letak `bash.exe` Git Bash. Bila diset dan berkasnya ada, dipakai; bila tidak, Works mencarinya sendiri dan meneruskannya ke CLI (`cli_engine/claude.py`, 37.3) |
+| `LOCALAPPDATA` | (variabel sistem Windows) | Dasar pencarian `claude.exe` native dan Git Bash per-pengguna (`cli_engine/claude.py`, 37.3) |
 | `WORKS_FILES_DIR` | `<WORKS_DATA_DIR>/files` | Folder lampiran chat (`chat-uploads/`) dan gambar AI (`ai-generated/`) |
 
 ## Opsional — layanan & CORS

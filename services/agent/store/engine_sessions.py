@@ -7,20 +7,35 @@ from typing import Optional
 from store import db
 
 MAX_IDLE_DAYS = 30
+TRUSTED_MARK = "|trusted"  # di kolom ``work_folder``; ``|`` tidak sah di jalur Windows
 
 
-def load(conversation_id: str, engine: str, work_folder: Optional[str]) -> Optional[str]:
-    """Id sesi hanya bila folder kerjanya sama dan belum diam lebih dari ``MAX_IDLE_DAYS``."""
+def load(conversation_id: str, engine: str, work_folder: Optional[str], trusted: bool = False) -> Optional[str]:
+    """Id sesi hanya bila folder kerjanya sama dan belum diam lebih dari ``MAX_IDLE_DAYS``.
+
+    Sesi yang pernah memuat isi folder tepercaya dilupakan begitu percaya itu tidak berlaku lagi (``trusted`` = percaya berlaku sekarang).
+    """
     found = db.row(
-        "SELECT session_id FROM conversation_engine_sessions "
-        "WHERE conversation_id = ? AND engine = ? AND work_folder IS ? AND last_used_at >= ?",
-        (conversation_id, engine, work_folder, db.now_iso(-MAX_IDLE_DAYS * 86400)),
+        "SELECT session_id, work_folder FROM conversation_engine_sessions "
+        "WHERE conversation_id = ? AND engine = ? AND last_used_at >= ?",
+        (conversation_id, engine, db.now_iso(-MAX_IDLE_DAYS * 86400)),
     )
-    return found["session_id"] if found else None
+    if not found:
+        return None
+    saved = found["work_folder"]
+    marked = bool(saved) and saved.endswith(TRUSTED_MARK)
+    if (saved.removesuffix(TRUSTED_MARK) if saved else saved) != work_folder or (marked and not trusted):
+        if marked:
+            forget(conversation_id, engine)
+        return None
+    return found["session_id"]
 
 
-def save(conversation_id: str, engine: str, session_id: str, work_folder: Optional[str], engine_version: Optional[str]) -> None:
+def save(conversation_id: str, engine: str, session_id: str, work_folder: Optional[str], engine_version: Optional[str],
+         trusted: bool = False) -> None:
     """Percakapan yang sudah dihapus diabaikan. Id sesi baru = ``created_at`` baru dan belum melihat pesan apa pun."""
+    if trusted and work_folder:
+        work_folder += TRUSTED_MARK
     now = db.now_iso()
     db.execute(
         "INSERT INTO conversation_engine_sessions "

@@ -16,6 +16,7 @@ from fastapi import HTTPException
 import provider_router
 import run_context
 import work_mode
+from cli_engine import live_cards, permissions as engine_permissions
 from cli_engine.base import EngineError, SessionSpec
 from cli_engine.events import to_frames
 from cli_engine.session_manager import sessions
@@ -71,8 +72,8 @@ async def stream(engine_id: str, model: Optional[str], conversation_id: str, mes
     failure: Optional[str] = None
     ran = False
     try:
-        # shortcut: tanpa penangan izin (permintaan apa pun = berhenti); kartu izin menyusul bersama tool Works di mesin.
-        async with aclosing(sessions.run_turn(conversation_id, engine_id, spec, message, None)) as events:
+        handler = engine_permissions.make_handler(folder, live_cards.ask)
+        async with aclosing(sessions.run_turn(conversation_id, engine_id, spec, message, handler)) as events:
             async for event in events:
                 ran = True
                 if event.type == "usage":

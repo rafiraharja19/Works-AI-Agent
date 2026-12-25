@@ -135,6 +135,7 @@ from routers.plugin_commands import router as plugin_commands_router
 from routers.tools_catalog import router as tools_catalog_router
 from routers.external_agents import router as external_agents_router
 from routers.engines import router as engines_router
+from routers.project_trust import router as project_trust_router
 from cli_engine.session_manager import sessions as cli_sessions
 from routers.prompt_rules import router as prompt_rules_router
 from routers.tasks import router as tasks_router
@@ -186,8 +187,11 @@ CURATOR_CHECK_SECONDS = 900
 
 
 async def _curator_loop() -> None:
-    """Curator memori (15.4-c): tiap 15 menit cek apakah sudah seminggu, aplikasi idle >= 10 menit, dan tidak ada tugas chat berjalan."""
+    """Curator memori (15.4-c): tiap 15 menit cek apakah sudah seminggu, aplikasi idle >= 10 menit, dan tidak ada tugas chat berjalan.
+    Sekalian perapian (35.6c-1) dan look around (35.6c-2) per Bot yang jatuh tempo, bila tidak ada tugas chat berjalan."""
     import activity
+    import bot_look_around
+    import bot_upkeep
     import memory_curator
     from datetime import datetime, timezone
 
@@ -199,6 +203,16 @@ async def _curator_loop() -> None:
                 await asyncio.to_thread(memory_curator.run)
         except Exception as exc:  # noqa: BLE001 - curator tidak boleh menjatuhkan aplikasi
             logger.warning("curator memori dilewati: %s", type(exc).__name__)
+        try:
+            if all(run.finished for run in run_manager.runs.values()):
+                await asyncio.to_thread(bot_upkeep.run_due)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("perapian memori Bot dilewati: %s", type(exc).__name__)
+        try:
+            if all(run.finished for run in run_manager.runs.values()):
+                await asyncio.to_thread(bot_look_around.run_due)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("look around Bot dilewati: %s", type(exc).__name__)
 
 
 HABITS_CHECK_SECONDS = 1800
@@ -487,6 +501,7 @@ app.include_router(plugin_commands_router)
 app.include_router(tools_catalog_router)
 app.include_router(external_agents_router)
 app.include_router(engines_router)
+app.include_router(project_trust_router)
 app.include_router(prompt_rules_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
