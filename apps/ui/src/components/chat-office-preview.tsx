@@ -2,7 +2,6 @@ import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Loader2 } from "lucide-react";
 import {
   MAX_OFFICE_ROWS,
-  officePreviewText,
   parseOfficePreview,
   type OfficePreview,
   type OfficeSheet,
@@ -128,7 +127,6 @@ type Props = {
   name: string;
   /** Tombol simpan bersama (SaveMenu) untuk keadaan galat. */
   downloadAction: ReactNode;
-  onTextReady?: (text: string) => void;
   errorText?: string;
   /** Lembar yang terbuka; tab berkas mengingatnya supaya muat ulang otomatis tidak melompat ke lembar pertama. */
   initialSheet?: number;
@@ -166,7 +164,6 @@ function SimpleOfficePreview({
   kind,
   name,
   downloadAction,
-  onTextReady,
   errorText = "This Office file could not be previewed. Download it to open it in a compatible app.",
   initialSheet = 0,
   onSheetChange,
@@ -187,13 +184,12 @@ function SimpleOfficePreview({
         if (cancelled) return;
         if (!preview) return setState({ status: "too-big" });
         setState({ status: "ready", preview });
-        onTextReady?.(officePreviewText(preview));
       })
       .catch(() => !cancelled && setState({ status: "error" }));
     return () => {
       cancelled = true;
     };
-  }, [blob, kind, onTextReady, fellBack, custom]);
+  }, [blob, kind, fellBack, custom]);
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeVersion((version) => version + 1));
     observer.observe(document.documentElement, {
