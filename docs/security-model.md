@@ -238,14 +238,71 @@ Rancangan dan keputusan: [design/adr-31d-full-access.md](design/adr-31d-full-acc
 * **Celah yang diketahui:** `curl` lewat shell tidak menandai giliran; URL `web_search`/`web_extract` dan argumen tool MCP baca-saja bisa membawa data keluar; aksi browser bisa mengirim formulir atau mengunggah berkas. Tanda tercemar hanya per giliran: isi luar tetap ada di riwayat, jadi giliran berikutnya dari pesan pemilik boleh menjalankan perintah. Ringkasan otomatis (kompaksi) juga bisa membawa isi luar ke instruksi sistem giliran berikutnya tanpa tanda; riwayat mentah sudah membawa isi yang sama. Situs yang dibuka tanpa kartu tetap diizinkan untuk percakapan itu sampai aplikasi ditutup. Stop pada satu subagen tidak mematikan shell yang sedang dijalankannya (Stop chat dan Hard Stop mematikannya).
 * **Webhook (celah G1, ditutup):** `webhook` dihitung kanal jarak jauh (`work_mode.REMOTE_CHANNELS`), jadi tidak pernah Full access atau Auto, juga lewat pewarisan Team atau Bot. Giliran webhook ditandai tercemar (`tainted_by=webhook`): aturan izinkan dan izin sesi tidak berlaku, dan tanda itu bertahan bila giliran dilanjutkan dari kartu di desktop.
 
-## 21. Mesin CLI di chat (Fase 37.2; adapter Claude Code, belum didaftarkan)
+## 21. Mesin CLI di chat (Fase 37.2 dan 37.3; adapter Claude Code, belum didaftarkan)
 
-Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
+Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md). Kode: `services/agent/cli_engine/` (`permissions.py`, `claude.py`, `project_hooks.py`, `live_cards.py`).
 
-* **Tool bawaan CLI mati** (`tools=[]`, `strict_mcp_config`) sampai kartu izin ada (37.3).
-* **Hook folder proyek menjalankan perintah (risiko diterima pemilik, 2026-12-23):** pengaturan `user`, `project`, dan `local` ikut berlaku. Hook di folder kerja jalan saat sesi dimulai, tanpa kartu izin, dengan hak akun Windows pemilik. Folder proyek dari orang lain karena itu bisa menjalankan perintah. Pilih folder kerja yang dipercaya.
-* **Giliran dari orang lain** (`webhook`, `email`, `scheduler`) ditolak sebelum proses CLI dimulai, sehingga hook juga tidak jalan (`test_engine_turn.py`).
-* **Lingkungan proses CLI:** kunci API Works dan penyedia dikosongkan; login memakai milik CLI sendiri.
+**Mesin mati bawaan.** Aplikasi belum mendaftarkan adapter mana pun (`registry.register` hanya dipanggil tes). Bagian ini berlaku begitu adapter didaftarkan.
+
+### Alat dan penjaga
+
+* **Alat bawaan yang ditawarkan hanya `Read`, `Edit`, `Write`, `Bash`, `PowerShell`**, dan hanya bila giliran punya penangan izin serta folder kerjanya bersih atau dipercaya (di bawah). Selain itu `tools=[]`. `Grep`, `Glob`, `NotebookEdit`, dan subagen tidak ditawarkan. `strict_mcp_config`: server MCP dari konfigurasi CLI tidak dimuat.
+* **Command, skill, lampiran, dan tugas latar mati**, termasuk milik pemilik. `disable-slash-commands`: `/nama` menjalankan `` !`perintah` `` dan hook frontmatter tanpa lewat `PreToolUse`. `CLAUDE_CODE_DISABLE_ATTACHMENTS` (lampiran `@berkas`) dan `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` dipaksa lewat env proses dan lapisan settings flag, sehingga settings pengguna atau proyek tidak bisa menimpanya.
+* **`/compact`** yang diketik di composer desktop dijawab ringkasan Works. Ringkasan itu tidak dikirim ke CLI (giliran hanya mengirim pesan), jadi konteks sesi CLI tidak mengecil karenanya. Teks `/compact` yang sampai ke CLI dijawab "isn't available" tanpa permintaan model.
+* **Penjaga `PreToolUse`:** setiap panggilan alat dinilai di hook ini, dan kartu menunggu di sini. Hook gagal atau habis waktu = tolak. `can_use_tool` hanya mengulang vonis yang sama; pertanyaan tanpa vonis = tolak dan giliran dihentikan. Bendera bypass izin tidak pernah dirakit. Perubahan settings di tengah sesi ditolak (`ConfigChange`). Alat yang selesai tanpa vonis menghentikan giliran dan sesi (`tool_unguarded`; ini deteksi sesudah jalan, bukan pencegahan).
+* **Urutan vonis:** settings proyek, pemetaan ke tool Works (jalur diselesaikan), larangan yang tidak bisa dibuka kartu (kebijakan Bot, Plan, folder yang dipakai chat lain, blocklist, aturan tolak), berkas rahasia atau PowerShell tak terperiksa, lalu gate yang sama dengan tool Works (`tools_local.gate_request`). Setiap vonis masuk audit; audit gagal ditulis = tolak. Sesudah kartu dijawab, pemeriksaan proyek, pemetaan, dan larangan diulang; yang berubah = tolak.
+* **Di dalam folder kerja atau folder izin:** `Read` jalan tanpa kartu. `Edit`, `Write`, dan perintah mengikuti gate: aturan izinkan, izin sesi, smart approval (bila dinyalakan), dan mode Auto bisa meloloskan perintah tanpa kartu. Mode Auto tidak pernah menulis berkas tanpa kartu (CLI menulis sendiri, jadi tidak ada salinan Roll back), tetapi aturan izinkan dan izin sesi bisa.
+* **Di luar folder itu:** kartu akses luar folder, hanya bila fitur itu dinyalakan; selain itu ditolak. Jalur `~` dan alat yang tidak dikenal (termasuk MCP dan subagen) selalu berkartu. Perintah shell ditolak bila folder kerja sesi bukan folder yang boleh ditulis. Percakapan tanpa folder kerja memakai `engine-workspace` di folder data; berkas rahasia di sana ditolak.
+* **Settings proyek tidak boleh ditulis agen:** `Edit`/`Write` ke `.claude/settings*.json` ditolak, begitu juga perintah shell yang menyebut berkas itu, termasuk yang hanya membacanya.
+* **Isi luar:** alat di luar daftar lokal (MCP, subagen, tak dikenal) dan `Read`/`Edit`/`Write` atas berkas unduhan menandai giliran, dengan akibat yang sama seperti di loop Works.
+
+### Percaya per folder
+
+* Folder **belum dipercaya** bila salah satu benar: (a) `.claude/settings.json` atau `settings.local.json` memuat sesuatu selain `$schema`, `permissions`, dan `hooks` kosong (hook, `env`, `apiKeyHelper`, plugin, atau kunci lain); (b) ada berkas petunjuk (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/CLAUDE.md`, `.claude/AGENTS.md`, `.claude/rules/`) di folder kerja atau induknya. Untuk (b) keberadaannya saja cukup; isinya tidak dibaca. Di folder seperti itu tool bawaan mati, `setting_sources` hanya `user`, dan `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1`, jadi tidak satu pun berkas petunjuk dimuat, termasuk `~/.claude/CLAUDE.md` pemilik.
+* **Berkas milik pemilik tidak dihitung:** berkas petunjuk yang tepat di folder profil pengguna (`%USERPROFILE%`) atau di atasnya tidak memicu pertanyaan, kecuali folder kerjanya folder profil itu sendiri. Jalur dibandingkan secara kanonik (junction, nama pendek, besar-kecil huruf). `~/.claude` juga tidak dihitung. Petunjuk di folder induk lain tetap memicu.
+* Pemilik bisa mempercayai satu folder untuk satu sidik SHA-256 atas jalur kanonik folder dan isi kedua berkas settings itu (`app_settings`, kunci `engine.trusted_folders`). `PUT` dengan sidik folder lain ditolak 409. Rutenya `GET|PUT|DELETE /api/conversations/{id}/project-trust`, hanya aplikasi desktop (kanal lain 403), folder diambil dari percakapan di server, dan percaya maupun cabut masuk audit. Isi settings berubah = tidak dipercaya lagi; berkas petunjuk tidak masuk sidik. Berkas settings yang tidak terbaca, lebih dari 1 MB, atau bukan objek JSON tidak pernah bisa dipercaya.
+* **Folder dipercaya dimuat Claude Code tanpa pemeriksaan isi** (keputusan pemilik, 24 Desember 2026). Risiko yang diterima: petunjuk di folder tepercaya bisa memuat berkas lain di folder itu lewat `@`, termasuk `.env`, tanpa kartu; dan isi petunjuk yang berubah, atau berkas petunjuk baru, tidak ditanya lagi. Selama tombol Trust ditawarkan, catatan kaki dialog selalu menyebut keduanya beserta skrip yang dipanggil. `.claude/rules/` tampil per berkas `.md`, paling banyak 20 lalu jumlah sisanya; penelusurannya berhenti di 1000 folder dan tidak mengulang folder asli yang sama (junction berputar).
+* **Dialog menampilkan nilai `env`** dan memperingatkan variabel yang mengalihkan server, proxy, akun, sertifikat, atau program yang jalan. Yang disamarkan: nilai variabel bernama rahasia (URL: tujuannya tetap tampil) dan userinfo URL. `*_TOKENS` bernilai angka tampil. Nama berisi `HEADERS`, `COOKIE`, `BEARER`, atau `AUTH` selalu disamarkan, apa pun bentuk nilainya. Untuk nama rahasia lain, nilai yang mirip perintah tampil: sesudah spasi di kedua ujung dibuang, masih berisi spasi putih, `| ; & < >`, backtick, atau `$`. Akibatnya kata sandi di nama lain itu yang memuat karakter tersebut terlihat di dialog, yang hanya dilihat pemilik.
+* **Yang tidak tampil utuh tidak bisa dipercaya:** nilai tersamar yang nama variabelnya disebut di teks setelan mana pun di kedua berkas (hook, `apiKeyHelper`, nilai `env` lain, dan seterusnya; pencocokan kata utuh tanpa membedakan huruf besar, jadi sengaja berlebihan), dengan alasan yang terbaca; nilai rahasia yang terulang di luar `env` (disamarkan; salinan rahasia di bawah 4 karakter tidak dicari), `env` yang bukan pasangan nama dan nilai, teks yang tidak bisa dikirim, atau berkas lebih dari 100.000 karakter. Karakter tersembunyi tampil sebagai kode.
+* **Batas yang diterima: rujukan yang dirakit saat jalan lolos.** Contoh: `AUTH_CMD=calc.exe` dengan hook `n=AUTH_; v=${n}CMD; eval "${!v}"` atau `env | grep ^AUTH_C`. Nilainya tampil `***` dan folder tetap bisa dipercaya; perintah perakitnya tampil.
+* **Batas yang diterima: nama umum membuat folder tidak bisa dipercaya.** `env` bernama `TOKEN`, `AUTH`, atau `PWD` ditambah kata yang sama di perintah mana pun (`echo refresh token done`, `git log --grep auth`, `cd "$PWD"`).
+* **Cabut percaya** menutup sesi CLI menganggur di folder itu dan mematikan pohon prosesnya tanpa menjalankan `SessionEnd`. Sesi sibuk ditutup sesudah gilirannya selesai: alatnya ditolak, tetapi hook yang sudah dimuat masih bisa jalan.
+* **Percaya hilang = sesi CLI lama dilupakan.** Id sesi yang memuat isi folder tepercaya ditandai (`|trusted` di `conversation_engine_sessions.work_folder`). Bila saat sesi berikutnya dimulai folder itu tidak lagi dipercaya (dicabut, settings berubah, atau temuannya hilang), atau folder kerja percakapan diganti, id itu dihapus dan CLI memulai sesi baru tanpa petunjuk lama, juga sesudah aplikasi dimulai ulang. Percakapan di Works tetap utuh; konteks CLI hilang dan chat tidak memberi catatan. Cabut lalu percaya lagi sebelum ada giliran tetap meneruskan sesi lama.
+* **Folder tanpa temuan dimuat tanpa bertanya**, termasuk `permissions.allow` proyek (skill tidak jalan). Aturan izinkan itu tidak melewati penjaga `PreToolUse`.
+* Status folder diperiksa sebelum setiap alat dan sesudah kartu; bila tidak lagi bersih atau dipercaya, giliran dihentikan. Sesi baru dibuat bila status atau sidiknya berubah.
+
+### Berkas rahasia
+
+* Nama rahasia: `.env*`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `credentials*`, `secret*`.
+* `Read`, `Edit`, dan `Write` atas berkas itu selalu berkartu sekali jalan, tanpa "Allow for this chat". Perintah shell yang menyebut namanya diperlakukan sama.
+* Perintah PowerShell dengan sintaks yang tidak bisa diperiksa (variabel, blok skrip, subekspresi, array, shell lain) diperlakukan seperti berkas rahasia.
+
+### Full access dan Hard Stop
+
+* Berkas rahasia dan PowerShell tak terperiksa **ditolak tanpa kartu**, lewat alat berkas maupun shell.
+* `tool_gate` (tool Works, MCP lain, subagen, tak dikenal) tetap berkartu.
+* Penolakan Full access milik tool Works berlaku: tidak keluar dari folder izin, hook yang meminta kartu ditolak, dan giliran yang membaca isi luar tidak bisa menjalankan perintah. Blocklist dan aturan tolak tetap menang.
+* Hard Stop mematikan giliran CLI Full access beserta proses anaknya, juga saat kartu terbuka atau CLI masih dimulai. Sesi Full access yang menganggur ikut ditutup, karena anak yang dilepas `&` hanya mati bersama sesinya. Giliran Manual yang sedang menunggu kartu tetap terbuka (K-14); tombol Stop yang menghentikannya.
+
+### Kartu dan kanal
+
+* Kartu CLI hidup di memori, hanya untuk `desktop` dan `web-remote`; proses mati = kartu hilang. Jawaban dicari lewat id kartu (uuid4) saja, tanpa mencocokkan `conversation_id`. Tanpa "Always allow". Kedaluwarsa = tolak; jawaban di luar opsi = tolak dan hentikan.
+* **Kanal lain belum bisa menyetujui** (Telegram, WhatsApp, email): hanya `Read` di dalam folder yang jalan. Sisanya ditolak, atau gilirannya dihentikan.
+* Giliran bukan dari pemilik (`webhook`, `email`, `scheduler`) ditolak sebelum proses CLI dimulai, sehingga hook juga tidak jalan. Lampiran belum didukung.
+* Kunci API Works dan penyedia dikosongkan dari lingkungan proses CLI; login memakai milik CLI sendiri.
+
+### Batas yang diketahui
+
+* **Hook tingkat pengguna** (`~/.claude`) selalu ikut jalan, paralel dengan penjaga, dan bisa menulis ulang input. Yang dijalankan CLI bisa berbeda dari yang dinilai dan ditampilkan di kartu.
+* **Pencocokan teks bisa dilewati.** Berkas rahasia dan `.claude/settings*.json` di perintah shell dikenali dari teksnya: variabel, wildcard, `cd .claude` lalu nama berkas, atau jalur rakitan lolos. Blocklist punya batas yang sama ([tools-and-permissions.md](../services/agent/docs/tools-and-permissions.md)). Blocklist mengenali `/c/...`, `${HOME}`, `$USERPROFILE`, `%USERPROFILE%`, `..` di jalur, `~/.`, `rd /s/q`, variabel folder sistem, `(...) |`, dan `find <akar> -delete`, tetapi `cd ~ && rm -rf .` dan `[IO.Directory]::Delete` lolos. Daftar pipa yang disaring ekstensi (`-Filter *.pyc`) tidak diblokir mutlak.
+* **Isi skrip tidak diperiksa.** Perintah yang menjalankan skrip dinilai dari baris perintahnya saja.
+* **Sidik percaya hanya mencakup jalur folder dan dua berkas settings.** Skrip yang dipanggil hook dan berkas petunjuk bisa berubah tanpa meminta percaya ulang; dialog mengatakannya.
+* **Hook folder terpercaya adalah kode yang jalan dengan hak akun Windows pemilik**, tanpa kartu, termasuk sebelum kartu pertama. Hook yang sudah dimuat bisa masih jalan sampai sesinya ditutup.
+* **Bukan sandbox.** Perintah shell tidak dikurung di folder kerja dan jalan sebagai pengguna yang sama, jadi bisa membaca apa pun yang bisa dibaca akun itu, termasuk token API lokal.
+* Jalur diperiksa sebelum CLI mengeksekusi; targetnya bisa berubah di antaranya.
+* `cat` atas berkas unduhan lewat shell tidak menandai giliran. Hook `PreToolUse` milik Works (`tool_hooks`) tidak dijalankan untuk alat CLI.
+* **Web Remote tidak mendapat baris pemberitahuan** saat tool mati di folder yang belum dipercaya, dan tidak bisa mempercayai folder. Draf "New chat" belum punya percakapan, jadi dialog percaya baru muncul sesudah percakapan ada.
+* Di luar Windows hanya proses CLI yang dimatikan, bukan anaknya.
 
 ## 22. Baca dan pantau berkas untuk tab pratinjau (Fase 34.18a, PB-1 sampai PB-5)
 

@@ -1,4 +1,4 @@
-import { forwardRef, type HTMLAttributes, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import { APPEARANCE_EVENT, prefersReducedMotion } from "@/lib/appearance";
 import { motion } from "framer-motion";
@@ -62,6 +62,7 @@ export type ChatLandingStateProps = {
   pluginCommands?: Array<{ command: string; description: string }>;
   onDraftChange?: (value: string) => void;
   slashHint?: string | null;
+  notice?: ReactNode;
 };
 
 export function ChatLandingState({
@@ -80,6 +81,7 @@ export function ChatLandingState({
   pluginCommands,
   onDraftChange,
   slashHint,
+  notice,
 }: ChatLandingStateProps = {}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const greetingRef = useRef<HTMLHeadingElement>(null);
@@ -157,6 +159,7 @@ export function ChatLandingState({
 
       <div className="w-full">
         {slashHint ? <DockHint icon={Info} text={slashHint} /> : null}
+        {notice}
         <ChatComposer
           variant="landing"
           runtimeKey={runtimeKey}

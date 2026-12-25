@@ -467,3 +467,12 @@ test("agent: keluaran tidak masuk log dan hanya dikirim ke webContents pemilik",
   assert.ok(logs.every((l) => !l.includes("RAHASIA-AGENT")));
   assert.throws(() => api.write(other.event(), id, "x"));
 });
+
+test("36.10a: sessionList memuat waktu mulai PTY untuk mengenali PID yang dipakai ulang", () => {
+  const { api } = setup();
+  const before = Date.now();
+  api.open(new FakeWebContents().event(), { shell: "cmd" });
+  const [session] = api.sessionList();
+  assert.ok(session.startedAt >= before && session.startedAt <= Date.now());
+  api.dispose();
+});
