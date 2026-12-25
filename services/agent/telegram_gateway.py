@@ -538,7 +538,7 @@ class TelegramGateway:
             typing = asyncio.ensure_future(self._keep_typing(chat_id))
         try:
             buffer = ""
-            async for chunk in self.layer.subscribe(run.id):
+            async for chunk in self.layer.subscribe(run.id, getattr(run, "answered_seq", 0)):
                 payloads, buffer = parse_frames(buffer + chunk)
                 for payload in payloads:
                     kind = payload.get("type")
@@ -576,7 +576,7 @@ class TelegramGateway:
         prefix = await asyncio.to_thread(full_access_prefix, run, CHANNEL_TELEGRAM)
         note = f"\n\n{AUTO_RAN_NOTE}" if ran_auto and not prefix else ""
         if question is not None:
-            await self._send_question(chat_id, question, preface=(prefix + text).rstrip() + note)
+            await self._send_question(chat_id, question, preface=(prefix + text).rstrip() + note, prefix=prefix)
         elif status is not None and status.get("status") in ("cancelled", "interrupted", "budget_exceeded", "failed"):
             await self._send(chat_id, prefix + str(status.get("message") or "The task did not finish.") + note)
         else:
@@ -742,7 +742,7 @@ class TelegramGateway:
 
     # --- persetujuan lewat tombol ----------------------------------------------------------------------------------
 
-    async def _send_question(self, chat_id: int, event: dict[str, Any], *, preface: str = "") -> None:
+    async def _send_question(self, chat_id: int, event: dict[str, Any], *, preface: str = "", prefix: str = "") -> None:
         questions = event.get("questions") or []
         pending_id = str(event.get("pending_id", ""))
         first = questions[0] if questions else {}
@@ -751,12 +751,17 @@ class TelegramGateway:
             return
         options = [str(option.get("label", "")) for option in first.get("options") or [] if isinstance(option, dict)]
         simple = len(questions) == 1 and options and not first.get("multiSelect") and not first.get("rank") and not first.get("input_type")
-        body = (preface.strip() + "\n\n" if preface.strip() else "") + str(first.get("question", "The agent needs your decision."))
+        head, question = preface.strip(), str(first.get("question", "The agent needs your decision."))
+        if event.get("live_card") and len(head) + len(question) > MAX_MESSAGE_CHARS - 40:  # kartu mesin CLI tidak pernah dipotong: teks lebih dulu, kartu sendiri
+            for part in split_text(head) if head else []:
+                await self._send(chat_id, part)
+            head = prefix.strip()
+        body = (head + "\n\n" if head else "") + question
         if not simple:
             await self._send(chat_id, split_text(body + "\n\nThis question needs the desktop app.")[0])
             return
         buttons = list(enumerate(options[:4]))
-        if first.get("desktop_only"):  # paket B: dari kanal hanya bisa menolak; indeks tombol tetap indeks opsi aslinya
+        if first.get("desktop_only") or first.get("channel_deny_only"):  # paket B: dari kanal hanya bisa menolak; indeks tombol tetap indeks opsi aslinya
             ids = [option.get("id") for option in first.get("options") or [] if isinstance(option, dict)]
             buttons = [(index, label) for index, label in buttons if ids[index] == "deny"]
             body = f"{DESKTOP_APPROVAL}\n\n{body}"  # di depan agar tidak ikut terpotong
@@ -817,14 +822,19 @@ class TelegramGateway:
         if not pending or str(pending.get("id")) != pending_id or not 0 <= index < len(options):
             await self._send(chat_id, "That question is no longer open.")
             return
-        if questions[0].get("desktop_only") and options[index].get("id") != "deny":
+        if (questions[0].get("desktop_only") or questions[0].get("channel_deny_only")) and options[index].get("id") != "deny":
             await self._send(chat_id, DESKTOP_APPROVAL)
             return
         chosen = str(options[index].get("label", ""))
         answer = str(options[index].get("id") or chosen)  # 14b.B2c: kartu baru dijawab dengan `id` opsi, kartu lama dengan label
         await self._edit_buttons_away(chat_id, message.get("message_id"), chosen)
-        await asyncio.to_thread(self._audit, "approval", "approved", f"jawaban lewat tombol: {chosen[:80]}", conversation_id)
-        run = await self.layer.answer_approval(Principal(CHANNEL_TELEGRAM, str(chat_id)), pending_id, [{"question": questions[0].get("question", ""), "selected": [answer]}], protocol="1")
+        try:
+            run = await self.layer.answer_approval(Principal(CHANNEL_TELEGRAM, str(chat_id)), pending_id, [{"question": questions[0].get("question", ""), "selected": [answer]}], protocol="1")
+        except HTTPException as exc:
+            code = exc.detail.get("code") if isinstance(exc.detail, dict) else ""
+            await self._send(chat_id, DESKTOP_APPROVAL if code == "desktop_confirmation_required" else "That question is no longer open.")
+            return
+        await asyncio.to_thread(self._audit, "approval", "denied" if answer == "deny" else "approved", f"jawaban lewat tombol: {chosen[:80]}", conversation_id)
         await self._follow(chat_id, run)
 
     async def _handle_mode_callback(self, chat_id: int, message: dict[str, Any], data: str) -> None:

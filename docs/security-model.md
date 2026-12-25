@@ -286,8 +286,12 @@ Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
 
 ### Kartu dan kanal
 
-* Kartu CLI hidup di memori, hanya untuk `desktop` dan `web-remote`; proses mati = kartu hilang. Jawaban dicari lewat id kartu (uuid4) saja, tanpa mencocokkan `conversation_id`. Tanpa "Always allow". Kedaluwarsa = tolak; jawaban di luar opsi = tolak dan hentikan.
-* **Kanal lain belum bisa menyetujui** (Telegram, WhatsApp, email): hanya `Read` di dalam folder yang jalan. Sisanya ditolak, atau gilirannya dihentikan.
+* Kartu CLI hidup di memori, untuk `desktop`, `web-remote`, `telegram`, dan `whatsapp`; proses mati = kartu hilang. Jawaban dicari lewat id kartu (uuid4), tanpa mencocokkan `conversation_id`. Tanpa "Always allow". Kedaluwarsa = tolak; jawaban di luar opsi = tolak dan hentikan. Jawaban yang ditolak (kanal, pemilik kartu, atau syarat di bawah) tidak menutup kartu.
+* **Telegram dan WhatsApp:** hanya chat asal kartu (kanal dan id chat/nomor sama, sudah lolos daftar izin) yang bisa menjawab; desktop dan Web Remote tetap bisa memutuskan kartu mana pun. Lanjutan dikirim dari sesudah kartu. Kartu tidak pernah dipotong: teks sebelumnya dikirim terpisah. Balasan WhatsApp yang terlambat (lebih dari 2 menit) menolak kartu dan menghentikan run.
+* **Bisa disetujui dari kanal chat hanya bila tampil utuh:** perintah dan folder, atau jalur berkas, ada persis di satu pesan (3760 karakter Telegram, 3350 WhatsApp), tanpa redaksi, karakter kontrol atau tak terlihat, dan (WhatsApp) tanpa tiga backtick. Selain itu hanya bisa ditolak. Kartu alat lain (`tool_gate`) selalu hanya bisa ditolak di kanal chat, karena datanya bisa terpangkas diam-diam di lapisan sesi. Isi berkas yang ditulis tidak tampil, sama seperti di desktop.
+* **Izin di luar folder** dari kartu CLI butuh dialog Windows, juga dari desktop (server memeriksa buktinya); Telegram, WhatsApp, dan Web Remote hanya bisa menolak.
+* Kartu berkas rahasia atau PowerShell tak terperiksa tunduk pada aturan shell per kanal (`WORKS_TELEGRAM_EXEC`), dan tidak dibuat di percakapan yang dibuka orang lain atau dari perangkat hanya-lihat.
+* **Email tidak bisa menyetujui** (lebih ketat daripada rencana 37.3, yang tidak mengatur email), begitu juga webhook dan jadwal: hanya `Read` di dalam folder yang jalan. Sisanya ditolak, atau gilirannya dihentikan.
 * Giliran bukan dari pemilik (`webhook`, `email`, `scheduler`) ditolak sebelum proses CLI dimulai, sehingga hook juga tidak jalan. Lampiran belum didukung.
 * Kunci API Works dan penyedia dikosongkan dari lingkungan proses CLI; login memakai milik CLI sendiri.
 

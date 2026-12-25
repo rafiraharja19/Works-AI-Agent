@@ -374,7 +374,7 @@ class AuthorityTests(Case):
         self.assertEqual(db.rows("SELECT id FROM approval_rules"), [])
 
     async def test_channels_without_an_answer_path_get_no_card(self) -> None:
-        for channel in (channels.CHANNEL_TELEGRAM, channels.CHANNEL_EMAIL, channels.CHANNEL_WHATSAPP):
+        for channel in (channels.CHANNEL_EMAIL, channels.CHANNEL_WEBHOOK, channels.CHANNEL_SCHEDULER):
             with self.subTest(channel):
                 run, frames = await self.start("ask:echo 1", cid=self.conversation(), channel=channel)
                 self.assertEqual(cards(frames), [])
