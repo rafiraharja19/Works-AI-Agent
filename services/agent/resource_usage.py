@@ -162,8 +162,10 @@ def collect_roots(procs: list[process_table.Proc], desktop: Optional[dict[str, A
         if row is not None:
             roots.append(Root(pid, group, key, name or _app_name(row.name), before, conversation_id, target, busy))
 
-    for tab in _entries(desktop, "tabs"):
-        add(tab["pid"], "browser", f"tab:{tab.get('id')}", name="Browser tab", target=str(tab.get("id")), busy=bool(tab.get("busy")))
+    tabs = _entries(desktop, "tabs")
+    busy_tabs = {tab["pid"] for tab in tabs if tab.get("busy")}  # satu baris per PID, jadi sibuknya digabung
+    for tab in tabs:
+        add(tab["pid"], "browser", f"tab:{tab.get('id')}", name="Browser tab", target=str(tab.get("id")), busy=tab["pid"] in busy_tabs)
     for terminal in _entries(desktop, "terminals"):
         add(terminal["pid"], "terms", f"terminal:{terminal.get('id')}", _started(terminal), target=str(terminal.get("id")), busy=bool(terminal.get("busy")))
     for info in list(process_manager._processes.values()):
@@ -231,7 +233,8 @@ def _rows(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optiona
         unused = kind in ("process", "session") and bool(root.conversation_id) and chat is None
         stoppable = kind in _STOPPABLE_KINDS
         # shortcut: terminal yang sibuk dengan perintah bawaan shell (tanpa proses anak) terbaca menganggur; perlu shell integration bila jadi soal.
-        busy = root.busy or (kind == "terminal" and len(members) > 1)
+        # Sesi CLI tidak memulai server MCP (strict_mcp_config tanpa mcp_servers), jadi anaknya adalah pekerjaan.
+        busy = root.busy or (kind in ("terminal", "session") and len(members) > 1)
         found.append((root, {
             "id": _opaque(root.key), "group": root.group, "kind": kind, "name": root.name,
             "cpu": _total_cpu([row.pid for row in members], cpu), "memory": sum(row.private_ws for row in members),
@@ -244,8 +247,9 @@ def _rows(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optiona
 def works_view(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optional[dict[int, float]], total_memory: int) -> dict[str, Any]:
     rows = [row for _, row, _ in _rows(procs, claims, cpu)]
     mine = [row for row in procs if row.pid in claims]
+    # committed_memory memicu peringatan RM-6: Ollama/LM Studio berjalan sendiri (RM-4) dan tidak bisa di-Stop, jadi tidak dihitung.
     return {"total_memory": total_memory, "memory": sum(row.private_ws for row in mine),
-            "committed_memory": sum(row.private_bytes for row in mine), "cpu": _total_cpu([row.pid for row in mine], cpu), "rows": rows}
+            "committed_memory": sum(row.private_bytes for row in mine if claims[row.pid].group != "models"), "cpu": _total_cpu([row.pid for row in mine], cpu), "rows": rows}
 
 
 def pc_view(procs: list[process_table.Proc], claims: dict[int, Root], cpu: Optional[dict[int, float]], total: int, available: int) -> dict[str, Any]:
