@@ -27,8 +27,8 @@ MAX_TTL_SECONDS = 120
 MAX_OUTSIDE_SHOWN = 10  # jalur luar folder per dialog (layar 720 px); lebih dari ini tidak bisa disetujui
 _BIDI = re.compile("[\x00-\x1f\x7f؜‎‏‪-‮⁦-⁩]")
 _used: dict[str, int] = {}
-# kartu akses luar folder yang sudah dikonfirmasi lewat dialog: id kartu -> (lingkup, akses, sidik tindakan, kedaluwarsa)
-_confirmed: dict[str, tuple[str, str, str, int]] = {}
+# kartu akses luar folder yang sudah dikonfirmasi lewat dialog: id kartu -> (lingkup, akses, sidik tindakan, kedaluwarsa, jalur luar yang ditampilkan)
+_confirmed: dict[str, tuple[str, str, str, int, frozenset[str]]] = {}
 _lock = threading.Lock()
 
 
@@ -265,7 +265,7 @@ def confirm_card(pending_id: str, approval: Any, conversation_id: Optional[str],
     if not _proof_ok(proof, f"card:{scope}", info["access"], info["subject"], pending_id):
         audit.record_quietly("outside_access", "admin", "denied", summary="kartu ditolak: tanpa konfirmasi Windows yang sah", detail={"scope": scope}, conversation_id=conversation_id, actor="user")
         raise GateError(403, "desktop_confirmation_required", "Approve this on your computer.")
-    _confirmed[pending_id] = (scope, info["access"], info["subject"], proof["exp"])
+    _confirmed[pending_id] = (scope, info["access"], info["subject"], proof["exp"], frozenset(info["outside"]))
 
 
 def card_confirmed(pending_id: Optional[str], approval: Any, conversation_id: Optional[str], scope: Optional[str] = None, *, consume: bool = False) -> bool:
@@ -275,7 +275,7 @@ def card_confirmed(pending_id: Optional[str], approval: Any, conversation_id: Op
         return True
     with _lock:
         entry = _confirmed.get(pending_id or "")
-        if entry is None or (scope is not None and entry[0] != scope) or entry[1:3] != (info["access"], info["subject"]) or entry[3] <= int(time.time()):
+        if entry is None or (scope is not None and entry[0] != scope) or entry[1:3] != (info["access"], info["subject"]) or entry[3] <= int(time.time()) or not entry[4].issuperset(info["outside"]):  # izin dicabut sesudah dialog
             return False
         if consume:
             del _confirmed[pending_id]

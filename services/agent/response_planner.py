@@ -1558,6 +1558,15 @@ _RICH_SHORT_NEGATION_RE = re.compile(
     r"\b(?:jangan|tidak|tak|nggak|gak|ga)\s+(?:terlalu\s+|usah\s+|perlu\s+)?"
     r"(?:detail|rinci|mendalam|panjang)\b|\b(?:not too detailed|keep it short)\b", re.IGNORECASE,
 )
+# 31c.10 (A5): dibuang sebelum mencari permintaan singkat: penyangkalan, kata "singkat/brief" yang ditanyakan artinya, dan meringkas sebuah dokumen.
+_RICH_NOT_A_BRIEF_RE = re.compile(
+    r"\b(?:don['’]?t|do not|never|not|no need to)\s+(?:(?:be|keep|make|give|answer)\s+)?(?:(?:it|me|your answers?|the answer)\s+)?"
+    r"(?:(?:a|too|so|overly|very)\s+)?(?:brief|concise|short)(?:\s+answers?)?\b"
+    r"|\b(?:jangan|tidak|tak|nggak|enggak|gak|ga|bukan)\s+(?:(?:usah|perlu|dibuat|dijawab|jawab|terlalu|yang)\s+){0,3}(?:singkat|ringkas|pendek)\w*"
+    r"|[\"'‘’“”`](?:brief|concise|singkat|ringkas)[\"'‘’“”`]|\b(?:arti(?:nya)?(?:\s+kata)?|meaning of)\s+(?:brief|concise|singkat|ringkas)\b"
+    r"|\b(?:me)?ringkas(?:kan)?\s+(?:(?:isi|semua|seluruh)\s+)?(?:dokumen|berkas|file|pdf|artikel|teks|laporan|email|surel|percakapan|rapat|bab|halaman|video)\w*",
+    re.IGNORECASE,
+)
 _RICH_WAIT_RE = re.compile(
     r"\b(?:jangan (?:dulu )?jelaskan sebelum|tunggu (?:saya|aku) (?:minta|meminta)|"
     r"belum perlu dijelaskan|wait until I ask)\b", re.IGNORECASE,
@@ -1607,7 +1616,7 @@ _RICH_CONTRACTS: dict[str, tuple[str, ...]] = {
 
 def rich_brief_requested(message: str) -> bool:
     """Explicit brevity, including negative requests for detail; never simple language."""
-    prose = strip_code_payload(message)
+    prose = _RICH_NOT_A_BRIEF_RE.sub(" ", strip_code_payload(message))
     if _RICH_SHORT_NEGATION_RE.search(prose):
         return True
     return any(

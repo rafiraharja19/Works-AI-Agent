@@ -8,9 +8,11 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
+import context_manager
 import injection_scan
 from secret_redaction import redact_secrets
 from store import app_settings, audit, db
@@ -19,7 +21,10 @@ FILE_NAMES = ("AGENTS.md", "CLAUDE.md")
 MAX_BYTES = 40_000
 DEFAULT_CHARS = app_settings.UI_DEFAULTS["instruction_chars"]
 DEFAULT_FOLDERS = app_settings.UI_DEFAULTS["instruction_folders"]
-TOTAL_CHARS = 32_000  # pagar tetap untuk semua berkas; di atas maksimum lama (3 folder x 2 x 4.000)
+TOTAL_CHARS = 32_000  # pagar untuk semua berkas; di atas maksimum lama (3 folder x 2 x 4.000)
+# 31c.10 (A3): di prompt, pagarnya juga ~25% jendela terkecil yang diketahui di rantai model (token x 3,5 = karakter).
+
+logger = logging.getLogger(__name__)
 
 
 class InstructionError(Exception):
@@ -60,7 +65,12 @@ def _share(sizes: list[int], total: int) -> list[int]:
     return caps
 
 
-def _scan(folders: list[dict[str, Any]], enabled: set[str]) -> list[list[dict[str, Any]]]:
+def _total_for(models: Sequence[str]) -> int:
+    known = [window for window in map(context_manager._window, models) if window]
+    return min(TOTAL_CHARS, min(known) * 7 // 8) if known else TOTAL_CHARS
+
+
+def _scan(folders: list[dict[str, Any]], enabled: set[str], total: int = TOTAL_CHARS) -> list[list[dict[str, Any]]]:
     """Berkas tiap folder; yang menyala sudah dipangkas ke pagar total (``kept``, ``total_cut``)."""
     limit = app_settings.get_ui_settings()["instruction_chars"]
     found = [[item for name in FILE_NAMES if (item := read_file(folder["path"], name, limit)) is not None] for folder in folders]
@@ -68,7 +78,7 @@ def _scan(folders: list[dict[str, Any]], enabled: set[str]) -> list[list[dict[st
         for item in items:
             item["kept"], item["total_cut"] = len(item["text"]), False
     live = [item for folder, items in zip(folders, found) if folder["path"] in enabled for item in items if item["text"]]
-    for item, cap in zip(live, _share([item["kept"] for item in live], TOTAL_CHARS)):
+    for item, cap in zip(live, _share([item["kept"] for item in live], total)):
         item["total_cut"] = cap < item["kept"]
         item["kept"], item["text"] = cap, item["text"][:cap]
     return found
@@ -99,11 +109,18 @@ def set_enabled(path: str, enabled: bool) -> dict[str, Any]:
     return next(item for item in overview() if item["path"] == canonical)
 
 
-def prompt_block() -> str:
+def prompt_block(models: Sequence[str] = ()) -> str:
     """Blok untuk system prompt dari folder yang dinyalakan dan masih diizinkan; berkas bermasalah dilewati."""
     enabled = _enabled_paths()
     folders = [folder for folder in audit.list_folders() if folder["path"] in enabled]
-    parts = [f"[{item['name']} di {folder['path']}]\n{item['text']}" for folder, items in zip(folders, _scan(folders, enabled)) for item in items if item["text"]]
+    total = _total_for(models)
+    found = list(zip(folders, _scan(folders, enabled, total)))
+    if total < TOTAL_CHARS:
+        for folder, items in found:
+            for item in items:
+                if item["total_cut"]:
+                    logger.warning("instruksi proyek dipotong agar muat jendela model: %s di %s (%d dari %d karakter)", item["name"], folder["path"], item["kept"], item["chars"])
+    parts = [f"[{item['name']} di {folder['path']}]\n{item['text']}" for folder, items in found for item in items if item["text"]]
     if not parts:
         return ""
     return (
