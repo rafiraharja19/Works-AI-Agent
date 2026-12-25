@@ -297,6 +297,17 @@ def _start_browser_then_connect_mcp() -> None:
     mcp_manager.manager.connect_approved()
 
 
+def _prebuild_route_contexts(app: FastAPI) -> None:
+    """FastAPI 0.142 membangun konteks rute saat permintaan pertama dan menahan event loop; bangun sebelum siap."""
+    try:
+        from fastapi.routing import iter_route_contexts  # tergantung versi FastAPI
+
+        for _ in iter_route_contexts(app.routes):
+            pass
+    except Exception as exc:  # noqa: BLE001 - hanya pemanasan, tidak boleh menghalangi start
+        logger.warning("konteks rute tidak dibangun di awal: %s", type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Kelola executor I/O dan penyapu aktif; tunggu pembatalan semuanya saat shutdown."""
@@ -319,6 +330,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     secret_listener = None
     parent_watcher = parent_watch.start_from_env()  # aplikasi desktop: keluar sendiri bila Electron mati mendadak
     app.state.db_blocked = None
+    _prebuild_route_contexts(app)
 
     try:
         await asyncio.to_thread(store_db.connection)  # membuka DB + migrasi (dengan backup pra-migrasi)

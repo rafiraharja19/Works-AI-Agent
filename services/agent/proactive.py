@@ -181,7 +181,9 @@ def snapshot(now: datetime) -> dict[str, Any]:
     if runs:
         result["scheduled_runs_needing_attention"] = [{"task": _clip(row["name"]), "status": row["status"]} for row in runs]
     pending_learning = int(db.scalar("SELECT COUNT(*) FROM learning_proposals WHERE status = 'pending'") or 0)
-    pending_merges = int(db.scalar("SELECT COUNT(*) FROM curator_merges WHERE status = 'pending'") or 0)
+    import memory_curator
+
+    pending_merges = memory_curator.pending_merge_count()
     if pending_learning:
         result["learning_suggestions_waiting"] = pending_learning
     if pending_merges:
