@@ -9,5 +9,13 @@ Branch `fase-35-items-teks-awal`.
 ## Keputusan koordinator
 Keterangan kartu: "Applies to this bot’s Working items." (mockup menulis "Working and Needs you", tetapi hanya item Working yang bisa Stale). Catat beda ini di PR. Pertanyaan yang belum dijawab tetap di Needs you.
 
+## Verifikasi
+- Vitest terfokus (`components/bots`, `bot-automation.test.tsx`, `lib/chat-store`): 128 lulus. Typecheck, lint (0 error), build lulus.
+- Electron: `node apps/desktop/test/35-items-teks-awal-interaksi.mjs`, 22/22, 0 error konsol. Screenshot: `docs/design/screenshots/35-items-teks-awal/`.
+
+## Batas yang diketahui
+- Model yang dipilih di layar pertama untuk teks yang belum dikirim tidak ikut ke percakapan setup.
+- Draf incognito sengaja tidak dipindah (tab dibiarkan).
+
 ## Sisa
-Uji Electron terang/gelap 720 dan 1280 px, screenshot, PR, `ci-ok`.
+PR ke `main`, `ci-ok`, persetujuan screenshot oleh pemilik. Jangan merge tanpa itu.
