@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight, Clock, Mail, Monitor, Zap } from "lucide-rea
 import { isFullAccessChat, useFullAccessBots } from "@/lib/full-access";
 import { TelegramIcon, WhatsAppIcon } from "@/components/icons/channel-icons";
 import { useEffect, useRef, useState } from "react";
-import { isToday, isYesterday, subDays } from "date-fns";
 import {
   Archive,
   Columns2,
@@ -30,8 +29,6 @@ import { listMessages, type ConversationRow } from "@/lib/conversations";
 import { StatusIcon } from "@/components/ui/status-icon";
 import { conversationState, lampFor, type ConversationLamp } from "@/lib/conversation-status";
 import {
-  CHANNEL_FILTERS,
-  groupByChannel,
   readCollapsedChannels,
   writeCollapsedChannels,
   type ChannelGroup,
@@ -56,6 +53,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useBotTeams } from "@/lib/bot-teams-api";
+import { arrangeRecents, useSidebarLayout } from "@/lib/sidebar-layout";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, useActiveTeamId } from "@/lib/workspace";
 import {
   CHAT_DRAG_MIME,
@@ -63,35 +61,11 @@ import {
   setActiveWorkspaceDrag,
 } from "@/components/workspace/workspace-drag";
 
-function groupLabel(dateIso: string | null): string {
-  if (!dateIso) return "Older";
-  const date = new Date(dateIso);
-  if (isToday(date)) return "Today";
-  if (isYesterday(date)) return "Yesterday";
-  if (date > subDays(new Date(), 7)) return "Previous 7 days";
-  return "Older";
-}
-
-function groupConversations(
-  conversations: ConversationRow[],
-): Map<string, ConversationRow[]> {
-  const groups = new Map<string, ConversationRow[]>();
-  for (const conversation of conversations) {
-    const label = groupLabel(
-      conversation.last_message_at ?? conversation.updated_at,
-    );
-    const bucket = groups.get(label) ?? [];
-    bucket.push(conversation);
-    groups.set(label, bucket);
-  }
-  return groups;
-}
-
 /**
  * Bagian Recents sidebar gabungan (14b.2a): daftar percakapan (Starred, grup tanggal), menu baris, Archived dan Incognito.
  * Menggantikan kolom `ChatHistorySidebar` lama; New chat dan Search ada di `AppSidebar`.
  */
-function ChannelIcon({ id }: { id: ChannelGroup }) {
+export function ChannelIcon({ id }: { id: ChannelGroup }) {
   // Ikon WhatsApp/Telegram buatan sendiri sudah berukuran `icon-sm`; ikon lucide diberi token yang sama.
   if (id === "whatsapp") return <WhatsAppIcon />;
   if (id === "telegram") return <TelegramIcon />;
@@ -99,11 +73,26 @@ function ChannelIcon({ id }: { id: ChannelGroup }) {
   return <Icon className="icon-sm shrink-0" aria-hidden="true" />;
 }
 
-function channelGroupOf(conversation: ConversationRow): ChannelGroup {
-  return groupByChannel([conversation])[0]!.id;
+/** Filter kanal; dipakai juga oleh pratinjau Settings › Sidebar. */
+export function ChannelFilterBar({ value, options, onChange }: { value: "all" | ChannelGroup; options: readonly { id: "all" | ChannelGroup; label: string }[]; onChange: (value: "all" | ChannelGroup) => void }) {
+  return (
+    <SegmentedControl
+      label="Filter by channel"
+      value={value}
+      onChange={onChange}
+      options={options.map((entry) => ({
+        value: entry.id,
+        label: entry.label,
+        icon: entry.id === "all" ? undefined : <ChannelIcon id={entry.id} />,
+      }))}
+      className="mb-1.5 mt-0.5 flex"
+    />
+  );
 }
 
-export function SidebarRecents() {
+/** `inline` (36.11c): digulir bersama Teams oleh sidebar, jadi tanpa area gulir sendiri. */
+export function SidebarRecents({ inline = false }: { inline?: boolean }) {
+  const layout = useSidebarLayout();
   const fullBots = useFullAccessBots();
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
@@ -166,25 +155,7 @@ export function SidebarRecents() {
   const [collapsed, setCollapsed] = useState<ChannelGroup[]>(
     readCollapsedChannels,
   );
-  const channels = groupByChannel(teamConversations);
-  // Judul kanal dan filter hanya berguna bila ada lebih dari satu kanal.
-  const multiChannel = channels.length > 1;
-  // Chip hanya bila lebih dari satu kanal yang punya chip (Automations tidak punya chip).
-  const filterOptions = CHANNEL_FILTERS.filter(
-    (entry) =>
-      entry.id === "all" || channels.some((channel) => channel.id === entry.id),
-  );
-  const showFilter = filterOptions.length > 2;
-  const activeFilter = showFilter ? filter : "all";
-  const visible =
-    activeFilter === "all"
-      ? teamConversations
-      : teamConversations.filter(
-          (conversation) => channelGroupOf(conversation) === activeFilter,
-        );
-  const pinnedConversations = visible.filter(
-    (conversation) => conversation.pinned,
-  );
+  const { pinned: pinnedConversations, showFilter, filterOptions, activeFilter, grouped, sections } = arrangeRecents(teamConversations, layout, filter);
   const toggleChannel = (id: ChannelGroup) =>
     setCollapsed((current) => {
       const next = current.includes(id)
@@ -193,12 +164,6 @@ export function SidebarRecents() {
       writeCollapsedChannels(next);
       return next;
     });
-  const groupOrder = [
-    "Today",
-    "Yesterday",
-    "Previous 7 days",
-    "Older",
-  ];
   const startEdit = (conversation: ConversationRow) => {
     setEditingId(conversation.id);
     setEditValue(conversation.title ?? "");
@@ -387,15 +352,8 @@ export function SidebarRecents() {
     );
   };
 
-  return (
-    <div data-sidebar-recents="" className="flex min-h-0 flex-1 flex-col">
-      <div className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </div>
-      <OverlayScroll
-        className="space-y-0.5 px-3 pb-4"
-        deps={`${activeTeamId}:${teamConversations.length}`}
-      >
+  const list = (
+    <>
         {conversations.length === 0 && !conversationsLoaded ? (
           <RecentsSkeleton />
         ) : teamConversations.length === 0 ? (
@@ -420,37 +378,18 @@ export function SidebarRecents() {
             {showFilter && (
               // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
               <div className="sticky top-0 z-(--z-raised) bg-shell">
-                <SegmentedControl
-                  label="Filter by channel"
-                  value={activeFilter}
-                  onChange={setFilter}
-                  options={filterOptions.map((entry) => ({
-                    value: entry.id,
-                    label: entry.label,
-                    icon: entry.id === "all" ? undefined : <ChannelIcon id={entry.id} />,
-                  }))}
-                  className="mb-1.5 mt-0.5 flex"
-                />
+                <ChannelFilterBar value={activeFilter} options={filterOptions} onChange={setFilter} />
               </div>
             )}
-            {(multiChannel && activeFilter === "all"
-              ? channels
-              : groupByChannel(visible)
-            ).map((channel) => {
-              const rows = channel.rows.filter(
-                (conversation) => !conversation.pinned,
-              );
-              if (rows.length === 0) return null;
-              const groups = groupConversations(rows);
-              const grouped = multiChannel && activeFilter === "all";
-              const isCollapsed = grouped && collapsed.includes(channel.id);
+            {sections.map((section) => {
+              const isCollapsed = grouped && collapsed.includes(section.id);
               return (
-                <section key={channel.id} data-channel-group={channel.id}>
-                  {multiChannel && activeFilter === "all" ? (
+                <section key={section.id} data-channel-group={section.id}>
+                  {grouped ? (
                     <UnstyledButton
                       type="button"
                       aria-expanded={!isCollapsed}
-                      onClick={() => toggleChannel(channel.id)}
+                      onClick={() => toggleChannel(section.id)}
                       className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-footnote text-muted-foreground hover:bg-shell-hover"
                     >
                       {isCollapsed ? (
@@ -458,39 +397,47 @@ export function SidebarRecents() {
                       ) : (
                         <ChevronDown className="icon-sm" aria-hidden="true" />
                       )}
-                      <ChannelIcon id={channel.id} />
+                      <ChannelIcon id={section.id} />
                       <span className="min-w-0 flex-1 truncate">
-                        {channel.label}
+                        {section.label}
                       </span>
-                      <span>{rows.length}</span>
+                      <span>{section.count}</span>
                     </UnstyledButton>
                   ) : null}
                   {isCollapsed
                     ? null
-                    : groupOrder
-                        .filter((label) => groups.has(label))
-                        .map((label) => (
-                          <div key={label}>
-                            <p
-                              className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}
-                            >
+                    : section.groups.map(([label, rows]) => (
+                        <div key={label}>
+                          {label ? (
+                            <p className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}>
                               {label}
                             </p>
-                            <div className="space-y-0.5">
-                              {groups
-                                .get(label)!
-                                .map((conversation) =>
-                                  renderConversation(conversation, grouped),
-                                )}
-                            </div>
+                          ) : null}
+                          <div className="space-y-0.5">
+                            {rows.map((conversation) => renderConversation(conversation, grouped))}
                           </div>
-                        ))}
+                        </div>
+                      ))}
                 </section>
               );
             })}
           </>
         )}
-      </OverlayScroll>
+    </>
+  );
+
+  return (
+    <div data-sidebar-recents="" className={inline ? "flex shrink-0 flex-col" : "flex min-h-0 flex-1 flex-col"}>
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
+      {inline ? (
+        <div className="space-y-0.5 px-3 pb-4">{list}</div>
+      ) : (
+        <OverlayScroll className="space-y-0.5 px-3 pb-4" deps={`${activeTeamId}:${teamConversations.length}`}>
+          {list}
+        </OverlayScroll>
+      )}
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

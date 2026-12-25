@@ -342,3 +342,38 @@ describe("Recents Full access badge (31d.2)", () => {
     for (const title of ["Own manual", "Mail full", "Manual bot chat"]) expect(badge(title)).toBeNull();
   });
 });
+
+describe("Recents choices (36.11c, SB-8)", () => {
+  afterEach(() => window.localStorage.clear());
+  const save = (layout: object) => window.localStorage.setItem("works.sidebarLayout", JSON.stringify({ version: 1, ...layout }));
+  const titles = () => [...document.querySelectorAll("[data-recent-chat]")].map((node) => node.getAttribute("data-recent-chat"));
+  // Satu cap waktu: urutan "terbaru" tidak boleh bergantung pada milidetik antar baris.
+  const at = { last_message_at: new Date().toISOString() };
+  const many = [row("s", "Starred one", { pinned: true, ...at }), ...Array.from({ length: 8 }, (_, i) => row(`c${i}`, `Chat ${i}`, at))];
+
+  it("drops date labels, limits the list, and folds Starred back into it", async () => {
+    save({ chatGroup: "none", chatLimit: 5, starred: false });
+    stubBackend({ "GET /api/conversations": { conversations: many } });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Chat 0");
+    expect(screen.queryByText("Today")).toBeNull();
+    expect(screen.queryByText("Starred")).toBeNull();
+    expect(titles()).toEqual(["s", "c0", "c1", "c2", "c3"]);
+  });
+
+  it("keeps starred chats above the limit", async () => {
+    save({ chatLimit: 5 });
+    stubBackend({ "GET /api/conversations": { conversations: many } });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Chat 0");
+    expect(titles()).toEqual(["s", "c0", "c1", "c2", "c3", "c4"]);
+  });
+
+  it.each([true, false])("shows the channel switcher when the filter is on (%s)", async (on) => {
+    save(on ? {} : { channelFilter: false });
+    stubBackend({ "GET /api/conversations": { conversations: [row("a", "Alpha chat"), row("t", "Tele chat", { origin_channel: "telegram" })] } });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    await screen.findByText("Tele chat");
+    expect(screen.queryByRole("radiogroup", { name: "Filter by channel" }) !== null).toBe(on);
+  });
+});
