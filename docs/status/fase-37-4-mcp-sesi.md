@@ -2,38 +2,45 @@
 
 Branch `fase-37-4-mcp-sesi` (dari `origin/main`, sesudah #1153). Mesin CLI tetap mati dan tidak didaftarkan.
 
-## Status (serah terima sesi 1b, 2026-12-25)
+## Status (serah terima sesi 1c, 2026-12-25)
 
-**Kartu wajib dan langkah 5 selesai dan di-push. Belum ada PR atau CI.** Worker 1b berhenti sesudah 2 kali compact; sisanya (tahap 3 sampai 5) untuk sesi baru.
+**Tahap 3 selesai. Tahap 5 baru sebagian (tinjauan sebelum merge). Tahap 4, merge `origin/main`, PR, dan CI belum.** Worker 1c berhenti sesudah 2 kali compact.
 
-| Tahap 1b | Commit |
-|---|---|
-| 1. "Kartu wajib (pilihan A)": `tools_local.requiring_card`, `test_full_access.MandatoryCardTests` | `f0405a7a8` |
-| 2. Langkah 5: kartu MCP, `test_cli_works_mcp.CardTests` dan `ChannelCardTests` | `f311336a4` |
+### Sudah (tahap 3)
+
+- `cli_engine/permissions.py`: `WORKS_TOOLS` = persis `mcp__works__<SELECTABLE>`. Diizinkan tanpa kartu kedua dan tanpa taint `cli_tool:` hanya bila `handler.grant` ada dan punya `dispatch`; selain itu ditolak. Pemeriksaan proyek tetap jalan.
+- `cli_engine/session_manager.py`: `handler.grant` diisi dari grant sesi.
+- `test_cli_works_mcp.py`: tes izin, kartu tepat satu kali, `strict_mcp_config` dengan satu server `works`; penjaga tambahan: kebijakan Bot membatasi daftar dan panggilan, Plan dinyalakan saat kartu terbuka tetap memblokir, Stop mematikan perintah yang sedang jalan.
 
 Tes lokal (mesin tiruan, tanpa panggilan model):
 
-- Tahap 1: `test_full_access test_approval_policy test_auto_mode test_secret_file_card` OK (1 dilewati); `test_cli_permissions test_cli_cards` 86 OK; `test_permissions_21_6_1 test_permissions_executor test_work_folder_permissions_3_2 test_tool_hooks test_drawing_diagram_hook test_webhooks` 150 tes, hanya `test_stop_kills_ping_t` gagal di batch dan lolos saat diulang sendiri.
-- Tahap 2: `test_cli_works_mcp test_cli_cards test_cli_channel_cards test_cli_permissions test_cli_engine test_full_access test_docs_sync test_route_inventory test_repo_hygiene`: 265 tes, 1 gagal (premis tes salah: isi pendek `write_file` tampil utuh di kartu, juga saat menimpa). Sesudah tes diperbaiki, hanya `test_cli_works_mcp` yang diulang: 33 OK.
-- Suite penuh dan `claude` nyata tidak dijalankan.
+- Merah dulu (sebelum implementasi): `PermissionTests`, `test_one_call_shows_exactly_one_card`, `ClaudeOptionsTests`: 7 tes, 2 gagal, 1 galat.
+- `test_cli_works_mcp test_cli_permissions test_cli_cards test_cli_channel_cards test_cli_engine test_claude_engine`: 232 tes OK (dimulai sebelum penjaga tambahan ditulis).
+- Sesudah penjaga tambahan: `test_cli_works_mcp test_repo_hygiene`: 51 tes OK.
+- Suite penuh, `test_docs_sync`, `test_route_inventory`, dan `claude` nyata tidak dijalankan di 1c.
 
-### Sisa (tahap 3 sampai 5)
+### Temuan tinjauan (atas kode branch, SEBELUM merge `origin/main`)
 
-3. `cli_engine/permissions.py`: izinkan `mcp__works__*` tanpa kartu kedua. Saat ini CLI masih menampilkan kartu `tool_gate` miliknya, jadi tool tulis berkartu dua kali. `note()` menandai taint `cli_tool:{name}` untuk nama di luar `LOCAL_TOOLS`; kecualikan tool Works. **Buktikan dengan tes** nama itu tidak bisa dipalsukan server MCP lain (`claude.build_options`: `strict_mcp_config` True dan satu-satunya server `works`); pertimbangkan cocok persis `mcp__works__<SELECTABLE>` dan hanya bila server MCP terpasang.
-4. `docs/security-model.md` (§21, §25), `rencana-works-mcp-agen-eksternal.md`, status ini. Wajib dicatat: Bash di dalam CLI mewarisi `WORKS_MCP_TOKEN`, jadi bisa memanggil listener tanpa lewat `PreToolUse`; kartu wajib di sisi server yang menutupnya.
-5. Baca seluruh `git diff origin/main...HEAD` sebagai peninjau keamanan, tutup celah dengan tes, merge `origin/main`, buka PR 🔒, kawal `ci-ok`. **Jangan merge.**
+- **Token di Bash:** Bash di dalam CLI mewarisi `WORKS_MCP_TOKEN`, jadi bisa memanggil listener tanpa lewat `PreToolUse`; kartu wajib di sisi server yang menutupnya. Semua tool `SELECTABLE` di luar daftar baca lewat `requiring_card`; listener menolak di luar giliran; token hanya untuk percakapannya. Tidak ditemukan celah.
+- **Batal saat tool jalan:** `to_thread` tidak bisa dibatalkan dan hasilnya dibuang, tetapi perintah shell dimatikan karena eksekutor memantau `run.cancel_event` (juga saat giliran selesai atau habis waktu). Tool cepat lain (tulis, memori) tetap selesai. `run_shell` latar memang hidup melewati giliran (berkartu).
+- **Dua panggilan bersamaan:** kartu terpisah, diantre `Run.card_lock`, jawaban kedua untuk kartu yang sama 409.
+- **Kebijakan berubah di tengah giliran:** kebijakan Bot/Team adalah salinan per giliran (sama dengan chat), jadi pengetatan berlaku di giliran berikutnya. Plan, aturan tolak, dan folder dibaca saat itu juga.
+- **Mode Plan:** `session_manager._permission` menolak semua `mcp__works__*` (kind `mcp`), termasuk tool baca, sebelum penangan. Gagal tertutup, dibiarkan.
 
-### Catatan perilaku tahap 2
+### Sisa
 
-- `memory_save` berkartu lewat tingkat `tool_gate`: dari Telegram ditolak tanpa `WORKS_TELEGRAM_EXEC`.
-- Batas waktu kartu ikut menghitung waktu antre di belakang kartu lain (`Run.card_lock`).
-- Opsi "session" disembunyikan, kecuali kartu `outside_access`.
+1. Merge `origin/main`: `cddf19c81` (#1159), `05ffd8f31` (#1157), `c31b27701` (#1151, Bot mengusulkan Bot baru: periksa tool atau entri `tool_registry` baru yang menulis), `2808f3292` (#1158), `28811bdc4` (#1154), `d841682a6` (#1155), `96ea09069` (#1152), dan yang lebih baru. Lalu ulangi tinjauan atas diff sesudah merge.
+2. Tahap 4: `docs/security-model.md` §21 (baris "Alat bawaan yang ditawarkan", `strict_mcp_config`, dan "Urutan vonis" kini perlu menyebut server `works`, kartu wajib, izin `mcp__works__*`, temuan di atas) dan §25 (tool Works lewat CLI ikut aturan §25); `docs/design/rencana-works-mcp-agen-eksternal.md` (baris 37.4, §6, §7); status ini.
+3. Tes: `test_cli_works_mcp test_cli_cards test_cli_channel_cards test_cli_permissions test_cli_engine test_claude_engine test_full_access test_docs_sync test_route_inventory test_repo_hygiene test_secret_file_card test_approval_policy test_auto_mode test_permissions` (periksa memori bebas >= 900 MB).
+4. PR 🔒 ke `main`, kawal `ci-ok`. **Jangan merge.**
 
-Sesi 1a: `42cd6a897` (bug 37.3 `live_cards.ask`), `95a9d6fc9` (listener dan token), `fac914f9f` (langkah 1 sampai 4 dan 6, tool baca).
+### Sesi sebelumnya
+
+- 1b: `f0405a7a8` (kartu wajib), `f311336a4` (kartu MCP). 1a: `42cd6a897`, `95a9d6fc9`, `fac914f9f`.
+- `memory_save` berkartu lewat tingkat `tool_gate`: dari Telegram ditolak tanpa `WORKS_TELEGRAM_EXEC`. Batas waktu kartu ikut menghitung antre. Opsi "session" disembunyikan, kecuali kartu `outside_access`.
 
 ### Batas yang diketahui
 
-- Dispatch tool berjalan lewat `to_thread`, jadi tidak bisa dihentikan saat dibatalkan; hasilnya dibuang. Tool tulis sekarang terbuka lewat kartu: nilai ini saat meninjau keamanan (tahap 5).
 - `MCP_TOOL_TIMEOUT` dan SSE belum diuji dengan CLI nyata (37.7).
 
 Keputusan koordinator (final, jangan ditanyakan ulang):
