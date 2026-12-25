@@ -1,63 +1,36 @@
 # Status: kartu izin berkas rahasia untuk agen Works (PR 🔒)
 
-**Keadaan (25 Desember 2026): serah terima, belum ada kode.** Sesi mencapai batas 2 kali compact pada tahap inventaris dan desain.
-Belum ada tes, belum ada perubahan selain berkas ini, belum ada PR. Basis: `5e4441b67` (sama dengan `origin/main` saat ditulis).
+**Keadaan (25 Desember 2026): sesi 2 selesai (tes dan inti), di-push ke `kartu-berkas-rahasia`, belum ada PR.**
+Acuan: `docs/security-model.md` bagian "Berkas rahasia" dan "Batas yang diketahui".
 
-Tugas penuh ada di dispatch `task_d62c9fbe7ded`. Acuan: `docs/security-model.md` bagian "Berkas rahasia" dan "Batas yang diketahui".
+## Keputusan koordinator (berlaku)
 
-## Dua hal yang perlu diputuskan sebelum menulis kode
+- Awalan `secret*` tetap (termasuk `secretKey.json`, `secretsauce.txt`); hanya nama berawalan `secretar` dikecualikan. Kedua jalur.
+- Tugas `/bg` yang dimulai pemilik **mendapat** kartu (dijawab lewat Inbox). Ditolak tanpa kartu: jadwal, webhook, email,
+  subagen, envelope, perangkat hanya-lihat, orang lain lewat kanal, dan Hard Stop.
 
-1. **`secretary.txt`.** Daftar pola sekarang (`permissions.is_secret_filename`, `SECRET_FILE_PREFIXES`) memakai awalan `secret`,
-   jadi `secretary.txt` dianggap rahasia. Tugas meminta berkas itu **tidak** berkartu, sekaligus meminta mesin CLI tidak berubah.
-   **Rekomendasi:** `secret`/`secrets` hanya cocok bila diikuti karakter bukan huruf atau akhir nama. Berlaku untuk kedua jalur
-   (tetap satu daftar); hanya membuang salah cocok seperti `secretary.txt`.
-2. **Tugas latar `/bg`.** Kartunya bisa dijawab lewat Inbox, tetapi tugas memasukkan "latar" ke kasus yang ditolak.
-   **Rekomendasi:** ikuti teks tugas, tolak pada run latar.
+## Yang sudah jadi
 
-## Inventaris tool (dari membaca kode)
+- `permissions.is_secret_filename` / `is_secret_path`: satu aturan nama untuk CLI dan Works (titik/spasi ekor, `:stream`, tujuan symlink).
+- Kartu `secret_file_access` (sekali jalan, semua mode, tanpa "selalu izinkan") untuk `read_file`, `view_image`, `edit`,
+  `apply_patch`, `move_files`, dan `run_shell` (pencocokan teks `cli_engine.permissions.secret_words`).
+- `search_files` melewati isi berkas rahasia dan mengembalikan `skipped_secret_files`.
+- `execute_code` lewat RPC mendapat galat `secret_file`.
+- `move_files` / `apply_patch` yang butuh akses luar folder sekaligus berkas rahasia: ditolak `split_required`.
+- Tes: `services/agent/test_secret_file_card.py`.
 
-| Tool | Status | Alasan atau tindakan |
-|---|---|---|
-| `read_file` | Terkena | Mengembalikan isi. Kartu sekali jalan. |
-| `search_files` | Terkena | Pemindaian isi (`tools_local.py` sekitar baris 573-588) harus melewati berkas rahasia dan mengembalikan jumlahnya. Tanpa kartu. |
-| `view_image` | Terkena bila jalurnya bernama rahasia | Hanya gambar. |
-| `edit`, `apply_patch` | Terkena | Pratinjau kartu berupa diff, dan galat `not_unique` menghitung kecocokan `old_text`. Keduanya membocorkan isi. |
-| `run_shell` | Terkena | Pakai pencocokan teks `cli_engine/permissions.py::_mentions_secret` (batasnya sama). |
-| `move_files` | Terkena | Mengganti nama `.env` menjadi nama biasa membuat bacaan berikutnya lolos. |
-| `execute_code` | Terkena lewat RPC | `read_file`/`search_files` lewat gerbang yang sama. `_rpc_reply` sekarang mengubah kartu menjadi galat "di luar folder"; perlu pesan sendiri. |
-| `send_message` | Aman | Sudah menolak berkas rahasia (`tools_send.py` sekitar baris 93). Tetap. |
-| `list_dir` | Aman | Nama saja. |
-| `write_file` | Aman | Tidak mengembalikan isi lama. Periksa pratinjau kartunya saat menulis tes. |
-| `cleanup_temp_files` | Aman | Hanya menghapus berkas buatan tugas. |
-| `read_shell_output`, `process_manage` | Aman | Keluaran perintah yang sudah lewat gerbang. |
-| `web_extract`, `text_to_speech` | Aman | Tidak membaca berkas lokal berdasarkan isinya (URL dan teks). |
-| memory, todo, schedule, plan, vault | Aman | Tidak membaca jalur berkas (belum diperiksa satu per satu). |
+## Batas yang diketahui
 
-**Belum diperiksa:** `open_file`, `coding_agent`, `run_skill_script` dan skill, `run_tool`/`create_tool`, `create_skill`/`propose_skill`
-dan belajar dari jalur, unggah berkas lewat browser, `mcp_call` ke server filesystem, `dispatch_action`, `bot_item`, ekspor dokumen.
-Buat inventaris akhir dari `tool_registry`.
+- `run_shell`: nama berkas yang dirakit saat perintah berjalan tidak terlihat (sama dengan mesin CLI).
+- Kartu `edit` / `apply_patch` hanya menyebut nama, tanpa diff: pemilik tidak melihat perubahan yang disetujui.
+- `write_file` tidak diubah (rancangan: tidak mengembalikan isi lama). Akibatnya menimpa `.env` mengikuti kartu tulis biasa,
+  dan mode yang menjalankan tulisan tanpa kartu tetap begitu. **Perlu keputusan koordinator** bila ini harus berkartu juga.
+- UI belum diperiksa di Electron.
 
-## Rancangan yang disarankan
+## Sisa sesi 3
 
-- Satu normalisasi ejaan di `permissions.py` (`split(":")[0].rstrip(". ")`, nama dasar jalur mentah **dan** hasil realpath), dipakai
-  jalur CLI dan jalur Works.
-- Kartu pembungkus baru di `tools_local.py`, meniru `_outside_card`/`_run_outside` (izin ContextVar hanya untuk berkas itu dan
-  panggilan itu). Nama harus beda dari tool "secret" yang sudah ada, misalnya `secret_file_access`.
-- Daftarkan nama itu di `APPROVAL_TOOLS`, `NO_SESSION_TOOLS`, `HIDE_SESSION_OPTION`, `TIERS`, `side_chat_busy_folder_guard`, dan
-  `_execute_approved`. `_execute_approved` menjalankan nama yang tidak dikenal sebagai shell, jadi cabangnya wajib eksplisit.
-- Kebijakan Bot dan Plan mode harus memeriksa nama tool **dalam**, bukan pembungkusnya.
-- Kartu tetap muncul di Full access, Auto, dan aturan izinkan. Blocklist, aturan tolak, folder terlindung, dan kebijakan Bot tetap menang.
-- Satu kartu: hook "ask" pada panggilan rahasia menghasilkan kartu rahasia saja (`chat_pipeline/helpers.py::tool_has_own_approval`).
-  Berkas rahasia di luar folder sudah ditolak `forbidden_reason`, jadi tidak ada kartu ganda dengan akses luar folder.
-- Tolak tanpa kartu: subagen, jadwal/webhook/email/envelope, run latar (`background_runs.task_id`), perangkat web hanya-lihat dan
-  pesan dari orang lain (`work_mode._view_only`, `_from_others`).
-
-## Sisa pekerjaan
-
-1. Putuskan dua hal di atas, lalu selesaikan inventaris.
-2. Tulis tes yang gagal: tiap tool, tiap mode, tiap ejaan jalur, tanpa orang, kartu ditolak, kartu kedaluwarsa, dan contoh tanpa kartu
-   (`environment.ts`, `keyboard.md`, `secretary.txt`). Pakai berkas tiruan dan `WORKS_DATA_DIR` sementara.
-3. Implementasi.
-4. Perbarui `docs/security-model.md` (termasuk batas pencocokan teks `run_shell` untuk loop Works) dan bila perlu
-   `services/agent/docs/tools-and-permissions.md`.
-5. Tes terfokus, PR ke `main`, kawal `ci-ok`. Jangan merge; menunggu persetujuan pemilik.
+1. Sisa inventaris: `coding_agent`, `run_skill_script`, `run_tool`, `create_tool`, `create_skill`/`propose_skill` dan belajar dari
+   jalur, `mcp_call`, unggah browser, ekspor; juga `open_file`, `dispatch_action`, `bot_item`. Buat dari `tool_registry`.
+2. `docs/security-model.md` (termasuk batas `run_shell`) dan `services/agent/docs/tools-and-permissions.md`.
+3. UI kartu bila perlu (label belajar `learning.py` hanya mengenal `outside_access`).
+4. PR ke `main`, kawal `ci-ok`. Jangan merge; menunggu persetujuan pemilik.
