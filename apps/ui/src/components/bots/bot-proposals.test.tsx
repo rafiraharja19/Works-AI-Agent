@@ -135,7 +135,7 @@ describe("BotProposalCard for a new bot", () => {
   });
 
   it.each([
-    ["approved", "Created. Thumbnail Designer is now in Video Creation."],
+    ["approved", "Created. Now in Video Creation."],
     ["declined", "Not created."],
     ["expired", "Expired. This bot can no longer be created."],
   ] as const)("has no buttons when %s", async (status, text) => {

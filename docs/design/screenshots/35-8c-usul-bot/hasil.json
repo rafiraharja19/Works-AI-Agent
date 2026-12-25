@@ -181,7 +181,7 @@
     "the shown bot exists": {
       "ok": true,
       "detail": {
-        "team": "1621a7a5-b38b-4ab9-a31e-39ca9917fde8",
+        "team": "3ee8b5bf-6fcf-4a46-977c-5cf9c69e3dfb",
         "role": "fact checking",
         "mode": null
       }
@@ -235,7 +235,7 @@
     },
     "cards survive reload": {
       "ok": true,
-      "detail": ""
+      "detail": "declined,approved,expired,declined"
     },
     "0 console errors": {
       "ok": true,

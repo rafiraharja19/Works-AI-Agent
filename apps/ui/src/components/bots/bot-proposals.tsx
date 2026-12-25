@@ -274,7 +274,7 @@ function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
           {identity}
           <p role="status" className="min-w-0 break-words text-footnote text-muted-foreground">
             {proposal.status === "approved"
-              ? `Created. ${proposal.name} is now in ${proposal.team_name}.`
+              ? `Created. Now in ${proposal.team_name}.`
               : proposal.status === "declined"
                 ? "Not created."
                 : "Expired. This bot can no longer be created."}
