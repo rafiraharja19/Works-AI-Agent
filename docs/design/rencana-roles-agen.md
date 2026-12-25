@@ -2,7 +2,7 @@
 
 Irisan 37.11c (direvisi), 37.11f–37.11j, dan 35.7d.
 
-Status: **draf, menunggu persetujuan pemilik (2026-12-25)**; belum ada kode dan PLAN belum diubah. Mockup: [mockup-roles-agen.html](mockup-roles-agen.html).
+Status: **disetujui pemilik 2026-12-25**; belum ada kode. Mockup: [mockup-roles-agen.html](mockup-roles-agen.html).
 
 ## 1. Hasil audit
 
@@ -37,9 +37,9 @@ Status: **draf, menunggu persetujuan pemilik (2026-12-25)**; belum ada kode dan 
 
 **Swarm** ([dokumentasi resmi](https://antigravity.google/docs/swarm/), dibaca 2026-12-25): membagi tugas ke beberapa agen bernama dan satu pemeriksa; tersedia di semua paket, masih *preview*, dan "uses quota much faster than a single conversation". Lewat ACP, perintah garis miring yang didukung `agy` ditawarkan ke aplikasi luar ([ACP](https://antigravity.google/docs/acp/)). Apakah `/swarm` termasuk di dalamnya belum diuji.
 
-## 2. Keputusan yang diusulkan
+## 2. Keputusan pemilik (2026-12-25)
 
-| # | Usulan |
+| # | Keputusan |
 |---|---|
 | RA-1 | **Satu pilihan = sumber, model, effort.** Sumbernya agen, kunci API, atau model di PC ini |
 | RA-2 | **Satu pemilih untuk semua tempat:** Roles, model bawaan agen, profil subagen, New bot dan halaman bot, serta composer (37.11). Di composer, pemilih ini menggantikan daftar tujuh mode datar KM-1; urutan agennya tetap |

@@ -1,6 +1,6 @@
 # Rencana: Settings › Storage, membersihkan penyimpanan (36.12a–36.12f)
 
-Status: **draf, menunggu persetujuan pemilik (2026-12-25)**; belum ada kode dan PLAN belum diubah. Mockup: [mockup-storage.html](mockup-storage.html).
+Status: **disetujui pemilik 2026-12-25**; belum ada kode. Mockup: [mockup-storage.html](mockup-storage.html).
 
 ## 1. Hasil audit
 
@@ -26,9 +26,9 @@ Kode: `origin/main` @ `7a2af131`. Ukuran: PC pemilik, 2026-12-25; `works.db` tid
 
 **Orca** (`src/shared/workspace-cleanup/*`, dibaca, tidak dijalankan): membersihkan workspace git. Alasannya antara lain sudah merge, tidak ada perubahan, atau tidak aktif 30 hari. Penghalangnya antara lain perubahan belum di-commit, commit belum di-push, PR terbuka, agen berjalan, dan disematkan. Keadaan yang tidak bisa dipastikan dianggap tidak boleh dihapus.
 
-## 2. Keputusan yang diusulkan
+## 2. Keputusan pemilik (2026-12-25)
 
-| # | Usulan |
+| # | Keputusan |
 |---|---|
 | ST-1 | Halaman baru **Settings › Storage** setelah Data & backups, berupa pohon folder dengan nama, ukuran, dan status |
 | ST-2 | Tiga status: **Safe to clean** (bisa dibuat ulang, tidak ada yang hilang), **Check first** (ada yang hilang, akibatnya ditulis), **Keep** (terkunci) |
