@@ -1,4 +1,5 @@
 // Baca dan pantau berkas untuk tab `file-preview` (34.18a). Irisan keamanan.
+// Simpan (34.19c) ada di file-save.mjs, yang memakai `locate` di sini.
 // Renderer hanya meminta; proses utama menyelesaikan jalur nyata, bertanya ke backend (folder kerja/izin + jalur terlarang),
 // lalu membaca dari satu handle. Berkas di luar folder itu hanya terbaca bila dipilih pemilik lewat dialog (dicatat di sini).
 import { readFileSync, unwatchFile, watchFile, writeFileSync } from "node:fs";
@@ -6,6 +7,7 @@ import { lstat, open as openHandle, readlink, realpath } from "node:fs/promises"
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 
 import { MEDIA_LIMITS, checkMedia, mediaByName } from "./file-media.mjs";
+import { createFileSave } from "./file-save.mjs";
 import { rejectDevicePath } from "./path-ipc.mjs";
 
 export { MAX_ZIP_EXPANDED, MEDIA_LIMITS } from "./file-media.mjs";
@@ -66,8 +68,9 @@ async function refuseNetworkLinks(path, readLink, depth = 0) {
  * @param {(options: object) => Promise<{canceled: boolean, filePaths: string[]}>} deps.showOpenDialog
  * @param {string} deps.grantsFile catatan berkas pilihan dialog (di folder data Works, tidak terjangkau UI)
  * @param {string[]} deps.protectedRoots folder yang tidak pernah dibaca apa pun jawaban backend
+ * Dependensi lain (izin tulis, dialog simpan, cadangan) diteruskan ke createFileSave.
  */
-export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDialog, grantsFile, protectedRoots = [], open = openHandle, readLink = readlink, interval = 500 }) {
+export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDialog, grantsFile, protectedRoots = [], open = openHandle, readLink = readlink, interval = 500, ...saveDeps }) {
   const watches = new Map(); // id -> () => void
   const tracked = new WeakSet();
   let nextId = 0;
@@ -180,7 +183,13 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
     watches.delete(id);
   }
 
+  const saving = createFileSave(
+    { assertOwner, answer, locate, localPath, refuseNetworkLinks: (path) => refuseNetworkLinks(path, readLink), track, Refused, open, protectedRoots, within },
+    saveDeps,
+  );
+
   function releaseAll() {
+    saving.releaseAll();
     generation += 1;
     for (const id of [...watches.keys()]) release(id);
   }
@@ -195,6 +204,11 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
   }
 
   return {
+    edit: saving.edit,
+    save: saving.save,
+    saveCopy: saving.saveCopy,
+    versions: saving.versions,
+    restore: saving.restore,
     read: (event, path, conversationId) => answer(event, conversationId, async () => readReal(await locate(path, conversationId))),
 
     /** Tanda `file:changed` saja; isi selalu lewat `read`, yang memeriksa izin lagi. */

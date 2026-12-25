@@ -37,7 +37,8 @@ import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
 import { AGENT_PARTITION, BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { createFilePreview } from "./file-preview-ipc.mjs";
-import { createFolderGrant } from "./folder-confirm.mjs";
+import { editOptions } from "./file-save.mjs";
+import { createFolderGrant, signProof } from "./folder-confirm.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -978,12 +979,37 @@ function createFilePreviewIpc() {
   } catch {
     // folder data belum ada: tidak ada yang bisa dibaca di sana
   }
+  const post = (route, body) => backendFetch(route, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const decide = async (path, conversationId, access) => {
+    const response = await post("/api/permissions/file-access", { path, conversation_id: conversationId, access });
+    return response.ok ? response.json() : null;
+  };
+  // 34.19c: rute cadangan hanya melayani proses ini; renderer memegang token yang sama tetapi tidak rahasianya.
+  const stored = (route, path, extra) => post(`/api/checkpoints/${route}`, { path, proof: signProof(state.backend.folderSecret, { kind: "file_save", access: "readwrite", subject: path, conversationId: "" }, Date.now()), ...extra });
   return createFilePreview({
     getMain: () => state.window,
     isTrustedUrl,
-    authorize: async (path, conversationId) => {
-      const response = await backendFetch("/api/permissions/file-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, conversation_id: conversationId }) });
-      return response.ok ? response.json() : null;
+    authorize: (path, conversationId) => decide(path, conversationId, "read"),
+    authorizeWrite: (path, conversationId) => decide(path, conversationId, "readwrite"),
+    confirmEdit: async (path) => (await ask(editOptions(path), "WORKS_TEST_FILE_EDIT_CONFIRM")) === 1,
+    showSaveDialog: async (options) => {
+      const test = app.isPackaged ? undefined : process.env.WORKS_TEST_SAVE_PATH; // uji Electron: dialog sistem tidak bisa diklik lewat CDP
+      if (test !== undefined) return { canceled: !test, filePath: test };
+      return dialog.showSaveDialog(state.window ?? undefined, options);
+    },
+    backup: async (path) => {
+      const response = await stored("file-backup", path);
+      const body = await response.json().catch(() => null);
+      return response.ok ? { ok: true, hash: body?.hash } : { ok: false, code: body?.detail?.code };
+    },
+    versions: async (path) => {
+      const response = await stored("file-versions", path);
+      if (!response.ok) throw new Error("daftar versi gagal");
+      return (await response.json()).versions;
+    },
+    versionContent: async (path, id) => {
+      const response = await stored("file-version", path, { version_id: id });
+      return response.ok ? Buffer.from(await response.arrayBuffer()) : null;
     },
     showOpenDialog: async (options) => {
       const { testPick } = pathDeps();
@@ -998,6 +1024,7 @@ function createFilePreviewIpc() {
 function registerIpc() {
   const filePreview = createFilePreviewIpc();
   for (const name of ["read", "watch", "unwatch", "pick", "revoke"]) ipcMain.handle(`file:${name}`, (event, ...args) => filePreview[name](event, ...args));
+  for (const [channel, method] of [["edit", "edit"], ["save", "save"], ["save-copy", "saveCopy"], ["versions", "versions"], ["restore", "restore"]]) ipcMain.handle(`file:${channel}`, (event, ...args) => filePreview[method](event, ...args));
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
   });

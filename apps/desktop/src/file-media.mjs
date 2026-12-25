@@ -171,6 +171,12 @@ async function checkZip(data, [parsedLimit, parsedPart]) {
   return names;
 }
 
+/** Zip Office bertanda tangan digital atau membawa proyek VBA (dari nama entri). Zip rusak melempar. */
+export async function hasSignatureOrMacro(data) {
+  const names = await checkZip(data, [Infinity, /(?!)/]);
+  return [...names].some((name) => /^_xmlsignatures\/|(^|\/)vbaProject[^/]*\.bin$/i.test(name));
+}
+
 /** `"ok"`, `"mismatch"` (isi bukan jenis yang dijanjikan ekstensi, atau rusak), atau `"expands_too_much"`. */
 export async function checkMedia(media, data) {
   try {
