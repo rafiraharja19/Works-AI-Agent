@@ -184,7 +184,7 @@ async def _stream_ask_user_response(
         effective_work_mode = resumable_state.get("work_mode") if isinstance(resumable_state.get("work_mode"), str) else None
         import bot_policy as bot_policy_mod
 
-        conv_row = await asyncio.to_thread(db.row, "SELECT team_id, bot_id FROM conversations WHERE id = ?", (conversation_id,))
+        conv_row = await asyncio.to_thread(db.row, "SELECT team_id, bot_id, origin_channel, work_mode FROM conversations WHERE id = ?", (conversation_id,))
         policy = None
         policy_ctx_token = None
         if conv_row and conv_row.get("bot_id") is not None:
@@ -199,6 +199,8 @@ async def _stream_ask_user_response(
                 team_id=policy.team_id,
                 bot_id=policy.bot_id,
                 bot_policy=policy,
+                # kartu dari run jadwal dijawab di kanal lain: mode jadwal (tersimpan di percakapan) tetap membatasi giliran ini
+                work_mode=conv_row["work_mode"] if conv_row["origin_channel"] == "scheduler" else run_context.current().work_mode,
             ))
         if status_conversation_id:
             await asyncio.to_thread(goals.turn_started, status_conversation_id)  # 15.5-b: jawaban pengguna melanjutkan tujuan yang menunggu

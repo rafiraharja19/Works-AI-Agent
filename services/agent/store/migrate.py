@@ -7,6 +7,7 @@ bergabung tetap terpasang), dan ``PRAGMA user_version`` = nomor tertinggi yang t
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from pathlib import Path
@@ -84,6 +85,19 @@ def has_pending(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> b
     return any(number not in applied for number, _ in migration_files(directory))
 
 
+def _resign_envelope(instruction, schedule_kind, schedule_spec, envelope, signature):
+    """Migrasi 0092: mode masuk hash amplop. Persetujuan yang sedang berlaku ikut pindah dari manual ke auto; yang sudah mati tetap mati."""
+    try:
+        from job_envelope import GATED, content_hash
+
+        job = {"instruction": instruction, "schedule_kind": schedule_kind, "schedule_spec": json.loads(schedule_spec), "mode": "manual"}
+        body = json.loads(envelope)
+        prefix = GATED if signature.startswith(GATED) else ""
+        return prefix + content_hash({**job, "mode": "auto"}, body) if signature == prefix + content_hash(job, body) else None
+    except Exception:  # noqa: BLE001 - amplop rusak atau kosong: tanpa persetujuan (lebih sempit), aplikasi tetap terbuka
+        return None
+
+
 def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
     """Bawa skema ke versi terbaru; mengembalikan versi akhir."""
     files = migration_files(directory)
@@ -91,6 +105,7 @@ def migrate(conn: sqlite3.Connection, directory: Path = MIGRATIONS_DIR) -> int:
     version = current_version(conn)
     if version > target:
         raise SchemaTooNew(version, target)
+    conn.create_function("job_envelope_resign", 5, _resign_envelope)
     try:
         if version < 1:
             _apply(conn, 1, "schema", BASELINE.read_text(encoding="utf-8-sig"))
