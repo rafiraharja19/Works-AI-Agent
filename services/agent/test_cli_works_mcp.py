@@ -36,7 +36,7 @@ from cli_engine.session_manager import SessionManager, sessions
 from cli_engine.testing.contract import set_enabled
 from cli_engine.testing.fake_engine import FakeEngine
 from mcp_serve import Gate
-from store import audit, db
+from store import audit, bot_teams, bots, db
 from test_cli_cards import Case as PipelineCase, manager
 from test_cli_permissions import isolate_instructions
 
@@ -272,6 +272,19 @@ class CallTests(Case):
                 failed, result = await call(mcp, "propose_bot", {"name": "X"})
                 self.assertEqual((failed, result["error"]), (True, "tool_unavailable"))
         self.assertNotIn("mcp__works__propose_bot", permissions.WORKS_TOOLS)
+
+    async def test_a_bot_mode_lowered_mid_turn_applies_to_the_next_call(self) -> None:
+        team = bot_teams.create_team("mcp", "Mcp", default_work_mode="auto", allowed_tools=["memory_save"])
+        bot = bots.create_bot(team["id"], "one", "One")
+        db.execute("UPDATE conversations SET team_id = ?, bot_id = ? WHERE id = ?", (team["id"], bot["id"], self.a))
+        policy = bot_policy.resolve(team["id"], bot["id"], "desktop")
+        async with self.running(self.a, policy) as (url, token), client(url, token) as mcp:
+            _, before = await call(mcp, "memory_save", {"content": "x"})
+            self.assertEqual(before["error"], "approval_unavailable")
+            bot_teams.update_team(team["id"], default_work_mode="plan")
+            failed, after = await call(mcp, "memory_save", {"content": "x"})
+            self.assertTrue(failed)
+            self.assertEqual(after["error"], "tool_unavailable")  # Plan: tool tulis hilang dari giliran yang sedang jalan
 
     async def test_without_a_run_that_can_show_a_card_nothing_is_changed(self) -> None:
         async with self.running(self.a) as (url, token), client(url, token) as mcp:

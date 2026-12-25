@@ -33,7 +33,7 @@ class JobCreate(BaseModel):
     max_seconds: int = Field(default=600, ge=10, le=3600)
     max_steps: int = Field(default=4, ge=1, le=50)
     notify: Optional[dict[str, Any]] = None
-    mode: Literal["manual", "plan", "auto", "full_access"] = "manual"  # Fase 18.5: Plan = meneliti lalu menyimpan rencana; Auto hanya dari desktop (pemilik membuat/mengubah job)
+    mode: Optional[Literal["manual", "plan", "auto", "full_access"]] = None  # kosong = mode Bot (tanpa Bot: manual). Fase 18.5: Plan = meneliti lalu menyimpan rencana; Auto hanya dari desktop (pemilik membuat/mengubah job)
     team_id: Optional[str] = None
     bot_id: Optional[str] = None
 
@@ -79,13 +79,18 @@ def _job_or_404(job_id: str) -> dict[str, Any]:
     return job
 
 
+def _with_bot_mode(job: dict[str, Any]) -> dict[str, Any]:
+    """Formulir memberi tahu bila mode jadwal lebih longgar daripada mode Bot (yang berlaku tetap mode Bot)."""
+    return {**job, "bot_mode": job_store.bot_mode(job.get("team_id"), job.get("bot_id"))}
+
+
 @router.get("/api/schedule/jobs")
 async def list_jobs(
     status: Optional[Literal["active", "paused", "done"]] = Query(default=None),
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
 ) -> dict:
-    return {"jobs": await asyncio.to_thread(lambda: job_store.list_jobs(status, team_id=team_id, bot_id=bot_id))}
+    return {"jobs": await asyncio.to_thread(lambda: [_with_bot_mode(job) for job in job_store.list_jobs(status, team_id=team_id, bot_id=bot_id)])}
 
 
 @router.post("/api/schedule/jobs", status_code=201)
@@ -102,7 +107,7 @@ async def create_job(body: JobCreate) -> dict:
 
 @router.get("/api/schedule/jobs/{job_id}")
 async def get_job(job_id: str) -> dict:
-    return await asyncio.to_thread(_job_or_404, job_id)
+    return await asyncio.to_thread(lambda: _with_bot_mode(_job_or_404(job_id)))
 
 
 @router.patch("/api/schedule/jobs/{job_id}")

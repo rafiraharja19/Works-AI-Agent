@@ -67,7 +67,7 @@ async def stream(engine_id: str, model: Optional[str], conversation_id: str, mes
                  usage: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
     """Frame SSE satu giliran mesin. Teks masuk ``finalizer``; token dicatat ke ``usage``; galat menjadi ``HTTPException``."""
     folder = await asyncio.to_thread(_work_folder, conversation_id)
-    mode = run_context.current().work_mode or await asyncio.to_thread(work_mode.get, conversation_id)
+    mode = await asyncio.to_thread(work_mode.get, conversation_id)  # bukan run_context.work_mode mentah: giliran Bot memakai yang tersempit
     spec = SessionSpec(mode=mode, read_only=False, cwd=folder, model=model)  # giliran bukan pemilik sudah ditolak check_turn
     failure: Optional[str] = None
     ran = False

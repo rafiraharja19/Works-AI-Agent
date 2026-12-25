@@ -46,6 +46,7 @@ export type ScheduleJob = {
   max_steps: number;
   notify: Notify;
   mode?: JobMode;
+  bot_mode?: JobMode | null;
   next_run_at: string | null;
   last_run_at: string | null;
 };
