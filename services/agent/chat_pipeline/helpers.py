@@ -91,6 +91,8 @@ def tool_has_own_approval(name: str, args: dict) -> bool:
     """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
     if name in ("write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "propose_plan", "execute_code", "send_message", "coding_agent", "vault_fill", "outside_access", "request_secret", "request_connection"):
         return True  # 21.6-1 (B-F9): semua tool yang memang meminta kartu sendiri, supaya hook "ask" tidak mematikannya
+    if tools_local.secret_targets(name, args or {}):
+        return True  # berkas rahasia: kartunya sendiri, jangan dibungkus kartu hook
     if name == "schedule_manage":
         return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")
     if name == "browser_manage":

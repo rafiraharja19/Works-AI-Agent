@@ -10,6 +10,7 @@ Semua hasil yang membawa isi luar diberi tanda data tidak tepercaya (``untrusted
 
 from __future__ import annotations
 
+import contextvars
 import difflib
 import fnmatch
 import hashlib
@@ -303,7 +304,7 @@ CLEANUP_TEMP_FILES = FunctionDeclaration(
 )
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, CLEANUP_TEMP_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC, "secret_file_access": TIER_WRITE}
 
 
 def local_tools_available() -> bool:
@@ -346,6 +347,11 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
     if busy is not None:
         return busy, None
     try:
+        secrets = secret_targets(name, args)
+        if any(audit.normalize(path) not in _secret_once.get() for path in secrets):
+            for path in secrets:  # folder, jalur terlindung, dan lingkup Bot menang sebelum ada kartu
+                resolve_path(path, "read" if name in SECRET_READS else "readwrite")
+            return _secret_card(name, args, secrets), None
         if name == "list_dir":
             return _list_dir(args), None
         if name == "read_file":
@@ -380,6 +386,111 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         audit_event(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
         return _error("permission_denied", str(exc)), None
     return _error("unknown_tool", f"Unknown local tool: {name}"), None
+
+
+# --- berkas rahasia: kartu sekali jalan di SEMUA mode, termasuk Full access ----------------------------------------------
+
+SECRET_CARD = "secret_file_access"
+SECRET_READS = frozenset({"read_file", "view_image"})
+SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename", "run_shell": "Run a command on", "write_file": "Overwrite", "mcp_call": "Open or upload in the browser"}
+_secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
+
+
+def secret_targets(name: str, args: dict[str, Any]) -> list[str]:
+    """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama. ``run_shell`` dinilai di ``_prepare_shell``; ``write_file`` (hanya menimpa) di ``_prepare_write``."""
+    if name not in SECRET_ACTIONS or name in ("run_shell", "mcp_call", "write_file"):
+        return []
+    paths = _paths_of(name, args) if name != "move_files" else [str(item.get(key) or "") for item in _moves(args) for key in ("from", "to")]
+    return [path for path in paths if path and permissions_module.is_secret_path(path)]
+
+
+def secret_approved(path: str) -> bool:
+    """Apakah kartu yang sedang dijalankan mengizinkan jalur ini."""
+    return audit.normalize(path) in _secret_once.get()
+
+
+def _moves(args: dict[str, Any]) -> list[dict]:
+    moves = args.get("moves")
+    return [item for item in moves if isinstance(item, dict)] if isinstance(moves, list) else []
+
+
+def _secret_refusal(tool: str, args: dict[str, Any]) -> Optional[dict]:
+    """Larangan yang menang atas kartu. Tanpa pemilik yang bisa menjawab = ditolak, bukan berkartu."""
+    import bot_policy
+    import plan_mode
+    import work_mode
+
+    context = run_context.current()
+    if (
+        (context.hard_stop is not None and context.hard_stop.is_set())
+        or context.subagent
+        or context.envelope is not None
+        or context.channel == "scheduler"
+        or work_mode._from_others(context)  # webhook, email, percakapan yang dibuka orang lain
+        or work_mode._view_only(context)
+    ):
+        audit_event(tool, "blocked", "secret file, no owner to ask", {"channel": context.channel})
+        return _error("secret_file_needs_owner", "This touches a file that may hold secrets, and only the owner can allow that with a card. No card is possible here, so it was not done.")
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        denied = bot_policy.check_tool_dispatch(tool, args, policy)
+        if denied is not None:
+            audit_event(tool, "blocked", "bot_policy", {"bot_id": policy.bot_id})
+            return denied
+    denied = plan_mode.blocked(tool, args)
+    if denied is not None:
+        audit_event(tool, "blocked", "plan_mode")
+        return denied
+    decision = decide(TIERS[tool], context.channel)
+    if decision.action == ACTION_DENY:
+        audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
+        return _error("denied_by_policy", decision.reason)
+    restricted = approval_policy.restrictions(tool, args)
+    if restricted is not None:
+        audit_event(tool, "blocked", restricted.reason)
+        return _error("blocked_by_policy" if restricted.kind == "block" else "denied_by_rule", f"Refused by a security rule ({restricted.reason}).")
+    # Kartu rahasia tidak menampilkan akses luar folder (dan _do_move mengizinkan semua jalurnya): satu tindakan tidak boleh butuh keduanya.
+    split = _error("split_required", "Handle files that may hold secrets separately from paths outside your allowed folders.")
+    if tool == "move_files":
+        _, error, outside = _plan_moves(args.get("moves"))
+        return error or (split if outside else None)
+    if tool in ("edit", "apply_patch"):
+        try:
+            for path in _paths_of(tool, args):
+                resolve_path(path, "readwrite")
+        except OutsideFolder:
+            return split
+    return None
+
+
+def _secret_card(tool: str, args: dict[str, Any], paths: list[str], detail: Optional[str] = None) -> dict:
+    """Satu kartu untuk satu tindakan: menyebut nama berkas, tidak pernah isinya."""
+    refused = _secret_refusal(tool, args)
+    if refused is not None:
+        return refused
+    names = ", ".join(dict.fromkeys(os.path.basename(path) for path in paths))
+    summary = f"{SECRET_ACTIONS[tool]} a file that may hold secrets: {names}"
+    lines = [f"{item.get('from')} -> {item.get('to')}" for item in _moves(args)] if tool == "move_files" else paths
+    preview = "It may hold passwords, API keys or private keys.\nAllow only if you want Works to do this once.\n\n" + (detail or "\n".join(lines))
+    audit_event(SECRET_CARD, "asked", summary, {"tool": tool})
+    return {"__approval__": build_approval(SECRET_CARD, {"tool": tool, "args": args, "paths": paths}, summary, preview)}
+
+
+def _run_secret(args: dict[str, Any]) -> dict[str, Any]:
+    """Jalankan tindakan yang baru disetujui lewat kartu rahasia; izinnya hanya untuk jalur itu dan panggilan itu."""
+    name, inner = args.get("tool"), args.get("args")
+    if name not in SECRET_ACTIONS or not isinstance(inner, dict):
+        return _error("invalid_approval", "The approval is not valid.")
+    refused = _secret_refusal(name, inner)
+    if refused is not None:
+        return refused
+    if name not in SECRET_READS and name != "mcp_call":
+        return _execute_approved(name, inner)
+    token = _secret_once.set(_secret_once.get() | {audit.normalize(str(path)) for path in args.get("paths") or []})
+    try:
+        return _execute_approved(name, inner) if name == "mcp_call" else dispatch_local_tool_call(name, inner)[0]
+    finally:
+        _secret_once.reset(token)
 
 
 # --- akses di luar folder yang diizinkan (Fase 16b) ------------------------------------------------------------------
@@ -545,7 +656,7 @@ def _search_files(args: dict) -> dict:
     root_norm = audit.normalize(str(root))
     needle = query.lower()
     results: list[dict[str, Any]] = []
-    scanned = skipped_large = 0
+    scanned = skipped_large = skipped_secret = 0
     truncated = False
 
     def add(hit: dict[str, Any]) -> bool:
@@ -571,6 +682,9 @@ def _search_files(args: dict) -> dict:
                 if not add({"path": full, "match": "name"}):
                     break
             if query and scope in ("both", "content"):
+                if permissions_module.is_secret_path(full):
+                    skipped_secret += 1
+                    continue
                 try:
                     size = os.path.getsize(full)
                     if size > MAX_SEARCH_FILE_BYTES:
@@ -594,7 +708,7 @@ def _search_files(args: dict) -> dict:
         untrusted.mark_if_downloaded(found)
     audit_event("search_files", "allowed", f"search {root.name}", {"results": len(results), "scanned": scanned, "query_chars": len(query), "scope": scope})
     return untrusted.mark(
-        {"path": str(root), "results": results, "truncated": truncated, "scanned_files": scanned, "skipped_large": skipped_large},
+        {"path": str(root), "results": results, "truncated": truncated, "scanned_files": scanned, "skipped_large": skipped_large, "skipped_secret_files": skipped_secret},
         f"search:{root}",
     )
 
@@ -611,7 +725,10 @@ def _prepare_write(args: dict) -> dict:
         return _error("exists", "The file already exists; set overwrite=true to replace it.")
     if path.is_dir():
         return _error("is_directory", "The path is a folder.")
-    return request_approval("write_file", {"path": str(path), "content": content, "overwrite": overwrite}, f"Write file {path} ({len(content)} characters)", _preview(content))
+    request = {"path": str(path), "content": content, "overwrite": overwrite}
+    if path.exists() and permissions_module.is_secret_path(path):  # menimpa rahasia selalu minta izin; berkas baru ikut izin tulis biasa
+        return _secret_card("write_file", request, [str(path)])
+    return request_approval("write_file", request, f"Write file {path} ({len(content)} characters)", _preview(content))
 
 
 MAX_SECRET_REFS = 8
@@ -682,6 +799,12 @@ def _prepare_shell(args: dict) -> dict:
     background = args.get("background") is True
     if background:
         request["background"] = True
+    from cli_engine import permissions as cli_permissions  # impor lokal: mesin CLI mengimpor modul ini
+
+    # pencocokan teks, batasnya sama dengan mesin CLI: nama yang dirakit saat perintah berjalan tidak terlihat
+    words = cli_permissions.secret_words(command)
+    if words:
+        return _secret_card("run_shell", request, words, preview)
     return request_approval("run_shell", request, f"Run in {cwd}" + (" (in the background)" if background else ""), preview)
 
 
@@ -920,6 +1043,8 @@ def approval_question(approval: dict[str, Any]) -> dict[str, Any]:
         item["target"] = target
     detail = approval_card.detail_for(tool, args, preview, approval.get("diff"))
     if detail:
+        if tool == SECRET_CARD:  # kartu desktop hanya menampilkan detail: tanpa ini Read dan Overwrite tampak sama
+            detail = {**detail, "text": f"{approval['summary']}\n\n{detail['text']}"}
         item["detail"] = detail
     if approval.get("diff"):
         item["diff"] = approval["diff"]  # tampilan lama (kartu diff di UI); eksekusi menghitung ulang dari argumen
@@ -1012,7 +1137,7 @@ def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]
         return None
     if not isinstance(args, dict):
         args = {}
-    if tool in ("outside_access", "tool_gate"):
+    if tool in ("outside_access", "tool_gate", SECRET_CARD):
         inner_tool, inner_args = args.get("tool"), args.get("args")
         if isinstance(inner_tool, str):
             return side_chat_busy_folder_guard(inner_tool, inner_args if isinstance(inner_args, dict) else {})
@@ -1041,6 +1166,8 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     import bot_policy
     import plan_mode
 
+    if tool == SECRET_CARD:  # pembungkus: kebijakan Bot, Plan, dan aturan diperiksa atas tool di dalamnya
+        return _run_secret(args)
     policy = bot_policy.active_policy()
     if policy is not None:
         policy_denied = bot_policy.check_tool_dispatch(tool, args, policy)

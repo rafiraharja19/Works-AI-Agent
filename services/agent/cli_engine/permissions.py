@@ -117,22 +117,26 @@ def _guard_project(cwd: str) -> None:
 def _is_secret(path: str) -> bool:
     import permissions
 
-    return permissions.is_secret_filename(os.path.basename(path).split(":")[0].rstrip(". "))  # ejaan yang dibuka Windows
+    return permissions.is_secret_path(path)
 
 
 # shortcut: pencocokan teks, bukan pembacaan shell. Variabel, wildcard (``cat .e*``), dan skrip yang membuka berkasnya sendiri lolos;
 # kata seperti ``secret`` di pesan commit ikut berkartu. Perketat bila OS memberi daftar berkas yang dibuka (sandbox).
-def _mentions_secret(command: str, depth: int = 0) -> bool:
-    """Teks perintah shell menyebut berkas rahasia menurut nama: argumen, jalur berkutip, pengalihan, ``--opsi=nilai``, ``$( )``."""
+def secret_words(command: str, depth: int = 0) -> list[str]:
+    """Bagian teks perintah shell yang menamai berkas rahasia: argumen, jalur berkutip, pengalihan, ``--opsi=nilai``, ``$( )``."""
     import approval_policy
 
+    found: list[str] = []
     for tokens in approval_policy._segments(command):
         for token in tokens:
-            if " " in token and depth < 3 and _mentions_secret(token, depth + 1):  # perintah dalam kutip (``bash -c "..."``)
-                return True
-            if any(_is_secret(part) for part in re.split(r"[<>=,@(){}`$]|^-[\w-]+:", token.replace("\\", "/")) if part):
-                return True
-    return False
+            if " " in token and depth < 3:  # perintah dalam kutip (``bash -c "..."``)
+                found += secret_words(token, depth + 1)
+            found += [part for part in re.split(r"[<>=,@(){}`$]|^-[\w-]+:", token.replace("\\", "/")) if part and _is_secret(part)]
+    return found
+
+
+def _mentions_secret(command: str) -> bool:
+    return bool(secret_words(command))
 
 
 _PS_CONSTANTS = re.compile(r"\$(null|true|false)\b", re.IGNORECASE)

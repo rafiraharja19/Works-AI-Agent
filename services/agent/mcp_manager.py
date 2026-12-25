@@ -727,6 +727,10 @@ def dispatch_mcp_tool_call(declared_name: str, args: dict[str, Any]) -> tuple[di
         if decision.kind == "deny":
             tools_local.audit_event("mcp_call", "blocked", f"{info['server']}:{info['tool']}", {"reason": decision.code})
             return {"error": decision.code, "message": decision.message}, None
+        secrets = browser_control.secret_paths(info["tool"], arguments)
+        if secrets:  # unggah atau buka berkas rahasia: kartu sekali jalan yang sama dengan read_file, di semua mode
+            detail = info["tool"] + "\n" + "\n".join(secrets)
+            return tools_local._secret_card("mcp_call", {"server": info["server"], "tool": info["tool"], "arguments": arguments}, secrets, detail), None
         if decision.kind == "auto":
             tools_local.audit_event("mcp_call", "allowed", f"{info['server']}:{info['tool']}", {"transport": info["transport"], "site": decision.host, **browser_control.action_detail(info["tool"], arguments)})
             return untrusted.mark(call_browser(info["tool"], arguments), f"mcp:{info['server']}"), None
