@@ -1202,6 +1202,13 @@ test("34.19f S1: restart dan Quit memakai pemeriksaan suntingan yang sama", asyn
   assert.equal(asked[0].message, "2 files have unsaved changes. Restart without saving?");
   assert.deepEqual(asked[0].buttons, ["Restart without saving", "Cancel"]);
   assert.equal(asked[0].cancelId, 1);
+  // Backend mati: Save tidak bisa (cadangan lewat backend), jadi dialog tidak boleh menyuruh menyimpan.
+  const dead = "The file can\u2019t be saved while Works is stopped. To keep your changes, cancel and copy them into another app before restarting Works.";
+  asked.length = 0;
+  await confirmUnsaved({ read: () => 1, ask: (options) => (asked.push(options), 1), action: "Quit", stopped: true });
+  allowUnload({ preventDefault() {} }, { approved: false, stopped: true, ask: (options) => (asked.push(options), 1) });
+  assert.deepEqual(asked.map((options) => options.detail), [dead, dead]);
+  assert.equal(unsavedDialogOptions(1).detail, "To keep the changes, cancel and save the file first.");
   // Halaman macet atau tanpa jendela tidak menahan apa pun.
   const keep = setInterval(() => {}, 1000);
   assert.equal(await confirmUnsaved({ read: () => new Promise(() => {}), ask: () => 1, action: "Quit", timeoutMs: 10 }), true);

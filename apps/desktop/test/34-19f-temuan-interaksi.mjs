@@ -310,6 +310,93 @@ try {
   }
   await stop();
 
+  console.log("S1: backend mati (dimatikan skrip ini), dialog bawaan");
+  const deadPort = await launch(undefined);
+  // Tanpa grafik: pustaka Word menolak menyalin grafik bersama teks.
+  const plain = join(garden, "Plain.docx");
+  execFileSync(python, ["-I", "-c", `import re, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as a, zipfile.ZipFile(sys.argv[2], "w") as b:
+    for item in a.infolist():
+        data = a.read(item)
+        if item.filename == "word/document.xml": data = re.sub(rb"<w:drawing>.*?</w:drawing>", b"", data, flags=re.S)
+        b.writestr(item, data)`, join(samples, "contoh.docx"), plain]);
+  const list = join(garden, "List.csv");
+  writeFileSync(list, "code,name\r\n1,a\r\n");
+  await openFile(list);
+  await waitFor(() => ev(`!!(${button("Edit")})`), 60_000);
+  await click(button("Edit"));
+  await click(`document.querySelector('[data-cell="B2"]')`);
+  await click(`document.querySelector('textarea[aria-label="Cell value"]')`);
+  await page.send("Input.insertText", { text: "z" });
+  check("CSV belum disimpan", await waitFor(async () => (await unsaved()) === 1, 10_000));
+  await openFile(plain);
+  await edit();
+  await sleep(3000);
+  await type("MATI ");
+  check("dua berkas belum disimpan", await waitFor(async () => (await unsaved()) === 2, 10_000));
+  const plainDead = sha(plain);
+  // Hanya anak Electron milik skrip ini.
+  execFileSync("powershell", ["-NoProfile", "-Command", `Get-CimInstance Win32_Process -Filter "ParentProcessId=${electron.pid}" | Where-Object { $_.CommandLine -like '*main.py*' } | ForEach-Object { taskkill /PID $_.ProcessId /T /F }`]);
+  check("dialog agen berhenti muncul", nativeDialog(electron.pid, "mati-agen.png") !== "TIDAK-ADA"); // ditutup = Quit
+  await sleep(1500);
+  check("dialog Quit muncul", nativeDialog(electron.pid, "mati-quit.png") === "Quit Works"); // ditutup = Cancel
+  await sleep(1500);
+  check("Cancel: aplikasi dan suntingan tetap", (await unsaved()) === 2);
+  check("backend memang mati", await ev(`fetch(window.works.apiBase + "/api/health").then(() => false, () => true)`));
+
+  // Salinan ditangkap di halaman, clipboard pemilik tidak ditulis. Teks dari editor (setData) atau seleksi bawaan bila editor tidak menanganinya.
+  await ev(`(() => { const set = DataTransfer.prototype.setData; DataTransfer.prototype.setData = function (t, v) { if (t === "text/plain") window.__copied = v; return set.call(this, t, v); };
+    addEventListener("copy", (e) => { if (!e.defaultPrevented) { const a = document.activeElement; window.__copied = a?.tagName === "TEXTAREA" ? a.value.slice(a.selectionStart, a.selectionEnd) : String(getSelection()); } e.preventDefault(); }); })()`);
+  const copyAll = async () => {
+    await ev(`window.__copied = ""`);
+    for (const [name, code, keyCode, command] of [["a", "KeyA", 65, "selectAll"], ["c", "KeyC", 67, "copy"]]) {
+      await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: name, code, windowsVirtualKeyCode: keyCode, modifiers: 2, commands: [command] });
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code, windowsVirtualKeyCode: keyCode, modifiers: 2 });
+      await sleep(500);
+    }
+    return ev("window.__copied");
+  };
+  await click(EDITOR_TEXT);
+  const word = await copyAll();
+  check("Word: Ctrl+A, Ctrl+C menyalin isi termasuk ketikan", word.includes("MATI") && word.length > 800 && !(await has("Cannot copy")), `${word.length}: ${word.slice(0, 120)}`);
+  const tab = (name) => `[...document.querySelectorAll('[role="tab"]')].find((e) => e.textContent.includes("${name}"))`;
+  await click(tab("List.csv"));
+  await click(`document.querySelector('[data-cell="B2"]')`);
+  await click(`document.querySelector('textarea[aria-label="Cell value"]')`);
+  const cell = await copyAll();
+  check("CSV: Ctrl+A, Ctrl+C di kotak Cell value menyalin isi sel", cell.includes("z") && cell.includes("a"), cell);
+
+  await ev(`location.hash = "#/settings?section=desktop"`);
+  check("Settings terbuka tanpa backend, ada Restart Works", await waitFor(() => ev(`!!(${button("Restart Works")})`), 60_000));
+  await click(button("Restart Works"));
+  await waitFor(() => ev(`!!(${button("Restart")})`), 10_000);
+  await click(button("Restart"));
+  check("dialog Restart muncul lagi", nativeDialog(electron.pid, "mati-restart.png") === "Restart Works");
+  await sleep(1500);
+  check("Cancel: suntingan tetap", (await unsaved()) === 2);
+
+  // Pengguna membuang suntingan: tidak ada lagi yang menahan Restart.
+  await ev(`location.hash = "#/chat"`);
+  for (const name of ["List.csv", "Plain.docx"]) {
+    await click(tab(name));
+    await key("w", "KeyW", 87, 2);
+    await waitFor(() => ev(`!!(${button("Don't save")})`), 30_000);
+    await click(button("Don't save"));
+  }
+  check("dibuang: tidak ada yang belum disimpan", await waitFor(async () => (await unsaved()) === 0, 10_000));
+  await ev(`location.hash = "#/settings?section=desktop"`);
+  await waitFor(() => ev(`!!(${button("Restart Works")})`), 60_000);
+  await click(button("Restart Works"));
+  await waitFor(() => ev(`!!(${button("Restart")})`), 10_000);
+  await ev("window.__old = 1");
+  await click(button("Restart"));
+  page.close();
+  await sleep(5000);
+  await attach(deadPort);
+  check("Restart berjalan, backend hidup lagi", (await api("/api/bot-teams")).status === 200);
+  check("berkas di disk tidak berubah", sha(plain) === plainDead);
+  await stop();
+
   console.log("Disetujui (dijawab buang)");
   const port = await launch("0");
   check("ada suntingan", await dirtyPlan("BUANG "));

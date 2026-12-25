@@ -187,6 +187,7 @@ function createWindow() {
   window.webContents.on("will-prevent-unload", (event) =>
     allowUnload(event, {
       approved: state.quitting || state.unloadApproved,
+      stopped: backendStopped(),
       ask: (options) =>
         !app.isPackaged && process.env.WORKS_TEST_UNSAVED_RESPONSE !== undefined ? Number(process.env.WORKS_TEST_UNSAVED_RESPONSE) : dialog.showMessageBoxSync(window, options),
     }),
@@ -644,7 +645,12 @@ function confirmLoseEdits(action) {
     read: () => state.window?.webContents.executeJavaScript("window.__worksUnsaved?.() ?? 0"),
     ask: (options) => ask(options, "WORKS_TEST_UNSAVED_RESPONSE"),
     action,
+    stopped: backendStopped(),
   });
+}
+
+function backendStopped() {
+  return Boolean(state.backend?.exitInfo);
 }
 
 async function restartBackend() {
