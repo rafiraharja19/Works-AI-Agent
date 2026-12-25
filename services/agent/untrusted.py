@@ -40,9 +40,14 @@ def _is_external_source(source: str) -> bool:
     return source.startswith("tool:") and source != "tool:list_tools"
 
 
+def is_downloaded(path: object) -> bool:
+    """Berkas unduhan (Mark-of-the-Web Windows, ``Zone.Identifier``)."""
+    return os.path.exists(f"{path}:Zone.Identifier")
+
+
 def mark_if_downloaded(path: object) -> None:
-    """Berkas unduhan (Mark-of-the-Web Windows, ``Zone.Identifier``) = isi dari luar; berkas lokal biasa tidak."""
-    if os.path.exists(f"{path}:Zone.Identifier"):
+    """Berkas unduhan = isi dari luar; berkas lokal biasa tidak."""
+    if is_downloaded(path):
         run_context.mark_external("download")
 
 
