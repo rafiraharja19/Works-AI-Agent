@@ -3,7 +3,7 @@
  * Data dan folder uji SEMENTARA; tidak menyentuh %APPDATA%\Works. Contoh dibuat sendiri (34.19a).
  *
  *   node test/34-19d-edit-word-interaksi.mjs   (butuh `npm run build` di apps/ui)
- *   OFFICE_SAMPLES = folder berisi kaya.docx dan ttd.docx; FP_OUT = folder tangkapan layar.
+ *   OFFICE_SAMPLES = folder berisi contoh.docx (komentar, revisi, grafik) dan ttd.docx; FP_OUT = folder tangkapan layar.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -34,8 +34,8 @@ const plan = join(garden, "Plan.docx");
 const signed = join(garden, "Signed.docx");
 const broken = join(garden, "Broken.docx");
 const original = join(temp, "original.docx");
-copyFileSync(join(samples, "kaya.docx"), plan);
-copyFileSync(join(samples, "kaya.docx"), original);
+copyFileSync(join(samples, "contoh.docx"), plan);
+copyFileSync(join(samples, "contoh.docx"), original);
 copyFileSync(join(samples, "ttd.docx"), signed);
 const sha = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
@@ -207,11 +207,16 @@ try {
 
   // Bukti simpan ulang: bagian yang tidak disentuh tetap ada.
   const compare = `import sys, zipfile, re
+from xml.etree import ElementTree
 a, b = (zipfile.ZipFile(p) for p in sys.argv[1:3])
 names = lambda z: set(z.namelist())
 missing = sorted(names(a) - names(b))
 keep = [n for n in names(a) & names(b) if n.startswith(("word/charts/", "word/media/", "word/embeddings/"))]
-changed = sorted(n for n in keep if a.read(n) != b.read(n))
+# Editor menulis ulang deklarasi dan prefix XML (§9.1): XML dibandingkan isinya, bagian biner per byte.
+def content(z, n):
+    if not n.endswith((".xml", ".rels")): return z.read(n)
+    return [(e.tag, sorted(e.attrib.items()), (e.text or "").strip()) for e in ElementTree.fromstring(z.read(n)).iter()]
+changed = sorted(n for n in keep if content(a, n) != content(b, n))
 def count(z, part, tag):
     return len(re.findall("<w:%s[ />]" % tag, z.read(part).decode())) if part in z.namelist() else 0
 counts = {t: (count(a, p, t), count(b, p, t)) for p, t in [("word/comments.xml", "comment"), ("word/document.xml", "ins"), ("word/document.xml", "del"), ("word/document.xml", "tbl"), ("word/document.xml", "drawing"), ("word/document.xml", "p")]}
@@ -225,7 +230,8 @@ sys.exit(1 if missing or changed or any(x != y for x, y in counts.values()) or t
     console.log(execFileSync(python, ["-I", "-c", compare, original, join(temp, "saved.docx")], { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } }));
     check("simpan ulang: isi yang tidak disentuh tetap ada", true);
   } catch (error) {
-    check("simpan ulang: isi yang tidak disentuh tetap ada", false, error.stdout);
+    console.log(error.stdout);
+    check("simpan ulang: isi yang tidak disentuh tetap ada", false);
   }
 
   // Word membukanya tanpa perbaikan (instans sendiri, peringatan dan makro mati).
@@ -237,9 +243,9 @@ try {
   foreach ($path in $env:WORD_FILES.Split("|")) {
     $d = $w.Documents.Open($path, $false, $true, $false, $m, $m, $m, $m, $m, $m, $m, $false, $false)
     "$(Split-Path $path -Leaf): paragraf=$($d.Paragraphs.Count) komentar=$($d.Comments.Count) revisi=$($d.Revisions.Count) tabel=$($d.Tables.Count) objek=$($d.InlineShapes.Count + $d.Shapes.Count)"
-    $d.Close($false)
+    $d.Close([ref]0)
   }
-} finally { $w.Quit($false) }`;
+} catch { "GALAT: $_" } finally { $w.Quit([ref]0) }`;
   try {
     const said = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", word], { encoding: "utf8", timeout: 120_000, env: { ...process.env, WORD_FILES: `${original}|${join(temp, "saved.docx")}` } }).trim();
     console.log(said);

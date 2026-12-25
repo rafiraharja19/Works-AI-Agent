@@ -17,7 +17,7 @@ const editor = vi.hoisted(() => ({
   destroyed: 0,
 }));
 vi.mock("@/components/file-preview/docx-edit-host", () => ({
-  mountEditor: (host: HTMLElement, _bytes: Uint8Array, events: NonNullable<typeof editor.events>) => {
+  mountEditor: (host: HTMLElement, _name: string, _bytes: Uint8Array, events: NonNullable<typeof editor.events>) => {
     host.textContent = "editor";
     editor.events = events;
     return { save: async () => editor.saved.slice().buffer, destroy: () => void editor.destroyed++ };

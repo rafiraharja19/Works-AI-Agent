@@ -110,9 +110,10 @@ export async function startEdit(tabId: string, path: string, conversationId: str
     });
     const internal: Internal = { id: answer.id, path: answer.path, conversationId, hash: answer.hash, revision: 0, editor: null };
     internals.set(tabId, internal);
-    states.set(tabId, { host, name: answer.path.split(/[\\/]/).pop()!, hidden: hiddenInEditor(answer.data), dirty: false, saving: false, problem: null });
+    const name = answer.path.split(/[\\/]/).pop()!;
+    states.set(tabId, { host, name, hidden: hiddenInEditor(answer.data), dirty: false, saving: false, problem: null });
     const current = () => internals.get(tabId) === internal;
-    internal.editor = mountEditor(host, answer.data, {
+    internal.editor = mountEditor(host, name, answer.data, {
       onChange: () => {
         if (!current()) return;
         internal.revision++;

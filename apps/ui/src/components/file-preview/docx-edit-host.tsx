@@ -5,13 +5,14 @@ import { DocxEditor, type DocxEditorRef } from "@docx-editor.dev/react";
 import { createRef } from "react";
 import { createRoot } from "react-dom/client";
 
-export function mountEditor(host: HTMLElement, bytes: Uint8Array, events: { onChange(): void; onFail(): void; onSave(): void }) {
+export function mountEditor(host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onFail(): void; onSave(): void }) {
   const ref = createRef<DocxEditorRef>();
   const root = createRoot(host);
   root.render(
     <DocxEditor
       ref={ref}
       document={bytes}
+      title={name}
       fonts={[]}
       mode="edit"
       author="You"
