@@ -1,48 +1,40 @@
 # 36.11a: dasar sidebar yang bisa diatur
 
-- Status: berjalan (serah terima; sesi worker berhenti setelah 2 kali compact)
+- Status: PR terbuka; menunggu `ci-ok` dan persetujuan pemilik
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11a-sidebar` / `D:\Works-AI-Agent\fase-36-11a-sidebar`
-- Langkah terakhir selesai: kode (`lib/sidebar-layout.ts`, `app-sidebar.tsx`, tombol More), Vitest terfokus, typecheck, lint.
-- Langkah berikutnya: loloskan uji Electron, simpan screenshot, buka PR, kawal `ci-ok`.
-- Menunggu: koordinator menugaskan sisa pekerjaan.
+- Langkah terakhir selesai: uji Electron lulus, screenshot disimpan.
+- Langkah berikutnya: pemilik meninjau PR UI. Jangan merge tanpa persetujuan.
+- Menunggu: persetujuan pemilik.
 - Rencana disetujui: ya, 2026-12-25 ([rencana-sidebar-kustom.md](../design/rencana-sidebar-kustom.md)).
 - Bahan: [mockup-sidebar-kustom.html](../design/mockup-sidebar-kustom.html).
-- Aturan khusus alur: hanya irisan a; Settings, seret, dan klik kanan ada di 36.11b/c. PR UI menunggu persetujuan pemilik.
+- Aturan khusus alur: hanya irisan a; Settings, seret, dan klik kanan ada di 36.11b/c.
 
 ## Hasil verifikasi
 
 | Pemeriksaan | Hasil |
 |---|---|
 | Snapshot DOM bawaan, direkam dari kode lama (commit `5079a288`) | 4 lulus |
-| Vitest baru sebelum implementasi | gagal sesuai harapan (modul belum ada) |
-| Vitest terfokus sesudah implementasi | 143 lulus, 0 gagal; snapshot DOM lama tidak berubah |
+| Vitest terfokus sesudah merge main (`sidebar app-shell`) | 83 lulus, 0 gagal |
 | Typecheck | exit 0 |
-| Lint | 0 error; 2 peringatan `react-refresh` lama di `app-shell.tsx` |
-| CRLF pada berkas yang diubah | 0 |
-| Uji Electron | **belum lulus**: 5 percobaan gagal karena timeout, belum satu pun pemeriksaan tercatat lulus |
-| Screenshot, lembar perbandingan, PR, CI | belum ada |
+| Lint | 0 error; 92 peringatan |
+| Uji Electron (terang, gelap, 1280x800, rail, 720x800, 720x600) | LULUS; selisih piksel bawaan 0 pada 8 keadaan; tombol More dan data rusak lulus |
+
+Screenshot: [screenshots/36-11a-dasar-sidebar/](../design/screenshots/36-11a-dasar-sidebar/). Lembar perbandingan: `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/sidebar-36-11a.png`.
 
 Jangan jalankan snapshot DOM dengan `-u`: isinya pembanding dari kode lama.
 
-## Uji Electron
+Skrip Electron: `apps/desktop/test/36-11a-sidebar-dasar-interaksi.mjs <distLama> [dirScreenshot] [lembar.png]`. `<distLama>` = `vite build` dengan `app-sidebar.tsx` dari `5079a288`.
 
-Skrip: `apps/desktop/test/36-11a-sidebar-dasar-interaksi.mjs <distLama> [dirScreenshot] [lembar.png]`. Skrip belum pernah berjalan sampai ujung, jadi bisa juga masih punya bug sendiri.
+## Permintaan menggantung (juga terlihat di PR #1115)
 
-- Kegagalan: `timeout CDP Runtime.enable` atau `timeout CDP Runtime.evaluate`. Percobaan terakhir gagal setelah `langkah: halaman tersambung`.
-- Sebuah probe melihat `fetch` dari halaman ke backend menggantung (juga dengan UI baru), sementara Node bisa menjangkau backend yang sama. Probe berikutnya berhasil (`fetch` 200). Dugaan penyebab: beban mesin dan memori sempit. Dugaan ini belum terbukti.
-- UI lama untuk pembanding dibuat begini (folder scratchpad sesi lama bisa sudah hilang):
-  1. `git checkout 5079a288 -- apps/ui/src/components/app-sidebar.tsx`
-  2. `vite build` di `apps/ui`, salin `apps/ui/dist` ke folder sementara.
-  3. `git checkout HEAD -- apps/ui/src/components/app-sidebar.tsx`
-  4. `vite build` lagi supaya `apps/ui/dist` berisi UI baru.
-- Jalankan saat tidak ada Electron lain dan memori bebas cukup.
+Tidak terulang: 5 jalan Electron dengan `--log-net-log`, semua `fetch` halaman ke backend 200 (dua pemeriksaan berurutan dan ledakan 10 permintaan, tiga putaran per jalan). Sebabnya **belum diketahui**.
 
-## Sisa pekerjaan
-
-1. Uji Electron lulus (terang, gelap, 1280x800, 720x800, 720x600; selisih piksel bawaan = 0).
-2. Screenshot di `docs/design/screenshots/36-11a-dasar-sidebar/`, lembar perbandingan (lebar paling banyak 1600 px) di `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/sidebar-36-11a.png`.
-3. PR ke `main` (jangan merge; menunggu persetujuan pemilik), `ci-ok` hijau pada SHA terakhir.
+- Paling banyak 2 koneksi aktif ke port backend sesudah tiap jalan, jadi batas 6 koneksi per host tidak tersentuh pada jalan ini.
+- `/health` pertama makan 2,2 sampai 15,8 detik (memori bebas 1,5 sampai 3 GB, CPU 7 sampai 34%); sesudahnya sekitar 10 sampai 30 ms. Penyebab jeda pertama tidak diukur.
+- Izin akses jaringan lokal dan proses sisa tidak bisa diuji tanpa gantung yang terulang. Tidak ada proses sisa dari worktree ini saat probe.
+- Netlog sudah dihapus. Kode produk tidak diubah.
+- Bila terulang: jalankan Electron dengan `--log-net-log=<berkas>` dan simpan log itu sebelum prosesnya dimatikan.
 
 ## Catatan
 
