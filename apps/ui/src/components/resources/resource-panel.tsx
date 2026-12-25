@@ -432,7 +432,7 @@ function ViewSwitch({ pc, onChange }: { pc: boolean; onChange: (view: ResourceVi
       className="relative grid h-7.5 w-15.5 shrink-0 cursor-pointer grid-cols-2 place-items-center rounded-full border border-muted-foreground bg-shell px-0.5 text-muted-foreground"
     >
       <span aria-hidden="true" className={cn("absolute top-0.5 left-0.5 h-6 w-7 rounded-full bg-primary transition-transform duration-(--duration-fast) ease-(--ease-standard)", pc && "translate-x-7")} />
-      <span aria-hidden="true" className={cn("relative text-control font-bold", !pc && "text-primary-foreground")}>W</span>
+      <span aria-hidden="true" className={cn("relative text-control font-semibold", !pc && "text-primary-foreground")}>W</span>
       <Monitor aria-hidden="true" className={cn("relative icon-sm", pc && "text-primary-foreground")} />
     </UnstyledButton>
   );

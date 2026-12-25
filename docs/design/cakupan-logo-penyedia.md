@@ -117,3 +117,7 @@ Status 34.5c (2026-12-16): menu `+` (daftar agen CLI; bagian "Agent (terminal)" 
 | T1 | Sakelar kanal "Telegram" dan "WhatsApp" (kartu Budget and notifications) | telegram, whatsapp lewat `BrandLogo` | ada |
 | T2 | Sakelar kanal "Email" | bukan produk pihak ketiga: ikon generik lucide `Mail` | - |
 | T3 | Daftar centang "Connectors" (server MCP) di tab Team dan Bots | per id server lewat `BrandLogo`; tak dikenal: ikon generik `Plug` | ada |
+
+## Fase 36.10c: panel resource manager (`resources/resource-panel.tsx`)
+
+Baris proses, tab, terminal, dan program memakai `BrandLogo` bila namanya cocok merek yang dikenal (huruf kecil, spasi boleh jadi `-`); selain itu ikon netral (terminal, globe, jendela, roda gigi). Logo `aria-hidden` karena namanya terbaca. Tidak ada logo baru. Sakelar memakai huruf W dan ikon monitor (bukan merek pihak ketiga).
