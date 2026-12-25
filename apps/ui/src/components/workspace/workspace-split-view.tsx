@@ -10,6 +10,7 @@ import {
   type TabGroupLayoutNode,
   type WorkspaceTab,
 } from "@/lib/workspace";
+import { SplitPanesContext } from "@/lib/workspace/split-panes";
 import { cn } from "@/lib/utils";
 import { useWorkspaceActions } from "./workspace-context";
 import {
@@ -335,21 +336,23 @@ export function WorkspaceSplitView({
           })}
         />
 
-        {renderPaneBody ? (
-          renderPaneBody({ groupId, activeTab, isActive, visiblePanes, isFilled })
-        ) : !activeTab || activeTab.kind !== "chat" ? (
-          isActive && renderActivePaneBody ? (
-            renderActivePaneBody({ groupId, activeTab, isActive })
+        <SplitPanesContext value={isMultiPane && !isFilled}>
+          {renderPaneBody ? (
+            renderPaneBody({ groupId, activeTab, isActive, visiblePanes, isFilled })
+          ) : !activeTab || activeTab.kind !== "chat" ? (
+            isActive && renderActivePaneBody ? (
+              renderActivePaneBody({ groupId, activeTab, isActive })
+            ) : (
+              <WorkspaceTabViewport
+                tab={activeTab}
+                onNewTab={() => actions.openNewChat(groupId)}
+                onWakeTab={(tabId) => actions.wakeTab(groupId, tabId)}
+              />
+            )
           ) : (
-            <WorkspaceTabViewport
-              tab={activeTab}
-              onNewTab={() => actions.openNewChat(groupId)}
-              onWakeTab={(tabId) => actions.wakeTab(groupId, tabId)}
-            />
-          )
-        ) : (
-          renderActivePaneBody?.({ groupId, activeTab, isActive }) ?? null
-        )}
+            renderActivePaneBody?.({ groupId, activeTab, isActive }) ?? null
+          )}
+        </SplitPanesContext>
 
         {hoverGroupId === groupId && !splitEdge ? (
           <div
