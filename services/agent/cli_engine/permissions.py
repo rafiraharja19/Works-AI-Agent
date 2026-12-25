@@ -286,6 +286,7 @@ def _reads_download(cwd: str, data: Any) -> bool:
 
 def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Optional[str]]) -> tuple[_Call, str, tuple]:
     """``(panggilan, "run"|"ask"|"deny", audit)``. Sinkron: dijalankan di thread (DB, dan smart approval memanggil model)."""
+    import permissions
     import run_context
     import tools_local
     import work_mode
@@ -300,8 +301,12 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
         if work_mode.full_access_active():
             refusal = (SECRET_COMMAND_REFUSAL if call.tool == "run_shell" else SECRET_REFUSAL) if call.secret else UNCHECKED_REFUSAL
             raise _Refused(refusal, call.tool, say=True)
-        if run_context.current().channel not in live_cards.CHANNELS:
+        context = run_context.current()
+        if context.channel not in live_cards.CHANNELS or work_mode._from_others(context) or work_mode._view_only(context):  # aturan ``_secret_refusal``
             raise _Refused("this channel cannot approve engine actions yet", call.tool)
+        decision = permissions.decide(tools_local.TIERS.get(call.tool, permissions.TIER_READ), context.channel)  # jalur ini melompati gerbang biasa
+        if decision.action == permissions.ACTION_DENY:
+            raise _Refused(decision.reason, call.tool)
         reasons = {"secret": call.secret, "unchecked": call.unchecked}
         return call, "ask", ("asked", call.summary, {**{key: True for key, on in reasons.items() if on}, "channel": run_context.current().channel}, "agent")
     if call.read:
@@ -309,7 +314,7 @@ def _judge(cwd: str, name: str, kind: str, data: Any, outside: Callable[[], Opti
         return call, "run", ("approved", call.summary, {"source": source}, "system")
     gate = tools_local.gate_request(call.tool, call.args, call.summary, rollback=False, taint=outside)  # CLI menulis sendiri: tanpa salinan Roll back
     if gate.action in ("run", "full_access") and run_context.current().channel not in live_cards.CHANNELS:
-        raise _Refused("this channel cannot approve engine actions yet", call.tool)  # sesi 2b-2
+        raise _Refused("this channel cannot approve engine actions yet", call.tool)
     if gate.action != "full_access":
         return call, gate.action, gate.audit
     taint = outside()

@@ -60,7 +60,7 @@ class PacedLayer:
         self.calls.append(text)
         return FakeRun()
 
-    async def subscribe(self, run_id):
+    async def subscribe(self, run_id, after=0):
         for frame in self.frames:
             self.timing.now += self.bump
             yield "data: " + json.dumps(frame) + "\n\n"
