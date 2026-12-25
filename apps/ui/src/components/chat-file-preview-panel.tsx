@@ -494,6 +494,8 @@ function FilePreviewModal({
 
   const zoom = ZOOM_STEPS[zoomIndex] ?? 100;
   const isOffice = kind === "docx" || kind === "xlsx" || kind === "pptx";
+  // CSV yang terbaca digambar seperti di Excel; TSV dan berkas besar tetap tabel sederhana.
+  const nativeCsv = kind === "csv" && ready?.text !== undefined && !/\.tsv$/i.test(file.name);
 
   const downloadButton = (
     <SaveMenu getBlob={async () => (ready as { blob: Blob }).blob} name={file.name} disabled={!ready}>
@@ -742,13 +744,13 @@ function FilePreviewModal({
         <MarkdownViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} source={mdMode !== "preview"} />
       )}
 
-      {ready && kind === "csv" && <ChatTablePreview text={ready.text} name={file.name} />}
+      {ready && kind === "csv" && !nativeCsv && <ChatTablePreview text={ready.text} name={file.name} />}
 
       {ready && kind === "notebook" && <ChatNotebookPreview text={ready.text} name={file.name} />}
 
       {ready && kind === "text" && <CodeViewer text={ready.text ?? ""} name={file.name} lineNumbers={showLineNumbers} />}
 
-      {ready && isOffice && (
+      {ready && (isOffice || nativeCsv) && (
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
@@ -763,6 +765,8 @@ function FilePreviewModal({
             name={file.name}
             downloadAction={downloadButton}
             onTextReady={setOfficeText}
+            onOpenApp={handleOpenExternal}
+            fallback={nativeCsv ? <ChatTablePreview text={ready.text} name={file.name} /> : undefined}
           />
         </Suspense>
       )}
