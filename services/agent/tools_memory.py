@@ -116,6 +116,20 @@ def _saved_in_task(task_id: str | None) -> int:
     return _saves.get(task_id or "", 0)
 
 
+def _hold_memory(content: str, args: dict[str, Any], context: "run_context.RunContext", taint: str) -> dict[str, Any]:
+    import learning
+
+    key = agent_memory.normalize(content)
+    kind = str(args.get("kind") or "fact")
+    if not key or len(content) > agent_memory.MAX_CONTENT_CHARS or kind not in agent_memory.KINDS:
+        return _error("invalid_arguments", "content is empty or too long, or kind is unknown.")
+    if not learning._is_pending("memory", key, context.conversation_id):
+        learning.hold_memory(content, kind, int(args.get("importance") or 3), "tool", context.conversation_id, learning.untrusted_source([], tainted_by=taint))
+        _saves[context.task_id or ""] = _saves.get(context.task_id or "", 0) + 1
+    _audit("memory_save", "write", "asked", "memory waits for owner approval", {"kind": kind})
+    return {"status": "pending_owner_approval", "note": "Not saved yet. It waits for the owner's approval under Knowledge > Memory. Do not say it was saved."}
+
+
 def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
     args = args if isinstance(args, dict) else {}
     try:
@@ -193,6 +207,9 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             import personal
 
             context = run_context.current()
+            if run_context.tainted_by():  # 35.9 B1: teks luar tidak boleh mengubah About me
+                _audit("about_me_update", "write", "blocked", "turn read outside content")
+                return _error("untrusted_source", "This turn read outside content (web, browser, or a file or channel), so About me cannot be changed now. The owner can ask again in a new message."), None
             if _about_edits.get(context.task_id or "", 0) >= MAX_ABOUT_ME_EDITS_PER_TASK:
                 _audit("about_me_update", "write", "blocked", "per-task edit limit")
                 return _error("limit_reached", f"At most {MAX_ABOUT_ME_EDITS_PER_TASK} About me edits per task."), None
@@ -213,6 +230,9 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 _audit("memory_save", "write", "blocked", "per-task save limit")
                 return _error("limit_reached", f"At most {MAX_SAVES_PER_TASK} memories per task."), None
             content = redact_secrets(str(args.get("content") or ""))
+            taint = run_context.tainted_by()
+            if taint:  # 35.9 B1: sama seperti ekstraksi otomatis, menunggu persetujuan pemilik
+                return _hold_memory(content, args, context, taint), None
             memory = agent_memory.add(
                 content,
                 str(args.get("kind") or "fact"),

@@ -706,7 +706,7 @@ class SubagentTests(test_subagents.DbCase):
 
     def test_what_the_child_reads_taints_the_parent(self):
         _, parent = self.delegate({work_mode.TURN_MODE_KEY: "full_access"}, lambda: untrusted.mark({}, "web:example.com"))
-        self.assertEqual(parent[run_context.TAINT_KEY], "ext:subagent")
+        self.assertEqual(parent[run_context.TAINT_KEY], "web:example.com")  # 35.9 B2: tanda kuat naik apa adanya
 
     def test_a_child_of_a_scheduled_turn_follows_a_lowered_conversation(self):
         def inside():

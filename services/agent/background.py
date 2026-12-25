@@ -269,7 +269,8 @@ def start_delegate(
                 _finish(row["id"], "cancelled")
                 return
             text = _format_results(row["title"], outcomes)
-            conversation_id = _write_conversation(row, text)
+            tainted = run_context.strong_taint(context.outcome.get(run_context.TAINT_KEY)) is not None  # 35.9 B2
+            conversation_id = _write_conversation(row, text, tainted)
             waiting = ("needs_approval", "needs_connection")  # keduanya menunggu pemilik
             any_waiting = any(outcome.get("status") in waiting for _i, outcome in outcomes)
             all_failed = all(outcome.get("status") not in ("completed", *waiting) for _i, outcome in outcomes)
@@ -286,13 +287,14 @@ def start_delegate(
     return get(row["id"])  # type: ignore[return-value]
 
 
-def _write_conversation(row: dict[str, Any], text: str) -> str:
+def _write_conversation(row: dict[str, Any], text: str, tainted: bool = False) -> str:
+    import side_proposals
     from conversations import insert_message, set_conversation_title
     from store import chat_data
 
     conversation = chat_data.create_conversation(**dict(zip(("team_id", "bot_id"), _source_scope(row.get("source_conversation_id")))))
     set_conversation_title(conversation["id"], f"Background: {row['title']}"[:200])
-    insert_message(conversation["id"], "assistant", text, model="subagents", route="background")
+    insert_message(conversation["id"], "assistant", text, model="subagents", route=side_proposals.UNTRUSTED_ROUTE if tainted else "background")
     return conversation["id"]
 
 

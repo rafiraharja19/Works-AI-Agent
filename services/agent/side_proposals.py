@@ -310,6 +310,9 @@ def recover_queue() -> int:
 
 # --- riwayat agent main (D-12) -----------------------------------------------------------------------------------------
 
+UNTRUSTED_ROUTE = "background_untrusted"  # hasil delegate latar yang membaca isi luar (35.9 B2)
+
+
 def history_turn(row: dict) -> dict:
     """Baris `messages` -> giliran riwayat. Kartu side dirender dari `side_card` dan ditandai agar digabung dengan giliran user berikutnya."""
     turn = {"role": row.get("role"), "text": row.get("content") or "", "created_at": row.get("created_at"), "id": row.get("id")}
@@ -321,11 +324,14 @@ def history_turn(row: dict) -> dict:
             card = None
     if isinstance(card, dict) and row.get("role") == "user":
         turn.update(text=card_history_text(card), side_card=True, untrusted=bool((card.get("origin") or {}).get("untrusted")))
+    if row.get("route") == UNTRUSTED_ROUTE:
+        # shortcut: tanda hilang bila pesan keluar dari jendela riwayat; pindah ke kolom percakapan bila itu jadi masalah
+        turn["untrusted"] = True
     return turn
 
 
 def taint_from_history(history: list) -> None:
-    """Kartu bersumber web masuk riwayat: tandai giliran tercemar supaya memori otomatis lewat gerbang `learning.untrusted_source`."""
+    """Kartu atau hasil latar bersumber web masuk riwayat: tandai giliran tercemar supaya memori otomatis lewat gerbang `learning.untrusted_source`."""
     import untrusted
 
     if any(isinstance(turn, dict) and turn.get("untrusted") for turn in history or []):

@@ -111,6 +111,14 @@ def mark_tainted(source: str) -> None:
         context.outcome[TAINT_KEY] = str(source)[:80]
 
 
+def merge_taint(outcome: dict, source: str) -> None:
+    """35.9 B2: gabungkan tanda subagen ke ``outcome`` induk. Tanda kuat tidak pernah tertimpa yang lebih lemah."""
+    if not strong_taint(source):
+        outcome.setdefault(TAINT_KEY, source)  # setdefault: aman dipanggil beberapa anak paralel
+    elif not strong_taint(outcome.get(TAINT_KEY)):
+        outcome[TAINT_KEY] = source
+
+
 def mark_external(source: str) -> None:
     """Giliran membaca isi dari luar (ADR 31d keputusan 2): hanya gerbang Full access yang melihatnya; Manual/Plan/Auto tidak berubah."""
     mark_tainted(EXTERNAL_TAINT + str(source))

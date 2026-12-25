@@ -707,7 +707,8 @@ def run_subagent(
         finally:
             run_context._current.reset(token)
             if context.outcome.get(run_context.TAINT_KEY) and parent.task_id:  # hasil anak kembali ke induk: taint ikut naik (lemah)
-                parent.outcome.setdefault(run_context.TAINT_KEY, run_context.EXTERNAL_TAINT + "subagent")
+                strong = run_context.strong_taint(context.outcome.get(run_context.TAINT_KEY))  # 35.9 B2: tanda kuat naik apa adanya
+                run_context.merge_taint(parent.outcome, strong or run_context.EXTERNAL_TAINT + "subagent")
             close = getattr(stream, "close", None)
             if close is not None:
                 close()

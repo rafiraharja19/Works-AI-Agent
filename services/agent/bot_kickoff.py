@@ -198,7 +198,7 @@ def _clean_folder(raw: str) -> str:
 
 def _validate(team_id: str, changes: dict[str, Any]) -> dict[str, Any]:
     """Skema ketat + batas pemasangan, Team, dan folder. Dipakai saat mengusulkan dan lagi saat menyetujui."""
-    from bot_team_drafter import has_secret, installed_capabilities
+    from bot_team_drafter import has_hidden, has_secret, installed_capabilities
     from routers.bots import _validate_monotonic_narrowing
 
     unknown = set(changes) - {"soul", *BOT_COLUMNS}
@@ -209,10 +209,14 @@ def _validate(team_id: str, changes: dict[str, Any]) -> dict[str, Any]:
         if key in LIST_FIELDS:
             if not isinstance(value, list) or len(value) > MAX_ITEMS or not all(isinstance(item, str) and 0 < len(item) <= MAX_ITEM_CHARS for item in value):
                 raise ProposalError("invalid_arguments", f"'{key}' must be a list of at most {MAX_ITEMS} names.")
+            if any(has_hidden(item) for item in value):
+                raise ProposalError("invalid_arguments", f"'{key}' contains hidden or control characters.")
             clean[key] = sorted({_clean_folder(item) if key == "folders" else item for item in value})
             continue
         if not isinstance(value, str) or "\x00" in value or len(value) > TEXT_LIMITS.get(key, 20):
             raise ProposalError("invalid_arguments", f"'{key}' is not text or is too long.")
+        if has_hidden(value.strip(), long=key in ("soul", "description")):
+            raise ProposalError("invalid_arguments", f"'{key}' contains hidden or control characters.")
         if has_secret(value):
             raise ProposalError("secret_not_allowed", "Remove the password, key, or token from the suggestion.")
         clean[key] = value.strip()
@@ -261,8 +265,10 @@ def propose(bot_id: str, conversation_id: str, args: dict[str, Any]) -> dict[str
         reason = args.pop("reason", "")
         if not isinstance(reason, str) or len(reason) > TEXT_LIMITS["reason"]:
             raise ProposalError("invalid_arguments", "'reason' is not text or is too long.")
-        from bot_team_drafter import has_secret
+        from bot_team_drafter import has_hidden, has_secret
 
+        if has_hidden(reason.strip(), long=True):
+            raise ProposalError("invalid_arguments", "'reason' contains hidden or control characters.")
         if has_secret(reason):
             raise ProposalError("secret_not_allowed", "Remove the password, key, or token from the suggestion.")
         clean = _validate(bot["team_id"], args)
@@ -282,7 +288,7 @@ def propose(bot_id: str, conversation_id: str, args: dict[str, Any]) -> dict[str
 
 def _new_bot_fields(args: dict[str, Any]) -> dict[str, str]:
     """Hanya identitas dan instruksi. Izin, folder, alat, mesin, dan Team tidak bisa diminta: Bot baru mewarisi Team."""
-    from bot_team_drafter import has_secret
+    from bot_team_drafter import has_hidden, has_secret
 
     if set(args) - set(NEW_BOT_LIMITS):
         raise ProposalError("invalid_arguments", "Only name, description, role_tag, and soul can be suggested.")
@@ -292,8 +298,7 @@ def _new_bot_fields(args: dict[str, Any]) -> dict[str, str]:
         if not isinstance(value, str) or len(value) > limit:
             raise ProposalError("invalid_arguments", f"'{key}' is not text or is too long.")
         value = value.strip()
-        # karakter tak terlihat (bidi, zero-width, tag Unicode) membuat kartu berbeda dari yang disimpan
-        if any(unicodedata.category(char) in ("Cc", "Cf", "Co", "Cs") and not (key == "soul" and char in "\n\r\t") for char in value):
+        if has_hidden(value, long=key in ("soul", "description")):
             raise ProposalError("invalid_arguments", f"'{key}' contains hidden or control characters.")
         if has_secret(value):
             raise ProposalError("secret_not_allowed", "Remove the password, key, or token from the suggestion.")

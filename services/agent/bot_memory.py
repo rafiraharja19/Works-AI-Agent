@@ -47,7 +47,8 @@ class BotPromptContext:
 
 def escape_attr(value: Any, limit: int = 80) -> str:
     """Sanitasi nilai atribut XML agar tidak bisa menyuntikkan rahasia, baris baru, atau keluar dari tanda kutip."""
-    text = redact_secrets(str(value or ""))
+    text = "".join(char for char in str(value or "") if unicodedata.category(char) != "Cf")  # 35.9 B3
+    text = redact_secrets(text)
     text = _CONTROL_CHARS_RE.sub(" ", text)
     text = " ".join(text.split())
     if len(text) > limit:
