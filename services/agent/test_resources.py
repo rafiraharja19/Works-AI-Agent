@@ -1,0 +1,242 @@
+"""36.10a: pembaca proses (``process_table``), penempelan ke Works (``resource_usage``), dan ``GET /api/resources``.
+
+Tabel proses di sini palsu; satu tes membaca tabel nyata (hanya Windows). Tidak ada proses yang dihentikan atau dijalankan."""
+
+import logging
+import os
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+_ENV = {"GEMINI_API_KEY": "offline-dummy-key", "WORKS_DISABLE_LOCAL_ACCESS": "1", "WORKS_API_TOKEN": ""}
+
+with mock.patch.dict(os.environ, _ENV), mock.patch("dotenv.load_dotenv", return_value=False), mock.patch("google.genai.Client", return_value=mock.Mock()):
+    import browser_tab
+    import main
+    import process_table
+    import remote_access
+    import resource_usage
+    from store import bot_teams, chat_data, db
+
+MB = 1024 * 1024
+GB = 1024 * MB
+BASE = 0x10000
+
+
+def proc(pid, ppid, name="node.exe", created=1000.0, cpu=0.0, ws=10 * MB, private=20 * MB, session=1):
+    return process_table.Proc(pid, ppid, name, created, cpu, ws, private, session)
+
+
+def raw_entry(pid, ppid, name, *, last=False, created=1000.0, user=2.0, kernel=1.0, ws=5 * MB, private=7 * MB, session=1, offset=0):
+    """Satu SYSTEM_PROCESS_INFORMATION x64 tanpa thread; nama ditaruh di belakang kepala seperti aslinya."""
+    text = name.encode("utf-16-le")
+    size = process_table.HEADER_BYTES + (len(text) + 7) // 8 * 8
+    data = bytearray(size)
+    struct.pack_into("<II", data, 0x00, 0 if last else size, 3)
+    struct.pack_into("<q", data, 0x08, ws)
+    struct.pack_into("<qqq", data, 0x20, int((created + 11644473600) * 1e7), int(user * 1e7), int(kernel * 1e7))
+    struct.pack_into("<HH4xQ", data, 0x38, len(text), len(text), BASE + offset + process_table.HEADER_BYTES if text else 0)
+    struct.pack_into("<QQ", data, 0x50, pid, ppid)
+    struct.pack_into("<I", data, 0x64, session)
+    struct.pack_into("<Q", data, 0xC8, private)
+    data[process_table.HEADER_BYTES : process_table.HEADER_BYTES + len(text)] = text
+    return bytes(data)
+
+
+def raw_table(*specs):
+    data = b""
+    for index, (pid, ppid, name) in enumerate(specs):
+        data += raw_entry(pid, ppid, name, last=index == len(specs) - 1, offset=len(data))
+    return data
+
+
+class ParseTests(unittest.TestCase):
+    def test_fields_come_from_the_documented_offsets_and_idle_is_dropped(self):
+        rows = process_table.parse(raw_table((0, 0, ""), (44, 4, "node.exe")), BASE)
+        self.assertEqual(rows, [process_table.Proc(44, 4, "node.exe", 1000.0, 3.0, 5 * MB, 7 * MB, 1)])
+
+    def test_bad_layout_fails_instead_of_returning_numbers(self):
+        good = raw_table((44, 4, "node.exe"), (48, 44, "cmd.exe"))
+        short_next = bytearray(good)
+        struct.pack_into("<I", short_next, 0, 8)
+        long_next = bytearray(good)
+        struct.pack_into("<I", long_next, 0, 1 << 20)
+        outside_name = bytearray(good)
+        struct.pack_into("<Q", outside_name, 0x40, BASE + (1 << 30))
+        for data in (good[:-40], bytes(short_next), bytes(long_next), bytes(outside_name), b""):
+            with self.assertRaises(process_table.LayoutError):
+                process_table.parse(data, BASE)
+
+    def test_self_check_rejects_numbers_that_do_not_match_this_process(self):
+        rows = [proc(100, 50, "python.exe", created=500.0)]
+        good = {"pid": 100, "ppid": 50, "created": 500.0, "name": "Python.exe", "total_memory": 8 * GB}
+        process_table.check(rows, **good)
+        for change in ({"pid": 101}, {"ppid": 51}, {"created": 900.0}, {"name": "other.exe"}, {"total_memory": MB}):
+            with self.assertRaises(process_table.LayoutError):
+                process_table.check(rows, **{**good, **change})
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows only")
+    def test_real_table_contains_this_process(self):
+        rows = {row.pid: row for row in process_table.read()}
+        own = rows[os.getpid()]
+        self.assertEqual(own.ppid, os.getppid())
+        self.assertGreater(own.private_ws, MB)
+        self.assertGreater(len(rows), 10)
+
+
+class AttributeTests(unittest.TestCase):
+    def test_child_goes_to_the_nearest_root(self):
+        rows = [proc(10, 1, created=1), proc(11, 10, created=2), proc(12, 11, created=3), proc(13, 12, created=4), proc(99, 1)]
+        roots = [resource_usage.Root(10, "works", "window", "Works window"), resource_usage.Root(12, "agents", "process:bg_1", "tests")]
+        claims = resource_usage.attribute(rows, roots)
+        self.assertEqual({pid: root.key for pid, root in claims.items()}, {10: "window", 11: "window", 12: "process:bg_1", 13: "process:bg_1"})
+
+    def test_reused_root_pid_is_not_claimed(self):
+        rows = [proc(10, 1, created=5000.0), proc(11, 10, created=5001.0)]
+        stale = resource_usage.Root(10, "terms", "terminal:a", "pwsh", before=1002.0)
+        self.assertEqual(resource_usage.attribute(rows, [stale]), {})
+
+    def test_reused_parent_pid_does_not_adopt_older_processes(self):
+        # Induk asli proses 11 sudah mati; PID 10 kini milik proses Works yang lebih muda.
+        rows = [proc(10, 1, created=2000.0), proc(11, 10, created=1000.0)]
+        claims = resource_usage.attribute(rows, [resource_usage.Root(10, "works", "service", "Background service")])
+        self.assertEqual(list(claims), [10])
+
+    def test_root_that_vanished_and_parent_cycles_are_harmless(self):
+        rows = [proc(10, 11), proc(11, 10)]
+        self.assertEqual(resource_usage.attribute(rows, [resource_usage.Root(77, "works", "window", "Works window")]), {})
+
+
+class CpuTests(unittest.TestCase):
+    def test_first_read_has_no_cpu_then_delta_over_all_cores(self):
+        sampler = resource_usage.CpuSampler()
+        self.assertIsNone(sampler.percent([proc(10, 1, cpu=10.0), proc(11, 1, cpu=1.0)], 100.0, 4))
+        # 11 hilang di antara dua pembacaan, 12 baru lahir, dan PID 10 tetap.
+        second = sampler.percent([proc(10, 1, cpu=14.0), proc(12, 1, created=2000.0, cpu=2.0)], 102.0, 4)
+        self.assertEqual(second, {10: 50.0, 12: 25.0})
+
+    def test_reused_pid_does_not_inherit_the_old_cpu_time(self):
+        sampler = resource_usage.CpuSampler()
+        sampler.percent([proc(10, 1, created=1.0, cpu=100.0)], 100.0, 4)
+        self.assertEqual(sampler.percent([proc(10, 1, created=9.0, cpu=4.0)], 102.0, 4), {10: 50.0})
+
+    def test_old_sample_is_discarded_and_close_reads_keep_the_older_one(self):
+        sampler = resource_usage.CpuSampler()
+        sampler.percent([proc(10, 1, cpu=0.0)], 100.0, 1)
+        self.assertIsNone(sampler.percent([proc(10, 1, cpu=1.0)], 200.0, 1))  # panel sempat ditutup
+        sampler.percent([proc(10, 1, cpu=1.5)], 200.5, 1)  # jarak terlalu dekat: acuan tetap t=200
+        self.assertEqual(sampler.percent([proc(10, 1, cpu=2.0)], 202.0, 1), {10: 50.0})
+
+
+class EndpointTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = mock.patch.dict(os.environ, {**_ENV, "WORKS_DATA_DIR": tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+        db.reset(str(Path(tmp.name) / "works.db"))
+        self.addCleanup(db.close)
+        resource_usage.reset()
+        team = bot_teams.create_team("ops", "Operations")
+        self.chat = chat_data.create_conversation()["id"]
+        db.execute("UPDATE conversations SET title = ?, team_id = ? WHERE id = ?", ("Weekly report", team["id"], self.chat))
+        me, electron = os.getpid(), 5_000_001
+        self.table = [
+            proc(electron, 1, "Works.exe", created=900, ws=100 * MB),
+            proc(me, electron, "python.exe", created=950, ws=200 * MB),
+            proc(5_000_002, electron, "Works.exe", created=960, ws=50 * MB),  # tab browser dalam Works
+            proc(5_000_003, electron, "powershell.exe", created=970, ws=30 * MB),
+            proc(5_000_004, 5_000_003, "node.exe", created=980, ws=20 * MB),
+            proc(5_000_005, me, "claude.exe", created=985, ws=300 * MB),
+            proc(5_000_006, 1, "ollama.exe", created=100, ws=40 * MB),
+            proc(5_000_007, 4, "svchost.exe", created=100, ws=60 * MB, session=0),
+            proc(5_000_008, 1, "secretapp.exe", created=100, ws=70 * MB),
+        ]
+        self.desktop = {
+            "windows": [{"pid": electron, "startedAt": 900_000}, {"pid": 5_000_002, "startedAt": 960_000}],
+            "tabs": [{"id": "tab-1", "pid": 5_000_002}],
+            "terminals": [{"id": "pty-1", "pid": 5_000_003, "startedAt": 970_000}],
+        }
+        sessions = [("conversation", self.chat, 5_000_005)]
+        for target, value in (
+            ("process_table.read", lambda: list(self.table)),
+            ("process_table.memory_status", lambda: (8 * GB, 3 * GB)),
+            ("_cli_processes", lambda: [(chat, pid) for _, chat, pid in sessions]),
+        ):
+            patcher = mock.patch(f"resource_usage.{target}", value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        rpc = mock.patch.object(browser_tab, "rpc", side_effect=lambda method, params=None, timeout=0: self.desktop)
+        self.rpc = rpc.start()
+        self.addCleanup(rpc.stop)
+        self.client = TestClient(main.app)
+
+    def rows(self, view="works"):
+        response = self.client.get("/api/resources", params={"view": view})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_works_view_groups_rows_with_team_and_chat_and_no_pids(self):
+        body = self.rows()
+        rows = {(row["group"], row["kind"]): row for row in body["rows"]}
+        self.assertEqual(set(rows), {("works", "window"), ("works", "service"), ("browser", "tab"), ("terms", "terminal"), ("agents", "session"), ("models", "model")})
+        self.assertEqual((rows["terms", "terminal"]["processes"], rows["terms", "terminal"]["memory"], rows["terms", "terminal"]["target"]), (2, 50 * MB, "pty-1"))
+        self.assertEqual(rows["browser", "tab"]["target"], "tab-1")
+        session = rows["agents", "session"]
+        self.assertEqual((session["chat"], session["team"]["name"], session["memory"]), ({"id": self.chat, "title": "Weekly report"}, "Operations", 300 * MB))
+        self.assertEqual((body["view"], body["desktop"], body["cpu"], body["total_memory"]), ("works", True, None, 8 * GB))
+        self.assertEqual(body["memory"], sum(row["memory"] for row in body["rows"]))
+        self.assertNotIn("secretapp", str(body))
+        for pid in (row.pid for row in self.table):
+            self.assertNotIn(str(pid), str(body))
+        self.assertEqual([row["id"] for row in body["rows"]], [row["id"] for row in self.rows()["rows"]])
+
+    def test_pc_view_splits_memory_and_keeps_names_out_of_logs(self):
+        records = []
+        handler = logging.Handler()
+        handler.emit = lambda record: records.append(record.getMessage())
+        root = logging.getLogger()
+        root.addHandler(handler)
+        self.addCleanup(root.removeHandler, handler)
+        level = root.level
+        root.setLevel(logging.DEBUG)
+        self.addCleanup(root.setLevel, level)
+
+        body = self.rows("pc")
+        rows = {row["name"]: row for row in body["rows"]}
+        works = 700 * MB  # semua yang dijalankan Works; Ollama bukan miliknya
+        self.assertEqual(set(rows), {"Works", "ollama", "Windows services", "secretapp", "Other Windows memory"})
+        self.assertEqual((rows["Works"]["memory"], rows["Works"]["processes"], rows["Works"]["section"]), (works, 6, "works"))
+        self.assertEqual((rows["Windows services"]["section"], rows["secretapp"]["section"]), ("windows", "apps"))
+        self.assertEqual((body["total"], body["used"], body["available"], body["percent"]), (8 * GB, 5 * GB, 3 * GB, 62.5))
+        self.assertEqual((body["works"], body["other_apps"]), (works, 110 * MB))
+        self.assertEqual(body["windows"], 5 * GB - works - 110 * MB)
+        self.assertEqual(rows["Other Windows memory"]["memory"], 5 * GB - 870 * MB)
+        self.assertFalse([line for line in records if "secretapp" in line])
+
+    def test_without_desktop_the_parent_process_still_counts_as_works(self):
+        self.rpc.side_effect = browser_tab.TabError("The Works agent tab did not respond.")
+        with mock.patch.dict(os.environ, {"WORKS_PARENT_PID": "5000001"}):
+            body = self.rows()
+        self.assertFalse(body["desktop"])
+        rows = {row["kind"]: row for row in body["rows"]}
+        self.assertEqual(rows["window"]["processes"], 4)  # electron, tab, terminal, dan anaknya
+
+    def test_read_failure_is_a_clear_error(self):
+        with mock.patch("resource_usage.process_table.read", side_effect=process_table.LayoutError("own process is missing")):
+            response = self.client.get("/api/resources")
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (503, "process_list_unavailable"))
+
+    def test_unknown_view_is_refused_and_remote_devices_cannot_read(self):
+        self.assertEqual(self.client.get("/api/resources", params={"view": "all"}).status_code, 422)
+        self.assertFalse(remote_access.is_allowed("GET", "/api/resources"))
+
+
+if __name__ == "__main__":
+    unittest.main()

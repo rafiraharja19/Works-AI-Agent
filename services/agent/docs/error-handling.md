@@ -365,3 +365,7 @@ Phase 303 (Side Chat): `400 side_chat_unsupported` menolak `side_chat_of` bersam
 - **502**: `stt_provider_rejected` (kunci ditolak atau semua kunci pool nonaktif), `stt_provider_denied` (wilayah/izin proyek ditolak), `stt_model_unavailable` (model tidak tersedia), `stt_provider_error` (galat penyedia lain — tidak pernah 500).
 - **504 `stt_timeout`**: batas waktu permintaan penyedia terlampaui.
 Audio, nama berkas, transkrip, kunci API, dan isi teks galat mentah tidak pernah ditulis ke disk, DB, log, atau respons galat.
+
+# Fase 36.10a: resource manager (`GET /api/resources`)
+
+`503 process_list_unavailable`: daftar proses Windows tidak bisa dibaca, atau hasilnya tidak lolos pemeriksaan letak kolom (bukan Windows 64-bit, buffer di luar batas, data proses sendiri tidak cocok). Endpoint gagal dengan jelas, tidak mengembalikan angka yang salah.

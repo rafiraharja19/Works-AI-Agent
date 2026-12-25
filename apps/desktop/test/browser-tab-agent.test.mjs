@@ -61,7 +61,7 @@ class FakeWc extends EventEmitter {
 
 const images = [];
 const fakeImage = () => ({ getSize: () => ({ width: 100, height: 50 }), resize() { return this; }, toPNG: () => Buffer.from("png") });
-async function setup({ blocked = new Set([4000]) } = {}) {
+async function setup({ blocked = new Set([4000]), processes } = {}) {
   const wcs = new Map([["tab1", new FakeWc()]]);
   const listeners = new Set();
   const tabs = {
@@ -69,7 +69,7 @@ async function setup({ blocked = new Set([4000]) } = {}) {
     onTabClosed: (l) => (listeners.add(l), () => listeners.delete(l)),
   };
   const logs = [];
-  const agent = createBrowserTabAgent({ tabs, session: SESSION, nativeImage: { createFromBuffer: (buf) => images.pop?.() ?? fakeImage(buf.length) }, blockedPorts: () => blocked, log: (l) => logs.push(l) });
+  const agent = createBrowserTabAgent({ tabs, session: SESSION, nativeImage: { createFromBuffer: (buf) => images.pop?.() ?? fakeImage(buf.length) }, blockedPorts: () => blocked, log: (l) => logs.push(l), processes });
   await agent.ensure();
   const { port, token } = agent.connection();
   const call = async (method, params, { headers = {}, useToken = true, host } = {}) => {
@@ -251,4 +251,16 @@ test("summarizeAxTree: ref hanya untuk elemen interaktif, node diabaikan dilewat
   assert.equal(text, 'heading "Judul"\n@e1 link "A b"');
   assert.deepEqual([...refs], [["@e1", 2]]);
   assert.equal(summarizeAxTree(Array(10).fill(nodes[2]), { maxNodes: 3 }).truncated, true);
+});
+
+test("36.10a: processes memberi PID dari hook proses main, tanpa dicatat di log", async () => {
+  const data = { windows: [{ pid: 1, startedAt: 2 }], tabs: [], terminals: [] };
+  const { agent, call, logs } = await setup({ processes: () => data });
+  try {
+    assert.deepEqual(await call("processes"), { result: data });
+    assert.deepEqual(await call("processes", {}, { useToken: false }), { status: 403 });
+    assert.deepEqual(logs.filter((line) => line.includes("processes")), []);
+  } finally {
+    agent.dispose();
+  }
 });
