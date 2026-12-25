@@ -213,7 +213,7 @@ function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
         propose_bot · {proposal.ordinal} of {proposal.daily_limit} suggestions today
       </p>
       <div className="mt-2 flex gap-2.5 border-t-[0.5px] border-border pt-2">
-        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-semibold text-foreground">
+        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-caption font-semibold text-foreground">
           {getTeamInitials(proposal.name)}
         </span>
         <div className="min-w-0 space-y-1">
@@ -241,14 +241,7 @@ function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
       </p>
       {error && pending ? <p role="alert" className="mt-2 text-footnote text-destructive-text">{error}</p> : null}
       {pending ? (
-        <div className="mt-2 flex justify-end gap-2">
-          <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
-            Not now
-          </Button>
-          <Button size={28} variant="primary" disabled={busy} onClick={() => void decide("approve")}>
-            Create bot
-          </Button>
-        </div>
+        <DecisionButtons className="mt-2" decline="Not now" approve="Create bot" busy={busy} decide={decide} />
       ) : (
         <p role="status" className="mt-2 text-footnote font-medium text-muted-foreground">
           {proposal.status === "approved"
@@ -259,6 +252,19 @@ function NewBotCard({ proposal }: { proposal: NewBotProposal }) {
         </p>
       )}
     </section>
+  );
+}
+
+function DecisionButtons({ decline, approve, busy, decide, className = "" }: { decline: string; approve: string; busy: boolean; decide: ReturnType<typeof useDecision>["decide"]; className?: string }) {
+  return (
+    <div className={`flex justify-end gap-2 ${className}`}>
+      <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
+        {decline}
+      </Button>
+      <Button size={28} variant="primary" disabled={busy} onClick={() => void decide("approve")}>
+        {approve}
+      </Button>
+    </div>
   );
 }
 
@@ -285,14 +291,7 @@ function ConfigCard({ proposal }: { proposal: ConfigProposal }) {
       </div>
       {error && proposal.status === "pending" ? <p role="alert" className="mb-2 text-footnote text-destructive-text">{error}</p> : null}
       {proposal.status === "pending" ? (
-        <div className="flex justify-end gap-2">
-          <Button size={28} variant="secondary" disabled={busy} onClick={() => void decide("decline")}>
-            Reject
-          </Button>
-          <Button size={28} variant="primary" disabled={busy} onClick={() => void decide("approve")}>
-            Approve
-          </Button>
-        </div>
+        <DecisionButtons decline="Reject" approve="Approve" busy={busy} decide={decide} />
       ) : (
         <p role="status" className="text-footnote font-medium text-muted-foreground">{STATUS_TEXT[proposal.status]}</p>
       )}

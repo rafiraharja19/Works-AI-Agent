@@ -65,8 +65,8 @@
     "the shown bot exists": {
       "ok": true,
       "detail": {
-        "id": "9b30e9cf-4482-48ca-b952-ba8402619c11",
-        "team_id": "6dc421c8-8b43-42ae-a88f-051633a0686f",
+        "id": "9dc33e46-7299-49f9-b5a2-43f5f6d464f4",
+        "team_id": "7433b1f5-fccb-4d0b-97f8-5afd82241070",
         "slug": "fact-checker",
         "name": "Fact Checker",
         "role_tag": "fact checking",
@@ -120,11 +120,11 @@
           "last_version": null
         },
         "stale_after_hours": 72,
-        "created_at": "2026-12-25T09:02:29.694353+00:00",
-        "updated_at": "2026-12-25T09:02:29.694353+00:00",
+        "created_at": "2026-12-25T09:25:12.564154+00:00",
+        "updated_at": "2026-12-25T09:25:12.564154+00:00",
         "policy": {
-          "team_id": "6dc421c8-8b43-42ae-a88f-051633a0686f",
-          "bot_id": "9b30e9cf-4482-48ca-b952-ba8402619c11",
+          "team_id": "7433b1f5-fccb-4d0b-97f8-5afd82241070",
+          "bot_id": "9dc33e46-7299-49f9-b5a2-43f5f6d464f4",
           "channel": "desktop",
           "is_boss": false,
           "inherit_global": false,
@@ -141,7 +141,7 @@
           "allowed_mcp": [],
           "allowed_folders": [
             {
-              "path": "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-4zfpvf",
+              "path": "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-so7uj6",
               "access": "readwrite"
             }
           ],
@@ -178,11 +178,11 @@
             },
             "allowed_folders": {
               "value": [
-                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-4zfpvf"
+                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-so7uj6"
               ],
               "source": "inherited",
               "team_value": [
-                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-4zfpvf"
+                "c:\\users\\user\\appdata\\local\\temp\\works-35-8c-work-so7uj6"
               ],
               "bot_override": null,
               "clamped": false,
