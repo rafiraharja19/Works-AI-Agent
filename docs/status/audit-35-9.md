@@ -14,6 +14,22 @@ Cara mengulang: tes sementara (tidak di-commit) dijalankan dari `services/agent`
 - Hasil: `job=plan bot_policy=auto get=auto live=plan plan_block=None auto_allows=(True, 'risk low')`; sama untuk `job=manual` (`live=manual`, `get=auto`). Penilai risiko smart-approval di-mock "low".
 - Perbaikan terkecil: di `_resolve`, bila kebijakan aktif dan `current.work_mode` sah, kembalikan yang paling sempit dari keduanya menurut `bot_policy.WORK_MODE_ORDER`. Satu tes per mode job.
 
+### C3 (SEDANG, terbukti): menurunkan mode Team/Bot tidak berlaku pada giliran Bot yang berjalan
+- Lokasi: `services/agent/work_mode.py:86-88` (memakai potret `RunContext.bot_policy`); `get` baru membaca ulang bila potretnya `full_access` (`work_mode.py:31-34`).
+- Akibat: pemilik mengubah Team dari `auto` ke `manual` atau `plan` di tengah giliran, tetapi `write_file` dan alat Auto lain tetap jalan tanpa kartu sampai giliran selesai. Bertentangan dengan `docs/security-model.md:226` ("menurunkan berlaku pada aksi berikutnya"; kalimat itu ada di bagian Full access, dan untuk Full access memang berlaku).
+- Cara mengulang: bangun konteks giliran desktop Bot (Team `auto`), lalu `bot_teams.update_team(team, default_work_mode="manual")`, lalu panggil `work_mode.get` dan `auto_mode.allows("write_file", ...)`.
+- Hasil: `C3 team now manual turn get= auto live= manual auto_allows= (True, 'risk low')`; dengan `plan`: `get= auto plan_block= None`.
+- Perbaikan terkecil: satu perubahan bersama C1, yaitu `_resolve` mengembalikan yang paling sempit dari potret dan `live_mode(current)` untuk giliran Bot (menaikkan tetap baru berlaku giliran berikutnya).
+- Terkait, dibaca dari kode, tidak dites: daftar alat, skill, dan MCP juga potret per giliran, jadi alat yang dicabut masih bisa dipakai sampai giliran selesai. Rancangan tidak menyebutnya.
+
+### C4 (SEDANG, terbukti): `coding_agent` status/diff/stop tidak dibatasi Team, percakapan, maupun folder
+- Lokasi: `services/agent/tools_coding_agent.py:291-316` (`_run`, `_status`, `_diff`) dan `:318-327` (`_stop`).
+- Akibat: Bot Team A melihat 10 run terbaru dari semua percakapan, membaca patch (isi berkas) repo yang berada di luar folder Team A, dan dapat menghentikan run Team lain. Semuanya tanpa kartu.
+- Syarat: agen koding eksternal aktif dan `coding_agent` ada di alat Team dan Bot.
+- Cara mengulang: buat baris `agent_runs` atas percakapan Team Bravo, lalu dari giliran Bot Team Alpha panggil `dispatch_coding_agent_tool_call` dengan `{"action":"status"}` dan `{"action":"diff","run_id":...}` (`tools_coding_agent.available`, `external_agents.enabled`, dan `worktrees.diff` di-mock).
+- Hasil: `check_tool_dispatch` mengizinkan; status memuat `RAHASIA-BRAVO refactor`; diff memuat patch run itu. `stop` dibaca dari kode, tidak dites.
+- Perbaikan terkecil: pada giliran Bot, `_run` dan daftar hanya mengembalikan run yang `conversation_id`-nya milik Team (dan Bot) itu; selain itu `run_not_found`.
+
 ### C2 (SEDANG, terbukti): `schedule_manage` tidak dibatasi Team
 - Lokasi: `services/agent/tools_schedule.py:77-105` (`dispatch_schedule_tool_call`: `list_jobs` dan `get` tanpa saringan `team_id`/`bot_id`).
 - Akibat: Bot Team A membaca nama, instruksi (300 karakter), dan hasil run (300 karakter) jadwal Team B, Team `umum`, dan chat biasa, tanpa kartu. `pause`/`resume`/`run_now`/`delete` atas jadwal Team lain hanya tertahan kartu.
