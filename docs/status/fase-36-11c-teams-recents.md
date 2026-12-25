@@ -36,14 +36,14 @@ Empat snapshot `app-sidebar-*.html` hanya bertambah atribut `draggable` dan `dat
 |---|---|
 | Tes ditulis dulu | 18 gagal dari 68 sebelum kode ada |
 | Vitest terfokus sesudah kode | 116 lulus, 5 gagal (1 id Team di tes, 4 snapshot); sesudah diperbaiki `arrange` + DOM 14 lulus |
-| Vitest luas (`sidebar settings bots text-sweep design-tokens`) | belum dibaca |
-| Typecheck | belum dibaca |
+| Vitest luas (`sidebar settings bots text-sweep design-tokens`) | 863 lulus, 0 gagal |
+| Typecheck | exit 0 |
 | Lint | belum dijalankan |
 | Build, Electron, screenshot, 30 Team dan 200 chat | belum dijalankan |
 
 ## Sisa pekerjaan
 
-1. Baca atau ulangi Vitest luas dan typecheck, lalu lint.
+1. Jalankan `npm run lint -w @works/ui`.
 2. `npm run build -w @works/ui`.
 3. Skrip `apps/desktop/test/36-11c-teams-recents-interaksi.mjs`, contoh dari `36-11b-settings-sidebar-interaksi.mjs`: terang dan gelap, 1280x800, 720x800, 720x600, tanpa gulir mendatar, klik kanan dan Shift+F10, seret asli, 30 Team dan 200 chat.
 4. Screenshot ke `docs/design/screenshots/36-11c-teams-recents/`.
