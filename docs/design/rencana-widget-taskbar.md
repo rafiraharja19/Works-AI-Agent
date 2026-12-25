@@ -1,6 +1,6 @@
 # Rencana: widget taskbar Works (36.14a–36.14f)
 
-Status: **draf, menunggu persetujuan pemilik**; belum ada kode. Mockup: [mockup-widget-taskbar.html](mockup-widget-taskbar.html).
+Status: **disetujui pemilik 2026-12-25**; belum ada kode. Mockup: [mockup-widget-taskbar.html](mockup-widget-taskbar.html).
 
 ## 1. Tujuan
 
@@ -75,7 +75,7 @@ Windows 11 tidak menyediakan cara resmi untuk menaruh isi sendiri di taskbar.
 
 ## 5. Settings › Widget
 
-| Kelompok | Isi | Bawaan usulan |
+| Kelompok | Isi | Bawaan |
 |---|---|---|
 | General | Show the widget; Place (Taskbar, Floating, Icon next to the clock); Side; Style | **Mati**; Taskbar, kiri, ikon dan teks |
 | Content | Tampilkan dan urutkan lima bagian dengan menyeret, tanpa tombol naik/turun (keputusan pemilik 2026-12-25); pegangan seret juga menerima tombol panah keyboard | Device tidak tampil |
