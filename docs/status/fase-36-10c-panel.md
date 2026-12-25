@@ -1,6 +1,6 @@
 # 36.10c: panel dan tombol resource manager (serah terima)
 
-Cabang `fase-36-10c-panel`, worktree `D:/Works-AI-Agent/fase-36-10b-stop`. PR belum dibuka. Sesi berhenti karena sudah dua kali compact.
+Cabang `fase-36-10c-panel`, worktree `D:/Works-AI-Agent/fase-36-10b-stop`. Sesi 2: kode dan uji layar selesai; menunggu `ci-ok` dan persetujuan screenshot pemilik.
 
 Acuan: `docs/design/rencana-resource-manager.md` (RM-1 sampai RM-11, baris 36.10c), `docs/design/mockup-resource-manager.html`, `docs/status/fase-36-10b-stop.md` (bentuk API).
 
@@ -27,14 +27,15 @@ Acuan: `docs/design/rencana-resource-manager.md` (RM-1 sampai RM-11, baris 36.10
 - Sesudah tombol dipasang: `app-sidebar-dom` 4 lulus sesudah snapshot diperbarui.
 - Sesudah merge: `npm run typecheck -w @works/ui` lulus. ESLint langsung (`node_modules/.bin/eslint src` dari `apps/ui`): 0 error, 95 warning. `rtk lint src` sempat melaporkan "2 errors"; angka itu tidak terulang pada ESLint langsung.
 
-## Sisa pekerjaan
+## Sesi 2 (selesai)
 
-1. Jalankan tes yang memakai `AppSidebar` sesudah merge (`ResourceButton` memakai `useQuery`, jadi sebagian mungkin butuh `QueryClientProvider`): `add-to-chat-sources`, `app-sidebar*`, `app-toolbar`, `bots/create-team-bot`, `bots/team-list`, `feature-boundary`, `settings/sidebar-section`, `side-chat-main-bridge`, `sidebar-recents`, `workspace/workspace-split-view`, `workspace/workspace-tab-bar`, `workspace/workspace-tab-context-menu`, `lib/app-shell`, `lib/workspace/team-layout`, `routes/settings-panes`, `routes/tabs-toolbar`.
-2. Jalankan ulang `text-sweep.test.ts` dan `design-tokens.test.ts`.
-3. Tambah baris cakupan logo di `docs/design/cakupan-logo-penyedia.md`.
-4. `rtk vite build`, lalu uji Electron terang dan gelap, 720 dan 1280 px, keyboard (sakelar dan Stop). Periksa khusus: dialog konfirmasi tampil di atas panel, dan fokus popover pada sidebar sempit (`useModalPanelFocus`). Stop hanya pada proses, tab, dan terminal buatan tes sendiri.
-5. Screenshot dengan data tiruan ke `docs/design/screenshots/fase-36-10c-panel/`.
-6. Buka PR ke `main`: checklist works-design §13, ringkasan berdampingan dengan mockup, Stop pada tab pemilik, ambang program kecil 100 MB. Kawal sampai `ci-ok` hijau. Jangan merge.
+- Tes terkait sidebar, `text-sweep`, `design-tokens`, `arbitrary-sizes`, panel: 405 tes, 2 gagal (bobot huruf, teks "Showing Works"); sesudah diperbaiki tiga berkas terdampak 190/190 lulus. Typecheck, ESLint (0 error, 95 warning), build lulus.
+- `node apps/desktop/test/36-10c-panel-interaksi.mjs`: 76 ok, 0 gagal. Stop nyata hanya pada terminal dan tab buatan tes; screenshot memakai data tiruan.
+- Temuan: di mesin yang sibuk, bacaan pertama `/api/resources` di renderer bisa makan sekitar 100 detik (panel menampilkan "Reading running processes…"). Header tiba di bawah 100 ms dan `/api/conversations`, `/api/bot-queue`, `/api/activity` juga tertunda 12 sampai 51 detik, sedangkan dari Node semuanya di bawah 50 ms. Akar masalahnya belum dicari; di luar cakupan 36.10c.
+
+## Sisa
+
+Kawal `ci-ok`, persetujuan screenshot pemilik, merge oleh koordinator.
 
 ## Catatan lingkungan
 
