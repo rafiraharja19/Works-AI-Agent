@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as officePreview from "@/lib/office-preview";
 import { ChatOfficePreview } from "./chat-office-preview";
 
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tampilan sederhana (cadangan) yang diuji.
+vi.mock("@silurus/ooxml/docx", () => ({ DocxScrollViewer: class { constructor() { throw new Error("no canvas"); } } }));
+vi.mock("@silurus/ooxml/pptx", () => ({ PptxPresentation: { load: () => Promise.reject(new Error("no canvas")) } }));
+vi.mock("@silurus/ooxml/xlsx", () => ({ XlsxSheetViewer: class { constructor() { throw new Error("no canvas"); } } }));
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

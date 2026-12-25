@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -85,12 +86,14 @@ try {
 
       // pane Usage: By model lalu By tool
       await go("#/settings?section=usage");
-      const radio = (name) => `[...document.querySelectorAll('[role="radio"]')].find((r) => r.textContent.trim() === ${JSON.stringify(name)})`;
-      check("segmen By model aktif bawaan, tabel model tampil", await ev(`${radio("By model")}?.getAttribute("aria-checked") === "true" && !!document.querySelector("table")`));
+      const groupBy = trigger("Group by");
+      check("By model aktif bawaan, tabel model tampil", await ev(`${valueOf("Group by")} === "By model" && !!document.querySelector("table")`));
       await ev(`document.querySelector("table")?.closest("section, div")?.scrollIntoView({ block: "center" })`);
       await sleep(300);
       await shot(`${tag}-1-by-model`);
-      await click(radio("By tool"));
+      await click(groupBy);
+      await sleep(250);
+      await click(option("By tool"));
       const tableOk = await waitFor(() => ev(`[...document.querySelectorAll("caption")].some((c) => c.textContent === "Usage by tool")`));
       check("segmen By tool: tabel tampil", !!tableOk);
       const text = await ev(`(document.querySelector("table:not([hidden]) tbody")?.innerText ?? "")`);

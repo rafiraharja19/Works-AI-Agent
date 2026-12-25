@@ -81,6 +81,9 @@ export interface RunPrepared {
 export type FileRefusal = "invalid_path" | "denied" | "forbidden" | "not_found" | "not_file" | "too_large" | "changed" | "unreadable" | "unavailable" | "limit" | "canceled" | "expands_too_much";
 export type FileMedia = "png" | "jpeg" | "gif" | "webp" | "avif" | "bmp" | "pdf" | "docx" | "xlsx" | "pptx";
 type FileAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileRefusal }>;
+/** Alasan tambahan dari simpan aman (34.19c). `changed` = berkas di disk sudah berubah sejak `edit`. */
+export type FileWriteRefusal = FileRefusal | "unsupported" | "mismatch" | "read_only" | "locked" | "disk_full" | "backup_failed" | "write_failed";
+type FileWriteAnswer<T> = Promise<({ ok: true } & T) | { ok: false; code: FileWriteRefusal }>;
 
 export interface DesktopFiles {
   /**
@@ -96,6 +99,18 @@ export interface DesktopFiles {
   /** Cabut izin berkas yang dipilih lewat dialog. Tidak pernah menambah izin. */
   revoke(path: string): Promise<void>;
   onChanged(listener: (id: number) => void): () => void;
+}
+
+/** Simpan aman (34.19c). Terpisah dari `DesktopFiles` (baca) supaya pemakai dan mock baca tidak ikut berubah. */
+export interface DesktopFileWrites {
+  /** Izin tulis untuk .docx/.xlsx/.csv (34.19c); di luar folder baca-tulis memunculkan dialog Windows. Semua penulisan memakai `id`, bukan jalur. */
+  edit(path: string, conversationId?: string | null): FileWriteAnswer<{ id: string; path: string; hash: string; data: Uint8Array<ArrayBuffer> }>;
+  /** `baseHash` = hash isi yang disunting; `overwrite` hanya setelah pengguna setuju menimpa perubahan di disk. */
+  save(id: string, data: Uint8Array, baseHash: string, options?: { overwrite?: boolean }): FileWriteAnswer<{ hash: string; unchanged?: boolean }>;
+  /** Tujuan dipilih pengguna di dialog simpan Windows. */
+  saveCopy(id: string, data: Uint8Array): FileWriteAnswer<{ path: string; hash: string }>;
+  versions(id: string): FileWriteAnswer<{ versions: { id: number; size: number; created_at: string }[] }>;
+  restore(id: string, versionId: number, baseHash: string): FileWriteAnswer<{ hash: string; unchanged?: boolean; data: Uint8Array<ArrayBuffer> }>;
 }
 
 export interface LocalAppsResult {
@@ -158,7 +173,7 @@ export type DesktopBridge = {
   /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
   openTerminal(path?: string): Promise<{ pid: number | null }>;
   /** Baca dan pantau berkas untuk tab pratinjau (34.18a); hanya jendela utama. Tidak ada di perangkat remote. */
-  files?: DesktopFiles;
+  files?: DesktopFiles & DesktopFileWrites;
   /** Buka aplikasi desktop LM Studio dari jalur yang dipin di proses utama (25.8, KL-4); tanpa argumen. */
   openLmStudio?(): Promise<{ ok: boolean; code?: "not_installed" | "open_failed" | "unsupported" }>;
   /** Tambah folder izin / folder kerja sesudah dialog Windows; proses utama yang memanggil backend (bukti tidak pernah ke renderer). */

@@ -1,6 +1,6 @@
 import { Row } from "@/components/kit";
-import { PaneBlock, PaneNote } from "@/components/settings/pane-form";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PANE_SELECT, PaneBlock, PaneNote } from "@/components/settings/pane-form";
+import { Select } from "@/components/ui/select";
 
 export type ProgressLevel = "off" | "summary" | "detail";
 
@@ -15,12 +15,12 @@ const PREVIEW: Record<Exclude<ProgressLevel, "off">, string> = {
   detail: "⏳ Working…\n✓ Read package.json (0.1s)\n✓ Search src (0.4s)\n… Run command npm test\n   ↳ ✓ 41 passed, running api tests",
 };
 
-/** Baris "Progress updates" (14c-7a/7b, KI-4) yang sama untuk kartu Telegram dan WhatsApp: kontrol segmented dan pratinjau gelembung. */
+/** Baris "Progress updates" (14c-7a/7b, KI-4) yang sama untuk kartu Telegram dan WhatsApp: menu pilihan dan pratinjau gelembung. */
 export function ProgressUpdatesRows({ value, busy, onChange, testId }: { value: ProgressLevel; busy: boolean; onChange: (value: ProgressLevel) => void; testId: string }) {
   return (
     <>
       <Row label="Progress updates" description="One message that updates while Works works. Removed when the answer arrives.">
-        <SegmentedControl label="Progress updates" variant="pane" value={value} options={OPTIONS} onChange={(next) => !busy && onChange(next)} />
+        <Select aria-label="Progress updates" className={PANE_SELECT} value={value} options={[...OPTIONS]} onValueChange={(next) => next !== value && !busy && onChange(next as ProgressLevel)} />
       </Row>
       {value === "off" ? (
         <PaneNote>No progress message. Works only sends the final answer.</PaneNote>

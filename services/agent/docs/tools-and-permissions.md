@@ -437,3 +437,7 @@ Selain mode `works` dan `personal`, `browser_control` punya mode `tab`: agent me
 ## Run code block (Fase 34.11, audit 34.15)
 
 Bukan tool model: kartu di chat menjalankan blok kode di PTY desktop setelah klik Allow/Always allow pemilik (per percakapan, sampai Works ditutup). `POST /api/audit/code-run` (`extra="forbid"`) mencatat `allowed|always_allowed|preapproved|denied|failed` dengan bahasa, label interpreter, dan SHA-256 kode, tanpa isi kode. Tanpa sandbox dan tanpa timeout otomatis. Rincian: [../../../docs/security-model.md](../../../docs/security-model.md) §17.
+
+## Look around per Bot (35.6c-2, `bot_look_around.py`)
+
+Hanya-baca ditegakkan di dispatcher modul itu sendiri, bukan lewat prompt atau `dispatch_local_tool_call`: hanya `list_dir`, `read_file`, `search_files` yang juga diizinkan kebijakan Bot, dibatasi `folder_grants` Bot. Kode bacanya tidak pernah membuat kartu izin (jalur di luar folder atau yang kena aturan tolak dilewati), melewati berkas rahasia dan tersembunyi, tautan, dan `forbidden_reason`, menyamarkan isi (`redact_secrets`), dan menandainya `untrusted.mark`.

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * Layar lebar (>= 900 px): sidebar menempel dan bisa dilipat; pilihan disimpan (`works.sidebarCollapsed`).
  * Layar sempit: sidebar berupa overlay; tombol toggle membukanya dan pilihan lipat tidak berubah.
  * Tiga keadaan (14b.2): `expanded` (penuh), `rail` (hanya ikon), `hidden` (dilipat). `hidden` memakai kunci lama `works.sidebarCollapsed`;
- * `rail` disimpan terpisah (`works.sidebarRail`). Ctrl+\ memutar expanded → rail → hidden.
+ * `rail` disimpan terpisah (`works.sidebarRail`). Ctrl+B memutar expanded → rail → hidden.
  */
 export const SIDEBAR_COLLAPSED_KEY = "works.sidebarCollapsed";
 export const SIDEBAR_RAIL_KEY = "works.sidebarRail";

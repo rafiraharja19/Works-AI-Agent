@@ -1,0 +1,86 @@
+{
+  "checks": {
+    "empty: off and not tidied": {
+      "ok": true
+    },
+    "Space turns look-around on": {
+      "ok": true
+    },
+    "keyboard changes How often": {
+      "ok": true,
+      "detail": {
+        "enabled": true,
+        "frequency": "twice_daily",
+        "weekdays_only": true,
+        "look_for": "",
+        "enabled_at": "2026-12-25T03:52:53.977495+00:00",
+        "consecutive_failures": 0,
+        "last_run_at": null,
+        "last_result": null,
+        "last_error": null,
+        "last_count": 0,
+        "suggestions": [],
+        "dismissed": []
+      }
+    },
+    "Space turns upkeep on": {
+      "ok": true
+    },
+    "filled: suggestions and last tidy-up": {
+      "ok": true
+    },
+    "no horizontal overflow 1280x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x600": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "Dismiss removes the suggestion": {
+      "ok": true
+    },
+    "paused message on Look now": {
+      "ok": true
+    },
+    "paused message on Tidy now": {
+      "ok": true
+    },
+    "failed and auto-off": {
+      "ok": true
+    },
+    "Turn back on enables upkeep": {
+      "ok": true
+    },
+    "Start chat fills the composer, first chat (setup conversation)": {
+      "ok": true
+    },
+    "Start chat sends nothing, first chat (setup conversation)": {
+      "ok": true
+    },
+    "Start chat fills the composer, later chat (bot draft)": {
+      "ok": true
+    },
+    "Start chat sends nothing, later chat (bot draft)": {
+      "ok": true
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}

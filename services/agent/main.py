@@ -93,6 +93,7 @@ from routers.session_state import router as session_state_router
 from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
 from routers.background import router as background_router
+from routers.resources import router as resources_router
 from routers.catalog import router as catalog_router
 from routers.workflows import router as workflows_router
 from routers.tool_hooks import router as tool_hooks_router
@@ -188,8 +189,9 @@ CURATOR_CHECK_SECONDS = 900
 
 async def _curator_loop() -> None:
     """Curator memori (15.4-c): tiap 15 menit cek apakah sudah seminggu, aplikasi idle >= 10 menit, dan tidak ada tugas chat berjalan.
-    Sekalian perapian per Bot (35.6c-1) yang jatuh tempo, bila tidak ada tugas chat berjalan."""
+    Sekalian perapian (35.6c-1) dan look around (35.6c-2) per Bot yang jatuh tempo, bila tidak ada tugas chat berjalan."""
     import activity
+    import bot_look_around
     import bot_upkeep
     import memory_curator
     from datetime import datetime, timezone
@@ -207,6 +209,11 @@ async def _curator_loop() -> None:
                 await asyncio.to_thread(bot_upkeep.run_due)
         except Exception as exc:  # noqa: BLE001
             logger.warning("perapian memori Bot dilewati: %s", type(exc).__name__)
+        try:
+            if all(run.finished for run in run_manager.runs.values()):
+                await asyncio.to_thread(bot_look_around.run_due)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("look around Bot dilewati: %s", type(exc).__name__)
 
 
 HABITS_CHECK_SECONDS = 1800
@@ -523,6 +530,7 @@ app.include_router(session_state_router)
 app.include_router(proactive_router)
 app.include_router(hooks_router)
 app.include_router(background_router)
+app.include_router(resources_router)
 app.include_router(catalog_router)
 app.include_router(workflows_router)
 app.include_router(tool_hooks_router)

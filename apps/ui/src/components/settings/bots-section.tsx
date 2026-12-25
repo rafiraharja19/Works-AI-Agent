@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { FullAccessPill } from "@/components/chat-toolbar-actions";
 import { BotAlerts } from "@/components/settings/bot-alerts";
+import { BotAutomation } from "@/components/settings/bot-automation";
 import { BotDocs } from "@/components/settings/bot-docs";
 import { PaneCard, Row, Badge } from "@/components/kit";
 import { AvatarPicker } from "@/components/bots/avatar-picker";
@@ -256,6 +257,7 @@ function BotSettings({
             </Button>
           </Row>
         </PaneCard>
+        <BotAutomation bot={bot} teamArchived={team.archived} />
         <BotAlerts bot={bot} quietHours={team.quiet_hours} />
       </BotDocs>
 

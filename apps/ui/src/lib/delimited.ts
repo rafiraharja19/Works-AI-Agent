@@ -19,20 +19,28 @@ export type DelimitedTable = {
   shownCols: number;
 };
 
-/** `.tsv` selalu tab; selain itu pilih kandidat yang paling sering muncul di luar kutipan pada beberapa baris pertama. */
+/** `.tsv` selalu tab; selain itu pemisah terbanyak di luar kutipan pada baris pertama, seri diputus oleh 10 baris pertama. */
 export function detectDelimiter(text: string, name = ""): Delimiter {
   if (name.toLowerCase().endsWith(".tsv")) return "\t";
-  const counts = new Map<string, number>(CANDIDATES.map((c) => [c, 0]));
+  // Baris pertama dibobot di atas jumlah total: `a;b` dengan data `1,5;2,5` tetap titik koma.
+  const first = new Map<string, number>(CANDIDATES.map((c) => [c, 0]));
+  const total = new Map(first);
   let quoted = false;
   let lines = 0;
   for (let i = 0; i < text.length && lines < 10; i++) {
     const ch = text[i];
     if (ch === '"') quoted = !quoted;
     else if (!quoted && ch === "\n") lines++;
-    else if (!quoted && counts.has(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+    else if (!quoted && total.has(ch)) {
+      total.set(ch, (total.get(ch) ?? 0) + 1);
+      if (lines === 0) first.set(ch, (first.get(ch) ?? 0) + 1);
+    }
   }
   let best: Delimiter = ",";
-  for (const c of CANDIDATES) if ((counts.get(c) ?? 0) > (counts.get(best) ?? 0)) best = c;
+  for (const c of CANDIDATES) {
+    const diff = (first.get(c) ?? 0) - (first.get(best) ?? 0) || (total.get(c) ?? 0) - (total.get(best) ?? 0);
+    if (diff > 0) best = c;
+  }
   return best;
 }
 

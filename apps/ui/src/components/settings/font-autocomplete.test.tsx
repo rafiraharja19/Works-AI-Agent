@@ -71,3 +71,10 @@ describe("FontAutocomplete (Fase 28.3)", () => {
     expect(screen.getByText("Loading system fonts…")).toBeTruthy();
   });
 });
+
+describe("menu trigger icon (T6)", () => {
+  it("uses the same down chevron as Select", () => {
+    render(<FontAutocomplete aria-label="Interface font" value="preset:default" options={OPTIONS} onValueChange={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "Interface font" }).querySelector("svg.lucide-chevron-down")).toBeTruthy();
+  });
+});

@@ -308,7 +308,7 @@ Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
 
 Rancangan: [design/rencana-pratinjau-berkas-tab.md](design/rencana-pratinjau-berkas-tab.md) §6. Kontrak IPC: [ARCHITECTURE.md](ARCHITECTURE.md) §15.2.
 
-* **Hanya baca.** Tidak ada IPC tulis. Pengirim harus frame utama jendela utama Works; tab browser, popout side chat, dan subframe ditolak.
+* **IPC di bagian ini hanya membaca** (tulis ada di §24). Pengirim harus frame utama jendela utama Works; tab browser, popout side chat, dan subframe ditolak.
 * **Urutan pemeriksaan:** teks jalur (hanya huruf drive; UNC, `\\?\`, jalur perangkat, nama khusus Windows, dan aliran `::$DATA` ditolak), target tiap symlink/junction (UNC ditolak sebelum diikuti), `realpath`, keputusan backend atas jalur nyata, lalu baca dari satu handle. Identitas handle dicocokkan dengan jalur yang diperiksa; berkas yang ditukar ditolak (`changed`). Backend tidak menjawab = tolak.
 * **Izin:** di dalam folder izin atau folder kerja percakapan terbuka langsung. Di luar itu hanya berkas yang dipilih pemilik lewat dialog; izinnya untuk jalur nyata berkas itu saja (`desktop/file-preview-grants.json` di folder data, maks 500). Berkas izin itu tidak bisa diisi lewat IPC, tetapi folder izin dan folder kerja percakapan bisa ditambah oleh UI lewat API yang sudah ada.
 * **Selalu ditolak:** `forbidden_reason` (rahasia seperti `.env` dan kunci, data Works, profil browser, folder sistem), juga untuk berkas yang sudah dipilih, dan juga bila berkas pilihan diganti tautan ke sana.
@@ -372,3 +372,15 @@ Skrip UI memegang token yang sama dengan UI, jadi tanpa gerbang ini ia bisa menj
 * Mencabut folder induk tidak mengosongkan folder kerja percakapan di dalamnya.
 * Cadangan yang dipulihkan membawa pengaturan izin lain (mode, aturan) apa adanya. Folder amplop jadwal yang tidak diizinkan dan tidak ada di jadwal itu sebelum dipulihkan dibuang.
 * Konteks Bot: bila folder dicabut di tengah giliran, kebijakan Bot yang usang masih bisa memunculkan kartu `write_file` biasa (tanpa `desktop_only`). Eksekusinya tetap ditolak `permission_denied`, jadi masalahnya hanya tampilan: pemilik melihat kartu yang tidak akan berhasil.
+
+## 24. Simpan aman .docx, .xlsx, .csv (Fase 34.19c)
+
+Rancangan: [design/rencana-fase-34-19c-simpan-aman.md](design/rencana-fase-34-19c-simpan-aman.md). Kode: `apps/desktop/src/file-save.mjs`. Belum ada tombol UI.
+
+* **Penulisan hanya di proses utama.** Tidak ada rute backend yang menulis berkas pengguna, tidak ada rute remote, tidak ada tool agen.
+* **Izin tulis:** hanya `file:edit` yang menerima jalur; ia memberi id di memori, dan `file:save`, `file:save-copy`, `file:versions`, `file:restore` hanya menerima id. Folder izin `readwrite` atau folder kerja percakapan langsung; selain itu (folder baca saja, berkas pilihan dialog) perlu dialog Windows. Izin baca tidak pernah cukup.
+* **Selalu ditolak untuk tulis:** semua yang ditolak §22, ditambah jalur terlindungi (`is_protected`). `.docm`, `.xlsm`, proyek VBA, dan tanda tangan digital hanya bisa dilihat.
+* **Urutan simpan:** periksa jalur dan izin, hash disk = hash saat dibuka, coba buka tulis, cadangan (hash = hash disk), berkas sementara di folder sama, `fsync`, periksa lagi, `rename`. Tanpa cadangan tidak ada penimpaan.
+* **Cadangan:** `checkpoints` dengan `tool="file_save"`, tanpa percakapan (30 hari / 2 GB). Rute `POST /api/checkpoints/file-backup|file-versions|file-version` butuh bukti HMAC proses utama: jenis `file_save`, terikat pada jalur, sekali pakai. Versi hanya bisa dibuka untuk jalurnya sendiri.
+* **Rollback umum tidak menyentuhnya:** `restore`, `diff`, dan `content` di `/api/checkpoints` menolak baris `file_save`, karena rute itu tidak meminta bukti.
+* **Batas yang diketahui:** penolakan ACL tampil sebagai `locked`; ada celah beberapa milidetik antara pemeriksaan hash terakhir dan `rename`.

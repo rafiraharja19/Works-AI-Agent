@@ -17,6 +17,9 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tampilan sederhana (cadangan) yang diuji.
+vi.mock("@silurus/ooxml/docx", () => ({ DocxScrollViewer: class { constructor() { throw new Error("no canvas"); } } }));
+
 describe("ChatOfficePreview: tema dokumen Word", () => {
   it("color-scheme iframe mengikuti tema aplikasi, supaya bilah gulirnya tidak putih di tema gelap", async () => {
     document.documentElement.dataset.theme = "dark";

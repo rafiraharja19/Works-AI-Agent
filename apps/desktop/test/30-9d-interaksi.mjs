@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -126,7 +127,9 @@ async function suite(theme, width, convId) {
   // Logo Edge/Chrome di kalimat
   await go("#/settings?section=browser");
   await waitFor(() => ev(`document.body.innerText.includes("Browser to use")`), 15_000);
-  await clickEl(`[...document.querySelectorAll('[role="radio"], button')].find((e) => e.textContent.trim() === "Your browser")`);
+  await clickEl(trigger("Browser to use"));
+  await sleep(250);
+  await clickEl(option("Your browser"));
   await sleep(500);
   if (process.env.DEBUG_309D) console.log("  DBG dlg", await ev(`[...document.querySelectorAll("[role=alertdialog],[role=dialog],dialog,[data-state=open]")].map((e) => e.tagName + ":" + e.getAttribute("role") + ":" + e.textContent.slice(0, 40)).join(" | ")`), await ev(`[...document.querySelectorAll("[role=radio],[role=tab],button")].filter((e) => /browser/i.test(e.textContent)).map((e) => e.tagName + ":" + e.getAttribute("role") + ":" + e.textContent).join(" | ")`));
   await clickEl(`[...document.querySelectorAll('[role="alertdialog"] button')].find((e) => !/cancel/i.test(e.textContent))`);

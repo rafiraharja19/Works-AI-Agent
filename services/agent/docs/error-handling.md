@@ -369,3 +369,9 @@ Audio, nama berkas, transkrip, kunci API, dan isi teks galat mentah tidak pernah
 # Fase 35.6c-1: perapian memori per Bot
 
 `409 paused` / `budget_exceeded` / `upkeep_running`: tidak dihitung gagal, memori tetap. `409 upkeep_nothing_to_undo` / `upkeep_undo_conflict`: Undo ditolak. Kegagalan model atau usulan yang tidak sah bukan galat HTTP: respons 200 ber-`result: "failed"`, dihitung; pada 10 beruntun perapian mati dan `upkeep_cfg.last_error` menyimpan galat terakhir.
+
+Look around (35.6c-2): `409 paused` / `budget_exceeded` / `look_around_running` tidak dihitung gagal dan tidak menyimpan apa pun (termasuk Hard Stop selagi berjalan). Kegagalan model, jawaban bukan daftar saran, atau lewat batas waktu/token bukan galat HTTP: 200 ber-`result: "failed"`, dihitung; pada 10 beruntun dimatikan dengan notifikasi. Penolakan tool (`not_available_in_look_around`, `outside_bot_folders`, `secret_file`, `skipped_needs_permission`) hanya dibalas ke model.
+
+# Fase 36.10a: resource manager (`GET /api/resources`)
+
+`503 process_list_unavailable`: daftar proses Windows tidak bisa dibaca, atau hasilnya tidak lolos pemeriksaan letak kolom (bukan Windows 64-bit, buffer di luar batas, data proses sendiri tidak cocok). Endpoint gagal dengan jelas, tidak mengembalikan angka yang salah.
