@@ -38,12 +38,12 @@ Acuan: `docs/design/rencana-office-asli-edit.md` (§4, §5, §6, §8), `docs/des
 - Typecheck lulus sesudah perbaikan slide. **Typecheck dan lint belum dijalankan sesudah perbaikan Word** (memori bebas sekitar 530 MB).
 - Tes desktop penuh: belum dijalankan.
 
-## Cacat terbuka: Word 474 halaman berhenti di "63 pages"
+## Sesi 4: cacat Word ditutup
 
-- Berkas: `D:/Works-AI-Agent/_tmp-uji-office-34-19a/samples/raksasa.docx` (hanya baca). Sesudah 90 detik tetap "63 pages"; pesan lebih dari 200 halaman tidak muncul, jadi batas 200 halaman tidak berlaku untuk berkas ini.
-- Sebab belum diketahui. Di `dist/document-*.js`, `waitUntilLayoutComplete` hanya menunggu `_layoutCompletion` bila ada, dan `pageCount` di mode worker dibaca dari `_meta.pageCount`.
-- Langkah berikut: log `onLayoutPartial`, `onLayoutComplete`, `onLayoutProgress`, dan `layoutComplete` sesudah `load()` di Electron (`FP_LOG=1 FP_ONLY="word-panjang"`, build dulu). Percobaan ini sempat disiapkan tetapi dihentikan sebelum ada hasil; sumber sudah dikembalikan. `apps/ui/dist` mungkin memuat log `DBG`, jadi build ulang.
-- Bila tata letak bertahap memang berhenti di jendela tersembunyi, pertimbangkan `onLayoutPartial`/`totalUnits` atau cara lain; rancangan memakai mode worker supaya UI tidak beku.
+- `raksasa.docx` (474 halaman) menulis `<Pages>1</Pages>`, `word/document.xml` 1,89 MB. Sebelum memuat: `<Pages>` di atas 200 atau XML di atas 1,5 MiB menampilkan pesan dan tombol buka.
+- `waitUntilLayoutComplete` dihapus; `onLayoutComplete` dan `layoutComplete` dipakai. Belum lengkap: bilah bawah menulis "N+ pages".
+- Electron penuh 123/123 (termasuk `excel-besar` dan `bom`); `office-native-view.test.tsx` 19/19; typecheck lulus; lint 0 galat; tes desktop 361 lulus, 1 dilewati.
+- Memori untuk `MAX_PARSED` **belum diukur** (bebas di bawah 2 GB).
 
 ## Catatan lingkungan
 
