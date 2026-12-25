@@ -7,7 +7,7 @@
   "main": "src/main.mjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/units.test.mjs test/open-path.test.mjs test/export-pdf.test.mjs test/drive-picker.test.mjs test/tray-tooltip.test.mjs test/terminal-pty.test.mjs test/agent-hooks.test.mjs test/agent-catalog.test.mjs test/browser-tab.test.mjs test/browser-tab-agent.test.mjs test/browser-tab-agent-mode.test.mjs test/local-apps.test.mjs test/code-run.test.mjs test/bookmark-import.test.mjs test/cookie-import.test.mjs test/browser-import-cookies.test.mjs test/browser-import.test.mjs test/browser-import-bookmarks.test.mjs test/file-preview.test.mjs test/file-preview-media.test.mjs",
+    "test": "node --test test/units.test.mjs test/open-path.test.mjs test/export-pdf.test.mjs test/drive-picker.test.mjs test/tray-tooltip.test.mjs test/terminal-pty.test.mjs test/agent-hooks.test.mjs test/agent-catalog.test.mjs test/browser-tab.test.mjs test/browser-tab-agent.test.mjs test/browser-tab-agent-mode.test.mjs test/local-apps.test.mjs test/code-run.test.mjs test/bookmark-import.test.mjs test/cookie-import.test.mjs test/browser-import-cookies.test.mjs test/browser-import.test.mjs test/browser-import-bookmarks.test.mjs test/file-preview.test.mjs test/file-preview-media.test.mjs test/file-save.test.mjs test/folder-confirm.test.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:terminal-pty-interaksi": "node test/terminal-pty-interaksi.mjs",
     "test:agent-hooks-interaksi": "node test/agent-hooks-interaksi.mjs",
@@ -52,6 +52,8 @@
     "test:fase-34-11-run-code-block": "node test/fase-34-11-run-code-block-interaksi.mjs",
     "test:fase-34-10b-viewers-add-to-chat": "node test/fase-34-10b-viewers-add-to-chat-interaksi.mjs",
     "test:p4-6-kartu-rail-interaksi": "node test/p4-6-kartu-rail-interaksi.mjs",
+    "test:konfirmasi-folder": "node test/konfirmasi-folder-interaksi.mjs",
+    "test:konfirmasi-kartu": "node test/konfirmasi-kartu-interaksi.mjs",
     "test:e2e:window": "node test/e2e-window.mjs",
     "demo:semua": "node test/demo-semua.mjs",
     "gerbang:mockup": "node scripts/gerbang-mockup.mjs",

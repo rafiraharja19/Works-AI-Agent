@@ -125,7 +125,6 @@ function Pane({ bridge }: { bridge: DesktopBridge }) {
                       <Select
                         aria-label={field === "from" ? "Quiet hours from" : "Quiet hours to"}
                         className="w-[88px] text-footnote tabular-nums"
-                        selectorIcon
                         disabled={dependentOff}
                         value={query.data.settings.quietHours[field]}
                         options={TIME_OPTIONS}

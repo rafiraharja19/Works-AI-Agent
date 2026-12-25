@@ -599,7 +599,7 @@ describe("Orca Dark (Fase 28.1, works-design.md §2.1)", () => {
 
   it("kontras lebih dark: dinetralkan tanpa tint biru, atribut dan media query sama", () => {
     const attr = block(/:root\[data-contrast="more"\]:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*\{([^}]*)\}/);
-    const media = block(/@media \(prefers-contrast: more\)\s*\{\s*:root:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*\{([^}]*)\}/);
+    const media = block(/@media \(prefers-contrast: more\)\s*\{[^{}]*:root:not\(\[data-theme="light"\],\s*\[data-theme="tasku-light"\]\)\s*\{([^}]*)\}/);
     expect(media).toEqual(attr);
     expect(attr["--muted"]).toBe("#d4d4d4");
     expect(attr["--border"]).toBe("#9e9e9e");

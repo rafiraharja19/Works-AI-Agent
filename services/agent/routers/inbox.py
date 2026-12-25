@@ -16,6 +16,7 @@ import background
 import channel_screening
 import executor
 import plugin_store
+import run_status
 import skills_store
 import team_runtime
 from store import audit, db, mcp as mcp_store, skill_requests, subagent_proposals
@@ -58,10 +59,15 @@ def _decision(pending_id: str, first: dict[str, Any], job_id: Any) -> dict[str, 
     options = [o for o in first.get("options") or [] if isinstance(o, dict) and o.get("label")]
     if first.get("kind") != "approval" or not options or first.get("input_type"):
         return None
+    desktop_only = bool(first.get("desktop_only"))  # paket B: hanya disetujui lewat dialog di kartunya; Inbox hanya menolak
+    if desktop_only:
+        options = [o for o in options if o.get("id") == "deny"]
+        if not options:
+            return None
     tool = str(first.get("tool") or "")
     detail = first.get("detail") if isinstance(first.get("detail"), dict) else {}
     grant = None
-    if job_id:  # 8.4b: "Add to job permissions" hanya untuk izin dari job terjadwal
+    if job_id and not desktop_only:  # 8.4b: "Add to job permissions" hanya untuk izin dari job terjadwal
         import job_envelope
 
         grant = job_envelope.propose_grant(str(job_id), tool, str(first.get("target") or ""), str(detail.get("text") or "") if detail.get("type") == "command" else "")
@@ -115,6 +121,7 @@ def _questions(team_names: dict[str, str], bot_names: dict[str, str]) -> list[di
         link_extra = {"side_chat_id": side_id} if side_id else {}
         item = _item("question", row["id"], _question_title(row.get("job_name"), row["title"], side_id, row.get("side_title")), prompt, created_at=row["created_at"], route="chat", conversation=row["conversation_id"], **link_extra)
         _attach_scope(item, row.get("team_id") or "umum", row.get("bot_id"), team_names, bot_names)
+        item["waiting_kind"] = run_status.waiting_kind(first)
         if side_id:
             item["side_chat_id"] = side_id
         decision = _decision(row["id"], first, None if side_id else row.get("job_id")) if len(questions) == 1 else None

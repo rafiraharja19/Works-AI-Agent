@@ -246,8 +246,9 @@ test("desktop:notify: argumen dibatasi daftar putih (kunci, kategori, rute)", ()
     { title: "a", body: "b", category: "response_done", route: "#/chat?c=a&x=javascript:1" },
     { title: "a", body: "b", category: "response_done", route: "#/settings" },
     { title: "a", body: "b", category: "response_done", route: 5 },
+    { title: "a", body: "b", category: "response_done", route: "#/tasks?tab=notifications" }, // alamat tab lama
   ]) assert.equal(normalizeNotifyRequest(bad), null, JSON.stringify(bad));
-  for (const route of ["#/inbox", "#/tasks?tab=notifications", "#/settings?section=notifications"]) {
+  for (const route of ["#/inbox", "#/settings?section=notifications"]) {
     assert.equal(normalizeNotifyRequest({ title: "a", body: "b", category: "needs_approval", route }).route, route);
   }
 });
@@ -1143,6 +1144,7 @@ test("system fonts IPC: preload dan main.mjs sinkron tanpa meneruskan argumen", 
   const preload = readFileSync(join(import.meta.dirname, "..", "src", "preload.cjs"), "utf8");
   const main = readFileSync(join(import.meta.dirname, "..", "src", "main.mjs"), "utf8");
   assert.match(preload, /listSystemFonts:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("desktop:list-system-fonts"\)/);
+  assert.match(preload, /approveCard:\s*\(request\)\s*=>\s*ipcRenderer\.invoke\("desktop:approve-card", request\)/);
   assert.match(main, /ipcMain\.handle\("desktop:list-system-fonts",\s*async\s*\(event,\s*\.\.\.args\)/);
   assert.match(main, /validateListSystemFontsArgs\(args\)/);
 });

@@ -10,7 +10,7 @@ function toInt(text: string): number {
   return Number.parseInt(text, 10);
 }
 
-/** Segmen Settings (22.U-sa-1): sakelar, profil bawaan, paralel; lima batas lain di "Advanced". Sakelar mati = baris lain `disabled`, bukan disembunyikan. */
+/** Grup "How they run" (22.U-sa-1): sakelar, profil bawaan, paralel; lima batas lain di "Advanced". Sakelar mati = baris lain `disabled`, bukan disembunyikan. */
 export function SubagentsSettingsCard({ settings, profiles }: { settings: SubagentSettings; profiles: SubagentProfile[] }) {
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
@@ -37,7 +37,7 @@ export function SubagentsSettingsCard({ settings, profiles }: { settings: Subage
   );
 
   return (
-    <PaneCard>
+    <PaneCard title="How they run">
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -63,7 +63,6 @@ export function SubagentsSettingsCard({ settings, profiles }: { settings: Subage
           <Select
             aria-label="Default profile"
             className={PANE_SELECT}
-            selectorIcon
             disabled={off}
             value={form.default_profile}
             onValueChange={(value) => set("default_profile", value)}

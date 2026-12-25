@@ -27,3 +27,52 @@ export function lampFor(
   if (row.unread && row.id !== context.viewingId) return "unread";
   return "idle";
 }
+
+/** Enam keadaan ikon status (rencana-ikon-status-sidebar §3). */
+export type StatusState = "approval" | "question" | "failed" | "unread" | "working" | "idle";
+
+/** Makin besar makin didahulukan. */
+export const STATUS_PRIORITY: Record<StatusState, number> = {
+  idle: 0,
+  working: 1,
+  unread: 2,
+  failed: 3,
+  question: 4,
+  approval: 5,
+};
+
+/** Teks tooltip dan aria-label; `budget` = semua kegagalan yang dihitung berasal dari batas anggaran. */
+export function statusLabel(state: Exclude<StatusState, "idle">, count = 1, options: { budget?: boolean } = {}): string {
+  const many = count > 1;
+  if (state === "approval") return many ? `${count} need your approval` : "Needs your approval";
+  if (state === "question") return many ? `${count} have a question for you` : "Has a question for you";
+  if (state === "failed") {
+    const what = options.budget ? "Budget limit reached" : "Failed";
+    return many ? `${count} ${what.toLowerCase()}` : what;
+  }
+  if (state === "unread") return many ? `${count} unread` : "Unread";
+  return many ? `${count} working` : "Working";
+}
+
+/** Keadaan satu percakapan untuk ikon status. Data percakapan tidak punya "gagal" (rencana §5). */
+export function conversationState(
+  row: Parameters<typeof lampFor>[0] & Pick<ConversationRow, "waiting_kind">,
+  context: Parameters<typeof lampFor>[1],
+): StatusState {
+  const lamp = lampFor(row, context);
+  if (lamp === "generating") return "working";
+  if (lamp === "awaiting_input") return row.waiting_kind ?? "question";
+  return lamp;
+}
+
+/** Status tab chat: runtime hidup didahulukan; tanpa giliran dan kartu, pakai baris percakapan. */
+export function runtimeStatus(
+  runtime: { pending: boolean; activeQuestion: { questions: ReadonlyArray<{ kind?: string }> } | null | undefined },
+  row: Parameters<typeof conversationState>[0] | undefined,
+  context: Parameters<typeof lampFor>[1],
+): Exclude<StatusState, "failed"> {
+  if (runtime.pending) return "working";
+  if (runtime.activeQuestion) return runtime.activeQuestion.questions.some((q) => q.kind === "approval") ? "approval" : "question";
+  const state = row ? conversationState(row, context) : "idle";
+  return state === "failed" ? "idle" : state;
+}

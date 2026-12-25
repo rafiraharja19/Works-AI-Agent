@@ -1,5 +1,5 @@
 /**
- * Uji interaksi 14b-L L7.4 (judul memudar saat menunggu input) di Electron nyata lewat CDP, terang + gelap, 1280.
+ * Uji interaksi percakapan menunggu input (dulu L7.4 judul memudar; sejak 36.0h ikon "bertanya") di Electron nyata lewat CDP, terang + gelap, 1280.
  * Satu percakapan dengan pertanyaan tertunda + ai_status awaiting_input di DB SEMENTARA (WORKS_DATA_DIR). Jawaban tidak dikirim.
  *
  *   node test/l7-4-pudar-judul-interaksi.mjs   (butuh `npm run build` di apps/ui; L74_OUT = folder screenshot)
@@ -74,6 +74,7 @@ const shot = async (name) => {
 const sidebarTitle = `[...document.querySelectorAll("aside button, nav button")].find((b) => b.textContent.trim() === ${JSON.stringify(TITLE)})`;
 const toolbarTitle = `[...document.querySelectorAll("h1")].find((h) => h.textContent.trim() === ${JSON.stringify(TITLE)})`;
 const info = (expr) => ev(`(() => { const e = ${expr}; if (!e) return null; const s = getComputedStyle(e); return { cls: e.className, anim: s.animationName, dur: s.animationDuration, op: s.opacity }; })()`);
+const questionIcon = `document.querySelector('[data-conv-dot="awaiting_input"][data-status="question"] svg')`;
 
 async function suite(theme) {
   console.log(`\n== ${theme} ==`);
@@ -91,25 +92,17 @@ async function suite(theme) {
     const side = await info(sidebarTitle);
     const bar = await info(toolbarTitle);
     console.log("  hint:", await ev(`document.body.innerText.includes("waiting for your answer")`), "h1:", await ev(`[...document.querySelectorAll("h1")].map((h) => h.className + "|" + h.textContent).join(" ;; ")`));
-    const dot = await ev(`!!document.querySelector("[data-conv-dot=awaiting_input]")`);
-    console.log("  sidebar:", JSON.stringify(side), " toolbar:", JSON.stringify(bar));
-    if (motion === "full") {
-      check("full: judul sidebar + toolbar beranimasi title-fade 1.2s", side?.anim === "title-fade" && bar?.anim === "title-fade" && side.dur === "1.2s" && bar.dur === "1.2s");
-      const ops = new Set();
-      for (let i = 0; i < 12; i++) {
-        ops.add(Math.round((await info(toolbarTitle)).op * 10));
-        await sleep(150);
-      }
-      check("full: opacity benar-benar berubah (pudar terjadi)", ops.size > 1 && Math.min(...ops) <= 5, [...ops].join(","));
-    } else {
-      check("reduced: judul statis (tanpa animasi), titik waiting tetap ada", side?.anim === "none" && bar?.anim === "none" && side.op === "1" && dot);
-    }
+    const icon = await info(questionIcon);
+    console.log("  sidebar:", JSON.stringify(side), " toolbar:", JSON.stringify(bar), " ikon:", JSON.stringify(icon));
+    check(`${motion}: judul sidebar + toolbar statis`, side?.anim === "none" && bar?.anim === "none" && side.op === "1" && bar.op === "1");
+    if (motion === "full") check("full: ikon bertanya bergerak 2,4 dtk", icon?.anim === "status-tilt" && icon.dur === "2.4s");
+    else check("reduced: ikon bertanya diam dan tetap ada", icon?.anim === "none");
     await shot(`${theme}-${motion}-waiting`);
   }
   await ev(`document.documentElement.setAttribute("data-motion", "full")`);
   await ev(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "New chat")?.click()`);
   await sleep(1000);
-  check("chat baru (tidak waiting): toolbar tanpa title-fade", await ev(`!document.querySelector("h1.title-fade") && !!document.querySelector("h1")`));
+  check("chat baru (tidak waiting): toolbar tanpa animasi judul", await ev(`!!document.querySelector("h1") && getComputedStyle(document.querySelector("h1")).animationName === "none"`));
 }
 
 try {

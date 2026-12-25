@@ -46,7 +46,7 @@ Orca **tidak** punya wadah konfigurasi per tim. Bagian itu dirancang khusus untu
 | TB-2 | Kepemilikan | Bot milik **satu tim**; dipakai ulang lewat Duplikat atau Pindah |
 | TB-3 | Memori | **Tiga lapis**: memori global Works (dibaca semua tim), catatan tim (bersama), MEMORY bot. Catatan tim lain tidak terbaca |
 | TB-4 | Ruang tim | Ya, sebagai irisan menyusul (35.10–35.11, pola Orca Bot group) |
-| TB-5 | Sidebar | *(direvisi 2026-12-17)* **Daftar Team di sidebar** mengikuti referensi pemilik: tiap baris berisi avatar, nama, waktu, pesan terakhir, dan titik belum dibaca. Klik Team membuka bot-nya ke bawah (accordion) dan mengganti tampilan ke layout terakhir Team itu; klik lagi untuk melipat. Hanya Team yang di-pin yang tampil |
+| TB-5 | Sidebar | *(direvisi 2026-12-17)* **Daftar Team di sidebar** mengikuti referensi pemilik: tiap baris berisi avatar, nama, waktu, pesan terakhir, dan titik belum dibaca. *(direvisi 2026-12-22)* Klik profil Team membuka Settings > Teams & bots dengan Team itu terpilih; panah di kanan nama membuka dan melipat daftar bot. Team tidak bisa diajak chat. Klik bot (Boss atau anggota) memindahkan ruang kerja ke Team-nya dan memulihkan layout terakhirnya. "New chat" selalu Works biasa. Hanya Team yang di-pin yang tampil |
 | TB-6 | Lingkup ganti tim | Tim bawaan **"Umum"** untuk chat biasa dan bot lama. Ganti tim mengganti daftar bot, Recents, layout tab/split, dan setelan |
 | TB-7 | Setelan per tim | Identitas dan mesin bawaan; izin, folder, dan whitelist; budget, notifikasi, dan kanal; templat tim. Bot mewarisi dan bisa menimpa |
 | TB-8 | Penempatan | **Revisi Fase 35**, supaya skema bot tidak dimigrasi dua kali |
@@ -118,6 +118,16 @@ Galeri **10 foto templat** dibuat pemilik di layanan AI lain, plus unggah foto s
 - Diputar selalu (keputusan pemilik), berhenti saat jendela Works tidak terlihat untuk menghemat CPU.
 - Templat bergerak opsional dari pemilik: MP4/WebM 512×512, loop 2–4 detik, maks 1 MB, tanpa suara, plus PNG 1024×1024 sebagai poster.
 
+## 7c. Keputusan suplemen mockup (2026-12-22)
+
+Pemilik menyetujui K1–K14 di [mockup-tim-bot-suplemen.html](mockup-tim-bot-suplemen.html) sesuai rekomendasi:
+
+- K1 (versi 3, disetujui 2026-12-22) Items = sidebar kanan yang hanya ada di chat Boss, berisi item semua bot di Team, dengan filter per bot; bisa ditutup, tombolnya menampilkan jumlah yang butuh pemilik. K2 (versi 3) satu daftar padat: Needs you, Working, Stale (terlipat), Done; di 720 px sidebar menutupi chat. K3 "stale after" per bot, bawaan 72 jam. K4 antrean FIFO, maks 10, bisa diubah/dihapus, ditahan bila gagal atau Stop.
+- K5 satu baris = satu entri memori. K6 konflik per dokumen. K7 empat frekuensi look-around + Weekdays only, bawaan mati. K8 "Start chat" dan "Dismiss". K9 Undo hanya proses terakhir.
+- K10 identitas pengirim persis (ID Telegram, nomor, alamat; Email perlu verifikasi). K11 pengirim di luar daftar diabaikan. K12 tiga notifikasi menyala, Mute per bot menang. K13 impor Orca pakai nama folder. K14 tombol Usage di kaki sidebar.
+
+**Tool `bot_item` (35.5b, opsi A).** Satu tool baru khusus percakapan Bot, tanpa kartu izin: `create` (Working), `ask` (Needs you, pertanyaan + maks 4 pilihan), `done`, tautan `https`. Jawaban pemilik masuk sebagai pesan biasa ke percakapan asal lewat antrean yang sama. Bot, Team, dan percakapan diambil dari konteks run di server, bukan dari argumen model. Bot hanya bisa mengubah item miliknya sendiri. Field asing dan tautan selain https ditolak; panjang teks dan jumlah item terbuka per Bot dibatasi. Teks model dirender sebagai teks biasa. Tool tidak bisa menjawab Needs you atas nama pemilik dan tidak mengubah izin apa pun.
+
 ## 8. Irisan Fase 35 (revisi)
 
 Urutan: `35.0 ⏸ → 35.1 🔒 → 35.2 🔒 → 35.3 🔒 → 35.3b 🔒 → 35.3c 🔒 → 35.4 🔒 → 35.4b ∥ 35.5 → 35.5d → 35.6 → 35.6f 🔒 → 35.6d 🔒 ∥ 35.6e 🔒 → 35.7 → (35.5b, 35.6b, 35.6c, 35.7b, 35.7c, 35.8, 35.8b) → 35.8c 🔒 → 35.9 → 35.10 ⏸ → 35.11 🔒` · Fase 39: 39.5b 🔒 → 39.5c 🔒
@@ -154,6 +164,7 @@ Susunan (keputusan pemilik 2026-12-23): halaman Bot satu halaman panjang tanpa t
 |---|---|---|
 | 35.7b | Notifikasi per Bot: bisukan, perlu izin atau jawaban, tugas selesai, tugas gagal; semua menyala secara bawaan; bisu dan jam tenang Team tetap berlaku | Dikerjakan |
 | 35.7c | Akses tamu per Bot lewat kanal (*Who can ask*) | **Menunggu ADR**; belum dimulai |
+| 35.7d 🔒 *(baru 2026-12-25)* | **Ingatan bot**: `memory_save` dan peninjau belajar otomatis punya tujuan (memori bot, catatan Team, memori Works), dengan pilihan Automatically, Ask me first, atau No | Rincian RA-11 di [rencana-roles-agen.md](rencana-roles-agen.md); bisa dikerjakan sekarang |
 
 Temuan yang mendasari pemecahan:
 

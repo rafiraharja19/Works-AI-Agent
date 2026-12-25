@@ -232,10 +232,8 @@ describe("FileTab (34.18b)", () => {
   it("tautan relatif di Markdown tidak memindahkan jendela", async () => {
     files.read.mockResolvedValue(content("[log](data/harvest.csv)"));
     render(<FileTab tab={tab("D:\\Garden\\README.md")} />);
-    const link = await screen.findByRole("link", { name: "log" });
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    link.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
+    const link = await screen.findByRole("button", { name: "log" });
+    expect(link.closest("a")).toBeNull();
   });
 
   it("tanpa jembatan desktop: keterangan, tanpa galat", () => {

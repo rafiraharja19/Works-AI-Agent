@@ -200,7 +200,7 @@ describe("AppSidebar Teams & Bot accordion (35.5)", () => {
     expect(await screen.findByRole("button", { name: "Pin Video Creation" })).toBeTruthy();
   });
 
-  it("switches active team, filters Recents, and keeps background live tabs alive", async () => {
+  it("opens team settings on a team click; only a bot click switches team, filters Recents, and keeps live tabs alive", async () => {
     // Open a live terminal tab in 'umum' before switching away.
     switchTeam("umum");
     openWorkspaceTab({ id: "term-umum-1", kind: "terminal", title: "PowerShell", shellId: "pwsh", dormant: false }, { teamId: "umum" });
@@ -211,10 +211,12 @@ describe("AppSidebar Teams & Bot accordion (35.5)", () => {
           conv("c-general", "Legacy general chat", { team_id: null }),
           conv("c-umum", "Explicit umum chat", { team_id: "umum" }),
           conv("c-video", "Episode 12 script", { team_id: "video", bot_id: "narrator" }),
+          conv("c-old", "Old research notes", { team_id: "research" }),
         ],
       },
       "GET /api/bot-teams": {
         teams: [
+          makeTeam({ id: "research", name: "Research", pinned: true, sidebar_order: 2, bots: [] }),
           makeTeam({ id: "umum", name: "General", is_default: true, pinned: true, sidebar_order: 0, bots: [makeBot({ id: "boss-umum", name: "Boss General", is_boss: true })] }),
           makeTeam({ id: "video", name: "Video Creation", pinned: true, sidebar_order: 1, bots: [makeBot({ id: "narrator", name: "Narrator", role_tag: "narator" })] }),
         ],
@@ -230,8 +232,15 @@ describe("AppSidebar Teams & Bot accordion (35.5)", () => {
     });
     expect(within(recentsSection).queryByText("Episode 12 script")).toBeNull();
 
-    // Switch to Video Creation.
-    fireEvent.click(screen.getByText("Video Creation").closest("button")!);
+    // Team tanpa Bot: percakapan lamanya tetap ada di Recents Works biasa.
+    expect(within(recentsSection).getByText("Old research notes")).toBeTruthy();
+
+    // Klik profil Team tidak memindahkan ruang kerja.
+    fireEvent.click(screen.getByRole("button", { name: "Video Creation settings" }));
+    expect(getActiveTeamId()).toBe("umum");
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand bots for Video Creation" }));
+    fireEvent.click(await screen.findByText("Narrator"));
     expect(getActiveTeamId()).toBe("video");
 
     await waitFor(() => {
@@ -272,15 +281,19 @@ describe("AppSidebar Teams & Bot accordion (35.5)", () => {
       "GET /api/bot-teams": {
         teams: [
           makeTeam({ id: "umum", name: "General", is_default: true, pinned: true, sidebar_order: 0 }),
-          makeTeam({ id: "video", name: "Video Creation", pinned: true, sidebar_order: 1 }),
+          makeTeam({ id: "video", name: "Video Creation", pinned: true, sidebar_order: 1, bots: [makeBot({ id: "narrator", name: "Narrator" })] }),
         ],
       },
     });
 
     renderWithApp(<AppSidebar {...baseProps} mode="rail" />, "/chat");
-    const rail = await screen.findByRole("button", { name: "Video Creation" });
+    const rail = await screen.findByRole("button", { name: "Video Creation settings" });
     expect(rail.closest("[data-team-list='rail']")).not.toBeNull();
     fireEvent.click(rail);
+    expect(getActiveTeamId()).toBe("umum");
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand bots for Video Creation" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Narrator" }));
     expect(getActiveTeamId()).toBe("video");
   });
 });

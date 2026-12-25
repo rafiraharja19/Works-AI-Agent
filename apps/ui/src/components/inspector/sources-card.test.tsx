@@ -82,7 +82,7 @@ describe("SourcesCard (14b.5f)", () => {
     expect(screen.getByText("Web search is off. Add a search key to see sources here.")).toBeTruthy();
     expect(screen.queryByText("No sources for this answer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add search key" }));
-    expect(navigate).toHaveBeenCalledWith({ to: "/settings", search: { section: "models" } });
+    expect(navigate).toHaveBeenCalledWith({ to: "/settings", search: { section: "models", at: "keys" } });
   });
 
   it("kunci Tavily terisi, jawaban lain bersumber: teks bawaan tanpa aksi", () => {

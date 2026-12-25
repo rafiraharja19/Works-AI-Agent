@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrowserSection } from "@/components/settings/browser-section";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 afterEach(() => {
   cleanup();
@@ -108,9 +109,9 @@ describe("Browser mode (your own browser)", () => {
   it("offers the two browsers and keeps the personal controls hidden in the Works browser", async () => {
     stubBackend({ "GET /api/browser": status(), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);
-    const group = await screen.findByRole("radiogroup", { name: "Browser to use" });
-    expect(group).toBeTruthy();
-    expect((screen.getAllByRole("radio", { name: "Works browser" })[0]! as HTMLInputElement).getAttribute("aria-checked")).toBe("true");
+    await screen.findByRole("combobox", { name: "Browser to use" });
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(selectedLabel("Browser to use")).toBe("Works browser");
     expect(screen.queryByText("Playwright Extension")).toBeNull();
     expect(screen.queryByLabelText(/^Extension token/)).toBeNull();
   });
@@ -120,10 +121,11 @@ describe("Browser mode (your own browser)", () => {
     vi.stubGlobal("confirm", confirm);
     const calls = stubBackend({ "GET /api/browser": status({ enabled: true }), "PUT /api/browser": personal(), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Your browser" }));
+    await screen.findByRole("combobox", { name: "Browser to use" });
+    pickOption("Browser to use", "Your browser");
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(calls.some((call) => call.key === "PUT /api/browser")).toBe(false);
-    fireEvent.click(screen.getByRole("radio", { name: "Your browser" }));
+    pickOption("Browser to use", "Your browser");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ mode: "personal" }));
   });
 
@@ -132,7 +134,8 @@ describe("Browser mode (your own browser)", () => {
     vi.stubGlobal("confirm", confirm);
     const calls = stubBackend({ "GET /api/browser": status({ enabled: true }), "PUT /api/browser": status({ enabled: true, mode: "tab" }), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Separate tab" }));
+    await screen.findByRole("combobox", { name: "Browser to use" });
+    pickOption("Browser to use", "Separate tab");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/browser")?.body).toEqual({ mode: "tab" }));
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -224,10 +227,9 @@ describe("Open links in (34.8)", () => {
     localStorage.clear();
     stubBackend({ "GET /api/browser": status(), "GET /api/vault": { entries: [], limit: 50 } });
     renderWithApp(<BrowserSection />);
-    const group = await screen.findByRole("radiogroup", { name: "Open links in" });
-    const works = within(group).getByRole("radio", { name: "Works browser" });
-    expect(works.getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(within(group).getByRole("radio", { name: "System browser" }));
+    await screen.findByRole("combobox", { name: "Open links in" });
+    expect(selectedLabel("Open links in")).toBe("Works browser");
+    pickOption("Open links in", "System browser");
     expect(localStorage.getItem("works.linkTarget")).toBe("system");
     expect((await screen.findAllByText("Browser to use")).length).toBeGreaterThan(0); // mode agent tidak berubah
   });

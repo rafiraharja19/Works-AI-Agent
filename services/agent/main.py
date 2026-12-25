@@ -58,6 +58,7 @@ from run_manager import manager as run_manager, task_retention_days
 from store import db as store_db
 from store import bot_teams as bot_teams_store
 from store import subagents as subagent_store
+from store import bot_items as bot_items_store
 from store import recovery as db_recovery
 from store.migrate import SchemaTooNew
 from store import agent_runs as agent_run_store
@@ -92,6 +93,7 @@ from routers.session_state import router as session_state_router
 from routers.proactive import router as proactive_router
 from routers.hooks import router as hooks_router
 from routers.background import router as background_router
+from routers.resources import router as resources_router
 from routers.catalog import router as catalog_router
 from routers.workflows import router as workflows_router
 from routers.tool_hooks import router as tool_hooks_router
@@ -115,6 +117,7 @@ from routers.ui_settings import router as ui_settings_router
 from routers.schedule import router as schedule_router
 from routers.subagents import router as subagents_router
 from routers.bot_avatars import router as bot_avatars_router
+from routers.bot_items import router as bot_items_router
 from routers.bot_teams import router as bot_teams_router
 from routers.bots import router as bots_router
 from routers.secrets import router as secrets_router
@@ -133,6 +136,7 @@ from routers.plugin_commands import router as plugin_commands_router
 from routers.tools_catalog import router as tools_catalog_router
 from routers.external_agents import router as external_agents_router
 from routers.engines import router as engines_router
+from routers.project_trust import router as project_trust_router
 from cli_engine.session_manager import sessions as cli_sessions
 from routers.prompt_rules import router as prompt_rules_router
 from routers.tasks import router as tasks_router
@@ -184,8 +188,11 @@ CURATOR_CHECK_SECONDS = 900
 
 
 async def _curator_loop() -> None:
-    """Curator memori (15.4-c): tiap 15 menit cek apakah sudah seminggu, aplikasi idle >= 10 menit, dan tidak ada tugas chat berjalan."""
+    """Curator memori (15.4-c): tiap 15 menit cek apakah sudah seminggu, aplikasi idle >= 10 menit, dan tidak ada tugas chat berjalan.
+    Sekalian perapian (35.6c-1) dan look around (35.6c-2) per Bot yang jatuh tempo, bila tidak ada tugas chat berjalan."""
     import activity
+    import bot_look_around
+    import bot_upkeep
     import memory_curator
     from datetime import datetime, timezone
 
@@ -197,6 +204,16 @@ async def _curator_loop() -> None:
                 await asyncio.to_thread(memory_curator.run)
         except Exception as exc:  # noqa: BLE001 - curator tidak boleh menjatuhkan aplikasi
             logger.warning("curator memori dilewati: %s", type(exc).__name__)
+        try:
+            if all(run.finished for run in run_manager.runs.values()):
+                await asyncio.to_thread(bot_upkeep.run_due)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("perapian memori Bot dilewati: %s", type(exc).__name__)
+        try:
+            if all(run.finished for run in run_manager.runs.values()):
+                await asyncio.to_thread(bot_look_around.run_due)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("look around Bot dilewati: %s", type(exc).__name__)
 
 
 HABITS_CHECK_SECONDS = 1800
@@ -337,6 +354,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await _guarded_thread("auto_continue_store.mark_orphaned_running_failed", auto_continue_store.mark_orphaned_running_failed)  # 31b.9b S-2
         await _guarded_thread("process_manager.reap_orphans", process_manager.reap_orphans)  # 15.13-d: sisa proses latar dari backend yang mati mendadak
         await _guarded_thread("workflows.recover", workflows.recover)  # 15.5-g: run yang terputus menjadi paused, bisa dilanjutkan
+        await _guarded_thread("bot_items.recover_queue", bot_items_store.recover_queue)  # 35.5b: antrean ditahan setelah restart, tanpa kirim ganda
         await _guarded_thread("side_proposals.recover_queue", side_proposals.recover_queue)  # 34.2 D-6: antrean "From side chat" yang tertunda saat backend mati
         await _guarded_thread("bot_teams.ensure_all_team_bosses", bot_teams_store.ensure_all_team_bosses)  # 35.3c: pastikan tiap Team aktif punya tepat satu Boss
         # Kunci Gemini yang diisi lewat GUI baru terbaca setelah database siap: bangun ulang klien sekali saat start.
@@ -484,6 +502,7 @@ app.include_router(plugin_commands_router)
 app.include_router(tools_catalog_router)
 app.include_router(external_agents_router)
 app.include_router(engines_router)
+app.include_router(project_trust_router)
 app.include_router(prompt_rules_router)
 app.include_router(admin_router)
 app.include_router(schedule_router)
@@ -491,6 +510,7 @@ app.include_router(subagents_router)
 app.include_router(bot_teams_router)
 app.include_router(bots_router)
 app.include_router(bot_avatars_router)
+app.include_router(bot_items_router)
 app.include_router(secrets_router)
 app.include_router(search_memory_router)
 app.include_router(skills_router)
@@ -510,6 +530,7 @@ app.include_router(session_state_router)
 app.include_router(proactive_router)
 app.include_router(hooks_router)
 app.include_router(background_router)
+app.include_router(resources_router)
 app.include_router(catalog_router)
 app.include_router(workflows_router)
 app.include_router(tool_hooks_router)

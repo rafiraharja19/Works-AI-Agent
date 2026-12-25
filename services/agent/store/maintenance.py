@@ -119,6 +119,7 @@ def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
     """
     import sqlite3
 
+    import folder_gate
     from store import migrate
 
     source = Path(source)
@@ -161,6 +162,7 @@ def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
         backup_database(safety_copy)
         with db._lock:  # noqa: SLF001 - tidak boleh ada transaksi aplikasi lain selama penimpaan
             live = db.connection()
+            granted = folder_gate.snapshot(live)
             try:
                 saved_secrets = [tuple(row) for row in live.execute("SELECT name, ciphertext, last4, created_at, updated_at FROM secrets")]
             except sqlite3.OperationalError:
@@ -178,6 +180,7 @@ def restore_database(source: str | Path, safety_copy: str | Path) -> dict:
                 # rahasia komputer ini dikembalikan APA PUN yang terjadi di atas
                 live.execute("DELETE FROM secrets")
                 live.executemany("INSERT INTO secrets (name, ciphertext, last4, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", saved_secrets)
+                skipped = folder_gate.prune(live, granted)
             conversations = int(live.execute("SELECT count(*) FROM conversations").fetchone()[0])
             messages = int(live.execute("SELECT count(*) FROM messages").fetchone()[0])
-    return {"restored_version": version, "conversations": conversations, "messages": messages, "secrets_kept": len(saved_secrets)}
+    return {"restored_version": version, "conversations": conversations, "messages": messages, "secrets_kept": len(saved_secrets), "skipped_folders": skipped}

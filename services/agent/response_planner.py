@@ -1558,6 +1558,15 @@ _RICH_SHORT_NEGATION_RE = re.compile(
     r"\b(?:jangan|tidak|tak|nggak|gak|ga)\s+(?:terlalu\s+|usah\s+|perlu\s+)?"
     r"(?:detail|rinci|mendalam|panjang)\b|\b(?:not too detailed|keep it short)\b", re.IGNORECASE,
 )
+# 31c.10 (A5): dibuang sebelum mencari permintaan singkat: penyangkalan, kata "singkat/brief" yang ditanyakan artinya, dan meringkas sebuah dokumen.
+_RICH_NOT_A_BRIEF_RE = re.compile(
+    r"\b(?:don['’]?t|do not|never|not|no need to)\s+(?:(?:be|keep|make|give|answer)\s+)?(?:(?:it|me|your answers?|the answer)\s+)?"
+    r"(?:(?:a|too|so|overly|very)\s+)?(?:brief|concise|short)(?:\s+answers?)?\b"
+    r"|\b(?:jangan|tidak|tak|nggak|enggak|gak|ga|bukan)\s+(?:(?:usah|perlu|dibuat|dijawab|jawab|terlalu|yang)\s+){0,3}(?:singkat|ringkas|pendek)\w*"
+    r"|[\"'‘’“”`](?:brief|concise|singkat|ringkas)[\"'‘’“”`]|\b(?:arti(?:nya)?(?:\s+kata)?|meaning of)\s+(?:brief|concise|singkat|ringkas)\b"
+    r"|\b(?:me)?ringkas(?:kan)?\s+(?:(?:isi|semua|seluruh)\s+)?(?:dokumen|berkas|file|pdf|artikel|teks|laporan|email|surel|percakapan|rapat|bab|halaman|video)\w*",
+    re.IGNORECASE,
+)
 _RICH_WAIT_RE = re.compile(
     r"\b(?:jangan (?:dulu )?jelaskan sebelum|tunggu (?:saya|aku) (?:minta|meminta)|"
     r"belum perlu dijelaskan|wait until I ask)\b", re.IGNORECASE,
@@ -1607,7 +1616,7 @@ _RICH_CONTRACTS: dict[str, tuple[str, ...]] = {
 
 def rich_brief_requested(message: str) -> bool:
     """Explicit brevity, including negative requests for detail; never simple language."""
-    prose = strip_code_payload(message)
+    prose = _RICH_NOT_A_BRIEF_RE.sub(" ", strip_code_payload(message))
     if _RICH_SHORT_NEGATION_RE.search(prose):
         return True
     return any(
@@ -1650,8 +1659,8 @@ def _rich_intent(message: str, legacy_intent: str) -> str:
     return legacy_intent
 
 
-def _rich_length_profile(message: str, intent: str, count: int, route: RouteResult, limits: ExplicitLimits) -> str:
-    if _RICH_WAIT_RE.search(message) or rich_brief_requested(message):
+def _rich_length_profile(message: str, intent: str, count: int, route: RouteResult, limits: ExplicitLimits, answer_style: str = "") -> str:
+    if answer_style == "short" or _RICH_WAIT_RE.search(message) or rich_brief_requested(message):
         return "brief"
     if (limits.max_words is not None and limits.max_words <= 150) or (
         limits.max_sentences is not None and limits.max_sentences <= 3
@@ -1674,7 +1683,7 @@ def _rich_length_profile(message: str, intent: str, count: int, route: RouteResu
             profile = "standard"
         elif limits.max_words < 900 and profile == "exhaustive":
             profile = "detailed"
-    if getattr(route, "prefers_brief", False) and not explicit_detail:
+    if (getattr(route, "prefers_brief", False) or answer_style == "balanced") and not explicit_detail:  # 31c.4: Seimbang turun satu tingkat
         profile = {"exhaustive": "detailed", "detailed": "standard"}.get(profile, profile)
     return profile
 
@@ -1917,6 +1926,7 @@ def build_response_plan(
     ask_round: int = 0,
     ask_user_available: bool = True,
     clarification_answered: bool = False,
+    answer_style: str = "",
 ) -> ResponsePlan:
     """Bangun response plan tanpa generation tambahan atau akses eksternal."""
 
@@ -1941,7 +1951,7 @@ def build_response_plan(
     intent = _response_intent(message, route, has_file)
     if rich:
         intent = _rich_intent(message, intent)
-    length_profile = _rich_length_profile(message, intent, len(subquestions), route, limits) if rich else None
+    length_profile = _rich_length_profile(message, intent, len(subquestions), route, limits, answer_style) if rich else None
     detail_profile = ("detailed" if length_profile == "exhaustive" else length_profile) if rich else _detail_profile(
         message,
         intent,

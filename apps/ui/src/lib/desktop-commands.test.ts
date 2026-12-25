@@ -54,6 +54,12 @@ describe("shortcut registry", () => {
     expect(navigate).toHaveBeenCalledWith({ to: "/memory" });
   });
 
+  it("Go to Tasks opens the single Tasks page without an old tab address", () => {
+    const navigate = vi.fn();
+    runAppCommand("go-tasks", navigate as never, vi.fn());
+    expect(navigate).toHaveBeenCalledWith({ to: "/tasks" });
+  });
+
   it("UI-handled menu commands are menu-only and dispatch the app-command event", async () => {
     expect(GLOBAL_SHORTCUTS.map(([, command]) => command)).not.toContain("shortcuts");
     expect(GLOBAL_SHORTCUTS.map(([, command]) => command)).not.toContain("side-chat");

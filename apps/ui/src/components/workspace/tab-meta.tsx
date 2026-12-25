@@ -1,3 +1,5 @@
+import { StatusIcon } from "@/components/ui/status-icon";
+import { statusLabel, type StatusState } from "@/lib/conversation-status";
 import { useEffect, useState } from "react";
 import {
   Bot,
@@ -72,44 +74,19 @@ const TAB_COLOR_DOT_CLASS: Record<Exclude<WorkspaceTabColor, null>, string> = {
   purple: "bg-status-pro",
 };
 
-export const TAB_STATUS_LABELS: Record<Exclude<WorkspaceTabStatus, "idle">, string> = {
-  running: "Working",
-  working: "Working",
-  waiting: "Waiting for answer",
-  question: "Waiting for answer",
-  unread: "Unread",
-  done: "Done",
+const TAB_STATUS_STATE: Record<Exclude<WorkspaceTabStatus, "idle">, Exclude<StatusState, "idle">> = {
+  running: "working",
+  working: "working",
+  waiting: "question",
+  question: "question",
+  approval: "approval",
+  unread: "unread",
+  done: "unread",
 };
 
-const STATUS_DOT_META: Record<
-  Exclude<WorkspaceTabStatus, "idle">,
-  { label: string; className: string }
-> = {
-  running: {
-    label: TAB_STATUS_LABELS.running,
-    className: "workspace-tab-working bg-status-warning",
-  },
-  working: {
-    label: TAB_STATUS_LABELS.working,
-    className: "workspace-tab-working bg-status-warning",
-  },
-  waiting: {
-    label: TAB_STATUS_LABELS.waiting,
-    className: "bg-chart-2",
-  },
-  question: {
-    label: TAB_STATUS_LABELS.question,
-    className: "bg-chart-2",
-  },
-  unread: {
-    label: TAB_STATUS_LABELS.unread,
-    className: "bg-status-info",
-  },
-  done: {
-    label: TAB_STATUS_LABELS.done,
-    className: "bg-status-success",
-  },
-};
+export const TAB_STATUS_LABELS = Object.fromEntries(
+  Object.entries(TAB_STATUS_STATE).map(([status, state]) => [status, statusLabel(state)]),
+) as Record<Exclude<WorkspaceTabStatus, "idle">, string>;
 
 export type WorkspaceTabIconProps = {
   kind: WorkspaceTabKind;
@@ -293,13 +270,5 @@ export function WorkspaceTabColorDot({ color }: { color: WorkspaceTabColor }) {
 
 export function WorkspaceTabStatusDot({ status }: { status: WorkspaceTabStatus }) {
   if (status === "idle") return null;
-  const meta = STATUS_DOT_META[status];
-  return (
-    <span
-      aria-hidden="true"
-      title={meta.label}
-      data-tab-status={status}
-      className={cn("size-1.5 shrink-0 rounded-full", meta.className)}
-    />
-  );
+  return <StatusIcon state={TAB_STATUS_STATE[status]} data-tab-status={status} />;
 }

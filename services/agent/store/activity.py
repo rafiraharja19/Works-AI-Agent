@@ -19,6 +19,12 @@ PER_SOURCE = 200
 TERMINAL = ("done", "failed", "cancelled")
 ACTIVE_RAW = ("running", "needs_approval", "waiting", "paused", "working", "judging", "continue")
 SEEN_TABLES = {"task": "agent_tasks", "job_run": "job_runs", "subagent_run": "subagent_runs", "background_run": "background_runs", "workflow_run": "workflow_runs", "agent_run": "agent_runs"}
+# Judul baris Chat: judul percakapan, atau pesan pengguna pertama. Side chat/incognito tidak pernah masuk ``agent_tasks``.
+_TASK_COLUMNS = (
+    "id, kind, conversation_id, status, error, created_at, updated_at, seen_at, "
+    "(SELECT title FROM conversations c WHERE c.id = agent_tasks.conversation_id) AS conversation_title, "
+    "(SELECT substr(content, 1, 400) FROM messages m WHERE m.conversation_id = agent_tasks.conversation_id AND m.role = 'user' AND trim(content) <> '' ORDER BY m.created_at, m.id LIMIT 1) AS first_message"
+)
 
 
 def _cutoff(now: Optional[datetime]) -> str:
@@ -34,7 +40,7 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
     linked = {row["task_id"] for row in db.rows("SELECT task_id FROM job_runs WHERE task_id IS NOT NULL")}
     linked |= {row["task_id"] for row in db.rows("SELECT task_id FROM background_runs WHERE task_id IS NOT NULL")}
     entries: list[dict[str, Any]] = []
-    for row in _recent("agent_tasks", cutoff, columns="id, kind, conversation_id, status, error, created_at, updated_at, seen_at"):
+    for row in _recent("agent_tasks", cutoff, columns=_TASK_COLUMNS):
         if row["id"] not in linked:  # giliran milik jadwal/tugas latar sudah tampil lewat barisnya sendiri
             entries.append(run_status.from_task(row))
     names = {row["id"]: row["name"] for row in db.rows("SELECT id, name FROM scheduled_jobs")}
@@ -48,15 +54,20 @@ def _entries(cutoff: str, processes: Iterable[dict[str, Any]]) -> list[dict[str,
         if row["phase"] not in ("waiting", "done"):  # waiting sudah tampil sebagai pertanyaan yang menunggu; done tidak perlu muncul
             entries.append(run_status.from_goal(row))
     covered = {item["conversation_id"] for item in entries if item["status"] == "waiting" and item["conversation_id"]}
+    cards: dict[str, str] = {}  # conversation_id -> waiting_kind kartu utamanya
     for row in db.rows("SELECT p.id, p.conversation_id, p.questions, p.created_at, p.updated_at, c.title FROM pending_tool_calls p LEFT JOIN conversations c ON c.id = p.conversation_id WHERE p.status = 'pending' AND p.side_chat_id IS NULL ORDER BY p.created_at DESC LIMIT ?", (PER_SOURCE,)):
-        if row["conversation_id"] in covered:  # kartu yang sama sudah diwakili baris run yang menunggu
-            continue
         try:
             questions = json.loads(row["questions"]) if isinstance(row["questions"], str) else (row["questions"] or [])
         except ValueError:
             questions = []
+        cards[row["conversation_id"]] = run_status.waiting_kind((questions or [{}])[0] or {})
+        if row["conversation_id"] in covered:  # kartu yang sama sudah diwakili baris run yang menunggu
+            continue
         entries.append(run_status.from_pending(row, questions, row.get("title")))
     entries += [run_status.from_process(info) for info in processes]
+    for entry in entries:
+        if entry["status"] == "waiting":
+            entry["waiting_kind"] = cards.get(entry["conversation_id"]) or ("approval" if entry["reason"] == "approval" else "question")
     return entries
 
 

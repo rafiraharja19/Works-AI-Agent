@@ -16,15 +16,18 @@ import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideChatWindowRouteImport } from './routes/side-chat-window'
-import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as MemoryIndexRouteImport } from './routes/memory.index'
 import { Route as MemoryIdRouteImport } from './routes/memory.$id'
 import { Route as SkillsToolsIndexRouteImport } from './routes/skills-tools.index'
+import { Route as TasksIndexRouteImport } from './routes/tasks.index'
+import { Route as TasksActivityRouteImport } from './routes/tasks.activity'
+import { Route as TasksAuditRouteImport } from './routes/tasks.audit'
 import { Route as SkillsToolsKindNameRouteImport } from './routes/skills-tools.$kind.$name'
 import { Route as SkillsToolsAddKindRouteImport } from './routes/skills-tools.add.$kind'
 import { Route as SkillsToolsCatalogIndexRouteImport } from './routes/skills-tools.catalog.index'
 import { Route as SkillsToolsCatalogItemRouteImport } from './routes/skills-tools.catalog.$item'
 import { Route as SkillsToolsCatalogSourcesRouteImport } from './routes/skills-tools.catalog.sources'
+import { Route as TasksKindIdRouteImport } from './routes/tasks.$kind.$id'
 import { Route as SkillsToolsReviewKindNameRouteImport } from './routes/skills-tools.review.$kind.$name'
 
 const IndexRoute = IndexRouteImport.update({
@@ -62,11 +65,6 @@ const SideChatWindowRoute = SideChatWindowRouteImport.update({
   path: '/side-chat-window',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TasksRoute = TasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MemoryIndexRoute = MemoryIndexRouteImport.update({
   id: '/memory/',
   path: '/memory/',
@@ -80,6 +78,21 @@ const MemoryIdRoute = MemoryIdRouteImport.update({
 const SkillsToolsIndexRoute = SkillsToolsIndexRouteImport.update({
   id: '/skills-tools/',
   path: '/skills-tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksIndexRoute = TasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksActivityRoute = TasksActivityRouteImport.update({
+  id: '/tasks/activity',
+  path: '/tasks/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksAuditRoute = TasksAuditRouteImport.update({
+  id: '/tasks/audit',
+  path: '/tasks/audit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SkillsToolsKindNameRoute = SkillsToolsKindNameRouteImport.update({
@@ -108,6 +121,11 @@ const SkillsToolsCatalogSourcesRoute =
     path: '/skills-tools/catalog/sources',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TasksKindIdRoute = TasksKindIdRouteImport.update({
+  id: '/tasks/$kind/$id',
+  path: '/tasks/$kind/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SkillsToolsReviewKindNameRoute =
   SkillsToolsReviewKindNameRouteImport.update({
     id: '/skills-tools/review/$kind/$name',
@@ -123,14 +141,17 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
   '/side-chat-window': typeof SideChatWindowRoute
-  '/tasks': typeof TasksRoute
   '/memory/$id': typeof MemoryIdRoute
+  '/tasks/activity': typeof TasksActivityRoute
+  '/tasks/audit': typeof TasksAuditRoute
   '/memory/': typeof MemoryIndexRoute
   '/skills-tools/': typeof SkillsToolsIndexRoute
+  '/tasks/': typeof TasksIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
   '/skills-tools/catalog/$item': typeof SkillsToolsCatalogItemRoute
   '/skills-tools/catalog/sources': typeof SkillsToolsCatalogSourcesRoute
+  '/tasks/$kind/$id': typeof TasksKindIdRoute
   '/skills-tools/catalog/': typeof SkillsToolsCatalogIndexRoute
   '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
@@ -142,14 +163,17 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
   '/side-chat-window': typeof SideChatWindowRoute
-  '/tasks': typeof TasksRoute
   '/memory/$id': typeof MemoryIdRoute
+  '/tasks/activity': typeof TasksActivityRoute
+  '/tasks/audit': typeof TasksAuditRoute
   '/memory': typeof MemoryIndexRoute
   '/skills-tools': typeof SkillsToolsIndexRoute
+  '/tasks': typeof TasksIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
   '/skills-tools/catalog/$item': typeof SkillsToolsCatalogItemRoute
   '/skills-tools/catalog/sources': typeof SkillsToolsCatalogSourcesRoute
+  '/tasks/$kind/$id': typeof TasksKindIdRoute
   '/skills-tools/catalog': typeof SkillsToolsCatalogIndexRoute
   '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
@@ -162,14 +186,17 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
   '/side-chat-window': typeof SideChatWindowRoute
-  '/tasks': typeof TasksRoute
   '/memory/$id': typeof MemoryIdRoute
+  '/tasks/activity': typeof TasksActivityRoute
+  '/tasks/audit': typeof TasksAuditRoute
   '/memory/': typeof MemoryIndexRoute
   '/skills-tools/': typeof SkillsToolsIndexRoute
+  '/tasks/': typeof TasksIndexRoute
   '/skills-tools/$kind/$name': typeof SkillsToolsKindNameRoute
   '/skills-tools/add/$kind': typeof SkillsToolsAddKindRoute
   '/skills-tools/catalog/$item': typeof SkillsToolsCatalogItemRoute
   '/skills-tools/catalog/sources': typeof SkillsToolsCatalogSourcesRoute
+  '/tasks/$kind/$id': typeof TasksKindIdRoute
   '/skills-tools/catalog/': typeof SkillsToolsCatalogIndexRoute
   '/skills-tools/review/$kind/$name': typeof SkillsToolsReviewKindNameRoute
 }
@@ -183,14 +210,17 @@ export interface FileRouteTypes {
     | '/pair'
     | '/settings'
     | '/side-chat-window'
-    | '/tasks'
     | '/memory/$id'
+    | '/tasks/activity'
+    | '/tasks/audit'
     | '/memory/'
     | '/skills-tools/'
+    | '/tasks/'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
     | '/skills-tools/catalog/$item'
     | '/skills-tools/catalog/sources'
+    | '/tasks/$kind/$id'
     | '/skills-tools/catalog/'
     | '/skills-tools/review/$kind/$name'
   fileRoutesByTo: FileRoutesByTo
@@ -202,14 +232,17 @@ export interface FileRouteTypes {
     | '/pair'
     | '/settings'
     | '/side-chat-window'
-    | '/tasks'
     | '/memory/$id'
+    | '/tasks/activity'
+    | '/tasks/audit'
     | '/memory'
     | '/skills-tools'
+    | '/tasks'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
     | '/skills-tools/catalog/$item'
     | '/skills-tools/catalog/sources'
+    | '/tasks/$kind/$id'
     | '/skills-tools/catalog'
     | '/skills-tools/review/$kind/$name'
   id:
@@ -221,14 +254,17 @@ export interface FileRouteTypes {
     | '/pair'
     | '/settings'
     | '/side-chat-window'
-    | '/tasks'
     | '/memory/$id'
+    | '/tasks/activity'
+    | '/tasks/audit'
     | '/memory/'
     | '/skills-tools/'
+    | '/tasks/'
     | '/skills-tools/$kind/$name'
     | '/skills-tools/add/$kind'
     | '/skills-tools/catalog/$item'
     | '/skills-tools/catalog/sources'
+    | '/tasks/$kind/$id'
     | '/skills-tools/catalog/'
     | '/skills-tools/review/$kind/$name'
   fileRoutesById: FileRoutesById
@@ -241,14 +277,17 @@ export interface RootRouteChildren {
   PairRoute: typeof PairRoute
   SettingsRoute: typeof SettingsRoute
   SideChatWindowRoute: typeof SideChatWindowRoute
-  TasksRoute: typeof TasksRoute
   MemoryIdRoute: typeof MemoryIdRoute
+  TasksActivityRoute: typeof TasksActivityRoute
+  TasksAuditRoute: typeof TasksAuditRoute
   MemoryIndexRoute: typeof MemoryIndexRoute
   SkillsToolsIndexRoute: typeof SkillsToolsIndexRoute
+  TasksIndexRoute: typeof TasksIndexRoute
   SkillsToolsKindNameRoute: typeof SkillsToolsKindNameRoute
   SkillsToolsAddKindRoute: typeof SkillsToolsAddKindRoute
   SkillsToolsCatalogItemRoute: typeof SkillsToolsCatalogItemRoute
   SkillsToolsCatalogSourcesRoute: typeof SkillsToolsCatalogSourcesRoute
+  TasksKindIdRoute: typeof TasksKindIdRoute
   SkillsToolsCatalogIndexRoute: typeof SkillsToolsCatalogIndexRoute
   SkillsToolsReviewKindNameRoute: typeof SkillsToolsReviewKindNameRoute
 }
@@ -304,13 +343,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SideChatWindowRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tasks': {
-      id: '/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof TasksRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/memory/': {
       id: '/memory/'
       path: '/memory'
@@ -330,6 +362,27 @@ declare module '@tanstack/react-router' {
       path: '/skills-tools'
       fullPath: '/skills-tools/'
       preLoaderRoute: typeof SkillsToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks/': {
+      id: '/tasks/'
+      path: '/tasks'
+      fullPath: '/tasks/'
+      preLoaderRoute: typeof TasksIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks/activity': {
+      id: '/tasks/activity'
+      path: '/tasks/activity'
+      fullPath: '/tasks/activity'
+      preLoaderRoute: typeof TasksActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks/audit': {
+      id: '/tasks/audit'
+      path: '/tasks/audit'
+      fullPath: '/tasks/audit'
+      preLoaderRoute: typeof TasksAuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/skills-tools/$kind/$name': {
@@ -367,6 +420,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SkillsToolsCatalogSourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tasks/$kind/$id': {
+      id: '/tasks/$kind/$id'
+      path: '/tasks/$kind/$id'
+      fullPath: '/tasks/$kind/$id'
+      preLoaderRoute: typeof TasksKindIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/skills-tools/review/$kind/$name': {
       id: '/skills-tools/review/$kind/$name'
       path: '/skills-tools/review/$kind/$name'
@@ -385,14 +445,17 @@ const rootRouteChildren: RootRouteChildren = {
   PairRoute: PairRoute,
   SettingsRoute: SettingsRoute,
   SideChatWindowRoute: SideChatWindowRoute,
-  TasksRoute: TasksRoute,
   MemoryIdRoute: MemoryIdRoute,
+  TasksActivityRoute: TasksActivityRoute,
+  TasksAuditRoute: TasksAuditRoute,
   MemoryIndexRoute: MemoryIndexRoute,
   SkillsToolsIndexRoute: SkillsToolsIndexRoute,
+  TasksIndexRoute: TasksIndexRoute,
   SkillsToolsKindNameRoute: SkillsToolsKindNameRoute,
   SkillsToolsAddKindRoute: SkillsToolsAddKindRoute,
   SkillsToolsCatalogItemRoute: SkillsToolsCatalogItemRoute,
   SkillsToolsCatalogSourcesRoute: SkillsToolsCatalogSourcesRoute,
+  TasksKindIdRoute: TasksKindIdRoute,
   SkillsToolsCatalogIndexRoute: SkillsToolsCatalogIndexRoute,
   SkillsToolsReviewKindNameRoute: SkillsToolsReviewKindNameRoute,
 }

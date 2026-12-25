@@ -152,6 +152,9 @@ describe("ToolList disabled items", () => {
     render(<ToolList groups={groups} selected={[]} onChange={onChange} />);
     const lockedToggle = screen.getByRole("button", { name: /^Not available to subagents/ });
     expect(lockedToggle.getAttribute("aria-expanded")).toBe("false");
+    // kepala grup sewarna baris kartu, bukan abu-abu
+    expect(lockedToggle.parentElement?.className).not.toContain("bg-surface");
+    expect(lockedToggle.closest("section")?.parentElement?.className).toContain("bg-grouped-card");
     expect(screen.queryByRole("checkbox", { name: "delegate" })).toBeNull();
     fireEvent.click(lockedToggle);
     const box = screen.getByRole("checkbox", { name: "delegate" }) as HTMLInputElement;

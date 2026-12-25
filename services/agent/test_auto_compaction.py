@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 import os
+import re
 import threading
 import unittest
 from unittest import mock
@@ -39,7 +40,7 @@ class AutoCompactionTests(ModelSwitchBase):
         conv = conversations.get_or_create_conversation(None)
         for index in range(count):
             row = conversations.insert_message(conversation_id=conv["id"], role="user" if index % 2 == 0 else "assistant", content=f"pesan {index} " + "isi " * (size // 4))
-            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (f"2026-01-01T00:{index:02d}:00.000000+00:00", row["id"]))
+            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (f"2026-01-01T{index // 60:02d}:{index % 60:02d}:00.000000+00:00", row["id"]))
         return conv
 
     def _row(self, conv: dict) -> dict:
@@ -49,7 +50,7 @@ class AutoCompactionTests(ModelSwitchBase):
         return db.rows("SELECT id, content, created_at FROM messages WHERE conversation_id = ? AND content LIKE 'pesan %' ORDER BY created_at", (conv["id"],))
 
     def _turn(self, conv: dict, *, model: str = "unknown", generate=None, **kwargs) -> list[dict]:
-        _model(model, {"big": 100_000}.get(model))
+        _model(model, {"big": 100_000, "small": 8_000}.get(model))
         route = RouteResult(
             intent="general", complexity="simple", task_kind="TEXT", model=model, routing_mode="role",
             task_class="chat", gate_level="direct", gate_reasons=(),
@@ -115,11 +116,22 @@ class AutoCompactionTests(ModelSwitchBase):
         self.assertEqual((self.prompts, self._events(frames), self._row(conv)["compact_upto"]), ([], [], None))
 
     def test_trigger_a_at_eighty_percent_of_the_smallest_window(self) -> None:
-        conv = self._conversation(count=10, size=100)
+        conv = self._conversation(count=10, size=1400)
         with mock.patch.object(context_usage, "usage", return_value={"used_tokens": 80_000}):
             frames = self._turn(conv, model="big")
         self.assertEqual([e["status"] for e in self._events(frames)], ["compacted"])
         self.assertEqual(self._row(conv)["compact_upto"], self._message_rows(conv)[5]["created_at"])
+
+    def test_overhead_over_the_window_compacts_once_not_every_turn(self) -> None:  # A2
+        conv = self._conversation(count=8, size=100)
+        for row in self._message_rows(conv)[:4]:
+            db.execute("UPDATE messages SET content = content || ? WHERE id = ?", (" isi" * 500, row["id"]))
+        statuses = []
+        with mock.patch.object(context_usage, "usage", return_value={"used_tokens": 10_000}):  # prompt + tool + instruksi proyek
+            for _ in range(4):
+                statuses += [e["status"] for e in self._events(self._turn(conversations.get_or_create_conversation(conv["id"]), model="small"))]
+        self.assertEqual(statuses, ["compacted"])
+        self.assertEqual(len(self.prompts), 1)
 
     def test_unknown_window_disables_trigger_a(self) -> None:
         conv = self._conversation(count=10, size=100)
@@ -172,6 +184,85 @@ class AutoCompactionTests(ModelSwitchBase):
         self._turn(conv)
         self.assertLess(self._row(conv)["compact_upto"], messages[12]["created_at"])  # pesan pengguna pemilik kartu
         self.assertNotIn("pesan 12 ", self.prompts[0])
+
+    def _decisions(self, count: int = 300) -> dict:
+        """Tiap pesan memuat satu kalimat keputusan (temuan audit A1)."""
+        conv = conversations.get_or_create_conversation(None)
+        for index in range(count):
+            row = conversations.insert_message(conversation_id=conv["id"], role="user" if index % 2 == 0 else "assistant", content=f"pesan {index}. Kita pakai opsi {index} untuk modul {index}. " + "isi " * 230)
+            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (f"2026-01-01T{index // 60:02d}:{index % 60:02d}:00.000000+00:00", row["id"]))
+        return conv
+
+    def _copy_newest(self, prompt: str) -> str:
+        """Peringkas terbaik yang mungkin: menyalin kalimat keputusan persis, terbaru dulu."""
+        self.prompts.append(prompt)
+        picked: list[str] = []
+        for sentence in reversed(re.findall(r"Kita pakai opsi \d+ untuk modul \d+\.", prompt.rsplit("TURN BARU:", 1)[1])):
+            if sum(map(len, picked)) + len(picked) + len(sentence) > 2900:
+                break
+            picked.append(sentence)
+        return "Keputusan: " + " ".join(picked) + "\nFakta: uji.\nBelum diketahui: tidak ada.\nReferensi: turn 1."
+
+    def test_decision_heavy_conversation_is_summarized_not_retried_forever(self) -> None:  # A1
+        conv = self._decisions()
+        calls, statuses = [], []
+        for _ in range(3):
+            before = len(self.prompts)
+            statuses += [e["status"] for e in self._events(self._turn(conversations.get_or_create_conversation(conv["id"]), generate=self._copy_newest))]
+            calls.append(len(self.prompts) - before)
+        self.assertNotIn("failed", statuses)
+        self.assertEqual(calls[0], 1)
+        self.assertLessEqual(max(calls), 1)
+        summary = self._row(conv)["running_summary"]
+        self.assertRegex(summary, r"\n\d+ older decisions not listed")
+        self.assertLessEqual(len(summary), conversation_summary.MAX_SUMMARY_CHARS)
+
+    def test_a_failed_compaction_waits_for_meaningful_new_messages(self) -> None:  # A1, pengaman umum
+        def _bad(prompt: str) -> str:
+            self.prompts.append(prompt)
+            return "bukan ringkasan"
+
+        conv = self._conversation()
+        self.assertEqual([e["status"] for e in self._events(self._turn(conv, generate=_bad))], ["failed"])
+        first = len(self.prompts)
+        for _ in range(2):
+            self.assertEqual(self._events(self._turn(conv, generate=_bad)), [])
+        self.assertEqual(len(self.prompts), first)
+        for index in range(10):
+            row = conversations.insert_message(conversation_id=conv["id"], role="user", content=f"baru {index}")
+        self.assertEqual([e["status"] for e in self._events(self._turn(conv, generate=_bad))], ["failed"])
+        self.assertGreater(len(self.prompts), first)
+
+    def test_messages_beyond_the_last_200_are_summarized_before_the_boundary_passes_them(self) -> None:  # A4
+        conv = self._conversation(count=300, size=400)
+        rows = self._message_rows(conv)
+        uptos = []
+        for _ in range(2):
+            self._turn(conversations.get_or_create_conversation(conv["id"]))
+            state = self._row(conv)
+            uptos.append(state["compact_upto"])
+            self.assertEqual(state["summary_upto"], state["compact_upto"])
+            seen = "".join(self.prompts)
+            self.assertEqual([i for i, row in enumerate(rows) if row["created_at"] <= uptos[-1] and f"pesan {i} " not in seen], [])
+        self.assertGreater(uptos[1], uptos[0])  # bertahap sampai terkejar
+
+    def test_background_refresh_also_goes_in_batches_from_the_oldest_message(self) -> None:  # A4
+        conv = self._conversation(count=300, size=400)
+        rows = self._message_rows(conv)
+        saved: list[str] = []
+        conversation_summary.refresh_summary(
+            conv["id"], None, None,
+            fetch_fn=lambda cid, limit: conversations.get_recent_messages(conversation_id=cid, limit=limit),
+            save_fn=lambda cid, summary, upto, leaf=None: saved.append(upto),
+            generate_fn=lambda prompt: (self.prompts.append(prompt), GOOD_SUMMARY)[1],
+        )
+        self.assertIn("pesan 0 ", self.prompts[0])
+        self.assertEqual(saved, [rows[199]["created_at"]])
+
+    def test_the_turn_tells_project_instructions_which_models_it_may_use(self) -> None:  # A3
+        with mock.patch.object(stream_response.capabilities, "gather", wraps=stream_response.capabilities.gather) as gather:
+            self._turn(self._conversation(count=2, size=40), model="small")
+        self.assertIn("small", gather.call_args.kwargs.get("models", ()))
 
     def test_resume_path_never_compacts(self) -> None:
         self.assertNotIn("auto_compact", inspect.getsource(resume_response))

@@ -92,7 +92,7 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 | 36.8b | 36.7b | Kesegaran skill (S10), `.mcp.json` per folder (S11 bagian folder), rujukan rahasia `op://` (O7) |
 | 36.9b | sebelum 36.9 | Penyapu terjemahan untuk berkas UI yang tidak disentuh fase mana pun (S3) |
 | 37.5b | 37.5 🔒 | MCP per agen/per folder + impor dari config agen (S11) |
-| 37.9b 🔒 | 37.9 🔒 | Multi-akun Claude Code/Codex + ganti akun otomatis saat limit, menunggu giliran selesai (O12) *(2026-12-24: dipecah menjadi 37.9b–37.9g, [rencana-multi-akun-kuota.md](rencana-multi-akun-kuota.md))*; variabel lingkungan yang diteruskan ke agen (S21) dipindah ke 37.11 |
+| 37.9b 🔒 | 37.9 🔒 | Multi-akun Claude Code/Codex + ganti akun otomatis saat limit, menunggu giliran selesai (O12) *(2026-12-24: dipecah menjadi 37.9b–37.9h, [rencana-multi-akun-kuota.md](rencana-multi-akun-kuota.md))*; variabel lingkungan yang diteruskan ke agen (S21) dipindah ke 37.11 |
 | 37.10b 🔒 | 37.10 🔒 | MCP Apps di kartu tool (B6); status kirim setelah crash tanpa duplikat (B8) |
 | 37.11e | 37.11d | Riwayat sesi agen CLI + Resume di chat Works (B10) |
 | 37.3/37.6b/37.6c/34.5c (revisi) | — | Flag lewati izin hanya dirakit bila Full access aktif (31d); test negatif lama diganti |
@@ -103,7 +103,7 @@ Irisan baru disisipkan tepat sesudah irisan yang menyentuh berkas yang sama, sup
 | 38.2f | 38.2e | Voice: mikrofon, Test, Stop after silence, Hold/Toggle, Vocabulary, buang kata pengisi (S12); rapikan dikte (B9) |
 | 38.2g | 38.2f | Riwayat percakapan dikelompokkan per folder/agen (CO4) |
 | 39.7c | 39.7b | Strip tugas latar + Stop per tugas (O4) |
-| 39.8b | 39.8 | Hibernasi sesi menganggur (O13); bersihkan workspace/worktree tak aktif (I2) |
+| 39.8b | 39.8 | Hibernasi sesi menganggur (O13); bersihkan workspace/worktree tak aktif (I2); keduanya tampil di panel resource manager 36.10c; pembersihan memakai pemindai Storage 36.12b (2026-12-25) |
 
 ## Belum terverifikasi
 

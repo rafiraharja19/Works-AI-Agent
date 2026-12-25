@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Check, Info } from "lucide-react";
+import { Check, ChevronRight, Info, LayoutTemplate, PenLine } from "lucide-react";
 import { TeamDraftDescribe } from "@/components/bots/team-draft-describe";
 import { TeamDraftReview } from "@/components/bots/team-draft-review";
 import { TemplateGallery } from "@/components/bots/template-gallery";
+import { PaneCard, Row } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import {
   BOT_AVATAR_COLORS,
@@ -29,39 +29,6 @@ import {
 import { cn } from "@/lib/utils";
 import { switchTeam } from "@/lib/workspace";
 
-type TeamStarter = {
-  id: string;
-  label: string;
-  name: string;
-  description: string;
-  colorId: string;
-};
-
-const TEAM_STARTERS: readonly TeamStarter[] = [
-  { id: "blank", label: "Blank", name: "", description: "", colorId: "blue" },
-  {
-    id: "video",
-    label: "Video creation",
-    name: "Video creation",
-    description: "Scripts, editing checklists, and fact checks.",
-    colorId: "orange",
-  },
-  {
-    id: "coding",
-    label: "Coding",
-    name: "Coding",
-    description: "UI, backend, and code reviews for one project.",
-    colorId: "blue",
-  },
-  {
-    id: "research",
-    label: "Research",
-    name: "Research",
-    description: "Papers, notes, and source-backed summaries.",
-    colorId: "green",
-  },
-];
-
 export type CreateTeamModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -69,14 +36,13 @@ export type CreateTeamModalProps = {
 };
 
 /**
- * Dialog untuk membuat Team baru: manual (Fase 35.6, mockup-tim-bot.html Layar 2) atau dari deskripsi (35.6d, Layar 4).
+ * Dialog untuk membuat Team baru: manual (Fase 35.6, mockup-tim-bot.html Layar 2) atau dari deskripsi (35.6d, Layar 4). Langkah pertama: baris cara di atas isian manual (T5).
  * Backend otomatis membuat Boss default untuk setiap Team baru (35.3c).
  */
 export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamModalProps) {
   const { createTeam, teams } = useBotTeams();
   const nameId = useId();
   const descId = useId();
-  const [starterId, setStarterId] = useState("blank");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [colorId, setColorId] = useState("blue");
@@ -99,7 +65,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
 
   useEffect(() => {
     if (!open) return;
-    setStarterId("blank");
     setName("");
     setDescription("");
     setColorId("blue");
@@ -117,14 +82,6 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
   const slug = slugifyEntityName(trimmedName, "team");
   const previewInitials = getTeamInitials(trimmedName || "Team");
   const canSubmit = trimmedName.length > 0 && !submitting;
-
-  const applyStarter = (starter: TeamStarter) => {
-    setStarterId(starter.id);
-    setName(starter.name);
-    setDescription(starter.description);
-    setColorId(starter.colorId);
-    setError(null);
-  };
 
   const requestDraft = async () => {
     const text = goal.trim();
@@ -151,23 +108,11 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
     onOpenChange(false);
   };
 
-  const modeSwitch = (
-    <SegmentedControl
-      label="How to create the team"
-      value={mode}
-      options={[
-        { value: "manual", label: "Fill it in" },
-        { value: "describe", label: "From a description" },
-        { value: "template", label: "From a template" },
-      ]}
-      onChange={(next) => {
-        cancelDraft();
-        setMode(next);
-        setError(null);
-      }}
-      className="self-start"
-    />
-  );
+  const goTo = (next: typeof mode) => {
+    cancelDraft();
+    setMode(next);
+    setError(null);
+  };
 
   const errorBlock = error ? (
     <p role="alert" data-create-team-error="" className="rounded-control bg-status-danger-bg px-3 py-2 text-footnote text-status-danger-text">
@@ -218,19 +163,19 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
             onBusyChange={setSubmitting}
           />
         ) : mode === "template" ? (
-          <TemplateGallery kind="team" modeSwitch={modeSwitch} onCreatedTeam={finish} onBusyChange={setSubmitting} onCancel={() => onOpenChange(false)} />
+          <TemplateGallery kind="team" onBack={() => goTo("manual")} onCreatedTeam={finish} onBusyChange={setSubmitting} />
         ) : mode === "describe" ? (
           <TeamDraftDescribe
             goal={goal}
             drafting={drafting}
-            modeSwitch={modeSwitch}
+            onBack={() => goTo("manual")}
             errorBlock={errorBlock}
             onGoalChange={(value) => {
               setGoal(value);
               if (error) setError(null);
             }}
             onSubmit={() => void requestDraft()}
-            onCancel={drafting ? cancelDraft : () => onOpenChange(false)}
+            onStop={cancelDraft}
           />
         ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
@@ -241,25 +186,14 @@ export function CreateTeamModal({ open, onOpenChange, onCreated }: CreateTeamMod
             </DialogDescription>
           </DialogHeader>
 
-          {modeSwitch}
-
-          <div role="group" aria-label="Team starter" className="flex flex-wrap gap-1.5">
-            {TEAM_STARTERS.map((starter) => {
-              const active = starterId === starter.id;
-              return (
-                <Button
-                  key={starter.id}
-                  type="button"
-                  size={24}
-                  variant={active ? "primary" : "secondary"}
-                  pressed={active}
-                  onClick={() => applyStarter(starter)}
-                >
-                  {starter.label}
-                </Button>
-              );
-            })}
-          </div>
+          <PaneCard>
+            <Row icon={<PenLine aria-hidden className="icon-sm shrink-0 text-muted-foreground" />} label="Describe it instead" description="Works drafts the team for you" onClick={() => goTo("describe")}>
+              <ChevronRight aria-hidden className="icon-sm shrink-0 text-muted-foreground" />
+            </Row>
+            <Row icon={<LayoutTemplate aria-hidden className="icon-sm shrink-0 text-muted-foreground" />} label="Use a template" description="Video creation, coding, research" onClick={() => goTo("template")}>
+              <ChevronRight aria-hidden className="icon-sm shrink-0 text-muted-foreground" />
+            </Row>
+          </PaneCard>
 
           <div className="flex items-center gap-3.5">
             <span

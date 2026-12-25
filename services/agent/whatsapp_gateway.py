@@ -503,6 +503,9 @@ class WhatsAppGateway:
             await self._send(number, split_text(body + "\n\n" + DESKTOP_ONLY)[0])
             return
         offered = [option for option in raw_options if option.get("id") != "approve_session"][:2]  # izin sesi tidak pernah ditawarkan lewat WhatsApp
+        if first.get("desktop_only"):  # paket B: dari kanal hanya bisa menolak
+            offered = [option for option in raw_options if option.get("id") == "deny"]
+            body = f"Approve this on your computer.\n\n{body}"
         if not offered:
             await self._send(number, split_text(body + "\n\n" + DESKTOP_ONLY)[0])
             return

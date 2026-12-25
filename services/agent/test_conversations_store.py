@@ -7,7 +7,7 @@ from unittest import mock
 from fastapi import HTTPException
 
 import conversations
-from store import db
+from store import chat_data, db
 
 
 class ConversationStoreTests(unittest.TestCase):
@@ -17,6 +17,28 @@ class ConversationStoreTests(unittest.TestCase):
 
     def tree_on(self):
         return mock.patch.dict(os.environ, {"AI_CONVERSATION_TREE": "on"})
+
+    def test_waiting_conversations_carry_the_kind_of_their_main_card(self):
+        import json
+
+        ids = {}
+        for name, kind in (("approval", "approval"), ("question", "question"), ("none", None), ("idle", "approval")):
+            row = chat_data.create_conversation()
+            ids[name] = row["id"]
+            db.execute("INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES (?, ?, 'user', 'hi', ?)", (f"m-{name}", row["id"], db.now_iso()))
+            db.execute("UPDATE conversations SET ai_status = ? WHERE id = ?", ("idle" if name == "idle" else "awaiting_input", row["id"]))
+            if kind:
+                db.execute("INSERT INTO pending_tool_calls (id, conversation_id, tool_name, state, questions) VALUES (?, ?, 't', '{}', ?)", (f"p-{name}", row["id"], json.dumps([{"kind": kind}])))
+        # Urutan waktu ditetapkan agar "percakapan terbaru" tidak bergantung pada jam.
+        for hour, name in enumerate(("idle", "none", "question", "approval")):
+            at = f"2026-01-01T0{hour}:00:00+00:00"
+            db.execute("UPDATE messages SET created_at = ? WHERE id = ?", (at, f"m-{name}"))
+            db.execute("UPDATE conversations SET last_message_at = ?, updated_at = ? WHERE id = ?", (at, at, ids[name]))
+        rows = {row["id"]: row for row in chat_data.list_conversations()["conversations"]}
+        self.assertEqual({name: rows[key].get("waiting_kind") for name, key in ids.items()}, {"approval": "approval", "question": "question", "none": "question", "idle": None})
+        self.assertEqual(chat_data.get_conversation(ids["approval"])["waiting_kind"], "approval")
+        latest = chat_data.latest_conversation()
+        self.assertEqual((latest["id"], latest["waiting_kind"]), (ids["approval"], "approval"))
 
     def test_get_or_create_creates_then_finds(self) -> None:
         created = conversations.get_or_create_conversation(None)

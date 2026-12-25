@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { URL as NodeURL } from "node:url";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AppSidebar } from "@/components/app-sidebar";
 import { countVisiblePanes, createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
@@ -95,10 +95,10 @@ describe("Recents (14b.2b)", () => {
     stubBackend({ "GET /api/conversations": { conversations: [row("a", "Alpha chat")] } });
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Alpha chat");
-    expect(container.querySelector(".conv-lamp")).toBeNull();
+    expect(container.querySelector("[data-conv-dot], .status-icon")).toBeNull();
   });
 
-  it("titik status 8px di kanan judul: generating, waiting, dan unread punya warna sendiri, tanpa kedip (14b 5.5)", async () => {
+  it("ikon status di kanan judul: generating, waiting, dan unread (14b 5.5, 36.0h)", async () => {
     stubBackend({
       "GET /api/conversations": {
         conversations: [
@@ -112,31 +112,27 @@ describe("Recents (14b.2b)", () => {
     const { container } = renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Alpha chat");
     const dot = (title: string) => screen.getByText(title).closest("[data-hit], div")!.querySelector("[data-conv-dot]");
-    expect(dot("Alpha chat")?.getAttribute("data-conv-dot")).toBe("generating");
-    expect(dot("Alpha chat")?.className).toContain("bg-accent-link");
-    expect(dot("Beta chat")?.getAttribute("data-conv-dot")).toBe("awaiting_input");
-    expect(dot("Beta chat")?.className).toContain("bg-warning");
-    expect(dot("Beta chat")?.className).not.toContain("animate");
-    expect(dot("Gamma chat")?.getAttribute("data-conv-dot")).toBe("unread");
-    expect(dot("Gamma chat")?.className).toContain("bg-status-info-text");
+    for (const [title, lamp, status] of [["Alpha chat", "generating", "working"], ["Beta chat", "awaiting_input", "question"], ["Gamma chat", "unread", "unread"]]) {
+      expect(dot(title!)?.getAttribute("data-conv-dot")).toBe(lamp);
+      expect(dot(title!)?.getAttribute("data-status")).toBe(status);
+    }
     expect(dot("Delta chat")).toBeNull();
     expect(container.querySelectorAll("[data-conv-dot]")).toHaveLength(3);
-    expect(container.querySelector("[data-conv-spinner], .conv-lamp")).toBeNull();
+    expect(container.querySelector("[data-conv-spinner]")).toBeNull();
   });
 
-  it("judul memudar (title-fade) hanya pada percakapan waiting (L7.4)", async () => {
+  it("waiting: ikon status per jenis (36.0h)", async () => {
+    const waiting = (waiting_kind: string | null) => ({ ai_status: "awaiting_input", ai_status_at: new Date().toISOString(), waiting_kind });
     stubBackend({
       "GET /api/conversations": {
-        conversations: [
-          row("a", "Alpha chat", { ai_status: "generating", ai_status_at: new Date().toISOString() }),
-          row("b", "Beta chat", { ai_status: "awaiting_input", ai_status_at: new Date().toISOString() }),
-        ],
+        conversations: [row("a", "Alpha chat", waiting("approval")), row("b", "Beta chat", waiting(null))],
       },
     });
     renderWithApp(<AppSidebar {...base} />, "/chat");
     await screen.findByText("Alpha chat");
-    expect(screen.getByText("Beta chat").className).toContain("title-fade");
-    expect(screen.getByText("Alpha chat").className).not.toContain("title-fade");
+    const icon = (title: string) => within(screen.getByText(title).closest<HTMLElement>("[data-recent-chat]")!).getByRole("img");
+    expect(icon("Alpha chat").getAttribute("aria-label")).toBe("Needs your approval");
+    expect(icon("Beta chat").getAttribute("aria-label")).toBe("Has a question for you");
   });
 
   it("baris terpilih memakai surface-2 rata tanpa penanda aktif", () => {
@@ -206,7 +202,7 @@ describe("Recents by channel (14b.2c)", () => {
       expect(radio.textContent).toBe("");
     }
     expect(radios[0]!.textContent).toBe("All");
-    expect(screen.getByRole("radiogroup", { name: "Filter by channel" }).getAttribute("data-variant")).toBe("underline");
+    expect(screen.getByRole("radiogroup", { name: "Filter by channel" }).className).toContain("border-b");
   });
 
   it("channel row: arrow keys move the choice and filter the list (36.0f)", async () => {
@@ -341,6 +337,8 @@ describe("Recents Full access badge (31d.2)", () => {
     renderWithApp(<AppSidebar {...base} />, "/chat");
     await waitFor(() => expect(badge("Full bot chat")).not.toBeNull());
     expect(badge("Own full")).not.toBeNull();
+    // IS-6: Zap, bukan TriangleAlert (itu kini berarti "gagal").
+    expect(badge("Own full")!.querySelector("svg")?.getAttribute("class")).toContain("lucide-zap");
     for (const title of ["Own manual", "Mail full", "Manual bot chat"]) expect(badge(title)).toBeNull();
   });
 });

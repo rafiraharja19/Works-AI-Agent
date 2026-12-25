@@ -37,6 +37,8 @@ import { createHistoryStore } from "./browser-history.mjs";
 import { createBrowserTabAgent } from "./browser-tab-agent.mjs";
 import { AGENT_PARTITION, BROWSER_PARTITION, configureBrowserSession, createBrowserTabs } from "./browser-tab.mjs";
 import { createFilePreview } from "./file-preview-ipc.mjs";
+import { editOptions } from "./file-save.mjs";
+import { createFolderGrant, signProof } from "./folder-confirm.mjs";
 import { openFileInRoots, openFolder as openPathFolder, openLmStudio, openTerminal, pickFile, pickFolder } from "./path-ipc.mjs";
 import { createSystemFontsProvider, validateListSystemFontsArgs } from "./system-fonts.mjs";
 import { applySettingsPatch, loadSettings, loadState, saveSettings, saveState, startupStatus } from "./settings.mjs";
@@ -446,7 +448,13 @@ function browserTabs() {
   void mkdir(browserDownloadsTmp(), { recursive: true }).then(() => readdir(browserDownloadsTmp())).then((names) => Promise.all(names.map((name) => rm(join(browserDownloadsTmp(), name), { force: true })))).catch(() => undefined); // sisa unduhan yang terputus
   configureBrowserSession(partition, { blockedPorts: browserBlockedPorts, onDownload: (item, wc) => void tabs.handleDownload(item, wc).catch((error) => { logLine(`browser download gagal: ${error?.message ?? error}`); try { item.cancel(); } catch { /* selesai */ } }) });
   configureBrowserSession(agentPartition, { blockedPorts: browserBlockedPorts, onDownload: (item) => { try { item.cancel(); } catch { /* selesai */ } } }); // tab agen: tanpa unduhan; blokir port Works/API, izin, dll. sama
-  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line) });
+  // 36.10a: PID yang hanya diketahui proses main, diminta backend lewat API loopback bertoken yang sama.
+  const processes = () => ({
+    windows: app.getAppMetrics().map((m) => ({ pid: m.pid, startedAt: m.creationTime })),
+    tabs: tabs.processList(),
+    terminals: terminalPty.sessionList().map(({ id, pid, startedAt }) => ({ id, pid, startedAt })),
+  });
+  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line), processes });
   void browserTabAgent.ensure().then(() => {
     // Hanya uji/pengembangan (tidak pernah di aplikasi terpasang): tulis alamat+token ke berkas yang ditunjuk penguji. Tidak ada jalur ke renderer/log/PTY.
     const file = !app.isPackaged && process.env.WORKS_TEST_AGENT_API_FILE;
@@ -571,7 +579,12 @@ async function offerRecovery(error) {
     try {
       const result = await fetch(`${state.backend.origin}/api/recovery/restore`, { method: "POST", headers: { Authorization: `Bearer ${state.connection.token}` }, signal: AbortSignal.timeout(60_000) });
       if (!result.ok) throw new Error(`restore failed (${result.status})`);
-      logLine(`database restored from backup: ${JSON.stringify(await result.json())}`);
+      const summary = await result.json();
+      logLine(`database restored from backup: ${JSON.stringify(summary)}`);
+      if (summary.skipped_folders?.length) {
+        const detail = `These folders could not be confirmed as allowed, so they were not turned back on. Add them again in Settings if you still need them.\n\n${summary.skipped_folders.join("\n")}`;
+        await ask({ type: "info", title: "Works", message: "Some folders were not restored.", detail, buttons: ["OK"] }, "WORKS_TEST_RECOVERY_SKIPPED_RESPONSE");
+      }
       await state.backend?.stop();
       await startBackend();
       return true;
@@ -636,7 +649,7 @@ async function requestQuit({ install = false } = {}) {
 
 // --- notifikasi OS ---------------------------------------------------------------------------------------------------------------
 
-function osNotify(title, body, hash = "#/tasks?tab=notifications") {
+function osNotify(title, body, hash = "#/inbox") {
   // Hanya pengembangan/uji: catat notifikasi ke berkas supaya uji ujung-ke-ujung dapat memastikannya tanpa melihat layar OS.
   if (!app.isPackaged && process.env.WORKS_TEST_NOTIFY_LOG) appendFileSync(process.env.WORKS_TEST_NOTIFY_LOG, JSON.stringify({ title, body }) + "\n");
   if (!Notification.isSupported()) return;
@@ -819,7 +832,7 @@ function refreshTray() {
         remoteOn: state.remoteOn ?? undefined,
         onOpenRemote: () => showWindow("#/settings?section=remote"),
         onTogglePause: () => void toggleAutomationPause(),
-        onOpenActivity: () => showWindow("#/tasks?tab=activity"),
+        onOpenActivity: () => showWindow("#/tasks/activity"),
         onOpen: () => showWindow(),
         onClose: () => state.window?.close(),
         onQuit: () => void requestQuit(),
@@ -972,12 +985,37 @@ function createFilePreviewIpc() {
   } catch {
     // folder data belum ada: tidak ada yang bisa dibaca di sana
   }
+  const post = (route, body) => backendFetch(route, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const decide = async (path, conversationId, access) => {
+    const response = await post("/api/permissions/file-access", { path, conversation_id: conversationId, access });
+    return response.ok ? response.json() : null;
+  };
+  // 34.19c: rute cadangan hanya melayani proses ini; renderer memegang token yang sama tetapi tidak rahasianya.
+  const stored = (route, path, extra) => post(`/api/checkpoints/${route}`, { path, proof: signProof(state.backend.folderSecret, { kind: "file_save", access: "readwrite", subject: path, conversationId: "" }, Date.now()), ...extra });
   return createFilePreview({
     getMain: () => state.window,
     isTrustedUrl,
-    authorize: async (path, conversationId) => {
-      const response = await backendFetch("/api/permissions/file-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, conversation_id: conversationId }) });
-      return response.ok ? response.json() : null;
+    authorize: (path, conversationId) => decide(path, conversationId, "read"),
+    authorizeWrite: (path, conversationId) => decide(path, conversationId, "readwrite"),
+    confirmEdit: async (path) => (await ask(editOptions(path), "WORKS_TEST_FILE_EDIT_CONFIRM")) === 1,
+    showSaveDialog: async (options) => {
+      const test = app.isPackaged ? undefined : process.env.WORKS_TEST_SAVE_PATH; // uji Electron: dialog sistem tidak bisa diklik lewat CDP
+      if (test !== undefined) return { canceled: !test, filePath: test };
+      return dialog.showSaveDialog(state.window ?? undefined, options);
+    },
+    backup: async (path) => {
+      const response = await stored("file-backup", path);
+      const body = await response.json().catch(() => null);
+      return response.ok ? { ok: true, hash: body?.hash } : { ok: false, code: body?.detail?.code };
+    },
+    versions: async (path) => {
+      const response = await stored("file-versions", path);
+      if (!response.ok) throw new Error("daftar versi gagal");
+      return (await response.json()).versions;
+    },
+    versionContent: async (path, id) => {
+      const response = await stored("file-version", path, { version_id: id });
+      return response.ok ? Buffer.from(await response.arrayBuffer()) : null;
     },
     showOpenDialog: async (options) => {
       const { testPick } = pathDeps();
@@ -992,6 +1030,7 @@ function createFilePreviewIpc() {
 function registerIpc() {
   const filePreview = createFilePreviewIpc();
   for (const name of ["read", "watch", "unwatch", "pick", "revoke"]) ipcMain.handle(`file:${name}`, (event, ...args) => filePreview[name](event, ...args));
+  for (const [channel, method] of [["edit", "edit"], ["save", "save"], ["save-copy", "saveCopy"], ["versions", "versions"], ["restore", "restore"]]) ipcMain.handle(`file:${channel}`, (event, ...args) => filePreview[method](event, ...args));
   ipcMain.on("works:connection", (event) => {
     event.returnValue = isTrustedUrl(event.senderFrame?.url ?? "") ? state.connection : { apiBase: "", token: "", version: "", platform: "" };
   });
@@ -1074,6 +1113,13 @@ function registerIpc() {
     return openFileInRoots(pathDeps(), path, roots);
   });
   ipcMain.handle("desktop:open-terminal", (event, path) => (assertTrusted(event), openTerminal(pathDeps(), path)));
+  const grantFolder = createFolderGrant({
+    assertTrusted: (event) => assertTrusted(event),
+    connect: () => ({ origin: state.backend.origin, token: state.connection.token, secret: state.backend.folderSecret }),
+    confirm: (options) => ask(options, "WORKS_TEST_FOLDER_CONFIRM"),
+  });
+  ipcMain.handle("desktop:grant-folder", (event, request) => grantFolder(event, request));
+  ipcMain.handle("desktop:approve-card", (event, request) => grantFolder.card(event, request));
   ipcMain.handle("desktop:pick-folder", (event, defaultPath) => (assertTrusted(event), pickFolder(pathDeps(), defaultPath)));
   ipcMain.handle("desktop:pick-file", (event, filter, defaultPath) => (assertTrusted(event), pickFile(pathDeps(), filter, defaultPath)));
   // KL-4 (25.8): buka LM Studio dari jalur yang dipin; semua argumen dari renderer diabaikan.

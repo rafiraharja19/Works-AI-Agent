@@ -117,7 +117,7 @@ describe("bot-teams 35.6 helpers", () => {
 });
 
 describe("CreateTeamModal", () => {
-  it("validates empty name, applies starter & color swatch, submits POST /api/bot-teams, and switches team", async () => {
+  it("validates empty name, applies the color swatch, submits POST /api/bot-teams, and switches team", async () => {
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();
     const generalTeam = makeTeam({ id: "umum", name: "General", is_default: true, sidebar_order: 0 });
@@ -142,8 +142,8 @@ describe("CreateTeamModal", () => {
     const submit = await screen.findByRole("button", { name: "Create team" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Video creation" }));
-    expect((screen.getByLabelText("Team name") as HTMLInputElement).value).toBe("Video creation");
+    // templat hanya lewat "Use a template"; tidak ada pil pemula
+    expect(screen.queryByRole("group", { name: "Team starter" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Podcast studio" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Weekly audio episodes." } });
@@ -192,6 +192,13 @@ describe("CreateTeamModal", () => {
 });
 
 describe("CreateBotModal", () => {
+  it("puts Choose photo under the swatches so the eight colors stay on one row", async () => {
+    stubBackend({ "GET /api/bot-teams": { teams: [makeTeam({ id: "umum", name: "General", is_default: true })] } });
+    renderWithApp(<CreateBotModal open onOpenChange={vi.fn()} />, "/chat");
+    const colors = await screen.findByRole("group", { name: "Avatar color" });
+    expect(colors.parentElement?.querySelector("[data-choose-photo]")).toBeTruthy();
+  });
+
   it("defaults to initialTeamId, respects inherit policy switch, submits POST /api/bots, and opens bot-chat tab", async () => {
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();
@@ -265,6 +272,35 @@ describe("CreateBotModal", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("keeps every field and the chosen Team through the template step and Back", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [makeTeam({ id: "umum", name: "General", is_default: true }), makeTeam({ id: "video", name: "Video Creation" })] },
+      "GET /api/bot-templates": { teams: [], bots: [] },
+    });
+    renderWithApp(<CreateBotModal open onOpenChange={vi.fn()} initialTeamId="umum" />, "/chat");
+    fireEvent.change(await screen.findByLabelText("Bot name"), { target: { value: "Narrator" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Writer" } });
+    fireEvent.change(screen.getByLabelText("Short role description"), { target: { value: "Outlines." } });
+    fireEvent.click(screen.getByRole("button", { name: "Orange" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Inherit team policy" }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Use a template/ }));
+    expect(screen.getByRole("dialog", { name: "Choose a template" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "Team" }));
+    fireEvent.click(screen.getByRole("option", { name: "Video Creation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByRole("dialog", { name: "New bot in Video Creation" })).toBeTruthy();
+    expect((screen.getByLabelText("Bot name") as HTMLInputElement).value).toBe("Narrator");
+    expect((screen.getByLabelText("Role") as HTMLInputElement).value).toBe("Writer");
+    expect((screen.getByLabelText("Short role description") as HTMLTextAreaElement).value).toBe("Outlines.");
+    expect(screen.getByRole("button", { name: "Orange" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("switch", { name: "Inherit team policy" }).getAttribute("aria-checked")).toBe("false");
+    expect(calls.some((call) => call.key.startsWith("POST"))).toBe(false);
+  });
+
   it("shows friendly inline error when bot creation fails", async () => {
     const onOpenChange = vi.fn();
     stubBackend({
@@ -287,7 +323,7 @@ describe("CreateBotModal", () => {
 });
 
 describe("BotFirstScreen", () => {
-  it("renders Boss identity with crown, inherited policy summary, and fills composer on starter click", async () => {
+  it("renders the Boss start screen and fills the composer on a starter click", async () => {
     const onSelectPrompt = vi.fn();
     const team = makeTeam({
       id: "video",
@@ -321,11 +357,7 @@ describe("BotFirstScreen", () => {
       "/chat",
     );
 
-    expect(await screen.findByText("Boss Video")).toBeTruthy();
-    expect(screen.getByLabelText("Team boss")).toBeTruthy();
-    expect(screen.getByText("Video Creation")).toBeTruthy();
-    expect(screen.getByText("Plans tasks for Video Creation.")).toBeTruthy();
-    expect(screen.getByText("Inherits Video Creation policy · Auto · Balanced · works")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What should the team work on?" })).toBeTruthy();
 
     const group = screen.getByRole("group", { name: "Starter prompts" });
     const starters = within(group).getAllByRole("button");
@@ -334,7 +366,7 @@ describe("BotFirstScreen", () => {
     expect(onSelectPrompt).toHaveBeenCalledTimes(1);
     await waitFor(() => {
       const input = document.querySelector<HTMLElement>("[data-bot-first-screen] [data-composer-input]");
-      expect(input?.textContent || (input as HTMLInputElement | null)?.value || "").toContain("Video Creation");
+      expect(input?.textContent || (input as HTMLInputElement | null)?.value || "").toContain("Plan this week");
     });
   });
 
@@ -355,7 +387,54 @@ describe("BotFirstScreen", () => {
 
     renderWithApp(<BotFirstScreen tabId="tab-auditor" bot={bot} team={team} />, "/chat");
     expect(await screen.findByText("Custom bot policy · Manual · Detailed · works")).toBeTruthy();
-    expect(screen.queryByLabelText("Team boss")).toBeNull();
+  });
+});
+
+describe("BotFirstScreen first message (35.5b)", () => {
+  const team = makeTeam({ id: "video", name: "Video Creation" });
+  const boss = makeBotRecord({ id: "boss-video", team_id: "video", name: "Boss Video", is_boss: true });
+  const open = "POST /api/bots/boss-video/conversation";
+  beforeEach(() => localStorage.setItem("works.connection", JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "t" })));
+  afterEach(() => localStorage.removeItem("works.connection"));
+
+  // Runtime draf global per tabId: tiap tes memakai tab sendiri.
+  async function sendFromFirstScreen(tabId: string) {
+    renderWithApp(<BotFirstScreen tabId={tabId} bot={boss} team={team} />, "/chat");
+    const editor = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>("[data-bot-first-screen] [data-composer-input]");
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    editor.textContent = "Plan the week";
+    fireEvent.input(editor);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    fireEvent.keyDown(editor, { key: "Enter" });
+    return editor;
+  }
+
+  const streamCalls = () =>
+    (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([input]) => String(input).includes("/api/chat/stream"));
+
+  it("creates one bot conversation and sends the message into it", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [team] },
+      [open]: { conversation_id: "conv-boss" },
+    });
+    await sendFromFirstScreen("tab-first-ok");
+    await waitFor(() => expect(streamCalls()).toHaveLength(1));
+    expect((streamCalls()[0]![1].body as FormData).get("conversation_id")).toBe("conv-boss");
+    expect(calls.filter((call) => call.key === open)).toHaveLength(1);
+  });
+
+  it("does not send the message as a normal chat when the conversation cannot be created", async () => {
+    const calls = stubBackend({
+      "GET /api/bot-teams": { teams: [team] },
+      [open]: new Response(JSON.stringify({ detail: { code: "team_archived", message: "Team is archived." } }), { status: 403 }),
+    });
+    const editor = await sendFromFirstScreen("tab-first-fail");
+    await waitFor(() => expect(calls.some((call) => call.key === open)).toBe(true));
+    await waitFor(() => expect(editor.textContent).toContain("Plan the week"));
+    expect(streamCalls()).toHaveLength(0);
   });
 });
 

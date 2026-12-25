@@ -67,7 +67,7 @@ def forget() -> None:
         _tab_id, _lease_id = None, None
 
 
-def rpc(method: str, params: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+def rpc(method: str, params: Optional[dict[str, Any]] = None, timeout: float = RPC_TIMEOUT_SECONDS) -> dict[str, Any]:
     with _lock:
         port, token = _port, _token
     if port is None or token is None:
@@ -81,7 +81,7 @@ def rpc(method: str, params: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # loopback tidak boleh lewat proksi
     try:
-        with opener.open(request, timeout=RPC_TIMEOUT_SECONDS) as response:
+        with opener.open(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except Exception as exc:  # noqa: BLE001 - jangan memuat alamat/token dari pesan galat
         raise TabError("The Works agent tab did not respond.") from None

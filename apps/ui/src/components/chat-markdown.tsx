@@ -308,6 +308,9 @@ export function prepareMarkdownText(
   );
 }
 
+/** Isi berkas (34.18d): tautan dan gambar relatif dirender oleh penampil berkas; gambar tidak pernah dimuat lewat `src` aslinya. */
+export type MarkdownDoc = { link: (href: string, children: ReactNode) => ReactNode; image: (src: string, alt: string) => ReactNode };
+
 /** Renders an AI answer as markdown, with highlighted code blocks. */
 export const ChatMarkdown = memo(function ChatMarkdown({
   text,
@@ -317,6 +320,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   renderMode = "progressive",
   sectionScope,
   fileLinks = true,
+  doc,
 }: {
   text: string;
   webSources?: WebSource[];
@@ -327,6 +331,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   sectionScope?: string;
   /** Jalur berkas menjadi tombol pembuka tab. Matikan untuk isi berkas, yang tautannya relatif ke berkas itu. */
   fileLinks?: boolean;
+  doc?: MarkdownDoc;
 }) {
   // Phase 309: blok ```calc disembunyikan; token rumus interaktif menjadi fence/tautan yang dirender komponen khusus.
   const calc = useCalc();
@@ -375,6 +380,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
             </InlineLink>
           );
         }
+        if (doc && !/^(https?|mailto|ircs?|xmpp):|^#/i.test(href ?? "")) return doc.link(href ?? "", children);
         if (fileLinks && !/^(https?|mailto|ircs?|xmpp):|^#/i.test(href ?? "")) {
           // Selain web dan jangkar, `href` tidak pernah dipasang: jalur tidak boleh bisa dinavigasi.
           const file = href ? parseFileLink(href) : null;
@@ -422,6 +428,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         }
         return fileLinks ? <FileCode>{children}</FileCode> : <InlineCode>{children}</InlineCode>;
       },
+      ...(doc && { img: ({ src, alt }) => doc.image(typeof src === "string" ? src : "", alt ?? "") }),
       pre({ children }) {
         return <>{children}</>;
       },
@@ -464,7 +471,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
         );
       },
     }),
-    [webSources, images, streaming, files, sectionScope, fileLinks],
+    [webSources, images, streaming, files, sectionScope, fileLinks, doc],
   );
   const blocks =
     streaming && renderMode === "progressive" ? splitStreamingMarkdown(normalized) : [normalized];
@@ -474,7 +481,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       {blocks.map((text) => {
         const key = offset;
         offset += text.length;
-        return <MarkdownBlock key={key} text={text} components={components} urlTransform={fileLinks ? keepFileLinks : undefined} />;
+        return <MarkdownBlock key={key} text={text} components={components} urlTransform={fileLinks || doc ? keepFileLinks : undefined} />;
       })}
     </div>
   );

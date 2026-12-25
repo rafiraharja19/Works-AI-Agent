@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import {
   MAX_OFFICE_ROWS,
-  officePreviewText,
   parseOfficePreview,
   type OfficePreview,
   type OfficeSheet,
 } from "@/lib/office-preview";
 import type { PreviewKind } from "@/lib/file-preview";
-import { UnstyledButton } from "@/components/ui/unstyled";
+import { Button } from "@/components/ui/button";
+import { NativeOfficeView, SheetTabs } from "@/components/office-native-view";
+import { tooBigForSimpleView } from "@/lib/office-native";
+import { PreviewThemeContext, readThemedStyle } from "@/lib/use-code-theme";
+import type { CodeThemeMode } from "@/lib/code-themes";
 
 type OfficeKind = Extract<PreviewKind, "docx" | "xlsx" | "csv" | "pptx">;
 
 type State =
-  { status: "loading" } | { status: "error" } | { status: "ready"; preview: OfficePreview };
+  { status: "loading" } | { status: "error" } | { status: "too-big" } | { status: "ready"; preview: OfficePreview };
 
 const NUMBER_CELL = /^[-+(]?(?:Rp|[$€£¥])?\s?[\d.,\s]+[%)]?$/;
 
@@ -21,16 +24,19 @@ function safeThemeValue(value: string): string {
   return value.length > 0 && value.length < 80 && !/[;{}<>]/.test(value) ? value : "";
 }
 
-function documentThemeCss(): string {
+function documentThemeCss(scoped: CodeThemeMode | null): string {
   if (typeof document === "undefined") return "body{background:Canvas;color:CanvasText}";
-  const styles = getComputedStyle(document.documentElement);
+  return readThemedStyle(scoped, (styles) => themeCss(styles, scoped ?? document.documentElement.dataset.theme));
+}
+
+function themeCss(styles: CSSStyleDeclaration, theme: string | undefined): string {
   const background = safeThemeValue(styles.getPropertyValue("--bg").trim()) || "Canvas";
   const foreground = safeThemeValue(styles.getPropertyValue("--fg").trim()) || "CanvasText";
   const border = safeThemeValue(styles.getPropertyValue("--border").trim()) || "GrayText";
   // Gaya bilah gulir aplikasi tidak menembus iframe; tanpa ini jalurnya putih di tema gelap.
   const thumb = safeThemeValue(styles.getPropertyValue("--border-strong").trim()) || "GrayText";
   const scrollbar = `::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:${thumb};border-radius:8px;border:2px solid transparent;background-clip:content-box}`;
-  const scheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const scheme = theme === "dark" ? "dark" : "light";
   return `:root{color-scheme:${scheme}}${scrollbar}html,body{margin:0;background:${background};color:${foreground};font-family:ui-sans-serif,system-ui,sans-serif;line-height:1.6}body{padding:1.25rem;overflow-wrap:anywhere}a{color:inherit;text-decoration:underline}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}th,td{border:1px solid ${border};padding:.4rem;text-align:left}`;
 }
 
@@ -66,35 +72,7 @@ function Spreadsheet({ sheets, initialSheet, onSheetChange }: { sheets: OfficeSh
     <div className="flex h-full min-h-0 flex-col bg-background">
       {sheets.length > 1 && (
         <div className="shrink-0 overflow-x-auto border-t-[0.5px] border-border px-3.5 py-2.5">
-          <div
-            role="tablist"
-            aria-label="Sheets"
-            className="inline-flex gap-0.5 rounded-control bg-surface-2 p-0.5"
-            onKeyDown={(event) => {
-              const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-              if (!step) return;
-              event.preventDefault();
-              const next = (sheetIndex + step + sheets.length) % sheets.length;
-              setSheetIndex(next);
-              event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
-            }}
-          >
-            {sheets.map((entry, index) => (
-              <UnstyledButton
-                type="button"
-                key={entry.name}
-                role="tab"
-                aria-selected={index === sheetIndex}
-                tabIndex={index === sheetIndex ? 0 : -1}
-                onClick={() => setSheetIndex(index)}
-                className={`whitespace-nowrap rounded-item px-3 py-1 text-callout ${
-                  index === sheetIndex ? "bg-background font-semibold" : "text-muted-foreground"
-                }`}
-              >
-                {entry.name}
-              </UnstyledButton>
-            ))}
-          </div>
+          <SheetTabs names={sheets.map((entry) => entry.name)} index={sheetIndex} onChange={setSheetIndex} />
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto">
@@ -143,43 +121,75 @@ function Spreadsheet({ sheets, initialSheet, onSheetChange }: { sheets: OfficeSh
   );
 }
 
-export function ChatOfficePreview({
-  blob,
-  kind,
-  name,
-  downloadAction,
-  onTextReady,
-  errorText = "This Office file could not be previewed. Download it to open it in a compatible app.",
-  initialSheet = 0,
-  onSheetChange,
-}: {
+type Props = {
   blob: Blob;
   kind: OfficeKind;
   name: string;
   /** Tombol simpan bersama (SaveMenu) untuk keadaan galat. */
   downloadAction: ReactNode;
-  onTextReady?: (text: string) => void;
   errorText?: string;
   /** Lembar yang terbuka; tab berkas mengingatnya supaya muat ulang otomatis tidak melompat ke lembar pertama. */
   initialSheet?: number;
   onSheetChange?: (index: number) => void;
-}) {
+  /** Buka di aplikasi asli; tombolnya tampil saat tampilan asli gagal. */
+  onOpenApp?: () => void;
+  /** Pengganti tampilan sederhana bawaan (CSV: tabel milik pemanggil). */
+  fallback?: ReactNode;
+};
+
+const APP_NAMES: Record<OfficeKind, string> = { docx: "Word", xlsx: "Excel", csv: "Excel", pptx: "PowerPoint" };
+
+function OpenApp({ app, onClick }: { app: string; onClick: () => void }) {
+  return (
+    <Button variant="secondary" size={24} className="shrink-0" onClick={onClick}>{`Open in ${app}`}</Button>
+  );
+}
+
+/** Tampilan asli dulu; bila gagal digambar, tampilan sederhana lama dengan keterangan. */
+export function ChatOfficePreview(props: Props) {
+  const [failed, setFailed] = useState<Blob | null>(null);
+  const { blob, kind, initialSheet, onSheetChange, onOpenApp } = props;
+  if (failed !== blob) {
+    const openApp = onOpenApp && <OpenApp app={APP_NAMES[kind]} onClick={onOpenApp} />;
+    return <NativeOfficeView blob={blob} kind={kind} initialSheet={initialSheet} onSheetChange={onSheetChange} onFail={setFailed} openApp={openApp} />;
+  }
+  return <SimpleOfficePreview {...props} fellBack={failed === blob} />;
+}
+
+function SimpleOfficePreview({
+  fellBack,
+  onOpenApp,
+  fallback,
+  blob,
+  kind,
+  name,
+  downloadAction,
+  errorText = "This Office file could not be previewed. Download it to open it in a compatible app.",
+  initialSheet = 0,
+  onSheetChange,
+}: Props & { fellBack: boolean }) {
+  const custom = Boolean(fallback);
   const [state, setState] = useState<State>({ status: "loading" });
   const [themeVersion, setThemeVersion] = useState(0);
+  const scoped = useContext(PreviewThemeContext);
   useEffect(() => {
     let cancelled = false;
     setState({ status: "loading" });
-    void parseOfficePreview(kind, blob)
+    if (custom) return;
+    void (async () => {
+      if (fellBack && kind !== "csv" && (await tooBigForSimpleView(kind, blob))) return null;
+      return parseOfficePreview(kind, blob);
+    })()
       .then((preview) => {
         if (cancelled) return;
+        if (!preview) return setState({ status: "too-big" });
         setState({ status: "ready", preview });
-        onTextReady?.(officePreviewText(preview));
       })
       .catch(() => !cancelled && setState({ status: "error" }));
     return () => {
       cancelled = true;
     };
-  }, [blob, kind, onTextReady]);
+  }, [blob, kind, fellBack, custom]);
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeVersion((version) => version + 1));
     observer.observe(document.documentElement, {
@@ -188,8 +198,33 @@ export function ChatOfficePreview({
     });
     return () => observer.disconnect();
   }, []);
-  const css = useMemo(documentThemeCss, [themeVersion]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- themeVersion = pemicu baca ulang token saat tema aplikasi berganti
+  const css = useMemo(() => documentThemeCss(scoped), [themeVersion, scoped]);
 
+  const app = APP_NAMES[kind];
+  const openApp = onOpenApp && <OpenApp app={app} onClick={onOpenApp} />;
+  const withNotice = (content: ReactNode) =>
+    fellBack ? (
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-[0.5px] border-border bg-surface px-3.5 py-2 text-footnote">
+          <span>{`Works couldn't draw this document as it looks in ${app}. This is a simple view.`}</span>
+          {openApp}
+        </div>
+        <div className="min-h-0 flex-1">{content}</div>
+      </div>
+    ) : (
+      content
+    );
+
+  if (fallback) return withNotice(fallback);
+  if (state.status === "too-big") {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 bg-background p-6 text-center">
+        <p className="max-w-sm text-body text-muted-foreground">{`This file is too big for the simple view. Open it in ${app} to see it.`}</p>
+        {openApp}
+      </div>
+    );
+  }
   if (state.status === "loading") {
     return (
       <div
@@ -214,7 +249,7 @@ export function ChatOfficePreview({
   }
   const { preview } = state;
   if (preview.kind === "docx") {
-    return (
+    return withNotice(
       <iframe
         title={name}
         sandbox=""
@@ -224,8 +259,8 @@ export function ChatOfficePreview({
     );
   }
   if (preview.kind === "xlsx" || preview.kind === "csv")
-    return <Spreadsheet sheets={preview.sheets} initialSheet={initialSheet} onSheetChange={onSheetChange} />;
-  return (
+    return withNotice(<Spreadsheet sheets={preview.sheets} initialSheet={initialSheet} onSheetChange={onSheetChange} />);
+  return withNotice(
     <div className="h-full overflow-auto space-y-3 rounded-lg border-hairline bg-background p-3">
       <p className="text-footnote text-muted-foreground">Images and layout are not shown.</p>
       {preview.slides.map((paragraphs, index) => (

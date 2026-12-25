@@ -49,3 +49,28 @@ export function parseCodeFileLink(code: string): FileLink | null {
   const bare = !/[\\/]/.test(link.path) && link.line === undefined;
   return bare && /^[A-Z][A-Za-z0-9]*\.js$|^(console|Math|res|req|response|request)\./.test(link.path) ? null : link;
 }
+
+/**
+ * Tautan atau gambar relatif di dokumen Markdown (34.18d), dihitung dari folder dokumen itu. `..` boleh, tetapi tidak
+ * melewati akar drive atau share. Null untuk absolut, UNC, perangkat, atau berskema. Izin baca tetap diputus proses
+ * utama; pembatasan gambar ke folder dokumen ada di `doc-markdown.tsx`.
+ * shortcut: berkas tanpa ekstensi (`LICENSE`) tidak jadi tautan, sama dengan tautan berkas di chat.
+ */
+export function resolveDocLink(docPath: string, href: string): FileLink | null {
+  const link = parseFileLink(href);
+  if (!link || /^[a-z]:|^[\\/]/i.test(link.path)) return null;
+  const folder = docPath.replace(/[\\/][^\\/]*$/, "");
+  const root = /^([a-z]:|[\\/]{2}[^\\/]+[\\/][^\\/]+)/i.exec(folder)?.[0] ?? "";
+  const parts = folder.slice(root.length).split(/[\\/]/).filter(Boolean);
+  for (const part of link.path.split(/[\\/]/)) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (!parts.pop()) return null;
+      continue;
+    }
+    // Windows membuang titik dan spasi di ujung nama: `.. ` akan menjadi `..` saat dibuka.
+    if (/[. ]$/.test(part)) return null;
+    parts.push(part);
+  }
+  return { path: [root, ...parts].join("\\"), line: link.line };
+}

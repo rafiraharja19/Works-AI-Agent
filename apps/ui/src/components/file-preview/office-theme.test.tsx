@@ -2,6 +2,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatOfficePreview } from "@/components/chat-office-preview";
+import { PreviewThemeContext } from "@/lib/use-code-theme";
 
 vi.mock("@/lib/office-preview", async (original) => ({
   ...(await original<typeof import("@/lib/office-preview")>()),
@@ -16,6 +17,9 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tampilan sederhana (cadangan) yang diuji.
+vi.mock("@silurus/ooxml/docx", () => ({ DocxScrollViewer: class { constructor() { throw new Error("no canvas"); } } }));
+
 describe("ChatOfficePreview: tema dokumen Word", () => {
   it("color-scheme iframe mengikuti tema aplikasi, supaya bilah gulirnya tidak putih di tema gelap", async () => {
     document.documentElement.dataset.theme = "dark";
@@ -26,6 +30,14 @@ describe("ChatOfficePreview: tema dokumen Word", () => {
     expect(frame.getAttribute("srcdoc")).toContain("::-webkit-scrollbar-track{background:transparent}");
     document.documentElement.dataset.theme = "tasku-light";
     await waitFor(() => expect(frame.getAttribute("srcdoc")).toContain("color-scheme:light"));
+  });
+
+  it("tema wadah tab berkas menang atas tema aplikasi (34.18e)", async () => {
+    document.documentElement.dataset.theme = "dark";
+    const preview = <ChatOfficePreview blob={new Blob()} kind="docx" name="plan.docx" downloadAction={null} />;
+    render(<PreviewThemeContext.Provider value="light">{preview}</PreviewThemeContext.Provider>);
+    expect((await screen.findByTitle("plan.docx")).getAttribute("srcdoc")).toContain("color-scheme:light");
+    expect(document.body.querySelector(":scope > [data-theme]")).toBeNull();
   });
 });
 

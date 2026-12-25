@@ -9,9 +9,19 @@ const OPTIONS = [
   { value: "c", label: "Gamma" },
 ] as const;
 
+// Pemilih nilai = menu (works-design.md Lampiran A §11); satu-satunya segmen tersisa adalah filter kanal sidebar.
+const SOURCES = import.meta.glob<string>(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}"], { query: "?raw", import: "default", eager: true });
+
 afterEach(cleanup);
 
 describe("SegmentedControl", () => {
+  it("hanya diimpor sidebar-recents.tsx", () => {
+    const users = Object.entries(SOURCES)
+      .filter(([, code]) => /["'][^"']*\/segmented-control["']/.test(code))
+      .map(([file]) => file);
+    expect(users).toEqual(["/src/components/sidebar-recents.tsx"]);
+  });
+
   it("menandai pilihan aktif dengan aria-checked dan panah kanan/kiri memindah pilihan", async () => {
     const onChange = vi.fn();
     render(<SegmentedControl label="Mode" value="a" options={OPTIONS} onChange={onChange} />);
@@ -30,33 +40,8 @@ describe("SegmentedControl", () => {
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith("c")); // loop ke pilihan terakhir
   });
 
-  it("varian default: track surface-2, pilihan aktif bg-background, label 13 px", () => {
+  it("tanpa kotak atau latar, pilihan aktif bergaris bawah (36.0f)", () => {
     render(<SegmentedControl label="Mode" value="b" options={OPTIONS} onChange={() => {}} />);
-    const group = screen.getByRole("radiogroup", { name: "Mode" });
-    const beta = screen.getByRole("radio", { name: "Beta" });
-
-    expect(group.className).toContain("bg-surface-2");
-    expect(group.className).toContain("rounded-control");
-    expect(beta.className).toContain("text-control");
-    expect(beta.className).toContain("flex-1");
-    expect(beta.className).toContain("data-[state=checked]:bg-background");
-  });
-
-  it("varian inbox: track surface, pilihan aktif berhairline, label footnote", () => {
-    render(<SegmentedControl label="Mode" variant="inbox" value="b" options={OPTIONS} onChange={() => {}} />);
-    const group = screen.getByRole("radiogroup", { name: "Mode" });
-    const beta = screen.getByRole("radio", { name: "Beta" });
-
-    expect(group.getAttribute("data-variant")).toBe("inbox");
-    expect(group.className).toContain("bg-surface");
-    expect(group.className).not.toContain("bg-surface-2");
-    expect(beta.className).toContain("text-footnote");
-    expect(beta.className).toContain("data-[state=checked]:border-border");
-    expect(beta.className).not.toContain("flex-1");
-  });
-
-  it("underline variant: no box or background, active item gets a bottom line (36.0f)", () => {
-    render(<SegmentedControl label="Mode" variant="underline" value="b" options={OPTIONS} onChange={() => {}} />);
     const group = screen.getByRole("radiogroup", { name: "Mode" });
     const beta = screen.getByRole("radio", { name: "Beta" });
     expect(group.className).toContain("border-b");
@@ -64,13 +49,5 @@ describe("SegmentedControl", () => {
     expect(beta.className).toContain("flex-1");
     expect(beta.className).toContain("data-[state=checked]:after:bg-foreground");
     expect(beta.className).not.toContain("data-[state=checked]:bg-");
-  });
-
-  it("varian default: label tampil penuh satu baris, tidak dipotong (11.2d)", () => {
-    render(<SegmentedControl label="Mode" value="a" options={[{ value: "a", label: "A very long segment label" }]} onChange={() => {}} />);
-    const item = screen.getByRole("radio", { name: "A very long segment label" });
-    expect(item.className).not.toContain("truncate");
-    expect(item.className).toContain("whitespace-nowrap");
-    expect(item.className).toContain("shrink-0");
   });
 });

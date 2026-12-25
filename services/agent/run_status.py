@@ -78,7 +78,7 @@ def _map(table: dict[str, tuple[str, Optional[str]]], status: Any, error: Any = 
 
 def from_task(row: dict[str, Any]) -> dict[str, Any]:
     status, reason = _map(_TASK, row.get("status"), row.get("error"))
-    title = "Resumed chat task" if row.get("kind") == "resume" else "Chat task"
+    title = summarize(row.get("conversation_title")) or summarize(row.get("first_message")) or ("Resumed chat task" if row.get("kind") == "resume" else "Chat task")
     return _entry("task", row.get("id"), status, reason, title, summarize(row.get("error")) if status == "failed" and reason not in ("restart", "interrupted") else "", row, updated=row.get("updated_at"))
 
 
@@ -124,6 +124,11 @@ def pending_kind(first: dict[str, Any]) -> str:
     if kind in ("approval", "plan", "question"):
         return kind
     return "question"
+
+
+def waiting_kind(first: dict[str, Any]) -> str:
+    """Ikon status (36.0g): hanya ``approval`` yang minta izin; rencana, pertanyaan, dan ``kind`` kosong = ``question``."""
+    return "approval" if pending_kind(first) == "approval" else "question"
 
 
 def pending_summary(kind: str, first: dict[str, Any]) -> str:

@@ -8,6 +8,7 @@ from api_errors import api_error
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 import compaction
+import folder_gate
 import conversation_summary
 import learning
 import memory_extract
@@ -16,6 +17,7 @@ import tools_todo
 import run_context
 import work_mode
 from channels import principal_for
+from cli_engine import live_cards
 from cli_engine.registry import registry as engine_registry
 from routers.engines import MODEL_ID
 from run_manager import manager as run_manager
@@ -39,6 +41,7 @@ class WorkFolderRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(max_length=2000)
+    proof: Optional[dict] = None
 
 
 class ArchiveRequest(BaseModel):
@@ -211,6 +214,7 @@ class SwitchWorktreeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(max_length=2000)
+    proof: Optional[dict] = None
 
 
 def _git_target(conversation_id: str) -> str:
@@ -257,9 +261,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
         folder = _git_target(conversation_id)
         try:
             target = worktrees.resolve_worktree(folder, body.path)
+            folder_gate.authorize("work", target, "readwrite", body.proof, conversation_id)
             saved = chat_data.set_work_folder(conversation_id, target)
         except worktrees.WorktreeError as exc:
             raise api_error(400, "git_worktree_invalid", str(exc)) from None
+        except folder_gate.GateError as exc:
+            raise api_error(exc.status, exc.code, exc.message) from None
         except chat_data.WorkFolderError as exc:
             raise api_error(400, "work_folder_invalid", str(exc)) from None
         worktrees.invalidate_info(folder, target)
@@ -272,7 +279,12 @@ async def switch_git_worktree(conversation_id: str, body: SwitchWorktreeRequest)
 async def put_work_folder(conversation_id: str, body: WorkFolderRequest) -> dict:
     def work() -> dict:
         try:
-            saved = chat_data.set_work_folder(conversation_id, body.path)
+            real = chat_data.check_work_folder_path(body.path)
+            _found(chat_data.get_conversation(conversation_id))
+            real = folder_gate.authorize("work", real, "readwrite", body.proof, conversation_id)
+            saved = chat_data.set_work_folder(conversation_id, real)
+        except folder_gate.GateError as exc:
+            raise api_error(exc.status, exc.code, exc.message) from None
         except chat_data.WorkFolderError as exc:
             raise api_error(400, "work_folder_invalid", str(exc)) from None
         if saved is None:
@@ -446,6 +458,10 @@ async def read_pending_tool_call(conversation_id: str) -> dict:
 
 @router.delete("/api/pending-tool-calls/{pending_id}")
 async def cancel_pending_tool_call(pending_id: str) -> dict:
+    card = live_cards.claim(pending_id, "desktop")  # kartu mesin CLI (37.3): tolak dan hentikan; rute ini tidak dibuka untuk remote
+    if card is not None:
+        live_cards.dismiss(card)
+        return {"deleted": True}
     outcome = await asyncio.to_thread(chat_data.delete_pending_tool_call, pending_id)
     if outcome == "not_found":
         raise api_error(404, "pending_question_not_found", "Pending question not found.")

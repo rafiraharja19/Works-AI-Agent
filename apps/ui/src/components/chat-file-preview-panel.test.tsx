@@ -8,8 +8,12 @@ import { driveSink } from "@/lib/files/sinks/drive";
 import * as officePreview from "@/lib/office-preview";
 import { createDefaultWorkspaceLayout, getActiveTab, getWorkspaceLayout, resetWorkspaceStore } from "@/lib/workspace";
 import { localSink } from "@/lib/files/sinks/local";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
+
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tampilan sederhana (cadangan) yang diuji.
+vi.mock("@silurus/ooxml/docx", () => ({ DocxScrollViewer: class { constructor() { throw new Error("no canvas"); } } }));
 
 beforeEach(() => {
   if (!URL.createObjectURL) {
@@ -140,7 +144,24 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
     });
 
     expect(screen.getByRole("button", { name: "Download" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open in Word" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Open in Word" })[0]).toBeTruthy();
+  });
+
+  it("says there is no text when the document can't be read for Copy text", async () => {
+    vi.spyOn(officePreview, "parseOfficePreview").mockRejectedValue(new Error("broken"));
+    render(
+      <ChatFilePreviewPanel
+        file={{ fileId: "doc-2", name: "Broken.docx" }}
+        onClose={() => undefined}
+        loader={async () => ({ blob: new Blob(["docx"]) })}
+      />,
+    );
+
+    const copyBtn = await screen.findByRole("button", { name: "Copy text" });
+    await waitFor(() => expect((copyBtn as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(copyBtn);
+    expect(await screen.findByRole("button", { name: "No text to copy" })).toBeTruthy();
+    expect(writeTextMock).not.toHaveBeenCalled();
   });
 
   it("renders Markdown with Preview/Source toggle, Copy, and Download", async () => {
@@ -156,11 +177,10 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
       expect(screen.queryByRole("status")).toBeNull();
     });
 
-    expect(screen.getByRole("radio", { name: "Preview" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "Source" }).getAttribute("aria-checked")).toBe("false");
+    expect(selectedLabel("Markdown view")).toBe("Preview");
 
-    fireEvent.click(screen.getByRole("radio", { name: "Source" }));
-    expect(screen.getByRole("radio", { name: "Source" }).getAttribute("aria-checked")).toBe("true");
+    pickOption("Markdown view", "Source");
+    expect(selectedLabel("Markdown view")).toBe("Source");
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => {

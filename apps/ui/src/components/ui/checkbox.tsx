@@ -38,7 +38,7 @@ export function Checkbox({ checked, onChange, label, disabled, name, id, indeter
         className={cn(
           compact ? "icon-sm" : "size-4",
           "mt-0.5 inline-flex shrink-0 items-center justify-center rounded-sm border text-primary-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard)",
-          on ? "border-primary bg-primary" : "border-border-strong bg-background",
+          on ? "border-primary bg-primary" : "border-emphasis bg-background",
         )}
       >
         {indeterminate ? (

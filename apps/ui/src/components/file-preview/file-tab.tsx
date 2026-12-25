@@ -1,5 +1,5 @@
 /** Isi tab `file-preview`: kode, teks, Markdown, CSV (34.18b-1), gambar, PDF, dan Office (34.18b-2). */
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import {
   Ellipsis,
   File,
@@ -13,17 +13,22 @@ import {
   Plus,
   RotateCw,
   Scan,
+  TableOfContents,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { ChatDiffView } from "@/components/chat-diff-view";
+import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
+import { markdownDoc } from "@/components/file-preview/doc-markdown";
+import { FindInFile } from "@/components/file-preview/find-in-file";
+import { Outline } from "@/components/file-preview/outline";
 import { PAGE_CHARS, remember, remembered, type Banner, type Data, type Mode } from "@/components/file-preview/remembered";
 import { CodeViewer, ImageViewer, MarkdownViewer, PdfViewer, ZOOM_STEPS } from "@/components/file-preview/viewers";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
@@ -33,7 +38,9 @@ import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
 import { notify } from "@/lib/notify";
-import { useShowLineNumbers } from "@/lib/use-code-theme";
+import type { CodeThemeMode } from "@/lib/code-themes";
+import { PreviewThemeContext, useShowLineNumbers } from "@/lib/use-code-theme";
+import { cn } from "@/lib/utils";
 import type { WorkspaceTab } from "@/lib/workspace";
 
 const ChatOfficePreview = lazy(() => import("@/components/chat-office-preview").then((module) => ({ default: module.ChatOfficePreview })));
@@ -56,6 +63,38 @@ const MIME: Record<FileMedia, string> = {
 const MEDIA_NAME = /\.(png|jpe?g|gif|webp|avif|bmp|pdf|docx|xlsx|pptx)$/i;
 /** Sama dengan daftar `openFile` di proses utama. */
 const OPENABLE = /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|json|log|png|jpe?g|gif|webp|bmp)$/i;
+
+/** Pilihan tampilan yang berlaku untuk semua tab berkas. Hanya satu tab berkas terpasang pada satu waktu. */
+function useViewFlag(key: string) {
+  const [on, setOn] = useState(() => localStorage.getItem(key) === "1");
+  const change = (next: boolean) => {
+    localStorage.setItem(key, next ? "1" : "0");
+    setOn(next);
+  };
+  return [on, change] as const;
+}
+
+const PREVIEW_THEME_KEY = "works.filePreviewTheme";
+const PREVIEW_THEME_EVENT = "works:file-preview-theme";
+const readPreviewTheme = (): CodeThemeMode | null => {
+  const value = localStorage.getItem(PREVIEW_THEME_KEY);
+  return value === "light" || value === "dark" ? value : null;
+};
+const onPreviewTheme = (notify: () => void) => {
+  window.addEventListener(PREVIEW_THEME_EVENT, notify);
+  return () => window.removeEventListener(PREVIEW_THEME_EVENT, notify);
+};
+
+/** Tema isi berkas (34.18e), dipakai bersama semua tab: split view menampilkan dua sekaligus. null = ikut Works. */
+function usePreviewTheme() {
+  const theme = useSyncExternalStore(onPreviewTheme, readPreviewTheme);
+  const change = (next: string) => {
+    if (next === "light" || next === "dark") localStorage.setItem(PREVIEW_THEME_KEY, next);
+    else localStorage.removeItem(PREVIEW_THEME_KEY);
+    window.dispatchEvent(new Event(PREVIEW_THEME_EVENT));
+  };
+  return [theme, change] as const;
+}
 
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
 
@@ -93,11 +132,21 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const sequence = useRef(0);
   const noteTimer = useRef<number | undefined>(undefined);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [finding, setFinding] = useState(false);
+  const findFromMenu = useRef(false);
+  const [outline, setOutline] = useState(() => remembered.get(key)?.outline ?? false);
   const [zoom, setZoom] = useState<number | null>(() => remembered.get(key)?.zoom ?? null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [broken, setBroken] = useState<Blob | null>(null);
   const [object, setObject] = useState<{ blob: Blob; url: string } | null>(null);
   const showLineNumbers = useShowLineNumbers();
+  const [wrap, setWrap] = useViewFlag("works.fileWrap");
+  const [frontMatter, setFrontMatter] = useViewFlag("works.fileFrontMatter");
+  const [previewTheme, setPreviewTheme] = usePreviewTheme();
+  const docPath = view.status === "ready" ? view.data.path : null;
+  // Objek stabil: identitas baru membuat ChatMarkdown memasang ulang semua gambar.
+  const doc = useMemo(() => (docPath ? markdownDoc(docPath, conversationId) : undefined), [docPath, conversationId]);
 
   const flash = useCallback((text: string) => {
     setNote(text);
@@ -238,6 +287,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const media = data?.media;
   const bytes = data?.bytes;
   const blob = useMemo(() => (media && bytes ? new Blob([bytes], { type: MIME[media] }) : null), [media, bytes]);
+  // `.csv` digambar seperti di Excel; TSV dan berkas besar tetap tabel sederhana.
+  const csvBlob = useMemo(
+    () => (extension === "csv" && text !== null && data!.size <= MAX_TABLE_BYTES ? new Blob([text]) : null),
+    [extension, text, data],
+  );
   const office = media === "docx" || media === "xlsx" || media === "pptx" ? media : null;
   const image = !!media && !office && media !== "pdf";
   const url = object && object.blob === blob ? object.url : null;
@@ -342,7 +396,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = !shownDiff ? (
       loading("Loading changes…")
     ) : shownDiff.text ? (
-      <ChatDiffView diff={shownDiff.text} label="Changes by Works" maxHeight="none" className="rounded-none! border-0!" />
+      <ChatDiffView diff={shownDiff.text} wrap={wrap} label="Changes by Works" maxHeight="none" className="rounded-none! border-0!" />
     ) : (
       <Notice icon={File} title={shownDiff.message!} />
     );
@@ -413,6 +467,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           errorText="This file could not be previewed. It may be damaged or password protected."
           initialSheet={remembered.get(key)?.sheet}
           onSheetChange={(sheet) => remember(key, { sheet })}
+          onOpenApp={openable ? () => void openWith() : undefined}
         />
       </Suspense>
     );
@@ -424,10 +479,25 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
       </Notice>
     );
   } else if (activeMode === "table") {
-    body = (
+    const table = (
       <div className="h-full [&_[data-table-preview]]:rounded-none [&_[data-table-preview]]:border-0">
         <ChatTablePreview text={data!.size > MAX_TABLE_BYTES ? undefined : text} name={name} />
       </div>
+    );
+    // Kanvas tidak bisa dicari, jadi Find in file kembali ke tabel teks.
+    body = csvBlob && !finding ? (
+      <Suspense fallback={loading("Preparing Office preview…")}>
+        <ChatOfficePreview
+          blob={csvBlob}
+          kind="csv"
+          name={name}
+          downloadAction={external}
+          fallback={table}
+          onOpenApp={openable ? () => void openWith() : undefined}
+        />
+      </Suspense>
+    ) : (
+      table
     );
   } else {
     // Potongan diperpanjang sampai baris yang diminta.
@@ -435,7 +505,11 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     body = (
       <>
         {["md", "markdown"].includes(extension) ? (
+          <FileLinkScope conversationId={conversationId}>
           <MarkdownViewer
+            doc={doc}
+            wrap={wrap}
+            frontMatter={frontMatter}
             text={shown}
             name={name}
             lineNumbers={showLineNumbers}
@@ -443,11 +517,12 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             highlightLines={marked}
             className={activeMode === "source" ? "max-w-none rounded-none border-0!" : "max-w-190 border-0! px-8.5 pt-6.5 pb-15 @max-[600px]:p-5"}
           />
+          </FileLinkScope>
         ) : (
-          <CodeViewer text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
+          <CodeViewer wrap={wrap} text={shown} name={name} lineNumbers={showLineNumbers} highlightLines={marked} className="max-w-none rounded-none border-0!" />
         )}
         {text.length > shown.length && (
-          <div className="flex justify-center p-3">
+          <div data-find-skip="" className="flex justify-center p-3">
             <Button
               variant="secondary"
               size={28}
@@ -464,10 +539,48 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     );
   }
 
+  const searchable = !!files && ((view.status === "ready" && text !== null) || changeId !== undefined);
+  const markdown = ["md", "markdown"].includes(extension);
+  const outlineReady = markdown && view.status === "ready" && text !== null && activeMode === "preview";
+  const changeOutline = (next: boolean) => {
+    remember(key, { outline: next });
+    setOutline(next);
+  };
+  const findInput = () => rootRef.current?.querySelector<HTMLInputElement>('[role="search"] input');
+  const openFind = () => {
+    setFinding(true);
+    findInput()?.select();
+    findInput()?.focus();
+  };
+  const closeFind = () => {
+    setFinding(false);
+    rootRef.current?.focus({ preventScroll: true });
+  };
+  const changeMode = (next: Mode) => {
+    remember(key, { mode: next, scrollTop: 0 });
+    setMode(next);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented) return;
+    const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
+    const pressed = event.key.toLowerCase();
+    if (ctrl && !event.shiftKey && pressed === "f" && searchable) openFind();
+    else if (event.key === "Escape" && finding) closeFind();
+    else if (ctrl && event.shiftKey && pressed === "v" && markdown && text !== null && !(event.target instanceof HTMLInputElement)) {
+      changeMode(activeMode === "preview" ? "source" : "preview");
+      // Elemen yang berfokus bisa hilang bersama tampilan lama; pintasan harus tetap hidup.
+      rootRef.current?.focus({ preventScroll: true });
+    }
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   const reloadLabel = watchFailed ? "Reload from disk · auto-reload paused" : "Reload from disk";
 
   return (
-    <div className="@container flex h-full min-h-0 flex-1 flex-col bg-background">
+    // tabIndex -1: klik di isi memberi fokus ke tab, supaya pintasan hanya berlaku di sini.
+    <div ref={rootRef} tabIndex={-1} onKeyDown={onKeyDown} className="@container flex h-full min-h-0 flex-1 flex-col bg-background outline-none">
       <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-border pr-2 pl-2">
         <Button variant="plain" size={28} aria-label={`Copy path ${fullPath}`} title={fullPath} onClick={() => copyPath(fullPath)} className="min-w-0 justify-start gap-0 font-mono text-footnote font-normal">
           <span className="truncate text-muted-foreground">{fullPath.slice(0, fullPath.length - name.length)}</span>
@@ -485,15 +598,16 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <Select
             aria-label="View"
             size="sm"
-            selectorIcon
             className="mr-1 w-auto shrink-0"
             value={activeMode}
             options={modes.map((value) => ({ value, label: MODE_LABELS[value] }))}
-            onValueChange={(next) => {
-              remember(key, { mode: next as Mode, scrollTop: 0 });
-              setMode(next as Mode);
-            }}
+            onValueChange={(next) => changeMode(next as Mode)}
           />
+        )}
+        {markdown && text !== null && (
+          <IconButton label={outlineReady ? "Outline" : "Outline is available in Preview"} size={28} showTooltip disabled={!outlineReady} aria-pressed={outlineReady ? outline : undefined} onClick={() => changeOutline(!outline)}>
+            <TableOfContents className="icon-md" aria-hidden="true" />
+          </IconButton>
         )}
         {attachment && (
           <Button
@@ -514,7 +628,15 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
               <Ellipsis className="icon-md" aria-hidden="true" />
             </IconButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={(event) => {
+              if (!findFromMenu.current) return;
+              findFromMenu.current = false;
+              event.preventDefault();
+              findInput()?.focus();
+            }}
+          >
             <DropdownMenuItem disabled={!files || !isAbsolutePath(fullPath)} onSelect={() => void reveal()}>
               Show in File Explorer
             </DropdownMenuItem>
@@ -532,6 +654,34 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
             <DropdownMenuItem disabled={!files} onSelect={() => void reload()}>
               Reload from disk
             </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!searchable}
+              onSelect={() => {
+                findFromMenu.current = true;
+                openFind();
+              }}
+            >
+              Find in file
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem checked={wrap} onCheckedChange={setWrap}>
+              Word wrap
+            </DropdownMenuCheckboxItem>
+            {markdown && (
+              <DropdownMenuCheckboxItem checked={frontMatter} onCheckedChange={setFrontMatter}>
+                Front matter
+              </DropdownMenuCheckboxItem>
+            )}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Preview theme</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={previewTheme ?? "works"} onValueChange={setPreviewTheme}>
+                  <DropdownMenuRadioItem value="works">Same as Works</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             {data?.granted && <DropdownMenuItem onSelect={() => void stopShowing()}>Stop showing this file</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -551,20 +701,31 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
         </div>
       )}
 
-      <div
-        ref={bodyRef}
-        className="min-h-0 flex-1 overflow-auto"
-        onScrollCapture={(event) => {
-          if (event.target === scroller()) remember(key, { scrollTop: (event.target as HTMLElement).scrollTop });
-        }}
-        // Tautan relatif di Markdown belum dibuka di sini (34.18d); jangan sampai memindahkan jendela aplikasi.
-        onClickCapture={(event) => {
-          const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
-          if (href && !/^(https?:|mailto:|#)/i.test(href)) event.preventDefault();
-        }}
-      >
-        {body}
-      </div>
+      {/* Hanya isi berkas yang memakai tema pratinjau (34.18e); bar, banner, dan menu tetap tema Works. */}
+      <PreviewThemeContext.Provider value={previewTheme}>
+        <div
+          data-theme={previewTheme ?? undefined}
+          className={cn("relative flex min-h-0 flex-1", previewTheme && "bg-background text-foreground")}
+          style={previewTheme ? { colorScheme: previewTheme } : undefined}
+        >
+        <div
+          ref={bodyRef}
+          className="min-h-0 min-w-0 flex-1 overflow-auto"
+          onScrollCapture={(event) => {
+            if (event.target === scroller()) remember(key, { scrollTop: (event.target as HTMLElement).scrollTop });
+          }}
+          // Jaring pengaman: `<a>` relatif yang lolos (mis. hyperlink di dokumen Office) tidak boleh memindahkan jendela aplikasi.
+          onClickCapture={(event) => {
+            const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
+            if (href && !/^(https?:|mailto:|#)/i.test(href)) event.preventDefault();
+          }}
+        >
+          {body}
+        </div>
+        {outline && outlineReady && <Outline root={bodyRef} onClose={() => changeOutline(false)} />}
+        {finding && searchable && <FindInFile root={bodyRef} onClose={closeFind} />}
+        </div>
+      </PreviewThemeContext.Provider>
 
       {image && url && broken !== blob && (
         <div className="flex h-10 shrink-0 items-center gap-0.5 border-t border-border px-2">

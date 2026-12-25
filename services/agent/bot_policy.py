@@ -152,7 +152,7 @@ class EffectiveBotPolicy:
 
     def allows_tool(self, name: str) -> bool:
         # propose_bot_config hanya menulis usulan pending untuk bot ini sendiri (35.6e): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff.available()
-        return isinstance(name, str) and (name in self.allowed_tools or name == "propose_bot_config")
+        return isinstance(name, str) and (name in self.allowed_tools or name in ("propose_bot_config", "bot_item"))
 
     def allows_skill(self, name: str) -> bool:
         return isinstance(name, str) and name in self.allowed_skills
@@ -728,7 +728,7 @@ def resolve(
     global_max_usd_per_month: Optional[float] = None,
     global_engine: str = "works",
     global_model: Optional[str] = None,
-    global_style: str = "balanced",
+    global_style: Optional[str] = None,
     requested_work_mode: Optional[str] = None,
     mcp_tool_to_server: Optional[dict[str, str]] = None,
     model_selectable: Optional[Any] = None,
@@ -807,9 +807,15 @@ def resolve(
         team_value=team.get("default_engine"),
         global_default=global_engine,
     )
+    # 31c.4: Team "balanced" = ikuti; bawaan global = "Answer length" pemilik.
+    team_style = team.get("default_style")
+    if global_style is None:
+        import response_profile
+
+        global_style = response_profile.resolve_answer_style(account_length=response_profile.account_length())
     style_field = _resolve_simple_field(
         bot_override=bot.get("style_override"),
-        team_value=team.get("default_style"),
+        team_value=None if team_style == "balanced" else team_style,
         global_default=global_style,
     )
     if style_field.value not in bot_teams.VALID_STYLES:

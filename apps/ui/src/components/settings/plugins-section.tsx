@@ -126,7 +126,6 @@ export function PluginInstallForm({ onDone }: { onDone?: () => void } = {}) {
         <Select
           aria-label="Source"
           className={PANE_SELECT}
-          selectorIcon
           value={source}
           onValueChange={(value) => setSource(value as typeof source)}
           options={[

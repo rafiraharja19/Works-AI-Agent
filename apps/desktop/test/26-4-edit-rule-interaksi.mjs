@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, freePort, killProcessTree, listTargets } from "./cdp.mjs";
+import { option, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -159,7 +160,9 @@ async function suite(theme, width, ids) {
   await click(`document.querySelector("[data-rule-toggle]")`);
   await waitFor(() => ev(`!!${panel} && /Matches:/.test(${panel}.innerText)`));
 
-  await click(`[...${panel}.querySelectorAll("button, [role=radio]")].find((b) => b.innerText.trim() === "Everywhere")`);
+  await click(trigger("Where"));
+  await sleep(250);
+  await click(option("Everywhere"));
   await sleep(900);
   check("Everywhere: catatan 'In every'", await ev(`/In every/.test(${panel}.innerText)`));
   await reveal(panel);

@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Clock, Mail, Monitor, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Mail, Monitor, Zap } from "lucide-react";
 import { isFullAccessChat, useFullAccessBots } from "@/lib/full-access";
 import { TelegramIcon, WhatsAppIcon } from "@/components/icons/channel-icons";
 import { useEffect, useRef, useState } from "react";
@@ -27,7 +27,8 @@ import {
 } from "@/lib/chat-store";
 import { RecentsSkeleton } from "@/components/chat-skeletons";
 import { listMessages, type ConversationRow } from "@/lib/conversations";
-import { lampFor, type ConversationLamp } from "@/lib/conversation-status";
+import { StatusIcon } from "@/components/ui/status-icon";
+import { conversationState, lampFor, type ConversationLamp } from "@/lib/conversation-status";
 import {
   CHANNEL_FILTERS,
   groupByChannel,
@@ -54,6 +55,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { useBotTeams } from "@/lib/bot-teams-api";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, useActiveTeamId } from "@/lib/workspace";
 import {
   CHAT_DRAG_MIME,
@@ -106,9 +108,14 @@ export function SidebarRecents() {
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
   const { conversations, conversationId, liveConversationIds, conversationsLoaded } = useChatStore();
-  const teamConversations = conversations.filter(
-    (conversation) => (conversation.team_id || DEFAULT_TEAM_ID) === activeTeamId,
-  );
+  const { teams, isFallback } = useBotTeams();
+  // Team tanpa Bot tidak bisa diaktifkan lagi (35.5b): percakapan lamanya tampil di Works biasa.
+  const reachable = new Set(teams.filter((team) => team.bots.length > 0).map((team) => team.id));
+  const teamConversations = conversations.filter((conversation) => {
+    const teamId = conversation.team_id || DEFAULT_TEAM_ID;
+    if (teamId === activeTeamId) return true;
+    return activeTeamId === DEFAULT_TEAM_ID && !isFallback && !reachable.has(teamId);
+  });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRow | null>(
@@ -127,18 +134,7 @@ export function SidebarRecents() {
   }, []);
   // Lampu status berubah real time (Realtime `conversations`); kanal dibagi antar pemanggil.
   useEffect(() => startConversationStatusSync(), []);
-  const lampLabels: Record<ConversationLamp, string> = {
-    idle: "Not answering",
-    generating: "Writing an answer",
-    awaiting_input: "Waiting for your answer",
-    unread: "New answer not read yet",
-  };
-  const lampOf = (conversation: ConversationRow): ConversationLamp =>
-    lampFor(conversation, {
-      viewingId: conversationId,
-      liveIds: liveConversationIds,
-      now: Date.now(),
-    });
+  const lampContext = () => ({ viewingId: conversationId, liveIds: liveConversationIds, now: Date.now() });
   // Pembaca layar: umumkan hanya saat percakapan LAIN berubah jadi "jawaban siap" / "menunggu jawaban".
   const [announcement, setAnnouncement] = useState("");
   const previousLamps = useRef<Map<string, ConversationLamp>>(new Map());
@@ -227,18 +223,12 @@ export function SidebarRecents() {
       exportMenuRefs.current[conversation.id] ?? null;
     setExportTarget(conversation);
   };
-  // Titik status 8px di kanan judul (mockup `.dot`); warna per keadaan, tanpa kedip.
-  const dotClass: Partial<Record<ConversationLamp, string>> = {
-    generating: "bg-accent-link",
-    awaiting_input: "bg-warning",
-    unread: "bg-status-info-text",
-  };
   // `indent`: baris di bawah judul kanal menjorok 28px (mockup `.chat`).
   const renderConversation = (
     conversation: ConversationRow,
     indent = false,
   ) => {
-    const lamp = lampOf(conversation);
+    const lamp = lampFor(conversation, lampContext());
     return (
       <div
         key={conversation.id}
@@ -289,7 +279,7 @@ export function SidebarRecents() {
             aria-current={
               conversation.id === conversationId ? "page" : undefined
             }
-            className={`min-h-6 min-w-0 flex-1 truncate py-0.5 text-left${lamp === "awaiting_input" ? " title-fade" : ""}${lamp === "unread" ? " font-semibold" : ""}`}
+            className={`min-h-6 min-w-0 flex-1 truncate py-0.5 text-left${lamp === "unread" ? " font-semibold" : ""}`}
           >
             {conversation.title || "New chat"}
             {conversation.forked_from_id ? (
@@ -301,18 +291,10 @@ export function SidebarRecents() {
         )}
         {isFullAccessChat(conversation, fullBots) && (
           <span role="img" aria-label="Full access" title="Full access" data-mode-badge="full_access" className="inline-flex flex-none rounded-full bg-status-warning-bg px-1.5 py-px text-status-warning-text">
-            <TriangleAlert className="icon-sm" aria-hidden />
+            <Zap className="icon-sm" aria-hidden />
           </span>
         )}
-        {lamp !== "idle" && (
-          <span
-            role="img"
-            aria-label={lampLabels[lamp]}
-            title={lampLabels[lamp]}
-            data-conv-dot={lamp}
-            className={`size-2 flex-none rounded-full ${dotClass[lamp]}`}
-          />
-        )}
+        <StatusIcon state={conversationState(conversation, lampContext())} data-conv-dot={lamp} />
         {editingId !== conversation.id && (
           <div className="flex w-8 shrink-0 items-center gap-0.5 overflow-hidden opacity-100 transition-[width,opacity] [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:w-0 [@media(hover:hover)]:opacity-0 group-hover/history-row:pointer-events-auto group-hover/history-row:w-8 group-hover/history-row:opacity-100 group-focus-within/history-row:pointer-events-auto group-focus-within/history-row:w-8 group-focus-within/history-row:opacity-100">
             <DropdownMenu>
@@ -440,7 +422,6 @@ export function SidebarRecents() {
               <div className="sticky top-0 z-(--z-raised) bg-shell">
                 <SegmentedControl
                   label="Filter by channel"
-                  variant="underline"
                   value={activeFilter}
                   onChange={setFilter}
                   options={filterOptions.map((entry) => ({

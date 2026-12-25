@@ -10,6 +10,8 @@ export type ConversationRow = {
   unread: boolean;
   ai_status: string;
   ai_status_at: string;
+  /** Hanya saat `awaiting_input`: kartu yang ditunggu. */
+  waiting_kind?: "question" | "approval";
   running_summary: string | null;
   summary_upto: string | null;
   last_message_at: string | null;

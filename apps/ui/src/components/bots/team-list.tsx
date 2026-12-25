@@ -15,12 +15,16 @@ import {
   type BotSummary,
   type BotTeamSummary,
 } from "@/lib/bot-teams-api";
+import { countNeedsYou, useBotItems } from "@/components/bots/bot-items-board";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
 import {
-  SIGNAL_LABEL,
+  
   useCrossTeamSignals,
+  type StatusCounts,
   type TeamSignal,
 } from "@/lib/cross-team-signals";
+import { StatusIcon } from "@/components/ui/status-icon";
+import { statusLabel } from "@/lib/conversation-status";
 import type { ConversationRow } from "@/lib/conversations";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, switchTeam, useActiveTeamId } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -67,33 +71,34 @@ export function setSidebarTeamOpen(teamId: string, open: boolean) {
   writeOpenTeams({ ...current, [teamId]: open });
 }
 
+function signalText(signal: Exclude<TeamSignal, "idle">, counts?: StatusCounts, budgetCount = 0): string {
+  const count = counts?.[signal] ?? 1;
+  return statusLabel(signal, count, { budget: signal === "failed" && budgetCount === count });
+}
+
 function SignalDot({
   signal,
+  counts,
+  budgetCount,
+  still,
   dataAttr,
 }: {
   signal: TeamSignal;
+  counts?: StatusCounts;
+  budgetCount?: number;
+  still?: boolean;
   dataAttr: "team" | "bot";
 }) {
   if (signal === "idle") return null;
-  const label = SIGNAL_LABEL[signal];
-  const colorClass =
-    signal === "attention"
-      ? "cross-team-dot--attention bg-status-warning"
-      : signal === "unread"
-        ? "bg-status-info-text"
-        : "cross-team-dot--working bg-status-success";
+  const count = counts?.[signal] ?? 1;
   return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      {...(dataAttr === "team"
-        ? { "data-team-signal-dot": signal }
-        : { "data-bot-signal-dot": signal })}
-      className={cn(
-        "pointer-events-none absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface",
-        colorClass,
-      )}
+    <StatusIcon
+      state={signal}
+      count={count}
+      budget={signal === "failed" && budgetCount === count}
+      still={still}
+      size={`badge-${dataAttr}`}
+      {...{ [`data-${dataAttr}-signal-dot`]: signal }}
     />
   );
 }
@@ -106,6 +111,9 @@ function TeamAvatar({
   active = false,
   signal = "idle",
   signalTarget = "team",
+  counts,
+  budgetCount,
+  still,
   avatar,
 }: {
   name: string;
@@ -115,6 +123,9 @@ function TeamAvatar({
   active?: boolean;
   signal?: TeamSignal;
   signalTarget?: "team" | "bot";
+  counts?: StatusCounts;
+  budgetCount?: number;
+  still?: boolean;
   avatar?: AvatarFields;
 }) {
   const styleInfo = avatarStyle(colorFrom, colorTo);
@@ -144,7 +155,7 @@ function TeamAvatar({
       >
         <BotAvatarContent avatar={avatar} fallback={initials} />
       </span>
-      <SignalDot signal={signal} dataAttr={signalTarget} />
+      <SignalDot signal={signal} counts={counts} budgetCount={budgetCount} still={still} dataAttr={signalTarget} />
     </span>
   );
 }
@@ -153,6 +164,18 @@ function conversationTimestamp(c: ConversationRow): number {
   const raw = c.last_message_at ?? c.updated_at;
   const ms = raw ? Date.parse(raw) : 0;
   return Number.isFinite(ms) ? ms : 0;
+}
+
+/** Jumlah item Team yang butuh pemilik, di baris Boss; sumbernya sama dengan tombol Items (35.5b). */
+function BossNeedsYou({ teamId, className }: { teamId: string; className: string }) {
+  const count = countNeedsYou(useBotItems(teamId, true).data);
+  if (!count) return null;
+  return (
+    <span data-needs-you="" className={cn("shrink-0 rounded-full bg-surface-2 px-1 text-caption font-semibold leading-4 tabular-nums text-status-warning-text", className)}>
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{`, ${count} need you`}</span>
+    </span>
+  );
 }
 
 /**
@@ -222,18 +245,13 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
     [activeTeamId, openMap],
   );
 
-  const handleSelectTeam = useCallback(
-    (team: BotTeamSummary) => {
-      if (activeTeamId === team.id) {
-        markTeamConversationsRead(team.id);
-        setTeamOpen(team.id, !isTeamExpanded(team.id));
-        return;
-      }
-      switchTeam(team.id);
-      markTeamConversationsRead(team.id);
-      setTeamOpen(team.id, true);
+  // Klik profil Team hanya membuka pengaturannya (35.5b); ruang kerja baru pindah saat Bot diklik.
+  const openTeamSettings = useCallback(
+    (teamId: string) => {
+      void navigate({ to: "/settings", search: { section: "teams", team: teamId } });
+      onNavigate?.();
     },
-    [activeTeamId, isTeamExpanded, setTeamOpen],
+    [navigate, onNavigate],
   );
 
   const handleToggleAccordion = useCallback(
@@ -288,35 +306,83 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
         {teams.map((team) => {
           const name = teamDisplayName(team);
           const isActive = team.id === activeTeamId;
-          const signal = signalsByTeam.get(team.id)?.signal ?? "idle";
-          const ariaLabel = signal !== "idle" ? `${name} (${SIGNAL_LABEL[signal]})` : name;
+          const snap = signalsByTeam.get(team.id);
+          const signal = snap?.signal ?? "idle";
+          const ariaLabel = `${name} settings${signal !== "idle" ? ` (${signalText(signal, snap?.counts, snap?.budgetCount)})` : ""}`;
+          const expanded = isTeamExpanded(team.id);
+          const accordionId = `team-rail-bots-${team.id}`;
+          const Chevron = expanded ? ChevronDown : ChevronRight;
           return (
-            <UnstyledButton
-              key={team.id}
-              type="button"
-              data-team-rail-item={team.id}
-              data-team-signal={signal !== "idle" ? signal : undefined}
-              aria-label={ariaLabel}
-              aria-current={isActive ? "true" : undefined}
-              title={ariaLabel}
-              onClick={() => {
-                if (team.id !== activeTeamId) switchTeam(team.id);
-                markTeamConversationsRead(team.id);
-              }}
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors duration-(--duration-fast) ease-(--ease-standard)",
-                isActive ? "bg-shell-selected" : "hover:bg-shell-hover",
-              )}
-            >
-              <TeamAvatar
-                name={name}
-                colorFrom={team.color_from}
-                colorTo={team.color_to}
-                size="rail"
-                active={isActive}
-                signal={signal}
-              />
-            </UnstyledButton>
+            <div key={team.id} className="flex shrink-0 flex-col items-center gap-0.5">
+              <UnstyledButton
+                type="button"
+                data-team-rail-item={team.id}
+                data-team-signal={signal !== "idle" ? signal : undefined}
+                aria-label={ariaLabel}
+                aria-current={isActive ? "true" : undefined}
+                title={ariaLabel}
+                onClick={() => openTeamSettings(team.id)}
+                className={cn(
+                  "flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+                  isActive ? "bg-shell-selected" : "hover:bg-shell-hover",
+                )}
+              >
+                <TeamAvatar
+                  name={name}
+                  colorFrom={team.color_from}
+                  colorTo={team.color_to}
+                  size="rail"
+                  active={isActive}
+                  signal={signal}
+                  counts={snap?.counts}
+                  budgetCount={snap?.budgetCount}
+                  still={expanded}
+                />
+              </UnstyledButton>
+              <IconButton
+                data-team-toggle={team.id}
+                label={expanded ? `Collapse bots for ${name}` : `Expand bots for ${name}`}
+                aria-expanded={expanded}
+                aria-controls={accordionId}
+                size={24}
+                onClick={() => handleToggleAccordion(team.id)}
+              >
+                <Chevron className="icon-sm" strokeWidth={1.75} aria-hidden="true" />
+              </IconButton>
+              {expanded ? (
+                <div id={accordionId} data-team-bots={team.id} className="flex flex-col items-center gap-0.5">
+                  {sortBotsBossFirst(team.bots).map((bot) => (
+                    <UnstyledButton
+                      key={bot.id}
+                      type="button"
+                      data-bot-row={bot.id}
+                      data-bot-boss={bot.is_boss ? "true" : undefined}
+                      aria-label={bot.is_boss ? undefined : bot.name}
+                      title={bot.name}
+                      onClick={() => handleSelectBot(team, bot)}
+                      className="relative flex size-8 shrink-0 items-center justify-center rounded-control hover:bg-shell-hover"
+                    >
+                      <TeamAvatar
+                        name={bot.name}
+                        colorFrom={bot.color_from}
+                        colorTo={bot.color_to}
+                        size="sm"
+                        signal={snap?.byBot.get(bot.id) ?? "idle"}
+                        counts={snap?.byBotCounts.get(bot.id)}
+                        signalTarget="bot"
+                        avatar={bot}
+                      />
+                      {bot.is_boss ? (
+                        <>
+                          <span className="sr-only">{bot.name}</span>
+                          <BossNeedsYou teamId={team.id} className="absolute -right-1 -top-1 min-w-4 text-center" />
+                        </>
+                      ) : null}
+                    </UnstyledButton>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </div>
@@ -362,8 +428,10 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
           <UnstyledButton
             type="button"
             data-team-select={team.id}
+            aria-label={`${name} settings${teamSignal !== "idle" ? ` (${signalText(teamSignal, snap?.counts, snap?.budgetCount)})` : ""}`}
+            title="Team settings"
             aria-current={isActive ? "true" : undefined}
-            onClick={() => handleSelectTeam(team)}
+            onClick={() => openTeamSettings(team.id)}
             className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-0.5 text-left"
           >
             <TeamAvatar
@@ -372,6 +440,9 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               colorTo={team.color_to}
               active={isActive}
               signal={teamSignal}
+              counts={snap?.counts}
+              budgetCount={snap?.budgetCount}
+              still={expanded}
             />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-baseline gap-1">
@@ -393,7 +464,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
               </span>
               <span className="truncate text-caption text-muted-foreground">
                 {workingCount > 0 ? (
-                  <span className="mr-1 font-medium text-status-success-text">
+                  <span className="mr-1 font-medium text-muted-foreground">
                     {`${workingCount} working`}
                   </span>
                 ) : null}
@@ -461,6 +532,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       colorTo={bot.color_to}
                       size="sm"
                       signal={botSignal}
+                      counts={snap?.byBotCounts.get(bot.id)}
                       signalTarget="bot"
                       avatar={bot}
                     />
@@ -477,6 +549,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                       </span>
                       <span className="truncate text-caption text-muted-foreground">{botSub}</span>
                     </span>
+                    {bot.is_boss ? <BossNeedsYou teamId={team.id} className="min-w-4 text-center" /> : null}
                   </UnstyledButton>
                 );
               })

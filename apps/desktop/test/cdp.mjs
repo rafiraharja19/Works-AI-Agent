@@ -64,7 +64,7 @@ async function restoreWindow(port) {
   await new Promise((r) => setTimeout(r, 300)); // beri waktu Chromium menggambar frame pertama setelah restore
 }
 
-async function openClient(url, restore) {
+export async function openClient(url, restore) {
   const socket = new WebSocket(url);
   await new Promise((resolveOpen, reject) => {
     socket.addEventListener("open", resolveOpen, { once: true });

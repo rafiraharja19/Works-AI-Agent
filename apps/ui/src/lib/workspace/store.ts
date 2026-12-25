@@ -235,11 +235,15 @@ export function openOrFocusWorkspaceTab(
 export function openNewChatWorkspaceTab(
   options?: Omit<OpenTabOptions, "dedupe">,
 ): { model: WorkspaceLayoutModel; tabId: string | null } {
-  const teamId = options?.teamId ?? getActiveTeamId();
+  // "New chat" selalu Works biasa (35.5b), juga saat Team lain aktif.
+  const teamId = options?.teamId ?? DEFAULT_TEAM_ID;
+  // groupId milik layout Team lama tidak berlaku setelah pindah ruang kerja.
+  const groupId = teamId === getActiveTeamId() ? options?.groupId : undefined;
+  switchTeam(teamId);
   const prev = getTeamLayout(teamId);
-  const next = openTab(prev, { kind: "chat", title: "New chat" }, { ...options, teamId });
+  const next = openTab(prev, { kind: "chat", title: "New chat" }, { ...options, groupId, teamId });
   const committed = commitModel(next, true, teamId);
-  const active = getActiveTab(committed, options?.groupId);
+  const active = getActiveTab(committed, groupId);
   return { model: committed, tabId: active?.id ?? null };
 }
 

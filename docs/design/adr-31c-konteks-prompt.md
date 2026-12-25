@@ -110,6 +110,13 @@ Bila gagal (`busy`, `summary_rejected`, galat model, batas waktu 20 detik): bata
 
 Alternatif ditolak: kompaksi di latar saja (tidak melindungi giliran pertama setelah pindah ke model kecil); memakai model percakapan untuk meringkas (mahal, dan model kecil bisa tidak muat).
 
+**Ralat 31c.10** ([audit](../status/audit-31c-9.md) A1, A2, A4):
+
+- Pemeriksaan retensi hanya menuntut butir terlindungi terbaru yang muat dalam 2.500 karakter; sisanya dicatat di ringkasan sebagai "N older decisions not listed".
+- Ringkasan atau kompaksi otomatis yang gagal tidak dicoba lagi sampai ada 10 pesan atau 1.200 token baru (di memori proses). `/compact` tidak dijeda.
+- Pemicu A dilewati bila pesan yang bisa diringkas kurang dari 1.200 token.
+- Lebih dari 200 pesan tertunda diringkas bertahap, tertua dulu, satu bagian per panggilan (juga `/compact`). Batas tidak melewati pesan yang belum diringkas. Batas yang terlanjur melompat sebelum perbaikan ini dibiarkan.
+
 ### 2.3 Lapisan prompt (31c.3)
 
 | Urutan | Lapisan | Sumber | Cache |
@@ -165,6 +172,8 @@ Alternatif ditolak: setelan "style profile" baru di samping "Answer length" (dua
 ### 2.5 Instruksi proyek dan model penamaan (31c.5)
 
 - **CO2 (instruksi proyek):** dua angka bisa diatur: karakter total (bawaan 4.000, maks. 16.000) dan jumlah folder (bawaan 3, maks. 8). `MAX_BYTES` 40.000 dan pemindai injeksi tetap. Disimpan di `ui-settings` yang ada, tanpa skema baru. Per folder tidak dibuat (K-9).
+  - **Ralat saat pelaksanaan (31c.5):** angka karakter adalah batas **per berkas** ("Characters per file"), bukan total. Kode lama sudah memotong per berkas (sampai 3 folder x 2 berkas = 24.000); total bawaan 4.000 akan menyusutkan pengguna lama. Supaya total tetap terbatas ada pagar tetap 32.000 karakter untuk semua berkas (tidak bisa diatur, di atas maksimum lama); bila terlampaui, dibagi rata: berkas pendek utuh, sisanya ke berkas panjang, tidak ada berkas yang dibuang.
+  - **Ralat 31c.10 (A3):** pagar total = minimum dari 32.000 karakter dan sekitar 25% jendela terkecil rantai model (jendela × 7/8 karakter); jendela tidak diketahui = 32.000. Berkas yang terpotong karena ini dicatat di log; kartu Project instructions dan perkiraan kartu konteks tetap memakai 32.000. Prompt dasar yang terlalu besar untuk jendela kecil belum ditangani.
 - **CO1 (model penamaan):** sudah terpenuhi lewat peran `light` + UI "Fast tasks". 31c.5 tidak menambah setelan; cukup tambah "summaries" pada penjelasan peran itu karena ringkasan memakai peran yang sama (K-10).
 
 ## 3. Dampak
