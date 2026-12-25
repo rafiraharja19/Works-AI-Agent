@@ -14,6 +14,12 @@ Branch `fase-37-4-mcp-sesi` (dari `origin/main`, sesudah #1153). Mesin CLI tetap
 
 Tool di luar `tool_registry.READ_ONLY` tetap terdaftar (langkah 3) tetapi panggilannya ditolak dengan `approval_unavailable` sebelum dijalankan. Hasil `__approval__` dari tool baca (berkas rahasia) ditolak dengan galat yang sama.
 
+Tes lokal pada `fac914f9f` (mesin tiruan, tanpa panggilan model):
+
+- `test_cli_engine test_claude_engine test_cli_permissions test_cli_cards test_cli_channel_cards test_cli_works_mcp`: 215 tes OK.
+- `test_cli_works_mcp test_mcp_serve test_tool_inventory test_docs_sync test_route_inventory test_repo_hygiene`: 60 tes, 1 gagal (`works_mcp.py` belum ada di code map). Sesudah baris ditambah, `test_docs_sync` diulang: 4 tes OK.
+- Suite penuh dan `claude` nyata tidak dijalankan.
+
 ### Sisa sesi 1b
 
 - Langkah 5 (kartu) dan "Kartu wajib (pilihan A)", beserta tesnya lewat MCP: tidak jalan sebelum dijawab, tolak menghentikan, Full access, aturan izinkan, dan izin sesi tetap berkartu, kartu di percakapan Bot.
