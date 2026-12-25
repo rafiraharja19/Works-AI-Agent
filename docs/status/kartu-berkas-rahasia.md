@@ -17,7 +17,8 @@ Acuan: `docs/security-model.md` bagian "Berkas rahasia" dan "Batas yang diketahu
 - `search_files` melewati isi berkas rahasia dan mengembalikan `skipped_secret_files`.
 - `execute_code` lewat RPC mendapat galat `secret_file`.
 - `move_files` / `apply_patch` yang butuh akses luar folder sekaligus berkas rahasia: ditolak `split_required`.
-- Tes: `services/agent/test_secret_file_card.py`.
+- Tes: `services/agent/test_secret_file_card.py`. Jalankan modul lewat `run_offline_tests.py -k <modul>`: `unittest` biasa
+  membuat tes API gagal `403 host_not_allowed` karena env-nya berbeda.
 
 ## Batas yang diketahui
 
