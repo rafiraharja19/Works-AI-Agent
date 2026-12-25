@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import * as edit from "@/lib/docx-edit";
 import * as saveFile from "@/lib/files/save-file";
+import { openWorkspaceTab } from "@/lib/workspace/store";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TeamSection } from "@/components/settings/team-section";
@@ -143,6 +145,23 @@ describe("TeamSection", () => {
 
     expect((await screen.findByRole("status")).textContent).toBe(`Video Creation was ${done}.`);
     expect(screen.getByRole("button", { name: "New team" })).toBeTruthy();
+    confirm.mockRestore();
+  });
+
+  it.each(["Archive", "Delete team"])("%s is refused while a tab of the team has unsaved changes", async (button) => {
+    const calls = backend({ "DELETE /api/bot-teams/video": {} }, { ...TEAM, non_boss_count: 0, bot_count: 0, bots: [] });
+    const layout = openWorkspaceTab({ kind: "file", filePath: "D:/a.docx", title: "a.docx" }, { teamId: "video" });
+    const file = Object.values(layout.groups).flatMap((group) => group.tabs).find((tab) => tab.kind === "file");
+    const dirty = vi.spyOn(edit, "isDirty").mockImplementation((tabId) => tabId === file?.id);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderTeam();
+
+    await clickReady(button);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Save or discard your file changes first");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(calls.some((call) => call.key.startsWith("DELETE"))).toBe(false);
+    dirty.mockRestore();
     confirm.mockRestore();
   });
 

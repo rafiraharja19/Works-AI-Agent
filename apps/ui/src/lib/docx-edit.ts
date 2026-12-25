@@ -103,7 +103,7 @@ function destroy(tabId: string) {
   internals.delete(tabId);
 }
 
-const isDirty = (tabId: string) => {
+export const isDirty = (tabId: string) => {
   const state = states.get(tabId);
   return Boolean(state && "dirty" in state && state.dirty);
 };
