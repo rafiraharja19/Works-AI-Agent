@@ -86,7 +86,11 @@ Dua temuan tinggi, tiga sedang, empat rendah. Di jalur tulis proses utama, tidak
 
 ## Permintaan jaringan dari dokumen
 
-**Belum diuji.** Butir 4 tugas ("uji bahwa tidak ada permintaan keluar") belum terpenuhi. Gerbang memori tidak pernah lolos: bacaan terakhir 460 MB bebas (batas 900 MB) dan ada 4 proses `electron.exe` milik pihak lain. Yang ada hanya pembacaan kode: CSP `apps/desktop/src/csp.mjs` (`img-src` tanpa `https:` kecuali `allowRemoteImages`), dan `@docx-editor.dev/core` melewati gambar ber-`TargetMode="External"`. Penanganan sumber luar pada penampil `@silurus/ooxml` tidak diperiksa. Status 34.19b mencatat 0 permintaan keluar untuk sampel biasa (tidak saya ulang).
+**Diuji, tidak ada temuan.** Electron nyata, data sementara, `apps/ui/dist` yang sudah ada, `allowRemoteImages: true` (CSP paling longgar), proxy perekam untuk Chromium. Empat berkas dengan gambar luar `TargetMode="External"`: `ext-embed.docx`, `ext-link.docx`, `ext-embed.xlsx`, `ext-link.xlsx` (dua `.xlsx` juga memuat hyperlink luar). Semua tampil di tampilan asli; kedua `.docx` juga dibuka di penyunting.
+
+Permintaan yang keluar hanya `canary.invalid/alive` (dari proses utama, dibuat skrip) dan `control-img.invalid:443` (gambar kontrol dari halaman). Tidak ada permintaan ke `docx-*.invalid` atau `xlsx-*.invalid`. Pelanggaran CSP: 0. Hasil 6/6 `OK`.
+
+Skrip `net.mjs` dari serah terima tidak bisa jalan apa adanya, jadi diperbaiki di folder sementara (bukan kode repo): pembangkitnya memotong sumber di komentar header; selektor penyunting salah (`.docx-editor .docx-page`); folder uji diberi izin `read`, sehingga Edit tertahan di dialog izin tulis (diberi `readwrite`).
 
 ## Tidak diperiksa
 
@@ -97,10 +101,4 @@ Dua temuan tinggi, tiga sedang, empat rendah. Di jalur tulis proses utama, tidak
 - Perbandingan visual penuh dengan mockup, pembaca layar, IME.
 - Sel CSV berisi CR tunggal yang diedit lewat textarea (dugaan berubah menjadi LF).
 - Suite Python dan Vitest penuh.
-
-## Serah terima (batas 2 kali compact tercapai)
-
-Sisa pekerjaan:
-
-1. Uji jaringan di atas. Skrip sudah siap, belum pernah dijalankan, di folder sementara sesi ini (`C:/Users/user/AppData/Local/Temp/claude/131c68fc9bd6be27/e5e7fc72-c188-4f42-b565-8834c8451487/scratchpad/net`): `net.mjs` (proxy perekam, `allowRemoteImages: true`, permintaan kontrol `control-img.invalid`, membuka empat berkas, menekan Edit pada `.docx`, mencetak `OUTBOUND`) dan `samples/ext-{embed,link}.{docx,xlsx}` (gambar luar `https://*.invalid`). Jalankan dari akar worktree, hanya bila memori bebas minimal 900 MB dan tidak ada `electron.exe` lain: `OFFICE_SAMPLES=<net>/samples node <net>/net.mjs`. Hasil yang diharapkan: hanya permintaan kontrol yang keluar. `apps/ui/dist` sudah ada.
-2. Buka PR dokumen `audit-34-19f` ke `main`, tunggu `ci-ok`, jangan merge.
+- Jaringan: klik hyperlink, menyimpan sesudah edit, `.pptx`, `.csv`, modal chat, sumber luar selain gambar dan hyperlink, lalu lintas backend Python (tidak lewat proxy).
