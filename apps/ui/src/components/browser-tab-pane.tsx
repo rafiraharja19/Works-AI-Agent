@@ -30,6 +30,7 @@ export const OVERLAY_SELECTOR = [
   '[role="dialog"]',
   '[role="alertdialog"]',
   '[role="listbox"]',
+  "[data-zoom-indicator]",
   '[data-radix-popper-content-wrapper]:not(:has([role="tooltip"]))',
 ].join(",");
 
@@ -37,7 +38,7 @@ const same = (a: BrowserBounds | null, b: BrowserBounds) => a !== null && a.x ==
 
 function measure(el: HTMLElement): BrowserBounds {
   const r = el.getBoundingClientRect();
-  return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
+  return { x: r.x, y: r.y, width: r.width, height: r.height }; // dibulatkan di proses utama setelah dikali zoom
 }
 
 const isWebUrl = (url: string | undefined) => Boolean(url && /^https?:\/\//i.test(url));
