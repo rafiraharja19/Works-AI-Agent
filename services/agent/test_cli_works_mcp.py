@@ -207,7 +207,7 @@ class RevokeTests(Case):
 
 @contextlib.asynccontextmanager
 async def client(url: str, token: str):
-    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, trust_env=False) as http:
+    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, trust_env=False, timeout=30) as http:
         async with streamable_http_client(url, http_client=http) as streams:
             async with ClientSession(streams[0], streams[1]) as session:
                 await session.initialize()
@@ -475,6 +475,9 @@ class CardTests(CardCase):
         target = self.work / "x.txt"
         with mock.patch.object(permissions, "make_handler", capture), mock.patch.object(live_cards, "ask", wraps=live_cards.ask) as shown:
             async with self.turn_open() as (run, mcp):
+                async with asyncio.timeout(20):
+                    while made[-1].grant is None:  # diisi sesudah ``engine.start`` kembali
+                        await asyncio.sleep(0.02)
                 self.assertEqual(await made[-1](asked("mcp__works__write_file", {"path": str(target), "content": "x"})), "allow")
                 self.assertEqual(shown.await_count, 0)
                 pending = self.call_later(mcp, "write_file", {"path": str(target), "content": "x"})
