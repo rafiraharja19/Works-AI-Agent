@@ -8,8 +8,8 @@ Cabang `fase-34-19c-simpan`. Rencana: [../design/rencana-fase-34-19c-simpan-aman
 - [x] Backend
 - [x] Tipe jembatan `api.ts`
 - [x] Dokumen (`security-model.md`, API, code-map, ARCHITECTURE)
-- [ ] Uji Electron untuk IPC: **belum lulus** (lihat di bawah)
-- [ ] PR dan `ci-ok`
+- [x] Uji Electron untuk IPC: 9/9 lulus
+- [x] PR #1139 (`ci-ok` hijau pada `56ba6d636`; commit sesudahnya hanya dokumen). Belum di-merge
 
 ## Verifikasi (2026-12-25)
 
@@ -20,10 +20,9 @@ Cabang `fase-34-19c-simpan`. Rencana: [../design/rencana-fase-34-19c-simpan-aman
 
 ### Uji Electron (`apps/desktop/test/34-19c-simpan-interaksi.mjs`)
 
-- Jalan pertama 8/10: `edit`, `save`, hash lama ditolak, `versions` (bukti HMAC diterima), `restore`, `saveCopy`, dan Cancel di folder baca saja lulus.
-- Gagal: baca pertama pratinjau menjawab `unavailable`. **Sebab belum terbukti.** Dugaan: permintaan pertama ke backend dingin melewati batas 5 detik `backendFetch`.
-- Gagal: `fetch` tanpa bukti dari halaman kehabisan waktu CDP (60 detik). Sebab belum terbukti. Penolakan 403-nya sudah diuji di `test_file_save.py`.
-- Sesudah itu skrip diubah (ulang baca dengan catatan waktu; `fetch` tanpa bukti dari Node). **Versi ini belum pernah dijalankan:** 30 menit menunggu, selalu ada Electron worker lain.
+- Jalan akhir: 9/9 lulus, termasuk pratinjau 34.18a (baca pertama 3010 ms) dan penolakan tanpa bukti.
+- Jalan pertama 8/10, mesin sibuk: baca pertama `unavailable` dan `fetch` dari halaman kehabisan waktu CDP. Skrip lalu diubah (ulang baca, `fetch` dari Node).
+- Dugaan `unavailable`: backend dingin melewati batas 5 detik `backendFetch` (kode lama 34.18a). Belum terbukti. Sebab `fetch` halaman yang macet juga belum terbukti.
 
 ## Tambahan di luar rencana
 
