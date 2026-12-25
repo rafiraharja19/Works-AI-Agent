@@ -1,6 +1,7 @@
 """Fungsi bantu jalur chat: dispatcher tool agentik, sumber RAG untuk UI, judul otomatis (Phase 266)."""
 
 import asyncio
+import contextlib
 import logging
 import re
 import time
@@ -77,7 +78,10 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
                 with tool_hooks.forcing_approval():  # kartu bawaan tool, tanpa jalan pintas aturan allow/izin sesi/smart approval
                     result = dispatch(name, args)
             else:
-                return tools_local.request_gate(name, args, reason), None
+                with tool_hooks.forcing_approval() if tools_local.card_required() else contextlib.nullcontext():
+                    return tools_local.request_gate(name, args, reason), None
+        elif tools_local.card_required() and not tool_has_own_approval(name, args):  # 37.4: tool berefek tanpa kartu sendiri, dari mesin CLI
+            return tools_local.request_gate(name, args, "This engine needs your approval before Works runs a tool that can change something.", summary=f"Run tool {name}"), None
         else:
             result = dispatch(name, args)
         if isinstance(result, tuple) and result and isinstance(result[0], dict) and "__approval__" not in result[0]:

@@ -13,7 +13,9 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import automation_pause
+import approval_policy
 import background
+import bot_policy
 import channels
 import conversations
 import executor as host_executor
@@ -146,6 +148,98 @@ class GateTests(Base):
 
     def test_side_chat_never_runs_without_a_card(self):
         self.assert_card(self.turn(self.write, side_chat_id="s1", is_side_chat=True, persistent=False))
+
+
+class MandatoryCardTests(Base):
+    """Fase 37.4 (pilihan A): tool tulis/jalankan/kirim dari mesin CLI selalu berkartu; larangan tetap menang."""
+
+    def setUp(self):
+        super().setUp()
+        approval_policy.clear_session()
+        self.addCleanup(approval_policy.clear_session)
+
+    def required(self, fn, taint=None):
+        def wrapped():
+            with tools_local.requiring_card(taint):
+                return fn()
+
+        return wrapped
+
+    def test_full_access_still_cards_write_run_and_send(self):
+        for name, fn in (("write", self.write), ("shell", self.shell), ("send", self.send)):
+            with self.subTest(name):
+                self.assert_card(self.turn(self.required(fn)))
+        self.assertFalse((self.folder / "a.txt").exists())
+
+    def test_allow_rules_and_session_grants_still_card(self):
+        manual = self.new_conversation("manual")
+        approval_policy.add_rule("allow", "run_shell", "echo hai")
+        approval_policy.remember_session("write_file", {"path": str(self.folder / "a.txt")}, manual)
+        self.assertNotIn("__approval__", self.turn(self.write, conversation=manual))  # pembanding: chat biasa tidak berubah
+        (self.folder / "a.txt").unlink()
+        self.assert_card(self.turn(self.required(self.write), conversation=manual))
+        self.assert_card(self.turn(self.required(self.shell), conversation=manual))
+        self.assertFalse((self.folder / "a.txt").exists())
+
+    def test_deny_rules_and_taint_still_win(self):
+        approval_policy.add_rule("deny", "run_shell", "echo hai")
+        self.assertEqual(self.turn(self.required(self.shell))["error"], "denied_by_rule")
+        self.assert_refused(self.turn(self.required(self.send, lambda: "ext:mcp:x")))
+
+    def test_taint_of_the_run_also_refuses_in_full_access(self):
+        def fn():
+            run_context.mark_tainted("web_search")
+            return self.send()
+
+        self.assert_refused(self.turn(self.required(fn)))
+
+    def test_a_tool_without_its_own_card_gets_one(self):
+        result = self.turn(self.required(lambda: tools_local.request_gate("memory_save", {"content": "x"}, "r", summary="Run tool memory_save")))
+        self.assert_card(result)
+        self.assertEqual(result["__approval__"]["args"], {"tool": "memory_save", "args": {"content": "x"}})
+        self.assertNotIn("hook", result["__approval__"]["question"])
+        self.assert_refused(self.turn(lambda: tools_local.request_gate("memory_save", {"content": "x"}, "r")))  # hook di chat: tetap ditolak
+
+    def test_a_forced_hook_is_still_refused_in_full_access(self):
+        def fn():
+            with tool_hooks.forcing_approval():
+                return self.write()
+
+        self.assert_refused(self.turn(self.required(fn)))
+
+    def test_bot_policy_judges_the_tool_behind_the_card(self):
+        def bot(tools):
+            return dataclasses.replace(run_context.current(), bot_policy=bot_policy.EffectiveBotPolicy(
+                team_id="t1", bot_id="b1", channel="desktop", is_boss=False, allowed_tools=frozenset(tools), allowed_skills=frozenset(),
+                allowed_mcp=frozenset(), folder_grants=(), work_mode="manual", engine="works", model=None, model_fallback_to_routing=False,
+                style="", global_max_usd_per_month=None, team_max_usd_per_month=None, bot_max_usd_per_month=None, fields={}))
+
+        def fn(tools):
+            def run():
+                token = run_context.set_current(bot(tools))
+                try:
+                    return tools_local.request_gate("memory_save", {"content": "x"}, "r")
+                finally:
+                    run_context._current.reset(token)
+
+            return run
+
+        manual = self.new_conversation("manual")
+        self.assert_card(self.turn(self.required(fn({"memory_save"})), conversation=manual))
+        self.assertNotIn("__approval__", self.turn(self.required(fn({"delegate"})), conversation=manual))
+
+    def test_the_chat_dispatcher_cards_tools_without_their_own(self):
+        from chat_pipeline import helpers
+
+        with mock.patch.object(helpers, "_dispatch_any_tool_call", side_effect=AssertionError("tidak boleh jalan")):
+            result, _ = self.turn(self.required(lambda: helpers._make_agentic_dispatcher("x")("memory_save", {"content": "x"})))
+        self.assert_card(result)
+
+        def hooked():
+            with mock.patch.object(tool_hooks, "before", return_value=("ask", "hook says")):
+                return helpers._make_agentic_dispatcher("x")("memory_save", {"content": "x"})
+
+        self.assert_refused(self.turn(self.required(hooked))[0])
 
 
 class BrowserManageTests(Base):
