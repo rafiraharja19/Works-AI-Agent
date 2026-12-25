@@ -99,6 +99,10 @@ export interface DesktopFiles {
   /** Cabut izin berkas yang dipilih lewat dialog. Tidak pernah menambah izin. */
   revoke(path: string): Promise<void>;
   onChanged(listener: (id: number) => void): () => void;
+}
+
+/** Simpan aman (34.19c). Terpisah dari `DesktopFiles` (baca) supaya pemakai dan mock baca tidak ikut berubah. */
+export interface DesktopFileWrites {
   /** Izin tulis untuk .docx/.xlsx/.csv (34.19c); di luar folder baca-tulis memunculkan dialog Windows. Semua penulisan memakai `id`, bukan jalur. */
   edit(path: string, conversationId?: string | null): FileWriteAnswer<{ id: string; path: string; hash: string; data: Uint8Array<ArrayBuffer> }>;
   /** `baseHash` = hash isi yang disunting; `overwrite` hanya setelah pengguna setuju menimpa perubahan di disk. */
@@ -169,7 +173,7 @@ export type DesktopBridge = {
   /** Terminal PowerShell di folder; tanpa argumen = folder home (jalur tidak pernah masuk string perintah). */
   openTerminal(path?: string): Promise<{ pid: number | null }>;
   /** Baca dan pantau berkas untuk tab pratinjau (34.18a); hanya jendela utama. Tidak ada di perangkat remote. */
-  files?: DesktopFiles;
+  files?: DesktopFiles & DesktopFileWrites;
   /** Buka aplikasi desktop LM Studio dari jalur yang dipin di proses utama (25.8, KL-4); tanpa argumen. */
   openLmStudio?(): Promise<{ ok: boolean; code?: "not_installed" | "open_failed" | "unsupported" }>;
   /** Tambah folder izin / folder kerja sesudah dialog Windows; proses utama yang memanggil backend (bukti tidak pernah ke renderer). */
