@@ -373,6 +373,7 @@ test("open agent: id katalog -> executable + argv dari main; Claude mendapat --s
   const wc = new FakeWebContents();
   const result = api.open(wc.event(), { agent: "claude", cwd: undefined });
   assert.equal(result.shell, "agent:claude");
+  assert.equal(api.sessionList()[0].busy, true); // 36.10b: agent CLI dianggap sibuk
   const term = pty.terms[0];
   assert.equal(term.file, "C:\\bin\\claude.exe");
   assert.deepEqual(term.args, ["--settings", `C:\\tmp\\${result.id}.json`]);
@@ -475,4 +476,18 @@ test("36.10a: sessionList memuat waktu mulai PTY untuk mengenali PID yang dipaka
   const [session] = api.sessionList();
   assert.ok(session.startedAt >= before && session.startedAt <= Date.now());
   api.dispose();
+});
+
+test("36.10b: stopById menghentikan sesi, memberi tahu pemilik, dan menolak id asing", () => {
+  const { api, killedTrees } = setup();
+  const owner = new FakeWebContents();
+  const { id } = api.open(owner.event(), { shell: "cmd" });
+  const [{ pid, busy }] = api.sessionList();
+  assert.equal(busy, false); // shell biasa; agent/run block sibuk
+  assert.equal(api.stopById("asing"), false);
+  assert.equal(api.stopById(id), true);
+  assert.deepEqual(killedTrees, [pid]);
+  assert.ok(owner.sent.some(([channel, sent]) => channel === "terminal:exit" && sent === id));
+  assert.equal(api.active, 0);
+  assert.equal(api.stopById(id), false);
 });

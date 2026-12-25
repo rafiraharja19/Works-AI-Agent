@@ -659,8 +659,22 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
     },
 
     count: () => tabs.size,
-    /** 36.10a: BUKAN IPC. Id tab dan PID renderer-nya, untuk atribusi panel resource. */
-    processList: () => [...tabs].filter(([, tab]) => !tab.view.webContents.isDestroyed()).map(([id, tab]) => ({ id, pid: tab.view.webContents.getOSProcessId() })),
+    /** 36.10a: BUKAN IPC. Id tab dan PID renderer-nya, untuk atribusi panel resource. PID <= 0 = renderer mati. */
+    processList: () =>
+      [...tabs]
+        .filter(([, tab]) => !tab.view.webContents.isDestroyed())
+        .map(([id, tab]) => {
+          const wc = tab.view.webContents;
+          return { id, pid: wc.getOSProcessId(), busy: tab.agent === true || wc.isLoading() || wc.isCurrentlyAudible?.() === true };
+        })
+        .filter(({ pid }) => pid > 0),
+    /** 36.10b: BUKAN IPC. Mematikan renderer tab (tab lain yang berbagi renderer ikut mati); `render-process-gone` menampilkan status crash. */
+    stopProcess(tabId) {
+      const wc = tabs.get(tabId)?.view.webContents;
+      if (!wc || wc.isDestroyed() || !(wc.getOSProcessId() > 0)) return false;
+      wc.forcefullyCrashRenderer();
+      return true;
+    },
     // 34.9b: BUKAN IPC (tidak ada di daftar `browser:*` main.mjs). Hanya kode proses main (API loopback agen) yang memanggil; peta `tabs` hanya berisi view tab browser.
     agentTarget(tabId) {
       const tab = tabs.get(tabId);

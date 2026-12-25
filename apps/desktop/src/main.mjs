@@ -452,9 +452,9 @@ function browserTabs() {
   const processes = () => ({
     windows: app.getAppMetrics().map((m) => ({ pid: m.pid, startedAt: m.creationTime })),
     tabs: tabs.processList(),
-    terminals: terminalPty.sessionList().map(({ id, pid, startedAt }) => ({ id, pid, startedAt })),
+    terminals: terminalPty.sessionList().map(({ id, pid, startedAt, busy }) => ({ id, pid, startedAt, busy })),
   });
-  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line), processes });
+  browserTabAgent = createBrowserTabAgent({ tabs, session: agentPartition, nativeImage, blockedPorts: browserBlockedPorts, log: (line) => logLine(line), processes, stopProcess: (kind, id) => (kind === "tab" ? tabs.stopProcess(id) : terminalPty.stopById(id)) });
   void browserTabAgent.ensure().then(() => {
     // Hanya uji/pengembangan (tidak pernah di aplikasi terpasang): tulis alamat+token ke berkas yang ditunjuk penguji. Tidak ada jalur ke renderer/log/PTY.
     const file = !app.isPackaged && process.env.WORKS_TEST_AGENT_API_FILE;
