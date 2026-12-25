@@ -1,8 +1,7 @@
 import { ChevronDown, ChevronRight, Star } from "lucide-react";
 import { subDays } from "date-fns";
 import { TeamAvatar } from "@/components/bots/team-list";
-import { ChannelIcon } from "@/components/sidebar-recents";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { ChannelFilterBar, ChannelIcon } from "@/components/sidebar-recents";
 import { StatusIcon } from "@/components/ui/status-icon";
 import type { ConversationRow } from "@/lib/conversations";
 import { arrangeRecents, arrangeTeams, type SidebarLayout } from "@/lib/sidebar-layout";
@@ -126,13 +125,7 @@ export function PreviewRecents({ layout }: { layout: SidebarLayout }) {
       )}
       {showFilter ? (
         <div data-preview-filter="">
-          <SegmentedControl
-            label="Filter by channel"
-            value="all"
-            onChange={() => {}}
-            options={filterOptions.map((entry) => ({ value: entry.id, label: entry.label, icon: entry.id === "all" ? undefined : <ChannelIcon id={entry.id} /> }))}
-            className="mb-1.5 mt-0.5 flex"
-          />
+          <ChannelFilterBar value="all" options={filterOptions} onChange={() => {}} />
         </div>
       ) : null}
       {sections.map((section) => (

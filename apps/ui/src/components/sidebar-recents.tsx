@@ -73,6 +73,23 @@ export function ChannelIcon({ id }: { id: ChannelGroup }) {
   return <Icon className="icon-sm shrink-0" aria-hidden="true" />;
 }
 
+/** Filter kanal; dipakai juga oleh pratinjau Settings › Sidebar. */
+export function ChannelFilterBar({ value, options, onChange }: { value: "all" | ChannelGroup; options: readonly { id: "all" | ChannelGroup; label: string }[]; onChange: (value: "all" | ChannelGroup) => void }) {
+  return (
+    <SegmentedControl
+      label="Filter by channel"
+      value={value}
+      onChange={onChange}
+      options={options.map((entry) => ({
+        value: entry.id,
+        label: entry.label,
+        icon: entry.id === "all" ? undefined : <ChannelIcon id={entry.id} />,
+      }))}
+      className="mb-1.5 mt-0.5 flex"
+    />
+  );
+}
+
 /** `inline` (36.11c): digulir bersama Teams oleh sidebar, jadi tanpa area gulir sendiri. */
 export function SidebarRecents({ inline = false }: { inline?: boolean }) {
   const layout = useSidebarLayout();
@@ -361,17 +378,7 @@ export function SidebarRecents({ inline = false }: { inline?: boolean }) {
             {showFilter && (
               // Lengket saat daftar digulir; latar sidebar menutup baris di bawahnya.
               <div className="sticky top-0 z-(--z-raised) bg-shell">
-                <SegmentedControl
-                  label="Filter by channel"
-                  value={activeFilter}
-                  onChange={setFilter}
-                  options={filterOptions.map((entry) => ({
-                    value: entry.id,
-                    label: entry.label,
-                    icon: entry.id === "all" ? undefined : <ChannelIcon id={entry.id} />,
-                  }))}
-                  className="mb-1.5 mt-0.5 flex"
-                />
+                <ChannelFilterBar value={activeFilter} options={filterOptions} onChange={setFilter} />
               </div>
             )}
             {sections.map((section) => {
