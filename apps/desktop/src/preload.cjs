@@ -24,6 +24,14 @@ contextBridge.exposeInMainWorld("works", {
     getTheme: () => ipcRenderer.invoke("desktop:get-theme"),
     setTheme: (choice) => ipcRenderer.invoke("desktop:set-theme", choice),
     setTitleBarDim: (dim) => ipcRenderer.invoke("desktop:set-title-bar-dim", dim),
+    // Zoom UI (36.0d): satu angka level (-3..5); proses utama memvalidasi ulang.
+    getZoom: () => ipcRenderer.invoke("desktop:get-zoom"),
+    setZoom: (level) => ipcRenderer.invoke("desktop:set-zoom", level),
+    onZoomChanged: (listener) => {
+      const handler = (_event, level) => listener(Number(level));
+      ipcRenderer.on("desktop:zoom-changed", handler);
+      return () => ipcRenderer.removeListener("desktop:zoom-changed", handler);
+    },
     // Daftar nama keluarga font OS (Fase 28.3): tanpa argumen, proses utama hanya mengembalikan nama keluarga aman.
     listSystemFonts: () => ipcRenderer.invoke("desktop:list-system-fonts"),
     quit: () => ipcRenderer.invoke("desktop:quit"),

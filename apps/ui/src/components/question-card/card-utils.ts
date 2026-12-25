@@ -13,6 +13,7 @@ const TOOL_TITLES: Record<string, string> = {
   write_file: "Write file",
   edit_file: "Edit file",
   outside_access: "Access a folder",
+  secret_file_access: "Secret file",
   coding_agent: "Run the coding agent",
 };
 

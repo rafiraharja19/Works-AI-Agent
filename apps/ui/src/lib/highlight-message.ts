@@ -12,6 +12,11 @@ export function highlightMessage(messageId: string) {
     );
   if (!element) return;
   scrollElementWithinContainer(element, { block: "center" });
+  flashMessage(element);
+}
+
+/** The brief highlight alone, for callers that do their own scrolling. */
+export function flashMessage(element: HTMLElement) {
   element.classList.remove("msg-highlight");
   void element.offsetWidth;
   element.classList.add("msg-highlight");

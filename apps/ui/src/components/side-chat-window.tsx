@@ -10,7 +10,6 @@ import { tabTitle } from "@/lib/side-chat/model";
 import { useSideChatTab } from "@/lib/side-chat/store";
 import { readWindowHandoff } from "@/lib/side-chat/window-bridge";
 import { applyTheme, getThemeChoice } from "@/lib/theme";
-import { applyUiSize } from "@/lib/ui-size";
 import type { WorkspaceTab } from "@/lib/workspace";
 
 /**
@@ -28,7 +27,6 @@ export function SideChatWindow({ tabId }: { tabId: string | undefined }) {
   useEffect(() => {
     applyTheme(getThemeChoice());
     applyAppearance();
-    applyUiSize();
     return subscribeAppearanceStorage();
   }, []);
 

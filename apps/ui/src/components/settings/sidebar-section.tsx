@@ -1,0 +1,206 @@
+import { useState } from "react";
+import { Ellipsis, Lock, RotateCcw } from "lucide-react";
+import { SidebarPreview } from "@/components/app-sidebar";
+import { IconButton } from "@/components/icon-button";
+import { PaneCard, PaneHeading, Row } from "@/components/kit";
+import { PANE_SELECT, PaneSwitch } from "@/components/settings/pane-form";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ReorderList } from "@/components/ui/reorder-list";
+import { Select } from "@/components/ui/select";
+import { UnstyledButton } from "@/components/ui/unstyled";
+import { setSidebarWidth, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, useAppShell, useSidebarWidth, type SidebarMode } from "@/lib/app-shell";
+import { notify } from "@/lib/notify";
+import { parseSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
+import { cn } from "@/lib/utils";
+
+/** Settings › Sidebar (36.11b, mockup `docs/design/mockup-sidebar-kustom.html`). Teams dan Recents menyusul di 36.11c. */
+
+type State = { layout: SidebarLayout; width: number; mode: SidebarMode };
+
+/** Bentuk baku lewat parser, supaya dua susunan yang sama menghasilkan teks yang sama. */
+const layoutOf = (saved: object) => parseSidebarLayout(JSON.stringify({ version: 1, ...saved }));
+const fingerprint = ({ layout, width, mode }: State) => JSON.stringify([layoutOf(layout), width, mode]);
+const preset = (layout: object = {}, width = SIDEBAR_WIDTH_DEFAULT): State => ({ layout: layoutOf(layout), width, mode: "expanded" });
+
+const PRESETS = [
+  { id: "default", name: "Default", text: "Everything, in the usual order", state: preset() },
+  { id: "focus", name: "Chat focus", text: "New chat, Search, and your chats", state: preset({ vis: { inbox: "count", memory: "hide", skills: "hide", tasks: "hide", teams: "hide" } }) },
+  { id: "teams", name: "Teams first", text: "Teams at the top, pages below", state: preset({ order: ["new", "teams", "search", "inbox", "tasks", "memory", "skills", "recents"], vis: { memory: "count", skills: "count" } }) },
+  { id: "compact", name: "Compact", text: "Narrow, with shorter rows", state: preset({ row: 28 }, 200) },
+];
+
+const VIS_LABEL: Record<"show" | SidebarVisibility, string> = { show: "Show", count: "Only when waiting", hide: "Hide" };
+const NOTES: Partial<Record<SidebarItemId, string>> = { new: "Always shown", inbox: "Permission requests always bring it back", teams: "Section", recents: "Section" };
+const item = (id: SidebarItemId) => SIDEBAR_ITEMS.find((entry) => entry.id === id)!;
+
+export function SidebarSettingsSection() {
+  const layout = useSidebarLayout();
+  const [width] = useSidebarWidth();
+  const { mode, setMode } = useAppShell();
+  const [announce, setAnnounce] = useState("");
+  const current: State = { layout, width, mode };
+  const isDefault = fingerprint(current) === fingerprint(PRESETS[0]!.state);
+
+  const apply = (next: State) => {
+    saveSidebarLayout(next.layout);
+    setSidebarWidth(next.width);
+    setMode(next.mode);
+  };
+  /** SB-11: titik awal, Reset, dan menyembunyikan bisa diurungkan. */
+  const applyWithUndo = (next: State, message: string) => {
+    apply(next);
+    notify.undo(message, { label: "Undo", onClick: () => apply(current) });
+  };
+  const change = (patch: Partial<SidebarLayout>) => saveSidebarLayout(layoutOf({ ...layout, ...patch }));
+
+  const setVisibility = (id: SidebarItemId, choice: string) => {
+    const next = { ...current, layout: layoutOf({ ...layout, vis: { ...layout.vis, [id]: choice } }) };
+    if (choice === "show") apply(next);
+    else applyWithUndo(next, id === "inbox" ? "Inbox shows only when something waits" : choice === "hide" ? `${item(id).label} hidden. Find it under More.` : `${item(id).label} shows only when something waits`);
+  };
+
+  const move = (id: SidebarItemId, step: 1 | -1) => {
+    const order = layout.order.filter((entry) => entry !== id);
+    const to = layout.order.indexOf(id) + step;
+    order.splice(to, 0, id);
+    change({ order });
+    setAnnounce(`${item(id).label} is now number ${to + 1} of ${order.length}.`);
+  };
+
+  return (
+    <div className="@container">
+      <div className="flex flex-col gap-6 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-start @3xl:gap-7">
+        <div className="order-2 flex min-w-0 flex-col @3xl:order-1">
+          <PaneHeading note="Pick one, then change anything below.">Start from</PaneHeading>
+          <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
+            {PRESETS.map((entry) => (
+              <UnstyledButton
+                key={entry.id}
+                type="button"
+                aria-pressed={fingerprint(current) === fingerprint(entry.state)}
+                onClick={() => applyWithUndo(entry.state, `${entry.name} applied`)}
+                className="flex cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-border bg-grouped-card px-3 py-2.5 text-left hover:bg-shell-hover aria-pressed:border-accent"
+              >
+                <span className="text-callout font-medium text-foreground">{entry.name}</span>
+                <span className="text-footnote text-muted-foreground">{entry.text}</span>
+              </UnstyledButton>
+            ))}
+          </div>
+
+          <div className="flex flex-col pt-10">
+            <PaneCard title="Items" note="Drag to change the order. Hidden pages stay in the “More” button at the bottom of the sidebar.">
+              <ReorderList
+                inset
+                label="Sidebar items"
+                items={layout.order}
+                getId={(id) => id}
+                getLabel={(id) => item(id).label}
+                onReorder={(order) => saveSidebarLayout(layoutOf({ ...layout, order }))}
+                renderItem={(id, index) => {
+                  const entry = item(id);
+                  const allowed: readonly SidebarVisibility[] = entry.allowed;
+                  return (
+                    <>
+                      <entry.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <label className={cn("truncate font-medium", layout.vis[id] ? "text-muted-foreground" : "text-foreground")}>{entry.label}</label>
+                        {NOTES[id] ? <span className="text-footnote text-muted-foreground">{NOTES[id]}</span> : null}
+                      </span>
+                      {allowed.length === 0 ? (
+                        <Lock aria-hidden="true" className="icon-sm shrink-0 text-muted-foreground" />
+                      ) : (
+                        <Select
+                          aria-label={`${entry.label} visibility`}
+                          className={cn(PANE_SELECT, "w-44 shrink-0")}
+                          value={layout.vis[id] ?? "show"}
+                          onValueChange={(choice) => setVisibility(id, choice)}
+                          options={(["show", ...allowed] as const).map((value) => ({ value, label: VIS_LABEL[value] }))}
+                        />
+                      )}
+                      {/* Alternatif tanpa menyeret. */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <IconButton label={`Move ${entry.label}`} size={28}>
+                            <Ellipsis aria-hidden="true" />
+                          </IconButton>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem disabled={index === 0} onSelect={() => move(id, -1)}>Move up</DropdownMenuItem>
+                          <DropdownMenuItem disabled={index === layout.order.length - 1} onSelect={() => move(id, 1)}>Move down</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </>
+                  );
+                }}
+              />
+            </PaneCard>
+            <span role="status" className="sr-only">{announce}</span>
+          </div>
+
+          <div className="flex flex-col pt-10">
+            <PaneCard title="Size">
+              <Row label="Sidebar">
+                <Select
+                  aria-label="Sidebar"
+                  className={PANE_SELECT}
+                  value={mode}
+                  onValueChange={(value) => setMode(value as SidebarMode)}
+                  options={[{ value: "expanded", label: "Full" }, { value: "rail", label: "Icons only" }, { value: "hidden", label: "Hidden" }]}
+                />
+              </Row>
+              <Row label="Width" description="You can also drag its edge">
+                <input
+                  type="range"
+                  aria-label="Width"
+                  min={SIDEBAR_WIDTH_MIN}
+                  max={SIDEBAR_WIDTH_MAX}
+                  step={5}
+                  value={width}
+                  disabled={mode !== "expanded"}
+                  onChange={(event) => setSidebarWidth(Number(event.target.value))}
+                  className="w-40 accent-primary disabled:opacity-50"
+                />
+                <output className="w-14 text-right text-footnote tabular-nums text-muted-foreground">{width} px</output>
+              </Row>
+              <Row label="Row height">
+                <Select
+                  aria-label="Row height"
+                  className={PANE_SELECT}
+                  value={String(layout.row ?? 34)}
+                  onValueChange={(value) => change({ row: Number(value) as SidebarLayout["row"] })}
+                  options={[{ value: "28", label: "Small" }, { value: "34", label: "Medium" }, { value: "40", label: "Large" }]}
+                />
+              </Row>
+              <PaneSwitch label="Works logo" description="Without it, the first item moves to the top" checked={layout.logo !== false} onCheckedChange={(on) => change({ logo: on ? undefined : false })} />
+              <PaneSwitch label="Show counts" description="Numbers on Inbox, Memory, and Skills & tools" checked={layout.counts !== false} onCheckedChange={(on) => change({ counts: on ? undefined : false })} />
+            </PaneCard>
+          </div>
+
+          <div className="flex flex-col pt-10">
+            <PaneCard title="Reset">
+              <Row label="Reset the sidebar" description="Your chats and teams are not changed">
+                <Button variant="secondary" size={24} disabled={isDefault} onClick={() => applyWithUndo(PRESETS[0]!.state, "Sidebar reset")}>
+                  <RotateCcw aria-hidden="true" className="icon-sm" />
+                  Reset
+                </Button>
+              </Row>
+            </PaneCard>
+          </div>
+        </div>
+
+        <div className="order-1 flex flex-col gap-1.5 @3xl:sticky @3xl:top-0 @3xl:order-2">
+          <div className="flex justify-between gap-4 text-footnote text-muted-foreground">
+            <span>Preview</span>
+            <span>{mode === "expanded" ? `${width} px` : mode === "rail" ? "Icons only" : "Hidden"}</span>
+          </div>
+          {mode === "hidden" ? (
+            <div className="grid h-95 w-48 place-items-center rounded-card border border-dashed border-border p-4 text-center text-footnote text-muted-foreground @3xl:h-147.5">The sidebar is hidden. Press Ctrl+B to bring it back.</div>
+          ) : (
+            <SidebarPreview layout={layout} rail={mode === "rail"} width={width} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -402,7 +402,8 @@ function patchRuntime(key: string | null | undefined, patch: Partial<ConvRuntime
 }
 
 /** Pindahkan runtime tab draf (`draft:<tabId>`) ke kunci `conversationId` saat backend menerbitkan id percakapan baru. */
-function promoteDraftRuntime(oldKey: string, conversationId: string) {
+/** Pindahkan runtime draf (teks, lampiran, pesan) ke percakapan yang menggantikan tabnya. */
+export function promoteDraftRuntime(oldKey: string, conversationId: string) {
   const k = resolveRuntimeKey(oldKey);
   if (k === conversationId) return;
   const source = runtimes.get(k) ?? makeEmptyRecord(k);
@@ -413,6 +414,8 @@ function promoteDraftRuntime(oldKey: string, conversationId: string) {
       ...source,
       key: conversationId,
       conversationId,
+      // Draf belum punya pesan: jangan menimpa riwayat percakapan yang sudah dimuat (sapaan wawancara).
+      messages: source.messages.length > 0 ? source.messages : (existing?.messages ?? []),
       conversation: existing?.conversation ?? state.conversations.find((r) => r.id === conversationId) ?? source.conversation,
       loaded: true,
     },
