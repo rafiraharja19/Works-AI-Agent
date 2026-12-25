@@ -1,11 +1,13 @@
 /**
  * Uji 38.2h: penanda pesan pengguna di Electron nyata lewat CDP (chat panjang/pendek, split, session rail, papan ketik,
- * terang+gelap, 1280x800 / 720x800 / 720x600). Data seed SEMENTARA.
+ * terang+gelap, 1280x800 / 720x800 / 720x600), posisi awal, gerak dikurangi, Chapters, kartu penjelas, dan lompat saat
+ * jawaban mengalir dari provider palsu. Data seed SEMENTARA.
  *
  *   node test/38-2h-penanda-pesan-interaksi.mjs   (butuh `npm run build` di apps/ui dan Python backend)
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -24,6 +26,36 @@ const port = await freePort();
 const env = { ...process.env, WORKS_DATA_DIR: dataDir, NO_PROXY: "127.0.0.1,localhost", WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python };
 delete env.ELECTRON_RUN_AS_NODE;
 execFileSync(python, ["-I", join(repoRoot, "services", "agent", "scripts", "manual", "seed_ui_audit.py"), "--data-dir", dataDir], { env, stdio: "pipe" });
+// Provider palsu: jawaban mengalir pelan supaya bisa melompat di tengahnya.
+let chunks = 0;
+let streaming = false;
+const fake = createServer((req, res) => {
+  let raw = "";
+  req.on("data", (c) => (raw += c));
+  req.on("end", () => {
+    const body = raw ? JSON.parse(raw) : {};
+    const message = { role: "assistant", content: "Baik." };
+    if (!body.stream) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify(req.url.endsWith("/chat/completions") ? { id: "x", model: "fake-1", choices: [{ index: 0, message, finish_reason: "stop" }] } : { data: [] }));
+    }
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    const send = (delta, finish_reason = null) => res.write("data: " + JSON.stringify({ id: "x", model: "fake-1", choices: [{ index: 0, delta, finish_reason }] }) + "\n\n");
+    let sent = 0;
+    streaming = true;
+    const timer = setInterval(() => {
+      chunks++;
+      send({ role: "assistant", content: `Baris aliran ${sent} yang cukup panjang untuk menambah tinggi jawaban.\n\n` });
+      if (++sent < 40) return;
+      clearInterval(timer);
+      streaming = false;
+      send({}, "stop");
+      res.end("data: [DONE]\n\n");
+    }, 250);
+  });
+});
+await new Promise((resolve) => fake.listen(0, "127.0.0.1", resolve));
+execFileSync(python, ["-I", join(here, "stop-proses-seed.py"), dataDir, `http://127.0.0.1:${fake.address().port}/v1`, mkdtempSync(join(tmpdir(), "works-382h-kerja-"))], { env, stdio: "pipe" });
 const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
 
 const results = [];
@@ -95,6 +127,8 @@ async function checkGeometry(label, panes = 1) {
 }
 
 const tick = (i) => `[...document.querySelectorAll("[data-tick]")].at(${i})`;
+// Posisi awal sesudah chat dibuka (tanpa klik atau gulir dari skrip): garis aktif harus cocok dengan yang di layar.
+const reading = () => ev(`(() => { const s = document.querySelector("[data-page-scroll]"); return { top: Math.round(s.scrollTop), max: s.scrollHeight - s.clientHeight, current: document.querySelector('[data-tick][aria-current="true"]')?.getAttribute("aria-label")?.split(":")[0] }; })()`);
 const focused = () => ev(`document.activeElement?.getAttribute("aria-label") ?? ""`);
 
 async function keyboard(theme) {
@@ -126,6 +160,112 @@ async function keyboard(theme) {
   await ev(`document.activeElement.blur()`);
 }
 
+// Tumpang tindih yang diketahui (menunggu keputusan tata letak): dicatat apa adanya, bukan lulus/gagal.
+const note = (name, detail) => console.log(`  CATAT ${name} — ${detail}`);
+// Kotak gabungan tombol penanda dibanding elemen lain: gap > 0 berarti terpisah pada sumbu itu.
+const overlap = (selector) => ev(`(() => {
+  const ticks = [...document.querySelectorAll("[data-tick]")].map((n) => n.getBoundingClientRect());
+  const others = [...document.querySelectorAll(${JSON.stringify(selector)})].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
+  if (!ticks.length || !others.length) return { ticks: ticks.length, others: others.length };
+  const box = { left: Math.min(...ticks.map((r) => r.left)), right: Math.max(...ticks.map((r) => r.right)), top: Math.min(...ticks.map((r) => r.top)), bottom: Math.max(...ticks.map((r) => r.bottom)) };
+  const hit = others.filter((r) => r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
+  return { ticks: ticks.length, others: others.length, hit: hit.length, gapX: Math.round(box.left - Math.max(...others.map((r) => r.right))), otherBottom: Math.round(Math.max(...others.map((r) => r.bottom))), tickTop: Math.round(box.top) };
+})()`);
+const delta = (text) => ev(`(() => { const s = document.querySelector("[data-page-scroll]"); const n = [...s.querySelectorAll('[id^="msg-"]')].find((x) => x.innerText.includes(${JSON.stringify(text)})); return { delta: n ? Math.round(n.getBoundingClientRect().top - s.getBoundingClientRect().top) : null, top: Math.round(s.scrollTop), height: s.scrollHeight }; })()`);
+async function jumpTo(text) {
+  await ev(`${tick(-1)}.focus()`);
+  await key("ArrowDown", 40, 1);
+  await waitFor(() => ev(`document.activeElement?.getAttribute("aria-label") === "Filter your messages"`), 3000);
+  await page.send("Input.insertText", { text });
+  await sleep(300);
+  await key("Enter", 13);
+}
+
+// 16 chapter di chat panjang (daftarnya cukup tinggi untuk mencapai penanda), dilepas lagi sesudah diukur.
+function chapters(on) {
+  const script = `
+import sys
+sys.path.insert(0, sys.argv[1])
+from store import chapters, db
+rows = db.rows("SELECT m.id FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.title = 'Perf · 300 pesan' AND m.role = 'user' LIMIT 16")
+for n, row in enumerate(rows):
+    chapters.put(row["id"], f"Bab {n + 1}") if sys.argv[2] == "on" else chapters.remove(row["id"])
+`;
+  execFileSync(python, ["-c", script, join(repoRoot, "services", "agent"), on ? "on" : "off"], { env, stdio: "pipe" });
+}
+
+async function extras() {
+  console.log("\n== chapters, kartu penjelas, gerak dikurangi, aliran ==");
+  chapters(true);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`!!document.querySelector("[data-composer-input]")`), 40_000);
+  await size(1280, 800);
+  await open("Perf · 300");
+  for (const [w, h] of [[1600, 900], [1280, 800]]) {
+    await size(w, h);
+    const toggle = await ev(`(() => { const b = document.querySelector("[data-chapter-toc][data-wide=false] button"); if (b) b.click(); return !!b; })()`);
+    await sleep(400);
+    const got = await overlap("[data-chapter-toc] nav");
+    note(`Chapters ${w}x${h} (${toggle ? "melayang" : "kolom tetap"}), 16 bab`, JSON.stringify(got));
+    await shot(`dark-chapters-${w}x${h}`);
+    if (toggle) await ev(`document.querySelector("[data-chapter-toc] button").click()`);
+  }
+  chapters(false);
+  await size(1600, 900);
+  await open("I9 · Explain");
+  const rail = `document.querySelector('[aria-label="Hide session rail"]')`;
+  await ev(`${rail}?.click()`);
+  await sleep(900);
+  for (const [w, h] of [[1600, 900], [1280, 800]]) {
+    await size(w, h);
+    const got = await overlap("[data-explain-margin-card]");
+    if (w === 1600) check("kartu margin tampil di 1600", got.others > 0, JSON.stringify(got));
+    note(`kartu margin ${w}x${h}`, JSON.stringify(got));
+    await shot(`dark-kartu-penjelas-${w}x${h}`);
+  }
+
+  await size(1280, 800);
+  await open("Perf · 300");
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await sleep(300);
+  await ev(`${tick(-1)}.focus()`);
+  await sleep(50);
+  const moving = await ev(`({ tick: getComputedStyle(document.querySelector("[data-tick] > span")).transitionProperty, preview: getComputedStyle(document.querySelector("[data-rail-preview]")).animationName })`);
+  check("gerak dikurangi: garis tanpa transisi, pratinjau tanpa animasi", moving.tick === "none" && moving.preview === "none", JSON.stringify(moving));
+  await jumpTo("nomor 30:");
+  await sleep(50);
+  const running = await ev(`document.getAnimations().filter((a) => a.playState === "running").map((a) => (a.animationName ?? a.transitionProperty ?? "waapi") + "@" + (a.effect?.target?.closest?.("[data-message-rail]") ? "rail" : a.effect?.target?.closest?.('[id^="msg-"]') ? "pesan" : "lain"))`);
+  const landed = await delta("Pertanyaan nomor 30:");
+  check("gerak dikurangi: lompatan langsung sampai", Math.abs(landed.delta - 12) <= 2, `${JSON.stringify(landed)} animasi berjalan: ${JSON.stringify(running)}`);
+  await page.send("Emulation.setEmulatedMedia", { features: [] });
+
+  await open("ASCII diagram");
+  await open("Perf · 300");
+  await ev(`(() => { const s = document.querySelector("[data-page-scroll]"); s.scrollTop = s.scrollHeight; })()`);
+  await ev(`document.querySelector("[data-composer-input]").focus()`);
+  await page.send("Input.insertText", { text: "Lanjutkan penjelasannya" });
+  await sleep(200);
+  await key("Enter", 13);
+  check("jawaban mulai mengalir", await waitFor(() => chunks >= 6, 60_000), `potongan=${chunks}`);
+  await jumpTo("nomor 3:");
+  await sleep(600);
+  const first = await delta("Pertanyaan nomor 3:");
+  const firstChunks = chunks;
+  const samples = [];
+  for (let i = 0; i < 6; i++) {
+    await sleep(500);
+    samples.push(await delta("Pertanyaan nomor 3:"));
+  }
+  check("aliran masih berjalan selama pengukuran", streaming && chunks > firstChunks, `potongan ${firstChunks} ke ${chunks}`);
+  check("lompat saat mengalir: posisi tidak ditarik ke bawah", [first, ...samples].every((x) => Math.abs(x.delta - 12) <= 2), JSON.stringify([first, ...samples]));
+  check("garis aktif tetap di pesan tujuan", (await reading()).current === "Message 4 of 151", JSON.stringify(await reading()));
+  await shot("dark-lompat-saat-mengalir");
+  await waitFor(() => !streaming, 30_000);
+  await sleep(3000);
+  const after = await delta("Pertanyaan nomor 3:");
+  check("sesudah aliran selesai posisi tetap", Math.abs(after.delta - 12) <= 2, JSON.stringify(after));
+}
+
 async function suite(theme) {
   console.log(`\n== tema ${theme} ==`);
   await ev(`(localStorage.setItem("works.theme", ${JSON.stringify(theme)}), window.works.desktop.setTheme(${JSON.stringify(theme)}), location.hash = "#/chat")`);
@@ -136,6 +276,10 @@ async function suite(theme) {
   check(`tema ${theme} dipakai`, (await ev(`document.documentElement.dataset.theme`)) === theme);
   for (const [name, title] of [["panjang", "Perf · 300"], ["pendek", "ASCII diagram"]]) {
     check(`buka chat ${name}`, await open(title));
+    if (name === "panjang") {
+      const at = await reading();
+      check("garis aktif sesuai posisi saat dibuka", at.top > 8 || at.current === "Message 1 of 150", JSON.stringify(at));
+    }
     for (const [w, h] of [[1280, 800], [720, 800], [720, 600]]) {
       await size(w, h);
       await checkGeometry(`${name} ${w}x${h}`);
@@ -161,6 +305,7 @@ try {
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await waitFor(() => ev(`typeof window.works === "object" && !!window.works.apiBase`), 60_000);
   for (const theme of (process.env.PH_THEMES ?? "light,dark").split(",")) await suite(theme);
+  await extras();
   // Split di akhir: tata letak tab tersimpan dan akan ikut ke tema berikutnya.
   console.log("\n== split ==");
   await size(1280, 800);
@@ -183,6 +328,8 @@ try {
   check("skrip berjalan tanpa galat", false, error.stack?.split("\n").slice(0, 3).join(" | "));
 } finally {
   killProcessTree(electron);
+  fake.closeAllConnections();
+  fake.close();
 }
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} lulus`);

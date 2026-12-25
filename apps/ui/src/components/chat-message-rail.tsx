@@ -211,12 +211,14 @@ export function ChatMessageRail({ messages, scrollRef }: { messages: ChatMessage
     const forget = () => (clicked.current = null);
     for (const type of USER_INPUT) scroller.addEventListener(type, forget, { passive: true });
     scroller.addEventListener("scroll", onScroll, { passive: true });
+    // Opening a chat or loading its messages fires no scroll event, so measure once here too.
+    onScroll();
     return () => {
       window.clearTimeout(timer);
       scroller.removeEventListener("scroll", onScroll);
       for (const type of USER_INPUT) scroller.removeEventListener(type, forget);
     };
-  }, [scrollRef, hidden]);
+  }, [scrollRef, hidden, items.length]);
 
   useEffect(() => () => stopAligning.current(), []);
 

@@ -244,6 +244,23 @@ describe("scrolling", () => {
     expect(listRenders).toBe(before);
   });
 
+  it("marks the message on screen at mount and after messages load, without any scroll", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const top = this.dataset.testid === "scroller" ? 0 : this.id === "msg-u1" ? 10 : 500;
+      return { top, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(2000);
+    const view = render(<Harness messages={[]} />);
+    view.rerender(<Harness messages={chat(5)} />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(120)));
+    expect(tick(1).getAttribute("aria-current")).toBe("true");
+    view.unmount();
+    render(<Harness messages={chat(5)} />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(120)));
+    expect(tick(1).getAttribute("aria-current")).toBe("true");
+  });
+
   it("does not keep a clicked message current once the user scrolls on", async () => {
     vi.useFakeTimers();
     render(<Harness messages={chat(5)} />);

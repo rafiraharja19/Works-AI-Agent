@@ -51,7 +51,16 @@ Perbaikan lain: aturan target 40 px di bawah 768 px (`styles.css`) membuat jarak
 
 ### Verifikasi
 
-- `node test/38-2h-penanda-pesan-interaksi.mjs` di `apps/desktop`: 72/72 (sebelum perbaikan 64/72). Screenshot: `docs/design/screenshots/penanda-pesan/`.
+- `node test/38-2h-penanda-pesan-interaksi.mjs` di `apps/desktop`: 82/82 (ditambah 4 baris `CATAT` untuk ukuran tumpang tindih, bukan lulus/gagal). Screenshot: `docs/design/screenshots/penanda-pesan/`.
 - `typecheck` dan `vite build` lulus; ESLint tiga berkas penanda 0 galat (3 peringatan `react-refresh`); Vitest 5 berkas 214 tes lulus, lalu `chat-message-rail` + `design-tokens` 189 tes lulus sesudah perubahan posisi.
-- Tidak diperiksa: tumpang tindih dengan daftar Chapters dan kartu penjelas margin, lompatan saat jawaban mengalir, gerak dikurangi, ukuran kontras garis tema terang, lint seluruh UI, suite penuh. Perbandingan mockup lewat nilai CSS, bukan screenshot berdampingan.
+- Tidak diperiksa: ukuran kontras garis tema terang, lint seluruh UI, suite penuh. Perbandingan mockup lewat nilai CSS, bukan screenshot berdampingan.
+
+### Tinjauan PR #1144 (2026-12-25)
+
+- Cacat garis aktif (terbukti): sesudah chat panjang dibuka, `scrollTop` 0 tetapi garis menyala "Message 150 of 150", lebih dari 2 detik kemudian dan tanpa klik. Penyebab: posisi hanya dibaca sesudah peristiwa `scroll`. Perbaikan: baca juga saat dipasang dan saat jumlah pesan berubah. Sekarang "Message 1 of 150".
+- Lompat saat jawaban mengalir (provider palsu): posisi tetap di pesan tujuan selama aliran dan sesudahnya.
+- Gerak dikurangi: garis tanpa transisi, pratinjau tanpa animasi, lompatan langsung sampai, tidak ada animasi berjalan.
+- **Masih tumpang tindih, belum diperbaiki:** daftar Chapters kolom tetap (16 bab, 1600x900 dan 1280x800) menimpa penanda 12 px mendatar; `dark-chapters-*.png`.
+- **Masih tumpang tindih, belum diperbaiki:** kartu penjelas margin (1600x900) menimpa penanda 10 px mendatar; garis berada di tepi kartu (`dark-kartu-penjelas-1600x900.png`). Di 1280x800 dengan sidebar, kartu margin tidak tampil.
+
 - Menunggu: persetujuan pemilik atas screenshot, lalu merge.
