@@ -115,7 +115,7 @@ def _request(action: str, job: dict[str, Any]) -> dict[str, Any]:
     import tools_local
 
     next_run = job.get("next_run_at") or "none"
-    preview = f"Status: {job['status']}\nSchedule: {job['schedule_kind']}\nNext run: {next_run}\nInstruction: {_clip(job.get('instruction'), 200)}"
+    preview = f"Status: {job['status']}\nSchedule: {job['schedule_kind']}\nMode: {job['mode']}\nNext run: {next_run}\nInstruction: {_clip(job.get('instruction'), 200)}"
     if action == "delete":
         preview = "This removes the task and its run history.\n" + preview
     return tools_local.request_approval(

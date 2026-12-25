@@ -245,6 +245,7 @@ Berlaku juga pada side chat Bot. Chat biasa tanpa Bot tidak berubah.
 * **Mode (C3):** kebijakan Team dan Bot dibaca ulang di setiap aksi. Menurunkan mode berlaku pada aksi berikutnya di giliran yang sedang berjalan; menaikkan baru berlaku pada giliran berikutnya. Daftar tool, skill, MCP, dan folder masih potret awal giliran.
 * **Jadwal (C2):** `schedule_manage` hanya melihat dan mengubah jadwal Team yang sama, milik Bot itu atau tanpa Bot. Selain itu `not_found`.
 * **Coding agent (C4):** `coding_agent` `status`, `diff`, `stop`, dan `merge` hanya untuk run dari percakapan Team yang sama, milik Bot itu atau tanpa Bot. Selain itu `run_not_found`. Tombol Stop di Settings tidak dibatasi.
+* **Mode jadwal Bot (C1):** giliran jadwal milik Bot memakai yang paling sempit antara mode jadwal, mode Bot sekarang, dan mode Bot di awal giliran. Kartu dari run jadwal yang dijawab di desktop atau kanal lain tetap dibatasi mode jadwal; giliran itu juga tidak mendapat tool kickoff Bot, papan item, dan profil subagent. Jadwal baru untuk Bot tanpa `mode` memakai mode Bot (Full access menjadi Auto). Migrasi 0092 sekali mengubah jadwal Bot lama `manual` menjadi `auto` bila mode efektif Bot `auto`, dengan catatan audit `schedule_mode_migration` dan tanda tangan ulang persetujuan envelope yang masih sah.
 
 ## 21. Mesin CLI di chat (Fase 37.2 dan 37.3; adapter Claude Code, belum didaftarkan)
 

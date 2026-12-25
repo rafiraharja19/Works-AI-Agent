@@ -271,7 +271,7 @@ class Migration0091Tests(unittest.TestCase):
             self.assertEqual(db.scalar("SELECT count(*) FROM bot_items"), 0)
             self.assertEqual(db.scalar("SELECT count(*) FROM bot_item_queue"), 0)
             self.assertEqual(db.scalar("SELECT count(*) FROM conversation_engine_sessions"), 0)  # 0090
-            self.assertEqual(migrate.current_version(db.connection()), 91)
+            self.assertGreaterEqual(migrate.current_version(db.connection()), 91)
 
 
 if __name__ == "__main__":

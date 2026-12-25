@@ -85,10 +85,12 @@ def _resolve(conversation_id: Optional[str], current: run_context.RunContext) ->
 
     policy = bot_policy.active_policy()
     if policy is not None and (conversation_id is None or conversation_id == current.conversation_id):
-        if current.channel == "scheduler":
-            return policy.work_mode
         # potret awal giliran dan sumber sekarang, yang paling sempit: menurunkan berlaku pada aksi berikutnya, menaikkan pada giliran berikutnya
-        return min(policy.work_mode, live_mode(current), key=bot_policy.WORK_MODE_ORDER.__getitem__)
+        modes = [policy.work_mode, live_mode(current)]
+        # mode jadwal ikut membatasi (termasuk sesudah kartu dijawab); lanjutan otomatis chat biasa membawa mode chat tersimpan, yang tidak dipakai Bot
+        if valid(current.work_mode) and (current.channel != "scheduler" or _job_limits(current)):
+            modes.append(current.work_mode)  # type: ignore[arg-type]
+        return min(modes, key=bot_policy.WORK_MODE_ORDER.__getitem__)
     override = current.work_mode
     if valid(override):
         return override  # type: ignore[return-value]
@@ -179,6 +181,10 @@ def full_access_active() -> bool:
             return False
         if context.outcome.get(TURN_MODE_KEY) != "full_access" or run_context.tainted_by() == run_context.WEBHOOK_TAINT:
             return False
+        import bot_policy
+
+        if bot_policy.active_policy() is not None and get(context.conversation_id) != "full_access":
+            return False  # giliran Bot: mode jadwal dan potret awal giliran juga membatasi
         return live_mode(context) == "full_access"
     except Exception:  # noqa: BLE001
         return False

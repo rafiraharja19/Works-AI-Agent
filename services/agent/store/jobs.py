@@ -91,6 +91,18 @@ def _next_after(kind: str, spec: dict[str, Any], after: datetime) -> Optional[st
         raise JobError(str(exc)) from None
 
 
+def bot_mode(team_id: Optional[str], bot_id: Optional[str]) -> Optional[str]:
+    """Mode efektif Bot pemilik jadwal di kanal penjadwal; None = jadwal tanpa Bot, gagal membaca = manual."""
+    if not bot_id:
+        return None
+    import bot_policy
+
+    try:
+        return bot_policy.resolve(team_id, bot_id, "scheduler").work_mode
+    except bot_policy.BotPolicyError:
+        return "manual"
+
+
 def create_job(
     name: str,
     instruction: str,
@@ -101,7 +113,7 @@ def create_job(
     max_seconds: int = 600,
     max_steps: int = 4,
     notify: Optional[dict[str, Any]] = None,
-    mode: str = "manual",
+    mode: Optional[str] = None,
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
     now: Optional[datetime] = None,
@@ -112,6 +124,9 @@ def create_job(
         resolved_team, resolved_bot = team_runtime.normalize_scope(team_id, bot_id)
     except ValueError as exc:
         raise JobError(str(exc)) from None
+    if mode is None:  # jadwal baru Bot mulai dari mode Bot-nya; Full access selalu pilihan pemilik sendiri
+        own = bot_mode(resolved_team, resolved_bot) or "manual"
+        mode = "auto" if own == "full_access" else own
     values = _validated({"name": name, "instruction": instruction, "catch_up": catch_up, "max_seconds": max_seconds, "max_steps": max_steps, "notify": notify, "mode": mode})
     try:
         spec = schedule.validate(schedule_kind, schedule_spec)
