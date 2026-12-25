@@ -117,7 +117,7 @@ def _guard_project(cwd: str) -> None:
 def _is_secret(path: str) -> bool:
     import permissions
 
-    return permissions.is_secret_filename(os.path.basename(path).split(":")[0].rstrip(". "))  # ejaan yang dibuka Windows
+    return permissions.is_secret_path(path)
 
 
 # shortcut: pencocokan teks, bukan pembacaan shell. Variabel, wildcard (``cat .e*``), dan skrip yang membuka berkasnya sendiri lolos;

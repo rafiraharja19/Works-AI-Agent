@@ -297,10 +297,28 @@ def resolve_path(path: str, access: str = "read") -> Path:
 SECRET_FILE_PREFIXES = ("id_rsa", "id_ed25519", "credentials", "secrets", "secret")
 
 
+def _opened_name(name: str) -> str:
+    """Nama yang benar-benar dibuka Windows: tanpa aliran data (``:stream``) dan tanpa titik/spasi ekor."""
+    return name.split(":")[0].rstrip(". ").lower()
+
+
 def is_secret_filename(name: str) -> bool:
     """Nama berkas yang tampak berisi rahasia (``.env*``, kunci/sertifikat, ``credentials*``, ``secret*``): tidak dibaca ke model atau dikirim keluar."""
-    lowered = name.lower()
-    return lowered.startswith(".env") or lowered.endswith((".pem", ".key", ".pfx", ".p12")) or any(lowered.startswith(prefix) for prefix in SECRET_FILE_PREFIXES)
+    lowered = _opened_name(name)
+    if lowered.startswith("secretar"):  # secretary, secretariat: kata biasa, bukan rahasia
+        return False
+    return lowered.startswith(".env") or lowered.endswith((".pem", ".key", ".pfx", ".p12")) or lowered.startswith(SECRET_FILE_PREFIXES)
+
+
+def is_secret_path(path: Path | str) -> bool:
+    """``is_secret_filename`` atas nama yang ditulis DAN nama tujuan sebenarnya (symlink, nama pendek 8.3)."""
+    text = str(path)
+    if is_secret_filename(os.path.basename(text)):
+        return True
+    try:
+        return is_secret_filename(os.path.basename(os.path.realpath(text)))
+    except (OSError, ValueError):
+        return False
 
 
 def is_link_like(path: Path | str) -> bool:
