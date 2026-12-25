@@ -98,3 +98,16 @@ Tanggal: 2026-12-25. Basis kode: `origin/main` `96ea09069` (#1152). Auditor buka
 ## Catatan sampingan
 
 `docs/design/works-design.md:906` masih menulis "Belum ada kode" untuk 36.10.
+
+## Penutupan (2026-12-25)
+
+Semua butir disetujui pemilik dan diperbaiki di `2f2c9ba45` (cabang `fase-36-10-temuan-audit`).
+
+| Temuan | Status | Catatan |
+|---|---|---|
+| A-1 | Ditutup, `2f2c9ba45` | Sesi CLI memakai `strict_mcp_config` tanpa `mcp_servers`, jadi tidak ada anak server MCP yang perlu dikecualikan (dibaca dari `cli_engine/claude.py`, belum diamati pada CLI sungguhan). Anak sementara lain (misalnya hook) juga memicu konfirmasi |
+| A-2 | Ditutup, `2f2c9ba45` | `models` keluar dari `committed_memory`; bilah, daftar, dan This PC tidak berubah |
+| A-3 | Ditutup, `2f2c9ba45` | `busy` tab digabung per PID |
+| A-4 | Ditutup, `2f2c9ba45` | Screenshot di `docs/design/screenshots/36-10-temuan-audit/`; muat di 352 px dengan `CPU 100%` |
+| A-5 | Ditutup, `2f2c9ba45` | `stop-unused` wajib `ids` (maks 500); inventaris route tidak berubah karena hash kontrak tidak mencakup isi skema badan |
+| A-6 | Ditutup, `2f2c9ba45` | Juga `works-design.md` baris 36.10 |
