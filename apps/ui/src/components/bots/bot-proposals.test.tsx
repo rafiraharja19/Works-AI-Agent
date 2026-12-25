@@ -91,47 +91,52 @@ const offer = (over: Partial<NewBotProposal> = {}): NewBotProposal => ({
 });
 
 describe("BotProposalCard for a new bot", () => {
-  it("shows everything that will be created, as plain text, and creates only on click", async () => {
+  it("shows only name, description and both choices, and creates only on click", async () => {
     const calls = stubBackend({ "POST /api/bot-proposals/p2/approve": () => ({ proposal: offer({ status: "approved" }) }) });
     renderWithApp(<BotProposalCard proposal={offer()} />, "/chat");
     expect(await screen.findByRole("heading", { name: "Thumbnail Designer" })).toBeTruthy();
-    expect(screen.getByText("Suggested by Narrator · design")).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/propose_bot|suggestions today|Role/);
-    for (const text of ["Video Creation", "Makes 3 thumbnail options per episode. <img src=x>", "Instructions", "Always offer three options."]) {
-      expect(screen.getByText(text)).toBeTruthy();
-    }
-    expect(screen.getByText("Uses the team's permissions, folders, and tools.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Narrator suggests a new bot" })).toBeTruthy();
+    expect(screen.getByText("Makes 3 thumbnail options per episode. <img src=x>")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Suggested by|Video Creation|design|permission|Full access|Instructions$/);
+    expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
     expect(calls.filter((call) => call.key.startsWith("POST"))).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Create bot" }));
     await waitFor(() => expect(calls.filter((call) => call.key.startsWith("POST")).map((call) => call.key)).toEqual(["POST /api/bot-proposals/p2/approve"]));
   });
 
-  it("has no Show all when the instructions fit", async () => {
-    renderWithApp(<BotProposalCard proposal={offer()} />, "/chat");
-    await screen.findByText("Always offer three options.");
-    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
+  it("opens all instructions from the link, keeping focus, and hides them again", async () => {
+    const soul = Array.from({ length: 10 }, (_, i) => `Rule ${i + 1} <b>x</b>`).join("\n");
+    renderWithApp(<BotProposalCard proposal={offer({ soul: `${soul}\n` })} />, "/chat");
+    const link = await screen.findByRole("button", { name: "Read its instructions (10 lines)" });
+    expect(link.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector("[data-soul]")).toBeNull();
+    link.focus();
+    fireEvent.click(link);
+    expect(document.querySelector("[data-soul]")!.textContent).toBe(soul);
+    expect(document.querySelector("b")).toBeNull();
+    expect(link.textContent).toBe("Hide instructions");
+    expect(link.getAttribute("aria-expanded")).toBe("true");
+    expect(link.getAttribute("aria-controls")).toBe(document.querySelector("[data-soul]")!.id);
+    expect(document.activeElement).toBe(link);
+    fireEvent.click(link);
+    expect(document.querySelector("[data-soul]")).toBeNull();
   });
 
-  it("cuts long instructions and shows the whole text on request", async () => {
-    const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(200);
-    const short = vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(57);
-    const soul = Array.from({ length: 10 }, (_, i) => `Rule ${i + 1}`).join("\n");
-    renderWithApp(<BotProposalCard proposal={offer({ soul })} />, "/chat");
-    const toggle = await screen.findByRole("button", { name: "Show all" });
-    const text = document.querySelector("[data-soul]")!;
-    expect(text.textContent).toBe(soul);
-    expect(text.className).toContain("line-clamp-3");
-    fireEvent.click(toggle);
-    expect(text.className).not.toContain("line-clamp-3");
-    expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe("true");
-    tall.mockRestore();
-    short.mockRestore();
+  it("does not count lines for a single paragraph", async () => {
+    renderWithApp(<BotProposalCard proposal={offer()} />, "/chat");
+    expect(await screen.findByRole("button", { name: "Read its instructions" })).toBeTruthy();
+  });
+
+  it("says when there are no instructions, without a link", async () => {
+    renderWithApp(<BotProposalCard proposal={offer({ soul: "  " })} />, "/chat");
+    expect(await screen.findByText("No instructions yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /instructions/ })).toBeNull();
   });
 
   it("names the permission mode when the team runs with Full access", async () => {
     renderWithApp(<BotProposalCard proposal={offer({ work_mode: "auto" })} />, "/chat");
-    expect(await screen.findByText("Uses the team's folders and tools. Permission mode: Auto, not Full access.")).toBeTruthy();
+    expect(await screen.findByText("Starts in Auto, not Full access.")).toBeTruthy();
   });
 
   it.each([
