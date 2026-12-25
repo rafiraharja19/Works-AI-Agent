@@ -277,6 +277,12 @@ Isi lama Fase 28 (tabel di rencana-fase-25-34.md "Fase 34") tetap menjadi acuan 
 | 36.13e *(baru 2026-12-25)* | **Halaman Device dan ringkasan panel** | `routes/device.tsx` *(baru)*, `components/resources/*` | Sesuai [mockup](mockup-hardware-monitor.html) | Vitest; Electron terang dan gelap, 720/1280 | S-h |
 | 36.13f *(baru 2026-12-25)* | **Titik dan notifikasi panas** | `resource-button.tsx`, `apps/desktop/src/main.mjs`, `notifications-section.tsx` | Paling sering sekali per 30 menit per perangkat; bisa dimatikan | Vitest; Electron | S-m |
 | 36.13g *(baru 2026-12-25)* | **Audit pemantauan hardware** | dokumen | Temuan tinggi ditutup; `security-model.md` diperbarui | — | S-m |
+| 36.14a 🔒 *(baru 2026-12-25)* | **Uji coba widget di taskbar** dan ADR: Deskband11Lib dibanding jendela di atas taskbar. **Berhenti untuk keputusan pemilik.** Rincian: [rencana-widget-taskbar.md](rencana-widget-taskbar.md) | dokumen | Terbukti tergambar di 26H2; taskbar tidak macet saat Works macet | Explorer restart, ganti DPI, layar penuh; memori diukur | S-h |
+| 36.14b 🔒 *(baru 2026-12-25)* | **Data dan aksi widget**: ringkasan, isi pertanyaan di Inbox, preload tanpa token. Rincian: [rencana-widget-taskbar.md](rencana-widget-taskbar.md) | `routers/inbox.py`, `widget-ipc.mjs` *(baru)*, `widget-preload.cjs` *(baru)* | Token tidak sampai ke widget; `desktop_only` ditolak | Id palsu, kartu kedaluwarsa, dijawab dua kali. Audit `securitymaxxing:diff` | S-h |
+| 36.14c *(baru 2026-12-25)* | **Panel widget**, dibuka dari ikon di sebelah jam | `routes/widget.tsx` *(baru)*, `widget-window.mjs` *(baru)* | Sesuai [mockup](mockup-widget-taskbar.html) | Vitest; Electron terang dan gelap; keyboard | S-h |
+| 36.14d *(baru 2026-12-25)* | **Strip taskbar dan mode melayang** sesuai ADR 36.14a | `widget-window.mjs`, `package.json` | Kembali ke ikon di sebelah jam bila gagal menempel | Electron; aplikasi terpasang | S-h |
+| 36.14e *(baru 2026-12-25)* | **Settings › Widget** | `components/settings/widget-section.tsx` *(baru)*, `routes/settings.tsx`, `settings.mjs` | Sesuai [mockup](mockup-widget-taskbar.html); widget mati bawaan; urutan lewat seret | Vitest; Electron terang dan gelap, 720/1280 | S-h |
+| 36.14f *(baru 2026-12-25)* | **Audit widget** | dokumen | Temuan tinggi ditutup; `security-model.md` diperbarui | — | S-m |
 | 36.9 | **Audit fase.** | dokumen | — | — | S-l |
 
 ### Fase R Riset (dokumen saja, kapan saja)
