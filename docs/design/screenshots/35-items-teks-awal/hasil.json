@@ -1,0 +1,107 @@
+{
+  "checks": {
+    "default is 3 days (72 h)": {
+      "ok": true,
+      "detail": 72
+    },
+    "description names Working items only": {
+      "ok": true
+    },
+    "no horizontal overflow 1280x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x800": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow 720x600": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "keyboard picks 1 day": {
+      "ok": true,
+      "detail": 24
+    },
+    "Custom shows Hours": {
+      "ok": true
+    },
+    "721 is rejected": {
+      "ok": true,
+      "detail": 24
+    },
+    "200 is saved": {
+      "ok": true,
+      "detail": 200
+    },
+    "custom value survives reload": {
+      "ok": true
+    },
+    "typed text: setup chat opens": {
+      "ok": true
+    },
+    "typed text: still in the composer": {
+      "ok": true,
+      "detail": "Summarize the survey files"
+    },
+    "typed text: nothing sent": {
+      "ok": true,
+      "detail": []
+    },
+    "starter prompt: setup chat opens": {
+      "ok": true
+    },
+    "starter prompt: still in the composer": {
+      "ok": true,
+      "detail": {
+        "starter": "Compare the pros, cons, and trade-offs of these options: ",
+        "after": "Compare the pros, cons, and trade-offs of these options: "
+      }
+    },
+    "starter prompt: nothing sent": {
+      "ok": true,
+      "detail": []
+    },
+    "send before kickoff: nothing sent yet": {
+      "ok": true
+    },
+    "send before kickoff: setup chat shows greeting and reply": {
+      "ok": true
+    },
+    "send before kickoff: sent exactly once": {
+      "ok": true,
+      "detail": [
+        {
+          "conversation": "a0f1f0c4-1a55-468b-a1a1-923aea8f1969",
+          "bot_id": "1a2fa8ee-cd42-4523-8602-2333d00ef1a1",
+          "content": "Plan the first week"
+        }
+      ]
+    },
+    "send before kickoff: into the setup chat": {
+      "ok": true,
+      "detail": [
+        "http://127.0.0.1:51369/api/bots/1a2fa8ee-cd42-4523-8602-2333d00ef1a1/kickoff/start",
+        "http://127.0.0.1:51369/api/chat/stream"
+      ]
+    },
+    "send before kickoff: composer is empty": {
+      "ok": true,
+      "detail": ""
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}
