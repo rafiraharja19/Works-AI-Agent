@@ -14,6 +14,8 @@ export { MAX_ZIP_EXPANDED, MEDIA_LIMITS } from "./file-media.mjs";
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_WATCHES = 32;
+// Sama dengan batas tabel di FileTab: di atasnya CSV hanya baca, jadi byte aslinya tidak diperlukan.
+const CSV_BYTES_LIMIT = 5 * 1024 * 1024;
 const BINARY_PROBE = 8 * 1024;
 const MAX_GRANTS = 500;
 const WIN = process.platform === "win32";
@@ -161,8 +163,13 @@ export function createFilePreview({ getMain, isTrustedUrl, authorize, showOpenDi
         if (verdict === "expands_too_much") throw new Refused(verdict);
         return { ...result, binary: true, content: null, ...(verdict === "ok" && { media, bytes: data }) };
       }
-      const binary = data.subarray(0, BINARY_PROBE).includes(0);
-      return { ...result, binary, content: binary ? null : data.toString("utf8") };
+      const csv = /\.csv$/i.test(real);
+      // CSV UTF-16 berisi byte NUL tetapi tetap teks.
+      const wide = csv && ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff));
+      const binary = !wide && data.subarray(0, BINARY_PROBE).includes(0);
+      const content = binary ? null : wide ? new TextDecoder(data[0] === 0xff ? "utf-16le" : "utf-16be").decode(data) : data.toString("utf8");
+      // Byte asli CSV dipakai editor untuk mengenali perubahan di disk.
+      return { ...result, binary, content, ...(csv && !binary && data.length <= CSV_BYTES_LIMIT && { bytes: data }) };
     } finally {
       await handle.close();
     }
