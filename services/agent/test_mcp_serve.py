@@ -95,7 +95,7 @@ class ToolTests(ServeCase):
 
 
 class GateTests(ServeCase):
-    def call(self, headers: dict[str, str]) -> int:
+    def call(self, headers: dict[str, str], peer: str = "127.0.0.1") -> int:
         sent: list[dict] = []
 
         async def inner(scope, receive, send):
@@ -105,7 +105,7 @@ class GateTests(ServeCase):
         async def send(message):
             sent.append(message)
 
-        scope = {"type": "http", "method": "POST", "path": "/mcp", "headers": [(key.encode(), value.encode()) for key, value in headers.items()]}
+        scope = {"type": "http", "method": "POST", "path": "/mcp", "client": (peer, 50000), "headers": [(key.encode(), value.encode()) for key, value in headers.items()]}
         asyncio.run(mcp_serve.Gate(inner)(scope, None, send))
         return sent[0]["status"]
 
@@ -118,6 +118,7 @@ class GateTests(ServeCase):
         self.assertEqual(self.call({"host": "127.0.0.1:8766"}), 401)
         self.assertEqual(self.call({**good, "authorization": "Bearer salah"}), 401)
         self.assertEqual(self.call({**good, "authorization": f"Basic {token}"}), 401)
+        self.assertEqual(self.call(good, peer="192.168.1.5"), 403)
 
 
 class RouterTests(ServeCase):

@@ -17,7 +17,7 @@ import json
 import logging
 import os
 import secrets
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import uvicorn
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -181,10 +181,14 @@ def _wrap(function: Any) -> Any:
 
 
 class Gate:
-    """ASGI: loopback saja, tanpa Origin (bukan dari browser), token khusus wajib. Lifespan diteruskan apa adanya."""
+    """ASGI: peer dan Host loopback, tanpa Origin (bukan dari browser), token khusus wajib. Lifespan diteruskan apa adanya.
 
-    def __init__(self, app: ASGIApp) -> None:
+    ``check(scope, token)`` mengganti pemeriksaan token bawaan (listener per sesi mesin CLI, ``cli_engine/works_mcp.py``).
+    """
+
+    def __init__(self, app: ASGIApp, check: Optional[Callable[[Scope, str], bool]] = None) -> None:
         self.app = app
+        self.check = check or (lambda scope, token: verify(token))
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -194,11 +198,14 @@ class Gate:
         host = headers.get("host", "").strip().lower()
         hostname = host.split("]", 1)[0] + "]" if host.startswith("[") else host.split(":", 1)[0]
         scheme, _, supplied = headers.get("authorization", "").partition(" ")
-        if hostname not in LOOPBACK_HOSTS:
+        peer = scope.get("client")
+        if not peer or peer[0] not in ("127.0.0.1", "::1"):
+            await self._deny(send, 403, "peer_not_allowed")
+        elif hostname not in LOOPBACK_HOSTS:
             await self._deny(send, 403, "host_not_allowed")
         elif "origin" in headers:
             await self._deny(send, 403, "origin_not_allowed")
-        elif scheme.lower() != "bearer" or not verify(supplied.strip()):
+        elif scheme.lower() != "bearer" or not self.check(scope, supplied.strip()):
             await self._deny(send, 401, "token_required")
         else:
             await self.app(scope, receive, send)
