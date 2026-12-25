@@ -113,6 +113,7 @@ class Run:
     context: Optional[run_context.RunContext] = None  # diisi _drive; dibaca Hard Stop untuk mode hidup tugas ini
     hard_stops: int = 0  # jumlah Hard Stop saat tugas dibuat
     hold_seq: Optional[int] = None  # frame kartu izin hidup yang belum dijawab (37.3): langganan berhenti sesudahnya
+    answered_seq: int = 0  # frame kartu izin hidup terakhir yang dijawab: kanal chat melanjutkan langganan dari sini
 
     @property
     def finished(self) -> bool:

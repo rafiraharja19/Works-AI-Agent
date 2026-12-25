@@ -1,8 +1,9 @@
-// Sesi edit Word per tab (34.19d). Editor hidup di elemen milik sesi, bukan di pohon FileTab: tab yang tidak aktif
+// Sesi edit berkas per tab: Word (34.19d) dan CSV (34.19e). Editor hidup di elemen milik sesi, bukan di pohon FileTab: tab yang tidak aktif
 // dan pindah halaman melepas FileTab, sedangkan suntingan yang belum disimpan harus bertahan.
 import { unzipSync } from "fflate";
 import { useSyncExternalStore } from "react";
 import type { DesktopFiles, DesktopFileWrites, FileWriteRefusal } from "@/lib/api";
+import type { CsvSaveRefusal } from "@/lib/csv-document";
 import { notify } from "@/lib/notify";
 import { setCloseGuard } from "@/lib/workspace/store";
 
@@ -14,13 +15,14 @@ export type EditSession = {
   dirty: boolean;
   saving: boolean;
   /** Simpan terakhir ditolak: `changed` = berubah di disk. */
-  problem: FileWriteRefusal | null;
+  problem: FileWriteRefusal | CsvSaveRefusal | null;
 };
 /** `refused` = kenapa berkas tidak bisa diedit; `failed` = editor tidak bisa membukanya. */
 export type EditState = EditSession | { refused: FileWriteRefusal | "failed" } | null;
 export type PendingClose = { tabId: string; name: string; proceed: () => void } | null;
 
-type Editor = { save(): Promise<ArrayBuffer | null>; destroy(): void };
+/** `copy`: untuk Save a copy. String = editor sendiri yang menolak menulis. */
+type Editor = { save(copy?: boolean): Promise<ArrayBuffer | Uint8Array | CsvSaveRefusal | null>; destroy(): void };
 /** Editor di elemennya sendiri, supaya isi baru bisa disiapkan selagi yang lama masih dipakai. */
 type Layer = { editor: Editor; element: HTMLDivElement };
 type Internal = {
@@ -109,7 +111,10 @@ const isDirty = (tabId: string) => {
 const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-type Mount = typeof import("@/components/file-preview/docx-edit-host").mountEditor;
+type Mount = (host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(): void; onSave(): void }) => Editor;
+
+const loadEditor = async (path: string): Promise<Mount> =>
+  (/\.csv$/i.test(path) ? await import("@/components/file-preview/csv-edit-host") : await import("@/components/file-preview/docx-edit-host")).mountEditor;
 
 function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name: string, data: Uint8Array, events: { ready(layer: Layer): void; fail(layer: Layer): void }): Layer {
   const element = document.createElement("div");
@@ -131,9 +136,9 @@ function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name:
   return layer;
 }
 
-function refuse(tabId: string) {
+export function refuseEdit(tabId: string, code: FileWriteRefusal | "failed" = "failed") {
   destroy(tabId);
-  states.set(tabId, { refused: "failed" });
+  states.set(tabId, { refused: code });
   emit();
 }
 
@@ -156,7 +161,7 @@ export async function startEdit(tabId: string, path: string, conversationId: str
       if (answer.code !== "canceled") states.set(tabId, { refused: answer.code });
       return emit();
     }
-    const { mountEditor } = await import("@/components/file-preview/docx-edit-host");
+    const mountEditor = await loadEditor(answer.path);
     destroy(tabId);
     const host = document.createElement("div");
     host.className = "relative h-full w-full";
@@ -170,7 +175,7 @@ export async function startEdit(tabId: string, path: string, conversationId: str
     internals.set(tabId, internal);
     const name = answer.path.split(/[\\/]/).pop()!;
     states.set(tabId, { host, name, hidden: hiddenInEditor(answer.data), dirty: false, saving: false, problem: null });
-    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: () => refuse(tabId) });
+    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: () => refuseEdit(tabId) });
     host.append(internal.current.element);
     emit();
   } catch {
@@ -189,10 +194,12 @@ function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Pr
   if (!internal || !editor || internal.writing) return Promise.resolve(false);
   const run = async () => {
     patch(tabId, { saving: true });
-    let code: FileWriteRefusal | null = "write_failed";
+    let code: EditSession["problem"] = "write_failed";
     try {
-      const buffer = await editor.save();
-      if (buffer) code = await send(internal, new Uint8Array(buffer));
+      // Yang tidak menyelesaikan masalah hanyalah Save a copy.
+      const buffer = await editor.save(!resolves);
+      if (typeof buffer === "string") code = buffer;
+      else if (buffer) code = await send(internal, new Uint8Array(buffer));
     } catch {
       // tetap "write_failed"
     }
@@ -272,7 +279,7 @@ async function refresh(tabId: string, internal: Internal) {
   const answer = await files.edit(internal.path, internal.conversationId).catch(() => null);
   if (!latest()) return;
   if (!answer?.ok || edited()) return conflict();
-  const { mountEditor } = await import("@/components/file-preview/docx-edit-host");
+  const mountEditor = await loadEditor(internal.path);
   const state = states.get(tabId);
   if (!latest() || !state || "refused" in state) return;
   internal.next = mountLayer(mountEditor, tabId, internal, state.name, answer.data, {
@@ -292,7 +299,7 @@ async function refresh(tabId: string, internal: Internal) {
     },
     fail: (layer) => {
       if (internal.current !== layer && internal.next !== layer) return;
-      if (!edited()) return refuse(tabId);
+      if (!edited()) return refuseEdit(tabId);
       drop(layer);
       internal.next = null;
       conflict();

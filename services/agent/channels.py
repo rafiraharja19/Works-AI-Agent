@@ -176,18 +176,27 @@ class ChannelLayer:
 
     async def pending_approval(self, conversation_id: str) -> Optional[dict[str, Any]]:
         """Pertanyaan/persetujuan yang menunggu di percakapan (bentuk publik, tanpa state privat), atau None."""
+        from cli_engine import live_cards
         from routers.chat_resume import _read_pending_question
 
+        card = live_cards.waiting(conversation_id)
+        if card is not None:
+            return {"id": card.id, "questions": card.questions, "live_card": True}
         result = await asyncio.to_thread(_read_pending_question, conversation_id)
         return result.get("pending_question")
 
     async def answer_approval(self, principal: Principal, pending_id: str, answers: list[dict], protocol: Optional[str] = "2") -> Run:
         """Jawab persetujuan dari kanal mana pun dan lanjutkan tugas yang dijeda."""
         from chat_pipeline.resume_response import _prepare_ask_user_response
+        from cli_engine import live_cards
         from response_segments import negotiate_protocol
         from schemas import AskUserQuestionResponseRequest
 
         body = AskUserQuestionResponseRequest(pending_id=pending_id, answers=answers)
+        card = live_cards.claim(pending_id, principal.channel)  # kartu mesin CLI: run yang sama berlanjut, tanpa baris DB
+        if card is not None:
+            live_cards.answer(card, [a.model_dump() for a in body.answers], principal)
+            return card.run
         pending = await asyncio.to_thread(run_context.run_in_channel, principal.channel, _prepare_ask_user_response, body)
         return await self.start_resume(principal, pending, [a.model_dump() for a in body.answers], negotiate_protocol(protocol))
 

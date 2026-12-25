@@ -449,7 +449,7 @@ class FullAccessTests(Case):
         self.assertEqual(len(self.cards), 1)
 
     async def test_a_channel_without_cards_stays_refused(self) -> None:
-        for channel in ("telegram", "whatsapp", "email"):
+        for channel in ("email", "scheduler"):
             with self.subTest(channel=channel):
                 context = dataclasses.replace(run_context.current(), channel=channel)
                 token = run_context.set_current(context)

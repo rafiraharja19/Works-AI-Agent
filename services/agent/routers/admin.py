@@ -136,9 +136,13 @@ async def declined_folder(body: FolderCheckRequest) -> dict:
 
 
 def _waiting_card(pending_id: str) -> tuple[dict, str]:
+    from cli_engine import live_cards
     from pending_tool_calls import load_pending_tool_call
     from resume_guard import validate_resumable_state
 
+    card = live_cards.get(pending_id)  # kartu mesin CLI yang masih hidup: hanya di memori
+    if card is not None:
+        return card.approval, card.run.conversation_id
     row = load_pending_tool_call(pending_id)
     try:
         approval = validate_resumable_state(row["state"]).get("approval") if row else None

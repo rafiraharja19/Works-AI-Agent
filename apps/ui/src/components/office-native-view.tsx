@@ -3,9 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Loader2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UnstyledButton } from "@/components/ui/unstyled";
-import { csvDelimiter, docxTooLong, MAX_DOCX_PAGES, nativeOptions, TOO_MANY_PAGES } from "@/lib/office-native";
-
-const DELIMITER_NAMES = { ",": "comma", ";": "semicolon", "\t": "tab", "|": "pipe" };
+import { csvDelimiter, DELIMITER_NAMES, docxTooLong, MAX_DOCX_PAGES, nativeOptions, TOO_MANY_PAGES } from "@/lib/office-native";
 
 export function SheetTabs({ names, index, onChange }: { names: string[]; index: number; onChange: (index: number) => void }) {
   return (

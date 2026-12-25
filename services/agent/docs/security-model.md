@@ -168,4 +168,6 @@ Side Chat /btw (Phase 303): giliran `side_chat_of` memakai jalur incognito sehin
 - **Sasaran:** klien hanya mengirim id buram; `extra="forbid"` menolak PID. Backend membaca ulang daftar, menolak baris Works sendiri dan aplikasi lain, lalu memeriksa waktu mulai PID tepat sebelum berhenti.
 - **Sisi desktop:** `process.stop` berjalan di API loopback bertoken (403 kosong tanpa token), hanya `kind` `tab`/`terminal` dengan id dari peta proses main. Tab dihentikan proses main dengan mematikan PID renderer yang baru dibaca dari `webContents` tab itu; PID <= 0 ditolak.
 - **Audit:** `resource_stop` hanya memuat jenis dan id internal, tanpa nama baris atau perintah.
+- **Stop all:** klien mengirim id yang disebut dialog (maks 500); server hanya menghentikan irisannya dengan "Not in use" saat itu.
+- **Pembacaan daftar:** `GET /api/resources` hanya untuk layar di PC ini (Bearer lokal, tidak ada di `remote_access.ALLOWED`, bukan tool agen, tidak ke model). Tampilan This PC memuat nama semua program di PC, termasuk yang bukan milik Works. Daftar dibaca saat panel terbuka, tidak disimpan dan tidak dicatat di log atau audit; yang diingat di memori hanya waktu CPU pembacaan terakhir. Baris membawa id buram, bukan PID, dan tanpa baris perintah atau jalur.
 

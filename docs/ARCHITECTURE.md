@@ -1371,7 +1371,7 @@ Audit §18.2 menemukan dua jebakan nyata pada kode `main` saat memindahkan layou
      * menolak folder yang tidak ada di disk, termasuk `permissions.is_protected()`, `permissions.forbidden_prefixes()`, atau mengandung segmen `..`;
      * **menurunkan `full_access` → `auto`** secara keras dengan peringatan eksplisit (tidak pernah mengembalikan `full_access` ke layar tinjau).
    * Paket templat (`35.8b`) disalin sekali saat pemilik mengklik *Use template*, tidak pernah membawa `full_access`, dan seluruh jadwal bawaan templat disisipkan dalam status `paused`.
-   * Tool `propose_bot_config` (`35.6e`) dan `propose_bot` (`35.8c`) hanya menulis baris `status='pending'` di `bot_proposals` (pola `subagent_proposals.py`), dibatasi **maks 3 usulan/hari per bot** untuk `propose_bot`, menolak field `work_mode='full_access'`, dan tidak pernah memodifikasi `bots`/`bot_docs` sebelum pemilik mengklik `Approve` / `Create bot` pada endpoint terpisah yang hanya menerima request pemilik dari desktop.
+   * Tool `propose_bot_config` (`35.6e`) dan `propose_bot` (`35.8c`) hanya menulis baris `status='pending'` di `bot_proposals` (pola `subagent_proposals.py`), tanpa kuota untuk `propose_bot` (batas usulan harian dihapus atas keputusan pemilik 2026-12-25), menolak field `work_mode='full_access'`, dan tidak pernah memodifikasi `bots`/`bot_docs` sebelum pemilik mengklik `Approve` / `Create bot` pada endpoint terpisah yang hanya menerima request pemilik dari desktop.
 2. **Unggah foto profil & foto bergerak (`35.6f`, TB-11, TB-15):**
    * **SVG ditolak mutlak** (baik lewat MIME, ekstensi, maupun pemeriksaan isi awal `<svg`/`<?xml`).
    * **Foto diam (PNG, JPEG, WebP):** dipotong persegi dan di-encode ulang ke WebP 512×512 di renderer (`<canvas>`, seluruh metadata EXIF/GPS hilang); backend memverifikasi magic bytes WebP (`RIFF....WEBP`), ukuran ≤ 512 KB, dan dimensi ≤ 512×512.
@@ -1399,7 +1399,7 @@ Audit terhadap 7 layar di [mockup-tim-bot.html](design/mockup-tim-bot.html) terh
 | `35.6` (`CreateTeamModal`, `CreateBotModal`) | **Tercakup sebagian (Layar 1 modal)** | Modal buat Team & buat Bot ada; **`BotFirstScreen`** (layar kosong bot selain wawancara) belum digambar khusus (dapat memakai `WorkspaceLandingFrame` §15.2 no. 5). |
 | `35.6d` (Dari deskripsi + Tinjau draf) | **Tercakup (Layar 4)** | Termasuk peringatan tool tidak terpasang dan penurunan `Full access → Auto`. |
 | `35.8b` (Galeri templat tim) | **Tercakup (Layar 5)** | 6 templat contoh dengan jadwal mulai mati dan salin sekali. |
-| `35.6e`, `35.8c` (Wawancara + usulan bot) | **Tercakup (Layar 6)** | Kartu diff `propose_bot_config` dan kartu Create `propose_bot` dengan kuota harian. |
+| `35.6e`, `35.8c` (Wawancara + usulan bot) | **Tercakup (Layar 6)** | Kartu diff `propose_bot_config` dan kartu Create `propose_bot` (batas usulan harian dihapus atas keputusan pemilik 2026-12-25). |
 | `35.6f` (Galeri 10 foto + Upload + Crop + TB-15) | **Tercakup (Layar 7)** | Lengkap untuk galeri 10 templat, crop bulat, dan spesifikasi foto bergerak. |
 | **`35.5b` (B4 — Papan Item / Needs you + antre follow-up)** | Tergambar di suplemen, menunggu persetujuan | CSS `.board`/`.itm`/`.ask` ada di berkas tetapi tidak dirender di 7 layar. Perlu suplemen mockup sebelum UI `35.5b` mulai. |
 | **`35.6b` (S17 — Editor Soul + Memory + riwayat + konflik)** | Tergambar di suplemen, menunggu persetujuan | Layar 3 hanya punya tombol `Open`; perlu suplemen mockup editor SOUL, daftar/tambah/lupakan memori, riwayat sumber, dan dialog konflik ("Use theirs / Keep mine"). |
@@ -1436,7 +1436,7 @@ Audit terhadap 7 layar di [mockup-tim-bot.html](design/mockup-tim-bot.html) terh
 | `35.4b` | Vitest: migrasi satu kali `works.workspaceLayout.v1` → `:umum`, isolasi penyimpanan per Team, keunikan `tabId` lintas Team, **ganti Team tidak memicu `reap()` pada terminal PTY & tab browser Team latar**, cold-start tetap dormant (`O-3`). |
 | `35.5` & `35.5d` | Vitest: daftar Team ter-pin + accordion bot + `Recents` terfilter, rail mode, urutan sinyal `attention > unread > working`, agregasi saat terlipat, toast lintas Team + `Open in <Team>`, popover Activity (`Stop`/`Open` tanpa pindah Team; pra-39 vs pasca-39.1a). |
 | `35.6`–`35.6f` | Vitest + API: modal Team/Bot, `POST /bot-teams/draft` (tool tak terpasang dibuang + warning, folder terproteksi ditolak, `full_access` diturunkan ke `auto`, 0 tulis DB sebelum Simpan), `propose_bot_config` tanpa klik Approve = 0 perubahan, upload avatar (tolak SVG, berkas palsu, audio di MP4/WebM, durasi > 5 dtk, > 2 MB; wajib poster). |
-| `35.7`–`35.8c` | Vitest + API: Settings Team & Tab Bot (penanda Inherited/Overridden + Reset), templat salin sekali + jadwal mulai `paused`, `propose_bot` batas harian + 0 bot dibuat tanpa klik Create; tempelan `35.5b`/`35.6b`/`35.6c`/`35.7b` (Undo memori, mati otomatis 10 gagal upkeep, allowlist *Who can ask*). |
+| `35.7`–`35.8c` | Vitest + API: Settings Team & Tab Bot (penanda Inherited/Overridden + Reset), templat salin sekali + jadwal mulai `paused`, `propose_bot` 0 bot dibuat tanpa klik Create; tempelan `35.5b`/`35.6b`/`35.6c`/`35.7b` (Undo memori, mati otomatis 10 gagal upkeep, allowlist *Who can ask*). |
 
 ---
 
