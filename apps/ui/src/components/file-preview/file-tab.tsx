@@ -21,6 +21,7 @@ import { ChatDiffView } from "@/components/chat-diff-view";
 import { FileLinkScope } from "@/components/chat-file-link";
 import { ChatTablePreview } from "@/components/chat-table-preview";
 import { copyText } from "@/components/file-preview/copy-text";
+import { EditActions } from "@/components/file-preview/edit-actions";
 import { markdownDoc } from "@/components/file-preview/doc-markdown";
 import { FindInFile } from "@/components/file-preview/find-in-file";
 import { Outline } from "@/components/file-preview/outline";
@@ -37,7 +38,7 @@ import { checkpointsApi, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
-import { discardEdit, diskContent, finishEdit, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState } from "@/lib/docx-edit";
+import { discardEdit, diskContent, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState } from "@/lib/docx-edit";
 import { getWorkspaceLayout, keepWorkspaceTab } from "@/lib/workspace/store";
 import { notify } from "@/lib/notify";
 import type { CodeThemeMode } from "@/lib/code-themes";
@@ -644,21 +645,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <RotateCw className={`icon-md ${reloading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
         </IconButton>
         <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-        {media === "docx" && !session && (
-          <Button variant="secondary" size={28} className="mr-1 shrink-0" onClick={beginEdit}>
-            Edit
-          </Button>
-        )}
-        {session && (
-          <>
-            <Button variant="primary" size={28} className="mr-1 shrink-0" disabled={!session.dirty || session.saving} onClick={() => void saveEdit(tab.id)}>
-              Save
-            </Button>
-            <Button variant="secondary" size={28} className="mr-1 shrink-0" disabled={session.saving} onClick={() => finishEdit(tab.id)}>
-              Done
-            </Button>
-          </>
-        )}
+        {media === "docx" && <EditActions tabId={tab.id} session={session} onEdit={beginEdit} />}
         {modes.length > 1 && (text !== null || gone) && (
           <Select
             aria-label="View"
