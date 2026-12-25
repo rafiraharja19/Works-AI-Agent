@@ -1980,3 +1980,6 @@ button:not(:disabled):active {
 [data-sidebar-row]:not([data-sidebar-mode="rail"]) [data-team-list="expanded"] .min-h-8 { min-height: calc(var(--sidebar-row) + 6px); padding-block: 0; } /* baris bot dua baris teks */
 [data-sidebar-row]:not([data-sidebar-mode="rail"]) [data-sidebar-recents] .min-h-\[30px\] { min-height: calc(var(--sidebar-row) - 4px); }
 [data-sidebar-row="28"]:not([data-sidebar-mode="rail"]) [data-sidebar-recents] [aria-label="Conversation menu"] { height: 24px; width: 24px; } /* tombol 28 px menahan baris */
+/* Tanda tempat jatuh saat menyeret item sidebar (36.11c). */
+[data-sidebar-item][data-drop="before"] { box-shadow: inset 0 2px 0 var(--color-accent); }
+[data-sidebar-item][data-drop="after"] { box-shadow: inset 0 -2px 0 var(--color-accent); }

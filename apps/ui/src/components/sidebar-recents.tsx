@@ -56,6 +56,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { useBotTeams } from "@/lib/bot-teams-api";
+import { useSidebarLayout } from "@/lib/sidebar-layout";
 import { DEFAULT_TEAM_ID, openOrFocusWorkspaceTab, useActiveTeamId } from "@/lib/workspace";
 import {
   CHAT_DRAG_MIME,
@@ -103,7 +104,9 @@ function channelGroupOf(conversation: ConversationRow): ChannelGroup {
   return groupByChannel([conversation])[0]!.id;
 }
 
-export function SidebarRecents() {
+/** `inline` (36.11c): digulir bersama Teams oleh sidebar, jadi tanpa area gulir sendiri. */
+export function SidebarRecents({ inline = false }: { inline?: boolean }) {
+  const { chatGroup, chatLimit, starred, channelFilter } = useSidebarLayout();
   const fullBots = useFullAccessBots();
   const navigate = useNavigate();
   const activeTeamId = useActiveTeamId();
@@ -174,7 +177,7 @@ export function SidebarRecents() {
     (entry) =>
       entry.id === "all" || channels.some((channel) => channel.id === entry.id),
   );
-  const showFilter = filterOptions.length > 2;
+  const showFilter = channelFilter !== false && filterOptions.length > 2;
   const activeFilter = showFilter ? filter : "all";
   const visible =
     activeFilter === "all"
@@ -182,9 +185,17 @@ export function SidebarRecents() {
       : teamConversations.filter(
           (conversation) => channelGroupOf(conversation) === activeFilter,
         );
-  const pinnedConversations = visible.filter(
-    (conversation) => conversation.pinned,
-  );
+  // Starred dimatikan: chat berbintang kembali ke daftar biasa.
+  const inStarred = (conversation: ConversationRow) => starred !== false && conversation.pinned;
+  const pinnedConversations = visible.filter(inStarred);
+  const latest = chatLimit
+    ? new Set(
+        visible
+          .filter((conversation) => !inStarred(conversation))
+          .sort((a, b) => (b.last_message_at ?? b.updated_at).localeCompare(a.last_message_at ?? a.updated_at))
+          .slice(0, chatLimit),
+      )
+    : null;
   const toggleChannel = (id: ChannelGroup) =>
     setCollapsed((current) => {
       const next = current.includes(id)
@@ -387,15 +398,8 @@ export function SidebarRecents() {
     );
   };
 
-  return (
-    <div data-sidebar-recents="" className="flex min-h-0 flex-1 flex-col">
-      <div className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </div>
-      <OverlayScroll
-        className="space-y-0.5 px-3 pb-4"
-        deps={`${activeTeamId}:${teamConversations.length}`}
-      >
+  const list = (
+    <>
         {conversations.length === 0 && !conversationsLoaded ? (
           <RecentsSkeleton />
         ) : teamConversations.length === 0 ? (
@@ -438,10 +442,10 @@ export function SidebarRecents() {
               : groupByChannel(visible)
             ).map((channel) => {
               const rows = channel.rows.filter(
-                (conversation) => !conversation.pinned,
+                (conversation) => !inStarred(conversation) && (!latest || latest.has(conversation)),
               );
               if (rows.length === 0) return null;
-              const groups = groupConversations(rows);
+              const groups = chatGroup === "none" ? new Map([["", rows]]) : groupConversations(rows);
               const grouped = multiChannel && activeFilter === "all";
               const isCollapsed = grouped && collapsed.includes(channel.id);
               return (
@@ -467,15 +471,15 @@ export function SidebarRecents() {
                   ) : null}
                   {isCollapsed
                     ? null
-                    : groupOrder
+                    : [...groupOrder, ""]
                         .filter((label) => groups.has(label))
                         .map((label) => (
                           <div key={label}>
-                            <p
-                              className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}
-                            >
-                              {label}
-                            </p>
+                            {label ? (
+                              <p className={`pb-0.5 pr-2.5 pt-1 text-caption text-muted-foreground ${grouped ? "pl-7" : "pl-2.5"}`}>
+                                {label}
+                              </p>
+                            ) : null}
                             <div className="space-y-0.5">
                               {groups
                                 .get(label)!
@@ -490,7 +494,21 @@ export function SidebarRecents() {
             })}
           </>
         )}
-      </OverlayScroll>
+    </>
+  );
+
+  return (
+    <div data-sidebar-recents="" className={inline ? "flex shrink-0 flex-col" : "flex min-h-0 flex-1 flex-col"}>
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
+      {inline ? (
+        <div className="space-y-0.5 px-3 pb-4">{list}</div>
+      ) : (
+        <OverlayScroll className="space-y-0.5 px-3 pb-4" deps={`${activeTeamId}:${teamConversations.length}`}>
+          {list}
+        </OverlayScroll>
+      )}
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

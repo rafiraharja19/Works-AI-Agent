@@ -8,6 +8,7 @@ import { useWaitingCount } from "@/components/knowledge/tab-counts";
 import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { TeamList, setSidebarTeamOpen } from "@/components/bots/team-list";
+import { useSidebarArrange } from "@/components/sidebar-arrange";
 import { SidebarRecents } from "@/components/sidebar-recents";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { UnstyledButton } from "@/components/ui/unstyled";
@@ -102,7 +103,7 @@ function SidebarSection({ id, title, open, onToggle, grow = false, action, child
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <section data-sidebar-section={id} className={cn("flex min-h-0 flex-col", grow && open && "flex-1")}>
-      <div className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
+      <div data-sidebar-item={id} draggable className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
         <UnstyledButton
           type="button"
           aria-expanded={open}
@@ -230,6 +231,9 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     else blocks.push([id]);
   }
 
+  // Bawaan (Teams di atas Recents, tanpa baris di antaranya) punya dua area gulir; susunan lain digulir sebagai satu (36.11c).
+  const single = !rail && !["", "teams", "recents", "teams,recents"].includes(blocks.join());
+
   const startChat = () => {
     openNewChatWorkspaceTab();
     startNewConversation();
@@ -253,6 +257,12 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     } else showSidebarItem(id);
   };
 
+  const arrange = useSidebarArrange({
+    layout,
+    shown: rail ? shown.filter((id) => id !== "recents") : shown,
+    onCustomize: showSettings ? customize : undefined,
+  });
+
   // Tanpa logo (36.11b, SB-6b), tombol lipat ikut item pertama.
   const foldFor = (id: SidebarItemId) => (id === shown[0] ? fold : null);
   const renderHeadRow = (id: SidebarItemId) =>
@@ -269,7 +279,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     const item = sidebarItem(id);
     if ("to" in item) {
       return (
-        <Link key={id} to={item.to} activeOptions={id === "skills" ? { includeSearch: false } : undefined} className={rowClass} onClick={onNavigate}>
+        <Link key={id} data-sidebar-item={id} draggable to={item.to} activeOptions={id === "skills" ? { includeSearch: false } : undefined} className={rowClass} onClick={onNavigate}>
           <item.icon aria-hidden="true" />
           <span className="nav-label">{item.label}</span>
           <CountBadge count={layout.counts === false ? 0 : (counts[id] ?? 0)} noun={"noun" in item ? item.noun : undefined} rail={rail} />
@@ -277,7 +287,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
       );
     }
     return (
-      <UnstyledButton key={id} type="button" className={rowClass} onClick={id === "new" ? startChat : openSearch}>
+      <UnstyledButton key={id} data-sidebar-item={id} draggable type="button" className={rowClass} onClick={id === "new" ? startChat : openSearch}>
         <item.icon aria-hidden="true" />
         <span className="nav-label">{item.label}</span>
         {id === "search" && !rail ? (
@@ -320,7 +330,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
             </>
           }
         >
-          <div className="max-h-[420px] min-h-0 flex flex-col">
+          <div className={cn(!single && "max-h-[420px]", "min-h-0 flex flex-col")}>
             <TeamList onNavigate={onNavigate} onNewBot={(teamId) => setCreateBotTeamId(teamId)} />
           </div>
         </SidebarSection>
@@ -328,14 +338,14 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     }
     if (rail) return null;
     return (
-      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow action={foldFor("recents")}>
-        <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents /></div>
+      <SidebarSection key="recents" id="recents" title="Recents" open={sections.recents} onToggle={toggleSection} grow={!single} action={foldFor("recents")}>
+        <div className="-mx-2 flex min-h-0 flex-1 flex-col"><SidebarRecents inline={single} /></div>
       </SidebarSection>
     );
   };
 
   return (
-    <>
+    <div className="contents" {...arrange.areaProps}>
       <nav aria-label="Main" data-rail={rail || undefined} className={cn("flex flex-col gap-0.5", railClass)}>
         {shown.slice(0, headCount).map(renderHeadRow)}
       </nav>
@@ -346,7 +356,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
           {shown.includes("teams") ? null : <div className="flex-1" />}
         </>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div data-sidebar-scroll={single ? "" : undefined} className={cn("flex min-h-0 flex-1 flex-col", single && "-mx-2 overflow-y-auto px-2 [&>*]:shrink-0")}>
           {blocks.map(renderBlock)}
           {sections.recents ? null : <div className="flex-1" />}
         </div>
@@ -385,7 +395,8 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
           {hidden.length > 0 ? <SidebarMore hidden={hidden} counts={counts} rail={rail} onSelect={selectHidden} onCustomize={showSettings ? customize : undefined} /> : null}
         </div>
       ) : null}
-    </>
+      {arrange.menu}
+    </div>
   );
 }
 

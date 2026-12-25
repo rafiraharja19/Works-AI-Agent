@@ -11,10 +11,10 @@ import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { setSidebarWidth, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, useAppShell, useSidebarWidth, type SidebarMode } from "@/lib/app-shell";
 import { notify } from "@/lib/notify";
-import { parseSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
+import { hiddenMessage, parseSidebarLayout, saveSidebarLayout, SIDEBAR_ITEMS, useSidebarLayout, type SidebarItemId, type SidebarLayout, type SidebarVisibility } from "@/lib/sidebar-layout";
 import { cn } from "@/lib/utils";
 
-/** Settings › Sidebar (36.11b, mockup `docs/design/mockup-sidebar-kustom.html`). Teams dan Recents menyusul di 36.11c. */
+/** Settings › Sidebar (36.11b dan 36.11c, mockup `docs/design/mockup-sidebar-kustom.html`). */
 
 type State = { layout: SidebarLayout; width: number; mode: SidebarMode };
 
@@ -26,8 +26,8 @@ const preset = (layout: object = {}, width = SIDEBAR_WIDTH_DEFAULT): State => ({
 const PRESETS = [
   { id: "default", name: "Default", text: "Everything, in the usual order", state: preset() },
   { id: "focus", name: "Chat focus", text: "New chat, Search, and your chats", state: preset({ vis: { inbox: "count", memory: "hide", skills: "hide", tasks: "hide", teams: "hide" } }) },
-  { id: "teams", name: "Teams first", text: "Teams at the top, pages below", state: preset({ order: ["new", "teams", "search", "inbox", "tasks", "memory", "skills", "recents"], vis: { memory: "count", skills: "count" } }) },
-  { id: "compact", name: "Compact", text: "Narrow, with shorter rows", state: preset({ row: 28 }, 200) },
+  { id: "teams", name: "Teams first", text: "Teams at the top, pages below", state: preset({ order: ["new", "teams", "search", "inbox", "tasks", "memory", "skills", "recents"], vis: { memory: "count", skills: "count" }, teamSort: "needs" }) },
+  { id: "compact", name: "Compact", text: "Narrow, with shorter rows", state: preset({ row: 28, teamPreview: false }, 200) },
 ];
 
 const VIS_LABEL: Record<"show" | SidebarVisibility, string> = { show: "Show", count: "Only when waiting", hide: "Hide" };
@@ -57,7 +57,7 @@ export function SidebarSettingsSection() {
   const setVisibility = (id: SidebarItemId, choice: string) => {
     const next = { ...current, layout: layoutOf({ ...layout, vis: { ...layout.vis, [id]: choice } }) };
     if (choice === "show") apply(next);
-    else applyWithUndo(next, id === "inbox" ? "Inbox shows only when something waits" : choice === "hide" ? `${item(id).label} hidden. Find it under More.` : `${item(id).label} shows only when something waits`);
+    else applyWithUndo(next, hiddenMessage(id, choice as SidebarVisibility));
   };
 
   const move = (id: SidebarItemId, step: 1 | -1) => {
@@ -174,6 +174,47 @@ export function SidebarSettingsSection() {
               </Row>
               <PaneSwitch label="Works logo" description="Without it, the first item moves to the top" checked={layout.logo !== false} onCheckedChange={(on) => change({ logo: on ? undefined : false })} />
               <PaneSwitch label="Show counts" description="Numbers on Inbox, Memory, and Skills & tools" checked={layout.counts !== false} onCheckedChange={(on) => change({ counts: on ? undefined : false })} />
+            </PaneCard>
+          </div>
+
+          <div className="flex flex-col pt-10">
+            <PaneCard title="Teams">
+              <Row label="Sort by">
+                <Select
+                  aria-label="Sort teams by"
+                  className={PANE_SELECT}
+                  value={layout.teamSort ?? "manual"}
+                  onValueChange={(value) => change({ teamSort: value as SidebarLayout["teamSort"] })}
+                  options={[{ value: "manual", label: "My order" }, { value: "needs", label: "Needs you first" }, { value: "recent", label: "Latest activity" }, { value: "name", label: "Name" }]}
+                />
+              </Row>
+              <PaneSwitch label="Show last message" description="Under the name of each team and bot" checked={layout.teamPreview !== false} onCheckedChange={(on) => change({ teamPreview: on ? undefined : false })} />
+              <PaneSwitch label="Hide quiet teams" description="Nothing running, unread, or waiting" checked={layout.teamHideQuiet === true} onCheckedChange={(on) => change({ teamHideQuiet: on ? true : undefined })} />
+            </PaneCard>
+          </div>
+
+          <div className="flex flex-col pt-10">
+            <PaneCard title="Recents">
+              <Row label="Group by">
+                <Select
+                  aria-label="Group chats by"
+                  className={PANE_SELECT}
+                  value={layout.chatGroup ?? "date"}
+                  onValueChange={(value) => change({ chatGroup: value as SidebarLayout["chatGroup"] })}
+                  options={[{ value: "date", label: "Date" }, { value: "none", label: "No groups" }]}
+                />
+              </Row>
+              <Row label="Show" description="Older chats stay in Search">
+                <Select
+                  aria-label="Number of chats"
+                  className={PANE_SELECT}
+                  value={String(layout.chatLimit ?? "all")}
+                  onValueChange={(value) => change({ chatLimit: Number(value) as SidebarLayout["chatLimit"] })}
+                  options={[{ value: "all", label: "All chats" }, { value: "5", label: "Latest 5" }, { value: "20", label: "Latest 20" }]}
+                />
+              </Row>
+              <PaneSwitch label="Starred at the top" checked={layout.starred !== false} onCheckedChange={(on) => change({ starred: on ? undefined : false })} />
+              <PaneSwitch label="Channel filter" description="Works, Telegram, WhatsApp, and Email" checked={layout.channelFilter !== false} onCheckedChange={(on) => change({ channelFilter: on ? undefined : false })} />
             </PaneCard>
           </div>
 

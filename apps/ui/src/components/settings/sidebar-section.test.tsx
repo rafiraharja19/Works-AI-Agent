@@ -101,3 +101,26 @@ describe("Settings › Sidebar (36.11b)", () => {
     expect(within(preview).getByText("Recents")).toBeTruthy();
   });
 });
+
+describe("Settings › Sidebar Teams and Recents (36.11c)", () => {
+  it("saves each Teams and Recents choice", async () => {
+    render();
+    await pick("Sort teams by", "Needs you first");
+    await pick("Group chats by", "No groups");
+    await pick("Number of chats", "Latest 20");
+    for (const name of ["Show last message", "Hide quiet teams", "Starred at the top", "Channel filter"]) fireEvent.click(screen.getByRole("switch", { name }));
+    expect(readSidebarLayout()).toMatchObject({ teamSort: "needs", teamPreview: false, teamHideQuiet: true, chatGroup: "none", chatLimit: 20, starred: false, channelFilter: false });
+    await pick("Sort teams by", "My order");
+    expect(readSidebarLayout().teamSort).toBeUndefined();
+  });
+
+  it("sets the Teams choices from the starting points", async () => {
+    undoSpy();
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: /^Teams first/ }));
+    expect(readSidebarLayout().teamSort).toBe("needs");
+    fireEvent.click(screen.getByRole("button", { name: /^Compact/ }));
+    expect(readSidebarLayout()).toMatchObject({ teamPreview: false });
+    expect(readSidebarLayout().teamSort).toBeUndefined();
+  });
+});

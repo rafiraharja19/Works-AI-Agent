@@ -17,6 +17,7 @@ import {
 } from "@/lib/bot-teams-api";
 import { countNeedsYou, useBotItems } from "@/components/bots/bot-items-board";
 import { loadConversation, markTeamConversationsRead, useChatStore } from "@/lib/chat-store";
+import { arrangeTeams, useSidebarLayout } from "@/lib/sidebar-layout";
 import {
   
   useCrossTeamSignals,
@@ -189,6 +190,8 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
   const { conversations } = useChatStore();
   const { byTeam: signalsByTeam } = useCrossTeamSignals();
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(readOpenTeams);
+  const layout = useSidebarLayout();
+  const showPreview = layout.teamPreview !== false;
 
   useEffect(() => {
     const sync = () => setOpenMap(readOpenTeams());
@@ -297,13 +300,29 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
     [activeTeamId, latestByBot, navigate, onNavigate, setTeamOpen],
   );
 
+  const arranged = arrangeTeams(teams, layout, (team) => {
+    const snap = signalsByTeam.get(team.id);
+    const waiting = snap ? snap.counts.approval + snap.counts.question : 0;
+    const latest = latestByTeam.get(team.id);
+    return {
+      waiting,
+      busy: Boolean(snap && snap.signal !== "idle"),
+      latest: latest ? conversationTimestamp(latest) : 0,
+      name: teamDisplayName(team),
+      active: team.id === activeTeamId,
+      pinned: team.pinned,
+    };
+  });
+
   if (rail) {
     return (
       <div
         data-team-list="rail"
+        data-sidebar-item="teams"
+        draggable
         className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-x-hidden overflow-y-auto py-2"
       >
-        {teams.map((team) => {
+        {arranged.map((team) => {
           const name = teamDisplayName(team);
           const isActive = team.id === activeTeamId;
           const snap = signalsByTeam.get(team.id);
@@ -389,8 +408,8 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
     );
   }
 
-  const pinnedTeams = teams.filter((team) => team.pinned);
-  const unpinnedTeams = teams.filter((team) => !team.pinned);
+  const pinnedTeams = arranged.filter((team) => team.pinned);
+  const unpinnedTeams = arranged.filter((team) => !team.pinned);
   const showUnpinnedHeader = pinnedTeams.length > 0 && unpinnedTeams.length > 0;
 
   const renderTeamItem = (team: BotTeamSummary) => {
@@ -462,14 +481,16 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                   </span>
                 ) : null}
               </span>
-              <span className="truncate text-caption text-muted-foreground">
-                {workingCount > 0 ? (
-                  <span className="mr-1 font-medium text-muted-foreground">
-                    {`${workingCount} working`}
-                  </span>
-                ) : null}
-                {preview}
-              </span>
+              {showPreview ? (
+                <span className="truncate text-caption text-muted-foreground">
+                  {workingCount > 0 ? (
+                    <span className="mr-1 font-medium text-muted-foreground">
+                      {`${workingCount} working`}
+                    </span>
+                  ) : null}
+                  {preview}
+                </span>
+              ) : null}
             </span>
           </UnstyledButton>
           <div className="flex shrink-0 items-center">
@@ -547,7 +568,7 @@ export function TeamList({ rail = false, onNavigate, onNewBot }: TeamListProps) 
                         ) : null}
                         <span className="min-w-0 truncate">{bot.name}</span>
                       </span>
-                      <span className="truncate text-caption text-muted-foreground">{botSub}</span>
+                      {showPreview ? <span className="truncate text-caption text-muted-foreground">{botSub}</span> : null}
                     </span>
                     {bot.is_boss ? <BossNeedsYou teamId={team.id} className="min-w-4 text-center" /> : null}
                   </UnstyledButton>

@@ -32,6 +32,15 @@ export type SidebarLayout = {
   row?: 28 | 40;
   logo?: false;
   counts?: false;
+  /** Teams (36.11c, SB-7). Kosong = urutan sendiri, pesan terakhir tampil, semua Team tampil. */
+  teamSort?: "needs" | "recent" | "name";
+  teamPreview?: false;
+  teamHideQuiet?: true;
+  /** Recents (36.11c, SB-8). Kosong = grup tanggal, semua chat, Starred dan saringan kanal tampil. */
+  chatGroup?: "none";
+  chatLimit?: 5 | 20;
+  starred?: false;
+  channelFilter?: false;
 };
 
 const DEFAULT_ORDER: SidebarItemId[] = SIDEBAR_ITEMS.map((item) => item.id);
@@ -66,6 +75,13 @@ export function parseSidebarLayout(raw: string | null): SidebarLayout {
   if (saved.row === 28 || saved.row === 40) layout.row = saved.row;
   if (saved.logo === false) layout.logo = false;
   if (saved.counts === false) layout.counts = false;
+  if (saved.teamSort === "needs" || saved.teamSort === "recent" || saved.teamSort === "name") layout.teamSort = saved.teamSort;
+  if (saved.teamPreview === false) layout.teamPreview = false;
+  if (saved.teamHideQuiet === true) layout.teamHideQuiet = true;
+  if (saved.chatGroup === "none") layout.chatGroup = "none";
+  if (saved.chatLimit === 5 || saved.chatLimit === 20) layout.chatLimit = saved.chatLimit;
+  if (saved.starred === false) layout.starred = false;
+  if (saved.channelFilter === false) layout.channelFilter = false;
   return layout;
 }
 
@@ -81,6 +97,37 @@ export function readSidebarLayout(): SidebarLayout {
 export function isSidebarItemShown(layout: SidebarLayout, id: SidebarItemId, waiting: number): boolean {
   const choice = layout.vis[id];
   return !choice || (choice === "count" && waiting > 0);
+}
+
+/** `waiting` = permintaan izin atau pertanyaan; `busy` = ada yang berjalan, belum dibaca, gagal, atau menunggu. */
+export type TeamRank = { waiting: number; busy: boolean; latest: number; name: string; active: boolean; pinned: boolean };
+
+/** Saring Team yang sepi lalu urutkan; Team yang di-pin tetap di atas. Team terbuka atau yang menunggu tidak pernah disembunyikan. */
+export function arrangeTeams<T>(teams: T[], { teamSort, teamHideQuiet }: SidebarLayout, rank: (team: T) => TeamRank): T[] {
+  const ranked = teams.map((team) => ({ team, rank: rank(team) })).filter(({ rank: r }) => !teamHideQuiet || r.active || r.busy || r.waiting > 0);
+  if (teamSort) {
+    ranked.sort(({ rank: a }, { rank: b }) => {
+      const pinned = Number(b.pinned) - Number(a.pinned);
+      if (pinned) return pinned;
+      if (teamSort === "name") return a.name.localeCompare(b.name);
+      if (teamSort === "recent") return b.latest - a.latest;
+      return b.waiting - a.waiting || Number(b.busy) - Number(a.busy);
+    });
+  }
+  return ranked.map((entry) => entry.team);
+}
+
+/** Pindahkan `id` ke tempat `targetId`: ke atas berarti di depannya, ke bawah berarti di belakangnya. */
+export function moveSidebarItem(order: SidebarItemId[], id: SidebarItemId, targetId: SidebarItemId): SidebarItemId[] {
+  const next = order.filter((entry) => entry !== id);
+  next.splice(order.indexOf(targetId), 0, id);
+  return next;
+}
+
+export function hiddenMessage(id: SidebarItemId, choice: SidebarVisibility): string {
+  const { label } = SIDEBAR_ITEMS.find((item) => item.id === id)!;
+  if (id === "inbox") return "Inbox shows only when something waits";
+  return choice === "hide" ? `${label} hidden. Find it under More.` : `${label} shows only when something waits`;
 }
 
 export function saveSidebarLayout(layout: SidebarLayout): void {
