@@ -93,6 +93,7 @@ Widget mati bawaan karena mengubah taskbar pengguna. Pengaturan disimpan per per
 - Kartu yang sudah dijawab di chat atau dari ponsel langsung hilang. Jawaban yang terlambat ditolak dengan pesan.
 - Kartu baru tidak menggeser kartu di bawah kursor, dan tombol izin pada kartu yang baru muncul aktif setelah jeda singkat, supaya tidak salah klik.
 - Taskbar di sisi kiri atau kanan: hanya ikon dan angka.
+- Logo Works selalu biru (`apps/desktop/assets/icon.svg`), pada mode terang maupun gelap (keputusan pemilik 2026-12-25).
 - Mengikuti warna taskbar Windows, yang bisa berbeda dari tema Works. Gerak ikon mengikuti 36.0g dan `reduced motion`.
 
 ## 7. Keamanan
