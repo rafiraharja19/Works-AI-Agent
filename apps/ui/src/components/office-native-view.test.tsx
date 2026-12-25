@@ -53,6 +53,7 @@ const docx = vi.hoisted(() => ({
   load: vi.fn(),
   destroy: vi.fn(),
   pages: 3,
+  laidOut: vi.fn(),
 }));
 vi.mock("@silurus/ooxml/docx", () => ({
   DocxScrollViewer: class {
@@ -61,6 +62,7 @@ vi.mock("@silurus/ooxml/docx", () => ({
     }
     load = docx.load;
     destroy = docx.destroy;
+    waitUntilLayoutComplete = docx.laidOut;
     partFailures = [];
     get pageCount() { return docx.pages; }
     getScale() { return 1; }
@@ -73,6 +75,7 @@ beforeEach(() => {
   xlsx.load.mockReset().mockResolvedValue(undefined);
   xlsx.goToSheet.mockReset().mockResolvedValue(undefined);
   xlsx.partFailures = [];
+  docx.laidOut.mockReset().mockResolvedValue(undefined);
   xlsx.scale = 1;
   docx.load.mockReset().mockResolvedValue(undefined);
   docx.destroy.mockReset();
@@ -183,6 +186,18 @@ describe("tampilan asli Word", () => {
     expect(officePreview.parseOfficePreview).not.toHaveBeenCalled();
   });
 
+  // Tata letak bertahap: total halaman bertambah sesudah `load` tanpa laporan halaman terlihat.
+  it("total sesudah tata letak selesai menimpa angka awal dan menerapkan batas", async () => {
+    let done!: () => void;
+    docx.laidOut.mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
+    word();
+    await screen.findByText("3 pages");
+    docx.pages = 474;
+    await act(async () => done());
+    expect(await screen.findByText("This document has more than 200 pages. Open it in Word to read it.")).toBeTruthy();
+    docx.pages = 3;
+  });
+
   it("gagal digambar: tampilan lama dengan keterangan Word", async () => {
     docx.load.mockRejectedValue(new Error("rusak"));
     vi.mocked(officePreview.parseOfficePreview).mockResolvedValue({ kind: "docx", html: "<p>Old</p>" });
@@ -205,6 +220,11 @@ describe("tampilan asli PowerPoint", () => {
     fireEvent.click(screen.getByRole("button", { name: "Slide 3" }));
     expect(pptx.scrollToSlide).toHaveBeenCalledWith(2);
     expect((screen.getByRole("button", { name: "Next slide" }) as HTMLButtonElement).disabled).toBe(true);
+    // Slide terakhir tidak bisa digulir sampai atas: laporan "teratas" tidak menimpa pilihan.
+    act(() => pptx.options.onVisibleSlideChange!(1));
+    expect(screen.getByText("Slide 3 of 3")).toBeTruthy();
+    // Sesudah pengguna menggulir sendiri, penunjuk mengikuti gulir lagi.
+    fireEvent.wheel(screen.getByTestId("office-stage"));
     act(() => pptx.options.onVisibleSlideChange!(0));
     expect(screen.getByText("Slide 1 of 3")).toBeTruthy();
     expect(pptx.renderSlide).toHaveBeenCalledTimes(3);

@@ -104,6 +104,8 @@ export function NativeOfficeView({
   const stage = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   const firstSheet = useRef(initialSheet);
+  // Slide yang dipilih pengguna: slide terakhir tidak bisa digulir sampai atas, jadi laporan gulir diabaikan.
+  const picked = useRef(false);
   const [ready, setReady] = useState(false);
   const [scale, setScale] = useState(1);
   const [sheets, setSheets] = useState<string[]>([]);
@@ -133,6 +135,7 @@ export function NativeOfficeView({
     setReady(false);
     setDeck(null);
     setSlide(0);
+    picked.current = false;
     const options = { ...nativeOptions(), comments: true, onError: fail, onPartFailure: fail, onScaleChange: setScale };
     const showPages = (total: number) => {
       if (cancelled || stopped) return;
@@ -163,6 +166,9 @@ export function NativeOfficeView({
       showPages(created.pageCount);
       setScale(created.getScale());
       setReady(true);
+      // Tata letak bertahap: total akhir tidak dilaporkan `onVisiblePageChange` bila halaman terlihat tetap.
+      await created.waitUntilLayoutComplete();
+      showPages(created.pageCount);
     };
     const openSlides = async () => {
       const [{ PptxPresentation, PptxScrollViewer }, { chartEx }] = await Promise.all([import("@silurus/ooxml/pptx"), import("@silurus/ooxml/chart-ex")]);
@@ -179,7 +185,7 @@ export function NativeOfficeView({
         onError: fail,
         onPartFailure: fail,
         onScaleChange: setScale,
-        onVisibleSlideChange: (top) => !cancelled && setSlide(top),
+        onVisibleSlideChange: (top) => !cancelled && !picked.current && setSlide(top),
       });
       viewer.current = created;
       if (created.partFailures.length) return fail();
@@ -230,7 +236,11 @@ export function NativeOfficeView({
     void viewer.current?.goToSheet?.(index).catch(() => onFail(blob));
   };
 
+  const scrolled = () => {
+    picked.current = false;
+  };
   const goToSlide = (index: number) => {
+    picked.current = true;
     setSlide(index);
     viewer.current?.scrollToSlide?.(index);
   };
@@ -254,7 +264,7 @@ export function NativeOfficeView({
             ))}
           </nav>
         )}
-        <div ref={stage} className={`relative min-w-0 flex-1 overflow-hidden ${kind === "docx" || kind === "pptx" ? "bg-surface-2" : ""}`}>
+        <div ref={stage} data-testid="office-stage" onWheel={scrolled} onPointerDown={scrolled} onKeyDown={scrolled} className={`relative min-w-0 flex-1 overflow-hidden ${kind === "docx" || kind === "pptx" ? "bg-surface-2" : ""}`}>
           {!ready && (
             <div role="status" className="flex h-full items-center justify-center gap-2 text-body text-muted-foreground">
               <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
