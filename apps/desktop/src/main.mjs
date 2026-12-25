@@ -16,7 +16,7 @@ import { BackendProcess, BlockedError, findFreePort, generateToken, resolveAgent
 import { contextMenuTemplate, SPELLCHECK_LANGUAGES } from "./context-menu.mjs";
 import { buildCsp } from "./csp.mjs";
 import { needsKeepAwake } from "./keep-awake.mjs";
-import { quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "./lifecycle.mjs";
+import { confirmUnsaved, quitDialogOptions, restartDecision, runningTasks } from "./lifecycle.mjs";
 import { isQuietNow, normalizeNotifyRequest, notificationText, shouldShowNotification, watchNotifications } from "./notifications.mjs";
 import { permissionAllowed } from "./permissions.mjs";
 import { exportPdf } from "./export-pdf.mjs";
@@ -575,7 +575,7 @@ async function onBackendCrashed(info) {
     if (choice === "Restart") {
       state.restartHistory = decision.history;
       await restartBackend();
-    } else quitApp();
+    } else if (await confirmLoseEdits("Quit")) quitApp();
     return;
   }
 }
@@ -628,7 +628,17 @@ async function offerRecovery(error) {
   }
 }
 
+/** Suntingan berkas yang belum disimpan hanya diketahui halaman (34.19d). `true` = boleh dibuang. */
+function confirmLoseEdits(action) {
+  return confirmUnsaved({
+    read: () => state.window?.webContents.executeJavaScript("window.__worksUnsaved?.() ?? 0"),
+    ask: (options) => ask(options, "WORKS_TEST_UNSAVED_RESPONSE"),
+    action,
+  });
+}
+
 async function restartBackend() {
+  if (!(await confirmLoseEdits("Restart"))) return;
   stopNotifier();
   await state.backend?.stop();
   state.window?.loadURL(SPLASH("Restarting Works…"));
@@ -663,12 +673,7 @@ function quitApp() {
 /** Quit: bila ada tugas berjalan, tanya dulu; "Stop tasks and quit" menghentikan tugas lewat backend lalu keluar. */
 async function requestQuit({ install = false } = {}) {
   if (state.quitting) return true;
-  // Suntingan berkas yang belum disimpan hanya diketahui halaman (34.19d). Halaman macet tidak boleh menahan Quit.
-  const unsaved = await Promise.race([
-    state.window?.webContents.executeJavaScript("window.__worksUnsaved?.() ?? 0").catch(() => 0),
-    new Promise((resolve) => setTimeout(resolve, 2000, 0).unref()),
-  ]);
-  if (unsaved > 0 && (await ask(unsavedDialogOptions(unsaved), "WORKS_TEST_UNSAVED_RESPONSE")) !== 0) return false;
+  if (!(await confirmLoseEdits("Quit"))) return false;
   let running = [];
   try {
     const response = await backendFetch("/api/tasks?limit=100");

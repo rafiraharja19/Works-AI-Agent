@@ -29,15 +29,27 @@ export function restartDecision(history, now, { max = 3, windowMs = 60_000 } = {
   return { allowed: true, history: [...recent, now] };
 }
 
-/** Opsi dialog Quit saat masih ada suntingan berkas yang belum disimpan (34.19d). */
-export function unsavedDialogOptions(count) {
+/** Opsi dialog saat suntingan berkas yang belum disimpan akan hilang (34.19d, 34.19f). `count` 0 = jumlahnya tidak diketahui. */
+export function unsavedDialogOptions(count, action = "Quit") {
+  const lead = count ? `${count} file${count === 1 ? " has" : "s have"} unsaved changes` : "There are unsaved file changes";
   return {
     type: "warning",
-    title: "Quit Works",
-    message: `${count} file${count === 1 ? " has" : "s have"} unsaved changes. Quit without saving?`,
+    title: `${action} Works`,
+    message: `${lead}. ${action} without saving?`,
     detail: "To keep the changes, cancel and save the file first.",
-    buttons: ["Quit without saving", "Cancel"],
+    buttons: [`${action} without saving`, "Cancel"],
     defaultId: 1,
     cancelId: 1,
   };
+}
+
+/** `true` = boleh lanjut. `read` menanyai halaman; halaman macet tidak boleh menahan apa pun. */
+export async function confirmUnsaved({ read, ask, action, timeoutMs = 2000 }) {
+  let timer;
+  const unsaved = await Promise.race([
+    Promise.resolve(read()).catch(() => 0),
+    new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs, 0))),
+  ]);
+  clearTimeout(timer);
+  return !(unsaved > 0) || (await ask(unsavedDialogOptions(unsaved, action))) === 0;
 }
