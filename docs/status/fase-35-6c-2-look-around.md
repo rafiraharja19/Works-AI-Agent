@@ -37,3 +37,9 @@ Mockup yang disetujui pemilik berlaku: saran hanya bisa di-**Dismiss**; "Start c
 ## Verifikasi
 
 `services/agent/test_bot_look_around.py` (18 tes, model palsu). Hasil gerbang ada di PR.
+
+## Serah terima (batas 2 kali compact)
+
+- PR: <https://github.com/rafiraharja19/Works-AI-Agent/pull/1138>, `mergeable` pada `bbd857c69`. Jangan di-merge oleh worker.
+- Sisa pekerjaan: kawal `ci-ok` sampai hijau pada SHA terakhir (`rtk gh pr checks 1138`); bila konflik, merge `origin/main`, tanpa force push.
+- Saat catatan ini ditulis CI masih berjalan (1 lulus, 4 menunggu, 2 dilewati, 0 gagal) dan `run_offline_tests.py -k test_bot` lokal belum selesai.
