@@ -78,7 +78,7 @@ Windows 11 tidak menyediakan cara resmi untuk menaruh isi sendiri di taskbar.
 | Kelompok | Isi | Bawaan usulan |
 |---|---|---|
 | General | Show the widget; Place (Taskbar, Floating, Icon next to the clock); Side; Style | **Mati**; Taskbar, kiri, ikon dan teks |
-| Content | Tampilkan dan urutkan lima bagian; seret atau tombol ↑ ↓ | Device tidak tampil |
+| Content | Tampilkan dan urutkan lima bagian dengan menyeret, tanpa tombol naik/turun (keputusan pemilik 2026-12-25); pegangan seret juga menerima tombol panah keyboard | Device tidak tampil |
 | Answers | Questions and approvals, Questions only, atau view only; buka panel otomatis | Semua; otomatis mati |
 | Privacy | Nama dan pertanyaan; sembunyi saat berbagi layar; sembunyi saat aplikasi layar penuh | Tampil; mati; nyala |
 
