@@ -31,12 +31,14 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
-import { apiJson, type FileMedia, type FileRefusal } from "@/lib/api";
+import { apiJson, type FileMedia, type FileRefusal, type FileWriteRefusal } from "@/lib/api";
 import { invertRestoreDiff } from "@/lib/checkpoint-preview";
 import { checkpointsApi, type CheckpointTurn } from "@/lib/checkpoints-api";
 import { useLineRequest, samePath, setTabGone } from "@/lib/file-preview";
 import { getActiveRuntimeKey, getConversationRuntime } from "@/lib/chat-store";
 import { formatBytes } from "@/lib/compress";
+import { discardEdit, diskContent, finishEdit, reloadEdit, saveEdit, saveEditCopy, startEdit, useEditState } from "@/lib/docx-edit";
+import { getWorkspaceLayout, keepWorkspaceTab } from "@/lib/workspace/store";
 import { notify } from "@/lib/notify";
 import type { CodeThemeMode } from "@/lib/code-themes";
 import { PreviewThemeContext, useShowLineNumbers } from "@/lib/use-code-theme";
@@ -98,6 +100,38 @@ function usePreviewTheme() {
 
 type View = { status: "loading" } | { status: "refused"; code: FileRefusal } | { status: "ready"; data: Data; banner?: Banner };
 
+const EDIT_REFUSED: Partial<Record<FileWriteRefusal, string>> = {
+  read_only: "This document can only be viewed. It may be signed, contain macros, or be marked read-only.",
+  denied: "Works isn’t allowed to change this file.",
+  forbidden: "Works isn’t allowed to change this file.",
+  too_large: "This file is too large to edit.",
+  expands_too_much: "This file is too large to edit.",
+  locked: "Another app has this file open. Close it there, then try again.",
+};
+const SAVE_PROBLEM: Partial<Record<FileWriteRefusal, string>> = {
+  changed: "This file changed on disk since you started editing. Your changes aren’t saved.",
+  locked: "Another app has this file open. Your changes aren’t saved.",
+  backup_failed: "Works couldn’t back up the original, so nothing was saved.",
+  disk_full: "The disk is full. Your changes aren’t saved.",
+  read_only: "This file is read-only. Your changes aren’t saved.",
+  not_found: "This file is no longer there. Your changes aren’t saved.",
+};
+
+function EditBanner({ text, children }: { text: string; children: ReactNode }) {
+  return (
+    <div role="status" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-warning-bg px-3 py-1.5 text-footnote">
+      <TriangleAlert className="icon-sm shrink-0 text-warning" aria-hidden="true" />
+      <span className="min-w-48 flex-1">{text}</span>
+      {children}
+    </div>
+  );
+}
+
+/** Editor hidup di `host` milik sesi; di sini hanya ditempel. */
+function EditorSlot({ host }: { host: HTMLElement }) {
+  return <div className="h-full min-h-0 overflow-hidden" ref={(slot) => void slot?.appendChild(host)} />;
+}
+
 const isAbsolutePath = (path: string) => /^[a-z]:[\\/]/i.test(path) || path.startsWith("/");
 const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
 const dirName = (path: string) => path.slice(0, path.length - baseName(path).length).replace(/(?<!:)[\\/]$/, "");
@@ -113,6 +147,7 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const filePath = tab.filePath ?? "";
   const key = `${tab.id}\n${filePath}`;
   const files = window.works?.desktop?.files;
+  const edit = useEditState(tab.id);
   const [conversationId] = useState(() => tab.conversationId ?? getConversationRuntime(getActiveRuntimeKey()).conversationId ?? null);
   const [view, setView] = useState<View>(() => {
     const saved = remembered.get(key);
@@ -456,6 +491,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     );
   } else if (media === "pdf") {
     body = url ? <PdfViewer url={url} page={1} title={name} className="min-h-0 rounded-none border-0" /> : loading("Loading file…");
+  } else if (session) {
+    body = <EditorSlot host={session.host} />;
   } else if (office) {
     body = (
       <Suspense fallback={loading("Preparing Office preview…")}>
@@ -560,8 +597,19 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     remember(key, { mode: next, scrollTop: 0 });
     setMode(next);
   };
+  const session = edit && "host" in edit ? edit : null;
+  const refused = edit && "refused" in edit ? edit.refused : null;
+  // Isi di disk berbeda dari yang disunting: diperiksa tiap kali FileTab membaca byte baru.
+  useEffect(() => {
+    if (session && media === "docx" && bytes) void diskContent(tab.id, bytes);
+  }, [bytes, media, tab.id, Boolean(session)]);
+  const beginEdit = () => {
+    keepWorkspaceTab(getWorkspaceLayout().activeGroupId, tab.id);
+    void startEdit(tab.id, data!.path, conversationId);
+  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented) return;
+    // Editor punya cari dan pintasannya sendiri.
+    if (event.defaultPrevented || session?.host.contains(event.target as Node)) return;
     const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
     const pressed = event.key.toLowerCase();
     if (ctrl && !event.shiftKey && pressed === "f" && searchable) openFind();
@@ -594,6 +642,21 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           <RotateCw className={`icon-md ${reloading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
         </IconButton>
         <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
+        {media === "docx" && !session && (
+          <Button variant="secondary" size={28} className="mr-1 shrink-0" onClick={beginEdit}>
+            Edit
+          </Button>
+        )}
+        {session && (
+          <>
+            <Button variant="primary" size={28} className="mr-1 shrink-0" disabled={!session.dirty || session.saving} onClick={() => void saveEdit(tab.id)}>
+              Save
+            </Button>
+            <Button variant="secondary" size={28} className="mr-1 shrink-0" disabled={session.saving} onClick={() => finishEdit(tab.id)}>
+              Done
+            </Button>
+          </>
+        )}
         {modes.length > 1 && (text !== null || gone) && (
           <Select
             aria-label="View"
@@ -700,6 +763,30 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
           </Button>
         </div>
       )}
+
+      {refused && (
+        <EditBanner text={refused === "failed" ? "The editor couldn’t open this file. It may be damaged or password protected." : EDIT_REFUSED[refused] ?? "Works couldn’t open this file for editing."}>
+          <Button variant="plain" size={24} onClick={() => discardEdit(tab.id)}>
+            Dismiss
+          </Button>
+        </EditBanner>
+      )}
+      {session?.problem && (
+        <EditBanner text={SAVE_PROBLEM[session.problem] ?? "Works couldn’t save this file. Your changes are still here."}>
+          {session.problem === "changed" && (
+            <Button variant="plain" size={24} disabled={session.saving} onClick={() => reloadEdit(tab.id)}>
+              Reload
+            </Button>
+          )}
+          <Button variant="plain" size={24} disabled={session.saving} onClick={() => void saveEditCopy(tab.id)}>
+            Save a copy
+          </Button>
+          <Button variant="plain" size={24} disabled={session.saving} onClick={() => void saveEdit(tab.id, session.problem === "changed")}>
+            {session.problem === "changed" ? "Overwrite" : "Try again"}
+          </Button>
+        </EditBanner>
+      )}
+      {session?.hidden && <p className="shrink-0 border-b border-border px-3 py-1 text-footnote text-muted-foreground">{`${session.hidden} don’t show while editing. Saving keeps them.`}</p>}
 
       {/* Hanya isi berkas yang memakai tema pratinjau (34.18e); bar, banner, dan menu tetap tema Works. */}
       <PreviewThemeContext.Provider value={previewTheme}>
