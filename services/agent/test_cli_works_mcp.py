@@ -20,6 +20,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 import approval_card
 import approval_policy
+import bot_kickoff
 import bot_policy
 import channels
 import run_context
@@ -264,6 +265,14 @@ class CallTests(Case):
             failed, result = await call(mcp, "run_shell", {"command": "echo 1"})
             self.assertEqual((failed, result["error"]), (True, "tool_unavailable"))
 
+    async def test_propose_bot_stays_closed_even_when_chat_would_offer_it(self) -> None:
+        with mock.patch.object(bot_kickoff, "new_bot_available", return_value=True):
+            async with self.running(self.a) as (url, token), client(url, token) as mcp:
+                self.assertNotIn("propose_bot", {tool.name for tool in (await mcp.list_tools()).tools})
+                failed, result = await call(mcp, "propose_bot", {"name": "X"})
+                self.assertEqual((failed, result["error"]), (True, "tool_unavailable"))
+        self.assertNotIn("mcp__works__propose_bot", permissions.WORKS_TOOLS)
+
     async def test_without_a_run_that_can_show_a_card_nothing_is_changed(self) -> None:
         async with self.running(self.a) as (url, token), client(url, token) as mcp:
             target = self.work / "baru.txt"
@@ -487,6 +496,15 @@ class CardTests(CardCase):
                         self.assertEqual((failed, result["error"]), (True, "denied_by_user"))
         self.assertFalse((self.work / "x.txt").exists())
 
+    async def test_a_saved_memory_keeps_the_scope_of_its_conversation(self) -> None:
+        async with self.turn_open() as (run, mcp):
+            pending = self.call_later(mcp, "memory_save", {"content": "rapat tim setiap Jumat"})
+            self.press(await self.next_card())
+            failed, result = await pending
+        self.assertFalse(failed, result)
+        sources = [row["source_conversation_id"] for row in db.rows("SELECT source_conversation_id FROM agent_memories")]
+        self.assertEqual(sources, [self.cid])
+
     async def test_an_approved_tool_without_its_own_card_runs_once(self) -> None:
         ran = []
         async with self.turn_open() as (run, mcp):
@@ -530,11 +548,11 @@ class CardTests(CardCase):
         self.assertEqual((failed, result["error"]), (True, "denied_by_user"))
 
     async def test_waiting_for_the_owner_does_not_use_the_turn_time(self) -> None:
-        with mock.patch.object(sessions, "limits", dataclasses.replace(sessions.limits, turn_seconds=2.0)):
+        with mock.patch.object(sessions, "limits", dataclasses.replace(sessions.limits, turn_seconds=5.0)):
             async with self.turn_open() as (run, mcp):
                 pending = self.call_later(mcp, "write_file", {"path": str(self.work / "x.txt"), "content": "x"})
                 card = await self.next_card()
-                await asyncio.sleep(3.0)
+                await asyncio.sleep(6.0)
                 self.assertFalse(run.finished)
                 self.press(card)
                 self.assertFalse((await pending)[0])
