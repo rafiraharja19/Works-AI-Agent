@@ -66,15 +66,21 @@ with zipfile.ZipFile(sys.argv[3], "w") as z: z.writestr("word/document.xml", "bu
 execFileSync(python, ["-I", "-c", seed, agentDir, garden, broken], { env: { ...process.env, WORKS_DATA_DIR: dataDir } });
 
 const port = await freePort();
-const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist"), NO_PROXY: "127.0.0.1,localhost", WORKS_TEST_FILE_EDIT_CONFIRM: "0", WORKS_TEST_UNSAVED_RESPONSE: "1" };
-delete env.ELECTRON_RUN_AS_NODE;
-const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir, "--enable-logging"], { env, stdio: ["ignore", "pipe", "pipe"] });
+const baseEnv = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist"), NO_PROXY: "127.0.0.1,localhost", WORKS_TEST_FILE_EDIT_CONFIRM: "0", };
+delete baseEnv.ELECTRON_RUN_AS_NODE;
 const logged = [];
-for (const stream of [electron.stdout, electron.stderr]) createInterface({ input: stream }).on("line", (line) => (process.env.FP_LOG && console.log(`    [app] ${line.slice(0, 300)}`), /Content Security Policy|Refused to /i.test(line) && logged.push(line)));
-const exited = new Promise((done) => electron.once("exit", done));
+let electron, exited;
+// `unsavedResponse`: jawaban dialog Quit (0 = "Quit without saving", 1 = "Cancel").
+function launch(unsavedResponse) {
+  const env = { ...baseEnv, WORKS_TEST_UNSAVED_RESPONSE: unsavedResponse };
+  electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir, "--enable-logging"], { env, stdio: ["ignore", "pipe", "pipe"] });
+  for (const stream of [electron.stdout, electron.stderr]) createInterface({ input: stream }).on("line", (line) => (process.env.FP_LOG && console.log(`    [app] ${line.slice(0, 300)}`), /Content Security Policy|Refused to /i.test(line) && logged.push(line)));
+  exited = new Promise((done) => electron.once("exit", done));
+}
+launch("1");
 
 try {
-  const page = await waitForPage(port, { timeout: 240_000 }); // mesin sibuk: backend lambat mulai
+  let page = await waitForPage(port, { timeout: 240_000 }); // mesin sibuk: backend lambat mulai
   const ev = (expression) => page.evaluate(expression);
   const size = (width, height = 800) => page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await waitFor(() => ev("!!window.works?.desktop?.files && !!window.works?.apiBase"), 60_000);
@@ -188,6 +194,21 @@ try {
   await shots("bentrok");
   await click(button("Overwrite"));
   check("Overwrite menyimpan suntingan", await waitFor(async () => (await unsaved()) === 0 && sha(plan) !== sha(original) && sha(plan) !== afterSave, 30_000));
+  // Berubah di aplikasi lain tanpa suntingan: editor memuat isi baru (lapisan barunya tak terlihat sampai siap).
+  const external = join(temp, "external.docx");
+  const rewrite = `import sys, zipfile, re
+a = zipfile.ZipFile(sys.argv[1])
+with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED) as b:
+    for item in a.infolist():
+        data = a.read(item)
+        if item.filename == "word/document.xml": data = re.sub(rb"(<w:t(?: [^>]*)?>)", rb"\\1EXTERNAL-34-19D ", data, count=1)
+        b.writestr(item, data)`;
+  execFileSync(python, ["-I", "-c", rewrite, original, external]);
+  copyFileSync(external, plan);
+  const EDITORS = `[...document.querySelectorAll(".docx-editor")]`;
+  const reloaded = await waitFor(() => ev(`((all) => all.length === 1 && getComputedStyle(all[0]).visibility === "visible" && all[0].textContent.includes("EXTERNAL-34-19D"))(${EDITORS})`), 60_000);
+  check("berubah di luar saat bersih: editor menampilkan isi baru", reloaded, reloaded ? "" : await ev(`JSON.stringify(${EDITORS}.map((e) => [getComputedStyle(e).visibility, e.textContent.includes("EXTERNAL-34-19D")]))`));
+  check("muat ulang bersih: tanpa spanduk dan tanpa tanda belum disimpan", !(await has("changed on disk")) && (await unsaved()) === 0 && sha(plan) === sha(external));
   await click(button("Done"));
   check("Done kembali ke mode baca", await waitFor(() => ev(`!!(${button("Edit")}) && !document.querySelector(".docx-editor")`), 10_000));
 
@@ -259,6 +280,30 @@ try {
   } catch (error) {
     check("Word membuka hasil simpan tanpa perbaikan", false, error.message);
   }
+
+  // "Quit without saving" sungguhan: aplikasi kedua, data sementara yang sama.
+  page.close();
+  killProcessTree(electron);
+  await exited;
+  launch("0");
+  page = await waitForPage(port, { timeout: 240_000 });
+  await waitFor(() => ev("!!window.works?.desktop?.files && !!window.works?.apiBase"), 60_000);
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+  await ev(`(localStorage.setItem("works.setup.skipped", "1"), location.hash = "#/chat")`);
+  await size(1280);
+  await page.send("Page.reload");
+  await waitFor(() => ev(`!!document.querySelector('button[aria-label="New tab"]')`), 60_000);
+  await openFile(plan);
+  await waitFor(() => ev(`!!(${button("Edit")})`), 60_000);
+  await edit();
+  await sleep(1500);
+  await type("JANGAN-DISIMPAN ");
+  check("sebelum Quit: ada perubahan belum disimpan", await waitFor(async () => (await unsaved()) === 1, 10_000));
+  const beforeQuit = sha(plan);
+  await ev("void setTimeout(() => window.works.desktop.quit(), 0)");
+  const code = await Promise.race([exited, sleep(60_000).then(() => "masih jalan")]);
+  check("Quit without saving: aplikasi keluar", code === 0, code);
+  check("Quit without saving: berkas di disk tidak berubah", sha(plan) === beforeQuit);
 } catch (error) {
   check("skrip selesai tanpa galat", false, error.stack ?? String(error));
 } finally {

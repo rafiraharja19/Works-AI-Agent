@@ -16,17 +16,14 @@ Selesai: ketikan tidak lagi hilang saat editor memuat ulang (`apps/ui/src/lib/do
 - Keempat tes baru gagal pada kode lama (4/4 assertion), lulus sesudahnya. Vitest `file-preview`, `workspace`,
   `lib/workspace`, `primary-buttons`, `design-tokens` 389/389; typecheck; eslint berkas yang diubah bersih.
 
-**Belum dikerjakan (sesi dihentikan karena batas 2 compact). PR belum siap diajukan:**
+## Bukti layar (sesi 3 lanjutan, `task_d71d65a0aec4`)
 
-1. Build UI (`npm run build` di `apps/ui`), lalu Electron belum dijalankan sama sekali sesudah perbaikan ini.
-2. Tambah cek Electron "berubah di luar saat bersih": editor asli harus menampilkan isi baru. `onReady` pada lapisan
-   `invisible` belum terbukti; bila tidak terpanggil, isi lama tetap tampil tanpa spanduk.
-3. Tambah cek Electron tombol "Quit without saving" sungguhan (`WORKS_TEST_UNSAVED_RESPONSE=0`, data sementara):
-   proses keluar, berkas di disk tidak berubah.
-4. Jalankan skrip Electron lima kali berturut-turut, laporkan tiap jalan (cetak keadaan editor bila gejala 18/20 muncul).
-5. Perbarui badan PR #1149 dengan hasilnya.
-
-Sebab gejala 18/20 terbukti mungkin di tes unit, **belum** dibuktikan sebagai sebab jalan Electron itu.
+- Build UI lulus, lalu Electron `34-19d-edit-word-interaksi.mjs` lima kali berturut-turut: **44/44 di tiap jalan** (69-72 dtk, memori bebas 3,2-3,4 GB).
+- Berubah di luar saat bersih: editor menampilkan isi baru, satu editor terlihat, tanpa spanduk. `onReady` pada lapisan
+  `invisible` terpanggil; kode produk tidak diubah.
+- "Quit without saving" (`WORKS_TEST_UNSAVED_RESPONSE=0`, aplikasi kedua, data sementara): proses keluar dengan kode 0, berkas tidak berubah.
+  Dialog native dilewati hook uji; klik tombolnya sendiri tidak diotomasi.
+- Gejala 18/20 tidak terulang. Mesin longgar saat diuji, jadi sebabnya tetap **belum** dibuktikan.
 
 ## Selesai (sesi 2)
 
@@ -45,5 +42,4 @@ Sebab gejala 18/20 terbukti mungkin di tes unit, **belum** dibuktikan sebagai se
 ## Batas yang diketahui
 
 Bilah alat editor selalu terang. Dialog Quit hanya "Quit without saving" atau "Cancel". Muat ulang jendela dan penghapusan
-tim tidak dijaga. Tanda tangan digital asli, IME, dan pembaca layar belum diuji. Quit sungguhan (tombol
-"Quit without saving") tidak diuji di Electron, hanya Cancel.
+tim tidak dijaga. Tanda tangan digital asli, IME, dan pembaca layar belum diuji.
