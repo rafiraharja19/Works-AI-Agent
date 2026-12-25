@@ -166,7 +166,6 @@ function ImportCard() {
           <Select
             aria-label="App"
             className={PANE_SELECT}
-            selectorIcon
             value={agent}
             onValueChange={(value) => setAgent(value as ImportAgent)}
             options={(Object.keys(AGENT_LABEL) as ImportAgent[]).map((key) => ({ value: key, label: AGENT_LABEL[key] }))}

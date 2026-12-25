@@ -5,6 +5,7 @@ import { setDeveloperMode } from "@/components/settings/diagnostics-section";
 import { UsageSection } from "@/components/settings/usage-section";
 import type { CompressionSnapshot } from "@/lib/settings-api";
 import { renderWithApp, stubBackend } from "@/test/render";
+import { pickOption, selectedLabel } from "@/test/pick-option";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -46,7 +47,7 @@ describe("Tool result compression card (15.10-b)", () => {
     renderWithApp(<UsageSection />);
     expect(await screen.findByText("Tool result compression (preview)")).toBeTruthy();
     expect(screen.getByText(/Turn on “Measure only”/)).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
+    expect(selectedLabel("Compression preview")).toBe("Off");
     expect(screen.queryByText("Would save", { selector: "dt" })).toBeNull();
   });
 
@@ -55,8 +56,8 @@ describe("Tool result compression card (15.10-b)", () => {
     renderWithApp(<UsageSection />);
     await screen.findByText("Tool result compression (preview)");
     expect(screen.getByText(/It only measures: what Works sees never changes/)).toBeTruthy();
-    const group = screen.getByRole("radiogroup", { name: "Compression preview" });
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Off", "Measure only"]);
+    fireEvent.click(screen.getByRole("combobox", { name: "Compression preview" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Off", "Measure only"]);
   });
 
   it("shows the totals, the per-tool estimate, and the advice when the saving looks small", async () => {
@@ -93,7 +94,8 @@ describe("Tool result compression card (15.10-b)", () => {
   it("sends only off or shadow when the mode is changed", async () => {
     const calls = stubBackend({ "GET /api/usage": snapshot(OFF), "PUT /api/usage/compression": { mode: "shadow" } });
     renderWithApp(<UsageSection />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Measure only" }));
+    await screen.findByRole("combobox", { name: "Compression preview" });
+    pickOption("Compression preview", "Measure only");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/usage/compression")?.body).toEqual({ mode: "shadow" }));
   });
 });

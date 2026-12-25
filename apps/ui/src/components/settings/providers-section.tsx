@@ -22,7 +22,7 @@ import { COST_TEXT, costOf, orderByCost } from "@/lib/model-cost";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
 import { Combobox, Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PANE_SELECT } from "@/components/settings/pane-form";
 import { KeysSection, ProviderKeysRow, isLocalWithoutKeys, ownedSecretNames } from "@/components/settings/keys-section";
 import { KeyImportDialog } from "@/components/settings/key-import-dialog";
 import { OllamaCatalogCard } from "@/components/settings/local-model-catalog";
@@ -354,13 +354,13 @@ function ModelDetail({ providers, initial, usedBy, onDone }: { providers: Provid
       {editing && initial ? (
         <div className={`${field} sm:col-span-2`}>
           <span className={labelClass}>Price source</span>
-          <SegmentedControl<PriceSourceChoice>
-            variant="pane"
-            label="Price source"
+          <Select
+            aria-label="Price source"
             value={selectedSource}
             options={sourceOptions}
-            className="self-start"
-            onChange={async (next) => {
+            className={`${PANE_SELECT} w-auto self-start`}
+            onValueChange={async (choice) => {
+              const next = choice as PriceSourceChoice;
               if (busy || next === selectedSource) return;
               const ok = await run(
                 () => providersApi.setModelPriceSource(initial.provider_id, initial.model_id, next),

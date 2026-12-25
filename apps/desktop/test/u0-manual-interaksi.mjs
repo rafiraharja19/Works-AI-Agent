@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, stateOf, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -139,21 +140,20 @@ try {
 
     // 3. Segmen: Usage, ganti periode
     await go("#/settings?section=usage");
-    const seg = await ev(`(() => { const r = [...document.querySelectorAll('[role=radiogroup][aria-label=Period] [role=radio]')]; return r.map((e, i) => ({ i, t: e.textContent.trim(), c: e.getAttribute("aria-checked") })); })()`);
-    const target = seg.find((s) => s.c === "false");
-    if (!target) check("segmen ditemukan", false, JSON.stringify(seg));
+    const seg = await ev(stateOf("Period"));
+    const target = seg?.labels.find((t) => !seg.checked.includes(t));
+    if (!target) check("menu periode ditemukan", false, JSON.stringify(seg));
     else {
-      const pick = `document.querySelectorAll('[role=radiogroup][aria-label=Period] [role=radio]')[${target.i}]`;
-      const ext = await hitExtent(pick);
-      check("area klik segmen >= 24 px", ext.h >= 24, `${ext.h} px`);
-      const rr = await rectOf(pick);
+      const ext = await hitExtent(trigger("Period"));
+      check("area klik pemicu menu >= 24 px", ext.h >= 24, `${ext.h} px`);
+      const rr = await rectOf(trigger("Period"));
       await clickAt(rr.x, rr.y);
+      await sleep(300);
+      const opt = await rectOf(option(target));
+      await clickAt(opt.x, opt.y);
       await sleep(600);
-      const c = await ev(`${pick}.getAttribute("aria-checked")`);
-      check(`klik segmen "${target.t}" memilihnya`, c === "true");
-      const color = await ev(`getComputedStyle(${pick}).color`);
-      await shot("segmen");
-      check("teks segmen terpilih terbaca (warna foreground)", !!color, color);
+      check(`pilih "${target}" dari menu`, (await ev(valueOf("Period"))) === target);
+      await shot("menu-periode");
     }
 
     // 4. Chip sitasi (bila ada di seed)

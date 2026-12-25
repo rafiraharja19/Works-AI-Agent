@@ -31,7 +31,7 @@ import { FileTypeIcon } from "@/components/file-type-icon";
 import { SaveMenu } from "@/components/files/save-menu";
 import { IconButton } from "@/components/icon-button";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { useModalPanelFocus } from "@/hooks/use-modal-panel-focus";
 import { addFileToChat, MAX_ADD_FILE } from "@/lib/add-to-chat";
 import { artifactFallbackText } from "@/lib/chat-segments";
@@ -573,11 +573,13 @@ function FilePreviewModal({
   } else if (kind === "markdown") {
     actions = (
       <>
-        <SegmentedControl
-          label="Markdown view"
+        <Select
+          aria-label="Markdown view"
+          size="sm"
+          className="w-auto shrink-0"
           value={mdMode}
-          options={MARKDOWN_MODES}
-          onChange={setMdMode}
+          options={[...MARKDOWN_MODES]}
+          onValueChange={(next) => setMdMode(next as (typeof MARKDOWN_MODES)[number]["value"])}
         />
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         <Button

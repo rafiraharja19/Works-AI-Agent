@@ -36,10 +36,10 @@ describe("Telegram progress updates setting", () => {
   it("defaults to Detailed, shows a preview and saves a new level", async () => {
     const calls = stubBackend({ "GET /api/telegram": TELEGRAM, "PUT /api/telegram": { ...TELEGRAM, progress: "off" }, "GET /api/remote": REMOTE, "GET /api/remote/devices": { devices: [] } });
     renderWithApp(<RemoteSection />);
-    const detailed = await screen.findByRole("radio", { name: "Detailed" });
-    expect(detailed.getAttribute("aria-checked")).toBe("true");
+    await screen.findByRole("combobox", { name: "Progress updates" });
+    expect(selectedLabel("Progress updates")).toBe("Detailed");
     expect(screen.getByTestId("telegram-progress-preview").textContent).toContain("Search src");
-    fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+    pickOption("Progress updates", "Off");
     await waitFor(() => expect(calls.find((call) => call.key === "PUT /api/telegram")?.body).toEqual({ telegram_progress: "off" }));
   });
 
