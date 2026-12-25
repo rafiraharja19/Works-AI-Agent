@@ -90,3 +90,19 @@ Bentuk itu tidak terulang sebagaimana ditulis. Di sini seluruh permintaan yang m
 2. **Bangun rute backend sebelum siap**, sebelum `yield` di `services/agent/main.py:407`:
    `list(iter_route_contexts(app.routes))` dari `fastapi.routing`.
    Diukur terpisah: 485 rute dalam 2,09 s, panggilan ulang 0,004 s. Menambah waktu start sebesar itu. Belum diuji di dalam aplikasi. Fungsi ini bergantung pada versi FastAPI, jadi perlu tes yang gagal bila perilakunya berubah.
+
+## Tindak lanjut: kedua usul selesai (`2f694f9ee`)
+
+1. `apps/desktop/src/main.mjs`: `disable-http-cache` hanya bila `!app.isPackaged`. Aplikasi terpasang tidak berubah. Tes: `apps/desktop/test/dev-cache.test.mjs`.
+2. `services/agent/main.py`: `_prebuild_route_contexts` dipanggil di `lifespan` sebelum siap; bila fungsi FastAPI hilang, hanya peringatan di log. Tes: `services/agent/test_route_prebuild.py`.
+
+Ukuran backend, tiga kali bergantian, profil baru (detik):
+
+| | `/health` pertama | `/api/conversations` pertama | Permintaan yang memindai semua rute (404) | Port terbuka (didominasi impor) |
+|---|---|---|---|---|
+| Sebelum | 0,41 sampai 0,75 | 0,012 sampai 0,69 | 2,8 sampai 3,9 | 22,3 sampai 26,1 |
+| Sesudah | 0,008 sampai 0,022 | 0,011 sampai 0,028 | 0,003 sampai 0,023 | 28,0 sampai 32,1 |
+
+Biaya pembangunan rute pindah ke sebelum port terbuka. Selisih "port terbuka" bercampur derau mesin sibuk, jadi ongkos pastinya tidak bisa dipisahkan dari angka ini.
+
+Satu jalan Electron (tidak dipaket, profil baru, UI `dist` dari worktree `fase-34-19b-tampilan-asli`): halaman muncul 7,8 s, `/api/conversations` pertama 24 ms, 28 permintaan API terlama 92 ms, folder `Cache_Data` tidak dibuat. Netlog kosong (proses dimatikan sebelum tertulis), jadi tidak dipakai.
