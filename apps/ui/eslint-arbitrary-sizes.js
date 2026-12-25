@@ -58,7 +58,6 @@ export const ARBITRARY_SIZES = {
   "pb-[13px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "pl-[30px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "pr-[68px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
-  "px-[11px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "px-[5px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "py-[3px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
   "py-[5px]": "padding padat piksel eksak (ritme baris 9/7/5/3 px); di antara token spasi 4 px",
