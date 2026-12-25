@@ -205,9 +205,11 @@ def _text(value: Any) -> str:
 def _is_secret(name: str, value: str) -> bool:
     if name.upper().endswith("TOKENS") and value.isdigit():  # batas jumlah token, bukan token
         return False
+    if _ALWAYS_SECRET.search(name):  # header dan cookie memuat spasi: bentuk nilainya tidak membuka token
+        return True
     # Nilai yang bisa dijalankan (``eval "$EVAL_KEY"``) harus terbaca pemilik di layar percaya.
-    # ``$`` sendirian lazim di sandi dan cookie, jadi hanya dihitung untuk nama di luar ``_ALWAYS_SECRET``.
-    if _COMMAND_LIKE.search(value) or ("$" in value and not _ALWAYS_SECRET.search(name)):
+    value = value.strip()  # baris baru di ujung token bukan tanda perintah
+    if _COMMAND_LIKE.search(value) or "$" in value:
         return False
     return bool(_SECRET_NAME.search(name))
 
@@ -228,7 +230,7 @@ def _collect_secrets(value: Any, found: set[str]) -> None:
             for name, raw in item.items():
                 text = _text(raw)
                 userinfo = [match[0][:-1] for pattern in (_USERINFO, _BARE_USERINFO) for match in pattern.finditer(text)]
-                found.update(userinfo + [part.partition(":")[2] for part in userinfo] + ([text] if _is_secret(name, text) else []))
+                found.update(userinfo + [part.partition(":")[2] for part in userinfo] + ([text, text.strip()] if _is_secret(name, text) else []))
         _collect_secrets(item, found)
 
 
