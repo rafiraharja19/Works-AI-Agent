@@ -1,11 +1,11 @@
 # 36.11c: pilihan Teams dan Recents, klik kanan, menyeret di sidebar
 
-- Status: kode selesai dan di-push; verifikasi belum lengkap; PR belum dibuka. Sesi worker berhenti karena batas 2 kali compact.
+- Status: kode dan verifikasi layar selesai; PR dibuka, belum merge.
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11c-teams-recents` / `D:\Works-AI-Agent\fase-36-11a-sidebar` (dipakai ulang)
 - Langkah terakhir selesai: implementasi SB-7, SB-8, SB-10, SB-11, titik awal Teams first/Compact, satu area gulir.
-- Langkah berikutnya: lihat "Sisa pekerjaan".
-- Menunggu: main chat memecah atau mengirim ulang sisa pekerjaan.
+- Langkah berikutnya: tinjauan dan merge PR.
+- Menunggu: `ci-ok` dan peninjau.
 - Rencana disetujui: ya, 2026-12-25 ([rencana-sidebar-kustom.md](../design/rencana-sidebar-kustom.md)).
 - Bahan: [mockup-sidebar-kustom.html](../design/mockup-sidebar-kustom.html); dasar [36.11b](fase-36-11b-settings-sidebar.md).
 
@@ -25,10 +25,11 @@
 - "Sepi" berarti sinyal idle tanpa izin dan pertanyaan; Team aktif dan yang menunggu izin tidak disembunyikan.
 - Sebelum sinyal termuat, Team sepi tersembunyi sebentar (hanya bila "Hide quiet teams" dinyalakan).
 - Satu area gulir hanya bila blok berbeda dari `teams,recents`.
+- Susunan bawaan (keputusan koordinator): Recents punya tinggi minimum `min(240px,70%)`, Teams menyusut dan bergulir sendiri. Ini memperbaiki cacat lama: dengan 31 Team, Recents terjepit dan saringan kanalnya menimpa Settings.
 
 ## Alasan snapshot DOM berubah (tulis di PR)
 
-Empat snapshot `app-sidebar-*.html` hanya bertambah atribut `draggable` dan `data-sidebar-item`, serta satu pembungkus `<div class="contents">` untuk menu klik kanan dan seret. Tidak ada perubahan tampilan.
+Empat snapshot `app-sidebar-*.html` hanya bertambah atribut `draggable` dan `data-sidebar-item`, satu pembungkus `<div class="contents">` untuk menu klik kanan dan seret, serta kelas tinggi minimum Recents dan pembungkus gulir (perbaikan cacat lama). Dengan sedikit Team tampilan tidak berubah.
 
 ## Hasil verifikasi
 
@@ -41,14 +42,18 @@ Empat snapshot `app-sidebar-*.html` hanya bertambah atribut `draggable` dan `dat
 | Lint | belum dijalankan |
 | Build, Electron, screenshot, 30 Team dan 200 chat | belum dijalankan |
 
-## Sisa pekerjaan
+## Verifikasi layar (sesi 2)
 
-1. Jalankan `npm run lint -w @works/ui`.
-2. `npm run build -w @works/ui`.
-3. Skrip `apps/desktop/test/36-11c-teams-recents-interaksi.mjs`, contoh dari `36-11b-settings-sidebar-interaksi.mjs`: terang dan gelap, 1280x800, 720x800, 720x600, tanpa gulir mendatar, klik kanan dan Shift+F10, seret asli, 30 Team dan 200 chat.
-4. Screenshot ke `docs/design/screenshots/36-11c-teams-recents/`.
-5. Branch tertinggal dari `origin/main` (3 commit saat dicek); merge bila PR konflik.
-6. Buka PR ke `main`, kawal `ci-ok`, jangan merge. Kirim `worker_done`.
+| Pemeriksaan | Hasil |
+|---|---|
+| Lint, typecheck, build | exit 0 |
+| Skrip Electron `36-11c-teams-recents-interaksi.mjs` | Terang: LULUS (1280 dan 720). Gelap: semua pemeriksaan lulus |
+| 31 Team di susunan bawaan, tinggi 800 dan 600 | Gagal sebelum perbaikan (Recents 23 px dan 0 px), lulus sesudahnya |
+| Seret Recents di 720 terang | Sekali tidak dimulai, lulus pada ulangan |
+
+Screenshot: `docs/design/screenshots/36-11c-teams-recents/`.
+
+Batas lama yang tidak diubah: sidebar hanya memuat 30 percakapan terbaru (`CONVERSATION_LIST_LIMIT`), jadi "All chats" dan "Latest activity" hanya melihat 30 itu.
 
 ## Catatan
 

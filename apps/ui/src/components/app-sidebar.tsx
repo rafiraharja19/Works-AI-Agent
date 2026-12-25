@@ -102,7 +102,7 @@ function useSidebarSections() {
 function SidebarSection({ id, title, open, onToggle, grow = false, action, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; grow?: boolean; action?: React.ReactNode; children: React.ReactNode }) {
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
-    <section data-sidebar-section={id} className={cn("flex min-h-0 flex-col", grow && open && "flex-1")}>
+    <section data-sidebar-section={id} className={cn("flex min-h-0 flex-col", grow && open && "min-h-[min(240px,70%)] flex-1")}>
       <div data-sidebar-item={id} draggable className="flex items-center gap-1 pr-1 pt-2.5 pb-1">
         <UnstyledButton
           type="button"
@@ -231,7 +231,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
     else blocks.push([id]);
   }
 
-  // Bawaan (Teams di atas Recents, tanpa baris di antaranya) punya dua area gulir; susunan lain digulir sebagai satu (36.11c).
+  // Bawaan (Teams di atas Recents, tanpa baris di antaranya) punya dua area gulir: Recents punya tinggi minimum, Teams yang menyusut; susunan lain digulir sebagai satu (36.11c).
   const single = !rail && !["", "teams", "recents", "teams,recents"].includes(blocks.join());
 
   const startChat = () => {
@@ -356,7 +356,7 @@ function NavContent({ pending, showSettings, onNavigate, rail = false, fold }: {
           {shown.includes("teams") ? null : <div className="flex-1" />}
         </>
       ) : (
-        <div data-sidebar-scroll={single ? "" : undefined} className={cn("flex min-h-0 flex-1 flex-col", single && "-mx-2 overflow-y-auto px-2 [&>*]:shrink-0")}>
+        <div data-sidebar-scroll={single ? "" : undefined} className={cn("-mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-2", single && "[&>*]:shrink-0")}>
           {blocks.map(renderBlock)}
           {sections.recents ? null : <div className="flex-1" />}
         </div>
