@@ -44,6 +44,12 @@ export function saveResourceView(view: ResourceView): void {
   }
 }
 
+/** RM-6: peringatan bila memori yang dicadangkan Works mencapai 60% dan 80% dari total. */
+export function memoryTone({ committed_memory, total_memory }: WorksData): "high" | "full" | null {
+  const reserved = total_memory ? committed_memory / total_memory : 0;
+  return reserved >= 0.8 ? "full" : reserved >= 0.6 ? "high" : null;
+}
+
 export function formatMemory(bytes: number): string {
   const mb = bytes / 1024 ** 2;
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`;

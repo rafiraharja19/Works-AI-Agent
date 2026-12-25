@@ -147,10 +147,12 @@ describe("Resource panel (36.10c)", () => {
     expect((await screen.findByRole("status")).textContent).toContain("Memory is almost full. Works has reserved 8.5 GB of 10.0 GB");
   });
 
-  it("switches to This PC with a menu, folds small programs, and remembers the choice", async () => {
+  it("switches to This PC with the header switch, folds small programs, and remembers the choice", async () => {
     open();
-    fireEvent.click(await screen.findByRole("combobox", { name: "View" }));
-    fireEvent.click(screen.getByRole("option", { name: "This PC" }));
+    const toggle = await screen.findByRole("switch", { name: "Show this PC" });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(await screen.findByText("Big app")).toBeTruthy();
     expect(screen.queryByText("Tiny app")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show 1 smaller program" }));
@@ -179,17 +181,47 @@ describe("Resource panel (36.10c)", () => {
 });
 
 describe("Resource button (36.10c)", () => {
-  it("reads nothing until the panel is open and stops reading when it closes", async () => {
+  const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const hide = (hidden: boolean) => vi.spyOn(document, "visibilityState", "get").mockReturnValue(hidden ? "hidden" : "visible");
+
+  it("reads once a minute while closed, only while the window is visible, and every 2 s only while open", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     render(wrap(<ResourceButton />));
-    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
-    expect(api.apiJson).not.toHaveBeenCalled();
+    await advance(30_000);
+    expect(api.apiJson).toHaveBeenCalledTimes(1);
+    await advance(31_000);
+    expect(api.apiJson).toHaveBeenCalledTimes(2);
+    const visibility = hide(true);
+    await advance(180_000);
+    expect(api.apiJson).toHaveBeenCalledTimes(2);
+    visibility.mockRestore();
     fireEvent.click(screen.getByRole("button", { name: "Resources" }));
     const dialog = await screen.findByRole("dialog", { name: "Resources" });
-    await waitFor(() => expect(api.apiJson).toHaveBeenCalled());
+    await advance(6000);
+    expect(api.apiJson.mock.calls.length).toBeGreaterThanOrEqual(5);
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await advance(100);
     const calls = api.apiJson.mock.calls.length;
-    await act(async () => void (await vi.advanceTimersByTimeAsync(6000)));
+    await advance(30_000);
     expect(api.apiJson.mock.calls.length).toBe(calls);
+  });
+
+  it.each([
+    [6.5, "Resources, memory is high"],
+    [8.5, "Resources, memory is almost full"],
+  ])("marks the closed button when %s of 10 GB is reserved", async (gb, name) => {
+    data = works([], { committed_memory: gb * GB });
+    render(wrap(<ResourceButton />));
+    expect(await screen.findByRole("button", { name })).toBeTruthy();
+  });
+
+  it("shows nothing when the closed reading fails", async () => {
+    data = new Error("boom");
+    render(wrap(<ResourceButton />));
+    await waitFor(() => expect(api.apiJson).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(screen.getByRole("button", { name: "Resources" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

@@ -1,12 +1,11 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { AppWindow, ArrowDown, ChevronDown, ChevronRight, Cog, Globe, RefreshCw, Square, Terminal, TriangleAlert, X } from "lucide-react";
+import { AppWindow, ArrowDown, ChevronDown, ChevronRight, Cog, Globe, RefreshCw, Square, Terminal, TriangleAlert, Monitor, X } from "lucide-react";
 
 import { IconButton } from "@/components/icon-button";
 import { BrandLogo, hasBrandLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { UnstyledButton } from "@/components/ui/unstyled";
 import { ApiError } from "@/lib/api";
 import { useBotTeams } from "@/lib/bot-teams-api";
@@ -18,6 +17,7 @@ import {
   formatCpu,
   formatMemory,
   loadResourceView,
+  memoryTone,
   readResources,
   saveResourceView,
   stopResource,
@@ -290,7 +290,7 @@ function WorksView({ data, refresh, onNavigate }: { data: WorksData; refresh: ()
   const groups = (Object.keys(GROUP_LABELS) as ResourceGroup[])
     .map((group) => ({ label: GROUP_LABELS[group], color: BAR_COLORS[group], value: rows.filter((row) => row.group === group).reduce((sum, row) => sum + row.memory, 0) }))
     .filter((part) => part.value > 0);
-  const reserved = data.total_memory ? data.committed_memory / data.total_memory : 0;
+  const tone = memoryTone(data);
   const reservedText = `Works has reserved ${formatMemory(data.committed_memory)} of ${formatMemory(data.total_memory)}`;
 
   return (
@@ -303,9 +303,9 @@ function WorksView({ data, refresh, onNavigate }: { data: WorksData; refresh: ()
           </span>
         </div>
         <Meter total={data.total_memory} parts={groups} />
-        {reserved >= 0.8 ? (
+        {tone === "full" ? (
           <Warning critical>{`Memory is almost full. ${reservedText}, so this PC may slow down. Stop something you do not need.`}</Warning>
-        ) : reserved >= 0.6 ? (
+        ) : tone === "high" ? (
           <Warning critical={false}>{`${reservedText}.`}</Warning>
         ) : null}
       </div>
@@ -419,6 +419,25 @@ function PcView({ data, onShowWorks }: { data: PcData; onShowWorks: () => void }
   );
 }
 
+/** Sakelar Works / This PC sesuai mockup (RM-11, pengecualian N-3): logo Works (huruf W) di kiri, desktop di kanan, penggeser di bawah yang aktif. */
+function ViewSwitch({ pc, onChange }: { pc: boolean; onChange: (view: ResourceView) => void }) {
+  return (
+    <UnstyledButton
+      type="button"
+      role="switch"
+      aria-checked={pc}
+      aria-label="Show this PC"
+      title={pc ? "Showing this PC" : "Showing Works"}
+      onClick={() => onChange(pc ? "works" : "pc")}
+      className="relative grid h-7.5 w-15.5 shrink-0 cursor-pointer grid-cols-2 place-items-center rounded-full border border-muted-foreground bg-shell px-0.5 text-muted-foreground"
+    >
+      <span aria-hidden="true" className={cn("absolute top-0.5 left-0.5 h-6 w-7 rounded-full bg-primary transition-transform duration-(--duration-fast) ease-(--ease-standard)", pc && "translate-x-7")} />
+      <span aria-hidden="true" className={cn("relative text-control font-bold", !pc && "text-primary-foreground")}>W</span>
+      <Monitor aria-hidden="true" className={cn("relative icon-sm", pc && "text-primary-foreground")} />
+    </UnstyledButton>
+  );
+}
+
 /** 36.10c: isi panel resource manager. Hanya dipasang saat panel terbuka; query berhenti saat panel dilepas. */
 export function ResourcePanel({ onClose, onNavigate }: { onClose: () => void; onNavigate?: () => void }) {
   const [view, setView] = useState<ResourceView>(loadResourceView);
@@ -426,9 +445,9 @@ export function ResourcePanel({ onClose, onNavigate }: { onClose: () => void; on
   const data = query.data;
   // Saat dibaca ulang tanpa data, TanStack kembali ke "pending": kegagalan diingat lewat hitungannya supaya pesan tidak berkedip.
   const failed = query.isError || (!data && query.errorUpdateCount > 0);
-  const changeView = (next: string) => {
-    saveResourceView(next as ResourceView);
-    setView(next as ResourceView);
+  const changeView = (next: ResourceView) => {
+    saveResourceView(next);
+    setView(next);
   };
 
   return (
@@ -437,17 +456,7 @@ export function ResourcePanel({ onClose, onNavigate }: { onClose: () => void; on
         <h2 className="min-w-0 flex-1 truncate text-body font-semibold">
           Resources{data?.view === "pc" && data.cpu !== null ? <span className="ml-2 text-caption font-normal text-muted-foreground">CPU {Math.round(data.cpu)}%</span> : null}
         </h2>
-        <Select
-          aria-label="View"
-          size="sm"
-          className="w-28 shrink-0"
-          value={view}
-          onValueChange={changeView}
-          options={[
-            { value: "works", label: "Works" },
-            { value: "pc", label: "This PC" },
-          ]}
-        />
+        <ViewSwitch pc={view === "pc"} onChange={changeView} />
         <IconButton label="Refresh" title="Refresh" size={28} onClick={() => void query.refetch()}>
           <RefreshCw aria-hidden="true" />
         </IconButton>
