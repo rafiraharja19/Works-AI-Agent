@@ -180,7 +180,8 @@ const capture = async (id, name) => {
       report.heights[`${name}-${width}`] = Math.round(rect.height);
       check(`${name} ${theme} ${width} no overflow`, !(await overflow()));
       const at = await layout(id);
-      if (at) check(`${name} ${theme} ${width} buttons`, at.height === 32 && at.right === 15 && (at.width >= 520 ? name === "long-desc" || !at.below : at.width > 440 || at.below), at);
+      if (at) check(`${name} ${theme} ${width} buttons`, at.height === (width === 1280 ? 32 : 40) && // 720: aturan target sentuh halaman chat
+         at.right === 15 && (at.width >= 520 ? name === "long-desc" || !at.below : at.width > 440 || at.below), at);
       await shot(`${name}-${theme}-${width}`);
       if (theme === "light" && width === 1280) await shot(`clip-${name}`, { ...rect, scale: 1 });
     }
@@ -291,7 +292,9 @@ try {
   check("new bot card appears", await waitStatuses("pending"), await statuses());
   const first = await lastCard();
   check("suggestion creates nothing", (await bots()).length === before);
+  await clickText(card(first), "Read its instructions (3 lines)");
   check("model text stays text", await ev(`!document.querySelector("[data-bot-proposal] b") && document.querySelector("[data-bot-proposal]").textContent.includes("<b>not bold</b>")`));
+  await clickText(card(first), "Hide instructions");
   check("no suggestion counter", await ev(`!document.querySelector("[data-bot-proposal]").textContent.includes("suggestions today")`));
   check("instructions closed by default", (await link(first))?.text === "Read its instructions (3 lines)" && (await link(first)).expanded === "false" && !(await textOf(first)).includes("Cite a source"));
   check("card has only name, description, choices", await ev(`!/Suggested by|fact checking|permission|Full access|Video/.test(document.querySelector(${JSON.stringify(card(first))}).textContent)`));
@@ -369,6 +372,13 @@ try {
   await showCard(fifth);
   check("500-character description is whole", longText.length === 500 && (await textOf(fifth)).includes(longText.trim()));
   await capture(fifth, "long-desc");
+  // Kartu di bawah 480 px: tombol turun ke baris berikutnya, rata kanan.
+  await viewport(480, 800);
+  await showCard(fifth);
+  const narrow = await layout(fifth);
+  check("narrow card wraps buttons to the right", narrow.width < 480 && narrow.below && narrow.right === 15 && !(await overflow()), narrow);
+  await shot("narrow-light-480", { ...(await cardRect(fifth)), scale: 1 });
+  await viewport(1280, 800);
   await clickText(card(fifth), "Not now");
   check("fifth suggestion declined", await waitStatuses("declined,approved,expired,declined,declined"), await statuses());
 

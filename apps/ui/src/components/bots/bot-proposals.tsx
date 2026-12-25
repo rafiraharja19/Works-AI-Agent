@@ -203,7 +203,7 @@ function Instructions({ text }: { text: string }) {
   if (!soul) return <p className="mt-1.5 ml-12 text-callout text-muted-foreground">No instructions yet</p>;
   return (
     <div className="mt-1.5 ml-12">
-      <UnstyledButton type="button" className="cursor-pointer text-left text-callout font-medium text-accent-link" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+      <UnstyledButton type="button" className="cursor-pointer text-left text-callout font-medium text-accent-link hover:underline" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         {open ? "Hide instructions" : lines > 1 ? `Read its instructions (${lines} lines)` : "Read its instructions"}
       </UnstyledButton>
       {open ? (

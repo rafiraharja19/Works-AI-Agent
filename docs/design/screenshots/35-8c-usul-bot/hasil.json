@@ -23,10 +23,10 @@
     "no suggestion counter": {
       "ok": true
     },
-    "short instructions are not cut": {
+    "instructions closed by default": {
       "ok": true
     },
-    "head names the proposer, not the tool": {
+    "card has only name, description, choices": {
       "ok": true
     },
     "dark theme changes background": {
@@ -35,14 +35,50 @@
     "short light 1280 no overflow": {
       "ok": true
     },
+    "short light 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
     "short light 720 no overflow": {
       "ok": true
+    },
+    "short light 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
     },
     "short dark 1280 no overflow": {
       "ok": true
     },
+    "short dark 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
     "short dark 720 no overflow": {
       "ok": true
+    },
+    "short dark 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
     },
     "720x600 no overflow": {
       "ok": true
@@ -69,11 +105,12 @@
     "declined dark 720 no overflow": {
       "ok": true
     },
-    "declined light type: <=3 sizes, <=2 weights, AA": {
+    "declined light type: <=3 sizes, <=3 weights, AA": {
       "ok": true,
       "detail": {
         "sizes": [
           "12px",
+          "13px",
           "15px"
         ],
         "weights": [
@@ -84,11 +121,12 @@
         "worst": "Not created."
       }
     },
-    "declined dark type: <=3 sizes, <=2 weights, AA": {
+    "declined dark type: <=3 sizes, <=3 weights, AA": {
       "ok": true,
       "detail": {
         "sizes": [
           "12px",
+          "13px",
           "15px"
         ],
         "weights": [
@@ -103,70 +141,183 @@
       "ok": true,
       "detail": "declined,pending"
     },
-    "long instructions start cut": {
+    "link counts the lines": {
       "ok": true
     },
     "long-closed light 1280 no overflow": {
       "ok": true
     },
+    "long-closed light 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
     "long-closed light 720 no overflow": {
       "ok": true
+    },
+    "long-closed light 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
     },
     "long-closed dark 1280 no overflow": {
       "ok": true
     },
+    "long-closed dark 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
     "long-closed dark 720 no overflow": {
       "ok": true
     },
-    "long-closed light type: <=3 sizes, <=2 weights, AA": {
+    "long-closed dark 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "long-closed light type: <=3 sizes, <=3 weights, AA": {
       "ok": true,
       "detail": {
         "sizes": [
-          "12px",
           "13px",
+          "14px",
           "15px"
         ],
         "weights": [
           "400",
+          "500",
           "600"
         ],
         "ratio": 5.42,
         "worst": "Create bot"
       }
     },
-    "long-closed dark type: <=3 sizes, <=2 weights, AA": {
+    "long-closed dark type: <=3 sizes, <=3 weights, AA": {
       "ok": true,
       "detail": {
         "sizes": [
-          "12px",
           "13px",
+          "14px",
           "15px"
         ],
         "weights": [
           "400",
+          "500",
           "600"
         ],
-        "ratio": 7.34,
-        "worst": "Video"
+        "ratio": 11.64,
+        "worst": "Not now"
       }
     },
-    "Show all is clickable": {
+    "link is clickable": {
       "ok": true
     },
-    "all instructions readable": {
-      "ok": true
+    "opened: all text, focus stays": {
+      "ok": true,
+      "detail": {
+        "text": "Hide instructions",
+        "expanded": "true",
+        "focused": true
+      }
     },
     "long-open light 1280 no overflow": {
       "ok": true
     },
+    "long-open light 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
     "long-open light 720 no overflow": {
       "ok": true
+    },
+    "long-open light 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
     },
     "long-open dark 1280 no overflow": {
       "ok": true
     },
+    "long-open dark 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
     "long-open dark 720 no overflow": {
       "ok": true
+    },
+    "long-open dark 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "long-open light type: <=3 sizes, <=3 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "13px",
+          "14px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "500",
+          "600"
+        ],
+        "ratio": 5.42,
+        "worst": "Create bot"
+      }
+    },
+    "long-open dark type: <=3 sizes, <=3 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "13px",
+          "14px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "500",
+          "600"
+        ],
+        "ratio": 13.23,
+        "worst": "Hide instructions"
+      }
     },
     "keyboard reaches Not now": {
       "ok": true
@@ -181,7 +332,7 @@
     "the shown bot exists": {
       "ok": true,
       "detail": {
-        "team": "3ee8b5bf-6fcf-4a46-977c-5cf9c69e3dfb",
+        "team": "eec33a05-4b4c-4f1e-a645-400f98ebeae1",
         "role": "fact checking",
         "mode": null
       }
@@ -225,17 +376,380 @@
     "expired dark 720 no overflow": {
       "ok": true
     },
+    "team mode full_access": {
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "team": {
+            "id": "eec33a05-4b4c-4f1e-a645-400f98ebeae1",
+            "slug": "video",
+            "name": "Video",
+            "description": "",
+            "color_from": "#636366",
+            "color_to": "#aeaeb2",
+            "avatar_kind": "initials",
+            "avatar_ref": null,
+            "avatar_poster_ref": null,
+            "avatar_mime": null,
+            "avatar_meta": {},
+            "pinned": true,
+            "sidebar_order": 0,
+            "is_default": false,
+            "archived": false,
+            "default_engine": "works",
+            "default_model": null,
+            "default_style": "balanced",
+            "default_work_mode": "full_access",
+            "allowed_folders": [
+              "C:\\Users\\user\\AppData\\Local\\Temp\\works-35-8c-work-MzTQcz"
+            ],
+            "allowed_tools": [
+              "web_search",
+              "calculate"
+            ],
+            "allowed_skills": [],
+            "allowed_mcp": [],
+            "max_usd_per_month": null,
+            "muted": false,
+            "quiet_hours": null,
+            "channel_routes": {},
+            "created_at": "2026-12-25T13:08:21.245824+00:00",
+            "updated_at": "2026-12-25T13:09:56.771485+00:00",
+            "boss_id": "db880e50-7371-4ba0-832b-a19ba623428e",
+            "bot_count": 4,
+            "non_boss_count": 3,
+            "bots": [
+              {
+                "id": "db880e50-7371-4ba0-832b-a19ba623428e",
+                "slug": "boss",
+                "name": "Boss Video",
+                "role_tag": "boss",
+                "is_boss": true,
+                "archived": false,
+                "color_from": "#636366",
+                "color_to": "#aeaeb2",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              },
+              {
+                "id": "8eb69652-286f-49cf-ac8c-886dc3a7be77",
+                "slug": "editor",
+                "name": "Editor",
+                "role_tag": "umum",
+                "is_boss": false,
+                "archived": false,
+                "color_from": "#636366",
+                "color_to": "#aeaeb2",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              },
+              {
+                "id": "d3f6cc73-b93f-4654-aac8-1fafea124aec",
+                "slug": "fact-checker",
+                "name": "Fact Checker",
+                "role_tag": "fact checking",
+                "is_boss": false,
+                "archived": false,
+                "color_from": "#636366",
+                "color_to": "#aeaeb2",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              },
+              {
+                "id": "2db76627-4ec7-4305-b7b5-bbed33ed775e",
+                "slug": "narrator",
+                "name": "Narrator",
+                "role_tag": "script-writer",
+                "is_boss": false,
+                "archived": false,
+                "color_from": "#7c3aed",
+                "color_to": "#c084fc",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              }
+            ]
+          }
+        }
+      }
+    },
     "fourth suggestion appears": {
       "ok": true,
       "detail": "declined,approved,expired,pending"
+    },
+    "Full access team says Auto": {
+      "ok": true
+    },
+    "full-access light 1280 no overflow": {
+      "ok": true
+    },
+    "full-access light 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
+    "full-access light 720 no overflow": {
+      "ok": true
+    },
+    "full-access light 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "full-access dark 1280 no overflow": {
+      "ok": true
+    },
+    "full-access dark 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
+    "full-access dark 720 no overflow": {
+      "ok": true
+    },
+    "full-access dark 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "full-access light type: <=3 sizes, <=3 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "13px",
+          "14px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "500",
+          "600"
+        ],
+        "ratio": 5.42,
+        "worst": "Create bot"
+      }
+    },
+    "full-access dark type: <=3 sizes, <=3 weights, AA": {
+      "ok": true,
+      "detail": {
+        "sizes": [
+          "13px",
+          "14px",
+          "15px"
+        ],
+        "weights": [
+          "400",
+          "500",
+          "600"
+        ],
+        "ratio": 7.34,
+        "worst": "Starts in Auto, not Full access."
+      }
     },
     "fourth suggestion declined": {
       "ok": true,
       "detail": "declined,approved,expired,declined"
     },
+    "team mode auto": {
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "team": {
+            "id": "eec33a05-4b4c-4f1e-a645-400f98ebeae1",
+            "slug": "video",
+            "name": "Video",
+            "description": "",
+            "color_from": "#636366",
+            "color_to": "#aeaeb2",
+            "avatar_kind": "initials",
+            "avatar_ref": null,
+            "avatar_poster_ref": null,
+            "avatar_mime": null,
+            "avatar_meta": {},
+            "pinned": true,
+            "sidebar_order": 0,
+            "is_default": false,
+            "archived": false,
+            "default_engine": "works",
+            "default_model": null,
+            "default_style": "balanced",
+            "default_work_mode": "auto",
+            "allowed_folders": [
+              "C:\\Users\\user\\AppData\\Local\\Temp\\works-35-8c-work-MzTQcz"
+            ],
+            "allowed_tools": [
+              "web_search",
+              "calculate"
+            ],
+            "allowed_skills": [],
+            "allowed_mcp": [],
+            "max_usd_per_month": null,
+            "muted": false,
+            "quiet_hours": null,
+            "channel_routes": {},
+            "created_at": "2026-12-25T13:08:21.245824+00:00",
+            "updated_at": "2026-12-25T13:10:11.298317+00:00",
+            "boss_id": "db880e50-7371-4ba0-832b-a19ba623428e",
+            "bot_count": 4,
+            "non_boss_count": 3,
+            "bots": [
+              {
+                "id": "db880e50-7371-4ba0-832b-a19ba623428e",
+                "slug": "boss",
+                "name": "Boss Video",
+                "role_tag": "boss",
+                "is_boss": true,
+                "archived": false,
+                "color_from": "#636366",
+                "color_to": "#aeaeb2",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              },
+              {
+                "id": "8eb69652-286f-49cf-ac8c-886dc3a7be77",
+                "slug": "editor",
+                "name": "Editor",
+                "role_tag": "umum",
+                "is_boss": false,
+                "archived": false,
+                "color_from": "#636366",
+                "color_to": "#aeaeb2",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              },
+              {
+                "id": "d3f6cc73-b93f-4654-aac8-1fafea124aec",
+                "slug": "fact-checker",
+                "name": "Fact Checker",
+                "role_tag": "fact checking",
+                "is_boss": false,
+                "archived": false,
+                "color_from": "#636366",
+                "color_to": "#aeaeb2",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              },
+              {
+                "id": "2db76627-4ec7-4305-b7b5-bbed33ed775e",
+                "slug": "narrator",
+                "name": "Narrator",
+                "role_tag": "script-writer",
+                "is_boss": false,
+                "archived": false,
+                "color_from": "#7c3aed",
+                "color_to": "#c084fc",
+                "avatar_kind": "initials",
+                "avatar_ref": null,
+                "avatar_poster_ref": null,
+                "avatar_mime": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fifth suggestion appears": {
+      "ok": true,
+      "detail": "declined,approved,expired,declined,pending"
+    },
+    "500-character description is whole": {
+      "ok": true
+    },
+    "long-desc light 1280 no overflow": {
+      "ok": true
+    },
+    "long-desc light 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
+    "long-desc light 720 no overflow": {
+      "ok": true
+    },
+    "long-desc light 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "long-desc dark 1280 no overflow": {
+      "ok": true
+    },
+    "long-desc dark 1280 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 768,
+        "below": false,
+        "right": 15,
+        "height": 32
+      }
+    },
+    "long-desc dark 720 no overflow": {
+      "ok": true
+    },
+    "long-desc dark 720 buttons": {
+      "ok": true,
+      "detail": {
+        "width": 664,
+        "below": false,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "narrow card wraps buttons to the right": {
+      "ok": true,
+      "detail": {
+        "width": 432,
+        "below": true,
+        "right": 15,
+        "height": 40
+      }
+    },
+    "fifth suggestion declined": {
+      "ok": true,
+      "detail": "declined,approved,expired,declined,declined"
+    },
     "cards survive reload": {
       "ok": true,
-      "detail": "declined,approved,expired,declined"
+      "detail": "declined,approved,expired,declined,declined"
     },
     "0 console errors": {
       "ok": true,
@@ -243,18 +757,22 @@
     }
   },
   "heights": {
-    "short-1280": 245,
-    "short-720": 257,
-    "declined-1280": 46,
-    "declined-720": 46,
-    "long-closed-1280": 270,
-    "long-closed-720": 297,
-    "long-open-1280": 402,
-    "long-open-720": 429,
-    "created-1280": 46,
-    "created-720": 46,
-    "expired-1280": 46,
-    "expired-720": 46
+    "short-1280": 95,
+    "short-720": 112,
+    "declined-1280": 50,
+    "declined-720": 50,
+    "long-closed-1280": 95,
+    "long-closed-720": 112,
+    "long-open-1280": 327,
+    "long-open-720": 344,
+    "created-1280": 50,
+    "created-720": 50,
+    "expired-1280": 50,
+    "expired-720": 50,
+    "full-access-1280": 120,
+    "full-access-720": 136,
+    "long-desc-1280": 209,
+    "long-desc-720": 264
   },
   "consoleErrors": [],
   "expectedConflictLogs": []
