@@ -144,3 +144,20 @@ describe("encoding yang tidak bisa ditulis dengan aman", () => {
     expect(parseCsvDocument(bytes([0xff, 0xfe, 0, 0, 0x61, 0, 0, 0]))).toBeNull();
   });
 });
+
+describe("pemisah dan kutip (34.19f)", () => {
+  it.each([",", ";", "\t", "|"])("nilai baru berisi %j dibaca kembali sebagai satu sel", (mark) => {
+    const doc = open(utf8("name\nann\nbob\n"));
+    const value = `x${mark} y${mark} z`;
+    setCell(doc, 1, 0, value);
+    expect(values(open(Uint8Array.from(saved(doc))))).toEqual([["name"], [value], ["bob"]]);
+  });
+
+  it.each(['a\n"0,', 'a,b\n1,"x', 'a\n"x""'])("kutip yang tidak ditutup ditandai: %j", (text) => {
+    expect(open(utf8(text)).unclosed).toBe(true);
+  });
+
+  it.each(['a\n"x"', '"a""b",1\n', 'a\nx"y\n', 'a\n""', ""])("kutip yang utuh tidak ditandai: %j", (text) => {
+    expect(open(utf8(text)).unclosed).toBe(false);
+  });
+});

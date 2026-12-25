@@ -29,15 +29,35 @@ export function restartDecision(history, now, { max = 3, windowMs = 60_000 } = {
   return { allowed: true, history: [...recent, now] };
 }
 
-/** Opsi dialog Quit saat masih ada suntingan berkas yang belum disimpan (34.19d). */
-export function unsavedDialogOptions(count) {
+/** Opsi dialog saat suntingan berkas yang belum disimpan akan hilang (34.19d, 34.19f). `count` 0 = jumlahnya tidak diketahui. */
+export function unsavedDialogOptions(count, action = "Quit", stopped = false) {
+  const lead = count ? `${count} file${count === 1 ? " has" : "s have"} unsaved changes` : "There are unsaved file changes";
   return {
     type: "warning",
-    title: "Quit Works",
-    message: `${count} file${count === 1 ? " has" : "s have"} unsaved changes. Quit without saving?`,
-    detail: "To keep the changes, cancel and save the file first.",
-    buttons: ["Quit without saving", "Cancel"],
+    title: `${action} Works`,
+    message: `${lead}. ${action} without saving?`,
+    // Backend mati: Save dan Save a copy sama-sama butuh backend.
+    detail: stopped
+      ? "The file can\u2019t be saved while Works is stopped. To keep your changes, cancel and copy them into another app before restarting Works."
+      : "To keep the changes, cancel and save the file first.",
+    buttons: [`${action} without saving`, "Cancel"],
     defaultId: 1,
     cancelId: 1,
   };
+}
+
+/** `true` = boleh lanjut. `read` menanyai halaman; halaman macet tidak boleh menahan apa pun. */
+export async function confirmUnsaved({ read, ask, action, stopped, timeoutMs = 2000 }) {
+  let timer;
+  const unsaved = await Promise.race([
+    Promise.resolve(read()).catch(() => 0),
+    new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs, 0))),
+  ]);
+  clearTimeout(timer);
+  return !(unsaved > 0) || (await ask(unsavedDialogOptions(unsaved, action, stopped))) === 0;
+}
+
+/** `will-prevent-unload`: `preventDefault` di sini berarti halaman BOLEH dimuat ulang atau ditutup. */
+export function allowUnload(event, { approved, ask, stopped }) {
+  if (approved || ask(unsavedDialogOptions(0, "Reload", stopped)) === 0) event.preventDefault();
 }
