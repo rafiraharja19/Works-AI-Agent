@@ -60,6 +60,17 @@ def normalize_scope(
     return str(team["id"]), clean_bot
 
 
+def scope_error(team_id: Optional[str], bot_id: Optional[str]) -> Optional[str]:
+    """Kode alasan pekerjaan otomatis milik ``(team_id, bot_id)`` tidak boleh jalan (arsip, hapus, pindah), atau None (35.9)."""
+    if not (team_id or bot_id):
+        return None
+    try:
+        normalize_scope(team_id, bot_id)
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
 def team_label_map() -> dict[str, str]:
     """Peta ``team_id -> name`` untuk melengkapi item Inbox."""
     return {str(row["id"]): str(row["name"]) for row in db.rows("SELECT id, name FROM bot_teams")}
