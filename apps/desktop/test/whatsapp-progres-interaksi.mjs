@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, freePort } from "./cdp.mjs";
+import { option } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -48,7 +49,7 @@ async function waitFor(fn, timeout = 20_000, step = 150) {
   return null;
 }
 const ev = (expression) => page.evaluate(expression);
-const reveal = () => ev("(() => { const g = ([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[role=radiogroup][aria-label*=Progress]'); const p = ([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[data-testid=whatsapp-progress-preview]') || g?.closest('[class*=row],div'); (p || g)?.scrollIntoView({ block: 'center' }); return !!g; })()");
+const reveal = () => ev("(() => { const g = ([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[role=combobox][aria-label*=Progress]'); const p = ([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[data-testid=whatsapp-progress-preview]') || g?.closest('[class*=row],div'); (p || g)?.scrollIntoView({ block: 'center' }); return !!g; })()");
 const shot = async (name) => { await reveal(); await sleep(400); await shotRaw(name); };
 const shotRaw = async (name) => writeFileSync(join(outDir, (process.env.BUKTI_PREFIX ?? "14c-7b") + "-1280-" + name + ".png"), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 async function key(keyName, { ctrl = false, code = keyName, vk = 0, text } = {}) {
@@ -65,8 +66,9 @@ async function click(selectorExpr) {
   return true;
 }
 const buttonByText = (re) => "[...document.querySelectorAll('button')].find((b) => " + re + ".test((b.innerText || '') + ' ' + (b.getAttribute('aria-label') || '')))";
-const radio = (name) => "[...(([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelectorAll('[role=radiogroup][aria-label*=Progress] [role=radio]') ?? [])].find((r) => r.getAttribute('aria-label') === " + JSON.stringify(name) + " || r.textContent.trim() === " + JSON.stringify(name) + ")";
-const level = () => ev("(() => { const r = [...(([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelectorAll('[role=radiogroup][aria-label*=Progress] [role=radio]') ?? [])].find((x) => x.getAttribute('aria-checked') === 'true'); return r ? r.textContent.trim() : null; })()");
+const menu = `([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[role=combobox][aria-label="Progress updates"]')`;
+const choose = async (name) => { await click(menu); await sleep(300); await click(option(name)); };
+const level = () => ev(`${menu}?.textContent.trim() ?? null`);
 const shellState = () => ev(`(() => {
   const badge = document.querySelector('[aria-label$=" waiting"]');
   return {
@@ -80,7 +82,7 @@ const shellOk = (x) => !x.waiting && !x.dot && x.inbox === "0" && x.sidebar;
 const open = async () => {
   await ev("location.hash = '#/settings?section=remote'");
   await page.send("Page.reload");
-  await waitFor(() => ev("!!([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[role=radiogroup][aria-label*=Progress]')"), 30_000);
+  await waitFor(() => ev("!!([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[role=combobox][aria-label*=Progress]')"), 30_000);
   await sleep(500);
 };
 async function suite(theme) {
@@ -90,18 +92,18 @@ async function suite(theme) {
   check("kartu WhatsApp dan kontrol Progress updates tampil", await ev("!!([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp')) && /One message that updates while Works works. Removed when the answer arrives./.test(document.body.innerText)"));
   check("kartu WhatsApp berada di bawah kartu Remote access (urutan mockup)", await ev("(() => { const w = [...document.querySelectorAll('section')]; const a = w.findIndex((e) => e.querySelector('h2')?.textContent.trim() === 'WhatsApp'); const r = w.findIndex((e) => /^Remote access/.test(e.querySelector('h2')?.textContent.trim() || '')); return a > r && r >= 0; })()"));
   check("bawaan Detailed (atau nilai dari proses sebelumnya) tampil terpilih", ["Detailed", "Summary", "Off"].includes(await level()), String(await level()));
-  await click(radio("Detailed"));
+  await choose("Detailed");
   await sleep(700);
   check("Detailed: pratinjau gelembung tampil", await ev("!!([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[data-testid=whatsapp-progress-preview]') && /Search src/.test(([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[data-testid=whatsapp-progress-preview]').innerText)"));
   await shot(theme + "-1-detailed");
   const before = await shellState();
   check("sebelum muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada", shellOk(before), JSON.stringify(before));
-  await click(radio("Summary"));
+  await choose("Summary");
   await waitFor(() => ev("/Progress updates saved|saved/i.test(document.body.innerText)"), 5_000);
   await sleep(1200);
   check("Summary terpilih dan pratinjau berganti", (await level()) === "Summary" && (await ev("/2 steps done/.test(([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[data-testid=whatsapp-progress-preview]')?.innerText || '')")));
   await shot(theme + "-2-summary");
-  await click(radio("Off"));
+  await choose("Off");
   await sleep(1500);
   check("Off terpilih, pratinjau hilang, catatan 'No progress message' tampil", (await level()) === "Off" && (await ev("!([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[data-testid=whatsapp-progress-preview]') && /No progress message/.test(document.body.innerText)")));
   await shot(theme + "-3-off");
@@ -109,7 +111,7 @@ async function suite(theme) {
   check("setelah muat ulang: Off tetap tersimpan", (await level()) === "Off", String(await level()));
   const after = await shellState();
   check("sesudah muat ulang: header tanpa Waiting, titik hilang, badge Inbox 0, sidebar ada", shellOk(after), JSON.stringify(after));
-  await click(radio("Detailed"));
+  await choose("Detailed");
   await sleep(1500);
   await open();
   check("Detailed dipulihkan dan tetap setelah muat ulang", (await level()) === "Detailed", String(await level()));

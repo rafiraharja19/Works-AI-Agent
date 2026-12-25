@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, freePort, killProcessTree, waitForPage } from "./cdp.mjs";
+import { option, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -186,12 +187,14 @@ try {
 
     // 6. pengaturan: bawaan Works, ubah ke System, klik sumber tidak membuat tab
     await ev(`location.hash = "#/settings?section=browser"`);
-    await waitFor(() => ev(`!!document.querySelector('[role="radiogroup"][aria-label="Open links in"], [aria-label="Open links in"]')`));
+    await waitFor(() => ev(`!!${trigger("Open links in")}`));
     await sleep(500);
-    const checkedLabel = () => ev(`(() => { const g = document.querySelector('[aria-label="Open links in"]'); return [...g.querySelectorAll('[role="radio"]')].find((r) => r.getAttribute("aria-checked") === "true")?.textContent; })()`);
+    const checkedLabel = () => ev(valueOf("Open links in"));
     check(`${theme}: Settings bawaan = Works browser`, (await checkedLabel()) === "Works browser", await checkedLabel());
     await domShot(`c-settings-${theme}`);
-    await ev(`[...document.querySelectorAll('[aria-label="Open links in"] [role="radio"]')].find((r) => r.textContent === "System browser").click()`);
+    await ev(`${trigger("Open links in")}.click()`);
+    await sleep(300);
+    await ev(`${option("System browser")}.click()`);
     await sleep(300);
     check(`${theme}: pilihan System tersimpan`, (await ev(`localStorage.getItem("works.linkTarget")`)) === "system");
     await fresh();

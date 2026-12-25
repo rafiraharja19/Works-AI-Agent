@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, trigger, valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -279,11 +280,13 @@ try {
         // 2. Markdown (Preview -> Source)
         const mdClicked = await clickCenter(`[...document.querySelectorAll('[data-file-result]')].find((el) => el.textContent?.includes('README.md'))?.querySelector('button:last-of-type')`);
         check(`${theme}/1280: klik Preview Markdown`, mdClicked);
-        await waitFor(() => ev(`!!document.querySelector('[data-file-preview-dialog] [role="radio"]')`), 8000);
+        await waitFor(() => ev(`!!${trigger("Markdown view")}`), 8000);
         await sleep(200);
         if (theme === "light") await shot(`${theme}-1280-md`);
-        await clickCenter(`[...document.querySelectorAll('[data-file-preview-dialog] [role="radio"]')].find((el) => el.textContent?.trim() === 'Source')`);
-        const srcActive = await waitFor(() => ev(`[...document.querySelectorAll('[data-file-preview-dialog] [role="radio"]')].find((el) => el.textContent?.trim() === 'Source')?.getAttribute('aria-checked') === 'true'`), 3000);
+        await clickCenter(trigger("Markdown view"));
+        await sleep(250);
+        await clickCenter(option("Source"));
+        const srcActive = await waitFor(() => ev(`${valueOf("Markdown view")} === "Source"`), 3000);
         check(`${theme}/1280: Markdown toggle Source`, Boolean(srcActive));
         check(`${theme}/1280: tutup Markdown modal`, Boolean(await closeModal(true)));
 

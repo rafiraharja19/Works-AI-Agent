@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, stateOf, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -50,8 +51,8 @@ async function waitFor(fn, timeout = 20_000) {
 const shot = async (theme, name, w) => writeFileSync(join(outDir, `p27-${theme}-${name}-${w}.png`), Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 const go = async (hash) => { await ev(`location.hash = ${JSON.stringify(hash)}`); await sleep(1500); };
 const tokens = `(() => { const s = getComputedStyle(document.documentElement); return { theme: document.documentElement.dataset.theme, scheme: document.documentElement.style.colorScheme, bg: s.getPropertyValue("--bg").trim(), accent: s.getPropertyValue("--accent").trim(), link: s.getPropertyValue("--accent-link").trim(), body: getComputedStyle(document.body).backgroundColor }; })()`;
-const THEME_BUTTONS = `[...document.querySelectorAll('[data-settings-page] [role=radio], [data-settings-page] [role=radiogroup] button')]`;
-const pick = (label) => `${THEME_BUTTONS}.find((b) => (b.textContent.trim() || b.getAttribute("aria-label")) === ${JSON.stringify(label)}).click()`;
+const THEME_MENU = trigger("Theme");
+const pick = (label) => `(async () => { ${THEME_MENU}.click(); await new Promise((r) => setTimeout(r, 250)); ${option(label)}.click(); })()`;
 
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
@@ -66,7 +67,7 @@ try {
   await sleep(1500);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await go("#/settings?section=appearance");
-  const opts = await ev(`${THEME_BUTTONS}.map((b) => b.textContent.trim() || b.getAttribute("aria-label"))`);
+  const opts = (await ev(stateOf("Theme")))?.labels ?? [];
   check("Theme punya 4 pilihan termasuk Tasku light", ["System", "Light", "Dark", "Tasku light"].every((n) => opts.includes(n)), JSON.stringify(opts));
   await ev(pick("Tasku light"));
   await sleep(800);

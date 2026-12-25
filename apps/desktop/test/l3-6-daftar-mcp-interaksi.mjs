@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, freePort } from "./cdp.mjs";
+import { option, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -138,13 +139,17 @@ async function suite(theme) {
   await sleep(400);
   await docShot(`${theme}-daftar`);
   for (const [name, expected] of [["Needs sign-in 2", ["google-drive", "notion"]], ["Error 2", ["brave-search", "changed-tools"]], ["Pending 1", ["sentry"]], ["Connected 3", ["filesystem", "github", "memory"]]]) {
-    const ok = await click(`[...document.querySelectorAll('[role=radio]')].find((e) => e.getAttribute("aria-label") === ${JSON.stringify(name)} || e.textContent.trim() === ${JSON.stringify(name)})`);
+    await click(trigger("Filter servers by status"));
+    await sleep(250);
+    const ok = await click(option(name));
     await sleep(250);
     const ids = await rowIds();
     check(`${theme}: filter ${name}`, ok && JSON.stringify(ids) === JSON.stringify(expected), JSON.stringify(ids));
     if (name === "Needs sign-in 2") await docShot(`${theme}-filter-signin`);
   }
-  await click(`[...document.querySelectorAll('[role=radio]')].find((e) => e.textContent.trim().startsWith("All"))`);
+  await click(trigger("Filter servers by status"));
+  await sleep(250);
+  await click(`[...document.querySelectorAll('[role=listbox] [role=option]')].find((e) => e.textContent.trim().startsWith("All"))`);
   await sleep(200);
   check(`${theme}: rincian terbuka di tempat dari baris Error`, await click(`[...document.querySelectorAll("li")].find((li) => li.textContent.includes("brave-search"))?.querySelectorAll("button")[0]`) && !!(await waitFor(() => ev(`!!document.querySelector('[role=region][aria-label="Settings for brave-search"]')`), 5000)));
   await sleep(500);

@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { freePort, killProcessTree, waitForPage } from "./cdp.mjs";
+import { valueOf } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -125,7 +126,7 @@ try {
     await sleep(800);
     await page.evaluate(`window.works.desktop.browser.setVisible({ tabId: "owner-1", visible: false })`);
     await page.evaluate(`location.hash = "#/settings?section=browser"`);
-    const seg = await waitFor(() => page.evaluate(`[...document.querySelectorAll('[role="radio"]')].some((r) => r.textContent.includes("Separate tab") && r.getAttribute("aria-checked") === "true")`), 15_000);
+    const seg = await waitFor(() => page.evaluate(`${valueOf("Browser to use")} === "Separate tab"`), 15_000);
     check(`${theme}: pengaturan menandai Agent tab`, seg);
     await sleep(500);
     await shot(`${theme}-mode-setting`);

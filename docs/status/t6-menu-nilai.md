@@ -45,3 +45,33 @@ Diperiksa (`tablist`, `radiogroup`, `aria-pressed`) dan tidak diubah:
 
 - Sesuaikan skrip manual di atas yang menyentuh pemilih yang kini menu.
 - Screenshot terang dan gelap (1280 dan 720), persetujuan pemilik.
+
+## Sesi 3: serah terima (2026-12-25, berhenti di batas 2 compact)
+
+Selesai:
+- Skrip `apps/desktop/test/t6-menu-nilai-interaksi.mjs`: `failed: 0`, 0 galat konsol. Jalankan `node test/t6-menu-nilai-interaksi.mjs <outdir>` dari `apps/desktop`.
+- Lembar gambar `t6-settings.png` dan `t6-lainnya.png` di `C:/Users/user/AppData/Roaming/orca/chat-scratch/6adf9154cf29f5f6aac5c6881b928ada/`. Menu dan label tidak terpotong, tidak ada segmen tersisa. Persetujuan pemilik belum ada.
+- 22 skrip manual disesuaikan ke menu (pembantu `test/select.mjs`); semuanya lolos `node --check`.
+
+Hasil lima skrip perwakilan:
+
+| Skrip | Hasil |
+|---|---|
+| `p27-tasku-light` | lolos (0 gagal dari 25) |
+| `25b-8-kartu-aksi` | 55 OK, 0 GAGAL; exit 1 karena `EPERM` saat `mockup-ukur.mjs:53` menghapus profil sementara |
+| `telegram-progres` | GAGAL, 14/20 (dua kali jalan). Belum didiagnosis |
+| `22-3c-terse` | GAGAL dua kali sebelum menyentuh pemilih: `halaman app://works tidak ditemukan` (halaman masih splash) |
+| `25-10-style-dashboard` | GAGAL 2/5: chip `[data-style-chip]` tidak tampil pada light 720, sebelum pemilih yang diubah. Belum dibuktikan sudah gagal sebelum T6 |
+
+Belum dijalankan (diubah saja): `22-3b-coding-rules`, `g1-22-3a-answer-length`, `25-4-model-catalog`, `kontrol-chat`, `25c-4-pratinjau-tengah`, `25b-10-kalkulator`, `fase-34-8-browser-link-target`, `fase-34-9c-browser-mode-tab`, `30-9d`, `l3-12-pembuat-aturan`, `26-4-edit-rule`, `l3-4-tool-activity`, `l3-6-daftar-mcp`, `whatsapp-progres`, `u0-manual`, `biaya-tool`, `p11-2r-tombol-redup`.
+
+Pengamatan:
+- Compare versions masih berdampingan pada 720; bersusun baru di bawah 640 px (diambil gambar 600 px).
+- Menu Price source hanya berisi `Manual` pada data seed.
+- Filter status akses rata kiri di bawah kolom cari (posisi lama).
+- Cek `segClipped` di `p11-2d`/`p11-2f` mencari radio, jadi kini lolos tanpa memeriksa apa pun.
+
+Sisa:
+1. Diagnosis `telegram-progres` (periksa `menu`/`choose`/`level` yang ditambal), lalu jalankan `whatsapp-progres`.
+2. Cari sebab `22-3c-terse` dan `25-10` (bandingkan dengan `origin/main`).
+3. Merge `origin/main` (tertinggal 3 commit, `mergeable`), pastikan `ci-ok` hijau pada SHA terakhir. JANGAN merge PR #1134.
