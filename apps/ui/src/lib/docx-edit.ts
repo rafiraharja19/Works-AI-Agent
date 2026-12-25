@@ -17,8 +17,10 @@ export type EditSession = {
   /** Simpan terakhir ditolak: `changed` = berubah di disk. */
   problem: FileWriteRefusal | CsvSaveRefusal | null;
 };
-/** `refused` = kenapa berkas tidak bisa diedit; `failed` = editor tidak bisa membukanya. */
-export type EditState = EditSession | { refused: FileWriteRefusal | "failed" } | null;
+/** `failed` = editor tidak bisa membukanya. */
+export type EditRefusal = FileWriteRefusal | "failed" | "unclosed_quote";
+/** `refused` = kenapa berkas tidak bisa diedit. */
+export type EditState = EditSession | { refused: EditRefusal } | null;
 export type PendingClose = { tabId: string; name: string; proceed: () => void } | null;
 
 /** `copy`: untuk Save a copy. String = editor sendiri yang menolak menulis. */
@@ -103,7 +105,7 @@ function destroy(tabId: string) {
   internals.delete(tabId);
 }
 
-const isDirty = (tabId: string) => {
+export const isDirty = (tabId: string) => {
   const state = states.get(tabId);
   return Boolean(state && "dirty" in state && state.dirty);
 };
@@ -111,12 +113,12 @@ const isDirty = (tabId: string) => {
 const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-type Mount = (host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(): void; onSave(): void }) => Editor;
+type Mount = (host: HTMLElement, name: string, bytes: Uint8Array, events: { onChange(): void; onReady(): void; onFail(code?: EditRefusal): void; onSave(): void }) => Editor;
 
 const loadEditor = async (path: string): Promise<Mount> =>
   (/\.csv$/i.test(path) ? await import("@/components/file-preview/csv-edit-host") : await import("@/components/file-preview/docx-edit-host")).mountEditor;
 
-function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name: string, data: Uint8Array, events: { ready(layer: Layer): void; fail(layer: Layer): void }): Layer {
+function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name: string, data: Uint8Array, events: { ready(layer: Layer): void; fail(layer: Layer, code?: EditRefusal): void }): Layer {
   const element = document.createElement("div");
   element.className = "h-full w-full";
   const alive = () => internals.get(tabId) === internal;
@@ -129,14 +131,14 @@ function mountLayer(mountEditor: Mount, tabId: string, internal: Internal, name:
         patch(tabId, { dirty: true });
       },
       onReady: () => alive() && events.ready(layer),
-      onFail: () => alive() && events.fail(layer),
+      onFail: (code) => alive() && events.fail(layer, code),
       onSave: () => void saveEdit(tabId),
     }),
   };
   return layer;
 }
 
-export function refuseEdit(tabId: string, code: FileWriteRefusal | "failed" = "failed") {
+export function refuseEdit(tabId: string, code: EditRefusal = "failed") {
   destroy(tabId);
   states.set(tabId, { refused: code });
   emit();
@@ -175,7 +177,7 @@ export async function startEdit(tabId: string, path: string, conversationId: str
     internals.set(tabId, internal);
     const name = answer.path.split(/[\\/]/).pop()!;
     states.set(tabId, { host, name, hidden: hiddenInEditor(answer.data), dirty: false, saving: false, problem: null });
-    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: () => refuseEdit(tabId) });
+    internal.current = mountLayer(mountEditor, tabId, internal, name, answer.data, { ready: () => undefined, fail: (_, code) => refuseEdit(tabId, code) });
     host.append(internal.current.element);
     emit();
   } catch {
@@ -188,18 +190,20 @@ export async function startEdit(tabId: string, path: string, conversationId: str
 }
 
 /** Tulis lewat `send`; suntingan tetap ada bila ditolak. `resolves`: berhasil berarti masalah lama selesai. */
-function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Promise<FileWriteRefusal | null>, resolves = true): Promise<boolean> {
+function write(tabId: string, send: (internal: Internal, data: Uint8Array, revision: number) => Promise<FileWriteRefusal | null>, resolves = true): Promise<boolean> {
   const internal = internals.get(tabId);
   const editor = internal?.current?.editor;
   if (!internal || !editor || internal.writing) return Promise.resolve(false);
   const run = async () => {
     patch(tabId, { saving: true });
     let code: EditSession["problem"] = "write_failed";
+    // Dicatat sebelum serialisasi: pustaka Word melepas kendali di tengahnya, dan ketikan itu belum tentu ikut byte.
+    const revision = internal.revision;
     try {
       // Yang tidak menyelesaikan masalah hanyalah Save a copy.
       const buffer = await editor.save(!resolves);
       if (typeof buffer === "string") code = buffer;
-      else if (buffer) code = await send(internal, new Uint8Array(buffer));
+      else if (buffer) code = await send(internal, new Uint8Array(buffer), revision);
     } catch {
       // tetap "write_failed"
     }
@@ -219,8 +223,7 @@ export async function saveEdit(tabId: string, overwrite = false): Promise<boolea
   const state = states.get(tabId);
   if (!state || "refused" in state) return false;
   if (!state.dirty && !overwrite) return true;
-  const written = await write(tabId, async (internal, data) => {
-    const revision = internal.revision;
+  const written = await write(tabId, async (internal, data, revision) => {
     const answer = await writes()!.save(internal.id, data, internal.hash, overwrite ? { overwrite } : undefined);
     if (!answer.ok) return answer.code;
     internal.hash = answer.hash;
@@ -297,9 +300,9 @@ async function refresh(tabId: string, internal: Internal) {
       layer.element.className = "h-full w-full";
       patch(tabId, { hidden: hiddenInEditor(answer.data), problem: null });
     },
-    fail: (layer) => {
+    fail: (layer, code) => {
       if (internal.current !== layer && internal.next !== layer) return;
-      if (!edited()) return refuseEdit(tabId);
+      if (!edited()) return refuseEdit(tabId, code);
       drop(layer);
       internal.next = null;
       conflict();
@@ -347,5 +350,11 @@ setCloseGuard((tabIds, proceed) => {
   return false;
 });
 
-// Proses utama menanyakan ini sebelum Quit: suntingan yang belum disimpan tidak hilang diam-diam.
-if (typeof window !== "undefined") window.__worksUnsaved = unsavedCount;
+// Proses utama menanyakan ini sebelum Quit dan restart: suntingan yang belum disimpan tidak hilang diam-diam.
+if (typeof window !== "undefined") {
+  window.__worksUnsaved = unsavedCount;
+  // Muat ulang: di Electron proses utama yang bertanya (`will-prevent-unload`).
+  window.addEventListener("beforeunload", (event) => {
+    if (unsavedCount()) event.preventDefault();
+  });
+}

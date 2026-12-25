@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SIDEBAR_LAYOUT_KEY, isSidebarItemShown, parseSidebarLayout, readSidebarLayout, showSidebarItem } from "@/lib/sidebar-layout";
+import { SIDEBAR_LAYOUT_KEY, arrangeTeams, isSidebarItemShown, moveSidebarItem, parseSidebarLayout, readSidebarLayout, showSidebarItem, type TeamRank } from "@/lib/sidebar-layout";
 
 const DEFAULT = { order: ["new", "search", "inbox", "memory", "skills", "tasks", "teams", "recents"], vis: {} };
 const parse = (value: unknown) => parseSidebarLayout(JSON.stringify(value));
@@ -64,5 +64,39 @@ describe("sidebar size choices (36.11b)", () => {
     expect(parse({ row: 40, logo: false, counts: false })).toMatchObject({ row: 40, logo: false, counts: false });
     expect(Object.keys(parse({ row: 34, logo: true, counts: "no" }))).toEqual(["order", "vis"]);
     expect(parse({ row: 99 }).row).toBeUndefined();
+  });
+});
+
+describe("Teams and Recents choices (36.11c)", () => {
+  const parse = (extra: object) => parseSidebarLayout(JSON.stringify({ version: 1, ...extra }));
+  const chosen = { teamSort: "needs", teamPreview: false, teamHideQuiet: true, chatGroup: "none", chatLimit: 5, starred: false, channelFilter: false };
+
+  it("keeps only known non-default values", () => {
+    expect(parse(chosen)).toMatchObject(chosen);
+    expect(Object.keys(parse({ teamSort: "manual", teamPreview: true, teamHideQuiet: false, chatGroup: "date", chatLimit: 7, starred: true, channelFilter: "no" }))).toEqual(["order", "vis"]);
+  });
+
+  const team = (name: string, extra: Partial<TeamRank> = {}) => ({ waiting: 0, busy: false, latest: 0, name, active: false, pinned: false, ...extra });
+  const teams = [team("Beta", { latest: 1 }), team("Delta", { busy: true, latest: 3 }), team("Alpha"), team("Gamma", { busy: true, waiting: 2, latest: 2 }), team("Zed", { pinned: true })];
+  const names = (extra: object) => arrangeTeams(teams, parse(extra), (entry) => entry).map((entry) => entry.name);
+
+  it("sorts with pinned teams kept first", () => {
+    expect(names({})).toEqual(["Beta", "Delta", "Alpha", "Gamma", "Zed"]);
+    expect(names({ teamSort: "needs" })).toEqual(["Zed", "Gamma", "Delta", "Beta", "Alpha"]);
+    expect(names({ teamSort: "recent" })).toEqual(["Zed", "Delta", "Gamma", "Beta", "Alpha"]);
+    expect(names({ teamSort: "name" })).toEqual(["Zed", "Alpha", "Beta", "Delta", "Gamma"]);
+  });
+
+  it("hides quiet teams, never one that waits for the owner or is open", () => {
+    expect(names({ teamHideQuiet: true })).toEqual(["Delta", "Gamma"]);
+    const list = [team("Open", { active: true }), team("Asks", { waiting: 1 }), team("Quiet")];
+    expect(arrangeTeams(list, parse({ teamHideQuiet: true }), (entry) => entry).map((entry) => entry.name)).toEqual(["Open", "Asks"]);
+  });
+
+  it("moves an item to the place of another", () => {
+    const { order } = parse({});
+    expect(moveSidebarItem(order, "tasks", "search").slice(0, 3)).toEqual(["new", "tasks", "search"]);
+    expect(moveSidebarItem(order, "new", "inbox").slice(0, 3)).toEqual(["search", "inbox", "new"]);
+    expect(moveSidebarItem(order, "new", "new")).toEqual(order);
   });
 });

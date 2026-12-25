@@ -185,6 +185,14 @@ describe("mode edit CSV", () => {
     expect(cell("A1").textContent).toBe("mine");
   });
 
+  it("kutip yang tidak ditutup: hanya bisa dilihat, dengan alasan", async () => {
+    disk = utf8('a,b\n1,"x\n');
+    render(<FileTab tab={tab} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(await screen.findByText("This file has a quote that is never closed, so it can only be viewed.")).toBeTruthy();
+    expect(screen.queryByRole("grid")).toBeNull();
+  });
+
   it("karakter di luar encoding asli tidak disimpan diam-diam; tawarkan Save a copy", async () => {
     disk = Uint8Array.from("Kaf\xe9;1\r\n", (char) => char.charCodeAt(0));
     await startEditing();

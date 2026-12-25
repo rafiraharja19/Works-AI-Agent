@@ -15,8 +15,9 @@
 </svg>
 </button>
 </div>
+<div class="contents">
 <nav aria-label="Main" class="flex flex-col gap-0.5">
-<button type="button" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0">
+<button data-sidebar-item="new" draggable="true" type="button" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true">
 <path d="M5 12h14">
 </path>
@@ -25,7 +26,7 @@
 </svg>
 <span class="nav-label">New chat</span>
 </button>
-<button type="button" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0">
+<button data-sidebar-item="search" draggable="true" type="button" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
 <path d="m21 21-4.34-4.34">
 </path>
@@ -35,7 +36,7 @@
 <span class="nav-label">Search</span>
 <span aria-hidden="true" class="ml-auto text-caption text-muted-foreground">Ctrl K</span>
 </button>
-<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/inbox">
+<a data-sidebar-item="inbox" draggable="true" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/inbox">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-inbox" aria-hidden="true">
 <polyline points="22 12 16 12 14 15 10 15 8 12 2 12">
 </polyline>
@@ -45,7 +46,7 @@
 <span class="nav-label">Inbox</span>
 <span aria-label="3 waiting" class="inline-flex items-center justify-center rounded-full text-caption ml-auto min-w-[18px] bg-shell-selected [.active_&amp;]:bg-shell px-1.5 py-px text-foreground">3</span>
 </a>
-<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/memory">
+<a data-sidebar-item="memory" draggable="true" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/memory">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-brain" aria-hidden="true">
 <path d="M12 18V5">
 </path>
@@ -66,7 +67,7 @@
 </svg>
 <span class="nav-label">Memory</span>
 </a>
-<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/skills-tools">
+<a data-sidebar-item="skills" draggable="true" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/skills-tools">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench" aria-hidden="true">
 <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z">
 </path>
@@ -74,7 +75,7 @@
 <span class="nav-label">Skills &amp; tools</span>
 <span aria-label="1 waiting" class="inline-flex items-center justify-center rounded-full text-caption ml-auto min-w-[18px] bg-shell-selected [.active_&amp;]:bg-shell px-1.5 py-px text-foreground">1</span>
 </a>
-<a class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/tasks">
+<a data-sidebar-item="tasks" draggable="true" class="flex min-h-[34px] w-full items-center gap-2.5 rounded-control px-2.5 py-0.5 text-body transition-colors text-foreground hover:bg-shell-hover [&amp;.active]:bg-shell-selected [&amp;.active]:text-foreground [&amp;_svg]:size-[18px] [&amp;_svg]:text-muted-foreground [&amp;_svg]:shrink-0" href="/tasks">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-checks" aria-hidden="true">
 <path d="M13 5h8">
 </path>
@@ -90,9 +91,9 @@
 <span class="nav-label">Tasks</span>
 </a>
 </nav>
-<div class="flex min-h-0 flex-1 flex-col">
+<div class="-mx-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
 <section data-sidebar-section="teams" class="flex min-h-0 flex-col">
-<div class="flex items-center gap-1 pr-1 pt-2.5 pb-1">
+<div data-sidebar-item="teams" draggable="true" class="flex items-center gap-1 pr-1 pt-2.5 pb-1">
 <button type="button" aria-expanded="true" aria-controls="sidebar-section-teams" class="flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 py-0.5 text-left text-footnote text-muted-foreground hover:text-foreground">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon-sm shrink-0" aria-hidden="true">
 <path d="m6 9 6 6 6-6">
@@ -149,8 +150,8 @@
 </div>
 </div>
 </section>
-<section data-sidebar-section="recents" class="flex min-h-0 flex-col flex-1">
-<div class="flex items-center gap-1 pr-1 pt-2.5 pb-1">
+<section data-sidebar-section="recents" class="flex flex-col min-h-[min(240px,70%)] flex-1">
+<div data-sidebar-item="recents" draggable="true" class="flex items-center gap-1 pr-1 pt-2.5 pb-1">
 <button type="button" aria-expanded="true" aria-controls="sidebar-section-recents" class="flex min-w-0 flex-1 items-center gap-1.5 rounded-control px-2.5 py-0.5 text-left text-footnote text-muted-foreground hover:text-foreground">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down icon-sm shrink-0" aria-hidden="true">
 <path d="m6 9 6 6 6-6">
@@ -192,6 +193,7 @@
 </path>
 </svg>
 </button>
+</div>
 </div>
 <div role="separator" aria-orientation="vertical" aria-label="Resize sidebar" aria-valuemin="190" aria-valuemax="360" aria-valuenow="245" aria-valuetext="245 pixels" aria-controls="app-sidebar" tabindex="0" data-sidebar-resize="" data-no-drag="" class="group absolute inset-y-0 right-0 z-(--z-raised) flex w-2 cursor-col-resize touch-none items-center justify-center after:h-7 after:w-0.5 after:rounded-full after:bg-border after:opacity-65 after:transition-[height,background-color,opacity] after:duration-(--duration-fast) hover:after:h-[52px] hover:after:bg-primary hover:after:opacity-100 focus-visible:after:h-[52px] focus-visible:after:bg-primary focus-visible:after:opacity-100">
 </div>

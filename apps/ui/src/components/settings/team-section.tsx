@@ -33,9 +33,11 @@ import {
 } from "@/lib/bot-teams-api";
 import { ApiError } from "@/lib/api";
 import { confirmAction } from "@/lib/confirm";
+import { isDirty } from "@/lib/docx-edit";
 import { isBotPageTarget, SettingsTargetContext } from "@/lib/settings-index";
 import { downloadTextFile } from "@/lib/files/save-file";
 import { cn } from "@/lib/utils";
+import { getTeamLayout } from "@/lib/workspace/store";
 
 const CHANNELS = [
   ["telegram", "Telegram", <BrandLogo name="telegram" />],
@@ -167,6 +169,10 @@ function TeamSettings({ data, bots, onRemoved }: { data: TeamDetailResponse; bot
     patch("quiet", { quiet_hours: { start: "22:00", end: "07:00", ...quiet, enabled: true, ...changes } });
 
   async function remove(hard: boolean) {
+    // Team yang hilang membawa tabnya: suntingan di dalamnya tidak bisa dicapai lagi.
+    if (Object.values(getTeamLayout(team.id).groups).some((group) => group.tabs.some((tab) => isDirty(tab.id)))) {
+      return fail("remove", "Save or discard your file changes first.");
+    }
     const ok = hard
       ? await confirmAction("The team, its Boss and its notes are removed. Chat history stays.", { title: `Delete ${name}?`, confirmLabel: "Delete team", destructive: true })
       : await confirmAction("The team is hidden from the sidebar. Chat history stays.", { title: `Archive ${name}?`, confirmLabel: "Archive team", destructive: true });

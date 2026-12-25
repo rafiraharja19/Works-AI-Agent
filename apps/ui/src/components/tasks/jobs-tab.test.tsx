@@ -60,3 +60,24 @@ describe("JobForm Full access (31d.2)", () => {
     expect(calls.find((call) => call.key === "POST /api/schedule/jobs")?.body).toMatchObject({ mode: "full_access" });
   });
 });
+
+describe("JobForm Bot mode hint", () => {
+  const job = { id: "j1", name: "Bot digest", instruction: "Summarize", schedule_kind: "daily", schedule_spec: { time: "07:00" }, status: "paused", catch_up: "run_once", max_seconds: 600, max_steps: 4, next_run_at: null, last_run_at: null } as const;
+  const HINT = /This Bot is set to .+, so its mode applies\./;
+
+  it("says so when the schedule mode is looser than the Bot mode", async () => {
+    stubBackend(BACKEND);
+    renderWithApp(<JobForm initial={{ ...job, notify: { channels: ["history"], on: [] }, mode: "auto", bot_mode: "manual" }} onDone={() => undefined} />);
+    expect(await screen.findByText("This Bot is set to Manual, so its mode applies.")).toBeTruthy();
+  });
+
+  it("stays quiet when the schedule mode is as strict as the Bot mode, or there is no Bot", async () => {
+    stubBackend(BACKEND);
+    for (const [mode, bot_mode] of [["auto", "auto"], ["plan", "auto"], ["auto", null]] as const) {
+      renderWithApp(<JobForm initial={{ ...job, notify: { channels: ["history"], on: [] }, mode, bot_mode }} onDone={() => undefined} />);
+      await screen.findByLabelText("Name");
+      expect(screen.queryByText(HINT)).toBeNull();
+      cleanup();
+    }
+  });
+});

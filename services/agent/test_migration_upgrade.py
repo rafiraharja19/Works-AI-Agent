@@ -219,6 +219,72 @@ class UpgradeFromMiddleVersionTests(unittest.TestCase):
                 copy.close()
 
 
+class Migration0092BotScheduleModeTests(unittest.TestCase):
+    """35.9 C1: jadwal Bot ``manual`` yang selama ini berjalan ``auto`` ditulis ``auto``; perilakunya tidak berubah."""
+
+    def test_upgrade_from_0091_rewrites_only_bot_jobs_that_ran_auto(self):
+        import json
+        import shutil
+
+        import job_envelope
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            subset = root / "migrations-sampai-0091"
+            subset.mkdir()
+            for number, path in migrate.migration_files():
+                if number <= 91:
+                    shutil.copy(path, subset / path.name)
+            path = root / "works.db"
+            conn = sqlite3.connect(str(path), isolation_level=None)
+            self.assertEqual(migrate.migrate(conn, subset), 91)
+            envelope = {"read_folders": [], "write_folders": [], "tools": ["write_file"], "shell_patterns": [], "max_actions": 5}
+            spec = {"time": "07:00"}
+
+            def signed(mode):
+                return job_envelope.content_hash({"instruction": "x", "schedule_kind": "daily", "schedule_spec": spec, "mode": mode}, envelope)
+
+            # nama: (mode Team, override Bot, mode job, mode sesudah migrasi)
+            cases = {
+                "inherit": ("auto", None, "manual", "auto"),
+                "override": ("full_access", "auto", "manual", "auto"),
+                "clamped": ("auto", "full_access", "manual", "auto"),
+                "stale": ("auto", None, "manual", "auto"),
+                "botplan": ("auto", "plan", "manual", "manual"),
+                "teammanual": ("manual", "auto", "manual", "manual"),
+                "botfull": ("full_access", None, "manual", "manual"),
+                "jobplan": ("auto", None, "plan", "plan"),
+                "plain": (None, None, "manual", "manual"),
+            }
+            for name, (team, override, job_mode, _) in cases.items():
+                bot_id = None
+                if team:
+                    bot_id = f"bot-{name}"
+                    conn.execute("INSERT INTO bot_teams (id, slug, name, default_work_mode) VALUES (?, ?, ?, ?)", (name, name, name, team))
+                    conn.execute("INSERT INTO bots (id, team_id, slug, name, work_mode_override) VALUES (?, ?, 'b', 'B', ?)", (bot_id, name, override))
+                signature = job_envelope.GATED + signed("manual") if name == "inherit" else signed("auto") if name == "stale" else None
+                conn.execute(
+                    "INSERT INTO scheduled_jobs (id, name, instruction, schedule_kind, schedule_spec, mode, team_id, bot_id, envelope, envelope_hash, envelope_approved_at, created_at, updated_at) "
+                    "VALUES (?, ?, 'x', 'daily', ?, ?, ?, ?, ?, ?, ?, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')",
+                    (name, name, json.dumps(spec), job_mode, name if team else "umum", bot_id, json.dumps(envelope), signature, "2026-12-01T00:00:00Z" if signature else None),
+                )
+            conn.close()
+            self.addCleanup(db.close)
+
+            db.reset(str(path))
+            self.assertEqual({r["id"]: r["mode"] for r in db.rows("SELECT id, mode FROM scheduled_jobs")}, {name: case[3] for name, case in cases.items()})
+            self.assertTrue(job_envelope.status("inherit")["approved"])  # persetujuan pemilik ikut pindah
+            self.assertTrue(db.scalar("SELECT envelope_hash FROM scheduled_jobs WHERE id = 'inherit'").startswith(job_envelope.GATED))
+            self.assertFalse(job_envelope.status("stale")["approved"])  # persetujuan yang sedang mati tidak hidup lagi
+
+            def notes():
+                return sorted(json.loads(r["detail"])["job_id"] for r in db.rows("SELECT detail FROM audit_log WHERE tool = 'schedule_mode_migration'"))
+
+            self.assertEqual(notes(), ["clamped", "inherit", "override", "stale"])
+            db.reset(str(path))
+            self.assertEqual(notes(), ["clamped", "inherit", "override", "stale"])
+
+
 class Migration0079PriceSourceTests(unittest.TestCase):
     """25.4: uji migrasi 0079_usage_call_price_source.sql pada salinan DB versi 0078."""
 
