@@ -51,6 +51,115 @@ class NameMatching(unittest.TestCase):
                 self.skipTest("symlink butuh hak khusus di mesin ini")
             self.assertTrue(permissions.is_secret_path(str(link)))
 
+SECRET_TEXT = "TOKEN=isi-rahasia-123"
+
+
+class CardCase(unittest.TestCase):
+    def setUp(self):
+        db.reset(":memory:")
+        self.addCleanup(db.close)
+        self.addCleanup(permissions.clear_session_grants)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name).resolve()
+        audit.add_folder(str(self.work), "readwrite")
+        app_settings.set_outside_access(True)
+        self.env = self.work / ".env"
+        self.env.write_text(SECRET_TEXT, encoding="utf-8")
+        self.cid = db.insert("conversations", {})["id"]
+        self.enter()
+
+    def enter(self, **fields):
+        fields.setdefault("conversation_id", self.cid)
+        token = run_context.set_current(run_context.RunContext(task_id="t1", **fields))
+        self.addCleanup(run_context._current.reset, token)
+
+    def ask(self, name, args):
+        return tl.dispatch_local_tool_call(name, args)[0]
+
+    def card(self, name, args):
+        response = self.ask(name, args)
+        self.assertIn("__approval__", response, response)
+        self.assertNotIn("isi-rahasia", str(response))
+        self.assertEqual(response["__approval__"]["tool"], "secret_file_access")
+        return response["__approval__"]
+
+
+class ReadCardTests(CardCase):
+    def test_every_mode_asks_once_and_approval_returns_the_content(self):
+        for mode in ("manual", "auto", "plan", "full_access"):
+            with self.subTest(mode=mode):
+                work_mode.set_mode(self.cid, mode)
+                card = self.card("read_file", {"path": str(self.env)})
+                self.assertIn(".env", card["summary"])
+                self.assertEqual([o["id"] for o in card["question"]["questions"][0]["options"]], ["approve", "deny"])
+                self.assertEqual(tl.run_approval(card, True, remember_for_session=True)["content"], SECRET_TEXT)
+                self.card("read_file", {"path": str(self.env)})  # tidak ada "selalu izinkan"
+
+    def test_declined_and_expired_cards_return_nothing(self):
+        card = self.card("read_file", {"path": str(self.env)})
+        self.assertEqual(tl.run_approval(card, False)["error"], "denied_by_user")
+        self.assertEqual(tl.run_approval({**card, "asked_at": 0}, True)["error"], "approval_expired")
+
+    def test_windows_spellings_of_the_same_file(self):
+        for name in (".ENV", ".env.", ".env ", ".env::$DATA"):
+            with self.subTest(name=name):
+                self.card("read_file", {"path": f"{self.work}{os.sep}{name}"})
+
+    def test_view_image(self):
+        image = self.work / "secret.png"
+        image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 16)
+        card = self.card("view_image", {"path": str(image)})
+        self.assertIn("__images__", tl.run_approval(card, True))
+
+    def test_plain_names_need_no_card(self):
+        for name in ("environment.ts", "keyboard.md", "secretary.txt"):
+            (self.work / name).write_text("biasa", encoding="utf-8")
+            with self.subTest(name=name):
+                self.assertEqual(self.ask("read_file", {"path": str(self.work / name)})["content"], "biasa")
+
+    def test_hook_ask_does_not_add_a_second_card(self):
+        self.assertTrue(helpers.tool_has_own_approval("read_file", {"path": str(self.env)}))
+        self.assertFalse(helpers.tool_has_own_approval("read_file", {"path": str(self.work / "notes.txt")}))
+
+
+class NoOwnerTests(CardCase):
+    def refused(self):
+        response = self.ask("read_file", {"path": str(self.env)})
+        self.assertEqual(response.get("error"), "secret_file_needs_owner", response)
+        self.assertNotIn("isi-rahasia", str(response))
+
+    def test_channels_and_runs_without_the_owner(self):
+        for fields in ({"channel": "scheduler"}, {"channel": "webhook"}, {"channel": "email"}, {"subagent": True}, {"envelope": object()}):
+            with self.subTest(**{k: str(v) for k, v in fields.items()}):
+                self.enter(**fields)
+                self.refused()
+
+    def test_conversation_opened_by_someone_else(self):
+        db.execute("UPDATE conversations SET origin_channel = 'email' WHERE id = ?", (self.cid,))
+        self.refused()
+
+    def test_view_only_device(self):
+        with mock.patch.object(remote, "sent_by_view_only", return_value=True):
+            self.refused()
+
+    def test_hard_stop(self):
+        stop = threading.Event()
+        self.enter(hard_stop=stop)
+        card = self.card("read_file", {"path": str(self.env)})
+        stop.set()
+        self.refused()
+        self.assertEqual(tl.run_approval(card, True)["error"], "secret_file_needs_owner")
+
+    def test_bot_policy_wins(self):
+        import bot_policy
+
+        policy = mock.Mock(bot_id="b1", team_id=None, work_mode="manual")
+        policy.resolve_path.side_effect = lambda path, access: Path(path)
+        with mock.patch.object(bot_policy, "active_policy", return_value=policy), mock.patch.object(
+            bot_policy, "check_tool_dispatch", side_effect=lambda name, args, p: {"error": "bot_policy_denied"} if name == "read_file" else None
+        ):
+            self.assertEqual(self.ask("read_file", {"path": str(self.env)})["error"], "bot_policy_denied")
 
 
 if __name__ == "__main__":

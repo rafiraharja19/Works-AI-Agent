@@ -10,6 +10,7 @@ Semua hasil yang membawa isi luar diberi tanda data tidak tepercaya (``untrusted
 
 from __future__ import annotations
 
+import contextvars
 import difflib
 import fnmatch
 import hashlib
@@ -303,7 +304,7 @@ CLEANUP_TEMP_FILES = FunctionDeclaration(
 )
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, CLEANUP_TEMP_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
 LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC}
+TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC, "secret_file_access": TIER_WRITE}
 
 
 def local_tools_available() -> bool:
@@ -346,6 +347,11 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
     if busy is not None:
         return busy, None
     try:
+        secrets = secret_targets(name, args)
+        if any(audit.normalize(path) not in _secret_once.get() for path in secrets):
+            for path in secrets:  # folder, jalur terlindung, dan lingkup Bot menang sebelum ada kartu
+                resolve_path(path, "read")
+            return _secret_card(name, args, secrets), None
         if name == "list_dir":
             return _list_dir(args), None
         if name == "read_file":
@@ -380,6 +386,85 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
         audit_event(name, "blocked", str(exc), {"path": str(args.get("path") or args.get("cwd") or "")[:200]})
         return _error("permission_denied", str(exc)), None
     return _error("unknown_tool", f"Unknown local tool: {name}"), None
+
+
+# --- berkas rahasia: kartu sekali jalan di SEMUA mode, termasuk Full access ----------------------------------------------
+
+SECRET_CARD = "secret_file_access"
+SECRET_ACTIONS = {"read_file": "Read", "view_image": "View"}
+_secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
+
+
+def secret_targets(name: str, args: dict[str, Any]) -> list[str]:
+    """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama."""
+    if name not in SECRET_ACTIONS:
+        return []
+    return [path for path in _paths_of(name, args) if path and permissions_module.is_secret_path(path)]
+
+
+def _secret_refusal(tool: str, args: dict[str, Any]) -> Optional[dict]:
+    """Larangan yang menang atas kartu. Tanpa pemilik yang bisa menjawab = ditolak, bukan berkartu."""
+    import bot_policy
+    import plan_mode
+    import work_mode
+
+    context = run_context.current()
+    if (
+        (context.hard_stop is not None and context.hard_stop.is_set())
+        or context.subagent
+        or context.envelope is not None
+        or context.channel == "scheduler"
+        or work_mode._from_others(context)  # webhook, email, percakapan yang dibuka orang lain
+        or work_mode._view_only(context)
+    ):
+        audit_event(tool, "blocked", "secret file, no owner to ask", {"channel": context.channel})
+        return _error("secret_file_needs_owner", "This touches a file that may hold secrets, and only the owner can allow that with a card. No card is possible here, so it was not done.")
+    policy = bot_policy.active_policy()
+    if policy is not None:
+        denied = bot_policy.check_tool_dispatch(tool, args, policy)
+        if denied is not None:
+            audit_event(tool, "blocked", "bot_policy", {"bot_id": policy.bot_id})
+            return denied
+    denied = plan_mode.blocked(tool, args)
+    if denied is not None:
+        audit_event(tool, "blocked", "plan_mode")
+        return denied
+    decision = decide(TIERS[tool], context.channel)
+    if decision.action == ACTION_DENY:
+        audit_event(tool, "blocked", decision.reason, {"channel": context.channel})
+        return _error("denied_by_policy", decision.reason)
+    restricted = approval_policy.restrictions(tool, args)
+    if restricted is not None:
+        audit_event(tool, "blocked", restricted.reason)
+        return _error("blocked_by_policy" if restricted.kind == "block" else "denied_by_rule", f"Refused by a security rule ({restricted.reason}).")
+    return None
+
+
+def _secret_card(tool: str, args: dict[str, Any], paths: list[str]) -> dict:
+    """Satu kartu untuk satu tindakan: menyebut nama berkas, tidak pernah isinya."""
+    refused = _secret_refusal(tool, args)
+    if refused is not None:
+        return refused
+    names = ", ".join(dict.fromkeys(os.path.basename(path) for path in paths))
+    summary = f"{SECRET_ACTIONS[tool]} a file that may hold secrets: {names}"
+    preview = "It may hold passwords, API keys or private keys. Allow only if you want Works to do this once.\n\n" + "\n".join(paths)
+    audit_event(SECRET_CARD, "asked", summary, {"tool": tool})
+    return {"__approval__": build_approval(SECRET_CARD, {"tool": tool, "args": args, "paths": paths}, summary, preview)}
+
+
+def _run_secret(args: dict[str, Any]) -> dict[str, Any]:
+    """Jalankan tindakan yang baru disetujui lewat kartu rahasia; izinnya hanya untuk jalur itu dan panggilan itu."""
+    name, inner = args.get("tool"), args.get("args")
+    if name not in SECRET_ACTIONS or not isinstance(inner, dict):
+        return _error("invalid_approval", "The approval is not valid.")
+    refused = _secret_refusal(name, inner)
+    if refused is not None:
+        return refused
+    token = _secret_once.set(_secret_once.get() | {audit.normalize(str(path)) for path in args.get("paths") or []})
+    try:
+        return dispatch_local_tool_call(name, inner)[0]
+    finally:
+        _secret_once.reset(token)
 
 
 # --- akses di luar folder yang diizinkan (Fase 16b) ------------------------------------------------------------------
@@ -1012,7 +1097,7 @@ def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]
         return None
     if not isinstance(args, dict):
         args = {}
-    if tool in ("outside_access", "tool_gate"):
+    if tool in ("outside_access", "tool_gate", SECRET_CARD):
         inner_tool, inner_args = args.get("tool"), args.get("args")
         if isinstance(inner_tool, str):
             return side_chat_busy_folder_guard(inner_tool, inner_args if isinstance(inner_args, dict) else {})
@@ -1041,6 +1126,8 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
     import bot_policy
     import plan_mode
 
+    if tool == SECRET_CARD:  # pembungkus: kebijakan Bot, Plan, dan aturan diperiksa atas tool di dalamnya
+        return _run_secret(args)
     policy = bot_policy.active_policy()
     if policy is not None:
         policy_denied = bot_policy.check_tool_dispatch(tool, args, policy)
