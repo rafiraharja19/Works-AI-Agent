@@ -227,7 +227,7 @@ function WorksView({ data, refresh, onNavigate }: { data: WorksData; refresh: ()
     const count = unused.length === 1 ? "1 unused process" : `${unused.length} unused processes`;
     if (!(await confirmAction(`${names}. Work they have not saved is lost.`, { title: `Stop ${count}?`, confirmLabel: "Stop all", destructive: true }))) return;
     try {
-      const result = await stopUnusedResources();
+      const result = await stopUnusedResources(unused.map((row) => row.id));
       if (result.failed) notify.error(`Could not stop ${result.failed} of ${result.stopped + result.failed} processes`);
     } catch (cause) {
       notify.error(cause instanceof ApiError ? cause.message : "Could not stop the unused processes", { cause });
@@ -454,7 +454,7 @@ export function ResourcePanel({ onClose, onNavigate }: { onClose: () => void; on
     <div className="flex min-h-0 flex-col">
       <div className="flex items-center gap-2 px-3 py-2">
         <h2 className="min-w-0 flex-1 truncate text-body font-semibold">
-          Resources{data?.view === "pc" && data.cpu !== null ? <span className="ml-2 text-caption font-normal text-muted-foreground">CPU {Math.round(data.cpu)}%</span> : null}
+          Resources<span className="ml-1.5 text-caption font-normal text-muted-foreground">{view === "pc" ? "This PC" : "Works"}</span>{data?.view === "pc" && data.cpu !== null ? <span className="ml-1.5 text-caption font-normal text-muted-foreground">CPU {Math.round(data.cpu)}%</span> : null}
         </h2>
         <ViewSwitch pc={view === "pc"} onChange={changeView} />
         <IconButton label="Refresh" title="Refresh" size={28} onClick={() => void query.refetch()}>

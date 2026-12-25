@@ -26,7 +26,7 @@ export type PcData = { view: "pc"; desktop: boolean; total: number; used: number
 
 export const readResources = (view: ResourceView) => apiJson<WorksData | PcData>(`/api/resources?view=${view}`);
 export const stopResource = (id: string, confirm: boolean) => apiJson<{ stopped: boolean }>("/api/resources/stop", { method: "POST", json: { id, confirm } });
-export const stopUnusedResources = () => apiJson<{ stopped: number; failed: number }>("/api/resources/stop-unused", { method: "POST", json: { confirm: true } });
+export const stopUnusedResources = (ids: string[]) => apiJson<{ stopped: number; failed: number }>("/api/resources/stop-unused", { method: "POST", json: { confirm: true, ids } });
 
 const VIEW_KEY = "works.resources.view";
 export function loadResourceView(): ResourceView {

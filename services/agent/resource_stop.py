@@ -88,8 +88,10 @@ async def stop(resource_id: str, confirm: bool, whatsapp: Any = None) -> None:
     await _end(*found)
 
 
-async def stop_unused(whatsapp: Any = None) -> dict[str, int]:
-    ids = [row["id"] for _, row, _ in await asyncio.to_thread(resource_usage.current, whatsapp) if row["unused"]]
+async def stop_unused(listed: list[str], whatsapp: Any = None) -> dict[str, int]:
+    """Hanya irisan ``listed`` (yang disebut dialog) dengan "Not in use" saat ini."""
+    wanted = set(listed)
+    ids = [row["id"] for _, row, _ in await asyncio.to_thread(resource_usage.current, whatsapp) if row["unused"] and row["id"] in wanted]
     stopped = failed = 0
     for resource_id in ids:
         try:
