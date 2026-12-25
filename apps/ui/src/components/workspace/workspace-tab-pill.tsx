@@ -8,6 +8,7 @@ import {
 import { Pin, X } from "lucide-react";
 import { AgentStatusChip } from "@/components/agent-status-chip";
 import { UnstyledButton } from "@/components/ui/unstyled";
+import { useIsDirty } from "@/lib/docx-edit";
 import { useTabGone } from "@/lib/file-preview";
 import type { WorkspaceTab } from "@/lib/workspace";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps
     const closable = !tab.isPinned && !tab.isPinnedHome && Boolean(onClose);
     const resolvedProviderId = useWorkspaceTabProviderId(tab, active);
     const gone = useTabGone(`${tab.id}\n${tab.filePath}`);
+    const unsaved = useIsDirty(tab.id);
 
     return (
       <div
@@ -146,6 +148,8 @@ export const WorkspaceTabPill = forwardRef<HTMLDivElement, WorkspaceTabPillProps
           <WorkspaceTabColorDot color={tab.color} />
           <span className={cn("truncate", tab.isPreview && "italic", gone && "line-through")}>{displayTitle}</span>
           {gone ? <span className="sr-only">(deleted)</span> : null}
+          {unsaved ? <span data-unsaved="" aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-foreground" /> : null}
+          {unsaved ? <span className="sr-only">(unsaved changes)</span> : null}
           <WorkspaceTabStatusDot status={tab.status} />
           {tab.kind === "terminal" && tab.shellId === "agent-cli" ? <AgentStatusChip tabId={tab.id} compact /> : null}
           {tab.isPinned ? (

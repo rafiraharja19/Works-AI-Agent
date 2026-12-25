@@ -40,11 +40,15 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 |---|---|---|
 | `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner atau lebih dari 1 MB ditolak |
 | `search_files` | `read` | otomatis; hanya di folder yang diizinkan; cari menurut nama dan/atau isi (lihat bagian di bawah); hasil ditandai data tidak tepercaya |
-| `write_file` | `write` | tidak langsung dieksekusi: dispatcher mengembalikan penanda `__approval__`; tidak menimpa tanpa `overwrite=true` |
+| `write_file` | `write` | tidak langsung dieksekusi: dispatcher mengembalikan penanda `__approval__`; tidak menimpa tanpa `overwrite=true`; menimpa berkas rahasia = kartu rahasia (lihat di bawah) |
 | `edit` | `write` | ganti teks di file yang sudah ada lewat kartu persetujuan dengan diff (lihat bagian di bawah) |
 | `apply_patch` | `write` | beberapa penggantian di banyak file, satu kartu, atomik |
 | `run_shell` | `exec` | idem; `cwd` harus folder `readwrite`; keluaran ditandai tidak tepercaya; Telegram ditolak kecuali `WORKS_TELEGRAM_EXEC=on` |
 | `process_manage` | `read` | kelola proses latar milik aplikasi (`list`/`status`/`output`/`wait`/`stop`); `run_shell background=true` yang memulainya tetap lewat kartu |
+
+### Berkas rahasia: kartu `secret_file_access`
+
+Membaca, mengubah, menimpa, memindah, menyebut di `run_shell`, atau mengunggah dan membuka lewat browser Works sebuah berkas bernama rahasia selalu meminta kartu sekali jalan, di semua mode termasuk Full access. Tanpa pemilik yang bisa menjawab (jadwal, webhook, email, subagen) = ditolak. Daftar nama, jalur, dan batas yang diketahui: [security-model.md §25](../../../docs/security-model.md).
 
 ### `read_file`: berhalaman (15.1-a)
 Argumen `offset` (baris pertama, mulai 1) dan `limit` (jumlah baris; bawaan 400, maks 2.000, nilai di luar rentang dijepit, bukan angka -> bawaan). Bila `offset` atau
@@ -200,7 +204,7 @@ Agent dapat mengirim kabar kemajuan, berkas, atau suara ke tempat percakapan itu
 
 ## Mode Full access (31d.1, `work_mode.py`, `tools_local._run_full_access`)
 
-Verdict `full_access` dari `approval_policy.evaluate` (sesudah blocklist, aturan deny, dan jalur) ditangani sebelum semua penurunan ke kartu: aksi dijalankan atau ditolak (`denied_in_full_access`, `audit_unavailable`). Satu-satunya kartu di jalur ini: `browser_manage` `allow_site`, `enable`, `set_mode` (menambah kemampuan menetap). Ditolak: jalur di luar folder, hook yang meminta konfirmasi, dan, di giliran yang sudah membaca isi luar, kirim pesan, shell, kode, `coding_agent`, `vault_fill`, `browser_manage`, serta `mcp_call` bukan baca-saja. Isi luar ditandai dua tingkat: tanda kuat (web, browser, penyaring kanal, webhook) berlaku seperti di bawah; tanda lemah `ext:` (hasil tool luar, lampiran, unduhan, subagen) hanya dibaca gerbang Full access lewat `run_context.turn_taint()`. Keputusan dan celah yang diketahui: [ADR 31d](../../../docs/design/adr-31d-full-access.md).
+Verdict `full_access` dari `approval_policy.evaluate` (sesudah blocklist, aturan deny, dan jalur) ditangani sebelum semua penurunan ke kartu: aksi dijalankan atau ditolak (`denied_in_full_access`, `audit_unavailable`). Satu-satunya kartu di jalur ini: `browser_manage` `allow_site`, `enable`, `set_mode` (menambah kemampuan menetap). Kartu `secret_file_access` (berkas rahasia) diputuskan sebelum jalur ini, jadi tetap muncul. Ditolak: jalur di luar folder, hook yang meminta konfirmasi, dan, di giliran yang sudah membaca isi luar, kirim pesan, shell, kode, `coding_agent`, `vault_fill`, `browser_manage`, serta `mcp_call` bukan baca-saja. Isi luar ditandai dua tingkat: tanda kuat (web, browser, penyaring kanal, webhook) berlaku seperti di bawah; tanda lemah `ext:` (hasil tool luar, lampiran, unduhan, subagen) hanya dibaca gerbang Full access lewat `run_context.turn_taint()`. Keputusan dan celah yang diketahui: [ADR 31d](../../../docs/design/adr-31d-full-access.md).
 
 ## Data tidak tepercaya (`untrusted.py`, `channel_screening.py`)
 Hasil `read_file`, `list_dir`, `search_files`, `run_shell`, dan `web_search` diberi `untrusted_notice` + `source`. Penegakan ada di kode (tool berefek samping selalu

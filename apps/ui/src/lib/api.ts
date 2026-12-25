@@ -160,6 +160,10 @@ export type DesktopBridge = {
   setTheme(choice: "system" | "light" | "dark" | "tasku-light"): Promise<"system" | "light" | "dark" | "tasku-light">;
   /** Strip tombol jendela ikut redup selama ada lapisan redup (lihat `useDimLayer`). */
   setTitleBarDim(dim: boolean): Promise<void>;
+  /** Zoom UI (36.0d): level -3..5 (faktor 1,2 per level). */
+  getZoom?(): Promise<number>;
+  setZoom?(level: number): Promise<number>;
+  onZoomChanged?(listener: (level: number) => void): () => void;
   /** Daftar nama keluarga font OS dari proses utama (Fase 28.3); tanpa argumen, hanya nama keluarga aman. */
   listSystemFonts?(): Promise<string[]>;
   quit(): Promise<void>;
@@ -308,6 +312,8 @@ export type DesktopBridge = {
 declare global {
   interface Window {
     works?: { apiBase?: string; token?: string; desktop?: DesktopBridge };
+    /** Jumlah berkas dengan suntingan belum disimpan; dibaca proses utama sebelum Quit. */
+    __worksUnsaved?: () => number;
   }
 }
 

@@ -119,9 +119,10 @@ export function WorkspaceProvider({
   const closeOtherTabsAction = useCallback((groupId: string, keepTabId: string) => {
     const idsIn = () => new Set(Object.values(getWorkspaceLayout().groups).flatMap((g) => g.tabs.flatMap((t) => (t.kind === "side-chat" && t.sideChatId ? [t.sideChatId] : []))));
     const before = idsIn();
-    closeOtherWorkspaceTabs(groupId, keepTabId);
-    const after = idsIn();
-    for (const id of before) if (!after.has(id)) void deleteSideChat(id).catch(() => notify.error("Could not delete the side chat."));
+    closeOtherWorkspaceTabs(groupId, keepTabId, () => {
+      const after = idsIn();
+      for (const id of before) if (!after.has(id)) void deleteSideChat(id).catch(() => notify.error("Could not delete the side chat."));
+    });
   }, []);
 
   const popOutSideChatTab = useCallback(async (groupId: string, tabId: string) => {

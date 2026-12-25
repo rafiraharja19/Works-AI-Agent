@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
-import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
+import { quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
-import { DIM_ALPHA, LOGO_W_PATH, SPLASH_FADE_MS, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
+import { DIM_ALPHA, LOGO_W_PATH, SPLASH_FADE_MS, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome, ZOOM_MAX, ZOOM_MIN, normalizeZoomLevel, zoomFactor } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
 import { DEFAULT_WINDOW, MIN_WINDOW, normalizeWindowState, resolveWindowBounds, windowChanged } from "../src/window-state.mjs";
 import { APP_COMMANDS, MENU_COMMANDS, appMenuTemplate, toAccelerator } from "../src/app-menu.mjs";
@@ -146,7 +146,7 @@ test("state: id notifikasi terakhir dan petunjuk tray tersimpan terpisah dari pe
   const path = join(dir, "desktop-state.json");
   assert.deepEqual(loadState(path), DEFAULT_STATE);
   saveState(path, { lastNotifiedId: 9, trayHintShown: true, intruder: 1 });
-  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system", window: null });
+  assert.deepEqual(loadState(path), { lastNotifiedId: 9, trayHintShown: true, theme: "system", window: null, uiZoom: 0 });
   assert.deepEqual(loadState(join(dir, "none.json")), DEFAULT_STATE);
 });
 
@@ -180,6 +180,10 @@ test("siklus hidup: dialog Quit menghitung tugas berjalan; restart dibatasi 3 ka
   assert.match(quitDialogOptions(2).message, /^2 tasks are running/);
   assert.deepEqual(one.buttons, ["Stop tasks and quit", "Cancel"]);
   assert.equal(one.cancelId, 1);
+  const unsaved = unsavedDialogOptions(1);
+  assert.match(unsaved.message, /^1 file has unsaved changes/);
+  assert.match(unsavedDialogOptions(2).message, /^2 files have unsaved changes/);
+  assert.deepEqual([unsaved.defaultId, unsaved.cancelId, unsaved.buttons[1]], [1, 1, "Cancel"]);
   let history = [];
   for (const now of [0, 1000, 2000]) {
     const decision = restartDecision(history, now);
@@ -1165,4 +1169,24 @@ test("cookies IPC (34.14): preload dan main.mjs sinkron, tanpa path/nilai dari r
   assert.match(main, /for \(const name of \["pick", "commit", "cancel", "status", "remove", "profiles", "pickProfile"\]\) ipcMain\.handle\(`cookies:\$\{name\}`/);
   assert.match(main, /getSession: \(\) => session\.fromPartition\(BROWSER_PARTITION\)/);
   assert.doesNotMatch(main, /cookies:pick.*filePath/);
+});
+
+test("UI zoom: batas, langkah setengah, nilai rusak di penyimpanan, tinggi tombol jendela", () => {
+  assert.deepEqual([-3, -0.5, 0, 0.5, 5].map((level) => Math.round(zoomFactor(level) * 100)), [58, 91, 100, 110, 249]);
+  assert.deepEqual([-99, 99, 0.6, -0.4].map(normalizeZoomLevel), [ZOOM_MIN, ZOOM_MAX, 0.5, -0.5]);
+  for (const broken of [NaN, Infinity, "2", null, undefined, {}]) assert.equal(normalizeZoomLevel(broken), 0);
+  const path = join(mkdtempSync(join(tmpdir(), "works-zoom-")), "desktop-state.json");
+  writeFileSync(path, JSON.stringify({ uiZoom: "besar" }));
+  assert.equal(loadState(path).uiZoom, 0);
+  saveState(path, { ...loadState(path), uiZoom: 2.5 });
+  assert.equal(loadState(path).uiZoom, 2.5);
+  assert.deepEqual([-3, 0, 5].map((level) => titleBarOverlay("light", false, level).height), [28, 48, 119]);
+});
+
+test("menu aplikasi: Ctrl+=/-/0 menjalankan UI zoom, bukan role zoom bawaan", () => {
+  const calls = [];
+  const items = flattenMenu(appMenuTemplate({ platform: "win32", isDev: false, onCommand: () => {}, onZoom: (direction) => calls.push(direction) }));
+  assert.equal(items.some((item) => ["zoomIn", "zoomOut", "resetZoom"].includes(item.role)), false);
+  for (const item of items.filter((item) => /Zoom|Actual/i.test(item.label ?? ""))) item.click();
+  assert.deepEqual([...new Set(calls)].sort(), [-1, 0, 1]);
 });

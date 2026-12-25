@@ -190,6 +190,8 @@ def _rpc_reply(request: dict[str, Any], nonce: str, calls: int) -> dict[str, Any
     except Exception as exc:  # noqa: BLE001
         return _error("tool_failed", type(exc).__name__)
     if isinstance(result, dict) and "__approval__" in result:  # jalur di luar folder izin (16b): kode tidak bisa meminta kartu, hanya folder izin yang bisa dibaca
+        if result["__approval__"].get("tool") == tools_local.SECRET_CARD:
+            return _error("secret_file", "This file may hold secrets and needs the owner's approval, which code cannot ask for. Call read_file directly instead.")
         return _error("outside_allowed_folders", "Code can only read files inside your allowed folders.")
     text = json.dumps(result, ensure_ascii=False, default=str)
     if len(text) > MAX_RPC_RESULT_CHARS:

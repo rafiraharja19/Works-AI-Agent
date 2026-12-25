@@ -20,7 +20,15 @@ import {
   type BotTeamSummary,
 } from "@/lib/bot-teams-api";
 import { apiJson } from "@/lib/api";
-import { draftRuntimeKey, loadConversation, refreshConversationList, setChatPrefill } from "@/lib/chat-store";
+import {
+  draftRuntimeKey,
+  ensureConversationRuntimeLoaded,
+  getConversationRuntime,
+  loadConversation,
+  promoteDraftRuntime,
+  refreshConversationList,
+  setChatPrefill,
+} from "@/lib/chat-store";
 import { setConversationModel } from "@/lib/model-command";
 import { notify } from "@/lib/notify";
 import { useWorksChat } from "@/lib/use-works-chat";
@@ -257,27 +265,38 @@ export function BotFirstScreen({
   // Wawancara chat pertama (35.6e): server membuat sapaan sekali per Bot; tab ini lalu berganti ke percakapan itu.
   const kickoffBotId = resolvedBot && !isBoss ? resolvedBot.id : null;
   const kickoffAsked = useRef<string | null>(null);
+  const kickoff = useRef<Promise<string | null> | null>(null);
+  const sending = useRef(0); // > 0: pengguna sudah menekan kirim, jalur kirim yang memindahkan tab
+  const setupId = useRef<string | null>(null);
   useEffect(() => {
     if (!tabId || !kickoffBotId || kickoffAsked.current === kickoffBotId) return;
     kickoffAsked.current = kickoffBotId;
-    void apiJson<{ conversation_id: string | null }>(`/api/bots/${encodeURIComponent(kickoffBotId)}/kickoff/start`, { method: "POST" })
-      .then(({ conversation_id }) => {
-        if (!conversation_id) return;
-        openConversationTab(conversation_id, `${displayName} setup`);
-        void loadConversation(conversation_id);
-        void refreshConversationList();
-      })
-      .catch(() => undefined); // tanpa wawancara, layar pertama tetap bisa dipakai
-  }, [tabId, kickoffBotId, displayName, openConversationTab]);
+    kickoff.current = apiJson<{ conversation_id: string | null }>(`/api/bots/${encodeURIComponent(kickoffBotId)}/kickoff/start`, { method: "POST" })
+      .then(({ conversation_id }) => (setupId.current = conversation_id))
+      .catch(() => null); // tanpa wawancara, layar pertama tetap bisa dipakai
+    void kickoff.current.then((conversationId) => {
+      if (!conversationId || sending.current > 0) return;
+      // Teks yang belum dikirim ikut pindah. Draf incognito tidak boleh masuk percakapan tersimpan: tab dibiarkan.
+      if (effectiveRuntimeKey) {
+        if (getConversationRuntime(effectiveRuntimeKey).incognito) return;
+        promoteDraftRuntime(effectiveRuntimeKey, conversationId);
+      }
+      openConversationTab(conversationId, `${displayName} setup`);
+      void loadConversation(conversationId);
+      void refreshConversationList();
+    });
+  }, [tabId, kickoffBotId, displayName, effectiveRuntimeKey, openConversationTab]);
 
   const ensureConversation = useCallback(
     async (model: string | null) => {
       try {
         if (!resolvedBotId) throw new Error("This bot is not loaded yet.");
-        const { conversation_id } = await apiJson<{ conversation_id: string }>(
-          `/api/bots/${encodeURIComponent(resolvedBotId)}/conversation`,
-          { method: "POST" },
-        );
+        // Kirim sebelum kickoff selesai: tunggu, supaya pesan masuk percakapan setup, bukan percakapan kedua.
+        const setup = await kickoff.current;
+        const conversation_id =
+          setup ??
+          (await apiJson<{ conversation_id: string }>(`/api/bots/${encodeURIComponent(resolvedBotId)}/conversation`, { method: "POST" })).conversation_id;
+        if (setup) await ensureConversationRuntimeLoaded(setup);
         if (model) await setConversationModel(conversation_id, model);
         return conversation_id;
       } catch (error) {
@@ -290,7 +309,7 @@ export function BotFirstScreen({
   );
   const onConversationCreated = useCallback(
     (conversationId: string) => {
-      openConversationTab(conversationId, displayName);
+      openConversationTab(conversationId, conversationId === setupId.current ? `${displayName} setup` : displayName);
       void refreshConversationList();
     },
     [displayName, openConversationTab],
@@ -333,9 +352,12 @@ export function BotFirstScreen({
         pending={pending}
         attachments={attachments}
         prefill={prefill}
-        onSend={(text) => {
+        onSend={async (text) => {
           lastSent.current = text;
-          return send(text);
+          sending.current += 1;
+          const sent = await send(text);
+          if (!sent) sending.current -= 1;
+          return sent;
         }}
         placeholder={isBoss ? `Message ${displayName}` : `Message ${displayName}…`}
       />

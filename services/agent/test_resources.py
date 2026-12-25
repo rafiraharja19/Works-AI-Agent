@@ -1,14 +1,18 @@
 """36.10a: pembaca proses (``process_table``), penempelan ke Works (``resource_usage``), dan ``GET /api/resources``.
 
-Tabel proses di sini palsu; satu tes membaca tabel nyata (hanya Windows). Tidak ada proses yang dihentikan atau dijalankan."""
+36.10b: Stop dan "Not in use". Tabel proses di sini palsu; di Windows, satu tes membaca tabel nyata dan satu tes menghentikan proses
+yang dibuatnya sendiri. Tidak ada proses lain yang disentuh."""
 
+import json
 import logging
 import os
 import struct
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -16,12 +20,18 @@ from fastapi.testclient import TestClient
 _ENV = {"GEMINI_API_KEY": "offline-dummy-key", "WORKS_DISABLE_LOCAL_ACCESS": "1", "WORKS_API_TOKEN": ""}
 
 with mock.patch.dict(os.environ, _ENV), mock.patch("dotenv.load_dotenv", return_value=False), mock.patch("google.genai.Client", return_value=mock.Mock()):
+    import browser_control
     import browser_tab
     import main
+    import process_manager
     import process_table
     import remote_access
     import resource_usage
-    from store import bot_teams, chat_data, db
+    import run_context
+    import run_manager
+    import tools_coding_agent
+    from cli_engine.session_manager import sessions
+    from store import agent_runs, audit, bot_teams, chat_data, db
 
 MB = 1024 * 1024
 GB = 1024 * MB
@@ -147,7 +157,9 @@ class CpuTests(unittest.TestCase):
         self.assertTrue(0 < busy < total)
 
 
-class EndpointTests(unittest.TestCase):
+class _Panel(unittest.TestCase):
+    """Tabel proses, desktop, dan database sementara bersama untuk tes endpoint."""
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -198,6 +210,9 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
+
+
+class EndpointTests(_Panel):
     def test_works_view_groups_rows_with_team_and_chat_and_no_pids(self):
         body = self.rows()
         rows = {(row["group"], row["kind"]): row for row in body["rows"]}
@@ -260,6 +275,236 @@ class EndpointTests(unittest.TestCase):
     def test_unknown_view_is_refused_and_remote_devices_cannot_read(self):
         self.assertEqual(self.client.get("/api/resources", params={"view": "all"}).status_code, 422)
         self.assertFalse(remote_access.is_allowed("GET", "/api/resources"))
+
+
+class StopTests(_Panel):
+    """36.10b: Stop per baris dan Stop all. Semua PID di sini palsu; penghenti tiap jenis diganti tiruan."""
+
+    def setUp(self):
+        super().setUp()
+        self.created = {row.pid: row.created for row in self.table}
+        self.stops = []  # panggilan "process.stop" ke desktop
+        self.stop_answer = {"stopped": True}
+
+        def rpc(method, params=None, timeout=0):
+            if method == "process.stop":
+                self.stops.append(params)
+                return self.stop_answer
+            return self.desktop
+
+        self.rpc.side_effect = rpc
+        self.cancel = mock.AsyncMock()
+        self.entry = SimpleNamespace(busy=False, session=None)
+        for patcher in (
+            mock.patch.object(process_manager, "_started_at", side_effect=lambda pid: self.created.get(pid)),
+            mock.patch.dict(sessions._entries, {self.chat: self.entry}),
+            mock.patch.object(sessions, "cancel", self.cancel),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def row(self, kind):
+        return next(row for row in self.rows()["rows"] if row["kind"] == kind)
+
+    def stop(self, resource_id, **body):
+        return self.client.post("/api/resources/stop", json={"id": resource_id, **body})
+
+    def refused(self, response, status, code):
+        self.assertEqual((response.status_code, response.json()["detail"]["code"]), (status, code), response.text)
+
+    def test_only_what_works_started_is_stoppable(self):
+        rows = {row["kind"]: row for row in self.rows()["rows"]}
+        self.assertEqual({kind for kind, row in rows.items() if row["stoppable"]}, {"tab", "terminal", "session"})
+        for kind in ("window", "service", "model"):
+            self.refused(self.stop(rows[kind]["id"], confirm=True), 403, "resource_not_stoppable")
+        self.assertEqual(self.stops, [])
+        self.cancel.assert_not_awaited()
+
+    def test_working_rows_need_confirmation(self):
+        terminal = self.row("terminal")  # punya anak: masih bekerja
+        self.assertTrue(terminal["confirm"])
+        self.refused(self.stop(terminal["id"]), 409, "confirmation_required")
+        self.assertEqual(self.stops, [])
+        self.assertEqual(self.stop(terminal["id"], confirm=True).status_code, 200)
+        self.assertEqual(self.stops, [{"kind": "terminal", "id": "pty-1"}])
+
+    def test_idle_rows_stop_at_once_and_busy_tabs_do_not(self):
+        self.table = [row for row in self.table if row.pid != 5_000_004]
+        terminal, tab = self.row("terminal"), self.row("tab")
+        self.assertEqual((terminal["confirm"], tab["confirm"]), (False, False))
+        self.assertEqual(self.stop(terminal["id"]).status_code, 200)
+        self.assertEqual(self.stop(tab["id"]).status_code, 200)
+        self.assertEqual(self.stops, [{"kind": "terminal", "id": "pty-1"}, {"kind": "tab", "id": "tab-1"}])
+        self.desktop["tabs"][0]["busy"] = True
+        self.desktop["terminals"][0]["busy"] = True
+        for kind in ("tab", "terminal"):
+            self.refused(self.stop(self.row(kind)["id"]), 409, "confirmation_required")
+
+    def test_made_up_ids_pids_and_other_programs_are_refused(self):
+        other = next(row for row in self.rows("pc")["rows"] if row["name"] == "secretapp")
+        for resource_id in ("0123456789abcdef", other["id"], "5000008"):
+            response = self.stop(resource_id, confirm=True)
+            self.assertIn(response.status_code, (404, 422), response.text)
+        self.assertEqual(self.client.post("/api/resources/stop", json={"pid": 5_000_008}).status_code, 422)
+        self.assertEqual(self.stop(self.row("terminal")["id"], confirm=True, pid=5_000_008).status_code, 422)
+        self.assertEqual(self.stops, [])
+
+    def test_a_pid_reused_between_read_and_stop_is_left_alone(self):
+        terminal = self.row("terminal")
+        for started in (5000.0, None):
+            self.created[5_000_003] = started
+            self.refused(self.stop(terminal["id"], confirm=True), 404, "resource_not_found")
+        self.assertEqual(self.stops, [])
+
+    def test_a_row_that_ended_by_itself_is_not_found(self):
+        terminal = self.row("terminal")
+        full = self.table
+        self.table = [row for row in full if row.pid not in (5_000_003, 5_000_004)]
+        self.refused(self.stop(terminal["id"], confirm=True), 404, "resource_not_found")
+        self.table = full
+        self.stop_answer = {"stopped": False}  # selesai di antara baca dan Stop: desktop tidak menemukannya
+        self.refused(self.stop(terminal["id"], confirm=True), 404, "resource_not_found")
+
+    def test_chat_agent_is_cancelled_through_the_turn_path(self):
+        session = self.row("session")
+        self.assertFalse(session["confirm"])
+        self.assertEqual(self.stop(session["id"]).status_code, 200)
+        self.cancel.assert_awaited_once_with(self.chat)
+
+        self.entry.busy = True
+        run = SimpleNamespace(id="run-1", conversation_id=self.chat, is_side_chat=False, side_chat_id=None, finished=False, stop_requested=False)
+        side = SimpleNamespace(id="run-2", conversation_id=self.chat, is_side_chat=True, side_chat_id="s", finished=False, stop_requested=False)
+        with mock.patch.dict(run_manager.manager.runs, {"run-1": run, "run-2": side}), mock.patch.object(run_manager.manager, "stop") as stop:
+            self.assertTrue(self.row("session")["confirm"])
+            self.refused(self.stop(session["id"]), 409, "confirmation_required")
+            stop.assert_not_called()
+            self.assertEqual(self.stop(session["id"], confirm=True).status_code, 200)
+            stop.assert_called_once_with("run-1")
+        self.assertEqual(self.cancel.await_count, 2)
+
+    def test_agent_browser_stops_through_the_banner_stop_path(self):
+        self.table.append(proc(5_000_009, os.getpid(), "msedge.exe", created=990))
+        self.created[5_000_009] = 990
+        with mock.patch.object(browser_control, "_process", SimpleNamespace(pid=5_000_009, poll=lambda: None)), \
+             mock.patch.object(browser_control, "stop_control") as stop_control:
+            browser = self.row("browser")
+            self.refused(self.stop(browser["id"]), 409, "confirmation_required")
+            stop_control.assert_not_called()
+            self.assertEqual(self.stop(browser["id"], confirm=True).status_code, 200)
+            stop_control.assert_called_once_with()
+
+    def test_coding_agent_stops_through_its_run(self):
+        self.table.append(proc(5_000_009, os.getpid(), "claude.exe", created=990))
+        self.created[5_000_009] = 990
+        info = SimpleNamespace(id="bg_9", status="running", process=SimpleNamespace(pid=5_000_009), started_at=990.0, label="claude_code",
+                               conversation_id=self.chat, kind="agent")
+        with mock.patch.dict(process_manager._processes, {"bg_9": info}, clear=True), \
+             mock.patch.object(agent_runs, "active", return_value=[{"id": "run-9", "process_id": "bg_9"}]), \
+             mock.patch.object(tools_coding_agent, "stop_run", return_value={"status": "cancelled"}) as stop_run, \
+             mock.patch.object(process_manager, "stop") as stop:
+            self.assertEqual(self.stop(self.row("process")["id"], confirm=True).status_code, 200)
+            stop_run.assert_called_once_with("run-9")
+            stop.assert_not_called()
+
+    def test_stop_is_audited_without_command_arguments(self):
+        self.assertEqual(self.stop(self.row("terminal")["id"], confirm=True).status_code, 200)
+        entry = audit.recent(10, "resource_stop")[0]
+        self.assertEqual((entry["actor"], entry["decision"]), ("user", "executed"))
+        self.assertEqual(json.loads(entry["detail"]), {"kind": "terminal", "target": "pty-1"})
+        self.assertNotIn("powershell", f"{entry['summary']} {entry['detail']}")
+
+    def test_unreadable_list_or_desktop_stops_nothing(self):
+        terminal = self.row("terminal")
+        with mock.patch("resource_usage.process_table.read", side_effect=process_table.LayoutError("x")):
+            self.refused(self.stop(terminal["id"], confirm=True), 503, "process_list_unavailable")
+            self.refused(self.client.post("/api/resources/stop-unused", json={"confirm": True}), 503, "process_list_unavailable")
+        self.assertEqual(self.stops, [])
+
+        def lost(method, params=None, timeout=0):
+            if method == "process.stop":
+                raise browser_tab.TabError("The Works agent tab did not respond.")
+            return self.desktop
+
+        self.rpc.side_effect = lost
+        self.refused(self.stop(terminal["id"], confirm=True), 503, "desktop_unavailable")
+
+    def test_not_in_use_is_only_work_whose_chat_was_deleted(self):
+        self.desktop["terminals"][0]["busy"] = True  # PTY "Run code": hidup tanpa tab, bukan "Not in use" (§8.3)
+        self.assertEqual([row["kind"] for row in self.rows()["rows"] if row["unused"]], [])
+        chat_data.delete_conversation(self.chat)
+        self.assertEqual([row["kind"] for row in self.rows()["rows"] if row["unused"]], ["session"])
+
+        self.refused(self.client.post("/api/resources/stop-unused", json={}), 409, "confirmation_required")
+        self.cancel.assert_not_awaited()
+        response = self.client.post("/api/resources/stop-unused", json={"confirm": True})
+        self.assertEqual((response.status_code, response.json()), (200, {"stopped": 1, "failed": 0}))
+        self.cancel.assert_awaited_once_with(self.chat)
+        self.assertEqual(self.stops, [])
+
+    def test_stop_all_checks_each_row_again(self):
+        chat_data.delete_conversation(self.chat)
+        self.created[5_000_005] = 5000.0  # PID sesi sudah dipakai ulang
+        response = self.client.post("/api/resources/stop-unused", json={"confirm": True})
+        self.assertEqual(response.json(), {"stopped": 0, "failed": 0})
+        self.cancel.assert_not_awaited()
+
+    def test_remote_devices_cannot_stop(self):
+        for path in ("/api/resources/stop", "/api/resources/stop-unused"):
+            self.assertFalse(remote_access.is_allowed("POST", path), path)
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows only")
+class RealStopTests(unittest.TestCase):
+    """Proses nyata, dibuat tes ini sendiri: induk dan satu anak yang tidur."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = mock.patch.dict(os.environ, {**_ENV, "WORKS_DATA_DIR": tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+        db.reset(str(Path(tmp.name) / "works.db"))
+        self.addCleanup(db.close)
+        rpc = mock.patch.object(browser_tab, "rpc", side_effect=browser_tab.TabError("no desktop in tests"))
+        rpc.start()
+        self.addCleanup(rpc.stop)
+        self.addCleanup(process_manager.reset)
+        self.client = TestClient(main.app)
+        self.cwd = Path(tmp.name)
+
+    def start(self, conversation_id):
+        script = "import subprocess, sys, time; c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); print(c.pid, flush=True); time.sleep(60)"
+        token = run_context.set_current(run_context.RunContext(conversation_id=conversation_id))
+        try:
+            info = process_manager.start("sleeper", self.cwd, argv=[sys.executable, "-c", script])
+        finally:
+            run_context._current.reset(token)
+        deadline = time.monotonic() + 20
+        while not (printed := process_manager.output(info)["output"].strip()):
+            self.assertLess(time.monotonic(), deadline, "the test child did not start")
+            time.sleep(0.05)
+        return info, int(printed.split()[0])
+
+    def alive(self, pid):
+        return any(row.pid == pid for row in process_table.read())
+
+    def test_stop_ends_the_process_and_its_child_only_when_confirmed_or_unused(self):
+        chat = chat_data.create_conversation()["id"]
+        info, child = self.start(chat)
+        other, other_child = self.start(None)  # tanpa chat: bukan "Not in use"
+        rows = [row for row in self.client.get("/api/resources").json()["rows"] if row["kind"] == "process"]
+        self.assertEqual([(row["processes"] >= 2, row["confirm"], row["unused"]) for row in rows], [(True, True, False)] * 2)
+        self.assertEqual(self.client.post("/api/resources/stop-unused", json={"confirm": True}).json(), {"stopped": 0, "failed": 0})
+        self.assertTrue(self.alive(child))
+
+        chat_data.delete_conversation(chat)
+        self.assertEqual(self.client.post("/api/resources/stop-unused", json={"confirm": True}).json(), {"stopped": 1, "failed": 0})
+        self.assertFalse(self.alive(info.process.pid) or self.alive(child))
+        self.assertTrue(self.alive(other.process.pid) and self.alive(other_child))
+
+        left = next(row for row in self.client.get("/api/resources").json()["rows"] if row["kind"] == "process")
+        self.assertEqual(self.client.post("/api/resources/stop", json={"id": left["id"], "confirm": True}).status_code, 200)
+        self.assertFalse(self.alive(other.process.pid) or self.alive(other_child))
 
 
 if __name__ == "__main__":

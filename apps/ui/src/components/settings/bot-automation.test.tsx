@@ -129,3 +129,47 @@ describe("Hanya baca", () => {
     expect(screen.getByText(/This bot is archived/)).toBeTruthy();
   });
 });
+
+describe("Items", () => {
+  const stale = () => screen.findByRole("combobox", { name: "Stale after" });
+  const pick = async (option: string) => {
+    fireEvent.keyDown((await stale()), { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("option", { name: option }));
+  };
+
+  it("bawaan 3 days; preset tersimpan sebagai jam", async () => {
+    const update = vi.spyOn(botTeamsApi, "updateBot").mockResolvedValue({});
+    mount({}, {}, { stale_after_hours: 72 });
+    expect((await stale()).textContent).toContain("3 days");
+    await pick("7 days");
+    await waitFor(() => expect(update).toHaveBeenCalledWith("b1", { stale_after_hours: 168 }));
+  });
+
+  it("Custom menyimpan 1 sampai 720 jam dan menolak di luarnya", async () => {
+    const update = vi.spyOn(botTeamsApi, "updateBot").mockResolvedValue({});
+    mount({}, {}, { stale_after_hours: 72 });
+    await pick("Custom…");
+    expect(update).not.toHaveBeenCalled();
+    const hours = screen.getByRole("textbox", { name: "Hours" });
+    for (const bad of ["0", "721", "1.5", "abc"]) {
+      fireEvent.change(hours, { target: { value: bad } });
+      fireEvent.blur(hours);
+      expect(await screen.findByText("Enter a whole number of hours from 1 to 720.")).toBeTruthy();
+    }
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.change(hours, { target: { value: "36" } });
+    fireEvent.blur(hours);
+    await waitFor(() => expect(update).toHaveBeenCalledWith("b1", { stale_after_hours: 36 }));
+  });
+
+  it("nilai di luar preset tampil sebagai Custom", async () => {
+    mount({}, {}, { stale_after_hours: 36 });
+    expect((await stale()).textContent).toContain("Custom");
+    expect((screen.getByRole("textbox", { name: "Hours" }) as HTMLInputElement).value).toBe("36");
+  });
+
+  it("Bot diarsipkan: tidak bisa diubah", async () => {
+    mount({}, {}, { stale_after_hours: 72, archived: true });
+    expect(((await stale()) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

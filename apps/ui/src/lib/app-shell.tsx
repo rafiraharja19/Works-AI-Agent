@@ -17,9 +17,48 @@ export type SidebarMode = "expanded" | "rail" | "hidden";
 export const DOCK_MIN_WIDTH_PX = 900;
 const WIDE_QUERY = `(min-width: ${DOCK_MIN_WIDTH_PX}px)`;
 
-export function resetSidebarWidth(): void {
+/** Lebar sidebar (KP-5): bawaan 245 px, rentang tarik 190-360 px (nilai pemilik dari mockup Obsidian `mockup-works-unified.html`, menggantikan KP-5 280/200-440), tersimpan dan sinkron lintas jendela lewat event `storage`. */
+export const SIDEBAR_WIDTH_MIN = 190;
+export const SIDEBAR_WIDTH_MAX = 360;
+
+export function clampSidebarWidth(value: number): number {
+  return Number.isFinite(value) ? Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(value))) : SIDEBAR_WIDTH_DEFAULT;
+}
+
+function readWidth(): number {
   try {
-    window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(SIDEBAR_WIDTH_DEFAULT));
+    const raw = window.localStorage.getItem(SIDEBAR_WIDTH_KEY);
+    return raw === null ? SIDEBAR_WIDTH_DEFAULT : clampSidebarWidth(Number(raw));
+  } catch {
+    return SIDEBAR_WIDTH_DEFAULT;
+  }
+}
+
+/** Lebar tersimpan, mengikuti jendela lain dan penulis lain di jendela ini. Pengubah hanya lokal (saat menyeret); simpan dengan `setSidebarWidth`. */
+export function useSidebarWidth() {
+  const [width, setWidth] = useState(readWidth);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SIDEBAR_WIDTH_KEY) setWidth(readWidth());
+    };
+    const onChange = () => setWidth(readWidth());
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(SIDEBAR_WIDTH_RESET_EVENT, onChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(SIDEBAR_WIDTH_RESET_EVENT, onChange);
+    };
+  }, []);
+  return [width, setWidth] as const;
+}
+
+export function resetSidebarWidth(): void {
+  setSidebarWidth(SIDEBAR_WIDTH_DEFAULT);
+}
+
+export function setSidebarWidth(width: number): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(clampSidebarWidth(width)));
   } catch {
     // penyimpanan diblokir: abaikan
   }
@@ -48,6 +87,8 @@ type AppShell = {
   toggleRail: () => void;
   /** Mengatur mode rail secara eksplisit pada layar lebar (mis. auto-rail saat preset 4x1). */
   setRail: (rail: boolean) => void;
+  /** Settings › Sidebar (36.11b): bentuk tersimpan, juga saat layar sempit. */
+  setMode: (mode: SidebarMode) => void;
   closeOverlay: () => void;
 };
 
@@ -151,6 +192,15 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
     store(SIDEBAR_RAIL_KEY, rail);
   }, []);
 
+  const setMode = useCallback((mode: SidebarMode) => {
+    setCollapsed(mode === "hidden");
+    store(SIDEBAR_COLLAPSED_KEY, mode === "hidden");
+    // Disembunyikan: bentuk rail atau penuh yang lama tetap diingat.
+    if (mode === "hidden") return;
+    setRailed(mode === "rail");
+    store(SIDEBAR_RAIL_KEY, mode === "rail");
+  }, []);
+
   const closeOverlay = useCallback(() => setOverlayOpen(false), []);
 
   const value = useMemo<AppShell>(
@@ -166,14 +216,15 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
       cycleMode,
       toggleRail,
       setRail,
+      setMode,
       closeOverlay,
     }),
-    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, toggleRail, setRail, closeOverlay],
+    [wide, collapsed, railed, overlayOpen, searchOpen, toggleSidebar, cycleMode, toggleRail, setRail, setMode, closeOverlay],
   );
   return <AppShellContext.Provider value={value}>{children}</AppShellContext.Provider>;
 }
 
-const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, toggleRail: () => undefined, setRail: () => undefined, closeOverlay: () => undefined };
+const FALLBACK: AppShell = { sidebarVisible: true, collapsed: false, docked: true, mode: "expanded", overlayOpen: false, searchOpen: false, setSearchOpen: () => undefined, toggleSidebar: () => undefined, cycleMode: () => undefined, toggleRail: () => undefined, setRail: () => undefined, setMode: () => undefined, closeOverlay: () => undefined };
 
 /** Di luar provider (mis. tes komponen tunggal) tombol toggle tidak melakukan apa pun. */
 export function useAppShell(): AppShell {

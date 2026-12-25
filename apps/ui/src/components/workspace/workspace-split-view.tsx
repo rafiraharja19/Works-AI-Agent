@@ -19,6 +19,7 @@ import {
 } from "./workspace-drag";
 import { WorkspaceResizer } from "./workspace-resizer";
 import { WorkspaceTabBar } from "./workspace-tab-bar";
+import { UnsavedDialog } from "@/components/file-preview/unsaved-dialog";
 import { WorkspaceTabViewport } from "./workspace-tab-viewport";
 
 const SPLIT_EDGE_THRESHOLD = 0.22;
@@ -446,6 +447,7 @@ export function WorkspaceSplitView({
         className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
       >
         {renderLeafPane(filledGroupId, ROOT_PLACEMENT)}
+        <UnsavedDialog />
       </div>
     );
   }
@@ -456,6 +458,7 @@ export function WorkspaceSplitView({
       className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden"
     >
       {renderNode(layout.root, [], ROOT_PLACEMENT)}
+      <UnsavedDialog />
     </div>
   );
 }
