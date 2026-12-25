@@ -47,7 +47,7 @@ function cardOptions(info, scope) {
   return dialogOptions("Allow this access outside your allowed folders?", detail.filter(Boolean).join("\n\n"));
 }
 
-function signProof(secret, { kind, access, subject, conversationId }, nowMs) {
+export function signProof(secret, { kind, access, subject, conversationId }, nowMs) {
   const nonce = randomBytes(18).toString("base64url");
   const exp = Math.floor(nowMs / 1000) + TTL_SECONDS;
   const mac = createHmac("sha256", secret).update([kind, access, subject, conversationId, String(exp), nonce].join("\n")).digest("hex");

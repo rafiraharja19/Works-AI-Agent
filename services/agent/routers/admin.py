@@ -61,6 +61,7 @@ class FileAccessRequest(BaseModel):
 
     path: str = Field(min_length=1, max_length=4096)
     conversation_id: Optional[str] = Field(default=None, max_length=64)
+    access: Literal["read", "readwrite"] = "read"
 
 
 class McpServerRequest(BaseModel):
@@ -200,11 +201,12 @@ async def remove_folder(path: str = Query(min_length=1)) -> dict:
     return {"removed": True}
 
 
-def _file_access(path: str, conversation_id: Optional[str]) -> dict:
+def _file_access(path: str, conversation_id: Optional[str], access: str) -> dict:
     canonical = audit.normalize(path)
     return {
-        "inside": permissions.inside_allowed(canonical, "read", conversation_id),
-        "forbidden": permissions.forbidden_reason(canonical) is not None,
+        "inside": permissions.inside_allowed(canonical, access, conversation_id),
+        # 34.19c: berkas penjaga agent boleh dilihat, tidak boleh ditulis.
+        "forbidden": permissions.forbidden_reason(canonical) is not None or (access == "readwrite" and permissions.is_protected(canonical)),
         # False = jalur masih lewat tautan/``..`` atau berubah sejak diselesaikan proses utama: keputusan ini bukan untuk berkas yang akan dibuka.
         "canonical": os.path.normcase(path) == canonical,
     }
@@ -212,10 +214,10 @@ def _file_access(path: str, conversation_id: Optional[str]) -> dict:
 
 @router.post("/api/permissions/file-access")
 async def file_access(body: FileAccessRequest) -> dict:
-    """34.18a: keputusan saja untuk pratinjau berkas; isi dibaca proses utama Electron. Tidak ada di daftar putih perangkat remote."""
+    """34.18a/34.19c: keputusan saja untuk pratinjau dan simpan berkas; isi dibaca dan ditulis proses utama Electron. Tidak ada di daftar putih perangkat remote."""
     if "\x00" in body.path:
         raise api_error(400, "invalid_path", "That path is not valid.")
-    return await asyncio.to_thread(_file_access, body.path, body.conversation_id)
+    return await asyncio.to_thread(_file_access, body.path, body.conversation_id, body.access)
 
 
 @router.get("/api/audit")
