@@ -61,3 +61,9 @@ Otomasi:
 - Anggaran di tengah run yang panjang: hanya diperiksa saat mulai.
 - Driver workflow antar langkah (`workflows._drive`) terhadap Bot atau Team yang diarsipkan di tengah jalan.
 - Gateway sungguhan, pesan sungguhan, dan model: tidak dipakai.
+
+## Verifikasi
+
+- `python run_offline_tests.py -k full_access`: 74 tes lulus, 0 gagal, 0 upaya koneksi keluar.
+- `python test_full_access.py` yang dijalankan langsung (tanpa runner): 3 failure dan 4 error dengan `host_not_allowed`, karena lingkungan runner (`WORKS_DISABLE_LOCAL_ACCESS`) tidak disetel. Bukan temuan.
+- Tidak ada build, Vitest, Electron, atau CI (tanpa PR).
