@@ -870,22 +870,24 @@ test("36.10b: processList membuang PID <= 0 dan menandai tab sibuk (agen, memuat
 });
 
 test("36.10b: stopProcess mematikan renderer tab yang hidup; id asing atau PID <= 0 ditolak", () => {
-  const { tabs, owner } = setup();
+  const killed = [];
+  let dead = false;
+  const { tabs, owner } = setup({ killProcess: (target) => { if (dead) throw new Error("ESRCH"); killed.push(target); } });
   let pid = 9;
-  let crashed = 0;
   FakeContents.prototype.getOSProcessId = () => pid;
-  FakeContents.prototype.forcefullyCrashRenderer = () => crashed++;
   try {
     tabs.open(owner.event(), { tabId: "t1", url: "https://example.com/", bounds: BOUNDS });
     assert.equal(tabs.stopProcess("asing"), false);
     assert.equal(tabs.stopProcess("t1"), true);
-    assert.equal(crashed, 1);
+    assert.deepEqual(killed, [9]);
     pid = 0;
-    assert.equal(tabs.stopProcess("t1"), false);
-    assert.equal(crashed, 1);
+    assert.equal(tabs.stopProcess("t1"), false); // PID 0 di Windows = seluruh grup proses
+    assert.deepEqual(killed, [9]);
+    pid = 9;
+    dead = true;
+    assert.equal(tabs.stopProcess("t1"), false); // sudah mati sendiri
   } finally {
     delete FakeContents.prototype.getOSProcessId;
-    delete FakeContents.prototype.forcefullyCrashRenderer;
   }
 });
 

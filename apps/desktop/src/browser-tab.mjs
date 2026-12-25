@@ -211,8 +211,9 @@ export function configureBrowserSession(ses, { blockedPorts, onDownload }) {
  * @param {(url: string, window: any) => Promise<boolean>} [deps.confirmExternal]  34.17a: dialog konfirmasi sebelum protokol aplikasi eksternal dibuka (default: tolak)
  * @param {(options: object) => Promise<{canceled: boolean, filePath?: string}>} deps.showSaveDialog
  * @param {object} deps.files  { tempDir, move(from,to), remove(path), writeStream(path,content) }
+ * @param {(pid: number) => void} [deps.killProcess]  36.10b: mematikan renderer tab (diinjeksi untuk tes)
  */
-export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, confirmExternal = async () => false, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, clearBookmarks = async () => {}, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS }) {
+export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, openExternal, confirmExternal = async () => false, showSaveDialog, files, log = () => {}, session, agentSession, agentOwner = () => null, clearBookmarks = async () => {}, history, blockedPorts = () => new Set(), max = MAX_BROWSER_TABS, killProcess = (pid) => process.kill(pid) }) {
   const tabs = new Map(); // tabId -> { view, owner, window, visible, state }
   // `history` = createHistoryStore (berkas milik proses main; tidak pernah ke SQLite/log/agent). Galatnya tidak boleh menjatuhkan tab.
   const store = history ?? { add: async () => {}, setTitle: async () => {}, list: async () => [], remove: async () => {}, clear: async () => {} };
@@ -668,11 +669,17 @@ export function createBrowserTabs({ WebContentsView, getWindow, assertTrusted, o
           return { id, pid: wc.getOSProcessId(), busy: tab.agent === true || wc.isLoading() || wc.isCurrentlyAudible?.() === true };
         })
         .filter(({ pid }) => pid > 0),
-    /** 36.10b: BUKAN IPC. Mematikan renderer tab (tab lain yang berbagi renderer ikut mati); `render-process-gone` menampilkan status crash. */
+    /** 36.10b: BUKAN IPC. Mematikan renderer tab (tab lain yang berbagi renderer ikut mati); `render-process-gone` menampilkan status crash.
+     *  Bukan `forcefullyCrashRenderer()`: di Windows ia memblokir proses main ~10 detik menunggu crash dump. */
     stopProcess(tabId) {
       const wc = tabs.get(tabId)?.view.webContents;
-      if (!wc || wc.isDestroyed() || !(wc.getOSProcessId() > 0)) return false;
-      wc.forcefullyCrashRenderer();
+      const pid = wc && !wc.isDestroyed() ? wc.getOSProcessId() : 0;
+      if (!(pid > 0)) return false;
+      try {
+        killProcess(pid);
+      } catch {
+        return false; // sudah keluar sendiri
+      }
       return true;
     },
     // 34.9b: BUKAN IPC (tidak ada di daftar `browser:*` main.mjs). Hanya kode proses main (API loopback agen) yang memanggil; peta `tabs` hanya berisi view tab browser.

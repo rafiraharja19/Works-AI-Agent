@@ -166,6 +166,6 @@ Side Chat /btw (Phase 303): giliran `side_chat_of` memakai jalur incognito sehin
 - **Komponen:** `routers/resources.py`, `resource_stop.py`, RPC `process.stop` di `apps/desktop/src/browser-tab-agent.mjs`.
 - **Siapa boleh:** hanya layar di PC ini (Bearer lokal). Dua rute tidak ada di `remote_access.ALLOWED` dan bukan tool agen.
 - **Sasaran:** klien hanya mengirim id buram; `extra="forbid"` menolak PID. Backend membaca ulang daftar, menolak baris Works sendiri dan aplikasi lain, lalu memeriksa waktu mulai PID tepat sebelum berhenti.
-- **Sisi desktop:** `process.stop` berjalan di API loopback bertoken (403 kosong tanpa token), hanya `kind` `tab`/`terminal` dengan id dari peta proses main. Tab tidak pernah dimatikan lewat PID.
+- **Sisi desktop:** `process.stop` berjalan di API loopback bertoken (403 kosong tanpa token), hanya `kind` `tab`/`terminal` dengan id dari peta proses main. Tab dihentikan proses main dengan mematikan PID renderer yang baru dibaca dari `webContents` tab itu; PID <= 0 ditolak.
 - **Audit:** `resource_stop` hanya memuat jenis dan id internal, tanpa nama baris atau perintah.
 
