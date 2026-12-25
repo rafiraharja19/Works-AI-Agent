@@ -57,3 +57,12 @@ describe("sidebar layout storage (36.11a)", () => {
     expect(readSidebarLayout()).toEqual(DEFAULT);
   });
 });
+
+describe("sidebar size choices (36.11b)", () => {
+  it("keeps only non-default row, logo and counts", () => {
+    const parse = (extra: object) => parseSidebarLayout(JSON.stringify({ version: 1, ...extra }));
+    expect(parse({ row: 40, logo: false, counts: false })).toMatchObject({ row: 40, logo: false, counts: false });
+    expect(Object.keys(parse({ row: 34, logo: true, counts: "no" }))).toEqual(["order", "vis"]);
+    expect(parse({ row: 99 }).row).toBeUndefined();
+  });
+});

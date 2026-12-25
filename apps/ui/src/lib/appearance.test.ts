@@ -33,7 +33,6 @@ import {
   textSizePresetFor,
 } from "./appearance";
 import { THEME_STORAGE_KEY } from "./theme";
-import { UI_SIZE_STORAGE_KEY } from "./ui-size";
 
 const root = () => document.documentElement;
 const attrs = () => Object.values(APPEARANCE_FIELDS).map((f) => f.attr);
@@ -321,7 +320,6 @@ describe("subscribeAppearanceStorage", () => {
   beforeEach(() => {
     root().removeAttribute("data-theme");
     root().style.colorScheme = "";
-    root().removeAttribute("data-ui-size");
   });
 
   it("menerapkan ulang tema, ukuran, dan font saat storage berubah lalu berhenti setelah dilepas", () => {
@@ -334,10 +332,6 @@ describe("subscribeAppearanceStorage", () => {
       fireStorage(THEME_STORAGE_KEY);
       expect(root().getAttribute("data-theme")).toBe("dark");
       expect(root().style.colorScheme).toBe("dark");
-
-      window.localStorage.setItem(UI_SIZE_STORAGE_KEY, "large");
-      fireStorage(UI_SIZE_STORAGE_KEY);
-      expect(root().getAttribute("data-ui-size")).toBe("large");
 
       window.localStorage.setItem(
         APPEARANCE_STORAGE_KEY,
@@ -361,7 +355,6 @@ describe("subscribeAppearanceStorage", () => {
       window.localStorage.clear();
       fireStorage(null);
       expect(root().getAttribute("data-theme")).toBe("light");
-      expect(root().hasAttribute("data-ui-size")).toBe(false);
       expect(root().hasAttribute("data-text-size")).toBe(false);
       expect(root().style.getPropertyValue(TEXT_SIZE_VAR)).toBe("");
       expect(root().hasAttribute(CODE_FONT_ATTR)).toBe(false);

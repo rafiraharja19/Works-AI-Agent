@@ -23,7 +23,7 @@ describe("AppSidebar saved layout (36.11a)", () => {
     expect(within(await nav()).queryByRole("link", { name: "Tasks" })).toBeNull();
     expect(within(await nav()).queryByRole("button", { name: "Search" })).toBeNull();
     await openMore(/^More, 2 hidden$/);
-    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Search", "Tasks"]);
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Search", "Tasks", "Customize sidebar…"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Tasks" }));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/tasks"));
   });
@@ -93,5 +93,46 @@ describe("AppSidebar saved layout (36.11a)", () => {
     save({ tasks: "hide" });
     fireEvent(window, new StorageEvent("storage", { key: SIDEBAR_LAYOUT_KEY }));
     expect(screen.queryByRole("link", { name: "Tasks" })).toBeNull();
+  });
+});
+
+describe("AppSidebar size, logo and counts (36.11b)", () => {
+  const saveMore = (more: Record<string, unknown>, order?: string[]) => window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, order, vis: {}, ...more }));
+
+  it("moves Collapse sidebar next to the first item when the logo is off", async () => {
+    saveMore({ logo: false });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const first = within(await nav()).getByRole("button", { name: "New chat" });
+    expect(screen.queryByText("Works")).toBeNull();
+    expect(screen.getByRole("button", { name: "Collapse sidebar" }).parentElement).toBe(first.parentElement!.parentElement);
+  });
+
+  it("puts Collapse sidebar on the section header when a section comes first", async () => {
+    saveMore({ logo: false }, ["recents", "new"]);
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    const header = (await screen.findByRole("button", { name: "Recents" })).parentElement!;
+    expect(within(header).getByRole("button", { name: "Collapse sidebar" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Collapse sidebar" })).toHaveLength(1);
+  });
+
+  it("hides the numbers when counts are off", async () => {
+    saveMore({ counts: false });
+    renderWithApp(<AppSidebar {...base} pending={2} />, "/chat");
+    expect(within(await nav()).getByRole("link", { name: "Inbox" })).toBeTruthy();
+    expect(screen.queryByLabelText("2 waiting")).toBeNull();
+  });
+
+  it("marks the sidebar with a non-default row height only", async () => {
+    saveMore({ row: 28 });
+    renderWithApp(<AppSidebar {...base} />, "/chat");
+    expect((await nav()).closest("aside")!.getAttribute("data-sidebar-row")).toBe("28");
+  });
+
+  it("opens Settings › Sidebar from More", async () => {
+    save({ tasks: "hide" });
+    const { router } = renderWithApp(<AppSidebar {...base} />, "/chat");
+    await openMore(/^More, 1 hidden$/);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Customize sidebar…" }));
+    await vi.waitFor(() => expect(router.state.location.search).toEqual({ section: "sidebar" }));
   });
 });

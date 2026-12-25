@@ -61,7 +61,7 @@ class FakeWc extends EventEmitter {
 
 const images = [];
 const fakeImage = () => ({ getSize: () => ({ width: 100, height: 50 }), resize() { return this; }, toPNG: () => Buffer.from("png") });
-async function setup({ blocked = new Set([4000]), processes } = {}) {
+async function setup({ blocked = new Set([4000]), processes, stopProcess } = {}) {
   const wcs = new Map([["tab1", new FakeWc()]]);
   const listeners = new Set();
   const tabs = {
@@ -69,7 +69,7 @@ async function setup({ blocked = new Set([4000]), processes } = {}) {
     onTabClosed: (l) => (listeners.add(l), () => listeners.delete(l)),
   };
   const logs = [];
-  const agent = createBrowserTabAgent({ tabs, session: SESSION, nativeImage: { createFromBuffer: (buf) => images.pop?.() ?? fakeImage(buf.length) }, blockedPorts: () => blocked, log: (l) => logs.push(l), processes });
+  const agent = createBrowserTabAgent({ tabs, session: SESSION, nativeImage: { createFromBuffer: (buf) => images.pop?.() ?? fakeImage(buf.length) }, blockedPorts: () => blocked, log: (l) => logs.push(l), processes, stopProcess });
   await agent.ensure();
   const { port, token } = agent.connection();
   const call = async (method, params, { headers = {}, useToken = true, host } = {}) => {
@@ -260,6 +260,20 @@ test("36.10a: processes memberi PID dari hook proses main, tanpa dicatat di log"
     assert.deepEqual(await call("processes"), { result: data });
     assert.deepEqual(await call("processes", {}, { useToken: false }), { status: 403 });
     assert.deepEqual(logs.filter((line) => line.includes("processes")), []);
+  } finally {
+    agent.dispose();
+  }
+});
+
+test("36.10b: process.stop hanya menerima tab/terminal dengan id teks dan token", async () => {
+  const asked = [];
+  const { agent, call } = await setup({ stopProcess: (kind, id) => (asked.push([kind, id]), id === "ada") });
+  try {
+    assert.deepEqual(await call("process.stop", { kind: "tab", id: "ada" }), { result: { stopped: true } });
+    assert.deepEqual(await call("process.stop", { kind: "terminal", id: "hilang" }), { result: { stopped: false } });
+    for (const params of [{ kind: "window", id: "ada" }, { kind: "tab", id: 5 }, {}]) assert.ok((await call("process.stop", params)).error);
+    assert.deepEqual(await call("process.stop", { kind: "tab", id: "ada" }, { useToken: false }), { status: 403 });
+    assert.equal(asked.length, 2);
   } finally {
     agent.dispose();
   }

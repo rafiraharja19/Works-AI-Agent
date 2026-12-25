@@ -6,6 +6,7 @@ import { BotFirstScreen } from "@/components/bots/bot-first-screen";
 import { CreateBotModal } from "@/components/bots/create-bot-modal";
 import { CreateTeamModal } from "@/components/bots/create-team-modal";
 import { ApiError } from "@/lib/api";
+import { getConversationRuntime } from "@/lib/chat-store";
 import {
   BOT_AVATAR_COLORS,
   extractBotApiError,
@@ -435,6 +436,76 @@ describe("BotFirstScreen first message (35.5b)", () => {
     await waitFor(() => expect(calls.some((call) => call.key === open)).toBe(true));
     await waitFor(() => expect(editor.textContent).toContain("Plan the week"));
     expect(streamCalls()).toHaveLength(0);
+  });
+});
+
+describe("BotFirstScreen typed text survives the setup chat (35.6e)", () => {
+  const team = makeTeam({ id: "video", name: "Video Creation" });
+  const bot = makeBotRecord({ id: "scout", team_id: "video", name: "Scout" });
+  const start = "POST /api/bots/scout/kickoff/start";
+  const open = "POST /api/bots/scout/conversation";
+  beforeEach(() => {
+    resetWorkspaceStore();
+    localStorage.setItem("works.connection", JSON.stringify({ apiBase: "http://127.0.0.1:8000", token: "t" }));
+  });
+  afterEach(() => localStorage.removeItem("works.connection"));
+
+  /** kickoff/start yang ditahan sampai tes melepasnya. */
+  function mountHeld(tabId: string) {
+    let release!: () => void;
+    const held = new Promise<Response>((resolve) => {
+      release = () => resolve(new Response(JSON.stringify({ conversation_id: `setup-${tabId}` }), { headers: { "Content-Type": "application/json" } }));
+    });
+    // Seperti server: kickoff sudah diproses, jadi /conversation membuat percakapan LAIN bila dipanggil.
+    const calls = stubBackend({ "GET /api/bot-teams": { teams: [team] }, [start]: () => held, [open]: { conversation_id: "other" } });
+    renderWithApp(<BotFirstScreen tabId={tabId} bot={bot} team={team} />, "/chat");
+    return { calls, release };
+  }
+  const editorOf = () =>
+    waitFor(() => {
+      const found = document.querySelector<HTMLElement>("[data-bot-first-screen] [data-composer-input]");
+      expect(found).toBeTruthy();
+      return found!;
+    });
+  const streamCalls = () =>
+    (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(([input]) => String(input).includes("/api/chat/stream"));
+  const setupTab = (id: string) => collectAllLiveTabs().find((tab) => tab.kind === "chat" && tab.conversationId === id);
+
+  it("moves unsent typed text into the setup chat without sending it", async () => {
+    const { release } = mountHeld("tab-typed");
+    const editor = await editorOf();
+    editor.textContent = "Plan the week";
+    fireEvent.input(editor);
+    release();
+    await waitFor(() => expect(setupTab("setup-tab-typed")).toBeTruthy());
+    await waitFor(() => expect(getConversationRuntime("setup-tab-typed").draft).toBe("Plan the week"));
+    expect(streamCalls()).toHaveLength(0);
+  });
+
+  it("moves a clicked starter prompt into the setup chat", async () => {
+    const { release } = mountHeld("tab-starter");
+    const editor = await editorOf();
+    fireEvent.click(document.querySelector<HTMLElement>("[data-starter-prompt]")!);
+    await waitFor(() => expect(editor.textContent).toContain("Help me"));
+    release();
+    await waitFor(() => expect(getConversationRuntime("setup-tab-starter").draft).toContain("Help me"));
+    expect(streamCalls()).toHaveLength(0);
+  });
+
+  it("sends a message submitted before kickoff finished exactly once, into the setup chat", async () => {
+    const { calls, release } = mountHeld("tab-sent");
+    const editor = await editorOf();
+    editor.textContent = "Plan the week";
+    fireEvent.input(editor);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    fireEvent.keyDown(editor, { key: "Enter" });
+    release();
+    await waitFor(() => expect(streamCalls()).toHaveLength(1));
+    expect((streamCalls()[0]![1].body as FormData).get("conversation_id")).toBe("setup-tab-sent");
+    await waitFor(() => expect(setupTab("setup-tab-sent")).toBeTruthy());
+    expect(calls.filter((call) => call.key === open)).toHaveLength(0);
+    expect(getConversationRuntime("setup-tab-sent").draft).toBe("");
+    expect(streamCalls()).toHaveLength(1);
   });
 });
 

@@ -90,9 +90,14 @@
     // JSON rusak atau penyimpanan diblokir: bawaan (tanpa atribut)
   }
   try {
-    // Interface text size: nilai harus sama dengan UI_SIZE_VALUES di src/lib/ui-size.ts.
-    var uiSize = window.localStorage.getItem("works.uiSize");
-    if (uiSize === "small" || uiSize === "large") root.setAttribute("data-ui-size", uiSize);
+    // Pilihan "Interface text size" lama dipindah sekali ke UI zoom (36.0d): Small = 91%, Large = 110%. Peramban remote tidak punya zoom Works.
+    var oldSize = window.localStorage.getItem("works.uiSize");
+    var desktop = window.works && window.works.desktop;
+    if (oldSize !== null && desktop && desktop.setZoom) {
+      if (oldSize === "small") desktop.setZoom(-0.5);
+      else if (oldSize === "large") desktop.setZoom(0.5);
+      window.localStorage.removeItem("works.uiSize");
+    }
   } catch (_) {
     // penyimpanan diblokir: bawaan
   }

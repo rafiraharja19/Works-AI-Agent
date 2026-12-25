@@ -28,6 +28,19 @@ export function resolveTheme(choice, osPrefersDark) {
 /** Tinggi toolbar halaman (AppToolbar `min-h-12`) = tinggi wilayah tombol jendela asli. */
 export const TOOLBAR_HEIGHT = 48;
 
+/** Zoom UI (36.0d), rumus Orca `ui-zoom-level.ts`: faktor 1,2 per level, langkah 0,5, batas -3..5 (58%..249%). */
+export const ZOOM_MIN = -3;
+export const ZOOM_MAX = 5;
+export const ZOOM_STEP = 0.5;
+
+/** Nilai rusak jatuh ke 0 (100%); selain itu dibulatkan ke langkah 0,5 dan dijepit ke batas. */
+export function normalizeZoomLevel(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(value / ZOOM_STEP) * ZOOM_STEP));
+}
+
+export const zoomFactor = (level) => 1.2 ** level;
+
 /** Alfa lapisan redup; sama dengan `--overlay` di styles.css (hitam 0,4 terang / 0,72 gelap), dikunci tes. */
 export const DIM_ALPHA = Object.freeze({ light: 0.4, "tasku-light": 0.5, dark: 0.72 });
 
@@ -44,17 +57,18 @@ function dimColor(hex, alpha) {
 }
 
 /** Warna tombol jendela asli (minimize/maximize/close) di atas toolbar: latar = latar toolbar, simbol = warna teks; `dim` = ada lapisan redup. */
-export function titleBarOverlay(resolved, dim = false) {
+export function titleBarOverlay(resolved, dim = false, zoom = 0) {
+  const height = Math.round(TOOLBAR_HEIGHT * zoomFactor(zoom)); // strip 48 px CSS ikut zoom; tombol OS memakai piksel jendela
   const theme = themeKey(resolved);
   const { background, foreground } = THEME_COLORS[theme];
-  if (!dim) return { color: background, symbolColor: foreground, height: TOOLBAR_HEIGHT };
-  return { color: dimColor(background, DIM_ALPHA[theme]), symbolColor: dimColor(foreground, DIM_ALPHA[theme]), height: TOOLBAR_HEIGHT };
+  if (!dim) return { color: background, symbolColor: foreground, height };
+  return { color: dimColor(background, DIM_ALPHA[theme]), symbolColor: dimColor(foreground, DIM_ALPHA[theme]), height };
 }
 
 /** Opsi BrowserWindow untuk krom jendela. Windows saja yang didukung; platform lain tetap memakai bilah judul bawaan. */
-export function windowChrome(platform, resolved) {
+export function windowChrome(platform, resolved, zoom = 0) {
   if (platform !== "win32") return {};
-  return { titleBarStyle: "hidden", titleBarOverlay: titleBarOverlay(resolved) };
+  return { titleBarStyle: "hidden", titleBarOverlay: titleBarOverlay(resolved, false, zoom) };
 }
 
 export function windowBackground(choice, osPrefersDark) {

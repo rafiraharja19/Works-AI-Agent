@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { AppSidebar } from "@/components/app-sidebar";
 import { ChatHistorySearchModal } from "@/components/chat-history-search-modal";
 import { NotFoundPage } from "@/components/route-pages";
+import { UiZoomIndicator } from "@/components/ui-zoom-indicator";
 import { ShortcutHelpDialog } from "@/components/shortcut-help-dialog";
 import { WorkspaceProvider } from "@/components/workspace";
 import { useShortcut } from "@/hooks/use-shortcut";
@@ -111,6 +112,7 @@ function RootLayout() {
     <MotionPreference>
       <AppShellProvider>
         <Shell />
+        <UiZoomIndicator />
       </AppShellProvider>
     </MotionPreference>
   );

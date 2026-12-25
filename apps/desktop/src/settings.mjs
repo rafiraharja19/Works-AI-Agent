@@ -6,7 +6,7 @@
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { normalizeThemeChoice } from "./theme.mjs";
+import { normalizeThemeChoice, normalizeZoomLevel } from "./theme.mjs";
 import { normalizeWindowState } from "./window-state.mjs";
 import { validateFeedUrl } from "./updates.mjs";
 
@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   updateFeedUrl: "",
 });
 
-export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false, theme: "system", window: null });
+export const DEFAULT_STATE = Object.freeze({ lastNotifiedId: 0, trayHintShown: false, theme: "system", window: null, uiZoom: 0 });
 
 const BOOLEAN_KEYS = ["autostart", "startInTray", "keepRunningOnClose", "notifications", "allowRemoteImages", "keepAwake", "notifyOnlyUnfocused", "notifySound"];
 
@@ -68,6 +68,7 @@ export function normalizeState(raw) {
     if (typeof raw.trayHintShown === "boolean") state.trayHintShown = raw.trayHintShown;
     state.theme = normalizeThemeChoice(raw.theme);
     state.window = normalizeWindowState(raw.window);
+    state.uiZoom = normalizeZoomLevel(raw.uiZoom);
   }
   return state;
 }

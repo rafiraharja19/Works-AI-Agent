@@ -35,6 +35,16 @@ export function marginCardsAllowed(c: MarginConditions): boolean {
   return c.enabled && !c.railOpen && !c.previewOpen && c.chatCount <= 1 && c.areaWidth >= MARGIN_MIN_WIDTH;
 }
 
+/** Kolom penanda pesan (38.2h) memakai 28 px paling kanan panel. */
+export const MARGIN_RAIL_CLEARANCE = 28;
+const MARGIN_GUIDE_MIN = 16;
+
+/** `room` = jarak tepi kanan kolom chat ke kolom penanda: kartu digeser ke kiri dulu (garis memendek), baru dipersempit. */
+export function fitMarginCard(room: number): { gap: number; width: number } {
+  const gap = Math.max(MARGIN_GUIDE_MIN, Math.min(MARGIN_GUIDE, room - MARGIN_CARD_WIDTH));
+  return { gap, width: Math.min(MARGIN_CARD_WIDTH, room - gap) };
+}
+
 export type MarginItem = { y: number; height: number };
 export type MarginPlacement = { top: number; elbow: number };
 

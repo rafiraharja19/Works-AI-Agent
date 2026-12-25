@@ -375,3 +375,13 @@ Look around (35.6c-2): `409 paused` / `budget_exceeded` / `look_around_running` 
 # Fase 36.10a: resource manager (`GET /api/resources`)
 
 `503 process_list_unavailable`: daftar proses Windows tidak bisa dibaca, atau hasilnya tidak lolos pemeriksaan letak kolom (bukan Windows 64-bit, buffer di luar batas, data proses sendiri tidak cocok). Endpoint gagal dengan jelas, tidak mengembalikan angka yang salah.
+
+# Fase 36.10b: Stop di resource manager (`POST /api/resources/stop`, `/stop-unused`)
+
+- `404 resource_not_found`: baris sudah hilang, PID dipakai ulang (waktu mulai berbeda), atau jendela tidak lagi memegang tab/terminal itu. Layar cukup membaca ulang.
+- `403 resource_not_stoppable`: baris milik Works sendiri (jendela, layanan, sidecar) atau aplikasi lain.
+- `409 confirmation_required`: baris masih bekerja (atau `stop-unused` tanpa `confirm`). Kirim ulang dengan `confirm: true`.
+- `503 desktop_unavailable`: tab atau terminal hanya bisa dihentikan jendela Works, dan jendela tidak menjawab. Tidak ada yang dimatikan dari sisi backend.
+- `503 process_list_unavailable`: sama seperti `GET /api/resources`.
+
+`stop-unused` tidak gagal karena satu baris: baris yang gagal dihitung di `failed`, baris yang sudah selesai sendiri tidak dihitung.

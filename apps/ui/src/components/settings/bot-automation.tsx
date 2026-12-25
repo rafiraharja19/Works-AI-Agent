@@ -1,4 +1,4 @@
-/** Kartu Look around dan Memory upkeep di halaman Bot (35.6c, mockup suplemen `scrUpkeep`; K7 sampai K9). */
+/** Kartu Automation di halaman Bot: Look around, Memory upkeep, Items (35.6c, mockup suplemen `scrUpkeep`; K3, K7 sampai K9). */
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,6 +27,13 @@ const SCHEDULES: { value: UpkeepSchedule; label: string }[] = [
   { value: "weekly", label: "Every 7 days, after 09:00" },
   { value: "daily", label: "Every day, after 09:00" },
 ];
+const STALE_PRESETS = [
+  { value: "72", label: "3 days" },
+  { value: "24", label: "1 day" },
+  { value: "168", label: "7 days" },
+];
+const STALE_OPTIONS = [...STALE_PRESETS, { value: "custom", label: "Custom…" }];
+const STALE_RANGE_ERROR = "Enter a whole number of hours from 1 to 720.";
 /** Batas backend: sesudah sebanyak ini gagal beruntun, saklar dimatikan server. */
 const FAILURE_LIMIT = 10;
 
@@ -303,6 +310,58 @@ function UpkeepCard({ bot, remote, locked }: CardProps) {
   );
 }
 
+function ItemsCard({ bot, remote, locked }: CardProps) {
+  const hours = String(bot.stale_after_hours ?? 72);
+  const preset = STALE_PRESETS.find((option) => option.value === hours);
+  const [customPicked, setCustomPicked] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const { busy, error, patch } = useBotAction(bot.id);
+  const disabled = locked || busy !== null;
+  const custom = customPicked || !preset;
+
+  return (
+    <PaneCard title="Items">
+      <Row label="Mark items stale after" description="Applies to this bot’s Working items.">
+        {remote ? (
+          <Badge>{preset?.label ?? `${hours} hours`}</Badge>
+        ) : (
+          <Select
+            aria-label="Stale after"
+            className={PANE_SELECT}
+            disabled={disabled}
+            value={custom ? "custom" : hours}
+            options={STALE_OPTIONS}
+            onValueChange={(value) => {
+              setInvalid(false);
+              setCustomPicked(value === "custom");
+              if (value !== "custom" && value !== hours) void patch({ stale_after_hours: Number(value) });
+            }}
+          />
+        )}
+      </Row>
+      {custom && !remote ? (
+        <Row label="Hours" description="From 1 to 720.">
+          <DraftText
+            aria-label="Hours"
+            inputMode="decimal"
+            className="w-24"
+            disabled={locked}
+            value={hours}
+            onCommit={async (next) => {
+              const value = Number(next.trim());
+              const valid = Number.isInteger(value) && value >= 1 && value <= 720;
+              setInvalid(!valid);
+              if (valid) await patch({ stale_after_hours: value });
+              return valid;
+            }}
+          />
+        </Row>
+      ) : null}
+      <SaveError message={invalid ? STALE_RANGE_ERROR : error} />
+    </PaneCard>
+  );
+}
+
 export function BotAutomation({ bot, teamArchived = false }: { bot: BotRecord; teamArchived?: boolean }) {
   // Endpoint tulis hanya untuk desktop; di web remote kartu hanya dibaca.
   const props = { bot, remote: isRemoteBrowser(), locked: bot.archived || teamArchived };
@@ -310,6 +369,7 @@ export function BotAutomation({ bot, teamArchived = false }: { bot: BotRecord; t
     <>
       <LookAroundCard {...props} />
       <UpkeepCard {...props} />
+      <ItemsCard {...props} />
     </>
   );
 }

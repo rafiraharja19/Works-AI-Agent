@@ -25,7 +25,14 @@ export const SIDEBAR_ITEMS = [
 
 export type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
 export type SidebarItemId = SidebarItem["id"];
-export type SidebarLayout = { order: SidebarItemId[]; vis: Partial<Record<SidebarItemId, SidebarVisibility>> };
+/** `row`, `logo`, `counts` (36.11b): hanya nilai bukan bawaan yang disimpan; bawaan = 34 px, logo dan angka tampil. */
+export type SidebarLayout = {
+  order: SidebarItemId[];
+  vis: Partial<Record<SidebarItemId, SidebarVisibility>>;
+  row?: 28 | 40;
+  logo?: false;
+  counts?: false;
+};
 
 const DEFAULT_ORDER: SidebarItemId[] = SIDEBAR_ITEMS.map((item) => item.id);
 
@@ -55,7 +62,11 @@ export function parseSidebarLayout(raw: string | null): SidebarLayout {
     const choice = (item.allowed as readonly SidebarVisibility[]).find((value) => value === choices[item.id]);
     if (choice) vis[item.id] = choice;
   }
-  return { order, vis };
+  const layout: SidebarLayout = { order, vis };
+  if (saved.row === 28 || saved.row === 40) layout.row = saved.row;
+  if (saved.logo === false) layout.logo = false;
+  if (saved.counts === false) layout.counts = false;
+  return layout;
 }
 
 export function readSidebarLayout(): SidebarLayout {
@@ -72,15 +83,19 @@ export function isSidebarItemShown(layout: SidebarLayout, id: SidebarItemId, wai
   return !choice || (choice === "count" && waiting > 0);
 }
 
-export function showSidebarItem(id: SidebarItemId): void {
-  const layout = readSidebarLayout();
-  delete layout.vis[id];
+export function saveSidebarLayout(layout: SidebarLayout): void {
   try {
     window.localStorage.setItem(SIDEBAR_LAYOUT_KEY, JSON.stringify({ version: 1, ...layout }));
   } catch {
     // penyimpanan diblokir: tidak ada pilihan tersimpan yang bisa diubah
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function showSidebarItem(id: SidebarItemId): void {
+  const layout = readSidebarLayout();
+  delete layout.vis[id];
+  saveSidebarLayout(layout);
 }
 
 /** Berubah mengikuti jendela lain (`storage`) dan sidebar lain di jendela ini (menempel + overlay). */

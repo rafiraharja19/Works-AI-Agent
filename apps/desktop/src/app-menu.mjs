@@ -15,17 +15,23 @@ export const toAccelerator = (combo) => combo.replace(/^mod\+(.)$/, (_, key) => 
 export const MENU_COMMANDS = Object.freeze(APP_COMMANDS.filter((entry) => entry.menu).map((entry) => entry.command));
 
 /**
- * @param {{ isPackaged: boolean, platform?: string, send: (command: string) => void, onAbout?: () => void, onCheckUpdates?: () => void, onClose?: () => void }} options
+ * @param {{ isPackaged: boolean, platform?: string, send: (command: string) => void, onAbout?: () => void, onCheckUpdates?: () => void, onClose?: () => void, onZoom?: (direction: -1 | 0 | 1) => void }} options
  */
-export function appMenuTemplate({ isPackaged, platform = process.platform, send, onAbout, onCheckUpdates, onClose }) {
+export function appMenuTemplate({ isPackaged, platform = process.platform, send, onAbout, onCheckUpdates, onClose, onZoom }) {
   const commandItems = (menu) =>
     APP_COMMANDS.filter((entry) => entry.menu === menu).map((entry) => ({ label: entry.label, accelerator: toAccelerator(entry.combo), registerAccelerator: false, click: () => send(entry.command) }));
+  // Zoom UI (36.0d): bukan role Electron, agar level disimpan. Item tersembunyi = tombol `=` dan numpad.
+  const zoomItem = (label, accelerator, direction, visible = true) => ({ label, accelerator, visible, click: () => onZoom?.(direction) });
   const view = [
     ...commandItems("View"),
     { type: "separator" },
-    { role: "resetZoom", label: "Actual Size" },
-    { role: "zoomIn", label: "Zoom In" },
-    { role: "zoomOut", label: "Zoom Out" },
+    zoomItem("Actual Size", "CommandOrControl+0", 0),
+    zoomItem("Zoom In", "CommandOrControl+Plus", 1),
+    zoomItem("Zoom Out", "CommandOrControl+-", -1),
+    zoomItem("Zoom In", "CommandOrControl+=", 1, false),
+    zoomItem("Zoom In", "CommandOrControl+numadd", 1, false),
+    zoomItem("Zoom Out", "CommandOrControl+numsub", -1, false),
+    zoomItem("Actual Size", "CommandOrControl+num0", 0, false),
     { type: "separator" },
     { role: "togglefullscreen", label: "Full Screen" },
     // Alat pengembang hanya saat pengembangan: build terpaket tidak menawarkannya.

@@ -26,6 +26,7 @@ export const EXCEPTIONS: { file: RegExp; text: RegExp; why: string }[] = [
   { file: /^components\/settings\/external-agents-section\.tsx$/, text: /^Agent stopped$/, why: "Menyebut agen pemrograman eksternal (Claude Code), bukan Works" },
   { file: /^lib\/(code-themes|local-fonts)\.ts$/, text: /./, why: "Nama tema kode dan font resmi" },
   { file: /^lib\/cross-team-signals\.ts$/, text: /^Agent$/, why: "Label asal baris jendela Activity (mockup-activity-mengambang, disetujui pemilik): agen latar, bukan menyebut Works" },
+  { file: /^components\/settings\/sidebar-section\.tsx$/, text: /^Compact$/, why: "Nama ukuran sidebar (mockup-sidebar-kustom, disetujui pemilik), bukan istilah meringkas percakapan" },
 ];
 
 function sourceFiles(dir = SRC): string[] {

@@ -19,6 +19,8 @@ export interface ReorderListProps<T> {
   /** Teks toast Undo. */
   undoMessage?: string;
   className?: string;
+  /** Di dalam kartu K1 (36.11b): garis menjorok 20 px, baris boleh dua baris teks, tanpa nomor. */
+  inset?: boolean;
 }
 
 const HINT = "Drag the handle, or focus it and press Space to pick up.";
@@ -30,7 +32,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
 }
 
 /** Daftar yang bisa diurutkan: seret pegangan (pointer) atau keyboard (Space ambil, panah pindah, Space lepas, Esc batal). Belum dipasang ke pane (L3.11). */
-export function ReorderList<T>({ items, getId, getLabel, renderItem, onReorder, label, undoMessage = "Order updated", className }: ReorderListProps<T>) {
+export function ReorderList<T>({ items, getId, getLabel, renderItem, onReorder, label, undoMessage = "Order updated", className, inset }: ReorderListProps<T>) {
   const reduce = useReducedMotion();
   const [draft, setDraft] = React.useState<T[] | null>(null);
   const [grabbedId, setGrabbedId] = React.useState<string | null>(null);
@@ -146,7 +148,9 @@ export function ReorderList<T>({ items, getId, getLabel, renderItem, onReorder, 
               className={
                 grabbed
                   ? "relative z-(--z-raised) -mx-1 my-0.5 flex h-10 items-center gap-2.5 rounded-xl border-[1.5px] border-accent bg-background pl-1.5 pr-2.5 text-body shadow-popover"
-                  : "relative flex h-10 items-center gap-2.5 border-t border-border pl-1.5 pr-2.5 text-body first:border-t-0"
+                  : inset
+                    ? "relative mx-5 flex min-h-11 items-center gap-2.5 border-t border-border py-[9px] text-callout first:border-t-0"
+                    : "relative flex h-10 items-center gap-2.5 border-t border-border pl-1.5 pr-2.5 text-body first:border-t-0"
               }
             >
               <UnstyledButton
@@ -167,7 +171,7 @@ export function ReorderList<T>({ items, getId, getLabel, renderItem, onReorder, 
               >
                 <GripVertical className="icon-md" aria-hidden="true" />
               </UnstyledButton>
-              <span className="w-4 text-right text-footnote text-muted-foreground">{index + 1}</span>
+              {inset ? null : <span className="w-4 text-right text-footnote text-muted-foreground">{index + 1}</span>}
               <div className="flex min-w-0 flex-1 items-center gap-2.5">{renderItem(item, index)}</div>
             </motion.li>
           );
@@ -176,7 +180,7 @@ export function ReorderList<T>({ items, getId, getLabel, renderItem, onReorder, 
       <span id={hintId} className="sr-only">
         {HINT}
       </span>
-      <div role="status" aria-live="polite" className="flex items-center gap-1.5 border-t border-border px-3.5 py-2 text-footnote text-muted-foreground">
+      <div role="status" aria-live="polite" className={`flex items-center gap-1.5 border-t border-border py-2 text-footnote text-muted-foreground ${inset ? "mx-5" : "px-3.5"}`}>
         {live}
       </div>
     </div>
