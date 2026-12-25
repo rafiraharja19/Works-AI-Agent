@@ -391,7 +391,8 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 # --- berkas rahasia: kartu sekali jalan di SEMUA mode, termasuk Full access ----------------------------------------------
 
 SECRET_CARD = "secret_file_access"
-SECRET_ACTIONS = {"read_file": "Read", "view_image": "View"}
+SECRET_READS = frozenset({"read_file", "view_image"})
+SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename"}
 _secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
 
 
@@ -399,7 +400,13 @@ def secret_targets(name: str, args: dict[str, Any]) -> list[str]:
     """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama."""
     if name not in SECRET_ACTIONS:
         return []
-    return [path for path in _paths_of(name, args) if path and permissions_module.is_secret_path(path)]
+    paths = _paths_of(name, args) if name != "move_files" else [str(item.get(key) or "") for item in _moves(args) for key in ("from", "to")]
+    return [path for path in paths if path and permissions_module.is_secret_path(path)]
+
+
+def _moves(args: dict[str, Any]) -> list[dict]:
+    moves = args.get("moves")
+    return [item for item in moves if isinstance(item, dict)] if isinstance(moves, list) else []
 
 
 def _secret_refusal(tool: str, args: dict[str, Any]) -> Optional[dict]:
@@ -437,6 +444,12 @@ def _secret_refusal(tool: str, args: dict[str, Any]) -> Optional[dict]:
     if restricted is not None:
         audit_event(tool, "blocked", restricted.reason)
         return _error("blocked_by_policy" if restricted.kind == "block" else "denied_by_rule", f"Refused by a security rule ({restricted.reason}).")
+    if tool == "move_files":  # kartu ini tidak menampilkan akses luar folder, dan _do_move mengizinkan semua jalurnya
+        _, error, outside = _plan_moves(args.get("moves"))
+        if error is not None:
+            return error
+        if outside:
+            return _error("split_required", "Move files that may hold secrets separately from paths outside your allowed folders.")
     return None
 
 
@@ -447,7 +460,8 @@ def _secret_card(tool: str, args: dict[str, Any], paths: list[str]) -> dict:
         return refused
     names = ", ".join(dict.fromkeys(os.path.basename(path) for path in paths))
     summary = f"{SECRET_ACTIONS[tool]} a file that may hold secrets: {names}"
-    preview = "It may hold passwords, API keys or private keys. Allow only if you want Works to do this once.\n\n" + "\n".join(paths)
+    lines = [f"{item.get('from')} -> {item.get('to')}" for item in _moves(args)] if tool == "move_files" else paths
+    preview = "It may hold passwords, API keys or private keys. Allow only if you want Works to do this once.\n\n" + "\n".join(lines)
     audit_event(SECRET_CARD, "asked", summary, {"tool": tool})
     return {"__approval__": build_approval(SECRET_CARD, {"tool": tool, "args": args, "paths": paths}, summary, preview)}
 
@@ -460,6 +474,8 @@ def _run_secret(args: dict[str, Any]) -> dict[str, Any]:
     refused = _secret_refusal(name, inner)
     if refused is not None:
         return refused
+    if name not in SECRET_READS:
+        return _execute_approved(name, inner)
     token = _secret_once.set(_secret_once.get() | {audit.normalize(str(path)) for path in args.get("paths") or []})
     try:
         return dispatch_local_tool_call(name, inner)[0]
@@ -630,7 +646,7 @@ def _search_files(args: dict) -> dict:
     root_norm = audit.normalize(str(root))
     needle = query.lower()
     results: list[dict[str, Any]] = []
-    scanned = skipped_large = 0
+    scanned = skipped_large = skipped_secret = 0
     truncated = False
 
     def add(hit: dict[str, Any]) -> bool:
@@ -656,6 +672,9 @@ def _search_files(args: dict) -> dict:
                 if not add({"path": full, "match": "name"}):
                     break
             if query and scope in ("both", "content"):
+                if permissions_module.is_secret_path(full):
+                    skipped_secret += 1
+                    continue
                 try:
                     size = os.path.getsize(full)
                     if size > MAX_SEARCH_FILE_BYTES:
@@ -679,7 +698,7 @@ def _search_files(args: dict) -> dict:
         untrusted.mark_if_downloaded(found)
     audit_event("search_files", "allowed", f"search {root.name}", {"results": len(results), "scanned": scanned, "query_chars": len(query), "scope": scope})
     return untrusted.mark(
-        {"path": str(root), "results": results, "truncated": truncated, "scanned_files": scanned, "skipped_large": skipped_large},
+        {"path": str(root), "results": results, "truncated": truncated, "scanned_files": scanned, "skipped_large": skipped_large, "skipped_secret_files": skipped_secret},
         f"search:{root}",
     )
 

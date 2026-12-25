@@ -123,6 +123,55 @@ class ReadCardTests(CardCase):
         self.assertFalse(helpers.tool_has_own_approval("read_file", {"path": str(self.work / "notes.txt")}))
 
 
+class SearchTests(CardCase):
+    def test_content_search_skips_secret_files_and_counts_them(self):
+        (self.work / "notes.txt").write_text("TOKEN=biasa", encoding="utf-8")
+        response = self.ask("search_files", {"path": str(self.work), "query": "TOKEN"})
+        self.assertNotIn("isi-rahasia", str(response))
+        self.assertIn("TOKEN=biasa", str(response))
+        self.assertEqual(response["skipped_secret_files"], 1)
+
+
+class WriteCardTests(CardCase):
+    def calls(self):
+        change = {"path": str(self.env), "old_text": "TOKEN", "new_text": "KEY"}
+        return (("edit", change), ("apply_patch", {"changes": [change]}),
+                ("move_files", {"moves": [{"from": str(self.env), "to": str(self.work / "notes.txt")}]}))
+
+    def test_every_mode_asks_and_nothing_changes_without_approval(self):
+        for mode in ("manual", "auto", "full_access"):
+            work_mode.set_mode(self.cid, mode)
+            for name, args in self.calls():
+                with self.subTest(mode=mode, tool=name):
+                    card = self.card(name, args)
+                    self.assertIn(".env", card["summary"])
+                    self.assertEqual(tl.run_approval(card, False)["error"], "denied_by_user")
+                    self.assertEqual(self.env.read_text(encoding="utf-8"), SECRET_TEXT)
+
+    def test_approval_runs_the_action(self):
+        for name, args in self.calls():
+            with self.subTest(tool=name):
+                self.env.write_text(SECRET_TEXT, encoding="utf-8")
+                (self.work / "notes.txt").unlink(missing_ok=True)
+                result = tl.run_approval(self.card(name, args), True)
+                self.assertTrue(result.get("ok"), result)
+                target = self.work / "notes.txt" if name == "move_files" else self.env
+                self.assertIn("isi-rahasia", target.read_text(encoding="utf-8"))
+
+    def test_wrong_old_text_still_gets_the_card_first(self):
+        self.card("edit", {"path": str(self.env), "old_text": "tidak ada", "new_text": "x"})
+
+    def test_renaming_into_a_secret_name_asks(self):
+        (self.work / "notes.txt").write_text("a", encoding="utf-8")
+        self.env.unlink()
+        self.card("move_files", {"moves": [{"from": str(self.work / "notes.txt"), "to": str(self.env)}]})
+
+    def test_move_mixing_outside_paths_and_a_secret_is_refused(self):
+        with tempfile.TemporaryDirectory() as other:
+            response = self.ask("move_files", {"moves": [{"from": str(self.env), "to": str(Path(other, "a.txt"))}]})
+        self.assertEqual(response.get("error"), "split_required", response)
+
+
 class NoOwnerTests(CardCase):
     def refused(self):
         response = self.ask("read_file", {"path": str(self.env)})
