@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectPage, listTargets } from "./cdp.mjs";
+import { option, stateOf, trigger } from "./select.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const desktopDir = join(here, "..");
@@ -79,8 +80,9 @@ const hitExtent = (pick) => ev(`(() => {
 
 const THEME_SET = (t) => `(localStorage.setItem("works.theme", ${JSON.stringify(t)}), window.works.desktop.setTheme(${JSON.stringify(t)}))`;
 
-const pick = (label) => `[...document.querySelectorAll('[role=radio]')].find((e) => e.closest('[aria-label="Answer length"]') && e.textContent.trim() === ${JSON.stringify(label)})`;
-const state = () => ev(`(() => { const g = document.querySelector('[aria-label="Answer length"]'); if (!g) return null; const rs = [...g.querySelectorAll('[role=radio]')]; return { labels: rs.map((r) => r.textContent.trim()), checked: rs.filter((r) => r.getAttribute("aria-checked") === "true").map((r) => r.textContent.trim()) }; })()`);
+const pick = (label) => option(label);
+const state = async () => { const s = await ev(stateOf("Answer length")); return s && { ...s }; };
+const openMenu = async () => { const t = await rectOf(trigger("Answer length")); await clickAt(t.x, t.y); await sleep(250); };
 const snap = () => ev(`(() => ({ header: !!document.querySelector("header, [role=banner]"), sidebar: !!document.querySelector("aside, nav"), ph: [...document.querySelectorAll("textarea")].map((e) => e.placeholder).join("|") }))()`);
 try {
   await waitFor(async () => (await listTargets(port)).some((t) => t.url.startsWith("app://works/")), 90_000);
@@ -105,6 +107,7 @@ try {
       check(`3 pilihan Brief/Standard/Detailed, tanpa Terse (${theme} ${width})`, !!s0 && s0.labels.join() === "Brief,Standard,Detailed", JSON.stringify(s0));
       await shot(`chat-awal-${width}`);
       for (const target of ["Brief", "Detailed"]) {
+        await openMenu();
         const r = await rectOf(pick(target));
         await clickAt(r.x, r.y);
         await waitFor(async () => (await state())?.checked[0] === target, 5000);

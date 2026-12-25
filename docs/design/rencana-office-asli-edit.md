@@ -4,7 +4,7 @@ Status: **disetujui pemilik 2026-12-24**; belum ada kode, irisan pertama 34.19a.
 
 ## 1. Tujuan
 
-Berkas Word, Excel, CSV, dan PowerPoint di tab tampil semirip mungkin dengan aplikasi aslinya. Word, Excel, dan CSV juga bisa diedit dan disimpan. Tidak ada pustaka yang menjamin hasil 100% sama dengan Microsoft Office.
+Berkas Word, Excel, CSV, dan PowerPoint di tab tampil semirip mungkin dengan aplikasi aslinya. Word dan CSV juga bisa diedit dan disimpan; edit Excel ditunda (OE-7). Tidak ada pustaka yang menjamin hasil 100% sama dengan Microsoft Office.
 
 ## 2. Keadaan sekarang (`apps/ui/src/lib/office-preview.ts`)
 
@@ -23,7 +23,7 @@ Bisa dipakai ulang: baca, pantau, dan izin berkas (`apps/desktop/src/file-previe
 |---|---|---|---|
 | [`@silurus/ooxml`](https://github.com/yukiyokotani/office-open-xml-viewer) 0.91.2 | MIT | Tampilan Word, Excel, PowerPoint, CSV; hanya baca | Calon utama tampilan |
 | [`@docx-editor.dev/react` + `core`](https://github.com/eigenpal/docx-editor) 2.46.0 | Apache-2.0 | Edit Word | Calon utama edit Word |
-| [`@extend-ai/react-xlsx`](https://github.com/extend-hq/react-xlsx) 0.27.0 | MIT | Edit Excel: rumus, grafik, pivot, ekspor | Calon edit Excel, belum matang |
+| [`@extend-ai/react-xlsx`](https://github.com/extend-hq/react-xlsx) 0.27.0 | MIT | Edit Excel: rumus, grafik, pivot, ekspor | Calon edit Excel, belum matang; ditunda (OE-7) |
 | [SuperDoc](https://github.com/superdoc/docx-editor) | AGPL-3.0 atau berbayar | Edit Word | Cadangan. Repo Works publik tanpa lisensi, jadi AGPL perlu keputusan pemilik |
 | [Univer](https://univer.ai/compare/) | Inti Apache-2.0 | Edit lembar kerja | Tidak: buka/simpan `.xlsx` hanya di versi Pro |
 | ONLYOFFICE, LibreOffice WASM | AGPL / MPL | Paket kantor lengkap | Tidak: butuh server, atau paket sekitar 240 MB |
@@ -47,6 +47,7 @@ Belum ada pustaka yang dijalankan di Works. Data di atas berasal dari README, np
 | OE-4 | PB-1 (tab hanya membaca) direvisi: Word, Excel, dan CSV boleh diedit. Jenis lain tetap hanya baca | Disetujui 2026-12-24 |
 | OE-5 | R.3 (riset pratinjau asli) dilebur ke 34.19a | Disetujui 2026-12-24 |
 | OE-6 | Deretan lembar di bawah tabel tetap seperti Excel (pengecualian N-3), karena lembar adalah bagian isi berkas dan sudah ada sekarang | Disetujui 2026-12-24 |
+| OE-7 | 34.19e hanya edit CSV dengan tabel milik Works. Edit Excel ditunda; Excel tetap hanya baca. Mengganti bagian Excel di OE-1 dan OE-4 | Keputusan pemilik 2026-12-25 |
 
 ## 5. Perilaku
 
@@ -57,7 +58,7 @@ Belum ada pustaka yang dijalankan di Works. Data di atas berasal dari README, np
 - **Previous versions:** di menu titik tiga. Restore mencadangkan versi sekarang dulu.
 - **Berkas berubah di luar:** tanpa perubahan pengguna, tab dimuat ulang otomatis. Dengan perubahan pengguna, muat ulang berhenti dan pilihannya Reload, Save as copy, atau Overwrite. Overwrite tetap mencadangkan versi di disk.
 - **Berkas dibuka di Word/Excel atau cadangan gagal:** tidak disimpan, perubahan tetap ada di tab, dan ada pilihan Save as copy.
-- **Hanya baca:** `.xlsm`, berkas bertanda tangan digital, dan Excel berisi fitur yang gagal uji. Menekan Edit menampilkan alasannya.
+- **Hanya baca:** Excel (OE-7), `.xlsm`, dan berkas bertanda tangan digital. Menekan Edit menampilkan alasannya.
 - **Tidak ditampilkan:** `.doc`, `.xls`, dan berkas berkata sandi; ada tombol buka di aplikasi asli.
 - **CSV:** sel tetap teks, sehingga `00127` tidak berubah. Pemisah, encoding, BOM, dan akhir baris asli dipertahankan.
 - **Remote:** tidak mendapat fitur ini (sama dengan PB-5).
@@ -72,14 +73,14 @@ Setelah 34.18d. Urutan: `34.19a → 34.19b → 34.19c 🔒 → 34.19d → 34.19e
 | 34.19b | **Tampilan asli** Word, Excel, CSV, PowerPoint di tab dan modal; batas XML 34.18b-2 diukur ulang; tampilan lama menjadi cadangan | `chat-office-preview.tsx`, `lib/office-preview.ts`, `components/file-preview/*` | Sesuai mockup; tidak ada permintaan jaringan | S-h |
 | 34.19c 🔒 | **Simpan aman.** IPC `file:save`, cadangan, versi sebelumnya; perbarui `security-model.md` | `file-preview-ipc.mjs`, `preload.cjs`, `store/checkpoints.py`, `routers/checkpoints.py` | Semua kasus di §7 ditolak tanpa kerusakan | S-h |
 | 34.19d | **Edit Word:** mode edit, bilah alat, bentrok, tutup tab | `components/file-preview/*`, `lib/workspace/*` | Lulus uji simpan ulang; Word membukanya tanpa pesan perbaikan | S-h |
-| 34.19e ⏸ | **Edit Excel dan CSV.** Berhenti dulu: pemilik memutuskan berdasarkan 34.19a. Bila pustaka gagal, hanya edit CSV | `components/file-preview/*` | Rumus, format, grafik, pivot, dan format bersyarat tidak hilang | S-h |
+| 34.19e | **Edit CSV** dengan tabel milik Works. Edit Excel ditunda (OE-7) | `components/file-preview/*` | Sel tetap teks; pemisah, encoding, BOM, dan akhir baris asli tidak berubah | S-h |
 | 34.19f | **Audit** | dokumen | Laporan | S-m |
 
 ## 7. Keamanan (34.19c)
 
 | Ancaman | Penanganan |
 |---|---|
-| UI yang disusupi menulis ke path sembarang | Hanya berkas yang izinnya lolos pemeriksaan baca yang sama; ekstensi hanya `.docx`, `.xlsx`, `.csv`; isi harus cocok dengan ekstensi (`file-media.mjs`) |
+| UI yang disusupi menulis ke path sembarang | Hanya berkas yang izinnya lolos pemeriksaan baca yang sama; ekstensi hanya `.docx`, `.csv`; isi harus cocok dengan ekstensi (`file-media.mjs`) |
 | Izin baca dipakai untuk menulis | Berkas pilihan dialog hanya diberi izin baca di 34.18a. Izin tulisnya terpisah dan diminta saat Edit ditekan |
 | Versi orang lain tertimpa | Hash saat dibuka dikirim bersama simpan; bila berbeda, simpan ditolak |
 | Berkas rusak karena mati listrik atau disk penuh | Tulis ke berkas sementara di folder yang sama, `fsync`, lalu ganti; cadangan harus berhasil dulu |
@@ -97,4 +98,4 @@ Setelah 34.18d. Urutan: `34.19a → 34.19b → 34.19c 🔒 → 34.19d → 34.19e
 
 ## 9. Tidak termasuk
 
-Edit PowerPoint, komentar dan lacak perubahan baru di Word, membuat makro, kolaborasi, edit di perangkat remote, serta membuka `.doc` dan `.xls`.
+Edit Excel (ditunda, OE-7), edit PowerPoint, komentar dan lacak perubahan baru di Word, membuat makro, kolaborasi, edit di perangkat remote, serta membuka `.doc` dan `.xls`.

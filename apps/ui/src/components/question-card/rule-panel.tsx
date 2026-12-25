@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
 import { InlineCode } from "@/components/inline-code";
 import { approvalsApi, type CardRule, type RulePreview, type RuleScope } from "@/lib/settings-api";
 import type { AskUserQuestionItem } from "@/lib/chat-sse";
@@ -170,12 +170,14 @@ export function RulePanel({
         <p aria-hidden="true" className="mb-1 text-callout text-foreground">
           Where
         </p>
-        <SegmentedControl
-          label="Where"
+        <Select
+          aria-label="Where"
+          size="sm"
+          className="w-auto"
           value={scope}
-          onChange={(next) => {
+          onValueChange={(next) => {
             setError(null);
-            setScope(next);
+            setScope(next as typeof scope);
           }}
           options={initial.scopes.map((value) => ({ value, label: value === "folder" ? "This folder" : "Everywhere" }))}
         />

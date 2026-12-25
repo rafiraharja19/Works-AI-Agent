@@ -4,8 +4,8 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListToolbar } from "@/components/ui/list-toolbar";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge, FormRow, PaneCard, QueryState, Row, inputClass, useAction } from "@/components/kit";
+import { PANE_SELECT } from "@/components/settings/pane-form";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useDeveloperMode } from "@/components/settings/diagnostics-section";
@@ -138,10 +138,10 @@ function RulesCard() {
           }}
         >
           <Row label="Rule action">
-            <SegmentedControl label="Rule action" value={action} onChange={setAction} options={[{ value: "allow", label: "Allow" }, { value: "deny", label: "Deny" }]} />
+            <Select aria-label="Rule action" className={PANE_SELECT} value={action} onValueChange={(next) => setAction(next as typeof action)} options={[{ value: "allow", label: "Allow" }, { value: "deny", label: "Deny" }]} />
           </Row>
           <Row label="Rule applies to">
-            <SegmentedControl label="Rule applies to" value={tool} onChange={setTool} options={[{ value: "run_shell", label: "Shell command" }, { value: "file", label: "File change" }, { value: "mcp_call", label: "MCP call" }]} />
+            <Select aria-label="Rule applies to" className={PANE_SELECT} value={tool} onValueChange={(next) => setTool(next as typeof tool)} options={[{ value: "run_shell", label: "Shell command" }, { value: "file", label: "File change" }, { value: "mcp_call", label: "MCP call" }]} />
           </Row>
           <Row label="Match">
             <Select

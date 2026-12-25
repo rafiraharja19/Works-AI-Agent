@@ -107,6 +107,13 @@ def _proof_ok(proof: Any, kind: str, access: str, subject: str, bound_to: str) -
     return True
 
 
+def file_save_confirmed(path: str, proof: Any) -> bool:
+    """34.19c: permintaan cadangan/versi berkas sah dari proses utama. Bukti sekali pakai, terikat pada ``path`` dan jenis ``file_save``."""
+    if not _SECRET and local_access.disabled():  # sakelar pengembangan yang sama dengan ``authorize``
+        return True
+    return _proof_ok(proof, "file_save", "readwrite", path, "")
+
+
 def _record(kind: str, decision: str, summary: str, path: str, access: str, conversation_id: str) -> None:
     audit.record_quietly(
         "work_folder" if kind == "work" else "allowed_folders", "admin", decision, summary=summary,

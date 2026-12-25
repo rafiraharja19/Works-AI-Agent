@@ -43,6 +43,12 @@ contextBridge.exposeInMainWorld("works", {
       unwatch: (id) => ipcRenderer.invoke("file:unwatch", id),
       pick: () => ipcRenderer.invoke("file:pick"),
       revoke: (path) => ipcRenderer.invoke("file:revoke", path),
+      // Simpan (34.19c): hanya `edit` menerima jalur; yang lain memakai id izin tulis darinya.
+      edit: (path, conversationId) => ipcRenderer.invoke("file:edit", path, conversationId),
+      save: (id, data, baseHash, options) => ipcRenderer.invoke("file:save", id, data, baseHash, options),
+      saveCopy: (id, data) => ipcRenderer.invoke("file:save-copy", id, data),
+      versions: (id) => ipcRenderer.invoke("file:versions", id),
+      restore: (id, versionId, baseHash) => ipcRenderer.invoke("file:restore", id, versionId, baseHash),
       onChanged: (listener) => {
         const handler = (_event, id) => listener(Number(id));
         ipcRenderer.on("file:changed", handler);

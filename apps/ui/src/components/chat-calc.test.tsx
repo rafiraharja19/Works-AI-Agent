@@ -92,7 +92,7 @@ describe("ChatCalc (25b.10)", () => {
     expect(list.textContent).not.toContain("=");
     const compare = screen.getByRole("button", { name: "Compare scenarios" });
     fireEvent.click(compare);
-    const tabs = screen.getByRole("radiogroup", { name: "Scenarios" });
+    const tabs = screen.getByRole("combobox", { name: "Scenarios" });
     const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(list, compare)).toBe(true);
     expect(follows(compare, tabs)).toBe(true);
@@ -114,12 +114,13 @@ describe("ChatCalc (25b.10)", () => {
     expect(primaries()).toBe(1);
   });
 
-  it("Compare scenarios menambah skenario: segmented + tombol + dan tabel perbandingan", () => {
+  it("Compare scenarios menambah skenario: menu + tombol + dan tabel perbandingan", () => {
     renderCalc();
     const compare = screen.getByRole("button", { name: "Compare scenarios" });
     expect(compare.getAttribute("data-variant")).toBe("secondary");
     fireEvent.click(compare);
-    expect(screen.getByRole("radiogroup", { name: "Scenarios" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Scenarios" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.getByRole("button", { name: "Add scenario" })).toBeTruthy();
     expect(screen.getByRole("table")).toBeTruthy();
   });

@@ -22,7 +22,7 @@ describe("Halaman Bot satu halaman", () => {
     const get = vi.spyOn(botTeamsApi, "getBot").mockResolvedValue(got);
     const { client } = renderWithApp(<BotPage botId="b1" team={team} onMoved={() => {}} onArchived={() => {}} onOpenTeam={() => {}} />, "/settings");
     const soul = (await screen.findByRole("textbox", { name: "Soul" })) as HTMLTextAreaElement;
-    expect(screen.getAllByRole("heading", { level: 2 }).map((item) => item.textContent)).toEqual(["Profile", "Soul", "Memory", "Memory layers", "Notifications", "History", "Archive"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((item) => item.textContent)).toEqual(["Profile", "Soul", "Memory", "Memory layers", "Look around", "Memory upkeep", "Notifications", "History", "Archive"]);
     fireEvent.change(soul, { target: { value: "unsaved" } });
     get.mockRejectedValue(new Error("down"));
     await client.refetchQueries({ queryKey: ["bot-detail", "b1"] });

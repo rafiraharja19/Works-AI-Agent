@@ -14,6 +14,9 @@ describe("parseDelimited", () => {
     expect(detectDelimiter("a|b\n1|2")).toBe("|");
     expect(detectDelimiter("a,b\n1,2", "x.tsv")).toBe("\t");
     expect(detectDelimiter('"a,b,c"\n"d,e,f"')).toBe(",");
+    // Baris pertama menentukan: koma desimal di data tidak boleh mengalahkan pemisah header.
+    expect(detectDelimiter("a;b\n1,5;2,5")).toBe(";");
+    expect(detectDelimiter("Title\n1;2;3")).toBe(";");
   });
   it("strips the BOM and keeps formulas as plain text", () => {
     const t = parseDelimited("﻿name,v\n=cmd(),1");

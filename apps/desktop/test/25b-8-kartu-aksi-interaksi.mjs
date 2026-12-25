@@ -104,7 +104,7 @@ const KEYS = {
   Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
   Space: { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " },
   Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
-  ArrowRight: { key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 },
+  ArrowDown: { key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 },
 };
 async function press(name) {
   await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...KEYS[name] });
@@ -185,15 +185,12 @@ const METRICS = `(el) => {
     Object.assign(out, small ? { subSize: n(cs(small).fontSize), subWeight: cs(small).fontWeight, subColor: cs(small).color, subLine: n(cs(small).lineHeight), subTop: n(box(small).top - box(r).top), subLeft: n(box(small).left - box(b).left), row0H: n(box(r).height) } : { subMissing: true });
   }
   if (editing) {
-    const r = rows[0], label = r.querySelector(mock ? '.lbl' : 'span[aria-hidden="true"].block'), input = r.querySelector('input'), seg = r.querySelector(mock ? '.seg' : '[role="radiogroup"]');
-    const items = [...seg.querySelectorAll(mock ? 'button' : '[role="radio"]')];
-    const on = items.find((b) => b.textContent.trim() === "Work"), off = items.find((b) => b.textContent.trim() === "Finance");
+    const r = rows[0], label = r.querySelector(mock ? '.lbl' : 'span[aria-hidden="true"].block'), input = r.querySelector('input'); // kategori kini menu (T6): metrik segmen tidak lagi dibandingkan dengan mockup
     const done = [...r.querySelectorAll('button')].find((b) => b.textContent.trim() === "Done editing");
     Object.assign(out, {
       lblSize: n(cs(label).fontSize), lblColor: cs(label).color, lblBottom: n(box(input).top - box(label).bottom),
       inpH: n(box(input).height), inpPadT: n(cs(input).paddingTop), inpPadL: n(cs(input).paddingLeft), inpSize: n(cs(input).fontSize), inpBg: cs(input).backgroundColor, inpColor: cs(input).color, inpBorderW: n(cs(input).borderTopWidth), inpBorderColor: cs(input).borderTopColor, inpRadius: n(cs(input).borderTopLeftRadius), inpLeft: n(box(input).left - box(el).left), inpRight: n(box(el).right - box(input).right),
-      segBg: cs(seg).backgroundColor, segPad: n(cs(seg).paddingTop), segGap: n(cs(seg).columnGap), segRadius: n(cs(seg).borderTopLeftRadius), segItemH: n(box(on).height), segItemPadL: n(cs(on).paddingLeft), segItemSize: n(cs(on).fontSize), segItemRadius: n(cs(on).borderTopLeftRadius), segOnBg: cs(on).backgroundColor, segOnColor: cs(on).color, segOnWeight: cs(on).fontWeight, segOffColor: cs(off).color,
-      doneRight: n(box(el).right - box(done).right), doneMidVsSeg: n(box(done).top + box(done).height / 2 - box(seg).top - box(seg).height / 2),
+      doneRight: n(box(el).right - box(done).right),
     });
     btn("done", done);
   }
@@ -243,7 +240,7 @@ try {
       check(`${tag}: subjudul kategori · tenggat`, (await ev(`${row("op-create")}.querySelector('[data-action-subtitle]')?.textContent`)) === "Work · due Nov 19, 2027");
 
       await click(button(row("op-create"), "Edit"));
-      const e = await ev(`(() => { const el = ${CARD}, r = ${row("op-create")}, b = r.getBoundingClientRect(); return { buttons: [...r.querySelectorAll('button:not([role=radio])')].map((x) => x.getAttribute("aria-label") || x.textContent.trim()), approveAll: ${foot("Approve all")}.disabled, segFit: [...r.querySelectorAll('[role="radio"]')].every((x) => x.scrollWidth <= x.clientWidth), inside: [...r.querySelectorAll('input, textarea, button')].every((x) => { const q = x.getBoundingClientRect(); return q.left >= b.left && q.right <= b.right + 0.5; }), hscroll: document.documentElement.scrollWidth > window.innerWidth }; })()`);
+      const e = await ev(`(() => { const el = ${CARD}, r = ${row("op-create")}, b = r.getBoundingClientRect(); return { buttons: [...r.querySelectorAll('button:not([role=combobox])')].map((x) => x.getAttribute("aria-label") || x.textContent.trim()), approveAll: ${foot("Approve all")}.disabled, segFit: [...r.querySelectorAll('[role="combobox"]')].every((x) => x.scrollWidth <= x.clientWidth), inside: [...r.querySelectorAll('input, textarea, button')].every((x) => { const q = x.getBoundingClientRect(); return q.left >= b.left && q.right <= b.right + 0.5; }), hscroll: document.documentElement.scrollWidth > window.innerWidth }; })()`);
       check(`${tag}: menyunting — hanya Done editing, Approve all terkunci, isi di dalam kartu`, e.buttons.includes("Done editing") && !e.buttons.includes("Reject") && !e.buttons.includes("Approve") && e.approveAll && e.segFit && e.inside && !e.hscroll, e);
       await compare("edit", theme, width);
       await click(button(row("op-create"), "Done editing"));
@@ -280,8 +277,8 @@ try {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await open(ids.view);
     await click(button(row("op-create"), "Edit"));
-    const fit = await ev(`(() => { const r = ${row("op-create")}, g = r.querySelector('[role="radiogroup"]'), done = [...r.querySelectorAll('button')].find((x) => x.textContent.trim() === "Done editing"); const mid = (x) => { const q = x.getBoundingClientRect(); return q.top + q.height / 2; }; const reach = [...g.querySelectorAll('[role="radio"]')].map((x) => { x.focus(); const q = x.getBoundingClientRect(), s = g.getBoundingClientRect(); return q.left >= s.left - 0.5 && q.right <= s.right + 0.5; }); return { sameLine: Math.abs(mid(done) - mid(g)) <= 1, reach, inside: done.getBoundingClientRect().right <= r.getBoundingClientRect().right + 0.5, vScroll: g.scrollHeight - g.clientHeight, scrollX: g.scrollWidth - g.clientWidth }; })()`);
-    check(`${width}: sunting sebaris, semua kategori terjangkau`, fit.sameLine && fit.inside && fit.reach.every(Boolean) && fit.vScroll <= 0 && (width < 1280 || fit.scrollX <= 0), fit);
+    const fit = await ev(`(() => { const r = ${row("op-create")}, g = r.querySelector('[role="combobox"]').getBoundingClientRect(), d = [...r.querySelectorAll('button')].find((x) => x.textContent.trim() === "Done editing").getBoundingClientRect(), b = r.getBoundingClientRect(); return { sameLine: Math.abs(g.top + g.height / 2 - d.top - d.height / 2) < 2, inside: g.left >= b.left && d.right <= b.right + 0.5 }; })()`);
+    check(`${width}: sunting sebaris, menu kategori dan tombol di dalam baris`, fit.sameLine && fit.inside, fit);
     await ev(`${CARD}.scrollIntoView({ block: "center" })`);
     await shot(`light-${width}-edit-baris`);
     await click(button(row("op-create"), "Done editing"));
@@ -312,10 +309,11 @@ try {
   await page.send("Input.insertText", { text: "2026-12-05 14:30" });
   await press("Tab");
   await press("Tab");
-  check("keyboard: Tab ke kategori terpilih", (await ev(focused)) === "Work", await ev(focused));
-  await press("ArrowRight");
-  await press("Space");
-  const checked = `${row("op-create")}.querySelector('[role="radio"][aria-checked="true"]').textContent`;
+  check("keyboard: Tab ke kategori terpilih", (await ev(focused)) === "Category", await ev(focused));
+  await press("Enter");
+  await press("ArrowDown");
+  await press("Enter");
+  const checked = `${row("op-create")}.querySelector('[role="combobox"]').textContent.trim()`;
   check("keyboard: panah memilih kategori Finance", (await ev(checked)) === "Finance", await ev(checked));
   await shot("light-1280-edit-filled");
   await enterOn(button(row("op-create"), "Done editing"));

@@ -278,7 +278,6 @@ function Telegram() {
                 <Select
                   aria-label="Voice replies"
                   className={PANE_SELECT}
-                  selectorIcon
                   value={data.voice_replies}
                   disabled={busy}
                   onValueChange={async (value) => (await run(() => apiJson("/api/telegram", { method: "PUT", json: { telegram_voice_replies: value } }), "Voice replies saved")) && (await refresh())}

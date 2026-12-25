@@ -86,7 +86,7 @@ describe("Settings pane list", () => {
     await renderAt("/settings?section=appearance");
     const nav = await screen.findByRole("navigation", { name: "Settings panes" });
     expect(within(nav).getByRole("link", { name: "Appearance" }).getAttribute("aria-current")).toBe("page");
-    expect(await screen.findByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(await screen.findByRole("combobox", { name: "Theme" })).toBeTruthy();
   });
 
   it("clicking a pane changes the section in the URL and the content", async () => {
@@ -95,7 +95,7 @@ describe("Settings pane list", () => {
     fireEvent.click(within(nav).getByRole("link", { name: "Access" }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ section: "access" }));
     await waitFor(() => expect(within(nav).getByRole("link", { name: "Access" }).getAttribute("aria-current")).toBe("page"));
-    expect(screen.queryByRole("radiogroup", { name: "Theme" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Theme" })).toBeNull();
   });
 
   it("Models & keys is one page: providers, roles and other keys together", async () => {
@@ -178,7 +178,7 @@ describe("source", () => {
 describe("Settings layar penuh (36.0a)", () => {
   it("opens a deep link as a full page, not a dialog, with the app sidebar hidden and search focused", async () => {
     await renderAt("/settings?section=appearance");
-    expect(await screen.findByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(await screen.findByRole("combobox", { name: "Theme" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();

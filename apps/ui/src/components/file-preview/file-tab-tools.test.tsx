@@ -8,6 +8,8 @@ import { PAGE_CHARS, remembered } from "./remembered";
 
 const apiJson = vi.hoisted(() => vi.fn());
 const openFileInTab = vi.hoisted(() => vi.fn());
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tabel cadangan yang diuji.
+vi.mock("@silurus/ooxml/xlsx", () => ({ XlsxSheetViewer: class { constructor() { throw new Error("no canvas"); } } }));
 vi.mock("@/lib/file-preview", async (original) => ({ ...(await original<typeof import("@/lib/file-preview")>()), openFileInTab }));
 vi.mock("@/lib/api", async (original) => ({ ...(await original<typeof import("@/lib/api")>()), apiJson }));
 
@@ -91,7 +93,8 @@ describe("Cari di berkas (34.18d)", () => {
 
   it("Table: hanya isi tabel, bukan ringkasan di bawahnya", async () => {
     await open("crop,kg\nLettuce,2\nrows,3", "D:\\Garden\\harvest.csv");
-    ctrlF(screen.getByRole("columnheader", { name: "crop" }));
+    // Ctrl+F menampilkan tabel teks: isi kanvas tidak bisa dicari.
+    ctrlF(screen.getByRole("button", { name: /^Copy path/ }));
     search("rows");
     await waitFor(() => expect(count()).toBe("1 of 1"));
   });
