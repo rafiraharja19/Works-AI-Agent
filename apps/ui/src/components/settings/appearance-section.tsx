@@ -275,7 +275,7 @@ export function AppearanceSection() {
               <IconButton label="Zoom in" size={28} variant="plain" disabled={zoom >= UI_ZOOM_MAX} onClick={() => setUiZoom(zoom + UI_ZOOM_STEP)}>
                 <Plus aria-hidden="true" />
               </IconButton>
-              <Button size={28} disabled={zoom === 0} onClick={() => setUiZoom(0)}>
+              <Button variant="secondary" size={24} disabled={zoom === 0} onClick={() => setUiZoom(0)}>
                 Reset
               </Button>
             </div>
