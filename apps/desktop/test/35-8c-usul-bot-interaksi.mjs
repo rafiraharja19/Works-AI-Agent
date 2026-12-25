@@ -88,7 +88,7 @@ delete env.ELECTRON_RUN_AS_NODE;
 const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir], { env, stdio: "ignore" });
 let page;
 const ev = (expr) => page.evaluate(expr);
-const report = { checks: {}, consoleErrors: [] };
+const report = { checks: {}, heights: {}, consoleErrors: [] };
 const failures = [];
 
 const check = (name, ok, detail) => {
@@ -97,8 +97,8 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(name);
 };
 
-const shot = async (name) => {
-  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+const shot = async (name, clip) => {
+  const { data } = await page.send("Page.captureScreenshot", { format: "png", ...(clip ? { clip } : {}) });
   writeFileSync(join(outDir, `${name}.png`), Buffer.from(data, "base64"));
 };
 
@@ -164,11 +164,30 @@ const say = async (text, args) => {
 };
 const card = (id) => `[data-bot-proposal="${id}"]`;
 const lastCard = async () => (await cards()).at(-1)?.id;
-// Gulir percakapan sampai awal kartu (kartu lebih tinggi dari jendela kecil) atau dasarnya (tombol).
-const showCard = async (id, block = "start") => {
+const showCard = async (id, block = "center") => {
   await ev(`document.querySelector(${JSON.stringify(card(id))})?.scrollIntoView({ block: ${JSON.stringify(block)} })`);
   await sleep(400);
 };
+const cardRect = (id) => ev(`(() => { const r = document.querySelector(${JSON.stringify(card(id))}).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`);
+// Terang dan gelap, 1280 dan 720: screenshot, tinggi kartu, tanpa gulir mendatar.
+const capture = async (id, name) => {
+  for (const theme of ["light", "dark"]) {
+    await setTheme(theme);
+    for (const width of [1280, 720]) {
+      await viewport(width, 800);
+      await showCard(id);
+      const rect = await cardRect(id);
+      report.heights[`${name}-${width}`] = Math.round(rect.height);
+      check(`${name} ${theme} ${width} no overflow`, !(await overflow()));
+      await shot(`${name}-${theme}-${width}`);
+      if (theme === "light" && width === 1280) await shot(`clip-${name}`, { ...rect, scale: 1 });
+    }
+  }
+  await setTheme("light");
+  await viewport(1280, 800);
+  await showCard(id);
+};
+const soulCut = (id) => ev(`(() => { const el = document.querySelector(${JSON.stringify(card(id) + " [data-soul]")}); return !!el && el.scrollHeight > el.clientHeight + 1; })()`);
 // Hanya keyboard: Tab mundur dari composer sampai tombol kartu terfokus.
 const tabTo = async (id, label) => {
   await ev(`(${composer}).focus()`);
@@ -220,52 +239,46 @@ try {
   const before = (await bots()).length;
 
   const soul = "You check facts in science video scripts.\nCite a source for every claim.\n<b>not bold</b>";
-  const offer = (name) => ({ name, description: "Checks every claim in a script against sources.", role_tag: "fact checking", soul });
+  const lastRule = "Final rule: never publish without the owner.";
+  const longSoul = ["You check facts in science video scripts.", "Read the whole script before commenting.", "Cite a source for every claim.", "Prefer primary sources over summaries.", "Mark claims you cannot verify.", "Keep numbers and units exact.", "Say when experts disagree.", "Never invent a quote.", "List open questions at the end.", lastRule].join("\n");
+  const offer = (name, text = soul) => ({ name, description: "Checks every claim in a script against sources.", role_tag: "fact checking", soul: text });
   await say("I keep getting facts wrong. Is there a bot that could help?", offer("Fact Checker"));
   check("new bot card appears", await waitStatuses("pending"), await statuses());
   const first = await lastCard();
   check("suggestion creates nothing", (await bots()).length === before);
   check("model text stays text", await ev(`!document.querySelector("[data-bot-proposal] b") && document.querySelector("[data-bot-proposal]").textContent.includes("<b>not bold</b>")`));
-  check("counter shown", await ev(`document.querySelector("[data-bot-proposal]").textContent.includes("1 of 3 suggestions today")`));
-
-  await showCard(first);
-  const lightBg = await background();
-  for (const theme of ["light", "dark"]) {
-    await setTheme(theme);
-    if (theme === "dark") check("dark theme changes background", (await background()) !== lightBg);
-    for (const [width, height] of [[1280, 800], [720, 800]]) {
-      await viewport(width, height);
-      await showCard(first);
-      check(`card ${theme} ${width} no overflow`, !(await overflow()));
-      await shot(`card-${theme}-${width}`);
-      if (width === 720) {
-        await showCard(first, "end");
-        await shot(`card-actions-${theme}-720`);
-      }
-    }
-  }
+  check("no suggestion counter", await ev(`!document.querySelector("[data-bot-proposal]").textContent.includes("suggestions today")`));
+  check("short instructions are not cut", !(await soulCut(first)));
   await setTheme("light");
+  const lightBg = await background();
+  await setTheme("dark");
+  check("dark theme changes background", (await background()) !== lightBg);
+  await capture(first, "short");
   await viewport(720, 600);
   check("720x600 no overflow", !(await overflow()));
   await viewport(1280, 800);
-
-  await showCard(first, "end");
+  await showCard(first);
   check("Not now is clickable", await clickText(card(first), "Not now"));
   check("Not now marks the card", await waitStatuses("declined"), await statuses());
   check("Not now creates nothing", (await bots()).length === before);
+  await capture(first, "declined");
 
-  await say("On second thought, suggest it again.", offer("Fact Checker"));
+  await say("On second thought, suggest it again.", offer("Fact Checker", longSoul));
   check("second card pending", await waitStatuses("declined,pending"), await statuses());
   const second = await lastCard();
-  await showCard(second, "end");
+  await showCard(second);
+  check("long instructions start cut", await soulCut(second));
+  await capture(second, "long-closed");
+  check("Show all is clickable", await clickText(card(second), "Show all"));
+  check("all instructions readable", !(await soulCut(second)) && (await ev(`document.querySelector(${JSON.stringify(card(second))}).innerText.includes(${JSON.stringify(lastRule)})`)));
+  await capture(second, "long-open");
   check("keyboard reaches Not now", await tabTo(second, "Not now"));
   check("keyboard reaches Create bot", await tabTo(second, "Create bot"));
   await key("Enter", "Enter", 13);
   check("Create bot by keyboard", await waitStatuses("declined,approved"), await statuses());
   const made = (await bots()).find((b) => b.name === "Fact Checker");
-  check("the shown bot exists", made && made.team_id === teamId && made.role_tag === "fact checking" && made.work_mode_override == null, made);
-  await showCard(second, "end");
-  await shot("created-light-1280");
+  check("the shown bot exists", made && made.team_id === teamId && made.role_tag === "fact checking" && made.work_mode_override == null, made && { team: made.team_id, role: made.role_tag, mode: made.work_mode_override });
+  await capture(second, "created");
 
   // Basi: nama keburu dipakai setelah kartu dibuat.
   await say("One more: an editor.", offer("Editor"));
@@ -275,22 +288,22 @@ try {
   check("owner takes the name", taken.status === 201, taken.status);
   const count = (await bots()).length;
   const errorsBefore = report.consoleErrors.length;
-  await showCard(third, "end");
+  await showCard(third);
   await clickText(card(third), "Create bot");
   check("stale suggestion expires", await waitStatuses("declined,approved,expired"), await statuses());
   check("stale suggestion creates nothing", (await bots()).length === count);
-  await showCard(third, "end");
-  await shot("stale-light-1280");
+  await capture(third, "expired");
   report.expectedConflictLogs = report.consoleErrors.splice(errorsBefore);
 
-  // Batas harian: tiga sudah terpakai, percobaan keempat tidak memunculkan kartu.
+  // Tidak ada batas harian: usulan keempat tetap muncul.
   await say("And a fourth one.", offer("Thumbnail Maker"));
-  check("fourth call reaches the model", Boolean(await waitFor(async () => nextArgs === null)));
-  await sleep(2000);
-  check("fourth suggestion is refused", (await statuses()) === "declined,approved,expired", await statuses());
+  check("fourth suggestion appears", await waitStatuses("declined,approved,expired,pending"), await statuses());
+  await showCard(await lastCard());
+  await clickText(card(await lastCard()), "Not now");
+  check("fourth suggestion declined", await waitStatuses("declined,approved,expired,declined"), await statuses());
 
   await reload();
-  check("cards survive reload", await waitStatuses("declined,approved,expired"), await statuses());
+  check("cards survive reload", await waitStatuses("declined,approved,expired,declined"), await statuses());
   check("0 console errors", report.consoleErrors.length === 0, report.consoleErrors);
   await page.send("Emulation.clearDeviceMetricsOverride");
 } catch (error) {
