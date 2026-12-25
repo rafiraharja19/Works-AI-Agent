@@ -384,3 +384,27 @@ Rancangan: [design/rencana-fase-34-19c-simpan-aman.md](design/rencana-fase-34-19
 * **Cadangan:** `checkpoints` dengan `tool="file_save"`, tanpa percakapan (30 hari / 2 GB). Rute `POST /api/checkpoints/file-backup|file-versions|file-version` butuh bukti HMAC proses utama: jenis `file_save`, terikat pada jalur, sekali pakai. Versi hanya bisa dibuka untuk jalurnya sendiri.
 * **Rollback umum tidak menyentuhnya:** `restore`, `diff`, dan `content` di `/api/checkpoints` menolak baris `file_save`, karena rute itu tidak meminta bukti.
 * **Batas yang diketahui:** penolakan ACL tampil sebagai `locked`; ada celah beberapa milidetik antara pemeriksaan hash terakhir dan `rename`.
+
+## 25. Berkas rahasia pada tool Works (keputusan pemilik 25 Desember 2026)
+
+Berlaku untuk tool Works (model lewat API). Mesin CLI punya aturannya sendiri (§21) dan memakai aturan nama yang sama.
+
+* **Nama rahasia** (`permissions.is_secret_filename`): `.env*`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials*`, `secret*` (kecuali `secretar*`). Titik atau spasi ekor, `:stream`, dan tujuan symlink ikut dinilai.
+* **Kartu `secret_file_access`:** sekali jalan, di SEMUA mode termasuk Full access, tanpa "selalu izinkan". Menyebut nama berkas, tidak pernah isinya.
+* **Yang berkartu:** `read_file`, `view_image`, `edit`, `apply_patch`, `move_files`, `run_shell` yang menyebut namanya, `write_file` yang **menimpa** berkas rahasia yang sudah ada (berkas baru ikut izin tulis biasa), serta browser Works: `browser_file_upload`, `browser_drop`, dan alamat `file:` (`browser_navigate`, `browser_tabs` `new`).
+* **Ditolak tanpa kartu:** jadwal, webhook, email, subagen, amplop izin, percakapan yang dibuka orang lain, perangkat hanya-lihat, dan Hard Stop (`secret_file_needs_owner`). Kebijakan Bot, mode Plan, blocklist, dan aturan tolak menang atas kartu. Di luar folder izin, berkas rahasia selalu ditolak.
+* **Tanpa kartu dan tanpa isi:** `search_files` melewati isinya (`skipped_secret_files`), `send_message` menolak mengirimnya, `execute_code` lewat RPC mendapat `secret_file`, pembelajaran dari folder dan `bot_look_around` melewatinya. Halaman browser yang ternyata berkas rahasia lokal (mis. diklik dari daftar folder `file:`, atau dibaca lagi sesudah kartu) tidak ditampilkan (`secret_file`).
+
+### Batas yang diketahui
+
+Jalur berikut bisa membaca atau mengirim isi berkas rahasia tanpa kartu `secret_file_access`, karena tidak bisa diperiksa:
+
+* **`run_shell`:** hanya teks perintah yang dicocokkan. Nama yang dirakit saat berjalan (variabel, wildcard, `type .e*`), arsip atau salinan seluruh folder, dan skrip yang membaca berkas itu lolos.
+* **`execute_code`:** kode yang membuka berkas langsung (bukan lewat RPC) tidak diperiksa. Penjaganya hanya kartu `execute_code`.
+* **`coding_agent`:** agent eksternal membaca apa pun yang dijangkau akun Windows. Penjaganya hanya kartu awal.
+* **MCP pihak ketiga:** argumennya tidak punya arti baku bagi Works; tool baca-saja tepercaya jalan tanpa kartu. `browser_run_code_unsafe` dan `browser_evaluate` sama: kodenya tidak diperiksa.
+* **Tautan keras** berkas rahasia dengan nama biasa tidak dikenali.
+* **`open_file`** membuka lampiran yang diunggah pemilik sendiri ke chat itu; unggahan dianggap izin.
+* **Kartu `edit`, `apply_patch`, dan `write_file`** hanya menyebut nama, tanpa diff: pemilik tidak melihat isi yang disetujui.
+
+Skrip skill (`run_skill_script`) dan tool buatan (`run_tool`) jalan di kontainer tanpa folder pengguna.

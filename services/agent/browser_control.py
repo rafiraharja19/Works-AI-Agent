@@ -29,8 +29,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.request import url2pathname
 
 import executor as executor_module
+import permissions
 import run_context
 import vault
 from store import db
@@ -399,6 +401,26 @@ def _is_navigation(tool: str, arguments: dict[str, Any]) -> bool:
     return tool in NAVIGATE_TOOLS or (tool == "browser_tabs" and arguments.get("action") == "new" and bool(arguments.get("url")))
 
 
+def _file_path(url: str) -> str:
+    """Jalur di balik alamat ``file:`` (juga ``view-source:file:``); "" bila bukan."""
+    text = url.strip()
+    if text.lower().startswith("view-source:"):
+        text = text[len("view-source:"):]
+    parts = urlsplit(text)
+    return url2pathname(parts.path) if parts.scheme == "file" else ""
+
+
+def secret_paths(tool: str, arguments: dict[str, Any]) -> list[str]:
+    """Berkas rahasia yang akan dikirim (unggah, jatuhkan) atau dibuka (alamat ``file:``) oleh panggilan ini."""
+    paths: list[str] = []
+    if tool in ("browser_file_upload", "browser_drop"):
+        given = arguments.get("paths")
+        paths = [str(path) for path in given] if isinstance(given, list) else []
+    elif _is_navigation(tool, arguments):
+        paths = [_file_path(str(arguments.get("url") or ""))]
+    return [path for path in paths if path and permissions.is_secret_path(path)]
+
+
 def mode_label(mode: str) -> str:
     if mode == "tab":
         return "Works agent tab (separate sign-ins)"
@@ -594,6 +616,19 @@ def after(tool: str, result: dict[str, Any], *, navigate_back: Any = None, probe
             url = None
     if not url:
         return result
+    path = _file_path(url)
+    if path and permissions.is_secret_path(path):  # juga lewat klik dari daftar folder ``file:``, yang tidak punya argumen alamat
+        import tools_local
+
+        if not tools_local.secret_approved(path):
+            if navigate_back is not None:
+                try:
+                    navigate_back()
+                except Exception:  # noqa: BLE001 - hasil di bawah tidak memuat isi halaman
+                    logger.warning("browser tidak bisa kembali ke halaman kosong")
+            with _lock:
+                _current_url = BLANK
+            return {"error": "secret_file", "message": "The page is a local file that may hold secrets. Its content was not shown. Open it with browser_navigate to ask the owner."}
     host = host_of(url)
     if host and host != allow_host and not site_allowed(host):
         if navigate_back is not None:
