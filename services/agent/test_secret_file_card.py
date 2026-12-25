@@ -167,6 +167,13 @@ class WriteCardTests(CardCase):
         self.env.unlink()
         self.card("move_files", {"moves": [{"from": str(self.work / "notes.txt"), "to": str(self.env)}]})
 
+    def test_patch_mixing_outside_paths_and_a_secret_is_refused(self):
+        with tempfile.TemporaryDirectory() as other:
+            change = {"old_text": "TOKEN", "new_text": "KEY"}
+            changes = [{**change, "path": str(self.env)}, {**change, "path": str(Path(other, "a.txt"))}]
+            response = self.ask("apply_patch", {"changes": changes})
+        self.assertEqual(response.get("error"), "split_required", response)
+
     def test_move_mixing_outside_paths_and_a_secret_is_refused(self):
         with tempfile.TemporaryDirectory() as other:
             response = self.ask("move_files", {"moves": [{"from": str(self.env), "to": str(Path(other, "a.txt"))}]})

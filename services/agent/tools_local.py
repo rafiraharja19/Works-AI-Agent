@@ -444,12 +444,17 @@ def _secret_refusal(tool: str, args: dict[str, Any]) -> Optional[dict]:
     if restricted is not None:
         audit_event(tool, "blocked", restricted.reason)
         return _error("blocked_by_policy" if restricted.kind == "block" else "denied_by_rule", f"Refused by a security rule ({restricted.reason}).")
-    if tool == "move_files":  # kartu ini tidak menampilkan akses luar folder, dan _do_move mengizinkan semua jalurnya
+    # Kartu rahasia tidak menampilkan akses luar folder (dan _do_move mengizinkan semua jalurnya): satu tindakan tidak boleh butuh keduanya.
+    split = _error("split_required", "Handle files that may hold secrets separately from paths outside your allowed folders.")
+    if tool == "move_files":
         _, error, outside = _plan_moves(args.get("moves"))
-        if error is not None:
-            return error
-        if outside:
-            return _error("split_required", "Move files that may hold secrets separately from paths outside your allowed folders.")
+        return error or (split if outside else None)
+    if tool in ("edit", "apply_patch"):
+        try:
+            for path in _paths_of(tool, args):
+                resolve_path(path, "readwrite")
+        except OutsideFolder:
+            return split
     return None
 
 
