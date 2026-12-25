@@ -1,0 +1,71 @@
+{
+  "checks": {
+    "both cards name the background model": {
+      "ok": true
+    },
+    "no horizontal overflow kartu light 1280": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow kartu light 720": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow kartu dark 1280": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow kartu dark 720": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "Export says Soul goes in as written": {
+      "ok": true
+    },
+    "no horizontal overflow export light 1280": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow export light 720": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow export dark 1280": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "no horizontal overflow export dark 720": {
+      "ok": true,
+      "detail": {
+        "doc": 0,
+        "pane": 0
+      }
+    },
+    "0 console errors": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "consoleErrors": []
+}

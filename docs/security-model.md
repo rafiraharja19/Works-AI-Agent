@@ -434,3 +434,14 @@ Jadwal, auto-continue, webhook, workflow, dan `/bg` memakai Team dan Bot asalnya
 * **Anggaran:** auto-continue dan `/bg` memeriksa anggaran global, Team, dan Bot percakapan asal. Auto-continue yang tertahan menunggu, lalu kedaluwarsa sesudah 24 jam.
 * **`/bg` dari chat Team atau Bot** berjalan sebagai Team dan Bot itu (kebijakan, folder, alat, mode, SOUL, memori). Chat biasa tidak berubah. Hasil `/bg` dan `delegate` latar disimpan di percakapan bercakupan sama.
 * **Batas yang diketahui:** baris jadwal dengan `envelope` rusak hanya dicatat di log, tanpa run atau notifikasi. Auto-continue yang tertahan anggaran menempati slot klaim (10 per tick).
+
+## 27. Injeksi prompt, teks tersembunyi, dan ekspor templat (Fase 35.9 B, B1 sampai B5)
+
+Temuan: [status/audit-35-9-b.md](status/audit-35-9-b.md).
+
+* **Tulis memori pada giliran tercemar kuat (B1):** `memory_save` masuk antrean persetujuan pemilik (`pending_owner_approval`); `about_me_update` ditolak `untrusted_source`.
+* **Taint subagen (B2):** taint kuat anak naik ke giliran induk (`run_context.merge_taint`, yang kuat tidak tertimpa yang lemah), jadi bacaan web lewat `delegate` memaksa kartu yang sama seperti bacaan langsung. Hasil pekerjaan latar yang tercemar ditandai `background_untrusted`.
+* **Teks tersembunyi (B3):** nama Bot, `role_tag`, nama Team, dan butir daftar menolak semua karakter Cc/Cf/Co/Cs. Teks panjang (`soul`, `description`, `reason`) boleh baris baru, tab, ZWNJ, ZWJ, LRM, RLM, ALM; pengatur bidi dan karakter tag ditolak (emoji bendera subdivisi ikut ditolak).
+* **Model pekerjaan latar (B4):** look around dan memory upkeep memakai peran `light`, bukan model Bot. Memori Bot (dan untuk look around, isi berkas folder Team) terkirim ke penyedia peran itu; kedua kartu menyebut nama modelnya.
+* **Ekspor templat (B5):** token bot Telegram dan sandi di alamat ikut disensor. Selebihnya SOUL ditulis apa adanya, dan keterangan tombol Export menyebutnya.
+* **Batas yang diketahui:** rahasia tanpa pola yang dikenal tetap terbawa ekspor; hasil `session_search` hanya bertanda `sessions`, bukan taint kuat; tanda `untrusted` dari hasil latar hilang setelah pesannya keluar dari jendela riwayat.
