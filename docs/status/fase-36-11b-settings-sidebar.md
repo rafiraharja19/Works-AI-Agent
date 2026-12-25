@@ -1,11 +1,11 @@
 # 36.11b: Settings › Sidebar
 
-- Status: PR terbuka; menunggu `ci-ok` dan persetujuan pemilik
+- Status: PR #1148 terbuka; CI `ui` GAGAL (1 tes), sesi berhenti karena batas 2 compact
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11b-settings-sidebar` / `D:\Works-AI-Agent\fase-36-11a-sidebar` (dipakai ulang)
-- Langkah terakhir selesai: uji Electron lulus, screenshot disimpan.
-- Langkah berikutnya: pemilik meninjau PR UI. Jangan merge tanpa persetujuan.
-- Menunggu: persetujuan pemilik.
+- Langkah terakhir selesai: PR dibuka; penyebab CI merah ditemukan, belum diperbaiki.
+- Langkah berikutnya: perbaiki sapuan teks (lihat "Sisa pekerjaan"), kawal `ci-ok`, lalu pemilik meninjau PR. Jangan merge tanpa persetujuan.
+- Menunggu: koordinator memecah sisa pekerjaan.
 - Rencana disetujui: ya, 2026-12-25 ([rencana-sidebar-kustom.md](../design/rencana-sidebar-kustom.md)).
 - Bahan: [mockup-sidebar-kustom.html](../design/mockup-sidebar-kustom.html); dasar [36.11a](fase-36-11a-dasar-sidebar.md).
 - Aturan khusus alur: hanya irisan b; Teams, pilihan Recents, klik kanan, dan menyeret di sidebar ada di 36.11c.
@@ -38,6 +38,14 @@ Skrip Electron: `apps/desktop/test/36-11b-settings-sidebar-interaksi.mjs [dirScr
 - Kartu "Bottom buttons" tidak dibuat: tombol Usage/Resources belum ada.
 - Kalimat pengantar di bawah judul dibuang: pane Settings tidak memakai blurb (22U).
 - Baris bot di Teams dua baris teks, jadi tingginya mengikuti mockup (tinggi baris + 6 px).
+
+## Sisa pekerjaan
+
+- CI SHA `0bd324e7c`: `src/lib/text-sweep.test.ts` gagal, 3152 tes lain lulus. Temuan: `X-01 components/settings/sidebar-section.tsx:30: Compact`.
+- Aturan X-01 melarang kata "Compact" di teks tampil, sedangkan mockup memakai nama itu untuk titik awal. Pilihan: ganti nama preset (usul: "Dense"), atau beri pengecualian di aturan sapuan.
+- Bila nama diganti, sesuaikan `sidebar-section.test.tsx` (baris 29 dan 32) dan periksa skrip Electron serta screenshot yang memuat nama itu.
+- Sebab lolos lokal: `text-sweep.test.ts` tidak ikut Vitest terfokus.
+- Satu kali Vitest dijalankan saat memori bebas 479 MB (di bawah batas 900 MB).
 
 ## Catatan
 
