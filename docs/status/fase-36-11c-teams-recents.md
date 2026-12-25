@@ -1,6 +1,6 @@
 # 36.11c: pilihan Teams dan Recents, klik kanan, menyeret di sidebar
 
-- Status: kode dan verifikasi layar selesai; PR dibuka, belum merge.
+- Status: kode dan verifikasi layar selesai; [PR #1156](https://github.com/rafiraharja19/Works-AI-Agent/pull/1156) dibuka, belum merge.
 - Diperbarui: 2026-12-25
 - Branch / worktree: `fase-36-11c-teams-recents` / `D:\Works-AI-Agent\fase-36-11a-sidebar` (dipakai ulang)
 - Langkah terakhir selesai: implementasi SB-7, SB-8, SB-10, SB-11, titik awal Teams first/Compact, satu area gulir.
@@ -47,7 +47,7 @@ Empat snapshot `app-sidebar-*.html` hanya bertambah atribut `draggable` dan `dat
 | Pemeriksaan | Hasil |
 |---|---|
 | Lint, typecheck, build | exit 0 |
-| Skrip Electron `36-11c-teams-recents-interaksi.mjs` | Terang: LULUS (1280 dan 720). Gelap: semua pemeriksaan lulus |
+| Skrip Electron `36-11c-teams-recents-interaksi.mjs` | LULUS di terang dan gelap, 1280 dan 720, sesudah merge `main` |
 | 31 Team di susunan bawaan, tinggi 800 dan 600 | Gagal sebelum perbaikan (Recents 23 px dan 0 px), lulus sesudahnya |
 | Seret Recents di 720 terang | Sekali tidak dimulai, lulus pada ulangan |
 
