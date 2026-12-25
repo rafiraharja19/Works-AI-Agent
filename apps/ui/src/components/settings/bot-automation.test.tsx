@@ -26,16 +26,32 @@ afterEach(() => {
 describe("Look around", () => {
   it("Start chat mengisi composer chat Bot itu tanpa mengirim; Dismiss memanggil server", async () => {
     const prefill = vi.spyOn(chatStore, "setChatPrefill");
-    const send = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network"));
+    const send = vi.spyOn(api, "apiJson").mockResolvedValue({ conversation_id: null });
     const { router } = mount({ enabled: true, suggestions: [suggestion] });
     await screen.findByText(suggestion.title);
     click(`Start chat: ${suggestion.title}`);
+    await waitFor(() => expect(prefill).toHaveBeenCalled());
     const tab = workspace.getWorkspaceLayout();
     const active = tab.groups[tab.activeGroupId].tabs.find((item) => item.id === tab.groups[tab.activeGroupId].activeTabId);
     expect(active).toMatchObject({ kind: "bot-chat", botId: "b1" });
     expect(prefill).toHaveBeenCalledWith(`${suggestion.title}\n\n${suggestion.detail}`, { runtimeKey: `draft:${active!.id}`, append: true });
-    expect(send).not.toHaveBeenCalled();
+    // Satu-satunya panggilan server: memastikan wawancara pertama, bukan mengirim pesan.
+    expect(send.mock.calls.map(([path]) => path)).toEqual(["/api/bots/b1/kickoff/start"]);
     await waitFor(() => expect(router.state.location.pathname).toBe("/chat"));
+  });
+
+  it("Start chat pada Bot yang belum pernah mengobrol mengisi composer percakapan setup", async () => {
+    const prefill = vi.spyOn(chatStore, "setChatPrefill");
+    vi.spyOn(chatStore, "loadConversation").mockResolvedValue(undefined as never);
+    vi.spyOn(chatStore, "refreshConversationList").mockResolvedValue(undefined as never);
+    vi.spyOn(api, "apiJson").mockResolvedValue({ conversation_id: "c1" });
+    mount({ enabled: true, suggestions: [suggestion] });
+    await screen.findByText(suggestion.title);
+    click(`Start chat: ${suggestion.title}`);
+    await waitFor(() => expect(prefill).toHaveBeenCalledWith(`${suggestion.title}\n\n${suggestion.detail}`, { runtimeKey: "c1", append: true }));
+    const layout = workspace.getWorkspaceLayout();
+    const group = layout.groups[layout.activeGroupId];
+    expect(group.tabs.find((item) => item.id === group.activeTabId)).toMatchObject({ kind: "chat", conversationId: "c1", botId: "b1" });
   });
 
   it("Dismiss, saklar, Weekdays only, dan Look now memakai API yang benar", async () => {

@@ -11,9 +11,9 @@ import { DraftText, SaveError } from "@/components/settings/team-form";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
-import { isRemoteBrowser } from "@/lib/api";
+import { apiJson, isRemoteBrowser } from "@/lib/api";
 import { botTeamsApi, extractBotApiError, type BotRecord, type BotUpdateInput, type LookFrequency, type LookSuggestion, type UpkeepSchedule } from "@/lib/bot-teams-api";
-import { draftRuntimeKey, setChatPrefill } from "@/lib/chat-store";
+import { draftRuntimeKey, loadConversation, refreshConversationList, setChatPrefill } from "@/lib/chat-store";
 import { getActiveTab } from "@/lib/workspace/model";
 import { openOrFocusWorkspaceTab, switchTeam } from "@/lib/workspace/store";
 
@@ -77,13 +77,24 @@ function LookAroundCard({ bot, remote, locked }: CardProps) {
   const navigate = useNavigate();
   const disabled = locked || busy !== null;
 
-  /** Buka chat baru Bot ini dan isi composer; pemilik sendiri yang mengirim. */
-  function startChat(item: LookSuggestion) {
-    switchTeam(bot.team_id);
-    const tab = getActiveTab(openOrFocusWorkspaceTab({ kind: "bot-chat", botId: bot.id, title: bot.name }, { teamId: bot.team_id }));
-    if (tab) setChatPrefill([item.title, item.detail].filter(Boolean).join("\n\n"), { runtimeKey: draftRuntimeKey(tab.id), append: true });
-    void navigate({ to: "/chat" });
-  }
+  /** Buka chat Bot ini dan isi composer; pemilik sendiri yang mengirim. */
+  const startChat = (item: LookSuggestion) =>
+    run("start", async () => {
+      // Bot yang belum pernah mengobrol berpindah ke percakapan setup saat dibuka (35.6e): isi yang itu, bukan draft yang akan dibuang.
+      const setup = await apiJson<{ conversation_id: string | null }>(`/api/bots/${encodeURIComponent(bot.id)}/kickoff/start`, { method: "POST" }).catch(() => null);
+      const conversationId = setup?.conversation_id;
+      switchTeam(bot.team_id);
+      const target = conversationId
+        ? ({ kind: "chat", conversationId, botId: bot.id, title: `${bot.name} setup` } as const)
+        : ({ kind: "bot-chat", botId: bot.id, title: bot.name } as const);
+      const tab = getActiveTab(openOrFocusWorkspaceTab(target, { teamId: bot.team_id }));
+      if (conversationId) {
+        void loadConversation(conversationId);
+        void refreshConversationList();
+      }
+      if (tab) setChatPrefill([item.title, item.detail].filter(Boolean).join("\n\n"), { runtimeKey: conversationId ?? draftRuntimeKey(tab.id), append: true });
+      await navigate({ to: "/chat" });
+    });
 
   const outcome = !cfg.last_run_at
     ? "Not yet"
@@ -177,7 +188,7 @@ function LookAroundCard({ bot, remote, locked }: CardProps) {
         >
           {remote ? null : (
             <>
-              <Button size={24} variant="secondary" disabled={locked} aria-label={`Start chat: ${item.title}`} onClick={() => startChat(item)}>
+              <Button size={24} variant="secondary" disabled={disabled} aria-label={`Start chat: ${item.title}`} onClick={() => void startChat(item)}>
                 Start chat
               </Button>
               <Button size={24} variant="plain" disabled={disabled} aria-label={`Dismiss: ${item.title}`} onClick={() => void run("dismiss", () => botTeamsApi.dismissSuggestion(bot.id, item.id))}>
