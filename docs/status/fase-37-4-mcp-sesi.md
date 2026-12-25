@@ -2,24 +2,17 @@
 
 Branch `fase-37-4-mcp-sesi` (dari `origin/main`, sesudah #1153). Mesin CLI tetap mati dan tidak didaftarkan.
 
-## Status (serah terima sesi 1c, 2026-12-25)
+## Status (sesi 1d, 2026-12-25)
 
-**Tahap 3 selesai. Tahap 5 baru sebagian (tinjauan sebelum merge). Tahap 4, merge `origin/main`, PR, dan CI belum.** Worker 1c berhenti sesudah 2 kali compact.
+Kode tahap 1 sampai 3 selesai. `origin/main` sampai #1163 di-merge tanpa konflik. Tahap 4 (dokumen) selesai. Tinggal tes terfokus, PR 🔒, dan `ci-ok`.
 
-### Sudah (tahap 3)
+### Titik temu dengan main (ditinjau)
 
-- `cli_engine/permissions.py`: `WORKS_TOOLS` = persis `mcp__works__<SELECTABLE>`. Diizinkan tanpa kartu kedua dan tanpa taint `cli_tool:` hanya bila `handler.grant` ada dan punya `dispatch`; selain itu ditolak. Pemeriksaan proyek tetap jalan.
-- `cli_engine/session_manager.py`: `handler.grant` diisi dari grant sesi.
-- `test_cli_works_mcp.py`: tes izin, kartu tepat satu kali, `strict_mcp_config` dengan satu server `works`; penjaga tambahan: kebijakan Bot membatasi daftar dan panggilan, Plan dinyalakan saat kartu terbuka tetap memblokir, Stop mematikan perintah yang sedang jalan.
+- `propose_bot` (#1151) berstatus `LOCKED`: tidak ditawarkan dan tidak bisa dipanggil CLI (tes).
+- Memori per scope: `memory_save` dari CLI menyimpan percakapan asalnya, jadi aturan scope chat berlaku (tes).
+- `bot_policy`, `capabilities`: hanya menambah `propose_bot`; disaring `SELECTABLE`. `main.py`: pemanasan rute FastAPI, tidak menyentuh listener. Tidak ada perubahan `browser_control` di rentang merge.
 
-Tes lokal (mesin tiruan, tanpa panggilan model):
-
-- Merah dulu (sebelum implementasi): `PermissionTests`, `test_one_call_shows_exactly_one_card`, `ClaudeOptionsTests`: 7 tes, 2 gagal, 1 galat.
-- `test_cli_works_mcp test_cli_permissions test_cli_cards test_cli_channel_cards test_cli_engine test_claude_engine`: 232 tes OK (dimulai sebelum penjaga tambahan ditulis).
-- Sesudah penjaga tambahan: `test_cli_works_mcp test_repo_hygiene`: 51 tes OK.
-- Suite penuh, `test_docs_sync`, `test_route_inventory`, dan `claude` nyata tidak dijalankan di 1c.
-
-### Temuan tinjauan (atas kode branch, SEBELUM merge `origin/main`)
+### Temuan tinjauan (sesi 1c, atas kode branch)
 
 - **Token di Bash:** Bash di dalam CLI mewarisi `WORKS_MCP_TOKEN`, jadi bisa memanggil listener tanpa lewat `PreToolUse`; kartu wajib di sisi server yang menutupnya. Semua tool `SELECTABLE` di luar daftar baca lewat `requiring_card`; listener menolak di luar giliran; token hanya untuk percakapannya. Tidak ditemukan celah.
 - **Batal saat tool jalan:** `to_thread` tidak bisa dibatalkan dan hasilnya dibuang, tetapi perintah shell dimatikan karena eksekutor memantau `run.cancel_event` (juga saat giliran selesai atau habis waktu). Tool cepat lain (tulis, memori) tetap selesai. `run_shell` latar memang hidup melewati giliran (berkartu).
@@ -29,10 +22,8 @@ Tes lokal (mesin tiruan, tanpa panggilan model):
 
 ### Sisa
 
-1. Merge `origin/main`: `cddf19c81` (#1159), `05ffd8f31` (#1157), `c31b27701` (#1151, Bot mengusulkan Bot baru: periksa tool atau entri `tool_registry` baru yang menulis), `2808f3292` (#1158), `28811bdc4` (#1154), `d841682a6` (#1155), `96ea09069` (#1152), dan yang lebih baru. Lalu ulangi tinjauan atas diff sesudah merge.
-2. Tahap 4: `docs/security-model.md` §21 (baris "Alat bawaan yang ditawarkan", `strict_mcp_config`, dan "Urutan vonis" kini perlu menyebut server `works`, kartu wajib, izin `mcp__works__*`, temuan di atas) dan §25 (tool Works lewat CLI ikut aturan §25); `docs/design/rencana-works-mcp-agen-eksternal.md` (baris 37.4, §6, §7); status ini.
-3. Tes: `test_cli_works_mcp test_cli_cards test_cli_channel_cards test_cli_permissions test_cli_engine test_claude_engine test_full_access test_docs_sync test_route_inventory test_repo_hygiene test_secret_file_card test_approval_policy test_auto_mode test_permissions` (periksa memori bebas >= 900 MB).
-4. PR 🔒 ke `main`, kawal `ci-ok`. **Jangan merge.**
+1. Tes terfokus sesudah merge.
+2. PR 🔒 ke `main`, kawal `ci-ok`. **Jangan merge.**
 
 ### Sesi sebelumnya
 

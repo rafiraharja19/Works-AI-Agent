@@ -69,6 +69,8 @@ Tidak ada fase baru. Tiga irisan baru disisipkan, dan enam irisan direvisi.
 | 40.2 / 40.3 | revisi | Profil Hermes/OpenClaw memakai Works MCP sesi + blok aturan bila ADR mendukung; bila tidak, "tanpa tool Works" | Hermes memanggil `memory_search` Works dan kartu izin muncul untuk tool tulis | Biner palsu: tanpa MCP = lencana "tanpa tool Works" |
 | 40.6 | revisi | `security-model.md`: KX-4 baru (izin tool bawaan vs tool Works), invarian §4; kasus `uji-kapabilitas.md` untuk Terminal + Hermes | Kasus live lulus oleh pemilik | — |
 
+**37.4 sesi 1 (selesai):** hanya tool `SELECTABLE`, lewat listener per sesi (`cli_engine/works_mcp.py`); selain daftar baca selalu berkartu (`security-model.md` §21). Belum dikerjakan: tool MCP pihak ketiga lewat `mcp_call`, penggabungan dengan server milik agen, dan status `UNLISTED`.
+
 Urutan Fase 37 menjadi: `… 37.3 → 37.4 → 37.4b → 37.4c → 37.5 → …` (lainnya tetap).
 
 Mockup: tidak ada layar baru. Lencana "tanpa tool Works" di Settings > Agents 37.11c (sudah direncanakan) dipakai juga untuk Hermes/OpenClaw dan tab Terminal.
@@ -76,11 +78,13 @@ Mockup: tidak ada layar baru. Lencana "tanpa tool Works" di Settings > Agents 37
 ## 6. Risiko
 
 - **Token di env PTY (37.4c):** proses lain yang dijalankan agen di terminal yang sama bisa membaca token dan memanggil Works MCP. Batasnya: token hanya loopback, hanya tab itu, dan tool tulis tetap lewat kartu Works. Risiko ini diterima dan ditulis di `security-model.md`.
+- **Token di env CLI (37.4):** `Bash` di dalam CLI bisa membaca `WORKS_MCP_TOKEN` dan memanggil listener tanpa lewat `PreToolUse`. Batasnya: loopback, hanya percakapan itu, hanya selagi giliran jalan, dan tool berefek tetap lewat kartu Works.
 - **Prompt injection lewat tool Works:** keluaran tool Works ke agen eksternal tetap ditandai `untrusted`; agen eksternal tidak bisa menyetujui kartunya sendiri (KO-8, K2).
 - **Agen mengabaikan server MCP luar:** dicatat, bukan galat (pola Orca "agent yang mengabaikan MCP host dicatat"); lencana "tanpa tool Works".
 
 ## 7. Belum terverifikasi
 
+- `MCP_TOOL_TIMEOUT` dan jawaban SSE yang menunggu kartu belum diuji dengan Claude Code nyata (37.7).
 - Dukungan MCP client Hermes Agent dan OpenClaw (dipastikan ADR 40.0).
 - Flag Codex untuk MCP dan instruksi per peluncuran di mode Terminal (`-c mcp_servers.*`, instruksi tambahan) pada versi terpasang (ADR 37.0).
 - Apakah `--append-system-prompt` dan `--mcp-config` masih ada di Claude Code versi terpasang (Orca memprobe flag per versi CLI; 37.4c ikut memprobe).
