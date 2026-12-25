@@ -141,12 +141,20 @@ type Props = {
 
 const APP_NAMES: Record<OfficeKind, string> = { docx: "Word", xlsx: "Excel", csv: "Excel", pptx: "PowerPoint" };
 
+function OpenApp({ app, onClick }: { app: string; onClick: () => void }) {
+  return (
+    <Button variant="secondary" size={24} className="shrink-0" onClick={onClick}>{`Open in ${app}`}</Button>
+  );
+}
+
 /** Tampilan asli dulu; bila gagal digambar, tampilan sederhana lama dengan keterangan. */
 export function ChatOfficePreview(props: Props) {
   const [failed, setFailed] = useState<Blob | null>(null);
-  const { blob, kind, initialSheet, onSheetChange } = props;
-  if ((kind === "xlsx" || kind === "csv") && failed !== blob)
-    return <NativeOfficeView blob={blob} kind={kind} initialSheet={initialSheet} onSheetChange={onSheetChange} onFail={setFailed} />;
+  const { blob, kind, initialSheet, onSheetChange, onOpenApp } = props;
+  if (kind !== "pptx" && failed !== blob) {
+    const openApp = onOpenApp && <OpenApp app={APP_NAMES[kind]} onClick={onOpenApp} />;
+    return <NativeOfficeView blob={blob} kind={kind} initialSheet={initialSheet} onSheetChange={onSheetChange} onFail={setFailed} openApp={openApp} />;
+  }
   return <SimpleOfficePreview {...props} fellBack={failed === blob} />;
 }
 
@@ -198,9 +206,7 @@ function SimpleOfficePreview({
   const css = useMemo(() => documentThemeCss(scoped), [themeVersion, scoped]);
 
   const app = APP_NAMES[kind];
-  const openApp = onOpenApp && (
-    <Button variant="secondary" size={24} className="shrink-0" onClick={onOpenApp}>{`Open in ${app}`}</Button>
-  );
+  const openApp = onOpenApp && <OpenApp app={app} onClick={onOpenApp} />;
   const withNotice = (content: ReactNode) =>
     fellBack ? (
       <div className="flex h-full min-h-0 flex-col">

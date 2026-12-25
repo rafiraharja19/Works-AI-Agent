@@ -11,6 +11,9 @@ import { localSink } from "@/lib/files/sinks/local";
 
 const writeTextMock = vi.fn().mockResolvedValue(undefined);
 
+// Penampil asli tidak jalan di jsdom: dibuat gagal supaya tampilan sederhana (cadangan) yang diuji.
+vi.mock("@silurus/ooxml/docx", () => ({ DocxScrollViewer: class { constructor() { throw new Error("no canvas"); } } }));
+
 beforeEach(() => {
   if (!URL.createObjectURL) {
     URL.createObjectURL = vi.fn(() => "blob:test-preview");
@@ -140,7 +143,7 @@ describe("ChatFilePreviewPanel centered modal (25c.4, T5 + T4 frame)", () => {
     });
 
     expect(screen.getByRole("button", { name: "Download" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open in Word" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Open in Word" })[0]).toBeTruthy();
   });
 
   it("renders Markdown with Preview/Source toggle, Copy, and Download", async () => {

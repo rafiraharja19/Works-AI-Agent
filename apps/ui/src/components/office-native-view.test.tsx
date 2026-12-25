@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as officePreview from "@/lib/office-preview";
@@ -31,11 +31,35 @@ vi.mock("@silurus/ooxml/xlsx", () => ({
 }));
 vi.mock("@silurus/ooxml/chart-ex", () => ({ chartEx: {} }));
 
+const docx = vi.hoisted(() => ({
+  options: {} as Record<string, unknown> & { onVisiblePageChange?: (top: number, total: number) => void },
+  load: vi.fn(),
+  destroy: vi.fn(),
+  pages: 3,
+}));
+vi.mock("@silurus/ooxml/docx", () => ({
+  DocxScrollViewer: class {
+    constructor(_host: HTMLElement, options: Record<string, unknown>) {
+      docx.options = options;
+    }
+    load = docx.load;
+    destroy = docx.destroy;
+    partFailures = [];
+    get pageCount() { return docx.pages; }
+    getScale() { return 1; }
+    zoomIn() {}
+    zoomOut() {}
+  },
+}));
+
 beforeEach(() => {
   xlsx.load.mockReset().mockResolvedValue(undefined);
   xlsx.goToSheet.mockReset().mockResolvedValue(undefined);
   xlsx.partFailures = [];
   xlsx.scale = 1;
+  docx.load.mockReset().mockResolvedValue(undefined);
+  docx.destroy.mockReset();
+  docx.pages = 3;
   vi.spyOn(officePreview, "parseOfficePreview").mockResolvedValue({ kind: "xlsx", sheets: [{ name: "Old", rows: [["A"], ["1"]] }] });
 });
 afterEach(() => {
@@ -110,5 +134,36 @@ describe("tampilan asli Excel dan CSV", () => {
     view(new Blob(["a\n1"]), { kind: "csv", fallback: <p>old table</p> });
     expect(await screen.findByText("old table")).toBeTruthy();
     expect(screen.getByText(/as it looks in Excel/)).toBeTruthy();
+  });
+});
+
+const word = (props: Partial<Parameters<typeof ChatOfficePreview>[0]> = {}) => view(undefined, { kind: "docx", name: "f.docx", ...props });
+
+describe("tampilan asli Word", () => {
+  it("jumlah halaman di bilah bawah, digambar di worker", async () => {
+    word();
+    expect(await screen.findByText("3 pages")).toBeTruthy();
+    expect(docx.options).toMatchObject({ mode: "worker", progressiveLayout: true, showTrackedChanges: true, comments: true, enableHyperlinks: false });
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy();
+  });
+
+  it("lebih dari 200 halaman: penampil dilepas, hanya tombol buka", async () => {
+    const onOpenApp = vi.fn();
+    word({ onOpenApp });
+    await screen.findByText("3 pages");
+    act(() => docx.options.onVisiblePageChange!(0, 201));
+    expect(await screen.findByText("This document has more than 200 pages. Open it in Word to read it.")).toBeTruthy();
+    await waitFor(() => expect(docx.destroy).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Open in Word" }));
+    expect(onOpenApp).toHaveBeenCalled();
+    expect(officePreview.parseOfficePreview).not.toHaveBeenCalled();
+  });
+
+  it("gagal digambar: tampilan lama dengan keterangan Word", async () => {
+    docx.load.mockRejectedValue(new Error("rusak"));
+    vi.mocked(officePreview.parseOfficePreview).mockResolvedValue({ kind: "docx", html: "<p>Old</p>" });
+    word();
+    expect(await screen.findByTitle("f.docx")).toBeTruthy();
+    expect(screen.getByText(/as it looks in Word/)).toBeTruthy();
   });
 });
