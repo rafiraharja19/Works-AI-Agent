@@ -67,7 +67,7 @@ async function click(selectorExpr) {
 }
 const buttonByText = (re) => "[...document.querySelectorAll('button')].find((b) => " + re + ".test((b.innerText || '') + ' ' + (b.getAttribute('aria-label') || '')))";
 const menu = `([...document.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent.trim() === 'WhatsApp'))?.querySelector('[role=combobox][aria-label="Progress updates"]')`;
-const choose = async (name) => { await click(menu); await sleep(300); await click(option(name)); };
+const choose = async (name) => { await click(menu); await sleep(300); await click(option(name)); await waitFor(async () => (await level()) === name, 30_000); };
 const level = () => ev(`${menu}?.textContent.trim() ?? null`);
 const shellState = () => ev(`(() => {
   const badge = document.querySelector('[aria-label$=" waiting"]');
@@ -125,6 +125,8 @@ try {
   await page.send("Page.enable");
   await page.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
   await waitFor(() => ev("typeof window.works === 'object' && !!window.works.apiBase"), 60_000);
+  // Backend bisa diam ±40 dtk sesudah start di mesin sesak; tanpa ini tema pertama gagal karena kartu belum termuat.
+  await waitFor(() => ev("fetch(window.works.apiBase + '/health', { signal: AbortSignal.timeout(2000) }).then((r) => r.ok)"), 180_000, 1000);
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await suite("dark");
   await suite("light");
