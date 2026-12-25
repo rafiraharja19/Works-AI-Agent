@@ -11,5 +11,5 @@ Keputusan pemilik (25 Desember 2026): saat proses backend mati, Save a copy bole
 
 ## Batas
 
-- Tombol Save a copy hanya ada di spanduk gagal simpan. Sesudah Cancel di dialog, pengguna menekan Save (gagal), lalu Save a copy.
+- Tombol Save a copy hanya ada di spanduk gagal simpan. Sesudah Cancel di dialog, pengguna menekan Save (gagal), lalu Save a copy; teks dialog menyebut urutan itu.
 - Perlu persetujuan pemilik atas screenshot sebelum merge.

@@ -38,7 +38,7 @@ export function unsavedDialogOptions(count, action = "Quit", stopped = false) {
     message: `${lead}. ${action} without saving?`,
     // Backend mati: Save ditolak, tetapi Save a copy masih bisa membuat berkas baru (file-save.mjs).
     detail: stopped
-      ? "To keep the changes, cancel and choose Save a copy on the file. Then restart Works."
+      ? "To keep the changes, cancel, choose Save on the file, then Save a copy. Restart Works after that."
       : "To keep the changes, cancel and save the file first.",
     buttons: [`${action} without saving`, "Cancel"],
     defaultId: 1,

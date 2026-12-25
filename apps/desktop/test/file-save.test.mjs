@@ -611,5 +611,5 @@ test("file-save: layanan mati, Save, Overwrite, dan Restore tetap ditolak", asyn
 test("file-save: main.mjs memakai tanda proses keluar; teks dialog menunjuk Save a copy", () => {
   const src = readFileSync(new URL("../src/main.mjs", import.meta.url), "utf8");
   assert.match(src, /backendDead: backendStopped,/);
-  assert.equal(unsavedDialogOptions(1, "Quit", true).detail, "To keep the changes, cancel and choose Save a copy on the file. Then restart Works.");
+  assert.equal(unsavedDialogOptions(1, "Quit", true).detail, "To keep the changes, cancel, choose Save on the file, then Save a copy. Restart Works after that.");
 });
