@@ -392,13 +392,13 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 
 SECRET_CARD = "secret_file_access"
 SECRET_READS = frozenset({"read_file", "view_image"})
-SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename"}
+SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename", "run_shell": "Run a command on"}
 _secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
 
 
 def secret_targets(name: str, args: dict[str, Any]) -> list[str]:
-    """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama."""
-    if name not in SECRET_ACTIONS:
+    """Jalur pada panggilan ini yang tampak berisi rahasia menurut nama. ``run_shell`` dinilai dari teksnya di ``_prepare_shell``."""
+    if name not in SECRET_ACTIONS or name == "run_shell":
         return []
     paths = _paths_of(name, args) if name != "move_files" else [str(item.get(key) or "") for item in _moves(args) for key in ("from", "to")]
     return [path for path in paths if path and permissions_module.is_secret_path(path)]
@@ -453,7 +453,7 @@ def _secret_refusal(tool: str, args: dict[str, Any]) -> Optional[dict]:
     return None
 
 
-def _secret_card(tool: str, args: dict[str, Any], paths: list[str]) -> dict:
+def _secret_card(tool: str, args: dict[str, Any], paths: list[str], detail: Optional[str] = None) -> dict:
     """Satu kartu untuk satu tindakan: menyebut nama berkas, tidak pernah isinya."""
     refused = _secret_refusal(tool, args)
     if refused is not None:
@@ -461,7 +461,7 @@ def _secret_card(tool: str, args: dict[str, Any], paths: list[str]) -> dict:
     names = ", ".join(dict.fromkeys(os.path.basename(path) for path in paths))
     summary = f"{SECRET_ACTIONS[tool]} a file that may hold secrets: {names}"
     lines = [f"{item.get('from')} -> {item.get('to')}" for item in _moves(args)] if tool == "move_files" else paths
-    preview = "It may hold passwords, API keys or private keys. Allow only if you want Works to do this once.\n\n" + "\n".join(lines)
+    preview = "It may hold passwords, API keys or private keys. Allow only if you want Works to do this once.\n\n" + (detail or "\n".join(lines))
     audit_event(SECRET_CARD, "asked", summary, {"tool": tool})
     return {"__approval__": build_approval(SECRET_CARD, {"tool": tool, "args": args, "paths": paths}, summary, preview)}
 
@@ -786,6 +786,12 @@ def _prepare_shell(args: dict) -> dict:
     background = args.get("background") is True
     if background:
         request["background"] = True
+    from cli_engine import permissions as cli_permissions  # impor lokal: mesin CLI mengimpor modul ini
+
+    # pencocokan teks, batasnya sama dengan mesin CLI: nama yang dirakit saat perintah berjalan tidak terlihat
+    words = cli_permissions.secret_words(command)
+    if words:
+        return _secret_card("run_shell", request, words, preview)
     return request_approval("run_shell", request, f"Run in {cwd}" + (" (in the background)" if background else ""), preview)
 
 

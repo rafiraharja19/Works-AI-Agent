@@ -9,6 +9,7 @@ from unittest import mock
 
 import permissions
 import run_context
+import tools_execute_code
 import tools_local as tl
 import work_mode
 from chat_pipeline import helpers
@@ -170,6 +171,31 @@ class WriteCardTests(CardCase):
         with tempfile.TemporaryDirectory() as other:
             response = self.ask("move_files", {"moves": [{"from": str(self.env), "to": str(Path(other, "a.txt"))}]})
         self.assertEqual(response.get("error"), "split_required", response)
+
+
+class ShellAndCodeTests(CardCase):
+    def shell(self, command):
+        return {"command": command, "cwd": str(self.work)}
+
+    def test_command_naming_a_secret_file_asks_in_every_mode_then_runs(self):
+        for mode in ("manual", "auto", "full_access"):
+            work_mode.set_mode(self.cid, mode)
+            for command in ("type .env", 'bash -c "cat ./.env"', "Get-Content -Path:.env"):
+                with self.subTest(mode=mode, command=command), mock.patch.object(tl, "_do_shell", return_value={"ok": True}) as run:
+                    card = self.card("run_shell", self.shell(command))
+                    self.assertIn(".env", card["summary"])
+                    self.assertIn(command, card["preview"])
+                    run.assert_not_called()
+                    self.assertTrue(tl.run_approval(card, True)["ok"])
+                    self.assertEqual(run.call_args.args[0]["command"], command)
+
+    def test_plain_command_keeps_the_normal_card(self):
+        self.assertEqual(self.ask("run_shell", self.shell("type secretary.txt"))["__approval__"]["tool"], "run_shell")
+
+    def test_code_is_told_why_it_cannot_read(self):
+        reply = tools_execute_code._rpc_reply({"nonce": "n", "name": "read_file", "args": {"path": str(self.env)}}, "n", 1)
+        self.assertEqual(reply["error"], "secret_file")
+        self.assertNotIn("isi-rahasia", str(reply))
 
 
 class NoOwnerTests(CardCase):
