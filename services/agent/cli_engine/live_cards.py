@@ -72,7 +72,8 @@ def _shown_whole(approval: dict, channel: str) -> bool:
 async def ask(approval: dict) -> Any:
     """``AskCard`` untuk ``permissions.make_handler``: tampilkan kartu di run giliran ini dan tunggu jawabannya."""
     context = run_context.current()
-    run = next((run for run in manager.runs.values() if run.context is context), None)
+    # ``outcome`` milik satu run dan ikut lewat ``dataclasses.replace`` (kebijakan Bot mengganti objek konteksnya); subagen dan job latar membuat dict baru.
+    run = next((run for run in manager.runs.values() if run.context is not None and run.context.outcome is context.outcome), None)
     if run is None or run.finished or not run.conversation_id or run.channel not in CHANNELS:
         raise RuntimeError("no live run can show an approval card")
     questions = approval["question"]["questions"]
