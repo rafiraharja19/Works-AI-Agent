@@ -129,7 +129,7 @@ Bagian ini menutup daftar "Belum dikerjakan" pada serah terima di atas. Pemeriks
 - `C:\Users\user\AGENTS.md` tidak lagi membuat folder di bawahnya meminta percaya.
 - Folder yang belum dipercaya juga tidak memuat `~/.claude/CLAUDE.md` pribadi.
 - Bila agen sendiri membuat `CLAUDE.md` di folder bersih, giliran berhenti pada tool berikutnya.
-- Akibat N6: nilai rahasia yang memuat spasi atau `| ; & < > $` atau backtick (misalnya kata sandi) tampil di dialog percaya, kecuali nama berisi `HEADERS`, `COOKIE`, `BEARER`, atau `AUTH`.
+- Akibat N6: nilai rahasia yang memuat spasi atau `| ; & < > $` atau backtick di tengah (misalnya kata sandi) tampil di dialog percaya. Nama berisi `HEADERS`, `COOKIE`, `BEARER`, atau `AUTH` selalu disamarkan.
 
 ## Serah terima: berhenti pada compact kedua (25 Desember 2026)
 
@@ -152,7 +152,7 @@ Bagian ini yang berlaku bila bertentangan dengan bagian di atas. Sumber: `audit-
 | Butir | Perbaikan | Commit |
 |---|---|---|
 | 1. Sidik tidak mengikat folder | sidik mencakup jalur kanonik folder; `PUT` dengan sidik folder lain 409 | `14bbce7c` |
-| 2. Perintah tersembunyi di nilai `env` | spasi putih apa pun dan metakarakter shell menampilkan nilai; nilai tersamar yang disebut setelan lain membuat folder tidak bisa dipercaya | `49e1778a` |
+| 2. Perintah tersembunyi di nilai `env` | spasi putih apa pun dan metakarakter shell menampilkan nilai (kecuali nama header/cookie/auth, lihat "Dua temuan audit ulang"); nilai tersamar yang disebut setelan lain membuat folder tidak bisa dipercaya | `49e1778a` |
 | 3. Sesi lama sesudah percaya dicabut | id sesi yang memuat isi tepercaya ditandai `\|trusted` (tanpa ubah skema) dan dilupakan saat percaya hilang atau folder diganti | `044b9f11` |
 | 4. Dialog | catatan kaki selalu lengkap; `.claude/rules/` per berkas, maks 20 | `28d3745a` |
 
