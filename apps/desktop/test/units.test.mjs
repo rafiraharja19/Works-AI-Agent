@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { BackendProcess, BlockedError, RotatingLog, backendEnv, generateToken, findFreePort, resolveAgentDir, resolvePython } from "../src/backend.mjs";
-import { quitDialogOptions, restartDecision, runningTasks } from "../src/lifecycle.mjs";
+import { quitDialogOptions, restartDecision, runningTasks, unsavedDialogOptions } from "../src/lifecycle.mjs";
 import { DEFAULT_SETTINGS, DEFAULT_STATE, NOTIFY_EVENTS, applySettingsPatch, loadSettings, loadState, normalizeSettings, saveSettings, saveState, startupStatus } from "../src/settings.mjs";
 import { DIM_ALPHA, LOGO_W_PATH, SPLASH_FADE_MS, THEME_COLORS, THEME_CHOICES, nativeThemeSource, TOOLBAR_HEIGHT, normalizeThemeChoice, resolveTheme, splashHtml, titleBarOverlay, windowBackground, windowChrome } from "../src/theme.mjs";
 import { SPELLCHECK_LANGUAGES, contextMenuTemplate } from "../src/context-menu.mjs";
@@ -180,6 +180,10 @@ test("siklus hidup: dialog Quit menghitung tugas berjalan; restart dibatasi 3 ka
   assert.match(quitDialogOptions(2).message, /^2 tasks are running/);
   assert.deepEqual(one.buttons, ["Stop tasks and quit", "Cancel"]);
   assert.equal(one.cancelId, 1);
+  const unsaved = unsavedDialogOptions(1);
+  assert.match(unsaved.message, /^1 file has unsaved changes/);
+  assert.match(unsavedDialogOptions(2).message, /^2 files have unsaved changes/);
+  assert.deepEqual([unsaved.defaultId, unsaved.cancelId, unsaved.buttons[1]], [1, 1, "Cancel"]);
   let history = [];
   for (const now of [0, 1000, 2000]) {
     const decision = restartDecision(history, now);

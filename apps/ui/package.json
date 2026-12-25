@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@docx-editor.dev/core": "2.46.0",
+    "@docx-editor.dev/react": "2.46.0",
     "@fontsource-variable/fira-code": "5.3.1",
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",

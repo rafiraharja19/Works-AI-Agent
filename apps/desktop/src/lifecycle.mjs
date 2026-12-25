@@ -28,3 +28,16 @@ export function restartDecision(history, now, { max = 3, windowMs = 60_000 } = {
   if (recent.length >= max) return { allowed: false, history: recent };
   return { allowed: true, history: [...recent, now] };
 }
+
+/** Opsi dialog Quit saat masih ada suntingan berkas yang belum disimpan (34.19d). */
+export function unsavedDialogOptions(count) {
+  return {
+    type: "warning",
+    title: "Quit Works",
+    message: `${count} file${count === 1 ? " has" : "s have"} unsaved changes. Quit without saving?`,
+    detail: "To keep the changes, cancel and save the file first.",
+    buttons: ["Quit without saving", "Cancel"],
+    defaultId: 1,
+    cancelId: 1,
+  };
+}

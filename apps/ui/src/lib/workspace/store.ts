@@ -251,16 +251,38 @@ export function activateWorkspaceTab(groupId: string, tabId: string): WorkspaceL
   return commitModel(activateTab(getWorkspaceLayout(), groupId, tabId));
 }
 
+/** `true` = penutupan ditahan (mis. suntingan belum disimpan); panggil `proceed` untuk mengulanginya. */
+type CloseGuard = (tabIds: string[], proceed: () => void) => boolean;
+let closeGuard: CloseGuard | null = null;
+
+export function setCloseGuard(guard: CloseGuard): void {
+  closeGuard = guard;
+}
+
+const tabIdsOf = (model: WorkspaceLayoutModel) => new Set(Object.values(model.groups).flatMap((group) => group.tabs.map((tab) => tab.id)));
+
+function commitClose(run: () => WorkspaceLayoutModel, closed?: () => void): WorkspaceLayoutModel {
+  const current = getWorkspaceLayout();
+  const next = run();
+  const kept = tabIdsOf(next);
+  const removed = [...tabIdsOf(current)].filter((id) => !kept.has(id));
+  if (removed.length && closeGuard?.(removed, () => commitClose(run, closed))) return current;
+  const committed = commitModel(next);
+  closed?.();
+  return committed;
+}
+
 export function closeWorkspaceTab(
   groupId: string,
   tabId: string,
   options?: CloseTabOptions,
 ): WorkspaceLayoutModel {
-  return commitModel(closeTab(getWorkspaceLayout(), groupId, tabId, options));
+  return commitClose(() => closeTab(getWorkspaceLayout(), groupId, tabId, options));
 }
 
-export function closeOtherWorkspaceTabs(groupId: string, keepTabId: string): WorkspaceLayoutModel {
-  return commitModel(closeOtherTabs(getWorkspaceLayout(), groupId, keepTabId));
+/** `closed` jalan sesudah tab benar-benar tertutup, juga bila sempat ditahan penjaga. */
+export function closeOtherWorkspaceTabs(groupId: string, keepTabId: string, closed?: () => void): WorkspaceLayoutModel {
+  return commitClose(() => closeOtherTabs(getWorkspaceLayout(), groupId, keepTabId), closed);
 }
 
 export function reorderWorkspaceTab(

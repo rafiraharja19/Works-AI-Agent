@@ -308,6 +308,8 @@ export type DesktopBridge = {
 declare global {
   interface Window {
     works?: { apiBase?: string; token?: string; desktop?: DesktopBridge };
+    /** Jumlah berkas dengan suntingan belum disimpan; dibaca proses utama sebelum Quit. */
+    __worksUnsaved?: () => number;
   }
 }
 
