@@ -321,7 +321,7 @@ function ItemsCard({ bot, remote, locked }: CardProps) {
 
   return (
     <PaneCard title="Items">
-      <Row label="Mark items stale after" description="Applies to this bot’s Working and Needs you items.">
+      <Row label="Mark items stale after" description="Applies to this bot’s Working items.">
         {remote ? (
           <Badge>{preset?.label ?? `${hours} hours`}</Badge>
         ) : (

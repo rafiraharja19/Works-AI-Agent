@@ -6,8 +6,8 @@ Branch `fase-35-items-teks-awal`.
 - Teks, prompt pembuka, lampiran, dan pesan terkirim di layar pertama Bot ikut ke percakapan setup (commit `67bd2e372`).
 - Kartu Items (`bot-automation.tsx`). API dan perhitungan Stale sudah memakai `stale_after_hours`; tidak ada perubahan backend.
 
-## Menunggu jawaban koordinator
-Keterangan mockup "Applies to this bot's Working and Needs you items." tidak sesuai backend: hanya item Working yang bisa menjadi Stale (`bot_items._effective_status`).
+## Keputusan koordinator
+Keterangan kartu: "Applies to this bot’s Working items." (mockup menulis "Working and Needs you", tetapi hanya item Working yang bisa Stale). Catat beda ini di PR. Pertanyaan yang belum dijawab tetap di Needs you.
 
 ## Sisa
-Gerbang lokal (typecheck, lint, build), uji Electron terang/gelap 720 dan 1280 px, screenshot, PR, `ci-ok`.
+Uji Electron terang/gelap 720 dan 1280 px, screenshot, PR, `ci-ok`.
