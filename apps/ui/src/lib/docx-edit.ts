@@ -188,18 +188,20 @@ export async function startEdit(tabId: string, path: string, conversationId: str
 }
 
 /** Tulis lewat `send`; suntingan tetap ada bila ditolak. `resolves`: berhasil berarti masalah lama selesai. */
-function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Promise<FileWriteRefusal | null>, resolves = true): Promise<boolean> {
+function write(tabId: string, send: (internal: Internal, data: Uint8Array, revision: number) => Promise<FileWriteRefusal | null>, resolves = true): Promise<boolean> {
   const internal = internals.get(tabId);
   const editor = internal?.current?.editor;
   if (!internal || !editor || internal.writing) return Promise.resolve(false);
   const run = async () => {
     patch(tabId, { saving: true });
     let code: EditSession["problem"] = "write_failed";
+    // Dicatat sebelum serialisasi: pustaka Word melepas kendali di tengahnya, dan ketikan itu belum tentu ikut byte.
+    const revision = internal.revision;
     try {
       // Yang tidak menyelesaikan masalah hanyalah Save a copy.
       const buffer = await editor.save(!resolves);
       if (typeof buffer === "string") code = buffer;
-      else if (buffer) code = await send(internal, new Uint8Array(buffer));
+      else if (buffer) code = await send(internal, new Uint8Array(buffer), revision);
     } catch {
       // tetap "write_failed"
     }
@@ -219,8 +221,7 @@ export async function saveEdit(tabId: string, overwrite = false): Promise<boolea
   const state = states.get(tabId);
   if (!state || "refused" in state) return false;
   if (!state.dirty && !overwrite) return true;
-  const written = await write(tabId, async (internal, data) => {
-    const revision = internal.revision;
+  const written = await write(tabId, async (internal, data, revision) => {
     const answer = await writes()!.save(internal.id, data, internal.hash, overwrite ? { overwrite } : undefined);
     if (!answer.ok) return answer.code;
     internal.hash = answer.hash;
