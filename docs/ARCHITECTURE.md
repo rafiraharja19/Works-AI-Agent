@@ -802,7 +802,20 @@ Renderer hanya meminta; proses utama membaca (`apps/desktop/src/file-preview-ipc
 
 Gagal: `{ok:false, code}` dengan `invalid_path`, `denied`, `forbidden`, `not_found`, `not_file`, `too_large`, `changed`, `unreadable`, `unavailable`, `limit`, `canceled`.
 
-Keputusan akses: `POST /api/permissions/file-access` menjawab `{inside, forbidden, canonical}` dari folder izin, folder kerja percakapan, dan `forbidden_reason`; tidak pernah mengembalikan isi dan tidak ada di daftar rute perangkat remote. Folder izin dan folder kerja sendiri bisa ditambah oleh UI lewat API yang sudah ada, tanpa dialog ([security-model.md](security-model.md) §22).
+Keputusan akses: `POST /api/permissions/file-access` menerima `access` (`read` bawaan, `readwrite` untuk simpan) dan menjawab `{inside, forbidden, canonical}` dari folder izin, folder kerja percakapan, dan `forbidden_reason`; tidak pernah mengembalikan isi dan tidak ada di daftar rute perangkat remote. Folder izin dan folder kerja sendiri bisa ditambah oleh UI lewat API yang sudah ada, tanpa dialog ([security-model.md](security-model.md) §22).
+
+#### 8. Simpan aman .docx/.xlsx/.csv (34.19c)
+`apps/desktop/src/file-save.mjs`, dipasang `file-preview-ipc.mjs`. Aturan: [security-model.md](security-model.md) §24.
+
+| IPC | Argumen | Hasil |
+|---|---|---|
+| `file:edit` | `path`, `conversationId` | `{ok, id, path, hash, data}` |
+| `file:save` | `id`, `data`, `baseHash`, `{overwrite}` | `{ok, hash, unchanged?}` |
+| `file:save-copy` | `id`, `data` | `{ok, path, hash}`; tujuan dari dialog simpan |
+| `file:versions` | `id` | `{ok, versions}` |
+| `file:restore` | `id`, `versionId`, `baseHash` | `{ok, hash, data, unchanged?}` |
+
+Kode gagal tambahan: `unsupported`, `mismatch`, `read_only`, `locked`, `disk_full`, `backup_failed`, `write_failed`.
 
 ---
 

@@ -146,7 +146,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `routers/budget.py` | `/api/settings/budget`: anggaran token per tugas dan batas USD per bulan; `/status` | [api-endpoints.md](api-endpoints.md) |
 | `routers/approvals.py` | `/api/approval-policy`, `/api/approval-rules`, `/api/approval-session`, `/api/approvals/{pending_id}/rule` (26.2): aturan regex izinkan/tolak, batas waktu kartu, blocklist (hanya-baca), izin sesi (15.1-f) | [api-endpoints.md](api-endpoints.md) |
 | `routers/shell_output.py` | `/api/shell-output/{output_id}`: membuka output shell utuh yang diringkas (15.1-j) | [api-endpoints.md](api-endpoints.md) |
-| `routers/checkpoints.py` | `/api/checkpoints`: daftar giliran yang mengubah berkas, diff pemulihan, dan restore (15.1-e) | [api-endpoints.md](api-endpoints.md) |
+| `routers/checkpoints.py` | `/api/checkpoints`: daftar giliran yang mengubah berkas, diff pemulihan, dan restore (15.1-e); cadangan dan versi untuk simpan berkas, berbukti desktop (34.19c) | [api-endpoints.md](api-endpoints.md) |
 | `routers/retention.py` | `/api/settings/retention` dan `/api/maintenance/prune`: batas retensi data dan pembersihan manual | [api-endpoints.md](api-endpoints.md) |
 | `routers/inbox.py` | `GET /api/inbox` (antrean persetujuan terpusat) dan `GET /api/setup/status` (kesiapan onboarding) | [api-endpoints.md](api-endpoints.md) |
 | `routers/remote.py` | `/api/remote*`: pengaturan akses jarak jauh, kode pairing perangkat, daftar/cabut perangkat (hanya listener desktop) | [remote.md](remote.md) |
