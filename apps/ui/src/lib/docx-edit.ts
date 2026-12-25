@@ -136,8 +136,8 @@ export async function startEdit(tabId: string, path: string, conversationId: str
   }
 }
 
-/** Tulis lewat `send`; suntingan tetap ada bila ditolak. */
-async function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Promise<FileWriteRefusal | null>) {
+/** Tulis lewat `send`; suntingan tetap ada bila ditolak. `resolves`: berhasil berarti masalah lama selesai. */
+async function write(tabId: string, send: (internal: Internal, data: Uint8Array) => Promise<FileWriteRefusal | null>, resolves = true) {
   const internal = internals.get(tabId);
   const state = states.get(tabId);
   if (!internal?.editor || !state || "refused" in state || state.saving) return false;
@@ -150,7 +150,7 @@ async function write(tabId: string, send: (internal: Internal, data: Uint8Array)
     // tetap "write_failed"
   }
   if (internals.get(tabId) !== internal) return false;
-  patch(tabId, { saving: false, ...(code === "canceled" ? {} : { problem: code }) });
+  patch(tabId, { saving: false, ...(code === "canceled" || (code === null && !resolves) ? {} : { problem: code }) });
   return code === null;
 }
 
@@ -175,7 +175,7 @@ export function saveEditCopy(tabId: string) {
     if (!answer.ok) return answer.code;
     notify.action("Copy saved. Your changes to this file are still unsaved.");
     return null;
-  });
+  }, false);
 }
 
 /** Buang suntingan lalu baca lagi dari disk. */

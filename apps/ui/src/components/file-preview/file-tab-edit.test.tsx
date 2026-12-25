@@ -134,10 +134,12 @@ describe("mode edit Word", () => {
 
   it("berubah di luar: tanpa suntingan dimuat ulang, dengan suntingan berhenti dan menawarkan pilihan", async () => {
     await startEditing();
+    const first = editor.events;
     disk = docx("<w:p><w:r/></w:p>");
     mtimeMs = 2;
     await act(async () => changed(7));
-    await waitFor(() => expect(files.edit).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(editor.events).not.toBe(first));
+    expect(files.edit).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("status")).toBeNull();
 
     type();
@@ -151,6 +153,21 @@ describe("mode edit Word", () => {
     expect(unsavedCount()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Overwrite" }));
     await waitFor(() => expect(files.save).toHaveBeenCalledWith("g1", editor.saved, expect.any(String), { overwrite: true }));
+  });
+
+  it("isi tab yang lebih lama dari yang disunting tidak memuat ulang editor atau melapor bentrok", async () => {
+    const newer = docx("<w:p/><w:p/>");
+    files.edit!.mockResolvedValue({ ok: true, id: "g1", path: PATH, hash: sha(newer), data: newer });
+    const view = await startEditing();
+    const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 50)));
+    await settle();
+    expect(files.edit).toHaveBeenCalledTimes(1);
+    type();
+    view.unmount();
+    render(<FileTab tab={tab} />);
+    await settle();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(files.edit).toHaveBeenCalledTimes(1);
   });
 
   it("simpan yang ditolak menjaga suntingan", async () => {

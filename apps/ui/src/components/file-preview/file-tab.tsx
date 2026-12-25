@@ -148,6 +148,8 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
   const key = `${tab.id}\n${filePath}`;
   const files = window.works?.desktop?.files;
   const edit = useEditState(tab.id);
+  const session = edit && "host" in edit ? edit : null;
+  const refused = edit && "refused" in edit ? edit.refused : null;
   const [conversationId] = useState(() => tab.conversationId ?? getConversationRuntime(getActiveRuntimeKey()).conversationId ?? null);
   const [view, setView] = useState<View>(() => {
     const saved = remembered.get(key);
@@ -597,12 +599,12 @@ export function FileTab({ tab }: { tab: WorkspaceTab }) {
     remember(key, { mode: next, scrollTop: 0 });
     setMode(next);
   };
-  const session = edit && "host" in edit ? edit : null;
-  const refused = edit && "refused" in edit ? edit.refused : null;
-  // Isi di disk berbeda dari yang disunting: diperiksa tiap kali FileTab membaca byte baru.
+  // Isi di disk berbeda dari yang disunting: diperiksa tiap kali FileTab membaca byte baru. Byte yang diingat saat tab
+  // dipasang lagi bisa lebih lama dari yang disunting, jadi tidak dibandingkan (bisa memuat ulang tanpa henti).
+  const mountedBytes = useRef(bytes);
   useEffect(() => {
-    if (session && media === "docx" && bytes) void diskContent(tab.id, bytes);
-  }, [bytes, media, tab.id, Boolean(session)]);
+    if (media === "docx" && bytes && bytes !== mountedBytes.current) void diskContent(tab.id, bytes);
+  }, [bytes, media, tab.id]);
   const beginEdit = () => {
     keepWorkspaceTab(getWorkspaceLayout().activeGroupId, tab.id);
     void startEdit(tab.id, data!.path, conversationId);

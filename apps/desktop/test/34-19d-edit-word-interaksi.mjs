@@ -32,6 +32,7 @@ const dataDir = join(temp, "data");
 for (const dir of [garden, dataDir]) mkdirSync(dir);
 const plan = join(garden, "Plan.docx");
 const signed = join(garden, "Signed.docx");
+const broken = join(garden, "Broken.docx");
 const original = join(temp, "original.docx");
 copyFileSync(join(samples, "kaya.docx"), plan);
 copyFileSync(join(samples, "kaya.docx"), original);
@@ -57,14 +58,15 @@ async function waitFor(fn, timeout = 30_000) {
   return false;
 }
 
-const seed = `import sys; sys.path.insert(0, sys.argv[1])
+const seed = `import sys, zipfile; sys.path.insert(0, sys.argv[1])
 from store import audit, db
 db.reset()
-audit.add_folder(sys.argv[2], "readwrite")`;
-execFileSync(python, ["-I", "-c", seed, agentDir, garden], { env: { ...process.env, WORKS_DATA_DIR: dataDir } });
+audit.add_folder(sys.argv[2], "readwrite")
+with zipfile.ZipFile(sys.argv[3], "w") as z: z.writestr("word/document.xml", "bukan xml")`;
+execFileSync(python, ["-I", "-c", seed, agentDir, garden, broken], { env: { ...process.env, WORKS_DATA_DIR: dataDir } });
 
 const port = await freePort();
-const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist"), NO_PROXY: "127.0.0.1,localhost", WORKS_TEST_FILE_EDIT_CONFIRM: "0" };
+const env = { ...process.env, WORKS_DATA_DIR: dataDir, WORKS_DEBUG_PORT: String(port), WORKS_PYTHON: python, WORKS_UI_DIR: join(repoRoot, "apps", "ui", "dist"), NO_PROXY: "127.0.0.1,localhost", WORKS_TEST_FILE_EDIT_CONFIRM: "0", WORKS_TEST_UNSAVED_RESPONSE: "1" };
 delete env.ELECTRON_RUN_AS_NODE;
 const electron = spawn(createRequire(import.meta.url)("electron"), [desktopDir, "--enable-logging"], { env, stdio: ["ignore", "pipe", "pipe"] });
 const logged = [];
@@ -175,6 +177,9 @@ try {
   await click(button("Cancel"));
   check("Cancel: tab dan perubahan tetap", (await unsaved()) === 1 && (await ev(`!!(${tabButton("Plan.docx")})`)));
 
+  // Keluar aplikasi dengan perubahan: proses utama bertanya, dijawab Cancel.
+  check("Quit dengan perubahan bisa dibatalkan", (await ev("window.works.desktop.quit()")) === false && (await unsaved()) === 1);
+
   // Berubah di aplikasi lain saat ada suntingan.
   copyFileSync(original, plan);
   check("berubah di luar: berhenti dan menawarkan pilihan", await waitFor(() => has("changed on disk"), 30_000));
@@ -191,6 +196,11 @@ try {
   check("berkas bertanda tangan tetap hanya baca, dengan alasan", await waitFor(() => has("can only be viewed"), 30_000));
   await shots("hanya-baca");
   check("berkas bertanda tangan tidak berubah", sha(signed) === signedBefore);
+
+  await openFile(broken);
+  await waitFor(() => ev(`!!(${button("Edit")})`), 60_000);
+  await click(button("Edit"));
+  check("berkas rusak: editor ditutup dan diberi tahu", await waitFor(() => has("couldn’t open this file"), 60_000), await ev("document.body.innerText.slice(0, 600)"));
 
   const violations = await ev("window.__csp");
   check("CSP: 0 pelanggaran", violations.length === 0 && logged.length === 0, [...violations, ...logged.slice(0, 3)].join(" | "));
