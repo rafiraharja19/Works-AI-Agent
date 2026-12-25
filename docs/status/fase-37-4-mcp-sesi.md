@@ -2,9 +2,29 @@
 
 Branch `fase-37-4-mcp-sesi` (dari `origin/main`, sesudah #1153). Mesin CLI tetap mati dan tidak didaftarkan.
 
-## Status (serah terima, 2026-12-25)
+## Status (serah terima sesi 1a, 2026-12-25)
 
-**Baru rancangan. Belum ada kode, tes, PR, atau CI.** Sesi worker berhenti karena sudah 2 kali compact. Sisa sesi 1 dikerjakan sesi baru, mulai dari "Urutan kerja" di bawah.
+**Sesi 1a selesai dan di-push. Belum ada PR atau CI.** Sisa sesi 1b dikerjakan sesi baru (worker 1a berhenti sesudah 2 kali compact).
+
+| Tahap 1a | Commit |
+|---|---|
+| Bug 37.3 (`live_cards.ask` mencocokkan run lewat `outcome`; tes side chat dan dua run) | `42cd6a897` |
+| "Listener dan token" beserta tes | `95a9d6fc9` |
+| "Satu panggilan tool" langkah 1 sampai 4 dan 6, tool baca saja | `fac914f9f` |
+
+Tool di luar `tool_registry.READ_ONLY` tetap terdaftar (langkah 3) tetapi panggilannya ditolak dengan `approval_unavailable` sebelum dijalankan. Hasil `__approval__` dari tool baca (berkas rahasia) ditolak dengan galat yang sama.
+
+### Sisa sesi 1b
+
+- Langkah 5 (kartu) dan "Kartu wajib (pilihan A)", beserta tesnya lewat MCP: tidak jalan sebelum dijawab, tolak menghentikan, Full access, aturan izinkan, dan izin sesi tetap berkartu, kartu di percakapan Bot.
+- `mcp__works__*` di `cli_engine/permissions.py` belum diizinkan. Sekarang CLI masih menampilkan kartu `tool_gate` miliknya sendiri untuk tool Works.
+- Dokumen keamanan, `rencana-works-mcp-agen-eksternal.md`, lalu PR.
+- Catat di dokumen keamanan: Bash di dalam CLI mewarisi `WORKS_MCP_TOKEN` dari env, jadi bisa memanggil listener langsung tanpa lewat `PreToolUse`. Di 1a hanya tool baca yang terbuka. Di 1b kartu wajib di sisi server yang harus menutupnya.
+
+### Batas yang diketahui
+
+- Dispatch tool berjalan lewat `to_thread`, jadi tidak bisa dihentikan saat dibatalkan; hasilnya dibuang. Cukup untuk tool baca, periksa lagi sebelum membuka tool tulis.
+- `MCP_TOOL_TIMEOUT` dan SSE belum diuji dengan CLI nyata (37.7).
 
 Keputusan koordinator (final, jangan ditanyakan ulang):
 
@@ -40,7 +60,7 @@ Keputusan koordinator (final, jangan ditanyakan ulang):
 3. Daftar tool dihitung di dalam konteks itu: `capabilities.gather("", True, bot_policy=...)` + `WEB_SEARCH_TOOL` + `CALCULATOR_TOOL`, disaring `tool_registry.names(SELECTABLE)`, `plan_mode.filter_tools`, `bot_policy.filter_tool_objects`. Panggilan di luar daftar ditolak.
 4. Eksekusi lewat `chat_pipeline/helpers.py` `_make_agentic_dispatcher` (sama dengan chat).
 5. `__approval__`: isi `approval["pending_id"]` dengan id kartu, `live_cards.ask`, `approval_choice`, lalu `tools_local.run_approval` di thread. Waktu habis atau kartu gagal = tolak. Opsi "session" sebaiknya disembunyikan karena tidak berlaku bagi CLI. Waktu menunggu kartu tidak memakan `turn_seconds`.
-6. Hasil disamarkan (`secret_redaction.redact_values`/`redact_secrets`; belum diperiksa di mana chat menyamarkan hasil tool selain shell), `__images__` dan `__artifact__` dibuang, dikirim sebagai teks.
+6. Hasil disamarkan (`secret_redaction.redact_values`/`redact_secrets`), `__images__` dan `__artifact__` dibuang, dikirim sebagai teks. Sudah diperiksa di 1a: chat **tidak** menyamarkan hasil tool secara umum, hanya per tool (`tools_local.py` run_shell, `mcp_manager.py`, `process_manager.py`, `tools_execute_code.py`, `skill_sandbox.py`); hasil `read_file` dan `search_files` sampai ke model chat apa adanya. Jalur MCP menjalankan `redact_secrets` pada semua string, jadi lebih ketat daripada chat.
 
 ### Kartu wajib (pilihan A)
 
@@ -61,7 +81,7 @@ Keputusan koordinator (final, jangan ditanyakan ulang):
 2. Implementasi, lalu `docs/security-model.md` (§21, §25) dan `rencana-works-mcp-agen-eksternal.md`.
 3. PR 🔒 ke `main`, kawal `ci-ok`. Jangan merge.
 
-Catatan tes: mesin tiruan `cli_engine/testing/fake_engine.py` belum punya `mcp_tools`; pola setup ada di `test_cli_cards.py`; folder sementara butuh `isolate_instructions`. Env: `WORKS_DATA_DIR=<worktree>/.tmp-works-data WORKS_DISABLE_LOCAL_ACCESS=1 WORKS_DB_PATH=:memory: NO_PROXY=127.0.0.1,localhost`. `claude_agent_sdk` tidak ada di venv worktree (jangan install).
+Catatan tes: mesin tiruan `cli_engine/testing/fake_engine.py` tidak punya `mcp_tools`; pakai `McpEngine` dan `Case` di `test_cli_works_mcp.py`; folder sementara butuh `isolate_instructions`. Env: `WORKS_DATA_DIR=<worktree>/.tmp-works-data WORKS_DISABLE_LOCAL_ACCESS=1 WORKS_DB_PATH=:memory: NO_PROXY=127.0.0.1,localhost`. `claude_agent_sdk` tidak ada di venv worktree (jangan install).
 
 ## Usul status `UNLISTED` (diputuskan di sesi 2)
 
