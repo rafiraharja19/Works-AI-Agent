@@ -3,6 +3,7 @@
 Rekaman diambil di proses terpisah dengan folder data baru, tanggal tetap, dan penyedia model palsu.
 Irisan yang SENGAJA mengubah teks prompt (31e.6 dan seterusnya) mengganti rekaman ini dengan alasan tertulis;
 jangan pernah merekam ulang untuk menutupi perbedaan.
+31e.12 hanya mengganti kasus subagen/*: aturan subagen pindah ke roles/subagent.md dan tugasnya berformat (handoff.py).
 
 Rekam (hanya sekali, pada kode lama): python test_agent_context_prompts.py --record
 Tambah kasus baru tanpa mengubah yang lama (juga hanya pada kode lama): python test_agent_context_prompts.py --record-new
@@ -173,7 +174,8 @@ def _collect() -> dict[str, str]:
         token = run_context.set_current(run_context.RunContext(task_id=f"tugas-{index}", channel="desktop"))
         try:
             subagents.dispatch_delegate_tool_call(
-                "delegate", {"tasks": [{"profile": profile["id"], "instruction": "Ringkas catatan proyek."}]}, runner=fake_stream
+                "delegate", {"tasks": [{"profile": profile["id"], "goal": "Ringkas catatan proyek.", "constraints": [], "materials": [],
+                                       "done_when": "Ringkasan selesai.", "evidence": "Nama catatan yang dibaca."}]}, runner=fake_stream
             )
         finally:
             run_context._current.reset(token)

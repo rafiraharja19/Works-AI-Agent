@@ -39,11 +39,15 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
 | 21 | Never drop a new fact because its wording is similar | test | now |
 
-**Rules 1 and 2 are partial.** In force: the static rule sentences of `prompt_builder.py` live in `rules/classic/`, the loader rejects a bad header, an empty body, and a placeholder outside its allowlist, and a test fails on a rule file that no recorded prompt uses. Do not add new rule text to `prompt_builder.py`.
+**Rules 1 and 2 are partial.** In force: the static rule sentences of `prompt_builder.py` live in `rules/classic/`, the loader rejects a bad header, an empty body, and a placeholder outside its allowlist, and a test fails on a `classic/` rule file that no recorded prompt uses (`roles/` and `protocols/` are checked by `test_agent_context_handoff.py`). Do not add new rule text to `prompt_builder.py`.
 
 Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other modules still hold prompt text; no test rejects new prompt text in Python. `rules/classic/` is the old text moved unchanged, so it mixes English and Indonesian until 31e.15 removes it.
 
 **Rule 13 is partial.** In force: SOUL is sent whole, Bot MEMORY and team notes are limited when `memory_search` is offered (without it they are sent whole), and the profile and pinned lines always go in. The profile holds only memories the owner pinned, wrote, or approved; memories Works saved by itself never enter it (31e.9b records the origin at save time). Not done: the pin button (31e.11) and the SOUL size warning in the UI (31e.10, 31e.11).
+
+**Rule 14 is partial (31e.12).** In force: `delegate` builds every subagent task with `handoff.py`, sends materials as locations, checks the report, and marks a broken one instead of dropping or guessing it (`test_agent_context_handoff.py`). The subagent gets `rules/roles/subagent.md` and `rules/protocols/report.md` through `delivery.py`.
+
+Not done: the `bot`, `boss`, `worker`, and `external-agent` role files exist and load, but nothing sends them to a chat, Bot, worker, or CLI engine yet (37.4b, 39.2b, 39.5b, 39.5c). `handoff.py` checks that a material is one short line; it cannot tell that the line is a location and not copied text.
 
 **Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
 
