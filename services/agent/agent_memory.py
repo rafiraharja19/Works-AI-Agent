@@ -31,7 +31,8 @@ CANDIDATES = 20
 EMBED_DIMENSIONS = 768
 _TOKEN = re.compile(r"[\w]+", re.UNICODE)
 # Jejak tool yang berarti percakapan sudah membaca isi luar (termasuk MCP dan delegasi); nama ber-"__" = tool MCP.
-_OUTSIDE_TOOLS = (*UNTRUSTED_SOURCE_TOOLS, "mcp_call", "dispatch_action", "delegate", "coding_agent")
+# run_skill_script dan run_tool: hasilnya juga digolongkan isi luar oleh `untrusted` (`skill:`, `tool:`).
+_OUTSIDE_TOOLS = (*UNTRUSTED_SOURCE_TOOLS, "mcp_call", "dispatch_action", "delegate", "coding_agent", "run_skill_script", "run_tool")
 
 Embedder = Callable[[list[str]], list[list[float]]]
 

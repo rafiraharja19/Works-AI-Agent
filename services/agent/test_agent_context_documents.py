@@ -327,6 +327,8 @@ class ProfileOriginTests(Base):
             {"role": "assistant", "web_sources": [{"url": "https://example.test"}]},
             {"role": "assistant", "tool_activity": [{"name": "mcp_call", "kind": "mcp"}]},
             {"role": "assistant", "tool_activity": [{"name": "delegate", "kind": "other"}]},
+            {"role": "assistant", "tool_activity": [{"name": "run_skill_script", "kind": "other"}]},
+            {"role": "assistant", "tool_activity": [{"name": "run_tool", "kind": "other"}]},
             {"role": "user", "origin": "channel_untrusted"},
             {"role": "user", "text": "<untrusted_web_content>x</untrusted_web_content>"},
         )):
