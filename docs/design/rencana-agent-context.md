@@ -308,6 +308,8 @@ Urutan: `(31e.9a 🔒 ∥ 31e.1b) → 31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 �
 | 31e.15 | **Bersihkan yang lama:** `classic`, `prompt_modules.py`, tambalan teks, flag `AI_PLANNER_*` yang tidak dipakai, alias pencarian. Satu rilis setelah `lean` menjadi bawaan | `prompt_builder.py`, `response_planner.py` | Tidak ada rujukan tersisa | Suite penuh | S-h |
 | 31e.16 | **Audit fase** | dokumen | Temuan tinggi ditutup; `security-model.md`, `prompt-engineering.md`, `code-map.md` diperbarui | `securitymaxxing:diff` | S-m |
 
+Keputusan pemilik 2026-12-26 (sesudah 31e.3): tes pengunci nama tool internal masuk **31e.13**; lima daftar izin di luar tabel yang belum punya irisan (kontrak, aturan 7) diperiksa di **31e.16**.
+
 ## 7. Syarat `lean` menjadi bawaan (31e.14)
 
 - **Model:** kecil, menengah, dan besar dari paling sedikit dua penyedia, termasuk model bawaan Works, dan satu model lokal bila tersedia.

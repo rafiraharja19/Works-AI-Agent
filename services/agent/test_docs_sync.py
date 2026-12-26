@@ -29,7 +29,7 @@ with (
 _NOT_APP_MODULES = {"run_offline_tests.py"}
 
 
-_APP_PACKAGES = ("routers", "chat_pipeline", "store", "providers", "supervisor", "cli_engine", "cli_engine/transport", "cli_engine/testing")  # paket aplikasi
+_APP_PACKAGES = ("routers", "chat_pipeline", "store", "providers", "supervisor", "cli_engine", "cli_engine/transport", "cli_engine/testing", "agent_context")  # paket aplikasi
 
 
 def _app_modules() -> set[str]:

@@ -17,9 +17,9 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 
 | # | Rule | Enforced by | Active from |
 |---|---|---|---|
-| 1 | Rule text for an agent lives only in `agent_context/rules/*.md`. No new prompt text in Python. Internal task prompts (summaries, judges, learning) are exempt | test | 31e.4 |
-| 2 | Rule files are English, one topic each, with no conditions or loops. Placeholders come from the loader's allowlist | test, review for wording | 31e.4 |
-| 3 | One rule has one home. Link or select it; never copy it | review | 31e.4 |
+| 1 | Rule text for an agent lives only in `agent_context/rules/*.md`. No new prompt text in Python. Internal task prompts (summaries, judges, learning) are exempt | test | partial (31e.4), see below |
+| 2 | Rule files are English, one topic each, with no conditions or loops. Placeholders come from the loader's allowlist | test, review for wording | partial (31e.4), see below |
+| 3 | One rule has one home. Link or select it; never copy it | review | now (`rules/classic/` exempt until 31e.15) |
 | 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 |
 | 5 | Token limits are fixed per file kind. Raising the `core/` or core-tool limit needs the owner's approval | test | 31e.6 |
 | 6 | Permission is enforced in Python, never by rule text | test | now |
@@ -39,19 +39,23 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
 | 21 | Never drop a new fact because its wording is similar | test | now |
 
+**Rules 1 and 2 are partial.** In force: the static rule sentences of `prompt_builder.py` live in `rules/classic/`, the loader rejects a bad header, an empty body, and a placeholder outside its allowlist, and a test fails on a rule file that no recorded prompt uses. Do not add new rule text to `prompt_builder.py`.
+
+Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other modules still hold prompt text; no test rejects new prompt text in Python. `rules/classic/` is the old text moved unchanged, so it mixes English and Indonesian until 31e.15 removes it.
+
 **Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
 
-Not done: these lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`. No slice in the plan removes them yet; the slice named here is a proposal for the owner.
+Not done: these lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`. Owner decision 2026-12-26: the lists with no removing slice are reviewed in 31e.16; 31e.13 added a test that locks the internal tool names. The other slices named here are proposals.
 
 | List | Why it has no column | Proposed slice |
 |---|---|---|
 | `bot_policy.check_tool_dispatch` (MCP meta branch) | dispatch branch, not a list | 31e.8 (one catalog) |
-| `tools_local.secret_targets` (path exception) | argument handling | none yet (31e.13 kept it: removing the exception needs a table column and a test change) |
-| `tools_memory.dispatch_memory_tool_call`, `tools_skills.dispatch_skill_tool_call` (blocked for non-owner origin) | needs an origin column | none yet |
-| `learning.UNTRUSTED_SOURCE_TOOLS` | maps a source tool to a source kind; `taint` marks blocked targets | none yet |
-| `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | rule families ('file' is not a tool) | none yet |
-| `cli_engine/live_cards._shown_whole` | which argument a remote card shows in full | none yet |
-| `store/tool_checkpoints.RETRYABLE` | lower layer; a test checks it equals handler `local` | none yet |
+| `tools_local.secret_targets` (path exception) | argument handling | none yet (31e.13 kept it: removing the exception needs a table column and a test change); checked in 31e.16 |
+| `tools_memory.dispatch_memory_tool_call`, `tools_skills.dispatch_skill_tool_call` (blocked for non-owner origin) | needs an origin column | checked in 31e.16 |
+| `learning.UNTRUSTED_SOURCE_TOOLS` | maps a source tool to a source kind; `taint` marks blocked targets | checked in 31e.16 |
+| `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | rule families ('file' is not a tool) | checked in 31e.16 |
+| `cli_engine/live_cards._shown_whole` | which argument a remote card shows in full | checked in 31e.16 |
+| `store/tool_checkpoints.RETRYABLE` | lower layer; a test checks it equals handler `local` | checked in 31e.16 |
 
 ## How to add
 
