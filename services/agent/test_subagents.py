@@ -18,6 +18,7 @@ import run_context
 import subagents
 import tools_local
 import untrusted
+from agent_context import delivery, handoff
 from routers import subagents as router
 from run_manager import RunManager
 from store import audit, db
@@ -55,7 +56,7 @@ class StoreTests(DbCase):
         self.assertIn("peneliti (", description)
         self.assertNotIn("akademik", description)
         self.assertIsNone(subagents.resolve_profile("akademik"))  # disebut namanya pun tidak jalan
-        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "cari", "profile": "akademik"}]}, runner=mock.Mock())
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("cari", profile="akademik")]}, runner=mock.Mock())
         self.assertEqual(response["results"][0]["status"], "failed")
         self.assertIn("dimatikan", response["results"][0]["error"])
         store.update_profile("akademik", {"enabled": True})
@@ -206,10 +207,20 @@ class CatalogTests(DbCase):
         self.assertEqual(subagents.choose_models({"model": "khusus"}), ("khusus", None))
 
 
+def task(goal, *, constraints=(), materials=(), **extra):
+    """Tugas lengkap format 31e.12; dipakai juga oleh tes lain."""
+    return {"goal": goal, "constraints": list(constraints), "materials": list(materials), "done_when": "answered", "evidence": "sources", **extra}
+
+
+def report(result):
+    return f"RESULT: {result}\nDONE: searched\nFOUND: {result}\nREMAINING: none\nEVIDENCE: none"
+
+
 class Recorder:
     """Runner palsu pengganti ``generate_agentic_stream``: mencatat argumen dan konteks thread, lalu mengeluarkan teks."""
 
-    def __init__(self, texts=("hasil ",), barrier=None, fail=None, delay=0.0, release=None):
+    def __init__(self, texts=("hasil ",), barrier=None, fail=None, delay=0.0, release=None, echo=True):
+        self.echo = echo
         self.texts, self.barrier, self.fail, self.delay, self.release = list(texts), barrier, fail, delay, release
         self.calls, self.contexts, self.active, self.max_active = [], [], 0, 0
         self.lock = threading.Lock()
@@ -225,11 +236,11 @@ class Recorder:
                 self.barrier.wait(timeout=5)
             if self.delay:
                 time.sleep(self.delay)
-            instruction = kwargs["contents"][0]["text"]
+            instruction = handoff.goal_of(kwargs["contents"][0]["text"])
             if self.fail and self.fail in instruction:
                 raise RuntimeError("model gagal")
             for text in self.texts:
-                yield text + instruction
+                yield text + instruction if self.echo else text
             yield ("__staged__", [])
         finally:
             with self.lock:
@@ -243,13 +254,13 @@ def delegate(tasks, runner):
 class DelegateTests(DbCase):
     def test_runs_in_parallel_with_profile_instruction_budget_and_cheap_model(self):
         runner = Recorder(barrier=threading.Barrier(3))
-        response, _ = delegate([{"instruction": f"topik {i}"} for i in range(3)], runner)
+        response, _ = delegate([task(f"topik {i}") for i in range(3)], runner)
         self.assertEqual([r["status"] for r in response["results"]], ["completed"] * 3)  # barrier 3 pihak: terbukti paralel
         self.assertEqual([r["result"] for r in response["results"]], [f"hasil topik {i}" for i in range(3)])  # urutan terjaga
         call = runner.calls[0]
         self.assertEqual(call["model"], subagents.DEFAULT_MODEL)
         self.assertIn("You are a web researcher subagent", call["system_instruction"])
-        self.assertIn("Aturan tetap: kamu adalah subagent", call["system_instruction"])
+        self.assertIn(delivery.standing_rules("subagent"), call["system_instruction"])
         names = [d.name for t in call["tools"] for d in t.function_declarations]
         self.assertEqual(sorted(names), ["calculate", "web_search"])  # tanpa folder: tool file tidak ada; tanpa delegate/artifact
         context = runner.contexts[0]
@@ -261,16 +272,16 @@ class DelegateTests(DbCase):
     def test_max_parallel_setting_is_respected(self):
         store.update_settings({"max_parallel": 2})
         runner = Recorder(delay=0.15)
-        delegate([{"instruction": f"t{i}"} for i in range(4)], runner)
+        delegate([task(f"t{i}") for i in range(4)], runner)
         self.assertEqual(runner.max_active, 2)
 
     def test_results_are_truncated_to_the_profile_limit(self):
         store.update_profile("peneliti", {"max_result_chars": 200})
-        response, _ = delegate([{"instruction": "x"}], Recorder(texts=("a" * 1000,)))
+        response, _ = delegate([task("x")], Recorder(texts=("a" * 1000,)))
         self.assertEqual(len(response["results"][0]["result"]), 200)
 
     def test_one_failing_subagent_does_not_break_the_others(self):
-        response, _ = delegate([{"instruction": "baik"}, {"instruction": "RUSAK"}, {"instruction": "baik lagi"}], Recorder(fail="RUSAK"))
+        response, _ = delegate([task("baik"), task("RUSAK"), task("baik lagi")], Recorder(fail="RUSAK"))
         self.assertEqual([r["status"] for r in response["results"]], ["completed", "failed", "completed"])
         self.assertEqual(response["results"][1]["error"], "RuntimeError")
         self.assertEqual({r["status"] for r in store.list_runs("parent-1")}, {"completed", "failed"})
@@ -279,46 +290,46 @@ class DelegateTests(DbCase):
         runner = Recorder()
         for args in ({}, {"tasks": []}, {"tasks": "x"}):
             self.assertEqual(subagents.dispatch_delegate_tool_call("delegate", args, runner=runner)[0]["error"], "invalid_arguments")
-        self.assertEqual(delegate([{"instruction": "x"}] * 6, runner)[0]["error"], "too_many_tasks")  # default maks 5 per panggilan
-        response, _ = delegate([{"instruction": ""}, {"instruction": "ok", "profile": "tidak-ada"}, "bukan objek", {"instruction": "ok"}], runner)
+        self.assertEqual(delegate([task("x")] * 6, runner)[0]["error"], "too_many_tasks")  # default maks 5 per panggilan
+        response, _ = delegate([task(""), task("ok", profile="tidak-ada"), "bukan objek", task("ok")], runner)
         self.assertEqual([r["status"] for r in response["results"]], ["failed", "failed", "failed", "completed"])
         self.assertEqual(subagents.dispatch_delegate_tool_call("lain", {}, runner=runner)[0]["error"], "unknown_tool")
 
     def test_per_task_quota_counts_all_delegations_of_the_parent(self):
         store.update_settings({"max_per_task": 3, "max_items_per_call": 5})
         runner = Recorder()
-        self.assertNotIn("error", delegate([{"instruction": "a"}, {"instruction": "b"}], runner)[0])
-        refused, _ = delegate([{"instruction": "c"}, {"instruction": "d"}], runner)
+        self.assertNotIn("error", delegate([task("a"), task("b")], runner)[0])
+        refused, _ = delegate([task("c"), task("d")], runner)
         self.assertEqual(refused["error"], "quota_per_task")
-        self.assertNotIn("error", delegate([{"instruction": "c"}], runner)[0])
+        self.assertNotIn("error", delegate([task("c")], runner)[0])
 
     def test_disabled_by_user_setting(self):
         store.update_settings({"enabled": False})
-        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["error"], "disabled")
+        self.assertEqual(delegate([task("x")], Recorder())[0]["error"], "disabled")
         self.assertIsNone(subagents.delegate_tool())
 
     def test_subagents_cannot_nest(self):
         token = run_context.set_current(run_context.RunContext(channel="desktop", task_id="s", subagent=True))
         self.addCleanup(run_context._current.reset, token)
-        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["error"], "nested_not_allowed")
+        self.assertEqual(delegate([task("x")], Recorder())[0]["error"], "nested_not_allowed")
         self.assertIsNone(subagents.delegate_tool())
 
     def test_default_profile_is_used_and_falls_back_when_deleted(self):
         runner = Recorder()
-        delegate([{"instruction": "x"}], runner)
+        delegate([task("x")], runner)
         self.assertIn("web researcher subagent", runner.calls[0]["system_instruction"])
         store.delete_profile("peneliti")
         store.delete_profile("peneliti-lokal")
         runner2 = Recorder()
-        delegate([{"instruction": "x"}], runner2)
+        delegate([task("x")], runner2)
         self.assertIn("subagent peringkas", runner2.calls[0]["system_instruction"])  # profil pertama yang ada
         store.delete_profile("peringkas")
-        self.assertEqual(delegate([{"instruction": "x"}], Recorder())[0]["results"][0]["error"], "profil subagent tidak ditemukan atau dimatikan.")
+        self.assertEqual(delegate([task("x")], Recorder())[0]["results"][0]["error"], "profil subagent tidak ditemukan atau dimatikan.")
         self.assertIsNone(subagents.delegate_tool())  # tanpa profil, tool tidak ditawarkan
 
     def test_explicit_profile_and_toolless_profile(self):
         runner = Recorder()
-        delegate([{"instruction": "ringkas ini", "profile": "peringkas"}], runner)
+        delegate([task("ringkas ini", profile="peringkas")], runner)
         self.assertIsNone(runner.calls[0]["tools"])  # profil tanpa tool: tidak ada tool yang ditawarkan
 
     def test_approval_needed_is_reported_to_the_parent_not_executed(self):
@@ -326,7 +337,7 @@ class DelegateTests(DbCase):
             yield "mulai "
             yield ("__paused__", "ask_user_question", {"questions": [{"question": "Izinkan agent menulis file X?"}]}, {})
 
-        response, _ = delegate([{"instruction": "tulis file"}], runner)
+        response, _ = delegate([task("tulis file")], runner)
         result = response["results"][0]
         self.assertEqual(result["status"], "needs_approval")
         self.assertIn("menulis file X", result["request"])
@@ -334,7 +345,7 @@ class DelegateTests(DbCase):
 
     def test_cancelled_parent_stops_subagents(self):
         PARENT.cancel_event.set()
-        response, _ = delegate([{"instruction": "x"}], Recorder(texts=("a", "b")))
+        response, _ = delegate([task("x")], Recorder(texts=("a", "b")))
         self.assertEqual(response["results"][0]["status"], "cancelled")
 
     def test_cancel_between_steps_stops_a_running_subagent(self):
@@ -346,7 +357,7 @@ class DelegateTests(DbCase):
                 seen.append(text)
                 PARENT.cancel_event.set()  # Stop datang setelah langkah pertama
 
-        response, _ = delegate([{"instruction": "x"}], runner)
+        response, _ = delegate([task("x")], runner)
         self.assertEqual(response["results"][0]["status"], "cancelled")
         self.assertEqual(seen, ["a"])  # langkah berikutnya tidak dijalankan
 
@@ -358,11 +369,11 @@ class DelegateTests(DbCase):
             return 0.0 if ticks["n"] <= 2 else 10_000.0
 
         with mock.patch.object(subagents.time, "monotonic", fake_monotonic):
-            response, _ = delegate([{"instruction": "lambat"}], Recorder(texts=("a", "b", "c")))
+            response, _ = delegate([task("lambat")], Recorder(texts=("a", "b", "c")))
         self.assertEqual(response["results"][0]["status"], "budget_exceeded")
 
     def test_history_records_tools_model_and_result(self):
-        delegate([{"instruction": "catat saya"}], Recorder())
+        delegate([task("catat saya")], Recorder())
         (row,) = store.list_runs("parent-1")
         self.assertEqual((row["status"], row["parent_task_id"], row["profile_id"], row["conversation_id"]), ("completed", "parent-1", "peneliti", "c1"))
         self.assertEqual(sorted(row["tools"]), ["calculate", "web_search"])
@@ -408,7 +419,7 @@ class ProposedActionTests(DbCase):
             yield "Temuan: A. "
             yield ("__paused__", "ask_user_question", {"questions": [{"question": "Izinkan?"}]}, state)
 
-        response, _ = delegate([{"instruction": "simpan hasil"}], runner)
+        response, _ = delegate([task("simpan hasil")], runner)
         result = response["results"][0]
         self.assertEqual(result["status"], "needs_approval")
         self.assertEqual(result["result"], "Temuan: A.")
@@ -436,7 +447,7 @@ def token_runner(per_step, steps=5):
 class TokenBudgetTests(DbCase):
     def test_default_is_unlimited_and_usage_is_recorded(self):
         self.assertEqual((store.get_settings()["max_tokens_per_subagent"], store.get_settings()["max_tokens_per_task"]), (0, 0))
-        response, _ = delegate([{"instruction": "x"}], token_runner(1000))
+        response, _ = delegate([task("x")], token_runner(1000))
         self.assertEqual(response["results"][0]["status"], "completed")
         self.assertEqual(response["results"][0]["tokens"], 5000)
         self.assertEqual(store.list_runs("parent-1")[0]["tokens"], 5000)
@@ -444,17 +455,17 @@ class TokenBudgetTests(DbCase):
 
     def test_per_subagent_limit_stops_the_run(self):
         store.update_settings({"max_tokens_per_subagent": 2500})
-        response, _ = delegate([{"instruction": "x"}], token_runner(1000))
+        response, _ = delegate([task("x")], token_runner(1000))
         result = response["results"][0]
         self.assertEqual((result["status"], result["budget"]), ("budget_exceeded", "tokens"))
 
     def test_per_task_limit_counts_all_subagents_and_blocks_new_ones(self):
         store.update_settings({"max_tokens_per_task": 6000})
-        first, _ = delegate([{"instruction": "a"}], token_runner(1000))  # 5000 < 6000: selesai
+        first, _ = delegate([task("a")], token_runner(1000))  # 5000 < 6000: selesai
         self.assertEqual(first["results"][0]["status"], "completed")
-        second, _ = delegate([{"instruction": "b"}], token_runner(1000))  # sisa 1000: berhenti
+        second, _ = delegate([task("b")], token_runner(1000))  # sisa 1000: berhenti
         self.assertEqual(second["results"][0]["status"], "budget_exceeded")
-        blocked, _ = delegate([{"instruction": "c"}], token_runner(1000))
+        blocked, _ = delegate([task("c")], token_runner(1000))
         self.assertEqual(blocked["error"], "token_budget")
 
     def test_limits_are_validated_and_zero_means_unlimited_again(self):
@@ -463,7 +474,7 @@ class TokenBudgetTests(DbCase):
                 store.update_settings({"max_tokens_per_task": bad})
         store.update_settings({"max_tokens_per_subagent": 100})
         store.update_settings({"max_tokens_per_subagent": 0})
-        response, _ = delegate([{"instruction": "x"}], token_runner(1000))
+        response, _ = delegate([task("x")], token_runner(1000))
         self.assertEqual(response["results"][0]["status"], "completed")
         updated = asyncio.run(router.update_settings(router.SettingsUpdate(max_tokens_per_task=0, max_tokens_per_subagent=4000)))
         self.assertEqual((updated["max_tokens_per_task"], updated["max_tokens_per_subagent"]), (0, 4000))
@@ -494,7 +505,7 @@ class RealLoopTests(DbCase):
 
     def test_text_only_subagent_returns_its_answer(self):
         self.install([[self.chunk(types.Part(text="Temuan: A lebih murah."))]])
-        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "bandingkan", "profile": "peringkas"}]})
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("bandingkan", profile="peringkas")]})
         self.assertEqual((response["results"][0]["status"], response["results"][0]["result"]), ("completed", "Temuan: A lebih murah."))
 
     def test_a_tool_outside_the_profile_is_refused_even_if_the_model_calls_it(self):
@@ -514,7 +525,7 @@ class RealLoopTests(DbCase):
         store.update_profile("peneliti", {"tools": ["web_search"]}, subagents.selectable_tool_names())
         inner = mock.Mock(return_value=({"ok": True}, None))
         with mock.patch("chat_pipeline.helpers._make_agentic_dispatcher", return_value=inner):
-            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "baca berkas"}]})
+            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("baca berkas")]})
         inner.assert_not_called()
         self.assertEqual(response["results"][0]["status"], "completed")
 
@@ -525,7 +536,7 @@ class RealLoopTests(DbCase):
             store.update_profile("peneliti", {"tools": ["web_search", "write_file"]}, subagents.selectable_tool_names())
             call = types.Part(function_call=types.FunctionCall(name="write_file", args={"path": str(target), "content": "x"}))
             fake = self.install([[self.chunk(call)]])
-            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "tulis file"}]})
+            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("tulis file")]})
             result = response["results"][0]
             self.assertEqual(result["status"], "needs_approval")
             self.assertFalse(target.exists())
@@ -604,7 +615,7 @@ class RouterTests(DbCase):
         self.assertTrue(tools["web_search"]["available_to_parent"])
         self.assertFalse(tools["read_file"]["available_to_parent"])
         self.assertFalse(tools["delegate"]["selectable"])
-        delegate([{"instruction": "x"}], Recorder())
+        delegate([task("x")], Recorder())
         runs = self.run_async(router.list_runs(parent_task_id="parent-1", limit=10))["runs"]
         self.assertEqual(len(runs), 1)
 

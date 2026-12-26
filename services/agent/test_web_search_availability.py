@@ -68,13 +68,14 @@ class UnavailableTests(unittest.TestCase):
 
 
 class CallerWiringTests(unittest.TestCase):
-    source = (Path(__file__).parent / "chat_pipeline" / "stream_response.py").read_text(encoding="utf-8")
+    source = "".join(p.read_text(encoding="utf-8") for p in [Path(__file__).parent / "chat_pipeline" / "stream_response.py",
+                                                            *sorted((Path(__file__).parent / "chat_pipeline" / "turn").glob("*.py"))])
 
     def test_non_streaming_pipeline_has_no_search_tool(self):
         self.assertNotIn("def run_new_chat_pipeline(", self.source)
 
     def test_streaming_pipeline_follows_search_keys(self):
-        self.assertIn("web_search_available=web_search_configured()", self.source)
+        self.assertIn("web_search_available=deps.web_search_configured()", self.source)
 
 
 if __name__ == "__main__":

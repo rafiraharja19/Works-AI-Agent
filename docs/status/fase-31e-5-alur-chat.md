@@ -43,7 +43,8 @@ Tes terfokus (sekitar 103 modul: yang menyentuh `stream_response`/`channels`/`sc
 
 - Tinjauan diff terhadap kode lama (cabang galat, putus, Stop, urutan `finally`, jalur jeda dan jawaban): tidak ada temuan. Pemeriksaan penambalan tes: tidak ada nama yang ditambal tes lalu diimpor langsung oleh `turn/`.
 - Koneksi keluar: `test_ai_generated_images` sendirian 0 upaya (cabang dan `main`). Jalan 13 modul sampai modul itu, 4 kali per sisi: cabang 4, 2, 4, 2; `main` 2, 2, 2, 4. Semuanya dari `web_extract.py` `_request`, tercatat pada `test_action_idempotency` (yang sendirian 0 upaya). Bawaan `main`, bergantung waktu; tidak diperbaiki di sini.
-- `origin/main` masih 718d63190, tidak ada yang perlu di-merge.
+- `origin/main` (c5118f3cf, 31e.12) di-merge; konflik hanya di `docs/contracts/agent-context.md`, dua paragraf dipertahankan.
+- CI pertama gagal di shard 2: tiga tes membaca teks `stream_response.py` yang sudah pindah ke `turn/` (di luar jalan terfokus lokal), dan kasus rekaman `kartu_izin_tool` ikut panjang path TEMP mesin. Pembanding kini menyamarkan `args_sha` dan `system_instruction_chars` untuk kasus itu saja; berkas rekaman tidak berubah. `test_model_provider_21_7_3` kini ikut memeriksa modul `turn/`.
 - Rekaman (33 kasus), `test_agent_context_prompts`, `test_tool_permission_matrix`, `test_import_cycles`, `test_docs_sync`, `test_repo_hygiene`: 23 tes lulus, 0 upaya koneksi.
 - Electron dengan model palsu: kirim, tool berkartu, Stop, muat ulang lalu lanjut: 10 pemeriksaan lulus pada jalan terakhir. Jalan-jalan sebelumnya gagal karena skrip uji (pola tombol `Allow`, klik saat kartu bergerak, composer belum siap). Screenshot: `docs/design/screenshots/fase-31e-5a-alur-chat/`.
 - Teramati, di luar jalur yang diubah (`resume_response.py`): pada satu jalan, mengetik pesan saat kartu izin masih menunggu menolak tool dan tidak ada jawaban lanjutan yang tampil. Belum dibandingkan dengan `main`.

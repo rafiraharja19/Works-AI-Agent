@@ -11,6 +11,7 @@ import json
 import re
 from typing import Any, Callable, Optional
 
+from agent_context import handoff
 from secret_redaction import redact_secrets
 from secret_store import NAME_RE
 from store.mcp import valid_id
@@ -112,6 +113,24 @@ def _preview(response: Any) -> str:
     return redact_secrets(text)[:PREVIEW_CHARS]
 
 
+def _owner_delegate(name: Optional[str], response: Any) -> Any:
+    """Pratinjau ``delegate`` memakai tampilan pemilik, bukan dump JSON berjudul mentah. Jawaban ke model tidak diubah."""
+    results = response.get("results") if name == "delegate" and isinstance(response, dict) else None
+    if not isinstance(results, list) or not results:
+        return response
+    blocks = []
+    for index, outcome in enumerate(results, start=1):
+        lines = [f"{index}. {outcome.get('task') or ''}"] if len(results) > 1 else []
+        status = outcome.get("status")
+        if status != "completed":
+            detail = outcome.get("error") or outcome.get("request")
+            lines.append(f"({status}{': ' + str(detail) if detail else ''})")
+        if outcome.get("result"):
+            lines.append(handoff.owner_view(outcome))
+        blocks.append("\n".join(lines))
+    return {"text": "\n\n".join(blocks)}
+
+
 _DIFF_ADD = re.compile(r"^\+(?!\+\+)", re.MULTILINE)
 _DIFF_DEL = re.compile(r"^-(?!--)", re.MULTILINE)
 
@@ -209,7 +228,7 @@ class ActivityTracker:
         stats = _stats(item["kind"], response)
         if stats:
             item["stats"] = stats
-        item["result_preview"] = _preview(response)
+        item["result_preview"] = _preview(_owner_delegate(item.get("name"), response))
         return self._frame(item)
 
     def steer(self, steer_id: str, text: str, message_id: Optional[str] = None) -> dict[str, Any]:

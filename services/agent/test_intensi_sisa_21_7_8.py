@@ -32,8 +32,8 @@ class VisualTopicTests(unittest.TestCase):
 
 class TtsOverrideTests(unittest.TestCase):
     def test_a_tts_route_is_treated_as_text_before_the_model_override(self):  # AB-03-17
-        source = (HERE / "chat_pipeline" / "stream_response.py").read_text(encoding="utf-8")
-        tts = source.index('if route.task_kind == "TTS":')
+        source = (HERE / "chat_pipeline" / "turn" / "prepare.py").read_text(encoding="utf-8")
+        tts = source.index('if st.route.task_kind == "TTS":')
         override = source.index("provider_router.apply_conversation_model")
         self.assertLess(tts, override)
         self.assertRegex(source[tts : tts + 400], r'task_kind="TEXT"')
