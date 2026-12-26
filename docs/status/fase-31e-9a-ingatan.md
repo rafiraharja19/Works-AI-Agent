@@ -1,6 +1,6 @@
 # 31e.9a 🔒 — fakta baru tidak hilang dari ingatan
 
-Status: PR terbuka, menunggu pemilik. Cabang `fase-31e-9a-ingatan`. Backend saja, tanpa migrasi.
+Status: PR terbuka, menunggu pemilik. Cabang `fase-31e-9a-ingatan`. Backend + satu kalimat UI, tanpa migrasi.
 
 ## Isi
 - Dua kalimat dianggap sama hanya bila kata bermaknanya identik **dan berurutan sama** (`agent_memory.same_meaning`; yang diabaikan: huruf besar, tanda baca ujung, `the/an/adalah/ialah/bahwa`). Dipakai `find_similar` dan ekstraksi flush (`memory_extract._near_duplicate`).
@@ -20,5 +20,4 @@ Status: PR terbuka, menunggu pemilik. Cabang `fase-31e-9a-ingatan`. Backend saja
 - `securitymaxxing:diff`: tanpa temuan.
 
 ## Sisa
-- Teks kartu di `apps/ui/src/components/settings/memory-upkeep-card.tsx` masih menyebut semua ingatan diarsipkan setelah 30 hari (di luar cakupan backend).
 - Usulan gabungan yang sudah menunggu sebelum pembaruan tetap memakai urutan lama.
