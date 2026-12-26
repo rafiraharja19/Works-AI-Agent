@@ -19,7 +19,6 @@ from agent_context import documents
 from secret_redaction import redact_secrets
 from store import db
 from store.search import MAX_QUERY_TOKENS
-from untrusted import UNTRUSTED_SOURCE_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -30,10 +29,6 @@ RRF_K = 60
 CANDIDATES = 20
 EMBED_DIMENSIONS = 768
 _TOKEN = re.compile(r"[\w]+", re.UNICODE)
-# Jejak tool yang berarti percakapan sudah membaca isi luar (termasuk MCP dan delegasi); nama ber-"__" = tool MCP.
-# run_skill_script dan run_tool: hasilnya juga digolongkan isi luar oleh `untrusted` (`skill:`, `tool:`).
-_OUTSIDE_TOOLS = (*UNTRUSTED_SOURCE_TOOLS, "mcp_call", "dispatch_action", "delegate", "coding_agent", "run_skill_script", "run_tool")
-
 Embedder = Callable[[list[str]], list[list[float]]]
 
 
@@ -171,8 +166,11 @@ def add(
     importance = min(max(int(importance), 1), 5)
     existing, same_scope = find_duplicate(text, conversation_id)
     if existing is not None:
-        if same_scope:
-            db.execute("UPDATE agent_memories SET importance = MAX(importance, ?), updated_at = ? WHERE id = ?", (importance, db.now_iso(), existing["id"]))
+        if same_scope:  # pemilik menulis teks yang sama: sejak itu dianggap tulisannya (masuk profil)
+            db.execute(
+                "UPDATE agent_memories SET importance = MAX(importance, ?), source = CASE WHEN ? = 'user' THEN 'user' ELSE source END, updated_at = ? WHERE id = ?",
+                (importance, source, db.now_iso(), existing["id"]),
+            )
         return {**get(existing["id"]), "duplicate": True}  # type: ignore[dict-item]
     digest = _free_hash(text, scope_of(conversation_id))
     row = db.insert(
@@ -233,7 +231,7 @@ def update(
     state: Optional[str] = None,
     embedder: Optional[Embedder] = None,
 ) -> Optional[dict[str, Any]]:
-    """Ubah isi/jenis/penting satu memori (Fase 12, D10). None bila tidak ada. Isi yang menjadi sama dengan memori LAIN ditolak.
+    """Ubah isi/jenis/penting satu memori (Fase 12, D10; hanya API pemilik, jadi isi baru = tulisan pemilik). None bila tidak ada. Isi yang menjadi sama dengan memori LAIN ditolak.
 
     Isi baru dihitung ulang hash dan vektornya; indeks teks mengikuti lewat trigger. Gagal embedding tidak menggagalkan ubahan
     (`embedded` dikembalikan ke 0 dan `backfill_embeddings` mencoba lagi).
@@ -253,7 +251,7 @@ def update(
             other, same_scope = find_duplicate(text, source_id)
             if other is not None and same_scope and other["id"] != memory_id:
                 raise MemoryError_("Another memory already has this text.")
-            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0})
+            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0, "source": "user"})
     if kind is not None:
         if kind not in KINDS:
             raise MemoryError_(f"Unknown memory kind: {kind}")
@@ -420,44 +418,11 @@ def pinned_keys(scope_kind: str, scope_id: str) -> set[str]:
     return {row["item_key"] for row in db.rows("SELECT item_key FROM memory_pins WHERE scope_kind = ? AND scope_id = ?", (scope_kind, scope_id))}
 
 
-def _read_outside_content(conversation_id: Optional[str], created_at: str) -> bool:
-    """True bila percakapan sumber membaca isi luar sampai akhir giliran pembuat memori, atau asalnya tidak bisa diperiksa.
-
-    Giliran pembuat memori harus sudah punya balasan tersimpan: jejak tool baru ada di sana (menunggu izin atau macet = belum ada).
-
-    Taint hanya berlaku per giliran, jadi memori dari giliran sesudah membaca web tersimpan langsung; di sini dilihat seluruh
-    riwayatnya. shortcut: berkas unduhan yang dibaca lewat read_file tidak tampak di jejak; tutup bila jejak membawa sumbernya.
-    """
-    chat = db.row("SELECT engine_id FROM conversations WHERE id = ?", (conversation_id,))
-    if chat is None or chat["engine_id"]:  # percakapan hilang, atau engine CLI (tiap gilirannya tidak tepercaya)
-        return True
-    turn_end = db.scalar("SELECT MIN(created_at) FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at > ?", (conversation_id, created_at)) or "9999"
-    replied = db.row(
-        "SELECT 1 FROM messages WHERE conversation_id = ? AND role = 'assistant' AND created_at < ? AND created_at >= "
-        "(SELECT MAX(created_at) FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at <= ?) LIMIT 1",
-        (conversation_id, turn_end, conversation_id, created_at),
-    )
-    if replied is None:  # juga bila tidak ada pesan pengguna sebelum memori (MAX = NULL)
-        return True
-    names = ", ".join("?" * len(_OUTSIDE_TOOLS))
-    return (
-        db.row(
-            "SELECT 1 FROM messages WHERE conversation_id = ? AND created_at < ? "
-            "AND (origin != 'owner' OR COALESCE(web_sources, '') NOT IN ('', '[]', 'null') OR instr(content, '<untrusted_web_content') > 0 "
-            "OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(tool_activity) THEN tool_activity ELSE '[]' END) AS t "
-            f"WHERE json_extract(t.value, '$.name') IN ({names}) OR instr(json_extract(t.value, '$.name'), '__') > 0 "
-            "OR json_extract(t.value, '$.kind') IN ('mcp', 'browser', 'fetch'))) LIMIT 1",
-            (conversation_id, turn_end, *_OUTSIDE_TOOLS),
-        )
-        is not None
-    )
-
-
 def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touch: bool = False) -> tuple[str, frozenset[str]]:
     """Profil yang selalu dikirim di lingkup ini (``documents.profile_block``).
 
-    Selalu dikirim, jadi hanya yang dipercaya: disemat, ditulis pemilik, disetujui pemilik, atau lahir sebelum percakapannya
-    membaca isi luar. Sisanya tetap bisa diingat lewat pencarian. ``touch`` hanya mengisi ``last_used_at`` supaya tidak menjadi
+    Selalu dikirim, jadi hanya yang disemat, ditulis, atau disetujui pemilik. Simpanan Works sendiri tidak pernah masuk (31e.9b:
+    asal dicatat saat disimpan), tetapi tetap dikirim bila relevan dan bisa dicari. ``touch`` hanya mengisi ``last_used_at`` supaya tidak menjadi
     stale; ``use_count`` tidak naik, kalau tidak kurator menaikkan penting setiap isi profil.
     """
     import bot_memory
@@ -465,7 +430,7 @@ def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touc
     scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=True)
     scope_sql, params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
     rows = db.rows(
-        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.source, m.source_conversation_id, m.created_at, m.updated_at "
+        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.source, m.updated_at "
         "FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
         f"WHERE {scope_sql} ORDER BY m.importance DESC, m.created_at DESC, m.id",
         tuple(params),
@@ -480,7 +445,7 @@ def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touc
     block_text, ids = documents.profile_block(
         rows,
         pinned_keys("global", ""),
-        lambda r: r["source"] == "user" or r["id"] in approved or not _read_outside_content(r["source_conversation_id"], r["created_at"]),
+        lambda r: r["source"] == "user" or r["id"] in approved,
     )
     if touch and ids:
         now = db.now_iso()

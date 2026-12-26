@@ -43,7 +43,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 
 Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other modules still hold prompt text; no test rejects new prompt text in Python. `rules/classic/` is the old text moved unchanged, so it mixes English and Indonesian until 31e.15 removes it.
 
-**Rule 13 is partial.** In force: SOUL is sent whole, Bot MEMORY and team notes are limited when `memory_search` is offered (without it they are sent whole), and the profile and pinned lines always go in. The profile holds only trusted memories: pinned, written or approved by the owner, or saved before the source chat read outside content. Not done: the pin button (31e.11) and the SOUL size warning in the UI (31e.10, 31e.11).
+**Rule 13 is partial.** In force: SOUL is sent whole, Bot MEMORY and team notes are limited when `memory_search` is offered (without it they are sent whole), and the profile and pinned lines always go in. The profile holds only memories the owner pinned, wrote, or approved; memories Works saved by itself never enter it (31e.9b records the origin at save time). Not done: the pin button (31e.11) and the SOUL size warning in the UI (31e.10, 31e.11).
 
 **Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
 
