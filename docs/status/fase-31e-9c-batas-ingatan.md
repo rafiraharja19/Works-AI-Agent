@@ -5,6 +5,34 @@ Status: **PR terbuka, menunggu review keamanan pemilik** (2026-12-26). Cabang `f
 ## Sisa pekerjaan
 `securitymaxxing:diff` selesai; dua celah profil diperbaiki (giliran tanpa balasan tersimpan, `run_skill_script` dan `run_tool`). Temuan yang belum diperbaiki ada di isi PR dan menunggu keputusan pemilik. Jangan merge.
 
+## Serah terima sesi 4 (tugas dari koordinator, belum ada perubahan kode)
+Sesi berhenti karena batas 2 kali compact. HEAD kode 67ffd0a94 (`ci-ok` hijau, PR #1186, sudah didorong). Kerjakan di PR yang sama, jangan merge.
+
+Tugas apa adanya:
+1. Temuan Sedang: balik menjadi gagal tertutup, khusus profil. Ingatan yang disimpan Works sendiri hanya boleh masuk profil bila percakapannya, sampai ingatan itu disimpan, tidak memakai tool apa pun di luar daftar pendek yang keluarannya pasti bukan isi luar (mis. `calculate`, `todo`, pengingat milik sendiri, `memory_save`) dan tidak memuat lampiran. Shell, `execute_code`, proses, `read_file`, `session_search`, `memory_search`, skrip skill, tool MCP, dan tool tak dikenal membuat ingatan sesudahnya tidak masuk profil. Daftar pendek berupa kolom atau tanda di `tool_registry.py` (aturan 7). Ingatan tetap tersimpan dan bisa dicari; yang ditulis, disetujui, atau disemat pemilik tetap masuk. `UNTRUSTED_SOURCE_TOOLS` untuk keperluan lain tidak diubah.
+2. Temuan Rendah: ukur waktu `profile()` per giliran dengan 2.000 ingatan dan 200 percakapan panjang. Bila di atas 20 ms, periksa asal hanya untuk calon yang muat di batas token, atau simpan hasil sekali per percakapan. Laporkan angkanya.
+3. Ingatan impor agen yang tersimpan sebagai tulisan pemilik: laporkan jalurnya dan apakah pemilik memang menyetujui impor itu. Jangan diubah.
+4. Tes dulu (harus gagal), push, kawal `ci-ok` hijau, perbarui bagian "Review keamanan" di badan PR.
+
+Rancangan butir 1:
+- Tanda baru di baris `tool_registry.py` (mis. `clean_output`), dibaca lewat `tool_registry.marked()`: `calculate`, `define_calculation`, `todo`, `memory_save`, `about_me_update`, `ask_user_question`, `create/update/complete/delete_personal_reminder`, `render_*` (diperluas dengan `RENDER_TOOL_NAMES`). `list_personal_reminders` dan `get_personal_reminder` tidak ikut karena kode menandai keluarannya tak tepercaya (`untrusted.mark`); sebutkan di laporan.
+- Entri jejak steer (`name` dan `kind` = `steer`) diizinkan (teks pemilik).
+- `_read_outside_content` di `agent_memory.py`: `_OUTSIDE_TOOLS` dengan `IN` menjadi daftar izin dengan `NOT IN`; klausa `kind` mcp/browser/fetch dan `__` jadi tercakup. Pemeriksaan `engine_id`, `origin`, `web_sources`, `<untrusted_web_content`, dan giliran tanpa balasan tetap.
+- Tambah syarat kotor: `messages.attachments` tidak kosong; `tool_activity` berisi >= 100 entri (`MAX_ACTIVITIES` memotong yang sesudahnya).
+- Hapus komentar `shortcut:` soal `read_file` di docstring, perbarui `services/agent/docs/memory.md` ("Batas yang selalu dikirim").
+
+Celah lain yang terlihat saat membaca kode (belum dibuktikan dengan tes):
+- Fork percakapan (`conversations.py`, sekitar baris 245-270) menyalin pesan tanpa `tool_activity` dan `origin`, sehingga tampak bersih. Usul: percakapan dengan `forked_from_id` dianggap tidak terbukti.
+- Side chat menyimpan giliran di `side_chats.messages`, bukan `messages`. Belum ditemukan larangan `memory_save` di side chat, dan `conversation_id`-nya percakapan utama. Usul: terapkan aturan yang sama pada entri `side_chats.messages`. Sisa risiko: tab side chat yang dihapus menghilangkan jejak; menutupnya butuh kolom baru (perubahan skema, tanya lewat `ask`). Jangan mengosongkan `conversation_id`, karena lingkup Bot dan Team bergantung padanya.
+- `file_url` dan `file_references` (`chat_pipeline/stream_response.py`, sekitar baris 1562-1600) tampaknya tidak mencatat `attachments`. Periksa, lalu tutup atau laporkan.
+- Alat tertunda sebelum jeda persetujuan ikut tersimpan (`resume_response.py` menyambung `earlier_activity`), jadi aman.
+
+Butir 2: `documents.profile_block` sekarang memanggil `allowed` untuk semua calon sebelum dipangkas. Panggil hanya saat baris akan muat di `_within`, dan ingat hasil per percakapan dalam satu panggilan. Skrip ukur ditaruh di scratchpad dengan `WORKS_DATA_DIR` sementara.
+
+Butir 3: jalur yang diketahui `services/agent/agent_import.py:229` (`agent_memory.add(..., source="user", importance=3)`, pemecahan isi sekitar baris 178-180). Alur persetujuan di router dan UI belum diperiksa.
+
+Tes baru masuk `services/agent/test_agent_context_documents.py` (kelas `ProfileOriginTests`). Menjalankan: dari `services/agent`, `run_offline_tests.py -k <pola>` (hanya `-k` terakhir yang berlaku).
+
 ## Yang ada di cabang
 - `agent_context/documents.py`: modul murni (tanpa DB). Batas MEMORY 800 token dan catatan Team 500, `soul_over_limit` (> 1.000, SOUL tetap utuh), profil (tetap 200, berjalan 14 hari 150). Aturan `profile.md` dan `memory-more.md`.
 - `agent_memory.py`: semat (`pin`, `unpin`, `pinned_keys`) dan `profile()`. Migrasi `0093_memory_pins.sql`. `store/memory_pins.py` sudah dihapus.
