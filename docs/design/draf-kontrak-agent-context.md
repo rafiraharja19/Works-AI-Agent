@@ -26,7 +26,7 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 | 7 | Every tool has one row in `tool_registry.py`. No other module keeps its own list of tool names for permission decisions | test | 31e.3 |
 | 8 | A new tool is on demand by default. Making it core needs a reason in the PR and must fit the limit | test | 31e.8 |
 | 9 | Tools, MCP servers, skills, and plugins are found through the one catalog. Do not add another search tool | test | 31e.8 |
-| 10 | Works prepares the guides and tools a message clearly needs. Model search is the fallback, not the plan | test set | 31e.7 |
+| 10 | Every feature has one line in the feature list that says when to use it. Keywords only prepare what the message clearly names; never add a model call just to choose | test set | 31e.7 |
 | 11 | Every guard checks the real tool name, also inside `use_tool`. The catalog is filtered before it is searched | permission matrix | 31e.8 |
 | 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now |
 | 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | 31e.9c |
@@ -36,10 +36,11 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 | 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test | 31e.2 |
 | 18 | A changed fact replaces the old one and keeps its history. Never drop a new fact because its wording is similar, and never replace what the owner wrote or pinned without asking | test | 31e.9a, 31e.9b |
 | 19 | Never store an inference as a fact. Only what was said or confirmed is saved | review, memory test set | 31e.9b |
+| 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
 
 ## How to add
 
-- **A guide:** one file in `rules/guides/` with `name`, `summary`, `keywords` (English and Indonesian), and `max_tokens`; add labelled messages to the selector test set.
+- **A guide or feature:** one file in `rules/guides/` with `name`, `summary` (when to use it, not what it is called), `keywords` (English and Indonesian), and `max_tokens`; add labelled messages to the feature test set. Join an existing feature if the list would pass 30 lines.
 - **A tool:** declaration and handler in `tools_*.py`, one row in `tool_registry.py`, permission matrix cases, `docs/tools-and-permissions.md`.
 - **A role or mode:** one file in `rules/roles/` or `rules/modes/`, selected in `assembler.py`.
 - **An external agent:** a delivery entry in `delivery.py`. If the agent has no channel for standing instructions, do not start it as a Works agent.
@@ -49,7 +50,7 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 1. State the problem with a real answer that shows it.
 2. Prefer preparing the right tool or guide over adding a sentence.
 3. Change the fewest words, and remove a rule when you add one if you can.
-4. Attach the comparison run to the PR (small and large model, before and after). Paid runs need the owner's approval.
+4. Attach the comparison run to the PR (small and large model, before and after). The judge must be blind, see both orders, and be told that length is not a reason. Keep the scoring questions apart from the ones you tuned on. Paid runs need the owner's approval.
 
 ## Outputs
 - Rule files, registry rows, tests, and synced `services/agent/docs/` in the active branch.
