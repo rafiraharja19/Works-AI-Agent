@@ -24,6 +24,13 @@ Semua fungsi yang dipindah hanya mendapat awalan `core.` pada nama milik `tools_
 - 74 modul tes yang menyentuh `tools_local` plus gerbang (matriks, tabel tool, lingkaran impor, inventaris, docs sync, hygiene): 1479 tes, semuanya lulus (7 dilewati), tanpa koneksi keluar. Tes lama tidak diubah; matriks tidak direkam ulang.
 - Suite penuh: hanya di CI.
 
+## Serah terima (sesi berhenti: batas 2 kali compact)
+Kode ada di commit `eeefce2a9`; pohon bersih saat serah terima ditulis. Sisa pekerjaan:
+1. `securitymaxxing:diff` atas cabang terhadap `origin/main`, hanya baca. Skill sudah dimuat, **tinjauannya belum dijalankan**.
+2. Buka PR ke `main` bertanda 🔒 menunggu pemilik, jangan merge. Isi PR: hasil di dokumen ini; butir 3: keempat nama internal memang sudah tidak bisa dicapai (nama tool/skill buatan agen kebab-case tanpa garis bawah, tool MCP berbentuk `<server>__<tool>`), pencadangan eksplisit hanya lapisan tambahan; butir 4: ditinggal, alasannya di bawah. Akhiri dengan baris atribusi Claude Code.
+3. Kawal `ci-ok` sampai hijau pada SHA terakhir; bila konflik, merge `origin/main` (tanpa force push). Venv lokal Python 3.14.6; versi CI belum dicek.
+4. Kirim `worker_done` (screenshot: tidak ada).
+
 ## Catatan untuk irisan berikut
 - Fungsi baru di pecahan harus membaca nama `tools_local` lewat `core.`; `test_tools_local_split` menjaganya.
 - Pecahan hanya bisa dipakai setelah `tools_local` diimpor; impor lewat `tools_local`.
