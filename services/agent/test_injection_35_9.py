@@ -41,6 +41,9 @@ class MemoryHoldTests(unittest.TestCase):
         db.reset(":memory:")
         self.addCleanup(db.close)
         tools_memory._saves.clear()
+        embed = mock.patch.object(agent_memory, "_embed_and_store")  # tanpa upaya jaringan untuk embedding
+        embed.start()
+        self.addCleanup(embed.stop)
 
     def save(self, content="Owner prefers reports in PDF"):
         return tools_memory.dispatch_memory_tool_call("memory_save", {"content": content, "kind": "preference"})[0]
