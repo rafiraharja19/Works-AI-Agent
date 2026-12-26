@@ -760,10 +760,14 @@ def run_subagent(
             close = getattr(stream, "close", None)
             if close is not None:
                 close()
-        text = "".join(texts).strip()[: profile["max_result_chars"]]
+        full, limit = "".join(texts).strip(), profile["max_result_chars"]
+        text = full[:limit]
         outcome.update(status=status, result=text or None)
-        if status == "completed" and (problem := handoff.check_report(text)):
-            outcome["report_problem"] = f"{problem}. 'result' is the subagent's text as written; do not assume the missing parts."
+        if status == "completed":
+            if problem := handoff.check_report(full):  # diperiksa sebelum dipotong: terpotong bukan berarti rusak
+                outcome["report_problem"] = f"{problem}. 'result' is the subagent's text as written; do not assume the missing parts."
+            elif len(full) > limit:
+                outcome["report_problem"] = f"{handoff.TRUNCATED}{limit}. The end of 'result' is cut off; do not assume the missing parts."
         if status == "needs_approval":
             outcome["note"] = (
                 "Subagent TIDAK menjalankan tindakan ini. Bila tindakan itu masih diperlukan, laksanakan sendiri dengan tool yang sama dan argumen di "

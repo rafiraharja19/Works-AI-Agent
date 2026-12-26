@@ -8,6 +8,8 @@ from typing import Any, Mapping, Optional
 TEXT_FIELDS = ("goal", "done_when", "evidence")
 LIST_FIELDS = ("constraints", "materials")
 TASK_FIELDS = ("goal", "constraints", "materials", "done_when", "evidence")
+TRUNCATED = "truncated at max_result_chars="  # awal ``report_problem`` untuk laporan benar yang terpotong
+_OWNER_TITLES = {"FOUND": "Findings", "REMAINING": "Not finished", "EVIDENCE": "Sources"}
 MAX_LOCATION_CHARS = 500  # lebih panjang atau berbaris-baris = isi yang disalin, bukan lokasi
 REPORT_SECTIONS = ("RESULT", "DONE", "FOUND", "REMAINING", "EVIDENCE")
 _HEADING = re.compile(rf"^[ \t#>*-]*({'|'.join(REPORT_SECTIONS)})[ \t*]*(?::|$)", re.IGNORECASE | re.MULTILINE)
@@ -55,3 +57,33 @@ def check_report(text: Optional[str]) -> Optional[str]:
     }
     missing = [name for name in REPORT_SECTIONS if name not in filled]
     return f"missing or empty sections: {', '.join(missing)}" if missing else None
+
+
+def owner_view(outcome: Mapping[str, Any]) -> str:
+    """Hasil satu agen seperti dibaca pemilik. Agen induk tidak memakai ini: ia menerima ``result`` utuh."""
+    text = str(outcome.get("result") or "")
+    problem = str(outcome.get("report_problem") or "")
+    if problem.startswith(TRUNCATED):
+        return f"_This report was cut off at the length limit._\n{_sections_view(text)}"
+    if problem:
+        return f"_This report does not follow the expected format; it is shown as written._\n{text}"
+    return text if check_report(text) else _sections_view(text)
+
+
+def _sections_view(text: str) -> str:
+    # shortcut: baris isi yang diawali "Done:" dsb. terbaca sebagai judul; ketatkan _HEADING bila laporan nyata terkena.
+    found = list(_HEADING.finditer(text))
+    sections: dict[str, str] = {}
+    for match, end in zip(found, [m.start() for m in found[1:]] + [len(text)]):
+        body = re.sub(r"\A\*+(?=\s)", "", text[match.end() : end]).strip()  # sisa "**" dari "**RESULT:**"
+        name = match.group(1).upper()
+        sections[name] = f"{sections.get(name, '')}\n{body}".strip()
+    if not sections.get("RESULT"):
+        return text
+    parts = [sections["RESULT"], text[: found[0].start()].strip()]
+    parts += [
+        f"{title}:\n\n{sections[name]}"
+        for name, title in _OWNER_TITLES.items()
+        if sections.get(name, "").strip(" \t\r\n.*_`-").lower() not in ("", "none")
+    ]
+    return "\n\n".join(part for part in parts if part)

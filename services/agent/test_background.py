@@ -262,6 +262,17 @@ class DelegateToolTests(BgCase):
         self.assertEqual(properties["background"]["type"], "BOOLEAN")
 
 
+class OwnerReportTests(unittest.TestCase):
+    def test_chat_text_has_no_raw_report_headings_in_any_branch(self):
+        text = "RESULT: Friday.\nDONE: read\nFOUND: none\nREMAINING: none\nEVIDENCE: notes.md"
+        for status in ("completed", "needs_approval", "needs_connection"):
+            with self.subTest(status=status):
+                shown = background._format_results("t", [("g", {"status": status, "result": text})])
+                self.assertIn("Friday.\n\nSources:\n\nnotes.md", shown)
+                self.assertNotIn("RESULT:", shown)
+                self.assertNotIn("DONE", shown)
+
+
 class InboxTests(BgCase):
     def row(self, run_id, status, *, seen=None, created=None, conversation="c1"):
         db.execute(

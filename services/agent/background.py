@@ -221,18 +221,16 @@ def _format_results(title: str, items: list[tuple[str, dict[str, Any]]]) -> str:
         parts.append(f"### {index}. {heading[:100]}{'…' if len(heading) > 100 else ''}")
         status = outcome.get("status")
         if status == "completed" and outcome.get("result"):
-            if outcome.get("report_problem"):
-                parts.append("_This report does not follow the expected format; it is shown as written._")
-            parts.append(str(outcome["result"]))
+            parts.append(handoff.owner_view(outcome))
         elif status == "needs_approval":
             parts.append(f"_The helper wanted to do something that needs your approval, so it did not run:_ {outcome.get('request') or ''}".strip())
             if outcome.get("result"):
-                parts.append(str(outcome["result"]))
+                parts.append(handoff.owner_view(outcome))
         elif status == "needs_connection":
             servers = ", ".join(sorted({item["server"] for item in outcome.get("needs_connection") or []}))
             parts.append(f"_The helper needs a connector that is not connected: {servers}._")
             if outcome.get("result"):
-                parts.append(str(outcome["result"]))
+                parts.append(handoff.owner_view(outcome))
         elif outcome.get("error") == "dependency_failed":
             parts.append("_Skipped: the helper it was waiting for did not finish._")
         else:

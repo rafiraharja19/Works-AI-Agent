@@ -58,6 +58,31 @@ class ReportFormatTests(unittest.TestCase):
         self.assertIn("RESULT", handoff.check_report("The result: fine."))
 
 
+class OwnerViewTests(unittest.TestCase):
+    def view(self, result, **extra):
+        return handoff.owner_view({"result": result, **extra})
+
+    def test_result_comes_first_and_none_sections_and_done_are_hidden(self):
+        self.assertEqual(self.view(report("fine")), "fine\n\nFindings:\n\nfine")
+        text = "**RESULT:** a\n## Done\n- secret step\n**Found**: none.\nREMAINING:\n- b\nEVIDENCE:\n- docs/x.md"
+        self.assertEqual(self.view(text), "a\n\nNot finished:\n\n- b\n\nSources:\n\n- docs/x.md")
+
+    def test_text_before_the_first_heading_is_kept_after_the_result(self):
+        self.assertTrue(self.view("Note first.\n" + report("fine")).startswith("fine\n\nNote first.\n\n"))
+
+    def test_a_broken_report_is_shown_as_written_with_its_note(self):
+        shown = self.view("RESULT: half only", report_problem="missing or empty sections: DONE")
+        self.assertIn("does not follow the expected format", shown)
+        self.assertTrue(shown.endswith("RESULT: half only"))
+
+    def test_a_truncated_report_says_cut_off_not_broken(self):
+        shown = self.view("RESULT: long\nDONE: x\nFOUND: y", report_problem=handoff.TRUNCATED + "200.")
+        self.assertIn("cut off", shown)
+        self.assertNotIn("expected format", shown)
+        self.assertNotIn("RESULT:", shown)
+        self.assertIn("long\n\nFindings:\n\ny", shown)
+
+
 class RoleFileTests(unittest.TestCase):
     ROLES = ("bot", "boss", "worker", "subagent", "external-agent")
 
@@ -107,6 +132,12 @@ class DelegateFormatTests(DbCase):
         result = response["results"][0]
         self.assertEqual((result["status"], result["result"]), ("completed", "I found three things."))
         self.assertIn("missing or empty sections", result["report_problem"])
+
+    def test_a_cut_report_is_called_truncated_and_the_parent_gets_raw_text(self):
+        store.update_profile("peneliti", {"max_result_chars": 200})
+        result = delegate([task("x")], Recorder(texts=(report("a" * 300),), echo=False))[0]["results"][0]
+        self.assertEqual(result["result"], report("a" * 300)[:200])
+        self.assertTrue(result["report_problem"].startswith(handoff.TRUNCATED + "200"))
 
     def test_an_empty_report_is_marked(self):
         response, _ = delegate([task("x")], Recorder(texts=(), echo=False))
