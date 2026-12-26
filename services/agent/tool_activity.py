@@ -113,7 +113,7 @@ def _preview(response: Any) -> str:
     return redact_secrets(text)[:PREVIEW_CHARS]
 
 
-def _owner_delegate(name: str, response: Any) -> Any:
+def _owner_delegate(name: Optional[str], response: Any) -> Any:
     """Pratinjau ``delegate`` memakai tampilan pemilik, bukan dump JSON berjudul mentah. Jawaban ke model tidak diubah."""
     results = response.get("results") if name == "delegate" and isinstance(response, dict) else None
     if not isinstance(results, list) or not results:
@@ -228,7 +228,7 @@ class ActivityTracker:
         stats = _stats(item["kind"], response)
         if stats:
             item["stats"] = stats
-        item["result_preview"] = _preview(_owner_delegate(item["name"], response))
+        item["result_preview"] = _preview(_owner_delegate(item.get("name"), response))
         return self._frame(item)
 
     def steer(self, steer_id: str, text: str, message_id: Optional[str] = None) -> dict[str, Any]:
