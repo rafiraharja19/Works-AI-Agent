@@ -1,7 +1,7 @@
 # Rencana Fase 31e: konteks agen terstruktur, ingatan, dan perapian backend
 
 Status: **disetujui pemilik 2026-12-26**; belum ada kode. `AGENTS.md` dan `docs/contracts/` diubah di 31e.0.
-Kontrak yang diusulkan: [draf-kontrak-agent-context.md](draf-kontrak-agent-context.md).
+Kontrak aktif: [agent-context.md](../contracts/agent-context.md). Keputusan: [adr-31e-konteks-agen.md](adr-31e-konteks-agen.md).
 
 Tanda: ⏸ = berhenti menunggu pemilik; 🔒 = tinjauan keamanan pemilik sebelum merge; ∥ = boleh paralel.
 

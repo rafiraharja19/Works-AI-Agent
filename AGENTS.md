@@ -20,6 +20,7 @@ Personal desktop agent (Electron + React + FastAPI + local SQLite; single user, 
 | UI, styling, mockups, Electron (`apps/ui/`, `apps/desktop/`) | [docs/contracts/ui-design.md](docs/contracts/ui-design.md) | `npm run typecheck -w @works/ui` · `npm run lint -w @works/ui` |
 | Backend, SQLite, API (`services/agent/`) | [docs/contracts/backend-db.md](docs/contracts/backend-db.md) | `cd services/agent && .venv/Scripts/python.exe run_offline_tests.py` |
 | Worktrees, commits, PRs, CI, R2 releases | [docs/contracts/git-ci-release.md](docs/contracts/git-ci-release.md) | `rtk gh pr checks <PR>` (`ci-ok` green) |
+| Agent context inside Works (prompts, tools, skills, memory, subagents, bots) | [docs/contracts/agent-context.md](docs/contracts/agent-context.md) | `cd services/agent && .venv/Scripts/python.exe -m unittest test_repo_hygiene` |
 | Multi-agent slicing, `graphify`, skills | [docs/contracts/orchestration.md](docs/contracts/orchestration.md) | [docs/contracts/CONTEXT.md](docs/contracts/CONTEXT.md) |
 
 UI work: read the latest mockups via the vault pointers in [docs/design/mockup-acuan.md](docs/design/mockup-acuan.md) (vault wins over old copies in `docs/design/`).

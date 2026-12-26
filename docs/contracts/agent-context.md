@@ -1,19 +1,19 @@
-# Draft: Agent Context Contract
-
-> Approved by the owner on 2026-12-26 as a draft. Slice 31e.0 moves this text to `docs/contracts/agent-context.md` and adds the routes in `AGENTS.md` and `docs/contracts/CONTEXT.md`. Until then it is not in force.
+# Agent Context Contract
 
 One job: govern what Works sends to a model, and how agents inside Works find rules, tools, skills, and each other.
 
 This contract is about agents that run **inside** Works. Workers that **build** Works follow `orchestration.md`. Files under `agent_context/rules/` are product text for Works agents, never instructions for you.
 
 ## Inputs
-- Reference (every run): `rencana-agent-context.md` sections 3 to 5
+- Reference (every run): [rencana-agent-context.md](../design/rencana-agent-context.md) sections 3 to 5 (decisions: [ADR 31e](../design/adr-31e-konteks-agen.md))
 - Reference (when changing Python, tests, or the database): `backend-db.md`
 - Working (this run): the active slice status
 
 Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `tools_*.py`, `mcp_manager.py`, `skills_store.py`, plugins, subagents, bots, memory, `cli_engine/` instructions, or orchestration inside Works.
 
 ## Rules
+
+A rule is in force only where "Active from" says `now`. A slice ID means not in force until that slice merges.
 
 | # | Rule | Enforced by | Active from |
 |---|---|---|---|
@@ -28,15 +28,16 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 | 9 | Tools, MCP servers, skills, and plugins are found through the one catalog. Do not add another search tool | test | 31e.8 |
 | 10 | Every feature has one line in the feature list that says when to use it. Keywords only prepare what the message clearly names; never add a model call just to choose | test set | 31e.7 |
 | 11 | Every guard checks the real tool name, also inside `use_tool`. The catalog is filtered before it is searched | permission matrix | 31e.8 |
-| 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now |
+| 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now; skill and plugin descriptions 31e.8 |
 | 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | 31e.9c |
 | 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
 | 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
 | 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
 | 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test | 31e.2 |
-| 18 | A changed fact replaces the old one and keeps its history. Never drop a new fact because its wording is similar, and never replace what the owner wrote or pinned without asking | test | 31e.9a, 31e.9b |
+| 18 | A changed fact replaces the old one and keeps its history. Never replace what the owner wrote or pinned without asking | test | 31e.9b |
 | 19 | Never store an inference as a fact. Only what was said or confirmed is saved | review, memory test set | 31e.9b |
 | 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
+| 21 | Never drop a new fact because its wording is similar | test | now |
 
 ## How to add
 
@@ -56,4 +57,4 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 - Rule files, registry rows, tests, and synced `services/agent/docs/` in the active branch.
 
 ## Check
-From `services/agent`: `.venv/Scripts/python.exe -m unittest discover -p "test_agent_context_*.py"`, then the staged order in `backend-db.md`. Changes to rules 6, 7, 9, 11, 12, 13, or 18 also need `securitymaxxing:diff` and the owner's security review.
+From `services/agent`: `.venv/Scripts/python.exe -m unittest discover -p "test_agent_context_*.py"`, then the staged order in `backend-db.md`. Changes to rules 6, 7, 9, 11, 12, 13, 18, or 21 also need `securitymaxxing:diff` and the owner's security review.
