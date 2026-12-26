@@ -108,3 +108,4 @@ class TurnState:
     turn_origin: Any = None
     user_message: Any = None
     v2: Any = None
+    paused: Any = False
