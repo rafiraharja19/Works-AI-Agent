@@ -114,6 +114,7 @@ class Run:
     hard_stops: int = 0  # jumlah Hard Stop saat tugas dibuat
     hold_seq: Optional[int] = None  # frame kartu izin hidup yang belum dijawab (37.3): langganan berhenti sesudahnya
     answered_seq: int = 0  # frame kartu izin hidup terakhir yang dijawab: kanal chat melanjutkan langganan dari sini
+    card_lock: asyncio.Lock = field(default_factory=asyncio.Lock)  # satu kartu hidup per run (37.4: tool Works bisa paralel)
 
     @property
     def finished(self) -> bool:

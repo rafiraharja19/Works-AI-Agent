@@ -247,23 +247,35 @@ Berlaku juga pada side chat Bot. Chat biasa tanpa Bot tidak berubah.
 * **Coding agent (C4):** `coding_agent` `status`, `diff`, `stop`, dan `merge` hanya untuk run dari percakapan Team yang sama, milik Bot itu atau tanpa Bot. Selain itu `run_not_found`. Tombol Stop di Settings tidak dibatasi.
 * **Mode jadwal Bot (C1):** giliran jadwal milik Bot memakai yang paling sempit antara mode jadwal, mode Bot sekarang, dan mode Bot di awal giliran. Kartu dari run jadwal yang dijawab di desktop atau kanal lain tetap dibatasi mode jadwal; giliran itu juga tidak mendapat tool kickoff Bot, papan item, dan profil subagent. Jadwal baru untuk Bot tanpa `mode` memakai mode Bot (Full access menjadi Auto). Migrasi 0092 sekali mengubah jadwal Bot lama `manual` menjadi `auto` bila mode efektif Bot `auto`, dengan catatan audit `schedule_mode_migration` dan tanda tangan ulang persetujuan envelope yang masih sah.
 
-## 21. Mesin CLI di chat (Fase 37.2 dan 37.3; adapter Claude Code, belum didaftarkan)
+## 21. Mesin CLI di chat (Fase 37.2 sampai 37.4; adapter Claude Code, belum didaftarkan)
 
-Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md). Kode: `services/agent/cli_engine/` (`permissions.py`, `claude.py`, `project_hooks.py`, `live_cards.py`).
+Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md). Kode: `services/agent/cli_engine/` (`permissions.py`, `claude.py`, `project_hooks.py`, `live_cards.py`, `works_mcp.py`).
 
 **Mesin mati bawaan.** Aplikasi belum mendaftarkan adapter mana pun (`registry.register` hanya dipanggil tes). Bagian ini berlaku begitu adapter didaftarkan.
 
 ### Alat dan penjaga
 
-* **Alat bawaan yang ditawarkan hanya `Read`, `Edit`, `Write`, `Bash`, `PowerShell`**, dan hanya bila giliran punya penangan izin serta folder kerjanya bersih atau dipercaya (di bawah). Selain itu `tools=[]`. `Grep`, `Glob`, `NotebookEdit`, dan subagen tidak ditawarkan. `strict_mcp_config`: server MCP dari konfigurasi CLI tidak dimuat.
+* **Alat bawaan yang ditawarkan hanya `Read`, `Edit`, `Write`, `Bash`, `PowerShell`**, dan hanya bila giliran punya penangan izin serta folder kerjanya bersih atau dipercaya (di bawah). Selain itu `tools=[]`. `Grep`, `Glob`, `NotebookEdit`, dan subagen tidak ditawarkan. `strict_mcp_config`: server MCP dari konfigurasi CLI tidak dimuat; satu-satunya server MCP adalah `works` milik sesi (di bawah), dan hanya untuk sesi yang punya tool bawaan.
 * **Command, skill, lampiran, dan tugas latar mati**, termasuk milik pemilik. `disable-slash-commands`: `/nama` menjalankan `` !`perintah` `` dan hook frontmatter tanpa lewat `PreToolUse`. `CLAUDE_CODE_DISABLE_ATTACHMENTS` (lampiran `@berkas`) dan `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` dipaksa lewat env proses dan lapisan settings flag, sehingga settings pengguna atau proyek tidak bisa menimpanya.
 * **`/compact`** yang diketik di composer desktop dijawab ringkasan Works. Ringkasan itu tidak dikirim ke CLI (giliran hanya mengirim pesan), jadi konteks sesi CLI tidak mengecil karenanya. Teks `/compact` yang sampai ke CLI dijawab "isn't available" tanpa permintaan model.
 * **Penjaga `PreToolUse`:** setiap panggilan alat dinilai di hook ini, dan kartu menunggu di sini. Hook gagal atau habis waktu = tolak. `can_use_tool` hanya mengulang vonis yang sama; pertanyaan tanpa vonis = tolak dan giliran dihentikan. Bendera bypass izin tidak pernah dirakit. Perubahan settings di tengah sesi ditolak (`ConfigChange`). Alat yang selesai tanpa vonis menghentikan giliran dan sesi (`tool_unguarded`; ini deteksi sesudah jalan, bukan pencegahan).
-* **Urutan vonis:** settings proyek, pemetaan ke tool Works (jalur diselesaikan), larangan yang tidak bisa dibuka kartu (kebijakan Bot, Plan, folder yang dipakai chat lain, blocklist, aturan tolak), berkas rahasia atau PowerShell tak terperiksa, lalu gate yang sama dengan tool Works (`tools_local.gate_request`). Setiap vonis masuk audit; audit gagal ditulis = tolak. Sesudah kartu dijawab, pemeriksaan proyek, pemetaan, dan larangan diulang; yang berubah = tolak.
+* **Urutan vonis** (alat bawaan CLI; tool `mcp__works__*` dinilai di listener, di bawah): settings proyek, pemetaan ke tool Works (jalur diselesaikan), larangan yang tidak bisa dibuka kartu (kebijakan Bot, Plan, folder yang dipakai chat lain, blocklist, aturan tolak), berkas rahasia atau PowerShell tak terperiksa, lalu gate yang sama dengan tool Works (`tools_local.gate_request`). Setiap vonis masuk audit; audit gagal ditulis = tolak. Sesudah kartu dijawab, pemeriksaan proyek, pemetaan, dan larangan diulang; yang berubah = tolak.
 * **Di dalam folder kerja atau folder izin:** `Read` jalan tanpa kartu. `Edit`, `Write`, dan perintah mengikuti gate: aturan izinkan, izin sesi, smart approval (bila dinyalakan), dan mode Auto bisa meloloskan perintah tanpa kartu. Mode Auto tidak pernah menulis berkas tanpa kartu (CLI menulis sendiri, jadi tidak ada salinan Roll back), tetapi aturan izinkan dan izin sesi bisa.
-* **Di luar folder itu:** kartu akses luar folder, hanya bila fitur itu dinyalakan; selain itu ditolak. Jalur `~` dan alat yang tidak dikenal (termasuk MCP dan subagen) selalu berkartu. Perintah shell ditolak bila folder kerja sesi bukan folder yang boleh ditulis. Percakapan tanpa folder kerja memakai `engine-workspace` di folder data; berkas rahasia di sana ditolak.
+* **Di luar folder itu:** kartu akses luar folder, hanya bila fitur itu dinyalakan; selain itu ditolak. Jalur `~` dan alat yang tidak dikenal (termasuk subagen dan MCP selain `mcp__works__*`) selalu berkartu. Perintah shell ditolak bila folder kerja sesi bukan folder yang boleh ditulis. Percakapan tanpa folder kerja memakai `engine-workspace` di folder data; berkas rahasia di sana ditolak.
 * **Settings proyek tidak boleh ditulis agen:** `Edit`/`Write` ke `.claude/settings*.json` ditolak, begitu juga perintah shell yang menyebut berkas itu, termasuk yang hanya membacanya.
-* **Isi luar:** alat di luar daftar lokal (MCP, subagen, tak dikenal) dan `Read`/`Edit`/`Write` atas berkas unduhan menandai giliran, dengan akibat yang sama seperti di loop Works.
+* **Isi luar:** alat di luar daftar lokal (MCP selain `works`, subagen, tak dikenal) dan `Read`/`Edit`/`Write` atas berkas unduhan menandai giliran, dengan akibat yang sama seperti di loop Works.
+
+### Tool Works lewat MCP sesi (37.4)
+
+* **Listener** hidup di `127.0.0.1` pada port acak, menolak peer atau `Host` bukan loopback dan permintaan ber-`Origin`. Satu token acak per sesi, hanya di memori backend dan env anak (`WORKS_MCP_TOKEN`; argv hanya memuat nama variabel). Token menentukan percakapan, argumen tool tidak; token dicabut saat sesi ditutup atau dibatalkan. Di luar giliran yang sedang jalan setiap panggilan ditolak, dan akhir giliran membatalkan yang masih jalan.
+* **Yang terbuka:** hanya tool berstatus `SELECTABLE` di `tool_registry.py`, disaring seperti chat (kebijakan Bot, mode Plan, kemampuan yang tersedia). Tool `LOCKED` (antara lain vault, `propose_bot`, `propose_bot_config`, `bot_item`) dan `UNLISTED` tidak terdaftar dan tidak bisa dipanggil.
+* **Tanpa kartu** hanya daftar baca `tool_registry.READ_ONLY` (`web_search`, `calculate`, `read_file`, `list_dir`, `search_files`, `memory_search`, `session_search`, `use_skill`), dengan aturan yang sama seperti chat: berkas rahasia (§25), di luar folder, dan hook "ask" tetap berkartu atau ditolak.
+* **Selain daftar itu selalu berkartu**, juga di Full access; aturan izinkan, izin sesi, smart approval, mode Auto, dan amplop job tidak berlaku. Larangan (aturan tolak, Plan, kebijakan Bot, blocklist, penolakan Full access, Hard Stop) tetap menang. Kartu tidak menawarkan "untuk chat ini" (kecuali akses luar folder), kedaluwarsa = tolak, dan yang dijalankan persis argumen di kartu. Dua kartu dalam satu giliran diantre.
+* **Memori (`memory_save`):** giliran mesin CLI selalu tercemar kuat, jadi aturan §27 B1 berlaku. Satu pengecualian: bila pemilik baru menyetujui kartu wajib untuk panggilan itu dan kartunya menampilkan seluruh argumen, memori langsung tersimpan dengan cakupan percakapannya. Izin itu sekali pakai, untuk argumen persis di kartu. Argumen yang dipotong kartu (lebih dari 300 karakter termasuk nama kuncinya) tetap masuk antrean Memory. `about_me_update` tidak terbuka bagi CLI.
+* **Di sisi CLI**, penjaga `PreToolUse` meloloskan nama persis `mcp__works__<SELECTABLE>` tanpa kartu kedua, hanya bila sesi itu punya listener yang terikat giliran; pemeriksaan proyek tetap jalan. Mode Plan menolak semua `mcp__works__*`, termasuk tool baca (gagal tertutup).
+* **`Bash` di dalam CLI mewarisi token**, jadi bisa memanggil listener tanpa lewat `PreToolUse`. Yang menjaganya kartu dan larangan di sisi server: panggilan seperti itu tidak mendapat lebih dari yang bisa diminta CLI lewat jalur biasa.
+* **Batal:** perintah shell dihentikan lewat `cancel_event`; tool cepat yang sudah berjalan (tulis, memori) tetap selesai dan hasilnya dibuang. `run_shell` latar yang sudah disetujui hidup melewati giliran.
+* **Kebijakan Bot/Team** sama dengan chat: penurunan mode berlaku pada panggilan berikutnya (§20, audit 35.9 C3); daftar tool, skill, MCP, dan folder adalah potret awal giliran.
 
 ### Percaya per folder
 
@@ -291,7 +303,7 @@ Rancangan dan keputusan: [design/adr-cli-di-chat.md](design/adr-cli-di-chat.md).
 * Berkas rahasia dan PowerShell tak terperiksa **ditolak tanpa kartu**, lewat alat berkas maupun shell.
 * `tool_gate` (tool Works, MCP lain, subagen, tak dikenal) tetap berkartu.
 * Penolakan Full access milik tool Works berlaku: tidak keluar dari folder izin, hook yang meminta kartu ditolak, dan giliran yang membaca isi luar tidak bisa menjalankan perintah. Blocklist dan aturan tolak tetap menang.
-* Hard Stop mematikan giliran CLI Full access beserta proses anaknya, juga saat kartu terbuka atau CLI masih dimulai. Sesi Full access yang menganggur ikut ditutup, karena anak yang dilepas `&` hanya mati bersama sesinya. Giliran Manual yang sedang menunggu kartu tetap terbuka (K-14); tombol Stop yang menghentikannya.
+* Hard Stop mematikan giliran CLI Full access beserta proses anaknya, juga saat kartu terbuka atau CLI masih dimulai. Sesi Full access yang menganggur ikut ditutup, karena anak yang dilepas `&` hanya mati bersama sesinya. Sejak 37.4, sesi yang memegang token tool Works juga ditutup di mode apa pun, termasuk giliran Manual yang sedang menunggu kartu.
 
 ### Kartu dan kanal
 
@@ -409,7 +421,7 @@ Rancangan: [design/rencana-fase-34-19c-simpan-aman.md](design/rencana-fase-34-19
 
 ## 25. Berkas rahasia pada tool Works (keputusan pemilik 25 Desember 2026)
 
-Berlaku untuk tool Works (model lewat API). Mesin CLI punya aturannya sendiri (§21) dan memakai aturan nama yang sama.
+Berlaku untuk tool Works, baik dipanggil model lewat API maupun oleh mesin CLI lewat MCP sesi (§21). Alat bawaan mesin CLI punya aturannya sendiri (§21) dan memakai aturan nama yang sama.
 
 * **Nama rahasia** (`permissions.is_secret_filename`): `.env*`, `*.pem`, `*.key`, `*.pfx`, `*.p12`, `id_rsa*`, `id_ed25519*`, `credentials*`, `secret*` (kecuali `secretar*`). Titik atau spasi ekor, `:stream`, dan tujuan symlink ikut dinilai.
 * **Kartu `secret_file_access`:** sekali jalan, di SEMUA mode termasuk Full access, tanpa "selalu izinkan". Menyebut nama berkas, tidak pernah isinya.
@@ -448,7 +460,7 @@ Jadwal, auto-continue, webhook, workflow, dan `/bg` memakai Team dan Bot asalnya
 
 Temuan: [status/audit-35-9-b.md](status/audit-35-9-b.md).
 
-* **Tulis memori pada giliran tercemar kuat (B1):** `memory_save` masuk antrean persetujuan pemilik (`pending_owner_approval`); `about_me_update` ditolak `untrusted_source`.
+* **Tulis memori pada giliran tercemar kuat (B1):** `memory_save` masuk antrean persetujuan pemilik (`pending_owner_approval`), kecuali sudah disetujui utuh lewat kartu wajib mesin CLI (§21); `about_me_update` ditolak `untrusted_source`.
 * **Taint subagen (B2):** taint kuat anak naik ke giliran induk (`run_context.merge_taint`, yang kuat tidak tertimpa yang lemah), jadi bacaan web lewat `delegate` memaksa kartu yang sama seperti bacaan langsung. Hasil pekerjaan latar yang tercemar ditandai `background_untrusted`.
 * **Teks tersembunyi (B3):** nama Bot, `role_tag`, nama Team, dan butir daftar menolak semua karakter Cc/Cf/Co/Cs. Teks panjang (`soul`, `description`, `reason`) boleh baris baru, tab, ZWNJ, ZWJ, LRM, RLM, ALM; pengatur bidi dan karakter tag ditolak (emoji bendera subdivisi ikut ditolak).
 * **Model pekerjaan latar (B4):** look around dan memory upkeep memakai peran `light`, bukan model Bot. Memori Bot (dan untuk look around, isi berkas folder Team) terkirim ke penyedia peran itu; kedua kartu menyebut nama modelnya.

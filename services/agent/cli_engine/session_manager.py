@@ -11,9 +11,9 @@ import sqlite3
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
-from typing import Any, AsyncIterator, Optional
+from typing import Any, AsyncIterator, Callable, Optional
 
-from cli_engine import auth_env, permissions, project_hooks
+from cli_engine import auth_env, permissions, project_hooks, works_mcp
 from cli_engine.base import EngineError, EngineSession, SessionSpec
 from cli_engine.events import EngineEvent
 from cli_engine.registry import Registry, registry as default_registry
@@ -48,6 +48,7 @@ class _Entry:
     used_at: float = field(default_factory=time.monotonic)
     cancelled: asyncio.Event = field(default_factory=asyncio.Event)
     idle_timer: Optional[asyncio.TimerHandle] = None
+    grant: Optional[works_mcp.Grant] = None
 
 
 def _clean(value: Any, secrets: list[str], depth: int = 0) -> Any:
@@ -69,6 +70,20 @@ def folder_state(cwd: str) -> Optional[str]:
     return project_hooks.find(cwd)[1] if project_hooks.blocked(cwd) is None else None
 
 
+async def _next_event(stream, left: Callable[[], float]) -> EngineEvent:
+    """``__anext__`` dengan sisa waktu yang bisa bertambah selagi ditunggu; habis = dibatalkan dan ``TimeoutError``."""
+    step = asyncio.ensure_future(stream.__anext__())
+    try:
+        while not (await asyncio.wait({step}, timeout=max(left(), 0.001)))[0]:
+            if left() <= 0:
+                raise asyncio.TimeoutError
+        return step.result()
+    finally:
+        if not step.done():
+            step.cancel()
+            await asyncio.gather(step, return_exceptions=True)  # generator harus lepas sebelum ditutup
+
+
 class SessionManager:
     def __init__(self, registry: Registry = default_registry, limits: Limits = Limits()) -> None:
         self.registry = registry
@@ -76,6 +91,7 @@ class SessionManager:
         self._entries: dict[str, _Entry] = {}
         self._closing: set[asyncio.Task] = set()
         self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self.works = works_mcp.Listener()
 
     async def run_turn(self, conversation_id: str, engine_id: str, spec: SessionSpec, text: str,
                        handler: Optional[permissions.PermissionHandler]) -> AsyncIterator[EngineEvent]:
@@ -90,15 +106,21 @@ class SessionManager:
         try:
             session = entry.session
             if session is None:
-                session = await self._start(conversation_id, engine_id, spec, entry)
+                session = await self._start(conversation_id, engine_id, spec, entry, text, handler)
+            elif entry.grant:
+                entry.grant.bind(text, getattr(handler, "outside", None))
+            if entry.grant:
+                handler.grant = entry.grant  # 37.4: hanya sesi bertoken yang meloloskan ``mcp__works__*``
+            paused = entry.grant.paused if entry.grant else (lambda: 0.0)
+            base = paused()  # 37.4: menunggu kartu tool Works juga tidak dihitung
             deadline = time.monotonic() + self.limits.turn_seconds
             await asyncio.wait_for(session.send(text), self.limits.turn_seconds)
             stream = session.events().__aiter__()
-            secrets = auth_env.secret_values()
+            secrets = auth_env.secret_values() + ([entry.grant.token] if entry.grant else [])
             count = 0
             while not finished and failure is None:
                 try:
-                    event = await asyncio.wait_for(stream.__anext__(), max(deadline - time.monotonic(), 0.001))
+                    event = await _next_event(stream, lambda: deadline + paused() - base - time.monotonic())
                 except StopAsyncIteration:
                     failure = "engine_exited"
                     break
@@ -130,6 +152,8 @@ class SessionManager:
             logger.warning("giliran mesin %s gagal: %s", engine_id, type(exc).__name__)
             failure = "engine_error"
         finally:
+            if entry.grant:
+                entry.grant.unbind()  # sesudah giliran tidak ada konteks: panggilan tool ditolak, yang masih jalan dibatalkan
             lost = lost or failure == "session_not_found"
             changed = entry.key[-1] != folder_state(spec.cwd)  # temuan muncul selagi giliran jalan: tutup sesi
             if finished and failure is None and not lost and not changed and not entry.cancelled.is_set():
@@ -172,12 +196,17 @@ class SessionManager:
             await self._close_session(stale)
         return fresh
 
-    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry) -> EngineSession:
+    async def _start(self, conversation_id: str, engine_id: str, spec: SessionSpec, entry: _Entry, text: str,
+                     handler: Optional[permissions.PermissionHandler] = None) -> EngineSession:
         engine = self.registry.get(engine_id)
         entry.trusted = project_hooks.loads_trusted(spec.cwd)
         resume_id = spec.resume_id or engine_sessions.load(conversation_id, engine_id, spec.cwd, entry.trusted)
         if resume_id and engine.capabilities.resume:
             spec = replace(spec, resume_id=resume_id)
+        if engine.capabilities.mcp_tools and spec.builtin_tools:  # tanpa penangan tidak ada tool, termasuk tool Works
+            entry.grant = self.works.issue(conversation_id)  # sinkron: Hard Stop selagi start harus sudah melihatnya
+            entry.grant.bind(text, getattr(handler, "outside", None))  # sebelum start: CLI mengambil daftar tool saat menyambung
+            spec = replace(spec, mcp_endpoint=await self.works.url(entry.grant), mcp_token=entry.grant.token)
         session = await asyncio.wait_for(engine.start(spec), self.limits.start_seconds)
         entry.session = session
         if self._entries.get(conversation_id) is not entry:  # dibatalkan atau aplikasi ditutup selagi start
@@ -232,7 +261,12 @@ class SessionManager:
             except sqlite3.Error as exc:  # resume hilang lebih baik daripada sesi yang tidak tertutup
                 logger.warning("id sesi mesin tidak tersimpan: %s", type(exc).__name__)
 
+    def _revoke(self, entry: _Entry) -> None:
+        if entry.grant is not None:
+            self.works.revoke(entry.grant)
+
     async def _close_session(self, entry: _Entry) -> None:
+        self._revoke(entry)
         if entry.idle_timer:
             entry.idle_timer.cancel()
         if entry.session is None:
@@ -253,6 +287,7 @@ class SessionManager:
         if entry is None:
             return
         entry.cancelled.set()
+        self._revoke(entry)  # sebelum interrupt: panggilan tool berhenti diterima saat itu juga
         if entry.session is not None:
             try:
                 await asyncio.wait_for(entry.session.interrupt(), self.limits.stop_seconds)
@@ -268,13 +303,14 @@ class SessionManager:
                 await self._discard(conversation_id, entry)
 
     def stop_full_access(self) -> None:
-        """Hard Stop: anak yang dilepas ``&`` hanya mati bersama sesi CLI (Job Object). Aman dari thread lain."""
+        """Hard Stop: anak yang dilepas ``&`` hanya mati bersama sesi CLI (Job Object). Sesi bertoken tool Works ikut ditutup, mode
+        apa pun. Aman dari thread lain."""
         if self._loop is None or self._loop.is_closed():
             return
 
         def close() -> None:
             for conversation_id, entry in list(self._entries.items()):
-                if entry.key[1] == "full_access":  # kunci = mode saat giliran; alat tanpa kartu hanya jalan di giliran Full access
+                if entry.grant is not None or entry.key[1] == "full_access":  # kunci = mode saat giliran; alat tanpa kartu hanya jalan di giliran Full access
                     task = asyncio.ensure_future(self.cancel(conversation_id))
                     self._closing.add(task)
                     task.add_done_callback(self._closing.discard)
@@ -287,6 +323,7 @@ class SessionManager:
         for entry in entries:
             entry.cancelled.set()
         await asyncio.gather(*(self._close_session(entry) for entry in entries), *self._closing, return_exceptions=True)
+        await self.works.stop()
 
 
 sessions = SessionManager()

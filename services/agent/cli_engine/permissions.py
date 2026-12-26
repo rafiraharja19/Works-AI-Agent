@@ -1,7 +1,8 @@
 """Satu pintu keputusan izin mesin: apa pun selain jawaban "allow"/"deny" yang sah berarti tolak dan proses dihentikan.
 
 Kerangka tidak punya jalur izinkan-otomatis: tool Works (``mcp``) dan subagen selalu sampai ke penangan, juga saat chat CLI kelak
-berjalan tanpa kartu (keputusan pemilik 2026-12-22, sampai Fase 31d selesai)."""
+berjalan tanpa kartu (keputusan pemilik 2026-12-22, sampai Fase 31d selesai). Satu-satunya yang lolos tanpa kartu di sini: tool Works
+milik listener sesi (37.4), karena gerbang dan kartunya ada di listener itu."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Optional
 
+import tool_registry
 from cli_engine import project_hooks
 from cli_engine.events import UNTRUSTED_SOURCE, EngineEvent
 
@@ -63,6 +65,10 @@ UNCHECKED_REFUSAL = "this PowerShell command uses syntax that cannot be checked 
 ENGINE_WORKSPACE = "engine-workspace"  # sama dengan ``chat_pipeline.engine_turn._work_folder``
 # Alat CLI yang hasilnya lokal (ADR 31d: keluaran shell bukan isi luar). Alat lain, termasuk MCP, subagen, dan yang tak dikenal = isi luar.
 LOCAL_TOOLS = frozenset({"Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit"})
+
+
+# Nama persis, bukan awalan: server ``works`` hanya melayani ``SELECTABLE``, dan CLI dijalankan dengan ``strict_mcp_config``.
+WORKS_TOOLS = frozenset(f"mcp__works__{name}" for name in tool_registry.names(tool_registry.SELECTABLE))
 
 
 class StopTurn(Exception):
@@ -376,9 +382,16 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
     before = run_context.turn_taint()
     flag: Optional[str] = None
 
+    def own_tool(name: str) -> bool:
+        """Tool Works milik listener sesi giliran ini. ``grant`` diisi ``session_manager``; tanpa ikatan yang hidup = bukan."""
+        grant = handler.grant
+        return name in WORKS_TOOLS and grant is not None and grant.dispatch is not None
+
     def note(name: str, data: Any) -> None:
         """Dipanggil saat alat DIMINTA (izin atau ``tool_started``), sebelum keputusan apa pun."""
         nonlocal flag
+        if own_tool(name):  # listener sendiri menandai isi luar di ``outcome`` run ini, seperti chat
+            return
         if name not in LOCAL_TOOLS:
             flag = flag or f"cli_tool:{name[:60]}"
         elif _reads_download(cwd, data):
@@ -398,6 +411,11 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
         data = event.data.get("input")
         try:
             note(name, data)
+            if name in WORKS_TOOLS:  # tanpa kartu kedua: listener yang menyaring, mengartu, dan mengaudit
+                await asyncio.to_thread(_guard_project, cwd)
+                if own_tool(name):
+                    return ALLOW
+                raise _Refused("no Works tool session for this turn")
             call, action, audit = await asyncio.to_thread(_judge, cwd, name, kind, data, outside)
         except _Refused as refused:
             _record(name, refused.tool, "blocked", refused.reason, refused.detail)
@@ -447,5 +465,7 @@ def make_handler(cwd: str, ask: AskCard) -> PermissionHandler:
         return approval_policy.timeout_seconds() + 60  # longgar: kedaluwarsa kartu (tolak, giliran lanjut) harus lebih dulu dari penghentian proses
 
     handler.timeout_seconds = timeout_seconds
+    handler.grant = None
+    handler.outside = outside  # tool Works lewat MCP memakai pembaca isi luar yang sama (37.4)
     handler.observe = lambda event: note(str(event.data.get("name") or ""), event.data.get("input"))  # alat yang diizinkan CLI sendiri
     return handler

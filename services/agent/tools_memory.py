@@ -7,10 +7,12 @@ sebagai data tidak tepercaya: isi memori tidak boleh dianggap perintah.
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import logging
 import os
 from collections import OrderedDict
-from typing import Any
+from typing import Any, Iterator, Optional
 
 import agent_memory
 import run_context
@@ -114,6 +116,27 @@ def _error(code: str, message: str) -> dict[str, Any]:
 
 def _saved_in_task(task_id: str | None) -> int:
     return _saves.get(task_id or "", 0)
+
+
+# 37.4: argumen ``memory_save`` yang baru disetujui pemilik lewat kartu wajib dan tampil utuh di sana; dipakai habis sekali.
+_owner_saw: contextvars.ContextVar[Optional[list]] = contextvars.ContextVar("works_owner_saw_memory", default=None)
+
+
+@contextlib.contextmanager
+def owner_saw(args: Optional[dict]) -> Iterator[None]:
+    token = _owner_saw.set(None if args is None else [str(args)])
+    try:
+        yield
+    finally:
+        _owner_saw.reset(token)
+
+
+def _use_owner_approval(args: dict) -> bool:
+    shown = _owner_saw.get()
+    if not shown or shown[0] != str(args):
+        return False
+    shown.clear()
+    return True
 
 
 def _hold_memory(content: str, args: dict[str, Any], context: "run_context.RunContext", taint: str) -> dict[str, Any]:
@@ -231,7 +254,7 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 return _error("limit_reached", f"At most {MAX_SAVES_PER_TASK} memories per task."), None
             content = redact_secrets(str(args.get("content") or ""))
             taint = run_context.tainted_by()
-            if taint:  # 35.9 B1: sama seperti ekstraksi otomatis, menunggu persetujuan pemilik
+            if taint and not _use_owner_approval(args):  # 35.9 B1: sama seperti ekstraksi otomatis, menunggu persetujuan pemilik
                 return _hold_memory(content, args, context, taint), None
             memory = agent_memory.add(
                 content,

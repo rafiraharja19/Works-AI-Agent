@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import os
 import tempfile
@@ -24,7 +25,9 @@ import channels
 import offline_stubs
 import permissions
 import remote_access
+import run_context
 import run_manager
+import tools_local
 import work_mode
 from chat_pipeline import engine_turn
 from cli_engine import live_cards
@@ -36,7 +39,7 @@ from conversations import set_engine
 from routers import approvals as approvals_router
 from routers import chat_resume, conversations as conversations_router
 from schemas import AskUserQuestionResponseRequest
-from store import audit, chat_data, db
+from store import audit, bot_teams, bots, chat_data, db
 from test_support_patching import patch_main
 from test_cli_permissions import isolate_instructions
 
@@ -384,6 +387,56 @@ class AuthorityTests(Case):
         run, frames = await self.start("halo")
         self.assertEqual((text(frames), frames[-1]["type"], cards(frames)), ("halo", "response_done", []))
 
+
+class CardRunMatchingTests(Case):
+    """Temuan 37.3: kebijakan Bot mengganti konteks giliran (``dataclasses.replace``), jadi run dicocokkan lewat ``outcome`` miliknya."""
+
+    async def asking(self, conversation_id: str, seen: dict, name: str, **kwargs):
+        async def stream():
+            run_context.set_current(dataclasses.replace(run_context.current(), team_id="t", bot_id="b"))
+            approval = tools_local.build_approval("run_shell", {"command": name, "cwd": "."}, name, name)
+            seen[name] = await live_cards.ask(approval)
+            yield 'data: {"type": "response_done"}\n\n'
+
+        return await manager.start("chat", stream(), conversation_id=conversation_id, **kwargs)
+
+    async def test_each_replaced_context_holds_only_its_own_run(self) -> None:
+        seen: dict = {}
+        other = self.conversation()
+        runs = {
+            "main": await self.asking(self.cid, seen, "main"),
+            "side": await self.asking(self.cid, seen, "side", side_chat_id="tab-1"),
+            "other": await self.asking(other, seen, "other"),
+        }
+        async with asyncio.timeout(10):
+            while len(live_cards._cards) < 3 and not any(run.finished for run in runs.values()):
+                await asyncio.sleep(0.01)
+        owners = {card.approval["args"]["command"]: card.run for card in live_cards._cards.values()}
+        self.assertEqual(owners, runs)
+        self.assertEqual(live_cards.waiting(self.cid).run, runs["main"])
+        for run in runs.values():
+            manager.stop(run.id)
+
+    async def test_a_context_of_no_live_run_fails_closed(self) -> None:
+        await self.asking(self.cid, {}, "main")
+        token = run_context.set_current(run_context.RunContext(channel="desktop", conversation_id=self.cid))
+        self.addCleanup(run_context._current.reset, token)
+        with self.assertRaises(RuntimeError):
+            await live_cards.ask(tools_local.build_approval("run_shell", {"command": "x", "cwd": "."}, "x", "x"))
+
+
+class BotCardTests(Case):
+    async def test_a_card_opens_and_answers_in_a_bot_conversation(self) -> None:
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)  # di luar data Works: folder di bawahnya terlindungi
+        self.addCleanup(tmp.cleanup)
+        work = Path(tmp.name).resolve()
+        audit.add_folder(str(work), "readwrite")
+        team = bot_teams.create_team("video", "Video", allowed_folders=[str(work)], allowed_tools=["run_shell"], default_work_mode="manual")
+        bot = bots.create_bot(team["id"], "editor", "Editor")
+        db.execute("UPDATE conversations SET team_id = ?, bot_id = ?, work_folder = ? WHERE id = ?", (team["id"], bot["id"], str(work), self.cid))
+        run, card = await self.carded("ask:echo 1")
+        self.assertIn("allow", text(await self.answered(card["pending_id"])))
+        await self.done(run)
 
 if __name__ == "__main__":
     unittest.main()

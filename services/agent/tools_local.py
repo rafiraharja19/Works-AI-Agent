@@ -10,6 +10,7 @@ Semua hasil yang membawa isi luar diberi tanda data tidak tepercaya (``untrusted
 
 from __future__ import annotations
 
+import contextlib
 import contextvars
 import difflib
 import fnmatch
@@ -25,7 +26,7 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 import approval_card
 import approval_policy
@@ -904,6 +905,31 @@ class Gate:
     error: Optional[dict] = None  # hasil tool bila ``deny``
 
 
+# Fase 37.4 (pilihan A): (pembaca isi luar milik pemanggil,) selama tool berefek dipanggil mesin CLI lewat MCP; None = perilaku chat biasa.
+_card_required: contextvars.ContextVar[Optional[tuple]] = contextvars.ContextVar("works_card_required", default=None)
+
+
+@contextlib.contextmanager
+def requiring_card(taint: Optional[Callable[[], Optional[str]]] = None) -> Iterator[None]:
+    """Di dalam blok ini gerbang tidak pernah menjawab ``run`` atau ``full_access``: hanya kartu atau tolak."""
+    token = _card_required.set((taint,))
+    try:
+        yield
+    finally:
+        _card_required.reset(token)
+
+
+def card_required() -> bool:
+    return _card_required.get() is not None
+
+
+def _judged(tool: str, args: dict) -> tuple[str, dict]:
+    """Tool yang sebenarnya dijalankan: ``tool_gate`` hanya pembungkus kartu."""
+    if tool == "tool_gate" and isinstance(args.get("tool"), str) and isinstance(args.get("args"), dict):
+        return args["tool"], args["args"]
+    return tool, args
+
+
 def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, taint: Optional[Callable[[], Optional[str]]] = None) -> Gate:
     """Satu rangkaian gerbang untuk tool Works dan mesin CLI: HANYA memutuskan, tidak mengeksekusi dan tidak menulis audit.
 
@@ -912,9 +938,12 @@ def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, 
     import bot_policy
 
     context = run_context.current()
+    required = _card_required.get()
+    if required is not None:
+        taint = taint or required[0]
     policy = bot_policy.active_policy()
     if policy is not None:
-        denied = bot_policy.check_tool_dispatch(tool, args, policy)
+        denied = bot_policy.check_tool_dispatch(*(_judged(tool, args) if required is not None else (tool, args)), policy)
         if denied is not None:
             return Gate("deny", "bot_policy", "bot_policy", ("blocked", "bot_policy", {"channel": context.channel, "bot_id": policy.bot_id}), denied)
     decision = decide(TIERS[tool], context.channel)
@@ -924,6 +953,12 @@ def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, 
         return Gate("deny", "policy", decision.reason, ("blocked", decision.reason, {"channel": context.channel}), _error("denied_by_policy", decision.reason))
     assert decision.action == ACTION_ASK
     verdict = approval_policy.evaluate(tool, args, context.conversation_id)
+    if verdict.kind == "full_access" and required is not None:  # wajib kartu: larangan Full access tetap menolak, selebihnya berkartu
+        refusal = _full_access_refusal(*_judged(tool, args), (taint or run_context.turn_taint)())
+        if refusal:
+            return Gate("deny", "full_access", refusal, ("blocked", refusal, {"source": "full_access", "channel": context.channel}),
+                        _error("denied_in_full_access", f"Refused: {refusal} Tell the owner why this step did not run."))
+        verdict = approval_policy.Verdict("ask")
     if verdict.kind == "full_access":  # SEBELUM semua penurunan ke kartu: menjalankan atau menolak; satu-satunya kartu ada di bawah
         if not (tool == "browser_manage" and args.get("action") in _LASTING_BROWSER_ACTIONS) or _full_access_refusal(tool, args, (taint or run_context.turn_taint)()):
             return Gate("full_access", "full_access")
@@ -946,24 +981,26 @@ def gate_request(tool: str, args: dict, summary: str, *, rollback: bool = True, 
     if verdict.kind == "deny":
         error = {**_error("denied_by_rule", f"Denied by a user rule ({verdict.reason}). Do not try again unless asked; explain the alternatives."), "rule_id": verdict.rule_id}
         return Gate("deny", "rule", verdict.reason, ("blocked", verdict.reason, {"rule_id": verdict.rule_id}), error)
+    if required is not None:  # aturan izinkan, izin sesi, smart approval, mode Auto, dan amplop job tidak berlaku
+        verdict = approval_policy.Verdict("ask", verdict.reason)
     if verdict.kind in ("allow", "session"):  # diizinkan aturan atau izin sesi: jalan tanpa kartu, tetap tercatat
         # audit_log.actor hanya menerima agent/user/system: sumber persetujuan otomatis (rule/session) dicatat di detail.
         source = "rule" if verdict.kind == "allow" else "session"
         return Gate("run", source, verdict.reason, ("approved", summary, {"source": source, "via": verdict.reason, **({"rule_id": verdict.rule_id} if verdict.rule_id else {})}, "system"))
-    if tool in smart_approval.SMART_TOOLS and not subagent and not tainted and not _card_only(context.channel, tool) and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
+    if required is None and tool in smart_approval.SMART_TOOLS and not subagent and not tainted and not _card_only(context.channel, tool) and approval_policy.get_settings()["smart_approval"] and not args.get("secrets") and not tool_hooks.forced():  # mati bawaan; hanya risiko rendah yang lolos tanpa kartu
         passed, why = smart_approval.allows(tool, args, summary)
         if passed:
             return Gate("run", "smart", why, ("approved", summary, {"source": "smart", "via": why}, "system"))
     import auto_mode
 
-    if tool in auto_mode.AUTO_TOOLS and not subagent and not tainted and (rollback or tool not in auto_mode.FILE_TOOLS):  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
+    if required is None and tool in auto_mode.AUTO_TOOLS and not subagent and not tainted and (rollback or tool not in auto_mode.FILE_TOOLS):  # mode Auto (18.4): hanya bila semua syarat terpenuhi; selain itu tetap kartu
         passed, why = auto_mode.allows(tool, args, summary, conversation_id=context.conversation_id, channel=context.channel, hooks_forced=tool_hooks.forced())
         if passed:
             return Gate("run", "mode_auto", why, ("approved", summary, {"source": "mode_auto", "via": why}, "system"))
     import job_envelope
 
     envelope = getattr(context, "envelope", None)
-    if envelope is not None and not subagent and not tainted and tool in job_envelope.ENVELOPE_TOOLS and (rollback or tool not in auto_mode.FILE_TOOLS):  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
+    if required is None and envelope is not None and not subagent and not tainted and tool in job_envelope.ENVELOPE_TOOLS and (rollback or tool not in auto_mode.FILE_TOOLS):  # izin di depan untuk job terjadwal (18.5b): hanya di dalam amplop yang disetujui pemilik
         passed, why = job_envelope.allows(tool, args, envelope, hooks_forced=tool_hooks.forced())
         if passed:
             return Gate("run", "envelope", why, ("approved", summary, {"source": "envelope", "via": why, "job": envelope.job_id}, "system"))
@@ -1170,7 +1207,7 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
         return _run_secret(args)
     policy = bot_policy.active_policy()
     if policy is not None:
-        policy_denied = bot_policy.check_tool_dispatch(tool, args, policy)
+        policy_denied = bot_policy.check_tool_dispatch(*_judged(tool, args), policy)
         if policy_denied is not None:
             audit_event(tool, "blocked", "bot_policy", {"bot_id": policy.bot_id})
             return policy_denied
@@ -1235,10 +1272,10 @@ def _execute_approved(tool: str, args: dict[str, Any]) -> dict[str, Any]:
         return _error("execution_failed", f"Failed: {type(exc).__name__}")
 
 
-def request_gate(tool: str, args: dict, reason: str) -> dict:
+def request_gate(tool: str, args: dict, reason: str, *, summary: str = "") -> dict:
     """Kartu persetujuan umum yang diminta hook (15.5-h) untuk tool yang tidak punya kartu sendiri; tool baru jalan setelah disetujui."""
     preview = f"{reason}\n\nTool: {tool}\nArguments: {_preview(str(args))}"
-    return request_approval("tool_gate", {"tool": tool, "args": args}, f"Run tool {tool} (requested by your hook)", preview)
+    return request_approval("tool_gate", {"tool": tool, "args": args}, summary or f"Run tool {tool} (requested by your hook)", preview)
 
 
 def _run_gated(args: dict[str, Any]) -> dict[str, Any]:

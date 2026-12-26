@@ -79,7 +79,14 @@ def build_options(spec: SessionSpec) -> dict[str, Any]:
         env["CLAUDE_CODE_GIT_BASH_PATH"] = bash
     forced = FORCED_ENV if clean else {**FORCED_ENV, **UNTRUSTED_ENV}
     env.update(forced)
+    servers: dict[str, Any] = {}
+    if spec.mcp_endpoint and spec.mcp_token:
+        env["WORKS_MCP_TOKEN"] = spec.mcp_token  # hanya di env anak; argv cuma memuat nama variabelnya
+        env["MCP_TOOL_TIMEOUT"] = str(HOOK_SECONDS * 1000)  # panggilan yang menunggu kartu tidak boleh diputus CLI
+        servers["mcp_servers"] = {"works": {"type": "http", "url": spec.mcp_endpoint,
+                                            "headers": {"Authorization": "Bearer ${WORKS_MCP_TOKEN}"}}}
     return {
+        **servers,
         "tools": list(BUILTIN_TOOLS) if spec.builtin_tools and clean else [],
         "strict_mcp_config": True,
         # ``/nama`` menjalankan ``!`cmd` `` dan hook frontmatter proyek tanpa lewat ``PreToolUse`` (audit #1115 F1).
@@ -509,7 +516,7 @@ def _run(argv: list[str], env: dict[str, str]) -> str:
 
 class ClaudeEngine(AgentEngine):
     info = EngineInfo(id="claude-code", label="Claude Code", protocol="agent-sdk", min_version=MIN_VERSION, policy_checked_on="2026-12-22")
-    capabilities = EngineCapabilities(permission_callback=True, resume=True, interrupt=True)
+    capabilities = EngineCapabilities(permission_callback=True, resume=True, interrupt=True, mcp_tools=True)
     session_class = ClaudeSession
 
     def __init__(self, client_factory: Callable = SdkClient, *, find: Callable[[], Optional[str]] = _find_cli,

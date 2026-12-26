@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import AsyncIterator, Optional
 
 import work_mode
@@ -81,6 +81,7 @@ class SessionSpec:
     mcp_endpoint: Optional[str] = None
     append_instructions: str = ""
     builtin_tools: bool = False  # tool bawaan mesin (37.3); disetel ``session_manager`` hanya bila ada penangan izin
+    mcp_token: Optional[str] = field(default=None, repr=False)  # token listener ``works``; hanya boleh masuk env anak
 
     def __post_init__(self) -> None:
         if not work_mode.valid(self.mode):

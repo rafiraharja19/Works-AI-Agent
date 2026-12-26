@@ -69,6 +69,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `cli_engine/permissions.py` | Satu pintu keputusan izin: penangan hilang/galat/waktu habis/jawaban lain = tolak dan proses dihentikan | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/auth_env.py` | Lingkungan proses anak (`executor.minimal_env`; nama rahasia/penyedia ditolak) dan nilai rahasia untuk disensor | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/registry.py` | Daftar adapter dalam kode; menolak flag kemampuan yang tidak cocok dengan metodenya; sakelar `app_settings` `engine.<id>.enabled` | [api-endpoints.md](api-endpoints.md) |
+| `cli_engine/works_mcp.py` | Tool Works untuk mesin CLI (37.4): listener MCP per sesi di loopback, token dicabut bersama sesinya; hanya tool `SELECTABLE`, selain daftar baca selalu menunggu kartu | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/session_manager.py` | Satu sesi per percakapan: maks 4, diam berhenti, resume, batal, batas event dan ukuran, giliran hanya-baca menolak selain baca/cari | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/transport/stdio.py` | Proses CLI berprotokol per baris: batas baris dan kedalaman JSON, Job Object Windows | [api-endpoints.md](api-endpoints.md) |
 | `cli_engine/transport/jsonrpc_stdio.py` | JSON-RPC per baris (`app-server` dan ACP); metode tak dikenal dari mesin = galat lalu proses dihentikan | [api-endpoints.md](api-endpoints.md) |
