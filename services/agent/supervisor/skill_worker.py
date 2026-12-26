@@ -19,6 +19,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Optional
 
+import full_speed
 import skill_format
 import skills_store
 from store import audit
@@ -239,6 +240,11 @@ def process_one(judge: Any = None, container_gate: Any = None, tester: Any = Non
     request = requests_store.next_pending()
     if request is None:
         return None
+    with full_speed.active():
+        return _process_one(request, judge, container_gate, tester, builder, fixer)
+
+
+def _process_one(request: dict[str, Any], judge: Any, container_gate: Any, tester: Any, builder: Any, fixer: Any) -> Optional[dict[str, Any]]:
     requests_store.update(request["id"], status="diproses")
     request = requests_store.get(request["id"])  # type: ignore[assignment]
     try:

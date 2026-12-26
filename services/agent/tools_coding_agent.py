@@ -16,6 +16,7 @@ import threading
 import time
 from typing import Any, Optional
 
+import full_speed
 import coding_rules
 import external_agents
 import permissions
@@ -209,6 +210,11 @@ def apply(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _watch(run_id: str, info: process_manager.ProcInfo) -> None:
+    with full_speed.active():
+        _watch_process(run_id, info)
+
+
+def _watch_process(run_id: str, info: process_manager.ProcInfo) -> None:
     """Tunggu proses selesai (maks ``TIMEOUT_SECONDS``), simpan hasilnya, lalu beri tahu pemilik. Berjalan di thread sendiri."""
     deadline = time.monotonic() + external_agents.TIMEOUT_SECONDS
     try:

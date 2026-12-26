@@ -20,6 +20,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
+import full_speed
 import run_context
 import run_status
 import team_runtime
@@ -258,6 +259,10 @@ def start_delegate(
     snapshot = contextvars.copy_context()
 
     def work() -> None:
+        with full_speed.active():
+            _delegate()
+
+    def _delegate() -> None:
         import subagents
 
         outcomes: list[tuple[str, dict[str, Any]]] = []

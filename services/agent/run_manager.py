@@ -15,6 +15,7 @@ Tugas incognito/side chat (``persistent=False``) hanya ada di memori: tidak pern
 from __future__ import annotations
 
 import activity
+import full_speed
 import asyncio
 import json
 import logging
@@ -180,6 +181,8 @@ class RunManager:
         activity.touch()  # curator memori hanya jalan saat idle (15.4-c)
         self._ensure_flusher()
         run.task = asyncio.create_task(self._drive(run, stream, seconds if seconds is not None else max_seconds()))
+        full_speed.acquire()  # 31e.1b: done callback juga terpanggil bila dibatalkan sebelum sempat berjalan
+        run.task.add_done_callback(lambda _task: full_speed.release())
         return run
 
     def _ensure_flusher(self) -> None:
