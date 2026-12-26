@@ -9,15 +9,9 @@ from html import escape
 from io import BytesIO
 
 import markdown as _markdown
-from docx import Document
-from htmldocx import HtmlToDocx
-from xhtml2pdf import pisa
-from xhtml2pdf.config.resources import ResourceAccessPolicy
 
+# xhtml2pdf, python-docx, dan htmldocx dimuat di dalam fungsi (31e.1): impor modul ini tidak boleh membayar biayanya.
 _MD_EXTENSIONS = ["extra", "sane_lists"]
-_PDF_RESOURCE_POLICY = ResourceAccessPolicy(
-    allow_remote=False, base_dir=None, max_resource_bytes=None
-)
 
 _PDF_HTML_TEMPLATE = """<html>
 <head>
@@ -72,6 +66,9 @@ def _deny_external_resource(uri: str, relative: str | None = None) -> str:
 
 
 def markdown_to_pdf_bytes(title: str, content: str) -> bytes:
+    from xhtml2pdf import pisa
+    from xhtml2pdf.config.resources import ResourceAccessPolicy
+
     body_html = _markdown_to_html(content)
     heading = "" if _starts_with_heading(content) else f"<h1>{escape(title)}</h1>"
     full_html = _PDF_HTML_TEMPLATE.format(heading=heading, body=body_html)
@@ -80,7 +77,7 @@ def markdown_to_pdf_bytes(title: str, content: str) -> bytes:
         src=full_html,
         dest=buffer,
         link_callback=_deny_external_resource,
-        resource_policy=_PDF_RESOURCE_POLICY,
+        resource_policy=ResourceAccessPolicy(allow_remote=False, base_dir=None, max_resource_bytes=None),
     )
     if result.err:
         raise DocumentExportError("Could not create a PDF from the document content.")
@@ -88,6 +85,9 @@ def markdown_to_pdf_bytes(title: str, content: str) -> bytes:
 
 
 def markdown_to_docx_bytes(title: str, content: str) -> bytes:
+    from docx import Document
+    from htmldocx import HtmlToDocx
+
     body_html = _markdown_to_html(content)
     document = Document()
     if not _starts_with_heading(content):
