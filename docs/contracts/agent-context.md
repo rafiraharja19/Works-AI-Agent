@@ -39,6 +39,8 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
 | 21 | Never drop a new fact because its wording is similar | test | now |
 
+**Rule 17 exception.** Splitting a module that is already inside the cycle is allowed: the recorded `modules` may rise by the new modules only, imports inside functions must not rise, and the PR names the new modules.
+
 **Rules 1 and 2 are partial.** In force: the static rule sentences of `prompt_builder.py` live in `rules/classic/`, the loader rejects a bad header, an empty body, and a placeholder outside its allowlist, and a test fails on a rule file that no recorded prompt uses. Do not add new rule text to `prompt_builder.py`.
 
 Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other modules still hold prompt text; no test rejects new prompt text in Python. `rules/classic/` is the old text moved unchanged, so it mixes English and Indonesian until 31e.15 removes it.
