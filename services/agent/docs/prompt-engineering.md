@@ -4,6 +4,14 @@ Status kebijakan: **Phase 280A, 2026-10-08**; validasi runtime/offline lanjutan 
 (Codex tidak menjalankan Python sesuai instruksi). Source of truth tetap
 `Backend/ai/prompt_builder.py`, `response_planner.py`, dan `schemas.py`.
 
+## Berkas aturan (31e.4)
+
+Kalimat aturan statis `prompt_builder.py` ada di `agent_context/rules/classic/*.md`; logika, label bagian, dan jangkar
+`.replace()` tetap di Python sampai 31e.15. Format: kepala `---` berisi `name` (sama dengan nama berkas) dan `summary`
+(opsional `keywords`, `max_tokens`), lalu isi. Isian `{nama}` harus ada di `loader.PLACEHOLDERS`; `render()` menolak isian
+yang kurang atau lebih. Berkas hilang atau rusak = Works berhenti saat mulai. `test_agent_context_prompts.py` memastikan
+prompt sama byte demi byte dengan rekaman; rekam ulang hanya bila teks SENGAJA diubah.
+
 ## Alur aktif
 
 `build_prompt()` menghasilkan `PromptResult` berisi:
