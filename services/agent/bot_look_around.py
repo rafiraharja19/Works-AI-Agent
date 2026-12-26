@@ -25,6 +25,7 @@ import permissions
 import request_context
 import run_context
 import schedule
+import tool_registry
 import untrusted
 from providers.tools import FunctionDeclaration, Tool
 from secret_redaction import redact_secrets
@@ -50,7 +51,7 @@ BLOCKED_MESSAGES = {
     "paused": "Works is paused. Resume automation to look around.",
     "budget_exceeded": "The spending limit is reached, so this look was skipped.",
 }
-READ_TOOLS = ("list_dir", "read_file", "search_files")
+READ_TOOLS = tool_registry.marked("look_around")
 _FILE_CHARS = 20_000
 _LIST_CAP = 200
 _SEARCH_HITS = 50

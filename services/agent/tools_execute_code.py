@@ -30,6 +30,7 @@ from typing import Any, Callable, Optional
 
 import executor
 import run_context
+import tool_registry
 import untrusted
 from providers.tools import FunctionDeclaration, Tool
 from secret_redaction import redact_secrets
@@ -45,7 +46,7 @@ MAX_OUTPUT_CHARS = 20000
 MAX_BUFFER_CHARS = 200000  # batas memori host selama kode berjalan: baris sesudahnya dibuang (tetap dibaca agar proses tidak macet)
 MAX_RPC_CALLS = 50
 MAX_RPC_RESULT_CHARS = 200000
-RPC_TOOLS = ("list_dir", "read_file", "search_files")
+RPC_TOOLS = tool_registry.marked("code_rpc")
 MARK = chr(1) + "WORKS-RPC "
 IMAGE = "python:3.12-slim"
 

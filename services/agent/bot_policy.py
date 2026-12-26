@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional
 
 import run_context
+import tool_registry
 from store import audit, bot_teams, bots, usage_calls
 from work_mode import FULL_ACCESS_CHANNELS
 
@@ -30,8 +31,8 @@ WORK_MODE_ORDER: dict[str, int] = {
     "full_access": 3,
 }
 OWNER_CHAT_TRIGGERS = frozenset({"chat", "owner_chat"})
-MCP_META_TOOLS = frozenset({"tool_search", "tool_describe", "dispatch_action"})
-SKILL_SCOPED_TOOLS = frozenset({"use_skill", "run_skill_script"})
+MCP_META_TOOLS = frozenset(tool_registry.marked("mcp_meta"))
+SKILL_SCOPED_TOOLS = frozenset(tool_registry.marked("skill_scoped"))
 
 
 class BotPolicyError(Exception):
@@ -152,7 +153,7 @@ class EffectiveBotPolicy:
 
     def allows_tool(self, name: str) -> bool:
         # propose_bot_config/propose_bot hanya menulis usulan pending (35.6e, 35.8c): tidak bergantung allowlist; ketersediaannya disaring bot_kickoff
-        return isinstance(name, str) and (name in self.allowed_tools or name in ("propose_bot_config", "propose_bot", "bot_item"))
+        return isinstance(name, str) and (name in self.allowed_tools or name in tool_registry.marked("bot_always"))
 
     def allows_skill(self, name: str) -> bool:
         return isinstance(name, str) and name in self.allowed_skills
@@ -325,7 +326,6 @@ def _declared_mcp_name(server_id: str, tool_name: str) -> Optional[str]:
 def global_enabled_tools() -> frozenset[str]:
     """Himpunan tool yang aktif secara global di instalasi Works saat ini."""
     import subagents
-    import tool_registry
     import tools_browser
     import tools_capabilities
     import tools_coding_agent
@@ -337,27 +337,7 @@ def global_enabled_tools() -> frozenset[str]:
     import tools_subagent_profiles
     import tools_vault
 
-    enabled: set[str] = {
-        "web_search",
-        "calculate",
-        "ask_user_question",
-        "todo",
-        "schedule_manage",
-        "send_message",
-        "request_secret",
-        "request_connection",
-        "open_file",
-        "define_calculation",
-        "propose_plan",
-        "send_to_main",
-        "list_personal_reminders",
-        "get_personal_reminder",
-        "create_personal_reminder",
-        "update_personal_reminder",
-        "complete_personal_reminder",
-        "delete_personal_reminder",
-        *tool_registry.RENDER_TOOL_NAMES,
-    }
+    enabled: set[str] = {*tool_registry.marked("bot_global"), *tool_registry.RENDER_TOOL_NAMES}
     if tools_local.local_tools_available():
         enabled |= tools_local.LOCAL_TOOL_NAMES
     if tools_memory.memory_tools_enabled():

@@ -46,20 +46,10 @@ SAFETY_SUFFIX = (
 )
 
 # Katalog tool yang boleh dipilih untuk subagent. ``approval`` = tidak pernah otomatis (hasilnya needs_approval ke induk).
+# Urutan mengikuti BUILTIN_DESCRIPTIONS. memory_save tanpa gerbang tools_local, jadi label "write"-nya ditulis di sini.
 STATIC_TOOLS: dict[str, dict[str, Any]] = {
-    "web_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["web_search"]},
-    "calculate": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["calculate"]},
-    "read_file": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["read_file"]},
-    "list_dir": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["list_dir"]},
-    "search_files": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["search_files"]},
-    "memory_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["memory_search"]},
-    "session_search": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["session_search"]},
-    "memory_save": {"tier": "write", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["memory_save"]},
-    "use_skill": {"tier": "read", "approval": False, "description": tool_registry.BUILTIN_DESCRIPTIONS["use_skill"]},
-    "write_file": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["write_file"]},
-    "edit": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["edit"]},
-    "apply_patch": {"tier": "write", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["apply_patch"]},
-    "run_shell": {"tier": "exec", "approval": True, "description": tool_registry.BUILTIN_DESCRIPTIONS["run_shell"]},
+    name: {"tier": tool_registry.TOOLS[name].effect or ("write" if name == "memory_save" else "read"), "approval": tool_registry.TOOLS[name].card is True, "description": description}
+    for name, description in tool_registry.BUILTIN_DESCRIPTIONS.items()
 }
 NOT_SELECTABLE: dict[str, str] = tool_registry.locked_reasons()  # satu sumber: tool_registry
 
@@ -107,7 +97,7 @@ def parent_ceiling() -> set[str]:
     import tools_memory
     import tools_skills
 
-    names = {"web_search", "calculate"}
+    names = {name for name in tool_registry.marked("bot_global") if tool_registry.TOOLS[name].role == tool_registry.SELECTABLE}  # aktif tanpa sakelar
     if tools_memory.memory_tools_enabled():
         names |= set(tools_memory.MEMORY_TOOL_NAMES)
     if tools_skills.skill_tools_enabled():

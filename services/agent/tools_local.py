@@ -538,7 +538,7 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
     shown = outside or [exc.path]
     summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
     preview = "These paths are not in an allowed folder:\n" + "\n".join(shown) + f"\n\nTool: {name}\n{_preview(str(args))}"
-    grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
+    grant_dir = shown[0] if name in tool_registry.marked("envelope_folder") else str(Path(shown[0]).parent)
     access = "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read"
     card = {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}
     return _too_many_outside("outside_access", card) or request_approval("outside_access", card, summary, preview)
@@ -1173,7 +1173,7 @@ def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]
         return None
     if not isinstance(args, dict):
         args = {}
-    if tool in ("outside_access", "tool_gate", SECRET_CARD):
+    if tool in tool_registry.marked("wraps"):
         inner_tool, inner_args = args.get("tool"), args.get("args")
         if isinstance(inner_tool, str):
             return side_chat_busy_folder_guard(inner_tool, inner_args if isinstance(inner_args, dict) else {})
