@@ -29,11 +29,13 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 | 10 | Works prepares the guides and tools a message clearly needs. Model search is the fallback, not the plan | test set | 31e.7 |
 | 11 | Every guard checks the real tool name, also inside `use_tool`. The catalog is filtered before it is searched | permission matrix | 31e.8 |
 | 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now |
-| 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits, and pinned facts always go in | test | 31e.9 |
+| 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | 31e.9c |
 | 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
 | 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
 | 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
 | 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test | 31e.2 |
+| 18 | A changed fact replaces the old one and keeps its history. Never drop a new fact because its wording is similar, and never replace what the owner wrote or pinned without asking | test | 31e.9a, 31e.9b |
+| 19 | Never store an inference as a fact. Only what was said or confirmed is saved | review, memory test set | 31e.9b |
 
 ## How to add
 
@@ -53,4 +55,4 @@ Load when touching: `agent_context/`, `prompt_builder.py`, `tool_registry.py`, `
 - Rule files, registry rows, tests, and synced `services/agent/docs/` in the active branch.
 
 ## Check
-From `services/agent`: `.venv/Scripts/python.exe -m unittest discover -p "test_agent_context_*.py"`, then the staged order in `backend-db.md`. Changes to rules 6, 7, 9, 11, 12, or 13 also need `securitymaxxing:diff` and the owner's security review.
+From `services/agent`: `.venv/Scripts/python.exe -m unittest discover -p "test_agent_context_*.py"`, then the staged order in `backend-db.md`. Changes to rules 6, 7, 9, 11, 12, 13, or 18 also need `securitymaxxing:diff` and the owner's security review.

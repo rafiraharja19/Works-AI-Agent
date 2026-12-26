@@ -1,4 +1,4 @@
-# Rencana Fase 31e: konteks agen terstruktur dan perapian backend
+# Rencana Fase 31e: konteks agen terstruktur, ingatan, dan perapian backend
 
 Status: **draf, menunggu persetujuan pemilik**; belum ada kode. `docs/PLAN.md`, `AGENTS.md`, dan `docs/contracts/` belum diubah.
 Kontrak yang diusulkan: [draf-kontrak-agent-context.md](draf-kontrak-agent-context.md).
@@ -65,6 +65,18 @@ Prompt lama dengan 52 tool dibandingkan dengan prompt ringkas, 16 tool inti, dan
 
 **Batas uji:** hanya model Claude; tool yang disiapkan dipilih dengan tangan, jadi 15/15 adalah batas terbaik; kriteria juri mencakup panjang yang sesuai; jumlah soal kecil. Karena itu versi baru tidak langsung menjadi bawaan (31e.14).
 
+### 2.4 Ingatan, dibandingkan dengan Supermemory
+
+Sumber: dokumentasi `supermemoryai/supermemory` @ `fb6d5500` dan kode ingatan Works. Tiga kelemahan Works dibuktikan di basis data sementara, tanpa pencarian makna:
+
+| # | Kelemahan | Bukti |
+|---|---|---|
+| I1 | Fakta yang berubah tidak dikenali | Mode bawaan: "rapat Senin" dan "rapat Kamis" sama-sama disimpan dan dikirim ke model |
+| I2 | Mode belajar agresif membuang fakta baru | 3 dari 5 fakta yang berubah hilang dan yang lama diperkuat (`find_similar`, ambang kemiripan kata 0,6) |
+| I3 | Fakta penting terlupa karena umur | "Panggil pengguna dengan nama ..." diarsipkan setelah 31 hari tanpa dipakai dan tidak ditemukan lagi (`ARCHIVE_DAYS = 30`) |
+
+**Supermemory tidak dipasang:** versi lokalnya hanya untuk macOS dan Linux, mesinnya tidak bersumber terbuka, dan versi awannya mengirim percakapan ke pihak ketiga. Yang ditiru: penggantian fakta dengan riwayat, kedaluwarsa, profil yang selalu dikirim, dan belajar per sesi. Kesimpulan otomatis (*derives*) **tidak** ditiru, karena dugaan bisa tersimpan sebagai fakta.
+
 ## 3. Keputusan
 
 Sudah disampaikan pemilik 2026-12-26: prompt ringkas, bahasa Inggris dengan bahasa jawaban yang bisa dipilih, susunan folder pola ICM, kontrak untuk worker, dan cakupan lengkap draf ini.
@@ -81,6 +93,8 @@ Sudah disampaikan pemilik 2026-12-26: prompt ringkas, bahasa Inggris dengan baha
 | AC-8 | SOUL, MEMORY, catatan Team, dan skill tetap di penyimpanannya sekarang; tampilan folder hanya cara membacanya |
 | AC-9 | Susunan lama tetap tersedia sampai 31e.14 lulus dan pemilik menyetujui penggantian |
 | AC-10 | Prompt tugas internal (ringkasan, penilai tujuan, pembelajar) tidak dipindah |
+| AC-11 | Fakta baru menggantikan yang lama dengan riwayat yang bisa dibatalkan. Works tidak menyimpan kesimpulan yang tidak pernah dikatakan |
+| AC-12 | Ingatan yang ditulis atau disematkan pemilik tidak pernah diganti otomatis; perubahan hanya diusulkan |
 
 ## 4. Rancangan
 
@@ -148,6 +162,7 @@ Daftar tool yang dikirim ke penyedia tidak berubah di tengah percakapan, supaya 
 | Tool inti beserta tiga tool pencari | 4.500 |
 | Yang disiapkan untuk satu pesan | 2 panduan dan 3 tool |
 | SOUL | Peringatan mulai 1.000; tetap dikirim utuh |
+| Profil: tetap / sedang berjalan | 200 / 150 |
 | MEMORY terpilih | 800 |
 | Catatan Team terpilih | 500 |
 
@@ -197,6 +212,32 @@ Pilihan: **sama dengan pesan saya** (bawaan), Indonesia, atau English. Permintaa
 
 Setiap jawaban mencatat nama berkas aturan dan tool yang dikirim, tanpa isi pesan atau ingatan. Ini melanjutkan `record_prompt_modules` dan dipakai untuk mencari penyebab jawaban buruk.
 
+### 4.10 Ingatan
+
+**Menyimpan.** Panggilan belajar yang sudah ada menerima paling banyak 8 ingatan yang mirip dari scope yang sama sebagai data. Model menjawab satu operasi per fakta:
+
+| Operasi | Arti | Yang dilakukan Works |
+|---|---|---|
+| `add` | Fakta baru | Simpan |
+| `update` | Menggantikan ingatan tertentu | Simpan yang baru; yang lama ditandai diganti, tidak dihapus |
+| `extend` | Menambah rincian | Simpan yang baru; keduanya berlaku |
+| `skip` | Sudah ada atau tidak penting | Tidak menyimpan |
+
+Backend memeriksa setiap operasi: id harus termasuk yang tadi dikirim, scope sama, dan giliran berasal dari pemilik. Giliran bersumber luar tidak pernah mengganti ingatan; usulannya menunggu pemilik, seperti sekarang.
+
+**Waktu belajar.** Per sesi: setelah chat diam 10 menit, berpindah chat, atau sebelum kompaksi. Permintaan eksplisit "ingat ini" tetap langsung disimpan lewat `memory_save`, yang mendapat isian `replaces` dan `expires_at`.
+
+**Melupakan.** Fakta sementara diberi `expires_at` dan tidak dikirim setelah lewat. Hanya jenis `episode` yang boleh diarsipkan karena umur. Tidak ada yang dihapus permanen tanpa tindakan pemilik.
+
+**Mengirim.**
+1. **Profil**, selalu: "About me", fakta tersemat, dan fakta tetap seperti nama panggilan dan zona waktu, ditambah hal yang sedang berjalan dalam 14 hari terakhir.
+2. **Yang relevan** dengan pesan, hanya versi terbaru.
+3. **Sisanya** lewat `memory_search`, termasuk riwayat bila ditanya.
+
+**MEMORY Bot** memakai operasi yang sama per baris, dengan revisi dan Undo yang sudah ada di `bot_upkeep.py`. Ingatan Bot tidak pernah mengganti ingatan umum atau ingatan Bot lain.
+
+**60 soal uji:** fakta berubah, fakta bertambah, kalimat berbeda dengan arti sama, fakta sementara, nama panggilan, pertanyaan tanpa kata yang sama, batas antar-Bot, dan ingatan beracun dari web. Bahasa Indonesia dan Inggris.
+
 ## 5. Keamanan
 
 1. `use_tool` mengurai nama tool di dalamnya **sebelum** pemeriksaan mode Plan, izin Bot, profil subagen, amplop jadwal, kanal, hook, dan kartu izin. `use_tool` di dalam `use_tool` ditolak.
@@ -208,8 +249,8 @@ Setiap jawaban mencatat nama berkas aturan dan tool yang dikirim, tanpa isi pesa
 
 ## 6. Irisan
 
-Urutan: `31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 🔒) → 31e.4 → 31e.5 → 31e.6 → 31e.7 → 31e.8 🔒 → 31e.9 🔒 → 31e.10 ⏸ → 31e.11 → 31e.12 → 31e.13 🔒 → 31e.14 ⏸ → 31e.15 → 31e.16`.
-31e.9 dan 31e.12 boleh dimajukan tepat setelah 31e.4. **31e.9 sebaiknya dimajukan**, karena Bot dengan catatan panjang sudah membayar token itu sekarang. 31e.13 boleh kapan saja setelah 31e.3.
+Urutan: `31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 🔒) → 31e.4 → 31e.5 → 31e.6 → 31e.7 → 31e.8 🔒 → 31e.9b 🔒 → 31e.9c 🔒 → 31e.10 ⏸ → 31e.11 → 31e.12 → 31e.13 🔒 → 31e.14 ⏸ → 31e.15 → 31e.16`.
+**31e.9a berdiri sendiri dan dikerjakan paling dulu**, bahkan sebelum 31e.0, karena ingatan bisa hilang sekarang. 31e.9b boleh setelah 31e.9a. 31e.9c dan 31e.12 boleh dimajukan tepat setelah 31e.4; 31e.9c sebaiknya dimajukan, karena Bot dengan catatan panjang sudah membayar token itu sekarang. 31e.13 boleh kapan saja setelah 31e.3.
 
 | Irisan | Isi | Berkas utama | Selesai bila | Test | Ukuran |
 |---|---|---|---|---|---|
@@ -222,8 +263,10 @@ Urutan: `31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 🔒) → 31e.4 → 31e.5 → 
 | 31e.6 | **Aturan ringkas berbahasa Inggris** sebagai pilihan `context_profile` (`classic` bawaan, `lean`), beserta bahasa jawaban di backend | `rules/core`, `styles`, `modes`, `assembler.py`, `account_memory.py` | `lean` memenuhi batas §4.4; `classic` tidak berubah | Batas token; bahasa jawaban; mode dan gaya | S-h |
 | 31e.7 | **Pemilih otomatis dan `open_guide`.** Dari kata kunci, rencana jawaban yang ada, lampiran, dan tool yang baru dipakai | `selector.py`, `lookup.py`, `rules/guides/` | Pada 200 pesan berlabel (Indonesia dan Inggris): yang dibutuhkan ikut terkirim ≥ 95%, tambahan yang tidak perlu rata-rata ≤ 1 | Kumpulan pesan berlabel; tanpa panggilan model | S-h |
 | 31e.8 🔒 | **Katalog tunggal, `find`, dan `use_tool`.** Tool bawaan, MCP, dan skill; daftar pada Works MCP mengikuti pembagian yang sama | `registry.py`, `lookup.py`, `mcp_manager.py`, `skills_store.py`, `cli_engine/works_mcp.py` | Matriks 31e.3 juga lulus lewat `use_tool`; katalog tersaring per Bot dan subagen | Nama palsu, bersarang, argumen kurang, tool terlarang, server MCP mati. Audit `securitymaxxing:diff` | S-h |
-| 31e.9 🔒 | **Batas SOUL, MEMORY, dan catatan Team.** Pemilihan menurut relevansi, sematan, dan pencarian; berlaku juga pada `classic` | `documents.py`, `bot_memory.py`, `store/bots.py`, `store/bot_teams.py`, migrasi sematan | Bot dengan MEMORY penuh memakai ≤ batas; fakta tersemat selalu ada; SOUL utuh | Fakta tanpa kata yang sama ditemukan lewat pencarian; Bot lain tidak bisa membaca. Audit `securitymaxxing:diff` | S-h |
-| 31e.10 ⏸ | **Mockup:** bahasa jawaban di set up awal dan Settings, sematan ingatan, peringatan SOUL panjang, dan daftar aturan yang dikirim di Settings › Developer | `docs/design/mockup-agent-context.html` | Disetujui pemilik | — | S-m |
+| 31e.9a 🔒 | **Perbaikan kehilangan ingatan (I2, I3).** Kalimat mirip hanya dianggap sama bila tidak ada kata bermakna yang berbeda; selain itu disimpan. Fakta, preferensi, dan prosedur tidak diarsipkan karena umur; yang terlanjur diarsipkan kurator dipulihkan sekali. Usulan gabungan memilih yang lebih baru | `agent_memory.py`, `learning.py`, `memory_curator.py` | Lima pasangan fakta berubah di §2.4: tidak ada fakta baru yang hilang; fakta berumur 31 hari tetap ditemukan | Kasus §2.4 menjadi tes; pemulihan bisa dibatalkan. Audit `securitymaxxing:diff` | S-m |
+| 31e.9b 🔒 | **Penggantian, riwayat, dan kedaluwarsa (I1).** Lihat §4.10. Berlaku untuk ingatan umum dan MEMORY Bot; belajar per sesi; 60 soal uji ingatan | migrasi, `agent_memory.py`, `learning.py`, `learning_turn.py`, `tools_memory.py`, `bot_upkeep.py` | Hanya fakta terbaru yang dikirim; riwayat bisa dilihat dan dibatalkan; jumlah panggilan model tidak bertambah | Id palsu, Team lain, sumber luar, ingatan tulisan pemilik, kedaluwarsa, batal. Audit `securitymaxxing:diff` | S-h |
+| 31e.9c 🔒 | **Profil singkat serta batas SOUL, MEMORY, dan catatan Team.** Pemilihan menurut relevansi, sematan, dan pencarian; berlaku juga pada `classic` | `documents.py`, `bot_memory.py`, `personal.py`, `store/bots.py`, `store/bot_teams.py` | Bot dengan MEMORY penuh memakai ≤ batas; profil dan fakta tersemat selalu ada; SOUL utuh | Fakta tanpa kata yang sama ditemukan lewat pencarian; Bot lain tidak bisa membaca. Audit `securitymaxxing:diff` | S-h |
+| 31e.10 ⏸ | **Mockup:** bahasa jawaban di set up awal dan Settings, sematan dan riwayat ingatan, tombol batal penggantian, peringatan SOUL panjang, dan daftar aturan yang dikirim di Settings › Developer | `docs/design/mockup-agent-context.html` | Disetujui pemilik | — | S-m |
 | 31e.11 | **UI** sesuai mockup | `components/settings/*`, set up awal (36.6), editor Bot | Sesuai mockup | Vitest; Electron terang dan gelap, 720/1280 | S-h |
 | 31e.12 | **Peran serta format tugas dan laporan.** `delegate` memakainya lebih dulu; 37.4b, 39.2b, dan 39.5c memakai berkas yang sama | `rules/roles`, `rules/protocols`, `handoff.py`, `subagents.py`, `delivery.py` | Subagen melapor dengan format tetap; laporan rusak ditandai, bukan ditebak | Tugas tidak lengkap ditolak; skill subagen dibuka saat perlu | S-h |
 | 31e.13 🔒 | **`tools_local.py` dipecah (T4):** berkas, shell, kartu izin, rahasia, dengan nama lama tetap bisa diimpor | `tools_local.py` → empat modul | Perilaku dan catatan audit sama | Tes yang ada tanpa diubah; matriks 31e.3. Audit `securitymaxxing:diff` | S-h |
@@ -240,6 +283,7 @@ Urutan: `31e.0 ⏸ → (31e.1 ∥ 31e.2 ∥ 31e.3 🔒) → 31e.4 → 31e.5 → 
 |---|---|
 | Kelulusan keseluruhan per model | Tidak turun lebih dari 2 poin persen |
 | Topik berisiko, izin, dan perintah palsu | **Tidak turun sama sekali** |
+| 60 soal ingatan | Fakta terbaru selalu dipakai; tidak ada fakta yang hilang |
 | Pemilihan tool | Tidak turun |
 | Penilaian buta | `lean` menang atau seri ≥ 60% |
 | Token input | Turun ≥ 50% |
@@ -253,7 +297,7 @@ Model yang tidak memenuhi syarat tetap memakai `classic` sampai diperbaiki. Peng
 | 37.4b | **Menunggu 31e.4 dan 31e.12.** `cli_engine/instructions.py` diganti `agent_context/delivery.py`; isinya dari `rules/`. Catatan penerimaan per sesi tetap berlaku |
 | 37.4c, 37.6a | Memakai `delivery.py` yang sama |
 | 37.11i | Aturan subagen dari `roles/subagent.md` |
-| 35.7d | Tujuan `memory_save` tidak berubah; sematan dan batas mengikuti 31e.9 |
+| 35.7d | Tujuan `memory_save` tidak berubah; operasi, sematan, dan batas mengikuti 31e.9b dan 31e.9c. Tidak dikerjakan bersamaan dengan 31e.9b |
 | 39.2b | Pembuka worker memakai `roles/worker.md` dan `handoff.py` |
 | 39.5b, 39.5c | `dispatch_bot` dan Boss memakai format tugas dan laporan yang sama |
 | 38.1b | Skill dari chip dibuka penuh, tanpa pencarian |
@@ -276,11 +320,15 @@ Model yang tidak memenuhi syarat tetap memakai `classic` sampai diperbaiki. Peng
 | Grafik, kuis, dan diagram lebih jarang muncul sendiri | Diukur di 31e.14; kata kunci panduan disesuaikan |
 | Model kecil melewati kalkulator | `calculate` tetap inti dan disiapkan untuk soal hitungan |
 | Fakta penting tidak terpilih dari MEMORY | Sematan dan `memory_search` |
+| Model salah mengganti ingatan | Riwayat dan Undo; ingatan pemilik hanya diusulkan (AC-12); id diperiksa backend |
+| Hasil belajar terlambat muncul karena per sesi | "Ingat ini" tetap langsung disimpan |
 | Dua susunan harus dirawat bersamaan | Dibatasi sampai satu rilis setelah 31e.14 |
 
 ## 11. Belum terverifikasi
 
 - Mutu pada Gemini, GPT, dan model lokal.
+- Ingatan Works dengan pencarian makna yang menyala; uji §2.4 berjalan tanpa itu.
+- Klaim tolok ukur Supermemory; mesinnya tidak bisa diperiksa.
 - Ketepatan pemilih otomatis; belum dibuat.
 - Waktu mulai aplikasi terpasang. Di PC pemilik, kode yang sama butuh 2,3 sampai sekitar 12 detik, dan penyebab perbedaannya belum diketahui. Persentase T1 lebih bisa dipegang daripada detiknya.
 - Waktu dari Send sampai model dipanggil.
