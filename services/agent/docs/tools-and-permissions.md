@@ -42,6 +42,8 @@ Spike nyata belum bisa dijalankan: Docker Desktop terpasang tetapi daemon (distr
 `docker run --rm --network none python:3.12-slim echo ok` untuk memverifikasi.
 
 ## Tool lokal (`tools_local.py`)
+
+Isinya dipecah ke `tools_files.py`, `tools_shell.py`, `tools_cards.py`, dan `tools_secret_files.py` (31e.13). Nama `tools_local.X` di dokumen ini tetap berlaku. Keempatnya ikut jalur terlindung (`permissions.PROTECTED_RELATIVE`).
 | Tool | Tingkat | Perilaku |
 |---|---|---|
 | `list_dir`, `read_file` | `read` | otomatis; hanya di folder yang diizinkan; hasil ditandai data tidak tepercaya; file biner atau lebih dari 1 MB ditolak |

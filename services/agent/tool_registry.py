@@ -221,6 +221,10 @@ def locked_reasons() -> dict[str, str]:
     return {tool.name: tool.reason for tool in _ROWS if tool.role == LOCKED}
 
 
+# 31e.13: tool internal di luar ``all_names``; dicadangkan agar tool/skill buatan agent tidak bisa mengambil namanya (``supervisor/pipeline.taken_names``).
+INTERNAL_RESERVED = frozenset(("propose_plan", "send_to_main", "request_secret", "request_connection"))
+
+
 def all_names() -> frozenset[str]:
     """Semua nama yang tidak boleh diambil tool buatan agent: setiap entri (kecuali pola ``render_*``) ditambah nama ``render_*`` yang nyata."""
     return frozenset(tool.name for tool in _ROWS if tool.name != "render_*" and tool.role != INTERNAL) | frozenset(RENDER_TOOL_NAMES)

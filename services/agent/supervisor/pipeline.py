@@ -20,7 +20,7 @@ CONTAINER_STAGE = "gerbang:kontainer"
 def taken_names(kind: str, exclude: Optional[str] = None) -> set[str]:
     """Nama yang sudah dipakai: registry (jenis lain), dan nama tool bawaan agent supaya tool baru tidak membayangi yang ada."""
     names = {row["name"] for row in registry_names() if row["name"] != exclude and row["kind"] != kind}
-    names |= BUILTIN_TOOL_NAMES
+    names |= BUILTIN_TOOL_NAMES | tool_registry.INTERNAL_RESERVED
     return names
 
 

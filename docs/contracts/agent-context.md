@@ -45,12 +45,12 @@ Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other
 
 **Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
 
-Not done: these lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`. Owner decision 2026-12-26: the lists with no removing slice are reviewed in 31e.16; 31e.13 adds a test that locks the internal tool names. The other slices named here are proposals.
+Not done: these lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`. Owner decision 2026-12-26: the lists with no removing slice are reviewed in 31e.16; 31e.13 added a test that locks the internal tool names. The other slices named here are proposals.
 
 | List | Why it has no column | Proposed slice |
 |---|---|---|
 | `bot_policy.check_tool_dispatch` (MCP meta branch) | dispatch branch, not a list | 31e.8 (one catalog) |
-| `tools_local.secret_targets` (path exception) | argument handling | 31e.13 (split `tools_local.py`) |
+| `tools_local.secret_targets` (path exception) | argument handling | none yet (31e.13 kept it: removing the exception needs a table column and a test change); checked in 31e.16 |
 | `tools_memory.dispatch_memory_tool_call`, `tools_skills.dispatch_skill_tool_call` (blocked for non-owner origin) | needs an origin column | checked in 31e.16 |
 | `learning.UNTRUSTED_SOURCE_TOOLS` | maps a source tool to a source kind; `taint` marks blocked targets | checked in 31e.16 |
 | `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | rule families ('file' is not a tool) | checked in 31e.16 |
