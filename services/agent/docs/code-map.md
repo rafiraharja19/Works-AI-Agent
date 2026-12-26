@@ -137,7 +137,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `static_scan.py` | Analisis statis skrip item katalog (15.9-b), murni: kategori temuan (exec, network, install, destructive, pipe_to_shell, obfuscated, ...), `risk` low/medium/high turunan dari kode, runtime, nama env, host API, `describe()` untuk kartu | [skills.md](skills.md) |
 | `store/catalog.py` | Manifes sidecar item katalog (`catalog_items`, 15.9-b): sumber, SHA, lisensi, hash isi, risiko dari `static_scan`, status tinjauan; isi yang berubah = baris baru berstatus `new` | [skills.md](skills.md) |
 | `store/mcp.py` | Registri server MCP (`mcp_servers`) | [tools-and-permissions.md](tools-and-permissions.md) |
-| `agent_memory.py` | Memori agent: tambah/dedupe/hapus total, pencarian hibrida FTS + sqlite-vec (RRF), backfill embedding | [memory.md](memory.md) |
+| `agent_memory.py` | Memori agent: tambah/dedupe/hapus total, pencarian hibrida FTS + sqlite-vec (RRF), backfill embedding, semat (`memory_pins`), profil singkat yang hanya memuat ingatan tepercaya | [memory.md](memory.md) |
 | `tools_memory.py` | Tool `memory_search` / `memory_save` (batas 5 simpan per tugas, redaksi rahasia, audit) | [memory.md](memory.md) |
 | `memory_extract.py` | Ekstraksi memori setelah giliran (opt-in `AGENT_MEMORY_EXTRACT`) | [memory.md](memory.md) |
 | `routers/conversations.py` | `/api/conversations*`, `/api/messages/*` (catatan, keputusan aksi, umpan balik), `/api/pending-tool-calls/*` | [api-endpoints.md](api-endpoints.md) |
@@ -341,6 +341,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 ## Prompt, planner, model
 | Modul | Peran | Dokumen |
 |---|---|---|
+| `agent_context/documents.py` | 31e.9c: fungsi murni batas SOUL/MEMORY/catatan Team dan penyusun profil singkat (tanpa DB; semat dan saringan asal di `agent_memory.py`) | [memory.md](memory.md) |
 | `agent_context/loader.py` | 31e.4: memuat dan memeriksa semua `agent_context/rules/**/*.md` sekali saat Works mulai; `text()` dan `render()` | [prompt-engineering.md](prompt-engineering.md) |
 | `response_planner.py` | Planner 4.1.0 deterministik (target panjang prosa Phase 291): kebijakan rich/legacy, panjang terpisah dari tingkat bahasa, kontrak kebutuhan, visual/artifact/kode/klarifikasi; jalur legacy 3.36.0 tetap untuk rollback | [prompt-engineering.md](prompt-engineering.md), [response-guidance.md](response-guidance.md) |
 | `response_profile.py` | Profil respons (compact/standard/deep) berbasis bukti | [response-guidance.md](response-guidance.md) |

@@ -30,6 +30,7 @@ import learning_quota
 import skill_format
 from secret_redaction import redact_secrets
 from store import db
+from untrusted import UNTRUSTED_SOURCE_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -42,17 +43,6 @@ MAX_MEMORIES = 2
 MAX_PROMPT_TURN_CHARS = 1500
 STATUSES = ("pending", "approved", "rejected")
 
-# 22.1-a (K-2): tool yang membawa teks dari luar. Giliran yang memanggilnya tidak boleh menambah memori otomatis; usulannya menunggu pemilik.
-# MCP dan coding_agent SENGAJA tidak ada di sini (risiko diterima pemilik, docs/security-model.md). `outside_access` = kartu baca di luar folder kerja
-# (read_file/list_dir/search_files/view_image di luar folder selalu lewat kartu itu). shortcut: izin sesi untuk folder luar membuat bacaan berikutnya
-# tampil sebagai read_file biasa di trace, jadi lolos; tutup bila trace membawa sumbernya.
-UNTRUSTED_SOURCE_TOOLS = {
-    "web_search": "web",
-    "web_extract": "web",
-    "browser_manage": "browser",
-    "view_image": "attachment",
-    "outside_access": "outside_file",
-}
 UNTRUSTED_REASON = "untrusted_source"
 _SOURCE_ORDER = ("web", "browser", "attachment", "outside_file")
 

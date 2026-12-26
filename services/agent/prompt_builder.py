@@ -34,8 +34,8 @@ from schemas import (
     ResponsePlan,
 )
 from secret_redaction import redact_secrets
+import agent_memory
 import bot_memory
-from store import memory_pins
 import calc_model
 import schedule
 import tool_registry
@@ -625,7 +625,7 @@ def _limited(content: str, message: str, max_tokens: int, can_search: bool, scop
     """``(isi yang dikirim, pemberitahuan)``. Tanpa ``memory_search`` isi dikirim utuh: yang dibuang tidak bisa dicari lagi (31e.9c)."""
     if not can_search:
         return content, ""
-    selected, omitted = documents.select(content, message, max_tokens, memory_pins.keys(scope_kind, scope_id))
+    selected, omitted = documents.select(content, message, max_tokens, agent_memory.pinned_keys(scope_kind, scope_id))
     return selected, "\n" + rule_text("classic/memory-more") if omitted else ""
 
 
@@ -659,6 +659,11 @@ def _format_bot_memory(bot_context: Any, message: str = "", can_search: bool = F
     bot_name = bot_memory.escape_attr(_bot_ctx_field(bot_context, "bot_name") or _bot_ctx_field(bot_context, "bot_id") or "Bot")
     warning = rule_text("classic/bot-memory-warning") + "\n" if flagged else ""
     return "\n" + render_rule("classic/bot-memory", bot_name=bot_name, warning=warning, content=text) + more + "\n"
+
+
+def memory_sections(global_memory_text: str, bot_context: Any, message: str, can_search: bool) -> list[str]:
+    """Tiga bagian memori persis seperti yang dikirim; dipakai ``context_usage`` untuk menghitungnya."""
+    return [_format_global_memory(global_memory_text), _format_team_notes(bot_context, message, can_search), _format_bot_memory(bot_context, message, can_search)]
 
 
 def build_prompt(

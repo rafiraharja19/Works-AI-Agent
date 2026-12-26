@@ -21,6 +21,7 @@ from typing import Any, Callable, Optional
 
 import injection_scan
 import run_context
+from agent_context.documents import shared_scores, units
 from providers.common import CACHE_BOUNDARY
 from secret_redaction import redact_secrets
 
@@ -29,7 +30,6 @@ _TOKEN_RE = re.compile(r"[\w]+", re.UNICODE)
 _BLOCKED_TAG_RE = re.compile(
     r"(?i)[<\uff1c\ufe64](\s*/?\s*(?:bot_soul|team_notes|bot_memory|global_memory|system|instructions?|developer|tool_call|function_calls?|invoke|tool_use|failed_diagram|render_error)\b)"
 )
-UNIT_MAX_CHARS = 1000  # sama dengan batas satu entri MEMORY
 _DEFAULT_TEAM_ID = "umum"
 _RRF_K = 60
 _EMBED_BATCH = 100
@@ -221,33 +221,6 @@ def load_prompt_context(
         bot_memory=docs.get("memory", ""),
         is_boss=bool(bot.get("is_boss")),
     )
-
-
-def units(content: str) -> list[tuple[str, str]]:
-    """``(baris asli, potongan)`` per baris berisi; baris sangat panjang dipecah di spasi supaya tidak ada bagian yang hilang."""
-    pieces: list[tuple[str, str]] = []
-    for raw in (content or "").splitlines():
-        line = raw.strip()
-        rest = raw.rstrip()
-        while len(rest) > UNIT_MAX_CHARS:
-            cut = rest.rfind(" ", 0, UNIT_MAX_CHARS)
-            cut = cut if cut > 0 else UNIT_MAX_CHARS
-            pieces.append((line, rest[:cut]))
-            rest = rest[cut:].lstrip()
-        if rest.strip():
-            pieces.append((line, rest))
-    return pieces
-
-
-def shared_scores(texts: list[str], query: str) -> list[float]:
-    """Nilai per teks menurut kata (3 huruf ke atas) yang juga ada di ``query``; kata yang jarang lebih berbobot."""
-    wanted = {token.lower() for token in _TOKEN_RE.findall(query or "") if len(token) >= 3}
-    found = [{token.lower() for token in _TOKEN_RE.findall(text)} & wanted for text in texts]
-    seen: dict[str, int] = {}
-    for tokens in found:
-        for token in tokens:
-            seen[token] = seen.get(token, 0) + 1
-    return [sum(1.0 / seen[token] for token in tokens) for tokens in found]
 
 
 def _closest(texts: list[str], query: str, embedder: Callable[[list[str]], list[list[float]]], max_distance: float) -> list[int]:

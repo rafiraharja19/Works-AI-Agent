@@ -40,3 +40,11 @@ Opt-in (`AGENT_MEMORY_EXTRACT=on`): satu panggilan model kecil setelah giliran s
 ## Penyisipan otomatis ke prompt (`agent_memory.recall_block`)
 Tiap giliran (bukan incognito/side chat), sampai 3 memori yang relevan disisipkan ke instruksi sistem di bawah bingkai "data tidak tepercaya". Relevan = berbagi minimal 2 kata bermakna (≥4 huruf) dengan pesan, atau lolos ambang jarak vektor. Maks 1500 karakter, 500 per butir; `use_count` naik. Gagal = diam. Matikan dengan `WORKS_MEMORY_AUTOINJECT=off`. `memory_search` tetap tersedia untuk pencarian yang lebih luas.
 * Konten web/file yang diracuni dapat mencoba memicu `memory_save`: dibatasi jumlahnya, diaudit, dan terlihat/terhapus oleh pengguna.
+
+## Batas yang selalu dikirim (31e.9c, `agent_context/documents.py`)
+- **Profil singkat** (selalu, tanpa menunggu kata yang cocok): ingatan yang disemat, preferensi dan fakta penting (maks 200 token), serta episode 14 hari terakhir (maks 150 token). `last_used_at` diisi, `use_count` tidak naik, supaya kurator tidak menaikkan penting hanya karena selalu terkirim.
+- **Hanya yang dipercaya** masuk profil: disemat, ditulis pemilik, disetujui pemilik, atau lahir sebelum percakapan sumbernya membaca isi luar (web, browser, MCP, delegasi, kanal luar, engine CLI). Percakapan yang tidak bisa diperiksa = tidak masuk. Sisanya tetap ditemukan lewat `memory_search` dan penyisipan per pesan. Batas: berkas unduhan yang dibaca lewat `read_file` tidak tampak di jejak.
+- **MEMORY Bot** maks 800 token dan **catatan Team** maks 500 token per giliran; yang disemat selalu ikut, sisanya dipilih menurut kata pesan. Dipotong hanya bila `memory_search` tersedia; dokumen tersimpan tidak pernah diubah. SOUL tetap utuh.
+- **Pencarian makna** atas baris yang tidak ikut memakai penyedia embedding yang sama dengan ingatan biasa, hanya untuk dokumen Bot/Team yang aktif, sesudah redaksi; vektor hanya di memori proses. `WORKS_MEMORY_MAX_DISTANCE=off` mematikannya.
+- **Semat** (`agent_memory.pin`/`unpin`) hanya fungsi store; belum ada UI. Menyunting satu baris melepas sematnya.
+

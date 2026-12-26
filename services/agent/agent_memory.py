@@ -15,9 +15,11 @@ import os
 import re
 from typing import Any, Callable, Optional
 
+from agent_context import documents
 from secret_redaction import redact_secrets
 from store import db
 from store.search import MAX_QUERY_TOKENS
+from untrusted import UNTRUSTED_SOURCE_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +30,8 @@ RRF_K = 60
 CANDIDATES = 20
 EMBED_DIMENSIONS = 768
 _TOKEN = re.compile(r"[\w]+", re.UNICODE)
+# Jejak tool yang berarti percakapan sudah membaca isi luar (termasuk MCP dan delegasi); nama ber-"__" = tool MCP.
+_OUTSIDE_TOOLS = (*UNTRUSTED_SOURCE_TOOLS, "mcp_call", "dispatch_action", "delegate", "coding_agent")
 
 Embedder = Callable[[list[str]], list[list[float]]]
 
@@ -397,6 +401,85 @@ RECALL_K = 3
 RECALL_MIN_SHARED_TOKENS = 2
 RECALL_MIN_TOKEN_CHARS = 4
 RECALL_MAX_CHARS = 1500
+
+
+def pin(scope_kind: str, scope_id: str, item_key: str) -> None:
+    """Yang disemat selalu dikirim: ``("global", "", id memori)``, ``("bot", bot_id, line_key)``, ``("team", team_id, line_key)``.
+
+    31e.9c: hanya fungsi store; agent tidak punya tool untuk menyemat.
+    """
+    db.execute("INSERT OR IGNORE INTO memory_pins (scope_kind, scope_id, item_key) VALUES (?, ?, ?)", (scope_kind, scope_id, item_key))
+
+
+def unpin(scope_kind: str, scope_id: str, item_key: str) -> None:
+    db.execute("DELETE FROM memory_pins WHERE scope_kind = ? AND scope_id = ? AND item_key = ?", (scope_kind, scope_id, item_key))
+
+
+def pinned_keys(scope_kind: str, scope_id: str) -> set[str]:
+    return {row["item_key"] for row in db.rows("SELECT item_key FROM memory_pins WHERE scope_kind = ? AND scope_id = ?", (scope_kind, scope_id))}
+
+
+def _read_outside_content(conversation_id: Optional[str], created_at: str) -> bool:
+    """True bila percakapan sumber membaca isi luar sampai akhir giliran pembuat memori, atau asalnya tidak bisa diperiksa.
+
+    Taint hanya berlaku per giliran, jadi memori dari giliran sesudah membaca web tersimpan langsung; di sini dilihat seluruh
+    riwayatnya. shortcut: berkas unduhan yang dibaca lewat read_file tidak tampak di jejak; tutup bila jejak membawa sumbernya.
+    """
+    chat = db.row("SELECT engine_id FROM conversations WHERE id = ?", (conversation_id,))
+    if chat is None or chat["engine_id"]:  # percakapan hilang, atau engine CLI (tiap gilirannya tidak tepercaya)
+        return True
+    if db.row("SELECT 1 FROM messages WHERE conversation_id = ? AND created_at <= ? LIMIT 1", (conversation_id, created_at)) is None:
+        return True
+    names = ", ".join("?" * len(_OUTSIDE_TOOLS))
+    return (
+        db.row(
+            "SELECT 1 FROM messages WHERE conversation_id = ? AND created_at < COALESCE("
+            "(SELECT MIN(created_at) FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at > ?), '9999') "
+            "AND (origin != 'owner' OR COALESCE(web_sources, '') NOT IN ('', '[]', 'null') OR instr(content, '<untrusted_web_content') > 0 "
+            "OR EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(tool_activity) THEN tool_activity ELSE '[]' END) AS t "
+            f"WHERE json_extract(t.value, '$.name') IN ({names}) OR instr(json_extract(t.value, '$.name'), '__') > 0 "
+            "OR json_extract(t.value, '$.kind') IN ('mcp', 'browser', 'fetch'))) LIMIT 1",
+            (conversation_id, conversation_id, created_at, *_OUTSIDE_TOOLS),
+        )
+        is not None
+    )
+
+
+def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touch: bool = False) -> tuple[str, frozenset[str]]:
+    """Profil yang selalu dikirim di lingkup ini (``documents.profile_block``).
+
+    Selalu dikirim, jadi hanya yang dipercaya: disemat, ditulis pemilik, disetujui pemilik, atau lahir sebelum percakapannya
+    membaca isi luar. Sisanya tetap bisa diingat lewat pencarian. ``touch`` hanya mengisi ``last_used_at`` supaya tidak menjadi
+    stale; ``use_count`` tidak naik, kalau tidak kurator menaikkan penting setiap isi profil.
+    """
+    import bot_memory
+
+    scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=True)
+    scope_sql, params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
+    rows = db.rows(
+        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.source, m.source_conversation_id, m.created_at, m.updated_at "
+        "FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
+        f"WHERE {scope_sql} ORDER BY m.importance DESC, m.created_at DESC, m.id",
+        tuple(params),
+    )
+    approved = {
+        row["id"]
+        for row in db.rows(
+            "SELECT json_extract(result, '$.memory_id') AS id FROM learning_proposals "
+            "WHERE kind = 'memory' AND status = 'approved' AND json_extract(result, '$.auto') IS NULL"
+        )
+    }
+    block_text, ids = documents.profile_block(
+        rows,
+        pinned_keys("global", ""),
+        lambda r: r["source"] == "user" or r["id"] in approved or not _read_outside_content(r["source_conversation_id"], r["created_at"]),
+    )
+    if touch and ids:
+        now = db.now_iso()
+        with db.transaction():
+            for memory_id in ids:
+                db.execute("UPDATE agent_memories SET last_used_at = ? WHERE id = ?", (now, memory_id))
+    return block_text, ids
 
 
 def autoinject_enabled() -> bool:

@@ -1,17 +1,16 @@
 """31e.9c: apa dari SOUL, MEMORY, catatan Team, dan memori tersimpan yang dikirim ke model (§4.4, §4.10).
 
-Dokumen tersimpan tidak pernah diubah di sini. SOUL selalu utuh.
+Fungsi murni tanpa DB; pembacaan dan semat ada di ``agent_memory``. Dokumen tersimpan tidak pernah diubah, SOUL selalu utuh.
 """
 
 from __future__ import annotations
 
+import hashlib
+import re
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Callable
 
-import bot_memory
 from agent_context import loader
-from conversation_summary import estimate_tokens
-from store import db, memory_pins
 
 SOUL_WARN_TOKENS = 1000
 MEMORY_MAX_TOKENS = 800
@@ -19,6 +18,44 @@ TEAM_NOTES_MAX_TOKENS = 500
 PROFILE_FIXED_MAX_TOKENS = 200
 PROFILE_ONGOING_MAX_TOKENS = 150
 ONGOING_DAYS = 14
+UNIT_MAX_CHARS = 1000  # sama dengan batas satu entri MEMORY
+_TOKEN_RE = re.compile(r"[\w]+", re.UNICODE)
+
+
+def estimate_tokens(text: str) -> int:
+    return max(1, (len(text or "") * 2 + 6) // 7)
+
+
+def line_key(line: str) -> str:
+    """Kunci semat satu baris MEMORY Bot atau catatan Team. Baris yang disunting mendapat kunci lain."""
+    return hashlib.sha256(" ".join(line.split()).encode("utf-8")).hexdigest()
+
+
+def units(content: str) -> list[tuple[str, str]]:
+    """``(baris asli, potongan)`` per baris berisi; baris sangat panjang dipecah di spasi supaya tidak ada bagian yang hilang."""
+    pieces: list[tuple[str, str]] = []
+    for raw in (content or "").splitlines():
+        line = raw.strip()
+        rest = raw.rstrip()
+        while len(rest) > UNIT_MAX_CHARS:
+            cut = rest.rfind(" ", 0, UNIT_MAX_CHARS)
+            cut = cut if cut > 0 else UNIT_MAX_CHARS
+            pieces.append((line, rest[:cut]))
+            rest = rest[cut:].lstrip()
+        if rest.strip():
+            pieces.append((line, rest))
+    return pieces
+
+
+def shared_scores(texts: list[str], query: str) -> list[float]:
+    """Nilai per teks menurut kata (3 huruf ke atas) yang juga ada di ``query``; kata yang jarang lebih berbobot."""
+    wanted = {token.lower() for token in _TOKEN_RE.findall(query or "") if len(token) >= 3}
+    found = [{token.lower() for token in _TOKEN_RE.findall(text)} & wanted for text in texts]
+    seen: dict[str, int] = {}
+    for tokens in found:
+        for token in tokens:
+            seen[token] = seen.get(token, 0) + 1
+    return [sum(1.0 / seen[token] for token in tokens) for tokens in found]
 
 
 def soul_over_limit(soul: str) -> bool:
@@ -34,9 +71,9 @@ def select(content: str, message: str, max_tokens: int, pinned: frozenset[str] |
     """
     if estimate_tokens(content) <= max_tokens:
         return content, False
-    pieces = bot_memory.units(content)
-    scores = bot_memory.shared_scores([text for _, text in pieces], message)
-    keep = {index for index, (line, _) in enumerate(pieces) if memory_pins.line_key(line) in pinned}
+    pieces = units(content)
+    scores = shared_scores([text for _, text in pieces], message)
+    keep = {index for index, (line, _) in enumerate(pieces) if line_key(line) in pinned}
     used = sum(len(pieces[index][1]) + 1 for index in keep)
     room = max_tokens * 7 // 2  # kebalikan estimate_tokens
     for index in sorted(range(len(pieces)), key=lambda i: (-scores[i], -i)):
@@ -57,30 +94,22 @@ def _within(lines: list[str], max_tokens: int, used: int = 0) -> list[int]:
     return chosen
 
 
-def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touch: bool = False) -> tuple[str, frozenset[str]]:
+def profile_block(
+    rows: list[dict[str, Any]], pinned: set[str], allowed: Callable[[dict[str, Any]], bool]
+) -> tuple[str, frozenset[str]]:
     """Profil yang selalu dikirim: ``(blok, id memori di dalamnya)``; ``("", kosong)`` bila tidak ada.
 
-    Sumbernya ``agent_memories`` yang sudah berlaku di lingkup ini (usulan menunggu persetujuan tidak ada di tabel itu).
     Fakta tetap = preferensi, fakta penting (4-5), atau yang disemat; sedang berjalan = episode 14 hari terakhir.
-    Baris ``stale``/``archived`` hanya ikut bila disemat. ``touch`` menandainya terpakai supaya kurator tidak mendiamkannya.
+    Baris ``stale``/``archived`` hanya ikut bila disemat. ``allowed`` menolak baris yang asalnya belum dipercaya.
     """
-    scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=True)
-    scope_sql, params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
     since = (datetime.now(timezone.utc) - timedelta(days=ONGOING_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
-    pinned = memory_pins.keys("global", "")
-    rows = db.rows(
-        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.created_at, m.updated_at FROM agent_memories m "
-        "LEFT JOIN conversations c ON c.id = m.source_conversation_id "
-        f"WHERE {scope_sql} ORDER BY m.importance DESC, m.created_at DESC, m.id",
-        tuple(params),
-    )
     fixed = [r for r in rows if r["id"] in pinned] + [
         r
         for r in rows
-        if r["id"] not in pinned and r["state"] == "active" and (r["kind"] == "preference" or (r["kind"] == "fact" and r["importance"] >= 4))
+        if r["id"] not in pinned and r["state"] == "active" and (r["kind"] == "preference" or (r["kind"] == "fact" and r["importance"] >= 4)) and allowed(r)
     ]
     ongoing = sorted(
-        (r for r in rows if r["id"] not in pinned and r["state"] == "active" and r["kind"] == "episode" and r["updated_at"] >= since),
+        (r for r in rows if r["id"] not in pinned and r["state"] == "active" and r["kind"] == "episode" and r["updated_at"] >= since and allowed(r)),
         key=lambda r: r["updated_at"],
         reverse=True,
     )
@@ -94,9 +123,4 @@ def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touc
     if not lines:
         return "", frozenset()
     ids = frozenset([fixed[i]["id"] for i in keep_fixed] + [ongoing[i]["id"] for i in keep_ongoing])
-    if touch:
-        now = db.now_iso()
-        with db.transaction():
-            for memory_id in ids:
-                db.execute("UPDATE agent_memories SET use_count = use_count + 1, last_used_at = ? WHERE id = ?", (now, memory_id))
     return loader.render("classic/profile", content="\n".join(lines)), ids

@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from typing import Optional, Sequence
 
 import agent_memory
-from agent_context import documents
 import personal
 import project_instructions
 import mcp_manager
@@ -150,12 +149,12 @@ def _aggressive_learning() -> bool:
 NONE = Capabilities()
 
 
-def _memory_block(message: str, history_text: str, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> str:
+def memory_text(message: str, history_text: str, *, team_id: Optional[str] = None, bot_id: Optional[str] = None) -> str:
     """Profil singkat (selalu) lalu ingatan yang relevan dengan pesan; yang sudah di profil tidak diulang (31e.9c)."""
     profile, shown = "", frozenset()
     if agent_memory.autoinject_enabled():
         try:
-            profile, shown = documents.profile(team_id, bot_id, touch=bool(message))
+            profile, shown = agent_memory.profile(team_id, bot_id, touch=bool(message))
         except Exception as exc:  # noqa: BLE001 - memori tidak boleh menggagalkan jawaban
             logger.warning("profil singkat dilewati: %s", type(exc).__name__)
     recall = agent_memory.recall_block(
@@ -195,7 +194,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
             capabilities_overview=tools_capabilities.available(),
             browser_manage=tools_browser.available(),
             skills_block=skills_store.prompt_block(message, embedder=_skill_embedder) if skill_tools else "",
-            memory_block=_memory_block(message, history_text),
+            memory_block=memory_text(message, history_text),
             persona_block=personal.persona_block(),
             about_block=personal.about_block(),
             project_block=project_instructions.prompt_block(models),
@@ -234,7 +233,7 @@ def gather(message: str = "", enabled: bool = True, history_text: str = "", *, b
         capabilities_overview=tools_capabilities.available() and any(policy.allows_tool(n) for n in tools_capabilities.CAPABILITIES_TOOL_NAMES),
         browser_manage=tools_browser.available() and any(policy.allows_tool(n) for n in tools_browser.BROWSER_TOOL_NAMES),
         skills_block=skills_store.prompt_block(message, embedder=_skill_embedder, allowed_names=allowed_skills) if allowed_skills else "",
-        memory_block=_memory_block(message, history_text, team_id=policy.team_id, bot_id=policy.bot_id),
+        memory_block=memory_text(message, history_text, team_id=policy.team_id, bot_id=policy.bot_id),
         persona_block=personal.persona_block(),
         about_block=personal.about_block(),
         project_block=project_instructions.prompt_block(models),
