@@ -97,7 +97,7 @@ def audit_usage(connection: sqlite3.Connection, now: date) -> dict[str, dict[str
 
 
 def collect_tools(usage: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    roles = {name: (role, reason) for name, role, reason in tool_registry._ENTRIES}
+    roles = {t.name: (t.role, t.reason) for t in tool_registry.TOOLS.values() if t.role != tool_registry.INTERNAL}
     items = []
     for name in sorted(roles):
         role, reason = roles[name]

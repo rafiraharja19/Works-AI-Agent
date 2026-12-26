@@ -20,9 +20,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
+import tool_registry
 from store import audit, db
 
-TOOL_FILE_FAMILY = frozenset({"write_file", "edit", "apply_patch"})
+TOOL_FILE_FAMILY = frozenset(tool_registry.marked("file_rule"))
 RULE_TOOLS = ("run_shell", "file", "mcp_call")
 RULE_ACTIONS = ("allow", "deny")
 MAX_PATTERN_CHARS = 300
@@ -401,12 +402,12 @@ def _enabled_rules(kind: str, action: str) -> list[dict[str, Any]]:
 
 # Semua tool yang bisa menjeda giliran dengan kartu persetujuan (``__approval__``). SATU sumber untuk ``tools_local.run_approval`` dan ``resume_guard._valid_approval``:
 # tool yang tidak ada di sini tidak bisa dilanjutkan setelah pengguna menjawab (jawaban ditolak 400). Temuan uji live 1.4.0: jadwal, hook, pesan, dan agent coding sempat tidak ada.
-APPROVAL_TOOLS = ("write_file", "edit", "apply_patch", "run_shell", "mcp_call", "schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "cleanup_temp_files", "propose_plan", "browser_manage", "secret_file_access")
+APPROVAL_TOOLS = tool_registry.marked("approval")
 
 # Tool yang SELALU lewat kartu: tidak ada izin sesi (tidak ditawarkan di kartu, tidak diingat, tidak dipakai saat evaluasi).
-NO_SESSION_TOOLS = frozenset({"schedule_manage", "tool_gate", "send_message", "coding_agent", "vault_fill", "execute_code", "outside_access", "move_files", "cleanup_temp_files", "propose_plan", "browser_manage", "secret_file_access"})
+NO_SESSION_TOOLS = frozenset(tool_registry.marked("no_session"))
 # Tool yang kartunya TIDAK menawarkan "Setujui sesi ini" sama sekali. Kartu jadwal, pesan, dan hook tetap menawarkannya (tanpa efek, lihat C3-04): perilaku lama tidak diubah.
-HIDE_SESSION_OPTION = frozenset({"cleanup_temp_files", "coding_agent", "vault_fill", "execute_code", "propose_plan", "browser_manage", "secret_file_access"})
+HIDE_SESSION_OPTION = frozenset(tool_registry.marked("hide_session"))
 
 _session: dict[str, set[str]] = {}
 _session_lock = threading.Lock()

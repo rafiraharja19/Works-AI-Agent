@@ -37,6 +37,7 @@ import process_manager
 import secret_store
 import shell_output
 import tool_output
+import tool_registry
 import web_extract
 import storage_utils
 from secret_redaction import redact_values
@@ -304,8 +305,8 @@ CLEANUP_TEMP_FILES = FunctionDeclaration(
     parameters={"type": "OBJECT", "properties": {}},
 )
 LOCAL_TOOL = Tool(function_declarations=[LIST_DIR, READ_FILE, SEARCH_FILES, WRITE_FILE, EDIT, APPLY_PATCH, MOVE_FILES, CLEANUP_TEMP_FILES, RUN_SHELL, PROCESS_MANAGE, READ_SHELL_OUTPUT, VIEW_IMAGE, WEB_EXTRACT, TEXT_TO_SPEECH])
-LOCAL_TOOL_NAMES = {"list_dir", "read_file", "search_files", "write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "process_manage", "read_shell_output", "view_image", "web_extract", "text_to_speech"}
-TIERS = {"list_dir": TIER_READ, "read_file": TIER_READ, "search_files": TIER_READ, "write_file": TIER_WRITE, "edit": TIER_WRITE, "apply_patch": TIER_WRITE, "run_shell": TIER_EXEC, "process_manage": TIER_READ, "read_shell_output": TIER_READ, "view_image": TIER_READ, "web_extract": TIER_READ, "text_to_speech": TIER_READ, "mcp_call": TIER_EXEC, "schedule_manage": TIER_WRITE, "tool_gate": TIER_WRITE, "send_message": TIER_NETWORK, "coding_agent": TIER_EXEC, "vault_fill": TIER_EXEC, "execute_code": TIER_EXEC, "outside_access": TIER_WRITE, "move_files": TIER_WRITE, "cleanup_temp_files": TIER_WRITE, "browser_manage": TIER_WRITE, "run_tool": TIER_EXEC, "run_skill_script": TIER_EXEC, "secret_file_access": TIER_WRITE}
+LOCAL_TOOL_NAMES = {name for name, row in tool_registry.TOOLS.items() if row.handler == "local"}
+TIERS = {name: row.effect for name, row in tool_registry.TOOLS.items() if row.effect}
 
 
 def local_tools_available() -> bool:
@@ -392,8 +393,8 @@ def dispatch_local_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str,
 # --- berkas rahasia: kartu sekali jalan di SEMUA mode, termasuk Full access ----------------------------------------------
 
 SECRET_CARD = "secret_file_access"
-SECRET_READS = frozenset({"read_file", "view_image"})
-SECRET_ACTIONS = {"read_file": "Read", "view_image": "View", "edit": "Change", "apply_patch": "Change", "move_files": "Move or rename", "run_shell": "Run a command on", "write_file": "Overwrite", "mcp_call": "Open or upload in the browser"}
+SECRET_READS = frozenset(tool_registry.marked("secret_read"))
+SECRET_ACTIONS = {name: row.secret for name, row in tool_registry.TOOLS.items() if row.secret}
 _secret_once: contextvars.ContextVar[frozenset] = contextvars.ContextVar("works_secret_once", default=frozenset())
 
 
@@ -496,9 +497,9 @@ def _run_secret(args: dict[str, Any]) -> dict[str, Any]:
 
 # --- akses di luar folder yang diizinkan (Fase 16b) ------------------------------------------------------------------
 
-OUTSIDE_TOOLS = ("list_dir", "read_file", "search_files", "view_image", "write_file", "edit", "apply_patch")
-OUTSIDE_WRITE_TOOLS = ("write_file", "edit", "apply_patch")
-OUTSIDE_ACTIONS = {"list_dir": "List the folder", "read_file": "Read the file", "search_files": "Search in", "view_image": "View the image", "write_file": "Write the file", "edit": "Edit the file", "apply_patch": "Change the files"}
+OUTSIDE_TOOLS = tuple(name for name, row in tool_registry.TOOLS.items() if row.outside)
+OUTSIDE_WRITE_TOOLS = tool_registry.marked("outside_write")
+OUTSIDE_ACTIONS = {name: tool_registry.TOOLS[name].outside for name in OUTSIDE_TOOLS}
 
 
 def _paths_of(name: str, args: dict[str, Any]) -> list[str]:
@@ -537,7 +538,7 @@ def _outside_card(name: str, args: dict[str, Any], exc: OutsideFolder) -> dict:
     shown = outside or [exc.path]
     summary = f"{action} outside your allowed folders: {shown[0]}" + (f" (+{len(shown) - 1} more)" if len(shown) > 1 else "")
     preview = "These paths are not in an allowed folder:\n" + "\n".join(shown) + f"\n\nTool: {name}\n{_preview(str(args))}"
-    grant_dir = shown[0] if name in ("list_dir", "search_files") else str(Path(shown[0]).parent)
+    grant_dir = shown[0] if name in tool_registry.marked("envelope_folder") else str(Path(shown[0]).parent)
     access = "readwrite" if name in OUTSIDE_WRITE_TOOLS else "read"
     card = {"tool": name, "args": args, "paths": shown, "grant_dir": grant_dir, "access": access}
     return _too_many_outside("outside_access", card) or request_approval("outside_access", card, summary, preview)
@@ -837,7 +838,7 @@ def _card_only(channel: str, tool: str) -> bool:
 
 # Keputusan 2 (ADR 31d): giliran yang sudah membaca isi luar tidak boleh menjalankan perintah atau mengirim data keluar tanpa kartu.
 # ``browser_manage`` ikut: ``allow_site`` dan ``set_mode`` melonggarkan batas browser secara permanen.
-_TAINT_BLOCKED_TOOLS = frozenset({"send_message", "run_shell", "execute_code", "coding_agent", "vault_fill", "browser_manage"})
+_TAINT_BLOCKED_TOOLS = frozenset(tool_registry.marked("taint"))
 # Keputusan pemilik: aksi ``browser_manage`` yang menambah kemampuan menetap (situs, profil, menyalakan) selalu berkartu, sama seperti menghubungkan server MCP baru.
 _LASTING_BROWSER_ACTIONS = frozenset({"allow_site", "enable", "set_mode"})
 
@@ -1121,9 +1122,7 @@ def _mark_auto(result: dict[str, Any], source: str) -> dict[str, Any]:
     return result
 
 
-_SIDE_WRITE_TOOLS = frozenset(
-    {"write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "outside_access", "tool_gate", "execute_code", "coding_agent"}
-)
+_SIDE_WRITE_TOOLS = frozenset(tool_registry.marked("side_write"))
 
 
 def _side_chat_target_folders(tool: str, args: dict[str, Any], conversation_id: Optional[str]) -> list[str]:
@@ -1174,7 +1173,7 @@ def side_chat_busy_folder_guard(tool: str, args: Any) -> Optional[dict[str, Any]
         return None
     if not isinstance(args, dict):
         args = {}
-    if tool in ("outside_access", "tool_gate", SECRET_CARD):
+    if tool in tool_registry.marked("wraps"):
         inner_tool, inner_args = args.get("tool"), args.get("args")
         if isinstance(inner_tool, str):
             return side_chat_busy_folder_guard(inner_tool, inner_args if isinstance(inner_args, dict) else {})

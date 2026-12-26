@@ -23,7 +23,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 4 | `core/` is always sent. Never make a safety or core answer rule searchable only | test | 31e.6 |
 | 5 | Token limits are fixed per file kind. Raising the `core/` or core-tool limit needs the owner's approval | test | 31e.6 |
 | 6 | Permission is enforced in Python, never by rule text | test | now |
-| 7 | Every tool has one row in `tool_registry.py`. No other module keeps its own list of tool names for permission decisions | test | 31e.3 |
+| 7 | Every tool has one row in `tool_registry.py`. No other module keeps its own list of tool names for permission decisions | test | partial (31e.3), see below |
 | 8 | A new tool is on demand by default. Making it core needs a reason in the PR and must fit the limit | test | 31e.8 |
 | 9 | Tools, MCP servers, skills, and plugins are found through the one catalog. Do not add another search tool | test | 31e.8 |
 | 10 | Every feature has one line in the feature list that says when to use it. Keywords only prepare what the message clearly names; never add a model call just to choose | test set | 31e.7 |
@@ -38,6 +38,20 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 19 | Never store an inference as a fact. Only what was said or confirmed is saved | review, memory test set | 31e.9b |
 | 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
 | 21 | Never drop a new fact because its wording is similar | test | now |
+
+**Rule 7 is partial.** In force: every built-in tool has one row, and `test_tool_table.py` fails on a new literal list of two or more tool names outside the table, and on a stale exception. Single-name checks (`name == "x"`) are not scanned.
+
+Not done: these lists still affect permissions outside the table. Each is an exception by name, marked `[izin]`, in `test_tool_table.EXCEPTIONS`. No slice in the plan removes them yet; the slice named here is a proposal for the owner.
+
+| List | Why it has no column | Proposed slice |
+|---|---|---|
+| `bot_policy.check_tool_dispatch` (MCP meta branch) | dispatch branch, not a list | 31e.8 (one catalog) |
+| `tools_local.secret_targets` (path exception) | argument handling | 31e.13 (split `tools_local.py`) |
+| `tools_memory.dispatch_memory_tool_call`, `tools_skills.dispatch_skill_tool_call` (blocked for non-owner origin) | needs an origin column | none yet |
+| `learning.UNTRUSTED_SOURCE_TOOLS` | maps a source tool to a source kind; `taint` marks blocked targets | none yet |
+| `approval_policy.RULE_TOOLS`, `routers/approvals.RuleBody.tool` | rule families ('file' is not a tool) | none yet |
+| `cli_engine/live_cards._shown_whole` | which argument a remote card shows in full | none yet |
+| `store/tool_checkpoints.RETRYABLE` | lower layer; a test checks it equals handler `local` | none yet |
 
 ## How to add
 

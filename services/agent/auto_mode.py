@@ -22,13 +22,14 @@ from typing import Any, Optional
 
 import permissions
 import smart_approval
+import tool_registry
 import work_mode
 from store import checkpoints
 
 logger = logging.getLogger(__name__)
 
-AUTO_TOOLS = frozenset({"run_shell", "write_file", "edit", "apply_patch", "move_files"})
-FILE_TOOLS = frozenset({"write_file", "edit", "apply_patch", "move_files"})
+AUTO_TOOLS = frozenset(tool_registry.marked("auto"))
+FILE_TOOLS = frozenset(tool_registry.marked("file_write"))
 
 
 def active(conversation_id: Optional[str], channel: str = "desktop") -> bool:
