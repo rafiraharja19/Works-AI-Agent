@@ -1,6 +1,7 @@
 """Pengunci 31e.13: nama internal tidak bisa diambil, pecahan ``tools_local`` tetap terlindung dan bisa ditambal lewat nama lama."""
 
 import ast
+import sys
 import unittest
 from pathlib import Path
 
@@ -25,6 +26,10 @@ class ToolsLocalSplit(unittest.TestCase):
             with self.subTest(part=part):
                 self.assertTrue(permissions.is_protected(str(ROOT / part)))
 
+    def test_only_stdlib_from_imports_are_excused(self):
+        tree = ast.parse("from pathlib import Path\nfrom permissions import is_protected")
+        self.assertEqual(_stdlib_from_imports(tree), {"Path"})
+
     def test_parts_read_shared_names_through_the_old_module(self):
         """Nama yang dibaca telanjang di dalam fungsi pecahan lolos dari ``mock.patch("tools_local.X")``."""
         for part in PARTS:
@@ -40,7 +45,7 @@ class ToolsLocalSplit(unittest.TestCase):
 
 
 def _stdlib_from_imports(tree: ast.Module) -> set[str]:
-    return {alias.asname or alias.name for node in tree.body if isinstance(node, ast.ImportFrom) for alias in node.names}
+    return {alias.asname or alias.name for node in tree.body if isinstance(node, ast.ImportFrom) and node.module.split(".")[0] in sys.stdlib_module_names for alias in node.names}
 
 
 def _annotation_names(function: ast.AST) -> set[str]:

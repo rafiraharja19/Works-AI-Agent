@@ -1,6 +1,6 @@
 # 31e.13 🔒: `tools_local.py` dipecah (T4)
 
-Status (2026-12-26): **kode dan dokumen selesai; PR 🔒 menunggu pemilik, jangan merge tanpa persetujuan.** Cabang: `fase-31e-13-tools-local`.
+Status (2026-12-26): **kode dan dokumen selesai; tinjauan keamanan selesai; PR 🔒 menunggu pemilik, jangan merge tanpa persetujuan.** Cabang: `fase-31e-13-tools-local`.
 
 Sumber: baris 31e.13 di §6, T4 di §2.2, dan §5 butir 5 pada `docs/design/rencana-agent-context.md`. Perilaku dan izin tidak boleh berubah.
 
@@ -24,12 +24,13 @@ Semua fungsi yang dipindah hanya mendapat awalan `core.` pada nama milik `tools_
 - 74 modul tes yang menyentuh `tools_local` plus gerbang (matriks, tabel tool, lingkaran impor, inventaris, docs sync, hygiene): 1479 tes, semuanya lulus (7 dilewati), tanpa koneksi keluar. Tes lama tidak diubah; matriks tidak direkam ulang.
 - Suite penuh: hanya di CI.
 
-## Serah terima (sesi berhenti: batas 2 kali compact)
-Kode ada di commit `eeefce2a9`; pohon bersih saat serah terima ditulis. Sisa pekerjaan:
-1. `securitymaxxing:diff` atas cabang terhadap `origin/main`, hanya baca. Skill sudah dimuat, **tinjauannya belum dijalankan**.
-2. Buka PR ke `main` bertanda 🔒 menunggu pemilik, jangan merge. Isi PR: hasil di dokumen ini; butir 3: keempat nama internal memang sudah tidak bisa dicapai (nama tool/skill buatan agen kebab-case tanpa garis bawah, tool MCP berbentuk `<server>__<tool>`), pencadangan eksplisit hanya lapisan tambahan; butir 4: ditinggal, alasannya di bawah. Akhiri dengan baris atribusi Claude Code.
-3. Kawal `ci-ok` sampai hijau pada SHA terakhir; bila konflik, merge `origin/main` (tanpa force push). Venv lokal Python 3.14.6; versi CI belum dicek.
-4. Kirim `worker_done` (screenshot: tidak ada).
+## Tinjauan keamanan (sesi 2, `securitymaxxing:diff` terhadap `origin/main`)
+Vonis: aman digabung dengan tindak lanjut; tidak ada temuan pemblokir.
+- AST per definisi: 164 di `origin/main`, 108 identik, 56 beda hanya awalan `core.`, 0 beda lain, 0 hilang, 0 ganda. Urutan pemeriksaan di dalam fungsi tidak berubah; `_secret_once`, `_card_required`, `_tts_calls` hanya satu salinan.
+- Tidak ada nama `tools_local` yang hilang; pecahan hanya mengimpor stdlib dan `tool_registry`; tidak ada nilai bawaan atau dekorator yang membaca `core` saat definisi.
+- Diperbaiki: tes penjaga memaafkan `from x import y` apa pun, bukan hanya stdlib (tes gagal dulu).
+- Belum diperbaiki (sudah ada sebelum cabang ini, tindak lanjut): `permissions.is_protected` tidak melindungi direktori paket bernama sama, mis. `permissions/__init__.py` atau `tools_cards/__init__.py`; paket menang atas modul saat impor. Butuh izin tulis atas folder kode aplikasi.
+- Gerbang lokal (env offline): 216 tes, lulus, 2 dilewati.
 
 ## Catatan untuk irisan berikut
 - Fungsi baru di pecahan harus membaca nama `tools_local` lewat `core.`; `test_tools_local_split` menjaganya.
