@@ -16,6 +16,7 @@ import subagents
 from routers import inbox as inbox_router
 from store import audit, chat_data, db
 from store import subagents as subagent_store
+from test_subagents import task
 
 
 def make_run(run_id="run-1", conversation_id="conv-bg", status="completed"):
@@ -227,7 +228,7 @@ class DelegateToolTests(BgCase):
         return run
 
     def test_background_true_returns_at_once_and_the_result_arrives_later(self):  # C13-16
-        result = self.call({"tasks": [{"instruction": "Riset topik X"}], "background": True}, self.runner())
+        result = self.call({"tasks": [task("Riset topik X")], "background": True}, self.runner())
         self.assertEqual((result["status"], result["tasks"]), ("started", 1))
         self.assertIn("Inbox", result["note"])
         for _ in range(100):
@@ -237,24 +238,24 @@ class DelegateToolTests(BgCase):
         self.assertEqual(background.get(result["background_id"])["status"], "completed")
 
     def test_without_the_flag_delegate_still_waits_and_returns_the_results(self):  # C13-16
-        result = self.call({"tasks": [{"instruction": "Riset topik X"}]}, self.runner())
+        result = self.call({"tasks": [task("Riset topik X")]}, self.runner())
         self.assertIn("results", str(result))
         self.assertEqual(background.list_runs(), [])
 
     def test_invalid_items_are_reported_as_rejected_and_nothing_starts_if_all_are_invalid(self):  # C13-16
-        mixed = self.call({"tasks": [{"instruction": ""}, {"instruction": "Valid"}], "background": True}, self.runner())
+        mixed = self.call({"tasks": [task(""), task("Valid")], "background": True}, self.runner())
         self.assertEqual(len(mixed["rejected"]), 1)
         for _ in range(100):  # tunggu thread latar selesai sebelum DB tes ditutup
             if background.active_count() == 0:
                 break
             time.sleep(0.05)
-        none = self.call({"tasks": [{"instruction": ""}], "background": True}, self.runner())
+        none = self.call({"tasks": [task("")], "background": True}, self.runner())
         self.assertNotEqual(none.get("status"), "started")
 
     def test_the_active_limit_is_an_error_for_the_agent(self):  # C13-16
         for index in range(background.MAX_ACTIVE):
             db.execute("INSERT INTO background_runs (id, kind, title, instruction, created_at) VALUES (?, 'bg', 't', 'i', ?)", (f"x{index}", db.now_iso()))
-        self.assertEqual(self.call({"tasks": [{"instruction": "Riset"}], "background": True}, self.runner())["error"], "too_many_active")
+        self.assertEqual(self.call({"tasks": [task("Riset")], "background": True}, self.runner())["error"], "too_many_active")
 
     def test_the_declaration_offers_the_flag(self):  # C13-16
         properties = subagents.DELEGATE_DECL_BASE.parameters["properties"]

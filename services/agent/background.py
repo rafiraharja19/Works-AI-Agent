@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
 
 import full_speed
+from agent_context import handoff
 import run_context
 import run_status
 import team_runtime
@@ -216,10 +217,12 @@ async def _watch(run_id: str, run: Any) -> None:
 def _format_results(title: str, items: list[tuple[str, dict[str, Any]]]) -> str:
     parts = [f"## Background research: {title}", ""]
     for index, (instruction, outcome) in enumerate(items, start=1):
-        heading = " ".join(instruction.split())
+        heading = " ".join(handoff.goal_of(instruction).split())
         parts.append(f"### {index}. {heading[:100]}{'…' if len(heading) > 100 else ''}")
         status = outcome.get("status")
         if status == "completed" and outcome.get("result"):
+            if outcome.get("report_problem"):
+                parts.append("_This report does not follow the expected format; it is shown as written._")
             parts.append(str(outcome["result"]))
         elif status == "needs_approval":
             parts.append(f"_The helper wanted to do something that needs your approval, so it did not run:_ {outcome.get('request') or ''}".strip())
@@ -248,7 +251,7 @@ def start_delegate(
     afters: Optional[list[Optional[int]]] = None,
 ) -> dict[str, Any]:
     """Mulai subagent di latar (dipanggil dari thread tool). ``tasks`` = [(profil, instruksi)]; ``afters`` (opsional, sejajar) = posisi tugas yang ditunggu. Mengembalikan baris tugas latar."""
-    summary = "; ".join(instruction for _profile, instruction in tasks)
+    summary = "; ".join(handoff.goal_of(instruction) for _profile, instruction in tasks)
     _check_budget()
     row = _create("delegate", summary, getattr(parent, "conversation_id", None))
     cancel = threading.Event()

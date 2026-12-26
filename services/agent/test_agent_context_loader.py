@@ -122,6 +122,8 @@ class RuleUsageTests(unittest.TestCase):
         everything = "\n".join(recording._load().values())
         unseen = []
         for name, rule in loader.RULES.items():
+            if not name.startswith("classic/"):  # peran dan protokol (31e.12) diuji di test_agent_context_handoff
+                continue
             pieces = [piece for piece in re.split(r"\{[a-z_]+\}", rule.body) if piece.strip()]
             if name in ("classic/checks-artifact", "classic/web-search"):  # satu butir per baris
                 pieces = [line.split(": ", 1)[-1] for line in rule.body.split("\n")]

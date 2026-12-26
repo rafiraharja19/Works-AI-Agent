@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from agent_context import handoff
 from secret_redaction import redact_secrets
 
 STATUSES = ("running", "waiting", "paused", "done", "failed", "cancelled")
@@ -90,7 +91,7 @@ def from_job_run(row: dict[str, Any], job_name: Optional[str] = None) -> dict[st
 def from_subagent_run(row: dict[str, Any]) -> dict[str, Any]:
     status, reason = _map(_SUBAGENT, row.get("status"), row.get("error"))
     title = row.get("profile_name") or "Subagent"
-    return _entry("subagent_run", row.get("id"), status, reason, f"Subagent: {title}", summarize(row.get("instruction")), row, updated=row.get("finished_at"))
+    return _entry("subagent_run", row.get("id"), status, reason, f"Subagent: {title}", summarize(handoff.goal_of(row.get("instruction") or "")), row, updated=row.get("finished_at"))
 
 
 def from_background_run(row: dict[str, Any]) -> dict[str, Any]:

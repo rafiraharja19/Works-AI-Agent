@@ -21,6 +21,7 @@ from routers import subagents as router
 from store import audit, db
 from store import subagents as store
 from test_subagents import PARENT, DbCase
+from test_subagents import task
 
 FINAL = Path(__file__).resolve().parents[2] / "docs" / "design" / "profil-subagen-final.json"
 PROFILES = json.loads(FINAL.read_text(encoding="utf-8"))["profiles"]
@@ -136,7 +137,7 @@ class ChangingActionTests(FakeClientCase):
                 args = {"write_file": {"path": str(new_file), "content": "x"}, "edit": {"path": str(target), "old_text": "lama", "new_text": "baru"}}[tool]
                 asked_before = len(audit.recent(50, tool))
                 self.install([[self.chunk(types.Part(function_call=types.FunctionCall(name=tool, args=args)))]])
-                response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "ubah berkas", "profile": profile_id}]})
+                response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("ubah berkas", profile=profile_id)]})
                 result = response["results"][0]
                 self.assertEqual(result["status"], "needs_approval")
                 self.assertEqual(result["proposed_action"]["tool"], tool)
@@ -234,7 +235,7 @@ class ModelRoleTests(ProfileCase):
             seen.append((kwargs["model"], kwargs["fallback_model"]))
             yield "ok"
 
-        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "a", "profile": "analis-kode"}, {"instruction": "b", "profile": "peninjau-diff"}]}, runner=runner)
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("a", profile="analis-kode"), task("b", profile="peninjau-diff")]}, runner=runner)
         self.assertEqual([r["status"] for r in response["results"]], ["completed", "completed"])
         self.assertEqual(seen, [("m-sub", "m-sub2")] * 2)
         self.assertEqual({row["model"] for row in store.list_runs()}, {"m-sub"})
@@ -249,7 +250,7 @@ class ChosenProfileTests(ProfileCase):
             yield "selesai"
 
         with mock.patch.object(subagents, "parent_ceiling", return_value=subagents.selectable_tool_names()):
-            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "periksa pindai.py", "profile": "pemindai-rahasia"}]}, runner=runner)
+            response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("periksa pindai.py", profile="pemindai-rahasia")]}, runner=runner)
         result = response["results"][0]
         profile = store.get_profile("pemindai-rahasia")
         self.assertEqual((result["profile"], result["status"]), ("pemindai-rahasia", "completed"))
@@ -266,14 +267,14 @@ class ChosenProfileTests(ProfileCase):
 
         fin = ResponseFinalizer(protocol_version=1, telemetry=ResponseTelemetry())
         fin.accept_item(("__tool_call__", "delegate", {}, "x"))
-        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "a", "profile": "penulis-email"}, {"instruction": "b", "profile": "triase-inbox"}]}, runner=lambda **kw: iter(["ok"]))
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("a", profile="penulis-email"), task("b", profile="triase-inbox")]}, runner=lambda **kw: iter(["ok"]))
         frames = fin.accept_item(("__tool_result__", "delegate", response, "x", 5))
         self.assertEqual([(f["type"], f["profile"]) for f in frames if f["type"] == "subagent_activity"], [("subagent_activity", "penulis-email"), ("subagent_activity", "triase-inbox")])
 
     def test_c19_27_a_turned_off_or_unknown_profile_is_not_used(self):
         store.update_profile("penulis-email", {"enabled": False})
         runner = mock.Mock()
-        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [{"instruction": "a", "profile": "penulis-email"}, {"instruction": "b", "profile": "tidak-ada"}]}, runner=runner)
+        response, _ = subagents.dispatch_delegate_tool_call("delegate", {"tasks": [task("a", profile="penulis-email"), task("b", profile="tidak-ada")]}, runner=runner)
         self.assertEqual([r["status"] for r in response["results"]], ["failed", "failed"])
         runner.assert_not_called()
 
