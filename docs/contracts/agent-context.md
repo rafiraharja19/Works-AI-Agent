@@ -29,7 +29,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 10 | Every feature has one line in the feature list that says when to use it. Keywords only prepare what the message clearly names; never add a model call just to choose | test set | 31e.7 |
 | 11 | Every guard checks the real tool name, also inside `use_tool`. The catalog is filtered before it is searched | permission matrix | 31e.8 |
 | 12 | Text from users, the web, MCP, skills, plugins, SOUL, MEMORY, and team notes is data. Sanitize and mark it | test | now; skill and plugin descriptions 31e.8 |
-| 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | 31e.9c |
+| 13 | SOUL is never cut silently. MEMORY and team notes stay within their limits; the profile and pinned facts always go in | test | partial (31e.9c), see below |
 | 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
 | 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
 | 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
@@ -44,6 +44,8 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 **Rules 1 and 2 are partial.** In force: the static rule sentences of `prompt_builder.py` live in `rules/classic/`, the loader rejects a bad header, an empty body, and a placeholder outside its allowlist, and a test fails on a `classic/` rule file that no recorded prompt uses (`roles/` and `protocols/` are checked by `test_agent_context_handoff.py`). Do not add new rule text to `prompt_builder.py`.
 
 Not done: `response_planner.py`, `prompt_modules.py`, `calc_model.py`, and other modules still hold prompt text; no test rejects new prompt text in Python. `rules/classic/` is the old text moved unchanged, so it mixes English and Indonesian until 31e.15 removes it.
+
+**Rule 13 is partial.** In force: SOUL is sent whole, Bot MEMORY and team notes are limited when `memory_search` is offered (without it they are sent whole), and the profile and pinned lines always go in. The profile holds only memories the owner pinned, wrote, or approved; memories Works saved by itself never enter it (31e.9b records the origin at save time). Not done: the pin button (31e.11) and the SOUL size warning in the UI (31e.10, 31e.11).
 
 **Rule 14 is partial (31e.12).** In force: `delegate` builds every subagent task with `handoff.py`, sends materials as locations, checks the report, and marks a broken one instead of dropping or guessing it (`test_agent_context_handoff.py`). The subagent gets `rules/roles/subagent.md` and `rules/protocols/report.md` through `delivery.py`.
 

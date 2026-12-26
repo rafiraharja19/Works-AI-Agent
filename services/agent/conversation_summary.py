@@ -18,6 +18,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
+from agent_context.documents import estimate_tokens
 from providers.messages import message, text_part
 from request_context import record_provider_call
 from store import db
@@ -45,12 +46,6 @@ def enabled() -> bool:
     if is_legacy_request():
         return False
     return (os.getenv(FLAG_ENV) or "on").strip().lower() not in {"off", "0", "false", "disabled"}
-
-
-def estimate_tokens(text: str) -> int:
-    """Perkiraan konservatif (teks Indonesia ~3.5 karakter/token)."""
-
-    return max(1, (len(text or "") * 2 + 6) // 7)
 
 
 # ------------------------------------------------------------------

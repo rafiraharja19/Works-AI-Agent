@@ -14,10 +14,12 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ValidationError
 
+import agent_memory
 import automation_pause
 import budget_guard
 import request_context
 import schedule
+from agent_context import documents
 from providers.messages import message as make_message, text_part
 from secret_redaction import redact_secrets
 from store import bot_teams, bots, db
@@ -145,9 +147,13 @@ def _apply(content: str, plan: Plan, locked: set[int]) -> Optional[str]:
 
 
 def _locked_numbers(bot_id: str, entries: list[str]) -> set[int]:
-    """Baris yang pernah ditulis pemilik, tanpa asal tercatat, atau berisi rahasia: tidak boleh diubah."""
+    """Baris yang pernah ditulis pemilik, tanpa asal tercatat, berisi rahasia, atau disemat: tidak boleh diubah."""
     known, owned = bots.memory_line_origins(bot_id)
-    return {n for n, text in enumerate(entries, start=1) if text in owned or text not in known or redact_secrets(text) != text}
+    pinned = agent_memory.pinned_keys("bot", bot_id)
+    return {
+        n for n, text in enumerate(entries, start=1)
+        if text in owned or text not in known or redact_secrets(text) != text or documents.line_key(text) in pinned
+    }
 
 
 def _record(bot_id: str, now: datetime, result: str, *, reset: bool, changes: Optional[dict[str, int]] = None, version: Optional[int] = None) -> dict[str, Any]:
