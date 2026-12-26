@@ -116,7 +116,7 @@ class SignalTriggerTests(Base):
 
 class SemanticDedupTests(Base):
     FIRST = "Pengguna bekerja sebagai akuntan di sebuah perusahaan kontraktor."
-    PARAPHRASE = "Pengguna bekerja sebagai akuntan pada perusahaan kontraktor."
+    PARAPHRASE = "pengguna bekerja sebagai akuntan di sebuah perusahaan kontraktor!"
 
     def propose(self, text, importance=3):
         self.answer = {"memories": [{"content": text, "kind": "fact", "importance": importance}], "skill": None}

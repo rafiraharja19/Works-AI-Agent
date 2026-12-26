@@ -141,7 +141,7 @@ class FlushExtractionTests(unittest.TestCase):
         turns = history(count=6, size=40)
 
         def paraphrase(**kwargs):
-            return SimpleNamespace(parsed={"items": [{"content": "Anggaran proyek rumah tangga adalah 5000 per bulan ya.", "kind": "fact"}, {"content": "Pengguna lebih suka laporan singkat tiap Jumat.", "kind": "preference"}]})
+            return SimpleNamespace(parsed={"items": [{"content": "anggaran proyek rumah tangga adalah 5000 per bulan!", "kind": "fact"}, {"content": "Pengguna lebih suka laporan singkat tiap Jumat.", "kind": "preference"}]})
 
         saved = memory_extract.extract_from_turns(turns, conversation_id="c1", generate=paraphrase)
         self.assertEqual([item["content"] for item in saved], ["Pengguna lebih suka laporan singkat tiap Jumat."])

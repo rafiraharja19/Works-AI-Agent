@@ -23,7 +23,7 @@ export function MemoryUpkeepCard() {
     <>
       <PaneCard title="Memory upkeep">
         <p className="border-t-[0.5px] border-border px-3.5 py-[9px] text-footnote leading-[1.45] text-muted-foreground">
-          Once a week, while Works is idle, memories Works made itself and has not used for 14 days are marked as stale, and after 30 days they are archived (hidden from Works, never deleted). Memories you added yourself are never aged. Memories used often (5 times or more, and recently) move up one importance level.
+          Once a week, while Works is idle, memories Works made itself and has not used for 14 days are marked as stale. Only event notes (episodes) are archived after 30 days (hidden from Works, never deleted). Facts, preferences, and procedures are never archived because of age. Memories you added yourself are never aged. Memories used often (5 times or more, and recently) move up one importance level.
         </p>
         <QueryState query={overview}>
           <Row label="Tidy memories weekly" description={`${data?.counts.active ?? 0} active · ${data?.counts.stale ?? 0} stale · ${data?.counts.archived ?? 0} archived`}>

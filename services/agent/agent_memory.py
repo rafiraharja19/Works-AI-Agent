@@ -179,32 +179,30 @@ def add(
     return {**get(row["id"]), "duplicate": False}  # type: ignore[dict-item]
 
 
-SIMILAR_JACCARD = 0.6
 SIMILAR_SCAN_LIMIT = 300
+# Hanya kata yang tak pernah membedakan makna. 31e.9a: bila ragu, simpan; jadi jangan diperluas tanpa bukti.
+_FILLER = frozenset({"the", "an", "adalah", "ialah", "bahwa"})
 
 
-def _words(text: str) -> set[str]:
-    return {token for token in _TOKEN.findall(normalize(text).lower()) if len(token) >= 3}
+def _meaning(text: str) -> list[str]:
+    """Kata bermakna BERURUTAN ("Budi melapor ke Andi" bukan "Andi melapor ke Budi"); tanda angka dan simbol ("-5", "C#") dipertahankan."""
+    words = (word.strip("\"'()[]{}“”‘’").rstrip(".,;:!?") for word in normalize(text).casefold().split())
+    return [word for word in words if word and word not in _FILLER]
 
 
-def find_similar(content: str, conversation_id: Optional[str] = None, threshold: float = SIMILAR_JACCARD) -> Optional[dict[str, Any]]:
-    """21.5 (A5): memori aktif di scope yang sama yang mirip (Jaccard kata >= ambang) dengan ``content``; None bila tidak ada. Kata Unicode, bukan hanya ASCII."""
-    mine = _words(content)
-    if not mine:
-        return None
-    best: Optional[dict[str, Any]] = None
-    best_score = 0.0
+def same_meaning(a: str, b: str) -> bool:
+    """31e.9a: dua kalimat dianggap sama hanya bila tidak ada satu pun kata bermakna yang berbeda."""
+    mine = _meaning(a)
+    return bool(mine) and mine == _meaning(b)
+
+
+def find_similar(content: str, conversation_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    """21.5 (A5): memori aktif di scope yang sama yang bermakna sama (``same_meaning``) dengan ``content``; None bila tidak ada."""
     scope = scope_of(conversation_id)
     for row in db.rows("SELECT id, content, source_conversation_id FROM agent_memories WHERE state != 'archived' ORDER BY updated_at DESC LIMIT ?", (SIMILAR_SCAN_LIMIT,)):
-        if scope_of(row["source_conversation_id"]) != scope:
-            continue
-        other = _words(row["content"])
-        if not other:
-            continue
-        score = len(mine & other) / len(mine | other)
-        if score >= threshold and score > best_score:
-            best, best_score = row, score
-    return get(best["id"]) if best else None
+        if scope_of(row["source_conversation_id"]) == scope and same_meaning(content, row["content"]):
+            return get(row["id"])
+    return None
 
 
 def reinforce(memory_id: str, importance: int = 3) -> None:

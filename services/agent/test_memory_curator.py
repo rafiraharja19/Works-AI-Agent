@@ -53,8 +53,8 @@ class PlanTests(CuratorCase):
         fresh = self.memory("Dibuat kemarin dan baru dipakai", used=1, created=60)
         thirteen = self.memory("Terakhir dipakai tiga belas hari lalu", used=13, created=60)
         stale = self.memory("Terakhir dipakai empat belas hari lalu", used=14, created=60)
-        old = self.memory("Terakhir dipakai tiga puluh hari lalu", used=30, created=60)
-        never_used_old = self.memory("Tidak pernah dipakai sejak dibuat", used=None, created=45)
+        old = self.memory("Terakhir dipakai tiga puluh hari lalu", used=30, created=60, kind="episode")
+        never_used_old = self.memory("Tidak pernah dipakai sejak dibuat", used=None, created=45, kind="episode")
         never_used_new = self.memory("Baru dibuat dan belum dipakai", used=None, created=3)
         report = curator.run(now=NOW)
         self.assertEqual([self.state(m) for m in (fresh, thirteen, stale, old, never_used_old, never_used_new)], ["active", "active", "stale", "archived", "archived", "active"])
@@ -81,7 +81,7 @@ class PlanTests(CuratorCase):
         self.assertEqual(self.state(memory), "active")
 
     def test_archived_memories_are_not_searched_or_injected_and_nothing_is_deleted(self):  # C1-06
-        memory = self.memory("Nomor referensi proyek lama adalah 4711", used=40, created=60)
+        memory = self.memory("Nomor referensi proyek lama adalah 4711", used=40, created=60, kind="episode")
         curator.run(now=NOW)
         self.assertEqual(self.state(memory), "archived")
         self.assertEqual(agent_memory.search("nomor referensi proyek", semantic=False), [])
@@ -89,7 +89,7 @@ class PlanTests(CuratorCase):
         self.assertEqual(agent_memory.get(memory)["content"], "Nomor referensi proyek lama adalah 4711")
 
     def test_a_memory_can_be_restored_by_hand(self):  # C1-06
-        memory = self.memory("Preferensi warna biru tua", used=40, created=60)
+        memory = self.memory("Preferensi warna biru tua", used=40, created=60, kind="episode")
         curator.run(now=NOW)
         updated = agent_memory.update(memory, state="active")
         self.assertEqual(updated["state"], "active")
@@ -145,7 +145,7 @@ class MergeTests(CuratorCase):
         self.memory("Pengguna lebih suka laporan singkat setiap Jumat sore", kind="fact", used=1, created=5)
         self.memory("Pengguna lebih suka laporan singkat setiap Jumat sore ya", kind="preference", used=1, created=5)
         self.memory("Anggaran renovasi dapur empat puluh juta rupiah", used=1, created=5)
-        self.memory("Pengguna lebih suka laporan singkat setiap Jumat sore dong", kind="fact", used=60, created=90)  # akan diarsipkan
+        self.memory("Pengguna lebih suka laporan singkat setiap Jumat sore dong", kind="fact", used=1, created=5, state="archived")
         self.assertEqual(curator.run(now=NOW)["merges_proposed"], 0)
 
     def test_approving_keeps_the_better_memory_and_records_what_was_dropped(self):  # C1-06
@@ -278,7 +278,7 @@ class ApiTests(CuratorCase):
         self.client = TestClient(main.app)
 
     def test_overview_manual_run_and_restore(self):  # C1-06
-        memory = self.memory("Catatan lama yang sudah lama tidak dipakai", used=40, created=60)
+        memory = self.memory("Catatan lama yang sudah lama tidak dipakai", used=40, created=60, kind="episode")
         overview = self.client.get("/api/curator").json()
         self.assertEqual((overview["enabled"], overview["last_run"], overview["pending_merges"]), (True, None, 0))
         run = self.client.post("/api/curator/run").json()
@@ -308,7 +308,7 @@ class ApiTests(CuratorCase):
         self.assertIsNotNone(agent_memory.get(b))
 
     def test_patching_a_memory_can_restore_it(self):  # C1-06
-        memory = self.memory("Preferensi tema gelap", used=40, created=60)
+        memory = self.memory(kind="episode", text="Preferensi tema gelap", used=40, created=60)
         curator.run(now=NOW)
         response = self.client.patch(f"/api/memories/{memory}", json={"state": "active"})
         self.assertEqual(response.status_code, 200)

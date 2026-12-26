@@ -2,7 +2,8 @@
 
 Berjalan seminggu sekali saat aplikasi idle (>= 10 menit tanpa tugas chat) atau manual dari Settings. Tugasnya merapikan, bukan menghapus:
 
-* memori buatan agent (sumber ``agent``/``extraction``, penting < 5) yang tidak dipakai 14 hari ditandai ``stale`` dan 30 hari ``archived``;
+* memori buatan agent (sumber ``agent``/``extraction``, penting < 5) yang tidak dipakai 14 hari ditandai ``stale``; hanya ``episode`` yang
+  diarsipkan setelah 30 hari (31e.9a: fakta, preferensi, dan prosedur tidak terlupa karena umur);
   memori buatan pengguna dan yang berpenting 5 tidak pernah disentuh. Memori ``stale`` yang dipakai lagi kembali ``active``; yang ``archived``
   tidak ikut pencarian dan penyisipan otomatis, tetapi tetap ada dan bisa dipulihkan.
 * memori yang sering dipakai (>= 5 kali, dan dipakai dalam 7 hari terakhir) dipromosikan: penting naik satu tingkat (maks 5, tingkat yang tidak pernah
@@ -38,6 +39,7 @@ TOP_IMPORTANCE = 5
 AUTO_SOURCES = ("agent", "extraction")
 SETTING_ENABLED = "curator_enabled"
 SETTING_LAST = "curator_last_run"
+SETTING_REPAIRED = "curator_age_archive_repaired"
 _WORDS = re.compile(r"\w+", re.UNICODE)
 
 
@@ -91,7 +93,11 @@ def due(now: Optional[datetime] = None) -> bool:
 
 
 def should_run(now: datetime, *, idle_seconds: float, busy: bool) -> bool:
-    return not app_settings.automation_paused() and not busy and idle_seconds >= IDLE_SECONDS and due(now)  # henti darurat (22.6-b)
+    if app_settings.automation_paused():  # henti darurat (22.6-b)
+        return False
+    if repair_age_archive(now):
+        return False
+    return not busy and idle_seconds >= IDLE_SECONDS and due(now)
 
 
 # --- putaran ----------------------------------------------------------------------------------------------------------
@@ -99,6 +105,27 @@ def should_run(now: datetime, *, idle_seconds: float, busy: bool) -> bool:
 
 def _set_state(memory_id: str, state: str, stamp: str) -> None:
     db.execute("UPDATE agent_memories SET state = ?, state_changed_at = ? WHERE id = ?", (state, stamp, memory_id))
+
+
+def repair_age_archive(now: datetime) -> int:
+    """31e.9a, SEKALI: pulihkan fakta/preferensi/prosedur yang dulu diarsipkan karena umur. Hanya curator yang bisa menulis ``archived``
+    (pemilik hanya menghapus atau memulihkan), jadi semua baris ``archived`` berasal dari umur. Tercatat sebagai satu putaran agar bisa
+    dibatalkan (``restore``); putaran mingguan ditunda agar "Undo last run" tetap menunjuk ke pemulihan ini."""
+    if _setting(SETTING_REPAIRED):
+        return 0
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%S.000000+00:00")
+    with db.transaction():
+        snapshot = [{"id": row["id"], "before": "archived", "after": "active"} for row in db.rows("SELECT id FROM agent_memories WHERE state = 'archived' AND kind != 'episode'")]
+        if snapshot:
+            db.execute(
+                "INSERT INTO curator_runs (started_at, manual, stale_count, archived_count, promoted_count, snapshot) VALUES (?, 0, 0, 0, 0, ?)",
+                (stamp, json.dumps(snapshot)),
+            )
+            for entry in snapshot:
+                _set_state(entry["id"], "active", stamp)
+            _save_setting(SETTING_LAST, stamp)
+        _save_setting(SETTING_REPAIRED, stamp)
+    return len(snapshot)
 
 
 def _promotion_candidates(now: datetime) -> list[dict[str, Any]]:
@@ -116,7 +143,7 @@ def run(now: Optional[datetime] = None, *, manual: bool = False) -> dict[str, An
     now = now or datetime.now(timezone.utc)
     stamp = now.strftime("%Y-%m-%dT%H:%M:%S.000000+00:00")
     rows = db.rows(
-        f"SELECT id, state, created_at, last_used_at FROM agent_memories WHERE source IN ({','.join('?' for _ in AUTO_SOURCES)}) AND importance < ? AND state != 'archived'",
+        f"SELECT id, kind, state, created_at, last_used_at FROM agent_memories WHERE source IN ({','.join('?' for _ in AUTO_SOURCES)}) AND importance < ? AND state != 'archived'",
         (*AUTO_SOURCES, TOP_IMPORTANCE),
     )
     snapshot: list[dict[str, Any]] = []
@@ -126,7 +153,7 @@ def run(now: Optional[datetime] = None, *, manual: bool = False) -> dict[str, An
         if reference is None:
             continue
         age = (now - reference).total_seconds() / 86400
-        if age >= ARCHIVE_DAYS:
+        if age >= ARCHIVE_DAYS and row["kind"] == "episode":
             target = "archived"
         elif age >= STALE_DAYS and row["state"] == "active":
             target = "stale"
@@ -181,8 +208,8 @@ def _words(text: str) -> set[str]:
 
 
 def _better(a: dict[str, Any], b: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(dipertahankan, dibuang): penting lebih tinggi, lalu lebih sering dipakai, lalu lebih tua."""
-    ranked = sorted((a, b), key=lambda m: (-int(m["importance"]), -int(m["use_count"]), str(m["created_at"])))
+    """(dipertahankan, dibuang): isi lebih baru (31e.9a), lalu penting lebih tinggi, lalu lebih sering dipakai."""
+    ranked = sorted((a, b), key=lambda m: (str(m["created_at"]), int(m["importance"]), int(m["use_count"])), reverse=True)
     return ranked[0], ranked[1]
 
 

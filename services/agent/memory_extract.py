@@ -21,7 +21,6 @@ MAX_PER_TURN = 3
 MODEL_ENV = "AGENT_MEMORY_EXTRACT_MODEL"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 MAX_INPUT_CHARS = 6000
-NEAR_DUPLICATE_JACCARD = 0.6
 MAX_FLUSH_INPUT_CHARS = 12000  # flush sebelum ringkas membaca banyak giliran dalam satu panggilan
 
 
@@ -101,26 +100,15 @@ def extract_from_turns(
     return _extract_body("\n\n".join(lines)[:MAX_FLUSH_INPUT_CHARS], conversation_id, task_id, generate, skip_near_duplicates=True, source_kind=source_kind)
 
 
-def _words(text: str) -> set[str]:
-    import re
-
-    return {word for word in re.findall(r"[a-z0-9]+", text.lower()) if len(word) >= 3}
-
-
 def _near_duplicate(content: str, conversation_id: Optional[str]) -> bool:
-    """Kemiripan kata (Jaccard >= 0,6) dengan memori yang sudah ada dari percakapan yang sama: parafrase dari ekstraksi per giliran tidak ditumpuk."""
+    """Sudah ada memori bermakna sama (31e.9a) dari percakapan yang sama: tidak ditumpuk."""
     if not conversation_id:
         return False
+    import agent_memory
     from store import db
 
-    mine = _words(content)
-    if not mine:
-        return False
-    for row in db.rows("SELECT content FROM agent_memories WHERE source_conversation_id = ?", (conversation_id,)):
-        other = _words(row["content"])
-        if other and len(mine & other) / len(mine | other) >= NEAR_DUPLICATE_JACCARD:
-            return True
-    return False
+    rows = db.rows("SELECT content FROM agent_memories WHERE source_conversation_id = ?", (conversation_id,))
+    return any(agent_memory.same_meaning(content, row["content"]) for row in rows)
 
 
 def _model() -> str:
