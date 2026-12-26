@@ -34,6 +34,21 @@ class TurnDeps:
     upload_ai_generated_image: Any
     schedule_digest: Any
     prepare_file_turn: Any
+    AccountMemory: Any
+    account_memory_enabled: Any
+    advance_active_leaf: Any
+    build_context: Any
+    build_prompt: Any
+    get_active_path: Any
+    get_path_to_message: Any
+    get_recent_messages: Any
+    insert_message: Any
+    link_files_to_message: Any
+    list_conversation_files: Any
+    prefers_brief_for_user: Any
+    run_capability_repair: Any
+    store_chat_files: Any
+    touch_conversation: Any
 
 
 @dataclass
@@ -109,3 +124,5 @@ class TurnState:
     user_message: Any = None
     v2: Any = None
     paused: Any = False
+    account_length: Any = None
+    answer_style: Any = None

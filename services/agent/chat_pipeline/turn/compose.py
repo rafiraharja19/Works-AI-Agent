@@ -17,7 +17,6 @@ import tools_plan
 from chat_file_memory import OPEN_FILE_TOOL, format_stored_files_block
 from chat_pipeline.sse import _sse
 from chat_pipeline.turn.state import TurnDeps, TurnState
-from prompt_builder import build_prompt
 from tools_ask_user_question import ASK_USER_QUESTION_TOOL
 from tools_calculator import CALCULATOR_TOOL
 from tools_reminders import PERSONAL_REMINDERS_TOOL
@@ -71,7 +70,7 @@ async def run(st: TurnState, deps: TurnDeps):
     if st.side_chat_mode and st.side_chat_id and not st.incognito:
         st.base_tools.append(SEND_TO_MAIN_TOOL)  # 34.2 KS-3: hanya side chat bertab; agent hanya mengusulkan
 
-    st.prompt = build_prompt(
+    st.prompt = deps.build_prompt(
         tool_names=[d.name for tool in allowed_tools(st, st.base_tools) for d in tool.function_declarations or []],
         message=st.message,
         route=st.route,

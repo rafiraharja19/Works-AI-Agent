@@ -8,14 +8,12 @@ import goal as goals
 import memory_extract as _memory_extract
 import run_context
 import side_chat
-from account_memory import AccountMemory, enabled as account_memory_enabled
 from app_logging import _log_exception_frames
-from chat_files import link_files_to_message, store_chat_files
 from chat_pipeline.finalize import persist_response, terminal_frame
 from chat_pipeline.sse import _sse
 from chat_pipeline.turn.state import TurnDeps, TurnState
 from conversation_status import STATUS_IDLE
-from conversations import advance_active_leaf, get_recent_messages, insert_message, save_conversation_summary, touch_conversation, unarchive_conversation
+from conversations import save_conversation_summary, unarchive_conversation
 from secret_redaction import redact_secrets
 from store import db, engine_sessions
 
@@ -31,10 +29,10 @@ async def user_message(st: TurnState, deps: TurnDeps):
         # Side chat non-incognito (D-1/D-9): 0 baris ke tabel messages induk; pesan user masuk side_chats.messages (server penulis tunggal) + auto_save memori.
         if st.side_chat_id and st.message:
             await asyncio.to_thread(side_chat.append_message, st.conversation["id"], st.side_chat_id, {"role": "user", "content": st.message})
-        if st.owner_turn and account_memory_enabled():
+        if st.owner_turn and deps.account_memory_enabled():
             try:
                 saved_preferences = await asyncio.to_thread(
-                    lambda: AccountMemory().auto_save(st.message, st.conversation["id"], None)
+                    lambda: deps.AccountMemory().auto_save(st.message, st.conversation["id"], None)
                 )
                 for saved in saved_preferences:
                     yield _sse(saved.as_event())
@@ -46,7 +44,7 @@ async def user_message(st: TurnState, deps: TurnDeps):
         stored_attachments = None
         if st.upload_candidates:
             try:
-                stored_attachments = await asyncio.to_thread(store_chat_files,
+                stored_attachments = await asyncio.to_thread(deps.store_chat_files,
                     conversation_id=st.conversation["id"],
                     candidates=st.upload_candidates,
                     on_stored=lambda entry, data: deps.schedule_digest(
@@ -55,7 +53,7 @@ async def user_message(st: TurnState, deps: TurnDeps):
                 )
             except Exception as exc:
                 logger.warning(f"penyimpanan lampiran dilewati: {type(exc).__name__}")
-        st.user_message = await asyncio.to_thread(insert_message,
+        st.user_message = await asyncio.to_thread(deps.insert_message,
             conversation_id=st.conversation["id"],
             role="user",
             content=st.message,
@@ -65,7 +63,7 @@ async def user_message(st: TurnState, deps: TurnDeps):
         )
         if deps.tree_mode_enabled():
             tree_turn_is_active = await asyncio.to_thread(
-                advance_active_leaf, st.conversation["id"], st.tree_expected_leaf_id, st.user_message["id"]
+                deps.advance_active_leaf, st.conversation["id"], st.tree_expected_leaf_id, st.user_message["id"]
             )
             st.tree_parent_id = st.user_message["id"]
             st.tree_expected_leaf_id = st.user_message["id"]
@@ -79,15 +77,15 @@ async def user_message(st: TurnState, deps: TurnDeps):
             except Exception as exc:
                 logger.warning(f"pemulihan arsip dilewati: {type(exc).__name__}")
         if stored_attachments:
-            await asyncio.to_thread(link_files_to_message, stored_attachments, st.user_message["id"])
+            await asyncio.to_thread(deps.link_files_to_message, stored_attachments, st.user_message["id"])
             # Beri tahu klien id file tersimpan supaya tile di bubble langsung bisa dibuka.
             yield _sse({"type": "attachments", "items": stored_attachments})
 
         # Phase 9: simpan otomatis HANYA preferensi eksplisit-stabil; klien menampilkan notifikasi + Undo.
-        if st.owner_turn and account_memory_enabled() and (not deps.tree_mode_enabled() or tree_turn_is_active):
+        if st.owner_turn and deps.account_memory_enabled() and (not deps.tree_mode_enabled() or tree_turn_is_active):
             try:
                 saved_preferences = await asyncio.to_thread(
-                    lambda: AccountMemory().auto_save(
+                    lambda: deps.AccountMemory().auto_save(
                         st.message, st.conversation["id"], st.user_message["id"]
                     )
                 )
@@ -156,7 +154,7 @@ async def answer(st: TurnState, deps: TurnDeps):
             _log_exception_frames()
     elif not st.incognito:
         try:
-            assistant_message = await persist_response(insert_message,
+            assistant_message = await persist_response(deps.insert_message,
                 conversation_id=st.conversation["id"],
                 role="assistant",
                 content=st.clean_message,
@@ -177,15 +175,15 @@ async def answer(st: TurnState, deps: TurnDeps):
                 reasoning_text_offset=st.finalizer.reasoning_offset,
             )
             if deps.tree_mode_enabled():
-                await asyncio.to_thread(advance_active_leaf, st.conversation["id"], st.tree_expected_leaf_id, assistant_message["id"])
-            await asyncio.to_thread(touch_conversation, st.conversation["id"])
+                await asyncio.to_thread(deps.advance_active_leaf, st.conversation["id"], st.tree_expected_leaf_id, assistant_message["id"])
+            await asyncio.to_thread(deps.touch_conversation, st.conversation["id"])
             st.assistant_message_id = assistant_message["id"]
             assistant_created_at = assistant_message.get("created_at")
             if st.engine_id:
                 await asyncio.to_thread(engine_sessions.mark_seen, st.conversation["id"], st.engine_id, st.assistant_message_id)
             deps.schedule_summary_refresh(
                 st.conversation,
-                fetch_fn=lambda cid, limit: get_recent_messages(conversation_id=cid, limit=limit),
+                fetch_fn=lambda cid, limit: deps.get_recent_messages(conversation_id=cid, limit=limit),
                 save_fn=save_conversation_summary,
                 generate_fn=deps.generate_summary_text,
                 redact=redact_secrets,

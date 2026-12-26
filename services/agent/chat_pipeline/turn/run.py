@@ -11,7 +11,7 @@ import side_chat
 import steer_inbox
 import work_mode
 from artifact_tools import enabled as artifact_tools_enabled, tool_for as render_tool_for
-from capability_repair import enabled as capability_repair_enabled, report as capability_repair_report, timeout_seconds as capability_repair_timeout, repair as run_capability_repair
+from capability_repair import enabled as capability_repair_enabled, report as capability_repair_report, timeout_seconds as capability_repair_timeout
 from chat_pipeline.finalize import ResponseFinalizer
 from chat_pipeline.helpers import WEB_SEARCH_TOOL_NAMES, _dedupe_by_key
 from chat_pipeline.sse import _sse
@@ -19,7 +19,6 @@ from chat_pipeline.turn import compose
 from chat_pipeline.turn.state import TurnDeps, TurnState
 from contextlib import aclosing
 from conversation_status import STATUS_AWAITING_INPUT
-from conversations import advance_active_leaf, insert_message
 from fastapi import HTTPException
 from gemini_client import ImageGenerationError
 from prompt_modules import render_tool_kinds
@@ -336,13 +335,13 @@ async def _save_steer(st: TurnState, deps: TurnDeps, note: str) -> Optional[str]
     steer_message_id = None
     if not st.incognito and not st.side_chat_mode:
         try:
-            steer_row = await asyncio.to_thread(insert_message,
+            steer_row = await asyncio.to_thread(deps.insert_message,
                 conversation_id=st.conversation["id"], role="user", content=note, stages=["steer"],
                 parent_id=st.tree_parent_id if deps.tree_mode_enabled() else None, origin=st.turn_origin,
             )
             steer_message_id = steer_row["id"]
             if deps.tree_mode_enabled():
-                await asyncio.to_thread(advance_active_leaf, st.conversation["id"], st.tree_expected_leaf_id, steer_message_id)
+                await asyncio.to_thread(deps.advance_active_leaf, st.conversation["id"], st.tree_expected_leaf_id, steer_message_id)
                 st.tree_parent_id = steer_message_id
                 st.tree_expected_leaf_id = steer_message_id
         except Exception as exc:  # noqa: BLE001 - catatan sudah dipakai model; gagal simpan tidak menghentikan giliran
@@ -396,7 +395,7 @@ async def _checks(st: TurnState, deps: TurnDeps):
             try:
                 repair_result = await asyncio.wait_for(
                     asyncio.to_thread(
-                        run_capability_repair, st.message, st.finalizer.accumulated, gaps,
+                        deps.run_capability_repair, st.message, st.finalizer.accumulated, gaps,
                         model=st.route.model, existing_artifacts=len(st.finalizer.repair_tool_types),
                     ),
                     timeout=capability_repair_timeout(),
