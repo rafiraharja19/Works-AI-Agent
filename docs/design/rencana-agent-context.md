@@ -260,6 +260,8 @@ Backend memeriksa setiap operasi: id harus termasuk yang tadi dikirim, scope sam
 
 **Waktu belajar.** Per sesi: setelah chat diam 10 menit, berpindah chat, atau sebelum kompaksi. Permintaan eksplisit "ingat ini" tetap langsung disimpan lewat `memory_save`, yang mendapat isian `replaces` dan `expires_at`.
 
+**Asal ingatan (lanjutan 31e.9c, dikerjakan di 31e.9b).** Asal dicatat **saat ingatan disimpan** (ucapan pemilik, atau isi yang dibaca tool, lampiran, kanal, engine CLI), bukan ditelusuri belakangan dari jejak tool: jejak hilang pada fork, side chat, dan giliran dengan lebih dari 100 tool. Ingatan yang terbukti berasal dari ucapan pemilik boleh masuk profil. Sampai itu ada, profil hanya berisi yang ditulis, disetujui, atau disemat pemilik; baris lama tanpa catatan asal tetap begitu.
+
 **Melupakan.** Fakta sementara diberi `expires_at` dan tidak dikirim setelah lewat. Hanya jenis `episode` yang boleh diarsipkan karena umur. Tidak ada yang dihapus permanen tanpa tindakan pemilik.
 
 **Mengirim.**

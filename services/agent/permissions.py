@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import os
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,8 +70,10 @@ def _is_within(child: str, parent: str) -> bool:
 
 
 # Jalur terlindungi (Fase 9.2, docs/design/self-improvement.md bagian 8): tidak dapat DITULIS lewat tool agent walau foldernya diizinkan
-# ``readwrite``; membaca tetap boleh. Isinya: kode supervisor dan registry, kebijakan izin, kode eksekusi/sandbox, dan audit.
-PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_access.py", "store/audit.py", "store/migrations", "approval_policy.py", "work_mode.py", "bot_policy.py", "tools_local.py", "tools_files.py", "tools_shell.py", "tools_cards.py", "tools_secret_files.py")
+# ``readwrite``; membaca tetap boleh. Isinya: kode supervisor dan registry, kebijakan izin dan modul pemutusnya, aturan agen (``agent_context``), kode eksekusi/sandbox, dan audit.
+PROTECTED_RELATIVE = ("supervisor", "permissions.py", "executor.py", "local_access.py", "store/audit.py", "store/migrations", "approval_policy.py", "work_mode.py", "bot_policy.py", "tools_local.py", "tools_files.py", "tools_shell.py", "tools_cards.py", "tools_secret_files.py",
+                      "tool_registry.py", "plan_mode.py", "auto_mode.py", "smart_approval.py", "job_envelope.py", "cli_engine/permissions.py", "chat_pipeline/helpers.py",
+                      "folder_gate.py", "approval_rule_card.py", "agent_context")
 
 
 def protected_paths() -> list[Path]:
@@ -85,9 +88,43 @@ def protected_paths() -> list[Path]:
     return paths
 
 
+def _code_parts(candidate: Path) -> tuple[str, ...]:
+    """Bagian ``candidate`` di bawah folder kode Works. Foldernya dikenali lewat identitas, jadi ``\\\\?\\``, UNC, dan ejaan lain ikut; di luar folder itu: kosong."""
+    root = Path(__file__).resolve().parent
+    for folder in candidate.parents:
+        try:
+            if os.path.samefile(folder, root):
+                return tuple(_opened_name(part) for part in candidate.relative_to(folder).parts)
+        except OSError:
+            continue
+    return ()
+
+
+def _covers(entry: tuple[str, ...], parts: tuple[str, ...]) -> bool:
+    """True bila ``parts`` adalah ``entry`` atau bisa membayanginya saat impor: ``FileFinder`` mendahulukan folder paket, lalu ``.pyd``, baru ``.py``;
+    ``__pycache__`` dipakai bila kepalanya cocok dengan sumber. ``.pyw``/``.pyc`` di samping sumber baru dipakai bila sumbernya hilang."""
+    *folder, name = entry
+    depth = len(folder)
+    if len(parts) <= depth or parts[:depth] != tuple(folder):
+        return False
+    head, rest = parts[depth], parts[depth + 1:]
+    stem = name.removesuffix(".py")
+    if head in (name, stem):
+        return True
+    if not rest:  # shortcut: akhiran Windows saja; tambah ``.so`` bila Works dikemas untuk OS lain
+        return re.fullmatch(rf"{re.escape(stem)}(\.py|\.pyw|\.pyc|(\.cp[^.]*)?\.pyd)", head) is not None
+    return head == "__pycache__" and len(rest) == 1 and re.fullmatch(rf"{re.escape(stem)}\..+\.pyc", rest[0]) is not None
+
+
+def _guarded(parts: tuple[str, ...]) -> bool:
+    entries = [Path(relative).parts for relative in PROTECTED_RELATIVE]
+    entries += [(*entry[:depth], "__init__.py") for entry in entries for depth in range(1, len(entry))]  # ``__init__`` paket induk jalan lebih dulu
+    return any(_covers(entry, parts) for entry in entries)
+
+
 def is_protected(path: Path | str) -> bool:
     candidate = Path(audit.normalize(str(path)))
-    return any(_is_within(str(candidate), audit.normalize(str(protected))) for protected in protected_paths())
+    return _guarded(_code_parts(candidate)) or any(_is_within(str(candidate), audit.normalize(str(protected))) for protected in protected_paths())
 
 
 class OutsideFolder(PermissionDenied):

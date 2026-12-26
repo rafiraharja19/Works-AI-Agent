@@ -15,6 +15,7 @@ import os
 import re
 from typing import Any, Callable, Optional
 
+from agent_context import documents
 from secret_redaction import redact_secrets
 from store import db
 from store.search import MAX_QUERY_TOKENS
@@ -28,7 +29,6 @@ RRF_K = 60
 CANDIDATES = 20
 EMBED_DIMENSIONS = 768
 _TOKEN = re.compile(r"[\w]+", re.UNICODE)
-
 Embedder = Callable[[list[str]], list[list[float]]]
 
 
@@ -166,8 +166,11 @@ def add(
     importance = min(max(int(importance), 1), 5)
     existing, same_scope = find_duplicate(text, conversation_id)
     if existing is not None:
-        if same_scope:
-            db.execute("UPDATE agent_memories SET importance = MAX(importance, ?), updated_at = ? WHERE id = ?", (importance, db.now_iso(), existing["id"]))
+        if same_scope:  # pemilik menulis teks yang sama: sejak itu dianggap tulisannya (masuk profil)
+            db.execute(
+                "UPDATE agent_memories SET importance = MAX(importance, ?), source = CASE WHEN ? = 'user' THEN 'user' ELSE source END, updated_at = ? WHERE id = ?",
+                (importance, source, db.now_iso(), existing["id"]),
+            )
         return {**get(existing["id"]), "duplicate": True}  # type: ignore[dict-item]
     digest = _free_hash(text, scope_of(conversation_id))
     row = db.insert(
@@ -228,7 +231,7 @@ def update(
     state: Optional[str] = None,
     embedder: Optional[Embedder] = None,
 ) -> Optional[dict[str, Any]]:
-    """Ubah isi/jenis/penting satu memori (Fase 12, D10). None bila tidak ada. Isi yang menjadi sama dengan memori LAIN ditolak.
+    """Ubah isi/jenis/penting satu memori (Fase 12, D10; hanya API pemilik, jadi isi baru = tulisan pemilik). None bila tidak ada. Isi yang menjadi sama dengan memori LAIN ditolak.
 
     Isi baru dihitung ulang hash dan vektornya; indeks teks mengikuti lewat trigger. Gagal embedding tidak menggagalkan ubahan
     (`embedded` dikembalikan ke 0 dan `backfill_embeddings` mencoba lagi).
@@ -248,7 +251,7 @@ def update(
             other, same_scope = find_duplicate(text, source_id)
             if other is not None and same_scope and other["id"] != memory_id:
                 raise MemoryError_("Another memory already has this text.")
-            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0})
+            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0, "source": "user"})
     if kind is not None:
         if kind not in KINDS:
             raise MemoryError_(f"Unknown memory kind: {kind}")
@@ -399,6 +402,59 @@ RECALL_MIN_TOKEN_CHARS = 4
 RECALL_MAX_CHARS = 1500
 
 
+def pin(scope_kind: str, scope_id: str, item_key: str) -> None:
+    """Yang disemat selalu dikirim: ``("global", "", id memori)``, ``("bot", bot_id, line_key)``, ``("team", team_id, line_key)``.
+
+    31e.9c: hanya fungsi store; agent tidak punya tool untuk menyemat.
+    """
+    db.execute("INSERT OR IGNORE INTO memory_pins (scope_kind, scope_id, item_key) VALUES (?, ?, ?)", (scope_kind, scope_id, item_key))
+
+
+def unpin(scope_kind: str, scope_id: str, item_key: str) -> None:
+    db.execute("DELETE FROM memory_pins WHERE scope_kind = ? AND scope_id = ? AND item_key = ?", (scope_kind, scope_id, item_key))
+
+
+def pinned_keys(scope_kind: str, scope_id: str) -> set[str]:
+    return {row["item_key"] for row in db.rows("SELECT item_key FROM memory_pins WHERE scope_kind = ? AND scope_id = ?", (scope_kind, scope_id))}
+
+
+def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touch: bool = False) -> tuple[str, frozenset[str]]:
+    """Profil yang selalu dikirim di lingkup ini (``documents.profile_block``).
+
+    Selalu dikirim, jadi hanya yang disemat, ditulis, atau disetujui pemilik. Simpanan Works sendiri tidak pernah masuk (31e.9b:
+    asal dicatat saat disimpan), tetapi tetap dikirim bila relevan dan bisa dicari. ``touch`` hanya mengisi ``last_used_at`` supaya tidak menjadi
+    stale; ``use_count`` tidak naik, kalau tidak kurator menaikkan penting setiap isi profil.
+    """
+    import bot_memory
+
+    scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=True)
+    scope_sql, params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
+    rows = db.rows(
+        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.source, m.updated_at "
+        "FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
+        f"WHERE {scope_sql} ORDER BY m.importance DESC, m.created_at DESC, m.id",
+        tuple(params),
+    )
+    approved = {
+        row["id"]
+        for row in db.rows(
+            "SELECT json_extract(result, '$.memory_id') AS id FROM learning_proposals "
+            "WHERE kind = 'memory' AND status = 'approved' AND json_extract(result, '$.auto') IS NULL"
+        )
+    }
+    block_text, ids = documents.profile_block(
+        rows,
+        pinned_keys("global", ""),
+        lambda r: r["source"] == "user" or r["id"] in approved,
+    )
+    if touch and ids:
+        now = db.now_iso()
+        with db.transaction():
+            for memory_id in ids:
+                db.execute("UPDATE agent_memories SET last_used_at = ? WHERE id = ?", (now, memory_id))
+    return block_text, ids
+
+
 def autoinject_enabled() -> bool:
     return (os.getenv("WORKS_MEMORY_AUTOINJECT") or "on").strip().lower() not in {"off", "0", "false", "no"}
 
@@ -420,6 +476,7 @@ def recall_block(
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
     enforce_scope: bool = True,
+    exclude: frozenset[str] = frozenset(),
 ) -> str:
     """Blok memori yang relevan untuk disisipkan ke prompt giliran ini, atau "" bila tidak ada yang cukup relevan.
 
@@ -452,6 +509,7 @@ def recall_block(
             key=lambda hit: hit["score"] * (1 + IMPORTANCE_WEIGHT * int(hit.get("importance") or 3)) * (STALE_WEIGHT if hit.get("state") == "stale" else 1.0),
             reverse=True,
         )
+    hits = [hit for hit in hits if hit["id"] not in exclude]
     wanted = _significant(search_text)
     lines: list[str] = []
     used = 0

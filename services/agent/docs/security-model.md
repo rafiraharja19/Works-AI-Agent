@@ -50,6 +50,9 @@ Produksi tidak memberi hak default ke tabel baru → setiap migrasi tabel baru w
 - **Unggahan:** batas jumlah/ukuran, nama berkas disanitasi (suffix), berkas sementara selalu dibersihkan, `file_url` hanya host diizinkan.
 - **Body besar:** 413 sebelum autentikasi/parse (`BodySizeLimitMiddleware`).
 - **Tool:** hanya nama yang dideklarasikan pada pass itu yang dieksekusi (`tool_unavailable` untuk lainnya).
+- **Jalur terlindung** (`permissions.is_protected`, `PROTECTED_RELATIVE`): kode pemutus izin, eksekusi, audit, dan `agent_context/` (paket dan `rules/`), plus `skills_catalog/`, tidak bisa ditulis, dipindah, atau dijadikan tujuan pindah, walau folder kode Works diberi akses tulis. Membaca tetap boleh.
+  Modul kode ditolak juga lewat bentuk yang bisa membayangi atau menggantikannya saat `import`: folder paket bernama sama beserta isinya, `.py`/`.pyw`/`.pyc`/`.pyd` bernama sama, `__pycache__/<nama>.*.pyc` miliknya, dan `__init__` paket induknya. Urutan `FileFinder`: folder paket, lalu ekstensi (`.pyd`), sumber, bytecode.
+  Folder kode dikenali dengan `os.path.samefile`, jadi ejaan `\\?\` atau share `\\localhost\X$` tidak lolos; huruf besar/kecil, titik/spasi di ujung, dan `::$DATA` diabaikan. Nama sama di luar folder kode tidak ikut tertolak.
 - **Rahasia:** redaksi kunci di input (`secret_redaction.py`); log tidak boleh memuat isi pesan/kunci (tindak lanjut phase 261).
   Phase 284 (AUD-007): konteks file di system instruction (`File instruction`, nama file, roster, catatan pemilihan) ikut diredaksi
   dan dibersihkan dari baris baru/karakter kontrol (`prompt_builder._file_data`) sehingga nama file tidak bisa menyelundupkan
@@ -57,6 +60,7 @@ Produksi tidak memberi hak default ke tabel baru → setiap migrasi tabel baru w
   sebagai data berlabel mengubah hash prompt dan dijadwalkan bersama Phase 286 (prompt dinamis).
 
 ## 5. Risiko yang diketahui / belum selesai
+- Jalur terlindung bersifat sebagian: kode lain di `services/agent` (mis. `main.py`, `store/db.py`, atau berkas baru yang membayangi pustaka standar) tetap bisa ditulis bila folder itu diberi akses tulis, dan kode yang diimpor bisa mengubah pemeriksaan saat jalan. `run_shell` yang disetujui pemilik tidak dibatasi oleh daftar ini.
 - Kunci Gemini lama pernah tertanam di riwayat git (`tesgemini.py` sudah dihapus; kunci WAJIB dicabut pemiliknya, riwayat tidak ditulis ulang).
 - Proteksi password bocor (HaveIBeenPwned) Supabase Auth nonaktif — pengaturan dashboard.
 - Kuota chat harian dimatikan di produksi (`DAILY_TEXT_CALL_LIMIT=0`) sesuai keputusan K3; tidak ada batas biaya TTS/gambar.
