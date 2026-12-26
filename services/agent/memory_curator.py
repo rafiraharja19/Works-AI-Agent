@@ -217,7 +217,10 @@ def _propose_merges(run_id: int) -> int:
     pending = pending_merge_count()
     if pending >= MAX_PENDING_MERGES:
         return 0
-    rows = db.rows("SELECT id, kind, content, importance, use_count, created_at, source_conversation_id FROM agent_memories WHERE state != 'archived' ORDER BY created_at DESC LIMIT ?", (MAX_MERGE_SCAN,))
+    rows = db.rows(
+        f"SELECT id, kind, content, importance, use_count, created_at, source_conversation_id FROM agent_memories WHERE state != 'archived' AND {agent_memory.current_sql()} ORDER BY created_at DESC LIMIT ?",
+        (MAX_MERGE_SCAN,),
+    )
     words = {row["id"]: _words(row["content"]) for row in rows}
     scopes = {row["id"]: agent_memory.scope_of(row["source_conversation_id"]) for row in rows}
     proposed = 0
@@ -249,6 +252,11 @@ def _crosses_scope(merge: dict[str, Any]) -> bool:
     return keep is not None and drop is not None and agent_memory.scope_of(keep["source_conversation_id"]) != agent_memory.scope_of(drop["source_conversation_id"])
 
 
+def _outdated(merge: dict[str, Any]) -> bool:
+    """31e.9b: salah satunya sudah diganti atau kedaluwarsa; menggabungkannya akan membuang fakta yang berlaku atau riwayat."""
+    return bool(db.scalar(f"SELECT COUNT(*) FROM agent_memories WHERE id IN (?, ?) AND NOT ({agent_memory.current_sql()})", (merge["keep_id"], merge["drop_id"])))
+
+
 def _dismiss(merge_id: int) -> None:
     db.execute("UPDATE curator_merges SET status = 'rejected', decided_at = ? WHERE id = ?", (db.now_iso(), merge_id))
 
@@ -257,7 +265,7 @@ def pending_merge_count() -> int:
     """Jumlah usulan menunggu; usulan lintas scope dari versi lama dibatalkan di sini."""
     count = 0
     for row in db.rows("SELECT id, keep_id, drop_id FROM curator_merges WHERE status = 'pending'"):
-        if _crosses_scope(row):
+        if _crosses_scope(row) or _outdated(row):
             _dismiss(row["id"])
         else:
             count += 1
@@ -295,12 +303,16 @@ def approve_merge(merge_id: int) -> dict[str, Any]:
     if _crosses_scope(merge):
         _dismiss(merge_id)
         raise CuratorError(409, "cross_scope", "These memories belong to different scopes, so the suggestion was dismissed.")
+    if _outdated(merge):
+        _dismiss(merge_id)
+        raise CuratorError(409, "memory_replaced", "One of the memories has been replaced or has expired, so the suggestion was dismissed.")
     snapshot = {key: drop.get(key) for key in ("content", "kind", "importance", "source", "created_at", "use_count")}
     with db.transaction():
         db.execute(
             "UPDATE agent_memories SET importance = ?, use_count = ?, updated_at = ? WHERE id = ?",
             (max(int(keep["importance"]), int(drop["importance"])), int(keep["use_count"]) + int(drop["use_count"]), db.now_iso(), keep["id"]),
         )
+        db.execute("UPDATE agent_memories SET superseded_by = ? WHERE superseded_by = ?", (keep["id"], drop["id"]))  # riwayat ikut yang dipertahankan
         agent_memory.delete(drop["id"])
         db.execute("UPDATE curator_merges SET status = 'approved', decided_at = ?, dropped = ? WHERE id = ?", (db.now_iso(), json.dumps(snapshot, ensure_ascii=False), merge_id))
     return db.row("SELECT * FROM curator_merges WHERE id = ?", (merge_id,))  # type: ignore[return-value]
@@ -314,7 +326,7 @@ def recent_runs(limit: int = 10) -> list[dict[str, Any]]:
 
 
 def overview() -> dict[str, Any]:
-    counts = {row["state"]: int(row["n"]) for row in db.rows("SELECT state, COUNT(*) AS n FROM agent_memories GROUP BY state")}
+    counts = {row["state"]: int(row["n"]) for row in db.rows("SELECT state, COUNT(*) AS n FROM agent_memories WHERE superseded_by IS NULL GROUP BY state")}
     runs = recent_runs(1)
     return {
         "enabled": enabled(),

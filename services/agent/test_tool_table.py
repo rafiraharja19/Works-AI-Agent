@@ -47,6 +47,7 @@ EXCEPTIONS = {
     ("routers/approvals.py", "RuleBody.tool"): (1, "[izin] tipe Literal API untuk keluarga aturan yang sama"),
     ("learning.py", "UNTRUSTED_SOURCE_TOOLS"): (1, "[izin] pembawa teks luar -> jenis sumber; 'taint' adalah tujuan yang diblokir, bukan sumbernya"),
     ("learning.py", "detect_trigger"): (1, "pemicu belajar skill"),
+    ("learning.py", "OWNER_SAFE_TOOLS"): (1, "tool yang hasilnya bukan isi luar (asal ingatan 31e.9b); bukan izin menjalankan tool"),
     ("tools_memory.py", "dispatch_memory_tool_call"): (1, "[izin] penulis fakta yang ditolak dari asal bukan pemilik (AB-07-01); tidak ada kolom asal"),
     ("tools_skills.py", "dispatch_skill_tool_call"): (3, "[izin] skill_scoped diulang dan pengusul skill yang ditolak dari asal bukan pemilik; sisanya cabang aksi"),
     ("bot_policy.py", "check_tool_dispatch"): (1, "[izin] cabang untuk dua dari tiga tool meta MCP (dispatch_action diperiksa terpisah)"),

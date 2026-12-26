@@ -5,6 +5,8 @@
 * Pencarian hibrida: peringkat FTS dan peringkat vektor digabung dengan reciprocal rank fusion.
 * Isi memori diperlakukan sebagai DATA (bukan perintah) oleh pemanggil; pengguna dapat melihat dan menghapus memori kapan saja.
   Hapus = baris, indeks teks, dan vektor hilang (tidak ada soft delete).
+* Fakta yang berubah tidak dihapus: baris lama menunjuk penggantinya (``superseded_by``). Yang dikirim dan dicari hanya yang berlaku
+  (``current_sql``: belum diganti dan belum kedaluwarsa). ``origin`` dicatat saat disimpan; NULL = tidak diketahui (31e.9b).
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import hashlib
 import logging
 import os
 import re
+from datetime import datetime, time, timezone
 from typing import Any, Callable, Optional
 
 from agent_context import documents
@@ -24,7 +27,10 @@ logger = logging.getLogger(__name__)
 
 KINDS = ("fact", "episode", "procedure", "preference")
 SOURCES = ("agent", "user", "extraction")
+ORIGINS = ("owner_said", "owner_approved", "outside", "import")
+OWNER_ORIGINS = ("owner_said", "owner_approved")
 MAX_CONTENT_CHARS = 2000
+CANDIDATE_LIMIT = 8
 RRF_K = 60
 CANDIDATES = 20
 EMBED_DIMENSIONS = 768
@@ -69,13 +75,53 @@ def scope_of(conversation_id: Optional[str]) -> Scope:
     return (row["team_id"], row["bot_id"] or "")
 
 
+def current_sql(alias: str = "") -> str:
+    """Syarat SQL "masih berlaku": belum diganti dan belum kedaluwarsa. Format waktu sama dengan ``db.now_iso``."""
+    return f"{alias}superseded_by IS NULL AND ({alias}expires_at IS NULL OR {alias}expires_at > strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now'))"
+
+
+def parse_expiry(value: Any) -> Optional[str]:
+    """``YYYY-MM-DD`` (sampai akhir hari itu, waktu laptop) atau tanggal-jam ISO; hasilnya UTC. Tidak sah atau sudah lewat = galat."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        if len(text) == 10:
+            moment = datetime.combine(datetime.strptime(text, "%Y-%m-%d").date(), time(23, 59, 59))
+        else:
+            moment = datetime.fromisoformat(text)
+        moment = moment.astimezone(timezone.utc)  # tanpa zona = waktu laptop
+    except (ValueError, OverflowError, OSError):
+        raise MemoryError_("expires_at must be a date (YYYY-MM-DD) or an ISO date-time.") from None
+    if moment <= datetime.now(timezone.utc):
+        raise MemoryError_("expires_at is in the past.")
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.%f+00:00")
+
+
+_NEGATIONS = frozenset({"tidak", "tak", "bukan", "belum", "jangan", "nggak", "enggak", "gak", "no", "not", "never", "don't", "doesn't", "isn't"})
+_BOILERPLATE = frozenset({"pengguna", "user", "owner", "the", "dan", "yang", "dengan", "untuk", "adalah", "setiap", "biasanya", "and", "with", "for", "his", "her", "their"})
+
+
+def grounded(content: str, message: str) -> bool:
+    """Apakah ``content`` benar-benar diucapkan di ``message`` (syarat asal ``owner_said``). Gagal tertutup.
+
+    shortcut: cocok kata, bukan makna (parafrase atau terjemahan dianggap tidak diketahui; pertanyaan bisa lolos); ganti bila soal uji ingatan menunjukkan kurang.
+    """
+    said = set(re.findall(r"[\w']+", normalize(message).casefold()))
+    words = re.findall(r"[\w']+", normalize(content).casefold())
+    if any((word in _NEGATIONS or any(ch.isdigit() for ch in word)) and word not in said for word in words):
+        return False
+    core = {word for word in words if (len(word) >= 3 or any(ch.isdigit() for ch in word)) and word not in _BOILERPLATE}
+    return bool(core) and 3 * len(core & said) >= 2 * len(core)
+
+
 def find_duplicate(content: str, conversation_id: Optional[str]) -> tuple[Optional[dict[str, Any]], bool]:
     """``(memori berisi sama, satu_scope)``: milik scope penulis, atau milik scope lain yang memang terbaca olehnya. Selain itu ``(None, False)``."""
     key = normalize(content).lower()
     # ``content`` tersimpan sudah dinormalisasi; dibandingkan di Python karena lower() SQLite hanya ASCII.
     matches = [
         row
-        for row in db.rows("SELECT rowid AS rid, id, content, source_conversation_id FROM agent_memories WHERE length(content) = ?", (len(normalize(content)),))
+        for row in db.rows(f"SELECT rowid AS rid, id, content, source_conversation_id FROM agent_memories WHERE length(content) = ? AND {current_sql()}", (len(normalize(content)),))
         if row["content"].lower() == key
     ]
     scope = scope_of(conversation_id)
@@ -149,6 +195,8 @@ def add(
     task_id: Optional[str] = None,
     embedder: Optional[Embedder] = None,
     embed: bool = True,
+    origin: Optional[str] = None,
+    expires_at: Optional[str] = None,
 ) -> dict[str, Any]:
     """Simpan satu memori. Isi yang sama persis (setelah normalisasi) di scope yang sama tidak digandakan: hanya importance-nya dinaikkan.
 
@@ -163,6 +211,10 @@ def add(
         raise MemoryError_(f"Unknown memory kind: {kind}")
     if source not in SOURCES:
         raise MemoryError_(f"Unknown memory source: {source}")
+    if origin is None and source == "user":
+        origin = "owner_said"
+    if origin is not None and origin not in ORIGINS:
+        raise MemoryError_(f"Unknown memory origin: {origin}")
     importance = min(max(int(importance), 1), 5)
     existing, same_scope = find_duplicate(text, conversation_id)
     if existing is not None:
@@ -171,11 +223,13 @@ def add(
                 "UPDATE agent_memories SET importance = MAX(importance, ?), source = CASE WHEN ? = 'user' THEN 'user' ELSE source END, updated_at = ? WHERE id = ?",
                 (importance, source, db.now_iso(), existing["id"]),
             )
+            if origin in OWNER_ORIGINS:  # pemilik mengatakannya sendiri: asal yang tadinya tidak diketahui kini diketahui
+                db.execute("UPDATE agent_memories SET origin = ? WHERE id = ? AND (origin IS NULL OR origin = 'outside')", (origin, existing["id"]))
         return {**get(existing["id"]), "duplicate": True}  # type: ignore[dict-item]
     digest = _free_hash(text, scope_of(conversation_id))
     row = db.insert(
         "agent_memories",
-        {"kind": kind, "content": text, "content_hash": digest, "importance": importance, "source": source, "source_conversation_id": conversation_id, "source_task_id": task_id, "id": db.new_id()},
+        {"kind": kind, "content": text, "content_hash": digest, "importance": importance, "source": source, "source_conversation_id": conversation_id, "source_task_id": task_id, "origin": origin, "expires_at": expires_at, "id": db.new_id()},
     )
     if embed:
         _embed_and_store(row["id"], text, embedder or _default_embedder)
@@ -202,10 +256,102 @@ def same_meaning(a: str, b: str) -> bool:
 def find_similar(content: str, conversation_id: Optional[str] = None) -> Optional[dict[str, Any]]:
     """21.5 (A5): memori aktif di scope yang sama yang bermakna sama (``same_meaning``) dengan ``content``; None bila tidak ada."""
     scope = scope_of(conversation_id)
-    for row in db.rows("SELECT id, content, source_conversation_id FROM agent_memories WHERE state != 'archived' ORDER BY updated_at DESC LIMIT ?", (SIMILAR_SCAN_LIMIT,)):
+    for row in db.rows(f"SELECT id, content, source_conversation_id FROM agent_memories WHERE state != 'archived' AND {current_sql()} ORDER BY updated_at DESC LIMIT ?", (SIMILAR_SCAN_LIMIT,)):
         if scope_of(row["source_conversation_id"]) == scope and same_meaning(content, row["content"]):
             return get(row["id"])
     return None
+
+
+# --- penggantian dan riwayat (31e.9b) -----------------------------------------------------------------------------
+
+
+def candidates(query: str, conversation_id: Optional[str], limit: int = CANDIDATE_LIMIT) -> list[dict[str, Any]]:
+    """Ingatan berlaku di scope yang SAMA untuk dibandingkan panggilan belajar: yang cocok kata dulu, sisanya yang terbaru. Tanpa panggilan embedding."""
+    import bot_memory
+
+    scope = scope_of(conversation_id)
+    ranked = _lexical(query, SIMILAR_SCAN_LIMIT)
+    rows = db.rows(
+        f"SELECT rowid AS rid, id, content, source_conversation_id, kind FROM agent_memories WHERE state != 'archived' AND {current_sql()} "
+        "ORDER BY updated_at DESC LIMIT ?",
+        (SIMILAR_SCAN_LIMIT,),
+    )
+    by_rowid = {row["rid"]: row for row in rows}
+    matched = [by_rowid[rid] for rid in ranked if rid in by_rowid]
+    recent = [row for row in rows if row["kind"] in ("fact", "preference")]
+    found: dict[str, dict[str, Any]] = {}
+    for row in (*matched, *recent):
+        if len(found) >= limit:
+            break
+        if row["id"] not in found and scope_of(row["source_conversation_id"]) == scope:
+            found[row["id"]] = {**row, "content": bot_memory.sanitize_prompt_data(row["content"])[0]}
+    return list(found.values())
+
+
+def replaceable(memory_id: str, conversation_id: Optional[str]) -> Optional[dict[str, Any]]:
+    """Baris itu bila masih berlaku dan satu scope dengan percakapan penulis; selain itu None."""
+    row = db.row(f"SELECT * FROM agent_memories WHERE id = ? AND {current_sql()}", (memory_id,))
+    return row if row is not None and scope_of(row["source_conversation_id"]) == scope_of(conversation_id) else None
+
+
+def protected(row: dict[str, Any]) -> bool:
+    """AC-12: yang ditulis atau disemat pemilik tidak pernah diganti otomatis."""
+    return row["source"] == "user" or row["id"] in pinned_keys("global", "")
+
+
+def _move_pin(from_id: str, to_id: str) -> None:
+    if from_id in pinned_keys("global", ""):
+        pin("global", "", to_id)
+        unpin("global", "", from_id)
+
+
+def supersede(old_id: str, new_id: str) -> None:
+    """Tandai ``old_id`` diganti ``new_id``. Semat dan tanda tulisan pemilik ikut pindah (hanya terjadi atas persetujuan pemilik)."""
+    with db.transaction():
+        old = get(old_id)
+        if old is None or old_id == new_id or old["superseded_by"] is not None:
+            return
+        db.execute("UPDATE agent_memories SET superseded_by = ?, superseded_at = ? WHERE id = ?", (new_id, db.now_iso(), old_id))
+        _move_pin(old_id, new_id)
+        if old["source"] == "user":
+            db.execute("UPDATE agent_memories SET source = 'user' WHERE id = ?", (new_id,))
+
+
+def restore(memory_id: str) -> Optional[dict[str, Any]]:
+    """Batalkan penggantian: ``memory_id`` berlaku lagi dan versi terbaru rantainya menjadi riwayat. None bila tidak ada."""
+    with db.transaction():
+        row = get(memory_id)
+        if row is None:
+            return None
+        head, seen = row, {memory_id}
+        while head["superseded_by"] and head["superseded_by"] not in seen:
+            following = get(head["superseded_by"])
+            if following is None:
+                break
+            seen.add(following["id"])
+            head = following
+        if head["id"] != memory_id:
+            now = db.now_iso()
+            db.execute("UPDATE agent_memories SET superseded_by = NULL, superseded_at = NULL, updated_at = ? WHERE id = ?", (now, memory_id))
+            db.execute("UPDATE agent_memories SET superseded_by = ?, superseded_at = ? WHERE id = ?", (memory_id, now, head["id"]))
+            _move_pin(head["id"], memory_id)
+    return get(memory_id)
+
+
+def history(memory_id: str) -> list[dict[str, Any]]:
+    """Seluruh versi yang tersambung dengan ``memory_id``, yang berlaku dulu lalu yang makin lama diganti."""
+    found: dict[str, dict[str, Any]] = {}
+    queue = [memory_id]
+    while queue:
+        current = queue.pop()
+        row = None if current in found else get(current)
+        if row is None:
+            continue
+        found[current] = row
+        if row["superseded_by"]:
+            queue.append(row["superseded_by"])
+        queue.extend(item["id"] for item in db.rows("SELECT id FROM agent_memories WHERE superseded_by = ?", (current,)))
+    return sorted(found.values(), key=lambda row: (row["superseded_at"] is None, row["superseded_at"] or ""), reverse=True)
 
 
 def reinforce(memory_id: str, importance: int = 3) -> None:
@@ -251,7 +397,7 @@ def update(
             other, same_scope = find_duplicate(text, source_id)
             if other is not None and same_scope and other["id"] != memory_id:
                 raise MemoryError_("Another memory already has this text.")
-            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0, "source": "user"})
+            changes.update({"content": text, "content_hash": _free_hash(text, scope_of(source_id), memory_id), "embedded": 0, "source": "user", "origin": "owner_said"})
     if kind is not None:
         if kind not in KINDS:
             raise MemoryError_(f"Unknown memory kind: {kind}")
@@ -272,24 +418,31 @@ def update(
     return get(memory_id)
 
 
-def list_memories(limit: int = 100, offset: int = 0, kind: Optional[str] = None) -> list[dict[str, Any]]:
+def list_memories(limit: int = 100, offset: int = 0, kind: Optional[str] = None, *, include_expired: bool = True) -> list[dict[str, Any]]:
+    """Versi terbaru saja (riwayat lewat ``history``). Pemilik tetap melihat yang kedaluwarsa; pembaca model memakai ``include_expired=False``."""
+    where = "superseded_by IS NULL" if include_expired else current_sql()
     if kind:
-        return db.rows("SELECT * FROM agent_memories WHERE kind = ? ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (kind, limit, offset))
-    return db.rows("SELECT * FROM agent_memories ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (limit, offset))
+        return db.rows(f"SELECT * FROM agent_memories WHERE {where} AND kind = ? ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (kind, limit, offset))
+    return db.rows(f"SELECT * FROM agent_memories WHERE {where} ORDER BY created_at DESC, id LIMIT ? OFFSET ?", (limit, offset))
 
 
 def count() -> int:
-    return int(db.scalar("SELECT count(*) FROM agent_memories") or 0)
+    return int(db.scalar("SELECT count(*) FROM agent_memories WHERE superseded_by IS NULL") or 0)
 
 
 def delete(memory_id: str) -> bool:
-    """Hapus total: baris, indeks teks (trigger), dan vektor."""
+    """Hapus total: baris, indeks teks (trigger), dan vektor. Versi yang digantikannya pindah ke penggantinya; bila ia yang terbaru, berlaku lagi."""
     with db.transaction():
         rowid = db.scalar("SELECT rowid FROM agent_memories WHERE id = ?", (memory_id,))
         if rowid is None:
             return False
         if db.vec_available() and db.scalar("SELECT 1 FROM sqlite_master WHERE name = 'agent_memory_vec'"):
             db.execute("DELETE FROM agent_memory_vec WHERE rowid = ?", (rowid,))
+        following = db.scalar("SELECT superseded_by FROM agent_memories WHERE id = ?", (memory_id,))
+        db.execute(
+            "UPDATE agent_memories SET superseded_by = ?, superseded_at = CASE WHEN ? IS NULL THEN NULL ELSE superseded_at END WHERE superseded_by = ?",
+            (following, following, memory_id),
+        )
         db.execute("DELETE FROM agent_memories WHERE id = ?", (memory_id,))
     return True
 
@@ -332,49 +485,51 @@ def _fts_or(text: str) -> Optional[str]:
     return " OR ".join(f'"{token}"' for token in tokens) if tokens else None
 
 
-def _lexical(query: str, limit: int, *, scope: Optional[tuple[str, Optional[str]]] = None) -> list[int]:
+def _lexical(query: str, limit: int, *, scope: Optional[tuple[str, Optional[str]]] = None, history: bool = False) -> list[int]:
     match = _fts_or(query)
     if match is None:
         return []
     if scope is None:
         rows = db.rows(
             "SELECT rowid FROM agent_memories_fts WHERE agent_memories_fts MATCH ? ORDER BY bm25(agent_memories_fts) LIMIT ?",
-            (match, limit),
+            (match, limit),  # baris diganti/kedaluwarsa disaring pemanggil
         )
         return [int(row["rowid"]) for row in rows]
     import bot_memory
 
     scope_sql, scope_params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
+    current = "1" if history else current_sql("m.")
     rows = db.rows(
         "SELECT m.rowid FROM agent_memories_fts "
         "JOIN agent_memories m ON m.rowid = agent_memories_fts.rowid "
         "LEFT JOIN conversations c ON c.id = m.source_conversation_id "
-        f"WHERE agent_memories_fts MATCH ? AND m.state != 'archived' AND {scope_sql} "
+        f"WHERE agent_memories_fts MATCH ? AND m.state != 'archived' AND {current} AND {scope_sql} "
         "ORDER BY bm25(agent_memories_fts) LIMIT ?",
         (match, *scope_params, limit),
     )
     return [int(row["rowid"]) for row in rows]
 
 
-def _filter_rowids_by_scope(rowids: list[int], scope: Optional[tuple[str, Optional[str]]], limit: int) -> list[int]:
+def _filter_rowids_by_scope(rowids: list[int], scope: Optional[tuple[str, Optional[str]]], limit: int, *, history: bool = False) -> list[int]:
     if not rowids or scope is None:
         return rowids[:limit]
     import bot_memory
 
     scope_sql, scope_params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
     placeholders = ",".join("?" for _ in rowids)
+    current = "1" if history else current_sql("m.")
     allowed = {
         int(row["rowid"])
         for row in db.rows(
             f"SELECT m.rowid FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
-            f"WHERE m.rowid IN ({placeholders}) AND m.state != 'archived' AND {scope_sql}",
+            f"WHERE m.rowid IN ({placeholders}) AND m.state != 'archived' AND {current} AND {scope_sql}",
             (*rowids, *scope_params),
         )
     }
     return [rid for rid in rowids if rid in allowed][:limit]
 
 
-def _semantic(query: str, limit: int, embedder: Embedder, *, scope: Optional[tuple[str, Optional[str]]] = None) -> list[int]:
+def _semantic(query: str, limit: int, embedder: Embedder, *, scope: Optional[tuple[str, Optional[str]]] = None, history: bool = False) -> list[int]:
     if not _ensure_vec() or not db.scalar("SELECT 1 FROM agent_memories WHERE embedded = 1 LIMIT 1"):
         return []
     try:
@@ -387,8 +542,8 @@ def _semantic(query: str, limit: int, embedder: Embedder, *, scope: Optional[tup
             (sqlite_vec.serialize_float32(vector), fetch_k),
         )
         threshold = max_distance()
-        candidates = [int(row["rowid"]) for row in rows if threshold is None or row["distance"] <= threshold]
-        return _filter_rowids_by_scope(candidates, scope, limit)
+        near = [int(row["rowid"]) for row in rows if threshold is None or row["distance"] <= threshold]
+        return _filter_rowids_by_scope(near, scope, limit, history=history)
     except Exception as exc:  # noqa: BLE001 - pencarian tetap jalan dengan FTS
         logger.warning("pencarian semantik dilewati: %s", type(exc).__name__)
         return []
@@ -421,8 +576,8 @@ def pinned_keys(scope_kind: str, scope_id: str) -> set[str]:
 def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touch: bool = False) -> tuple[str, frozenset[str]]:
     """Profil yang selalu dikirim di lingkup ini (``documents.profile_block``).
 
-    Selalu dikirim, jadi hanya yang disemat, ditulis, atau disetujui pemilik. Simpanan Works sendiri tidak pernah masuk (31e.9b:
-    asal dicatat saat disimpan), tetapi tetap dikirim bila relevan dan bisa dicari. ``touch`` hanya mengisi ``last_used_at`` supaya tidak menjadi
+    Selalu dikirim, jadi hanya yang disemat, ditulis, disetujui, atau terbukti diucapkan pemilik (``origin``, dicatat saat disimpan).
+    Simpanan lain tidak pernah masuk, tetapi tetap dikirim bila relevan dan bisa dicari. ``touch`` hanya mengisi ``last_used_at`` supaya tidak menjadi
     stale; ``use_count`` tidak naik, kalau tidak kurator menaikkan penting setiap isi profil.
     """
     import bot_memory
@@ -430,9 +585,9 @@ def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touc
     scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=True)
     scope_sql, params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
     rows = db.rows(
-        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.source, m.updated_at "
+        "SELECT m.id, m.kind, m.content, m.importance, m.state, m.source, m.origin, m.updated_at "
         "FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
-        f"WHERE {scope_sql} ORDER BY m.importance DESC, m.created_at DESC, m.id",
+        f"WHERE {current_sql('m.')} AND {scope_sql} ORDER BY m.importance DESC, m.created_at DESC, m.id",
         tuple(params),
     )
     approved = {
@@ -445,7 +600,7 @@ def profile(team_id: Optional[str] = None, bot_id: Optional[str] = None, *, touc
     block_text, ids = documents.profile_block(
         rows,
         pinned_keys("global", ""),
-        lambda r: r["source"] == "user" or r["id"] in approved,
+        lambda r: r["source"] == "user" or r["id"] in approved or r["origin"] in OWNER_ORIGINS,
     )
     if touch and ids:
         now = db.now_iso()
@@ -549,16 +704,20 @@ def search(
     team_id: Optional[str] = None,
     bot_id: Optional[str] = None,
     enforce_scope: bool = False,
+    include_history: bool = False,
 ) -> list[dict[str, Any]]:
-    """Memori paling relevan (FTS + vektor digabung RRF). ``touch`` menaikkan ``use_count`` hasil yang dikembalikan."""
+    """Memori paling relevan (FTS + vektor digabung RRF). ``touch`` menaikkan ``use_count`` hasil yang dikembalikan.
+
+    Bawaan hanya yang berlaku; ``include_history`` ikut menampilkan yang sudah diganti atau kedaluwarsa.
+    """
     import bot_memory
 
     scope = bot_memory.resolve_memory_scope(team_id, bot_id, default_normal_chat=enforce_scope)
     if not normalize(query):
         return []
     k = min(max(int(k), 1), 20)
-    lexical = _lexical(query, CANDIDATES, scope=scope)
-    vector = _semantic(query, CANDIDATES, embedder or _default_embedder, scope=scope) if semantic else []
+    lexical = _lexical(query, CANDIDATES if scope is not None or include_history else CANDIDATES * 3, scope=scope, history=include_history)
+    vector = _semantic(query, CANDIDATES, embedder or _default_embedder, scope=scope, history=include_history) if semantic else []
     scores: dict[int, float] = {}
     via: dict[int, list[str]] = {}
     for name, ranking in (("fts", lexical), ("vector", vector)):
@@ -566,14 +725,17 @@ def search(
             scores[rowid] = scores.get(rowid, 0.0) + 1.0 / (RRF_K + rank)
             via.setdefault(rowid, []).append(name)
     results: list[dict[str, Any]] = []
-    for rowid in sorted(scores, key=lambda r: scores[r], reverse=True)[:k]:
+    current = "1" if include_history else current_sql("m.")
+    for rowid in sorted(scores, key=lambda r: scores[r], reverse=True):
+        if len(results) >= k:
+            break
         if scope is None:
-            row = db.row("SELECT * FROM agent_memories WHERE rowid = ? AND state != 'archived'", (rowid,))  # arsip curator tidak ikut (15.4-c)
+            row = db.row(f"SELECT m.* FROM agent_memories m WHERE m.rowid = ? AND m.state != 'archived' AND {current}", (rowid,))  # arsip curator tidak ikut (15.4-c)
         else:
             scope_sql, scope_params = bot_memory.memory_scope_sql(scope, conv_alias="c", mem_alias="m")
             row = db.row(
                 f"SELECT m.* FROM agent_memories m LEFT JOIN conversations c ON c.id = m.source_conversation_id "
-                f"WHERE m.rowid = ? AND m.state != 'archived' AND {scope_sql}",
+                f"WHERE m.rowid = ? AND m.state != 'archived' AND {current} AND {scope_sql}",
                 (rowid, *scope_params),
             )
         if row is not None:

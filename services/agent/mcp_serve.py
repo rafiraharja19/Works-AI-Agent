@@ -128,7 +128,7 @@ def search_memory(query: str, limit: int = 5) -> list[dict[str, Any]]:
 
 
 def list_memories(limit: int = 20) -> list[dict[str, Any]]:
-    return [{"id": row.get("id"), "kind": row.get("kind"), "text": _clip(row.get("content") or row.get("text"))} for row in agent_memory.list_memories(_limit(limit, 20))]
+    return [{"id": row.get("id"), "kind": row.get("kind"), "text": _clip(row.get("content") or row.get("text"))} for row in agent_memory.list_memories(_limit(limit, 20), include_expired=False)]
 
 
 def search_conversations(query: str, limit: int = 5) -> list[dict[str, Any]]:

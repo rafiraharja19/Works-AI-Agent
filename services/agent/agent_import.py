@@ -226,7 +226,7 @@ def approve(item_id: str) -> dict[str, Any]:
         personal.set_content(item["kind"], merged, by="user")
     elif item["kind"] == "memory":
         try:
-            agent_memory.add(item["content"], kind="fact", source="user", importance=3)
+            agent_memory.add(item["content"], kind="fact", source="user", importance=3, origin="import")
         except agent_memory.MemoryError_ as exc:
             raise ImportError_("memory_rejected", str(exc)) from None
     else:

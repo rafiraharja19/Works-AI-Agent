@@ -89,6 +89,7 @@ def run(
     conversation_id: Optional[str],
     message_id: Optional[str] = None,
     tainted_by: Optional[str] = None,
+    external: bool = False,
 ) -> None:
     """Tinjauan belajar lalu ekstraksi memori (bila dinyalakan). Sinkron; dipakai thread latar dan tes."""
     import learning
@@ -98,7 +99,7 @@ def run(
     extracted: list[dict] = []
     try:
         if learning.enabled():
-            learning.review_after_turn(message, answer, trace, history, conversation_id, tainted_by=tainted_by)
+            learning.review_after_turn(message, answer, trace, history, conversation_id, tainted_by=tainted_by, external=external)
     except Exception as exc:  # noqa: BLE001
         logger.warning("tinjauan belajar dilewati: %s", type(exc).__name__)
     try:
@@ -143,6 +144,8 @@ def schedule(
         kwargs["message_id"] = message_id
     if effective_taint and work is run:
         kwargs["tainted_by"] = effective_taint
+    if work is run and run_context.turn_taint():
+        kwargs["external"] = True  # 31e.9b: dibaca di sini karena thread latar tidak membawa konteks giliran
     thread = threading.Thread(
         target=lambda: work(message, answer, list(trace or []), list(history or []), conversation_id, **kwargs),
         name=f"learn-{str(conversation_id)[:8]}",

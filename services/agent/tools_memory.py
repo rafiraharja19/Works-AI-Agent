@@ -19,12 +19,13 @@ import run_context
 import untrusted
 from providers.tools import FunctionDeclaration, Tool
 from secret_redaction import redact_secrets
-from store import audit
+from store import audit, db
 
 logger = logging.getLogger(__name__)
 
 MAX_SAVES_PER_TASK = 5
 _saves: "OrderedDict[str, int]" = OrderedDict()
+_seen: "OrderedDict[str, set[str]]" = OrderedDict()  # 31e.9b: id yang dikembalikan memory_search per tugas; hanya itu yang boleh di-``replaces``
 
 MEMORY_SEARCH = FunctionDeclaration(
     name="memory_search",
@@ -37,6 +38,7 @@ MEMORY_SEARCH = FunctionDeclaration(
         "properties": {
             "query": {"type": "STRING", "description": "Apa yang ingin diingat."},
             "k": {"type": "INTEGER", "description": "Jumlah hasil (1-10, default 5)."},
+            "history": {"type": "BOOLEAN", "description": "Ikut tampilkan versi lama yang sudah diganti atau kedaluwarsa (default false). Pakai hanya bila ditanya soal dulu."},
         },
         "required": ["query"],
     },
@@ -53,6 +55,8 @@ MEMORY_SAVE = FunctionDeclaration(
             "content": {"type": "STRING", "description": "Kalimat ringkas dan mandiri (maks 2000 karakter)."},
             "kind": {"type": "STRING", "description": "fact | episode | procedure | preference (default fact)."},
             "importance": {"type": "INTEGER", "description": "1-5 (default 3)."},
+            "replaces": {"type": "STRING", "description": "Bila fakta ini mengubah satu ingatan tersimpan: id-nya dari hasil memory_search di tugas ini."},
+            "expires_at": {"type": "STRING", "description": "YYYY-MM-DD atau tanggal-jam ISO; HANYA bila pengguna menyebut batas waktunya."},
         },
         "required": ["content"],
     },
@@ -139,7 +143,7 @@ def _use_owner_approval(args: dict) -> bool:
     return True
 
 
-def _hold_memory(content: str, args: dict[str, Any], context: "run_context.RunContext", taint: str) -> dict[str, Any]:
+def _hold_memory(content: str, args: dict[str, Any], context: "run_context.RunContext", taint: str, expires_at: Optional[str]) -> dict[str, Any]:
     import learning
 
     key = agent_memory.normalize(content)
@@ -147,10 +151,42 @@ def _hold_memory(content: str, args: dict[str, Any], context: "run_context.RunCo
     if not key or len(content) > agent_memory.MAX_CONTENT_CHARS or kind not in agent_memory.KINDS:
         return _error("invalid_arguments", "content is empty or too long, or kind is unknown.")
     if not learning._is_pending("memory", key, context.conversation_id):
-        learning.hold_memory(content, kind, int(args.get("importance") or 3), "tool", context.conversation_id, learning.untrusted_source([], tainted_by=taint))
+        learning.hold_memory(content, kind, int(args.get("importance") or 3), "tool", context.conversation_id, learning.untrusted_source([], tainted_by=taint), expires_at)
         _saves[context.task_id or ""] = _saves.get(context.task_id or "", 0) + 1
     _audit("memory_save", "write", "asked", "memory waits for owner approval", {"kind": kind})
     return {"status": "pending_owner_approval", "note": "Not saved yet. It waits for the owner's approval under Knowledge > Memory. Do not say it was saved."}
+
+
+def _save_origin(content: str, context: "run_context.RunContext", approved: bool) -> Optional[str]:
+    """31e.9b: asal dicatat saat disimpan. Ucapan pemilik hanya bila giliran bersih dan isinya ada di pesan pemilik."""
+    if approved:
+        return "owner_approved"
+    if run_context.turn_taint():
+        return "outside"
+    if context.is_side_chat:  # pesan side chat tidak ada di tabel messages: asal dibiarkan tidak diketahui
+        return None
+    row = db.row(
+        "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' AND origin = 'owner' ORDER BY created_at DESC LIMIT 1",
+        (context.conversation_id,),
+    )
+    return "owner_said" if row and agent_memory.grounded(content, str(row["content"] or "")) else None
+
+
+def _replacement(memory: dict[str, Any], args: dict[str, Any], context: "run_context.RunContext", approved: bool) -> dict[str, Any]:
+    """``replaces`` dari model: hanya id hasil pencarian tugas ini, masih berlaku, dan satu scope. Yang dilindungi atau giliran dengan isi luar menjadi usulan."""
+    target = str(args.get("replaces") or "").strip()
+    old = agent_memory.replaceable(target, context.conversation_id) if target in _seen.get(context.task_id or "", ()) else None
+    if old is None or old["id"] == memory["id"]:
+        return {"note": "Saved as a new memory. replaces was ignored: use an id that memory_search returned in this task, from the same scope."}
+    if memory["expires_at"] and not old["expires_at"]:
+        return {"note": "Saved as a temporary fact. The permanent one stays."}
+    if approved or run_context.turn_taint() or agent_memory.protected(old):
+        import learning
+
+        learning.propose_replacement(memory["content"], memory["kind"], memory["importance"], "tool", context.conversation_id, old, memory["expires_at"])
+        return {"note": "Saved. The older memory stays until the owner approves replacing it under Knowledge > Memory. Do not say it was replaced."}
+    agent_memory.supersede(old["id"], memory["id"])
+    return {"replaced": old["id"]}
 
 
 def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str, Any], None]:
@@ -174,9 +210,11 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
             assert scope is not None
             scope_team_id, scope_bot_id = scope
             k = int(args.get("k") or 5)
+            past = args.get("history") is True
             results = agent_memory.search(
                 query,
                 k,
+                include_history=past,
                 team_id=scope_team_id,
                 bot_id=scope_bot_id,
                 enforce_scope=True,
@@ -190,6 +228,18 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 max_distance=agent_memory.max_distance(),
             )
             items = [{"id": r["id"], "kind": r["kind"], "content": redact_secrets(r["content"]), "importance": r["importance"], "created_at": r["created_at"]} for r in results]
+            now = db.now_iso()
+            for item, row in zip(items, results):
+                if row["expires_at"]:
+                    item["expires_at"] = row["expires_at"]
+                    if row["expires_at"] <= now:
+                        item["expired"] = True
+                if row["superseded_by"]:
+                    item.update({"replaced": True, "replaced_by": row["superseded_by"]})
+            task = run_context.current().task_id or ""
+            _seen.setdefault(task, set()).update(r["id"] for r in results)
+            while len(_seen) > 500:
+                _seen.popitem(last=False)
             items.extend(doc_hits)
             detail = {"team_id": scope_team_id, "bot_id": scope_bot_id} if scope_bot_id is not None else None
             _audit("memory_search", "read", "allowed", f"{len(items)} hasil", detail=detail)
@@ -255,9 +305,11 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 _audit("memory_save", "write", "blocked", "per-task save limit")
                 return _error("limit_reached", f"At most {MAX_SAVES_PER_TASK} memories per task."), None
             content = redact_secrets(str(args.get("content") or ""))
+            expires_at = agent_memory.parse_expiry(args.get("expires_at"))
             taint = run_context.tainted_by()
-            if taint and not _use_owner_approval(args):  # 35.9 B1: sama seperti ekstraksi otomatis, menunggu persetujuan pemilik
-                return _hold_memory(content, args, context, taint), None
+            approved = bool(taint) and _use_owner_approval(args)
+            if taint and not approved:  # 35.9 B1: sama seperti ekstraksi otomatis, menunggu persetujuan pemilik
+                return _hold_memory(content, args, context, taint, expires_at), None
             memory = agent_memory.add(
                 content,
                 str(args.get("kind") or "fact"),
@@ -265,13 +317,16 @@ def dispatch_memory_tool_call(name: str, args: dict[str, Any]) -> tuple[dict[str
                 source="agent",
                 conversation_id=context.conversation_id,
                 task_id=context.task_id,
+                origin=_save_origin(content, context, approved),
+                expires_at=expires_at,
             )
+            outcome = _replacement(memory, args, context, approved) if args.get("replaces") else {}
             key = context.task_id or ""
             _saves[key] = _saves.get(key, 0) + 1
             while len(_saves) > 500:
                 _saves.popitem(last=False)
             _audit("memory_save", "write", "executed", "memory saved" if not memory["duplicate"] else "memory already exists", {"memory_id": memory["id"], "kind": memory["kind"]})
-            return {"ok": True, "id": memory["id"], "duplicate": memory["duplicate"]}, None
+            return {"ok": True, "id": memory["id"], "duplicate": memory["duplicate"], **outcome}, None
     except (agent_memory.MemoryError_, ValueError, TypeError) as exc:
         return _error("invalid_arguments", str(exc)), None
     except Exception as exc:  # noqa: BLE001 - memori tidak boleh menjatuhkan giliran chat

@@ -107,7 +107,7 @@ def _near_duplicate(content: str, conversation_id: Optional[str]) -> bool:
     import agent_memory
     from store import db
 
-    rows = db.rows("SELECT content FROM agent_memories WHERE source_conversation_id = ?", (conversation_id,))
+    rows = db.rows(f"SELECT content FROM agent_memories WHERE source_conversation_id = ? AND {agent_memory.current_sql()}", (conversation_id,))
     return any(agent_memory.same_meaning(content, row["content"]) for row in rows)
 
 

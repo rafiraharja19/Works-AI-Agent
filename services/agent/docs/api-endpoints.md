@@ -325,7 +325,9 @@ Semua endpoint di bawah memakai `Authorization: Bearer <WORKS_API_TOKEN>` (token
 | `GET /api/memories/search` | Bearer | Cari memori (FTS + vektor), tanpa menaikkan pemakaian | 401, 422 |
 | `POST /api/memories` | Bearer | Tambah memori manual (`content`, `kind`, `importance`; sumber `user`) | 400, 401, 422 |
 | `PATCH /api/memories/{memory_id}` | Bearer | Ubah isi/jenis/penting satu memori (hash, vektor, dan indeks teks dihitung ulang; isi sama dengan memori lain = 409) | 400, 401, 404, 409, 422 |
-| `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor) | 401, 404 |
+| `DELETE /api/memories/{memory_id}` | Bearer | Hapus total satu memori (baris, indeks teks, vektor); versi yang digantikannya berlaku lagi | 401, 404 |
+| `GET /api/memories/{memory_id}/history` | Bearer | Semua versi satu fakta (31e.9b): yang berlaku dulu | 401, 404 |
+| `POST /api/memories/{memory_id}/restore` | Bearer | Batalkan penggantian: versi lama berlaku lagi (31e.9b) | 401, 404 |
 | `GET /api/catalog` | Bearer | Item katalog (`?status=new\|queued\|approved\|rejected`, `?kind=`, `?limit=`): sumber, SHA, lisensi, risiko dari kode, runtime, env, host API, ringkasan, status tinjauan | 401, 422 |
 | `POST /api/catalog/import` | Bearer | Clone dangkal repo `https://` (`url`, `subdir` opsional), nilai tiap skill (maks 50) lalu antrekan berstatus `queued`; tidak ada yang aktif; maks 10 impor per 24 jam dan 200 item antre | 400, 401, 422, 429 |
 | `GET /api/catalog/recommended` | Bearer | Daftar katalog terkurasi (19.1) dari `catalog/curated.json`: repo, path, SHA yang dipin, lisensi, tier, status Windows, prasyarat, status (`available`/`queued`/`approved`/`rejected`) dan `installable`, `catalog_id` bila pernah diantre (1.9.4: item `rejected` diatur ulang dengan menghapus baris itu lewat rute hapus item katalog); hash isi tidak ikut | 401, 500 |
