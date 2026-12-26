@@ -5,38 +5,39 @@ import contextlib
 import logging
 import re
 import time
-from chat_file_memory import OPEN_FILE_TOOL_NAMES, dispatch_open_file_tool_call
+from chat_file_memory import dispatch_open_file_tool_call
 from conversations import set_conversation_title
 from gemini_client import generate
 from request_context import provider_call_purpose
 from secret_redaction import redact_secrets
 from calc_tool import CALC_TOOL_NAMES, CalcSession
-from tools_calculator import CALCULATOR_TOOL_NAMES, dispatch_calculator_tool_call
-from tools_local import LOCAL_TOOL_NAMES, dispatch_local_tool_call
+from tools_calculator import dispatch_calculator_tool_call
+from tools_local import dispatch_local_tool_call
 import mcp_manager
 import run_context
 import subagents
 from store import audit, db
 import tool_hooks
+import tool_registry
 import tools_local
-from tools_memory import MEMORY_TOOL_NAMES, dispatch_memory_tool_call
-from tools_schedule import SCHEDULE_TOOL_NAMES, dispatch_schedule_tool_call
-from tools_coding_agent import CODING_AGENT_TOOL_NAMES, dispatch_coding_agent_tool_call
-from tools_send import SEND_TOOL_NAMES, dispatch_send_tool_call
-from tools_browser import BROWSER_TOOL_NAMES, dispatch_browser_tool_call
-from tools_capabilities import CAPABILITIES_TOOL_NAMES, dispatch_capabilities_tool_call
-from tools_plugins import PLUGINS_TOOL_NAMES, dispatch_plugins_tool_call
-from bot_kickoff import TOOL_NAMES as PROPOSE_BOT_CONFIG_TOOL_NAMES, dispatch_propose_bot_config_call
-from tools_bot_items import TOOL_NAMES as BOT_ITEM_TOOL_NAMES, dispatch_bot_item_call
-from tools_subagent_profiles import PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES, dispatch_propose_subagent_profile_call
-from tools_execute_code import EXECUTE_CODE_TOOL_NAMES, dispatch_execute_code_tool_call
-from tools_vault import VAULT_TOOL_NAMES, dispatch_vault_tool_call
-from tools_todo import TODO_TOOL_NAMES, dispatch_todo_tool_call
-from tools_plan import PLAN_TOOL_NAMES, dispatch as dispatch_plan_tool_call
-from tools_side_chat import SIDE_TOOL_NAMES, dispatch as dispatch_side_tool_call
-from tools_secret import SECRET_TOOL_NAMES, dispatch as dispatch_secret_tool_call
-from tools_connect import CONNECT_TOOL_NAMES, dispatch as dispatch_connect_tool_call
-from tools_skills import SKILL_TOOL_NAMES, dispatch_skill_tool_call
+from tools_memory import dispatch_memory_tool_call
+from tools_schedule import dispatch_schedule_tool_call
+from tools_coding_agent import dispatch_coding_agent_tool_call
+from tools_send import dispatch_send_tool_call
+from tools_browser import dispatch_browser_tool_call
+from tools_capabilities import dispatch_capabilities_tool_call
+from tools_plugins import dispatch_plugins_tool_call
+from bot_kickoff import dispatch_propose_bot_config_call
+from tools_bot_items import dispatch_bot_item_call
+from tools_subagent_profiles import dispatch_propose_subagent_profile_call
+from tools_execute_code import dispatch_execute_code_tool_call
+from tools_vault import dispatch_vault_tool_call
+from tools_todo import dispatch_todo_tool_call
+from tools_plan import dispatch as dispatch_plan_tool_call
+from tools_side_chat import dispatch as dispatch_side_tool_call
+from tools_secret import dispatch as dispatch_secret_tool_call
+from tools_connect import dispatch as dispatch_connect_tool_call
+from tools_skills import dispatch_skill_tool_call
 import untrusted
 from tools_reminders import dispatch_tool_call
 from tools_web_search import WebSearchSession, dispatch_web_search_tool_call
@@ -45,7 +46,7 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 
-WEB_SEARCH_TOOL_NAMES = {"web_search"}
+WEB_SEARCH_TOOL_NAMES = {tool.name for tool in tool_registry.TOOLS.values() if tool.handler == "web_search"}
 
 
 def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_session: Optional[CalcSession] = None):
@@ -92,15 +93,15 @@ def _make_agentic_dispatcher(user_message: str = "", risk: str = "low", calc_ses
 
 
 def tool_has_own_approval(name: str, args: dict) -> bool:
-    """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini."""
-    if name in ("write_file", "edit", "apply_patch", "move_files", "cleanup_temp_files", "run_shell", "propose_plan", "execute_code", "send_message", "coding_agent", "vault_fill", "outside_access", "request_secret", "request_connection"):
+    """True bila tool ini memang meminta kartu persetujuan sendiri (via ``request_approval``) untuk panggilan ini (kolom ``card`` di ``tool_registry``)."""
+    tool = tool_registry.TOOLS.get(name)
+    card = tool.card if tool is not None else False
+    if card is True:
         return True  # 21.6-1 (B-F9): semua tool yang memang meminta kartu sendiri, supaya hook "ask" tidak mematikannya
     if tools_local.secret_targets(name, args or {}):
         return True  # berkas rahasia: kartunya sendiri, jangan dibungkus kartu hook
-    if name == "schedule_manage":
-        return (args or {}).get("action") in ("pause", "resume", "run_now", "delete")
-    if name == "browser_manage":
-        return (args or {}).get("action") in ("enable", "disable", "set_mode", "allow_site", "forget_site")
+    if card:
+        return (args or {}).get("action") in card
     if name in mcp_manager.manager.tool_names():
         info = mcp_manager.manager.classify(name)
         return bool(info) and not info.get("auto")
@@ -140,56 +141,45 @@ def _dispatch_any_tool_call(name: str, args: dict):
     busy = tools_local.side_chat_busy_folder_guard(name, args)
     if busy is not None:
         return busy, None
-    if name in CALCULATOR_TOOL_NAMES:
-        return dispatch_calculator_tool_call(name, args)
-    if name in WEB_SEARCH_TOOL_NAMES:
-        response, staged = dispatch_web_search_tool_call(name, args)  # B-F20: jalur ini dipakai subagen; hasil web wajib bertanda tidak tepercaya
-        return (response if untrusted.is_marked(response) else untrusted.mark(response, "web_search")), staged
-    if name in OPEN_FILE_TOOL_NAMES:
-        return dispatch_open_file_tool_call(args)
-    if name in SKILL_TOOL_NAMES:
-        return dispatch_skill_tool_call(name, args)
-    if name == "delegate":
-        return subagents.dispatch_delegate_tool_call(name, args)
-    if name in MEMORY_TOOL_NAMES:
-        return dispatch_memory_tool_call(name, args)
-    if name in TODO_TOOL_NAMES:
-        return dispatch_todo_tool_call(name, args)
-    if name in SCHEDULE_TOOL_NAMES:
-        return dispatch_schedule_tool_call(name, args)
-    if name in SEND_TOOL_NAMES:
-        return dispatch_send_tool_call(name, args)
-    if name in CODING_AGENT_TOOL_NAMES:
-        return dispatch_coding_agent_tool_call(name, args)
-    if name in VAULT_TOOL_NAMES:
-        return dispatch_vault_tool_call(name, args)
-    if name in EXECUTE_CODE_TOOL_NAMES:
-        return dispatch_execute_code_tool_call(name, args)
-    if name in PLUGINS_TOOL_NAMES:
-        return dispatch_plugins_tool_call(name, args)
-    if name in PROPOSE_SUBAGENT_PROFILE_TOOL_NAMES:
-        return dispatch_propose_subagent_profile_call(name, args)
-    if name in BOT_ITEM_TOOL_NAMES:
-        return dispatch_bot_item_call(name, args)
-    if name in PROPOSE_BOT_CONFIG_TOOL_NAMES:
-        return dispatch_propose_bot_config_call(name, args)
-    if name in CAPABILITIES_TOOL_NAMES:
-        return dispatch_capabilities_tool_call(name, args)
-    if name in BROWSER_TOOL_NAMES:
-        return dispatch_browser_tool_call(name, args)
-    if name in PLAN_TOOL_NAMES:
-        return dispatch_plan_tool_call(name, args)
-    if name in SIDE_TOOL_NAMES:
-        return dispatch_side_tool_call(name, args)
-    if name in SECRET_TOOL_NAMES:
-        return dispatch_secret_tool_call(name, args)
-    if name in CONNECT_TOOL_NAMES:
-        return dispatch_connect_tool_call(name, args)
-    if name in LOCAL_TOOL_NAMES:
-        return dispatch_local_tool_call(name, args)
+    tool = tool_registry.TOOLS.get(name)
+    if tool is not None and tool.handler not in ("", "reminders"):
+        return _HANDLERS[tool.handler](name, args)
     if name in mcp_manager.manager.tool_names():
         return mcp_manager.dispatch_mcp_tool_call(name, args)
-    return dispatch_tool_call(name, args)
+    return dispatch_tool_call(name, args)  # pengingat; nama tanpa baris berakhir di sini dan ditolak ("Unknown tool")
+
+
+def _dispatch_web_search(name: str, args: dict):
+    response, staged = dispatch_web_search_tool_call(name, args)  # B-F20: jalur ini dipakai subagen; hasil web wajib bertanda tidak tepercaya
+    return (response if untrusted.is_marked(response) else untrusted.mark(response, "web_search")), staged
+
+
+# Kunci = ``tool_registry.Tool.handler``. Lambda supaya nama fungsi dicari saat dipanggil (bukan saat impor).
+_HANDLERS = {
+    "calculator": lambda name, args: dispatch_calculator_tool_call(name, args),
+    "web_search": _dispatch_web_search,
+    "open_file": lambda name, args: dispatch_open_file_tool_call(args),
+    "skills": lambda name, args: dispatch_skill_tool_call(name, args),
+    "delegate": lambda name, args: subagents.dispatch_delegate_tool_call(name, args),
+    "memory": lambda name, args: dispatch_memory_tool_call(name, args),
+    "todo": lambda name, args: dispatch_todo_tool_call(name, args),
+    "schedule": lambda name, args: dispatch_schedule_tool_call(name, args),
+    "send": lambda name, args: dispatch_send_tool_call(name, args),
+    "coding_agent": lambda name, args: dispatch_coding_agent_tool_call(name, args),
+    "vault": lambda name, args: dispatch_vault_tool_call(name, args),
+    "execute_code": lambda name, args: dispatch_execute_code_tool_call(name, args),
+    "plugins": lambda name, args: dispatch_plugins_tool_call(name, args),
+    "subagent_profile": lambda name, args: dispatch_propose_subagent_profile_call(name, args),
+    "bot_item": lambda name, args: dispatch_bot_item_call(name, args),
+    "bot_config": lambda name, args: dispatch_propose_bot_config_call(name, args),
+    "capabilities": lambda name, args: dispatch_capabilities_tool_call(name, args),
+    "browser": lambda name, args: dispatch_browser_tool_call(name, args),
+    "plan": lambda name, args: dispatch_plan_tool_call(name, args),
+    "side": lambda name, args: dispatch_side_tool_call(name, args),
+    "secret": lambda name, args: dispatch_secret_tool_call(name, args),
+    "connect": lambda name, args: dispatch_connect_tool_call(name, args),
+    "local": lambda name, args: dispatch_local_tool_call(name, args),
+}
 
 
 def _dedupe_by_key(items: list, key: str) -> list:
