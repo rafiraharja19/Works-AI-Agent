@@ -1,6 +1,7 @@
 """Endpoint chat SSE: `POST /api/chat/stream` (Phase 266)."""
 
 import asyncio
+import full_speed
 import run_context
 import untrusted
 from chat_pipeline.stream_response import (
@@ -66,6 +67,7 @@ async def chat_stream(
         raise api_error(409, "conversation_busy", "The previous answer in this conversation is still running. Wait for it to finish, or stop it, before sending another message.")
 
     # Menunggu notifikasi hasil menjaga task persiapan tetap hidup saat request dibatalkan.
+    full_speed.acquire()  # 31e.1b: persiapan sebelum Run dimulai juga bagian giliran
     preparation: asyncio.Task[dict] = asyncio.create_task(asyncio.to_thread(
         run_context.run_in_channel,
         principal.channel,
@@ -121,3 +123,5 @@ async def chat_stream(
         else:
             preparation.add_done_callback(_cleanup_chat_preparation)
         raise
+    finally:
+        full_speed.release()

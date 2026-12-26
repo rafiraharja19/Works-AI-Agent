@@ -13,6 +13,11 @@ File ini sengaja TIDAK memuat:
 - deteksi topik percakapan (context_manager.py)
 """
 
+if __name__ == "__main__":  # 31e.1b: minta kecepatan penuh sebelum impor berat; dilepas lifespan
+    import full_speed as _full_speed_early
+
+    _full_speed_early.hold_startup()
+
 import asyncio
 import inspect
 import logging
@@ -24,6 +29,7 @@ from typing import Any, Optional
 
 from config import CORS_ALLOWED_ORIGINS, is_production_environment
 from file_uri_tokens import warn_if_unsafe as warn_file_uri_signing
+import full_speed
 import parent_watch
 from remote_server import RemoteListener
 from telegram_gateway import TelegramService
@@ -344,6 +350,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         else:
             raise
         app.state.db_blocked = blocked
+        full_speed.release_startup()
         try:
             yield
         finally:
@@ -416,6 +423,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             app.state.ai_status_sweeper = asyncio.create_task(stale_sweeper_loop())
             tasks.append(app.state.ai_status_sweeper)
 
+        full_speed.release_startup()  # 31e.1b: start selesai; selanjutnya hanya saat ada pekerjaan
         yield
     finally:
         if parent_watcher is not None:

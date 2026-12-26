@@ -204,6 +204,7 @@ Pipeline chat: `router` → `context_manager` → `rag` → `response_planner`/`
 | `scheduler.py` | Scheduler tugas terjadwal: tick tiap 15 dtk, catch-up/skip, anti-tumpuk, eksekusi lewat channel layer (kanal `scheduler`), ringkasan hasil, notifikasi | [scheduler.md](scheduler.md) |
 | `notifier.py` | Fan-out notifikasi ke kanal yang dipilih pengguna per tugas | [scheduler.md](scheduler.md) |
 | `parent_watch.py` | Watchdog induk: bila `WORKS_PARENT_PID` diisi, utas latar memeriksa induk tiap 2 detik dan menutup database lalu keluar bila induk mati (Windows: OpenProcess; jangan `os.kill(pid, 0)`, itu membunuh proses) | [environment.md](environment.md) |
+| `full_speed.py` | Kecepatan penuh (31e.1b, T6): hitungan pekerjaan aktif; meminta Windows mematikan EcoQoS untuk proses backend saat ada giliran/jadwal/worker, mengembalikannya saat menganggur | [run-manager.md](run-manager.md) |
 | `remote_access.py` | `RemoteGateway`: satu-satunya jalan masuk dari luar mesin (tolak Funnel/host/origin asing, token perangkat, daftar putih rute, penggantian identitas ke `web-remote`, UI statis ber-CSP) | [remote.md](remote.md) |
 | `push_web.py` | Web Push ke HP berpasangan (32.2): validasi endpoint (anti-SSRF), kunci VAPID di `secret_store`, payload hanya judul dan jumlah, kait dari `store.jobs.add_notification` |
 | `remote_server.py` | Siklus hidup listener remote (uvicorn kedua di 127.0.0.1, mengikuti pengaturan `remote_enabled`) | [remote.md](remote.md) |

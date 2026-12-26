@@ -17,6 +17,7 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
+import full_speed
 import run_context
 from run_manager import Run, RunManager, manager as default_manager
 from store import remote
@@ -112,31 +113,32 @@ class ChannelLayer:
         bot_id: Optional[str] = None,
     ) -> Run:
         """Pesan masuk dari kanal mana pun (tanpa HTTP): siapkan konteks lalu jalankan sebagai tugas."""
-        from chat_pipeline.stream_response import _prepare_chat_stream
+        with full_speed.active():
+            from chat_pipeline.stream_response import _prepare_chat_stream
 
-        prepared = await asyncio.to_thread(
-            run_context.run_in_scope,
-            principal.channel,
-            _prepare_chat_stream,
-            message=text,
-            conversation_id=conversation_id,
-            incognito="true" if incognito else "false",
-            history="[]",
-            files=list(files),
-            file_url=None,
-            file_references=None,
-            user_name=user_name,
-            repair_hint=None,
-            x_response_protocol=protocol,
-            team_id=team_id,
-            bot_id=bot_id,
-        )
-        new_id = (prepared.get("conversation") or {}).get("id")
-        if new_id and not conversation_id and not incognito:  # percakapan baru dari kanal ini: kebijakan mode per kanal (Fase 18.5)
-            import work_mode as work_mode_module
+            prepared = await asyncio.to_thread(
+                run_context.run_in_scope,
+                principal.channel,
+                _prepare_chat_stream,
+                message=text,
+                conversation_id=conversation_id,
+                incognito="true" if incognito else "false",
+                history="[]",
+                files=list(files),
+                file_url=None,
+                file_references=None,
+                user_name=user_name,
+                repair_hint=None,
+                x_response_protocol=protocol,
+                team_id=team_id,
+                bot_id=bot_id,
+            )
+            new_id = (prepared.get("conversation") or {}).get("id")
+            if new_id and not conversation_id and not incognito:  # percakapan baru dari kanal ini: kebijakan mode per kanal (Fase 18.5)
+                import work_mode as work_mode_module
 
-            await asyncio.to_thread(work_mode_module.apply_channel_policy, new_id, principal.channel, work_mode)
-        return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode, envelope=envelope, tainted_by=tainted_by, team_id=team_id, bot_id=bot_id)
+                await asyncio.to_thread(work_mode_module.apply_channel_policy, new_id, principal.channel, work_mode)
+            return await self.start_chat(principal, prepared, seconds=seconds, max_steps=max_steps, work_mode=work_mode, envelope=envelope, tainted_by=tainted_by, team_id=team_id, bot_id=bot_id)
 
     async def start_resume(self, principal: Principal, pending: dict[str, Any], answers: list[dict], protocol_version: int) -> Run:
         from chat_pipeline.resume_response import _stream_ask_user_response
