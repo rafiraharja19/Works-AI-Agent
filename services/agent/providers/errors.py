@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 
 ERROR_KINDS = frozenset({"quota", "transient", "model_unavailable", "auth", "permanent"})
 QUOTA_STATUS = {429}
@@ -271,15 +271,14 @@ def answer_error_code(exc: BaseException, configured: bool = True) -> str:
     return "unknown"
 
 
+# Diisi ``routers.inbox`` saat diimpor: lapisan providers tidak mengimpor lapisan router (31e.2).
+provider_ready: Callable[[], bool] | None = None
+
+
 def error_frame_code(exc: BaseException) -> str:
     """`code` untuk frame galat stream (L1.4): 'belum ada penyedia siap' didahulukan (kunci placeholder membuat Google menolak dengan 400)."""
     try:
-        from routers.inbox import setup_status
-
-        try:
-            configured = bool(setup_status(check_docker=False)["ready"])
-        except TypeError:
-            configured = bool(setup_status()["ready"])
+        configured = provider_ready() if provider_ready else True
     except Exception:  # noqa: BLE001 - gagal membaca status tidak boleh menutupi galat aslinya
         configured = True
     return answer_error_code(exc, configured)
