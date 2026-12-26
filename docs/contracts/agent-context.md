@@ -33,7 +33,7 @@ A rule is in force only where "Active from" says `now`. A slice ID means not in 
 | 14 | Bots, workers, and subagents use the task and report formats in `handoff.py`. Pass locations, not copied material | test | 31e.12 |
 | 15 | Keep the stable part of the prompt stable: nothing that changes per message goes before the cache boundary | test | 31e.5 |
 | 16 | Record which rule files and tools were sent, never their content or the user's text | test | 31e.7 |
-| 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test | 31e.2 |
+| 17 | Do not add to the import cycle. Use a lower layer or pass the dependency in | test (`test_import_cycles.py`) | now |
 | 18 | A changed fact replaces the old one and keeps its history. Never replace what the owner wrote or pinned without asking | test | 31e.9b |
 | 19 | Never store an inference as a fact. Only what was said or confirmed is saved | review, memory test set | 31e.9b |
 | 20 | The high-stakes rule (health, safety, legal, money) is core text. It must not depend on a detector | test | 31e.6 |
