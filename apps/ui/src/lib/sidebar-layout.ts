@@ -132,7 +132,7 @@ function dateLabel(dateIso: string | null): string {
 const DATE_ORDER = ["Today", "Yesterday", "Previous 7 days", "Older", ""];
 
 /** Isi Recents (SB-8), dipakai sidebar asli dan pratinjaunya: Starred, saringan kanal, jumlah chat, dan grup tanggal. */
-export function arrangeRecents<T extends Pick<ConversationRow, "origin_channel" | "pinned" | "last_message_at" | "updated_at">>(
+export function arrangeRecents<T extends Pick<ConversationRow, "origin_channel" | "pinned" | "last_message_at" | "updated_at"> & Partial<Pick<ConversationRow, "ai_status">>>(
   rows: T[],
   { chatGroup, chatLimit, starred, channelFilter }: SidebarLayout,
   filter: "all" | ChannelGroup,
@@ -147,13 +147,16 @@ export function arrangeRecents<T extends Pick<ConversationRow, "origin_channel" 
   const visible = activeFilter === "all" ? rows : rows.filter((row) => channelOf(row) === activeFilter);
   // Starred dimatikan: chat berbintang kembali ke daftar biasa.
   const inStarred = (row: T) => starred !== false && row.pinned;
+  // Chat yang menunggu izin tidak pernah dibuang oleh batas (audit 36.11d, F2).
+  const waiting = (row: T) => row.ai_status === "awaiting_input";
   const latest = chatLimit
-    ? new Set(
-        visible
-          .filter((row) => !inStarred(row))
+    ? new Set([
+        ...visible
+          .filter((row) => !inStarred(row) && !waiting(row))
           .sort((a, b) => (b.last_message_at ?? b.updated_at).localeCompare(a.last_message_at ?? a.updated_at))
           .slice(0, chatLimit),
-      )
+        ...visible.filter(waiting),
+      ])
     : null;
   const grouped = multiChannel && activeFilter === "all";
   const sections = (grouped ? channels : groupByChannel(visible)).flatMap((channel) => {
@@ -196,6 +199,12 @@ export function showSidebarItem(id: SidebarItemId): void {
   const layout = readSidebarLayout();
   delete layout.vis[id];
   saveSidebarLayout(layout);
+}
+
+/** Undo untuk satu item: hanya pilihan item itu yang kembali; sisanya dibaca ulang. */
+export function restoreSidebarItem(id: SidebarItemId, choice: SidebarVisibility | undefined): void {
+  const now = readSidebarLayout();
+  saveSidebarLayout({ ...now, vis: { ...now.vis, [id]: choice } });
 }
 
 /** Berubah mengikuti jendela lain (`storage`) dan sidebar lain di jendela ini (menempel + overlay). */
